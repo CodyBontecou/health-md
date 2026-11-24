@@ -17,7 +17,7 @@ const statusError = (status, id, code, message, data) => ({
 const protocolError = () => statusError(400, nullValue, -32600, 'Unsupported MCP protocol version',
   object({ supported: { kind: 'array', items: protocols.map(stringify) } }));
 
-function authority(input) {
+export function parseHttpAuthority(input) {
   if (typeof input !== 'string') return;
   const part = /^(\[[0-9a-fA-F:.]+\]|[a-zA-Z0-9._-]+)(?::([0-9]+))?$/u.exec(input);
   if (!part || (part[2] !== undefined && Number(part[2]) > 65_535)) return;
@@ -32,24 +32,24 @@ function authority(input) {
 
 function originAuthority(input) {
   const value = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/([^/?#]+)[^#]*$/u.exec(input)?.[1];
-  const parsed = authority(value);
+  const parsed = parseHttpAuthority(value);
   // The incumbent validates the URI host with its brackets still present.
   return parsed?.family === 6 ? undefined : parsed;
 }
 
 /** Only a numeric loopback interface may own the unauthenticated listener. */
 export function agentDataHttpPolicy(bind = '127.0.0.1:8787', hosts = [], origins = []) {
-  const address = authority(bind);
+  const address = parseHttpAuthority(bind);
   if (!address?.family || address.port === undefined) throw Error('invalid Streamable HTTP bind address');
   if (!address.loopback) throw Error('Streamable HTTP must bind to loopback; terminate TLS in a co-resident reverse proxy');
-  const allowed = [...new Set(hosts.length ? hosts : ['localhost', '127.0.0.1', '[::1]', address.ip])].map(authority);
+  const allowed = [...new Set(hosts.length ? hosts : ['localhost', '127.0.0.1', '[::1]', address.ip])].map(parseHttpAuthority);
   const allowedOrigins = new Set(origins);
   if (allowed.some(host => !host?.loopback) || [...allowedOrigins].some(origin => !originAuthority(origin)?.loopback)) {
     throw Error('unauthenticated Streamable HTTP accepts only loopback Host and Origin values');
   }
   return Object.freeze({ host: address.ip, port: address.port,
     admits(headers) {
-      const host = authority(headers.host);
+      const host = parseHttpAuthority(headers.host);
       const origin = headers.origin;
       return !!host && allowed.some(value => value.raw === host.raw && (value.port === undefined || value.port === host.port)) &&
         (origin === undefined || allowedOrigins.has(origin));
@@ -89,7 +89,7 @@ function media(headers) {
 const field = (value, name) => value?.kind === 'object' ? value.entries.findLast(item => item.key === name)?.value : undefined;
 const string = value => value?.kind === 'string' ? value.value : undefined;
 
-function requestKey(id) {
+export function streamableHttpRequestKey(id) {
   if (id.kind === 'string') {
     const key = JSON.stringify(id.value);
     if (Buffer.byteLength(key) <= 128) return key;
@@ -149,10 +149,10 @@ export async function prepareAgentDataHttpRequest(head, headers, body, sessionVe
   if (method === 'initialize') return statusError(200, id, -32600, 'Invalid request');
   if (id === undefined) {
     const requestId = method === 'notifications/cancelled' ? field(field(value, 'params'), 'requestId') : undefined;
-    const key = requestId === undefined ? undefined : requestKey(requestId);
+    const key = requestId === undefined ? undefined : streamableHttpRequestKey(requestId);
     return key === undefined ? empty(202) : { kind: 'cancel', sessionId, key };
   }
-  const key = requestKey(id);
+  const key = streamableHttpRequestKey(id);
   return key === undefined ? statusError(200, id, -32600, 'Invalid request') :
     { kind: 'request', sessionId, id, key, body };
 }

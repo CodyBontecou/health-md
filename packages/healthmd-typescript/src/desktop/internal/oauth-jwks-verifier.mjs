@@ -34,7 +34,7 @@ const strings = value => value?.kind === 'array' && value.items.every(item => it
 const optional = value => value === undefined || value.kind === 'null';
 const oneOf = (value, expected) => string(value) === expected || strings(value)?.includes(expected) === true;
 
-function secureUrl(text) {
+export function secureOAuthUrl(text) {
   let url;
   try { url = new URL(text); }
   catch { throw new TypeError('Invalid OAuth URL.'); }
@@ -168,9 +168,9 @@ function principalFromClaims(claims, issuer, audience, tenantClaim, now) {
 export function openOAuthJwtVerifier(config, clock = {
   wallSeconds: () => Math.floor(Date.now() / 1000), monotonicMilliseconds: () => performance.now(),
 }) {
-  const issuer = secureUrl(config.issuer).href;
-  const audience = secureUrl(config.resource).href;
-  const endpoint = secureUrl(config.jwksUri);
+  const issuer = secureOAuthUrl(config.issuer).href;
+  const audience = secureOAuthUrl(config.resource).href;
+  const endpoint = secureOAuthUrl(config.jwksUri);
   const { tenantClaim } = config;
   const allowed = new Set(config.algorithms ?? defaultAlgorithms);
   if (!allowed.size || [...allowed].some(name => !algorithms.has(name))) throw new TypeError('Invalid OAuth algorithms.');

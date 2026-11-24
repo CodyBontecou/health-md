@@ -1,4 +1,4 @@
-import { directCatalog } from '../generated/direct-catalog.js';
+import { remoteInstructions as instructions, remoteTools } from './internal/remote-mcp-catalog.js';
 import { localDirectQueryVisualizationHtml } from '../generated/localdirect-query-visualization.js';
 import { dataFields } from './internal/native-query.js';
 import {
@@ -21,20 +21,6 @@ const visualizationBody = `{"jsonrpc":"2.0","id":2,"method":"resources/read","pa
 const toolsBody = '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}';
 const readinessBody = '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"healthmd_status","arguments":{}}}';
 const deniedOrigin = 'https://browser.example.invalid';
-const instructions = 'Use this remote read-only Health.md surface for readiness and typed queries only. Pairing and file-export tools are unavailable; the server operator must pair its iPhone source outside MCP. Keep Health.md foreground on the paired iPhone. Prefer healthmd_sleep_sessions for sleep, healthmd_workouts for workouts, and healthmd_metric_chart for metric series. Every query is live; there is no synchronized health-data corpus or fallback.';
-
-const localOnly = new Set([
-  'healthmd_pairing_start', 'healthmd_pairing_status', 'healthmd_export_files', 'healthmd_export_raw',
-  'healthmd_raw_artifact_read', 'healthmd_export_job_status', 'healthmd_export_job_resume', 'healthmd_export_job_cancel',
-]);
-const remoteDescriptions = new Map([
-  ['healthmd_doctor', 'Diagnose paired foreground iPhone query readiness. If unpaired, ask the server operator to pair its source outside MCP; pairing and export jobs are unavailable in this read-only surface.'],
-  ['healthmd_capabilities', 'List read-only direct-query, evidence, visualization, and pagination capabilities. This surface exposes no pairing or export jobs.'],
-]);
-const remoteTools = directCatalog.filter(tool => !localOnly.has(tool.name)).map(tool => {
-  const description = remoteDescriptions.get(tool.name);
-  return description === undefined ? tool : { ...tool, description };
-});
 const toolsResponse = JSON.stringify({ id: 2, jsonrpc: '2.0', result: { tools: remoteTools } });
 
 export interface PrivateHttpMetadataAuthority {

@@ -7,17 +7,19 @@ import { admitAgentDataHttpHead, agentDataHttpBodyLimit, prepareAgentDataHttpReq
 
 const ttl = 600_000;
 const timeout = 300_000;
+const maximumSessions = 4096;
+const maximumSessionsPerCaller = 64;
 const maximumActiveRequestsPerSession = 128;
 const empty = (status, headers = {}) => ({ status, headers: { 'cache-control': 'no-store', ...headers } });
 const json = { 'content-type': 'application/json' };
 const internal = Buffer.from('{"error":{"code":-32603,"message":"Internal error"},"id":null,"jsonrpc":"2.0"}');
 
-async function encode(value) {
+export async function encodeStreamableHttpValue(value) {
   const bytes = [];
   let length = 0;
   await losslessJson.writeCanonical(value, { async write(chunk) {
     length += chunk.length;
-    if (length > agentDataHttpBodyLimit) throw Error();
+    if (length > agentDataHttpBodyLimit) throw new RangeError('Response exceeds transport limit');
     bytes.push(Buffer.from(chunk));
   } }, yieldToHost);
   return Buffer.concat(bytes, length);
@@ -25,9 +27,11 @@ async function encode(value) {
 
 const object = fields => ({ kind: 'object', entries: Object.entries(fields).map(([key, value]) => ({ key, value })) });
 const string = value => ({ kind: 'string', value });
-const rpcError = async (id, code, message) => ({ ...empty(200, json), body: await encode(object({
+const rpcError = async (id, code, message) => ({ ...empty(200, json), body: await encodeStreamableHttpValue(object({
   id, jsonrpc: string('2.0'), error: object({ code: { kind: 'number', lexeme: String(code) }, message: string(message) }),
 })) });
+const wireReply = async reply => reply.value === undefined ? reply :
+  { ...reply, body: await encodeStreamableHttpValue(reply.value) };
 
 function firstHeaders(raw) {
   const fields = Object.create(null);
@@ -39,6 +43,7 @@ function firstHeaders(raw) {
 }
 
 function readBody(request) {
+  if (request.destroyed) return Promise.resolve(undefined);
   return new Promise(resolve => {
     const chunks = [];
     let length = 0;
@@ -69,8 +74,16 @@ function cancelPort(controller) {
   return { get requested() { return signal.aborted; }, whenRequested };
 }
 
-/** Own one configured backing and its private unauthenticated loopback listener. */
+/** Own one configured Agent Data backing and its private unauthenticated listener. */
 export async function startAgentDataHttpListener(policy, backing, owner) {
+  return startStreamableHttpListener(policy, {
+    open: () => openAgentDataHttpRouter(owner.records, owner.sha256, owner.cursorMac, owner.productVersion, backing),
+    close: () => owner.close(),
+  });
+}
+
+/** Shared bounded HTTP sessions. The admitted route supplies the current caller. */
+export async function startStreamableHttpListener(policy, application) {
   const sessions = new Map();
   const retired = new Set();
   const handling = new Set();
@@ -98,8 +111,8 @@ export async function startAgentDataHttpListener(policy, backing, owner) {
     return session;
   }
 
-  function dispatch(router, bytes, controller) {
-    const operation = router.dispatch(bytes, cancelPort(controller));
+  function dispatch(router, bytes, controller, caller, sessionId) {
+    const operation = router.dispatch(bytes, cancelPort(controller), caller, sessionId);
     const done = operation.then(work => work.done).catch(() => {});
     const reply = operation.then(work => work.reply).catch(() => internal);
     let timer;
@@ -112,10 +125,9 @@ export async function startAgentDataHttpListener(policy, backing, owner) {
     } };
   }
 
-  async function respond(request) {
-    const headers = firstHeaders(request.rawHeaders);
+  async function respondMcp(request, headers, caller) {
     const head = admitAgentDataHttpHead(policy, { method: request.method, path: request.url, headers });
-    if (head.kind === 'reply') return head;
+    if (head.kind === 'reply') return wireReply(head);
     const body = head.kind === 'post' ? await readBody(request) : Buffer.alloc(0);
     if (body === undefined) return empty(413, { connection: 'close' });
     if (closing || (head.kind === 'post' && posts >= 32)) return empty(503);
@@ -126,12 +138,12 @@ export async function startAgentDataHttpListener(policy, backing, owner) {
         existing = liveSession(head.sessionId);
         return existing?.version;
       });
-      if (action.kind === 'reply') return action.value ? { ...action, body: await encode(action.value) } : action;
+      if (action.kind === 'reply') return wireReply(action);
       if (action.kind === 'initialize') {
-        const router = await openAgentDataHttpRouter(owner.records, owner.sha256, owner.cursorMac, owner.productVersion, backing);
+        const router = await application.open();
         let adopted = false;
         try {
-          const pending = dispatch(router, await encode(action.value), new AbortController());
+          const pending = dispatch(router, await encodeStreamableHttpValue(action.value), new AbortController(), caller);
           const reply = await pending.result();
           await pending.done;
           if (reply === null) return rpcError(action.id, -32000, 'Request timed out');
@@ -139,9 +151,11 @@ export async function startAgentDataHttpListener(policy, backing, owner) {
           const result = JSON.parse(Buffer.from(reply).toString('utf8'));
           if (!Object.hasOwn(result, 'result')) return { ...empty(200, json), body: reply };
           liveSession();
-          if (closing || sessions.size >= 64) return empty(503);
+          const key = application.callerKey?.(caller);
+          if (closing || sessions.size >= maximumSessions ||
+              [...sessions.values()].filter(session => session.key === key).length >= maximumSessionsPerCaller) return empty(503);
           const id = randomUUID();
-          sessions.set(id, { id, version: action.version, seen: now(), router, active: new Map() });
+          sessions.set(id, { id, key, version: action.version, seen: now(), router, active: new Map() });
           adopted = true;
           return { ...empty(200, { ...json, 'mcp-session-id': id }), body: reply };
         } finally {
@@ -162,7 +176,7 @@ export async function startAgentDataHttpListener(policy, backing, owner) {
       }
       const controller = new AbortController();
       // Register before dispatch reaches its first await so concurrent identical IDs cannot enter.
-      const pending = dispatch(existing.router, action.body, controller);
+      const pending = dispatch(existing.router, action.body, controller, caller, existing.id);
       const active = { controller, done: pending.done };
       existing.active.set(action.key, active);
       void active.done.finally(() => existing.active.delete(action.key));
@@ -170,10 +184,20 @@ export async function startAgentDataHttpListener(policy, backing, owner) {
       if (reply === null) return rpcError(action.id, -32000, 'Request timed out');
       if (reply === undefined) return empty(202);
       if (reply.length > agentDataHttpBodyLimit) return rpcError(action.id, -32000, 'Response exceeds transport limit');
-      return { ...empty(200, json), body: reply };
+      return { ...empty(application.status?.(reply) ?? 200, json), body: reply };
     } finally {
       if (head.kind === 'post') posts--;
     }
+  }
+
+  async function respond(request) {
+    const headers = firstHeaders(request.rawHeaders);
+    if (!application.route) return respondMcp(request, headers);
+    return application.route(request.method, request.url, headers, caller => {
+      const safeHeaders = { ...headers };
+      delete safeHeaders.authorization;
+      return respondMcp(request, safeHeaders, caller);
+    });
   }
 
   const server = createServer((request, response) => {
@@ -196,7 +220,7 @@ export async function startAgentDataHttpListener(policy, backing, owner) {
     });
     address = server.address();
   } catch (error) {
-    await owner.close();
+    await application.close?.();
     throw error;
   }
   return { address, close() {
@@ -207,7 +231,7 @@ export async function startAgentDataHttpListener(policy, backing, owner) {
       server.closeAllConnections();
       await stopped;
       await Promise.allSettled([...handling, ...retired]);
-      await owner.close();
+      await application.close?.();
     })();
     return closed;
   } };
