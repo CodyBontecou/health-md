@@ -1,0 +1,165 @@
+import { SemanticFailure } from '../domain/android-frozen-sdk.js';
+import { decodeUtf8 } from '../encoding/utf8.js';
+import type { DailyShadowControl } from './daily-shadow-control.js';
+import {
+  decodeBoundedV5ComparisonFrame, decodeV5ComparisonFrame, encodeV5ComparisonFrame,
+} from './android-v5-native-bound-shadow-control.js';
+import {
+  AndroidV5RichJsonSingletonFailure, planAndroidV5BoundedRichSelection,
+  type AndroidV5NativeSizedRichJsonCsvBinding, type AndroidV5RichJsonSingletonPorts, type RichUnits,
+} from './android-v5-rich-json-singleton-plan.js';
+import { computeAndroidV5SemanticResultWithLength } from './android-v5-rich-semantic-result.js';
+
+const chunkSize = 65_536;
+const command = (op: string, index?: number) => JSON.stringify({ version: 1, op, index });
+export const beginV5BoundedCapture = command('acceptBoundV5SizedPart', 0);
+const dispose = command('disposeSession');
+const finish = command('planBoundV5Sized');
+const success = (result: unknown) => JSON.stringify({ ok: true, result });
+const failure = (stage: 'host' | 'render', code: string) =>
+  JSON.stringify({ ok: false, error: { stage, code, message: code } });
+const invalid = () => failure('render', 'invalid_request');
+type SourceFrame = { byteLength: number; sha256: string };
+
+function record(value: unknown, fields: readonly string[]): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value) &&
+    Object.keys(value).length === fields.length && fields.every(key => Object.hasOwn(value, key));
+}
+
+function validWidth(value: unknown, maximum: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= maximum;
+}
+
+function sourceFrame(value: unknown, maximum: number): value is SourceFrame {
+  return record(value, ['byteLength', 'sha256']) && validWidth(value.byteLength, maximum) &&
+    typeof value.sha256 === 'string' && /^[0-9a-f]{64}$/u.test(value.sha256);
+}
+
+function bindingFrom(frame: Uint8Array) {
+  const text = decodeUtf8(frame);
+  if (text === undefined) return undefined;
+  let value: unknown;
+  try { value = JSON.parse(text); } catch { return undefined; }
+  if (JSON.stringify(value) !== text ||
+      !record(value, ['units', 'formatMask', 'render', 'semanticConfiguration', 'semanticBatch']) ||
+      (value.units !== 'metric' && value.units !== 'imperial') || !validWidth(value.formatMask, 15) ||
+      !sourceFrame(value.semanticConfiguration, 4_096) || !sourceFrame(value.semanticBatch, 2 * chunkSize) ||
+      !record(value.render, ['requestId', 'sessionId', 'ownerDate', 'frameSha256', 'frameByteLength'])) return undefined;
+  const widths = value.render.frameByteLength;
+  if (!record(widths, ['renderConfiguration', 'renderBatch', 'semanticResult']) ||
+      !validWidth(widths.renderConfiguration, 4_096) || !validWidth(widths.renderBatch, 2 * chunkSize) ||
+      !validWidth(widths.semanticResult, chunkSize)) return undefined;
+  return {
+    units: value.units as RichUnits, mask: value.formatMask,
+    render: value.render as unknown as AndroidV5NativeSizedRichJsonCsvBinding,
+    semanticConfiguration: value.semanticConfiguration, semanticBatch: value.semanticBatch,
+  };
+}
+
+function parts(size: number): number[] {
+  return size <= chunkSize ? [size] : [chunkSize, size - chunkSize];
+}
+
+function joined(chunks: readonly Uint8Array[]): Uint8Array {
+  if (chunks.length === 1) return chunks[0]!;
+  const first = chunks[0]!;
+  const last = chunks[1]!;
+  const value = new Uint8Array(first.length + last.length);
+  value.set(first);
+  value.set(last, first.length);
+  return value;
+}
+
+export async function matchesV5CaptureDigest(
+  ports: AndroidV5RichJsonSingletonPorts, frames: readonly Uint8Array[], expected: string,
+) {
+  const handle = await ports.sha256.create();
+  let finished = false;
+  try {
+    for (const frame of frames) await ports.sha256.update(handle, frame);
+    const digest = await ports.sha256.finish(handle);
+    finished = true;
+    return digest === expected;
+  } finally {
+    if (!finished) await ports.sha256.discard(handle);
+  }
+}
+
+export function createV5BoundedCapturedShadowControl(ports: AndroidV5RichJsonSingletonPorts): DailyShadowControl {
+  let binding: ReturnType<typeof bindingFrom>;
+  let lengths: number[] = [];
+  let chunks: Uint8Array[] = [];
+  let active = false;
+  let closed = false;
+  let cancelled = false;
+  const stopped = new Error('host_cancelled');
+
+  return {
+    async execute(control, body) {
+      if (control === dispose && body === '' && !active) {
+        closed = true;
+        binding = undefined;
+        chunks = [];
+        return success(null);
+      }
+      if (closed || active) return invalid();
+      if (!binding) {
+        const first = control === beginV5BoundedCapture ? decodeBoundedV5ComparisonFrame(body, 1_024) : undefined;
+        binding = first && bindingFrom(first);
+        if (!binding) return invalid();
+        const widths = binding.render.frameByteLength;
+        lengths = [binding.semanticConfiguration.byteLength, ...parts(binding.semanticBatch.byteLength),
+          widths.renderConfiguration, ...parts(widths.renderBatch)];
+        return success({ nextPart: 1 });
+      }
+      const index = chunks.length;
+      if (index < lengths.length && control === command('acceptBoundV5SizedPart', index + 1)) {
+        const frame = decodeV5ComparisonFrame(body, [lengths[index]!]);
+        if (!frame) return invalid();
+        chunks.push(frame);
+        return success({ nextPart: index + 2 });
+      }
+      if (index !== lengths.length || control !== finish || body !== '') return invalid();
+
+      active = true;
+      try {
+        const sourceCount = parts(binding.semanticBatch.byteLength).length;
+        const sourceConfig = chunks[0]!;
+        const sourceBatch = chunks.slice(1, sourceCount + 1);
+        if (!await matchesV5CaptureDigest(ports, [sourceConfig], binding.semanticConfiguration.sha256) ||
+            !await matchesV5CaptureDigest(ports, sourceBatch, binding.semanticBatch.sha256)) return invalid();
+        const result = await computeAndroidV5SemanticResultWithLength(
+          sourceConfig, joined(sourceBatch), binding.render.frameByteLength.semanticResult,
+          { isCancelled: () => cancelled }, ports.yieldToHost,
+        );
+        if (!result) throw stopped;
+        const plan = await planAndroidV5BoundedRichSelection({
+          sha256: ports.sha256,
+          async yieldToHost() {
+            await ports.yieldToHost();
+            if (cancelled) throw stopped;
+          },
+        }, {
+          renderConfiguration: chunks[sourceCount + 1]!,
+          renderBatch: joined(chunks.slice(sourceCount + 2)), semanticResult: result,
+        }, binding.render, binding.mask, binding.units);
+        if (cancelled) throw stopped;
+        return success({ plan: plan.plan, chunksBase64: plan.artifactBytes.map(encodeV5ComparisonFrame) });
+      } catch (error) {
+        if (error === stopped) return failure('host', 'host_cancelled');
+        if (error instanceof SemanticFailure || error instanceof AndroidV5RichJsonSingletonFailure) {
+          return failure('render', error.code);
+        }
+        throw error;
+      } finally {
+        active = false;
+        closed = true;
+        binding = undefined;
+        chunks = [];
+      }
+    },
+    cancel() {
+      if (active) cancelled = true;
+    },
+  };
+}

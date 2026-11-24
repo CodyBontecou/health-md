@@ -58,7 +58,7 @@ internal enum class V5BoundComparison(
     )
 
     val requiresCapture: Boolean get() = measuredSelection != null || this == MARKDOWN_BASES
-    private val formatMask: Int get() = formats.sumOf { 1 shl v5FormatOrder.indexOf(it) }
+    val formatMask: Int get() = formats.sumOf { 1 shl v5FormatOrder.indexOf(it) }
     val leadingMarkdownArtifacts: Int get() =
         formats.takeWhile { it == ExportFormat.MARKDOWN || it == ExportFormat.OBSIDIAN_BASES }.size
 
@@ -125,11 +125,20 @@ internal class NativeTypeScriptV5BoundPlanner(
             val capture = input.v5CapturedSemanticInput
             val units = request.customization.unitPreference
             val metric = units == UnitPreference.METRIC
+            val sourceConfiguration = capture?.configurationBytes()
+            val sourceBatch = capture?.batchBytes()
+            val firstMeasuredSourceBatch = if (metric) 77_733 else 77_736
+            val measured = batch != null &&
+                (if (metric) scope.admitsMetric(configuration.size, batch.size, semantic.size)
+                else scope.admits(configuration.size, batch.size, semantic.size))
+            val measuredCapture = sourceConfiguration?.size == 1954 &&
+                ((sourceBatch?.size == firstMeasuredSourceBatch && semantic.size == 41_564) ||
+                    (sourceBatch?.size == firstMeasuredSourceBatch - 1 && semantic.size == 41_563))
+            val bounded = !measured || (capture != null && !measuredCapture)
             if (request.formats != scope.formats || request.ids.requestId != input.requestId ||
                 request.ids.sessionId != input.sessionId || batch == null ||
-                !(if (metric) scope.admitsMetric(configuration.size, batch.size, semantic.size)
-                else scope.admits(configuration.size, batch.size, semantic.size)) ||
-                ((scope.requiresCapture || metric) && capture == null)
+                ((scope.requiresCapture || metric || bounded) && capture == null) ||
+                (bounded && (configuration.size !in 1..4_096 || batch.size !in 1..131_072 || semantic.size !in 1..65_536))
             ) {
                 throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
             }
@@ -140,11 +149,13 @@ internal class NativeTypeScriptV5BoundPlanner(
                 put("ownerDate", request.data.date.toString())
                 put("frameSha256", buildJsonObject { frames.forEach { (key, value) -> put(key, sha256Hex(value)) } })
                 put("frameByteLength", buildJsonObject { frames.forEach { (key, value) -> put(key, value.size) } })
-            }.toString().encodeToByteArray()
-            if (binding.size != 488) throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
-            val chunks = if (batch.size <= 65_536) listOf(binding, configuration, batch, semantic)
-                else listOf(binding, configuration, batch.copyOfRange(0, 65_536),
-                    batch.copyOfRange(65_536, batch.size), semantic)
+            }
+            val bindingBytes = binding.toString().encodeToByteArray()
+            if (!bounded && bindingBytes.size != 488) {
+                throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
+            }
+            fun parts(bytes: ByteArray): List<ByteArray> = if (bytes.size <= 65_536) listOf(bytes) else
+                listOf(bytes.copyOfRange(0, 65_536), bytes.copyOfRange(65_536, bytes.size))
 
             val host = hostFactory.create()
             var complete = false
@@ -158,19 +169,37 @@ internal class NativeTypeScriptV5BoundPlanner(
                         if (accepted.number("nextPart", parts.size) != index + 1) invalidResponse()
                     }
                 }
-                if (capture != null) {
-                    val sourceConfiguration = capture.configurationBytes()
-                    val sourceBatch = capture.batchBytes()
-                    val digests = buildJsonObject {
-                        put("configuration", sha256Hex(sourceConfiguration))
-                        put("batch", sha256Hex(sourceBatch))
+                val finish = if (bounded) {
+                    val rawConfig = requireNotNull(sourceConfiguration)
+                    val rawBatch = requireNotNull(sourceBatch)
+                    fun identity(bytes: ByteArray) = buildJsonObject {
+                        put("byteLength", bytes.size)
+                        put("sha256", sha256Hex(bytes))
+                    }
+                    val descriptor = buildJsonObject {
+                        put("units", if (metric) "metric" else "imperial")
+                        put("formatMask", scope.formatMask)
+                        put("render", binding)
+                        put("semanticConfiguration", identity(rawConfig))
+                        put("semanticBatch", identity(rawBatch))
                     }.toString().encodeToByteArray()
-                    upload("acceptV5CapturedSemanticPart", listOf(digests, sourceConfiguration,
-                        sourceBatch.copyOfRange(0, 65_536), sourceBatch.copyOfRange(65_536, sourceBatch.size)))
-                    if (transport.call("produceV5CapturedSemantic") !== JsonNull) invalidResponse()
+                    upload("acceptBoundV5SizedPart", listOf(descriptor, rawConfig) + parts(rawBatch) +
+                        configuration + parts(batch))
+                    "planBoundV5Sized"
+                } else {
+                    if (sourceConfiguration != null && sourceBatch != null) {
+                        val digests = buildJsonObject {
+                            put("configuration", sha256Hex(sourceConfiguration))
+                            put("batch", sha256Hex(sourceBatch))
+                        }.toString().encodeToByteArray()
+                        upload("acceptV5CapturedSemanticPart", listOf(digests, sourceConfiguration) + parts(sourceBatch))
+                        if (transport.call("produceV5CapturedSemantic") !== JsonNull) invalidResponse()
+                    }
+                    val render = listOf(bindingBytes, configuration) + parts(batch)
+                    upload(scope.uploadFor(units), if (capture == null) render + semantic else render)
+                    scope.finishFor(units)
                 }
-                upload(scope.uploadFor(units), if (capture == null) chunks else chunks.dropLast(1))
-                val result = readPlan(transport.call(scope.finishFor(units)), request)
+                val result = readPlan(transport.call(finish), request)
                 if (transport.call("disposeSession") !== JsonNull) invalidResponse()
                 complete = true
                 result

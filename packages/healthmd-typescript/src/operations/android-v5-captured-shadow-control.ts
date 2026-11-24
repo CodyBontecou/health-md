@@ -1,6 +1,9 @@
 import { decodeUtf8 } from '../encoding/utf8.js';
 import { SemanticFailure } from '../domain/android-frozen-sdk.js';
 import type { DailyShadowControl } from './daily-shadow-control.js';
+import {
+  beginV5BoundedCapture, createV5BoundedCapturedShadowControl, matchesV5CaptureDigest,
+} from './android-v5-bounded-captured-shadow-control.js';
 import { computeAndroidV5RichSemanticResult } from './android-v5-rich-semantic-result.js';
 import type { AndroidV5RichJsonSingletonPorts } from './android-v5-rich-json-singleton-plan.js';
 import {
@@ -26,21 +29,20 @@ const formats = [
   ...v5MeasuredSelectionControls,
 ] as const;
 
-async function matchesDigest(ports: AndroidV5RichJsonSingletonPorts, frames: readonly Uint8Array[], expected: string) {
-  const handle = await ports.sha256.create();
-  let finished = false;
-  try {
-    for (const frame of frames) await ports.sha256.update(handle, frame);
-    const digest = await ports.sha256.finish(handle);
-    finished = true;
-    return digest === expected;
-  } finally {
-    if (!finished) await ports.sha256.discard(handle);
-  }
-}
-
 /** Native capture goes through TypeScript reduction before the existing bound renderer. */
 export function createV5CapturedShadowControl(ports: AndroidV5RichJsonSingletonPorts): DailyShadowControl {
+  let selected: DailyShadowControl | undefined;
+  return {
+    execute(control, body) {
+      selected ??= control === beginV5BoundedCapture
+        ? createV5BoundedCapturedShadowControl(ports) : createV5MeasuredCapturedShadowControl(ports);
+      return selected.execute(control, body);
+    },
+    cancel() { selected?.cancel(); },
+  };
+}
+
+function createV5MeasuredCapturedShadowControl(ports: AndroidV5RichJsonSingletonPorts): DailyShadowControl {
   const chunks: Uint8Array[] = [];
   let semantic: Uint8Array | undefined;
   let render: DailyShadowControl | undefined;
@@ -71,8 +73,8 @@ export function createV5CapturedShadowControl(ports: AndroidV5RichJsonSingletonP
         try {
           const identity = decodeUtf8(chunks[0]!);
           const match = identity?.match(/^\{"configuration":"([0-9a-f]{64})","batch":"([0-9a-f]{64})"\}$/u);
-          if (!match || !await matchesDigest(ports, [chunks[1]!], match[1]!) ||
-              !await matchesDigest(ports, chunks.slice(2), match[2]!)) return invalid();
+          if (!match || !await matchesV5CaptureDigest(ports, [chunks[1]!], match[1]!) ||
+              !await matchesV5CaptureDigest(ports, chunks.slice(2), match[2]!)) return invalid();
           const batch = new Uint8Array(chunks[2]!.length + chunks[3]!.length);
           batch.set(chunks[2]!);
           batch.set(chunks[3]!, chunks[2]!.length);

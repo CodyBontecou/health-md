@@ -37,6 +37,10 @@ import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.HeartData
+import com.healthmd.domain.model.MindfulnessData
+import com.healthmd.domain.model.MobilityData
+import com.healthmd.domain.model.NutritionData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.UnitPreference
 import com.healthmd.export.ExportSignatureFixtures
@@ -144,6 +148,12 @@ class AnalyticalV5BoundRichPairWriterTest {
     @Test fun followingMetricUnitsPreserveAllSelectedPlans() =
         verifyScopes(V5BoundComparison.entries, Owner.FOLLOWING, units = UnitPreference.METRIC)
 
+    @Test fun variedImperialCapturePreservesAllSelectedPlans() =
+        verifyScopes(V5BoundComparison.entries, Owner.ORIGINAL, varied = true)
+
+    @Test fun variedMetricCapturePreservesAllSelectedPlans() =
+        verifyScopes(V5BoundComparison.entries, Owner.FOLLOWING, units = UnitPreference.METRIC, varied = true)
+
     private val measuredSelections = V5BoundComparison.entries.filter {
         it.requiresCapture && it != V5BoundComparison.MARKDOWN_BASES
     }
@@ -154,6 +164,10 @@ class AnalyticalV5BoundRichPairWriterTest {
 
     private val metricCases by lazy {
         measuredCases("android-v5-rich-metric-format-native-v1.json")
+    }
+
+    private val variedCases by lazy {
+        measuredCases("android-v5-rich-variable-format-native-v1.json")
     }
 
     private fun measuredCases(name: String): kotlinx.serialization.json.JsonArray {
@@ -169,6 +183,7 @@ class AnalyticalV5BoundRichPairWriterTest {
     private fun verifyScopes(
         scopes: List<V5BoundComparison>, owner: Owner, alternatePrimaries: Boolean = false,
         units: UnitPreference = UnitPreference.IMPERIAL,
+        varied: Boolean = false,
     ): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
         assumeTrue("Configured debug v5 shadow and host JNI are required",
@@ -179,9 +194,13 @@ class AnalyticalV5BoundRichPairWriterTest {
         try {
             TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
             System.setProperty(property, requireNotNull(library))
-            val data = when (owner) {
+            val original = when (owner) {
                 Owner.ORIGINAL -> ExportSignatureFixtures.syntheticDay
                 Owner.FOLLOWING -> readFollowingCapture()
+            }
+            val data = if (!varied) original else when (owner) {
+                Owner.ORIGINAL -> original.copy(nutrition = NutritionData(), mobility = MobilityData())
+                Owner.FOLLOWING -> original.copy(heart = HeartData(), mindfulness = MindfulnessData())
             }
             for (scope in scopes) {
                 if (alternatePrimaries) {
@@ -189,7 +208,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                         verifyWriter(scope, owner, data, Case.MARKED, primary)
                     }
                 } else {
-                    for (case in Case.entries) verifyWriter(scope, owner, data, case, units = units)
+                    for (case in Case.entries) verifyWriter(scope, owner, data, case, units = units, varied = varied)
                 }
             }
             if (alternatePrimaries) {
@@ -220,6 +239,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         expectedScope: V5BoundComparison, owner: Owner, data: HealthData, case: Case,
         primary: ExportFormat = expectedScope.formats.first(),
         units: UnitPreference = UnitPreference.IMPERIAL,
+        varied: Boolean = false,
     ) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val storeRoot = Files.createTempDirectory("healthmd-rich-pair-settings-").toFile()
@@ -276,8 +296,11 @@ class AnalyticalV5BoundRichPairWriterTest {
                 val capture = requireNotNull(input.v5CapturedSemanticInput)
                 assertEquals(1954, capture.configurationBytes().size)
                 val firstBatchSize = if (units == UnitPreference.IMPERIAL) 77_736 else 77_733
-                assertEquals(if (owner == Owner.ORIGINAL) firstBatchSize else firstBatchSize - 1, capture.batchBytes().size)
-                val expectedFrames = if (units == UnitPreference.METRIC) null else when (scope) {
+                val batchSize = if (varied) {
+                    if (owner == Owner.ORIGINAL) 51_572 else 72_832
+                } else if (owner == Owner.ORIGINAL) firstBatchSize else firstBatchSize - 1
+                assertEquals(batchSize, capture.batchBytes().size)
+                val expectedFrames = if (varied || units == UnitPreference.METRIC) null else when (scope) {
                     V5BoundComparison.FOUR_FORMATS -> owner.fourFrames
                     V5BoundComparison.MARKDOWN_BASES -> if (owner == Owner.ORIGINAL)
                         listOf(1230, 51_065, 41_564) else listOf(1230, 51_062, 41_563)
@@ -296,11 +319,16 @@ class AnalyticalV5BoundRichPairWriterTest {
                     object : TypeScriptDailyShadowHostClient by host {
                         override fun execute(controlJSON: String, chunkBase64: String): String {
                             val crossedOperation = when (case) {
-                                Case.CROSSED_INPUT -> scope.uploadFor(units)
-                                Case.CROSSED_CAPTURE -> "acceptV5CapturedSemanticPart"
+                                Case.CROSSED_INPUT -> if (varied) "acceptBoundV5SizedPart" else scope.uploadFor(units)
+                                Case.CROSSED_CAPTURE -> if (varied) "acceptBoundV5SizedPart" else "acceptV5CapturedSemanticPart"
                                 else -> null
                             }
-                            if (crossedOperation == null || controlJSON != """{"version":1,"op":"$crossedOperation","index":2}""") {
+                            val index = if (varied && case == Case.CROSSED_INPUT) {
+                                if (batchSize <= 65_536) 4 else 5
+                            } else 2
+                            if (crossedOperation == null ||
+                                controlJSON != """{"version":1,"op":"$crossedOperation","index":$index}"""
+                            ) {
                                 return host.execute(controlJSON, chunkBase64)
                             }
                             val crossed = Base64.getDecoder().decode(chunkBase64)
@@ -341,11 +369,11 @@ class AnalyticalV5BoundRichPairWriterTest {
             assertTrue((if (case == Case.UNMARKED) export() else withInteractiveRouteConsent { export() }).isFullSuccess)
             val nativePlan = nativePlans.single()
             assertSame(nativePlan, selections.single().plan)
-            if (units == UnitPreference.METRIC || expectedScope in measuredSelections) {
+            if (varied || units == UnitPreference.METRIC || expectedScope in measuredSelections) {
                 val metric = units == UnitPreference.METRIC
                 val label = if (metric) "planBoundV5MetricSelection" else "planBoundV5Selection"
-                val mask = expectedScope.finishFor(units).removePrefix(label)
-                val cases = if (metric) metricCases else measuredCases
+                val mask = if (varied) expectedScope.formatMask.toString() else expectedScope.finishFor(units).removePrefix(label)
+                val cases = if (varied) variedCases else if (metric) metricCases else measuredCases
                 val evidence = cases.map { it.jsonObject }.single {
                     it.getValue("owner_date").jsonPrimitive.content == data.date.toString() &&
                         it.getValue("format_mask").jsonPrimitive.content == mask

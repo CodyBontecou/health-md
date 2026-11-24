@@ -24,7 +24,17 @@ export async function computeAndroidV5RichSemanticResult(
   if (configuration.byteLength !== configurationLength || resultLength === undefined) {
     throw new SemanticFailure('host_scope_unsupported');
   }
+  return computeAndroidV5SemanticResultWithLength(configuration, batch, resultLength, cancellation, yieldToHost);
+}
 
+export async function computeAndroidV5SemanticResultWithLength(
+  configuration: Uint8Array, batch: Uint8Array, resultLength: number,
+  cancellation: CancellationProbe, yieldToHost: () => Promise<void>,
+): Promise<Uint8Array | null> {
+  if (cancellation.isCancelled()) return null;
+  if (!Number.isSafeInteger(resultLength) || resultLength < 1 || resultLength > 65_536) {
+    throw new SemanticFailure('host_scope_unsupported');
+  }
   // The parser yields. Retain both snapshots before giving control to the host.
   const ownedBatch = new Uint8Array(batch);
   const session = await createAndroidAnalyticalV5SdkSemanticSession(configuration, {

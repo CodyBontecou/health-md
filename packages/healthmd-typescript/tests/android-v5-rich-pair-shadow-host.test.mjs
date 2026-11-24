@@ -358,6 +358,74 @@ test('metric rendering refuses an imperial reduction from the same capture owner
   assert.equal(host.trace().activeHashes, 0);
 });
 
+const variableFixture = read('./fixtures/android-v5-rich-variable-format-native-v1.json');
+assert.equal(digest(variableFixture), 'f5f12ae54a2ef5150a8d8168f126fd0acb3b2cfd1d37bacd3ac4d3a9c5115349');
+const variableCaptures = JSON.parse(variableFixture);
+
+function boundedFrames(row) {
+  const capture = variableCaptures.semantic_inputs[row.owner_date];
+  const renderConfig = Buffer.from(row.render_configuration);
+  const renderBatch = Buffer.from(variableCaptures.render_batches[row.frame_sha256.renderBatch]);
+  const rawConfig = Buffer.from(capture.configurationUtf8);
+  const rawBatch = Buffer.from(capture.batchUtf8);
+  const configuration = JSON.parse(row.render_configuration);
+  const descriptor = {
+    units: configuration.unit_system, formatMask: row.format_mask,
+    render: { requestId: configuration.request_id, sessionId: configuration.session_id, ownerDate: row.owner_date,
+      frameSha256: row.frame_sha256, frameByteLength: {
+        renderConfiguration: renderConfig.length, renderBatch: renderBatch.length,
+        semanticResult: Buffer.byteLength(capture.semanticResult),
+      } },
+    semanticConfiguration: { byteLength: rawConfig.length, sha256: capture.configurationSha256 },
+    semanticBatch: { byteLength: rawBatch.length, sha256: capture.batchSha256 },
+  };
+  const chunks = bytes => bytes.length <= 65_536 ? [bytes] : [bytes.subarray(0, 65_536), bytes.subarray(65_536)];
+  return { descriptor, parts: [rawConfig, ...chunks(rawBatch), renderConfig, ...chunks(renderBatch)] };
+}
+
+const sizedPart = 'acceptBoundV5SizedPart';
+const sizedPlan = 'planBoundV5Sized';
+const encoded = value => Buffer.from(JSON.stringify(value));
+
+test('bounded capture compares 30 varied native plans with exact signed-profile bytes', async () => {
+  assert.equal(variableCaptures.cases.length, 30);
+  for (const row of variableCaptures.cases) {
+    const { descriptor, parts } = boundedFrames(row);
+    const host = bundledHost('v5-captured-shadow-host.js');
+    await upload(host, [encoded(descriptor), ...parts], sizedPart);
+    const reply = await host.execute(sizedPlan);
+    assert.equal(reply.ok, true, JSON.stringify([row.owner_date, row.format_mask, reply.error]));
+    const { items, total_byte_count, ...headers } = reply.result.plan;
+    const nativeWire = JSON.stringify({ ...headers, total_byte_count,
+      items: items.map((item, i) => ({ ...item, content_base64: reply.result.chunksBase64[i] })) });
+    assert.equal(digest(nativeWire), row.native_plan_sha256, `${row.owner_date} mask ${row.format_mask}`);
+    assert.deepEqual(await host.execute('disposeSession'), { ok: true, result: null });
+  }
+});
+
+test('bounded capture rejects oversized declarations, crossed frames, and cancellation', async () => {
+  const { descriptor, parts } = boundedFrames(variableCaptures.cases[0]);
+  const oversized = bundledHost('v5-captured-shadow-host.js');
+  const over = { ...descriptor, semanticBatch: { ...descriptor.semanticBatch, byteLength: 131_073 } };
+  assert.deepEqual(await oversized.execute(sizedPart, encoded(over), { index: 0 }), invalid);
+  assert.equal(oversized.trace().completedHashes, 0);
+
+  const crossed = bundledHost('v5-captured-shadow-host.js');
+  const changed = Buffer.from(parts[1]);
+  changed[8] ^= 1;
+  await upload(crossed, [encoded(descriptor), parts[0], changed, ...parts.slice(2)], sizedPart);
+  assert.deepEqual(await crossed.execute(sizedPlan), invalid);
+  assert.equal(crossed.trace().activeHashes, 0);
+
+  const stopped = bundledHost('v5-captured-shadow-host.js', 2);
+  await upload(stopped, [encoded(descriptor), ...parts], sizedPart);
+  assert.deepEqual(await stopped.execute(sizedPlan), {
+    ok: false, error: { stage: 'host', code: 'host_cancelled', message: 'host_cancelled' },
+  });
+  assert.deepEqual(await stopped.execute(sizedPlan), invalid);
+  assert.equal(stopped.trace().activeHashes, 0);
+});
+
 test('closed operation names, order and measured frame shapes fail before native hashing', async () => {
   const host = bundledHost();
   const first = frames(original[0]);

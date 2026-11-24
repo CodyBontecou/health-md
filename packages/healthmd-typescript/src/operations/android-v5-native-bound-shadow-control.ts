@@ -23,10 +23,15 @@ export function encodeV5ComparisonFrame(bytes: Uint8Array): string {
 }
 
 export function decodeV5ComparisonFrame(text: string, lengths: readonly number[]): Uint8Array | undefined {
-  if (!lengths.some(length => text.length === Math.ceil(length / 3) * 4) ||
-      !/^[A-Za-z0-9+/]+={0,2}$/u.test(text)) return undefined;
+  if (!lengths.some(length => text.length === Math.ceil(length / 3) * 4)) return undefined;
+  const bytes = decodeBoundedV5ComparisonFrame(text, Math.max(...lengths));
+  return bytes !== undefined && lengths.includes(bytes.length) ? bytes : undefined;
+}
+
+export function decodeBoundedV5ComparisonFrame(text: string, maximum: number): Uint8Array | undefined {
+  if (text.length > Math.ceil(maximum / 3) * 4 || !/^[A-Za-z0-9+/]+={0,2}$/u.test(text)) return undefined;
   const bytes = decodeBase64UrlNoPad(text.replace(/=+$/u, '').replaceAll('+', '-').replaceAll('/', '_'));
-  return bytes !== undefined && lengths.includes(bytes.length) && encodeV5ComparisonFrame(bytes) === text ? bytes : undefined;
+  return bytes !== undefined && bytes.length <= maximum && encodeV5ComparisonFrame(bytes) === text ? bytes : undefined;
 }
 
 const success = (result: unknown) => JSON.stringify({ ok: true, result });
