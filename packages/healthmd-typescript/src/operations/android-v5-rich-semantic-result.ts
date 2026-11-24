@@ -4,7 +4,10 @@ import { exactScalars } from '../encoding/numbers.js';
 import type { CancellationProbe } from './android-frozen-daily-shadow.types.js';
 
 const configurationLength = 1954;
-const resultLengthByBatchLength = new Map([[77_736, 41_564], [77_735, 41_563]]);
+const resultLengthByBatchLength = new Map([
+  [77_736, 41_564], [77_735, 41_563],
+  [77_733, 41_564], [77_732, 41_563],
+]);
 
 /**
  * Produce the canonical semantic result from the native SDK facts. The bounded

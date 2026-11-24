@@ -138,14 +138,28 @@ class AnalyticalV5BoundRichPairWriterTest {
     @Test fun followingAlternateLegacyPrimariesPreserveAllSelectedPlans() =
         verifyScopes(V5BoundComparison.entries, Owner.FOLLOWING, alternatePrimaries = true)
 
+    @Test fun metricUnitsPreserveAllSelectedPlans() =
+        verifyScopes(V5BoundComparison.entries, Owner.ORIGINAL, units = UnitPreference.METRIC)
+
+    @Test fun followingMetricUnitsPreserveAllSelectedPlans() =
+        verifyScopes(V5BoundComparison.entries, Owner.FOLLOWING, units = UnitPreference.METRIC)
+
     private val measuredSelections = V5BoundComparison.entries.filter {
         it.requiresCapture && it != V5BoundComparison.MARKDOWN_BASES
     }
 
     private val measuredCases by lazy {
+        measuredCases("android-v5-rich-remaining-format-native-v1.json")
+    }
+
+    private val metricCases by lazy {
+        measuredCases("android-v5-rich-metric-format-native-v1.json")
+    }
+
+    private fun measuredCases(name: String): kotlinx.serialization.json.JsonArray {
         val fixture = TypeScriptDailyShadowTestSupport.root()
-            .resolve("packages/healthmd-typescript/tests/fixtures/android-v5-rich-remaining-format-native-v1.json")
-        Json.parseToJsonElement(Files.readAllBytes(fixture).decodeToString(throwOnInvalidSequence = true))
+            .resolve("packages/healthmd-typescript/tests/fixtures").resolve(name)
+        return Json.parseToJsonElement(Files.readAllBytes(fixture).decodeToString(throwOnInvalidSequence = true))
             .jsonObject.getValue("cases").jsonArray
     }
 
@@ -154,6 +168,7 @@ class AnalyticalV5BoundRichPairWriterTest {
 
     private fun verifyScopes(
         scopes: List<V5BoundComparison>, owner: Owner, alternatePrimaries: Boolean = false,
+        units: UnitPreference = UnitPreference.IMPERIAL,
     ): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
         assumeTrue("Configured debug v5 shadow and host JNI are required",
@@ -174,7 +189,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                         verifyWriter(scope, owner, data, Case.MARKED, primary)
                     }
                 } else {
-                    for (case in Case.entries) verifyWriter(scope, owner, data, case)
+                    for (case in Case.entries) verifyWriter(scope, owner, data, case, units = units)
                 }
             }
             if (alternatePrimaries) {
@@ -204,6 +219,7 @@ class AnalyticalV5BoundRichPairWriterTest {
     private suspend fun verifyWriter(
         expectedScope: V5BoundComparison, owner: Owner, data: HealthData, case: Case,
         primary: ExportFormat = expectedScope.formats.first(),
+        units: UnitPreference = UnitPreference.IMPERIAL,
     ) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val storeRoot = Files.createTempDirectory("healthmd-rich-pair-settings-").toFile()
@@ -217,7 +233,7 @@ class AnalyticalV5BoundRichPairWriterTest {
 
             val settings = ExportSettings(exportFormat = primary,
                 exportFormats = expectedScope.formats.toSet(),
-                formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = UnitPreference.IMPERIAL))
+                formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = units))
             val store = PreferenceDataStoreFactory.create(scope = storeScope) { storeRoot.resolve("export.preferences_pb") }
             val repositorySettings = SettingsRepositoryImpl(store, context)
             repositorySettings.saveExportFolderUri(ForegroundOwnedDocumentsProvider.TREE_URI)
@@ -226,6 +242,7 @@ class AnalyticalV5BoundRichPairWriterTest {
             val saved = repositorySettings.getExportSettings()
             assertEquals(primary, saved.exportFormat)
             assertEquals(expectedScope.formats.toSet(), saved.selectedExportFormats)
+            assertEquals(units, saved.formatCustomization.unitPreference)
 
             val provider = mockk<HealthConnectDataProvider>()
             every { provider.providerId } returns "health_connect"
@@ -258,8 +275,9 @@ class AnalyticalV5BoundRichPairWriterTest {
                 assertSame(offers.single(), input)
                 val capture = requireNotNull(input.v5CapturedSemanticInput)
                 assertEquals(1954, capture.configurationBytes().size)
-                assertEquals(if (owner == Owner.ORIGINAL) 77_736 else 77_735, capture.batchBytes().size)
-                val expectedFrames = when (scope) {
+                val firstBatchSize = if (units == UnitPreference.IMPERIAL) 77_736 else 77_733
+                assertEquals(if (owner == Owner.ORIGINAL) firstBatchSize else firstBatchSize - 1, capture.batchBytes().size)
+                val expectedFrames = if (units == UnitPreference.METRIC) null else when (scope) {
                     V5BoundComparison.FOUR_FORMATS -> owner.fourFrames
                     V5BoundComparison.MARKDOWN_BASES -> if (owner == Owner.ORIGINAL)
                         listOf(1230, 51_065, 41_564) else listOf(1230, 51_062, 41_563)
@@ -278,7 +296,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                     object : TypeScriptDailyShadowHostClient by host {
                         override fun execute(controlJSON: String, chunkBase64: String): String {
                             val crossedOperation = when (case) {
-                                Case.CROSSED_INPUT -> scope.upload
+                                Case.CROSSED_INPUT -> scope.uploadFor(units)
                                 Case.CROSSED_CAPTURE -> "acceptV5CapturedSemanticPart"
                                 else -> null
                             }
@@ -323,15 +341,12 @@ class AnalyticalV5BoundRichPairWriterTest {
             assertTrue((if (case == Case.UNMARKED) export() else withInteractiveRouteConsent { export() }).isFullSuccess)
             val nativePlan = nativePlans.single()
             assertSame(nativePlan, selections.single().plan)
-            if (expectedScope == V5BoundComparison.FOUR_FORMATS) {
-                assertEquals(owner.markdownCounts + owner.counts, nativePlan.items.map { it.byteCount })
-                assertEquals(owner.markdownDigests + owner.digests, nativePlan.items.map { it.sha256 })
-            } else if (expectedScope == V5BoundComparison.MARKDOWN_BASES) {
-                assertEquals(owner.markdownCounts, nativePlan.items.map { it.byteCount })
-                assertEquals(owner.markdownDigests, nativePlan.items.map { it.sha256 })
-            } else if (expectedScope in measuredSelections) {
-                val mask = expectedScope.finish.removePrefix("planBoundV5Selection")
-                val evidence = measuredCases.map { it.jsonObject }.single {
+            if (units == UnitPreference.METRIC || expectedScope in measuredSelections) {
+                val metric = units == UnitPreference.METRIC
+                val label = if (metric) "planBoundV5MetricSelection" else "planBoundV5Selection"
+                val mask = expectedScope.finishFor(units).removePrefix(label)
+                val cases = if (metric) metricCases else measuredCases
+                val evidence = cases.map { it.jsonObject }.single {
                     it.getValue("owner_date").jsonPrimitive.content == data.date.toString() &&
                         it.getValue("format_mask").jsonPrimitive.content == mask
                 }
@@ -340,6 +355,12 @@ class AnalyticalV5BoundRichPairWriterTest {
                     nativePlan.items.map { it.byteCount })
                 assertEquals(artifacts.map { it.getValue("sha256").jsonPrimitive.content },
                     nativePlan.items.map { it.sha256 })
+            } else if (expectedScope == V5BoundComparison.FOUR_FORMATS) {
+                assertEquals(owner.markdownCounts + owner.counts, nativePlan.items.map { it.byteCount })
+                assertEquals(owner.markdownDigests + owner.digests, nativePlan.items.map { it.sha256 })
+            } else if (expectedScope == V5BoundComparison.MARKDOWN_BASES) {
+                assertEquals(owner.markdownCounts, nativePlan.items.map { it.byteCount })
+                assertEquals(owner.markdownDigests, nativePlan.items.map { it.sha256 })
             } else {
                 val expectedIndices = expectedScope.formats.map { format -> if (format == ExportFormat.JSON) 0 else 1 }
                 assertEquals(expectedIndices.map(owner.counts::get), nativePlan.items.map { it.byteCount })

@@ -54,8 +54,9 @@ export function createV5MarkdownBasesShadowControl(ports: AndroidV5RichJsonSingl
 }
 
 export const v5MeasuredSelectionControls = androidV5MeasuredRichSelections.map(selection => {
-  const accept = `acceptBoundV5Selection${selection.mask}Part`;
-  const finish = `planBoundV5Selection${selection.mask}`;
+  const label = selection.units === 'metric' ? 'MetricSelection' : 'Selection';
+  const accept = `acceptBoundV5${label}${selection.mask}Part`;
+  const finish = `planBoundV5${label}${selection.mask}`;
   const shapes = selection.shapes.map(frameLengths);
   return [accept, finish, shapes[0]!.length - 1, (ports: AndroidV5RichJsonSingletonPorts) =>
     createV5NativeBoundShadowControl(ports, shapes, accept, finish,

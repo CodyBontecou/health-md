@@ -476,9 +476,13 @@ class HealthMdRustDailyAggregatePlanner(
         )
         val boundOwner = QualifiedForegroundV5BoundShadow.owns(request)
         val semanticBatch = semanticBatches.singleOrNull()
+        val originalSemanticBatchSize = when (request.customization.unitPreference) {
+            UnitPreference.IMPERIAL -> 77_736
+            UnitPreference.METRIC -> 77_733
+        }
         val capturedSemantic = if (boundOwner && semanticConfiguration.size == 1954 && semanticBatch != null &&
-            ((semanticBatch.size == 77_736 && semanticResult.size == 41_564) ||
-                (semanticBatch.size == 77_735 && semanticResult.size == 41_563))
+            ((semanticBatch.size == originalSemanticBatchSize && semanticResult.size == 41_564) ||
+                (semanticBatch.size == originalSemanticBatchSize - 1 && semanticResult.size == 41_563))
         ) V5CapturedSemanticInput(semanticConfiguration, semanticBatch) else null
         val input = ExportRenderInput(
             pin = pin,

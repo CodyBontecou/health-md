@@ -2,6 +2,7 @@ package com.healthmd.domain.exportengine
 
 import android.content.Context
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.UnitPreference
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
 import java.util.Base64
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +16,13 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 private val v5FormatOrder = listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
+private val metricSelectionWidths = listOf(
+    Triple(1211, 50_934, 50_931), Triple(1217, 42_996, 42_994), Triple(1228, 50_934, 50_931),
+    Triple(1207, 72_422, 72_419), Triple(1218, 77_580, 77_576), Triple(1224, 72_422, 72_419),
+    Triple(1235, 77_580, 77_576), Triple(1206, 62_946, 62_943), Triple(1217, 68_104, 68_100),
+    Triple(1223, 62_946, 62_943), Triple(1234, 68_104, 68_100), Triple(1213, 89_592, 89_588),
+    Triple(1224, 94_750, 94_745), Triple(1230, 89_592, 89_588), Triple(1241, 94_750, 94_745),
+)
 
 internal enum class V5BoundComparison(
     val formats: List<ExportFormat>,
@@ -50,8 +58,21 @@ internal enum class V5BoundComparison(
     )
 
     val requiresCapture: Boolean get() = measuredSelection != null || this == MARKDOWN_BASES
+    private val formatMask: Int get() = formats.sumOf { 1 shl v5FormatOrder.indexOf(it) }
     val leadingMarkdownArtifacts: Int get() =
         formats.takeWhile { it == ExportFormat.MARKDOWN || it == ExportFormat.OBSIDIAN_BASES }.size
+
+    fun uploadFor(units: UnitPreference): String =
+        if (units == UnitPreference.METRIC) "acceptBoundV5MetricSelection${formatMask}Part" else upload
+
+    fun finishFor(units: UnitPreference): String =
+        if (units == UnitPreference.METRIC) "planBoundV5MetricSelection$formatMask" else finish
+
+    fun admitsMetric(configuration: Int, batch: Int, semantic: Int): Boolean {
+        val (config, original, following) = metricSelectionWidths[formatMask - 1]
+        return configuration == config &&
+            ((batch == original && semantic == 41_564) || (batch == following && semantic == 41_563))
+    }
 
     fun admits(configuration: Int, batch: Int, semantic: Int): Boolean = when (this) {
         FOUR_FORMATS -> configuration == 1243 &&
@@ -102,10 +123,13 @@ internal class NativeTypeScriptV5BoundPlanner(
             val batch = input.renderBatches().singleOrNull()
             val semantic = input.semanticResultBytes()
             val capture = input.v5CapturedSemanticInput
+            val units = request.customization.unitPreference
+            val metric = units == UnitPreference.METRIC
             if (request.formats != scope.formats || request.ids.requestId != input.requestId ||
                 request.ids.sessionId != input.sessionId || batch == null ||
-                !scope.admits(configuration.size, batch.size, semantic.size) ||
-                (scope.requiresCapture && capture == null)
+                !(if (metric) scope.admitsMetric(configuration.size, batch.size, semantic.size)
+                else scope.admits(configuration.size, batch.size, semantic.size)) ||
+                ((scope.requiresCapture || metric) && capture == null)
             ) {
                 throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
             }
@@ -145,8 +169,8 @@ internal class NativeTypeScriptV5BoundPlanner(
                         sourceBatch.copyOfRange(0, 65_536), sourceBatch.copyOfRange(65_536, sourceBatch.size)))
                     if (transport.call("produceV5CapturedSemantic") !== JsonNull) invalidResponse()
                 }
-                upload(scope.upload, if (capture == null) chunks else chunks.dropLast(1))
-                val result = readPlan(transport.call(scope.finish), request)
+                upload(scope.uploadFor(units), if (capture == null) chunks else chunks.dropLast(1))
+                val result = readPlan(transport.call(scope.finishFor(units)), request)
                 if (transport.call("disposeSession") !== JsonNull) invalidResponse()
                 complete = true
                 result

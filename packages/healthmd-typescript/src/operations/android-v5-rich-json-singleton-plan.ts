@@ -56,25 +56,32 @@ const measuredStepsBodyFrames = {
 const measuredStepsBodyKeys = ['steps', 'weight_kg', 'height_m', 'bmi'] as const;
 const fourFormatOrder = ['markdown', 'obsidian_bases', 'json', 'csv'] as const;
 type RichFormat = typeof fourFormatOrder[number];
+type RichUnits = 'imperial' | 'metric';
+function measuredSelections(units: RichUnits, rows: ReadonlyArray<readonly [number, number, number, number]>) {
+  return Object.freeze(rows.map(([mask, renderConfiguration, original, following]) => Object.freeze({
+    mask, units,
+    formats: Object.freeze(fourFormatOrder.filter((_, index) => (mask & (1 << index)) !== 0)),
+    shapes: Object.freeze([
+      Object.freeze({ renderConfiguration, renderBatch: original, semanticResult: 41_564 }),
+      Object.freeze({ renderConfiguration, renderBatch: following, semanticResult: 41_563 }),
+    ]),
+  })));
+}
 export const androidV5MeasuredRichSelections = Object.freeze([
-  [1, 1213, 51_065, 51_062],
-  [2, 1219, 43_130, 43_128],
-  [5, 1220, 77_711, 77_707],
-  [6, 1226, 72_556, 72_553],
-  [7, 1237, 77_711, 77_707],
-  [9, 1219, 68_242, 68_238],
-  [10, 1225, 63_087, 63_084],
-  [11, 1236, 68_242, 68_238],
-  [13, 1226, 94_888, 94_883],
-  [14, 1232, 89_733, 89_729],
-].map(([mask, renderConfiguration, original, following]) => Object.freeze({
-  mask: mask!,
-  formats: Object.freeze(fourFormatOrder.filter((_, index) => (mask! & (1 << index)) !== 0)),
-  shapes: Object.freeze([
-    Object.freeze({ renderConfiguration: renderConfiguration!, renderBatch: original!, semanticResult: 41_564 }),
-    Object.freeze({ renderConfiguration: renderConfiguration!, renderBatch: following!, semanticResult: 41_563 }),
+  ...measuredSelections('imperial', [
+    [1, 1213, 51_065, 51_062], [2, 1219, 43_130, 43_128], [5, 1220, 77_711, 77_707],
+    [6, 1226, 72_556, 72_553], [7, 1237, 77_711, 77_707], [9, 1219, 68_242, 68_238],
+    [10, 1225, 63_087, 63_084], [11, 1236, 68_242, 68_238], [13, 1226, 94_888, 94_883],
+    [14, 1232, 89_733, 89_729],
   ]),
-})));
+  ...measuredSelections('metric', [
+    [1, 1211, 50_934, 50_931], [2, 1217, 42_996, 42_994], [3, 1228, 50_934, 50_931],
+    [4, 1207, 72_422, 72_419], [5, 1218, 77_580, 77_576], [6, 1224, 72_422, 72_419],
+    [7, 1235, 77_580, 77_576], [8, 1206, 62_946, 62_943], [9, 1217, 68_104, 68_100],
+    [10, 1223, 62_946, 62_943], [11, 1234, 68_104, 68_100], [12, 1213, 89_592, 89_588],
+    [13, 1224, 94_750, 94_745], [14, 1230, 89_592, 89_588], [15, 1241, 94_750, 94_745],
+  ]),
+]);
 type RichScope = 'rich-json' | 'rich-csv' | 'rich-json-csv' | 'measured-steps-body-json' |
   'rich-kotlin-four-formats' | 'rich-kotlin-markdown-bases';
 const registryDigest = '56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99';
@@ -415,6 +422,7 @@ async function prepareRichDay(
   ports: AndroidV5RichJsonSingletonPorts, frames: RichFrames, scope: RichScope,
   binding?: AndroidV5BoundRichJsonCsvBinding, nativeSized?: FrameIdentities,
   selection?: readonly RichFormat[],
+  units: RichUnits = 'imperial',
 ) {
   const pair = scope === 'rich-json-csv';
   const csvOnly = scope === 'rich-csv';
@@ -455,7 +463,7 @@ async function prepareRichDay(
     schema: 'healthmd.render_session_config', render_input_version: 1, artifact_plan_version: 1,
     canonical_model_version: 1, registry_version: 1, registry_sha256: registryDigest,
     profile: androidV5SparseStepsProfile, profile_revision: 1, render_profile_revision: 2,
-    calendar_time_zone: 'UTC', locale: 'en-US', unit_system: 'imperial', write_mode: 'overwrite',
+    calendar_time_zone: 'UTC', locale: 'en-US', unit_system: units, write_mode: 'overwrite',
     include_metadata: true, group_by_category: true, include_platform_extensions: false,
     raw_capture_status: 'not_requested', rollups: null, api: null,
   });
@@ -536,11 +544,13 @@ function renderCsvOnly(config: JsonValue, day: JsonValue, documents: ReadonlyMap
   return utf8(Array.from(renderFragments(config, day, 'csv', exactScalars)).join(''));
 }
 
-function renderJsonDocument(documents: ReadonlyMap<string, JsonValue>, date: string, measured: boolean): Uint8Array {
+function renderJsonDocument(
+  documents: ReadonlyMap<string, JsonValue>, date: string, measured: boolean, units: RichUnits = 'imperial',
+): Uint8Array {
   const root = orderedObject(object(documents.get('json_root')));
   expectFields(object(root.get('date')), { value_type: 'string', value: date });
   expectFields(object(root.get('type')), { value_type: 'string', value: 'health-data' });
-  expectFields(object(root.get('units')), { value_type: 'string', value: 'imperial' });
+  expectFields(object(root.get('units')), { value_type: 'string', value: units });
   expectFields(object(root.get('schemaProfile')), { value_type: 'string', value: 'android-analytical-v5' });
   expectFields(object(root.get('schemaVersion')), { value_type: 'number', decimal: '5' });
   if (measured) verifyMeasuredJsonShape(root);
@@ -744,9 +754,11 @@ export async function planAndroidV5NativeBoundRichSelection(
 ) {
   const owner = snapshotNativeBinding(binding, 5);
   const identity = nativeSizedIdentities(bindingField(binding, 'frameByteLength'), owner, selection.shapes);
-  const prepared = await prepareRichDay(ports, frames, 'rich-kotlin-markdown-bases', owner, identity, selection.formats);
+  const prepared = await prepareRichDay(ports, frames, 'rich-kotlin-markdown-bases', owner, identity,
+    selection.formats, selection.units);
   if (!selection.formats.includes('json')) expectFields(prepared.documents, { json_root: null });
-  const day = kotlinFrontmatterDay(prepared.renderDayValue);
+  const day = selection.formats.some(format => format === 'markdown' || format === 'obsidian_bases')
+    ? kotlinFrontmatterDay(prepared.renderDayValue) : prepared.renderDayValue;
   const items = [];
   const artifactBytes = [];
   let total = 0;
@@ -760,7 +772,7 @@ export async function planAndroidV5NativeBoundRichSelection(
           'text/markdown; charset=utf-8',
           renderKotlinMarkdown(prepared.configValue, day, format)] as const;
         case 'json': return ['.json', 'application/json',
-          renderJsonDocument(prepared.documents, prepared.date, false)] as const;
+          renderJsonDocument(prepared.documents, prepared.date, false, selection.units)] as const;
         case 'csv': return ['.csv', 'text/csv; charset=utf-8',
           utf8(Array.from(renderFragments(prepared.configValue, prepared.renderDayValue, 'csv', exactScalars)).join(''))] as const;
       }

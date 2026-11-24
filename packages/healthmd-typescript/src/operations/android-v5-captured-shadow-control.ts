@@ -16,7 +16,7 @@ const failure = (stage: 'host' | 'render', code: string) =>
   JSON.stringify({ ok: false, error: { stage, code, message: code } });
 const invalid = () => failure('render', 'invalid_request');
 const dispose = command('disposeSession');
-const semanticLengths = [[159], [1954], [65_536], [12_199, 12_200]];
+const semanticLengths = [[159], [1954], [65_536], [12_196, 12_197, 12_199, 12_200]];
 const formats = [
   ['acceptBoundV5FourFormatsPart', 'planBoundV5FourFormats', 4, createV5FourFormatShadowControl],
   ['acceptBoundV5MarkdownBasesPart', 'planBoundV5MarkdownBases', 3, createV5MarkdownBasesShadowControl],

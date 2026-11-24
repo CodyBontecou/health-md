@@ -38,7 +38,8 @@ internal object QualifiedForegroundV5BoundShadow {
         ExportArtifactMismatchDimension.BYTES,
     )
 
-    private class Owner(val data: HealthData?, val scope: V5BoundComparison?) : AbstractCoroutineContextElement(Key) {
+    private class Owner(val data: HealthData?, val scope: V5BoundComparison?, val settings: ExportSettings? = null) :
+        AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
         companion object Key : CoroutineContext.Key<Owner>
     }
@@ -51,17 +52,20 @@ internal object QualifiedForegroundV5BoundShadow {
             data.workouts.isEmpty() || data.plannedWorkouts.isEmpty() || data.medicalResources.resources.isEmpty()
         ) return block()
         // Explicit selections own the output formats. The legacy primary may differ in persisted settings.
-        val scope = settingsByScope.entries.singleOrNull {
-            it.value.copy(exportFormat = saved.exportFormat) == saved
+        val scope = settingsByScope.entries.singleOrNull { (_, expected) ->
+            expected.copy(
+                exportFormat = saved.exportFormat,
+                formatCustomization = expected.formatCustomization.copy(unitPreference = saved.formatCustomization.unitPreference),
+            ) == saved
         }?.key ?: return block()
-        return withContext(Owner(data, scope)) { block() }
+        return withContext(Owner(data, scope, saved)) { block() }
     }
 
     suspend fun owns(request: FrozenDailyAggregateExportRequest): Boolean {
         val owner = currentCoroutineContext()[Owner] ?: return false
         val data = owner.data ?: return false
         val scope = owner.scope ?: return false
-        val settings = settingsByScope.getValue(scope)
+        val settings = owner.settings ?: return false
         val clock = request.captureContext ?: return false
         return request.data == data &&
             request.profile == AndroidExportProfile.android_analytical_v5 && request.mode == ExportEngineMode.shadow &&
