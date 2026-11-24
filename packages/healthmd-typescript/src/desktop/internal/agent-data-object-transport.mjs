@@ -168,7 +168,10 @@ export function parseAgentDataObjectListPage(body) {
 
 /** Read-only egress to the configured endpoint. Owns active requests and the signing key. */
 export function openAgentDataObjectTransport({ url, bucket, prefix, credentials, extraCa }) {
-  const signer = openAgentDataObjectRequestPlans(url, bucket, prefix, credentials);
+  return bindAgentDataObjectTransport(openAgentDataObjectRequestPlans(url, bucket, prefix, credentials), extraCa);
+}
+
+export function bindAgentDataObjectTransport(signer, extraCa) {
   let ca;
   try {
     if (signer.endpoint.protocol === 'https') ca = roots(extraCa);

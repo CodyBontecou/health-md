@@ -1,11 +1,38 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { lstat, realpath } from 'node:fs/promises';
-import { isAbsolute } from 'node:path';
+import { homedir } from 'node:os';
+import { isAbsolute, join } from 'node:path';
 import { exactScalars } from '../../encoding/numbers.js';
 import { AgentDataCatalogFailure } from '../../operations/agent-data-catalog.js';
 import { readBoundFile } from './agent-data-filesystem.mjs';
 
 export const openError = message => new AgentDataCatalogFailure('open', message, 'open');
+
+export const cacheOpenFailures = Object.freeze([
+  'no private data directory is available',
+  'the Agent Data index path must be absolute',
+  'the Agent Data index path has no parent directory',
+  'the Agent Data index path must not be a symlink',
+  'the Agent Data index must be stored outside the grant file',
+  'the Agent Data index directory is inaccessible',
+  'the private Agent Data directory could not be created',
+  'the private Agent Data directory could not be restricted',
+  'the Agent Data index could not be created',
+  'the Agent Data index could not be encoded',
+  'the Agent Data index could not be written',
+  'the Agent Data index could not be committed',
+]);
+
+export function defaultAgentDataIndexPath(binding) {
+  const home = homedir();
+  const platformBase = process.platform === 'win32' ? process.env.LOCALAPPDATA : process.env.XDG_DATA_HOME;
+  let base;
+  if (process.platform === 'darwin' && isAbsolute(home ?? '')) base = join(home, 'Library', 'Application Support');
+  else if (process.platform !== 'darwin' && isAbsolute(platformBase ?? '')) base = platformBase;
+  else if (process.platform !== 'win32' && isAbsolute(home ?? '')) base = join(home, '.local', 'share');
+  if (!base) throw Error('no private data directory is available');
+  return join(base, 'Health.md', 'CLI', 'AgentData', 'v1', 'indexes', binding + '.json');
+}
 
 export function privateServePaths([group, verb, ...args], backing, optional = []) {
   if (group !== 'mcp' || verb !== 'serve-data') return;
@@ -18,7 +45,7 @@ export function privateServePaths([group, verb, ...args], backing, optional = []
     const name = flag.slice(2);
     if (!flag.startsWith('--') || !accepted.has(name) || paths.has(name)) return;
     const value = equal < 0 ? args[++at] : args[at].slice(equal + 1);
-    if (!value || (equal < 0 && value.startsWith('-'))) return;
+    if (value === undefined || (!value && name !== 'prefix') || (equal < 0 && value.startsWith('-'))) return;
     paths.set(name, value);
   }
   if (required.every(key => paths.has(key))) return Object.fromEntries(paths);

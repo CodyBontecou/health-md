@@ -124,6 +124,7 @@ export function openAgentDataObjectRequestPlans(url, bucket, rawPrefix, { access
   return Object.freeze({
     endpoint,
     prefix,
+    binding: hash(`healthmd.agent-data.object-store-binding.v1\n${endpoint.hostHeader}\n${bucket}\n${prefix}`),
     list(timestamp, continuation) {
       const pairs = [['list-type', '2'], ['prefix', prefix]];
       if (continuation !== undefined) pairs.push(['continuation-token', continuation]);
