@@ -28,6 +28,8 @@ use crate::{
 
 #[cfg(unix)]
 mod bundle;
+#[cfg(target_os = "linux")]
+mod linux_loader;
 #[cfg(unix)]
 use bundle::BundleCustody;
 #[cfg(unix)]
@@ -686,6 +688,12 @@ struct RunnerStartup {
     loaded_libraries: Vec<PathBuf>,
 }
 
+#[cfg(target_os = "linux")]
+fn is_system_library(path: &Path) -> bool {
+    linux_loader::is_system_library(path)
+}
+
+#[cfg(not(target_os = "linux"))]
 fn is_system_library(path: &Path) -> bool {
     cfg!(target_os = "macos")
         && (path.starts_with("/usr/lib") || path.starts_with("/System/Library"))
@@ -702,16 +710,32 @@ pub(crate) fn loaded_runtime_libraries(
         return Err(ClientError::UnexpectedMessage);
     }
     let mut paths = BTreeSet::new();
+    let mut reported_path = false;
     for path in libraries {
+        #[cfg(target_os = "linux")]
+        if linux_loader::is_kernel_object(&path) {
+            continue;
+        }
         if !path.is_absolute() {
             return Err(ClientError::UnexpectedMessage);
         }
+        reported_path = true;
         if !is_system_library(&path) {
-            let resolved = dunce::canonicalize(path).map_err(|_| ClientError::UnexpectedMessage)?;
-            if resolved != node && !is_system_library(&resolved) {
+            let resolved = dunce::canonicalize(&path).map_err(|_| ClientError::UnexpectedMessage)?;
+            // A Linux object reported through a writable alias still requires an
+            // explicit pin even if that alias currently resolves into the OS tree.
+            let trusted = if cfg!(target_os = "linux") {
+                path == node
+            } else {
+                resolved == node || is_system_library(&resolved)
+            };
+            if !trusted {
                 paths.insert(resolved);
             }
         }
+    }
+    if !reported_path {
+        return Err(ClientError::UnexpectedMessage);
     }
     Ok(paths)
 }
