@@ -296,6 +296,29 @@ pub async fn serve(options: ServeOptions) -> Result<(), ServeError> {
     serve_stdio(options, StdioSurface::LocalDirect).await
 }
 
+/// Run the native LocalDirect server with an explicitly pinned, post-delivery comparison.
+/// The comparison reports outcomes outside the MCP response stream and drops
+/// observations or outcomes when their channels are full.
+///
+/// # Errors
+///
+/// Returns [`ServeError`] if the native Direct client cannot be initialized.
+#[cfg(all(unix, feature = "private-mcp-export-result-shadow"))]
+#[doc(hidden)]
+pub async fn serve_with_export_result_comparison(
+    options: ServeOptions,
+    installation: healthmd_client::direct::PrivateAgentDataRunner,
+    report: mpsc::Sender<crate::mcp_export_shadow::ExportResultComparison>,
+) -> Result<(), ServeError> {
+    let backend = direct_backend::DirectIphoneBackend::open(&options)?;
+    let dispatcher = stdio_dispatcher(Arc::new(backend), StdioSurface::LocalDirect);
+    crate::mcp_export_shadow::observe_stdio(installation, report, |sender| {
+        serve_dispatcher(dispatcher, None, None, Some(sender))
+    })
+    .await;
+    Ok(())
+}
+
 /// Serve the 13-tool read-only Health.md MCP surface over local newline-delimited JSON-RPC stdio.
 ///
 /// Pairing and every generated-file export operation are absent and rejected even when called by
@@ -328,7 +351,7 @@ pub async fn serve_data(options: DataServeOptions) -> Result<(), DataStoreOpenEr
 pub async fn serve_configured_data_store(store: Arc<dyn healthmd_operations::ArtifactStore>) {
     let backend = healthmd_operations::ArtifactStoreBackend::new(store);
     let dispatcher = stdio_dispatcher(Arc::new(backend), StdioSurface::Data);
-    serve_dispatcher(dispatcher, None, None).await;
+    serve_dispatcher(dispatcher, None, None, None).await;
 }
 
 type InitializeObserver = fn(frame: &[u8], native_reply: &str);
@@ -416,7 +439,7 @@ async fn serve_data_stdio(
 ) -> Result<(), DataStoreOpenError> {
     let backend = open_data_backend(options)?;
     let dispatcher = stdio_dispatcher(Arc::new(backend), StdioSurface::Data);
-    serve_dispatcher(dispatcher, initialize_observer, page_admission).await;
+    serve_dispatcher(dispatcher, initialize_observer, page_admission, None).await;
     Ok(())
 }
 
@@ -585,7 +608,7 @@ async fn ingest_data_inner(
 async fn serve_stdio(options: ServeOptions, surface: StdioSurface) -> Result<(), ServeError> {
     let backend = direct_backend::DirectIphoneBackend::open(&options)?;
     let dispatcher = stdio_dispatcher(Arc::new(backend), surface);
-    serve_dispatcher(dispatcher, None, None).await;
+    serve_dispatcher(dispatcher, None, None, None).await;
     Ok(())
 }
 
@@ -718,15 +741,37 @@ fn frozen_data_page(target: &FrozenPage, native_reply: &str) -> Option<String> {
 }
 
 type PendingDataPage = (&'static FrozenPage, DataPageObserver, Vec<u8>);
-type StdioCompletion = (Option<String>, Option<String>, Option<PendingDataPage>);
+pub(crate) fn export_operation(name: &str) -> Option<&'static str> {
+    const OPERATIONS: [&str; 5] = [
+        "healthmd_export_files",
+        "healthmd_export_raw",
+        "healthmd_export_job_status",
+        "healthmd_export_job_resume",
+        "healthmd_export_job_cancel",
+    ];
+    OPERATIONS.into_iter().find(|operation| *operation == name)
+}
 
-#[allow(clippy::too_many_lines)]
+pub(crate) struct StdioExportObservation {
+    pub operation: &'static str,
+    pub apps: bool,
+    pub response: String,
+}
+
+type StdioCompletion = (
+    Option<String>,
+    Option<String>,
+    Option<PendingDataPage>,
+    Option<(&'static str, u64)>,
+);
+
 async fn serve_dispatcher(
     dispatcher: Arc<healthmd_mcp::JsonRpcSession>,
-    mut initialize_observer: Option<InitializeObserver>,
-    mut page_admission: Option<DataPageAdmission>,
+    initialize_observer: Option<InitializeObserver>,
+    page_admission: Option<DataPageAdmission>,
+    export_observer: Option<mpsc::Sender<StdioExportObservation>>,
 ) {
-    let (line_sender, mut line_receiver) = mpsc::channel::<StdioLine>(32);
+    let (line_sender, line_receiver) = mpsc::channel::<StdioLine>(32);
     std::thread::spawn(move || {
         let stdin = std::io::stdin();
         let mut reader = stdin.lock();
@@ -776,12 +821,33 @@ async fn serve_dispatcher(
         }
     });
 
-    let mut output = BufWriter::new(tokio::io::stdout());
+    dispatch_stdio(
+        dispatcher,
+        line_receiver,
+        BufWriter::new(tokio::io::stdout()),
+        initialize_observer,
+        page_admission,
+        export_observer,
+    )
+    .await;
+}
+
+#[allow(clippy::too_many_lines)]
+async fn dispatch_stdio(
+    dispatcher: Arc<healthmd_mcp::JsonRpcSession>,
+    mut line_receiver: mpsc::Receiver<StdioLine>,
+    mut output: impl tokio::io::AsyncWrite + Unpin,
+    mut initialize_observer: Option<InitializeObserver>,
+    mut page_admission: Option<DataPageAdmission>,
+    export_observer: Option<mpsc::Sender<StdioExportObservation>>,
+) {
     let (notification_sender, mut notification_receiver) = mpsc::channel::<String>(64);
     let mut tasks = JoinSet::<StdioCompletion>::new();
     let mut in_flight: HashMap<String, CancellationToken> = HashMap::new();
     let mut input_open = true;
     let mut observations = Vec::new();
+    let mut apps = false;
+    let mut initialize_epoch = 0_u64;
     while input_open || !tasks.is_empty() {
         tokio::select! {
             line = line_receiver.recv(), if input_open => {
@@ -792,6 +858,7 @@ async fn serve_dispatcher(
                     }
                     continue
                 };
+                let is_complete = line.complete;
                 let observe = take_initialize_observer(&mut initialize_observer, &line);
                 let observed_page = advance_data_page(&mut page_admission, &line);
                 let raw_line = line.bytes;
@@ -859,6 +926,14 @@ async fn serve_dispatcher(
                         .await;
                     if let Some(key) = key.as_ref() { in_flight.remove(key); }
                     if let Some(response) = response {
+                        if export_observer.is_some()
+                            && let Ok(reply) = serde_json::from_str::<Value>(&response)
+                            && let Some(result) = reply.get("result")
+                        {
+                            // Do not compare calls that straddle renegotiation.
+                            initialize_epoch += 1;
+                            apps = result.pointer("/capabilities/extensions/io.modelcontextprotocol~1ui").is_some();
+                        }
                         let flushed = write_line(&mut output, &response).await;
                         if let Some(observe) = observe.filter(|_| flushed) {
                             // The native reply is already flushed. The bounded provider is
@@ -872,6 +947,13 @@ async fn serve_dispatcher(
                     let dispatcher = Arc::clone(&dispatcher);
                     let notifications = notification_sender.clone();
                     let observed_page = observed_page.map(|(target, observer)| (target, observer, raw_line));
+                    let pending_export = parsed.as_ref()
+                        .filter(|request| export_observer.is_some() && is_complete
+                            && request["method"] == "tools/call")
+                        .and_then(|request| request.pointer("/params/name"))
+                        .and_then(Value::as_str)
+                        .and_then(export_operation)
+                        .map(|operation| (operation, initialize_epoch));
                     tasks.spawn(async move {
                         (
                             key,
@@ -879,6 +961,7 @@ async fn serve_dispatcher(
                                 .handle_with_notifications(&line, cancellation, notifications)
                                 .await,
                             observed_page,
+                            pending_export,
                         )
                     });
                 }
@@ -889,7 +972,7 @@ async fn serve_dispatcher(
                 }
             }
             completion = tasks.join_next(), if !tasks.is_empty() => {
-                if let Some(Ok((key, response, observed_page))) = completion {
+                if let Some(Ok((key, response, observed_page, pending_export))) = completion {
                     if let Some(key) = key { in_flight.remove(&key); }
                     while let Ok(notification) = notification_receiver.try_recv() {
                         write_line(&mut output, &notification).await;
@@ -902,6 +985,13 @@ async fn serve_dispatcher(
                                     observe(&raw_line, page.as_bytes(), &response);
                                 }
                             }));
+                        } else if let (Some(sender), Some((operation, epoch))) =
+                            (&export_observer, pending_export)
+                            && flushed && input_open && epoch == initialize_epoch
+                            && response.len() <= MAXIMUM_INPUT_BYTES
+                        {
+                            // Queue only a completed native result. Saturation never delays delivery.
+                            let _ = sender.try_send(StdioExportObservation { operation, apps, response });
                         }
                     }
                 }
@@ -1469,3 +1559,6 @@ mod tests {
         assert!(data_tool_catalog(Some("healthmd_status")).is_err());
     }
 }
+
+#[cfg(all(test, unix, feature = "private-mcp-export-result-shadow"))]
+mod export_stdio_tests;

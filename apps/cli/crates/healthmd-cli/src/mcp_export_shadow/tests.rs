@@ -17,7 +17,7 @@ use uuid::Uuid;
 use super::{ExportResultComparison, PrivateAgentDataRunner, Value, compare_export_result, json};
 
 #[derive(Default)]
-struct Fixture(AtomicUsize);
+pub(crate) struct Fixture(pub(crate) AtomicUsize);
 
 impl Fixture {
     fn receipt(&self, id: Uuid, status: &str) -> Value {

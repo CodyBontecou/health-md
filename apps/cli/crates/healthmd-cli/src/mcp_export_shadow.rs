@@ -1,12 +1,15 @@
 //! Read-only comparison of one completed native MCP export result in a sealed preview.
 
-use std::time::Duration;
+use std::{future::Future, time::Duration};
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use healthmd_client::{ClientError, direct::PrivateAgentDataRunner};
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
-use tokio::time::{Instant, timeout_at};
+use tokio::{
+    sync::mpsc,
+    time::{Instant, timeout_at},
+};
 use tokio_util::sync::CancellationToken;
 
 const MAXIMUM_RESULT_BYTES: usize = 2 * 1024 * 1024;
@@ -31,16 +34,7 @@ pub async fn compare_export_result(
 ) -> ExportResultComparison {
     use ExportResultComparison::{Match, Mismatch, Skipped, Unavailable};
 
-    if cancellation.is_cancelled()
-        || !matches!(
-            operation,
-            "healthmd_export_files"
-                | "healthmd_export_raw"
-                | "healthmd_export_job_status"
-                | "healthmd_export_job_resume"
-                | "healthmd_export_job_cancel"
-        )
-    {
+    if cancellation.is_cancelled() || crate::mcp::export_operation(operation).is_none() {
         return Skipped;
     }
     let Some(receipt) = native.pointer("/content/0/text").and_then(Value::as_str) else {
@@ -103,5 +97,51 @@ pub async fn compare_export_result(
     }
 }
 
+/// Keep one comparison active and one queued. Closing stdio cancels the worker
+/// and waits for the attested child to be reaped.
+pub(crate) async fn observe_stdio<F: Future<Output = ()>>(
+    installation: PrivateAgentDataRunner,
+    report: mpsc::Sender<ExportResultComparison>,
+    serve: impl FnOnce(mpsc::Sender<crate::mcp::StdioExportObservation>) -> F,
+) {
+    let (sender, mut receiver) = mpsc::channel::<crate::mcp::StdioExportObservation>(1);
+    let cancellation = CancellationToken::new();
+    let _cancel_on_drop = cancellation.clone().drop_guard();
+    let worker_cancellation = cancellation.clone();
+    let worker = tokio::spawn(async move {
+        loop {
+            let observation = tokio::select! {
+                biased;
+                () = worker_cancellation.cancelled() => break,
+                next = receiver.recv() => next,
+            };
+            let Some(observation) = observation else {
+                break;
+            };
+            let Ok(mut reply) = serde_json::from_str::<Value>(&observation.response) else {
+                continue;
+            };
+            let Some(result) = reply
+                .as_object_mut()
+                .and_then(|reply| reply.remove("result"))
+            else {
+                continue;
+            };
+            let outcome = compare_export_result(
+                &installation,
+                observation.operation,
+                observation.apps,
+                &result,
+                &worker_cancellation,
+            )
+            .await;
+            let _ = report.try_send(outcome);
+        }
+    });
+    serve(sender).await;
+    cancellation.cancel();
+    let _ = worker.await;
+}
+
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
