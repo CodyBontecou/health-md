@@ -2,9 +2,8 @@ import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
 import { crc32 } from 'node:zlib';
 import { losslessJson } from '../../encoding/json.js';
-import { directCatalog } from '../../generated/direct-catalog.js';
 import { encodeMetricChartPng } from '../private-one-point-steps-png.js';
-import { isQueryOperation } from '../query-discovery.js';
+import { isDirectQueryOperation } from '../query-discovery.js';
 import { metricChartHeight, metricChartWidth, renderMetricChartRgba } from './metric-chart-raster.js';
 import { field } from './mcp-tool-result.js';
 import { decodePrivateBase64 } from './private-json-frames.mjs';
@@ -13,10 +12,6 @@ import { presentQueryToolResult } from './query-tool-result.js';
 const maximumBytes = 2 * 1024 * 1024;
 const extent = Object.freeze({ width: metricChartWidth, height: metricChartHeight });
 const checksum = Object.freeze({ crc32 });
-
-export function isDirectQueryOperation(operation) {
-  return isQueryOperation(operation) && directCatalog.some(tool => tool.name === operation);
-}
 
 async function presentReceipt(operation, apps, isError, bytes) {
   const page = await losslessJson.parse(bytes, { maximumBytes, yieldToHost });

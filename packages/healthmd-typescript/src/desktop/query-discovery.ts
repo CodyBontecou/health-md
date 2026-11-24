@@ -30,6 +30,10 @@ export function isQueryOperation(name: string): boolean {
   return definitions.some(operation => operation.name === name);
 }
 
+export function isDirectQueryOperation(name: string): boolean {
+  return isQueryOperation(name) && directCatalog.some(tool => tool.name === name);
+}
+
 /** Local catalog guidance, also embedded in the native parser failure. */
 export function queryCatalogGuidance() {
   return {

@@ -53,6 +53,18 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
             eprintln!("healthmd MCP query result shadow: {status}");
         }
     });
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        feature = "private-mcp-encrypted-fixture",
+        healthmd_installed_mcp_query_plan_fixture
+    ))]
+    let (planner, plan_log) = fixture_planner();
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        feature = "private-mcp-encrypted-fixture",
+        not(healthmd_installed_mcp_query_plan_fixture)
+    ))]
+    let planner = None;
     #[cfg(not(feature = "private-mcp-encrypted-fixture"))]
     let result = mcp::serve_with_frozen_query_result_comparisons(
         options,
@@ -68,12 +80,57 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
         read_only,
         client,
         installation,
+        planner,
         WITNESSES,
         report,
     )
     .await;
     let _ = logger.await;
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        feature = "private-mcp-encrypted-fixture",
+        healthmd_installed_mcp_query_plan_fixture
+    ))]
+    if let Some(log) = plan_log {
+        let _ = log.await;
+    }
     result
+}
+
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    feature = "private-mcp-encrypted-fixture",
+    healthmd_installed_mcp_query_plan_fixture
+))]
+fn fixture_planner() -> (
+    Option<mcp::FrozenQueryPlanner>,
+    Option<tokio::task::JoinHandle<()>>,
+) {
+    if PLAN_WITNESSES.is_empty() {
+        return (None, None);
+    }
+    let Ok(installation) =
+        PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
+    else {
+        return (None, None);
+    };
+    let (report, mut outcomes) = mpsc::channel(4);
+    let logger = tokio::spawn(async move {
+        while let Some(used) = outcomes.recv().await {
+            eprintln!(
+                "healthmd MCP query plan: {}",
+                if used { "used" } else { "native fallback" }
+            );
+        }
+    });
+    (
+        Some(mcp::FrozenQueryPlanner::new(
+            installation,
+            PLAN_WITNESSES,
+            report,
+        )),
+        Some(logger),
+    )
 }
 
 fn admit(read_only: bool) -> bool {

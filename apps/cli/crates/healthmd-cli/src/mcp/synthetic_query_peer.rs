@@ -23,7 +23,16 @@ pub(super) async fn paired_channel(
     peer: &TrustedClient,
     owner: SwiftUuid,
 ) -> SecureChannel {
-    let stream = timeout(Duration::from_secs(6), async {
+    paired_channel_with_wait(port, peer, owner, Duration::from_secs(6)).await
+}
+
+pub(super) async fn paired_channel_with_wait(
+    port: u16,
+    peer: &TrustedClient,
+    owner: SwiftUuid,
+    wait: Duration,
+) -> SecureChannel {
+    let stream = timeout(wait, async {
         loop {
             if let Ok(stream) = TcpStream::connect(("127.0.0.1", port)).await {
                 break stream;

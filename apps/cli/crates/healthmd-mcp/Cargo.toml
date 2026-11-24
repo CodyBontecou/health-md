@@ -13,6 +13,7 @@ publish = ["crates-io"]
 
 [features]
 default = []
+private-direct-query-planner = []
 streamable-http = ["dep:axum"]
 oauth-resource-server = [
     "streamable-http",

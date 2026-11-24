@@ -28,7 +28,7 @@ use tokio::{
 };
 use uuid::Uuid;
 
-use super::synthetic_query_peer::paired_channel;
+use super::synthetic_query_peer::paired_channel_with_wait;
 
 fn frame(id: u32, method: &str, params: Value) -> String {
     json!({"jsonrpc":"2.0","id":id,"method":method,"params":params}).to_string()
@@ -87,8 +87,8 @@ async fn answer(
     operation: &str,
     cursor: Value,
     receipt: Value,
-) {
-    let mut channel = paired_channel(port, peer, owner).await;
+) -> String {
+    let mut channel = paired_channel_with_wait(port, peer, owner, Duration::from_secs(38)).await;
     let SecurePayload::Message(message) = channel.receive().await.unwrap() else {
         panic!("expected encrypted query");
     };
@@ -97,6 +97,7 @@ async fn answer(
     };
     assert_eq!(value.query["operation"]["type"], operation);
     assert_eq!(value.query["page"]["cursor"], cursor);
+    let wire = json!({"query":value.query,"detail":value.detail_level}).to_string();
     channel
         .send(&DirectMessage::QueryResponse(Unlabeled::from(
             DirectQueryResponse {
@@ -112,6 +113,7 @@ async fn answer(
             .unwrap()
             .is_err()
     );
+    sha256_hex(wire.as_bytes())
 }
 
 fn empty_page(next: Value) -> Value {
@@ -131,8 +133,13 @@ async fn installed_commands_replay_successful_encrypted_peer_queries() {
         prepare(&root).await;
         return;
     }
-    assert!(matches!(phase.as_str(), "baseline" | "compare"));
-    let compare = phase == "compare";
+    assert!(matches!(
+        phase.as_str(),
+        "baseline" | "compare" | "plan" | "plan-fallback"
+    ));
+    let compare = phase != "baseline";
+    let planned = matches!(phase.as_str(), "plan" | "plan-fallback");
+    let plan_fallback = phase == "plan-fallback";
     let info: Value =
         serde_json::from_slice(&fs::read(root.join("fixture.json")).unwrap()).unwrap();
     let port = u16::try_from(info["port"].as_u64().unwrap()).unwrap();
@@ -153,6 +160,21 @@ async fn installed_commands_replay_successful_encrypted_peer_queries() {
     let chart_args: Value =
         serde_json::from_str(chart_fixture["arguments_utf8"].as_str().unwrap()).unwrap();
     let mut transcripts = Vec::new();
+    let argument_pin = |request: &str| {
+        let frame: Value = serde_json::from_str(request).unwrap();
+        let arguments = &frame["params"]["arguments"];
+        let operation = frame["params"]["name"].as_str().unwrap();
+        let invocation = healthmd_operations::query_invocation(operation, arguments).unwrap();
+        let detail = match invocation.detail_level {
+            healthmd_operations::QueryDetailLevel::Summary => "summary",
+            healthmd_operations::QueryDetailLevel::Lossless => "lossless",
+        };
+        let wire =
+            json!({"query":invocation.query,"detailLevel":detail,"allPages":invocation.all_pages});
+        json!({"operation":operation,"arguments_sha256":sha256_hex(arguments.to_string().as_bytes()),
+               "invocation_sha256":sha256_hex(wire.to_string().as_bytes())})
+    };
+
     let port_arg = port.to_string();
     for apps in [false, true] {
         for (program, profile, args) in [
@@ -186,6 +208,9 @@ async fn installed_commands_replay_successful_encrypted_peer_queries() {
                 vec!["--port", &port_arg, "--timeout-seconds", "7"],
             ),
         ] {
+            if plan_fallback && !(apps && profile == "LocalReadOnly") {
+                continue;
+            }
             let mut process = Command::new(root.join("synthetic-bin").join(program))
                 .args(args)
                 .env_clear()
@@ -228,7 +253,7 @@ async fn installed_commands_replay_successful_encrypted_peer_queries() {
 
             let chart_frame = query(2, "healthmd_metric_chart", chart_args.clone());
             send(&mut input, &chart_frame).await;
-            answer(
+            let chart_wire = answer(
                 port,
                 peer,
                 owner,
@@ -255,10 +280,17 @@ async fn installed_commands_replay_successful_encrypted_peer_queries() {
                 apps.then_some(&chart)
             );
             if compare {
-                assert_eq!(
-                    read_line(&mut reports).await,
-                    "healthmd MCP query result shadow: match"
-                );
+                let presentation = "healthmd MCP query result shadow: match";
+                let first = read_line(&mut reports).await;
+                if planned {
+                    let second = read_line(&mut reports).await;
+                    assert!(
+                        first == presentation && second == "healthmd MCP query plan: used"
+                            || second == presentation && first == "healthmd MCP query plan: used"
+                    );
+                } else {
+                    assert_eq!(first, presentation);
+                }
             }
 
             let sleep_frame = query(
@@ -268,7 +300,7 @@ async fn installed_commands_replay_successful_encrypted_peer_queries() {
             );
             send(&mut input, &sleep_frame).await;
             let cursor = json!("synthetic-next");
-            answer(
+            let sleep_first_wire = answer(
                 port,
                 peer,
                 owner,
@@ -277,7 +309,7 @@ async fn installed_commands_replay_successful_encrypted_peer_queries() {
                 empty_page(cursor.clone()),
             )
             .await;
-            answer(
+            let sleep_second_wire = answer(
                 port,
                 peer,
                 owner,
@@ -298,10 +330,22 @@ async fn installed_commands_replay_successful_encrypted_peer_queries() {
                 apps.then_some(&grouped)
             );
             if compare {
-                assert_eq!(
-                    read_line(&mut reports).await,
-                    "healthmd MCP query result shadow: match"
-                );
+                let presentation = "healthmd MCP query result shadow: match";
+                let first = read_line(&mut reports).await;
+                if planned {
+                    let second = read_line(&mut reports).await;
+                    let expected = if plan_fallback {
+                        "healthmd MCP query plan: native fallback"
+                    } else {
+                        "healthmd MCP query plan: used"
+                    };
+                    assert!(
+                        first == presentation && second == expected
+                            || second == presentation && first == expected
+                    );
+                } else {
+                    assert_eq!(first, presentation);
+                }
             }
             drop(input);
             assert!(
@@ -315,7 +359,8 @@ async fn installed_commands_replay_successful_encrypted_peer_queries() {
             assert!(reports.next_line().await.unwrap().is_none());
             transcripts.push(json!({
                 "program":program,"profile":profile,"apps":apps,"initialize":init,
-                "witnesses":[{"request":chart_frame,"reply":chart_reply},{"request":sleep_frame,"reply":sleep_reply}],
+                "witnesses":[{"request":chart_frame,"reply":chart_reply,"peer_wire_sha256":[chart_wire],"plan":argument_pin(&chart_frame)},
+                             {"request":sleep_frame,"reply":sleep_reply,"peer_wire_sha256":[sleep_first_wire,sleep_second_wire],"plan":argument_pin(&sleep_frame)}],
             }));
             println!("{phase} {program} {profile} Apps={apps} chart and two-page query");
         }
@@ -324,10 +369,32 @@ async fn installed_commands_replay_successful_encrypted_peer_queries() {
     if compare {
         let native: Value =
             serde_json::from_slice(&fs::read(root.join("baseline.json")).unwrap()).unwrap();
-        assert_eq!(captured, native);
-        println!(
-            "Twelve installed encrypted queries matched and preserved the exact native replies."
-        );
+        if plan_fallback {
+            let expected = native
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|row| row["profile"] == "LocalReadOnly" && row["apps"] == true)
+                .unwrap();
+            assert!(
+                captured == json!([expected]),
+                "fallback changed the native encrypted transcript"
+            );
+            println!(
+                "A crossed TypeScript plan pin fell back to the identical native encrypted query."
+            );
+        } else {
+            assert!(
+                captured == native,
+                "comparison changed the native encrypted transcript"
+            );
+            println!(
+                "Twelve installed encrypted queries matched and preserved the exact native replies."
+            );
+            if planned {
+                println!("Twelve verified TypeScript plans drove the native encrypted queries.");
+            }
+        }
     } else {
         fs::write(
             root.join("baseline.json"),

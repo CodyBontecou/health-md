@@ -109,7 +109,7 @@ async fn compare_result(
 }
 
 #[cfg(unix)]
-async fn replay(
+pub(crate) async fn replay(
     installation: &ExportResultInstallation,
     frame: Value,
     cancellation: &CancellationToken,

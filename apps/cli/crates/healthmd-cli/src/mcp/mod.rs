@@ -4,6 +4,11 @@ mod data_object;
 pub mod data_snapshot;
 mod data_sqlite;
 mod direct_backend;
+#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
+mod frozen_query_planner;
+#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
+#[doc(hidden)]
+pub use frozen_query_planner::{FrozenQueryPlan, FrozenQueryPlanner};
 mod ingest;
 mod ingest_http;
 #[cfg(all(
@@ -419,13 +424,19 @@ pub async fn serve_with_encrypted_query_fixture<C: healthmd_client::credentials:
     read_only: bool,
     client: healthmd_client::direct::DirectClient<C>,
     installation: Option<healthmd_client::direct::PrivateAgentDataRunner>,
+    planner: Option<FrozenQueryPlanner>,
     witnesses: &'static [FrozenQueryResult],
     report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
 ) -> Result<(), ServeError> {
     options.wake_timeout_seconds = Some(0);
     let backend = direct_backend::DirectIphoneBackend::with_synthetic_client(&options, client.with_loopback_reads())?;
     let surface = if read_only { StdioSurface::ReadOnly } else { StdioSurface::LocalDirect };
-    let dispatcher = stdio_dispatcher(Arc::new(backend), surface);
+    let application = Arc::new(healthmd_mcp::HealthMdApplication::new(
+        Arc::new(backend), surface.profile(),
+    ).with_direct_query_planner(
+        planner.map(|planner| Arc::new(planner) as Arc<dyn healthmd_mcp::application::DirectQueryPlanner>),
+    ));
+    let dispatcher = Arc::new(healthmd_mcp::JsonRpcSession::new(application.session(surface.caller())));
     if let Some(installation) = installation {
         serve_query_comparison(dispatcher, installation, Some(witnesses), report).await;
     } else {

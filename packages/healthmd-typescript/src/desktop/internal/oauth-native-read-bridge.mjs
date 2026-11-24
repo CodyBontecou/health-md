@@ -4,7 +4,8 @@ import { agentDataHttpBodyLimit } from './agent-data-http-policy.mjs';
 import { encodeStreamableHttpValue } from './agent-data-http-listener.mjs';
 import { decodePrivateBase64 } from './private-json-frames.mjs';
 import { compareNativeMetricChart } from './metric-chart-observer.mjs';
-import { compareNativeQueryResult, isDirectQueryOperation } from './query-result-replay.mjs';
+import { isDirectQueryOperation } from '../query-discovery.js';
+import { compareNativeQueryResult } from './query-result-replay.mjs';
 
 export const oauthReadFrameLimit = 4 * Math.ceil(agentDataHttpBodyLimit / 3) + 16 * 1024;
 const maximumCalls = 32;

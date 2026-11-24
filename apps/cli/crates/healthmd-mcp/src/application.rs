@@ -16,15 +16,42 @@ use crate::{apps, catalog, result};
 
 pub type ApplicationLimits = OperationLimits;
 
+/// A private planner may supply an independently verified direct query invocation.
+#[cfg(feature = "private-direct-query-planner")]
+#[doc(hidden)]
+#[async_trait::async_trait]
+pub trait DirectQueryPlanner: Send + Sync {
+    async fn plan(
+        &self,
+        tool: &str,
+        arguments: &Value,
+        cancellation: &CancellationToken,
+    ) -> Option<healthmd_operations::QueryInvocation>;
+}
+
 pub struct HealthMdApplication {
     operations: HealthOperations,
+    #[cfg(feature = "private-direct-query-planner")]
+    direct_query_planner: Option<Arc<dyn DirectQueryPlanner>>,
 }
 
 impl HealthMdApplication {
     pub fn new(backend: Arc<dyn HealthDataBackend>, profile: SurfaceProfile) -> Self {
         Self {
             operations: HealthOperations::new(backend, profile),
+            #[cfg(feature = "private-direct-query-planner")]
+            direct_query_planner: None,
         }
+    }
+
+    #[cfg(feature = "private-direct-query-planner")]
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_direct_query_planner(mut self, planner: Option<Arc<dyn DirectQueryPlanner>>) -> Self {
+        if matches!(self.profile(), SurfaceProfile::LocalDirect | SurfaceProfile::LocalReadOnly) {
+            self.direct_query_planner = planner;
+        }
+        self
     }
 
     #[must_use]
@@ -302,8 +329,25 @@ impl HealthMdSession {
         arguments: &Value,
         context: &CallContext,
     ) -> Result<Value, ApplicationError> {
-        let invocation = catalog::query_invocation(name, arguments)
-            .map_err(|_| ApplicationError::invalid_params("Invalid tool arguments"))?;
+        #[cfg(feature = "private-direct-query-planner")]
+        let planned = if let Some(planner) = &self.application.direct_query_planner {
+            let planned = planner.plan(name, arguments, &context.cancellation).await;
+            if context.cancellation.is_cancelled() {
+                return Ok(result::query_tool_result(
+                    result::cancelled(None), true, self.ui_enabled(), false,
+                ));
+            }
+            planned
+        } else {
+            None
+        };
+        #[cfg(not(feature = "private-direct-query-planner"))]
+        let planned = None;
+        let invocation = match planned {
+            Some(invocation) => invocation,
+            None => catalog::query_invocation(name, arguments)
+                .map_err(|_| ApplicationError::invalid_params("Invalid tool arguments"))?,
+        };
         let value = tokio::select! {
             result = self.application.operations.query(context, invocation) => match result {
                 Ok(value) => value,
