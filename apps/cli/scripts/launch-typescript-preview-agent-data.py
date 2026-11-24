@@ -33,6 +33,10 @@ def exact_path(path: Path, *, directory: bool = False) -> Path:
 
 
 def pinned_entry(prefix: Path, archive_digest: str, manifest_digest: str, role: str) -> tuple[Path, Path]:
+    return pinned_dist_entry(prefix, archive_digest, manifest_digest, ENTRIES[role])
+
+
+def pinned_dist_entry(prefix: Path, archive_digest: str, manifest_digest: str, entry: str) -> tuple[Path, Path]:
     if not all(INSTALLER["DIGEST"].fullmatch(value) for value in (archive_digest, manifest_digest)):
         raise ValueError(UNAVAILABLE)
     exact_path(prefix, directory=True)
@@ -42,7 +46,7 @@ def pinned_entry(prefix: Path, archive_digest: str, manifest_digest: str, role: 
             raise ValueError(UNAVAILABLE)
         slot = prefix / "versions" / archive_digest
         manifest = INSTALLER["verify_slot"](slot, archive_digest, manifest_sha256=manifest_digest)
-        relative = "preview/dist/desktop/internal/" + ENTRIES[role]
+        relative = "preview/dist/desktop/internal/" + entry
         if relative not in manifest["files"]:
             raise ValueError(UNAVAILABLE)
     # The installer retains previously selected slots. Use the immutable path after releasing

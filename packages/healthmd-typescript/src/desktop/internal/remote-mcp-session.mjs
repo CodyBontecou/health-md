@@ -93,6 +93,7 @@ export function openRemoteMcpSession(readOnly, productVersion) {
       const reply = Promise.race([work, cancel.whenRequested]).then(async result => {
         if (cancel.requested) return success(id, cancelledResult);
         if (result?.kind === 'invalid_arguments') return rpcError(id, -32602, 'Invalid tool arguments');
+        if (result?.kind === 'response_limit') return rpcError(id, -32000, 'Response exceeds transport limit');
         if (result?.kind !== 'result') return rpcError(id, -32603, 'Internal error');
         try { return await encodeRpc(id, { result: result.value }); }
         catch (error) {
