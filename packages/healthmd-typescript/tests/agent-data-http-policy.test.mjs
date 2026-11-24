@@ -53,6 +53,9 @@ test('HTTP distinguishes media, body caps, missing sessions, delete, and cancell
   const unsupported = { ...headers, accept: 'application/json' };
   assert.equal((await prepareAgentDataHttpRequest(head('POST', unsupported), unsupported, body('{'))).status, 406);
   const session = { ...headers, 'mcp-session-id': 'current', 'mcp-protocol-version': version };
+  const rejected = { ...session, accept: 'text/plain' };
+  assert.equal((await prepareAgentDataHttpRequest(head('POST', rejected), rejected, body('{'),
+    () => assert.fail('rejected media must not refresh session activity'))).status, 406);
   assert.equal((await prepareAgentDataHttpRequest(head('POST', session), session, body('{'))).status, 404);
   assert.deepEqual(await prepareAgentDataHttpRequest(head('DELETE', session), session, body(''), version),
     { kind: 'delete', sessionId: 'current' });

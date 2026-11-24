@@ -106,16 +106,19 @@ function requestKey(id) {
 export async function prepareAgentDataHttpRequest(head, headers, body, sessionVersion) {
   if (head.kind === 'reply') return head;
   const { sessionId, version } = head;
+  const lookup = () => typeof sessionVersion === 'function' ? sessionVersion() : sessionVersion;
   if (head.kind === 'delete') {
     if (!validSession(sessionId)) return empty(400);
-    if (sessionVersion === undefined) return empty(404);
-    return version === sessionVersion ? { kind: 'delete', sessionId } : protocolError();
+    const current = lookup();
+    if (current === undefined) return empty(404);
+    return version === current ? { kind: 'delete', sessionId } : protocolError();
   }
   if (body.length > agentDataHttpBodyLimit) return empty(413);
   const badMedia = media(headers);
   if (badMedia) return badMedia;
   if (sessionId !== undefined && !validSession(sessionId)) return empty(400);
-  if (sessionId !== undefined && sessionVersion === undefined) return empty(404);
+  const current = sessionId === undefined ? undefined : lookup();
+  if (sessionId !== undefined && current === undefined) return empty(404);
   const parsed = await losslessJson.parse(body, { maximumBytes: agentDataHttpBodyLimit, yieldToHost });
   if (!parsed.ok) return statusError(200, nullValue, -32700, 'Parse error');
   const value = parsed.value;
@@ -142,7 +145,7 @@ export async function prepareAgentDataHttpRequest(head, headers, body, sessionVe
         kind: 'object', entries: [...params.entries, replacement] } }],
     } };
   }
-  if (version !== sessionVersion) return protocolError();
+  if (version !== current) return protocolError();
   if (method === 'initialize') return statusError(200, id, -32600, 'Invalid request');
   if (id === undefined) {
     const requestId = method === 'notifications/cancelled' ? field(field(value, 'params'), 'requestId') : undefined;

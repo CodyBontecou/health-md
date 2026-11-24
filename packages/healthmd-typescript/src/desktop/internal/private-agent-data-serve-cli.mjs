@@ -102,15 +102,17 @@ const sha256 = {
   async discard() {},
 };
 
-function cursorMac() {
+function cursorMac(sharedKey, alive = () => true) {
   const keys = new WeakMap();
   function digest(handle, payload) {
+    if (!alive()) throw Error();
     return createHmac('sha256', keys.get(handle)).update(payload).digest();
   }
   return {
     async create() {
+      if (!alive()) throw Error();
       const handle = Object.freeze({});
-      try { keys.set(handle, randomBytes(32)); }
+      try { keys.set(handle, sharedKey ?? randomBytes(32)); }
       catch { throw openError('secure cursor state could not be initialized'); }
       return handle;
     },
@@ -119,10 +121,25 @@ function cursorMac() {
       return signature.length === 32 && timingSafeEqual(digest(handle, payload), signature);
     },
     async close(handle) {
-      keys.get(handle)?.fill(0);
+      if (!sharedKey) keys.get(handle)?.fill(0);
       keys.delete(handle);
     },
   };
+}
+
+export function privateAgentDataHttpOwner(records, close = () => {}) {
+  let key;
+  try { key = randomBytes(32); }
+  catch { throw openError('secure cursor state could not be initialized'); }
+  let live = true;
+  return { records, sha256, cursorMac: cursorMac(key, () => live), productVersion: '0.1.0-alpha.7',
+    close: async () => {
+      if (!live) return;
+      live = false;
+      key.fill(0);
+      records.close();
+      await close();
+    } };
 }
 
 export function privateAgentDataStdioSession(records, close = () => {}) {

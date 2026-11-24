@@ -481,6 +481,27 @@ export async function openAgentDataSessionConformance(
   return { handle: session.handle, close };
 }
 
+/** Each loopback HTTP session owns an independent JSON-RPC dispatcher. */
+export async function openAgentDataHttpRouter(
+  port: NativeAgentDataRecordsSessionPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort,
+  productVersion: string, backing: NativeAgentDataBacking,
+) {
+  const { session, close } = await openAgentDataRouter(port, sha256, mac, productVersion, 'incumbent', backing);
+  return {
+    close,
+    async dispatch(frame: Uint8Array, cancel: AgentDataQueryCancellation) {
+      const prepared = await session.prepare(frame);
+      if (prepared instanceof Uint8Array || prepared?.kind !== 'query') {
+        return { reply: Promise.resolve(prepared instanceof Uint8Array ? prepared : undefined), done: Promise.resolve() };
+      }
+      const work = prepared.run(cancel);
+      const reply = Promise.race([work, cancel.whenRequested.then(() => undefined)]).then(result =>
+        cancel.requested ? prepared.cancelled() : result);
+      return { reply, done: work.then(() => {}) };
+    },
+  };
+}
+
 async function openAgentDataRouter(
   port: NativeAgentDataRecordsSessionPort, sha256: NativeValueSha256Port, mac: NativeCursorMacPort,
   productVersion: string, framing: "private" | "incumbent", backing: NativeAgentDataBacking = 'database',
