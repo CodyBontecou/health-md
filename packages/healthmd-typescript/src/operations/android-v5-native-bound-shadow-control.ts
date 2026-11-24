@@ -3,7 +3,7 @@ import { encodeBase64UrlNoPad } from '../encoding/base64-url.js';
 import { decodeUtf8 } from '../encoding/utf8.js';
 import type { DailyShadowControl } from './daily-shadow-control.js';
 import {
-  AndroidV5RichJsonSingletonFailure, androidV5RichJsonCsvFrameSizes, androidV5RichJsonFrameSize,
+  AndroidV5RichJsonSingletonFailure, androidV5RichJsonCsvFrameSizes, androidV5RichJsonFrameSizes,
   planAndroidV5NativeBoundKotlinFourFormats, planAndroidV5NativeBoundRichJson, planAndroidV5NativeSizedRichJsonCsv,
   type AndroidV5NativeSizedRichJsonCsvBinding, type AndroidV5RichJsonSingletonPorts,
 } from './android-v5-rich-json-singleton-plan.js';
@@ -43,11 +43,11 @@ export function createV5RichPairShadowControl(ports: AndroidV5RichJsonSingletonP
     'acceptBoundV5RichPairPart', 'planBoundV5RichPair', planAndroidV5NativeSizedRichJsonCsv);
 }
 
-/** JSON-only comparison for the separately measured native-owned shape. */
+/** JSON-only comparison for the measured native-owned shapes. */
 export function createV5RichJsonShadowControl(ports: AndroidV5RichJsonSingletonPorts): DailyShadowControl {
-  const { renderConfiguration, renderBatch, semanticResult } = androidV5RichJsonFrameSize;
-  return createV5NativeBoundShadowControl(ports,
-    [[bindingLength, renderConfiguration, batchChunkLength, renderBatch - batchChunkLength, semanticResult]],
+  const shapes = androidV5RichJsonFrameSizes.map((frame): FrameLengths =>
+    [bindingLength, frame.renderConfiguration, batchChunkLength, frame.renderBatch - batchChunkLength, frame.semanticResult]);
+  return createV5NativeBoundShadowControl(ports, shapes,
     'acceptBoundV5RichJsonPart', 'planBoundV5RichJson', async (nativePorts, frames, binding) => {
       const { plan, artifactBytes } = await planAndroidV5NativeBoundRichJson(nativePorts, frames, binding);
       return { plan, artifactBytes: [artifactBytes] };

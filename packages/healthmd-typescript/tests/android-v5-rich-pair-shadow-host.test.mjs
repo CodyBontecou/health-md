@@ -103,11 +103,46 @@ function frames(sample) {
   return [binding, config, batch.subarray(0, 65_536), batch.subarray(65_536), semantic];
 }
 
-async function upload(host, parts) {
+async function upload(host, parts, operation = accept) {
   for (const [index, bytes] of parts.entries()) {
-    assert.deepEqual(await host.execute(accept, bytes, { index }), { ok: true, result: { nextPart: index + 1 } });
+    assert.deepEqual(await host.execute(operation, bytes, { index }), { ok: true, result: { nextPart: index + 1 } });
   }
 }
+
+function jsonOnlyFrames(sample) {
+  const { renderConfiguration, renderBatch, semanticResult } = sample.frames_utf8;
+  const configuration = renderConfiguration.replace('"formats":["json","csv"]', '"formats":["json"]');
+  const { csv_rows } = JSON.parse(renderBatch).days[0].profile_documents;
+  assert.equal(csv_rows.length, 231);
+  const batch = renderBatch.replace(`"csv_rows":${JSON.stringify(csv_rows)}`, '"csv_rows":null');
+  assert.notEqual(configuration, renderConfiguration);
+  assert.notEqual(batch, renderBatch);
+  const frames_utf8 = { renderConfiguration: configuration, renderBatch: batch, semanticResult };
+  const frameSha256 = Object.fromEntries(Object.entries(frames_utf8).map(([key, value]) => [key, digest(value)]));
+  return frames({ frames_utf8, binding: { ...sample.binding, frameSha256 } });
+}
+
+test('the packaged singleton reproduces both native JSON items and refuses mixed measured frame lengths', async () => {
+  const singletonAccept = 'acceptBoundV5RichJsonPart';
+  const singletonFinish = 'planBoundV5RichJson';
+  const layouts = [original[0], measured[0]];
+  for (const sample of layouts) {
+    const host = bundledHost('v5-rich-json-shadow-host.js');
+    await upload(host, jsonOnlyFrames(sample), singletonAccept);
+    const native = JSON.parse(sample.standalone_plan_utf8);
+    const { content_base64, ...item } = native.items[0];
+    assert.deepEqual(await host.execute(singletonFinish), {
+      ok: true,
+      result: { plan: { ...native, items: [item], total_byte_count: item.byte_count }, chunksBase64: [content_base64] },
+    });
+  }
+  const host = bundledHost('v5-rich-json-shadow-host.js');
+  const [first, second] = layouts.map(jsonOnlyFrames);
+  await upload(host, first.slice(0, 4), singletonAccept);
+  assert.deepEqual(await host.execute(singletonAccept, second[4], { index: 4 }), invalid);
+  assert.deepEqual(await host.execute(singletonFinish), invalid);
+  assert.deepEqual(host.trace(), { completedHashes: 0, yields: [], activeHashes: 0 });
+});
 
 test('the bounded debug bundle and Android glue reproduce four native JSON/CSV plans', async () => {
   for (const sample of [...original, ...measured]) {

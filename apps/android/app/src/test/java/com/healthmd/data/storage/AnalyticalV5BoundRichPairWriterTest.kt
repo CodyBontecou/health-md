@@ -35,6 +35,7 @@ import com.healthmd.domain.exportengine.V5BoundComparison
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
+import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.UnitPreference
 import com.healthmd.export.ExportSignatureFixtures
@@ -45,6 +46,8 @@ import io.mockk.mockk
 import io.mockk.spyk
 import java.nio.file.Files
 import java.nio.file.Path
+import java.security.MessageDigest
+import java.time.LocalDate
 import java.util.Base64
 import java.util.TimeZone
 import kotlinx.coroutines.CoroutineScope
@@ -53,6 +56,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -70,11 +74,30 @@ import org.robolectric.annotation.Config
 class AnalyticalV5BoundRichPairWriterTest {
     private enum class Case { MARKED, UNMARKED, PINNED, CROSSED_INPUT }
 
+    private enum class Owner(
+        val jsonFrames: List<Int>,
+        val counts: List<ULong>,
+        val digests: List<String>,
+    ) {
+        ORIGINAL(listOf(1209, 72_556, 41_564), listOf(13_635uL, 11_678uL), listOf(
+            "6906032643a6f4c681b9177dc962ea5741fd065a1ebc24d131f221cc9a14ff7a",
+            "89705e25a38b3122a0c5a578b7658b20d4027a153a8fd7485a40c7b65122513b",
+        )),
+        FOLLOWING(listOf(1209, 72_553, 41_563), listOf(13_634uL, 11_677uL), listOf(
+            "2d5b16f9129d8aef962f1a6bcead184404cf7048736f8c68c630905d091a5388",
+            "8d220dbe8b7347c63011a0e272256a812f4ccbdf288b091e39cc8718349f4f87",
+        ));
+    }
+
     @Test fun richPairUsesTheSameJniSnapshotsBeforeTheNativeWriter() = verifyScope(V5BoundComparison.RICH_PAIR)
 
     @Test fun richJsonUsesTheSameJniSnapshotsBeforeTheNativeWriter() = verifyScope(V5BoundComparison.RICH_JSON)
 
-    private fun verifyScope(scope: V5BoundComparison): Unit = runBlocking {
+    @Test fun followingRichPairMatchesBeforeTheNativeWriter() = verifyScope(V5BoundComparison.RICH_PAIR, Owner.FOLLOWING)
+
+    @Test fun followingRichJsonMatchesBeforeTheNativeWriter() = verifyScope(V5BoundComparison.RICH_JSON, Owner.FOLLOWING)
+
+    private fun verifyScope(scope: V5BoundComparison, owner: Owner = Owner.ORIGINAL): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
         assumeTrue("Configured debug v5 shadow and host JNI are required",
             NativeTypeScriptSparseV5FramedPlanner.isEnabled() && library != null && Files.isRegularFile(Path.of(library)))
@@ -84,18 +107,35 @@ class AnalyticalV5BoundRichPairWriterTest {
         try {
             TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
             System.setProperty(property, requireNotNull(library))
-            for (case in Case.entries) verifyWriter(scope, case)
+            val data = when (owner) {
+                Owner.ORIGINAL -> ExportSignatureFixtures.syntheticDay
+                Owner.FOLLOWING -> readFollowingCapture()
+            }
+            for (case in Case.entries) verifyWriter(scope, owner, data, case)
         } finally {
             TimeZone.setDefault(previousZone)
             if (previous == null) System.clearProperty(property) else System.setProperty(property, previous)
         }
     }
 
-    private suspend fun verifyWriter(expectedScope: V5BoundComparison, case: Case) {
+    private fun readFollowingCapture(): HealthData {
+        val path = TypeScriptDailyShadowTestSupport.root().resolve(
+            "packages/healthmd-typescript/tests/fixtures/android-v5-rich-march16-native-capture-v1.json")
+        val capture = Files.readAllBytes(path)
+        assertEquals(27_612, capture.size)
+        assertEquals("7d135de1ad01428a4b6415d666f1d3acedc0747ca2871c264cb8683950cacfe2",
+            MessageDigest.getInstance("SHA-256").digest(capture).joinToString("") { "%02x".format(it) })
+        return Json.decodeFromString(HealthData.serializer(), capture.decodeToString(throwOnInvalidSequence = true)).also {
+            assertEquals(LocalDate.of(2026, 3, 16), it.date)
+            assertEquals(9876, it.activity.steps)
+        }
+    }
+
+    private suspend fun verifyWriter(expectedScope: V5BoundComparison, owner: Owner, data: HealthData, case: Case) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val storeRoot = Files.createTempDirectory("healthmd-rich-pair-settings-").toFile()
         val storeScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-        val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true)
+        val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true, secondDay = owner == Owner.FOLLOWING)
         try {
             val destination = controller.get()
             val originalBytes = destination.outputBytesByPath()
@@ -111,7 +151,6 @@ class AnalyticalV5BoundRichPairWriterTest {
             repositorySettings.setSleepDayAttribution(SleepDayAttribution.NIGHT_BEGINS)
             repositorySettings.updateExportSettings(settings)
 
-            val data = ExportSignatureFixtures.syntheticDay
             val provider = mockk<HealthConnectDataProvider>()
             every { provider.providerId } returns "health_connect"
             every { provider.isBeforeFirstUnlock() } returns false
@@ -142,7 +181,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                 assertEquals(expectedScope, scope)
                 assertSame(offers.single(), input)
                 if (scope == V5BoundComparison.RICH_JSON) {
-                    assertEquals(listOf(1209, 72_556, 41_564),
+                    assertEquals(owner.jsonFrames,
                         listOf(input.configurationBytes().size, input.renderBatches().single().size, input.semanticResultBytes().size))
                 }
                 assertTrue(destination.outputModes.isEmpty())
@@ -182,22 +221,17 @@ class AnalyticalV5BoundRichPairWriterTest {
                 executionEnginePin = pin, executionEngineAuthorityIsFrozen = true)
             suspend fun export() = orchestrator.exportDates(listOf(data.date), operation)
             assertTrue((if (case == Case.UNMARKED) export() else withInteractiveRouteConsent { export() }).isFullSuccess)
-            val pair = nativePlans.single()
-            assertSame(pair, selections.single().plan)
-            val expectedCounts = listOf(13_635uL, 11_678uL).take(expectedScope.formats.size)
-            val expectedDigests = listOf(
-                "6906032643a6f4c681b9177dc962ea5741fd065a1ebc24d131f221cc9a14ff7a",
-                "89705e25a38b3122a0c5a578b7658b20d4027a153a8fd7485a40c7b65122513b",
-            ).take(expectedScope.formats.size)
-            assertEquals(expectedCounts, pair.items.map { it.byteCount })
-            assertEquals(expectedDigests, pair.items.map { it.sha256 })
+            val nativePlan = nativePlans.single()
+            assertSame(nativePlan, selections.single().plan)
+            assertEquals(owner.counts.take(expectedScope.formats.size), nativePlan.items.map { it.byteCount })
+            assertEquals(owner.digests.take(expectedScope.formats.size), nativePlan.items.map { it.sha256 })
             assertEquals(List(expectedScope.formats.size) { "wt" }, destination.outputModes)
-            assertEquals(pair.items.map { originalIds.getValue(it.relativePath) }, destination.outputDocumentIds)
+            assertEquals(nativePlan.items.map { originalIds.getValue(it.relativePath) }, destination.outputDocumentIds)
             assertEquals(originalIds, destination.outputIdsByPath())
             assertArrayEquals(sentinel, destination.sentinelBytes())
             val after = destination.outputBytesByPath()
-            pair.items.forEach { assertArrayEquals(it.content, after.getValue(it.relativePath)) }
-            val paths = pair.items.map { it.relativePath }.toSet()
+            nativePlan.items.forEach { assertArrayEquals(it.content, after.getValue(it.relativePath)) }
+            val paths = nativePlan.items.map { it.relativePath }.toSet()
             (originalBytes.keys - paths).forEach { assertArrayEquals(originalBytes.getValue(it), after.getValue(it)) }
             assertEquals(if (case in setOf(Case.MARKED, Case.CROSSED_INPUT)) 1 else 0, hostStarts)
             when (case) {

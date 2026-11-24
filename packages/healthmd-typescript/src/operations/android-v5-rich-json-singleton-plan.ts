@@ -69,9 +69,10 @@ const secondNativePairSizes = Object.freeze({
   renderConfiguration: 1215, renderBatch: 89_729, semanticResult: 41_563,
 } as const);
 export const androidV5RichJsonCsvFrameSizes = Object.freeze([liveFrameLengths, secondNativePairSizes]);
-export const androidV5RichJsonFrameSize = Object.freeze({
-  renderConfiguration: 1209, renderBatch: 72_556, semanticResult: 41_564,
-} as const);
+export const androidV5RichJsonFrameSizes = Object.freeze([
+  Object.freeze({ renderConfiguration: 1209, renderBatch: 72_556, semanticResult: 41_564 }),
+  Object.freeze({ renderConfiguration: 1209, renderBatch: 72_553, semanticResult: 41_563 }),
+]);
 const liveFourFormatLengths = {
   renderConfiguration: 1243, renderBatch: 94_888, semanticResult: 41_564,
 } as const;
@@ -535,7 +536,7 @@ export async function planAndroidV5NativeBoundRichJson(
   binding: AndroidV5NativeSizedRichJsonCsvBinding,
 ): ReturnType<typeof planAndroidV5RichJsonSingleton> {
   const owner = snapshotNativeBinding(binding, 5);
-  const identity = nativeSizedIdentities(bindingField(binding, 'frameByteLength'), owner, [androidV5RichJsonFrameSize]);
+  const identity = nativeSizedIdentities(bindingField(binding, 'frameByteLength'), owner, androidV5RichJsonFrameSizes);
   return finishJsonSingleton(ports, await prepareRichJson(ports, frames, 'rich-json', owner, identity));
 }
 
