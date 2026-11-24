@@ -3,7 +3,8 @@ import { encodeBase64UrlNoPad } from '../encoding/base64-url.js';
 import { decodeUtf8 } from '../encoding/utf8.js';
 import type { DailyShadowControl } from './daily-shadow-control.js';
 import {
-  AndroidV5RichJsonSingletonFailure, androidV5RichCsvFrameSizes, androidV5RichJsonCsvFrameSizes, androidV5RichJsonFrameSizes,
+  AndroidV5RichJsonSingletonFailure, androidV5FourFormatFrameSizes, androidV5RichCsvFrameSizes,
+  androidV5RichJsonCsvFrameSizes, androidV5RichJsonFrameSizes,
   planAndroidV5NativeBoundRichCsv,
   planAndroidV5NativeBoundKotlinFourFormats, planAndroidV5NativeBoundRichJson, planAndroidV5NativeSizedRichJsonCsv,
   type AndroidV5NativeSizedRichJsonCsvBinding, type AndroidV5RichJsonSingletonPorts,
@@ -41,7 +42,7 @@ function frameLengths({ renderConfiguration, renderBatch, semanticResult }: {
 
 /** One private native-owned receipt. The host supplies custody, digests and scheduling. */
 export function createV5FourFormatShadowControl(ports: AndroidV5RichJsonSingletonPorts): DailyShadowControl {
-  return createV5NativeBoundShadowControl(ports, [[bindingLength, 1243, batchChunkLength, 29_352, 41_564]],
+  return createV5NativeBoundShadowControl(ports, androidV5FourFormatFrameSizes.map(frameLengths),
     'acceptBoundV5FourFormatsPart', 'planBoundV5FourFormats', planAndroidV5NativeBoundKotlinFourFormats);
 }
 

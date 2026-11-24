@@ -77,9 +77,10 @@ export const androidV5RichCsvFrameSizes = Object.freeze([
   Object.freeze({ renderConfiguration: 1208, renderBatch: 63_087, semanticResult: 41_564 }),
   Object.freeze({ renderConfiguration: 1208, renderBatch: 63_084, semanticResult: 41_563 }),
 ]);
-const liveFourFormatLengths = {
-  renderConfiguration: 1243, renderBatch: 94_888, semanticResult: 41_564,
-} as const;
+export const androidV5FourFormatFrameSizes = Object.freeze([
+  Object.freeze({ renderConfiguration: 1243, renderBatch: 94_888, semanticResult: 41_564 }),
+  Object.freeze({ renderConfiguration: 1243, renderBatch: 94_883, semanticResult: 41_563 }),
+]);
 type FailureCode = 'invalid_request' | 'hash_unavailable';
 
 export class AndroidV5RichJsonSingletonFailure extends Error {
@@ -676,7 +677,7 @@ export async function planAndroidV5NativeBoundKotlinFourFormats(
   binding: AndroidV5NativeSizedRichJsonCsvBinding,
 ) {
   const owner = snapshotNativeBinding(binding, 5);
-  const identity = nativeSizedIdentities(bindingField(binding, 'frameByteLength'), owner, [liveFourFormatLengths]);
+  const identity = nativeSizedIdentities(bindingField(binding, 'frameByteLength'), owner, androidV5FourFormatFrameSizes);
   return renderKotlinFourFormats(ports, await prepareRichJson(ports, frames, 'rich-kotlin-four-formats', owner, identity));
 }
 

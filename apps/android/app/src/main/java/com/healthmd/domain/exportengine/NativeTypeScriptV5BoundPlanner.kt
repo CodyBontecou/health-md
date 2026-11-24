@@ -28,7 +28,8 @@ internal enum class V5BoundComparison(
     RICH_CSV(listOf(ExportFormat.CSV), "acceptBoundV5RichCsvPart", "planBoundV5RichCsv");
 
     fun admits(configuration: Int, batch: Int, semantic: Int): Boolean = when (this) {
-        FOUR_FORMATS -> configuration == 1243 && batch == 94_888 && semantic == 41_564
+        FOUR_FORMATS -> configuration == 1243 &&
+            ((batch == 94_888 && semantic == 41_564) || (batch == 94_883 && semantic == 41_563))
         RICH_PAIR -> configuration == 1215 &&
             ((batch == 89_733 && semantic == 41_564) || (batch == 89_729 && semantic == 41_563))
         RICH_JSON -> configuration == 1209 &&

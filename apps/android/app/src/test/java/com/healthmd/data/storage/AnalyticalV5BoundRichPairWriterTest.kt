@@ -78,14 +78,25 @@ class AnalyticalV5BoundRichPairWriterTest {
     private enum class Owner(
         val jsonFrames: List<Int>,
         val csvFrames: List<Int>,
+        val fourFrames: List<Int>,
+        val markdownCounts: List<ULong>,
+        val markdownDigests: List<String>,
         val counts: List<ULong>,
         val digests: List<String>,
     ) {
-        ORIGINAL(listOf(1209, 72_556, 41_564), listOf(1208, 63_087, 41_564), listOf(13_635uL, 11_678uL), listOf(
+        ORIGINAL(listOf(1209, 72_556, 41_564), listOf(1208, 63_087, 41_564), listOf(1243, 94_888, 41_564),
+            listOf(8_239uL, 4_211uL), listOf(
+                "183214903c4a36846c2fafcb4e8a8e8fb8b2b8521b90f5315233ac827382b6cb",
+                "94bb0afe018d29a7cd43b2aaebafcd8e610e0ed2aa167aff0876c0e6d7502558",
+            ), listOf(13_635uL, 11_678uL), listOf(
             "6906032643a6f4c681b9177dc962ea5741fd065a1ebc24d131f221cc9a14ff7a",
             "89705e25a38b3122a0c5a578b7658b20d4027a153a8fd7485a40c7b65122513b",
         )),
-        FOLLOWING(listOf(1209, 72_553, 41_563), listOf(1208, 63_084, 41_563), listOf(13_634uL, 11_677uL), listOf(
+        FOLLOWING(listOf(1209, 72_553, 41_563), listOf(1208, 63_084, 41_563), listOf(1243, 94_883, 41_563),
+            listOf(8_237uL, 4_210uL), listOf(
+                "62473d9864cf99c645c31b5e4c164591ddff9b3f46a182cfad5ea77ce19f5f18",
+                "0b5186d69611d567356d2c077679b9a93c0b3826b797bfa1c9d8546f6b6f9b37",
+            ), listOf(13_634uL, 11_677uL), listOf(
             "2d5b16f9129d8aef962f1a6bcead184404cf7048736f8c68c630905d091a5388",
             "8d220dbe8b7347c63011a0e272256a812f4ccbdf288b091e39cc8718349f4f87",
         ));
@@ -105,6 +116,9 @@ class AnalyticalV5BoundRichPairWriterTest {
 
     @Test fun richFourFormatsUseTheSameJniCaptureAndPreserveBothRustDifferences() =
         verifyScope(V5BoundComparison.FOUR_FORMATS)
+
+    @Test fun followingRichFourFormatsMatchBeforeTheNativeWriter() =
+        verifyScope(V5BoundComparison.FOUR_FORMATS, Owner.FOLLOWING)
 
     private fun verifyScope(scope: V5BoundComparison, owner: Owner = Owner.ORIGINAL): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
@@ -193,7 +207,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                 assertEquals(1954, capture.configurationBytes().size)
                 assertEquals(if (owner == Owner.ORIGINAL) 77_736 else 77_735, capture.batchBytes().size)
                 val expectedFrames = when (scope) {
-                    V5BoundComparison.FOUR_FORMATS -> listOf(1243, 94_888, 41_564)
+                    V5BoundComparison.FOUR_FORMATS -> owner.fourFrames
                     V5BoundComparison.RICH_JSON -> owner.jsonFrames
                     V5BoundComparison.RICH_CSV -> owner.csvFrames
                     else -> null
@@ -255,11 +269,8 @@ class AnalyticalV5BoundRichPairWriterTest {
             val nativePlan = nativePlans.single()
             assertSame(nativePlan, selections.single().plan)
             if (expectedScope == V5BoundComparison.FOUR_FORMATS) {
-                assertEquals(listOf(8_239uL, 4_211uL) + owner.counts, nativePlan.items.map { it.byteCount })
-                assertEquals(listOf(
-                    "183214903c4a36846c2fafcb4e8a8e8fb8b2b8521b90f5315233ac827382b6cb",
-                    "94bb0afe018d29a7cd43b2aaebafcd8e610e0ed2aa167aff0876c0e6d7502558",
-                ) + owner.digests, nativePlan.items.map { it.sha256 })
+                assertEquals(owner.markdownCounts + owner.counts, nativePlan.items.map { it.byteCount })
+                assertEquals(owner.markdownDigests + owner.digests, nativePlan.items.map { it.sha256 })
             } else {
                 val expectedIndices = expectedScope.formats.map { format -> if (format == ExportFormat.JSON) 0 else 1 }
                 assertEquals(expectedIndices.map(owner.counts::get), nativePlan.items.map { it.byteCount })

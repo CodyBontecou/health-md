@@ -186,14 +186,10 @@ test('maintained debug control accepts one bounded plan and cancels between arti
   }
 });
 
-test('the four-format control reduces the original capture and validates the retained semantic digest', async () => {
-  const { binding, rebound, sessionId } = writerBoundInput();
-  const source = readFileSync(new URL('./fixtures/android-v5-rich-native-semantic-input-v1.json', import.meta.url));
-  assert.equal(digest(source), 'c004cc7780d81e7ee604d09f7536c0a1275090f9f87a031fbc2eb5d41844c66c');
-  const [original] = JSON.parse(source).cases;
-  const oldSession = JSON.parse(original.configurationUtf8).session_id;
-  const configuration = Buffer.from(original.configurationUtf8.replaceAll(oldSession, sessionId));
-  const batch = Buffer.from(original.batchUtf8.replaceAll(oldSession, sessionId));
+async function verifyCapturedFourFormats({ binding, rebound, sessionId }, source, expectedPlan) {
+  const oldSession = JSON.parse(source.configurationUtf8).session_id;
+  const configuration = Buffer.from(source.configurationUtf8.replaceAll(oldSession, sessionId));
+  const batch = Buffer.from(source.batchUtf8.replaceAll(oldSession, sessionId));
   const capture = [Buffer.from(JSON.stringify({ configuration: digest(configuration), batch: digest(batch) })),
     configuration, batch.subarray(0, 65_536), batch.subarray(65_536)];
 
@@ -219,14 +215,64 @@ test('the four-format control reduces the original capture and validates the ret
       if (crossed) {
         assert.deepEqual(reply, { ok: false, error: { stage: 'render', code: 'invalid_request', message: 'invalid_request' } });
       } else {
-        const native = await planAndroidV5NativeBoundKotlinFourFormats(host.ports, rebound, binding);
-        assert.deepEqual(reply, { ok: true, result: { plan: native.plan,
-          chunksBase64: expected.items.map(item => item.content_base64) } });
+        assert.deepEqual(reply, { ok: true, result: {
+          plan: { ...expectedPlan, items: expectedPlan.items.map(({ content_base64, ...item }) => item) },
+          chunksBase64: expectedPlan.items.map(item => item.content_base64),
+        } });
       }
       assert.deepEqual(await send('disposeSession'), { ok: true, result: null });
       assert.equal(host.inspection().hashCount, 0);
     } finally {
       await host.dispose();
     }
+  }
+}
+
+const source = readFileSync(new URL('./fixtures/android-v5-rich-native-semantic-input-v1.json', import.meta.url));
+assert.equal(digest(source), 'c004cc7780d81e7ee604d09f7536c0a1275090f9f87a031fbc2eb5d41844c66c');
+const [originalCapture, followingCapture] = JSON.parse(source).cases;
+
+test('the four-format control reduces the original capture and validates the retained semantic digest', async () => {
+  const input = writerBoundInput();
+  const host = createShadowTestPorts();
+  try {
+    const native = await planAndroidV5NativeBoundKotlinFourFormats(host.ports, input.rebound, input.binding);
+    await verifyCapturedFourFormats(input, originalCapture, { ...native.plan, items: native.plan.items.map(
+      (item, index) => ({ ...item, content_base64: expected.items[index].content_base64 }),
+    ) });
+  } finally {
+    await host.dispose();
+  }
+});
+
+test('the four-format control returns the second exact plan and refuses crossed native frame lengths', async () => {
+  const fixture = readFileSync(new URL('./fixtures/android-v5-rich-kotlin-four-format-second-native-v1.json', import.meta.url));
+  assert.equal(digest(fixture), '86284ce5afd7e155a6dbf8e7513f6e6cdce31903e8ebf0873e26a0ff52b1597d');
+  const following = JSON.parse(fixture);
+  assert.equal(following.semantic_donor, followingCapture.nativePairFixture);
+  const donor = readFileSync(new URL(`./fixtures/${following.semantic_donor}`, import.meta.url));
+  assert.equal(digest(donor), followingCapture.nativePairSha256);
+  const { semanticResult } = JSON.parse(donor).cases.first.frames_utf8;
+  const rebound = Object.fromEntries(Object.entries({ ...following.frames_utf8, semanticResult })
+    .map(([name, value]) => [name, Buffer.from(value)]));
+  const expectedPlan = JSON.parse(following.native_plan_utf8);
+  assert.equal(digest(following.native_plan_utf8), following.native_plan_sha256);
+  assert.notEqual(following.native_plan_sha256, following.retained_rust_plan_sha256);
+  assert.deepEqual(expectedPlan.items.map((item, index) => item.sha256 === following.retained_rust_item_sha256[index]),
+    [false, false, true, true]);
+  for (const [name, bytes] of Object.entries(rebound)) assert.equal(digest(bytes), following.frame_sha256[name]);
+  const binding = {
+    requestId: expectedPlan.request_id, sessionId: expectedPlan.session_id, ownerDate: '2026-03-16',
+    frameSha256: following.frame_sha256,
+    frameByteLength: Object.fromEntries(Object.entries(rebound).map(([name, bytes]) => [name, bytes.length])),
+  };
+  await verifyCapturedFourFormats({ binding, rebound, sessionId: binding.sessionId }, followingCapture, expectedPlan);
+  const host = createShadowTestPorts();
+  try {
+    const mixedLengths = { ...binding.frameByteLength, semanticResult: 41_564 };
+    await assert.rejects(planAndroidV5NativeBoundKotlinFourFormats(host.ports, rebound,
+      { ...binding, frameByteLength: mixedLengths }), invalid);
+  } finally {
+    await host.dispose();
   }
 });
