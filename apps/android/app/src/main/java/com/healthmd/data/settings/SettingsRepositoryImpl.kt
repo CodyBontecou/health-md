@@ -14,6 +14,7 @@ import com.healthmd.domain.billing.FreemiumPolicy
 import com.healthmd.domain.exportengine.ExportEngineMode
 import com.healthmd.domain.exportengine.ExportEnginePinCodec
 import com.healthmd.domain.model.CompatibilitySchemaProfile
+import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FormatCustomization
@@ -22,6 +23,7 @@ import com.healthmd.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.builtins.SetSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -34,8 +36,6 @@ class SettingsRepositoryImpl(
     private val dataStore: DataStore<Preferences>,
     private val context: Context,
 ) : SettingsRepository {
-
-    private val json = Json { ignoreUnknownKeys = true }
 
     private object Keys {
         val EXPORT_SETTINGS = stringPreferencesKey("export_settings")
@@ -70,7 +70,7 @@ class SettingsRepositoryImpl(
 
     override suspend fun updateExportSettings(settings: ExportSettings) {
         dataStore.edit { prefs ->
-            prefs[Keys.EXPORT_SETTINGS] = json.encodeToString(ExportSettings.serializer(), settings.normalized())
+            prefs[Keys.EXPORT_SETTINGS] = encodePersistedExportSettings(settings.normalized())
         }
     }
 
@@ -83,7 +83,7 @@ class SettingsRepositoryImpl(
         var updated: ExportSettings? = null
         dataStore.edit { prefs ->
             val next = transform(storedExportSettings(prefs)).normalized()
-            prefs[Keys.EXPORT_SETTINGS] = json.encodeToString(ExportSettings.serializer(), next)
+            prefs[Keys.EXPORT_SETTINGS] = encodePersistedExportSettings(next)
             updated = next
         }
         return checkNotNull(updated) { "Export settings atomic update did not commit." }
@@ -374,8 +374,18 @@ internal fun resolveReviewAttemptEpochMillis(
         ?: migrationEpochMillis.takeIf { legacyRequested }
 }
 
+private val persistedExportSettingsJson = Json { ignoreUnknownKeys = true }
+
+internal fun encodePersistedExportSettings(settings: ExportSettings): String {
+    val json = persistedExportSettingsJson
+    val root = json.encodeToJsonElement(ExportSettings.serializer(), settings).jsonObject
+    // An absent key identifies a legacy single-format record. Preserve even an explicit default or empty set.
+    val formats = json.encodeToJsonElement(SetSerializer(ExportFormat.serializer()), settings.selectedExportFormats)
+    return JsonObject(root + ("exportFormats" to formats)).toString()
+}
+
 internal fun decodePersistedExportSettings(rawJson: String): ExportSettings {
-    val json = Json { ignoreUnknownKeys = true }
+    val json = persistedExportSettingsJson
     val root = json.parseToJsonElement(rawJson).jsonObject
     val sanitizedRoot = root.withFailClosedPendingMetadata()
     val decoded = json.decodeFromString<ExportSettings>(sanitizedRoot.toString())

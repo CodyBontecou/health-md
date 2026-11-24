@@ -6,6 +6,7 @@ import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec
 import com.healthmd.domain.exportengine.ExportEngineMode
 import com.healthmd.testing.syntheticExportEnginePin
 import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.PendingScheduledExportRequest
 import com.healthmd.domain.model.ExportTarget
 import java.time.LocalDate
@@ -16,6 +17,19 @@ import org.junit.Test
 
 class ExportEnginePinSettingsMigrationTest {
     private val json = Json { encodeDefaults = true; explicitNulls = false }
+
+    @Test
+    fun explicitDefaultAndEmptyFormatSelectionsStayDistinctFromLegacyMissingKey() {
+        val legacy = decodePersistedExportSettings("""{"exportFormat":"CSV"}""")
+        assertThat(legacy.selectedExportFormats).containsExactly(ExportFormat.CSV)
+
+        for (formats in listOf(setOf(ExportFormat.MARKDOWN), emptySet())) {
+            val settings = ExportSettings(exportFormat = ExportFormat.CSV, exportFormats = formats)
+            val restored = decodePersistedExportSettings(encodePersistedExportSettings(settings))
+            assertThat(restored.exportFormat).isEqualTo(ExportFormat.CSV)
+            assertThat(restored.selectedExportFormats).isEqualTo(formats)
+        }
+    }
 
     @Test
     fun euDotRoundTripsThroughPersistedSettingsDecoder() {

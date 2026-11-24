@@ -50,7 +50,10 @@ internal object QualifiedForegroundV5BoundShadow {
             !context.allowsInteractiveRouteConsent() ||
             data.workouts.isEmpty() || data.plannedWorkouts.isEmpty() || data.medicalResources.resources.isEmpty()
         ) return block()
-        val scope = settingsByScope.entries.singleOrNull { it.value == saved }?.key ?: return block()
+        // Explicit selections own the output formats. The legacy primary may differ in persisted settings.
+        val scope = settingsByScope.entries.singleOrNull {
+            it.value.copy(exportFormat = saved.exportFormat) == saved
+        }?.key ?: return block()
         return withContext(Owner(data, scope)) { block() }
     }
 

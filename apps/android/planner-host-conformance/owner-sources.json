@@ -219,7 +219,7 @@
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedForegroundV5BoundShadow.kt",
       "package": "com.healthmd.domain.exportengine",
-      "sha256": "a15583c297e02d711a72fe3653c7d1bfdc948623937e6bdf6cd9de71ced9e0b3"
+      "sha256": "a35df14f4a116d4caf848a741a07477c114ad44eaaacdaedd9f221904c89e312"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedScheduledDriveTypeScriptShadow.kt",

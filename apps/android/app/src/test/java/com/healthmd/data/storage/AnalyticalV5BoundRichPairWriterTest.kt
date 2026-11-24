@@ -132,6 +132,12 @@ class AnalyticalV5BoundRichPairWriterTest {
 
     @Test fun followingRemainingSavedSelectionsMatchBeforeTheNativeWriter() = verifyScopes(measuredSelections, Owner.FOLLOWING)
 
+    @Test fun alternateLegacyPrimariesPreserveAllSelectedPlans() =
+        verifyScopes(V5BoundComparison.entries, Owner.ORIGINAL, alternatePrimaries = true)
+
+    @Test fun followingAlternateLegacyPrimariesPreserveAllSelectedPlans() =
+        verifyScopes(V5BoundComparison.entries, Owner.FOLLOWING, alternatePrimaries = true)
+
     private val measuredSelections = V5BoundComparison.entries.filter {
         it.requiresCapture && it != V5BoundComparison.MARKDOWN_BASES
     }
@@ -146,7 +152,9 @@ class AnalyticalV5BoundRichPairWriterTest {
     private fun verifyScope(scope: V5BoundComparison, owner: Owner = Owner.ORIGINAL): Unit =
         verifyScopes(listOf(scope), owner)
 
-    private fun verifyScopes(scopes: List<V5BoundComparison>, owner: Owner): Unit = runBlocking {
+    private fun verifyScopes(
+        scopes: List<V5BoundComparison>, owner: Owner, alternatePrimaries: Boolean = false,
+    ): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
         assumeTrue("Configured debug v5 shadow and host JNI are required",
             NativeTypeScriptSparseV5FramedPlanner.isEnabled() && library != null && Files.isRegularFile(Path.of(library)))
@@ -161,7 +169,18 @@ class AnalyticalV5BoundRichPairWriterTest {
                 Owner.FOLLOWING -> readFollowingCapture()
             }
             for (scope in scopes) {
-                for (case in Case.entries) verifyWriter(scope, owner, data, case)
+                if (alternatePrimaries) {
+                    for (primary in ExportFormat.entries - scope.formats.first()) {
+                        verifyWriter(scope, owner, data, Case.MARKED, primary)
+                    }
+                } else {
+                    for (case in Case.entries) verifyWriter(scope, owner, data, case)
+                }
+            }
+            if (alternatePrimaries) {
+                for (case in Case.entries - Case.MARKED) {
+                    verifyWriter(V5BoundComparison.MARKDOWN_JSON_CSV, owner, data, case, ExportFormat.CSV)
+                }
             }
         } finally {
             TimeZone.setDefault(previousZone)
@@ -182,7 +201,10 @@ class AnalyticalV5BoundRichPairWriterTest {
         }
     }
 
-    private suspend fun verifyWriter(expectedScope: V5BoundComparison, owner: Owner, data: HealthData, case: Case) {
+    private suspend fun verifyWriter(
+        expectedScope: V5BoundComparison, owner: Owner, data: HealthData, case: Case,
+        primary: ExportFormat = expectedScope.formats.first(),
+    ) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val storeRoot = Files.createTempDirectory("healthmd-rich-pair-settings-").toFile()
         val storeScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -193,7 +215,7 @@ class AnalyticalV5BoundRichPairWriterTest {
             val originalIds = destination.outputIdsByPath()
             val sentinel = destination.sentinelBytes()
 
-            val settings = ExportSettings(exportFormat = expectedScope.formats.first(),
+            val settings = ExportSettings(exportFormat = primary,
                 exportFormats = expectedScope.formats.toSet(),
                 formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = UnitPreference.IMPERIAL))
             val store = PreferenceDataStoreFactory.create(scope = storeScope) { storeRoot.resolve("export.preferences_pb") }
@@ -201,6 +223,9 @@ class AnalyticalV5BoundRichPairWriterTest {
             repositorySettings.saveExportFolderUri(ForegroundOwnedDocumentsProvider.TREE_URI)
             repositorySettings.setSleepDayAttribution(SleepDayAttribution.NIGHT_BEGINS)
             repositorySettings.updateExportSettings(settings)
+            val saved = repositorySettings.getExportSettings()
+            assertEquals(primary, saved.exportFormat)
+            assertEquals(expectedScope.formats.toSet(), saved.selectedExportFormats)
 
             val provider = mockk<HealthConnectDataProvider>()
             every { provider.providerId } returns "health_connect"
@@ -292,7 +317,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                     (planner.plan(captured, saved) as LocalDailyAggregatePlanningResult.Planned).also(selections::add)
                 })
             val orchestrator = ExportOrchestrator(health, repository)
-            val operation = if (pin == null) settings else settings.copy(
+            val operation = if (pin == null) saved else saved.copy(
                 executionEnginePin = pin, executionEngineAuthorityIsFrozen = true)
             suspend fun export() = orchestrator.exportDates(listOf(data.date), operation)
             assertTrue((if (case == Case.UNMARKED) export() else withInteractiveRouteConsent { export() }).isFullSuccess)
