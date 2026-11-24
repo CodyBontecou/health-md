@@ -13,6 +13,7 @@ class ExportRenderInput(
     configurationBytes: ByteArray,
     semanticResultBytes: ByteArray,
     renderBatches: List<ByteArray>,
+    internal val v5CapturedSemanticInput: V5CapturedSemanticInput? = null,
 ) {
     private val storedConfiguration = configurationBytes.copyOf()
     private val storedSemanticResult = semanticResultBytes.copyOf()
@@ -40,6 +41,15 @@ class ExportRenderInput(
     override fun toString(): String =
         "ExportRenderInput(pin=$pin, requestId=<redacted>, sessionId=<redacted>, " +
             "configuration=<redacted>, semanticResult=<redacted>, batchCount=$batchCount)"
+}
+
+/** Exact source bytes already offered to the retained semantic session. */
+class V5CapturedSemanticInput internal constructor(configuration: ByteArray, batch: ByteArray) {
+    private val storedConfiguration = configuration.copyOf()
+    private val storedBatch = batch.copyOf()
+
+    internal fun configurationBytes() = storedConfiguration.copyOf()
+    internal fun batchBytes() = storedBatch.copyOf()
 }
 
 /** A pure planning engine. Implementations must not write destinations or perform HTTP requests. */

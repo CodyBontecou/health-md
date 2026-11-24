@@ -72,7 +72,7 @@ import org.robolectric.annotation.Config
 @Config(manifest = Config.NONE, application = Application::class, sdk = [35],
     shadows = [ForegroundDocumentsResolverShadow::class])
 class AnalyticalV5BoundRichPairWriterTest {
-    private enum class Case { MARKED, UNMARKED, PINNED, CROSSED_INPUT }
+    private enum class Case { MARKED, UNMARKED, PINNED, CROSSED_INPUT, CROSSED_CAPTURE }
 
     private enum class Owner(
         val jsonFrames: List<Int>,
@@ -185,6 +185,9 @@ class AnalyticalV5BoundRichPairWriterTest {
             ) { scope, request, input ->
                 assertEquals(expectedScope, scope)
                 assertSame(offers.single(), input)
+                val capture = requireNotNull(input.v5CapturedSemanticInput)
+                assertEquals(1954, capture.configurationBytes().size)
+                assertEquals(if (owner == Owner.ORIGINAL) 77_736 else 77_735, capture.batchBytes().size)
                 val expectedFrames = when (scope) {
                     V5BoundComparison.RICH_JSON -> owner.jsonFrames
                     V5BoundComparison.RICH_CSV -> owner.csvFrames
@@ -197,10 +200,15 @@ class AnalyticalV5BoundRichPairWriterTest {
                 assertTrue(destination.outputModes.isEmpty())
                 NativeTypeScriptV5BoundPlanner(scope) {
                     hostStarts++
-                    val host = TypeScriptDailyShadowProcessHost(boundScope = scope)
+                    val host = TypeScriptDailyShadowProcessHost(boundScope = scope, captured = true)
                     object : TypeScriptDailyShadowHostClient by host {
                         override fun execute(controlJSON: String, chunkBase64: String): String {
-                            if (case != Case.CROSSED_INPUT || controlJSON != """{"version":1,"op":"${scope.upload}","index":2}""") {
+                            val crossedOperation = when (case) {
+                                Case.CROSSED_INPUT -> scope.upload
+                                Case.CROSSED_CAPTURE -> "acceptV5CapturedSemanticPart"
+                                else -> null
+                            }
+                            if (crossedOperation == null || controlJSON != """{"version":1,"op":"$crossedOperation","index":2}""") {
                                 return host.execute(controlJSON, chunkBase64)
                             }
                             val crossed = Base64.getDecoder().decode(chunkBase64)
@@ -244,10 +252,10 @@ class AnalyticalV5BoundRichPairWriterTest {
             nativePlan.items.forEach { assertArrayEquals(it.content, after.getValue(it.relativePath)) }
             val paths = nativePlan.items.map { it.relativePath }.toSet()
             (originalBytes.keys - paths).forEach { assertArrayEquals(originalBytes.getValue(it), after.getValue(it)) }
-            assertEquals(if (case in setOf(Case.MARKED, Case.CROSSED_INPUT)) 1 else 0, hostStarts)
+            assertEquals(if (case in setOf(Case.MARKED, Case.CROSSED_INPUT, Case.CROSSED_CAPTURE)) 1 else 0, hostStarts)
             when (case) {
                 Case.MARKED -> assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
-                Case.CROSSED_INPUT -> assertTrue(evidence.single() is TypeScriptDailyShadowEvidence.Failed)
+                Case.CROSSED_INPUT, Case.CROSSED_CAPTURE -> assertTrue(evidence.single() is TypeScriptDailyShadowEvidence.Failed)
                 Case.UNMARKED, Case.PINNED -> assertFalse(evidence.isNotEmpty())
             }
         } finally {

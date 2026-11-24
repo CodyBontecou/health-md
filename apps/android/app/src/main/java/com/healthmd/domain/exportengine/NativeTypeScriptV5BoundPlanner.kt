@@ -41,9 +41,10 @@ internal enum class V5BoundComparison(
 internal fun nativeTypeScriptV5BoundHostFactory(
     context: Context,
     scope: V5BoundComparison,
+    captured: Boolean = false,
 ): TypeScriptDailyShadowHostFactory =
     TypeScriptDailyShadowHostFactory {
-        val host = when (scope) {
+        val host = if (captured) HealthMdDailyShadowHost.forV5CapturedComparison(context) else when (scope) {
             V5BoundComparison.FOUR_FORMATS -> HealthMdDailyShadowHost.forV5FourFormatComparison(context)
             V5BoundComparison.RICH_PAIR -> HealthMdDailyShadowHost.forV5RichPairComparison(context)
             V5BoundComparison.RICH_JSON -> HealthMdDailyShadowHost.forV5RichJsonComparison(context)
@@ -90,11 +91,26 @@ internal class NativeTypeScriptV5BoundPlanner(
             try {
                 val transport = NativeTypeScriptDailyShadowPlanner.Transport(host)
                 val encoder = Base64.getEncoder()
-                chunks.forEachIndexed { index, chunk ->
-                    val accepted = transport.call(scope.upload, "index" to JsonPrimitive(index),
-                        chunk = encoder.encodeToString(chunk)).record("nextPart")
-                    if (accepted.number("nextPart", chunks.size) != index + 1) invalidResponse()
+                fun upload(operation: String, parts: List<ByteArray>) {
+                    parts.forEachIndexed { index, chunk ->
+                        val accepted = transport.call(operation, "index" to JsonPrimitive(index),
+                            chunk = encoder.encodeToString(chunk)).record("nextPart")
+                        if (accepted.number("nextPart", parts.size) != index + 1) invalidResponse()
+                    }
                 }
+                val capture = input.v5CapturedSemanticInput
+                if (capture != null) {
+                    val sourceConfiguration = capture.configurationBytes()
+                    val sourceBatch = capture.batchBytes()
+                    val digests = buildJsonObject {
+                        put("configuration", sha256Hex(sourceConfiguration))
+                        put("batch", sha256Hex(sourceBatch))
+                    }.toString().encodeToByteArray()
+                    upload("acceptV5CapturedSemanticPart", listOf(digests, sourceConfiguration,
+                        sourceBatch.copyOfRange(0, 65_536), sourceBatch.copyOfRange(65_536, sourceBatch.size)))
+                    if (transport.call("produceV5CapturedSemantic") !== JsonNull) invalidResponse()
+                }
+                upload(scope.upload, if (capture == null) chunks else chunks.dropLast(1))
                 val result = readPlan(transport.call(scope.finish), request)
                 if (transport.call("disposeSession") !== JsonNull) invalidResponse()
                 complete = true

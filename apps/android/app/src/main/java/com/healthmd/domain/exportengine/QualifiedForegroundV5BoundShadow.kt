@@ -73,7 +73,8 @@ internal object QualifiedForegroundV5BoundShadow {
 
     fun productionObserver(context: Context): V5BoundShadowObserver? =
         observer(TypeScriptDailyShadowEvidenceSink { }) { scope, request, input ->
-            NativeTypeScriptV5BoundPlanner(scope, nativeTypeScriptV5BoundHostFactory(context, scope)).plan(request, input)
+            val host = nativeTypeScriptV5BoundHostFactory(context, scope, captured = input.v5CapturedSemanticInput != null)
+            NativeTypeScriptV5BoundPlanner(scope, host).plan(request, input)
         }
 
     fun observer(

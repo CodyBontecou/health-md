@@ -163,11 +163,12 @@ internal class TypeScriptDailyShadowCapturedCase(private val value: JsonObject) 
 internal class TypeScriptDailyShadowProcessHost(
     root: Path = TypeScriptDailyShadowTestSupport.root(),
     boundScope: V5BoundComparison? = null,
+    captured: Boolean = false,
 ) : TypeScriptDailyShadowHostClient {
     private val process = ProcessBuilder(System.getenv("HEALTHMD_NODE_BINARY") ?: "node",
         root.resolve("packages/healthmd-typescript/tests/helpers/native-shadow-stdio.mjs").toString())
         .apply {
-            when (boundScope) {
+            if (captured) command().add("v5-captured") else when (boundScope) {
                 V5BoundComparison.RICH_PAIR -> command().add("v5-rich-pair")
                 V5BoundComparison.RICH_JSON -> command().add("v5-rich-json")
                 V5BoundComparison.RICH_CSV -> command().add("v5-rich-csv")

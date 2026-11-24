@@ -69,6 +69,10 @@ try {
       `\nreturn Object.freeze({createControl: modules[${JSON.stringify(v5NativeBoundControl)}].${factory}});`);
   }
 
+  writeBundle('v5-captured-shadow-host.js', 'HealthMdDailyShadowHost',
+    ['operations/android-v5-captured-shadow-control.js'],
+    '\nreturn Object.freeze({createControl: modules["operations/android-v5-captured-shadow-control.js"].createV5CapturedShadowControl});');
+
   writeBundle('v7-body-preview-host.js', 'HealthMdDailyShadowHost',
     ['operations/android-v7-body-preview-control.js'],
     '\nreturn Object.freeze({createControl: modules["operations/android-v7-body-preview-control.js"].createV7BodyPreviewControl});');

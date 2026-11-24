@@ -184,6 +184,36 @@ test('the packaged CSV-only control accepts one batch chunk and returns only the
   assert.deepEqual(host.trace(), { completedHashes: 0, yields: [], activeHashes: 0 });
 });
 
+test('the packaged capture host computes semantics before rendering and refuses crossed source frames', async () => {
+  const data = read('./fixtures/android-v5-rich-native-semantic-input-v1.json');
+  assert.equal(digest(data), 'c004cc7780d81e7ee604d09f7536c0a1275090f9f87a031fbc2eb5d41844c66c');
+  const capture = JSON.parse(data).cases;
+  for (const [index, sample] of [original[0], measured[0]].entries()) {
+    const bytes = Buffer.from(capture[index].batchUtf8);
+    const raw = [Buffer.from(JSON.stringify({
+      configuration: capture[index].configurationSha256, batch: capture[index].batchSha256,
+    })), Buffer.from(capture[index].configurationUtf8), bytes.subarray(0, 65_536), bytes.subarray(65_536)];
+    const host = bundledHost('v5-captured-shadow-host.js');
+    await upload(host, raw, 'acceptV5CapturedSemanticPart');
+    assert.deepEqual(await host.execute('produceV5CapturedSemantic'), { ok: true, result: null });
+    const parts = frames(sample);
+    await upload(host, parts.slice(0, -1));
+    assert.deepEqual(await host.execute(accept, parts.at(-1), { index: parts.length - 1 }), invalid);
+    const native = JSON.parse(sample.standalone_plan_utf8);
+    const chunksBase64 = native.items.map(item => item.content_base64);
+    const items = native.items.map(({ content_base64, ...item }) => item);
+    assert.deepEqual(await host.execute(finish), { ok: true, result: { plan: { ...native, items }, chunksBase64 } });
+    assert.deepEqual(await host.execute('disposeSession'), { ok: true, result: null });
+
+    const crossed = bundledHost('v5-captured-shadow-host.js');
+    const bad = Buffer.from(raw[2]);
+    bad[8] ^= 1;
+    await upload(crossed, [raw[0], raw[1], bad, raw[3]], 'acceptV5CapturedSemanticPart');
+    assert.deepEqual(await crossed.execute('produceV5CapturedSemantic'), invalid);
+    assert.deepEqual(await crossed.execute(accept, parts[0], { index: 0 }), invalid);
+  }
+});
+
 test('the bounded debug bundle and Android glue reproduce four native JSON/CSV plans', async () => {
   for (const sample of [...original, ...measured]) {
     const host = bundledHost();

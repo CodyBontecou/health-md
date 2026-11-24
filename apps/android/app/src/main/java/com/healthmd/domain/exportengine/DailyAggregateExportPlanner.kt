@@ -474,6 +474,13 @@ class HealthMdRustDailyAggregatePlanner(
             presentationCustomization = request.customization,
             captureContext = request.captureContext,
         )
+        val boundOwner = QualifiedForegroundV5BoundShadow.owns(request)
+        val semanticBatch = semanticBatches.singleOrNull()
+        val capturedSemantic = if (boundOwner && request.formats.size <= 2 &&
+            semanticConfiguration.size == 1954 && semanticBatch != null &&
+            ((semanticBatch.size == 77_736 && semanticResult.size == 41_564) ||
+                (semanticBatch.size == 77_735 && semanticResult.size == 41_563))
+        ) V5CapturedSemanticInput(semanticConfiguration, semanticBatch) else null
         val input = ExportRenderInput(
             pin = pin,
             requestId = request.ids.requestId,
@@ -481,6 +488,7 @@ class HealthMdRustDailyAggregatePlanner(
             configurationBytes = renderInput.configuration,
             semanticResultBytes = semanticResult,
             renderBatches = renderInput.batches,
+            v5CapturedSemanticInput = capturedSemantic,
         )
         var recoveredPresentationMismatch = false
         val aggregatePlan = try {
@@ -507,7 +515,7 @@ class HealthMdRustDailyAggregatePlanner(
             recoveredPresentationMismatch = recoveredPresentationMismatch,
             plan = if (composeNativeSources) AndroidWakeDateSourceProjection.compose(request, aggregatePlan, semanticResult) else aggregatePlan,
             v5BoundComparisonInput = input.takeIf {
-                !recoveredPresentationMismatch && QualifiedForegroundV5BoundShadow.owns(request)
+                !recoveredPresentationMismatch && boundOwner
             },
         )
     }

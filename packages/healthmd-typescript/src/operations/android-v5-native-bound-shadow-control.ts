@@ -14,16 +14,16 @@ const batchChunkLength = 65_536;
 type FrameLengths = readonly number[];
 const dispose = '{"version":1,"op":"disposeSession"}';
 
-function base64(bytes: Uint8Array): string {
+export function encodeV5ComparisonFrame(bytes: Uint8Array): string {
   const text = encodeBase64UrlNoPad(bytes).replaceAll('-', '+').replaceAll('_', '/');
   return text.padEnd(Math.ceil(text.length / 4) * 4, '=');
 }
 
-function decodeFrame(text: string, lengths: readonly number[]): Uint8Array | undefined {
+export function decodeV5ComparisonFrame(text: string, lengths: readonly number[]): Uint8Array | undefined {
   if (!lengths.some(length => text.length === Math.ceil(length / 3) * 4) ||
       !/^[A-Za-z0-9+/]+={0,2}$/u.test(text)) return undefined;
   const bytes = decodeBase64UrlNoPad(text.replace(/=+$/u, '').replaceAll('+', '-').replaceAll('/', '_'));
-  return bytes !== undefined && lengths.includes(bytes.length) && base64(bytes) === text ? bytes : undefined;
+  return bytes !== undefined && lengths.includes(bytes.length) && encodeV5ComparisonFrame(bytes) === text ? bytes : undefined;
 }
 
 const success = (result: unknown) => JSON.stringify({ ok: true, result });
@@ -93,7 +93,7 @@ function createV5NativeBoundShadowControl(
       const index = chunks.length;
       if (control === JSON.stringify({ version: 1, op: acceptOperation, index })) {
         const lengths = eligible.flatMap(shape => index < shape.length ? [shape[index]!] : []);
-        const frame = decodeFrame(body, lengths);
+        const frame = decodeV5ComparisonFrame(body, lengths);
         if (frame === undefined) return failure('render', 'invalid_request');
         eligible = eligible.filter(lengths => lengths[index] === frame.length);
         chunks.push(frame);
@@ -123,7 +123,7 @@ function createV5NativeBoundShadowControl(
           },
         }, { renderConfiguration: chunks[1]!, renderBatch, semanticResult: chunks[index - 1]! }, binding);
         if (cancelled) throw stopped;
-        return success({ plan: result.plan, chunksBase64: result.artifactBytes.map(base64) });
+        return success({ plan: result.plan, chunksBase64: result.artifactBytes.map(encodeV5ComparisonFrame) });
       } catch (error) {
         if (error === stopped) return failure('host', 'host_cancelled');
         if (error instanceof AndroidV5RichJsonSingletonFailure) return failure('render', error.code);
