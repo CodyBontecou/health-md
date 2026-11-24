@@ -7,7 +7,7 @@ import {
   AndroidV5RichJsonSingletonFailure, planAndroidV5NativeBoundKotlinFourFormats, planAndroidV5RichJsonCsv,
   planAndroidV5RichKotlinFourFormats,
 } from '../dist/operations/android-v5-rich-json-singleton-plan.js';
-import { createV5FourFormatShadowControl } from '../dist/operations/android-v5-four-format-shadow-control.js';
+import { createV5FourFormatShadowControl } from '../dist/operations/android-v5-native-bound-shadow-control.js';
 import { createShadowTestPorts } from './helpers/shadow-ports.mjs';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');

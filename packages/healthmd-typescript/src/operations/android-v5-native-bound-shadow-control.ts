@@ -3,12 +3,14 @@ import { encodeBase64UrlNoPad } from '../encoding/base64-url.js';
 import { decodeUtf8 } from '../encoding/utf8.js';
 import type { DailyShadowControl } from './daily-shadow-control.js';
 import {
-  AndroidV5RichJsonSingletonFailure, planAndroidV5NativeBoundKotlinFourFormats,
+  AndroidV5RichJsonSingletonFailure, androidV5RichJsonCsvFrameSizes,
+  planAndroidV5NativeBoundKotlinFourFormats, planAndroidV5NativeSizedRichJsonCsv,
   type AndroidV5NativeSizedRichJsonCsvBinding, type AndroidV5RichJsonSingletonPorts,
 } from './android-v5-rich-json-singleton-plan.js';
 
-const frameLengths = [488, 1243, 65_536, 29_352, 41_564] as const;
-const finish = '{"version":1,"op":"planBoundV5FourFormats"}';
+const bindingLength = 488;
+const batchChunkLength = 65_536;
+type FrameLengths = readonly [number, number, number, number, number];
 const dispose = '{"version":1,"op":"disposeSession"}';
 
 function base64(bytes: Uint8Array): string {
@@ -16,10 +18,11 @@ function base64(bytes: Uint8Array): string {
   return text.padEnd(Math.ceil(text.length / 4) * 4, '=');
 }
 
-function decodeFrame(text: string, length: number): Uint8Array | undefined {
-  if (text.length !== Math.ceil(length / 3) * 4 || !/^[A-Za-z0-9+/]+={0,2}$/u.test(text)) return undefined;
+function decodeFrame(text: string, lengths: readonly number[]): Uint8Array | undefined {
+  if (!lengths.some(length => text.length === Math.ceil(length / 3) * 4) ||
+      !/^[A-Za-z0-9+/]+={0,2}$/u.test(text)) return undefined;
   const bytes = decodeBase64UrlNoPad(text.replace(/=+$/u, '').replaceAll('+', '-').replaceAll('/', '_'));
-  return bytes?.length === length && base64(bytes) === text ? bytes : undefined;
+  return bytes !== undefined && lengths.includes(bytes.length) && base64(bytes) === text ? bytes : undefined;
 }
 
 const success = (result: unknown) => JSON.stringify({ ok: true, result });
@@ -28,7 +31,28 @@ const failure = (stage: 'host' | 'render', code: string) =>
 
 /** One private native-owned receipt. The host supplies custody, digests and scheduling. */
 export function createV5FourFormatShadowControl(ports: AndroidV5RichJsonSingletonPorts): DailyShadowControl {
+  return createV5NativeBoundShadowControl(ports, [[bindingLength, 1243, batchChunkLength, 29_352, 41_564]],
+    'acceptBoundV5FourFormatsPart', 'planBoundV5FourFormats', planAndroidV5NativeBoundKotlinFourFormats);
+}
+
+/** Comparison of a native-bound rich JSON/CSV pair, with a separate command surface. */
+export function createV5RichPairShadowControl(ports: AndroidV5RichJsonSingletonPorts): DailyShadowControl {
+  const shapes = androidV5RichJsonCsvFrameSizes.map((frame): FrameLengths =>
+    [bindingLength, frame.renderConfiguration, batchChunkLength, frame.renderBatch - batchChunkLength, frame.semanticResult]);
+  return createV5NativeBoundShadowControl(ports, shapes,
+    'acceptBoundV5RichPairPart', 'planBoundV5RichPair', planAndroidV5NativeSizedRichJsonCsv);
+}
+
+function createV5NativeBoundShadowControl(
+  ports: AndroidV5RichJsonSingletonPorts,
+  shapes: readonly FrameLengths[],
+  acceptOperation: string,
+  finishOperation: string,
+  plan: typeof planAndroidV5NativeBoundKotlinFourFormats | typeof planAndroidV5NativeSizedRichJsonCsv,
+): DailyShadowControl {
   const chunks: Uint8Array[] = [];
+  let eligible = shapes;
+  const finish = JSON.stringify({ version: 1, op: finishOperation });
   let state: 'receiving' | 'running' | 'sealed' | 'disposed' = 'receiving';
   let cancelled = false;
   const stopped = new Error('host_cancelled');
@@ -40,15 +64,15 @@ export function createV5FourFormatShadowControl(ports: AndroidV5RichJsonSingleto
         return success(null);
       }
       if (state !== 'receiving') return failure('render', 'invalid_request');
-      const length = frameLengths[chunks.length];
-      if (length !== undefined &&
-          control === JSON.stringify({ version: 1, op: 'acceptBoundV5FourFormatsPart', index: chunks.length })) {
-        const bytes = decodeFrame(body, length);
-        if (bytes === undefined) return failure('render', 'invalid_request');
-        chunks.push(bytes);
+      const index = chunks.length;
+      if (index < 5 && control === JSON.stringify({ version: 1, op: acceptOperation, index })) {
+        const frame = decodeFrame(body, eligible.map(lengths => lengths[index]!));
+        if (frame === undefined) return failure('render', 'invalid_request');
+        eligible = eligible.filter(lengths => lengths[index] === frame.length);
+        chunks.push(frame);
         return success({ nextPart: chunks.length });
       }
-      if (length !== undefined || control !== finish || body !== '') return failure('render', 'invalid_request');
+      if (index !== 5 || control !== finish || body !== '') return failure('render', 'invalid_request');
       state = 'running';
       try {
         const text = decodeUtf8(chunks[0]!);
@@ -56,10 +80,10 @@ export function createV5FourFormatShadowControl(ports: AndroidV5RichJsonSingleto
         let binding: AndroidV5NativeSizedRichJsonCsvBinding;
         try { binding = JSON.parse(text); } catch { return failure('render', 'invalid_request'); }
         if (JSON.stringify(binding) !== text) return failure('render', 'invalid_request');
-        const renderBatch = new Uint8Array(frameLengths[2] + frameLengths[3]);
+        const renderBatch = new Uint8Array(batchChunkLength + chunks[3]!.length);
         renderBatch.set(chunks[2]!);
-        renderBatch.set(chunks[3]!, frameLengths[2]);
-        const result = await planAndroidV5NativeBoundKotlinFourFormats({
+        renderBatch.set(chunks[3]!, batchChunkLength);
+        const result = await plan({
           sha256: ports.sha256,
           async yieldToHost() {
             await ports.yieldToHost();

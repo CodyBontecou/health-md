@@ -1,0 +1,174 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
+
+const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+const read = path => readFileSync(new URL(path, import.meta.url));
+const glue = read('../../../apps/android/typescript-host/src/main/js/daily-shadow-native-glue.js');
+const accept = 'acceptBoundV5RichPairPart';
+const finish = 'planBoundV5RichPair';
+const invalid = { ok: false, error: { stage: 'render', code: 'invalid_request', message: 'invalid_request' } };
+
+function samples(name, sha256) {
+  const fixture = read(`./fixtures/${name}.json`);
+  assert.equal(digest(fixture), sha256);
+  return Object.values(JSON.parse(fixture).cases);
+}
+
+const original = samples('android-v5-bound-rich-json-csv-native-v1',
+  'dd438eaed3d5ef5d25cd5ef7481b0903e9c5e60174253642f840eb9aeb56a395');
+const measured = samples('android-v5-native-sized-rich-json-csv-v1',
+  'a2a8d641d66737e47982b6b400a0e4d29b94421417f09d15a7c6bf3966b2ed08');
+
+function bundledHost(asset = 'v5-rich-pair-shadow-host.js', cancelAfterHashes) {
+  let callable;
+  let nextToken = 0;
+  let completedHashes = 0;
+  const hashes = new Map();
+  const replies = new Map();
+  const yields = [];
+  runInNewContext(read(`../dist/${asset}`) + '\n' + glue, {
+    RN$registerCallableModule(name, factory) {
+      assert.equal(name, 'DailyShadowCallable');
+      callable = factory();
+    },
+    nativeModuleProxy: { HealthMdDailyShadow: {
+      async invoke(token, operation, json, encoded) {
+        assert.ok(replies.has(token));
+        const { handle } = JSON.parse(json);
+        if (operation !== 'sha_update') assert.equal(encoded, '');
+        if (operation === 'sha_create') {
+          const id = String(completedHashes + 1);
+          assert.equal(hashes.size, 0);
+          hashes.set(id, createHash('sha256'));
+          return JSON.stringify(id);
+        }
+        if (operation === 'tick') {
+          yields.push(completedHashes);
+          if (completedHashes === cancelAfterHashes) callable.cancel(token);
+          return 'null';
+        }
+        const hash = hashes.get(handle);
+        assert.ok(hash);
+        switch (operation) {
+          case 'sha_update': {
+            const bytes = Buffer.from(encoded, 'base64');
+            assert.equal(bytes.toString('base64'), encoded);
+            assert.ok(bytes.length <= 65_536);
+            hash.update(bytes);
+            return 'null';
+          }
+          case 'sha_finish':
+            hashes.delete(handle);
+            completedHashes++;
+            return JSON.stringify(hash.digest('hex'));
+          case 'sha_discard':
+            hashes.delete(handle);
+            return 'null';
+          default:
+            assert.fail(`unexpected native operation ${operation}`);
+        }
+      },
+      complete(token, string) {
+        assert.ok(typeof string === 'string' && Buffer.byteLength(string) <= 98_304);
+        const reply = replies.get(token);
+        assert.ok(reply);
+        replies.delete(token);
+        reply(JSON.parse(string));
+      },
+    } },
+  });
+  assert.ok(callable);
+  return {
+    execute: (op, bytes = Buffer.alloc(0), fields = {}) => new Promise(resolve => {
+      const token = String(++nextToken);
+      replies.set(token, resolve);
+      callable.execute(token, JSON.stringify({ version: 1, op, ...fields }), bytes.toString('base64'));
+    }),
+    trace: () => ({ completedHashes, yields, activeHashes: hashes.size }),
+  };
+}
+
+function frames(sample) {
+  const { renderConfiguration, renderBatch, semanticResult } = sample.frames_utf8;
+  const config = Buffer.from(renderConfiguration);
+  const batch = Buffer.from(renderBatch);
+  const semantic = Buffer.from(semanticResult);
+  const binding = Buffer.from(JSON.stringify({
+    ...sample.binding,
+    frameByteLength: { renderConfiguration: config.length, renderBatch: batch.length, semanticResult: semantic.length },
+  }));
+  return [binding, config, batch.subarray(0, 65_536), batch.subarray(65_536), semantic];
+}
+
+async function upload(host, parts) {
+  for (const [index, bytes] of parts.entries()) {
+    assert.deepEqual(await host.execute(accept, bytes, { index }), { ok: true, result: { nextPart: index + 1 } });
+  }
+}
+
+test('the bounded debug bundle and Android glue reproduce four native JSON/CSV plans', async () => {
+  for (const sample of [...original, ...measured]) {
+    const host = bundledHost();
+    await upload(host, frames(sample));
+    const reply = await host.execute(finish);
+    assert.ok(reply.ok);
+    const { plan: { items, total_byte_count, ...headers }, chunksBase64 } = reply.result;
+    assert.equal(items.length, 2);
+    assert.equal(chunksBase64.length, 2);
+    const wire = JSON.stringify({
+      ...headers,
+      items: items.map(({ byte_count, sha256, ...identity }, index) => {
+        const content_base64 = chunksBase64[index];
+        const bytes = Buffer.from(content_base64, 'base64');
+        assert.equal(bytes.toString('base64'), content_base64);
+        assert.equal(bytes.length, byte_count);
+        assert.equal(digest(bytes), sha256);
+        return { ...identity, content_base64, byte_count, sha256 };
+      }),
+      total_byte_count,
+    });
+    assert.equal(wire, sample.standalone_plan_utf8);
+    assert.equal(digest(wire), sample.standalone_plan_sha256);
+    assert.deepEqual(host.trace(), { completedHashes: 7, yields: [3, 5], activeHashes: 0 });
+    assert.deepEqual(await host.execute(finish), invalid);
+    assert.deepEqual(await host.execute('disposeSession'), { ok: true, result: null });
+  }
+});
+
+test('closed operation names, order and measured frame shapes fail before native hashing', async () => {
+  const host = bundledHost();
+  const first = frames(original[0]);
+  const shorter = frames(measured[0]);
+  for (const asset of ['daily-shadow-host.js', 'v5-four-format-shadow-host.js']) {
+    assert.equal((await bundledHost(asset).execute(accept, first[0], { index: 0 })).ok, false);
+  }
+  assert.deepEqual(await host.execute('acceptBoundV5FourFormatsPart', first[0], { index: 0 }), invalid);
+  assert.deepEqual(await host.execute(finish), invalid);
+  assert.deepEqual(await host.execute(accept, first[1], { index: 1 }), invalid);
+  await upload(host, first.slice(0, 4));
+  assert.deepEqual(await host.execute(accept, shorter[4], { index: 4 }), invalid);
+  assert.deepEqual(host.trace(), { completedHashes: 0, yields: [], activeHashes: 0 });
+  assert.deepEqual(await host.execute(finish), invalid);
+  assert.deepEqual(await host.execute('disposeSession'), { ok: true, result: null });
+  assert.deepEqual(await host.execute(accept, first[0], { index: 0 }), invalid);
+});
+
+test('mixed snapshots and cancellation after the JSON digest expose no artifact plan', async () => {
+  const first = frames(measured[0]);
+  const cross = frames(measured[1]);
+  const mixed = bundledHost();
+  await upload(mixed, [first[0], ...cross.slice(1)]);
+  assert.deepEqual(await mixed.execute(finish), invalid);
+  assert.deepEqual(mixed.trace(), { completedHashes: 1, yields: [], activeHashes: 0 });
+
+  const cancelled = bundledHost(undefined, 5);
+  await upload(cancelled, first);
+  assert.deepEqual(await cancelled.execute(finish),
+    { ok: false, error: { stage: 'host', code: 'host_cancelled', message: 'host_cancelled' } });
+  assert.deepEqual(cancelled.trace(), { completedHashes: 5, yields: [3, 5], activeHashes: 0 });
+  assert.deepEqual(await cancelled.execute(finish), invalid);
+  assert.deepEqual(await cancelled.execute('disposeSession'), { ok: true, result: null });
+});

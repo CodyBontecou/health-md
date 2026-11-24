@@ -87,6 +87,20 @@ val packageV5FourFormatShadow = tasks.register("packageV5FourFormatShadow") {
     }
 }
 
+val v5RichPairBundle = typescriptPackage.file("dist/v5-rich-pair-shadow-host.js")
+val v5RichPairAssets = layout.buildDirectory.dir("generated/v5-rich-pair-shadow-assets")
+val packageV5RichPairShadow = tasks.register("packageV5RichPairShadow") {
+    dependsOn(buildRegistryBundle)
+    inputs.file(v5RichPairBundle)
+    inputs.file(dailyShadowGlue)
+    outputs.dir(v5RichPairAssets)
+    doLast {
+        val destination = v5RichPairAssets.get().file("healthmd-v5-rich-pair-shadow.android.js").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(v5RichPairBundle.asFile.readBytes() + byteArrayOf(10) + dailyShadowGlue.asFile.readBytes())
+    }
+}
+
 val v7BodyPreviewBundle = typescriptPackage.file("dist/v7-body-preview-host.js")
 val v7BodyPreviewAssets = layout.buildDirectory.dir("generated/v7-body-preview-assets")
 val packageV7BodyPreview = tasks.register("packageV7BodyPreview") {
@@ -127,6 +141,7 @@ android {
     sourceSets.getByName("main").assets.srcDir(registryAssets)
     sourceSets.getByName("main").assets.srcDir(dailyShadowAssets)
     sourceSets.getByName("debug").assets.srcDir(v5FourFormatAssets)
+    sourceSets.getByName("debug").assets.srcDir(v5RichPairAssets)
     sourceSets.getByName("debug").assets.srcDir(v7BodyPreviewAssets)
     if (syntheticSetupPreview) sourceSets.getByName("debug").assets.srcDir(setupPreviewAssets)
     sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/registry-runtime-test-assets"))
@@ -135,7 +150,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
-tasks.matching { it.name == "mergeDebugAssets" }.configureEach { dependsOn(packageV5FourFormatShadow, packageV7BodyPreview) }
+tasks.matching { it.name == "mergeDebugAssets" }.configureEach {
+    dependsOn(packageV5FourFormatShadow, packageV5RichPairShadow, packageV7BodyPreview)
+}
 if (syntheticSetupPreview) tasks.matching { it.name == "mergeDebugAssets" }.configureEach { dependsOn(packageSetupPreview) }
 
 tasks.named("preBuild").configure { dependsOn(packageRegistryBundle, packageDailyShadowBundle) }

@@ -61,11 +61,14 @@ type NativeFrame = keyof typeof nativeFrames;
 type FrameIdentity = { readonly length: number; readonly sha256: string };
 type FrameIdentities = Readonly<Record<NativeFrame, FrameIdentity>>;
 const nativeSizedFrameNames = ['renderConfiguration', 'renderBatch', 'semanticResult'] as const;
-const secondNativePairSizes = { renderConfiguration: 1215, renderBatch: 89_729, semanticResult: 41_563 } as const;
 type RichFrames = Readonly<Record<NativeFrame, Uint8Array>>;
-const liveFrameLengths = {
+const liveFrameLengths = Object.freeze({
   renderConfiguration: 1215, renderBatch: 89_733, semanticResult: 41_564,
-} as const;
+} as const);
+const secondNativePairSizes = Object.freeze({
+  renderConfiguration: 1215, renderBatch: 89_729, semanticResult: 41_563,
+} as const);
+export const androidV5RichJsonCsvFrameSizes = Object.freeze([liveFrameLengths, secondNativePairSizes]);
 const liveFourFormatLengths = {
   renderConfiguration: 1243, renderBatch: 94_888, semanticResult: 41_564,
 } as const;
@@ -565,7 +568,7 @@ export async function planAndroidV5NativeSizedRichJsonCsv(
   binding: AndroidV5NativeSizedRichJsonCsvBinding,
 ): Promise<{ readonly plan: AndroidV5RichJsonCsvPlan; readonly artifactBytes: readonly [Uint8Array, Uint8Array] }> {
   const owner = snapshotNativeBinding(binding, 5);
-  const identity = nativeSizedIdentities(bindingField(binding, 'frameByteLength'), owner, [liveFrameLengths, secondNativePairSizes]);
+  const identity = nativeSizedIdentities(bindingField(binding, 'frameByteLength'), owner, androidV5RichJsonCsvFrameSizes);
   return renderRichJsonCsv(ports, await prepareRichJson(ports, frames, 'rich-json-csv', owner, identity));
 }
 

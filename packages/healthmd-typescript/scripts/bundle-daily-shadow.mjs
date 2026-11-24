@@ -58,9 +58,14 @@ try {
   writeBundle('daily-shadow-host.js', 'HealthMdDailyShadowHost',
     ['operations/android-frozen-daily-shadow.js', 'operations/daily-shadow-control.js'],
     '\nreturn Object.freeze({create: modules["operations/android-frozen-daily-shadow.js"].createAndroidFrozenDailyShadowSession, createControl: modules["operations/daily-shadow-control.js"].createDailyShadowControl});');
-  writeBundle('v5-four-format-shadow-host.js', 'HealthMdDailyShadowHost',
-    ['operations/android-v5-four-format-shadow-control.js'],
-    '\nreturn Object.freeze({createControl: modules["operations/android-v5-four-format-shadow-control.js"].createV5FourFormatShadowControl});');
+  const v5NativeBoundControl = 'operations/android-v5-native-bound-shadow-control.js';
+  for (const [filename, factory] of [
+    ['v5-four-format-shadow-host.js', 'createV5FourFormatShadowControl'],
+    ['v5-rich-pair-shadow-host.js', 'createV5RichPairShadowControl'],
+  ]) {
+    writeBundle(filename, 'HealthMdDailyShadowHost', [v5NativeBoundControl],
+      `\nreturn Object.freeze({createControl: modules[${JSON.stringify(v5NativeBoundControl)}].${factory}});`);
+  }
 
   writeBundle('v7-body-preview-host.js', 'HealthMdDailyShadowHost',
     ['operations/android-v7-body-preview-control.js'],
