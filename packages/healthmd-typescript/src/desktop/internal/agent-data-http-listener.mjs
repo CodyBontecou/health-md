@@ -7,6 +7,7 @@ import { admitAgentDataHttpHead, agentDataHttpBodyLimit, prepareAgentDataHttpReq
 
 const ttl = 600_000;
 const timeout = 300_000;
+const maximumActiveRequestsPerSession = 128;
 const empty = (status, headers = {}) => ({ status, headers: { 'cache-control': 'no-store', ...headers } });
 const json = { 'content-type': 'application/json' };
 const internal = Buffer.from('{"error":{"code":-32603,"message":"Internal error"},"id":null,"jsonrpc":"2.0"}');
@@ -43,6 +44,8 @@ function readBody(request) {
     let length = 0;
     const finish = value => {
       request.off('data', append);
+      request.off('end', end);
+      chunks.length = 0;
       resolve(value);
     };
     const append = chunk => {
@@ -52,9 +55,11 @@ function readBody(request) {
         finish(undefined);
       } else chunks.push(chunk);
     };
+    const end = () => finish(Buffer.concat(chunks, length));
     request.on('data', append);
-    request.once('end', () => finish(Buffer.concat(chunks, Math.min(length, agentDataHttpBodyLimit))));
+    request.once('end', end);
     request.once('error', () => finish(undefined));
+    request.once('close', () => finish(undefined));
   });
 }
 
@@ -152,7 +157,9 @@ export async function startAgentDataHttpListener(policy, backing, owner) {
         existing.active.get(action.key)?.controller.abort();
         return empty(202);
       }
-      if (existing.active.has(action.key)) return rpcError(action.id, -32000, 'Request limit exceeded');
+      if (existing.active.size >= maximumActiveRequestsPerSession || existing.active.has(action.key)) {
+        return rpcError(action.id, -32000, 'Request limit exceeded');
+      }
       const controller = new AbortController();
       // Register before dispatch reaches its first await so concurrent identical IDs cannot enter.
       const pending = dispatch(existing.router, action.body, controller);
