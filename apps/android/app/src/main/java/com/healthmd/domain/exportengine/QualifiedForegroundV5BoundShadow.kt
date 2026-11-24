@@ -49,8 +49,7 @@ internal object QualifiedForegroundV5BoundShadow {
         val context = currentCoroutineContext()
         if (context[Owner] != null) return withContext(Owner(null, null)) { block() }
         if (!NativeTypeScriptSparseV5FramedPlanner.isEnabled() ||
-            !context.allowsInteractiveRouteConsent() ||
-            data.workouts.isEmpty() || data.plannedWorkouts.isEmpty() || data.medicalResources.resources.isEmpty()
+            !context.allowsInteractiveRouteConsent() || !supportsCapture(data, saved)
         ) return block()
         // Explicit selections own the output formats. The legacy primary may differ in persisted settings.
         val scope = settingsByScope.entries.singleOrNull { (_, expected) ->
@@ -62,6 +61,17 @@ internal object QualifiedForegroundV5BoundShadow {
         return withContext(Owner(data, scope, saved)) { block() }
     }
 
+    private fun isRichCapture(data: HealthData) =
+        data.workouts.isNotEmpty() && data.plannedWorkouts.isNotEmpty() && data.medicalResources.resources.isNotEmpty()
+
+    private fun supportsCapture(data: HealthData, saved: ExportSettings): Boolean {
+        if (isRichCapture(data) || V5ShadowRenderDecimalCompatibility.supportsStepsAndBodyCapture(data)) return true
+        // The narrow steps observer owns these two existing saved settings.
+        return NativeTypeScriptSparseV5FramedPlanner.acceptsData(data) &&
+            !NativeTypeScriptSparseV5FramedPlanner.acceptsSettings(saved) &&
+            !NativeTypeScriptSparseV5FramedPlanner.acceptsJsonCsvSettings(saved)
+    }
+
     suspend fun owns(request: FrozenDailyAggregateExportRequest): Boolean {
         val owner = currentCoroutineContext()[Owner] ?: return false
         val data = owner.data ?: return false
@@ -71,6 +81,7 @@ internal object QualifiedForegroundV5BoundShadow {
         return request.data == data &&
             request.profile == AndroidExportProfile.android_analytical_v5 && request.mode == ExportEngineMode.shadow &&
             request.suppliedPin == null && clock.zoneId.id in qualifiedCalendarZones &&
+            (clock.zoneId.id == "UTC" || isRichCapture(data)) &&
             clock.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS &&
             clock.exportProfileID in setOf(null, request.profile.publicProfileId) &&
             request.formats == scope.formats && request.customization == settings.formatCustomization &&
@@ -98,8 +109,8 @@ internal object QualifiedForegroundV5BoundShadow {
                 rust.pin.renderProfileRevision != 2u || rust.pin.registrySha256 != HEALTHMD_CORE_REGISTRY_SHA256 ||
                 input.requestId != request.ids.requestId || input.sessionId != request.ids.sessionId
             ) return@V5BoundShadowObserver
-            val admitted = if (scope.leadingMarkdownArtifacts == 0) comparison.matches
-                else isKnownOrderDifference(scope, incumbent, rust.plan, comparison)
+            val admitted = comparison.matches ||
+                (scope.leadingMarkdownArtifacts > 0 && isKnownOrderDifference(scope, incumbent, rust.plan, comparison))
             if (!admitted || !owner.claimed.compareAndSet(false, true)) return@V5BoundShadowObserver
             ComparingTypeScriptDailyShadowObserver({ candidate(scope, it, input) }, evidence)
                 .observeAdmitted(request, incumbent)

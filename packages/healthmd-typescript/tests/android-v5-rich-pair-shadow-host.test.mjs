@@ -364,9 +364,12 @@ const variableCaptures = JSON.parse(variableFixture);
 const zonedFixture = read('./fixtures/android-v5-rich-zoned-format-native-v1.json');
 assert.equal(digest(zonedFixture), '276fb299929b0c5175ee5044a950a8ca36dfaf4de1c09790675d4ac7f6306604');
 const zonedCaptures = JSON.parse(zonedFixture);
+const sparseFixture = read('./fixtures/android-v5-sparse-format-native-v1.json');
+assert.equal(digest(sparseFixture), '5b84c843cf2bef0b38b3af05b0d0cf64c98d18f3364e67e523a75dc2fe27de00');
+const sparseCaptures = JSON.parse(sparseFixture);
 
 function boundedFrames(row, fixture = variableCaptures) {
-  const capture = fixture.semantic_inputs[row.owner_date];
+  const capture = fixture.semantic_inputs[row.cohort ?? row.owner_date];
   const renderConfig = Buffer.from(row.render_configuration);
   const renderBatch = Buffer.from(fixture.render_batches[row.frame_sha256.renderBatch]);
   const rawConfig = Buffer.from(capture.configurationUtf8);
@@ -374,7 +377,7 @@ function boundedFrames(row, fixture = variableCaptures) {
   const configuration = JSON.parse(row.render_configuration);
   const descriptor = {
     units: configuration.unit_system, formatMask: row.format_mask,
-    ...(fixture === zonedCaptures && { calendarTimeZone: configuration.calendar_time_zone }),
+    ...(fixture !== variableCaptures && { calendarTimeZone: configuration.calendar_time_zone }),
     render: { requestId: configuration.request_id, sessionId: configuration.session_id, ownerDate: row.owner_date,
       frameSha256: row.frame_sha256, frameByteLength: {
         renderConfiguration: renderConfig.length, renderBatch: renderBatch.length,
@@ -391,8 +394,8 @@ const sizedPart = 'acceptBoundV5SizedPart';
 const sizedPlan = 'planBoundV5Sized';
 const encoded = value => Buffer.from(JSON.stringify(value));
 
-async function compareBoundedCaptures(fixture) {
-  assert.equal(fixture.cases.length, 30);
+async function compareBoundedCaptures(fixture, expectedCases = 30) {
+  assert.equal(fixture.cases.length, expectedCases);
   for (const row of fixture.cases) {
     const { descriptor, parts } = boundedFrames(row, fixture);
     const host = bundledHost('v5-captured-shadow-host.js');
@@ -413,6 +416,10 @@ test('bounded capture compares 30 varied native plans with exact signed-profile 
 
 test('bounded capture compares all native plans from Los Angeles and Berlin', async () => {
   await compareBoundedCaptures(zonedCaptures);
+});
+
+test('bounded capture compares 60 sparse native plans across both saved units', async () => {
+  await compareBoundedCaptures(sparseCaptures, 60);
 });
 
 test('bounded capture binds the semantic and render time zones independently', async () => {

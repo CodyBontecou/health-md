@@ -30,11 +30,11 @@ internal object V5ShadowRenderDecimalCompatibility {
     }
 
     suspend fun <T> withFreshOwner(data: HealthData, saved: ExportSettings, block: suspend () -> T): T {
-        if (!NativeTypeScriptSparseV5FramedPlanner.acceptsSettings(saved) || !supportsCapture(data)) return block()
+        if (!NativeTypeScriptSparseV5FramedPlanner.acceptsSettings(saved) || !supportsStepsAndBodyCapture(data)) return block()
         return withContext(Owner(data, saved.formatCustomization.frozenCopy(), saved.metricSelection)) { block() }
     }
 
-    private fun supportsCapture(data: HealthData): Boolean {
+    internal fun supportsStepsAndBodyCapture(data: HealthData): Boolean {
         val steps = data.activity.steps ?: return false
         val weight = data.body.weight ?: return false
         val height = data.body.height ?: return false

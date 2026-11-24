@@ -698,7 +698,7 @@ export async function planAndroidV5NativeSizedRichJsonCsv(
   return renderRichJsonCsv(ports, await prepareRichJson(ports, frames, 'rich-json-csv', owner, identity));
 }
 
-function kotlinFrontmatterDay(day: JsonValue): JsonValue {
+function kotlinFrontmatterDay(day: JsonValue, allowSparse = false): JsonValue {
   // HealthDataFields.extract emits planned workouts and medical resources before
   // its workout summary. Change only the presentation order used by these two documents.
   const metrics = a(day, 'metrics');
@@ -706,6 +706,7 @@ function kotlinFrontmatterDay(day: JsonValue): JsonValue {
   const ordered = metrics.filter(metric => !countsBeforeWorkouts.includes(t(metric, 'output_key')));
   const workoutIndex = ordered.findIndex(metric => t(metric, 'output_key') === 'workout_count');
   const counts = countsBeforeWorkouts.map(key => metrics.find(metric => t(metric, 'output_key') === key));
+  if (allowSparse && workoutIndex < 0 && counts.every(metric => metric === undefined)) return day;
   if (workoutIndex < 0 || counts.some(metric => metric === undefined)) invalid();
   const before = counts.filter(metric => metric !== undefined);
   ordered.splice(workoutIndex, 0, ...before);
@@ -786,16 +787,16 @@ export async function planAndroidV5BoundedRichSelection(
   }]);
   const prepared = await prepareRichDay(ports, frames, 'rich-kotlin-markdown-bases', owner, identity,
     formats, units, true, calendarTimeZone);
-  return renderKotlinSelection(ports, prepared, formats, units);
+  return renderKotlinSelection(ports, prepared, formats, units, true);
 }
 
 async function renderKotlinSelection(
   ports: AndroidV5RichJsonSingletonPorts, prepared: Awaited<ReturnType<typeof prepareRichDay>>,
-  formats: readonly RichFormat[], units: RichUnits,
+  formats: readonly RichFormat[], units: RichUnits, allowSparse = false,
 ) {
   if (!formats.includes('json')) expectFields(prepared.documents, { json_root: null });
   const day = formats.some(format => format === 'markdown' || format === 'obsidian_bases')
-    ? kotlinFrontmatterDay(prepared.renderDayValue) : prepared.renderDayValue;
+    ? kotlinFrontmatterDay(prepared.renderDayValue, allowSparse) : prepared.renderDayValue;
   const items = [];
   const artifactBytes = [];
   let total = 0;

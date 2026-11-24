@@ -25,6 +25,7 @@ import com.healthmd.domain.exportengine.LocalDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.LocalDailyAggregatePlanningResult
 import com.healthmd.domain.exportengine.NativeTypeScriptSparseV5FramedPlanner
 import com.healthmd.domain.exportengine.NativeTypeScriptV5BoundPlanner
+import com.healthmd.domain.exportengine.QualifiedForegroundSparseV5Shadow
 import com.healthmd.domain.exportengine.QualifiedForegroundV5BoundShadow
 import com.healthmd.domain.exportengine.RustExportEngine
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowEvidence
@@ -33,6 +34,8 @@ import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostClient
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowProcessHost
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport
 import com.healthmd.domain.exportengine.V5BoundComparison
+import com.healthmd.domain.model.ActivityData
+import com.healthmd.domain.model.BodyData
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
@@ -161,6 +164,18 @@ class AnalyticalV5BoundRichPairWriterTest {
         verifyScopes(V5BoundComparison.entries, Owner.FOLLOWING, units = UnitPreference.METRIC, varied = true,
             calendarTimeZone = "Europe/Berlin")
 
+    @Test fun sparseImperialStepsPreserveSelectedPlans() =
+        verifyScopes(V5BoundComparison.entries, Owner.ORIGINAL, sparse = true)
+
+    @Test fun sparseMetricStepsPreserveSelectedPlans() =
+        verifyScopes(V5BoundComparison.entries, Owner.ORIGINAL, units = UnitPreference.METRIC, sparse = true)
+
+    @Test fun sparseImperialStepsAndBodyPreserveSelectedPlans() =
+        verifyScopes(V5BoundComparison.entries, Owner.FOLLOWING, sparse = true)
+
+    @Test fun sparseMetricStepsAndBodyPreserveSelectedPlans() =
+        verifyScopes(V5BoundComparison.entries, Owner.FOLLOWING, units = UnitPreference.METRIC, sparse = true)
+
     private val measuredSelections = V5BoundComparison.entries.filter {
         it.requiresCapture && it != V5BoundComparison.MARKDOWN_BASES
     }
@@ -181,6 +196,10 @@ class AnalyticalV5BoundRichPairWriterTest {
         measuredCases("android-v5-rich-zoned-format-native-v1.json")
     }
 
+    private val sparseCases by lazy {
+        measuredCases("android-v5-sparse-format-native-v1.json")
+    }
+
     private fun measuredCases(name: String): kotlinx.serialization.json.JsonArray {
         val fixture = TypeScriptDailyShadowTestSupport.root()
             .resolve("packages/healthmd-typescript/tests/fixtures").resolve(name)
@@ -196,6 +215,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         units: UnitPreference = UnitPreference.IMPERIAL,
         varied: Boolean = false,
         calendarTimeZone: String = "UTC",
+        sparse: Boolean = false,
     ): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
         assumeTrue("Configured debug v5 shadow and host JNI are required",
@@ -206,7 +226,11 @@ class AnalyticalV5BoundRichPairWriterTest {
         try {
             TimeZone.setDefault(TimeZone.getTimeZone(calendarTimeZone))
             System.setProperty(property, requireNotNull(library))
-            val original = when (owner) {
+            val original = if (sparse) when (owner) {
+                Owner.ORIGINAL -> HealthData(LocalDate.of(2026, 3, 15), activity = ActivityData(steps = 4321))
+                Owner.FOLLOWING -> HealthData(LocalDate.of(2026, 3, 16), activity = ActivityData(steps = 9876),
+                    body = BodyData(weight = 73.5, height = 1.75, bmi = 24.0))
+            } else when (owner) {
                 Owner.ORIGINAL -> ExportSignatureFixtures.syntheticDay
                 Owner.FOLLOWING -> readFollowingCapture()
             }
@@ -221,7 +245,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                     }
                 } else {
                     for (case in Case.entries) verifyWriter(scope, owner, data, case, units = units, varied = varied,
-                        calendarTimeZone = calendarTimeZone)
+                        calendarTimeZone = calendarTimeZone, sparse = sparse)
                 }
             }
             if (alternatePrimaries) {
@@ -254,6 +278,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         units: UnitPreference = UnitPreference.IMPERIAL,
         varied: Boolean = false,
         calendarTimeZone: String = "UTC",
+        sparse: Boolean = false,
     ) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val storeRoot = Files.createTempDirectory("healthmd-rich-pair-settings-").toFile()
@@ -277,6 +302,11 @@ class AnalyticalV5BoundRichPairWriterTest {
             assertEquals(primary, saved.exportFormat)
             assertEquals(expectedScope.formats.toSet(), saved.selectedExportFormats)
             assertEquals(units, saved.formatCustomization.unitPreference)
+            val existingStepsObserverOwns = sparse && NativeTypeScriptSparseV5FramedPlanner.acceptsData(data) &&
+                (NativeTypeScriptSparseV5FramedPlanner.acceptsSettings(saved) ||
+                    NativeTypeScriptSparseV5FramedPlanner.acceptsJsonCsvSettings(saved))
+            val observes = case in setOf(Case.MARKED, Case.CROSSED_INPUT, Case.CROSSED_CAPTURE)
+            val bounded = varied || sparse
 
             val provider = mockk<HealthConnectDataProvider>()
             every { provider.providerId } returns "health_connect"
@@ -302,6 +332,16 @@ class AnalyticalV5BoundRichPairWriterTest {
             val selections = mutableListOf<LocalDailyAggregatePlanningResult.Planned>()
             val nativePlans = mutableListOf<com.healthmd.domain.exportengine.ExportArtifactPlan>()
             var hostStarts = 0
+            var existingStepsStarts = 0
+            val existingStepsEvidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            val existingStepsObserver = QualifiedForegroundSparseV5Shadow.observer(
+                TypeScriptDailyShadowEvidenceSink(existingStepsEvidence::add),
+            ) { request, ownerSettings ->
+                existingStepsStarts++
+                val registry = core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+                NativeTypeScriptSparseV5FramedPlanner(hostFactory = { TypeScriptDailyShadowProcessHost() })
+                    .planForeground(request, ownerSettings, registry)
+            }
             val observer = requireNotNull(QualifiedForegroundV5BoundShadow.observer(
                 TypeScriptDailyShadowEvidenceSink(evidence::add),
             ) { scope, request, input ->
@@ -316,11 +356,15 @@ class AnalyticalV5BoundRichPairWriterTest {
                 }
                 assertEquals(configurationSize, capture.configurationBytes().size)
                 val firstBatchSize = if (units == UnitPreference.IMPERIAL) 77_736 else 77_733
-                val batchSize = if (varied) {
-                    if (owner == Owner.ORIGINAL) 51_572 else 72_832
-                } else if (owner == Owner.ORIGINAL) firstBatchSize else firstBatchSize - 1
+                val batchSize = when {
+                    sparse && owner == Owner.ORIGINAL -> 615
+                    sparse -> if (units == UnitPreference.METRIC) 1_917 else 1_908
+                    varied -> if (owner == Owner.ORIGINAL) 51_572 else 72_832
+                    owner == Owner.ORIGINAL -> firstBatchSize
+                    else -> firstBatchSize - 1
+                }
                 assertEquals(batchSize, capture.batchBytes().size)
-                val expectedFrames = if (varied || units == UnitPreference.METRIC) null else when (scope) {
+                val expectedFrames = if (bounded || units == UnitPreference.METRIC) null else when (scope) {
                     V5BoundComparison.FOUR_FORMATS -> owner.fourFrames
                     V5BoundComparison.MARKDOWN_BASES -> if (owner == Owner.ORIGINAL)
                         listOf(1230, 51_065, 41_564) else listOf(1230, 51_062, 41_563)
@@ -339,11 +383,11 @@ class AnalyticalV5BoundRichPairWriterTest {
                     object : TypeScriptDailyShadowHostClient by host {
                         override fun execute(controlJSON: String, chunkBase64: String): String {
                             val crossedOperation = when (case) {
-                                Case.CROSSED_INPUT -> if (varied) "acceptBoundV5SizedPart" else scope.uploadFor(units)
-                                Case.CROSSED_CAPTURE -> if (varied) "acceptBoundV5SizedPart" else "acceptV5CapturedSemanticPart"
+                                Case.CROSSED_INPUT -> if (bounded) "acceptBoundV5SizedPart" else scope.uploadFor(units)
+                                Case.CROSSED_CAPTURE -> if (bounded) "acceptBoundV5SizedPart" else "acceptV5CapturedSemanticPart"
                                 else -> null
                             }
-                            val index = if (varied && case == Case.CROSSED_INPUT) {
+                            val index = if (bounded && case == Case.CROSSED_INPUT) {
                                 if (batchSize <= 65_536) 4 else 5
                             } else 2
                             if (crossedOperation == null ||
@@ -363,7 +407,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                 rustPlanner = { request ->
                     retained.plan(request).also {
                         val comparison = ExportArtifactPlanComparator().compare(nativePlans.single(), it.plan)
-                        if (expectedScope.leadingMarkdownArtifacts > 0) {
+                        if (!sparse && expectedScope.leadingMarkdownArtifacts > 0) {
                             val differences = setOf(ExportArtifactMismatchDimension.ARTIFACT_ID,
                                 ExportArtifactMismatchDimension.SHA256, ExportArtifactMismatchDimension.BYTES)
                             assertEquals((0 until expectedScope.leadingMarkdownArtifacts).associateWith { differences },
@@ -371,11 +415,12 @@ class AnalyticalV5BoundRichPairWriterTest {
                                     .mapValues { (_, mismatches) -> mismatches.map { mismatch -> mismatch.dimension }.toSet() })
                             assertEquals(expectedScope.leadingMarkdownArtifacts * differences.size, comparison.mismatches.size)
                         } else assertTrue(comparison.matches)
-                        if (case == Case.UNMARKED || case == Case.PINNED) assertEquals(null, it.v5BoundComparisonInput)
+                        if (!observes || existingStepsObserverOwns) assertEquals(null, it.v5BoundComparisonInput)
                         else assertSame(offers.single(), it.v5BoundComparisonInput)
                     }
                 },
                 foregroundV5BoundShadowObserver = observer,
+                foregroundSparseV5TypeScriptShadowObserver = existingStepsObserver,
             )
             val repository = ExportRepositoryImpl(FileExportManager(context), MarkdownExporter(), JsonExporter(),
                 CsvExporter(), ObsidianBasesExporter(), repositorySettings,
@@ -389,11 +434,12 @@ class AnalyticalV5BoundRichPairWriterTest {
             assertTrue((if (case == Case.UNMARKED) export() else withInteractiveRouteConsent { export() }).isFullSuccess)
             val nativePlan = nativePlans.single()
             assertSame(nativePlan, selections.single().plan)
-            if (varied || units == UnitPreference.METRIC || expectedScope in measuredSelections) {
+            if (bounded || units == UnitPreference.METRIC || expectedScope in measuredSelections) {
                 val metric = units == UnitPreference.METRIC
                 val label = if (metric) "planBoundV5MetricSelection" else "planBoundV5Selection"
-                val mask = if (varied) expectedScope.formatMask.toString() else expectedScope.finishFor(units).removePrefix(label)
+                val mask = if (bounded) expectedScope.formatMask.toString() else expectedScope.finishFor(units).removePrefix(label)
                 val cases = when {
+                    sparse -> sparseCases
                     calendarTimeZone != "UTC" -> zonedCases
                     varied -> variedCases
                     metric -> metricCases
@@ -401,7 +447,8 @@ class AnalyticalV5BoundRichPairWriterTest {
                 }
                 val evidence = cases.map { it.jsonObject }.single {
                     it.getValue("owner_date").jsonPrimitive.content == data.date.toString() &&
-                        it.getValue("format_mask").jsonPrimitive.content == mask
+                        it.getValue("format_mask").jsonPrimitive.content == mask &&
+                        (!sparse || it.getValue("units").jsonPrimitive.content == if (metric) "metric" else "imperial")
                 }
                 val artifacts = evidence.getValue("native_artifacts").jsonArray.map { it.jsonObject }
                 assertEquals(artifacts.map { it.getValue("byte_count").jsonPrimitive.content.toULong() },
@@ -427,11 +474,16 @@ class AnalyticalV5BoundRichPairWriterTest {
             nativePlan.items.forEach { assertArrayEquals(it.content, after.getValue(it.relativePath)) }
             val paths = nativePlan.items.map { it.relativePath }.toSet()
             (originalBytes.keys - paths).forEach { assertArrayEquals(originalBytes.getValue(it), after.getValue(it)) }
-            assertEquals(if (case in setOf(Case.MARKED, Case.CROSSED_INPUT, Case.CROSSED_CAPTURE)) 1 else 0, hostStarts)
-            when (case) {
-                Case.MARKED -> assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
-                Case.CROSSED_INPUT, Case.CROSSED_CAPTURE -> assertTrue(evidence.single() is TypeScriptDailyShadowEvidence.Failed)
-                Case.UNMARKED, Case.PINNED -> assertFalse(evidence.isNotEmpty())
+            assertEquals(if (observes && !existingStepsObserverOwns) 1 else 0, hostStarts)
+            assertEquals(if (observes && existingStepsObserverOwns) 1 else 0, existingStepsStarts)
+            when {
+                !observes -> assertTrue(evidence.isEmpty() && existingStepsEvidence.isEmpty())
+                existingStepsObserverOwns -> {
+                    assertTrue(evidence.isEmpty())
+                    assertTrue((existingStepsEvidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+                }
+                case == Case.MARKED -> assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+                else -> assertTrue(evidence.single() is TypeScriptDailyShadowEvidence.Failed)
             }
         } finally {
             storeScope.coroutineContext.job.cancelAndJoin()
