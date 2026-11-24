@@ -7,7 +7,7 @@ use std::{
     time::Duration,
 };
 
-use chrono::Utc;
+use chrono::{Timelike, Utc};
 use healthmd_client::{
     secure_channel::SecurePayload,
     storage::{IdentityStore, StorageLayout},
@@ -57,11 +57,12 @@ async fn prepare(root: &Path) {
     let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
     let port = listener.local_addr().unwrap().port();
     let store = root.join("synthetic-store");
+    // Reconnect re-encodes the trust state. Whole seconds survive the Apple date codec exactly.
+    let now = Utc::now().with_nanosecond(0).unwrap();
     let identity = IdentityStore::new(StorageLayout { root: store })
-        .load_or_create(Utc::now())
+        .load_or_create(now)
         .unwrap();
     let owner = identity.installation_id;
-    let now = Utc::now();
     let mut trust = TrustState::empty(owner);
     trust
         .save_client(TrustedClient {
@@ -74,11 +75,14 @@ async fn prepare(root: &Path) {
             wake: None,
         })
         .unwrap();
-    fs::write(
-        root.join("fixture.json"),
-        json!({"port":port,"trust":trust}).to_string(),
-    )
-    .unwrap();
+    let fixture = json!({"port":port,"trust":trust}).to_string();
+    let decoded: Value = serde_json::from_str(&fixture).unwrap();
+    let decoded_trust: TrustState = serde_json::from_value(decoded["trust"].clone()).unwrap();
+    assert!(
+        trust == decoded_trust,
+        "synthetic trust changed during encoding"
+    );
+    fs::write(root.join("fixture.json"), fixture).unwrap();
 }
 
 async fn answer(
