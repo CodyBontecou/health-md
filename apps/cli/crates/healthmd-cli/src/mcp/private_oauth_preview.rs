@@ -3,11 +3,10 @@
 use std::{io, net::SocketAddr, path::Path, sync::Arc};
 
 use healthmd_client::{credentials::CredentialStore, direct::PrivateOAuthPreviewRunner};
-#[cfg(unix)]
-use healthmd_mcp::transport::private_oauth_preview::supervise_private_oauth_preview;
-#[cfg(windows)]
-use healthmd_mcp::transport::private_oauth_preview::supervise_private_oauth_preview_with_child;
 use healthmd_mcp::{HealthMdApplication, SurfaceProfile};
+use healthmd_mcp::transport::private_oauth_preview::{
+    MetricChartObserver, supervise_private_oauth_preview_observed,
+};
 use tokio::{sync::oneshot, time::Instant};
 use tokio_util::sync::CancellationToken;
 
@@ -16,14 +15,20 @@ use super::{ServeOptions, direct_backend::DirectIphoneBackend};
 pub use healthmd_mcp::transport::private_oauth_preview::PrivateOAuthPreviewConfig;
 
 /// Explicit permission to run a particular installer-sealed private preview.
-pub struct PrivateOAuthPreview(PrivateOAuthPreviewRunner);
+pub struct PrivateOAuthPreview {
+    runner: PrivateOAuthPreviewRunner,
+    chart_observer: Option<MetricChartObserver>,
+}
 
 impl PrivateOAuthPreview {
     #[cfg(unix)]
     /// Select the fixed preview from a bundle and an independently supplied manifest pin.
     pub fn from_installed_bundle(path: &Path, manifest_sha256: &str) -> io::Result<Self> {
         PrivateOAuthPreviewRunner::from_installed_bundle(path, manifest_sha256)
-            .map(Self)
+            .map(|runner| Self {
+                runner,
+                chart_observer: None,
+            })
             .map_err(|_| unavailable())
     }
 
@@ -31,8 +36,18 @@ impl PrivateOAuthPreview {
     #[cfg(windows)]
     pub fn from_installed_slot(path: &Path, archive: &str, manifest: &str) -> io::Result<Self> {
         PrivateOAuthPreviewRunner::from_installed_slot(path, archive, manifest)
-            .map(Self)
+            .map(|runner| Self {
+                runner,
+                chart_observer: None,
+            })
             .map_err(|_| unavailable())
+    }
+
+    /// Report the private installed chart comparison as a status only.
+    #[must_use]
+    pub fn with_metric_chart_comparison(mut self, observer: MetricChartObserver) -> Self {
+        self.chart_observer = Some(observer);
+        self
     }
 
     /// Run the private preview with the product's native direct iPhone backend.
@@ -77,12 +92,21 @@ impl PrivateOAuthPreview {
         shutdown: CancellationToken,
         ready: oneshot::Sender<SocketAddr>,
     ) -> io::Result<()> {
-        let child = self
-            .0
+        let (mut child, input, output) = self
+            .runner
             .start(deadline, &shutdown)
             .await
             .map_err(|_| unavailable())?;
-        supervise_private_oauth_preview(child, application, config, deadline, shutdown, ready).await
+        supervise_private_oauth_preview_observed(
+            (&mut child, input, output),
+            application,
+            config,
+            deadline,
+            shutdown,
+            ready,
+            self.chart_observer,
+        )
+        .await
     }
 
     #[cfg(windows)]
@@ -100,17 +124,18 @@ impl PrivateOAuthPreview {
         let _cancel_on_drop = shutdown.clone().drop_guard();
         tokio::spawn(async move {
             let ((mut child, input, output), slot) = self
-                .0
+                .runner
                 .start(deadline, &shutdown)
                 .await
                 .map_err(|_| unavailable())?;
-            let outcome = supervise_private_oauth_preview_with_child(
+            let outcome = supervise_private_oauth_preview_observed(
                 (&mut child, input, output),
                 application,
                 config,
                 deadline,
                 shutdown,
                 ready,
+                self.chart_observer,
             )
             .await;
             child.wait().await.map_err(|_| unavailable())?;

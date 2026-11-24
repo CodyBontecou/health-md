@@ -15,6 +15,8 @@ use url::Url;
 
 use crate::{HealthMdApplication, auth::JwtJwksVerifierConfig};
 
+pub use super::private_remote_read::{MetricChartComparison, MetricChartObserver};
+
 use super::{private_remote_read::PrivateRemoteReadPort, streamable_http::HttpServerOptions};
 
 const MAXIMUM_READY_FRAME: u64 = 256;
@@ -92,6 +94,29 @@ pub async fn supervise_private_oauth_preview_with_child(
     shutdown: CancellationToken,
     ready: oneshot::Sender<SocketAddr>,
 ) -> io::Result<()> {
+    supervise_private_oauth_preview_observed(
+        attested,
+        application,
+        config,
+        deadline,
+        shutdown,
+        ready,
+        None,
+    )
+    .await
+}
+
+/// Run the pinned private child with an optional health-free chart observer.
+#[doc(hidden)]
+pub async fn supervise_private_oauth_preview_observed(
+    attested: (&mut Child, ChildStdin, BufReader<ChildStdout>),
+    application: Arc<HealthMdApplication>,
+    config: PrivateOAuthPreviewConfig,
+    deadline: Instant,
+    shutdown: CancellationToken,
+    ready: oneshot::Sender<SocketAddr>,
+    chart_observer: Option<MetricChartObserver>,
+) -> io::Result<()> {
     let (child, input, output) = attested;
     let outcome = run_preview(
         input,
@@ -101,6 +126,7 @@ pub async fn supervise_private_oauth_preview_with_child(
         deadline,
         &shutdown,
         ready,
+        chart_observer,
     )
     .await;
     if outcome.is_ok() {
@@ -125,6 +151,7 @@ async fn run_preview(
     deadline: Instant,
     shutdown: &CancellationToken,
     ready: oneshot::Sender<SocketAddr>,
+    chart_observer: Option<MetricChartObserver>,
 ) -> io::Result<()> {
     config.validate()?;
     let port = Arc::new(
@@ -134,7 +161,8 @@ async fn run_preview(
             config.issuer.to_string(),
             config.resource.to_string(),
         )
-        .ok_or_else(unavailable)?,
+        .ok_or_else(unavailable)?
+        .with_chart_observer(chart_observer),
     );
     let startup = configure(&mut input, &mut output, config);
     let address = tokio::select! {

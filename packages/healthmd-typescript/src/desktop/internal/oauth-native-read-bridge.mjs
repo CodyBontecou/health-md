@@ -3,6 +3,7 @@ import { losslessJson } from '../../encoding/json.js';
 import { agentDataHttpBodyLimit } from './agent-data-http-policy.mjs';
 import { encodeStreamableHttpValue } from './agent-data-http-listener.mjs';
 import { decodePrivateBase64 } from './private-json-frames.mjs';
+import { compareNativeMetricChart } from './metric-chart-observer.mjs';
 
 export const oauthReadFrameLimit = 4 * Math.ceil(agentDataHttpBodyLimit / 3) + 16 * 1024;
 const maximumCalls = 32;
@@ -32,9 +33,13 @@ export function openNativeOAuthReadBridge(frames, writeLine) {
   const done = (async () => {
     try {
       for await (const frame of frames) {
-        if (!frame || !Number.isInteger(frame.id) || !pending.has(frame.id)) throw Error();
+        if (!frame || !Number.isInteger(frame.id)) throw Error();
+        const call = pending.get(frame.id);
+        if (!call) throw Error();
+        const compare = frame.compareMetricChart === true;
         let reply;
-        if (frame.kind === 'result' && Object.keys(frame).length === 3) {
+        if (frame.kind === 'result' && Object.keys(frame).length === (compare ? 4 : 3)) {
+          if (compare && (call.tool !== 'healthmd_metric_chart' || call.apps)) throw Error();
           const decoded = decodePrivateBase64(frame.bytes, agentDataHttpBodyLimit);
           const parsed = await losslessJson.parse(decoded, { maximumBytes: agentDataHttpBodyLimit, yieldToHost });
           if (!parsed.ok) throw Error();
@@ -45,10 +50,15 @@ export function openNativeOAuthReadBridge(frames, writeLine) {
         } else {
           throw Error();
         }
-        const call = pending.get(frame.id);
-        if (call) {
-          pending.delete(frame.id);
-          call.resolve(reply);
+        pending.delete(frame.id);
+        call.resolve(reply);
+        if (compare && reply.kind === 'result') {
+          // Deliver the native response first. The independent chart is never placed on the wire.
+          void yieldToHost().then(async () => {
+            const outcome = stopped || call.cancel.requested ? 'unavailable'
+              : await compareNativeMetricChart(reply.value, call.cancel);
+            if (!stopped) await send({ kind: 'metric_chart_comparison', id: frame.id, outcome });
+          }).catch(settleAll);
         }
       }
       return !stopped && pending.size === 0;
@@ -66,7 +76,7 @@ export function openNativeOAuthReadBridge(frames, writeLine) {
       if (stopped || cancel.requested || pending.size >= maximumCalls || sequence === 0xffffffff) return unavailable;
       const id = ++sequence;
       const result = Promise.withResolvers();
-      pending.set(id, result);
+      pending.set(id, { resolve: result.resolve, tool, apps, cancel });
       const sent = send({ kind: 'call', id, tool, caller, sessionId, apps, arguments: argumentBytes.toString('base64') });
       void cancel.whenRequested.then(() => {
         if (!stopped && pending.has(id)) return send({ kind: 'cancel', id });

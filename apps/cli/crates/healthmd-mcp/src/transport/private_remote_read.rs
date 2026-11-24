@@ -48,9 +48,26 @@ struct Read {
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 enum Frame {
     Call(Read),
-    Cancel { id: u32 },
+    Cancel {
+        id: u32,
+    },
+    MetricChartComparison {
+        id: u32,
+        outcome: MetricChartComparison,
+    },
     Close,
 }
+
+/// Health-free observation from the already attested preview.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MetricChartComparison {
+    Match,
+    Mismatch,
+    Unavailable,
+}
+
+pub type MetricChartObserver = Arc<dyn Fn(MetricChartComparison) + Send + Sync>;
 
 /// Accepts only operations from the remote profile with the configured OAuth owner.
 ///
@@ -62,6 +79,7 @@ pub struct PrivateRemoteReadPort {
     owner: String,
     issuer: String,
     audience: String,
+    chart_observer: Option<MetricChartObserver>,
 }
 
 impl PrivateRemoteReadPort {
@@ -84,7 +102,13 @@ impl PrivateRemoteReadPort {
             owner,
             issuer,
             audience,
+            chart_observer: None,
         })
+    }
+
+    pub(super) fn with_chart_observer(mut self, observer: Option<MetricChartObserver>) -> Self {
+        self.chart_observer = observer;
+        self
     }
 
     /// Run the bounded pipe after the parent has attested and configured the child.
@@ -106,6 +130,7 @@ impl PrivateRemoteReadPort {
     ) -> io::Result<()> {
         let mut active = HashMap::<u32, CancellationToken>::new();
         let mut tasks = JoinSet::new();
+        let mut compared = BTreeSet::new();
         let mut frame = Vec::new();
         let mut last = 0;
         let mut result = async {
@@ -130,6 +155,14 @@ impl PrivateRemoteReadPort {
                                     cancel.cancel();
                                 }
                             }
+                            Frame::MetricChartComparison { id, outcome } => {
+                                if !compared.remove(&id) {
+                                    return Err(invalid_frame());
+                                }
+                                if let Some(observe) = &self.chart_observer {
+                                    observe(outcome);
+                                }
+                            }
                             Frame::Call(call) => {
                                 let id = call.id;
                                 if id <= last {
@@ -148,8 +181,15 @@ impl PrivateRemoteReadPort {
                         }
                     }
                     Some(reply) = tasks.join_next(), if !tasks.is_empty() => {
-                        let (id, reply) = reply.map_err(|_| invalid_frame())?;
+                        let (id, mut reply) = reply.map_err(|_| invalid_frame())?;
                         active.remove(&id);
+                        if reply.get("compareMetricChart").is_some() {
+                            if compared.len() < MAXIMUM_ACTIVE_READS {
+                                compared.insert(id);
+                            } else {
+                                reply.as_object_mut().ok_or_else(invalid_frame)?.remove("compareMetricChart");
+                            }
+                        }
                         send(&mut output, &reply).await?;
                     }
                 }
@@ -214,6 +254,9 @@ impl PrivateRemoteReadPort {
         };
         let session = self.application.session(caller.clone());
         session.set_ui_enabled(request.apps);
+        let compare = self.chart_observer.is_some()
+            && !request.apps
+            && request.tool == "healthmd_metric_chart";
         match session
             .call_tool_as(
                 caller,
@@ -226,7 +269,11 @@ impl PrivateRemoteReadPort {
         {
             Ok(result) => match serde_json::to_vec(&result) {
                 Ok(bytes) if bytes.len() <= MAXIMUM_JSON_BYTES => {
-                    json!({"id":id,"kind":"result","bytes":STANDARD.encode(bytes)})
+                    let mut reply = json!({"id":id,"kind":"result","bytes":STANDARD.encode(bytes)});
+                    if compare && result["isError"] == false {
+                        reply["compareMetricChart"] = Value::Bool(true);
+                    }
+                    reply
                 }
                 Ok(_) => json!({"id":id,"kind":"response_limit"}),
                 Err(_) => unavailable(),
@@ -282,6 +329,25 @@ mod tests {
         ) -> Result<Value, BackendError> {
             unreachable!()
         }
+    }
+
+    #[tokio::test]
+    async fn private_pipe_rejects_a_comparison_without_a_marked_reply() {
+        let app = Arc::new(HealthMdApplication::new(
+            Arc::new(Fixture),
+            SurfaceProfile::RemoteReadOnly,
+        ));
+        let port = Arc::new(
+            PrivateRemoteReadPort::new(app, "owner".into(), "issuer".into(), "resource".into())
+                .unwrap()
+                .with_chart_observer(Some(Arc::new(|_| panic!("unsolicited comparison")))),
+        );
+        let unsolicited = &b"{\"kind\":\"metric_chart_comparison\",\"id\":1,\"outcome\":\"match\"}\n"[..];
+        let error = port
+            .serve(BufReader::new(unsolicited), tokio::io::sink())
+            .await
+            .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
     }
 
     #[tokio::test]

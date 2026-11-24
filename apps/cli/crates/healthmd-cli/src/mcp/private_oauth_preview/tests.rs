@@ -11,7 +11,9 @@ use healthmd_client::{
     storage::StorageLayout,
     trust::{TrustState, TrustStore, TrustedClient},
 };
-use healthmd_mcp::transport::streamable_http::HttpServerOptions;
+use healthmd_mcp::transport::{
+    private_oauth_preview::MetricChartComparison, streamable_http::HttpServerOptions,
+};
 use healthmd_protocol::{
     crypto,
     encoding::SwiftUuid,
@@ -170,6 +172,72 @@ fn call(id: u32, name: &str, arguments: Value) -> Value {
     json!({"jsonrpc":"2.0","id":id,"method":"tools/call","params":{"name":name,"arguments":arguments}})
 }
 
+async fn exercise_chart_comparison(
+    address: SocketAddr, token: &str, foreign: &str, apps_session: &str, source_port: u16,
+    peer: &TrustedClient, owner: SwiftUuid, observations: &mut tokio::sync::mpsc::Receiver<MetricChartComparison>,
+) {
+    let (status, session, _) = rpc(address, token, None, json!({
+        "jsonrpc":"2.0","id":10,"method":"initialize",
+        "params":{"protocolVersion":"2025-11-25","capabilities":{}}
+    })).await;
+    assert_eq!(status, 200);
+    let session = session.unwrap();
+    let arguments = json!({
+        "dates":{"type":"exact","range":{"start_date":"2026-03-15","end_date":"2026-03-17"}},
+        "metrics":{"type":"explicit","metric_ids":["steps","heart_rate"]},
+        "sources":{"type":"all_available"},"page":{"max_items":25,"max_bytes":65536}
+    });
+    assert_eq!(rpc(address, foreign, Some(&session),
+        call(11, "healthmd_metric_chart", arguments.clone())).await.0, 403);
+
+    let metric = |id, title, date, value| json!({"type":"metric","metric":{
+        "metric_id":id,"display_name":title,"owner_date":date,"status":"available",
+        "value":value,"evidence":[],"limitations":[]
+    }});
+    let chart = json!([
+        metric("steps","Steps","2026-03-15",json!({"type":"count","value":9007199254740993_u64})),
+        metric("steps","Steps","2026-03-17",json!({"type":"count","value":9007199254740891_u64})),
+        metric("heart_rate","Heart Rate","2026-03-15",json!({"type":"quantity","unit":"bpm","value":61.25})),
+        metric("heart_rate","Heart Rate","2026-03-17",json!({"type":"quantity","unit":"bpm","value":65.75})),
+    ]);
+    for (id, session, items, available, apps) in [
+        (12, session.as_str(), chart.clone(), true, false),
+        (13, session.as_str(), json!([]), false, false),
+        (14, apps_session, chart, true, true),
+    ] {
+        let response = json!({
+            "schema":"healthmd.query_response","schema_version":1,"items":items,"next_cursor":null,
+            "coverage":{"status":if available {"available"} else {"complete_empty"},
+                "days_considered":3,"days_with_values":if available {2} else {0},"missing":[]},
+            "sources":[],"evidence":[],"limitations":[]
+        });
+        let request = rpc(address, token, Some(session), call(id, "healthmd_metric_chart", arguments.clone()));
+        let peer_reply = async {
+            let mut channel = paired_channel(source_port, peer, owner).await;
+            let SecurePayload::Message(message) = channel.receive().await.unwrap() else { panic!("expected chart query"); };
+            let DirectMessage::QueryRequest(Unlabeled { value }) = *message else { panic!("expected native metric series"); };
+            assert_eq!(value.query["operation"]["type"], "metric_series");
+            assert_eq!(value.query["metrics"]["metric_ids"], json!(["steps","heart_rate"]));
+            channel.send(&DirectMessage::QueryResponse(Unlabeled::from(DirectQueryResponse {
+                request_id:value.request_id,response:response.clone(),
+            }))).await.unwrap();
+        };
+        let ((status,_,reply),()) = tokio::join!(request, peer_reply);
+        assert_eq!(status, 200);
+        assert_eq!(reply["result"]["isError"], false);
+        assert_eq!(reply["result"]["content"][0]["text"], response.to_string());
+        let content = reply["result"]["content"].as_array().unwrap();
+        assert_eq!(content.iter().filter(|block| block["type"]=="image").count(),
+                   usize::from(available && !apps));
+        if !apps {
+            assert_eq!(timeout(Duration::from_secs(4), observations.recv()).await.unwrap(),
+                       Some(MetricChartComparison::Match));
+        } else {
+            assert_eq!(reply["result"]["structuredContent"], response);
+        }
+    }
+}
+
 #[tokio::test]
 #[ignore = "requires an explicitly sealed preview and a synthetic local JWKS issuer"]
 async fn installed_oauth_preview_uses_product_native_encrypted_read_backend() {
@@ -191,6 +259,14 @@ async fn installed_oauth_preview_uses_product_native_encrypted_read_backend() {
         ).unwrap();
         #[cfg(windows)]
         let helper = Path::new(&bundle).join("install/oauth-launcher.exe");
+
+        let comparison = std::env::var_os("HEALTHMD_TEST_OAUTH_COMPARE_CHART").is_some();
+        let (observe, mut observations) = tokio::sync::mpsc::channel(4);
+        let preview = if comparison {
+            preview.with_metric_chart_comparison(Arc::new(move |outcome| observe.try_send(outcome).unwrap()))
+        } else {
+            preview
+        };
 
         let root = tempfile::tempdir().unwrap();
         let credentials = MemoryCredentials::default();
@@ -290,6 +366,11 @@ async fn installed_oauth_preview_uses_product_native_encrypted_read_backend() {
         assert_eq!(reply["result"]["isError"], false);
         assert_eq!(reply["result"]["structuredContent"]["schema"], "healthmd.query_response");
 
+        if comparison {
+            exercise_chart_comparison(address, &token, &foreign, &session, source_port, &peer,
+                                      owner, &mut observations).await;
+        }
+
         let held = rpc(address, &token, Some(&session), call(6,"healthmd_query",args));
         let cancel_at_peer = async {
             let mut channel = paired_channel(source_port, &peer, owner).await;
@@ -307,6 +388,10 @@ async fn installed_oauth_preview_uses_product_native_encrypted_read_backend() {
         running.await.unwrap().unwrap();
         #[cfg(windows)]
         assert!(std::fs::OpenOptions::new().write(true).open(&helper).is_ok());
+        if comparison {
+            assert!(observations.try_recv().is_err());
+            println!("Two installed chart comparisons matched; Apps and the foreign caller emitted no observation");
+        }
         println!("Signed readiness and typed query used the native encrypted peer; authenticated cancellation disconnected the held query");
     }).await.unwrap();
 }
