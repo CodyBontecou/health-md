@@ -13,6 +13,7 @@ use healthmd_client::{
     storage::{IdentityStore, StorageLayout},
     trust::{TrustState, TrustedClient},
 };
+use healthmd_operations::{QueryDetailLevel, query_invocation};
 use healthmd_protocol::{
     crypto,
     encoding::SwiftUuid,
@@ -124,6 +125,98 @@ fn empty_page(next: Value) -> Value {
     })
 }
 
+struct QueryCase {
+    tool: &'static str,
+    arguments: Value,
+    query: Value,
+    detail: QueryDetailLevel,
+}
+
+fn expanded_query_cases() -> Vec<QueryCase> {
+    macro_rules! frozen_query {
+        ($tool:literal, $fixture:literal, $sha:literal, $detail:ident) => {{
+            let bytes = include_str!(concat!(
+                "../../../../../../packages/healthmd-typescript/tests/fixtures/private-ios-v3-",
+                $fixture,
+                "-native-v1.json"
+            ));
+            assert_eq!(sha256_hex(bytes.as_bytes()), $sha);
+            let fixture: Value = serde_json::from_str(bytes).unwrap();
+            let first = &fixture["cases"][0];
+            QueryCase {
+                tool: $tool,
+                arguments: serde_json::from_str(first["arguments_utf8"].as_str().unwrap()).unwrap(),
+                query: serde_json::from_str(first["query_json_utf8"].as_str().unwrap()).unwrap(),
+                detail: QueryDetailLevel::$detail,
+            }
+        }};
+    }
+
+    let training = frozen_query!(
+        "healthmd_training_evidence",
+        "training-evidence",
+        "1a700aae575d1d141217641b8a644dcd271351c8453e47cbe371c609886f4093",
+        Summary
+    );
+    let packet = QueryCase {
+        tool: "healthmd_evidence_packet",
+        arguments: json!({"request":training.query,"detail_level":"lossless"}),
+        query: training.query.clone(),
+        detail: QueryDetailLevel::Lossless,
+    };
+    vec![
+        frozen_query!(
+            "healthmd_training_alignment",
+            "training-alignment",
+            "9e3ca4ce50aa352fc5c60019450e5d7e55c7fc97a36736f527a23b1d88aa8fa5",
+            Lossless
+        ),
+        frozen_query!(
+            "healthmd_workouts",
+            "workouts",
+            "29b581b504e6efe9af46741aed6eafcfd5548143eb57d5a256cdd4719b92fa46",
+            Summary
+        ),
+        frozen_query!(
+            "healthmd_coverage",
+            "coverage",
+            "67d0c6588aa6327ea1c16c5a83e9e19c37f61bb6934beb5c2a1717440d26bf79",
+            Summary
+        ),
+        frozen_query!(
+            "healthmd_compare_periods",
+            "period-comparison",
+            "f5a2fa2ba23413e00b2b3db7a0a10f6a62c29bfdb46ca184a45bba2b293b73be",
+            Summary
+        ),
+        training,
+        frozen_query!(
+            "healthmd_query",
+            "source-records",
+            "37871f1a2b5b087d4abdccdae74f4c5339a58a578f74d6f6d16e3c02e4ff95c8",
+            Lossless
+        ),
+        packet,
+    ]
+}
+
+async fn assert_reports<T: tokio::io::AsyncBufRead + Unpin>(
+    reports: &mut tokio::io::Lines<T>,
+    plan: Option<&str>,
+) {
+    let presentation = "healthmd MCP query result shadow: match";
+    let first = read_line(reports).await;
+    if let Some(plan) = plan {
+        let second = read_line(reports).await;
+        assert!(
+            (first == presentation && second == plan) || (second == presentation && first == plan),
+            "unexpected planner and presentation reports: {first:?}, {second:?}"
+        );
+    } else {
+        assert_eq!(first, presentation);
+    }
+}
+
 #[tokio::test]
 #[ignore = "requires a private installed executable, wrapper and pinned synthetic qualification configuration"]
 async fn installed_commands_replay_successful_encrypted_peer_queries() {
@@ -140,6 +233,14 @@ async fn installed_commands_replay_successful_encrypted_peer_queries() {
     let compare = phase != "baseline";
     let planned = matches!(phase.as_str(), "plan" | "plan-fallback");
     let plan_fallback = phase == "plan-fallback";
+    let expanded = std::env::var("HEALTHMD_MCP_ENCRYPTED_FIXTURE_QUERY_MATRIX")
+        .is_ok_and(|matrix| matrix == "expanded");
+    let extra_cases = if expanded {
+        expanded_query_cases()
+    } else {
+        Vec::new()
+    };
+    let accepted_plan = planned.then_some("healthmd MCP query plan: used");
     let info: Value =
         serde_json::from_slice(&fs::read(root.join("fixture.json")).unwrap()).unwrap();
     let port = u16::try_from(info["port"].as_u64().unwrap()).unwrap();
@@ -164,10 +265,10 @@ async fn installed_commands_replay_successful_encrypted_peer_queries() {
         let frame: Value = serde_json::from_str(request).unwrap();
         let arguments = &frame["params"]["arguments"];
         let operation = frame["params"]["name"].as_str().unwrap();
-        let invocation = healthmd_operations::query_invocation(operation, arguments).unwrap();
+        let invocation = query_invocation(operation, arguments).unwrap();
         let detail = match invocation.detail_level {
-            healthmd_operations::QueryDetailLevel::Summary => "summary",
-            healthmd_operations::QueryDetailLevel::Lossless => "lossless",
+            QueryDetailLevel::Summary => "summary",
+            QueryDetailLevel::Lossless => "lossless",
         };
         let wire =
             json!({"query":invocation.query,"detailLevel":detail,"allPages":invocation.all_pages});
@@ -280,17 +381,7 @@ async fn installed_commands_replay_successful_encrypted_peer_queries() {
                 apps.then_some(&chart)
             );
             if compare {
-                let presentation = "healthmd MCP query result shadow: match";
-                let first = read_line(&mut reports).await;
-                if planned {
-                    let second = read_line(&mut reports).await;
-                    assert!(
-                        first == presentation && second == "healthmd MCP query plan: used"
-                            || second == presentation && first == "healthmd MCP query plan: used"
-                    );
-                } else {
-                    assert_eq!(first, presentation);
-                }
+                assert_reports(&mut reports, accepted_plan).await;
             }
 
             let sleep_frame = query(
@@ -330,21 +421,62 @@ async fn installed_commands_replay_successful_encrypted_peer_queries() {
                 apps.then_some(&grouped)
             );
             if compare {
-                let presentation = "healthmd MCP query result shadow: match";
-                let first = read_line(&mut reports).await;
-                if planned {
-                    let second = read_line(&mut reports).await;
-                    let expected = if plan_fallback {
-                        "healthmd MCP query plan: native fallback"
-                    } else {
-                        "healthmd MCP query plan: used"
-                    };
-                    assert!(
-                        first == presentation && second == expected
-                            || second == presentation && first == expected
-                    );
+                let expected = if plan_fallback {
+                    Some("healthmd MCP query plan: native fallback")
                 } else {
-                    assert_eq!(first, presentation);
+                    accepted_plan
+                };
+                assert_reports(&mut reports, expected).await;
+            }
+            let mut witnesses = vec![
+                json!({"request":chart_frame,"reply":chart_reply,"peer_wire_sha256":[chart_wire],"plan":argument_pin(&chart_frame)}),
+                json!({"request":sleep_frame,"reply":sleep_reply,"peer_wire_sha256":[sleep_first_wire,sleep_second_wire],"plan":argument_pin(&sleep_frame)}),
+            ];
+            let expanded_session = program == "healthmd"
+                && ((apps && profile == "LocalDirect") || (!apps && profile == "LocalReadOnly"));
+            if expanded_session {
+                for (index, case) in extra_cases.iter().enumerate() {
+                    let invocation = query_invocation(case.tool, &case.arguments).unwrap();
+                    assert_eq!(invocation.query, case.query, "{}", case.tool);
+                    assert_eq!(invocation.detail_level, case.detail, "{}", case.tool);
+                    assert!(!invocation.all_pages, "{}", case.tool);
+                    let id = 4 + u32::try_from(index).unwrap();
+                    let request = query(id, case.tool, case.arguments.clone());
+                    let receipt = empty_page(Value::Null);
+                    send(&mut input, &request).await;
+                    let wire = answer(
+                        port,
+                        peer,
+                        owner,
+                        case.query["operation"]["type"].as_str().unwrap(),
+                        Value::Null,
+                        receipt.clone(),
+                    )
+                    .await;
+                    let reply = read_line(&mut output).await;
+                    let result: Value = serde_json::from_str(&reply).unwrap();
+                    assert_eq!(result["id"], id);
+                    assert_eq!(result["result"]["isError"], false, "{}", case.tool);
+                    assert_eq!(
+                        result["result"]["content"],
+                        json!([
+                            {"type":"text","text":receipt.to_string()},
+                            {"type":"text","text":"History: legacy/unassessed. Completed capture and empty results do not prove full history."}
+                        ]),
+                        "{}",
+                        case.tool
+                    );
+                    assert_eq!(
+                        result["result"].get("structuredContent"),
+                        apps.then_some(&receipt)
+                    );
+                    if compare {
+                        assert_reports(&mut reports, accepted_plan).await;
+                    }
+                    witnesses.push(json!({
+                        "request":request,"reply":reply,"peer_wire_sha256":[wire],
+                        "plan":argument_pin(&request)
+                    }));
                 }
             }
             drop(input);
@@ -359,10 +491,9 @@ async fn installed_commands_replay_successful_encrypted_peer_queries() {
             assert!(reports.next_line().await.unwrap().is_none());
             transcripts.push(json!({
                 "program":program,"profile":profile,"apps":apps,"initialize":init,
-                "witnesses":[{"request":chart_frame,"reply":chart_reply,"peer_wire_sha256":[chart_wire],"plan":argument_pin(&chart_frame)},
-                             {"request":sleep_frame,"reply":sleep_reply,"peer_wire_sha256":[sleep_first_wire,sleep_second_wire],"plan":argument_pin(&sleep_frame)}],
+                "witnesses":witnesses,
             }));
-            println!("{phase} {program} {profile} Apps={apps} chart and two-page query");
+            println!("{phase} {program} {profile} Apps={apps} passed");
         }
     }
     let captured = json!(transcripts);
@@ -388,11 +519,23 @@ async fn installed_commands_replay_successful_encrypted_peer_queries() {
                 captured == native,
                 "comparison changed the native encrypted transcript"
             );
-            println!(
-                "Twelve installed encrypted queries matched and preserved the exact native replies."
-            );
-            if planned {
-                println!("Twelve verified TypeScript plans drove the native encrypted queries.");
+            if expanded {
+                let matches = 12 + extra_cases.len() * 2;
+                println!("{matches} installed encrypted queries matched the exact native replies.");
+                if planned {
+                    println!(
+                        "{matches} verified TypeScript plans drove the native encrypted queries."
+                    );
+                }
+            } else {
+                println!(
+                    "Twelve installed encrypted queries matched and preserved the exact native replies."
+                );
+                if planned {
+                    println!(
+                        "Twelve verified TypeScript plans drove the native encrypted queries."
+                    );
+                }
             }
         }
     } else {
