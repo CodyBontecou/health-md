@@ -8,7 +8,7 @@ from workflow_policy import context, evaluate, render, workflow
 
 class AppleCIConcurrencyTests(unittest.TestCase):
     def test_qualification_cannot_cancel_its_parent_release(self):
-        ci = workflow("apple-ci.yml")
+        ci = workflow("ci.yml")
         for name in ("release-ios.yml", "release-macos.yml"):
             caller = workflow(name)
             for release_tag in ("", "v3.0"):
@@ -21,7 +21,7 @@ class AppleCIConcurrencyTests(unittest.TestCase):
                                         "reusable github.workflow inherits the caller's name")
 
     def test_two_store_platforms_have_distinct_qualification_groups(self):
-        ci = workflow("apple-ci.yml")
+        ci = workflow("ci.yml")
         groups = []
         for name in ("release-ios.yml", "release-macos.yml"):
             inherited = context(workflow(name)["name"], release_tag="v3.0")
@@ -30,7 +30,7 @@ class AppleCIConcurrencyTests(unittest.TestCase):
         self.assertNotEqual(*groups)
 
     def test_new_qualification_does_not_cancel_an_existing_release(self):
-        ci = workflow("apple-ci.yml")
+        ci = workflow("ci.yml")
         inherited = context("Apple Release iOS", release_tag="v3.0")
         inherited["inputs"]["release_sha"] = "qualified-sha"
         cancel = ci["concurrency"]["cancel-in-progress"]
@@ -40,8 +40,8 @@ class AppleCIConcurrencyTests(unittest.TestCase):
         self.assertNotEqual(first_group, render(ci["concurrency"]["group"], inherited),
                             "a queued qualification must not replace another release's child run")
 
-    def test_regular_apple_ci_still_cancels_superseded_branch_runs(self):
-        ci = workflow("apple-ci.yml")
+    def test_portable_ci_cancels_superseded_branch_runs(self):
+        ci = workflow("ci.yml")
         regular = context(ci["name"], event="push")
         regular["github"]["ref"] = "refs/heads/main"
         group = render(ci["concurrency"]["group"], regular)

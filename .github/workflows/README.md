@@ -84,10 +84,10 @@ Both release jobs recheck the clean, qualified checkout and pushed tag object at
 
 Keep the GitHub Release as a draft while App Store review is in progress. The ASC approval webhook and `apple-announce.yml` publish it. Human publication remains a legacy fallback, not the canonical submission path. Non-Apple tags (`healthmd-cli/v*`, `android/v*`) and bot-authored publications skip resolution, qualification, and release jobs, so they do not launch duplicate Apple release qualification runs. Untagged branch dispatch is supported only with `dry_run=true`: it qualifies and archives the exact dispatch SHA and cannot upload or submit.
 
-The historical Apple policy tests remain available as explicit diagnostics; some still describe the retired native CI layout and are not part of the portable gate. The release-source tests exercise immutable source identity without signing or a native build (Python with `PyYAML==6.0.3`, Git, Bash, and jq):
+The Apple release diagnostics exercise the portable gate wiring and immutable source identity without signing or a native build. Run them with Python and `PyYAML==6.0.3`, Git, Bash, and jq.
 
 ```sh
-python3 -m unittest discover -s .github/scripts/tests -p 'test_apple_release_source.py' -v
+python3 -m unittest discover -s .github/scripts/tests -p 'test_apple_*.py' -v
 actionlint .github/workflows/ci.yml .github/workflows/apple-ci.yml .github/workflows/release-ios.yml .github/workflows/release-macos.yml
 ```
 

@@ -2,7 +2,6 @@
 """Deterministic checks of both store release workflows (no native/store work)."""
 
 import json
-import importlib.util
 import os
 import subprocess
 import tempfile
@@ -39,31 +38,39 @@ class AppleReleasePolicyTests(unittest.TestCase):
                     with self.subTest(workflow=name, event=event["github"]["event_name"], job=job):
                         self.assertTrue(permitted(caller["jobs"][job], event))
 
-    def test_every_native_qualification_checkout_uses_the_release_sha(self):
-        ci = workflow("apple-ci.yml")
+    def test_portable_qualification_checks_out_and_verifies_the_release_sha(self):
+        wrapper = workflow("apple-ci.yml")["jobs"]["test"]
+        self.assertEqual(wrapper["uses"], "./.github/workflows/ci.yml")
         event = context("Apple Release iOS", release_tag="v3.0")
-        event["inputs"]["release_sha"] = "old-tag-sha"
-        source_jobs = set(ci["jobs"]["gate"]["needs"]) - {"changes", "workflow-policy"}
-        for name in sorted(source_jobs):
-            step = next(step for step in ci["jobs"][name]["steps"]
-                        if step.get("uses", "").startswith("actions/checkout@"))
-            with self.subTest(job=name):
-                self.assertEqual(render(step["with"]["ref"], event), "old-tag-sha")
+        release_sha = "a" * 40
+        event["inputs"]["release_sha"] = release_sha
+        event["inputs"]["release_sha"] = render(wrapper["with"]["release_sha"], event)
+        job = workflow("ci.yml")["jobs"]["test"]
+        self.assertEqual(render(job["env"]["SOURCE_REVISION"], event), release_sha)
 
-    def test_release_changes_trigger_policy_and_apple_gates_with_synchronized_path_maps(self):
-        ci = workflow("apple-ci.yml")
-        step = next(step for step in ci["jobs"]["changes"]["steps"] if step.get("id") == "detect")
-        self.assertIn("apps/apple/scripts/apple-ci-plan.py", step["run"])
-        spec = importlib.util.spec_from_file_location("apple_ci_plan", ROOT / "apps/apple/scripts/apple-ci-plan.py")
-        planner = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(planner)
-        for path in (".github/workflows/release-ios.yml", ".github/workflows/release-macos.yml", ".github/scripts/apple-release-source.py"):
-            self.assertTrue(planner.plan({path})["policy"], path)
-        self.assertTrue(all(planner.full_plan()[flag] for flag in planner.JOBS))
-        for path in (".github/workflows/release-ios.yml", ".github/workflows/release-macos.yml", ".github/scripts/**"):
-            self.assertIn(path, ci["on"]["push"]["paths"])
-        self.assertIn("workflow-policy", ci["jobs"]["gate"]["needs"])
-        self.assertIn("test_apple_*.py", ci["jobs"]["workflow-policy"]["steps"][-1]["run"])
+        checkout = job["steps"][0]["run"]
+        self.assertIn('origin "$SOURCE_REVISION"', checkout)
+        self.assertIn('git checkout -q --detach FETCH_HEAD', checkout)
+        self.assertIn('test "$(git rev-parse HEAD)" = "$SOURCE_REVISION"', checkout)
+        receipt_gate = job["steps"][-1]
+        self.assertEqual(receipt_gate["env"]["HEALTHMD_CI_SOURCE_SHA"], "${{ env.SOURCE_REVISION }}")
+
+    def test_portable_ci_covers_workflow_changes_and_requires_the_receipt_gate(self):
+        ci = workflow("ci.yml")
+        for event in ("pull_request", "push"):
+            self.assertIn(event, ci["on"])
+            self.assertNotIn("paths", ci["on"][event] or {})
+            self.assertNotIn("paths-ignore", ci["on"][event] or {})
+        job = ci["jobs"]["test"]
+        self.assertNotIn("continue-on-error", job)
+        steps = job["steps"]
+        run_groups = next(step for step in steps if step.get("run") == "python3 scripts/ci/run.py")
+        self.assertNotIn("if", run_groups)
+        self.assertNotIn("continue-on-error", run_groups)
+        receipt_gate = steps[-1]
+        self.assertEqual(receipt_gate["run"], "python3 scripts/ci/verify_run.py")
+        self.assertEqual(receipt_gate["if"], "${{ !cancelled() }}")
+        self.assertNotIn("continue-on-error", receipt_gate)
 
     def test_reusable_release_qualification_always_requests_full_apple_checks(self):
         action = yaml.load((ROOT / ".github/actions/component-changes/action.yml").read_text(), Loader=yaml.BaseLoader)
@@ -78,24 +85,6 @@ class AppleReleasePolicyTests(unittest.TestCase):
                 with self.subTest(event=event):
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(output.read_text().strip(), "run=true")
-
-    def test_full_apple_gate_rejects_failed_skipped_or_cancelled_checks(self):
-        step = workflow("apple-ci.yml")["jobs"]["gate"]["steps"][0]
-        script = step["run"]
-        env = {key: "true" if key.endswith("_SELECTED") else "success" for key in step["env"]}
-
-        def run(overrides):
-            return subprocess.run(["bash", "-c", script], env={**os.environ, **env, **overrides},
-                                  capture_output=True, text=True).returncode
-        self.assertEqual(run({}), 0)
-        for key in (key for key in env if key.endswith("_RESULT")):
-            for result in ("failure", "skipped", "cancelled"):
-                with self.subTest(check=key, result=result):
-                    self.assertNotEqual(run({key: result}), 0)
-        for key in (key for key in env if key.endswith("_SELECTED")):
-            for invalid in ("", "unexpected"):
-                with self.subTest(selection=key, invalid=invalid):
-                    self.assertNotEqual(run({key: invalid}), 0)
 
     def test_archive_and_publication_are_surrounded_by_source_guards(self):
         for name in RELEASES:
