@@ -58,11 +58,16 @@ function bindingFrom(frame: Uint8Array) {
   const zone = Object.hasOwn(value, 'calendarTimeZone') ? value.calendarTimeZone : 'UTC';
   if (typeof zone !== 'string' || !calendarTimeZones.has(zone)) return undefined;
   const presentation = Object.hasOwn(value, 'presentation') ? value.presentation : defaultAndroidV5Presentation;
-  if (!record(presentation, ['includeMetadata', 'groupByCategory']) ||
+  const presentationFields = ['includeMetadata', 'groupByCategory'];
+  if ((!record(presentation, presentationFields) && !record(presentation, [...presentationFields, 'displayDate'])) ||
       typeof presentation.includeMetadata !== 'boolean' || typeof presentation.groupByCategory !== 'boolean') return undefined;
+  const displayDate = Object.hasOwn(presentation, 'displayDate') ? presentation.displayDate : undefined;
+  if (displayDate !== undefined &&
+      (typeof displayDate !== 'string' || displayDate.length < 1 || /[\r\n\0]/u.test(displayDate) ||
+        (encodeUtf8(displayDate)?.length ?? Infinity) > 64)) return undefined;
   return {
     units: value.units as RichUnits, mask: value.formatMask, zone,
-    presentation: { includeMetadata: presentation.includeMetadata, groupByCategory: presentation.groupByCategory },
+    presentation: { includeMetadata: presentation.includeMetadata, groupByCategory: presentation.groupByCategory, displayDate },
     render: value.render as unknown as AndroidV5NativeSizedRichJsonCsvBinding,
     semanticConfiguration: value.semanticConfiguration, semanticBatch: value.semanticBatch,
   };

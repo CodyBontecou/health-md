@@ -36,6 +36,7 @@ import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport
 import com.healthmd.domain.exportengine.V5BoundComparison
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.BodyData
+import com.healthmd.domain.model.DateFormatPreference
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
@@ -46,6 +47,7 @@ import com.healthmd.domain.model.MedicalResourcesData
 import com.healthmd.domain.model.MobilityData
 import com.healthmd.domain.model.NutritionData
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.TimeFormatPreference
 import com.healthmd.domain.model.UnitPreference
 import com.healthmd.export.ExportSignatureFixtures
 import com.healthmd.rawexport.withInteractiveRouteConsent
@@ -58,6 +60,7 @@ import java.nio.file.Path
 import java.security.MessageDigest
 import java.time.LocalDate
 import java.util.Base64
+import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -194,6 +197,20 @@ class AnalyticalV5BoundRichPairWriterTest {
     @Test fun calendarPolicyLordHowe() = verifyCalendarPolicy(Owner.FOLLOWING, "Australia/Lord_Howe")
     @Test fun calendarPolicyApia() = verifyCalendarPolicy(Owner.FOLLOWING, "Pacific/Apia")
 
+    @Test fun displayFormatsImperialDates() = verifyDisplayFormats(Owner.ORIGINAL, true)
+    @Test fun displayFormatsImperialTimes() = verifyDisplayFormats(Owner.ORIGINAL, false)
+    @Test fun displayFormatsMetricDates() = verifyDisplayFormats(Owner.FOLLOWING, true)
+    @Test fun displayFormatsMetricTimes() = verifyDisplayFormats(Owner.FOLLOWING, false)
+
+    private fun verifyDisplayFormats(owner: Owner, nonIsoDates: Boolean) {
+        val pairs = if (nonIsoDates) DateFormatPreference.entries.drop(1).mapIndexed { index, format ->
+            format to TimeFormatPreference.entries[index % TimeFormatPreference.entries.size]
+        } else TimeFormatPreference.entries.drop(1).map { DateFormatPreference.ISO8601 to it }
+        for ((dateFormat, timeFormat) in pairs) verifyScopes(V5BoundComparison.entries, owner,
+            units = if (owner == Owner.ORIGINAL) UnitPreference.IMPERIAL else UnitPreference.METRIC,
+            varied = true, dateFormat = dateFormat, timeFormat = timeFormat)
+    }
+
     private fun verifyCalendarPolicy(owner: Owner, zone: String) =
         verifyScopes(V5BoundComparison.entries, owner,
             units = if (owner == Owner.ORIGINAL) UnitPreference.IMPERIAL else UnitPreference.METRIC,
@@ -247,6 +264,10 @@ class AnalyticalV5BoundRichPairWriterTest {
         measuredFixture("android-v5-calendar-policy-native-v1.json")
     }
 
+    private val displayFormatCases by lazy {
+        measuredCases("android-v5-display-formats-native-v1.json")
+    }
+
     private fun measuredCases(name: String) = measuredFixture(name).getValue("cases").jsonArray
 
     private fun measuredFixture(name: String): kotlinx.serialization.json.JsonObject {
@@ -268,6 +289,8 @@ class AnalyticalV5BoundRichPairWriterTest {
         presentationFlags: Int = 3,
         captureGroups: Int = 7,
         calendarPolicy: Boolean = false,
+        dateFormat: DateFormatPreference = DateFormatPreference.ISO8601,
+        timeFormat: TimeFormatPreference = TimeFormatPreference.HOUR_24,
     ): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
         assumeTrue("Configured debug v5 shadow and host JNI are required",
@@ -275,8 +298,11 @@ class AnalyticalV5BoundRichPairWriterTest {
         val property = "uniffi.component.healthmd_core_uniffi.libraryOverride"
         val previous = System.getProperty(property)
         val previousZone = TimeZone.getDefault()
+        val previousLocale = Locale.getDefault()
         try {
             TimeZone.setDefault(TimeZone.getTimeZone(calendarTimeZone))
+            val customDisplay = dateFormat != DateFormatPreference.ISO8601 || timeFormat != TimeFormatPreference.HOUR_24
+            if (customDisplay) Locale.setDefault(if (owner == Owner.ORIGINAL) Locale.US else Locale.GERMANY)
             System.setProperty(property, requireNotNull(library))
             val original = if (sparse) when (owner) {
                 Owner.ORIGINAL -> HealthData(LocalDate.of(2026, 3, 15), activity = ActivityData(steps = 4321))
@@ -302,12 +328,13 @@ class AnalyticalV5BoundRichPairWriterTest {
                         verifyWriter(scope, owner, data, Case.MARKED, primary)
                     }
                 } else {
-                    val allCases = presentationFlags == 3 && captureGroups == 7 && !calendarPolicy
+                    val allCases = presentationFlags == 3 && captureGroups == 7 && !calendarPolicy && !customDisplay
                     val cases = if (allCases || scope == V5BoundComparison.FOUR_FORMATS) Case.entries
                     else listOf(Case.MARKED)
                     for (case in cases) verifyWriter(scope, owner, data, case, units = units, varied = varied,
                         calendarTimeZone = calendarTimeZone, sparse = sparse, presentationFlags = presentationFlags,
-                        captureGroups = captureGroups, calendarPolicy = calendarPolicy)
+                        captureGroups = captureGroups, calendarPolicy = calendarPolicy,
+                        dateFormat = dateFormat, timeFormat = timeFormat)
                 }
             }
             if (alternatePrimaries) {
@@ -317,6 +344,7 @@ class AnalyticalV5BoundRichPairWriterTest {
             }
         } finally {
             TimeZone.setDefault(previousZone)
+            Locale.setDefault(previousLocale)
             if (previous == null) System.clearProperty(property) else System.setProperty(property, previous)
         }
     }
@@ -344,6 +372,8 @@ class AnalyticalV5BoundRichPairWriterTest {
         presentationFlags: Int = 3,
         captureGroups: Int = 7,
         calendarPolicy: Boolean = false,
+        dateFormat: DateFormatPreference = DateFormatPreference.ISO8601,
+        timeFormat: TimeFormatPreference = TimeFormatPreference.HOUR_24,
     ) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val storeRoot = Files.createTempDirectory("healthmd-rich-pair-settings-").toFile()
@@ -359,7 +389,8 @@ class AnalyticalV5BoundRichPairWriterTest {
                 exportFormats = expectedScope.formats.toSet(),
                 includeMetadata = presentationFlags and 1 != 0,
                 groupByCategory = presentationFlags and 2 != 0,
-                formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = units))
+                formatCustomization = FormatCustomization.analyticalDefault().copy(
+                    unitPreference = units, dateFormat = dateFormat, timeFormat = timeFormat))
             val store = PreferenceDataStoreFactory.create(scope = storeScope) { storeRoot.resolve("export.preferences_pb") }
             val repositorySettings = SettingsRepositoryImpl(store, context)
             repositorySettings.saveExportFolderUri(ForegroundOwnedDocumentsProvider.TREE_URI)
@@ -371,10 +402,13 @@ class AnalyticalV5BoundRichPairWriterTest {
             assertEquals(units, saved.formatCustomization.unitPreference)
             assertEquals(settings.includeMetadata, saved.includeMetadata)
             assertEquals(settings.groupByCategory, saved.groupByCategory)
+            assertEquals(dateFormat, saved.formatCustomization.dateFormat)
+            assertEquals(timeFormat, saved.formatCustomization.timeFormat)
             val existingStepsObserverOwns = sparse && calendarTimeZone == "UTC" &&
                 NativeTypeScriptSparseV5FramedPlanner.acceptsCapture(data, saved)
             val observes = case in setOf(Case.MARKED, Case.CROSSED_INPUT, Case.CROSSED_CAPTURE)
-            val bounded = varied || sparse || presentationFlags != 3
+            val customDisplay = dateFormat != DateFormatPreference.ISO8601 || timeFormat != TimeFormatPreference.HOUR_24
+            val bounded = varied || sparse || presentationFlags != 3 || customDisplay
 
             val provider = mockk<HealthConnectDataProvider>()
             every { provider.providerId } returns "health_connect"
@@ -417,6 +451,8 @@ class AnalyticalV5BoundRichPairWriterTest {
                 assertSame(offers.single(), input)
                 assertEquals(saved.includeMetadata, request.includeMetadata)
                 assertEquals(saved.groupByCategory, request.groupByCategory)
+                assertEquals(dateFormat, request.customization.dateFormat)
+                assertEquals(timeFormat, request.customization.timeFormat)
                 val capture = requireNotNull(input.v5CapturedSemanticInput)
                 assertEquals(calendarTimeZone, request.captureContext?.zoneId?.id)
                 val expectedCalendarInput = if (calendarPolicy) calendarPolicyFixture.getValue("semantic_inputs").jsonObject
@@ -495,10 +531,19 @@ class AnalyticalV5BoundRichPairWriterTest {
                         if (reordered.isNotEmpty()) {
                             val differences = setOf(ExportArtifactMismatchDimension.ARTIFACT_ID,
                                 ExportArtifactMismatchDimension.SHA256, ExportArtifactMismatchDimension.BYTES)
-                            assertEquals(reordered.associateWith { differences },
-                                comparison.mismatches.groupBy { mismatch -> mismatch.artifactIndex }
-                                    .mapValues { (_, mismatches) -> mismatches.map { mismatch -> mismatch.dimension }.toSet() })
-                            assertEquals(reordered.size * differences.size, comparison.mismatches.size)
+                            val kotlinPlan = nativePlans.single()
+                            val expected = mutableSetOf<Pair<Int?, ExportArtifactMismatchDimension>>()
+                            if (kotlinPlan.totalByteCount != it.plan.totalByteCount) {
+                                expected += null to ExportArtifactMismatchDimension.BYTE_LENGTH
+                            }
+                            for (index in reordered) {
+                                differences.forEach { dimension -> expected += index to dimension }
+                                if (kotlinPlan.items[index].byteCount != it.plan.items[index].byteCount) {
+                                    expected += index to ExportArtifactMismatchDimension.BYTE_LENGTH
+                                }
+                            }
+                            assertEquals(expected, comparison.mismatches.map { it.artifactIndex to it.dimension }.toSet())
+                            assertEquals(expected.size, comparison.mismatches.size)
                         } else assertTrue(comparison.matches)
                         if (!observes || existingStepsObserverOwns) assertEquals(null, it.v5BoundComparisonInput)
                         else assertSame(offers.single(), it.v5BoundComparisonInput)
@@ -524,6 +569,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                 val label = if (metric) "planBoundV5MetricSelection" else "planBoundV5Selection"
                 val mask = if (bounded) expectedScope.formatMask.toString() else expectedScope.finishFor(units).removePrefix(label)
                 val cases = when {
+                    customDisplay -> displayFormatCases
                     calendarPolicy -> calendarPolicyFixture.getValue("cases").jsonArray
                     captureGroups != 7 -> partialGroupFixture.getValue("cases").jsonArray
                     presentationFlags != 3 -> presentationCases
@@ -537,6 +583,8 @@ class AnalyticalV5BoundRichPairWriterTest {
                     it.getValue("owner_date").jsonPrimitive.content == data.date.toString() &&
                         it.getValue("format_mask").jsonPrimitive.content == mask &&
                         when {
+                            customDisplay -> it.getValue("date_format").jsonPrimitive.content == dateFormat.ordinal.toString() &&
+                                it.getValue("time_format").jsonPrimitive.content == timeFormat.ordinal.toString()
                             calendarPolicy -> it.getValue("calendar_time_zone").jsonPrimitive.content == calendarTimeZone
                             captureGroups != 7 -> it.getValue("capture_groups").jsonPrimitive.content == captureGroups.toString()
                             presentationFlags != 3 -> it.getValue("presentation_flags").jsonPrimitive.content ==

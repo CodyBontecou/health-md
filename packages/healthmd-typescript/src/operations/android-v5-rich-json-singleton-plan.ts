@@ -422,6 +422,7 @@ export const defaultAndroidV5Presentation = { includeMetadata: true, groupByCate
 export type AndroidV5Presentation = {
   readonly includeMetadata: boolean;
   readonly groupByCategory: boolean;
+  readonly displayDate?: string | undefined;
 };
 
 async function prepareRichDay(
@@ -497,6 +498,7 @@ async function prepareRichDay(
   const date = string(renderDay.get('owner_date'));
   if (!/^\d{4}-\d{2}-\d{2}$/u.test(date) || (binding !== undefined && date !== binding.ownerDate)) invalid();
   expectFields(semanticDay, { owner_date: date });
+  const displayDate = presentation.displayDate ?? date;
   const paths = object(config.get('paths'));
   expectFields(paths, { base_directory: 'health', filename_template: date, folder_template: '' });
   const formatFolders = object(paths.get('format_folders'));
@@ -506,7 +508,8 @@ async function prepareRichDay(
   if (includesMarkdown) {
     const markdown = object(documents.get('markdown_body'));
     expectFields(markdown, { trailing_newline: true });
-    if (array(markdown.get('lines')).some(line => line.kind !== 'string')) invalid();
+    const lines = array(markdown.get('lines')).map(string);
+    if (presentation.displayDate !== undefined && !lines.includes(`# Health Data — ${displayDate}`)) invalid();
   } else {
     expectFields(documents, { markdown_body: null });
   }
@@ -517,6 +520,7 @@ async function prepareRichDay(
       const fields = object(row);
       const cells = array(fields.get('cells'));
       if (fields.size !== 1 || cells.length !== 6 || cells.some(cell => cell.kind !== 'string')) invalid();
+      if (presentation.displayDate !== undefined && string(cells[0]) !== displayDate) invalid();
     }
   } else {
     expectFields(documents, { csv_rows: null });
@@ -538,6 +542,7 @@ async function prepareRichDay(
     renderDayValue,
     documents,
     date,
+    displayDate,
   };
 }
 
@@ -725,11 +730,18 @@ function kotlinFrontmatterDay(day: JsonValue, allowPartial = false): JsonValue {
     ? { key: 'metrics', value: renderArray(frontmatterMetrics) } : entry));
 }
 
-function renderKotlinMarkdown(config: JsonValue, day: JsonValue, format: 'markdown' | 'obsidian_bases'): Uint8Array {
+function renderKotlinMarkdown(
+  config: JsonValue, day: JsonValue, format: 'markdown' | 'obsidian_bases', displayDate?: string,
+): Uint8Array {
   const fragments = renderFragments(config, day, format, exactScalars);
   if (format === 'markdown' && !b(config, 'include_metadata')) return utf8(Array.from(fragments).join(''));
   if (fragments.next().value !== '---\n') invalid();
-  return utf8('---\nhealthmd_schema_profile: android-analytical-v5\n' + Array.from(fragments).join(''));
+  let dateLine = '';
+  if (displayDate !== undefined && displayDate !== t(day, 'owner_date')) {
+    if (fragments.next().value !== `date: ${t(day, 'owner_date')}\n`) invalid();
+    dateLine = `date: ${displayDate}\n`;
+  }
+  return utf8('---\nhealthmd_schema_profile: android-analytical-v5\n' + dateLine + Array.from(fragments).join(''));
 }
 
 /** Private comparison of the sealed four-format native writer capture. */
@@ -816,12 +828,12 @@ async function renderKotlinSelection(
     const [suffix, media, bytes] = (() => {
       switch (format) {
         case 'markdown': return ['.md', 'text/markdown; charset=utf-8',
-          renderKotlinMarkdown(prepared.configValue, day, format)] as const;
+          renderKotlinMarkdown(prepared.configValue, day, format, prepared.displayDate)] as const;
         case 'obsidian_bases': return [formats.includes('markdown') ? '-bases.md' : '.md',
           'text/markdown; charset=utf-8',
-          renderKotlinMarkdown(prepared.configValue, day, format)] as const;
+          renderKotlinMarkdown(prepared.configValue, day, format, prepared.displayDate)] as const;
         case 'json': return ['.json', 'application/json',
-          renderJsonDocument(prepared.documents, prepared.date, false, units)] as const;
+          renderJsonDocument(prepared.documents, prepared.displayDate, false, units)] as const;
         case 'csv': return ['.csv', 'text/csv; charset=utf-8',
           utf8(Array.from(renderFragments(prepared.configValue, prepared.renderDayValue, 'csv', exactScalars)).join(''))] as const;
       }

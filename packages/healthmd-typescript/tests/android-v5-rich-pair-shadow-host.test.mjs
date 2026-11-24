@@ -376,6 +376,9 @@ const partialGroupCaptures = JSON.parse(partialGroupsFixture);
 const calendarPolicyFixture = read('./fixtures/android-v5-calendar-policy-native-v1.json');
 assert.equal(digest(calendarPolicyFixture), '10daa92cfe67ea18f46cacc226f75f0b7bc444451854a47487f73ffb1020ad06');
 const calendarPolicyCaptures = JSON.parse(calendarPolicyFixture);
+const displayFormatsFixture = read('./fixtures/android-v5-display-formats-native-v1.json');
+assert.equal(digest(displayFormatsFixture), '8694e8f6963f394bcc8d535ede52be653a596dc29d273153084dce4972e1fa6a');
+const displayFormatCaptures = JSON.parse(displayFormatsFixture);
 
 function boundedFrames(row, fixture = variableCaptures) {
   const capture = fixture.semantic_inputs[row.cohort ?? row.owner_date];
@@ -389,8 +392,9 @@ function boundedFrames(row, fixture = variableCaptures) {
   const descriptor = {
     units: configuration.unit_system, formatMask: row.format_mask,
     ...(fixture !== variableCaptures && { calendarTimeZone: configuration.calendar_time_zone }),
-    ...(fixture === presentationCaptures && { presentation: {
+    ...((fixture === presentationCaptures || fixture === displayFormatCaptures) && { presentation: {
       includeMetadata: configuration.include_metadata, groupByCategory: configuration.group_by_category,
+      ...(row.date_format > 0 && { displayDate: row.display_date }),
     } }),
     render: { requestId: configuration.request_id, sessionId: configuration.session_id, ownerDate: row.owner_date,
       frameSha256: row.frame_sha256, frameByteLength: {
@@ -446,6 +450,24 @@ test('bounded capture compares 210 native plans with partial or absent workout a
 
 test('bounded capture compares all 60 native plans for additional calendar labels', async () => {
   await compareBoundedCaptures(calendarPolicyCaptures, 60);
+});
+
+test('bounded capture compares 300 native plans with saved date and time formats', async () => {
+  await compareBoundedCaptures(displayFormatCaptures, 300);
+});
+
+test('bounded display dates cannot cross native Markdown, JSON or CSV captures', async () => {
+  for (const format_mask of [1, 4, 8]) {
+    const row = displayFormatCaptures.cases.find(candidate => candidate.date_format === 2 &&
+      candidate.owner_date === '2026-03-16' && candidate.format_mask === format_mask);
+    const { descriptor, parts } = boundedFrames(row, displayFormatCaptures);
+    const host = bundledHost('v5-captured-shadow-host.js');
+    const malformed = { ...descriptor, presentation: { ...descriptor.presentation, displayDate: 'March\n16' } };
+    assert.deepEqual(await host.execute(sizedPart, encoded(malformed), { index: 0 }), invalid);
+    const crossed = { ...descriptor, presentation: { ...descriptor.presentation, displayDate: 'March 16, 2026' } };
+    await upload(host, [encoded(crossed), ...parts], sizedPart);
+    assert.deepEqual(await host.execute(sizedPlan), invalid);
+  }
 });
 
 test('bounded capture refuses unknown calendar labels and keeps a zero-offset alias distinct', async () => {

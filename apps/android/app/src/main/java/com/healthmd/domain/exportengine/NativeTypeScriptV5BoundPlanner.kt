@@ -1,7 +1,9 @@
 package com.healthmd.domain.exportengine
 
 import android.content.Context
+import com.healthmd.domain.model.DateFormatPreference
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.TimeFormatPreference
 import com.healthmd.domain.model.UnitPreference
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
 import java.util.Base64
@@ -132,7 +134,9 @@ internal class NativeTypeScriptV5BoundPlanner(
             val measuredCapture = sourceConfiguration?.size == 1954 &&
                 ((sourceBatch?.size == firstMeasuredSourceBatch && semantic.size == 41_564) ||
                     (sourceBatch?.size == firstMeasuredSourceBatch - 1 && semantic.size == 41_563))
-            val customPresentation = !request.includeMetadata || !request.groupByCategory
+            val customDate = request.customization.dateFormat != DateFormatPreference.ISO8601
+            val customPresentation = !request.includeMetadata || !request.groupByCategory || customDate ||
+                request.customization.timeFormat != TimeFormatPreference.HOUR_24
             val bounded = customPresentation || calendarTimeZone != "UTC" || !measured || (capture != null && !measuredCapture)
             if (request.formats != scope.formats || request.ids.requestId != input.requestId ||
                 request.ids.sessionId != input.sessionId || batch == null ||
@@ -182,6 +186,7 @@ internal class NativeTypeScriptV5BoundPlanner(
                         if (customPresentation) put("presentation", buildJsonObject {
                             put("includeMetadata", request.includeMetadata)
                             put("groupByCategory", request.groupByCategory)
+                            if (customDate) put("displayDate", request.customization.dateFormat.format(request.data.date))
                         })
                         put("render", binding)
                         put("semanticConfiguration", identity(rawConfig))

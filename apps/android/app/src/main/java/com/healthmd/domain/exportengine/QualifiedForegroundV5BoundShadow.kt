@@ -57,7 +57,11 @@ internal object QualifiedForegroundV5BoundShadow {
                 exportFormat = saved.exportFormat,
                 includeMetadata = saved.includeMetadata,
                 groupByCategory = saved.groupByCategory,
-                formatCustomization = expected.formatCustomization.copy(unitPreference = saved.formatCustomization.unitPreference),
+                formatCustomization = expected.formatCustomization.copy(
+                    unitPreference = saved.formatCustomization.unitPreference,
+                    dateFormat = saved.formatCustomization.dateFormat,
+                    timeFormat = saved.formatCustomization.timeFormat,
+                ),
             ) == saved
         }?.key ?: return block()
         return withContext(Owner(data, scope, saved)) { block() }
@@ -103,49 +107,63 @@ internal object QualifiedForegroundV5BoundShadow {
                 input.requestId != request.ids.requestId || input.sessionId != request.ids.sessionId
             ) return@V5BoundShadowObserver
             val admitted = comparison.matches ||
-                isKnownOrderDifference(scope, request.includeMetadata, incumbent, rust.plan, comparison)
+                isKnownFrontmatterDifference(scope, request, incumbent, rust.plan, comparison)
             if (!admitted || !owner.claimed.compareAndSet(false, true)) return@V5BoundShadowObserver
             ComparingTypeScriptDailyShadowObserver({ candidate(scope, it, input) }, evidence)
                 .observeAdmitted(request, incumbent)
         }
     }
 
-    private fun isKnownOrderDifference(
-        scope: V5BoundComparison, includeMetadata: Boolean, kotlin: ExportArtifactPlan, rust: ExportArtifactPlan,
+    private fun isKnownFrontmatterDifference(
+        scope: V5BoundComparison, request: FrozenDailyAggregateExportRequest,
+        kotlin: ExportArtifactPlan, rust: ExportArtifactPlan,
         comparison: ExportArtifactPlanComparison,
     ): Boolean {
         val formatCount = scope.formats.size
-        val changed = scope.formats.indices.filter { index ->
+        if (kotlin.items.size != formatCount || rust.items.size != formatCount) return false
+        val eligible = scope.formats.indices.filter { index ->
             val format = scope.formats[index]
-            format == ExportFormat.OBSIDIAN_BASES || (includeMetadata && format == ExportFormat.MARKDOWN)
+            format == ExportFormat.OBSIDIAN_BASES || (request.includeMetadata && format == ExportFormat.MARKDOWN)
         }
-        if (changed.isEmpty() || kotlin.items.size != formatCount || rust.items.size != formatCount ||
-            comparison.mismatches.size != changed.size * knownDimensions.size ||
-            comparison.mismatches.map { it.artifactIndex to it.dimension }.toSet() !=
-                changed.flatMap { index -> knownDimensions.map { index to it } }.toSet()
-        ) return false
-        return changed.all { index ->
+        val actualDimensions = comparison.mismatches.map { it.artifactIndex to it.dimension }
+        val expectedDimensions = mutableSetOf<Pair<Int?, ExportArtifactMismatchDimension>>()
+        if (kotlin.totalByteCount != rust.totalByteCount) expectedDimensions += null to ExportArtifactMismatchDimension.BYTE_LENGTH
+        val ownerDate = request.data.date.toString()
+        val displayDate = request.customization.dateFormat.format(request.data.date)
+        for (index in eligible) {
             val native = kotlin.items[index]
             val retained = rust.items[index]
-            native.byteCount in 1uL..16_384uL &&
-                kotlinOrder(retained.content)?.contentEquals(native.content) == true
+            if (native.content.contentEquals(retained.content)) continue
+            if (native.byteCount !in 1uL..16_384uL ||
+                kotlinFrontmatter(retained.content, ownerDate, displayDate)?.contentEquals(native.content) != true
+            ) return false
+            knownDimensions.forEach { expectedDimensions += index to it }
+            if (native.byteCount != retained.byteCount) expectedDimensions += index to ExportArtifactMismatchDimension.BYTE_LENGTH
         }
+        return expectedDimensions.isNotEmpty() && actualDimensions.size == expectedDimensions.size &&
+            actualDimensions.toSet() == expectedDimensions
     }
 
-    /** Reorder the present unaliased count lines in the first frontmatter block. */
-    private fun kotlinOrder(bytes: ByteArray): ByteArray? {
+    /** Apply the saved display date and Kotlin's ordering of the unaliased count fields. */
+    private fun kotlinFrontmatter(bytes: ByteArray, ownerDate: String, displayDate: String): ByteArray? {
         val text = bytes.decodeToString(throwOnInvalidSequence = true)
         if (!text.startsWith("---\n")) return null
         val end = text.indexOf("\n---\n", startIndex = 4)
         if (end < 0) return null
-        val fields = text.substring(4, end).split('\n')
+        val fields = text.substring(4, end).split('\n').toMutableList()
+        if (displayDate != ownerDate) {
+            val index = fields.indexOf("date: $ownerDate")
+            if (index < 0) return null
+            fields[index] = "date: $displayDate"
+        }
         fun count(key: String): String? = fields.singleOrNull { it.startsWith("$key: ") }
             ?.takeIf { it.substringAfter(": ").toIntOrNull()?.let { n -> n > 0 } == true }
-        val workout = count("workout_count") ?: return null
+        val workout = count("workout_count")
         val beforeWorkout = listOfNotNull(count("planned_workout_count"), count("medical_resource_count"))
-        if (beforeWorkout.isEmpty()) return null
-        val reordered = fields.filterNot { it in beforeWorkout }.toMutableList()
-        reordered.addAll(reordered.indexOf(workout), beforeWorkout)
-        return ("---\n" + reordered.joinToString("\n") + text.substring(end)).encodeToByteArray()
+        if (workout != null && beforeWorkout.isNotEmpty()) {
+            fields.removeAll(beforeWorkout.toSet())
+            fields.addAll(fields.indexOf(workout), beforeWorkout)
+        }
+        return ("---\n" + fields.joinToString("\n") + text.substring(end)).encodeToByteArray()
     }
 }
