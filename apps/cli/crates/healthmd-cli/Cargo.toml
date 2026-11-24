@@ -19,6 +19,7 @@ private-direct-v1-status-shadow = ["healthmd-client/private-android-typescript"]
 private-direct-v2-status-shadow = ["healthmd-client/private-android-typescript"]
 private-direct-export-invocation-shadow = ["healthmd-client/private-android-typescript"]
 private-mcp-export-result-shadow = ["healthmd-client/private-android-typescript"]
+private-mcp-encrypted-fixture = ["private-mcp-export-result-shadow", "dep:secrecy"]
 private-direct-resume-planner = ["healthmd-client/private-android-typescript"]
 private-direct-cancellation-shadow = ["healthmd-client/private-android-typescript"]
 private-codex-setup-shadow = ["healthmd-client/private-android-typescript"]
@@ -67,6 +68,7 @@ if-addrs.workspace = true
 png.workspace = true
 qrcode.workspace = true
 rusqlite.workspace = true
+secrecy = { workspace = true, optional = true }
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

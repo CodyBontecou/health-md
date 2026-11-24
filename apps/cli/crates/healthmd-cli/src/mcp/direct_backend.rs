@@ -101,10 +101,9 @@ impl<C: CredentialStore + 'static> DirectIphoneBackend<C> {
         }
     }
 
-    #[cfg(all(
-        test,
-        feature = "private-oauth-discovery-shadow",
-        any(unix, all(windows, target_arch = "x86_64"))
+    #[cfg(any(
+        all(test, feature = "private-oauth-discovery-shadow", any(unix, all(windows, target_arch = "x86_64"))),
+        all(unix, feature = "private-mcp-encrypted-fixture")
     ))]
     pub(super) fn with_synthetic_client(
         options: &ServeOptions,

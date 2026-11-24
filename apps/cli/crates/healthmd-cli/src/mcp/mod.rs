@@ -394,10 +394,43 @@ async fn serve_stdio_with_query_result_comparison(
 ) -> Result<(), ServeError> {
     let backend = direct_backend::DirectIphoneBackend::open(&options)?;
     let dispatcher = stdio_dispatcher(Arc::new(backend), surface);
+    serve_query_comparison(dispatcher, installation, witnesses, report).await;
+    Ok(())
+}
+
+#[cfg(all(unix, feature = "private-mcp-export-result-shadow"))]
+async fn serve_query_comparison(
+    dispatcher: Arc<healthmd_mcp::JsonRpcSession>,
+    installation: healthmd_client::direct::PrivateAgentDataRunner,
+    witnesses: Option<&'static [FrozenQueryResult]>,
+    report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
+) {
     crate::mcp_export_shadow::observe_stdio(installation, StdioResultKind::Query, witnesses, report, |observer| {
         serve_dispatcher(dispatcher, None, None, Some(observer))
     })
     .await;
+}
+
+/// Serve a build-only synthetic peer over the actual native encrypted query transport.
+#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
+#[doc(hidden)]
+pub async fn serve_with_encrypted_query_fixture<C: healthmd_client::credentials::CredentialStore + 'static>(
+    mut options: ServeOptions,
+    read_only: bool,
+    client: healthmd_client::direct::DirectClient<C>,
+    installation: Option<healthmd_client::direct::PrivateAgentDataRunner>,
+    witnesses: &'static [FrozenQueryResult],
+    report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
+) -> Result<(), ServeError> {
+    options.wake_timeout_seconds = Some(0);
+    let backend = direct_backend::DirectIphoneBackend::with_synthetic_client(&options, client.with_loopback_reads())?;
+    let surface = if read_only { StdioSurface::ReadOnly } else { StdioSurface::LocalDirect };
+    let dispatcher = stdio_dispatcher(Arc::new(backend), surface);
+    if let Some(installation) = installation {
+        serve_query_comparison(dispatcher, installation, Some(witnesses), report).await;
+    } else {
+        serve_dispatcher(dispatcher, None, None, None).await;
+    }
     Ok(())
 }
 
@@ -1685,3 +1718,12 @@ mod export_stdio_tests;
 
 #[cfg(all(test, unix, feature = "private-mcp-export-result-shadow"))]
 mod query_stdio_tests;
+
+#[cfg(any(
+    all(test, feature = "private-oauth-discovery-shadow", any(unix, all(windows, target_arch = "x86_64"))),
+    all(test, unix, feature = "private-mcp-encrypted-fixture")
+))]
+mod synthetic_query_peer;
+
+#[cfg(all(test, unix, feature = "private-mcp-encrypted-fixture"))]
+mod installed_stdio_peer_tests;

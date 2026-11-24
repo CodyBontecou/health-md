@@ -13,13 +13,34 @@ use tokio::sync::mpsc;
 include!(env!("HEALTHMD_INSTALLED_MCP_QUERY_RESULT_SHADOW_CONFIG"));
 
 pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), ServeError> {
-    let Some(installation) = admit(read_only) else {
+    if !admit(read_only) {
+        #[cfg(feature = "private-mcp-encrypted-fixture")]
+        return Err(ServeError);
+        #[cfg(not(feature = "private-mcp-encrypted-fixture"))]
+        return if read_only {
+            mcp::serve_read_only(options).await
+        } else {
+            mcp::serve(options).await
+        };
+    }
+    let installation =
+        PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST).ok();
+    #[cfg(not(feature = "private-mcp-encrypted-fixture"))]
+    let Some(installation) = installation else {
         return if read_only {
             mcp::serve_read_only(options).await
         } else {
             mcp::serve(options).await
         };
     };
+    #[cfg(feature = "private-mcp-encrypted-fixture")]
+    let client = healthmd_client::direct::DirectClient::with_credentials(
+        StorageLayout {
+            root: Path::new(QUALIFICATION_STORE_ROOT).to_owned(),
+        },
+        SyntheticTrust::new()?,
+    )
+    .map_err(|_| ServeError)?;
     let (report, mut outcomes) = mpsc::channel(1);
     let logger = tokio::spawn(async move {
         while let Some(outcome) = outcomes.recv().await {
@@ -32,9 +53,20 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
             eprintln!("healthmd MCP query result shadow: {status}");
         }
     });
+    #[cfg(not(feature = "private-mcp-encrypted-fixture"))]
     let result = mcp::serve_with_frozen_query_result_comparisons(
         options,
         read_only,
+        installation,
+        WITNESSES,
+        report,
+    )
+    .await;
+    #[cfg(feature = "private-mcp-encrypted-fixture")]
+    let result = mcp::serve_with_encrypted_query_fixture(
+        options,
+        read_only,
+        client,
         installation,
         WITNESSES,
         report,
@@ -44,19 +76,91 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
     result
 }
 
-fn admit(read_only: bool) -> Option<PrivateAgentDataRunner> {
+fn admit(read_only: bool) -> bool {
     let expected = if read_only {
         READ_ONLY_ARGV
     } else {
         DIRECT_ARGV
     };
-    if !std::env::args_os().skip(1).eq(expected.iter().copied())
-        || std::env::var_os("HEALTHMD_WAKE_TIMEOUT").as_deref() != Some("0".as_ref())
-        || !qualification_store()
-    {
-        return None;
+    std::env::args_os().skip(1).eq(expected.iter().copied())
+        && std::env::var_os("HEALTHMD_WAKE_TIMEOUT").as_deref() == Some("0".as_ref())
+        && qualification_store()
+}
+
+#[cfg(feature = "private-mcp-encrypted-fixture")]
+pub(super) fn fixture_invocation_allowed() -> bool {
+    admit(false) || admit(true)
+}
+
+#[cfg(feature = "private-mcp-encrypted-fixture")]
+struct SyntheticTrust {
+    pinned: healthmd_client::trust::TrustState,
+    current: std::sync::Mutex<secrecy::SecretString>,
+}
+
+#[cfg(feature = "private-mcp-encrypted-fixture")]
+impl SyntheticTrust {
+    fn new() -> Result<Self, ServeError> {
+        let pinned = serde_json::from_str(QUALIFICATION_TRUST).map_err(|_| ServeError)?;
+        Ok(Self {
+            pinned,
+            current: std::sync::Mutex::new(secrecy::SecretString::from(
+                QUALIFICATION_TRUST.to_owned(),
+            )),
+        })
     }
-    PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST).ok()
+}
+
+#[cfg(feature = "private-mcp-encrypted-fixture")]
+fn synthetic_trust_error() -> healthmd_client::ClientError {
+    healthmd_client::ClientError::CredentialStore(
+        "Synthetic trust changed outside the pinned peer".into(),
+    )
+}
+
+#[cfg(feature = "private-mcp-encrypted-fixture")]
+#[async_trait::async_trait]
+impl healthmd_client::credentials::CredentialStore for SyntheticTrust {
+    async fn get(
+        &self,
+        account: &str,
+    ) -> Result<Option<secrecy::SecretString>, healthmd_client::ClientError> {
+        if account != "trust-state-v1" {
+            return Ok(None);
+        }
+        Ok(Some(
+            self.current
+                .lock()
+                .map_err(|_| synthetic_trust_error())?
+                .clone(),
+        ))
+    }
+
+    async fn set(
+        &self,
+        account: &str,
+        value: secrecy::SecretString,
+    ) -> Result<(), healthmd_client::ClientError> {
+        use secrecy::ExposeSecret as _;
+
+        let mut candidate: healthmd_client::trust::TrustState =
+            serde_json::from_str(value.expose_secret()).map_err(|_| synthetic_trust_error())?;
+        // Native reconnect persists its observation time before acknowledging the peer.
+        for peer in &mut candidate.trusted_clients {
+            if let Some(pinned) = self.pinned.client(peer.installation_id.0) {
+                peer.last_connected_at = pinned.last_connected_at;
+            }
+        }
+        if account != "trust-state-v1" || candidate != self.pinned {
+            return Err(synthetic_trust_error());
+        }
+        *self.current.lock().map_err(|_| synthetic_trust_error())? = value;
+        Ok(())
+    }
+
+    async fn delete(&self, _: &str) -> Result<(), healthmd_client::ClientError> {
+        Err(synthetic_trust_error())
+    }
 }
 
 fn qualification_store() -> bool {

@@ -985,6 +985,17 @@ fn offline_query_catalog_shadow_eligible(
 }
 
 fn main() -> ExitCode {
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        feature = "private-mcp-encrypted-fixture",
+        healthmd_installed_mcp_query_result_shadow
+    ))]
+    if !installed_mcp_query_result_shadow::fixture_invocation_allowed() {
+        eprintln!("healthmd: synthetic MCP fixture configuration refused");
+        return ExitCode::from(1);
+    }
     std::panic::set_hook(Box::new(|_| {
         eprintln!(
             "healthmd: internal error; no reliable result was produced. Preserve any durable job ID, run `healthmd status --job <JOB_UUID>` when applicable, and retry with the same installed version."
