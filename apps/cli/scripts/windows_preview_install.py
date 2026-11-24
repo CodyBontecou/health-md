@@ -20,6 +20,7 @@ PACKAGER = INSTALLER["PACKAGER"]
 TARGET = PACKAGER["WINDOWS_TARGET"]
 DISPATCHER = PACKAGER["WINDOWS_DISPATCHER"]
 OAUTH_LAUNCHER = PACKAGER["WINDOWS_OAUTH_LAUNCHER"]
+EXPORT_LAUNCHER = PACKAGER["WINDOWS_EXPORT_LAUNCHER"]
 ROLE_PATHS = PACKAGER["executable_paths"](TARGET, True)
 LAYOUT = b"healthmd.desktop_preview_windows/v1\n"
 REPARSE_POINT = 0x400
@@ -252,7 +253,16 @@ class InstalledPreview:
             oauth = self.filesystem.read(path / OAUTH_LAUNCHER, 2 << 20)
             if sha256(oauth).hexdigest() != oauth_digest:
                 raise ValueError("retained Windows OAuth launcher changed")
-        manifest = INSTALLER["read_manifest"](raw, TARGET, native_digest, self.dispatcher_sha256, oauth_digest)
+        export_digest = metadata.get("windows_export_launcher_sha256")
+        export = None
+        if export_digest is not None:
+            if manifest_sha256 is None or not isinstance(export_digest, str) or not INSTALLER["DIGEST"].fullmatch(export_digest):
+                raise ValueError("protected activation requires an exact manifest pin")
+            export = self.filesystem.read(path / EXPORT_LAUNCHER, 2 << 20)
+            if sha256(export).hexdigest() != export_digest:
+                raise ValueError("Windows export launcher differs from its manifest pin")
+        manifest = INSTALLER["read_manifest"](raw, TARGET, native_digest, self.dispatcher_sha256,
+                                              oauth_digest, export_digest)
         records = manifest["files"]
         directories = {parent.as_posix() for name in records for parent in Path(name).parents}
         seen = set()
@@ -271,7 +281,7 @@ class InstalledPreview:
                     raise ValueError("unexpected Windows preview slot member")
                 data = self.filesystem.read(item, INSTALLER["file_limit"](relative))
                 INSTALLER["verify_member"](relative, data, records[relative], manifest["version"], TARGET,
-                                           native_role, dispatcher, oauth)
+                                           native_role, dispatcher, oauth, export)
                 seen.add(relative)
         if seen != records.keys():
             raise ValueError("Windows preview slot is missing a payload member")
@@ -289,10 +299,10 @@ class InstalledPreview:
         return manifest["version"]
 
     def install(self, archive: Path, identity: str, launcher: bytes, dispatcher: bytes,
-                oauth: bytes | None = None) -> str:
+                oauth: bytes | None = None, export: bytes | None = None) -> str:
         selector(identity)
         archive_bytes = PACKAGER["bounded_input"](archive, 128 * INSTALLER["MIB"], identity)
-        raw, manifest, files = INSTALLER["checked_archive"](archive_bytes, TARGET, launcher, dispatcher, oauth)
+        raw, manifest, files = INSTALLER["checked_archive"](archive_bytes, TARGET, launcher, dispatcher, oauth, export)
         if not os.path.lexists(self.prefix):
             with TemporaryDirectory(dir=self.prefix.parent, prefix=".preview-install-") as directory:
                 root = Path(directory) / "root"
@@ -338,4 +348,5 @@ def run_windows(args) -> str:
         if launcher is None or dispatcher is None:
             raise ValueError("Windows installation requires both pinned executables")
         oauth = PACKAGER["read_windows_executable"](TARGET, args.windows_oauth_launcher, args.windows_oauth_launcher_sha256)
-        return installation.install(args.archive, args.sha256, launcher, dispatcher, oauth)
+        export = PACKAGER["read_windows_executable"](TARGET, args.windows_export_launcher, args.windows_export_launcher_sha256)
+        return installation.install(args.archive, args.sha256, launcher, dispatcher, oauth, export)

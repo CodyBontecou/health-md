@@ -14,7 +14,7 @@ use healthmd_operations::{
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
-use super::{ExportResultComparison, PrivateAgentDataRunner, Value, compare_export_result, json};
+use super::{ExportResultComparison, ExportResultInstallation, Value, compare_export_result, json};
 
 #[derive(Default)]
 pub(crate) struct Fixture(pub(crate) AtomicUsize);
@@ -108,13 +108,24 @@ async fn rpc(session: &JsonRpcSession, id: u32, method: &str, params: Value) -> 
     serde_json::from_str(&reply).unwrap()
 }
 
+pub(crate) fn pinned_installation() -> ExportResultInstallation {
+    let bundle = std::env::var_os("HEALTHMD_TEST_MCP_EXPORT_BUNDLE").unwrap();
+    let pin = std::env::var("HEALTHMD_TEST_MCP_EXPORT_MANIFEST").unwrap();
+    #[cfg(unix)]
+    let installation = ExportResultInstallation::from_installed_bundle(Path::new(&bundle), &pin);
+    #[cfg(windows)]
+    let installation = ExportResultInstallation::from_installed_slot(
+        Path::new(&bundle),
+        &std::env::var("HEALTHMD_TEST_MCP_EXPORT_ARCHIVE").unwrap(),
+        &pin,
+    );
+    installation.unwrap()
+}
+
 #[tokio::test]
 #[ignore = "requires a pinned private installed preview"]
 async fn installed_presenter_matches_native_local_export_calls() {
-    let bundle = std::env::var_os("HEALTHMD_TEST_MCP_EXPORT_BUNDLE").unwrap();
-    let pin = std::env::var("HEALTHMD_TEST_MCP_EXPORT_MANIFEST").unwrap();
-    let installed =
-        PrivateAgentDataRunner::from_installed_bundle(Path::new(&bundle), &pin).unwrap();
+    let installed = pinned_installation();
     let backend = Arc::new(Fixture::default());
     let application = Arc::new(HealthMdApplication::new(
         backend.clone(),

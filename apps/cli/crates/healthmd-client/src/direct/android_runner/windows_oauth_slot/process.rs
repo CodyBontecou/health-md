@@ -23,19 +23,17 @@ use super::{
 
 /// An explicitly pinned installed Windows slot for the private OAuth process.
 #[doc(hidden)]
-pub struct PrivateOAuthPreviewRunner {
+pub struct PrivateOAuthPreviewRunner(SlotSelection);
+
+#[derive(Clone)]
+struct SlotSelection {
     path: PathBuf,
     archive: String,
     manifest: String,
 }
 
-impl PrivateOAuthPreviewRunner {
-    /// Bind both independent digests before opening or starting a selected slot.
-    pub fn from_installed_slot(
-        path: &Path,
-        archive: &str,
-        manifest: &str,
-    ) -> Result<Self, ClientError> {
+impl SlotSelection {
+    fn new(path: &Path, archive: &str, manifest: &str) -> Result<Self, ClientError> {
         if !path.is_absolute() || !is_sha256(archive) || !is_sha256(manifest) {
             return Err(ClientError::UnexpectedMessage);
         }
@@ -46,9 +44,9 @@ impl PrivateOAuthPreviewRunner {
         })
     }
 
-    /// Start and attest the child. The caller must keep slot custody through process reaping.
-    pub async fn start(
+    async fn start(
         self,
+        role: LauncherRole,
         deadline: Instant,
         cancellation: &CancellationToken,
     ) -> Result<
@@ -66,7 +64,11 @@ impl PrivateOAuthPreviewRunner {
             .map_err(|_| ClientError::UnexpectedMessage)?
         })
         .await?;
-        let launcher = slot.launcher_path().ok_or(ClientError::UnexpectedMessage)?;
+        let launcher = match role {
+            LauncherRole::OAuth => slot.launcher_path(),
+            LauncherRole::Export => slot.export_launcher_path(),
+        }
+        .ok_or(ClientError::UnexpectedMessage)?;
         let system = PathBuf::from(
             winsafe::GetSystemDirectory().map_err(|_| ClientError::UnexpectedMessage)?,
         );
@@ -105,6 +107,103 @@ impl PrivateOAuthPreviewRunner {
                 Err(error)
             }
         }
+    }
+}
+
+enum LauncherRole {
+    OAuth,
+    Export,
+}
+
+impl PrivateOAuthPreviewRunner {
+    pub fn from_installed_slot(
+        path: &Path,
+        archive: &str,
+        manifest: &str,
+    ) -> Result<Self, ClientError> {
+        SlotSelection::new(path, archive, manifest).map(Self)
+    }
+
+    /// The caller holds the returned slot until the protected child has been reaped.
+    pub async fn start(
+        self,
+        deadline: Instant,
+        cancellation: &CancellationToken,
+    ) -> Result<
+        (
+            (Child, ChildStdin, BufReader<ChildStdout>),
+            WindowsInstalledOAuthSlot,
+        ),
+        ClientError,
+    > {
+        self.0
+            .start(LauncherRole::OAuth, deadline, cancellation)
+            .await
+    }
+}
+
+/// A pinned Windows slot holding the dedicated offline export presentation launcher.
+#[doc(hidden)]
+#[derive(Clone)]
+pub struct PrivateExportResultRunner(SlotSelection);
+
+impl PrivateExportResultRunner {
+    pub fn from_installed_slot(
+        path: &Path,
+        archive: &str,
+        manifest: &str,
+    ) -> Result<Self, ClientError> {
+        SlotSelection::new(path, archive, manifest).map(Self)
+    }
+
+    /// Perform one bounded exchange. The task owns slot custody through process exit.
+    pub async fn replay(
+        &self,
+        frame: serde_json::Value,
+        startup_deadline: Instant,
+        exchange_timeout: std::time::Duration,
+        cancellation: &CancellationToken,
+    ) -> Result<serde_json::Value, ClientError> {
+        let selected = self.0.clone();
+        let owned = cancellation.child_token();
+        let _cancel_on_drop = owned.clone().drop_guard();
+        tokio::spawn(async move {
+            let ((mut child, mut input, mut output), slot) = selected
+                .start(LauncherRole::Export, startup_deadline, &owned)
+                .await?;
+            let deadline = Instant::now() + exchange_timeout;
+            let result = until_preview_deadline(deadline, &owned, async {
+                write_frame(&mut input, frame).await?;
+                let received: serde_json::Value = read_frame(&mut output).await?;
+                write_frame(&mut input, json!({"close":true})).await?;
+                drop(input);
+                let mut byte = [0];
+                let length = tokio::io::AsyncReadExt::read(&mut output, &mut byte)
+                    .await
+                    .map_err(|_| ClientError::UnexpectedMessage)?;
+                let status = child
+                    .wait()
+                    .await
+                    .map_err(|_| ClientError::UnexpectedMessage)?;
+                if length == 0 && status.success() {
+                    Ok(received)
+                } else {
+                    Err(ClientError::UnexpectedMessage)
+                }
+            })
+            .await;
+            if result.is_err() {
+                let _ = child.start_kill();
+                child
+                    .wait()
+                    .await
+                    .map_err(|_| ClientError::UnexpectedMessage)?;
+            }
+            drop(slot);
+            result
+        })
+        .await
+        .map_err(|_| ClientError::UnexpectedMessage)?
     }
 }
 

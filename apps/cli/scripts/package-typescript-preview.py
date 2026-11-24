@@ -30,6 +30,8 @@ ROLES = {"healthmd-js-preview": "dist/desktop/main.js", "healthmd-mcp-js-preview
 WINDOWS_TARGET = "x86_64-pc-windows-msvc"
 WINDOWS_DISPATCHER = "install/dispatcher.exe"
 WINDOWS_OAUTH_LAUNCHER = "install/oauth-launcher.exe"
+WINDOWS_EXPORT_LAUNCHER = "install/export-launcher.exe"
+WINDOWS_EXPORT_ENTRY = "dist/desktop/internal/private-export-result-runner.mjs"
 WINDOWS_OAUTH_ENTRY = "dist/desktop/internal/private-oauth-http-main.mjs"
 MIB = 1024 * 1024
 PREVIEW_FILE_TYPES = frozenset((".js", ".mjs", ".ts", ".json", ".md"))
@@ -214,7 +216,7 @@ def write_distribution(output: Path, files: dict[str, tuple[int, bytes]], window
 
 def package(target: str, upstream: Path, preview: Path, preview_sha: str, output: Path,
             windows_launcher: bytes | None = None, windows_dispatcher: bytes | None = None,
-            windows_oauth_launcher: bytes | None = None) -> None:
+            windows_oauth_launcher: bytes | None = None, windows_export_launcher: bytes | None = None) -> None:
     platform, extension, runtime_sha = RUNTIMES[target]
     windows = extension == "zip"
     if windows_launcher is not None and not windows:
@@ -226,6 +228,10 @@ def package(target: str, upstream: Path, preview: Path, preview_sha: str, output
     if windows_oauth_launcher is not None and (
             windows_dispatcher is None or windows_oauth_launcher in (windows_launcher, windows_dispatcher)):
         raise ValueError("Windows OAuth launcher requires a distinct installed-slot executable")
+    if windows_export_launcher is not None and (
+            not windows or windows_dispatcher is None
+            or windows_export_launcher in (windows_launcher, windows_dispatcher, windows_oauth_launcher)):
+        raise ValueError("Windows export launcher requires a distinct installed-slot executable")
     if not output.name.endswith(".zip" if windows else ".tar.gz"):
         raise ValueError("output extension does not match the selected target")
     if os.path.lexists(output):
@@ -234,6 +240,8 @@ def package(target: str, upstream: Path, preview: Path, preview_sha: str, output
     version, workspace = unpack_preview(bounded_input(preview, 8 * MIB, preview_sha))
     if windows_oauth_launcher is not None and WINDOWS_OAUTH_ENTRY not in workspace:
         raise ValueError("missing protected OAuth preview entry")
+    if windows_export_launcher is not None and WINDOWS_EXPORT_ENTRY not in workspace:
+        raise ValueError("missing protected export result entry")
     files = {f"preview/{path}": (0o644, data) for path, data in workspace.items()}
     for role, path in executable_paths(target, windows_launcher is not None).items():
         files[path] = (0o755, windows_launcher if windows_launcher is not None else launcher(ROLES[role], windows))
@@ -244,6 +252,8 @@ def package(target: str, upstream: Path, preview: Path, preview_sha: str, output
         files[WINDOWS_DISPATCHER] = (0o755, windows_dispatcher)
     if windows_oauth_launcher is not None:
         files[WINDOWS_OAUTH_LAUNCHER] = (0o755, windows_oauth_launcher)
+    if windows_export_launcher is not None:
+        files[WINDOWS_EXPORT_LAUNCHER] = (0o755, windows_export_launcher)
     manifest = {
         "schema": "healthmd.desktop_preview/v1", "target": target, "version": version,
         "runtime": {"version": NODE_VERSION, "archive_sha256": runtime_sha},
@@ -258,6 +268,8 @@ def package(target: str, upstream: Path, preview: Path, preview_sha: str, output
         manifest["windows_dispatcher_sha256"] = manifest["files"][WINDOWS_DISPATCHER]["sha256"]
     if windows_oauth_launcher is not None:
         manifest["windows_oauth_launcher_sha256"] = manifest["files"][WINDOWS_OAUTH_LAUNCHER]["sha256"]
+    if windows_export_launcher is not None:
+        manifest["windows_export_launcher_sha256"] = manifest["files"][WINDOWS_EXPORT_LAUNCHER]["sha256"]
     files["manifest.json"] = (0o644, (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode())
     write_distribution(output, files, windows)
 
@@ -275,13 +287,16 @@ def main() -> None:
     parser.add_argument("--windows-dispatcher-sha256")
     parser.add_argument("--windows-oauth-launcher", type=Path)
     parser.add_argument("--windows-oauth-launcher-sha256")
+    parser.add_argument("--windows-export-launcher", type=Path)
+    parser.add_argument("--windows-export-launcher-sha256")
     args = parser.parse_args()
     try:
         native = read_windows_executable(args.target, args.windows_launcher, args.windows_launcher_sha256)
         dispatcher = read_windows_executable(args.target, args.windows_dispatcher, args.windows_dispatcher_sha256)
         oauth = read_windows_executable(args.target, args.windows_oauth_launcher, args.windows_oauth_launcher_sha256)
+        export = read_windows_executable(args.target, args.windows_export_launcher, args.windows_export_launcher_sha256)
         package(args.target, args.node_archive, args.preview_archive, args.preview_sha256, args.output,
-                native, dispatcher, oauth)
+                native, dispatcher, oauth, export)
     except (OSError, ValueError, tarfile.TarError, BadZipFile) as error:
         parser.exit(1, f"desktop preview packaging failed: {error}\n")
 

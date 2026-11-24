@@ -3,6 +3,8 @@
 
 #include <stddef.h>
 
+/* Build the export variant of windows-oauth-launcher.c with
+ * HEALTHMD_EXPORT_RESULT_LAUNCHER defined and windows-export-launcher.rc. */
 enum { OAUTH_COMMAND_LIMIT = 32767 };
 
 static int oauth_append(wchar_t *output, size_t capacity, size_t *used,
@@ -39,7 +41,11 @@ static int oauth_node_command(const wchar_t *module, size_t length,
                               wchar_t *runtime, size_t runtime_capacity,
                               wchar_t *command, size_t command_capacity)
 {
+#ifdef HEALTHMD_EXPORT_RESULT_LAUNCHER
+    const wchar_t suffix[] = L"\\install\\export-launcher.exe";
+#else
     const wchar_t suffix[] = L"\\install\\oauth-launcher.exe";
+#endif
     const size_t suffix_length = sizeof(suffix) / sizeof(*suffix) - 1;
     if (length <= suffix_length || length >= OAUTH_COMMAND_LIMIT)
         return 0;
@@ -74,9 +80,16 @@ static int oauth_node_command(const wchar_t *module, size_t length,
         && oauth_append(command, command_capacity, &used, runtime, program_length)
         && OAUTH_LITERAL(command, command_capacity, &used, L"\" --permission \"--allow-fs-read=")
         && oauth_append(command, command_capacity, &used, module, root)
+#ifdef HEALTHMD_EXPORT_RESULT_LAUNCHER
+        && OAUTH_LITERAL(command, command_capacity, &used, L"\\preview\\dist\\*\" -- \"")
+        && oauth_append(command, command_capacity, &used, module, root)
+        && OAUTH_LITERAL(command, command_capacity, &used,
+                         L"\\preview\\dist\\desktop\\internal\\private-export-result-runner.mjs\"");
+#else
         && OAUTH_LITERAL(command, command_capacity, &used, L"\\preview\\dist\\*\" --allow-net -- \"")
         && oauth_append(command, command_capacity, &used, module, root)
         && OAUTH_LITERAL(command, command_capacity, &used,
                          L"\\preview\\dist\\desktop\\internal\\private-oauth-http-main.mjs\"");
+#endif
 }
 #endif

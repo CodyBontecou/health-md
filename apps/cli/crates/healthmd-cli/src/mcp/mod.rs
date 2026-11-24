@@ -303,11 +303,11 @@ pub async fn serve(options: ServeOptions) -> Result<(), ServeError> {
 /// # Errors
 ///
 /// Returns [`ServeError`] if the native Direct client cannot be initialized.
-#[cfg(all(unix, feature = "private-mcp-export-result-shadow"))]
+#[cfg(all(any(unix, all(windows, target_arch = "x86_64")), feature = "private-mcp-export-result-shadow"))]
 #[doc(hidden)]
 pub async fn serve_with_export_result_comparison(
     options: ServeOptions,
-    installation: healthmd_client::direct::PrivateAgentDataRunner,
+    installation: crate::mcp_export_shadow::ExportResultInstallation,
     report: mpsc::Sender<crate::mcp_export_shadow::ExportResultComparison>,
 ) -> Result<(), ServeError> {
     let backend = direct_backend::DirectIphoneBackend::open(&options)?;
@@ -1560,5 +1560,5 @@ mod tests {
     }
 }
 
-#[cfg(all(test, unix, feature = "private-mcp-export-result-shadow"))]
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64")), feature = "private-mcp-export-result-shadow"))]
 mod export_stdio_tests;

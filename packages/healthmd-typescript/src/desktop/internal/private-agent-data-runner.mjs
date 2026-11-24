@@ -100,27 +100,8 @@ async function run() {
     await send({ version: 1, loadedLibraries: process.report.getReport().sharedObjects });
     const initial = await receive();
     if (initial.role === 'mcp_export_result_replay') {
-      const { isMcpExportOperation, presentExportToolResult } = await import('./export-tool-result.js');
-      if (initial.version !== 1 || Object.keys(initial).length !== 6 || !isMcpExportOperation(initial.operation) ||
-          typeof initial.apps !== 'boolean' || typeof initial.isError !== 'boolean') {
-        throw Error('invalid native export presentation');
-      }
-      const { setImmediate: yieldToHost } = await import('node:timers/promises');
-      const { losslessJson } = await import('../../encoding/json.js');
-      const maximumBytes = 2 * 1024 * 1024;
-      const receipt = await losslessJson.parse(decode(initial.receipt, maximumBytes), { maximumBytes, yieldToHost });
-      if (!receipt.ok) throw Error('invalid native export receipt');
-      const result = await presentExportToolResult(initial.operation, receipt.value, {
-        apps: initial.apps, isError: initial.isError, yieldToHost,
-      });
-      const digest = createHash('sha256');
-      let resultBytes = 0;
-      await losslessJson.writeCanonical(result, { async write(chunk) {
-        resultBytes += chunk.length;
-        if (resultBytes > maximumBytes) throw Error('native export result exceeds comparison limit');
-        digest.update(chunk);
-      } }, yieldToHost);
-      await send({ resultBytes, resultSha256: digest.digest('hex') });
+      const { replayExportResult } = await import('./export-result-replay.mjs');
+      await send(await replayExportResult(initial));
       const close = await receive();
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
       return;

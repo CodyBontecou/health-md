@@ -217,7 +217,8 @@ class PreviewVerifyTests(unittest.TestCase):
                               node_archive=upstream, preview_archive=preview, preview_sha256=preview_digest,
                               windows_launcher=None, windows_launcher_sha256=None,
                               windows_dispatcher=None, windows_dispatcher_sha256=None,
-                              windows_oauth_launcher=None, windows_oauth_launcher_sha256=None)
+                              windows_oauth_launcher=None, windows_oauth_launcher_sha256=None,
+                              windows_export_launcher=None, windows_export_launcher_sha256=None)
 
     def test_verifies_pinned_windows_archive_without_a_windows_installation(self):
         report = module.verify_archive(self.args)

@@ -4,7 +4,7 @@
 mod direct_denial_test_support;
 
 pub mod mcp;
-#[cfg(all(unix, feature = "private-mcp-export-result-shadow"))]
+#[cfg(all(any(unix, all(windows, target_arch = "x86_64")), feature = "private-mcp-export-result-shadow"))]
 #[doc(hidden)]
 pub mod mcp_export_shadow;
 pub mod onboarding;

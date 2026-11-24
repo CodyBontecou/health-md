@@ -1,4 +1,4 @@
-//! Admission for the private OAuth entry in a retained Windows preview slot.
+//! Admission for the protected OAuth and export entries in a retained Windows preview slot.
 
 use std::collections::BTreeMap;
 
@@ -10,6 +10,8 @@ use crate::ClientError;
 const RUNTIME: &str = "runtime/node.exe";
 const ENTRY: &str = "preview/dist/desktop/internal/private-oauth-http-main.mjs";
 const DISPATCHER: &str = "install/dispatcher.exe";
+const EXPORT_LAUNCHER: &str = "install/export-launcher.exe";
+const EXPORT_ENTRY: &str = "preview/dist/desktop/internal/private-export-result-runner.mjs";
 const OAUTH_LAUNCHER: &str = "install/oauth-launcher.exe";
 const LAUNCHERS: [&str; 2] = [
     "bin/healthmd-js-preview.exe",
@@ -40,6 +42,7 @@ struct SlotManifest {
     windows_launcher_sha256: String,
     windows_dispatcher_sha256: String,
     windows_oauth_launcher_sha256: Option<String>,
+    windows_export_launcher_sha256: Option<String>,
     #[serde(deserialize_with = "unique_members")]
     files: BTreeMap<String, Member>,
 }
@@ -174,13 +177,27 @@ fn parse_manifest(bytes: &[u8], pin: &str) -> Result<SlotManifest, ClientError> 
             return Err(ClientError::UnexpectedMessage);
         }
     }
+    let export = manifest.windows_export_launcher_sha256.as_deref();
+    if let Some(pin) = export
+        && (!is_sha256(pin)
+            || pin == manifest.windows_launcher_sha256
+            || pin == manifest.windows_dispatcher_sha256
+            || Some(pin) == oauth
+            || manifest.files.get(EXPORT_LAUNCHER).is_none_or(|file| {
+                file.sha256 != pin || file.bytes > 2 * MIB
+            })
+            || !manifest.files.contains_key(EXPORT_ENTRY))
+    {
+        return Err(ClientError::UnexpectedMessage);
+    }
     let mut spellings = BTreeMap::new();
     let mut total = 0;
     for (name, member) in &manifest.files {
         let executable = name == RUNTIME
             || name == DISPATCHER
             || LAUNCHERS.contains(&name.as_str())
-            || (oauth.is_some() && name == OAUTH_LAUNCHER);
+            || (oauth.is_some() && name == OAUTH_LAUNCHER)
+            || (export.is_some() && name == EXPORT_LAUNCHER);
         if !(executable
             || preview_member(name)
             || matches!(
@@ -263,7 +280,7 @@ pub use ntfs::WindowsInstalledOAuthSlot;
 #[cfg(all(windows, target_arch = "x86_64"))]
 mod process;
 #[cfg(all(windows, target_arch = "x86_64"))]
-pub use process::PrivateOAuthPreviewRunner;
+pub use process::{PrivateExportResultRunner, PrivateOAuthPreviewRunner};
 
 #[cfg(test)]
 mod tests;

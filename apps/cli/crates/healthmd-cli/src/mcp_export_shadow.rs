@@ -3,13 +3,18 @@
 use std::{future::Future, time::Duration};
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use healthmd_client::{ClientError, direct::PrivateAgentDataRunner};
+use healthmd_client::ClientError;
+#[cfg(unix)]
+#[doc(hidden)]
+pub use healthmd_client::direct::PrivateAgentDataRunner as ExportResultInstallation;
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[doc(hidden)]
+pub use healthmd_client::direct::PrivateExportResultRunner as ExportResultInstallation;
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
-use tokio::{
-    sync::mpsc,
-    time::{Instant, timeout_at},
-};
+#[cfg(unix)]
+use tokio::time::timeout_at;
+use tokio::{sync::mpsc, time::Instant};
 use tokio_util::sync::CancellationToken;
 
 const MAXIMUM_RESULT_BYTES: usize = 2 * 1024 * 1024;
@@ -26,7 +31,7 @@ pub enum ExportResultComparison {
 /// supplies the negotiated Apps mode and retains custody of the native response.
 /// This function cannot invoke an export or access its artifacts.
 pub async fn compare_export_result(
-    installation: &PrivateAgentDataRunner,
+    installation: &ExportResultInstallation,
     operation: &str,
     apps: bool,
     native: &Value,
@@ -59,48 +64,69 @@ pub async fn compare_export_result(
         "resultSha256": format!("{:x}", Sha256::digest(&bytes)),
     });
 
-    let mut child = match installation
-        .start_cancellable(Instant::now() + Duration::from_secs(20), cancellation)
-        .await
-    {
-        Ok(child) => child,
-        Err(ClientError::WaitCancelled) => return Skipped,
-        Err(_) => return Unavailable,
-    };
-    let deadline = Instant::now() + Duration::from_secs(10);
-    let observed = tokio::select! {
-        () = cancellation.cancelled() => None,
-        result = timeout_at(deadline, async {
-            child.send(json!({
-                "version":1, "role":"mcp_export_result_replay", "operation":operation, "apps":apps,
-                "isError":is_error, "receipt":STANDARD.encode(receipt),
-            })).await?;
-            child.receive().await
-        }) => result.ok().and_then(Result::ok),
-    };
-    let Some(observed) = observed else {
-        if child.terminate().await.is_err() {
-            return Unavailable;
-        }
-        return if cancellation.is_cancelled() {
-            Skipped
-        } else {
-            Unavailable
-        };
-    };
-    match child.close_cancellable(deadline, cancellation).await {
-        Ok(()) if cancellation.is_cancelled() => Skipped,
-        Ok(()) if observed == expected => Match,
-        Ok(()) => Mismatch,
+    let frame = json!({
+        "version":1, "role":"mcp_export_result_replay", "operation":operation, "apps":apps,
+        "isError":is_error, "receipt":STANDARD.encode(receipt),
+    });
+    match replay(installation, frame, cancellation).await {
+        Ok(_) if cancellation.is_cancelled() => Skipped,
+        Ok(observed) if observed == expected => Match,
+        Ok(_) => Mismatch,
         Err(ClientError::WaitCancelled) => Skipped,
         Err(_) => Unavailable,
     }
 }
 
+#[cfg(unix)]
+async fn replay(
+    installation: &ExportResultInstallation,
+    frame: Value,
+    cancellation: &CancellationToken,
+) -> Result<Value, ClientError> {
+    let mut child = installation
+        .start_cancellable(Instant::now() + Duration::from_secs(20), cancellation)
+        .await?;
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let observed = tokio::select! {
+        biased;
+        () = cancellation.cancelled() => Err(ClientError::WaitCancelled),
+        result = timeout_at(deadline, async {
+            child.send(frame).await?;
+            child.receive().await
+        }) => result.unwrap_or(Err(ClientError::TimedOut)),
+    };
+    match observed {
+        Ok(value) => {
+            child.close_cancellable(deadline, cancellation).await?;
+            Ok(value)
+        }
+        Err(error) => {
+            child.terminate().await?;
+            Err(error)
+        }
+    }
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+async fn replay(
+    installation: &ExportResultInstallation,
+    frame: Value,
+    cancellation: &CancellationToken,
+) -> Result<Value, ClientError> {
+    installation
+        .replay(
+            frame,
+            Instant::now() + Duration::from_secs(20),
+            Duration::from_secs(10),
+            cancellation,
+        )
+        .await
+}
+
 /// Keep one comparison active and one queued. Closing stdio cancels the worker
 /// and waits for the attested child to be reaped.
 pub(crate) async fn observe_stdio<F: Future<Output = ()>>(
-    installation: PrivateAgentDataRunner,
+    installation: ExportResultInstallation,
     report: mpsc::Sender<ExportResultComparison>,
     serve: impl FnOnce(mpsc::Sender<crate::mcp::StdioExportObservation>) -> F,
 ) {

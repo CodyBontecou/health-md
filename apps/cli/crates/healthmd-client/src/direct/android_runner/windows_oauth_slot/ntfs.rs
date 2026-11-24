@@ -19,6 +19,7 @@ pub struct WindowsInstalledOAuthSlot {
     root: PathBuf,
     _handles: Vec<Held>,
     has_oauth_launcher: bool,
+    has_export_launcher: bool,
 }
 
 impl WindowsInstalledOAuthSlot {
@@ -101,6 +102,7 @@ impl WindowsInstalledOAuthSlot {
             root,
             _handles: handles,
             has_oauth_launcher: manifest.windows_oauth_launcher_sha256.is_some(),
+            has_export_launcher: manifest.windows_export_launcher_sha256.is_some(),
         })
     }
 
@@ -108,6 +110,11 @@ impl WindowsInstalledOAuthSlot {
     pub fn launcher_path(&self) -> Option<PathBuf> {
         self.has_oauth_launcher
             .then(|| self.root.join(OAUTH_LAUNCHER))
+    }
+
+    pub(super) fn export_launcher_path(&self) -> Option<PathBuf> {
+        self.has_export_launcher
+            .then(|| self.root.join(EXPORT_LAUNCHER))
     }
 
     /// The fixed, verified Node executable for the selected slot.

@@ -217,3 +217,39 @@ fn loader_paths_admit_only_the_fixed_image_and_direct_system_dlls() {
         assert!(loader_path_key(alias).is_none(), "{alias}");
     }
 }
+
+#[test]
+#[ignore = "requires the exact offline Windows export preview manifest"]
+fn export_role_binds_its_entry_and_independent_launcher() {
+    let bytes =
+        std::fs::read(std::env::var_os("HEALTHMD_TEST_WINDOWS_EXPORT_MANIFEST").unwrap()).unwrap();
+    let pin = std::env::var("HEALTHMD_TEST_WINDOWS_EXPORT_MANIFEST_SHA256").unwrap();
+    let manifest = parse_manifest(&bytes, &pin).unwrap();
+    let export_pin = manifest.windows_export_launcher_sha256.as_ref().unwrap();
+    assert_eq!(manifest.files[EXPORT_LAUNCHER].sha256, *export_pin);
+    assert!(manifest.files[EXPORT_ENTRY].bytes > 0);
+
+    let original: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    let mut missing_entry = original.clone();
+    missing_entry["files"]
+        .as_object_mut()
+        .unwrap()
+        .remove(EXPORT_ENTRY);
+    let mut missing_pin = original.clone();
+    missing_pin
+        .as_object_mut()
+        .unwrap()
+        .remove("windows_export_launcher_sha256");
+    let mut wrong_mode = original.clone();
+    wrong_mode["files"][EXPORT_LAUNCHER]["mode"] = 0o644.into();
+    let mut too_large = original.clone();
+    too_large["files"][EXPORT_LAUNCHER]["bytes"] = (2 * MIB + 1).into();
+    let mut crossed = original;
+    let oauth_sha = crossed["windows_oauth_launcher_sha256"].clone();
+    crossed["files"][EXPORT_LAUNCHER]["sha256"] = oauth_sha.clone();
+    crossed["windows_export_launcher_sha256"] = oauth_sha;
+    for mutation in [missing_entry, missing_pin, wrong_mode, too_large, crossed] {
+        let raw = serde_json::to_vec(&mutation).unwrap();
+        assert!(parse_manifest(&raw, &sha256_hex(&raw)).is_err());
+    }
+}

@@ -1,9 +1,12 @@
-use std::{path::Path, sync::atomic::Ordering, time::Duration};
+use std::{sync::atomic::Ordering, time::Duration};
 use tokio::io::{AsyncBufReadExt, BufReader, duplex};
 use tokio::time::timeout;
 
 use super::*;
-use crate::mcp_export_shadow::{ExportResultComparison, observe_stdio, tests::Fixture};
+use crate::mcp_export_shadow::{
+    ExportResultComparison, observe_stdio,
+    tests::{Fixture, pinned_installation},
+};
 
 const INIT: &str = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{"extensions":{"io.modelcontextprotocol/ui":{"mimeTypes":["text/html;profile=mcp-app"]}}}}}"#;
 
@@ -65,13 +68,7 @@ async fn export_observation_follows_flush_and_never_waits_for_queue_capacity() {
 #[tokio::test]
 #[ignore = "requires a pinned private installed preview"]
 async fn sealed_export_comparison_follows_identical_local_stdio_deliveries() {
-    let bundle = std::env::var_os("HEALTHMD_TEST_MCP_EXPORT_BUNDLE").unwrap();
-    let pin = std::env::var("HEALTHMD_TEST_MCP_EXPORT_MANIFEST").unwrap();
-    let installation = healthmd_client::direct::PrivateAgentDataRunner::from_installed_bundle(
-        Path::new(&bundle),
-        &pin,
-    )
-    .unwrap();
+    let installation = pinned_installation();
     let backend = Arc::new(Fixture::default());
     let dispatcher = stdio_dispatcher(backend.clone(), StdioSurface::LocalDirect);
     let baseline = stdio_dispatcher(Arc::new(Fixture::default()), StdioSurface::LocalDirect);
