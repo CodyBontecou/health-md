@@ -42,6 +42,7 @@ async fn export_observation_follows_flush_and_never_waits_for_queue_capacity() {
         None,
         Some(StdioResultObserver {
             kind: StdioResultKind::Export,
+            witnesses: None,
             sender: send_comparison,
         }),
     ));
@@ -82,6 +83,7 @@ async fn sealed_export_comparison_follows_identical_local_stdio_deliveries() {
     let serve = observe_stdio(
         installation,
         StdioResultKind::Export,
+        None,
         statuses,
         |observer| dispatch_stdio(dispatcher, lines, producer, None, None, Some(observer)),
     );

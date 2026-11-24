@@ -34,6 +34,14 @@ mod installed_oauth_discovery_shadow;
 #[cfg(all(
     target_os = "macos",
     target_arch = "aarch64",
+    feature = "private-mcp-export-result-shadow",
+    healthmd_installed_mcp_query_result_shadow
+))]
+mod installed_mcp_query_result_shadow;
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    target_arch = "aarch64",
     feature = "private-direct-export-invocation-shadow",
     healthmd_installed_direct_export_invocation_shadow
 ))]
@@ -1369,6 +1377,21 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
             timeout_seconds: options.timeout_seconds,
             wake_timeout_seconds: None,
         };
+        #[allow(unexpected_cfgs)]
+        #[cfg(all(
+            target_os = "macos",
+            target_arch = "aarch64",
+            feature = "private-mcp-export-result-shadow",
+            healthmd_installed_mcp_query_result_shadow
+        ))]
+        let result = installed_mcp_query_result_shadow::serve(options, read_only).await;
+        #[allow(unexpected_cfgs)]
+        #[cfg(not(all(
+            target_os = "macos",
+            target_arch = "aarch64",
+            feature = "private-mcp-export-result-shadow",
+            healthmd_installed_mcp_query_result_shadow
+        )))]
         let result = if read_only {
             mcp::serve_read_only(options).await
         } else {

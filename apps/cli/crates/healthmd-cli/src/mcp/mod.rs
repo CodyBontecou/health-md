@@ -312,7 +312,7 @@ pub async fn serve_with_export_result_comparison(
 ) -> Result<(), ServeError> {
     let backend = direct_backend::DirectIphoneBackend::open(&options)?;
     let dispatcher = stdio_dispatcher(Arc::new(backend), StdioSurface::LocalDirect);
-    crate::mcp_export_shadow::observe_stdio(installation, StdioResultKind::Export, report, |observer| {
+    crate::mcp_export_shadow::observe_stdio(installation, StdioResultKind::Export, None, report, |observer| {
         serve_dispatcher(dispatcher, None, None, Some(observer))
     })
     .await;
@@ -331,7 +331,7 @@ pub async fn serve_with_query_result_comparison(
     installation: healthmd_client::direct::PrivateAgentDataRunner,
     report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
 ) -> Result<(), ServeError> {
-    serve_stdio_with_query_result_comparison(options, StdioSurface::LocalDirect, installation, report).await
+    serve_stdio_with_query_result_comparison(options, StdioSurface::LocalDirect, installation, None, report).await
 }
 
 /// Serve the 13-tool read-only Health.md MCP surface over local newline-delimited JSON-RPC stdio.
@@ -359,7 +359,29 @@ pub async fn serve_read_only_with_query_result_comparison(
     installation: healthmd_client::direct::PrivateAgentDataRunner,
     report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
 ) -> Result<(), ServeError> {
-    serve_stdio_with_query_result_comparison(options, StdioSurface::ReadOnly, installation, report).await
+    serve_stdio_with_query_result_comparison(options, StdioSurface::ReadOnly, installation, None, report).await
+}
+
+/// An exact synthetic request and native reply admitted to an installed comparison.
+#[doc(hidden)]
+pub struct FrozenQueryResult {
+    pub apps: bool,
+    pub request_sha256: &'static str,
+    pub reply_sha256: &'static str,
+}
+
+/// Run native stdio with comparison limited to exact pinned synthetic exchanges.
+#[cfg(all(unix, feature = "private-mcp-export-result-shadow"))]
+#[doc(hidden)]
+pub async fn serve_with_frozen_query_result_comparisons(
+    options: ServeOptions,
+    read_only: bool,
+    installation: healthmd_client::direct::PrivateAgentDataRunner,
+    witnesses: &'static [FrozenQueryResult],
+    report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
+) -> Result<(), ServeError> {
+    let surface = if read_only { StdioSurface::ReadOnly } else { StdioSurface::LocalDirect };
+    serve_stdio_with_query_result_comparison(options, surface, installation, Some(witnesses), report).await
 }
 
 #[cfg(all(unix, feature = "private-mcp-export-result-shadow"))]
@@ -367,11 +389,12 @@ async fn serve_stdio_with_query_result_comparison(
     options: ServeOptions,
     surface: StdioSurface,
     installation: healthmd_client::direct::PrivateAgentDataRunner,
+    witnesses: Option<&'static [FrozenQueryResult]>,
     report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
 ) -> Result<(), ServeError> {
     let backend = direct_backend::DirectIphoneBackend::open(&options)?;
     let dispatcher = stdio_dispatcher(Arc::new(backend), surface);
-    crate::mcp_export_shadow::observe_stdio(installation, StdioResultKind::Query, report, |observer| {
+    crate::mcp_export_shadow::observe_stdio(installation, StdioResultKind::Query, witnesses, report, |observer| {
         serve_dispatcher(dispatcher, None, None, Some(observer))
     })
     .await;
@@ -828,6 +851,7 @@ impl StdioResultKind {
 pub(crate) struct StdioResultObserver {
     pub kind: StdioResultKind,
     pub sender: mpsc::Sender<StdioResultObservation>,
+    pub witnesses: Option<&'static [FrozenQueryResult]>,
 }
 
 pub(crate) struct StdioResultObservation {
@@ -836,11 +860,17 @@ pub(crate) struct StdioResultObservation {
     pub response: String,
 }
 
+struct PendingResultComparison {
+    operation: &'static str,
+    epoch: u64,
+    pinned_reply: Option<&'static str>,
+}
+
 type StdioCompletion = (
     Option<String>,
     Option<String>,
     Option<PendingDataPage>,
-    Option<(&'static str, u64)>,
+    Option<PendingResultComparison>,
 );
 
 async fn serve_dispatcher(
@@ -1024,13 +1054,25 @@ async fn dispatch_stdio(
                 } else {
                     let dispatcher = Arc::clone(&dispatcher);
                     let notifications = notification_sender.clone();
-                    let observed_page = observed_page.map(|(target, observer)| (target, observer, raw_line));
                     let pending_result = parsed.as_ref()
                         .filter(|request| is_complete && request["method"] == "tools/call")
                         .and_then(|request| request.pointer("/params/name"))
                         .and_then(Value::as_str)
-                        .and_then(|name| result_observer.as_ref()?.kind.operation(name))
-                        .map(|operation| (operation, initialize_epoch));
+                        .and_then(|name| {
+                            let observer = result_observer.as_ref()?;
+                            let operation = observer.kind.operation(name)?;
+                            let pinned_reply = if let Some(witnesses) = observer.witnesses {
+                                if initialize_epoch == 0 { return None; }
+                                let request_digest = data_backend::sha256_hex(&raw_line);
+                                Some(witnesses.iter().find(|witness| {
+                                    witness.apps == apps && witness.request_sha256 == request_digest
+                                })?.reply_sha256)
+                            } else {
+                                None
+                            };
+                            Some(PendingResultComparison { operation, epoch: initialize_epoch, pinned_reply })
+                        });
+                    let observed_page = observed_page.map(|(target, observer)| (target, observer, raw_line));
                     tasks.spawn(async move {
                         (
                             key,
@@ -1062,10 +1104,11 @@ async fn dispatch_stdio(
                                     observe(&raw_line, page.as_bytes(), &response);
                                 }
                             }));
-                        } else if let (Some(observer), Some((operation, epoch))) =
+                        } else if let (Some(observer), Some(PendingResultComparison { operation, epoch, pinned_reply })) =
                             (&result_observer, pending_result)
                             && flushed && input_open && epoch == initialize_epoch
                             && response.len() <= MAXIMUM_INPUT_BYTES
+                            && pinned_reply.is_none_or(|pin| data_backend::sha256_hex(response.as_bytes()) == pin)
                         {
                             // Queue only a completed native result. Saturation never delays delivery.
                             let _ = observer.sender.try_send(StdioResultObservation { operation, apps, response });

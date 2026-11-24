@@ -17,7 +17,7 @@ use tokio::time::timeout_at;
 use tokio::{sync::mpsc, time::Instant};
 use tokio_util::sync::CancellationToken;
 
-use crate::mcp::{StdioResultKind, StdioResultObservation, StdioResultObserver};
+use crate::mcp::{FrozenQueryResult, StdioResultKind, StdioResultObservation, StdioResultObserver};
 
 const MAXIMUM_RESULT_BYTES: usize = 2 * 1024 * 1024;
 
@@ -159,6 +159,7 @@ async fn replay(
 pub(crate) async fn observe_stdio<F: Future<Output = ()>>(
     installation: ExportResultInstallation,
     kind: StdioResultKind,
+    witnesses: Option<&'static [FrozenQueryResult]>,
     report: mpsc::Sender<ResultComparison>,
     serve: impl FnOnce(StdioResultObserver) -> F,
 ) {
@@ -197,7 +198,12 @@ pub(crate) async fn observe_stdio<F: Future<Output = ()>>(
             let _ = report.try_send(outcome);
         }
     });
-    serve(StdioResultObserver { kind, sender }).await;
+    serve(StdioResultObserver {
+        kind,
+        sender,
+        witnesses,
+    })
+    .await;
     cancellation.cancel();
     let _ = worker.await;
 }

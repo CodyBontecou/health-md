@@ -82,6 +82,95 @@ impl HealthDataBackend for Fixture {
 }
 
 #[tokio::test]
+async fn frozen_comparison_admits_only_the_pinned_wire_pair_and_apps_mode() {
+    let plain = r#"{"jsonrpc":"2.0","id":7,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{}}}"#;
+    let apps = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{"extensions":{"io.modelcontextprotocol/ui":{"mimeTypes":["text/html;profile=mcp-app"]}}}}}"#;
+    let query = |id| {
+        json!({"jsonrpc":"2.0","id":id,"method":"tools/call","params":{
+            "name":"healthmd_workouts","arguments":{"dates":{"type":"all_available"}}
+        }})
+        .to_string()
+    };
+    let good = query(2);
+    let crossed = query(3);
+    let alternate_spelling = query(4);
+    let crossed_apps = query(6);
+    let baseline = stdio_dispatcher(Arc::new(Fixture::new()), StdioSurface::ReadOnly);
+    baseline
+        .handle(plain, CancellationToken::new())
+        .await
+        .unwrap();
+    let expected = baseline
+        .handle(&good, CancellationToken::new())
+        .await
+        .unwrap();
+    let reply_for = |frame| baseline.handle(frame, CancellationToken::new());
+    let expected_spelling = reply_for(&alternate_spelling).await.unwrap();
+    let expected_apps = reply_for(&crossed_apps).await.unwrap();
+    let pin = |value: &str| -> &'static str { data_backend::sha256_hex(value.as_bytes()).leak() };
+    let witnesses = Vec::leak(vec![
+        FrozenQueryResult {
+            apps: false,
+            request_sha256: pin(&good),
+            reply_sha256: pin(&expected),
+        },
+        FrozenQueryResult {
+            apps: false,
+            request_sha256: pin(&crossed),
+            reply_sha256: pin(&expected),
+        },
+        FrozenQueryResult {
+            apps: false,
+            request_sha256: pin(&alternate_spelling),
+            reply_sha256: pin(&expected_spelling),
+        },
+        FrozenQueryResult {
+            apps: false,
+            request_sha256: pin(&crossed_apps),
+            reply_sha256: pin(&expected_apps),
+        },
+    ]);
+    let (input, lines) = mpsc::channel(4);
+    let (producer, consumer) = duplex(32);
+    let (sender, mut reports) = mpsc::channel(4);
+    let server = tokio::spawn(dispatch_stdio(
+        stdio_dispatcher(Arc::new(Fixture::new()), StdioSurface::ReadOnly),
+        lines,
+        producer,
+        None,
+        None,
+        Some(StdioResultObserver {
+            kind: StdioResultKind::Query,
+            sender,
+            witnesses: Some(witnesses),
+        }),
+    ));
+    let mut responses = BufReader::new(consumer).lines();
+    for frame in [
+        apps.to_owned(),
+        crossed_apps,
+        plain.to_owned(),
+        crossed,
+        format!(" {alternate_spelling}"),
+        good,
+        r#"{"jsonrpc":"2.0","id":8,"method":"ping"}"#.to_owned(),
+    ] {
+        input
+            .send(StdioLine {
+                bytes: frame.into_bytes(),
+                complete: true,
+            })
+            .await
+            .unwrap();
+        responses.next_line().await.unwrap().unwrap();
+    }
+    drop(input);
+    server.await.unwrap();
+    assert_eq!(reports.recv().await.unwrap().response, expected);
+    assert!(reports.recv().await.is_none());
+}
+
+#[tokio::test]
 #[ignore = "requires a pinned private installed preview"]
 async fn sealed_query_comparison_follows_identical_local_stdio_deliveries() {
     exercise_sealed_query_comparison(StdioSurface::LocalDirect).await;
@@ -109,6 +198,7 @@ async fn exercise_sealed_query_comparison(surface: StdioSurface) {
         let serve = observe_stdio(
             pinned_installation(),
             StdioResultKind::Query,
+            None,
             statuses,
             |observer| dispatch_stdio(dispatcher, lines, producer, None, None, Some(observer)),
         );
