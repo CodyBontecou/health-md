@@ -181,7 +181,16 @@ async fn installed_oauth_preview_uses_product_native_encrypted_read_backend() {
         let jwks_uri = std::env::var("HEALTHMD_TEST_OAUTH_JWKS").unwrap().parse().unwrap();
         let token = std::env::var("HEALTHMD_TEST_OAUTH_OWNER_TOKEN").unwrap();
         let foreign = std::env::var("HEALTHMD_TEST_OAUTH_FOREIGN_TOKEN").unwrap();
+        #[cfg(unix)]
         let preview = PrivateOAuthPreview::from_installed_bundle(Path::new(&bundle), &pin).unwrap();
+        #[cfg(windows)]
+        let preview = PrivateOAuthPreview::from_installed_slot(
+            Path::new(&bundle),
+            &std::env::var("HEALTHMD_TEST_OAUTH_ARCHIVE").unwrap(),
+            &pin,
+        ).unwrap();
+        #[cfg(windows)]
+        let helper = Path::new(&bundle).join("install/oauth-launcher.exe");
 
         let root = tempfile::tempdir().unwrap();
         let credentials = MemoryCredentials::default();
@@ -224,6 +233,8 @@ async fn installed_oauth_preview_uses_product_native_encrypted_read_backend() {
             backend, config, Instant::now()+startup_budget, shutdown.clone(), ready,
         ));
         let address = address.await.unwrap();
+        #[cfg(windows)]
+        assert!(std::fs::OpenOptions::new().write(true).open(&helper).is_err());
         let (status, session, _) = rpc(address, &token, None, json!({
             "jsonrpc":"2.0","id":1,"method":"initialize","params":{
                 "protocolVersion":"2025-11-25","capabilities":{"extensions":{
@@ -294,6 +305,8 @@ async fn installed_oauth_preview_uses_product_native_encrypted_read_backend() {
         assert!(reply["result"]["content"][0]["text"].as_str().unwrap().contains("healthmd_request_cancelled"));
         shutdown.cancel();
         running.await.unwrap().unwrap();
+        #[cfg(windows)]
+        assert!(std::fs::OpenOptions::new().write(true).open(&helper).is_ok());
         println!("Signed readiness and typed query used the native encrypted peer; authenticated cancellation disconnected the held query");
     }).await.unwrap();
 }

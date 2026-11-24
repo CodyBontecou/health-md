@@ -178,3 +178,42 @@ async fn held_protected_launcher_runs_the_fixed_node_probe() {
     assert!(!report["loadedLibraries"].as_array().unwrap().is_empty());
     drop(held);
 }
+
+#[test]
+fn loader_paths_admit_only_the_fixed_image_and_direct_system_dlls() {
+    let runtime = loader_path_key(r"C:\Preview Lane\runtime\node.exe").unwrap();
+    let system = loader_path_key(r"C:\Windows\System32").unwrap();
+    assert_eq!(
+        loader_member(
+            &loader_path_key(r"\\?\C:\WINDOWS\SYSTEM32\NTDLL.DLL").unwrap(),
+            &runtime,
+            &system
+        ),
+        Some(LoaderMember::System),
+    );
+    assert_eq!(
+        loader_member(&runtime, &runtime, &system),
+        Some(LoaderMember::Runtime)
+    );
+    for path in [
+        r"C:\Preview Lane\runtime\ntdll.dll",
+        r"C:\Windows\System32-old\ntdll.dll",
+        r"C:\Windows\System32\nested\ntdll.dll",
+        r"C:\Windows\System32\node.exe",
+    ] {
+        assert_eq!(
+            loader_member(&loader_path_key(path).unwrap(), &runtime, &system),
+            None
+        );
+    }
+    for alias in [
+        r"\\?\UNC\server\share\ntdll.dll",
+        r"\\.\C:\Windows\System32\ntdll.dll",
+        r"C:\Windows\System32\..\ntdll.dll",
+        r"C:\Windows\System32\ntdll.dll::$DATA",
+        r"C:\Windows/System32/ntdll.dll",
+        r"C:\Windows\System32\ntdll.dll.",
+    ] {
+        assert!(loader_path_key(alias).is_none(), "{alias}");
+    }
+}

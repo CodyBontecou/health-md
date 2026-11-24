@@ -3,10 +3,11 @@
 use std::{io, net::SocketAddr, path::Path, sync::Arc};
 
 use healthmd_client::{credentials::CredentialStore, direct::PrivateOAuthPreviewRunner};
-use healthmd_mcp::{
-    HealthMdApplication, SurfaceProfile,
-    transport::private_oauth_preview::supervise_private_oauth_preview,
-};
+#[cfg(unix)]
+use healthmd_mcp::transport::private_oauth_preview::supervise_private_oauth_preview;
+#[cfg(windows)]
+use healthmd_mcp::transport::private_oauth_preview::supervise_private_oauth_preview_with_child;
+use healthmd_mcp::{HealthMdApplication, SurfaceProfile};
 use tokio::{sync::oneshot, time::Instant};
 use tokio_util::sync::CancellationToken;
 
@@ -18,9 +19,18 @@ pub use healthmd_mcp::transport::private_oauth_preview::PrivateOAuthPreviewConfi
 pub struct PrivateOAuthPreview(PrivateOAuthPreviewRunner);
 
 impl PrivateOAuthPreview {
+    #[cfg(unix)]
     /// Select the fixed preview from a bundle and an independently supplied manifest pin.
     pub fn from_installed_bundle(path: &Path, manifest_sha256: &str) -> io::Result<Self> {
         PrivateOAuthPreviewRunner::from_installed_bundle(path, manifest_sha256)
+            .map(Self)
+            .map_err(|_| unavailable())
+    }
+
+    /// Select a retained Windows slot using its independently supplied archive and manifest pins.
+    #[cfg(windows)]
+    pub fn from_installed_slot(path: &Path, archive: &str, manifest: &str) -> io::Result<Self> {
+        PrivateOAuthPreviewRunner::from_installed_slot(path, archive, manifest)
             .map(Self)
             .map_err(|_| unavailable())
     }
@@ -54,20 +64,61 @@ impl PrivateOAuthPreview {
             Arc::new(backend),
             SurfaceProfile::RemoteReadOnly,
         ));
+        self.supervise(application, config, startup_deadline, shutdown, ready)
+            .await
+    }
+
+    #[cfg(unix)]
+    async fn supervise(
+        self,
+        application: Arc<HealthMdApplication>,
+        config: PrivateOAuthPreviewConfig,
+        deadline: Instant,
+        shutdown: CancellationToken,
+        ready: oneshot::Sender<SocketAddr>,
+    ) -> io::Result<()> {
         let child = self
             .0
-            .start(startup_deadline, &shutdown)
+            .start(deadline, &shutdown)
             .await
             .map_err(|_| unavailable())?;
-        supervise_private_oauth_preview(
-            child,
-            application,
-            config,
-            startup_deadline,
-            shutdown,
-            ready,
-        )
+        supervise_private_oauth_preview(child, application, config, deadline, shutdown, ready).await
+    }
+
+    #[cfg(windows)]
+    async fn supervise(
+        self,
+        application: Arc<HealthMdApplication>,
+        config: PrivateOAuthPreviewConfig,
+        deadline: Instant,
+        shutdown: CancellationToken,
+        ready: oneshot::Sender<SocketAddr>,
+    ) -> io::Result<()> {
+        // The task owns the helper and verified file handles even if its caller
+        // drops the serve future. Dropping that future signals normal shutdown.
+        let shutdown = shutdown.child_token();
+        let _cancel_on_drop = shutdown.clone().drop_guard();
+        tokio::spawn(async move {
+            let ((mut child, input, output), slot) = self
+                .0
+                .start(deadline, &shutdown)
+                .await
+                .map_err(|_| unavailable())?;
+            let outcome = supervise_private_oauth_preview_with_child(
+                (&mut child, input, output),
+                application,
+                config,
+                deadline,
+                shutdown,
+                ready,
+            )
+            .await;
+            child.wait().await.map_err(|_| unavailable())?;
+            drop(slot);
+            outcome
+        })
         .await
+        .map_err(|_| unavailable())?
     }
 }
 

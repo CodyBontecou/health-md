@@ -50,7 +50,7 @@ mod android_runner;
     any(test, feature = "private-android-typescript")
 ))]
 #[doc(hidden)]
-pub use android_runner::WindowsInstalledOAuthSlot;
+pub use android_runner::{PrivateOAuthPreviewRunner, WindowsInstalledOAuthSlot};
 #[cfg(any(test, feature = "private-android-typescript"))]
 pub use android_runner::{PairingReceiptAddress, PrivateAndroidRunner, PrivateAndroidRunnerPins};
 #[cfg(all(unix, any(test, feature = "private-android-typescript")))]

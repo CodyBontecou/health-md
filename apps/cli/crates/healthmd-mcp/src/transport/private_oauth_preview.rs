@@ -70,6 +70,29 @@ pub async fn supervise_private_oauth_preview(
     ready: oneshot::Sender<SocketAddr>,
 ) -> io::Result<()> {
     let (mut child, input, output) = attested;
+    supervise_private_oauth_preview_with_child(
+        (&mut child, input, output),
+        application,
+        config,
+        deadline,
+        shutdown,
+        ready,
+    )
+    .await
+}
+
+/// Preserve the caller's child handle through bounded teardown so it can independently
+/// confirm process exit before releasing installation custody.
+#[doc(hidden)]
+pub async fn supervise_private_oauth_preview_with_child(
+    attested: (&mut Child, ChildStdin, BufReader<ChildStdout>),
+    application: Arc<HealthMdApplication>,
+    config: PrivateOAuthPreviewConfig,
+    deadline: Instant,
+    shutdown: CancellationToken,
+    ready: oneshot::Sender<SocketAddr>,
+) -> io::Result<()> {
+    let (child, input, output) = attested;
     let outcome = run_preview(
         input,
         output,

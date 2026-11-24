@@ -218,10 +218,52 @@ fn parse_manifest(bytes: &[u8], pin: &str) -> Result<SlotManifest, ClientError> 
     Ok(manifest)
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum LoaderMember {
+    Runtime,
+    System,
+}
+
+// Normalize only the drive namespace and letter case. The native check also
+// compares this spelling with the canonical path and rejects reparse points.
+fn loader_path_key(path: &str) -> Option<String> {
+    let path = path.strip_prefix(r"\\?\").unwrap_or(path);
+    let [drive, b':', b'\\', ..] = path.as_bytes() else {
+        return None;
+    };
+    if !drive.is_ascii_alphabetic() {
+        return None;
+    }
+    let tail = &path[3..];
+    if tail.split('\\').any(|part| {
+        part.is_empty()
+            || part.ends_with(['.', ' '])
+            || reserved(part)
+            || part
+                .chars()
+                .any(|ch| ch.is_control() || "/:*?\"<>|".contains(ch))
+    }) {
+        return None;
+    }
+    Some(path.to_ascii_lowercase())
+}
+
+fn loader_member(path: &str, runtime: &str, system: &str) -> Option<LoaderMember> {
+    if path == runtime {
+        return Some(LoaderMember::Runtime);
+    }
+    let (parent, file) = path.rsplit_once('\\')?;
+    (parent == system && file.ends_with(".dll")).then_some(LoaderMember::System)
+}
+
 #[cfg(all(windows, target_arch = "x86_64"))]
 mod ntfs;
 #[cfg(all(windows, target_arch = "x86_64"))]
 pub use ntfs::WindowsInstalledOAuthSlot;
+#[cfg(all(windows, target_arch = "x86_64"))]
+mod process;
+#[cfg(all(windows, target_arch = "x86_64"))]
+pub use process::PrivateOAuthPreviewRunner;
 
 #[cfg(test)]
 mod tests;

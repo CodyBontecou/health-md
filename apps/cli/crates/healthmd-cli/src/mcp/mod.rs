@@ -6,7 +6,10 @@ mod data_sqlite;
 mod direct_backend;
 mod ingest;
 mod ingest_http;
-#[cfg(all(unix, feature = "private-oauth-discovery-shadow"))]
+#[cfg(all(
+    feature = "private-oauth-discovery-shadow",
+    any(unix, all(windows, target_arch = "x86_64"))
+))]
 mod private_oauth_preview;
 
 pub use data_backend::{DataServeOptions, DataStoreOpenError, DirectoryArtifactStore};
@@ -22,7 +25,10 @@ pub use ingest_http::{
     serve_ingest_gateway_with_head_observer, serve_ingest_gateway_with_transport_observer,
     serve_ingest_gateway_with_comparisons, validate_ingest_gateway_policy,
 };
-#[cfg(all(unix, feature = "private-oauth-discovery-shadow"))]
+#[cfg(all(
+    feature = "private-oauth-discovery-shadow",
+    any(unix, all(windows, target_arch = "x86_64"))
+))]
 #[doc(hidden)]
 pub use private_oauth_preview::{PrivateOAuthPreview, PrivateOAuthPreviewConfig};
 

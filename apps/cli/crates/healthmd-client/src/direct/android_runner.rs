@@ -32,14 +32,14 @@ mod bundle;
 mod linux_loader;
 #[cfg(unix)]
 use bundle::BundleCustody;
-#[cfg(unix)]
+#[cfg(any(unix, all(windows, target_arch = "x86_64")))]
 use tokio_util::sync::CancellationToken;
 mod pairing_receipt;
 mod recovery;
 #[cfg(any(test, all(windows, target_arch = "x86_64")))]
 mod windows_oauth_slot;
 #[cfg(all(windows, target_arch = "x86_64"))]
-pub use windows_oauth_slot::WindowsInstalledOAuthSlot;
+pub use windows_oauth_slot::{PrivateOAuthPreviewRunner, WindowsInstalledOAuthSlot};
 mod wake_window;
 pub use pairing_receipt::PairingReceiptAddress;
 
@@ -492,7 +492,7 @@ impl PrivateAgentDataProcess {
     }
 }
 
-#[cfg(unix)]
+#[cfg(any(unix, all(windows, target_arch = "x86_64")))]
 async fn until_preview_deadline<T>(
     deadline: Instant,
     cancellation: &CancellationToken,
