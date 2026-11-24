@@ -1,0 +1,79 @@
+{
+  "format_version": 1,
+  "source": {
+    "commit": "a38772bde227fd530abc5cf28198c2f9a890cbdb",
+    "chart_sha256": "0d50e370844c811e0c14840d7fff90b09a45c752f55536eda45a995b5c6e353c",
+    "png_crate": "0.17.16",
+    "fdeflate_crate": "0.3.7",
+    "scope": "Generated synthetic metric values and incompressible RGBA. No health payloads."
+  },
+  "cases": [
+    {
+      "name": "gap-and-ties",
+      "png": {
+        "bytes": 60676,
+        "sha256": "fa0212d49ab64477c8bdad391c7739816978deb26b281ca6a3f18276d0a1fc88"
+      },
+      "response_json_utf8": "{\"items\":[{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_a\",\"owner_date\":\"2026-01-02\",\"status\":\"available\",\"value\":{\"type\":\"quantity\",\"unit\":\"x/y\",\"value\":12.25}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_a\",\"owner_date\":\"2026-01-03\",\"status\":\"partial\",\"value\":{\"type\":\"quantity\",\"unit\":\"x/y\",\"value\":37.5}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_a\",\"owner_date\":\"2026-01-04\",\"status\":\"available\",\"value\":{\"type\":\"quantity\",\"unit\":\"x/y\",\"value\":14.75}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_a\",\"owner_date\":\"2026-01-08\",\"status\":\"available\",\"value\":{\"type\":\"quantity\",\"unit\":\"x/y\",\"value\":13.5}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_b\",\"owner_date\":\"2026-01-02\",\"status\":\"available\",\"value\":{\"type\":\"quantity\",\"unit\":\"test\",\"value\":-0.125}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_b\",\"owner_date\":\"2026-01-08\",\"status\":\"available\",\"value\":{\"type\":\"quantity\",\"unit\":\"test\",\"value\":0.125}}}]}"
+    },
+    {
+      "name": "mixed-units-pages",
+      "png": {
+        "bytes": 63220,
+        "sha256": "0358bf2f62e03c3ffea3c93292d82ccf4d0026343d0855f5921b5b29bc1ef20b"
+      },
+      "response_json_utf8": "{\"schema\":\"healthmd.mcp_query_pages\",\"schema_version\":1,\"pages\":[{\"items\":[{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_mix\",\"owner_date\":\"2026-01-06\",\"status\":\"available\",\"value\":{\"type\":\"quantity\",\"unit\":\"mg/dL\",\"value\":90}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_mix\",\"owner_date\":\"2026-01-05\",\"status\":\"available\",\"value\":{\"type\":\"quantity\",\"unit\":\"mmol/L\",\"value\":5}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_mix\",\"owner_date\":\"2026-01-02\",\"status\":\"available\",\"value\":{\"type\":\"quantity\",\"unit\":\"mg/dL\",\"value\":70}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_span\",\"owner_date\":\"2026-01-03\",\"status\":\"available\",\"value\":{\"type\":\"duration\",\"seconds\":90.5}}}]},{\"items\":[{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_mix\",\"owner_date\":\"2026-01-03\",\"status\":\"missing\",\"value\":null}},{\"type\":\"summary\"},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_span\",\"owner_date\":\"2026-01-08\",\"status\":\"available\",\"value\":{\"type\":\"duration\",\"seconds\":120}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_mix\",\"owner_date\":\"2026-01-06\",\"status\":\"available\",\"value\":{\"type\":\"quantity\",\"unit\":\"mmol/L\",\"value\":3}}}]}]}"
+    },
+    {
+      "name": "utf-eight-order-and-cap",
+      "png": {
+        "bytes": 64659,
+        "sha256": "cd006b3d5a21c9d8c8ea6c2f9d2897aded9afc3f581529a2accead9db51d8b2d"
+      },
+      "response_json_utf8": "{\"items\":[{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_z\",\"owner_date\":\"2026-01-01\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":1000}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_y\",\"owner_date\":\"2026-01-03\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":1001}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_𐀀\",\"owner_date\":\"2026-01-05\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":1002}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_\",\"owner_date\":\"2026-01-07\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":1003}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_ſ\",\"owner_date\":\"2026-01-09\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":1004}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_a\",\"owner_date\":\"2026-01-11\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":1005}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_c\",\"owner_date\":\"2026-01-13\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":1006}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_d\",\"owner_date\":\"2026-01-15\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":1007}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_b\",\"owner_date\":\"2026-01-17\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":1008}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_e\",\"owner_date\":\"2026-01-19\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":1009}}}]}"
+    },
+    {
+      "name": "unicode-fold-and-order",
+      "png": {
+        "bytes": 63923,
+        "sha256": "8611563cf8a775349dfa0b13a868bc433f6b898910ee67da935923781323cb06"
+      },
+      "response_json_utf8": "{\"items\":[{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_𐀀\",\"owner_date\":\"2026-01-01\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":1700}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_\",\"owner_date\":\"2026-01-02\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":1701}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_ſ\",\"owner_date\":\"2026-01-03\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":1702}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_a\",\"owner_date\":\"2026-01-04\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":1703}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_c\",\"owner_date\":\"2026-01-05\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":1704}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_d\",\"owner_date\":\"2026-01-06\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":1705}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_b\",\"owner_date\":\"2026-01-07\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":1706}}}]}"
+    },
+    {
+      "name": "numeric-extents",
+      "png": {
+        "bytes": 68635,
+        "sha256": "530b2d4109bbb4c0fed1f824cfa597bdfd24b2d90fc953728965d4239bce85cf"
+      },
+      "response_json_utf8": "{\"items\":[{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_large\",\"owner_date\":\"2026-01-02\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":9007199254740999}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_large\",\"owner_date\":\"2026-01-06\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":9007199254740901}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_large\",\"owner_date\":\"2026-01-03\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":9007199254740996}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_small\",\"owner_date\":\"2026-01-02\",\"status\":\"available\",\"value\":{\"type\":\"quantity\",\"unit\":\"tiny\",\"value\":0.0078125}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_small\",\"owner_date\":\"2026-01-05\",\"status\":\"available\",\"value\":{\"type\":\"quantity\",\"unit\":\"tiny\",\"value\":0.0078125}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_huge\",\"owner_date\":\"2026-01-02\",\"status\":\"available\",\"value\":{\"type\":\"quantity\",\"unit\":\"test\",\"value\":1e+25}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_huge\",\"owner_date\":\"2026-01-05\",\"status\":\"available\",\"value\":{\"type\":\"quantity\",\"unit\":\"test\",\"value\":1e+25}}}]}"
+    },
+    {
+      "name": "dense-lines",
+      "png": {
+        "bytes": 182579,
+        "sha256": "bed3ea7a8487918ddc30050a0f65cd862ac8d24062bfad532bd1d9ce9a4f12ee"
+      },
+      "response_sha256": "143e06cab912ffd3eb61509c43481b94b1a55b381caa1604c4ccf4b5c108cd6b"
+    },
+    {
+      "name": "no-values",
+      "png": null,
+      "response_json_utf8": "{\"items\":[{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_a\",\"owner_date\":\"2026-01-02\",\"status\":\"partial\",\"value\":{\"type\":\"count\",\"value\":7}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_a\",\"owner_date\":\"2026-01-03\",\"status\":\"missing\",\"value\":null}}]}"
+    },
+    {
+      "name": "malformed-member",
+      "png": null,
+      "response_json_utf8": "{\"items\":[{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_a\",\"owner_date\":\"2026-01-02\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":7}}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"broken\"}}]}"
+    },
+    {
+      "name": "first-six-missing",
+      "png": null,
+      "response_json_utf8": "{\"items\":[{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_0\",\"owner_date\":\"2026-01-01\",\"status\":\"missing\",\"value\":null}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_1\",\"owner_date\":\"2026-01-02\",\"status\":\"missing\",\"value\":null}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_2\",\"owner_date\":\"2026-01-03\",\"status\":\"missing\",\"value\":null}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_3\",\"owner_date\":\"2026-01-04\",\"status\":\"missing\",\"value\":null}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_4\",\"owner_date\":\"2026-01-05\",\"status\":\"missing\",\"value\":null}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_5\",\"owner_date\":\"2026-01-06\",\"status\":\"missing\",\"value\":null}},{\"type\":\"metric\",\"metric\":{\"metric_id\":\"test_z\",\"owner_date\":\"2026-01-08\",\"status\":\"available\",\"value\":{\"type\":\"count\",\"value\":8}}}]}"
+    }
+  ],
+  "stored_raster": {
+    "bytes": 3240988,
+    "sha256": "75677f75cac7691a3fc8ab358d55e9a9abd376056a2a36ac5300c6aa24c25989"
+  }
+}

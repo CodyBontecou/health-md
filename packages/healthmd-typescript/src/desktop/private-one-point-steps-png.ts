@@ -30,9 +30,8 @@
  * DEALINGS IN THE SOFTWARE.
  */
 import { dataFields, ownedBytes } from './internal/native-query.js';
+import { metricChartWidth as width, metricChartHeight as height } from './internal/metric-chart-raster.js';
 
-const width = 1200;
-const height = 675;
 const bytesPerPixel = 4;
 const stride = width * bytesPerPixel;
 const rasterLength = stride * height;
@@ -86,20 +85,23 @@ for (let bits = 1; bits <= 12; bits++) {
   nextCode <<= 1;
 }
 
+class FastOutputLimit extends Error {}
+
 class FastStream {
-  private readonly buffer = new Uint8Array(maximumIdat);
+  private readonly buffer: Uint8Array;
   private offset = fastHeader.length - 1;
   private bits = fastHeader[fastHeader.length - 1]!;
   private bitCount = 5;
   private adlerLow = 1;
   private adlerHigh = 0;
 
-  constructor() {
+  constructor(limit: number) {
+    this.buffer = new Uint8Array(limit);
     this.buffer.set(fastHeader.subarray(0, -1));
   }
 
   private byte(value: number): void {
-    if (this.offset >= this.buffer.length) throw new Error('Private Fast PNG output exceeds its scope');
+    if (this.offset >= this.buffer.length) throw new FastOutputLimit('Private Fast PNG output exceeds its scope');
     this.buffer[this.offset++] = value;
   }
 
@@ -201,19 +203,8 @@ function pngChunk(name: string, data: Uint8Array, crc: (input: Uint8Array) => un
   return chunk;
 }
 
-/** Private 1200×675 RGBA8 Fast/Sub candidate. The native stored-compression branch is outside its scope. */
-export function encodePrivateOnePointStepsPng(
-  input: Uint8Array, extent: Readonly<{ width: number; height: number }>, checksum: PrivatePngChecksum,
-): Uint8Array {
-  const dimensions = dataFields(extent, ['width', 'height']);
-  if (dimensions.width !== width || dimensions.height !== height) throw new Error('Private PNG extent outside scope');
-  const rgba = ownedBytes(input, rasterLength);
-  if (rgba.length !== rasterLength) throw new Error('Private PNG raster size outside scope');
-  const field = dataFields(checksum, ['crc32']).crc32;
-  if (!Object.isFrozen(checksum) || typeof field !== 'function') throw new Error('Private PNG checksum unavailable');
-  const crc = (bytes: Uint8Array) => Reflect.apply(field, checksum, [bytes]);
-
-  const stream = new FastStream();
+function fastIdat(rgba: Uint8Array, limit: number): Uint8Array {
+  const stream = new FastStream(limit);
   const row = new Uint8Array(stride + 1);
   row[0] = 1;
   for (let start = 0; start < rasterLength; start += stride) {
@@ -223,9 +214,64 @@ export function encodePrivateOnePointStepsPng(
     }
     stream.writeRow(row);
   }
-  // The private IDAT bound is far below the incumbent's stored-encoding fallback
-  // threshold for this extent. An out-of-scope stream throws before PNG publication.
-  const idat = stream.finish();
+  return stream.finish();
+}
+
+const filteredRowLength = stride + 1;
+const rawImageLength = filteredRowLength * height;
+const storedBlockLimit = 0xffff;
+const storedIdatLength = rawImageLength + 5 * Math.ceil(rawImageLength / storedBlockLimit) + 6;
+
+function storedIdat(rgba: Uint8Array): Uint8Array {
+  const idat = new Uint8Array(storedIdatLength);
+  idat.set([120, 1]);
+  const view = new DataView(idat.buffer);
+  let output = 2;
+  let imageOffset = 0;
+  let rowOffset = 0;
+  let low = 1;
+  let high = 0;
+  for (let remaining = rawImageLength; remaining > 0;) {
+    const block = Math.min(remaining, storedBlockLimit);
+    remaining -= block;
+    idat[output] = remaining === 0 ? 1 : 0;
+    view.setUint16(output + 1, block, true);
+    view.setUint16(output + 3, storedBlockLimit ^ block, true);
+    output += 5;
+    for (let index = 0; index < block; index++) {
+      // The native stored fallback always emits NoFilter rows.
+      const value = rowOffset === 0 ? 0 : rgba[imageOffset++]!;
+      idat[output++] = value;
+      if (++rowOffset === filteredRowLength) rowOffset = 0;
+      low += value;
+      high += low;
+    }
+    low %= adlerModulus;
+    high %= adlerModulus;
+  }
+  view.setUint32(output, (high << 16) | low);
+  return idat;
+}
+
+function encodeChart(
+  input: Uint8Array, extent: Readonly<{ width: number; height: number }>, checksum: PrivatePngChecksum,
+  privateLimit: boolean,
+): Uint8Array {
+  const dimensions = dataFields(extent, ['width', 'height']);
+  if (dimensions.width !== width || dimensions.height !== height) throw new Error('Private PNG extent outside scope');
+  const rgba = ownedBytes(input, rasterLength);
+  if (rgba.length !== rasterLength) throw new Error('Private PNG raster size outside scope');
+  const field = dataFields(checksum, ['crc32']).crc32;
+  if (!Object.isFrozen(checksum) || typeof field !== 'function') throw new Error('Private PNG checksum unavailable');
+  const crc = (bytes: Uint8Array) => Reflect.apply(field, checksum, [bytes]);
+
+  let idat: Uint8Array;
+  try {
+    idat = fastIdat(rgba, privateLimit ? maximumIdat : storedIdatLength);
+  } catch (error) {
+    if (privateLimit || !(error instanceof FastOutputLimit)) throw error;
+    idat = storedIdat(rgba);
+  }
   const ihdr = new Uint8Array(13);
   const fields = new DataView(ihdr.buffer);
   fields.setUint32(0, width);
@@ -242,4 +288,18 @@ export function encodePrivateOnePointStepsPng(
     offset += part.length;
   }
   return png;
+}
+
+/** Encode the fixed native chart extent using the incumbent Fast/Sub or stored branch. */
+export function encodeMetricChartPng(
+  input: Uint8Array, extent: Readonly<{ width: number; height: number }>, checksum: PrivatePngChecksum,
+): Uint8Array {
+  return encodeChart(input, extent, checksum, false);
+}
+
+/** Keep the existing narrow one-point preview compression bound. */
+export function encodePrivateOnePointStepsPng(
+  input: Uint8Array, extent: Readonly<{ width: number; height: number }>, checksum: PrivatePngChecksum,
+): Uint8Array {
+  return encodeChart(input, extent, checksum, true);
 }
