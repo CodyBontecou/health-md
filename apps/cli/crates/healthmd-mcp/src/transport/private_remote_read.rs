@@ -55,6 +55,10 @@ enum Frame {
         id: u32,
         outcome: MetricChartComparison,
     },
+    QueryResultComparison {
+        id: u32,
+        outcome: MetricChartComparison,
+    },
     Close,
 }
 
@@ -69,6 +73,33 @@ pub enum MetricChartComparison {
 
 pub type MetricChartObserver = Arc<dyn Fn(MetricChartComparison) + Send + Sync>;
 
+#[doc(hidden)]
+pub use MetricChartComparison as QueryResultComparison;
+#[doc(hidden)]
+pub use MetricChartObserver as QueryResultObserver;
+
+/// Select the comparison protocol for an explicitly pinned preview.
+#[doc(hidden)]
+pub enum ComparisonObserver {
+    MetricChart(MetricChartObserver),
+    QueryResult(QueryResultObserver),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ComparisonKind {
+    MetricChart,
+    QueryResult,
+}
+
+impl ComparisonKind {
+    fn marker(self) -> &'static str {
+        match self {
+            Self::MetricChart => "compareMetricChart",
+            Self::QueryResult => "compareQueryResult",
+        }
+    }
+}
+
 /// Accepts only operations from the remote profile with the configured OAuth owner.
 ///
 /// The parent must attest the preview before opening this channel. An independently
@@ -79,7 +110,7 @@ pub struct PrivateRemoteReadPort {
     owner: String,
     issuer: String,
     audience: String,
-    chart_observer: Option<MetricChartObserver>,
+    observer: Option<ComparisonObserver>,
 }
 
 impl PrivateRemoteReadPort {
@@ -102,12 +133,12 @@ impl PrivateRemoteReadPort {
             owner,
             issuer,
             audience,
-            chart_observer: None,
+            observer: None,
         })
     }
 
-    pub(super) fn with_chart_observer(mut self, observer: Option<MetricChartObserver>) -> Self {
-        self.chart_observer = observer;
+    pub(super) fn with_comparison_observer(mut self, observer: Option<ComparisonObserver>) -> Self {
+        self.observer = observer;
         self
     }
 
@@ -130,7 +161,7 @@ impl PrivateRemoteReadPort {
     ) -> io::Result<()> {
         let mut active = HashMap::<u32, CancellationToken>::new();
         let mut tasks = JoinSet::new();
-        let mut compared = BTreeSet::new();
+        let mut compared = HashMap::new();
         let mut frame = Vec::new();
         let mut last = 0;
         let mut result = async {
@@ -155,12 +186,18 @@ impl PrivateRemoteReadPort {
                                     cancel.cancel();
                                 }
                             }
-                            Frame::MetricChartComparison { id, outcome } => {
-                                if !compared.remove(&id) {
+                            Frame::MetricChartComparison { id, outcome } | Frame::QueryResultComparison { id, outcome } => {
+                                let kind = if matches!(message, Frame::MetricChartComparison { .. }) {
+                                    ComparisonKind::MetricChart
+                                } else {
+                                    ComparisonKind::QueryResult
+                                };
+                                if compared.remove(&id) != Some(kind) {
                                     return Err(invalid_frame());
                                 }
-                                if let Some(observe) = &self.chart_observer {
-                                    observe(outcome);
+                                match &self.observer {
+                                    Some(ComparisonObserver::MetricChart(observe) | ComparisonObserver::QueryResult(observe)) => observe(outcome),
+                                    None => return Err(invalid_frame()),
                                 }
                             }
                             Frame::Call(call) => {
@@ -183,11 +220,13 @@ impl PrivateRemoteReadPort {
                     Some(reply) = tasks.join_next(), if !tasks.is_empty() => {
                         let (id, mut reply) = reply.map_err(|_| invalid_frame())?;
                         active.remove(&id);
-                        if reply.get("compareMetricChart").is_some() {
+                        if let Some(kind) = [ComparisonKind::MetricChart, ComparisonKind::QueryResult]
+                            .into_iter().find(|kind| reply.get(kind.marker()).is_some())
+                        {
                             if compared.len() < MAXIMUM_ACTIVE_READS {
-                                compared.insert(id);
+                                compared.insert(id, kind);
                             } else {
-                                reply.as_object_mut().ok_or_else(invalid_frame)?.remove("compareMetricChart");
+                                reply.as_object_mut().ok_or_else(invalid_frame)?.remove(kind.marker());
                             }
                         }
                         send(&mut output, &reply).await?;
@@ -254,15 +293,27 @@ impl PrivateRemoteReadPort {
         };
         let session = self.application.session(caller.clone());
         session.set_ui_enabled(request.apps);
-        let compare = self.chart_observer.is_some()
-            && !request.apps
-            && request.tool == "healthmd_metric_chart";
+        let comparison = match &self.observer {
+            Some(ComparisonObserver::MetricChart(_))
+                if !request.apps && request.tool == "healthmd_metric_chart" =>
+            {
+                Some(ComparisonKind::MetricChart)
+            }
+            Some(ComparisonObserver::QueryResult(_))
+                if healthmd_operations::definition(&request.tool).is_some_and(|definition| {
+                    definition.kind == healthmd_operations::OperationKind::Query
+                }) =>
+            {
+                Some(ComparisonKind::QueryResult)
+            }
+            _ => None,
+        };
         match session
             .call_tool_as(
                 caller,
                 &request.tool,
                 arguments,
-                cancellation,
+                cancellation.clone(),
                 Some(request.session_id),
             )
             .await
@@ -270,8 +321,11 @@ impl PrivateRemoteReadPort {
             Ok(result) => match serde_json::to_vec(&result) {
                 Ok(bytes) if bytes.len() <= MAXIMUM_JSON_BYTES => {
                     let mut reply = json!({"id":id,"kind":"result","bytes":STANDARD.encode(bytes)});
-                    if compare && result["isError"] == false {
-                        reply["compareMetricChart"] = Value::Bool(true);
+                    if let Some(kind) = comparison
+                        && !cancellation.is_cancelled()
+                        && (kind == ComparisonKind::QueryResult || result["isError"] == false)
+                    {
+                        reply[kind.marker()] = Value::Bool(true);
                     }
                     reply
                 }
@@ -324,10 +378,11 @@ mod tests {
         }
         async fn query_page(
             &self,
-            _: &CallContext,
+            context: &CallContext,
             _: QueryPageRequest,
         ) -> Result<Value, BackendError> {
-            unreachable!()
+            assert_eq!(context.caller.subject, "owner");
+            Ok(json!({"schema":"healthmd.query_response","schema_version":1,"items":[]}))
         }
     }
 
@@ -340,9 +395,12 @@ mod tests {
         let port = Arc::new(
             PrivateRemoteReadPort::new(app, "owner".into(), "issuer".into(), "resource".into())
                 .unwrap()
-                .with_chart_observer(Some(Arc::new(|_| panic!("unsolicited comparison")))),
+                .with_comparison_observer(Some(ComparisonObserver::MetricChart(Arc::new(|_| {
+                    panic!("unsolicited comparison")
+                })))),
         );
-        let unsolicited = &b"{\"kind\":\"metric_chart_comparison\",\"id\":1,\"outcome\":\"match\"}\n"[..];
+        let unsolicited =
+            &b"{\"kind\":\"metric_chart_comparison\",\"id\":1,\"outcome\":\"match\"}\n"[..];
         let error = port
             .serve(BufReader::new(unsolicited), tokio::io::sink())
             .await
@@ -390,5 +448,55 @@ mod tests {
             .await
             .unwrap();
         owned.await.unwrap().unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_typed_receipt_only_accepts_one_outcome_of_its_marked_kind() {
+        for crossed_kind in [true, false] {
+            let app = Arc::new(HealthMdApplication::new(
+                Arc::new(Fixture),
+                SurfaceProfile::RemoteReadOnly,
+            ));
+            let (observed, mut outcomes) = tokio::sync::mpsc::channel(1);
+            let port = Arc::new(
+                PrivateRemoteReadPort::new(app, "owner".into(), "issuer".into(), "resource".into())
+                    .unwrap()
+                    .with_comparison_observer(Some(ComparisonObserver::QueryResult(Arc::new(
+                        move |outcome| {
+                            observed.try_send(outcome).unwrap();
+                        },
+                    )))),
+            );
+            let (child, native) = duplex(32768);
+            let (child_in, mut child_out) = split(child);
+            let (native_in, native_out) = split(native);
+            let owned = tokio::spawn(port.serve(BufReader::new(native_in), native_out));
+            let mut replies = BufReader::new(child_in).lines();
+            send(&mut child_out, &json!({"kind":"call","id":1,"tool":"healthmd_workouts",
+                "arguments":STANDARD.encode(r#"{"dates":{"type":"all_available"}}"#),
+                "caller":{"subject":"owner","issuer":"issuer","audience":"resource","tenant":null,"scopes":["healthmd:read"]},
+                "sessionId":"123e4567-e89b-42d3-a456-426614174000","apps":true
+            })).await.unwrap();
+            let reply: Value =
+                serde_json::from_str(&replies.next_line().await.unwrap().unwrap()).unwrap();
+            assert_eq!(reply["compareQueryResult"], true);
+            assert!(reply.get("compareMetricChart").is_none());
+            let kind = if crossed_kind {
+                "metric_chart_comparison"
+            } else {
+                "query_result_comparison"
+            };
+            let outcome = json!({"kind":kind,"id":1,"outcome":"match"});
+            send(&mut child_out, &outcome).await.unwrap();
+            if !crossed_kind {
+                assert_eq!(outcomes.recv().await, Some(QueryResultComparison::Match));
+                send(&mut child_out, &outcome).await.unwrap();
+            }
+            assert_eq!(
+                owned.await.unwrap().unwrap_err().kind(),
+                io::ErrorKind::InvalidData
+            );
+            assert!(outcomes.try_recv().is_err());
+        }
     }
 }

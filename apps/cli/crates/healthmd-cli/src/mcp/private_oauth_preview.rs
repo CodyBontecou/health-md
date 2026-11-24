@@ -3,10 +3,11 @@
 use std::{io, net::SocketAddr, path::Path, sync::Arc};
 
 use healthmd_client::{credentials::CredentialStore, direct::PrivateOAuthPreviewRunner};
-use healthmd_mcp::{HealthMdApplication, SurfaceProfile};
 use healthmd_mcp::transport::private_oauth_preview::{
-    MetricChartObserver, supervise_private_oauth_preview_observed,
+    ComparisonObserver, MetricChartObserver, QueryResultObserver,
+    supervise_private_oauth_preview_with_observer,
 };
+use healthmd_mcp::{HealthMdApplication, SurfaceProfile};
 use tokio::{sync::oneshot, time::Instant};
 use tokio_util::sync::CancellationToken;
 
@@ -17,7 +18,7 @@ pub use healthmd_mcp::transport::private_oauth_preview::PrivateOAuthPreviewConfi
 /// Explicit permission to run a particular installer-sealed private preview.
 pub struct PrivateOAuthPreview {
     runner: PrivateOAuthPreviewRunner,
-    chart_observer: Option<MetricChartObserver>,
+    observer: Option<ComparisonObserver>,
 }
 
 impl PrivateOAuthPreview {
@@ -27,7 +28,7 @@ impl PrivateOAuthPreview {
         PrivateOAuthPreviewRunner::from_installed_bundle(path, manifest_sha256)
             .map(|runner| Self {
                 runner,
-                chart_observer: None,
+                observer: None,
             })
             .map_err(|_| unavailable())
     }
@@ -38,7 +39,7 @@ impl PrivateOAuthPreview {
         PrivateOAuthPreviewRunner::from_installed_slot(path, archive, manifest)
             .map(|runner| Self {
                 runner,
-                chart_observer: None,
+                observer: None,
             })
             .map_err(|_| unavailable())
     }
@@ -46,7 +47,14 @@ impl PrivateOAuthPreview {
     /// Report the private installed chart comparison as a status only.
     #[must_use]
     pub fn with_metric_chart_comparison(mut self, observer: MetricChartObserver) -> Self {
-        self.chart_observer = Some(observer);
+        self.observer = Some(ComparisonObserver::MetricChart(observer));
+        self
+    }
+
+    /// Report private typed query presentation comparisons as health-free outcomes.
+    #[must_use]
+    pub fn with_query_result_comparison(mut self, observer: QueryResultObserver) -> Self {
+        self.observer = Some(ComparisonObserver::QueryResult(observer));
         self
     }
 
@@ -97,14 +105,14 @@ impl PrivateOAuthPreview {
             .start(deadline, &shutdown)
             .await
             .map_err(|_| unavailable())?;
-        supervise_private_oauth_preview_observed(
+        supervise_private_oauth_preview_with_observer(
             (&mut child, input, output),
             application,
             config,
             deadline,
             shutdown,
             ready,
-            self.chart_observer,
+            self.observer,
         )
         .await
     }
@@ -128,14 +136,14 @@ impl PrivateOAuthPreview {
                 .start(deadline, &shutdown)
                 .await
                 .map_err(|_| unavailable())?;
-            let outcome = supervise_private_oauth_preview_observed(
+            let outcome = supervise_private_oauth_preview_with_observer(
                 (&mut child, input, output),
                 application,
                 config,
                 deadline,
                 shutdown,
                 ready,
-                self.chart_observer,
+                self.observer,
             )
             .await;
             child.wait().await.map_err(|_| unavailable())?;

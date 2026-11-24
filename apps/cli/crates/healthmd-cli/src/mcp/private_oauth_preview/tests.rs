@@ -18,7 +18,7 @@ use healthmd_protocol::{
     crypto,
     encoding::SwiftUuid,
     wire::{
-        DirectMessage, DirectQueryCapabilities, DirectQueryResponse, IphoneStatus, PairingRequest,
+        DirectMessage, DirectQueryCapabilities, DirectQueryFailure, DirectQueryResponse, IphoneStatus, PairingRequest,
         PeerCapabilities, PeerPlatform, SyncPacket, TransferCapabilities, Unlabeled,
     },
 };
@@ -175,6 +175,7 @@ fn call(id: u32, name: &str, arguments: Value) -> Value {
 async fn exercise_chart_comparison(
     address: SocketAddr, token: &str, foreign: &str, apps_session: &str, source_port: u16,
     peer: &TrustedClient, owner: SwiftUuid, observations: &mut tokio::sync::mpsc::Receiver<MetricChartComparison>,
+    compare_apps: bool,
 ) {
     let (status, session, _) = rpc(address, token, None, json!({
         "jsonrpc":"2.0","id":10,"method":"initialize",
@@ -229,13 +230,61 @@ async fn exercise_chart_comparison(
         let content = reply["result"]["content"].as_array().unwrap();
         assert_eq!(content.iter().filter(|block| block["type"]=="image").count(),
                    usize::from(available && !apps));
-        if !apps {
-            assert_eq!(timeout(Duration::from_secs(4), observations.recv()).await.unwrap(),
-                       Some(MetricChartComparison::Match));
-        } else {
+        if apps {
             assert_eq!(reply["result"]["structuredContent"], response);
         }
+        if !apps || compare_apps {
+            assert_eq!(timeout(Duration::from_secs(4), observations.recv()).await.unwrap(),
+                       Some(MetricChartComparison::Match));
+        }
     }
+}
+
+async fn exercise_query_result_comparison(
+    address: SocketAddr, token: &str, session: &str, source_port: u16,
+    peer: &TrustedClient, owner: SwiftUuid, observations: &mut tokio::sync::mpsc::Receiver<MetricChartComparison>,
+) {
+    let dates = json!({"type":"all_available"});
+    let query = rpc(address, token, Some(session), call(15, "healthmd_sleep_sessions",
+        json!({"dates":dates,"all_pages":true})));
+    let peer_query = async {
+        for (requested, next) in [(Value::Null, json!("synthetic-next")), (json!("synthetic-next"), Value::Null)] {
+            let mut channel = paired_channel(source_port, peer, owner).await;
+            let SecurePayload::Message(message) = channel.receive().await.unwrap() else { panic!("expected sleep query"); };
+            let DirectMessage::QueryRequest(Unlabeled { value }) = *message else { panic!("expected sleep query"); };
+            assert_eq!(value.query["operation"]["type"], "sleep_session_listing");
+            assert_eq!(value.query["page"]["cursor"], requested);
+            channel.send(&DirectMessage::QueryResponse(Unlabeled::from(DirectQueryResponse {
+                request_id:value.request_id,
+                response:json!({
+                    "schema":"healthmd.query_response","schema_version":1,"items":[],"next_cursor":next,
+                    "coverage":{"status":"complete_empty","days_considered":0,"days_with_values":0,"missing":[]},
+                    "sources":[],"evidence":[],"limitations":[]
+                }),
+            }))).await.unwrap();
+            // Reconnect for the next page only after the previous native connection closes.
+            assert!(timeout(Duration::from_secs(4), channel.receive()).await.unwrap().is_err());
+        }
+    };
+    let ((status, _, reply), ()) = tokio::join!(query, peer_query);
+    assert_eq!(status, 200);
+    assert_eq!(reply["result"]["structuredContent"]["pages"].as_array().unwrap().len(), 2);
+    assert_eq!(timeout(Duration::from_secs(4), observations.recv()).await.unwrap(), Some(MetricChartComparison::Match));
+
+    let query = rpc(address, token, Some(session), call(16, "healthmd_workouts", json!({"dates":dates})));
+    let peer_query = async {
+        let mut channel = paired_channel(source_port, peer, owner).await;
+        let SecurePayload::Message(message) = channel.receive().await.unwrap() else { panic!("expected workout query"); };
+        let DirectMessage::QueryRequest(Unlabeled { value }) = *message else { panic!("expected workout query"); };
+        assert_eq!(value.query["operation"]["type"], "workout_listing");
+        channel.send(&DirectMessage::QueryRejected(Unlabeled::from(DirectQueryFailure {
+            request_id:value.request_id, code:"synthetic_denial".into(), message:"Synthetic refusal".into(), retryable:false,
+        }))).await.unwrap();
+    };
+    let ((status, _, reply), ()) = tokio::join!(query, peer_query);
+    assert_eq!(status, 200);
+    assert_eq!(reply["result"]["isError"], true);
+    assert_eq!(timeout(Duration::from_secs(4), observations.recv()).await.unwrap(), Some(MetricChartComparison::Match));
 }
 
 #[tokio::test]
@@ -261,9 +310,13 @@ async fn installed_oauth_preview_uses_product_native_encrypted_read_backend() {
         let helper = Path::new(&bundle).join("install/oauth-launcher.exe");
 
         let comparison = std::env::var_os("HEALTHMD_TEST_OAUTH_COMPARE_CHART").is_some();
+        let compare_queries = std::env::var_os("HEALTHMD_TEST_OAUTH_COMPARE_QUERY").is_some();
+        assert!(!(comparison && compare_queries));
         let (observe, mut observations) = tokio::sync::mpsc::channel(4);
         let preview = if comparison {
             preview.with_metric_chart_comparison(Arc::new(move |outcome| observe.try_send(outcome).unwrap()))
+        } else if compare_queries {
+            preview.with_query_result_comparison(Arc::new(move |outcome| observe.try_send(outcome).unwrap()))
         } else {
             preview
         };
@@ -308,6 +361,14 @@ async fn installed_oauth_preview_uses_product_native_encrypted_read_backend() {
         let running = tokio::spawn(preview.serve_with_backend(
             backend, config, Instant::now()+startup_budget, shutdown.clone(), ready,
         ));
+        if std::env::var_os("HEALTHMD_TEST_OAUTH_EXPECT_UNSUPPORTED").is_some() {
+            assert!(compare_queries);
+            assert!(address.await.is_err());
+            assert!(running.await.unwrap().is_err());
+            assert!(observations.try_recv().is_err());
+            println!("Retained preview rejected the new query mode before readiness");
+            return;
+        }
         let address = address.await.unwrap();
         #[cfg(windows)]
         assert!(std::fs::OpenOptions::new().write(true).open(&helper).is_err());
@@ -366,9 +427,15 @@ async fn installed_oauth_preview_uses_product_native_encrypted_read_backend() {
         assert_eq!(reply["result"]["isError"], false);
         assert_eq!(reply["result"]["structuredContent"]["schema"], "healthmd.query_response");
 
-        if comparison {
+        if compare_queries {
+            assert_eq!(timeout(Duration::from_secs(4), observations.recv()).await.unwrap(), Some(MetricChartComparison::Match));
+        }
+        if comparison || compare_queries {
             exercise_chart_comparison(address, &token, &foreign, &session, source_port, &peer,
-                                      owner, &mut observations).await;
+                                      owner, &mut observations, compare_queries).await;
+        }
+        if compare_queries {
+            exercise_query_result_comparison(address, &token, &session, source_port, &peer, owner, &mut observations).await;
         }
 
         let held = rpc(address, &token, Some(&session), call(6,"healthmd_query",args));
@@ -391,6 +458,10 @@ async fn installed_oauth_preview_uses_product_native_encrypted_read_backend() {
         if comparison {
             assert!(observations.try_recv().is_err());
             println!("Two installed chart comparisons matched; Apps and the foreign caller emitted no observation");
+        }
+        if compare_queries {
+            assert!(observations.try_recv().is_err());
+            println!("Six installed OAuth typed query comparisons matched; foreign reads and cancellation emitted no observation");
         }
         println!("Signed readiness and typed query used the native encrypted peer; authenticated cancellation disconnected the held query");
     }).await.unwrap();

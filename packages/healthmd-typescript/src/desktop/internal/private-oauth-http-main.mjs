@@ -15,10 +15,11 @@ async function serve() {
     await send(JSON.stringify({ version: 1, loadedLibraries: process.report.getReport().sharedObjects }) + '\n');
     initial = (await frames.next()).value;
   }
-  if (!initial || initial.kind !== 'configure' || Object.keys(initial).length !== 8 ||
+  const compareQueries = initial?.queryResultComparison === true;
+  if (!initial || initial.kind !== 'configure' || Object.keys(initial).length !== (compareQueries ? 9 : 8) ||
       !textFields.every(key => validString(initial[key])) ||
       !lists.every(key => Array.isArray(initial[key]) && initial[key].length <= 32 && initial[key].every(validString))) throw Error();
-  const bridge = openNativeOAuthReadBridge(frames, send);
+  const bridge = openNativeOAuthReadBridge(frames, send, { compareQueries });
   const listener = await startPrivateOAuthHttpListener(initial, bridge.readOnly);
   const signals = new AbortController();
   function shutDown() {
@@ -28,7 +29,8 @@ async function serve() {
   process.once('SIGTERM', shutDown);
   process.once('SIGINT', shutDown);
   try {
-    await send(JSON.stringify({ kind: 'ready', port: listener.address.port }) + '\n');
+    await send(JSON.stringify({ kind: 'ready', port: listener.address.port,
+      ...(compareQueries ? { queryResultComparison: true } : {}) }) + '\n');
     const clean = await bridge.done;
     if (!clean && !signals.signal.aborted) throw Error();
   } finally {

@@ -4,13 +4,14 @@ import { agentDataHttpBodyLimit } from './agent-data-http-policy.mjs';
 import { encodeStreamableHttpValue } from './agent-data-http-listener.mjs';
 import { decodePrivateBase64 } from './private-json-frames.mjs';
 import { compareNativeMetricChart } from './metric-chart-observer.mjs';
+import { compareNativeQueryResult, isDirectQueryOperation } from './query-result-replay.mjs';
 
 export const oauthReadFrameLimit = 4 * Math.ceil(agentDataHttpBodyLimit / 3) + 16 * 1024;
 const maximumCalls = 32;
 const unavailable = Object.freeze({ kind: 'unavailable' });
 
 /** Connect only to the inherited native owner's private pipes. */
-export function openNativeOAuthReadBridge(frames, writeLine) {
+export function openNativeOAuthReadBridge(frames, writeLine, { compareQueries = false } = {}) {
   let sequence = 0;
   let stopped = false;
   let writes = Promise.resolve();
@@ -36,10 +37,13 @@ export function openNativeOAuthReadBridge(frames, writeLine) {
         if (!frame || !Number.isInteger(frame.id)) throw Error();
         const call = pending.get(frame.id);
         if (!call) throw Error();
-        const compare = frame.compareMetricChart === true;
+        const compareChart = frame.compareMetricChart === true;
+        const compareQuery = frame.compareQueryResult === true;
+        const compare = compareChart || compareQuery;
         let reply;
         if (frame.kind === 'result' && Object.keys(frame).length === (compare ? 4 : 3)) {
-          if (compare && (call.tool !== 'healthmd_metric_chart' || call.apps)) throw Error();
+          if (!Object.hasOwn(frame, 'bytes') || compareChart && (call.tool !== 'healthmd_metric_chart' || call.apps) ||
+              compareQuery && (!compareQueries || !isDirectQueryOperation(call.tool))) throw Error();
           const decoded = decodePrivateBase64(frame.bytes, agentDataHttpBodyLimit);
           const parsed = await losslessJson.parse(decoded, { maximumBytes: agentDataHttpBodyLimit, yieldToHost });
           if (!parsed.ok) throw Error();
@@ -53,11 +57,13 @@ export function openNativeOAuthReadBridge(frames, writeLine) {
         pending.delete(frame.id);
         call.resolve(reply);
         if (compare && reply.kind === 'result') {
-          // Deliver the native response first. The independent chart is never placed on the wire.
+          // Resolve the native reply before scheduling independent presentation.
           void yieldToHost().then(async () => {
             const outcome = stopped || call.cancel.requested ? 'unavailable'
-              : await compareNativeMetricChart(reply.value, call.cancel);
-            if (!stopped) await send({ kind: 'metric_chart_comparison', id: frame.id, outcome });
+              : compareChart ? await compareNativeMetricChart(reply.value, call.cancel)
+                : await compareNativeQueryResult(call.tool, call.apps, reply.value, call.cancel);
+            const kind = compareChart ? 'metric_chart_comparison' : 'query_result_comparison';
+            if (!stopped) await send({ kind, id: frame.id, outcome });
           }).catch(settleAll);
         }
       }

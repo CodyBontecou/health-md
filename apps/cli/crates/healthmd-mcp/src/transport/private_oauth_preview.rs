@@ -15,7 +15,10 @@ use url::Url;
 
 use crate::{HealthMdApplication, auth::JwtJwksVerifierConfig};
 
-pub use super::private_remote_read::{MetricChartComparison, MetricChartObserver};
+pub use super::private_remote_read::{
+    ComparisonObserver, MetricChartComparison, MetricChartObserver, QueryResultComparison,
+    QueryResultObserver,
+};
 
 use super::{private_remote_read::PrivateRemoteReadPort, streamable_http::HttpServerOptions};
 
@@ -52,10 +55,12 @@ impl PrivateOAuthPreviewConfig {
 }
 
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Ready {
     kind: String,
     port: NonZeroU16,
+    #[serde(default)]
+    query_result_comparison: bool,
 }
 
 /// Configure and supervise the already attested child from the pinned launcher.
@@ -117,6 +122,29 @@ pub async fn supervise_private_oauth_preview_observed(
     ready: oneshot::Sender<SocketAddr>,
     chart_observer: Option<MetricChartObserver>,
 ) -> io::Result<()> {
+    supervise_private_oauth_preview_with_observer(
+        attested,
+        application,
+        config,
+        deadline,
+        shutdown,
+        ready,
+        chart_observer.map(ComparisonObserver::MetricChart),
+    )
+    .await
+}
+
+/// Run the pinned private child with the selected presentation comparison.
+#[doc(hidden)]
+pub async fn supervise_private_oauth_preview_with_observer(
+    attested: (&mut Child, ChildStdin, BufReader<ChildStdout>),
+    application: Arc<HealthMdApplication>,
+    config: PrivateOAuthPreviewConfig,
+    deadline: Instant,
+    shutdown: CancellationToken,
+    ready: oneshot::Sender<SocketAddr>,
+    observer: Option<ComparisonObserver>,
+) -> io::Result<()> {
     let (child, input, output) = attested;
     let outcome = run_preview(
         input,
@@ -126,7 +154,7 @@ pub async fn supervise_private_oauth_preview_observed(
         deadline,
         &shutdown,
         ready,
-        chart_observer,
+        observer,
     )
     .await;
     if outcome.is_ok() {
@@ -151,9 +179,10 @@ async fn run_preview(
     deadline: Instant,
     shutdown: &CancellationToken,
     ready: oneshot::Sender<SocketAddr>,
-    chart_observer: Option<MetricChartObserver>,
+    observer: Option<ComparisonObserver>,
 ) -> io::Result<()> {
     config.validate()?;
+    let compare_queries = matches!(observer, Some(ComparisonObserver::QueryResult(_)));
     let port = Arc::new(
         PrivateRemoteReadPort::new(
             application,
@@ -162,9 +191,9 @@ async fn run_preview(
             config.resource.to_string(),
         )
         .ok_or_else(unavailable)?
-        .with_chart_observer(chart_observer),
+        .with_comparison_observer(observer),
     );
-    let startup = configure(&mut input, &mut output, config);
+    let startup = configure(&mut input, &mut output, config, compare_queries);
     let address = tokio::select! {
         biased;
         () = shutdown.cancelled() => return Err(io::Error::from(io::ErrorKind::Interrupted)),
@@ -184,14 +213,18 @@ async fn configure(
     input: &mut ChildStdin,
     output: &mut BufReader<ChildStdout>,
     config: PrivateOAuthPreviewConfig,
+    compare_queries: bool,
 ) -> io::Result<SocketAddr> {
     let bind = config.http.bind;
-    let frame: Value = json!({
+    let mut frame: Value = json!({
         "kind":"configure", "bind":bind.to_string(),
         "allowedHosts":config.http.allowed_hosts, "allowedOrigins":config.http.allowed_origins,
         "ownerSubject":config.owner_subject, "issuer":config.issuer.as_str(),
         "resource":config.resource.as_str(), "jwksUri":config.jwks_uri.as_str(),
     });
+    if compare_queries {
+        frame["queryResultComparison"] = Value::Bool(true);
+    }
     let mut bytes = serde_json::to_vec(&frame).map_err(|_| unavailable())?;
     bytes.push(b'\n');
     input.write_all(&bytes).await.map_err(|_| unavailable())?;
@@ -206,7 +239,10 @@ async fn configure(
         return Err(unavailable());
     }
     let ready: Ready = serde_json::from_slice(&reply).map_err(|_| unavailable())?;
-    if ready.kind != "ready" || (bind.port() != 0 && bind.port() != ready.port.get()) {
+    if ready.kind != "ready"
+        || ready.query_result_comparison != compare_queries
+        || (bind.port() != 0 && bind.port() != ready.port.get())
+    {
         return Err(unavailable());
     }
     Ok(SocketAddr::new(bind.ip(), ready.port.get()))

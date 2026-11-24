@@ -25,7 +25,7 @@ const block = (text, png, disclosure = legacyDisclosure) => ({
   isError: false,
 });
 
-function fixturePipe(t) {
+function fixturePipe(t, compareQueries = false) {
   const input = new PassThrough();
   t.after(() => input.end());
   const output = [];
@@ -39,7 +39,7 @@ function fixturePipe(t) {
     line => {
       output.push(JSON.parse(line));
       written.emit('frame');
-    });
+    }, { compareQueries });
   return {
     bridge, output, waitFor,
     async reply(id, request, result, compare) {
@@ -47,7 +47,7 @@ function fixturePipe(t) {
       await waitFor('call', id);
       const exact = Buffer.from(JSON.stringify(result));
       input.write(JSON.stringify({ id, kind: 'result', bytes: exact.toString('base64'),
-        ...(compare ? { compareMetricChart: true } : {}) }) + '\n');
+        ...(compare === 'query' ? { compareQueryResult: true } : compare ? { compareMetricChart: true } : {}) }) + '\n');
       const value = await ready;
       if (value.kind === 'result') {
         const original = await losslessJson.parse(exact, { maximumBytes: 2 * 1024 * 1024, yieldToHost: tick });
@@ -82,4 +82,41 @@ test('an attached comparison on a foreign tool or Apps request crosses no result
     assert.equal(await bridge.done, false);
     assert.equal(output.length, 1);
   }
+});
+
+test('typed OAuth comparison returns the original native wire and only reports a bounded outcome', { timeout: 30_000 }, async t => {
+  const { reply, output, waitFor } = fixturePipe(t, true);
+  const appsChart = { ...chart, apps: true };
+  const receipt = JSON.parse(page);
+  const error = { content: [{ type: 'text', text: '{"code":"synthetic_refusal"}' }], isError: true };
+  const request = { ...chart, tool: 'healthmd_workouts' };
+  for (const [index, [call, result]] of [
+    [chart, block(page, image)],
+    [appsChart, { ...block(page), structuredContent: receipt }],
+    [appsChart, block(page)],
+    [request, error],
+    [request, { content: [{ type: 'text', text: 'malformed' }], isError: false }],
+  ].entries()) {
+    assert.equal((await reply(index + 1, call, result, 'query')).kind, 'result');
+  }
+  await waitFor('query_result_comparison', 5);
+  assert.deepEqual(output.filter(frame => frame.kind === 'query_result_comparison').sort((a, b) => a.id - b.id),
+    ['match', 'match', 'mismatch', 'match', 'unavailable'].map((outcome, index) =>
+      ({ id: index + 1, outcome, kind: 'query_result_comparison' })));
+});
+
+test('a typed comparison marker on readiness or Agent Data closes the private pipe', { timeout: 5000 }, async t => {
+  for (const tool of ['healthmd_status', 'healthmd_data_records']) {
+    const { bridge, reply, output } = fixturePipe(t, true);
+    assert.equal((await reply(1, { ...chart, tool }, block(page), 'query')).kind, 'unavailable');
+    assert.equal(await bridge.done, false);
+    assert.equal(output.length, 1);
+  }
+});
+
+test('a typed comparison requires opt-in from the launch handshake', { timeout: 5000 }, async t => {
+  const { bridge, reply, output } = fixturePipe(t);
+  assert.equal((await reply(1, chart, block(page, image), 'query')).kind, 'unavailable');
+  assert.equal(await bridge.done, false);
+  assert.equal(output.length, 1);
 });
