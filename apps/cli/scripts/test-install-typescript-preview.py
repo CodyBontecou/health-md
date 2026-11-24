@@ -216,7 +216,8 @@ class PreviewVerifyTests(unittest.TestCase):
         self.args = Namespace(target=self.target, archive=output, sha256=sha256(output.read_bytes()).hexdigest(),
                               node_archive=upstream, preview_archive=preview, preview_sha256=preview_digest,
                               windows_launcher=None, windows_launcher_sha256=None,
-                              windows_dispatcher=None, windows_dispatcher_sha256=None)
+                              windows_dispatcher=None, windows_dispatcher_sha256=None,
+                              windows_oauth_launcher=None, windows_oauth_launcher_sha256=None)
 
     def test_verifies_pinned_windows_archive_without_a_windows_installation(self):
         report = module.verify_archive(self.args)
@@ -238,12 +239,15 @@ class PreviewVerifyTests(unittest.TestCase):
     def test_upgrade_checker_requires_windows_inputs_only_on_windows(self):
         path = self.args.archive
         inputs = Namespace(windows_scratch_parent=path.parent, old_windows_launcher=(str(path), "1" * 64),
-                           candidate_windows_launcher=(str(path), "2" * 64), windows_dispatcher=(str(path), "3" * 64))
+                           candidate_windows_launcher=(str(path), "2" * 64), windows_dispatcher=(str(path), "3" * 64),
+                           old_windows_oauth_launcher=None, candidate_windows_oauth_launcher=(str(path), "4" * 64))
         with self.assertRaisesRegex(ValueError, "require a Windows host"):
             upgrade.windows_inputs(inputs, windows=False)
         checked = upgrade.windows_inputs(inputs, windows=True)
         self.assertEqual(checked["parent"], path.parent.resolve())
         self.assertEqual(checked["candidate_launcher"], (path.resolve(), "2" * 64))
+        self.assertIsNone(checked["old_oauth"])
+        self.assertEqual(checked["candidate_oauth"], (path.resolve(), "4" * 64))
         inputs.windows_dispatcher = None
         with self.assertRaisesRegex(ValueError, "private NTFS parent and three executable pins"):
             upgrade.windows_inputs(inputs, windows=True)
@@ -314,6 +318,63 @@ class PreviewVerifyTests(unittest.TestCase):
         self.args.windows_dispatcher_sha256 = self.args.windows_launcher_sha256
         with self.assertRaisesRegex(ValueError, "installed build variant"):
             module.verify_archive(self.args)
+
+    def test_protected_windows_slot_pins_helper_and_preserves_public_dispatchers(self):
+        args = self.args
+        with ZipFile(args.node_archive) as node:
+            image = node.read("node-v26.13.0-win-x64/node.exe")
+        launcher, dispatcher, oauth = (image + label for label in (b"ordinary", b"dispatcher", b"oauth"))
+        root = args.archive.parent
+        output = root / "protected.zip"
+        ordinary = root / "ordinary.zip"
+        package = module.PACKAGER["package"]
+        package(self.target, args.node_archive, args.preview_archive, args.preview_sha256,
+                ordinary, launcher, dispatcher)
+        with self.assertRaisesRegex(ValueError, "missing protected OAuth preview entry"):
+            package(self.target, args.node_archive, args.preview_archive, args.preview_sha256,
+                    output, launcher, dispatcher, oauth)
+        protected_preview = root / "protected.tgz"
+        with tarfile.open(args.preview_archive) as earlier, tarfile.open(protected_preview, "w:gz") as bundle:
+            for member in earlier:
+                bundle.addfile(member, earlier.extractfile(member))
+            member = tarfile.TarInfo("package/" + module.WINDOWS_OAUTH_ENTRY)
+            source = b"console.log('synthetic');\n"
+            member.size = len(source)
+            bundle.addfile(member, BytesIO(source))
+        preview_pin = sha256(protected_preview.read_bytes()).hexdigest()
+        with self.assertRaisesRegex(ValueError, "distinct installed-slot executable"):
+            package(self.target, args.node_archive, protected_preview, preview_pin,
+                    output, launcher, dispatcher, dispatcher)
+        package(self.target, args.node_archive, protected_preview, preview_pin,
+                output, launcher, dispatcher, oauth)
+        archive = output.read_bytes()
+        with self.assertRaisesRegex(ValueError, "unexpected preview archive entry"):
+            module.checked_archive(archive, self.target, launcher, dispatcher)
+        with self.assertRaisesRegex(ValueError, "pinned Windows OAuth launcher"):
+            module.checked_archive(archive, self.target, launcher, dispatcher, image + b"wrong helper")
+        raw, manifest, files = module.checked_archive(archive, self.target, launcher, dispatcher, oauth)
+        self.assertEqual(files[module.WINDOWS_OAUTH_LAUNCHER], (0o755, oauth))
+        self.assertEqual(manifest["roles"], module.ROLES)
+
+        prefix = root / "protected installation"
+        filesystem = LocalWindowsLayout()
+        installed = InstalledPreview(prefix, filesystem, sha256(dispatcher).hexdigest())
+        old_pin = sha256(ordinary.read_bytes()).hexdigest()
+        protected_pin = sha256(archive).hexdigest()
+        manifest_pin = sha256(raw).hexdigest()
+        installed.install(ordinary, old_pin, launcher, dispatcher)
+        bin_ids = {name: (prefix / name).stat().st_ino for name in ROLE_PATHS.values()}
+        installed.install(output, protected_pin, launcher, dispatcher, oauth)
+        installed.activate(old_pin)
+        with self.assertRaisesRegex(ValueError, "exact manifest pin"):
+            installed.activate(protected_pin)
+        self.assertEqual((prefix / "current").read_text().strip(), old_pin)
+        installed.activate(protected_pin, manifest_sha256=manifest_pin)
+        self.assertEqual((prefix / "current").read_text().strip(), protected_pin)
+        self.assertEqual(bin_ids, {name: (prefix / name).stat().st_ino for name in ROLE_PATHS.values()})
+        (prefix / "versions" / protected_pin / module.WINDOWS_OAUTH_LAUNCHER).write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "retained Windows OAuth launcher changed"):
+            installed.activate(protected_pin, manifest_sha256=manifest_pin)
 
     def test_refuses_zip_paths_and_link_entries_before_reading_them(self):
         for name, mode in (("preview/dist/../escape.js", stat.S_IFREG | 0o644),

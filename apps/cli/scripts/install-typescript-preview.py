@@ -27,6 +27,8 @@ MIB = 1024 * 1024
 DIGEST = re.compile(r"[a-f0-9]{64}")
 WINDOWS_TARGET = PACKAGER["WINDOWS_TARGET"]
 WINDOWS_DISPATCHER = PACKAGER["WINDOWS_DISPATCHER"]
+WINDOWS_OAUTH_LAUNCHER = PACKAGER["WINDOWS_OAUTH_LAUNCHER"]
+WINDOWS_OAUTH_ENTRY = PACKAGER["WINDOWS_OAUTH_ENTRY"]
 LAYOUT = b"healthmd.desktop_preview_install/v1\n"
 
 
@@ -86,15 +88,17 @@ def unique_fields(pairs: list[tuple[str, object]]) -> dict:
     return fields
 
 
-def executable_names(target: str, has_launcher: bool, has_dispatcher: bool) -> set[str]:
+def executable_names(target: str, has_launcher: bool, has_dispatcher: bool, has_oauth: bool = False) -> set[str]:
     names = {runtime_path(target), *PACKAGER["executable_paths"](target, has_launcher).values()}
     if has_dispatcher:
         names.add(WINDOWS_DISPATCHER)
+    if has_oauth:
+        names.add(WINDOWS_OAUTH_LAUNCHER)
     return names
 
 
 def read_manifest(raw: bytes, target: str, launcher_digest: str | None = None,
-                  dispatcher_digest: str | None = None) -> dict:
+                  dispatcher_digest: str | None = None, oauth_digest: str | None = None) -> dict:
     manifest = json.loads(raw, object_pairs_hook=unique_fields)
     if (not isinstance(manifest, dict) or manifest.get("schema") != "healthmd.desktop_preview/v1"
             or manifest.get("target") != target or manifest.get("roles") != ROLES
@@ -108,10 +112,17 @@ def read_manifest(raw: bytes, target: str, launcher_digest: str | None = None,
         raise ValueError("preview manifest does not match the pinned Windows launcher")
     if manifest.get("windows_dispatcher_sha256") != dispatcher_digest:
         raise ValueError("preview manifest does not match the pinned Windows dispatcher")
+    if (manifest.get("windows_oauth_launcher_sha256") != oauth_digest
+            or oauth_digest is not None and (target != WINDOWS_TARGET or dispatcher_digest is None
+                                              or oauth_digest in (launcher_digest, dispatcher_digest))):
+        raise ValueError("preview manifest does not match the pinned Windows OAuth launcher")
     files = manifest.get("files")
-    executables = executable_names(target, launcher_digest is not None, dispatcher_digest is not None)
+    executables = executable_names(target, launcher_digest is not None, dispatcher_digest is not None,
+                                   oauth_digest is not None)
     required = {*executables, "preview/package.json", "licenses/node.LICENSE", "licenses/healthmd.LICENSE",
                 *(f"preview/{entry}" for entry in ROLES.values())}
+    if oauth_digest is not None:
+        required.add(f"preview/{WINDOWS_OAUTH_ENTRY}")
     if (not isinstance(files, dict) or not required.issubset(files) or len(files) > 1030
             or not isinstance(manifest.get("version"), str)
             or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", manifest["version"])):
@@ -140,7 +151,8 @@ def read_manifest(raw: bytes, target: str, launcher_digest: str | None = None,
 
 
 def verify_member(name: str, data: bytes, entry: dict, version: str, target: str,
-                  windows_launcher: bytes | None = None, windows_dispatcher: bytes | None = None) -> None:
+                  windows_launcher: bytes | None = None, windows_dispatcher: bytes | None = None,
+                  windows_oauth_launcher: bytes | None = None) -> None:
     if len(data) != entry["bytes"] or sha256(data).hexdigest() != entry["sha256"]:
         raise ValueError(f"preview member did not match the manifest: {name}")
     for role, executable in PACKAGER["executable_paths"](target, windows_launcher is not None).items():
@@ -154,6 +166,8 @@ def verify_member(name: str, data: bytes, entry: dict, version: str, target: str
         PACKAGER["check_image"](data, PACKAGER["RUNTIMES"][target][0])
     if name == WINDOWS_DISPATCHER and data != windows_dispatcher:
         raise ValueError("unexpected Windows dispatcher bytes")
+    if name == WINDOWS_OAUTH_LAUNCHER and data != windows_oauth_launcher:
+        raise ValueError("unexpected Windows OAuth launcher bytes")
     if name == "preview/package.json":
         metadata = json.loads(data, object_pairs_hook=unique_fields)
         if (not isinstance(metadata, dict) or metadata.get("name") != "@healthmd/typescript-preview"
@@ -178,7 +192,7 @@ def archive_members(data: bytes, windows: bool):
 
 
 def checked_archive(data: bytes, target: str, windows_launcher: bytes | None = None,
-                    windows_dispatcher: bytes | None = None
+                    windows_dispatcher: bytes | None = None, windows_oauth_launcher: bytes | None = None
                     ) -> tuple[bytes, dict, dict[str, tuple[int, bytes]]]:
     if windows_dispatcher is not None and (target != WINDOWS_TARGET or windows_launcher is None):
         raise ValueError("Windows dispatcher requires native launcher inputs")
@@ -186,7 +200,8 @@ def checked_archive(data: bytes, target: str, windows_launcher: bytes | None = N
         raise ValueError("Windows dispatcher requires the installed build variant")
     contents = {}
     total = 0
-    executables = executable_names(target, windows_launcher is not None, windows_dispatcher is not None)
+    executables = executable_names(target, windows_launcher is not None, windows_dispatcher is not None,
+                                   windows_oauth_launcher is not None)
     for name, regular, size, mode, open_member in archive_members(data, target == WINDOWS_TARGET):
         if (not regular or name in contents or len(contents) >= 1031
                 or (name != "manifest.json" and not valid_payload(name, executables))
@@ -204,22 +219,25 @@ def checked_archive(data: bytes, target: str, windows_launcher: bytes | None = N
         raise ValueError("missing or invalid archive manifest")
     launcher_digest = sha256(windows_launcher).hexdigest() if windows_launcher is not None else None
     dispatcher_digest = sha256(windows_dispatcher).hexdigest() if windows_dispatcher is not None else None
-    manifest = read_manifest(raw, target, launcher_digest, dispatcher_digest)
+    oauth_digest = sha256(windows_oauth_launcher).hexdigest() if windows_oauth_launcher is not None else None
+    manifest = read_manifest(raw, target, launcher_digest, dispatcher_digest, oauth_digest)
     if contents.keys() != manifest["files"].keys():
         raise ValueError("archive and manifest inventories differ")
     for name, (mode, data) in contents.items():
         record = manifest["files"][name]
         if mode != record["mode"]:
             raise ValueError("archive mode does not match the manifest")
-        verify_member(name, data, record, manifest["version"], target, windows_launcher, windows_dispatcher)
+        verify_member(name, data, record, manifest["version"], target,
+                      windows_launcher, windows_dispatcher, windows_oauth_launcher)
     return raw, manifest, contents
 
 
 def verify_archive(args: argparse.Namespace) -> dict:
     launcher = PACKAGER["read_windows_executable"](args.target, args.windows_launcher, args.windows_launcher_sha256)
     dispatcher = PACKAGER["read_windows_executable"](args.target, args.windows_dispatcher, args.windows_dispatcher_sha256)
+    oauth = PACKAGER["read_windows_executable"](args.target, args.windows_oauth_launcher, args.windows_oauth_launcher_sha256)
     data = PACKAGER["bounded_input"](args.archive, 128 * MIB, args.sha256)
-    raw, manifest, files = checked_archive(data, args.target, launcher, dispatcher)
+    raw, manifest, files = checked_archive(data, args.target, launcher, dispatcher, oauth)
     runtime, extension, digest = PACKAGER["RUNTIMES"][args.target]
     upstream = PACKAGER["bounded_input"](args.node_archive, 128 * MIB, digest)
     image, license_bytes = PACKAGER["unpack_runtime"](upstream, runtime, extension)
@@ -416,6 +434,8 @@ def main() -> None:
         archive_command.add_argument("--windows-launcher", type=Path)
         archive_command.add_argument("--windows-launcher-sha256")
         archive_command.add_argument("--windows-dispatcher", type=Path)
+        archive_command.add_argument("--windows-oauth-launcher", type=Path)
+        archive_command.add_argument("--windows-oauth-launcher-sha256")
     for action in (provision, select, verify):
         action.add_argument("--windows-dispatcher-sha256")
     args = parser.parse_args()

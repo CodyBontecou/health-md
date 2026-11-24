@@ -18,6 +18,7 @@ type Held = CloseHandleGuard<HFILE>;
 pub struct WindowsInstalledOAuthSlot {
     root: PathBuf,
     _handles: Vec<Held>,
+    has_oauth_launcher: bool,
 }
 
 impl WindowsInstalledOAuthSlot {
@@ -99,7 +100,14 @@ impl WindowsInstalledOAuthSlot {
         Ok(Self {
             root,
             _handles: handles,
+            has_oauth_launcher: manifest.windows_oauth_launcher_sha256.is_some(),
         })
+    }
+
+    /// The fixed launcher when the caller selected a manifest with a protected role.
+    pub fn launcher_path(&self) -> Option<PathBuf> {
+        self.has_oauth_launcher
+            .then(|| self.root.join(OAUTH_LAUNCHER))
     }
 
     /// The fixed, verified Node executable for the selected slot.

@@ -63,6 +63,39 @@ fn pinned_windows_archive_manifest_and_refusals() {
     assert!(parse_manifest(duplicate.as_bytes(), &sha256_hex(duplicate.as_bytes())).is_err());
 }
 
+#[test]
+#[ignore = "requires the exact offline Windows protected preview manifest"]
+fn pinned_protected_manifest_binds_the_fixed_launcher() {
+    let path = std::env::var_os("HEALTHMD_TEST_WINDOWS_PROTECTED_MANIFEST").unwrap();
+    let bytes = std::fs::read(path).unwrap();
+    let pin = "fdbf1d569c40e979369572e80ea7d0a30973195c04688a093371c52b30522262";
+    let launcher = "c3db1cb2721eed9b9d6629ceb26425ec8ff934546d0226ccf3b6cce873df795e";
+    let manifest = parse_manifest(&bytes, pin).unwrap();
+    assert_eq!(manifest.files.len(), 563);
+    assert_eq!(
+        manifest.windows_oauth_launcher_sha256.as_deref(),
+        Some(launcher)
+    );
+    assert_eq!(manifest.files[OAUTH_LAUNCHER].sha256, launcher);
+
+    let original: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    let mut without_pin = original.clone();
+    without_pin
+        .as_object_mut()
+        .unwrap()
+        .remove("windows_oauth_launcher_sha256");
+    let mut wrong_size = original.clone();
+    wrong_size["files"][OAUTH_LAUNCHER]["bytes"] = (16 * MIB + 1).into();
+    let mut wrong_mode = original.clone();
+    wrong_mode["files"][OAUTH_LAUNCHER]["mode"] = 0o644.into();
+    let mut wrong_pin = original;
+    wrong_pin["windows_oauth_launcher_sha256"] = "0".repeat(64).into();
+    for altered in [without_pin, wrong_mode, wrong_size, wrong_pin] {
+        let altered = serde_json::to_vec(&altered).unwrap();
+        assert!(parse_manifest(&altered, &sha256_hex(&altered)).is_err());
+    }
+}
+
 #[cfg(all(windows, target_arch = "x86_64"))]
 #[test]
 #[ignore = "requires the exact synthetic installed preview on a local NTFS volume"]
@@ -95,4 +128,53 @@ fn holds_the_exact_ntfs_slot_until_the_guard_is_dropped() {
     drop(held);
     assert!(open_for_delete(&entry).is_ok());
     assert!(std::fs::OpenOptions::new().write(true).open(entry).is_ok());
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[tokio::test]
+#[ignore = "requires the exact protected synthetic slot and native Windows loader"]
+async fn held_protected_launcher_runs_the_fixed_node_probe() {
+    use std::{path::PathBuf, process::Stdio, time::Duration};
+
+    use tokio::io::AsyncWriteExt as _;
+
+    let root = PathBuf::from(std::env::var_os("HEALTHMD_TEST_WINDOWS_PROTECTED_SLOT").unwrap());
+    let archive = "9aedeef0d9811b4a33bfa735855e2ea47d58ec41e8584ef8722a2e255c9668b7";
+    let manifest = "fdbf1d569c40e979369572e80ea7d0a30973195c04688a093371c52b30522262";
+    let held = WindowsInstalledOAuthSlot::open(&root, archive, manifest).unwrap();
+    let helper = held.launcher_path().unwrap();
+    let system = winsafe::GetSystemDirectory().unwrap();
+    let launch = || {
+        let mut command = tokio::process::Command::new(&helper);
+        command
+            .current_dir(&system)
+            .env_clear()
+            .env("NODE_OPTIONS", "--deliberately-invalid-healthmd-fixture")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .kill_on_drop(true);
+        command
+    };
+
+    let denied = tokio::time::timeout(Duration::from_secs(15), launch().arg("unexpected").output())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(denied.status.code(), Some(1));
+    assert!(denied.stdout.is_empty());
+
+    let mut child = launch().spawn().unwrap();
+    let mut input = child.stdin.take().unwrap();
+    input.write_all(b"{\"probe\":1}\n").await.unwrap();
+    drop(input);
+    let result = tokio::time::timeout(Duration::from_secs(30), child.wait_with_output())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(2)); // The fixture closes without serving a request.
+    let report: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(report["version"], 1);
+    assert!(!report["loadedLibraries"].as_array().unwrap().is_empty());
+    drop(held);
 }

@@ -10,6 +10,7 @@ use crate::ClientError;
 const RUNTIME: &str = "runtime/node.exe";
 const ENTRY: &str = "preview/dist/desktop/internal/private-oauth-http-main.mjs";
 const DISPATCHER: &str = "install/dispatcher.exe";
+const OAUTH_LAUNCHER: &str = "install/oauth-launcher.exe";
 const LAUNCHERS: [&str; 2] = [
     "bin/healthmd-js-preview.exe",
     "bin/healthmd-mcp-js-preview.exe",
@@ -38,6 +39,7 @@ struct SlotManifest {
     roles: Roles,
     windows_launcher_sha256: String,
     windows_dispatcher_sha256: String,
+    windows_oauth_launcher_sha256: Option<String>,
     #[serde(deserialize_with = "unique_members")]
     files: BTreeMap<String, Member>,
 }
@@ -159,11 +161,26 @@ fn parse_manifest(bytes: &[u8], pin: &str) -> Result<SlotManifest, ClientError> 
     {
         return Err(ClientError::UnexpectedMessage);
     }
+    let oauth = manifest.windows_oauth_launcher_sha256.as_deref();
+    if let Some(pin) = oauth {
+        if !is_sha256(pin)
+            || pin == manifest.windows_launcher_sha256
+            || pin == manifest.windows_dispatcher_sha256
+            || manifest
+                .files
+                .get(OAUTH_LAUNCHER)
+                .is_none_or(|file| file.sha256 != pin)
+        {
+            return Err(ClientError::UnexpectedMessage);
+        }
+    }
     let mut spellings = BTreeMap::new();
     let mut total = 0;
     for (name, member) in &manifest.files {
-        let executable =
-            name == RUNTIME || name == DISPATCHER || LAUNCHERS.contains(&name.as_str());
+        let executable = name == RUNTIME
+            || name == DISPATCHER
+            || LAUNCHERS.contains(&name.as_str())
+            || (oauth.is_some() && name == OAUTH_LAUNCHER);
         if !(executable
             || preview_member(name)
             || matches!(

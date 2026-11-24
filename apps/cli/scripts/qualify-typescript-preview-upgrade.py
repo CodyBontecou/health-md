@@ -58,8 +58,9 @@ def pinned_archive(arguments: list[str], windows: bool = False) -> dict:
 def windows_inputs(args: argparse.Namespace, windows: bool) -> dict | None:
     inputs = (args.windows_scratch_parent, args.old_windows_launcher, args.candidate_windows_launcher,
               args.windows_dispatcher)
+    oauth = (args.old_windows_oauth_launcher, args.candidate_windows_oauth_launcher)
     if not windows:
-        require(all(value is None for value in inputs), "Windows inputs require a Windows host")
+        require(all(value is None for value in (*inputs, *oauth)), "Windows inputs require a Windows host")
         return None
     require(all(value is not None for value in inputs), "Windows requires a private NTFS parent and three executable pins")
     parent, old_launcher, candidate_launcher, dispatcher = inputs
@@ -72,7 +73,9 @@ def windows_inputs(args: argparse.Namespace, windows: bool) -> dict | None:
         return Path(source).resolve(strict=True), digest
 
     return {"parent": parent, "old_launcher": executable(old_launcher),
-            "candidate_launcher": executable(candidate_launcher), "dispatcher": executable(dispatcher)}
+            "candidate_launcher": executable(candidate_launcher), "dispatcher": executable(dispatcher),
+            "old_oauth": executable(oauth[0]) if oauth[0] is not None else None,
+            "candidate_oauth": executable(oauth[1]) if oauth[1] is not None else None}
 
 
 def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = None) -> dict:
@@ -97,9 +100,16 @@ def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = 
             environment.update(SystemRoot=system_root, USERPROFILE=str(scratch), TEMP=str(scratch), TMP=str(scratch))
             dispatcher, dispatcher_digest = windows["dispatcher"]
             activate_flags = ("--windows-dispatcher-sha256", dispatcher_digest)
-            for pin, launcher in ((old, windows["old_launcher"]), (candidate, windows["candidate_launcher"])):
-                archive_flags[pin["archive"]] = ("--windows-launcher", launcher[0], "--windows-launcher-sha256",
-                                                launcher[1], "--windows-dispatcher", dispatcher, *activate_flags)
+            for label, pin in (("old", old), ("candidate", candidate)):
+                launcher = windows[label + "_launcher"]
+                flags = ("--windows-launcher", launcher[0], "--windows-launcher-sha256",
+                         launcher[1], "--windows-dispatcher", dispatcher, *activate_flags)
+                oauth = windows[label + "_oauth"]
+                require(pin["metadata"].get("windows_oauth_launcher_sha256") == (oauth[1] if oauth else None),
+                        "Windows OAuth launcher input differs from the pinned archive")
+                if oauth:
+                    flags += ("--windows-oauth-launcher", oauth[0], "--windows-oauth-launcher-sha256", oauth[1])
+                archive_flags[pin["archive"]] = flags
 
         def execute(*arguments):
             return subprocess.run(arguments, cwd=scratch, env=environment, stdin=subprocess.DEVNULL,
@@ -197,6 +207,7 @@ def main() -> None:
     for label in ("old", "candidate"):
         parser.add_argument(f"--{label}", nargs=3, metavar=("ARCHIVE", "ARCHIVE_SHA256", "MANIFEST_SHA256"), required=True)
         parser.add_argument(f"--{label}-windows-launcher", nargs=2, metavar=("PATH", "SHA256"))
+        parser.add_argument(f"--{label}-windows-oauth-launcher", nargs=2, metavar=("PATH", "SHA256"))
     parser.add_argument("--windows-scratch-parent", type=Path, help="Existing private local NTFS directory")
     parser.add_argument("--windows-dispatcher", nargs=2, metavar=("PATH", "SHA256"))
     parser.add_argument("--catalog", type=Path, required=True, help="Frozen incumbent Agent Data catalog stdout")
