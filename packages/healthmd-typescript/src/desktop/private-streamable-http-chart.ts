@@ -2,6 +2,7 @@ import { encodeBase64UrlNoPad } from '../encoding/base64-url.js';
 import { losslessJson } from '../encoding/json.js';
 import { decodeUtf8, encodeUtf8 } from '../encoding/utf8.js';
 import { canonical, dataFields, ownedBytes, sameBytes } from './internal/native-query.js';
+import { presentQueryToolResult } from './internal/query-tool-result.js';
 import { encodePrivateOnePointStepsPng } from './private-one-point-steps-png.js';
 import { renderPrivateOnePointStepsRgba } from './private-one-point-steps-raster.js';
 import {
@@ -13,7 +14,6 @@ export const privateChartRequestBody = '{"jsonrpc":"2.0","id":2,"method":"tools/
   chartArguments + '}}';
 export const privateAppsChartRequestBody = '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"healthmd_metric_chart","arguments":' +
   chartArguments + '}}';
-const history = 'History: legacy/unassessed. Completed capture and empty results do not prove full history.';
 const pngHeader = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82,
   0, 0, 4, 176, 0, 0, 2, 163, 8, 6, 0, 0, 0]);
 const pngEnd = new Uint8Array([0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130]);
@@ -123,20 +123,14 @@ function bindChart(
       const page = await losslessJson.parse(pageBytes, { maximumBytes: 4096, yieldToHost: tick });
       if (!page.ok || !sameBytes(pageBytes, await canonical(page.value))) return undefined;
       assertPrivateMetricSeriesPage(page.value);
-      const text = decodeUtf8(pageBytes);
-      if (text === undefined) return undefined;
-      if (!retained && render === undefined) {
-        const content = JSON.stringify([{ text, type: 'text' }, { text: history, type: 'text' }]);
-        // The validated canonical page supplies exact numeric lexemes to the JSON envelope.
-        return `{"id":3,"jsonrpc":"2.0","result":{"content":${content},"isError":false,"structuredContent":${text}}}`;
-      }
+      const apps = !retained && render === undefined;
       const png = nativePng ?? (render ? pngPayload(await render(pageBytes)) : undefined);
-      if (png === undefined) return undefined;
-      return JSON.stringify({ id: 2, jsonrpc: '2.0', result: {
-        content: [{ text, type: 'text' }, { data: base64(png), mimeType: 'image/png', type: 'image' },
-          { text: history, type: 'text' }],
-        isError: false,
-      } });
+      if (!apps && png === undefined) return undefined;
+      const result = await presentQueryToolResult(page.value, {
+        isError: false, apps, ...(png === undefined ? {} : { pngBase64: base64(png) }),
+      });
+      const body = decodeUtf8(await canonical(result));
+      return body === undefined ? undefined : `{"id":${apps ? 3 : 2},"jsonrpc":"2.0","result":${body}}`;
     } catch {
       return undefined;
     }

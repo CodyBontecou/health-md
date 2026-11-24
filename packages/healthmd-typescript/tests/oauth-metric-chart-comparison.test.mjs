@@ -13,13 +13,15 @@ const fixture = JSON.parse(readFileSync(new URL('./fixtures/private-ios-v3-metri
 const image = readFileSync(new URL('./fixtures/private-streamable-http-chart-native-v1.png', import.meta.url));
 const page = fixture.cases[0].response_json_utf8;
 const omitted = JSON.stringify({ schema: 'healthmd.query_response', schema_version: 1, items: [] });
+const legacyDisclosure = 'History: legacy/unassessed. Completed capture and empty results do not prove full history.';
 const browser = { subject: 'synthetic', scopes: ['healthmd:read'] };
 const cancel = { requested: false, whenRequested: new Promise(() => {}) };
 const chart = { tool: 'healthmd_metric_chart', args: { kind: 'object', entries: [] },
   sessionId: 'test', caller: browser, apps: false, cancel };
-const block = (text, png) => ({
+const block = (text, png, disclosure = legacyDisclosure) => ({
   content: [{ type: 'text', text }, ...(png === undefined ? [] :
-    [{ type: 'image', mimeType: 'image/png', data: png.toString('base64') }])],
+    [{ type: 'image', mimeType: 'image/png', data: png.toString('base64') }]),
+  { type: 'text', text: disclosure }],
   isError: false,
 });
 
@@ -60,15 +62,16 @@ test('comparison statuses are bound to the authorized native reply and leave tha
   const { reply, output, waitFor } = fixturePipe(t);
   const changed = Buffer.from(image);
   changed[changed.length - 8] ^= 1;
-  for (const [index, response] of [block(page, image), block(page, changed), block(omitted),
-    block(page), block('malformed', image)].entries()) {
+  const canonicalEmpty = '{"items":[],"schema":"healthmd.query_response","schema_version":1}';
+  for (const [index, response] of [block(page, image), block(page, changed), block(canonicalEmpty),
+    block(page), block('malformed', image), block(page, image, 'wrong disclosure'), block(omitted)].entries()) {
     assert.equal((await reply(index + 1, chart, response, true)).kind, 'result');
   }
-  assert.equal((await reply(6, { ...chart, apps: true }, block(page), false)).kind, 'result');
-  assert.equal((await reply(7, chart, block(page, image), false)).kind, 'result');
-  await waitFor('metric_chart_comparison', 5);
+  assert.equal((await reply(8, { ...chart, apps: true }, block(page), false)).kind, 'result');
+  assert.equal((await reply(9, chart, block(page, image), false)).kind, 'result');
+  await waitFor('metric_chart_comparison', 7);
   assert.deepEqual(output.filter(frame => frame.kind === 'metric_chart_comparison').sort((a, b) => a.id - b.id),
-    ['match', 'mismatch', 'match', 'mismatch', 'unavailable'].map((outcome, index) =>
+    ['match', 'mismatch', 'match', 'mismatch', 'unavailable', 'mismatch', 'mismatch'].map((outcome, index) =>
       ({ id: index + 1, outcome, kind: 'metric_chart_comparison' })));
 });
 

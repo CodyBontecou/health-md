@@ -10,6 +10,7 @@ import {
 } from './private-ios-v3-period-comparison.js';
 import { AgentDataQueryWaiters } from './internal/mcp-query-waiters.js';
 import { dataFields, ownedBytes, sameBytes } from './internal/native-query.js';
+import { presentQueryToolResult } from './internal/query-tool-result.js';
 import { encodeDirectV2IdleSourceStatusResponse } from '../protocol/direct-v2-idle-source-status-response.js';
 import { pumpIncumbentAgentDataFrames, trimIncumbentStdioText } from './internal/mcp-frames.js';
 
@@ -453,9 +454,6 @@ class PendingComparisonOwner {
   }
 }
 
-const comparisonHistory =
-  'History: supplied assessment metadata is unverified by this presenter; it is not current permission or full-history certification. See original metadata for timestamp, scope and sample-END evidence. Completed capture and empty results do not prove full history.';
-
 /** Serves one private LocalDirect period comparison over the existing no-UI stdio frames. */
 export async function serveSyntheticLocalDirectPeriodComparison(
   marker: unknown,
@@ -684,30 +682,22 @@ async function serveLocalDirect(
         });
         return;
       }
-      let page: JsonValue;
-      let compactPage: string;
+      let result: JsonValue;
       try {
         const bytes = encodeUtf8(await canonicalText(argumentsValue));
         if (!bytes) return error(id, -32602, 'Invalid tool arguments');
-        page = await readPrivatePeriodComparisonPage(bytes, comparison.capability!);
+        const page = await readPrivatePeriodComparisonPage(bytes, comparison.capability!);
         const assessment = member(member(page, 'metadata'), 'history_assessment');
         const assessmentVersion = member(assessment, 'schema_version');
         if (string(member(assessment, 'schema')) !== 'healthmd.history_assessment' ||
             assessmentVersion?.kind !== 'number' || assessmentVersion.lexeme !== '1') {
           return error(id, -32603, 'Internal error');
         }
-        compactPage = await canonicalText(page);
+        result = await presentQueryToolResult(page, { isError: false, apps: appsComparison });
       } catch {
         return error(id, -32603, 'Internal error');
       }
-      return respond(id, { result: object({
-        content: list([
-          object({ text: text(compactPage), type: text('text') }),
-          object({ text: text(comparisonHistory), type: text('text') }),
-        ]),
-        isError: bool(false),
-        ...(appsComparison ? { structuredContent: page } : {}),
-      }) });
+      return respond(id, { result });
     }
     const tool = string(member(params, 'name'));
     let expectedTool = 'healthmd_capabilities';

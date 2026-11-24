@@ -1,0 +1,169 @@
+{
+  "cases": [
+    {
+      "apps": false,
+      "include_png": false,
+      "input_json_utf8": "{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[]}",
+      "is_error": false,
+      "name": "ordinary-legacy",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"items\\\":[],\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"},{\"text\":\"History: legacy/unassessed. Completed capture and empty results do not prove full history.\",\"type\":\"text\"}],\"isError\":false}"
+    },
+    {
+      "apps": true,
+      "include_png": false,
+      "input_json_utf8": "{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[]}",
+      "is_error": false,
+      "name": "apps-legacy",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"items\\\":[],\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"},{\"text\":\"History: legacy/unassessed. Completed capture and empty results do not prove full history.\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"items\":[],\"schema\":\"healthmd.query_response\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "include_png": false,
+      "input_json_utf8": "{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[],\"metadata\":{\"history_assessment\":{\"schema\":\"healthmd.history_assessment\",\"schema_version\":1}}}",
+      "is_error": false,
+      "name": "apps-schema-only-supplied",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"items\\\":[],\\\"metadata\\\":{\\\"history_assessment\\\":{\\\"schema\\\":\\\"healthmd.history_assessment\\\",\\\"schema_version\\\":1}},\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"},{\"text\":\"History: supplied assessment metadata is unverified by this presenter; it is not current permission or full-history certification. See original metadata for timestamp, scope and sample-END evidence. Completed capture and empty results do not prove full history.\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"items\":[],\"metadata\":{\"history_assessment\":{\"schema\":\"healthmd.history_assessment\",\"schema_version\":1}},\"schema\":\"healthmd.query_response\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "include_png": false,
+      "input_json_utf8": "{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[],\"metadata\":{\"history_assessment\":{\"schema\":\"healthmd.history_assessment\",\"schema_version\":2}}}",
+      "is_error": false,
+      "name": "apps-unsupported",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"items\\\":[],\\\"metadata\\\":{\\\"history_assessment\\\":{\\\"schema\\\":\\\"healthmd.history_assessment\\\",\\\"schema_version\\\":2}},\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"},{\"text\":\"History: unsupported assessment semantics, preserved opaquely; historical access is unverified.\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"items\":[],\"metadata\":{\"history_assessment\":{\"schema\":\"healthmd.history_assessment\",\"schema_version\":2}},\"schema\":\"healthmd.query_response\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "include_png": false,
+      "input_json_utf8": "{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[],\"metadata\":{\"history_assessment\":null}}",
+      "is_error": false,
+      "name": "apps-invalid",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"items\\\":[],\\\"metadata\\\":{\\\"history_assessment\\\":null},\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"},{\"text\":\"History: invalid supplied evidence; historical access is unverified.\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"items\":[],\"metadata\":{\"history_assessment\":null},\"schema\":\"healthmd.query_response\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "include_png": false,
+      "input_json_utf8": "{\"schema\":\"healthmd.mcp_query_pages\",\"schema_version\":1,\"pages\":[{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[],\"metadata\":{\"history_assessment\":{\"schema\":\"healthmd.history_assessment\",\"schema_version\":1,\"status\":\"complete\"}}},{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[],\"metadata\":{\"history_assessment\":{\"schema\":\"healthmd.history_assessment\",\"schema_version\":2}}},{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[]},{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[],\"metadata\":{\"history_assessment\":null}},{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[],\"metadata\":{\"history_assessment\":{\"schema\":\"healthmd.history_assessment\",\"schema_version\":1,\"status\":\"complete\"}}},{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[]},{\"schema\":\"healthmd.agent_data_records\"}]}",
+      "is_error": false,
+      "name": "apps-grouped-order-and-dedup",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"pages\\\":[{\\\"items\\\":[],\\\"metadata\\\":{\\\"history_assessment\\\":{\\\"schema\\\":\\\"healthmd.history_assessment\\\",\\\"schema_version\\\":1,\\\"status\\\":\\\"complete\\\"}},\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1},{\\\"items\\\":[],\\\"metadata\\\":{\\\"history_assessment\\\":{\\\"schema\\\":\\\"healthmd.history_assessment\\\",\\\"schema_version\\\":2}},\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1},{\\\"items\\\":[],\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1},{\\\"items\\\":[],\\\"metadata\\\":{\\\"history_assessment\\\":null},\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1},{\\\"items\\\":[],\\\"metadata\\\":{\\\"history_assessment\\\":{\\\"schema\\\":\\\"healthmd.history_assessment\\\",\\\"schema_version\\\":1,\\\"status\\\":\\\"complete\\\"}},\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1},{\\\"items\\\":[],\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1},{\\\"schema\\\":\\\"healthmd.agent_data_records\\\"}],\\\"schema\\\":\\\"healthmd.mcp_query_pages\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"},{\"text\":\"History: invalid supplied evidence; historical access is unverified.\",\"type\":\"text\"},{\"text\":\"History: legacy/unassessed. Completed capture and empty results do not prove full history.\",\"type\":\"text\"},{\"text\":\"History: supplied assessment metadata is unverified by this presenter; it is not current permission or full-history certification. See original metadata for timestamp, scope and sample-END evidence. Completed capture and empty results do not prove full history.\",\"type\":\"text\"},{\"text\":\"History: unsupported assessment semantics, preserved opaquely; historical access is unverified.\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"pages\":[{\"items\":[],\"metadata\":{\"history_assessment\":{\"schema\":\"healthmd.history_assessment\",\"schema_version\":1,\"status\":\"complete\"}},\"schema\":\"healthmd.query_response\",\"schema_version\":1},{\"items\":[],\"metadata\":{\"history_assessment\":{\"schema\":\"healthmd.history_assessment\",\"schema_version\":2}},\"schema\":\"healthmd.query_response\",\"schema_version\":1},{\"items\":[],\"schema\":\"healthmd.query_response\",\"schema_version\":1},{\"items\":[],\"metadata\":{\"history_assessment\":null},\"schema\":\"healthmd.query_response\",\"schema_version\":1},{\"items\":[],\"metadata\":{\"history_assessment\":{\"schema\":\"healthmd.history_assessment\",\"schema_version\":1,\"status\":\"complete\"}},\"schema\":\"healthmd.query_response\",\"schema_version\":1},{\"items\":[],\"schema\":\"healthmd.query_response\",\"schema_version\":1},{\"schema\":\"healthmd.agent_data_records\"}],\"schema\":\"healthmd.mcp_query_pages\",\"schema_version\":1}}"
+    },
+    {
+      "apps": false,
+      "include_png": false,
+      "input_json_utf8": "{\"schema\":\"healthmd.mcp_query_pages\",\"schema_version\":1,\"pages\":[{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[],\"metadata\":{\"history_assessment\":{\"schema\":\"healthmd.history_assessment\",\"schema_version\":2}}},{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[],\"metadata\":{\"history_assessment\":null}},{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[],\"metadata\":{\"history_assessment\":{\"schema\":\"healthmd.history_assessment\",\"schema_version\":1,\"status\":\"complete\"}}},{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[]},{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[],\"metadata\":{\"history_assessment\":null}}]}",
+      "is_error": false,
+      "name": "ordinary-grouped-order-and-dedup",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"pages\\\":[{\\\"items\\\":[],\\\"metadata\\\":{\\\"history_assessment\\\":{\\\"schema\\\":\\\"healthmd.history_assessment\\\",\\\"schema_version\\\":2}},\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1},{\\\"items\\\":[],\\\"metadata\\\":{\\\"history_assessment\\\":null},\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1},{\\\"items\\\":[],\\\"metadata\\\":{\\\"history_assessment\\\":{\\\"schema\\\":\\\"healthmd.history_assessment\\\",\\\"schema_version\\\":1,\\\"status\\\":\\\"complete\\\"}},\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1},{\\\"items\\\":[],\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1},{\\\"items\\\":[],\\\"metadata\\\":{\\\"history_assessment\\\":null},\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1}],\\\"schema\\\":\\\"healthmd.mcp_query_pages\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"},{\"text\":\"History: invalid supplied evidence; historical access is unverified.\",\"type\":\"text\"},{\"text\":\"History: legacy/unassessed. Completed capture and empty results do not prove full history.\",\"type\":\"text\"},{\"text\":\"History: supplied assessment metadata is unverified by this presenter; it is not current permission or full-history certification. See original metadata for timestamp, scope and sample-END evidence. Completed capture and empty results do not prove full history.\",\"type\":\"text\"},{\"text\":\"History: unsupported assessment semantics, preserved opaquely; historical access is unverified.\",\"type\":\"text\"}],\"isError\":false}"
+    },
+    {
+      "apps": true,
+      "include_png": false,
+      "input_json_utf8": "{\"schema\":\"healthmd.mcp_query_pages\",\"schema_version\":1,\"pages\":[]}",
+      "is_error": false,
+      "name": "grouped-empty",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"pages\\\":[],\\\"schema\\\":\\\"healthmd.mcp_query_pages\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"pages\":[],\"schema\":\"healthmd.mcp_query_pages\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "include_png": false,
+      "input_json_utf8": "{\"schema\":\"healthmd.mcp_query_pages\",\"schema_version\":1,\"pages\":null}",
+      "is_error": false,
+      "name": "grouped-shape-opaque",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"pages\\\":null,\\\"schema\\\":\\\"healthmd.mcp_query_pages\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"pages\":null,\"schema\":\"healthmd.mcp_query_pages\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "include_png": false,
+      "input_json_utf8": "{\"schema\":\"healthmd.mcp_query_pages\",\"schema_version\":1,\"pages\":[{},null,[],5,{\"schema\":\"healthmd.query_response\",\"schema_version\":7,\"items\":[]},{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[]}]}",
+      "is_error": false,
+      "name": "grouped-native-filter",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"pages\\\":[{},null,[],5,{\\\"items\\\":[],\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":7},{\\\"items\\\":[],\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1}],\\\"schema\\\":\\\"healthmd.mcp_query_pages\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"},{\"text\":\"History: legacy/unassessed. Completed capture and empty results do not prove full history.\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"pages\":[{},null,[],5,{\"items\":[],\"schema\":\"healthmd.query_response\",\"schema_version\":7},{\"items\":[],\"schema\":\"healthmd.query_response\",\"schema_version\":1}],\"schema\":\"healthmd.mcp_query_pages\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "include_png": false,
+      "input_json_utf8": "{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[],\"metadata\":[]}",
+      "is_error": false,
+      "name": "direct-opaque-metadata-value",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"items\\\":[],\\\"metadata\\\":[],\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"},{\"text\":\"History: legacy/unassessed. Completed capture and empty results do not prove full history.\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"items\":[],\"metadata\":[],\"schema\":\"healthmd.query_response\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "include_png": false,
+      "input_json_utf8": "{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[],\"pages\":[{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[],\"metadata\":{\"history_assessment\":{\"schema\":\"healthmd.history_assessment\",\"schema_version\":2}}}]}",
+      "is_error": false,
+      "name": "direct-pages-field-takes-precedence",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"items\\\":[],\\\"pages\\\":[{\\\"items\\\":[],\\\"metadata\\\":{\\\"history_assessment\\\":{\\\"schema\\\":\\\"healthmd.history_assessment\\\",\\\"schema_version\\\":2}},\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1}],\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"},{\"text\":\"History: unsupported assessment semantics, preserved opaquely; historical access is unverified.\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"items\":[],\"pages\":[{\"items\":[],\"metadata\":{\"history_assessment\":{\"schema\":\"healthmd.history_assessment\",\"schema_version\":2}},\"schema\":\"healthmd.query_response\",\"schema_version\":1}],\"schema\":\"healthmd.query_response\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "include_png": false,
+      "input_json_utf8": "{\"schema\":\"healthmd.query_response\",\"schema_version\":0,\"items\":[]}",
+      "is_error": false,
+      "name": "invalid-root-version",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"items\\\":[],\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":0}\",\"type\":\"text\"}],\"isError\":false}"
+    },
+    {
+      "apps": true,
+      "include_png": false,
+      "input_json_utf8": "{\"schema\":\"healthmd.query_response\",\"schema_version\":1.0}",
+      "is_error": false,
+      "name": "invalid-root-float-version",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1.0}\",\"type\":\"text\"}],\"isError\":false}"
+    },
+    {
+      "apps": true,
+      "include_png": false,
+      "input_json_utf8": "{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"metadata\":{\"history_assessment\":{\"schema\":\"healthmd.history_assessment\",\"schema_version\":1e0}}}",
+      "is_error": false,
+      "name": "invalid-assessment-float-version",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"metadata\\\":{\\\"history_assessment\\\":{\\\"schema\\\":\\\"healthmd.history_assessment\\\",\\\"schema_version\\\":1.0}},\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"},{\"text\":\"History: unsupported assessment semantics, preserved opaquely; historical access is unverified.\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"metadata\":{\"history_assessment\":{\"schema\":\"healthmd.history_assessment\",\"schema_version\":1.0}},\"schema\":\"healthmd.query_response\",\"schema_version\":1}}"
+    },
+    {
+      "apps": true,
+      "include_png": false,
+      "input_json_utf8": "{\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"items\":[],\"metadata\":{\"history_assessment\":{\"schema\":\"healthmd.history_assessment\",\"schema_version\":1,\"status\":\"complete\"}}}",
+      "is_error": true,
+      "name": "structured-retained-on-marked-error",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"items\\\":[],\\\"metadata\\\":{\\\"history_assessment\\\":{\\\"schema\\\":\\\"healthmd.history_assessment\\\",\\\"schema_version\\\":1,\\\"status\\\":\\\"complete\\\"}},\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":true,\"structuredContent\":{\"items\":[],\"metadata\":{\"history_assessment\":{\"schema\":\"healthmd.history_assessment\",\"schema_version\":1,\"status\":\"complete\"}},\"schema\":\"healthmd.query_response\",\"schema_version\":1}}"
+    },
+    {
+      "apps": false,
+      "include_png": false,
+      "input_json_utf8": "{\"message\":\"Synthetic\\n\\\"error\\\"\",\"error\":\"synthetic\"}",
+      "is_error": true,
+      "name": "ordinary-untyped-error",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"error\\\":\\\"synthetic\\\",\\\"message\\\":\\\"Synthetic\\\\n\\\\\\\"error\\\\\\\"\\\"}\",\"type\":\"text\"}],\"isError\":true}"
+    },
+    {
+      "apps": true,
+      "include_png": false,
+      "input_json_utf8": "{\"message\":\"Synthetic\\n\\\"error\\\"\",\"error\":\"synthetic\"}",
+      "is_error": true,
+      "name": "apps-untyped-error",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"error\\\":\\\"synthetic\\\",\\\"message\\\":\\\"Synthetic\\\\n\\\\\\\"error\\\\\\\"\\\"}\",\"type\":\"text\"}],\"isError\":true}"
+    },
+    {
+      "apps": true,
+      "include_png": false,
+      "input_json_utf8": "{\"schema\":\"healthmd.agent_data_records\",\"schema_version\":1,\"items\":[]}",
+      "is_error": false,
+      "name": "apps-non-query-data",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"items\\\":[],\\\"schema\\\":\\\"healthmd.agent_data_records\\\",\\\"schema_version\\\":1}\",\"type\":\"text\"}],\"isError\":false}"
+    },
+    {
+      "apps": true,
+      "include_png": false,
+      "input_json_utf8": "{\"schema_version\":1,\"schema\":\"other\",\"schema\":\"healthmd.query_response\",\"wide\":9007199254740993,\"wide\":18446744073709551615,\"signed\":-9223372036854775808,\"decimal\":0.10000000000000001,\"\":\"second\",\"𐐀\":\"third\",\"\\\"\\n\":\"first\"}",
+      "is_error": false,
+      "name": "canonical-last-keys-wide-scalars",
+      "result_json_utf8": "{\"content\":[{\"text\":\"{\\\"\\\\\\\"\\\\n\\\":\\\"first\\\",\\\"decimal\\\":0.1,\\\"schema\\\":\\\"healthmd.query_response\\\",\\\"schema_version\\\":1,\\\"signed\\\":-9223372036854775808,\\\"wide\\\":18446744073709551615,\\\"\\\":\\\"second\\\",\\\"𐐀\\\":\\\"third\\\"}\",\"type\":\"text\"},{\"text\":\"History: legacy/unassessed. Completed capture and empty results do not prove full history.\",\"type\":\"text\"}],\"isError\":false,\"structuredContent\":{\"\\\"\\n\":\"first\",\"decimal\":0.1,\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"signed\":-9223372036854775808,\"wide\":18446744073709551615,\"\":\"second\",\"𐐀\":\"third\"}}"
+    }
+  ],
+  "source": {
+    "commit": "13575e0ea924ee6ace2a2e6be348a264fbd76f5f",
+    "receipt_sha256": "82efc6d84d830cf4c4eb8cd83db2a7c74953e0ad028a5cb45bf51f923dd05a1b",
+    "result_sha256": "067030a7a6fe1b3c851ba36a210e79d1d45a1821a35c88306c4aee14c8a46c4e"
+  }
+}

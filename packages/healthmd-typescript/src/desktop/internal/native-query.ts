@@ -50,12 +50,12 @@ export function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
   return true;
 }
 
-export async function canonical(value: JsonValue): Promise<Uint8Array> {
+export async function canonical(value: JsonValue, yieldToHost = tick): Promise<Uint8Array> {
   const chunks: Uint8Array[] = [];
   let length = 0;
   await losslessJson.writeCanonical(value, {
     async write(chunk) { chunks.push(chunk); length += chunk.length; },
-  }, tick);
+  }, yieldToHost);
   const bytes = new Uint8Array(length);
   let at = 0;
   for (const chunk of chunks) { bytes.set(chunk, at); at += chunk.length; }
