@@ -301,7 +301,7 @@ function profileIndex(config: Config): ProfileIndex {
     outputs
   };
 }
-type SdkProfile = 'android_frozen_v4' | 'apple_health_data_v8';
+type SdkProfile = 'android_frozen_v4' | 'android_analytical_v5' | 'apple_health_data_v8';
 
 function validateConfig(config: Config, deps: AndroidFrozenSdkDependencies, profile: SdkProfile): ProfileIndex {
   const successor = ['apple_health_data_v11', 'android_sleep_v6'].includes(config.profile);
@@ -324,6 +324,9 @@ function validateConfig(config: Config, deps: AndroidFrozenSdkDependencies, prof
   if (config.selected.some(id => !index.selections.has(id)) || config.disabled.some(key => !index.outputs.has(key))) fail('invalid_semantic_config');
   if (!config.profile.startsWith('apple_') && config.periods.length > 0) fail('unsupported_semantic_operation');
   if (config.profile !== profile) fail('host_scope_unsupported');
+  if (profile === 'android_analytical_v5' &&
+      (config.zone !== 'UTC' || config.revision !== 1 || config.disabled.length !== 0 ||
+        config.retainExtensions || config.periods.length !== 0)) fail('host_scope_unsupported');
   if (profile === 'apple_health_data_v8' &&
       (config.zone !== 'UTC' || config.revision !== 1 || config.selected.length !== 1 ||
         config.selected[0] !== 'steps' || config.disabled.length !== 0 ||
@@ -946,6 +949,11 @@ function validateAppleV8StepsBatch(batch: Batch, deps: AndroidFrozenSdkDependenc
 
 export function createAndroidFrozenSdkSemanticSession(configBytes: Uint8Array, deps: AndroidFrozenSdkDependencies): Promise<AndroidFrozenSdkSemanticSession> {
   return createSdkSemanticSession(configBytes, deps, 'android_frozen_v4');
+}
+
+/** Internal semantic comparison for the Android analytical daily profile. */
+export function createAndroidAnalyticalV5SdkSemanticSession(configBytes: Uint8Array, deps: AndroidFrozenSdkDependencies): Promise<AndroidFrozenSdkSemanticSession> {
+  return createSdkSemanticSession(configBytes, deps, 'android_analytical_v5');
 }
 
 /** Internal candidate for a single historical Apple UTC steps aggregate. */

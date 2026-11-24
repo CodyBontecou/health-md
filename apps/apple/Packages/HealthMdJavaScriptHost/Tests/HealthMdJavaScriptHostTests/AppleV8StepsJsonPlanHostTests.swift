@@ -615,7 +615,7 @@ private struct AppleV8IncumbentRegistryWitness: Decodable {
     }
 
     let currentURL = try #require(HealthMdAppleV8StepsJSONShadowHost.packagedBundleURL)
-    var bundles = [(currentURL, "4379d902e6cfcfe0a059c3d87e44a815bbb7870e87f2eef380ef981ca201946e")]
+    var bundles = [(currentURL, "ea9784f992459415cd96e94c2d3e2745560dfc61330f1ff187e706ffba252327")]
     if let path = ProcessInfo.processInfo.environment["HEALTHMD_APPLE_V8_ARCHIVED_PLAN_TEST_ASSET"] {
         try #require(path.hasPrefix("/") && path.hasSuffix(
             "/HealthMdJavaScriptHost_HealthMdJavaScriptHostTests.bundle/Contents/Resources/Fixtures/apple-v8-steps-json-plan-host.js"
@@ -819,8 +819,8 @@ private func assertAppleV8MixedPlan(
     let (oracle, _) = try AppleV8MixedPlanOracle.load()
     let resource = try #require(HealthMdAppleV8StepsJSONMarkdownShadowHost.packagedBundleURL)
     let asset = try Data(contentsOf: resource)
-    try #require(asset.count == 1_498_853)
-    try #require(sha256Hex(asset) == "bdd261ec7f1f7f7206442bc29b63f0b4ec0707f636ef61a2394ab6f0d5f5e364")
+    try #require(asset.count == 1_499_434)
+    try #require(sha256Hex(asset) == "3d8c29d43ace8248ab44f5bd855c3f4e9c98213ce0e0961f8f91c52dab38362c")
     let request = try oracle.actual.request()
     let expected = Data(oracle.actual.expected_plan_utf8.utf8)
     try #require(expected.count == 1_897)
@@ -935,7 +935,7 @@ private struct AppleV7HistoricalPlanOracle: Decodable {
     let script = try #require(String(data: scriptBytes, encoding: .utf8))
     let retainedURL = try #require(HealthMdAppleV8StepsJSONShadowHost.packagedBundleURL)
     let retainedBytes = try Data(contentsOf: retainedURL)
-    try #require(sha256Hex(retainedBytes) == "4379d902e6cfcfe0a059c3d87e44a815bbb7870e87f2eef380ef981ca201946e")
+    try #require(sha256Hex(retainedBytes) == "ea9784f992459415cd96e94c2d3e2745560dfc61330f1ff187e706ffba252327")
 
     let first = try AppleV8PlanTestHost(script: script, route: .historicalV7Json)
     let second = try AppleV8PlanTestHost(script: script, route: .historicalV7Json)
@@ -1047,7 +1047,7 @@ private struct AppleV11RangePlanOracle: Decodable {
 
     let retainedURL = try #require(HealthMdAppleV8StepsJSONShadowHost.packagedBundleURL)
     let retainedScript = try Data(contentsOf: retainedURL)
-    #expect(sha256Hex(retainedScript) == "4379d902e6cfcfe0a059c3d87e44a815bbb7870e87f2eef380ef981ca201946e")
+    #expect(sha256Hex(retainedScript) == "ea9784f992459415cd96e94c2d3e2745560dfc61330f1ff187e706ffba252327")
     let retainedFixture = try #require(Bundle.module.url(
         forResource: "apple-v8-steps-json-plan-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
     ))

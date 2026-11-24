@@ -39,6 +39,7 @@ default: throw new Error("host_unavailable");
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SemanticFailure = void 0;
 exports.createAndroidFrozenSdkSemanticSession = createAndroidFrozenSdkSemanticSession;
+exports.createAndroidAnalyticalV5SdkSemanticSession = createAndroidAnalyticalV5SdkSemanticSession;
 exports.createAppleV8StepsSemanticSession = createAppleV8StepsSemanticSession;
 const registry_js_1 = require("../generated/registry.js");
 const shadow_domain_policy_js_1 = require("../generated/shadow-domain-policy.js");
@@ -335,6 +336,10 @@ function validateConfig(config, deps, profile) {
     if (!config.profile.startsWith('apple_') && config.periods.length > 0)
         fail('unsupported_semantic_operation');
     if (config.profile !== profile)
+        fail('host_scope_unsupported');
+    if (profile === 'android_analytical_v5' &&
+        (config.zone !== 'UTC' || config.revision !== 1 || config.disabled.length !== 0 ||
+            config.retainExtensions || config.periods.length !== 0))
         fail('host_scope_unsupported');
     if (profile === 'apple_health_data_v8' &&
         (config.zone !== 'UTC' || config.revision !== 1 || config.selected.length !== 1 ||
@@ -929,6 +934,10 @@ function validateAppleV8StepsBatch(batch, deps) {
 }
 function createAndroidFrozenSdkSemanticSession(configBytes, deps) {
     return createSdkSemanticSession(configBytes, deps, 'android_frozen_v4');
+}
+/** Internal semantic comparison for the Android analytical daily profile. */
+function createAndroidAnalyticalV5SdkSemanticSession(configBytes, deps) {
+    return createSdkSemanticSession(configBytes, deps, 'android_analytical_v5');
 }
 /** Internal candidate for a single historical Apple UTC steps aggregate. */
 function createAppleV8StepsSemanticSession(configBytes, deps) {
