@@ -8,6 +8,7 @@ import {
   planAndroidV5RichKotlinFourFormats,
 } from '../dist/operations/android-v5-rich-json-singleton-plan.js';
 import { createV5FourFormatShadowControl } from '../dist/operations/android-v5-native-bound-shadow-control.js';
+import { createV5CapturedShadowControl } from '../dist/operations/android-v5-captured-shadow-control.js';
 import { createShadowTestPorts } from './helpers/shadow-ports.mjs';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -177,6 +178,51 @@ test('maintained debug control accepts one bounded plan and cancels between arti
         assert.equal(finishes, 11);
       }
       assert.equal((await send('planBoundV5FourFormats')).ok, false);
+      assert.deepEqual(await send('disposeSession'), { ok: true, result: null });
+      assert.equal(host.inspection().hashCount, 0);
+    } finally {
+      await host.dispose();
+    }
+  }
+});
+
+test('the four-format control reduces the original capture and validates the retained semantic digest', async () => {
+  const { binding, rebound, sessionId } = writerBoundInput();
+  const source = readFileSync(new URL('./fixtures/android-v5-rich-native-semantic-input-v1.json', import.meta.url));
+  assert.equal(digest(source), 'c004cc7780d81e7ee604d09f7536c0a1275090f9f87a031fbc2eb5d41844c66c');
+  const [original] = JSON.parse(source).cases;
+  const oldSession = JSON.parse(original.configurationUtf8).session_id;
+  const configuration = Buffer.from(original.configurationUtf8.replaceAll(oldSession, sessionId));
+  const batch = Buffer.from(original.batchUtf8.replaceAll(oldSession, sessionId));
+  const capture = [Buffer.from(JSON.stringify({ configuration: digest(configuration), batch: digest(batch) })),
+    configuration, batch.subarray(0, 65_536), batch.subarray(65_536)];
+
+  for (const crossed of [false, true]) {
+    const host = createShadowTestPorts();
+    const control = createV5CapturedShadowControl(host.ports);
+    const send = async (op, bytes = Buffer.alloc(0), index) =>
+      JSON.parse(await control.execute(JSON.stringify({ version: 1, op, index }), bytes.toString('base64')));
+    const frameSha256 = crossed ? { ...binding.frameSha256, semanticResult: '0'.repeat(64) } : binding.frameSha256;
+    const render = [Buffer.from(JSON.stringify({ ...binding, frameSha256 })), rebound.renderConfiguration,
+      rebound.renderBatch.subarray(0, 65_536), rebound.renderBatch.subarray(65_536)];
+    try {
+      for (const [index, bytes] of capture.entries()) {
+        assert.deepEqual(await send('acceptV5CapturedSemanticPart', bytes, index),
+          { ok: true, result: { nextPart: index + 1 } });
+      }
+      assert.deepEqual(await send('produceV5CapturedSemantic'), { ok: true, result: null });
+      for (const [index, bytes] of render.entries()) {
+        assert.deepEqual(await send('acceptBoundV5FourFormatsPart', bytes, index),
+          { ok: true, result: { nextPart: index + 1 } });
+      }
+      const reply = await send('planBoundV5FourFormats');
+      if (crossed) {
+        assert.deepEqual(reply, { ok: false, error: { stage: 'render', code: 'invalid_request', message: 'invalid_request' } });
+      } else {
+        const native = await planAndroidV5NativeBoundKotlinFourFormats(host.ports, rebound, binding);
+        assert.deepEqual(reply, { ok: true, result: { plan: native.plan,
+          chunksBase64: expected.items.map(item => item.content_base64) } });
+      }
       assert.deepEqual(await send('disposeSession'), { ok: true, result: null });
       assert.equal(host.inspection().hashCount, 0);
     } finally {

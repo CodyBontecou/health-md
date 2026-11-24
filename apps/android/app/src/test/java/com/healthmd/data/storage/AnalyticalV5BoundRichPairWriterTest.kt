@@ -16,6 +16,7 @@ import com.healthmd.data.settings.SettingsRepositoryImpl
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.AndroidExportProfile
 import com.healthmd.domain.exportengine.ExportArtifactPlanComparator
+import com.healthmd.domain.exportengine.ExportArtifactMismatchDimension
 import com.healthmd.domain.exportengine.ExportEngineMode
 import com.healthmd.domain.exportengine.ExportEnginePin
 import com.healthmd.domain.exportengine.ExportRenderInput
@@ -101,6 +102,9 @@ class AnalyticalV5BoundRichPairWriterTest {
     @Test fun richCsvUsesTheSameJniSnapshotsBeforeTheNativeWriter() = verifyScope(V5BoundComparison.RICH_CSV)
 
     @Test fun followingRichCsvMatchesBeforeTheNativeWriter() = verifyScope(V5BoundComparison.RICH_CSV, Owner.FOLLOWING)
+
+    @Test fun richFourFormatsUseTheSameJniCaptureAndPreserveBothRustDifferences() =
+        verifyScope(V5BoundComparison.FOUR_FORMATS)
 
     private fun verifyScope(scope: V5BoundComparison, owner: Owner = Owner.ORIGINAL): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
@@ -189,6 +193,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                 assertEquals(1954, capture.configurationBytes().size)
                 assertEquals(if (owner == Owner.ORIGINAL) 77_736 else 77_735, capture.batchBytes().size)
                 val expectedFrames = when (scope) {
+                    V5BoundComparison.FOUR_FORMATS -> listOf(1243, 94_888, 41_564)
                     V5BoundComparison.RICH_JSON -> owner.jsonFrames
                     V5BoundComparison.RICH_CSV -> owner.csvFrames
                     else -> null
@@ -222,7 +227,15 @@ class AnalyticalV5BoundRichPairWriterTest {
                 nativePlanner = { native.plan(it).also(nativePlans::add) },
                 rustPlanner = { request ->
                     retained.plan(request).also {
-                        assertTrue(ExportArtifactPlanComparator().compare(nativePlans.single(), it.plan).matches)
+                        val comparison = ExportArtifactPlanComparator().compare(nativePlans.single(), it.plan)
+                        if (expectedScope == V5BoundComparison.FOUR_FORMATS) {
+                            val differences = setOf(ExportArtifactMismatchDimension.ARTIFACT_ID,
+                                ExportArtifactMismatchDimension.SHA256, ExportArtifactMismatchDimension.BYTES)
+                            assertEquals(mapOf(0 to differences, 1 to differences),
+                                comparison.mismatches.groupBy { mismatch -> mismatch.artifactIndex }
+                                    .mapValues { (_, mismatches) -> mismatches.map { mismatch -> mismatch.dimension }.toSet() })
+                            assertEquals(6, comparison.mismatches.size)
+                        } else assertTrue(comparison.matches)
                         if (case == Case.UNMARKED || case == Case.PINNED) assertEquals(null, it.v5BoundComparisonInput)
                         else assertSame(offers.single(), it.v5BoundComparisonInput)
                     }
@@ -241,9 +254,17 @@ class AnalyticalV5BoundRichPairWriterTest {
             assertTrue((if (case == Case.UNMARKED) export() else withInteractiveRouteConsent { export() }).isFullSuccess)
             val nativePlan = nativePlans.single()
             assertSame(nativePlan, selections.single().plan)
-            val expectedIndices = expectedScope.formats.map { format -> if (format == ExportFormat.JSON) 0 else 1 }
-            assertEquals(expectedIndices.map(owner.counts::get), nativePlan.items.map { it.byteCount })
-            assertEquals(expectedIndices.map(owner.digests::get), nativePlan.items.map { it.sha256 })
+            if (expectedScope == V5BoundComparison.FOUR_FORMATS) {
+                assertEquals(listOf(8_239uL, 4_211uL) + owner.counts, nativePlan.items.map { it.byteCount })
+                assertEquals(listOf(
+                    "183214903c4a36846c2fafcb4e8a8e8fb8b2b8521b90f5315233ac827382b6cb",
+                    "94bb0afe018d29a7cd43b2aaebafcd8e610e0ed2aa167aff0876c0e6d7502558",
+                ) + owner.digests, nativePlan.items.map { it.sha256 })
+            } else {
+                val expectedIndices = expectedScope.formats.map { format -> if (format == ExportFormat.JSON) 0 else 1 }
+                assertEquals(expectedIndices.map(owner.counts::get), nativePlan.items.map { it.byteCount })
+                assertEquals(expectedIndices.map(owner.digests::get), nativePlan.items.map { it.sha256 })
+            }
             assertEquals(List(expectedScope.formats.size) { "wt" }, destination.outputModes)
             assertEquals(nativePlan.items.map { originalIds.getValue(it.relativePath) }, destination.outputDocumentIds)
             assertEquals(originalIds, destination.outputIdsByPath())
