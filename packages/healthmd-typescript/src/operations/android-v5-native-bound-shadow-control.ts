@@ -3,14 +3,15 @@ import { encodeBase64UrlNoPad } from '../encoding/base64-url.js';
 import { decodeUtf8 } from '../encoding/utf8.js';
 import type { DailyShadowControl } from './daily-shadow-control.js';
 import {
-  AndroidV5RichJsonSingletonFailure, androidV5RichJsonCsvFrameSizes, androidV5RichJsonFrameSizes,
+  AndroidV5RichJsonSingletonFailure, androidV5RichCsvFrameSizes, androidV5RichJsonCsvFrameSizes, androidV5RichJsonFrameSizes,
+  planAndroidV5NativeBoundRichCsv,
   planAndroidV5NativeBoundKotlinFourFormats, planAndroidV5NativeBoundRichJson, planAndroidV5NativeSizedRichJsonCsv,
   type AndroidV5NativeSizedRichJsonCsvBinding, type AndroidV5RichJsonSingletonPorts,
 } from './android-v5-rich-json-singleton-plan.js';
 
 const bindingLength = 488;
 const batchChunkLength = 65_536;
-type FrameLengths = readonly [number, number, number, number, number];
+type FrameLengths = readonly number[];
 const dispose = '{"version":1,"op":"disposeSession"}';
 
 function base64(bytes: Uint8Array): string {
@@ -29,6 +30,15 @@ const success = (result: unknown) => JSON.stringify({ ok: true, result });
 const failure = (stage: 'host' | 'render', code: string) =>
   JSON.stringify({ ok: false, error: { stage, code, message: code } });
 
+function frameLengths({ renderConfiguration, renderBatch, semanticResult }: {
+  readonly renderConfiguration: number;
+  readonly renderBatch: number;
+  readonly semanticResult: number;
+}): FrameLengths {
+  const parts = renderBatch <= batchChunkLength ? [renderBatch] : [batchChunkLength, renderBatch - batchChunkLength];
+  return [bindingLength, renderConfiguration, ...parts, semanticResult];
+}
+
 /** One private native-owned receipt. The host supplies custody, digests and scheduling. */
 export function createV5FourFormatShadowControl(ports: AndroidV5RichJsonSingletonPorts): DailyShadowControl {
   return createV5NativeBoundShadowControl(ports, [[bindingLength, 1243, batchChunkLength, 29_352, 41_564]],
@@ -37,21 +47,22 @@ export function createV5FourFormatShadowControl(ports: AndroidV5RichJsonSingleto
 
 /** Comparison of a native-bound rich JSON/CSV pair, with a separate command surface. */
 export function createV5RichPairShadowControl(ports: AndroidV5RichJsonSingletonPorts): DailyShadowControl {
-  const shapes = androidV5RichJsonCsvFrameSizes.map((frame): FrameLengths =>
-    [bindingLength, frame.renderConfiguration, batchChunkLength, frame.renderBatch - batchChunkLength, frame.semanticResult]);
-  return createV5NativeBoundShadowControl(ports, shapes,
+  return createV5NativeBoundShadowControl(ports, androidV5RichJsonCsvFrameSizes.map(frameLengths),
     'acceptBoundV5RichPairPart', 'planBoundV5RichPair', planAndroidV5NativeSizedRichJsonCsv);
 }
 
 /** JSON-only comparison for the measured native-owned shapes. */
 export function createV5RichJsonShadowControl(ports: AndroidV5RichJsonSingletonPorts): DailyShadowControl {
-  const shapes = androidV5RichJsonFrameSizes.map((frame): FrameLengths =>
-    [bindingLength, frame.renderConfiguration, batchChunkLength, frame.renderBatch - batchChunkLength, frame.semanticResult]);
-  return createV5NativeBoundShadowControl(ports, shapes,
+  return createV5NativeBoundShadowControl(ports, androidV5RichJsonFrameSizes.map(frameLengths),
     'acceptBoundV5RichJsonPart', 'planBoundV5RichJson', async (nativePorts, frames, binding) => {
       const { plan, artifactBytes } = await planAndroidV5NativeBoundRichJson(nativePorts, frames, binding);
       return { plan, artifactBytes: [artifactBytes] };
     });
+}
+
+export function createV5RichCsvShadowControl(ports: AndroidV5RichJsonSingletonPorts): DailyShadowControl {
+  return createV5NativeBoundShadowControl(ports, androidV5RichCsvFrameSizes.map(frameLengths),
+    'acceptBoundV5RichCsvPart', 'planBoundV5RichCsv', planAndroidV5NativeBoundRichCsv);
 }
 
 function createV5NativeBoundShadowControl(
@@ -80,14 +91,17 @@ function createV5NativeBoundShadowControl(
       }
       if (state !== 'receiving') return failure('render', 'invalid_request');
       const index = chunks.length;
-      if (index < 5 && control === JSON.stringify({ version: 1, op: acceptOperation, index })) {
-        const frame = decodeFrame(body, eligible.map(lengths => lengths[index]!));
+      if (control === JSON.stringify({ version: 1, op: acceptOperation, index })) {
+        const lengths = eligible.flatMap(shape => index < shape.length ? [shape[index]!] : []);
+        const frame = decodeFrame(body, lengths);
         if (frame === undefined) return failure('render', 'invalid_request');
         eligible = eligible.filter(lengths => lengths[index] === frame.length);
         chunks.push(frame);
         return success({ nextPart: chunks.length });
       }
-      if (index !== 5 || control !== finish || body !== '') return failure('render', 'invalid_request');
+      if (!eligible.some(shape => shape.length === index) || control !== finish || body !== '') {
+        return failure('render', 'invalid_request');
+      }
       state = 'running';
       try {
         const text = decodeUtf8(chunks[0]!);
@@ -95,16 +109,19 @@ function createV5NativeBoundShadowControl(
         let binding: AndroidV5NativeSizedRichJsonCsvBinding;
         try { binding = JSON.parse(text); } catch { return failure('render', 'invalid_request'); }
         if (JSON.stringify(binding) !== text) return failure('render', 'invalid_request');
-        const renderBatch = new Uint8Array(batchChunkLength + chunks[3]!.length);
-        renderBatch.set(chunks[2]!);
-        renderBatch.set(chunks[3]!, batchChunkLength);
+        let renderBatch = chunks[2]!;
+        if (index === 5) {
+          renderBatch = new Uint8Array(batchChunkLength + chunks[3]!.length);
+          renderBatch.set(chunks[2]!);
+          renderBatch.set(chunks[3]!, batchChunkLength);
+        }
         const result = await plan({
           sha256: ports.sha256,
           async yieldToHost() {
             await ports.yieldToHost();
             if (cancelled) throw stopped;
           },
-        }, { renderConfiguration: chunks[1]!, renderBatch, semanticResult: chunks[4]! }, binding);
+        }, { renderConfiguration: chunks[1]!, renderBatch, semanticResult: chunks[index - 1]! }, binding);
         if (cancelled) throw stopped;
         return success({ plan: result.plan, chunksBase64: result.artifactBytes.map(base64) });
       } catch (error) {

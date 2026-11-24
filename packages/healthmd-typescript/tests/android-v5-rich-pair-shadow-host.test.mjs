@@ -100,7 +100,8 @@ function frames(sample) {
     ...sample.binding,
     frameByteLength: { renderConfiguration: config.length, renderBatch: batch.length, semanticResult: semantic.length },
   }));
-  return [binding, config, batch.subarray(0, 65_536), batch.subarray(65_536), semantic];
+  const batchParts = batch.length <= 65_536 ? [batch] : [batch.subarray(0, 65_536), batch.subarray(65_536)];
+  return [binding, config, ...batchParts, semantic];
 }
 
 async function upload(host, parts, operation = accept) {
@@ -141,6 +142,45 @@ test('the packaged singleton reproduces both native JSON items and refuses mixed
   await upload(host, first.slice(0, 4), singletonAccept);
   assert.deepEqual(await host.execute(singletonAccept, second[4], { index: 4 }), invalid);
   assert.deepEqual(await host.execute(singletonFinish), invalid);
+  assert.deepEqual(host.trace(), { completedHashes: 0, yields: [], activeHashes: 0 });
+});
+
+function csvOnlyFrames(sample) {
+  const { renderConfiguration, renderBatch, semanticResult } = sample.frames_utf8;
+  const configuration = renderConfiguration.replace('"formats":["json","csv"]', '"formats":["csv"]');
+  const { json_root } = JSON.parse(renderBatch).days[0].profile_documents;
+  const batch = renderBatch.replace(`"json_root":${JSON.stringify(json_root)}`, '"json_root":null');
+  assert.notEqual(configuration, renderConfiguration);
+  assert.notEqual(batch, renderBatch);
+  const frames_utf8 = { renderConfiguration: configuration, renderBatch: batch, semanticResult };
+  const frameSha256 = Object.fromEntries(Object.entries(frames_utf8).map(([key, value]) => [key, digest(value)]));
+  return frames({ frames_utf8, binding: { ...sample.binding, frameSha256 } });
+}
+
+test('the packaged CSV-only control accepts one batch chunk and returns only the exact native CSV item', async () => {
+  const csvAccept = 'acceptBoundV5RichCsvPart';
+  const csvFinish = 'planBoundV5RichCsv';
+  const layouts = [original[0], measured[0]];
+  for (const sample of layouts) {
+    const host = bundledHost('v5-rich-csv-shadow-host.js');
+    const parts = csvOnlyFrames(sample);
+    assert.equal(parts.length, 4);
+    await upload(host, parts.slice(0, 3), csvAccept);
+    assert.deepEqual(await host.execute(csvFinish), invalid);
+    assert.deepEqual(await host.execute(csvAccept, parts[3], { index: 3 }), { ok: true, result: { nextPart: 4 } });
+    assert.deepEqual(await host.execute(csvAccept, parts[3], { index: 4 }), invalid);
+    const native = JSON.parse(sample.standalone_plan_utf8);
+    const { content_base64, ...item } = native.items[1];
+    assert.deepEqual(await host.execute(csvFinish), {
+      ok: true,
+      result: { plan: { ...native, items: [item], total_byte_count: item.byte_count }, chunksBase64: [content_base64] },
+    });
+  }
+  const host = bundledHost('v5-rich-csv-shadow-host.js');
+  const [first, second] = layouts.map(csvOnlyFrames);
+  await upload(host, first.slice(0, 3), csvAccept);
+  assert.deepEqual(await host.execute(csvAccept, second[3], { index: 3 }), invalid);
+  assert.deepEqual(await host.execute(csvFinish), invalid);
   assert.deepEqual(host.trace(), { completedHashes: 0, yields: [], activeHashes: 0 });
 });
 

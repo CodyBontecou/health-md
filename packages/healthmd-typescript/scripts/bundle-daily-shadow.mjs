@@ -63,6 +63,7 @@ try {
     ['v5-four-format-shadow-host.js', 'createV5FourFormatShadowControl'],
     ['v5-rich-pair-shadow-host.js', 'createV5RichPairShadowControl'],
     ['v5-rich-json-shadow-host.js', 'createV5RichJsonShadowControl'],
+    ['v5-rich-csv-shadow-host.js', 'createV5RichCsvShadowControl'],
   ]) {
     writeBundle(filename, 'HealthMdDailyShadowHost', [v5NativeBoundControl],
       `\nreturn Object.freeze({createControl: modules[${JSON.stringify(v5NativeBoundControl)}].${factory}});`);

@@ -76,14 +76,15 @@ class AnalyticalV5BoundRichPairWriterTest {
 
     private enum class Owner(
         val jsonFrames: List<Int>,
+        val csvFrames: List<Int>,
         val counts: List<ULong>,
         val digests: List<String>,
     ) {
-        ORIGINAL(listOf(1209, 72_556, 41_564), listOf(13_635uL, 11_678uL), listOf(
+        ORIGINAL(listOf(1209, 72_556, 41_564), listOf(1208, 63_087, 41_564), listOf(13_635uL, 11_678uL), listOf(
             "6906032643a6f4c681b9177dc962ea5741fd065a1ebc24d131f221cc9a14ff7a",
             "89705e25a38b3122a0c5a578b7658b20d4027a153a8fd7485a40c7b65122513b",
         )),
-        FOLLOWING(listOf(1209, 72_553, 41_563), listOf(13_634uL, 11_677uL), listOf(
+        FOLLOWING(listOf(1209, 72_553, 41_563), listOf(1208, 63_084, 41_563), listOf(13_634uL, 11_677uL), listOf(
             "2d5b16f9129d8aef962f1a6bcead184404cf7048736f8c68c630905d091a5388",
             "8d220dbe8b7347c63011a0e272256a812f4ccbdf288b091e39cc8718349f4f87",
         ));
@@ -96,6 +97,10 @@ class AnalyticalV5BoundRichPairWriterTest {
     @Test fun followingRichPairMatchesBeforeTheNativeWriter() = verifyScope(V5BoundComparison.RICH_PAIR, Owner.FOLLOWING)
 
     @Test fun followingRichJsonMatchesBeforeTheNativeWriter() = verifyScope(V5BoundComparison.RICH_JSON, Owner.FOLLOWING)
+
+    @Test fun richCsvUsesTheSameJniSnapshotsBeforeTheNativeWriter() = verifyScope(V5BoundComparison.RICH_CSV)
+
+    @Test fun followingRichCsvMatchesBeforeTheNativeWriter() = verifyScope(V5BoundComparison.RICH_CSV, Owner.FOLLOWING)
 
     private fun verifyScope(scope: V5BoundComparison, owner: Owner = Owner.ORIGINAL): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
@@ -142,7 +147,7 @@ class AnalyticalV5BoundRichPairWriterTest {
             val originalIds = destination.outputIdsByPath()
             val sentinel = destination.sentinelBytes()
 
-            val settings = ExportSettings(exportFormat = ExportFormat.JSON,
+            val settings = ExportSettings(exportFormat = expectedScope.formats.first(),
                 exportFormats = expectedScope.formats.toSet(),
                 formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = UnitPreference.IMPERIAL))
             val store = PreferenceDataStoreFactory.create(scope = storeScope) { storeRoot.resolve("export.preferences_pb") }
@@ -180,8 +185,13 @@ class AnalyticalV5BoundRichPairWriterTest {
             ) { scope, request, input ->
                 assertEquals(expectedScope, scope)
                 assertSame(offers.single(), input)
-                if (scope == V5BoundComparison.RICH_JSON) {
-                    assertEquals(owner.jsonFrames,
+                val expectedFrames = when (scope) {
+                    V5BoundComparison.RICH_JSON -> owner.jsonFrames
+                    V5BoundComparison.RICH_CSV -> owner.csvFrames
+                    else -> null
+                }
+                if (expectedFrames != null) {
+                    assertEquals(expectedFrames,
                         listOf(input.configurationBytes().size, input.renderBatches().single().size, input.semanticResultBytes().size))
                 }
                 assertTrue(destination.outputModes.isEmpty())
@@ -223,8 +233,9 @@ class AnalyticalV5BoundRichPairWriterTest {
             assertTrue((if (case == Case.UNMARKED) export() else withInteractiveRouteConsent { export() }).isFullSuccess)
             val nativePlan = nativePlans.single()
             assertSame(nativePlan, selections.single().plan)
-            assertEquals(owner.counts.take(expectedScope.formats.size), nativePlan.items.map { it.byteCount })
-            assertEquals(owner.digests.take(expectedScope.formats.size), nativePlan.items.map { it.sha256 })
+            val expectedIndices = expectedScope.formats.map { format -> if (format == ExportFormat.JSON) 0 else 1 }
+            assertEquals(expectedIndices.map(owner.counts::get), nativePlan.items.map { it.byteCount })
+            assertEquals(expectedIndices.map(owner.digests::get), nativePlan.items.map { it.sha256 })
             assertEquals(List(expectedScope.formats.size) { "wt" }, destination.outputModes)
             assertEquals(nativePlan.items.map { originalIds.getValue(it.relativePath) }, destination.outputDocumentIds)
             assertEquals(originalIds, destination.outputIdsByPath())

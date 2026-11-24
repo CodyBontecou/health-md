@@ -170,6 +170,7 @@ internal class TypeScriptDailyShadowProcessHost(
             when (boundScope) {
                 V5BoundComparison.RICH_PAIR -> command().add("v5-rich-pair")
                 V5BoundComparison.RICH_JSON -> command().add("v5-rich-json")
+                V5BoundComparison.RICH_CSV -> command().add("v5-rich-csv")
                 V5BoundComparison.FOUR_FORMATS -> error("No four-format stdio test host")
                 null -> Unit
             }

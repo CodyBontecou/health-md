@@ -115,6 +115,20 @@ val packageV5RichJsonShadow = tasks.register("packageV5RichJsonShadow") {
     }
 }
 
+val v5RichCsvBundle = typescriptPackage.file("dist/v5-rich-csv-shadow-host.js")
+val v5RichCsvAssets = layout.buildDirectory.dir("generated/v5-rich-csv-shadow-assets")
+val packageV5RichCsvShadow = tasks.register("packageV5RichCsvShadow") {
+    dependsOn(buildRegistryBundle)
+    inputs.file(v5RichCsvBundle)
+    inputs.file(dailyShadowGlue)
+    outputs.dir(v5RichCsvAssets)
+    doLast {
+        val destination = v5RichCsvAssets.get().file("healthmd-v5-rich-csv-shadow.android.js").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(v5RichCsvBundle.asFile.readBytes() + byteArrayOf(10) + dailyShadowGlue.asFile.readBytes())
+    }
+}
+
 val v7BodyPreviewBundle = typescriptPackage.file("dist/v7-body-preview-host.js")
 val v7BodyPreviewAssets = layout.buildDirectory.dir("generated/v7-body-preview-assets")
 val packageV7BodyPreview = tasks.register("packageV7BodyPreview") {
@@ -157,6 +171,7 @@ android {
     sourceSets.getByName("debug").assets.srcDir(v5FourFormatAssets)
     sourceSets.getByName("debug").assets.srcDir(v5RichPairAssets)
     sourceSets.getByName("debug").assets.srcDir(v5RichJsonAssets)
+    sourceSets.getByName("debug").assets.srcDir(v5RichCsvAssets)
     sourceSets.getByName("debug").assets.srcDir(v7BodyPreviewAssets)
     if (syntheticSetupPreview) sourceSets.getByName("debug").assets.srcDir(setupPreviewAssets)
     sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/registry-runtime-test-assets"))
@@ -166,7 +181,7 @@ android {
     }
 }
 tasks.matching { it.name == "mergeDebugAssets" }.configureEach {
-    dependsOn(packageV5FourFormatShadow, packageV5RichPairShadow, packageV5RichJsonShadow, packageV7BodyPreview)
+    dependsOn(packageV5FourFormatShadow, packageV5RichPairShadow, packageV5RichJsonShadow, packageV5RichCsvShadow, packageV7BodyPreview)
 }
 if (syntheticSetupPreview) tasks.matching { it.name == "mergeDebugAssets" }.configureEach { dependsOn(packageSetupPreview) }
 

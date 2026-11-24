@@ -24,7 +24,8 @@ internal enum class V5BoundComparison(
         "acceptBoundV5FourFormatsPart", "planBoundV5FourFormats",
     ),
     RICH_PAIR(listOf(ExportFormat.JSON, ExportFormat.CSV), "acceptBoundV5RichPairPart", "planBoundV5RichPair"),
-    RICH_JSON(listOf(ExportFormat.JSON), "acceptBoundV5RichJsonPart", "planBoundV5RichJson");
+    RICH_JSON(listOf(ExportFormat.JSON), "acceptBoundV5RichJsonPart", "planBoundV5RichJson"),
+    RICH_CSV(listOf(ExportFormat.CSV), "acceptBoundV5RichCsvPart", "planBoundV5RichCsv");
 
     fun admits(configuration: Int, batch: Int, semantic: Int): Boolean = when (this) {
         FOUR_FORMATS -> configuration == 1243 && batch == 94_888 && semantic == 41_564
@@ -32,6 +33,8 @@ internal enum class V5BoundComparison(
             ((batch == 89_733 && semantic == 41_564) || (batch == 89_729 && semantic == 41_563))
         RICH_JSON -> configuration == 1209 &&
             ((batch == 72_556 && semantic == 41_564) || (batch == 72_553 && semantic == 41_563))
+        RICH_CSV -> configuration == 1208 &&
+            ((batch == 63_087 && semantic == 41_564) || (batch == 63_084 && semantic == 41_563))
     }
 }
 
@@ -44,6 +47,7 @@ internal fun nativeTypeScriptV5BoundHostFactory(
             V5BoundComparison.FOUR_FORMATS -> HealthMdDailyShadowHost.forV5FourFormatComparison(context)
             V5BoundComparison.RICH_PAIR -> HealthMdDailyShadowHost.forV5RichPairComparison(context)
             V5BoundComparison.RICH_JSON -> HealthMdDailyShadowHost.forV5RichJsonComparison(context)
+            V5BoundComparison.RICH_CSV -> HealthMdDailyShadowHost.forV5RichCsvComparison(context)
         }
         object : TypeScriptDailyShadowHostClient {
             override fun execute(controlJSON: String, chunkBase64: String): String = host.execute(controlJSON, chunkBase64)
@@ -77,8 +81,9 @@ internal class NativeTypeScriptV5BoundPlanner(
                 put("frameByteLength", buildJsonObject { frames.forEach { (key, value) -> put(key, value.size) } })
             }.toString().encodeToByteArray()
             if (binding.size != 488) throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
-            val chunks = listOf(binding, configuration, batch.copyOfRange(0, 65_536),
-                batch.copyOfRange(65_536, batch.size), semantic)
+            val chunks = if (batch.size <= 65_536) listOf(binding, configuration, batch, semantic)
+                else listOf(binding, configuration, batch.copyOfRange(0, 65_536),
+                    batch.copyOfRange(65_536, batch.size), semantic)
 
             val host = hostFactory.create()
             var complete = false

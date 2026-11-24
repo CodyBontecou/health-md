@@ -1,6 +1,6 @@
 // Synthetic JVM integration adapter only. Not a product CLI, MCP endpoint or health-data service.
 import { createDailyShadowControl } from '../../dist/operations/daily-shadow-control.js';
-import { createV5RichJsonShadowControl, createV5RichPairShadowControl } from '../../dist/operations/android-v5-native-bound-shadow-control.js';
+import { createV5RichCsvShadowControl, createV5RichJsonShadowControl, createV5RichPairShadowControl } from '../../dist/operations/android-v5-native-bound-shadow-control.js';
 import { executeRegistryRequest } from '../../dist/domain/registry.js';
 import { losslessJson } from '../../dist/encoding/json.js';
 import { createShadowTestPorts } from './shadow-ports.mjs';
@@ -10,6 +10,7 @@ const native = createShadowTestPorts();
 const factories = new Map([
   ['v5-rich-pair', createV5RichPairShadowControl],
   ['v5-rich-json', createV5RichJsonShadowControl],
+  ['v5-rich-csv', createV5RichCsvShadowControl],
 ]);
 const control = (factories.get(process.argv[2]) ?? createDailyShadowControl)(native.ports);
 const maximumLine = 111_616;

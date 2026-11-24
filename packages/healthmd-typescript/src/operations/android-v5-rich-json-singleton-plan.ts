@@ -55,7 +55,7 @@ const measuredStepsBodyFrames = {
 
 const measuredStepsBodyKeys = ['steps', 'weight_kg', 'height_m', 'bmi'] as const;
 const fourFormatOrder = ['markdown', 'obsidian_bases', 'json', 'csv'] as const;
-type JsonScope = 'rich-json' | 'rich-json-csv' | 'measured-steps-body-json' | 'rich-kotlin-four-formats';
+type RichScope = 'rich-json' | 'rich-csv' | 'rich-json-csv' | 'measured-steps-body-json' | 'rich-kotlin-four-formats';
 const registryDigest = '56def644baa3d81e0c6c2eda3733bfdd7ceee6554ca9ec609da80356c6578c99';
 type NativeFrame = keyof typeof nativeFrames;
 type FrameIdentity = { readonly length: number; readonly sha256: string };
@@ -72,6 +72,10 @@ export const androidV5RichJsonCsvFrameSizes = Object.freeze([liveFrameLengths, s
 export const androidV5RichJsonFrameSizes = Object.freeze([
   Object.freeze({ renderConfiguration: 1209, renderBatch: 72_556, semanticResult: 41_564 }),
   Object.freeze({ renderConfiguration: 1209, renderBatch: 72_553, semanticResult: 41_563 }),
+]);
+export const androidV5RichCsvFrameSizes = Object.freeze([
+  Object.freeze({ renderConfiguration: 1208, renderBatch: 63_087, semanticResult: 41_564 }),
+  Object.freeze({ renderConfiguration: 1208, renderBatch: 63_084, semanticResult: 41_563 }),
 ]);
 const liveFourFormatLengths = {
   renderConfiguration: 1243, renderBatch: 94_888, semanticResult: 41_564,
@@ -106,6 +110,10 @@ export interface AndroidV5RichJsonCsvPlan extends Omit<AndroidV5RichJsonSingleto
     AndroidV5SparseStepsArtifact<'text/csv; charset=utf-8'>,
   ];
 }
+
+type AndroidV5RichCsvPlan = Omit<AndroidV5RichJsonSingletonPlan, 'items'> & {
+  readonly items: readonly [AndroidV5SparseStepsArtifact<'text/csv; charset=utf-8'>];
+};
 
 type MarkdownMediaType = 'text/markdown; charset=utf-8';
 export interface AndroidV5RichKotlinPlan extends Omit<AndroidV5RichJsonSingletonPlan, 'items'> {
@@ -372,12 +380,13 @@ function snapshotNativeSizedFrames(frames: RichFrames, identity: FrameIdentities
 }
 
 async function prepareRichJson(
-  ports: AndroidV5RichJsonSingletonPorts, frames: RichFrames, scope: JsonScope,
+  ports: AndroidV5RichJsonSingletonPorts, frames: RichFrames, scope: RichScope,
   binding?: AndroidV5BoundRichJsonCsvBinding, nativeSized?: FrameIdentities,
 ) {
   const pair = scope === 'rich-json-csv';
+  const csvOnly = scope === 'rich-csv';
   const fourFormats = scope === 'rich-kotlin-four-formats';
-  const includesCsv = pair || fourFormats;
+  const includesCsv = csvOnly || pair || fourFormats;
   const measured = scope === 'measured-steps-body-json';
   const recordCount = measured ? measuredStepsBodyKeys.length : 148;
   const identity = nativeSized ?? (fourFormats ? nativeFourFormatFrames : measured ? measuredStepsBodyFrames :
@@ -414,7 +423,7 @@ async function prepareRichJson(
     raw_capture_status: 'not_requested', rollups: null, api: null,
   });
   const formats = array(config.get('formats')).map(string);
-  const expectedFormats = fourFormats ? fourFormatOrder : pair ? ['json', 'csv'] : ['json'];
+  const expectedFormats = fourFormats ? fourFormatOrder : pair ? ['json', 'csv'] : [csvOnly ? 'csv' : 'json'];
   if (formats.length !== expectedFormats.length || expectedFormats.some((format, index) => format !== formats[index])) invalid();
   expectFields(batch, {
     schema: 'healthmd.render_input', render_input_version: 1, session_id: sessionId, batch_index: 0, final_batch: true,
@@ -435,7 +444,7 @@ async function prepareRichJson(
   const paths = object(config.get('paths'));
   expectFields(paths, { base_directory: 'health', filename_template: date, folder_template: '' });
   const formatFolders = object(paths.get('format_folders'));
-  expectFields(formatFolders, { json: '' });
+  if (!csvOnly) expectFields(formatFolders, { json: '' });
   if (includesCsv) expectFields(formatFolders, { csv: '' });
   if (fourFormats) {
     expectFields(formatFolders, { markdown: '', obsidian_bases: '' });
@@ -462,14 +471,9 @@ async function prepareRichJson(
   }
   verifyPresentationKeys(semanticDay, renderDay, documents, recordCount, measured ? measuredStepsBodyKeys : undefined);
 
-  const root = orderedObject(object(documents.get('json_root')));
-  expectFields(object(root.get('date')), { value_type: 'string', value: date });
-  expectFields(object(root.get('type')), { value_type: 'string', value: 'health-data' });
-  expectFields(object(root.get('units')), { value_type: 'string', value: 'imperial' });
-  expectFields(object(root.get('schemaProfile')), { value_type: 'string', value: 'android-analytical-v5' });
-  expectFields(object(root.get('schemaVersion')), { value_type: 'number', decimal: '5' });
-  if (measured) verifyMeasuredJsonShape(root);
-  const artifactBytes = utf8(renderOrderedJson(documents.get('json_root'), 0));
+  const artifactBytes = csvOnly
+    ? renderCsvOnly(configValue, renderDayValue, documents)
+    : renderJsonDocument(documents, date, measured);
   if (artifactBytes.length > 16_384) invalid();
   return {
     identity: { requestIdBytes: utf8(requestId), sessionIdBytes: utf8(sessionId) },
@@ -485,6 +489,22 @@ async function prepareRichJson(
     renderDayValue,
     artifactBytes,
   };
+}
+
+function renderCsvOnly(config: JsonValue, day: JsonValue, documents: ReadonlyMap<string, JsonValue>): Uint8Array {
+  expectFields(documents, { json_root: null });
+  return utf8(Array.from(renderFragments(config, day, 'csv', exactScalars)).join(''));
+}
+
+function renderJsonDocument(documents: ReadonlyMap<string, JsonValue>, date: string, measured: boolean): Uint8Array {
+  const root = orderedObject(object(documents.get('json_root')));
+  expectFields(object(root.get('date')), { value_type: 'string', value: date });
+  expectFields(object(root.get('type')), { value_type: 'string', value: 'health-data' });
+  expectFields(object(root.get('units')), { value_type: 'string', value: 'imperial' });
+  expectFields(object(root.get('schemaProfile')), { value_type: 'string', value: 'android-analytical-v5' });
+  expectFields(object(root.get('schemaVersion')), { value_type: 'number', decimal: '5' });
+  if (measured) verifyMeasuredJsonShape(root);
+  return utf8(renderOrderedJson(documents.get('json_root'), 0));
 }
 
 function verifyMeasuredJsonShape(root: ReadonlyMap<string, JsonValue>): void {
@@ -524,7 +544,7 @@ export function planAndroidV5MeasuredStepsBodyJson(
 }
 
 async function renderJsonSingleton(
-  ports: AndroidV5RichJsonSingletonPorts, frames: RichFrames, scope: Exclude<JsonScope, 'rich-json-csv'>,
+  ports: AndroidV5RichJsonSingletonPorts, frames: RichFrames, scope: 'rich-json' | 'measured-steps-body-json',
 ): ReturnType<typeof planAndroidV5RichJsonSingleton> {
   return finishJsonSingleton(ports, await prepareRichJson(ports, frames, scope));
 }
@@ -538,6 +558,30 @@ export async function planAndroidV5NativeBoundRichJson(
   const owner = snapshotNativeBinding(binding, 5);
   const identity = nativeSizedIdentities(bindingField(binding, 'frameByteLength'), owner, androidV5RichJsonFrameSizes);
   return finishJsonSingleton(ports, await prepareRichJson(ports, frames, 'rich-json', owner, identity));
+}
+
+/** Comparison of the exact live CSV-only snapshots held by the native writer. */
+export async function planAndroidV5NativeBoundRichCsv(
+  ports: AndroidV5RichJsonSingletonPorts,
+  frames: RichFrames,
+  binding: AndroidV5NativeSizedRichJsonCsvBinding,
+): Promise<{ readonly plan: AndroidV5RichCsvPlan; readonly artifactBytes: readonly [Uint8Array] }> {
+  const owner = snapshotNativeBinding(binding, 5);
+  const identity = nativeSizedIdentities(bindingField(binding, 'frameByteLength'), owner, androidV5RichCsvFrameSizes);
+  const prepared = await prepareRichJson(ports, frames, 'rich-csv', owner, identity);
+  const bytes = prepared.artifactBytes;
+  let artifact: AndroidV5RichCsvPlan['items'][0];
+  try {
+    artifact = await identifyAndroidV5SparseStepsArtifact(
+      prepared.identity, prepared.relativeStem + '.csv', 'text/csv; charset=utf-8', bytes, ports.sha256,
+    );
+  } catch {
+    throw new AndroidV5RichJsonSingletonFailure('hash_unavailable');
+  }
+  return {
+    plan: { ...prepared.plan, items: [artifact], total_byte_count: bytes.length },
+    artifactBytes: [bytes],
+  };
 }
 
 async function finishJsonSingleton(
