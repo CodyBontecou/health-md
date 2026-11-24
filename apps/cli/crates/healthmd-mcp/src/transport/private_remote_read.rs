@@ -91,8 +91,18 @@ impl PrivateRemoteReadPort {
     /// EOF and shutdown cancel and drain owned operations.
     pub async fn serve(
         self: Arc<Self>,
+        input: impl AsyncBufRead + Unpin,
+        output: impl AsyncWrite + Unpin,
+    ) -> io::Result<()> {
+        self.serve_until(input, output, &CancellationToken::new())
+            .await
+    }
+
+    pub(super) async fn serve_until(
+        self: Arc<Self>,
         mut input: impl AsyncBufRead + Unpin,
         mut output: impl AsyncWrite + Unpin,
+        shutdown: &CancellationToken,
     ) -> io::Result<()> {
         let mut active = HashMap::<u32, CancellationToken>::new();
         let mut tasks = JoinSet::new();
@@ -103,6 +113,7 @@ impl PrivateRemoteReadPort {
                 let limit = (FRAME_LIMIT + 1 - frame.len()) as u64;
                 let mut reader = (&mut input).take(limit);
                 tokio::select! {
+                    () = shutdown.cancelled() => return Ok(()),
                     read = reader.read_until(b'\n', &mut frame) => {
                         if read? == 0 && frame.is_empty() {
                             return Ok(());
@@ -129,7 +140,7 @@ impl PrivateRemoteReadPort {
                                     send(&mut output, &json!({"id":id,"kind":"unavailable"})).await?;
                                     continue;
                                 }
-                                let cancellation = CancellationToken::new();
+                                let cancellation = shutdown.child_token();
                                 active.insert(id, cancellation.clone());
                                 let port = Arc::clone(&self);
                                 tasks.spawn(async move { (id, port.call(call, cancellation).await) });

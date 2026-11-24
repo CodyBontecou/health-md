@@ -1,0 +1,155 @@
+//! Native process supervision for the independently attested OAuth preview.
+
+use std::{io, net::SocketAddr, num::NonZeroU16, sync::Arc, time::Duration};
+
+use serde::Deserialize;
+use serde_json::{Value, json};
+use tokio::{
+    io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _, BufReader},
+    process::{Child, ChildStdin, ChildStdout},
+    sync::oneshot,
+    time::{Instant, timeout, timeout_at},
+};
+use tokio_util::sync::CancellationToken;
+use url::Url;
+
+use crate::{HealthMdApplication, auth::JwtJwksVerifierConfig};
+
+use super::{private_remote_read::PrivateRemoteReadPort, streamable_http::HttpServerOptions};
+
+const MAXIMUM_READY_FRAME: u64 = 256;
+const SHUTDOWN_GRACE: Duration = Duration::from_secs(3);
+const REAP_DEADLINE: Duration = Duration::from_secs(2);
+
+/// Native-owned configuration for the private read-only listener.
+pub struct PrivateOAuthPreviewConfig {
+    pub http: HttpServerOptions,
+    pub resource: Url,
+    pub issuer: Url,
+    pub jwks_uri: Url,
+    pub owner_subject: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Ready {
+    kind: String,
+    port: NonZeroU16,
+}
+
+/// Configure and supervise the already attested child from the pinned launcher.
+///
+/// The caller must use the same trusted launcher for all three process handles.
+/// Only the listen address crosses the readiness channel. Shutdown ends the pipe,
+/// cancels owned reads, and waits for the process or kills and reaps it.
+pub async fn supervise_private_oauth_preview(
+    attested: (Child, ChildStdin, BufReader<ChildStdout>),
+    application: Arc<HealthMdApplication>,
+    config: PrivateOAuthPreviewConfig,
+    deadline: Instant,
+    shutdown: CancellationToken,
+    ready: oneshot::Sender<SocketAddr>,
+) -> io::Result<()> {
+    let (mut child, input, output) = attested;
+    let outcome = run_preview(
+        input,
+        output,
+        application,
+        config,
+        deadline,
+        &shutdown,
+        ready,
+    )
+    .await;
+    if outcome.is_ok() {
+        match timeout(SHUTDOWN_GRACE, child.wait()).await {
+            Ok(Ok(status)) if status.success() => return Ok(()),
+            Ok(Ok(_)) => return Err(unavailable()),
+            Ok(Err(_)) | Err(_) => {}
+        }
+    }
+    timeout(REAP_DEADLINE, child.kill())
+        .await
+        .map_err(|_| io::Error::from(io::ErrorKind::TimedOut))?
+        .map_err(|_| unavailable())?;
+    outcome.and(Err(unavailable()))
+}
+
+async fn run_preview(
+    mut input: ChildStdin,
+    mut output: BufReader<ChildStdout>,
+    application: Arc<HealthMdApplication>,
+    config: PrivateOAuthPreviewConfig,
+    deadline: Instant,
+    shutdown: &CancellationToken,
+    ready: oneshot::Sender<SocketAddr>,
+) -> io::Result<()> {
+    if !config.http.bind.ip().is_loopback() || config.http.allowed_hosts.is_empty() {
+        return Err(unavailable());
+    }
+    JwtJwksVerifierConfig::new(
+        config.issuer.clone(),
+        config.resource.clone(),
+        config.jwks_uri.clone(),
+    )
+    .map_err(|_| unavailable())?;
+    let port = Arc::new(
+        PrivateRemoteReadPort::new(
+            application,
+            config.owner_subject.clone(),
+            config.issuer.to_string(),
+            config.resource.to_string(),
+        )
+        .ok_or_else(unavailable)?,
+    );
+    let startup = configure(&mut input, &mut output, config);
+    let address = tokio::select! {
+        biased;
+        () = shutdown.cancelled() => return Err(io::Error::from(io::ErrorKind::Interrupted)),
+        result = timeout_at(deadline, startup) => result.map_err(|_| io::Error::from(io::ErrorKind::TimedOut))??,
+    };
+    ready.send(address).map_err(|_| unavailable())?;
+    let work = port.serve_until(output, input, shutdown);
+    tokio::pin!(work);
+    tokio::select! {
+        result = &mut work => result,
+        () = shutdown.cancelled() => timeout(SHUTDOWN_GRACE, &mut work)
+            .await.map_err(|_| io::Error::from(io::ErrorKind::TimedOut))?,
+    }
+}
+
+async fn configure(
+    input: &mut ChildStdin,
+    output: &mut BufReader<ChildStdout>,
+    config: PrivateOAuthPreviewConfig,
+) -> io::Result<SocketAddr> {
+    let bind = config.http.bind;
+    let frame: Value = json!({
+        "kind":"configure", "bind":bind.to_string(),
+        "allowedHosts":config.http.allowed_hosts, "allowedOrigins":config.http.allowed_origins,
+        "ownerSubject":config.owner_subject, "issuer":config.issuer.as_str(),
+        "resource":config.resource.as_str(), "jwksUri":config.jwks_uri.as_str(),
+    });
+    let mut bytes = serde_json::to_vec(&frame).map_err(|_| unavailable())?;
+    bytes.push(b'\n');
+    input.write_all(&bytes).await.map_err(|_| unavailable())?;
+    input.flush().await.map_err(|_| unavailable())?;
+    let mut reply = Vec::new();
+    output
+        .take(MAXIMUM_READY_FRAME)
+        .read_until(b'\n', &mut reply)
+        .await
+        .map_err(|_| unavailable())?;
+    if reply.pop() != Some(b'\n') {
+        return Err(unavailable());
+    }
+    let ready: Ready = serde_json::from_slice(&reply).map_err(|_| unavailable())?;
+    if ready.kind != "ready" || (bind.port() != 0 && bind.port() != ready.port.get()) {
+        return Err(unavailable());
+    }
+    Ok(SocketAddr::new(bind.ip(), ready.port.get()))
+}
+
+fn unavailable() -> io::Error {
+    io::Error::other("private OAuth preview unavailable")
+}

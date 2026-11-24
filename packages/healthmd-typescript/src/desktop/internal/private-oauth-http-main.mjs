@@ -9,11 +9,15 @@ const validString = value => typeof value === 'string' && value.length <= 2048;
 async function serve() {
   if (process.permission === undefined || process.argv.length !== 2) throw Error();
   const frames = readPrivateJsonFrames(process.stdin, oauthReadFrameLimit);
-  const initial = (await frames.next()).value;
+  const send = line => new Promise((resolve, reject) => process.stdout.write(line, error => error ? reject(error) : resolve()));
+  let initial = (await frames.next()).value;
+  if (initial && initial.probe === 1 && Object.keys(initial).length === 1) {
+    await send(JSON.stringify({ version: 1, loadedLibraries: process.report.getReport().sharedObjects }) + '\n');
+    initial = (await frames.next()).value;
+  }
   if (!initial || initial.kind !== 'configure' || Object.keys(initial).length !== 8 ||
       !textFields.every(key => validString(initial[key])) ||
       !lists.every(key => Array.isArray(initial[key]) && initial[key].length <= 32 && initial[key].every(validString))) throw Error();
-  const send = line => new Promise((resolve, reject) => process.stdout.write(line, error => error ? reject(error) : resolve()));
   const bridge = openNativeOAuthReadBridge(frames, send);
   const listener = await startPrivateOAuthHttpListener(initial, bridge.readOnly);
   const signals = new AbortController();

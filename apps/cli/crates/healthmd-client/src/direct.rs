@@ -48,7 +48,7 @@ mod android_runner;
 pub use android_runner::{PairingReceiptAddress, PrivateAndroidRunner, PrivateAndroidRunnerPins};
 #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
 #[doc(hidden)]
-pub use android_runner::{PrivateAgentDataProcess, PrivateAgentDataRunner};
+pub use android_runner::{PrivateAgentDataProcess, PrivateAgentDataRunner, PrivateOAuthPreviewRunner};
 #[cfg(test)]
 pub(crate) use android_runner::{TestRunnerEvents, measure_test_pins};
 

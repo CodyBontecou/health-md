@@ -40,6 +40,8 @@ pub use pairing_receipt::PairingReceiptAddress;
 const DIRECT_ENTRY: &str = "desktop/internal/private-direct-v2-runner.mjs";
 #[cfg(unix)]
 const AGENT_DATA_ENTRY: &str = "desktop/internal/private-agent-data-runner.mjs";
+#[cfg(unix)]
+const OAUTH_HTTP_ENTRY: &str = "desktop/internal/private-oauth-http-main.mjs";
 const MAX_ENCODED: usize = 4 * MAXIMUM_PACKET_BYTES.div_ceil(3);
 const MAX_LINE_WITH_NEWLINE: u64 = (MAX_ENCODED + 257) as u64;
 
@@ -140,7 +142,7 @@ impl PrivateAndroidRunner {
         if Instant::now() >= deadline {
             return Err(ClientError::TimedOut);
         }
-        let child = self.installation.spawn()?;
+        let child = self.installation.spawn(false)?;
         #[cfg(test)]
         if let Some(events) = &self.events {
             events
@@ -267,13 +269,18 @@ impl DesktopInstallation {
         .map_err(|_| ClientError::UnexpectedMessage)?
     }
 
-    fn spawn(&self) -> Result<Child, ClientError> {
-        Command::new(&self.node)
+    fn spawn(&self, network: bool) -> Result<Child, ClientError> {
+        let mut command = Command::new(&self.node);
+        command
             .kill_on_drop(true)
             .env_clear()
             .current_dir(&self.package)
             .arg("--permission")
-            .arg(format!("--allow-fs-read={}/*", self.dist.display()))
+            .arg(format!("--allow-fs-read={}/*", self.dist.display()));
+        if network {
+            command.arg("--allow-net");
+        }
+        command
             .arg(&self.entry)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -346,7 +353,7 @@ impl PrivateAgentDataRunner {
         if cancellation.is_cancelled() {
             return Err(ClientError::WaitCancelled);
         }
-        let mut child = self.0.spawn()?;
+        let mut child = self.0.spawn(false)?;
         match until_preview_deadline(deadline, cancellation, self.0.attest_pipes(&mut child)).await
         {
             Ok((input, output)) => Ok(PrivateAgentDataProcess(RunnerIo {
@@ -354,6 +361,45 @@ impl PrivateAgentDataRunner {
                 input,
                 output,
             })),
+            Err(error) => {
+                reap_preview(&mut child).await?;
+                Err(error)
+            }
+        }
+    }
+}
+
+/// Launch authority for the pinned private OAuth HTTP preview.
+#[cfg(unix)]
+#[doc(hidden)]
+pub struct PrivateOAuthPreviewRunner(DesktopInstallation);
+
+#[cfg(unix)]
+impl PrivateOAuthPreviewRunner {
+    /// Bind an installer-sealed runtime and the fixed OAuth entry point.
+    pub fn from_installed_bundle(root: &Path, manifest_sha256: &str) -> Result<Self, ClientError> {
+        DesktopInstallation::from_installed_bundle(root, manifest_sha256, OAUTH_HTTP_ENTRY)
+            .map(Self)
+    }
+
+    /// Return a child only after the package, runtime and loaded libraries have been attested.
+    /// A failed or cancelled attestation retains custody until the child is reaped.
+    pub async fn start(
+        &self,
+        deadline: Instant,
+        cancellation: &CancellationToken,
+    ) -> Result<(Child, ChildStdin, BufReader<ChildStdout>), ClientError> {
+        until_preview_deadline(deadline, cancellation, self.0.verify_installation()).await?;
+        if cancellation.is_cancelled() {
+            return Err(ClientError::WaitCancelled);
+        }
+        if Instant::now() >= deadline {
+            return Err(ClientError::TimedOut);
+        }
+        let mut child = self.0.spawn(true)?;
+        match until_preview_deadline(deadline, cancellation, self.0.attest_pipes(&mut child)).await
+        {
+            Ok((input, output)) => Ok((child, input, output)),
             Err(error) => {
                 reap_preview(&mut child).await?;
                 Err(error)
