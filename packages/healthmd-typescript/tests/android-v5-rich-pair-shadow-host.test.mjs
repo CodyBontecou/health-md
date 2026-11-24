@@ -367,6 +367,9 @@ const zonedCaptures = JSON.parse(zonedFixture);
 const sparseFixture = read('./fixtures/android-v5-sparse-format-native-v1.json');
 assert.equal(digest(sparseFixture), '5b84c843cf2bef0b38b3af05b0d0cf64c98d18f3364e67e523a75dc2fe27de00');
 const sparseCaptures = JSON.parse(sparseFixture);
+const presentationFixture = read('./fixtures/android-v5-presentation-flags-native-v1.json');
+assert.equal(digest(presentationFixture), 'e6c904863aa7fc1748a424f43ea7f708b9dcea3906bde3d51ee19d2eca4a3db2');
+const presentationCaptures = JSON.parse(presentationFixture);
 
 function boundedFrames(row, fixture = variableCaptures) {
   const capture = fixture.semantic_inputs[row.cohort ?? row.owner_date];
@@ -378,6 +381,9 @@ function boundedFrames(row, fixture = variableCaptures) {
   const descriptor = {
     units: configuration.unit_system, formatMask: row.format_mask,
     ...(fixture !== variableCaptures && { calendarTimeZone: configuration.calendar_time_zone }),
+    ...(fixture === presentationCaptures && { presentation: {
+      includeMetadata: configuration.include_metadata, groupByCategory: configuration.group_by_category,
+    } }),
     render: { requestId: configuration.request_id, sessionId: configuration.session_id, ownerDate: row.owner_date,
       frameSha256: row.frame_sha256, frameByteLength: {
         renderConfiguration: renderConfig.length, renderBatch: renderBatch.length,
@@ -420,6 +426,20 @@ test('bounded capture compares all native plans from Los Angeles and Berlin', as
 
 test('bounded capture compares 60 sparse native plans across both saved units', async () => {
   await compareBoundedCaptures(sparseCaptures, 60);
+});
+
+test('bounded capture compares 90 native plans with nondefault presentation settings', async () => {
+  await compareBoundedCaptures(presentationCaptures, 90);
+});
+
+test('bounded capture refuses presentation flags that differ from the captured render configuration', async () => {
+  const { descriptor, parts } = boundedFrames(presentationCaptures.cases[0], presentationCaptures);
+  for (const key of Object.keys(descriptor.presentation)) {
+    const host = bundledHost('v5-captured-shadow-host.js');
+    const crossed = { ...descriptor, presentation: { ...descriptor.presentation, [key]: !descriptor.presentation[key] } };
+    await upload(host, [encoded(crossed), ...parts], sizedPart);
+    assert.deepEqual(await host.execute(sizedPlan), invalid);
+  }
 });
 
 test('bounded capture binds the semantic and render time zones independently', async () => {

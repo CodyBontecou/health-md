@@ -5,7 +5,7 @@ import {
   decodeBoundedV5ComparisonFrame, decodeV5ComparisonFrame, encodeV5ComparisonFrame,
 } from './android-v5-native-bound-shadow-control.js';
 import {
-  AndroidV5RichJsonSingletonFailure, planAndroidV5BoundedRichSelection,
+  AndroidV5RichJsonSingletonFailure, defaultAndroidV5Presentation, planAndroidV5BoundedRichSelection,
   type AndroidV5NativeSizedRichJsonCsvBinding, type AndroidV5RichJsonSingletonPorts, type RichUnits,
 } from './android-v5-rich-json-singleton-plan.js';
 import { computeAndroidV5SemanticResultWithLength } from './android-v5-rich-semantic-result.js';
@@ -13,6 +13,7 @@ import { computeAndroidV5SemanticResultWithLength } from './android-v5-rich-sema
 const chunkSize = 65_536;
 const descriptorFields = ['units', 'formatMask', 'render', 'semanticConfiguration', 'semanticBatch'];
 const zonedDescriptorFields = [...descriptorFields, 'calendarTimeZone'];
+const presentationDescriptorFields = [...zonedDescriptorFields, 'presentation'];
 const command = (op: string, index?: number) => JSON.stringify({ version: 1, op, index });
 export const beginV5BoundedCapture = command('acceptBoundV5SizedPart', 0);
 const dispose = command('disposeSession');
@@ -43,7 +44,8 @@ function bindingFrom(frame: Uint8Array) {
   let value: unknown;
   try { value = JSON.parse(text); } catch { return undefined; }
   if (JSON.stringify(value) !== text ||
-      (!record(value, descriptorFields) && !record(value, zonedDescriptorFields)) ||
+      (!record(value, descriptorFields) && !record(value, zonedDescriptorFields) &&
+        !record(value, presentationDescriptorFields)) ||
       (value.units !== 'metric' && value.units !== 'imperial') || !validWidth(value.formatMask, 15) ||
       !sourceFrame(value.semanticConfiguration, 4_096) || !sourceFrame(value.semanticBatch, 2 * chunkSize) ||
       !record(value.render, ['requestId', 'sessionId', 'ownerDate', 'frameSha256', 'frameByteLength'])) return undefined;
@@ -53,8 +55,12 @@ function bindingFrom(frame: Uint8Array) {
       !validWidth(widths.semanticResult, chunkSize)) return undefined;
   const zone = Object.hasOwn(value, 'calendarTimeZone') ? value.calendarTimeZone : 'UTC';
   if (zone !== 'UTC' && zone !== 'America/Los_Angeles' && zone !== 'Europe/Berlin') return undefined;
+  const presentation = Object.hasOwn(value, 'presentation') ? value.presentation : defaultAndroidV5Presentation;
+  if (!record(presentation, ['includeMetadata', 'groupByCategory']) ||
+      typeof presentation.includeMetadata !== 'boolean' || typeof presentation.groupByCategory !== 'boolean') return undefined;
   return {
     units: value.units as RichUnits, mask: value.formatMask, zone,
+    presentation: { includeMetadata: presentation.includeMetadata, groupByCategory: presentation.groupByCategory },
     render: value.render as unknown as AndroidV5NativeSizedRichJsonCsvBinding,
     semanticConfiguration: value.semanticConfiguration, semanticBatch: value.semanticBatch,
   };
@@ -163,7 +169,7 @@ export function createV5BoundedCapturedShadowControl(ports: AndroidV5RichJsonSin
         }, {
           renderConfiguration: chunks[sourceCount + 1]!,
           renderBatch: joined(chunks.slice(sourceCount + 2)), semanticResult: result,
-        }, binding.render, binding.mask, binding.units, binding.zone);
+        }, binding.render, binding.mask, binding.units, binding.zone, binding.presentation);
         if (cancelled) throw stopped;
         return success({ plan: plan.plan, chunksBase64: plan.artifactBytes.map(encodeV5ComparisonFrame) });
       } catch (error) {

@@ -176,6 +176,18 @@ class AnalyticalV5BoundRichPairWriterTest {
     @Test fun sparseMetricStepsAndBodyPreserveSelectedPlans() =
         verifyScopes(V5BoundComparison.entries, Owner.FOLLOWING, units = UnitPreference.METRIC, sparse = true)
 
+    @Test fun presentationRichWithoutMetadataOrGrouping() = verifyPresentation(Owner.ORIGINAL, 0)
+    @Test fun presentationRichWithoutGrouping() = verifyPresentation(Owner.ORIGINAL, 1)
+    @Test fun presentationRichWithoutMetadata() = verifyPresentation(Owner.ORIGINAL, 2)
+    @Test fun presentationSparseWithoutMetadataOrGrouping() = verifyPresentation(Owner.FOLLOWING, 0)
+    @Test fun presentationSparseWithoutGrouping() = verifyPresentation(Owner.FOLLOWING, 1)
+    @Test fun presentationSparseWithoutMetadata() = verifyPresentation(Owner.FOLLOWING, 2)
+
+    private fun verifyPresentation(owner: Owner, flags: Int) =
+        verifyScopes(V5BoundComparison.entries, owner,
+            units = if (owner == Owner.ORIGINAL) UnitPreference.IMPERIAL else UnitPreference.METRIC,
+            varied = owner == Owner.ORIGINAL, sparse = owner == Owner.FOLLOWING, presentationFlags = flags)
+
     private val measuredSelections = V5BoundComparison.entries.filter {
         it.requiresCapture && it != V5BoundComparison.MARKDOWN_BASES
     }
@@ -200,6 +212,10 @@ class AnalyticalV5BoundRichPairWriterTest {
         measuredCases("android-v5-sparse-format-native-v1.json")
     }
 
+    private val presentationCases by lazy {
+        measuredCases("android-v5-presentation-flags-native-v1.json")
+    }
+
     private fun measuredCases(name: String): kotlinx.serialization.json.JsonArray {
         val fixture = TypeScriptDailyShadowTestSupport.root()
             .resolve("packages/healthmd-typescript/tests/fixtures").resolve(name)
@@ -216,6 +232,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         varied: Boolean = false,
         calendarTimeZone: String = "UTC",
         sparse: Boolean = false,
+        presentationFlags: Int = 3,
     ): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
         assumeTrue("Configured debug v5 shadow and host JNI are required",
@@ -244,8 +261,10 @@ class AnalyticalV5BoundRichPairWriterTest {
                         verifyWriter(scope, owner, data, Case.MARKED, primary)
                     }
                 } else {
-                    for (case in Case.entries) verifyWriter(scope, owner, data, case, units = units, varied = varied,
-                        calendarTimeZone = calendarTimeZone, sparse = sparse)
+                    val cases = if (presentationFlags == 3 || scope == V5BoundComparison.FOUR_FORMATS) Case.entries
+                    else listOf(Case.MARKED)
+                    for (case in cases) verifyWriter(scope, owner, data, case, units = units, varied = varied,
+                        calendarTimeZone = calendarTimeZone, sparse = sparse, presentationFlags = presentationFlags)
                 }
             }
             if (alternatePrimaries) {
@@ -279,6 +298,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         varied: Boolean = false,
         calendarTimeZone: String = "UTC",
         sparse: Boolean = false,
+        presentationFlags: Int = 3,
     ) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val storeRoot = Files.createTempDirectory("healthmd-rich-pair-settings-").toFile()
@@ -292,6 +312,8 @@ class AnalyticalV5BoundRichPairWriterTest {
 
             val settings = ExportSettings(exportFormat = primary,
                 exportFormats = expectedScope.formats.toSet(),
+                includeMetadata = presentationFlags and 1 != 0,
+                groupByCategory = presentationFlags and 2 != 0,
                 formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = units))
             val store = PreferenceDataStoreFactory.create(scope = storeScope) { storeRoot.resolve("export.preferences_pb") }
             val repositorySettings = SettingsRepositoryImpl(store, context)
@@ -302,11 +324,13 @@ class AnalyticalV5BoundRichPairWriterTest {
             assertEquals(primary, saved.exportFormat)
             assertEquals(expectedScope.formats.toSet(), saved.selectedExportFormats)
             assertEquals(units, saved.formatCustomization.unitPreference)
+            assertEquals(settings.includeMetadata, saved.includeMetadata)
+            assertEquals(settings.groupByCategory, saved.groupByCategory)
             val existingStepsObserverOwns = sparse && NativeTypeScriptSparseV5FramedPlanner.acceptsData(data) &&
                 (NativeTypeScriptSparseV5FramedPlanner.acceptsSettings(saved) ||
                     NativeTypeScriptSparseV5FramedPlanner.acceptsJsonCsvSettings(saved))
             val observes = case in setOf(Case.MARKED, Case.CROSSED_INPUT, Case.CROSSED_CAPTURE)
-            val bounded = varied || sparse
+            val bounded = varied || sparse || presentationFlags != 3
 
             val provider = mockk<HealthConnectDataProvider>()
             every { provider.providerId } returns "health_connect"
@@ -347,6 +371,8 @@ class AnalyticalV5BoundRichPairWriterTest {
             ) { scope, request, input ->
                 assertEquals(expectedScope, scope)
                 assertSame(offers.single(), input)
+                assertEquals(saved.includeMetadata, request.includeMetadata)
+                assertEquals(saved.groupByCategory, request.groupByCategory)
                 val capture = requireNotNull(input.v5CapturedSemanticInput)
                 assertEquals(calendarTimeZone, request.captureContext?.zoneId?.id)
                 val configurationSize = when (calendarTimeZone) {
@@ -407,13 +433,18 @@ class AnalyticalV5BoundRichPairWriterTest {
                 rustPlanner = { request ->
                     retained.plan(request).also {
                         val comparison = ExportArtifactPlanComparator().compare(nativePlans.single(), it.plan)
-                        if (!sparse && expectedScope.leadingMarkdownArtifacts > 0) {
+                        val reordered = expectedScope.formats.indices.filter { index ->
+                            val format = expectedScope.formats[index]
+                            !sparse && (format == ExportFormat.OBSIDIAN_BASES ||
+                                (format == ExportFormat.MARKDOWN && saved.includeMetadata))
+                        }
+                        if (reordered.isNotEmpty()) {
                             val differences = setOf(ExportArtifactMismatchDimension.ARTIFACT_ID,
                                 ExportArtifactMismatchDimension.SHA256, ExportArtifactMismatchDimension.BYTES)
-                            assertEquals((0 until expectedScope.leadingMarkdownArtifacts).associateWith { differences },
+                            assertEquals(reordered.associateWith { differences },
                                 comparison.mismatches.groupBy { mismatch -> mismatch.artifactIndex }
                                     .mapValues { (_, mismatches) -> mismatches.map { mismatch -> mismatch.dimension }.toSet() })
-                            assertEquals(expectedScope.leadingMarkdownArtifacts * differences.size, comparison.mismatches.size)
+                            assertEquals(reordered.size * differences.size, comparison.mismatches.size)
                         } else assertTrue(comparison.matches)
                         if (!observes || existingStepsObserverOwns) assertEquals(null, it.v5BoundComparisonInput)
                         else assertSame(offers.single(), it.v5BoundComparisonInput)
@@ -439,6 +470,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                 val label = if (metric) "planBoundV5MetricSelection" else "planBoundV5Selection"
                 val mask = if (bounded) expectedScope.formatMask.toString() else expectedScope.finishFor(units).removePrefix(label)
                 val cases = when {
+                    presentationFlags != 3 -> presentationCases
                     sparse -> sparseCases
                     calendarTimeZone != "UTC" -> zonedCases
                     varied -> variedCases
@@ -448,7 +480,12 @@ class AnalyticalV5BoundRichPairWriterTest {
                 val evidence = cases.map { it.jsonObject }.single {
                     it.getValue("owner_date").jsonPrimitive.content == data.date.toString() &&
                         it.getValue("format_mask").jsonPrimitive.content == mask &&
-                        (!sparse || it.getValue("units").jsonPrimitive.content == if (metric) "metric" else "imperial")
+                        when {
+                            presentationFlags != 3 -> it.getValue("presentation_flags").jsonPrimitive.content ==
+                                presentationFlags.toString()
+                            sparse -> it.getValue("units").jsonPrimitive.content == if (metric) "metric" else "imperial"
+                            else -> true
+                        }
                 }
                 val artifacts = evidence.getValue("native_artifacts").jsonArray.map { it.jsonObject }
                 assertEquals(artifacts.map { it.getValue("byte_count").jsonPrimitive.content.toULong() },

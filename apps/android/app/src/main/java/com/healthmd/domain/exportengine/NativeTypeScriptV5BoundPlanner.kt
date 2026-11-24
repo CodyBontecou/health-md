@@ -59,9 +59,6 @@ internal enum class V5BoundComparison(
 
     val requiresCapture: Boolean get() = measuredSelection != null || this == MARKDOWN_BASES
     val formatMask: Int get() = formats.sumOf { 1 shl v5FormatOrder.indexOf(it) }
-    val leadingMarkdownArtifacts: Int get() =
-        formats.takeWhile { it == ExportFormat.MARKDOWN || it == ExportFormat.OBSIDIAN_BASES }.size
-
     fun uploadFor(units: UnitPreference): String =
         if (units == UnitPreference.METRIC) "acceptBoundV5MetricSelection${formatMask}Part" else upload
 
@@ -135,7 +132,8 @@ internal class NativeTypeScriptV5BoundPlanner(
             val measuredCapture = sourceConfiguration?.size == 1954 &&
                 ((sourceBatch?.size == firstMeasuredSourceBatch && semantic.size == 41_564) ||
                     (sourceBatch?.size == firstMeasuredSourceBatch - 1 && semantic.size == 41_563))
-            val bounded = calendarTimeZone != "UTC" || !measured || (capture != null && !measuredCapture)
+            val customPresentation = !request.includeMetadata || !request.groupByCategory
+            val bounded = customPresentation || calendarTimeZone != "UTC" || !measured || (capture != null && !measuredCapture)
             if (request.formats != scope.formats || request.ids.requestId != input.requestId ||
                 request.ids.sessionId != input.sessionId || batch == null ||
                 ((scope.requiresCapture || metric || bounded) && capture == null) ||
@@ -181,6 +179,10 @@ internal class NativeTypeScriptV5BoundPlanner(
                         put("units", if (metric) "metric" else "imperial")
                         put("formatMask", scope.formatMask)
                         put("calendarTimeZone", calendarTimeZone)
+                        if (customPresentation) put("presentation", buildJsonObject {
+                            put("includeMetadata", request.includeMetadata)
+                            put("groupByCategory", request.groupByCategory)
+                        })
                         put("render", binding)
                         put("semanticConfiguration", identity(rawConfig))
                         put("semanticBatch", identity(rawBatch))

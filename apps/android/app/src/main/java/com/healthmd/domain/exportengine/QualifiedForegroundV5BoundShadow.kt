@@ -1,6 +1,7 @@
 package com.healthmd.domain.exportengine
 
 import android.content.Context
+import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.HealthData
@@ -55,6 +56,8 @@ internal object QualifiedForegroundV5BoundShadow {
         val scope = settingsByScope.entries.singleOrNull { (_, expected) ->
             expected.copy(
                 exportFormat = saved.exportFormat,
+                includeMetadata = saved.includeMetadata,
+                groupByCategory = saved.groupByCategory,
                 formatCustomization = expected.formatCustomization.copy(unitPreference = saved.formatCustomization.unitPreference),
             ) == saved
         }?.key ?: return block()
@@ -86,7 +89,8 @@ internal object QualifiedForegroundV5BoundShadow {
             clock.exportProfileID in setOf(null, request.profile.publicProfileId) &&
             request.formats == scope.formats && request.customization == settings.formatCustomization &&
             request.metricSelection == settings.metricSelection && request.detail == settings.exportDetailSelection() &&
-            request.includeMetadata && request.groupByCategory && !request.includeGranularData &&
+            request.includeMetadata == settings.includeMetadata && request.groupByCategory == settings.groupByCategory &&
+            !request.includeGranularData &&
             request.aggregateSubfolder == "health" && request.baseName == data.date.toString()
     }
 
@@ -110,7 +114,7 @@ internal object QualifiedForegroundV5BoundShadow {
                 input.requestId != request.ids.requestId || input.sessionId != request.ids.sessionId
             ) return@V5BoundShadowObserver
             val admitted = comparison.matches ||
-                (scope.leadingMarkdownArtifacts > 0 && isKnownOrderDifference(scope, incumbent, rust.plan, comparison))
+                isKnownOrderDifference(scope, request.includeMetadata, incumbent, rust.plan, comparison)
             if (!admitted || !owner.claimed.compareAndSet(false, true)) return@V5BoundShadowObserver
             ComparingTypeScriptDailyShadowObserver({ candidate(scope, it, input) }, evidence)
                 .observeAdmitted(request, incumbent)
@@ -118,12 +122,16 @@ internal object QualifiedForegroundV5BoundShadow {
     }
 
     private fun isKnownOrderDifference(
-        scope: V5BoundComparison, kotlin: ExportArtifactPlan, rust: ExportArtifactPlan, comparison: ExportArtifactPlanComparison,
+        scope: V5BoundComparison, includeMetadata: Boolean, kotlin: ExportArtifactPlan, rust: ExportArtifactPlan,
+        comparison: ExportArtifactPlanComparison,
     ): Boolean {
         val formatCount = scope.formats.size
-        val changed = 0 until scope.leadingMarkdownArtifacts
-        if (kotlin.items.size != formatCount || rust.items.size != formatCount ||
-            comparison.mismatches.size != changed.count() * knownDimensions.size ||
+        val changed = scope.formats.indices.filter { index ->
+            val format = scope.formats[index]
+            format == ExportFormat.OBSIDIAN_BASES || (includeMetadata && format == ExportFormat.MARKDOWN)
+        }
+        if (changed.isEmpty() || kotlin.items.size != formatCount || rust.items.size != formatCount ||
+            comparison.mismatches.size != changed.size * knownDimensions.size ||
             comparison.mismatches.map { it.artifactIndex to it.dimension }.toSet() !=
                 changed.flatMap { index -> knownDimensions.map { index to it } }.toSet()
         ) return false

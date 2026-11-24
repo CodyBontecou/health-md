@@ -4,7 +4,7 @@ import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
 import { encodeUtf8 } from '../encoding/utf8.js';
 import { renderFragments } from '../render/android-frozen-v4-format.js';
-import { a, array as renderArray, fields, object as renderObject, t } from '../render/android-frozen-v4-model.js';
+import { a, array as renderArray, b, fields, object as renderObject, t } from '../render/android-frozen-v4-model.js';
 import type { Sha256Handle, ShadowSha256Port } from './android-frozen-daily-shadow.types.js';
 import {
   androidV5SparseStepsProfile, identifyAndroidV5SparseStepsArtifact,
@@ -418,6 +418,12 @@ function snapshotNativeSizedFrames(frames: RichFrames, identity: FrameIdentities
     semanticResult: frame('semanticResult') };
 }
 
+export const defaultAndroidV5Presentation = { includeMetadata: true, groupByCategory: true } as const;
+export type AndroidV5Presentation = {
+  readonly includeMetadata: boolean;
+  readonly groupByCategory: boolean;
+};
+
 async function prepareRichDay(
   ports: AndroidV5RichJsonSingletonPorts, frames: RichFrames, scope: RichScope,
   binding?: AndroidV5BoundRichJsonCsvBinding, nativeSized?: FrameIdentities,
@@ -425,6 +431,7 @@ async function prepareRichDay(
   units: RichUnits = 'imperial',
   bounded = false,
   calendarTimeZone = 'UTC',
+  presentation: AndroidV5Presentation = defaultAndroidV5Presentation,
 ) {
   const pair = scope === 'rich-json-csv';
   const csvOnly = scope === 'rich-csv';
@@ -466,7 +473,8 @@ async function prepareRichDay(
     canonical_model_version: 1, registry_version: 1, registry_sha256: registryDigest,
     profile: androidV5SparseStepsProfile, profile_revision: 1, render_profile_revision: 2,
     calendar_time_zone: calendarTimeZone, locale: 'en-US', unit_system: units, write_mode: 'overwrite',
-    include_metadata: true, group_by_category: true, include_platform_extensions: false,
+    include_metadata: presentation.includeMetadata, group_by_category: presentation.groupByCategory,
+    include_platform_extensions: false,
     raw_capture_status: 'not_requested', rollups: null, api: null,
   });
   const formats = array(config.get('formats')).map(string);
@@ -719,6 +727,7 @@ function kotlinFrontmatterDay(day: JsonValue, allowSparse = false): JsonValue {
 
 function renderKotlinMarkdown(config: JsonValue, day: JsonValue, format: 'markdown' | 'obsidian_bases'): Uint8Array {
   const fragments = renderFragments(config, day, format, exactScalars);
+  if (format === 'markdown' && !b(config, 'include_metadata')) return utf8(Array.from(fragments).join(''));
   if (fragments.next().value !== '---\n') invalid();
   return utf8('---\nhealthmd_schema_profile: android-analytical-v5\n' + Array.from(fragments).join(''));
 }
@@ -773,7 +782,7 @@ export async function planAndroidV5NativeBoundRichSelection(
 
 export async function planAndroidV5BoundedRichSelection(
   ports: AndroidV5RichJsonSingletonPorts, frames: RichFrames, binding: AndroidV5NativeSizedRichJsonCsvBinding,
-  formatMask: number, units: RichUnits, calendarTimeZone: string,
+  formatMask: number, units: RichUnits, calendarTimeZone: string, presentation: AndroidV5Presentation,
 ) {
   if (!Number.isInteger(formatMask) || formatMask < 1 || formatMask > 15 ||
       frames.renderConfiguration.length > 4_096 || frames.renderBatch.length > 131_072 ||
@@ -786,7 +795,7 @@ export async function planAndroidV5BoundedRichSelection(
     semanticResult: frames.semanticResult.length,
   }]);
   const prepared = await prepareRichDay(ports, frames, 'rich-kotlin-markdown-bases', owner, identity,
-    formats, units, true, calendarTimeZone);
+    formats, units, true, calendarTimeZone, presentation);
   return renderKotlinSelection(ports, prepared, formats, units, true);
 }
 
@@ -795,7 +804,9 @@ async function renderKotlinSelection(
   formats: readonly RichFormat[], units: RichUnits, allowSparse = false,
 ) {
   if (!formats.includes('json')) expectFields(prepared.documents, { json_root: null });
-  const day = formats.some(format => format === 'markdown' || format === 'obsidian_bases')
+  const rendersFrontmatter = formats.includes('obsidian_bases') ||
+    (formats.includes('markdown') && b(prepared.configValue, 'include_metadata'));
+  const day = rendersFrontmatter
     ? kotlinFrontmatterDay(prepared.renderDayValue, allowSparse) : prepared.renderDayValue;
   const items = [];
   const artifactBytes = [];
