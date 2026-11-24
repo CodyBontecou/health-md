@@ -370,11 +370,16 @@ const sparseCaptures = JSON.parse(sparseFixture);
 const presentationFixture = read('./fixtures/android-v5-presentation-flags-native-v1.json');
 assert.equal(digest(presentationFixture), 'e6c904863aa7fc1748a424f43ea7f708b9dcea3906bde3d51ee19d2eca4a3db2');
 const presentationCaptures = JSON.parse(presentationFixture);
+const partialGroupsFixture = read('./fixtures/android-v5-partial-groups-native-v1.json');
+assert.equal(digest(partialGroupsFixture), '4835b9fc1f862a8e96e843a27049f130e141226352704dfcee605f9ec5fee36a');
+const partialGroupCaptures = JSON.parse(partialGroupsFixture);
 
 function boundedFrames(row, fixture = variableCaptures) {
   const capture = fixture.semantic_inputs[row.cohort ?? row.owner_date];
   const renderConfig = Buffer.from(row.render_configuration);
-  const renderBatch = Buffer.from(fixture.render_batches[row.frame_sha256.renderBatch]);
+  const batch = fixture.render_batches[row.frame_sha256.renderBatch];
+  const renderBatch = Buffer.from(Array.isArray(batch)
+    ? batch.map(part => fixture.render_batch_parts[part]).join('') : batch);
   const rawConfig = Buffer.from(capture.configurationUtf8);
   const rawBatch = Buffer.from(capture.batchUtf8);
   const configuration = JSON.parse(row.render_configuration);
@@ -430,6 +435,10 @@ test('bounded capture compares 60 sparse native plans across both saved units', 
 
 test('bounded capture compares 90 native plans with nondefault presentation settings', async () => {
   await compareBoundedCaptures(presentationCaptures, 90);
+});
+
+test('bounded capture compares 210 native plans with partial or absent workout and medical groups', async () => {
+  await compareBoundedCaptures(partialGroupCaptures, 210);
 });
 
 test('bounded capture refuses presentation flags that differ from the captured render configuration', async () => {

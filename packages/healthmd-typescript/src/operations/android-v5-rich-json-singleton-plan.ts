@@ -706,7 +706,7 @@ export async function planAndroidV5NativeSizedRichJsonCsv(
   return renderRichJsonCsv(ports, await prepareRichJson(ports, frames, 'rich-json-csv', owner, identity));
 }
 
-function kotlinFrontmatterDay(day: JsonValue, allowSparse = false): JsonValue {
+function kotlinFrontmatterDay(day: JsonValue, allowPartial = false): JsonValue {
   // HealthDataFields.extract emits planned workouts and medical resources before
   // its workout summary. Change only the presentation order used by these two documents.
   const metrics = a(day, 'metrics');
@@ -714,9 +714,9 @@ function kotlinFrontmatterDay(day: JsonValue, allowSparse = false): JsonValue {
   const ordered = metrics.filter(metric => !countsBeforeWorkouts.includes(t(metric, 'output_key')));
   const workoutIndex = ordered.findIndex(metric => t(metric, 'output_key') === 'workout_count');
   const counts = countsBeforeWorkouts.map(key => metrics.find(metric => t(metric, 'output_key') === key));
-  if (allowSparse && workoutIndex < 0 && counts.every(metric => metric === undefined)) return day;
-  if (workoutIndex < 0 || counts.some(metric => metric === undefined)) invalid();
+  if (!allowPartial && (workoutIndex < 0 || counts.some(metric => metric === undefined))) invalid();
   const before = counts.filter(metric => metric !== undefined);
+  if (workoutIndex < 0 || before.length === 0) return day;
   ordered.splice(workoutIndex, 0, ...before);
   const frontmatterMetrics = ordered.map((metric, ordinal) => renderObject(fields(metric).map(entry =>
     entry.key === 'ordinal' ? { key: 'ordinal', value: { kind: 'number', lexeme: String(ordinal) } } : entry,
@@ -801,13 +801,13 @@ export async function planAndroidV5BoundedRichSelection(
 
 async function renderKotlinSelection(
   ports: AndroidV5RichJsonSingletonPorts, prepared: Awaited<ReturnType<typeof prepareRichDay>>,
-  formats: readonly RichFormat[], units: RichUnits, allowSparse = false,
+  formats: readonly RichFormat[], units: RichUnits, allowPartial = false,
 ) {
   if (!formats.includes('json')) expectFields(prepared.documents, { json_root: null });
   const rendersFrontmatter = formats.includes('obsidian_bases') ||
     (formats.includes('markdown') && b(prepared.configValue, 'include_metadata'));
   const day = rendersFrontmatter
-    ? kotlinFrontmatterDay(prepared.renderDayValue, allowSparse) : prepared.renderDayValue;
+    ? kotlinFrontmatterDay(prepared.renderDayValue, allowPartial) : prepared.renderDayValue;
   const items = [];
   const artifactBytes = [];
   let total = 0;

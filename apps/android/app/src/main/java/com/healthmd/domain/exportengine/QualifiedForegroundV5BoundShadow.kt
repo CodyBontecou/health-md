@@ -68,11 +68,11 @@ internal object QualifiedForegroundV5BoundShadow {
         data.workouts.isNotEmpty() && data.plannedWorkouts.isNotEmpty() && data.medicalResources.resources.isNotEmpty()
 
     private fun supportsCapture(data: HealthData, saved: ExportSettings): Boolean {
-        if (isRichCapture(data) || V5ShadowRenderDecimalCompatibility.supportsStepsAndBodyCapture(data)) return true
         // The narrow steps observer owns these two existing saved settings.
-        return NativeTypeScriptSparseV5FramedPlanner.acceptsData(data) &&
-            !NativeTypeScriptSparseV5FramedPlanner.acceptsSettings(saved) &&
-            !NativeTypeScriptSparseV5FramedPlanner.acceptsJsonCsvSettings(saved)
+        val ownedByStepsObserver = NativeTypeScriptSparseV5FramedPlanner.acceptsData(data) &&
+            (NativeTypeScriptSparseV5FramedPlanner.acceptsSettings(saved) ||
+                NativeTypeScriptSparseV5FramedPlanner.acceptsJsonCsvSettings(saved))
+        return data.hasAnyData && !ownedByStepsObserver
     }
 
     suspend fun owns(request: FrozenDailyAggregateExportRequest): Boolean {
@@ -143,7 +143,7 @@ internal object QualifiedForegroundV5BoundShadow {
         }
     }
 
-    /** Reorder only the two unaliased count lines in the first frontmatter block. */
+    /** Reorder the present unaliased count lines in the first frontmatter block. */
     private fun kotlinOrder(bytes: ByteArray): ByteArray? {
         val text = bytes.decodeToString(throwOnInvalidSequence = true)
         if (!text.startsWith("---\n")) return null
@@ -152,11 +152,11 @@ internal object QualifiedForegroundV5BoundShadow {
         val fields = text.substring(4, end).split('\n')
         fun count(key: String): String? = fields.singleOrNull { it.startsWith("$key: ") }
             ?.takeIf { it.substringAfter(": ").toIntOrNull()?.let { n -> n > 0 } == true }
-        val planned = count("planned_workout_count") ?: return null
-        val resources = count("medical_resource_count") ?: return null
         val workout = count("workout_count") ?: return null
-        val reordered = fields.filterNot { it == planned || it == resources }.toMutableList()
-        reordered.addAll(reordered.indexOf(workout), listOf(planned, resources))
+        val beforeWorkout = listOfNotNull(count("planned_workout_count"), count("medical_resource_count"))
+        if (beforeWorkout.isEmpty()) return null
+        val reordered = fields.filterNot { it in beforeWorkout }.toMutableList()
+        reordered.addAll(reordered.indexOf(workout), beforeWorkout)
         return ("---\n" + reordered.joinToString("\n") + text.substring(end)).encodeToByteArray()
     }
 }

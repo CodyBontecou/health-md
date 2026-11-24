@@ -34,7 +34,7 @@ internal object V5ShadowRenderDecimalCompatibility {
         return withContext(Owner(data, saved.formatCustomization.frozenCopy(), saved.metricSelection)) { block() }
     }
 
-    internal fun supportsStepsAndBodyCapture(data: HealthData): Boolean {
+    private fun supportsStepsAndBodyCapture(data: HealthData): Boolean {
         val steps = data.activity.steps ?: return false
         val weight = data.body.weight ?: return false
         val height = data.body.height ?: return false

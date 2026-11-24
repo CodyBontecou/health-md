@@ -42,6 +42,7 @@ import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.HeartData
 import com.healthmd.domain.model.MindfulnessData
+import com.healthmd.domain.model.MedicalResourcesData
 import com.healthmd.domain.model.MobilityData
 import com.healthmd.domain.model.NutritionData
 import com.healthmd.domain.model.SleepDayAttribution
@@ -183,6 +184,17 @@ class AnalyticalV5BoundRichPairWriterTest {
     @Test fun presentationSparseWithoutGrouping() = verifyPresentation(Owner.FOLLOWING, 1)
     @Test fun presentationSparseWithoutMetadata() = verifyPresentation(Owner.FOLLOWING, 2)
 
+    @Test fun partialImperialWithoutWorkouts() = verifyPartialGroups(Owner.ORIGINAL, listOf(0, 2, 4, 6))
+    @Test fun partialImperialWithWorkouts() = verifyPartialGroups(Owner.ORIGINAL, listOf(1, 3, 5))
+    @Test fun partialMetricWithoutWorkouts() = verifyPartialGroups(Owner.FOLLOWING, listOf(0, 2, 4, 6))
+    @Test fun partialMetricWithWorkouts() = verifyPartialGroups(Owner.FOLLOWING, listOf(1, 3, 5))
+
+    private fun verifyPartialGroups(owner: Owner, groupMasks: List<Int>) {
+        for (groups in groupMasks) verifyScopes(V5BoundComparison.entries, owner,
+            units = if (owner == Owner.ORIGINAL) UnitPreference.IMPERIAL else UnitPreference.METRIC,
+            varied = true, captureGroups = groups)
+    }
+
     private fun verifyPresentation(owner: Owner, flags: Int) =
         verifyScopes(V5BoundComparison.entries, owner,
             units = if (owner == Owner.ORIGINAL) UnitPreference.IMPERIAL else UnitPreference.METRIC,
@@ -216,11 +228,17 @@ class AnalyticalV5BoundRichPairWriterTest {
         measuredCases("android-v5-presentation-flags-native-v1.json")
     }
 
-    private fun measuredCases(name: String): kotlinx.serialization.json.JsonArray {
+    private val partialGroupFixture by lazy {
+        measuredFixture("android-v5-partial-groups-native-v1.json")
+    }
+
+    private fun measuredCases(name: String) = measuredFixture(name).getValue("cases").jsonArray
+
+    private fun measuredFixture(name: String): kotlinx.serialization.json.JsonObject {
         val fixture = TypeScriptDailyShadowTestSupport.root()
             .resolve("packages/healthmd-typescript/tests/fixtures").resolve(name)
         return Json.parseToJsonElement(Files.readAllBytes(fixture).decodeToString(throwOnInvalidSequence = true))
-            .jsonObject.getValue("cases").jsonArray
+            .jsonObject
     }
 
     private fun verifyScope(scope: V5BoundComparison, owner: Owner = Owner.ORIGINAL): Unit =
@@ -233,6 +251,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         calendarTimeZone: String = "UTC",
         sparse: Boolean = false,
         presentationFlags: Int = 3,
+        captureGroups: Int = 7,
     ): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
         assumeTrue("Configured debug v5 shadow and host JNI are required",
@@ -251,20 +270,27 @@ class AnalyticalV5BoundRichPairWriterTest {
                 Owner.ORIGINAL -> ExportSignatureFixtures.syntheticDay
                 Owner.FOLLOWING -> readFollowingCapture()
             }
-            val data = if (!varied) original else when (owner) {
+            val variedData = if (!varied) original else when (owner) {
                 Owner.ORIGINAL -> original.copy(nutrition = NutritionData(), mobility = MobilityData())
                 Owner.FOLLOWING -> original.copy(heart = HeartData(), mindfulness = MindfulnessData())
             }
+            val data = if (captureGroups == 7) variedData else variedData.copy(
+                workouts = if (captureGroups and 1 != 0) variedData.workouts else emptyList(),
+                plannedWorkouts = if (captureGroups and 2 != 0) variedData.plannedWorkouts else emptyList(),
+                medicalResources = if (captureGroups and 4 != 0) variedData.medicalResources else MedicalResourcesData(),
+                compatibilityProvenance = if (captureGroups and 1 != 0) variedData.compatibilityProvenance else null,
+            )
             for (scope in scopes) {
                 if (alternatePrimaries) {
                     for (primary in ExportFormat.entries - scope.formats.first()) {
                         verifyWriter(scope, owner, data, Case.MARKED, primary)
                     }
                 } else {
-                    val cases = if (presentationFlags == 3 || scope == V5BoundComparison.FOUR_FORMATS) Case.entries
+                    val cases = if ((presentationFlags == 3 && captureGroups == 7) || scope == V5BoundComparison.FOUR_FORMATS) Case.entries
                     else listOf(Case.MARKED)
                     for (case in cases) verifyWriter(scope, owner, data, case, units = units, varied = varied,
-                        calendarTimeZone = calendarTimeZone, sparse = sparse, presentationFlags = presentationFlags)
+                        calendarTimeZone = calendarTimeZone, sparse = sparse, presentationFlags = presentationFlags,
+                        captureGroups = captureGroups)
                 }
             }
             if (alternatePrimaries) {
@@ -299,6 +325,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         calendarTimeZone: String = "UTC",
         sparse: Boolean = false,
         presentationFlags: Int = 3,
+        captureGroups: Int = 7,
     ) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val storeRoot = Files.createTempDirectory("healthmd-rich-pair-settings-").toFile()
@@ -383,6 +410,9 @@ class AnalyticalV5BoundRichPairWriterTest {
                 assertEquals(configurationSize, capture.configurationBytes().size)
                 val firstBatchSize = if (units == UnitPreference.IMPERIAL) 77_736 else 77_733
                 val batchSize = when {
+                    captureGroups != 7 -> partialGroupFixture.getValue("semantic_inputs").jsonObject
+                        .getValue("${data.date}/$captureGroups").jsonObject.getValue("batchUtf8").jsonPrimitive.content
+                        .encodeToByteArray().size
                     sparse && owner == Owner.ORIGINAL -> 615
                     sparse -> if (units == UnitPreference.METRIC) 1_917 else 1_908
                     varied -> if (owner == Owner.ORIGINAL) 51_572 else 72_832
@@ -433,9 +463,10 @@ class AnalyticalV5BoundRichPairWriterTest {
                 rustPlanner = { request ->
                     retained.plan(request).also {
                         val comparison = ExportArtifactPlanComparator().compare(nativePlans.single(), it.plan)
+                        val changesOrder = !sparse && captureGroups and 1 != 0 && captureGroups and 6 != 0
                         val reordered = expectedScope.formats.indices.filter { index ->
                             val format = expectedScope.formats[index]
-                            !sparse && (format == ExportFormat.OBSIDIAN_BASES ||
+                            changesOrder && (format == ExportFormat.OBSIDIAN_BASES ||
                                 (format == ExportFormat.MARKDOWN && saved.includeMetadata))
                         }
                         if (reordered.isNotEmpty()) {
@@ -470,6 +501,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                 val label = if (metric) "planBoundV5MetricSelection" else "planBoundV5Selection"
                 val mask = if (bounded) expectedScope.formatMask.toString() else expectedScope.finishFor(units).removePrefix(label)
                 val cases = when {
+                    captureGroups != 7 -> partialGroupFixture.getValue("cases").jsonArray
                     presentationFlags != 3 -> presentationCases
                     sparse -> sparseCases
                     calendarTimeZone != "UTC" -> zonedCases
@@ -481,6 +513,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                     it.getValue("owner_date").jsonPrimitive.content == data.date.toString() &&
                         it.getValue("format_mask").jsonPrimitive.content == mask &&
                         when {
+                            captureGroups != 7 -> it.getValue("capture_groups").jsonPrimitive.content == captureGroups.toString()
                             presentationFlags != 3 -> it.getValue("presentation_flags").jsonPrimitive.content ==
                                 presentationFlags.toString()
                             sparse -> it.getValue("units").jsonPrimitive.content == if (metric) "metric" else "imperial"
