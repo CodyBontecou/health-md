@@ -194,7 +194,7 @@
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/NativeTypeScriptV5BoundPlanner.kt",
       "package": "com.healthmd.domain.exportengine",
-      "sha256": "460aa89fcc512849e2205b918cc4d70ddc3a656b277f40231bec1bc680be6cb0"
+      "sha256": "49b74a0cd8adb3898c3e55b48f16d391f44eb9824bafc783ebf18453e7bf6d3b"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedForegroundApiTypeScriptShadow.kt",
@@ -219,7 +219,7 @@
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedForegroundV5BoundShadow.kt",
       "package": "com.healthmd.domain.exportengine",
-      "sha256": "74f8039436d55354c8638e3ad66df0e31d3c3fd44bf372d84ddd4e33fc3b332e"
+      "sha256": "0b4c682bf5cebd940bb65ddba913e4f46fbe39729ca40793997f9af76d36534c"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedScheduledDriveTypeScriptShadow.kt",

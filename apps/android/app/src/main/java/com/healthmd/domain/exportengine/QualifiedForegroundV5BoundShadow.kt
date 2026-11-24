@@ -90,7 +90,7 @@ internal object QualifiedForegroundV5BoundShadow {
                 input.requestId != request.ids.requestId || input.sessionId != request.ids.sessionId
             ) return@V5BoundShadowObserver
             val admitted = when (scope) {
-                V5BoundComparison.RICH_PAIR -> comparison.matches
+                V5BoundComparison.RICH_PAIR, V5BoundComparison.RICH_JSON -> comparison.matches
                 V5BoundComparison.FOUR_FORMATS -> isKnownOrderDifference(incumbent, rust.plan, comparison)
             }
             if (!admitted || !owner.claimed.compareAndSet(false, true)) return@V5BoundShadowObserver

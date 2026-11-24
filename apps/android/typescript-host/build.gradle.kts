@@ -101,6 +101,20 @@ val packageV5RichPairShadow = tasks.register("packageV5RichPairShadow") {
     }
 }
 
+val v5RichJsonBundle = typescriptPackage.file("dist/v5-rich-json-shadow-host.js")
+val v5RichJsonAssets = layout.buildDirectory.dir("generated/v5-rich-json-shadow-assets")
+val packageV5RichJsonShadow = tasks.register("packageV5RichJsonShadow") {
+    dependsOn(buildRegistryBundle)
+    inputs.file(v5RichJsonBundle)
+    inputs.file(dailyShadowGlue)
+    outputs.dir(v5RichJsonAssets)
+    doLast {
+        val destination = v5RichJsonAssets.get().file("healthmd-v5-rich-json-shadow.android.js").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(v5RichJsonBundle.asFile.readBytes() + byteArrayOf(10) + dailyShadowGlue.asFile.readBytes())
+    }
+}
+
 val v7BodyPreviewBundle = typescriptPackage.file("dist/v7-body-preview-host.js")
 val v7BodyPreviewAssets = layout.buildDirectory.dir("generated/v7-body-preview-assets")
 val packageV7BodyPreview = tasks.register("packageV7BodyPreview") {
@@ -142,6 +156,7 @@ android {
     sourceSets.getByName("main").assets.srcDir(dailyShadowAssets)
     sourceSets.getByName("debug").assets.srcDir(v5FourFormatAssets)
     sourceSets.getByName("debug").assets.srcDir(v5RichPairAssets)
+    sourceSets.getByName("debug").assets.srcDir(v5RichJsonAssets)
     sourceSets.getByName("debug").assets.srcDir(v7BodyPreviewAssets)
     if (syntheticSetupPreview) sourceSets.getByName("debug").assets.srcDir(setupPreviewAssets)
     sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/registry-runtime-test-assets"))
@@ -151,7 +166,7 @@ android {
     }
 }
 tasks.matching { it.name == "mergeDebugAssets" }.configureEach {
-    dependsOn(packageV5FourFormatShadow, packageV5RichPairShadow, packageV7BodyPreview)
+    dependsOn(packageV5FourFormatShadow, packageV5RichPairShadow, packageV5RichJsonShadow, packageV7BodyPreview)
 }
 if (syntheticSetupPreview) tasks.matching { it.name == "mergeDebugAssets" }.configureEach { dependsOn(packageSetupPreview) }
 

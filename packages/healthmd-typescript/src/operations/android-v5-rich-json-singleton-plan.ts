@@ -69,6 +69,9 @@ const secondNativePairSizes = Object.freeze({
   renderConfiguration: 1215, renderBatch: 89_729, semanticResult: 41_563,
 } as const);
 export const androidV5RichJsonCsvFrameSizes = Object.freeze([liveFrameLengths, secondNativePairSizes]);
+export const androidV5RichJsonFrameSize = Object.freeze({
+  renderConfiguration: 1209, renderBatch: 72_556, semanticResult: 41_564,
+} as const);
 const liveFourFormatLengths = {
   renderConfiguration: 1243, renderBatch: 94_888, semanticResult: 41_564,
 } as const;
@@ -522,7 +525,24 @@ export function planAndroidV5MeasuredStepsBodyJson(
 async function renderJsonSingleton(
   ports: AndroidV5RichJsonSingletonPorts, frames: RichFrames, scope: Exclude<JsonScope, 'rich-json-csv'>,
 ): ReturnType<typeof planAndroidV5RichJsonSingleton> {
-  const prepared = await prepareRichJson(ports, frames, scope);
+  return finishJsonSingleton(ports, await prepareRichJson(ports, frames, scope));
+}
+
+/** Comparison of the exact live JSON-only snapshots held by the native writer. */
+export async function planAndroidV5NativeBoundRichJson(
+  ports: AndroidV5RichJsonSingletonPorts,
+  frames: RichFrames,
+  binding: AndroidV5NativeSizedRichJsonCsvBinding,
+): ReturnType<typeof planAndroidV5RichJsonSingleton> {
+  const owner = snapshotNativeBinding(binding, 5);
+  const identity = nativeSizedIdentities(bindingField(binding, 'frameByteLength'), owner, [androidV5RichJsonFrameSize]);
+  return finishJsonSingleton(ports, await prepareRichJson(ports, frames, 'rich-json', owner, identity));
+}
+
+async function finishJsonSingleton(
+  ports: AndroidV5RichJsonSingletonPorts,
+  prepared: Awaited<ReturnType<typeof prepareRichJson>>,
+): ReturnType<typeof planAndroidV5RichJsonSingleton> {
   const artifactBytes = prepared.artifactBytes;
   let artifact: AndroidV5RichJsonSingletonPlan['items'][0];
   try {

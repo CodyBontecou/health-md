@@ -23,12 +23,14 @@ internal enum class V5BoundComparison(
         listOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV),
         "acceptBoundV5FourFormatsPart", "planBoundV5FourFormats",
     ),
-    RICH_PAIR(listOf(ExportFormat.JSON, ExportFormat.CSV), "acceptBoundV5RichPairPart", "planBoundV5RichPair");
+    RICH_PAIR(listOf(ExportFormat.JSON, ExportFormat.CSV), "acceptBoundV5RichPairPart", "planBoundV5RichPair"),
+    RICH_JSON(listOf(ExportFormat.JSON), "acceptBoundV5RichJsonPart", "planBoundV5RichJson");
 
     fun admits(configuration: Int, batch: Int, semantic: Int): Boolean = when (this) {
         FOUR_FORMATS -> configuration == 1243 && batch == 94_888 && semantic == 41_564
         RICH_PAIR -> configuration == 1215 &&
             ((batch == 89_733 && semantic == 41_564) || (batch == 89_729 && semantic == 41_563))
+        RICH_JSON -> configuration == 1209 && batch == 72_556 && semantic == 41_564
     }
 }
 
@@ -40,6 +42,7 @@ internal fun nativeTypeScriptV5BoundHostFactory(
         val host = when (scope) {
             V5BoundComparison.FOUR_FORMATS -> HealthMdDailyShadowHost.forV5FourFormatComparison(context)
             V5BoundComparison.RICH_PAIR -> HealthMdDailyShadowHost.forV5RichPairComparison(context)
+            V5BoundComparison.RICH_JSON -> HealthMdDailyShadowHost.forV5RichJsonComparison(context)
         }
         object : TypeScriptDailyShadowHostClient {
             override fun execute(controlJSON: String, chunkBase64: String): String = host.execute(controlJSON, chunkBase64)
