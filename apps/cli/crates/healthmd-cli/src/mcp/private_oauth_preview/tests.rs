@@ -173,7 +173,9 @@ fn call(id: u32, name: &str, arguments: Value) -> Value {
 #[tokio::test]
 #[ignore = "requires an explicitly sealed preview and a synthetic local JWKS issuer"]
 async fn installed_oauth_preview_uses_product_native_encrypted_read_backend() {
-    timeout(Duration::from_secs(40), async {
+    // The sealed bundle is hashed before launch, including on emulated qualification hosts.
+    let startup_budget = Duration::from_secs(90);
+    timeout(startup_budget + Duration::from_secs(25), async {
         let bundle = std::env::var_os("HEALTHMD_TEST_OAUTH_BUNDLE").unwrap();
         let pin = std::env::var("HEALTHMD_TEST_OAUTH_MANIFEST").unwrap();
         let jwks_uri = std::env::var("HEALTHMD_TEST_OAUTH_JWKS").unwrap().parse().unwrap();
@@ -219,7 +221,7 @@ async fn installed_oauth_preview_uses_product_native_encrypted_read_backend() {
         let shutdown = CancellationToken::new();
         let (ready, address) = oneshot::channel();
         let running = tokio::spawn(preview.serve_with_backend(
-            backend, config, Instant::now()+Duration::from_secs(15), shutdown.clone(), ready,
+            backend, config, Instant::now()+startup_budget, shutdown.clone(), ready,
         ));
         let address = address.await.unwrap();
         let (status, session, _) = rpc(address, &token, None, json!({
