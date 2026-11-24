@@ -6,9 +6,8 @@ import { readBoundFile } from './agent-data-filesystem.mjs';
 import { openAgentDataObjectRead } from './agent-data-object-read.mjs';
 import { openAgentDataObjectRequestPlans } from './agent-data-object-requests.mjs';
 import { bindAgentDataObjectTransport } from './agent-data-object-transport.mjs';
-import { serveBoundAgentDataStdio } from './agent-data-stdio.js';
 import { boundServePath, cacheOpenFailures, defaultAgentDataIndexPath, openError,
-  privateAgentDataStdioSession, privateServePaths, readServeGrant } from './private-agent-data-serve-cli.mjs';
+  runPrivateAgentDataServe, privateServePaths, readServeGrant } from './private-agent-data-serve-cli.mjs';
 
 const openFailures = new Set([
   ...cacheOpenFailures,
@@ -63,7 +62,7 @@ async function take(paths) {
     const grantJson = await readServeGrant(bound);
     const records = await openAgentDataObjectRead(store, grantJson, () =>
       openAgentDataExternalCache(paths.index ?? defaultAgentDataIndexPath(signer.binding), { grant: bound }));
-    return privateAgentDataStdioSession(records);
+    return { records };
   } catch (error) {
     if (store) store.close();
     else signer?.close();
@@ -78,5 +77,5 @@ if (process.permission === undefined || !paths?.bucket) {
   process.exitCode = 2;
 } else {
   const role = 'private_local_agent_data_object_store_stdio';
-  process.exitCode = await serveBoundAgentDataStdio(Object.freeze({ role, take: () => take(paths) }), process);
+  process.exitCode = await runPrivateAgentDataServe(paths, 'object_store', role, take);
 }

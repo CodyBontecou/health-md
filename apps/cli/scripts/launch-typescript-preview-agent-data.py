@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run a private Agent Data stdio role from an explicitly pinned active preview slot."""
+"""Run a private Agent Data role from an explicitly pinned active preview slot."""
 from __future__ import annotations
 
 import argparse
@@ -61,6 +61,15 @@ def invocation(args: argparse.Namespace) -> tuple[Path, list[str], dict[str, str
     environment = {}
     backing = getattr(args, role.replace("-", "_"))
     options = [f"--{role}", str(backing), "--grant", str(grant)]
+    http = args.serve_transport == "streamable-http"
+    if http:
+        options.append("--serve-transport=streamable-http")
+        if args.bind is not None:
+            options.append(f"--bind={args.bind}")
+        options.extend(f"--allowed-host={host}" for host in args.allowed_host)
+        options.extend(f"--allowed-origin={origin}" for origin in args.allowed_origin)
+    elif args.bind is not None or args.allowed_host or args.allowed_origin:
+        raise ValueError(UNAVAILABLE)
 
     if role == "object-store-url":
         if args.bucket is None:
@@ -102,7 +111,7 @@ def invocation(args: argparse.Namespace) -> tuple[Path, list[str], dict[str, str
 
     runtime = slot / "runtime" / "node"
     flags = ["--permission", "--no-warnings"]
-    if role == "object-store-url":
+    if role == "object-store-url" or http:
         flags.append("--allow-net")
     flags += [f"--allow-fs-read={path}" for path in read]
     flags += [f"--allow-fs-write={path}" for path in write]
@@ -122,6 +131,10 @@ def main() -> None:
     roles.add_argument("--object-store-url")
     parser.add_argument("--bucket")
     parser.add_argument("--object-prefix")
+    parser.add_argument("--serve-transport", choices=("stdio", "streamable-http"), default="stdio")
+    parser.add_argument("--bind")
+    parser.add_argument("--allowed-host", action="append", default=[])
+    parser.add_argument("--allowed-origin", action="append", default=[])
     args, rejected = parser.parse_known_args()
     if rejected:
         parser.exit(2, UNAVAILABLE + "\n")

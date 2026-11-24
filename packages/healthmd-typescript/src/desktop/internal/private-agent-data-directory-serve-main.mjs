@@ -2,8 +2,7 @@ import { createHash } from 'node:crypto';
 import { openAgentDataDirectoryCache } from './agent-data-directory-cache.mjs';
 import { isWithinDirectory } from './agent-data-directory-bytes.mjs';
 import { openAgentDataDirectoryRead } from './agent-data-directory-read.mjs';
-import { serveBoundAgentDataStdio } from './agent-data-stdio.js';
-import { boundServePath, cacheOpenFailures, defaultAgentDataIndexPath, openError, privateAgentDataStdioSession, privateServePaths, readServeGrant } from './private-agent-data-serve-cli.mjs';
+import { boundServePath, cacheOpenFailures, defaultAgentDataIndexPath, openError, runPrivateAgentDataServe, privateServePaths, readServeGrant } from './private-agent-data-serve-cli.mjs';
 
 const openFailures = new Set([
   ...cacheOpenFailures,
@@ -23,7 +22,7 @@ async function take(paths) {
   try {
     const records = await openAgentDataDirectoryRead(root.path, root.stat, grantJson, () =>
       openAgentDataDirectoryCache(root.path, paths.index ?? defaultAgentDataIndexPath(createHash('sha256').update(root.path).digest('hex')), grant));
-    return privateAgentDataStdioSession(records);
+    return { records };
   } catch (error) {
     if (openFailures.has(error?.message)) throw openError(error.message);
     throw error;
@@ -36,5 +35,5 @@ if (process.permission === undefined || paths === undefined) {
   process.exitCode = 2;
 } else {
   const role = 'private_local_agent_data_directory_stdio';
-  process.exitCode = await serveBoundAgentDataStdio(Object.freeze({ role, take: () => take(paths) }), process);
+  process.exitCode = await runPrivateAgentDataServe(paths, 'directory', role, take);
 }

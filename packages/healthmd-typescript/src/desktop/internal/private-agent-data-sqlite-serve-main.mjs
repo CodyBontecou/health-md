@@ -3,8 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { openAgentDataGrant } from '../../operations/internal/agent-data.js';
 import { sameFile, stillBound } from './agent-data-filesystem.mjs';
 import { openAgentDataSqliteRead } from './agent-data-sqlite-read.js';
-import { serveBoundAgentDataStdio } from './agent-data-stdio.js';
-import { boundServePath, openError, privateAgentDataStdioSession, privateServePaths, readServeGrant } from './private-agent-data-serve-cli.mjs';
+import { boundServePath, openError, runPrivateAgentDataServe, privateServePaths, readServeGrant } from './private-agent-data-serve-cli.mjs';
 
 const invalidDatabase = 'the Agent Data database could not be opened';
 const schemaFailures = new Set([
@@ -32,7 +31,7 @@ async function take(paths) {
   }
   try {
     const records = await openAgentDataSqliteRead(db, grantJson, value => createHash('sha256').update(value).digest('hex'));
-    return privateAgentDataStdioSession(records, () => db.close());
+    return { records, close: () => db.close() };
   } catch (error) {
     db.close();
     if (schemaFailures.has(error?.message)) throw openError(error.message);
@@ -46,5 +45,5 @@ if (process.permission === undefined || paths === undefined) {
   process.exitCode = 2;
 } else {
   const role = 'private_local_agent_data_sqlite_stdio';
-  process.exitCode = await serveBoundAgentDataStdio(Object.freeze({ role, take: () => take(paths) }), process);
+  process.exitCode = await runPrivateAgentDataServe(paths, 'database', role, take);
 }

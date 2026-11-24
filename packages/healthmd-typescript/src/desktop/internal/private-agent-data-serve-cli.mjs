@@ -5,6 +5,9 @@ import { isAbsolute, join } from 'node:path';
 import { exactScalars } from '../../encoding/numbers.js';
 import { AgentDataCatalogFailure } from '../../operations/agent-data-catalog.js';
 import { readBoundFile } from './agent-data-filesystem.mjs';
+import { agentDataHttpPolicy } from './agent-data-http-policy.mjs';
+import { startAgentDataHttpListener } from './agent-data-http-listener.mjs';
+import { serveBoundAgentDataStdio } from './agent-data-stdio.js';
 
 export const openError = message => new AgentDataCatalogFailure('open', message, 'open');
 
@@ -37,8 +40,9 @@ export function defaultAgentDataIndexPath(binding) {
 export function privateServePaths([group, verb, ...args], backing, optional = []) {
   if (group !== 'mcp' || verb !== 'serve-data') return;
   const required = [backing, 'grant'];
-  const accepted = new Set([...required, ...optional]);
+  const accepted = new Set([...required, ...optional, 'serve-transport', 'bind', 'allowed-host', 'allowed-origin']);
   const paths = new Map();
+  const repeat = { 'allowed-host': [], 'allowed-origin': [] };
   for (let at = 0; at < args.length; at++) {
     const equal = args[at].indexOf('=');
     const flag = equal < 0 ? args[at] : args[at].slice(0, equal);
@@ -46,9 +50,13 @@ export function privateServePaths([group, verb, ...args], backing, optional = []
     if (!flag.startsWith('--') || !accepted.has(name) || paths.has(name)) return;
     const value = equal < 0 ? args[++at] : args[at].slice(equal + 1);
     if (value === undefined || (!value && name !== 'prefix') || (equal < 0 && value.startsWith('-'))) return;
-    paths.set(name, value);
+    if (Object.hasOwn(repeat, name)) repeat[name].push(value);
+    else paths.set(name, value);
   }
-  if (required.every(key => paths.has(key))) return Object.fromEntries(paths);
+  const transport = paths.get('serve-transport') ?? 'stdio';
+  if (transport !== 'stdio' && transport !== 'streamable-http') return;
+  if (transport === 'stdio' && (paths.has('bind') || repeat['allowed-host'].length || repeat['allowed-origin'].length)) return;
+  if (required.every(key => paths.has(key))) return { ...Object.fromEntries(paths), transport, ...repeat };
 }
 
 const pathFailures = {
@@ -149,4 +157,39 @@ export function privateAgentDataStdioSession(records, close = () => {}) {
     write: frame => new Promise((resolve, reject) => process.stdout.write(frame, error => error ? reject(error) : resolve())),
     close: async () => { records.close(); await close(); },
   };
+}
+
+/** Dispatch a fixed private backing without changing public CLI selection. */
+export async function runPrivateAgentDataServe(paths, backing, role, take) {
+  if (paths.transport === 'stdio') {
+    return serveBoundAgentDataStdio(Object.freeze({ role, take: async () => {
+      const { records, close } = await take(paths);
+      return privateAgentDataStdioSession(records, close);
+    } }), process);
+  }
+  let owned;
+  try {
+    let policy;
+    try { policy = agentDataHttpPolicy(paths.bind, paths['allowed-host'], paths['allowed-origin']); }
+    catch (error) { throw openError(error.message); }
+    const { records, close } = await take(paths);
+    try { owned = privateAgentDataHttpOwner(records, close); }
+    catch (error) { try { records.close(); } finally { await close?.(); } throw error; }
+    const listener = await startAgentDataHttpListener(policy, backing, owned);
+    return await new Promise(resolve => {
+      const shutDown = () => {
+        process.off('SIGINT', shutDown);
+        process.off('SIGTERM', shutDown);
+        void listener.close().then(() => resolve(0), () => resolve(1));
+      };
+      process.once('SIGINT', shutDown);
+      process.once('SIGTERM', shutDown);
+    });
+  } catch (error) {
+    await owned?.close().catch(() => {});
+    const message = error instanceof AgentDataCatalogFailure && error.phase === 'open' ? error.message :
+      'Streamable HTTP listener could not be started';
+    process.stderr.write(`healthmd: ${message}\n`);
+    return 1;
+  }
 }
