@@ -9,7 +9,7 @@ use std::{
 use healthmd_protocol::transfer::{is_sha256, sha256_hex};
 use serde::Deserialize;
 
-use super::PrivateAndroidRunnerPins;
+use super::{PrivateAndroidRunnerPins, VerificationBudget};
 use crate::ClientError;
 
 const MANIFEST: &str = "runner-manifest.json";
@@ -62,6 +62,14 @@ impl BundleCustody {
     }
 
     pub(super) fn verify(&self) -> Result<PrivateAndroidRunnerPins, ClientError> {
+        self.verify_with_budget(&VerificationBudget::unlimited())
+    }
+
+    pub(super) fn verify_with_budget(
+        &self,
+        budget: &VerificationBudget,
+    ) -> Result<PrivateAndroidRunnerPins, ClientError> {
+        budget.check()?;
         let manifest_path = self.root.join(MANIFEST);
         let metadata = readonly_metadata(&manifest_path)?;
         if !metadata.is_file() || metadata.len() > MAX_MANIFEST_BYTES {
@@ -96,7 +104,7 @@ impl BundleCustody {
             }
             runtime_libraries.insert(self.root.join(library.path), library.sha256);
         }
-        self.check_tree(&mut runtime_files)?;
+        self.check_tree(&mut runtime_files, budget)?;
         if !readonly_metadata(&self.preview().join("package.json"))?.is_file() {
             return Err(ClientError::UnexpectedMessage);
         }
@@ -107,15 +115,21 @@ impl BundleCustody {
         })
     }
 
-    fn check_tree(&self, runtime_files: &mut BTreeSet<PathBuf>) -> Result<(), ClientError> {
+    fn check_tree(
+        &self,
+        runtime_files: &mut BTreeSet<PathBuf>,
+        budget: &VerificationBudget,
+    ) -> Result<(), ClientError> {
         let mut directories = vec![PathBuf::new()];
         let mut entries = 0;
         while let Some(directory) = directories.pop() {
+            budget.check()?;
             let path = self.root.join(&directory);
             if !readonly_metadata(&path)?.is_dir() {
                 return Err(ClientError::UnexpectedMessage);
             }
             for entry in fs::read_dir(path).map_err(|_| ClientError::UnexpectedMessage)? {
+                budget.check()?;
                 entries += 1;
                 if entries > MAX_LAYOUT_ENTRIES {
                     return Err(ClientError::FrameTooLarge);

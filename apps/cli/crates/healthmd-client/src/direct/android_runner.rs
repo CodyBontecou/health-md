@@ -1,7 +1,7 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs::{self, File},
-    io::{self, Read as _},
+    io::Read as _,
     path::{Path, PathBuf},
     process::Stdio,
 };
@@ -32,10 +32,11 @@ mod bundle;
 mod linux_loader;
 #[cfg(unix)]
 use bundle::BundleCustody;
-#[cfg(any(unix, all(windows, target_arch = "x86_64")))]
 use tokio_util::sync::CancellationToken;
 mod pairing_receipt;
 mod recovery;
+mod verification;
+use verification::{VerificationBudget, verify_blocking};
 #[cfg(any(test, all(windows, target_arch = "x86_64")))]
 mod windows_oauth_slot;
 #[cfg(all(windows, target_arch = "x86_64"))]
@@ -144,7 +145,7 @@ impl PrivateAndroidRunner {
     }
 
     async fn start(&self, deadline: Instant) -> Result<RunnerIo, ClientError> {
-        self.installation.verify_installation().await?;
+        self.installation.verify_installation(deadline, &CancellationToken::new()).await?;
         if Instant::now() >= deadline {
             return Err(ClientError::TimedOut);
         }
@@ -242,20 +243,23 @@ impl DesktopInstallation {
         Ok(runner)
     }
 
-    async fn verify_installation(&self) -> Result<(), ClientError> {
+    async fn verify_installation(
+        &self,
+        deadline: Instant,
+        cancellation: &CancellationToken,
+    ) -> Result<(), ClientError> {
         let node = self.node.clone();
         let package = self.package.clone();
         let pins = self.pins.clone();
         #[cfg(unix)]
         let bundle = self.bundle.clone();
-        tokio::task::spawn_blocking(move || {
+        verify_blocking(deadline, cancellation, move |budget| {
             #[cfg(unix)]
             if let Some(bundle) = bundle {
-                bundle.verify()?;
+                bundle.verify_with_budget(budget)?;
             }
-            // Verify the selected executable and every installed runtime module before the child
-            // receives any request bytes. This deliberately uses no environment discovery.
-            let measured = measure_installation(&node, &package)?;
+            // Check all content pins before the child receives any request bytes.
+            let measured = measure_installation(&node, &package, budget)?;
             if measured.runtime_sha256 != pins.runtime_sha256
                 || measured.package_sha256 != pins.package_sha256
             {
@@ -263,7 +267,7 @@ impl DesktopInstallation {
             }
             let mut remaining = MAX_RUNTIME_LIBRARY_BYTES;
             for (path, expected) in &pins.runtime_libraries {
-                let (length, actual) = bounded_digest(path, remaining)?;
+                let (length, actual) = bounded_digest(path, remaining, budget)?;
                 if format!("{actual:x}") != *expected {
                     return Err(ClientError::UnexpectedMessage);
                 }
@@ -272,7 +276,6 @@ impl DesktopInstallation {
             Ok(())
         })
         .await
-        .map_err(|_| ClientError::UnexpectedMessage)?
     }
 
     fn spawn(&self, network: bool) -> Result<Child, ClientError> {
@@ -355,7 +358,7 @@ impl PrivateAgentDataRunner {
         deadline: Instant,
         cancellation: &CancellationToken,
     ) -> Result<PrivateAgentDataProcess, ClientError> {
-        until_preview_deadline(deadline, cancellation, self.0.verify_installation()).await?;
+        self.0.verify_installation(deadline, cancellation).await?;
         if cancellation.is_cancelled() {
             return Err(ClientError::WaitCancelled);
         }
@@ -395,7 +398,7 @@ impl PrivateOAuthPreviewRunner {
         deadline: Instant,
         cancellation: &CancellationToken,
     ) -> Result<(Child, ChildStdin, BufReader<ChildStdout>), ClientError> {
-        until_preview_deadline(deadline, cancellation, self.0.verify_installation()).await?;
+        self.0.verify_installation(deadline, cancellation).await?;
         if cancellation.is_cancelled() {
             return Err(ClientError::WaitCancelled);
         }
@@ -492,7 +495,6 @@ impl PrivateAgentDataProcess {
     }
 }
 
-#[cfg(any(unix, all(windows, target_arch = "x86_64")))]
 async fn until_preview_deadline<T>(
     deadline: Instant,
     cancellation: &CancellationToken,
@@ -603,15 +605,17 @@ impl RunnerIo {
     }
 }
 
-pub(crate) fn measure_installation(
+fn measure_installation(
     node: &Path,
     package: &Path,
+    budget: &VerificationBudget,
 ) -> Result<PrivateAndroidRunnerPins, ClientError> {
-    let (_, runtime) = bounded_digest(node, MAX_RUNTIME_BYTES)?;
+    let (_, runtime) = bounded_digest(node, MAX_RUNTIME_BYTES, budget)?;
     let mut files = vec!["package.json".to_owned()];
     let mut directories = vec!["dist".to_owned()];
     let mut entries = 0;
     while let Some(directory) = directories.pop() {
+        budget.check()?;
         let absolute = package.join(&directory);
         if !fs::symlink_metadata(&absolute)
             .map_err(|_| ClientError::UnexpectedMessage)?
@@ -620,6 +624,7 @@ pub(crate) fn measure_installation(
             return Err(ClientError::UnexpectedMessage);
         }
         for entry in fs::read_dir(&absolute).map_err(|_| ClientError::UnexpectedMessage)? {
+            budget.check()?;
             entries += 1;
             if entries > MAX_PACKAGE_ENTRIES {
                 return Err(ClientError::FrameTooLarge);
@@ -650,7 +655,7 @@ pub(crate) fn measure_installation(
     aggregate.update(b"healthmd-private-android-runner-package-v1\0");
     let mut remaining = MAX_PACKAGE_BYTES;
     for path in files {
-        let (length, digest) = bounded_digest(&package.join(&path), remaining)?;
+        let (length, digest) = bounded_digest(&package.join(&path), remaining, budget)?;
         remaining -= length;
         aggregate.update((path.len() as u64).to_be_bytes());
         aggregate.update(path.as_bytes());
@@ -667,7 +672,9 @@ pub(crate) fn measure_installation(
 fn bounded_digest(
     path: &Path,
     maximum: u64,
+    budget: &VerificationBudget,
 ) -> Result<(u64, sha2::digest::Output<Sha256>), ClientError> {
+    budget.check()?;
     let expected = fs::symlink_metadata(path).map_err(|_| ClientError::UnexpectedMessage)?;
     if !expected.is_file() {
         return Err(ClientError::UnexpectedMessage);
@@ -676,13 +683,11 @@ fn bounded_digest(
         return Err(ClientError::FrameTooLarge);
     }
     let file = File::open(path).map_err(|_| ClientError::UnexpectedMessage)?;
-    let mut hasher = Sha256::new();
-    let actual = io::copy(&mut file.take(maximum + 1), &mut hasher)
-        .map_err(|_| ClientError::UnexpectedMessage)?;
+    let (actual, digest) = verification::digest_reader(file.take(maximum + 1), budget)?;
     if actual != expected.len() {
         return Err(ClientError::UnexpectedMessage);
     }
-    Ok((actual, hasher.finalize()))
+    Ok((actual, digest))
 }
 
 #[derive(Deserialize)]
@@ -758,13 +763,14 @@ pub(crate) fn measure_test_pins(
     if !raw_paths.status.success() {
         return Err(ClientError::UnexpectedMessage);
     }
-    let mut pins = measure_installation(&node, package)?;
+    let budget = VerificationBudget::unlimited();
+    let mut pins = measure_installation(&node, package, &budget)?;
     let mut remaining = MAX_RUNTIME_LIBRARY_BYTES;
     for path in loaded_runtime_libraries(
         &node,
         serde_json::from_slice(&raw_paths.stdout).map_err(|_| ClientError::UnexpectedMessage)?,
     )? {
-        let (length, digest) = bounded_digest(&path, remaining)?;
+        let (length, digest) = bounded_digest(&path, remaining, &budget)?;
         remaining -= length;
         pins.runtime_libraries.insert(path, format!("{digest:x}"));
     }

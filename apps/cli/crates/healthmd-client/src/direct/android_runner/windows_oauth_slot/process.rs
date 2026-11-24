@@ -16,7 +16,8 @@ use winsafe::co;
 
 use super::{
     super::{
-        MAX_REPORTED_LIBRARIES, RunnerStartup, read_frame, until_preview_deadline, write_frame,
+        MAX_REPORTED_LIBRARIES, RunnerStartup, read_frame, until_preview_deadline, verify_blocking,
+        write_frame,
     },
     ClientError, WindowsInstalledOAuthSlot, is_sha256, loader_path_key,
 };
@@ -56,12 +57,13 @@ impl SlotSelection {
         ),
         ClientError,
     > {
-        let slot = until_preview_deadline(deadline, cancellation, async move {
-            tokio::task::spawn_blocking(move || {
-                WindowsInstalledOAuthSlot::open(&self.path, &self.archive, &self.manifest)
-            })
-            .await
-            .map_err(|_| ClientError::UnexpectedMessage)?
+        let slot = verify_blocking(deadline, cancellation, move |budget| {
+            WindowsInstalledOAuthSlot::open_with_budget(
+                &self.path,
+                &self.archive,
+                &self.manifest,
+                budget,
+            )
         })
         .await?;
         let launcher = match role {

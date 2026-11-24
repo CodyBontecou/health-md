@@ -7,7 +7,10 @@ use std::{
 use sha2::{Digest as _, Sha256};
 use winsafe::{HFILE, co, guard::CloseHandleGuard, prelude::kernel_Hfile as _};
 
-use super::*;
+use super::{
+    super::verification::{VERIFY_CHUNK_BYTES, VerificationBudget},
+    *,
+};
 
 type Held = CloseHandleGuard<HFILE>;
 
@@ -32,6 +35,21 @@ impl WindowsInstalledOAuthSlot {
         archive_sha256: &str,
         manifest_sha256: &str,
     ) -> Result<Self, ClientError> {
+        Self::open_with_budget(
+            root,
+            archive_sha256,
+            manifest_sha256,
+            &VerificationBudget::unlimited(),
+        )
+    }
+
+    pub(super) fn open_with_budget(
+        root: &Path,
+        archive_sha256: &str,
+        manifest_sha256: &str,
+        budget: &VerificationBudget,
+    ) -> Result<Self, ClientError> {
+        budget.check()?;
         if !is_sha256(archive_sha256)
             || !is_sha256(manifest_sha256)
             || root.file_name().and_then(|name| name.to_str()) != Some(archive_sha256)
@@ -43,10 +61,12 @@ impl WindowsInstalledOAuthSlot {
         {
             return Err(ClientError::UnexpectedMessage);
         }
-        let (root, volume, mut handles) = hold_slot_path(root)?;
+        let (root, volume, mut handles) = hold_slot_path(root, budget)?;
         let (binding, length) = open_member(&root.join(".archive"), volume, false, false)?;
         let expected = format!("{archive_sha256}\n{manifest_sha256}\n");
-        if length != expected.len() as u64 || read_small(&binding, length)? != expected.as_bytes() {
+        if length != expected.len() as u64
+            || read_small(&binding, length, budget)? != expected.as_bytes()
+        {
             return Err(ClientError::UnexpectedMessage);
         }
         handles.push(binding);
@@ -55,7 +75,10 @@ impl WindowsInstalledOAuthSlot {
         if length > 2 * MIB {
             return Err(ClientError::FrameTooLarge);
         }
-        let manifest = parse_manifest(&read_small(&manifest_file, length)?, manifest_sha256)?;
+        let manifest = parse_manifest(
+            &read_small(&manifest_file, length, budget)?,
+            manifest_sha256,
+        )?;
         handles.push(manifest_file);
         let directories: BTreeSet<_> = manifest
             .files
@@ -63,11 +86,13 @@ impl WindowsInstalledOAuthSlot {
             .flat_map(|name| name.match_indices('/').map(|(offset, _)| &name[..offset]))
             .collect();
         for directory in &directories {
+            budget.check()?;
             handles.push(open_member(&root.join(directory), volume, true, false)?.0);
         }
         for (name, member) in &manifest.files {
+            budget.check()?;
             let (handle, length) = open_member(&root.join(name), volume, false, false)?;
-            if length != member.bytes || digest(&handle, length)? != member.sha256 {
+            if length != member.bytes || digest(&handle, length, budget)? != member.sha256 {
                 return Err(ClientError::UnexpectedMessage);
             }
             handles.push(handle);
@@ -78,9 +103,11 @@ impl WindowsInstalledOAuthSlot {
         expected.extend(directories.iter().copied());
         expected.extend([".archive", "manifest.json"]);
         for parent in std::iter::once("").chain(directories.iter().copied()) {
+            budget.check()?;
             for item in
                 fs::read_dir(root.join(parent)).map_err(|_| ClientError::UnexpectedMessage)?
             {
+                budget.check()?;
                 let name = item
                     .map_err(|_| ClientError::UnexpectedMessage)?
                     .file_name();
@@ -98,6 +125,7 @@ impl WindowsInstalledOAuthSlot {
         if !expected.is_empty() {
             return Err(ClientError::UnexpectedMessage);
         }
+        budget.check()?;
         Ok(Self {
             root,
             _handles: handles,
@@ -128,7 +156,10 @@ impl WindowsInstalledOAuthSlot {
     }
 }
 
-fn hold_slot_path(root: &Path) -> Result<(PathBuf, u32, Vec<Held>), ClientError> {
+fn hold_slot_path(
+    root: &Path,
+    budget: &VerificationBudget,
+) -> Result<(PathBuf, u32, Vec<Held>), ClientError> {
     let mut components = root.components();
     let Some(Component::Prefix(prefix)) = components.next() else {
         return Err(ClientError::UnexpectedMessage);
@@ -161,6 +192,7 @@ fn hold_slot_path(root: &Path) -> Result<(PathBuf, u32, Vec<Held>), ClientError>
     let mut handles = Vec::new();
     let mut components = components.peekable();
     while let Some(component) = components.next() {
+        budget.check()?;
         let Component::Normal(name) = component else {
             return Err(ClientError::UnexpectedMessage);
         };
@@ -222,12 +254,18 @@ fn open_member(
     Ok((handle, info.nFileSize()))
 }
 
-fn read_small(handle: &Held, length: u64) -> Result<Vec<u8>, ClientError> {
+fn read_small(
+    handle: &Held,
+    length: u64,
+    budget: &VerificationBudget,
+) -> Result<Vec<u8>, ClientError> {
     let length = usize::try_from(length).map_err(|_| ClientError::FrameTooLarge)?;
     let mut bytes = vec![0; length];
     let mut remaining = bytes.as_mut_slice();
     while !remaining.is_empty() {
-        let read = read(handle, remaining)?;
+        budget.check()?;
+        let limit = remaining.len().min(VERIFY_CHUNK_BYTES);
+        let read = read(handle, &mut remaining[..limit])?;
         if read == 0 {
             return Err(ClientError::UnexpectedMessage);
         }
@@ -236,10 +274,15 @@ fn read_small(handle: &Held, length: u64) -> Result<Vec<u8>, ClientError> {
     Ok(bytes)
 }
 
-fn digest(handle: &Held, mut length: u64) -> Result<String, ClientError> {
+fn digest(
+    handle: &Held,
+    mut length: u64,
+    budget: &VerificationBudget,
+) -> Result<String, ClientError> {
     let mut sha = Sha256::new();
-    let mut buffer = vec![0; 64 * 1024];
+    let mut buffer = vec![0; VERIFY_CHUNK_BYTES];
     while length != 0 {
+        budget.check()?;
         let limit = length.min(buffer.len() as u64) as usize;
         let count = read(handle, &mut buffer[..limit])?;
         if count == 0 {
@@ -248,6 +291,7 @@ fn digest(handle: &Held, mut length: u64) -> Result<String, ClientError> {
         sha.update(&buffer[..count]);
         length -= count as u64;
     }
+    budget.check()?;
     Ok(format!("{:x}", sha.finalize()))
 }
 
