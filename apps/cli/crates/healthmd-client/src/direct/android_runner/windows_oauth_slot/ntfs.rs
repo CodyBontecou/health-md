@@ -1,0 +1,244 @@
+use std::{
+    collections::BTreeSet,
+    fs,
+    path::{Component, Path, PathBuf, Prefix},
+};
+
+use sha2::{Digest as _, Sha256};
+use winsafe::{HFILE, co, guard::CloseHandleGuard, prelude::kernel_Hfile as _};
+
+use super::*;
+
+type Held = CloseHandleGuard<HFILE>;
+
+/// Held Win32 handles for a verified, explicitly selected local NTFS slot.
+///
+/// This verifies files for a future protected launcher. The launcher must separately constrain
+/// DLL resolution and retain this guard for the child lifetime.
+pub struct WindowsInstalledOAuthSlot {
+    root: PathBuf,
+    _handles: Vec<Held>,
+}
+
+impl WindowsInstalledOAuthSlot {
+    /// Open the exact installed archive and manifest selected by the native caller.
+    ///
+    /// The slot uses the installer's `versions/<archive digest>` layout. Moving the active
+    /// selector does not change the files this guard has opened.
+    pub fn open(
+        root: &Path,
+        archive_sha256: &str,
+        manifest_sha256: &str,
+    ) -> Result<Self, ClientError> {
+        if !is_sha256(archive_sha256)
+            || !is_sha256(manifest_sha256)
+            || root.file_name().and_then(|name| name.to_str()) != Some(archive_sha256)
+            || root
+                .parent()
+                .and_then(Path::file_name)
+                .and_then(|name| name.to_str())
+                != Some("versions")
+        {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        let (root, volume, mut handles) = hold_slot_path(root)?;
+        let (binding, length) = open_member(&root.join(".archive"), volume, false, false)?;
+        let expected = format!("{archive_sha256}\n{manifest_sha256}\n");
+        if length != expected.len() as u64 || read_small(&binding, length)? != expected.as_bytes() {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        handles.push(binding);
+        let (manifest_file, length) =
+            open_member(&root.join("manifest.json"), volume, false, false)?;
+        if length > 2 * MIB {
+            return Err(ClientError::FrameTooLarge);
+        }
+        let manifest = parse_manifest(&read_small(&manifest_file, length)?, manifest_sha256)?;
+        handles.push(manifest_file);
+        let directories: BTreeSet<_> = manifest
+            .files
+            .keys()
+            .flat_map(|name| name.match_indices('/').map(|(offset, _)| &name[..offset]))
+            .collect();
+        for directory in &directories {
+            handles.push(open_member(&root.join(directory), volume, true, false)?.0);
+        }
+        for (name, member) in &manifest.files {
+            let (handle, length) = open_member(&root.join(name), volume, false, false)?;
+            if length != member.bytes || digest(&handle, length)? != member.sha256 {
+                return Err(ClientError::UnexpectedMessage);
+            }
+            handles.push(handle);
+        }
+
+        // Check exact member and directory spelling using the filesystem's own names.
+        let mut expected: BTreeSet<_> = manifest.files.keys().map(String::as_str).collect();
+        expected.extend(directories.iter().copied());
+        expected.extend([".archive", "manifest.json"]);
+        for parent in std::iter::once("").chain(directories.iter().copied()) {
+            for item in
+                fs::read_dir(root.join(parent)).map_err(|_| ClientError::UnexpectedMessage)?
+            {
+                let name = item
+                    .map_err(|_| ClientError::UnexpectedMessage)?
+                    .file_name();
+                let name = name.to_str().ok_or(ClientError::UnexpectedMessage)?;
+                let relative = if parent.is_empty() {
+                    name.into()
+                } else {
+                    format!("{parent}/{name}")
+                };
+                if !expected.remove(relative.as_str()) {
+                    return Err(ClientError::UnexpectedMessage);
+                }
+            }
+        }
+        if !expected.is_empty() {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        Ok(Self {
+            root,
+            _handles: handles,
+        })
+    }
+
+    /// The fixed, verified Node executable for the selected slot.
+    pub fn runtime_path(&self) -> PathBuf {
+        self.root.join(RUNTIME)
+    }
+
+    /// The fixed, verified protected entry for the selected slot.
+    pub fn entry_path(&self) -> PathBuf {
+        self.root.join(ENTRY)
+    }
+}
+
+fn hold_slot_path(root: &Path) -> Result<(PathBuf, u32, Vec<Held>), ClientError> {
+    let mut components = root.components();
+    let Some(Component::Prefix(prefix)) = components.next() else {
+        return Err(ClientError::UnexpectedMessage);
+    };
+    let drive = match prefix.kind() {
+        Prefix::Disk(drive) | Prefix::VerbatimDisk(drive) => drive,
+        _ => return Err(ClientError::UnexpectedMessage),
+    };
+    if components.next() != Some(Component::RootDir) {
+        return Err(ClientError::UnexpectedMessage);
+    }
+    let drive_root = format!("{}:\\", char::from(drive));
+    let mut volume = 0;
+    let mut filesystem = String::new();
+    if winsafe::GetDriveType(Some(&drive_root)) != co::DRIVE::FIXED
+        || winsafe::GetVolumeInformation(
+            Some(&drive_root),
+            None,
+            Some(&mut volume),
+            None,
+            None,
+            Some(&mut filesystem),
+        )
+        .is_err()
+        || filesystem != "NTFS"
+    {
+        return Err(ClientError::UnexpectedMessage);
+    }
+    let mut held_root = PathBuf::from(format!("\\\\?\\{drive_root}"));
+    let mut handles = Vec::new();
+    let mut components = components.peekable();
+    while let Some(component) = components.next() {
+        let Component::Normal(name) = component else {
+            return Err(ClientError::UnexpectedMessage);
+        };
+        let name = name.to_str().ok_or(ClientError::UnexpectedMessage)?;
+        if name.is_empty()
+            || name.ends_with([' ', '.'])
+            || reserved(name)
+            || name
+                .chars()
+                .any(|ch| ch.is_control() || "\\/:*?\"<>|".contains(ch))
+        {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        held_root.push(name);
+        handles.push(open_member(&held_root, volume, true, components.peek().is_some())?.0);
+    }
+    Ok((held_root, volume, handles))
+}
+
+fn open_member(
+    path: &Path,
+    volume: u32,
+    directory: bool,
+    ancestor: bool,
+) -> Result<(Held, u64), ClientError> {
+    let path = path.to_str().ok_or(ClientError::UnexpectedMessage)?;
+    let flags = if directory {
+        co::FILE_FLAG::OPEN_REPARSE_POINT | co::FILE_FLAG::BACKUP_SEMANTICS
+    } else {
+        co::FILE_FLAG::OPEN_REPARSE_POINT
+    };
+    let share = if ancestor {
+        co::FILE_SHARE::READ | co::FILE_SHARE::WRITE
+    } else {
+        co::FILE_SHARE::READ
+    };
+    let (handle, _) = HFILE::CreateFile(
+        path,
+        co::GENERIC::READ,
+        Some(share),
+        None,
+        co::DISPOSITION::OPEN_EXISTING,
+        co::FILE_ATTRIBUTE::NORMAL,
+        Some(flags),
+        None,
+        None,
+    )
+    .map_err(|_| ClientError::UnexpectedMessage)?;
+    let info = handle
+        .GetFileInformationByHandle()
+        .map_err(|_| ClientError::UnexpectedMessage)?;
+    if info.dwVolumeSerialNumber != volume
+        || info.dwFileAttributes.has(co::FILE_ATTRIBUTE::REPARSE_POINT)
+        || info.dwFileAttributes.has(co::FILE_ATTRIBUTE::DIRECTORY) != directory
+        || (!directory && info.nNumberOfLinks != 1)
+    {
+        return Err(ClientError::UnexpectedMessage);
+    }
+    Ok((handle, info.nFileSize()))
+}
+
+fn read_small(handle: &Held, length: u64) -> Result<Vec<u8>, ClientError> {
+    let length = usize::try_from(length).map_err(|_| ClientError::FrameTooLarge)?;
+    let mut bytes = vec![0; length];
+    let mut remaining = bytes.as_mut_slice();
+    while !remaining.is_empty() {
+        let read = read(handle, remaining)?;
+        if read == 0 {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        remaining = &mut remaining[read..];
+    }
+    Ok(bytes)
+}
+
+fn digest(handle: &Held, mut length: u64) -> Result<String, ClientError> {
+    let mut sha = Sha256::new();
+    let mut buffer = vec![0; 64 * 1024];
+    while length != 0 {
+        let limit = length.min(buffer.len() as u64) as usize;
+        let count = read(handle, &mut buffer[..limit])?;
+        if count == 0 {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        sha.update(&buffer[..count]);
+        length -= count as u64;
+    }
+    Ok(format!("{:x}", sha.finalize()))
+}
+
+fn read(handle: &Held, buffer: &mut [u8]) -> Result<usize, ClientError> {
+    handle
+        .ReadFile(buffer)
+        .map(|count| count as usize)
+        .map_err(|_| ClientError::UnexpectedMessage)
+}

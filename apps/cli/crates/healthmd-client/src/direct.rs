@@ -44,6 +44,13 @@ use android_transfer::{
 
 #[cfg(any(test, feature = "private-android-typescript"))]
 mod android_runner;
+#[cfg(all(
+    windows,
+    target_arch = "x86_64",
+    any(test, feature = "private-android-typescript")
+))]
+#[doc(hidden)]
+pub use android_runner::WindowsInstalledOAuthSlot;
 #[cfg(any(test, feature = "private-android-typescript"))]
 pub use android_runner::{PairingReceiptAddress, PrivateAndroidRunner, PrivateAndroidRunnerPins};
 #[cfg(all(unix, any(test, feature = "private-android-typescript")))]

@@ -36,6 +36,10 @@ use bundle::BundleCustody;
 use tokio_util::sync::CancellationToken;
 mod pairing_receipt;
 mod recovery;
+#[cfg(any(test, all(windows, target_arch = "x86_64")))]
+mod windows_oauth_slot;
+#[cfg(all(windows, target_arch = "x86_64"))]
+pub use windows_oauth_slot::WindowsInstalledOAuthSlot;
 mod wake_window;
 pub use pairing_receipt::PairingReceiptAddress;
 
