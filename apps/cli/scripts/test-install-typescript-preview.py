@@ -26,10 +26,15 @@ upgrade_spec = importlib.util.spec_from_file_location(
 )
 upgrade = importlib.util.module_from_spec(upgrade_spec)
 upgrade_spec.loader.exec_module(upgrade)
+agent_data_spec = importlib.util.spec_from_file_location(
+    "preview_agent_data", SCRIPT.with_name("launch-typescript-preview-agent-data.py")
+)
+agent_data = importlib.util.module_from_spec(agent_data_spec)
+agent_data_spec.loader.exec_module(agent_data)
 TARGET = "aarch64-apple-darwin"
 
 
-def bundle(path, version):
+def bundle(path, version, *, agent_data_entry=None):
     files = {
         "runtime/node": (0o755, struct.pack("<8I", 0xFEEDFACF, 0x0100000C, 0, 2, 0, 0, 0, 0)),
         "preview/package.json": (0o644, json.dumps({"name": "@healthmd/typescript-preview", "type": "module",
@@ -40,6 +45,8 @@ def bundle(path, version):
     for role, entry in module.ROLES.items():
         files[f"bin/{role}"] = (0o755, module.PACKAGER["launcher"](entry, False))
         files[f"preview/{entry}"] = (0o644, b"#!/usr/bin/env node\n")
+    if agent_data_entry is not None:
+        files[agent_data_entry] = (0o644, b"process.exitCode = 0;\n")
     manifest = {
         "schema": "healthmd.desktop_preview/v1", "target": TARGET, "version": version, "roles": module.ROLES,
         "preview_archive_sha256": "1" * 64,
@@ -92,6 +99,30 @@ class PreviewInstallTests(unittest.TestCase):
         self.assertEqual(module.active_slot(self.prefix), self.old_id)
         self.assertEqual(set(os.listdir(self.prefix / "versions")), {self.old_id, self.new_id})
         self.assertEqual({role: (self.prefix / "bin" / role).lstat().st_ino for role in module.ROLES}, before)
+
+    def test_private_agent_data_role_requires_active_archive_manifest_and_payload(self):
+        entry = "preview/dist/desktop/internal/" + agent_data.ENTRIES["database"]
+        candidate = self.root / "candidate.tar.gz"
+        identity = bundle(candidate, "0.0.3", agent_data_entry=entry)
+        module.install(self.prefix, self.old, self.old_id)
+        old_slot = self.prefix / "versions" / self.old_id
+        old_manifest = sha256((old_slot / "manifest.json").read_bytes()).hexdigest()
+        module.install(self.prefix, candidate, identity)
+        slot = self.prefix / "versions" / identity
+        manifest = sha256((slot / "manifest.json").read_bytes()).hexdigest()
+        namespace = agent_data.INSTALLER["verify_slot"].__globals__
+        with patch.dict(namespace, host_target=lambda: TARGET):
+            self.assertEqual(agent_data.pinned_entry(self.prefix, identity, manifest, "database"), (slot, slot / entry))
+            with self.assertRaisesRegex(ValueError, "unavailable"):
+                agent_data.pinned_entry(self.prefix, identity, manifest, "directory")
+            with self.assertRaisesRegex(ValueError, "manifest differs"):
+                agent_data.pinned_entry(self.prefix, identity, "0" * 64, "database")
+            change_retained_payload(slot, identity)
+            with self.assertRaisesRegex(ValueError, "manifest differs"):
+                agent_data.pinned_entry(self.prefix, identity, manifest, "database")
+            module.activate(self.prefix, self.old_id, manifest_sha256=old_manifest)
+            with self.assertRaisesRegex(ValueError, "unavailable"):
+                agent_data.pinned_entry(self.prefix, identity, manifest, "database")
 
     def test_corrupt_retained_slot_cannot_replace_the_current_selection(self):
         module.install(self.prefix, self.old, self.old_id)
