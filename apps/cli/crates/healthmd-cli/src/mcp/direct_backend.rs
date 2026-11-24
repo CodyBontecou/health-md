@@ -10,6 +10,7 @@ use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64_STANDARD};
 use chrono::{DateTime, Duration as ChronoDuration, Local, Utc};
 use healthmd_client::{
     ClientError,
+    credentials::{CredentialStore, OsCredentialStore},
     direct::{
         DEFAULT_WAKE_TIMEOUT_SECONDS, DirectClient, MAXIMUM_WAKE_TIMEOUT_SECONDS,
         RawArtifactPlatform, SourceKind, SourceStatus, StatusResult, WakeWindow,
@@ -40,11 +41,11 @@ use crate::pairing::{PairingCoordinator, PairingCoordinatorError};
 
 use super::{ServeError, ServeOptions};
 
-pub struct DirectIphoneBackend {
-    client: Arc<DirectClient>,
+pub struct DirectIphoneBackend<C = OsCredentialStore> {
+    client: Arc<DirectClient<C>>,
     configuration: DirectBackendConfiguration,
     operation_gate: Arc<Mutex<()>>,
-    pairing: PairingCoordinator,
+    pairing: PairingCoordinator<C>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -58,9 +59,27 @@ struct DirectBackendConfiguration {
 
 impl DirectIphoneBackend {
     pub fn open(options: &ServeOptions) -> Result<Self, ServeError> {
+        // Preserve the order of wake validation and durable state initialization.
         let wake_window = configured_wake_window(options)?;
         let wake_requests = std::env::var("HEALTHMD_NO_WAKE").ok().as_deref() != Some("1");
-        let client = Arc::new(DirectClient::open().map_err(|_| ServeError)?);
+        let client = DirectClient::open().map_err(|_| ServeError)?;
+        Ok(Self::with_client(
+            options,
+            wake_window,
+            wake_requests,
+            client,
+        ))
+    }
+}
+
+impl<C: CredentialStore + 'static> DirectIphoneBackend<C> {
+    fn with_client(
+        options: &ServeOptions,
+        wake_window: WakeWindow,
+        wake_requests: bool,
+        client: DirectClient<C>,
+    ) -> Self {
+        let client = Arc::new(client);
         let operation_gate = Arc::new(Mutex::new(()));
         let pairing = PairingCoordinator::new(
             Arc::clone(&client),
@@ -68,7 +87,7 @@ impl DirectIphoneBackend {
             options.port,
             Arc::clone(&operation_gate),
         );
-        Ok(Self {
+        Self {
             client,
             configuration: DirectBackendConfiguration {
                 device_id: options.device_id,
@@ -79,7 +98,20 @@ impl DirectIphoneBackend {
             },
             operation_gate,
             pairing,
-        })
+        }
+    }
+
+    #[cfg(all(test, unix, feature = "private-oauth-discovery-shadow"))]
+    pub(super) fn with_synthetic_client(
+        options: &ServeOptions,
+        client: DirectClient<C>,
+    ) -> Result<Self, ServeError> {
+        Ok(Self::with_client(
+            options,
+            configured_wake_window(options)?,
+            false,
+            client,
+        ))
     }
 
     async fn wait_for_active_source(&self, context: &CallContext) -> Result<(), BackendError> {
@@ -254,7 +286,7 @@ impl DirectIphoneBackend {
 }
 
 #[async_trait]
-impl HealthDataBackend for DirectIphoneBackend {
+impl<C: CredentialStore + 'static> HealthDataBackend for DirectIphoneBackend<C> {
     fn capabilities(&self) -> BackendCapabilities {
         BackendCapabilities {
             source_kind: "paired_mobile".to_owned(),

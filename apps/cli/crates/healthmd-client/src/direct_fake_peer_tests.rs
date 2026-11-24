@@ -110,6 +110,7 @@ fn memory_client(
         trust_store: TrustStore::new(credentials),
         android_runner: None,
         legacy_recovery_runner: None,
+        loopback_reads: false,
     }
 }
 

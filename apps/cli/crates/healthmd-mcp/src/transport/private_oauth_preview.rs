@@ -30,6 +30,25 @@ pub struct PrivateOAuthPreviewConfig {
     pub owner_subject: String,
 }
 
+impl PrivateOAuthPreviewConfig {
+    /// Validate native configuration before opening any direct-client state.
+    pub fn validate(&self) -> io::Result<()> {
+        if !self.http.bind.ip().is_loopback()
+            || self.http.allowed_hosts.is_empty()
+            || self.owner_subject.is_empty()
+        {
+            return Err(unavailable());
+        }
+        JwtJwksVerifierConfig::new(
+            self.issuer.clone(),
+            self.resource.clone(),
+            self.jwks_uri.clone(),
+        )
+        .map_err(|_| unavailable())?;
+        Ok(())
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Ready {
@@ -84,15 +103,7 @@ async fn run_preview(
     shutdown: &CancellationToken,
     ready: oneshot::Sender<SocketAddr>,
 ) -> io::Result<()> {
-    if !config.http.bind.ip().is_loopback() || config.http.allowed_hosts.is_empty() {
-        return Err(unavailable());
-    }
-    JwtJwksVerifierConfig::new(
-        config.issuer.clone(),
-        config.resource.clone(),
-        config.jwks_uri.clone(),
-    )
-    .map_err(|_| unavailable())?;
+    config.validate()?;
     let port = Arc::new(
         PrivateRemoteReadPort::new(
             application,

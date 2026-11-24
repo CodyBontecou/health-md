@@ -48,7 +48,9 @@ mod android_runner;
 pub use android_runner::{PairingReceiptAddress, PrivateAndroidRunner, PrivateAndroidRunnerPins};
 #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
 #[doc(hidden)]
-pub use android_runner::{PrivateAgentDataProcess, PrivateAgentDataRunner, PrivateOAuthPreviewRunner};
+pub use android_runner::{
+    PrivateAgentDataProcess, PrivateAgentDataRunner, PrivateOAuthPreviewRunner,
+};
 #[cfg(test)]
 pub(crate) use android_runner::{TestRunnerEvents, measure_test_pins};
 
@@ -272,6 +274,8 @@ pub struct DirectClient<C = OsCredentialStore> {
     android_runner: Option<PrivateAndroidRunner>,
     #[cfg(any(test, feature = "private-android-typescript"))]
     legacy_recovery_runner: Option<PrivateAndroidRunner>,
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    loopback_reads: bool,
 }
 
 struct PairedWakeListener<'a, C> {
@@ -382,7 +386,28 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             android_runner: None,
             #[cfg(any(test, feature = "private-android-typescript"))]
             legacy_recovery_runner: None,
+            #[cfg(any(test, feature = "private-android-typescript"))]
+            loopback_reads: false,
         })
+    }
+
+    /// Restrict private synthetic read traffic to a numeric loopback listener.
+    #[doc(hidden)]
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    #[must_use]
+    pub fn with_loopback_reads(mut self) -> Self {
+        self.loopback_reads = true;
+        self
+    }
+
+    async fn bind_read_listener(&self, port: u16) -> Result<TcpListener, ClientError> {
+        #[cfg(any(test, feature = "private-android-typescript"))]
+        if self.loopback_reads {
+            return TcpListener::bind(("127.0.0.1", port))
+                .await
+                .map_err(connection_error);
+        }
+        bind_listener(port).await
     }
 
     /// Select an explicitly provisioned private runner for admitted Android v2 transfers.
@@ -677,7 +702,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         timeout: Duration,
     ) -> Result<StatusResult, ClientError> {
         let selected = self.selected_device_id(device_id).await?;
-        let listener = bind_listener(port).await?;
+        let listener = self.bind_read_listener(port).await?;
         let bound_port = listener.local_addr().map_err(connection_error)?.port();
         self.status_on_listener(&listener, selected, bound_port, timeout)
             .await
@@ -831,7 +856,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
     ) -> Result<PairedWakeListener<'_, C>, ClientError> {
         let selected = self.selected_device_id(device_id).await?;
         let source = self.selected_source(Some(selected)).await?;
-        let listener = bind_listener(port).await?;
+        let listener = self.bind_read_listener(port).await?;
         let bound_port = listener.local_addr().map_err(connection_error)?.port();
         Ok(PairedWakeListener {
             client: self,
@@ -965,7 +990,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             return Err(ClientError::QueryUnsupported);
         }
         let selected = self.selected_device_id(device_id).await?;
-        let listener = bind_listener(port).await?;
+        let listener = self.bind_read_listener(port).await?;
         let bound_port = listener.local_addr().map_err(connection_error)?.port();
         let mut connection = self
             .accept_compatible(&listener, None, Some(selected), timeout)

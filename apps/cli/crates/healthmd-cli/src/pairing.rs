@@ -123,17 +123,17 @@ struct PairingSession {
     state: watch::Receiver<PairingState>,
 }
 
-pub struct PairingCoordinator {
-    client: Arc<DirectClient>,
+pub struct PairingCoordinator<C = healthmd_client::credentials::OsCredentialStore> {
+    client: Arc<DirectClient<C>>,
     configured_device_id: Option<Uuid>,
     port: u16,
     operation_gate: Arc<Mutex<()>>,
     sessions: Mutex<VecDeque<PairingSession>>,
 }
 
-impl PairingCoordinator {
+impl<C: healthmd_client::credentials::CredentialStore + 'static> PairingCoordinator<C> {
     pub fn new(
-        client: Arc<DirectClient>,
+        client: Arc<DirectClient<C>>,
         configured_device_id: Option<Uuid>,
         port: u16,
         operation_gate: Arc<Mutex<()>>,

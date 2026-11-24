@@ -6,6 +6,8 @@ mod data_sqlite;
 mod direct_backend;
 mod ingest;
 mod ingest_http;
+#[cfg(all(unix, feature = "private-oauth-discovery-shadow"))]
+mod private_oauth_preview;
 
 pub use data_backend::{DataServeOptions, DataStoreOpenError, DirectoryArtifactStore};
 pub use data_object::ObjectStoreArtifactStore;
@@ -20,6 +22,9 @@ pub use ingest_http::{
     serve_ingest_gateway_with_head_observer, serve_ingest_gateway_with_transport_observer,
     serve_ingest_gateway_with_comparisons, validate_ingest_gateway_policy,
 };
+#[cfg(all(unix, feature = "private-oauth-discovery-shadow"))]
+#[doc(hidden)]
+pub use private_oauth_preview::{PrivateOAuthPreview, PrivateOAuthPreviewConfig};
 
 #[cfg(feature = "streamable-http")]
 pub use healthmd_mcp::transport::streamable_http::{HttpServerError, HttpServerOptions};
