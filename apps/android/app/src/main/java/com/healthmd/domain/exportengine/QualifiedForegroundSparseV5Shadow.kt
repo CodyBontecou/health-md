@@ -18,9 +18,7 @@ internal object QualifiedForegroundSparseV5Shadow {
 
     suspend fun <T> withFreshOwner(data: HealthData, settings: ExportSettings, block: suspend () -> T): T {
         if (!currentCoroutineContext().allowsInteractiveRouteConsent() ||
-            !(NativeTypeScriptSparseV5FramedPlanner.acceptsSettings(settings) ||
-                NativeTypeScriptSparseV5FramedPlanner.acceptsJsonCsvSettings(settings)) ||
-            !NativeTypeScriptSparseV5FramedPlanner.acceptsData(data)) return block()
+            !NativeTypeScriptSparseV5FramedPlanner.acceptsCapture(data, settings)) return block()
         return withContext(Owner(data, settings)) { block() }
     }
 
@@ -43,6 +41,7 @@ internal object QualifiedForegroundSparseV5Shadow {
         return DailyAggregateTypeScriptShadowObserver { request, incumbent ->
             val owner = currentCoroutineContext()[Owner] ?: return@DailyAggregateTypeScriptShadowObserver
             if (request.profile != AndroidExportProfile.android_analytical_v5 || request.mode != ExportEngineMode.shadow ||
+                request.captureContext?.zoneId?.id != "UTC" ||
                 request.suppliedPin != null || request.data != owner.data) return@DailyAggregateTypeScriptShadowObserver
             ComparingTypeScriptDailyShadowObserver(
                 candidate = { candidate(it, owner.settings) }, evidenceSink = evidence,

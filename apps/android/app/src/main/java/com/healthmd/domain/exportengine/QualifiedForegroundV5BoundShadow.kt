@@ -26,7 +26,6 @@ fun interface V5BoundShadowObserver {
 }
 
 internal object QualifiedForegroundV5BoundShadow {
-    private val qualifiedCalendarZones = setOf("UTC", "America/Los_Angeles", "Europe/Berlin")
     private val settingsByScope = V5BoundComparison.entries.associateWith { scope ->
         ExportSettings(
             exportFormat = scope.formats.first(),
@@ -50,7 +49,7 @@ internal object QualifiedForegroundV5BoundShadow {
         val context = currentCoroutineContext()
         if (context[Owner] != null) return withContext(Owner(null, null)) { block() }
         if (!NativeTypeScriptSparseV5FramedPlanner.isEnabled() ||
-            !context.allowsInteractiveRouteConsent() || !supportsCapture(data, saved)
+            !context.allowsInteractiveRouteConsent() || !data.hasAnyData
         ) return block()
         // Explicit selections own the output formats. The legacy primary may differ in persisted settings.
         val scope = settingsByScope.entries.singleOrNull { (_, expected) ->
@@ -64,27 +63,17 @@ internal object QualifiedForegroundV5BoundShadow {
         return withContext(Owner(data, scope, saved)) { block() }
     }
 
-    private fun isRichCapture(data: HealthData) =
-        data.workouts.isNotEmpty() && data.plannedWorkouts.isNotEmpty() && data.medicalResources.resources.isNotEmpty()
-
-    private fun supportsCapture(data: HealthData, saved: ExportSettings): Boolean {
-        // The narrow steps observer owns these two existing saved settings.
-        val ownedByStepsObserver = NativeTypeScriptSparseV5FramedPlanner.acceptsData(data) &&
-            (NativeTypeScriptSparseV5FramedPlanner.acceptsSettings(saved) ||
-                NativeTypeScriptSparseV5FramedPlanner.acceptsJsonCsvSettings(saved))
-        return data.hasAnyData && !ownedByStepsObserver
-    }
-
     suspend fun owns(request: FrozenDailyAggregateExportRequest): Boolean {
         val owner = currentCoroutineContext()[Owner] ?: return false
         val data = owner.data ?: return false
         val scope = owner.scope ?: return false
         val settings = owner.settings ?: return false
         val clock = request.captureContext ?: return false
+        // Only the UTC steps observer can own these two saved selections.
+        if (clock.zoneId.id == "UTC" && NativeTypeScriptSparseV5FramedPlanner.acceptsCapture(data, settings)) return false
         return request.data == data &&
             request.profile == AndroidExportProfile.android_analytical_v5 && request.mode == ExportEngineMode.shadow &&
-            request.suppliedPin == null && clock.zoneId.id in qualifiedCalendarZones &&
-            (clock.zoneId.id == "UTC" || isRichCapture(data)) &&
+            request.suppliedPin == null &&
             clock.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS &&
             clock.exportProfileID in setOf(null, request.profile.publicProfileId) &&
             request.formats == scope.formats && request.customization == settings.formatCustomization &&

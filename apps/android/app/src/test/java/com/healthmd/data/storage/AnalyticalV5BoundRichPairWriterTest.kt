@@ -189,6 +189,17 @@ class AnalyticalV5BoundRichPairWriterTest {
     @Test fun partialMetricWithoutWorkouts() = verifyPartialGroups(Owner.FOLLOWING, listOf(0, 2, 4, 6))
     @Test fun partialMetricWithWorkouts() = verifyPartialGroups(Owner.FOLLOWING, listOf(1, 3, 5))
 
+    @Test fun calendarPolicyKathmandu() = verifyCalendarPolicy(Owner.ORIGINAL, "Asia/Kathmandu")
+    @Test fun calendarPolicyUtcAlias() = verifyCalendarPolicy(Owner.ORIGINAL, "Etc/UTC")
+    @Test fun calendarPolicyLordHowe() = verifyCalendarPolicy(Owner.FOLLOWING, "Australia/Lord_Howe")
+    @Test fun calendarPolicyApia() = verifyCalendarPolicy(Owner.FOLLOWING, "Pacific/Apia")
+
+    private fun verifyCalendarPolicy(owner: Owner, zone: String) =
+        verifyScopes(V5BoundComparison.entries, owner,
+            units = if (owner == Owner.ORIGINAL) UnitPreference.IMPERIAL else UnitPreference.METRIC,
+            varied = owner == Owner.FOLLOWING, calendarTimeZone = zone, sparse = owner == Owner.ORIGINAL,
+            captureGroups = if (owner == Owner.ORIGINAL) 7 else 3, calendarPolicy = true)
+
     private fun verifyPartialGroups(owner: Owner, groupMasks: List<Int>) {
         for (groups in groupMasks) verifyScopes(V5BoundComparison.entries, owner,
             units = if (owner == Owner.ORIGINAL) UnitPreference.IMPERIAL else UnitPreference.METRIC,
@@ -232,6 +243,10 @@ class AnalyticalV5BoundRichPairWriterTest {
         measuredFixture("android-v5-partial-groups-native-v1.json")
     }
 
+    private val calendarPolicyFixture by lazy {
+        measuredFixture("android-v5-calendar-policy-native-v1.json")
+    }
+
     private fun measuredCases(name: String) = measuredFixture(name).getValue("cases").jsonArray
 
     private fun measuredFixture(name: String): kotlinx.serialization.json.JsonObject {
@@ -252,6 +267,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         sparse: Boolean = false,
         presentationFlags: Int = 3,
         captureGroups: Int = 7,
+        calendarPolicy: Boolean = false,
     ): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
         assumeTrue("Configured debug v5 shadow and host JNI are required",
@@ -286,11 +302,12 @@ class AnalyticalV5BoundRichPairWriterTest {
                         verifyWriter(scope, owner, data, Case.MARKED, primary)
                     }
                 } else {
-                    val cases = if ((presentationFlags == 3 && captureGroups == 7) || scope == V5BoundComparison.FOUR_FORMATS) Case.entries
+                    val allCases = presentationFlags == 3 && captureGroups == 7 && !calendarPolicy
+                    val cases = if (allCases || scope == V5BoundComparison.FOUR_FORMATS) Case.entries
                     else listOf(Case.MARKED)
                     for (case in cases) verifyWriter(scope, owner, data, case, units = units, varied = varied,
                         calendarTimeZone = calendarTimeZone, sparse = sparse, presentationFlags = presentationFlags,
-                        captureGroups = captureGroups)
+                        captureGroups = captureGroups, calendarPolicy = calendarPolicy)
                 }
             }
             if (alternatePrimaries) {
@@ -326,6 +343,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         sparse: Boolean = false,
         presentationFlags: Int = 3,
         captureGroups: Int = 7,
+        calendarPolicy: Boolean = false,
     ) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val storeRoot = Files.createTempDirectory("healthmd-rich-pair-settings-").toFile()
@@ -353,9 +371,8 @@ class AnalyticalV5BoundRichPairWriterTest {
             assertEquals(units, saved.formatCustomization.unitPreference)
             assertEquals(settings.includeMetadata, saved.includeMetadata)
             assertEquals(settings.groupByCategory, saved.groupByCategory)
-            val existingStepsObserverOwns = sparse && NativeTypeScriptSparseV5FramedPlanner.acceptsData(data) &&
-                (NativeTypeScriptSparseV5FramedPlanner.acceptsSettings(saved) ||
-                    NativeTypeScriptSparseV5FramedPlanner.acceptsJsonCsvSettings(saved))
+            val existingStepsObserverOwns = sparse && calendarTimeZone == "UTC" &&
+                NativeTypeScriptSparseV5FramedPlanner.acceptsCapture(data, saved)
             val observes = case in setOf(Case.MARKED, Case.CROSSED_INPUT, Case.CROSSED_CAPTURE)
             val bounded = varied || sparse || presentationFlags != 3
 
@@ -402,14 +419,20 @@ class AnalyticalV5BoundRichPairWriterTest {
                 assertEquals(saved.groupByCategory, request.groupByCategory)
                 val capture = requireNotNull(input.v5CapturedSemanticInput)
                 assertEquals(calendarTimeZone, request.captureContext?.zoneId?.id)
-                val configurationSize = when (calendarTimeZone) {
-                    "America/Los_Angeles" -> 1_970
-                    "Europe/Berlin" -> 1_964
+                val expectedCalendarInput = if (calendarPolicy) calendarPolicyFixture.getValue("semantic_inputs").jsonObject
+                    .getValue("${data.date}/$calendarTimeZone").jsonObject else null
+                val configurationSize = when {
+                    expectedCalendarInput != null -> expectedCalendarInput.getValue("configurationUtf8").jsonPrimitive.content
+                        .encodeToByteArray().size
+                    calendarTimeZone == "America/Los_Angeles" -> 1_970
+                    calendarTimeZone == "Europe/Berlin" -> 1_964
                     else -> 1_954
                 }
                 assertEquals(configurationSize, capture.configurationBytes().size)
                 val firstBatchSize = if (units == UnitPreference.IMPERIAL) 77_736 else 77_733
                 val batchSize = when {
+                    expectedCalendarInput != null -> expectedCalendarInput.getValue("batchUtf8").jsonPrimitive.content
+                        .encodeToByteArray().size
                     captureGroups != 7 -> partialGroupFixture.getValue("semantic_inputs").jsonObject
                         .getValue("${data.date}/$captureGroups").jsonObject.getValue("batchUtf8").jsonPrimitive.content
                         .encodeToByteArray().size
@@ -501,6 +524,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                 val label = if (metric) "planBoundV5MetricSelection" else "planBoundV5Selection"
                 val mask = if (bounded) expectedScope.formatMask.toString() else expectedScope.finishFor(units).removePrefix(label)
                 val cases = when {
+                    calendarPolicy -> calendarPolicyFixture.getValue("cases").jsonArray
                     captureGroups != 7 -> partialGroupFixture.getValue("cases").jsonArray
                     presentationFlags != 3 -> presentationCases
                     sparse -> sparseCases
@@ -513,6 +537,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                     it.getValue("owner_date").jsonPrimitive.content == data.date.toString() &&
                         it.getValue("format_mask").jsonPrimitive.content == mask &&
                         when {
+                            calendarPolicy -> it.getValue("calendar_time_zone").jsonPrimitive.content == calendarTimeZone
                             captureGroups != 7 -> it.getValue("capture_groups").jsonPrimitive.content == captureGroups.toString()
                             presentationFlags != 3 -> it.getValue("presentation_flags").jsonPrimitive.content ==
                                 presentationFlags.toString()

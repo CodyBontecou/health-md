@@ -373,6 +373,9 @@ const presentationCaptures = JSON.parse(presentationFixture);
 const partialGroupsFixture = read('./fixtures/android-v5-partial-groups-native-v1.json');
 assert.equal(digest(partialGroupsFixture), '4835b9fc1f862a8e96e843a27049f130e141226352704dfcee605f9ec5fee36a');
 const partialGroupCaptures = JSON.parse(partialGroupsFixture);
+const calendarPolicyFixture = read('./fixtures/android-v5-calendar-policy-native-v1.json');
+assert.equal(digest(calendarPolicyFixture), '10daa92cfe67ea18f46cacc226f75f0b7bc444451854a47487f73ffb1020ad06');
+const calendarPolicyCaptures = JSON.parse(calendarPolicyFixture);
 
 function boundedFrames(row, fixture = variableCaptures) {
   const capture = fixture.semantic_inputs[row.cohort ?? row.owner_date];
@@ -439,6 +442,24 @@ test('bounded capture compares 90 native plans with nondefault presentation sett
 
 test('bounded capture compares 210 native plans with partial or absent workout and medical groups', async () => {
   await compareBoundedCaptures(partialGroupCaptures, 210);
+});
+
+test('bounded capture compares all 60 native plans for additional calendar labels', async () => {
+  await compareBoundedCaptures(calendarPolicyCaptures, 60);
+});
+
+test('bounded capture refuses unknown calendar labels and keeps a zero-offset alias distinct', async () => {
+  const row = calendarPolicyCaptures.cases.find(candidate => candidate.calendar_time_zone === 'Etc/UTC');
+  const { descriptor, parts } = boundedFrames(row, calendarPolicyCaptures);
+  const host = bundledHost('v5-captured-shadow-host.js');
+  for (const calendarTimeZone of ['Asia/kathmandu', '+05:45', 'Etc/Unknown']) {
+    assert.deepEqual(await host.execute(sizedPart, encoded({ ...descriptor, calendarTimeZone }), { index: 0 }), invalid);
+  }
+  assert.equal(host.trace().completedHashes, 0);
+  await upload(host, [encoded({ ...descriptor, calendarTimeZone: 'UTC' }), ...parts], sizedPart);
+  assert.deepEqual(await host.execute(sizedPlan), {
+    ok: false, error: { stage: 'render', code: 'host_scope_unsupported', message: 'host_scope_unsupported' },
+  });
 });
 
 test('bounded capture refuses presentation flags that differ from the captured render configuration', async () => {

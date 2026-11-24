@@ -263,6 +263,9 @@ internal class NativeTypeScriptSparseV5FramedPlanner(
         fun acceptsJsonCsvSettings(original: ExportSettings) =
             isEnabled() && original == jsonCsvSettings && original.selectedExportFormats.toList() == Scope.JSON_CSV.formats
 
+        fun acceptsCapture(data: HealthData, saved: ExportSettings): Boolean =
+            (acceptsSettings(saved) || acceptsJsonCsvSettings(saved)) && acceptsData(data)
+
         fun acceptsData(data: HealthData): Boolean {
             val steps = data.activity.steps ?: return false
             return data.date.year in 1..9998 && steps > 0 &&

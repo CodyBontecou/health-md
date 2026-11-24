@@ -1,5 +1,6 @@
 import { SemanticFailure } from '../domain/android-frozen-sdk.js';
 import { decodeUtf8, encodeUtf8 } from '../encoding/utf8.js';
+import { shadowDomainPolicy } from '../generated/shadow-domain-policy.js';
 import type { DailyShadowControl } from './daily-shadow-control.js';
 import {
   decodeBoundedV5ComparisonFrame, decodeV5ComparisonFrame, encodeV5ComparisonFrame,
@@ -11,6 +12,7 @@ import {
 import { computeAndroidV5SemanticResultWithLength } from './android-v5-rich-semantic-result.js';
 
 const chunkSize = 65_536;
+const calendarTimeZones = new Set(shadowDomainPolicy.accepted_time_zone_labels);
 const descriptorFields = ['units', 'formatMask', 'render', 'semanticConfiguration', 'semanticBatch'];
 const zonedDescriptorFields = [...descriptorFields, 'calendarTimeZone'];
 const presentationDescriptorFields = [...zonedDescriptorFields, 'presentation'];
@@ -54,7 +56,7 @@ function bindingFrom(frame: Uint8Array) {
       !validWidth(widths.renderConfiguration, 4_096) || !validWidth(widths.renderBatch, 2 * chunkSize) ||
       !validWidth(widths.semanticResult, chunkSize)) return undefined;
   const zone = Object.hasOwn(value, 'calendarTimeZone') ? value.calendarTimeZone : 'UTC';
-  if (zone !== 'UTC' && zone !== 'America/Los_Angeles' && zone !== 'Europe/Berlin') return undefined;
+  if (typeof zone !== 'string' || !calendarTimeZones.has(zone)) return undefined;
   const presentation = Object.hasOwn(value, 'presentation') ? value.presentation : defaultAndroidV5Presentation;
   if (!record(presentation, ['includeMetadata', 'groupByCategory']) ||
       typeof presentation.includeMetadata !== 'boolean' || typeof presentation.groupByCategory !== 'boolean') return undefined;
