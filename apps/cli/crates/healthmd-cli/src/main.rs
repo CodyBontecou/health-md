@@ -32,8 +32,16 @@ mod installed_codex_source_selection_shadow;
 mod installed_oauth_discovery_shadow;
 #[allow(unexpected_cfgs)]
 #[cfg(all(
-    target_os = "macos",
-    target_arch = "aarch64",
+    any(
+        all(target_os = "macos", target_arch = "aarch64"),
+        all(
+            target_os = "linux",
+            target_env = "gnu",
+            any(target_arch = "aarch64", target_arch = "x86_64"),
+            feature = "private-mcp-encrypted-fixture",
+            healthmd_installed_mcp_query_plan_fixture
+        )
+    ),
     feature = "private-mcp-export-result-shadow",
     healthmd_installed_mcp_query_result_shadow
 ))]
@@ -987,8 +995,15 @@ fn offline_query_catalog_shadow_eligible(
 fn main() -> ExitCode {
     #[allow(unexpected_cfgs)]
     #[cfg(all(
-        target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                target_os = "linux",
+                target_env = "gnu",
+                any(target_arch = "aarch64", target_arch = "x86_64"),
+                healthmd_installed_mcp_query_plan_fixture
+            )
+        ),
         feature = "private-mcp-encrypted-fixture",
         healthmd_installed_mcp_query_result_shadow
     ))]
@@ -1390,16 +1405,32 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
         };
         #[allow(unexpected_cfgs)]
         #[cfg(all(
-            target_os = "macos",
-            target_arch = "aarch64",
+            any(
+                all(target_os = "macos", target_arch = "aarch64"),
+                all(
+                    target_os = "linux",
+                    target_env = "gnu",
+                    any(target_arch = "aarch64", target_arch = "x86_64"),
+                    feature = "private-mcp-encrypted-fixture",
+                    healthmd_installed_mcp_query_plan_fixture
+                )
+            ),
             feature = "private-mcp-export-result-shadow",
             healthmd_installed_mcp_query_result_shadow
         ))]
         let result = installed_mcp_query_result_shadow::serve(options, read_only).await;
         #[allow(unexpected_cfgs)]
         #[cfg(not(all(
-            target_os = "macos",
-            target_arch = "aarch64",
+            any(
+                all(target_os = "macos", target_arch = "aarch64"),
+                all(
+                    target_os = "linux",
+                    target_env = "gnu",
+                    any(target_arch = "aarch64", target_arch = "x86_64"),
+                    feature = "private-mcp-encrypted-fixture",
+                    healthmd_installed_mcp_query_plan_fixture
+                )
+            ),
             feature = "private-mcp-export-result-shadow",
             healthmd_installed_mcp_query_result_shadow
         )))]
