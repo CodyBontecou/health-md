@@ -1,6 +1,9 @@
 //! Compare the incumbent cancellation result in a pinned synthetic CLI installation.
 
-use std::{fs, os::unix::fs::MetadataExt as _, path::Path, time::Duration};
+use std::{
+    ffi::OsString, fs, io::IsTerminal as _, os::unix::fs::MetadataExt as _, path::Path,
+    time::Duration,
+};
 
 use healthmd_client::{direct::PrivateAgentDataRunner, job::JobState, storage::StorageLayout};
 use healthmd_protocol::{encoding::canonical_json, transfer::sha256_hex};
@@ -9,7 +12,7 @@ use serde_json::{Value, json};
 use tokio::time::{Instant, timeout_at};
 use uuid::Uuid;
 
-use crate::{CommandError, guidance};
+use crate::{CommandError, guidance, output, requested_output_mode};
 
 include!(env!("HEALTHMD_INSTALLED_DIRECT_CANCELLATION_SHADOW_CONFIG"));
 
@@ -17,6 +20,7 @@ pub(super) struct Comparison {
     protocol: u8,
     job_id: String,
     initially_cancelled: bool,
+    arguments: Vec<OsString>,
 }
 
 pub(super) fn admit(
@@ -30,9 +34,6 @@ pub(super) fn admit(
         .iter()
         .map(|word| word.to_str())
         .collect::<Option<Vec<_>>>()?;
-    if !argv.contains(&"--json") {
-        return None;
-    }
     let job_id = job_id.to_string();
     let mut matching = ADMITTED_CANCELLATIONS
         .iter()
@@ -52,6 +53,7 @@ pub(super) fn admit(
         protocol,
         job_id,
         initially_cancelled: state == JobState::Cancelled,
+        arguments: args,
     })
 }
 
@@ -61,30 +63,66 @@ impl Comparison {
         result: &Result<Value, CommandError>,
         context: &guidance::ErrorContext,
     ) {
-        let (outcome, exit, native) = match result {
+        let (view, exit, native) = match result {
             Ok(value) if value["status"] == "cancelled" => {
                 let outcome = if self.initially_cancelled {
                     "terminal_replay"
                 } else {
                     "acknowledged"
                 };
-                (outcome, 0, value.clone())
+                (
+                    json!({ "jobId": self.job_id, "outcome": outcome,
+                    "protocol": self.protocol, "error": null }),
+                    0,
+                    value.clone(),
+                )
             }
-            Err(error) if error.code == "direct_cancellation_pending" => (
-                "cancellation_pending",
-                1,
-                guidance::command_error(error, context),
-            ),
+            Err(error)
+                if matches!(
+                    error.code,
+                    "direct_cancellation_pending"
+                        | "direct_job_busy"
+                        | "job_not_found"
+                        | "job_expired"
+                        | "direct_job_not_resumable"
+                        | "direct_device_not_paired"
+                ) =>
+            {
+                (
+                    json!({ "jobId": self.job_id, "outcome": "failure",
+                    "protocol": null, "error": error.code }),
+                    1,
+                    guidance::command_error(error, context),
+                )
+            }
             _ => return,
         };
-        let Ok(mut stdout) = serde_json::to_vec_pretty(&native) else {
+        let terminal = std::io::stdout().is_terminal();
+        let color = output::color_enabled(terminal);
+        let columns = std::env::var("COLUMNS").ok();
+        let stdout = match requested_output_mode(&self.arguments) {
+            output::OutputMode::Human => output::render(&native, color).into_bytes(),
+            output::OutputMode::Json => {
+                let Ok(mut bytes) = serde_json::to_vec_pretty(&native) else {
+                    return;
+                };
+                bytes.push(b'\n');
+                bytes
+            }
+        };
+        let Some(argv) = self
+            .arguments
+            .iter()
+            .map(|word| word.to_str())
+            .collect::<Option<Vec<_>>>()
+        else {
             return;
         };
-        stdout.push(b'\n');
         let expected = json!({ "exit": exit, "stdoutBytes": stdout.len(),
-            "stdoutSha256": sha256_hex(&stdout), "stderrBytes": 0 });
-        let frame = json!({ "version": 1, "role": "direct_cancellation_compare",
-            "protocol": self.protocol, "jobId": self.job_id, "outcome": outcome });
+            "stdoutSha256": sha256_hex(&stdout), "stderrBytes": 0, "consumed": 1 });
+        let frame = json!({ "version": 1, "role": "direct_bound_cancellation_compare",
+            "argv": argv, "view": view,
+            "presentation": { "terminal": terminal, "color": color, "columns": columns } });
         let verdict = compare(frame, expected).await;
         eprintln!(
             "healthmd Direct v{} cancellation shadow: {verdict}",

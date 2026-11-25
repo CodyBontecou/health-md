@@ -3026,9 +3026,6 @@ async fn direct_cancel(
     let outcome = async {
         match client.v2_job_record(job_id) {
             Ok(record) => {
-                let wake_device =
-                    pinned_wake_device(device, record.request.source_installation_id)?;
-                let already_terminal = record.state.is_terminal();
                 #[cfg(all(
                     target_os = "macos",
                     target_arch = "aarch64",
@@ -3043,6 +3040,9 @@ async fn direct_cancel(
                         &record,
                     );
                 }
+                let wake_device =
+                    pinned_wake_device(device, record.request.source_installation_id)?;
+                let already_terminal = record.state.is_terminal();
                 if !already_terminal {
                     // Preserve the existing cross-process contract: persist the explicit cancellation
                     // before opening a second listener, so an active export that owns the port can
