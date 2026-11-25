@@ -236,12 +236,16 @@ enum ScheduleDateMath {
             return next
         }
 
+        return tomorrowAtRefreshTime(schedule: schedule, today: today, calendar: calendar)
+    }
+
+    private static func tomorrowAtRefreshTime(schedule: ExportSchedule, today: Date, calendar: Calendar) -> Date? {
         guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) else { return nil }
-        var tomorrowAtPreferred = calendar.dateComponents([.year, .month, .day], from: tomorrow)
-        tomorrowAtPreferred.hour = schedule.preferredHour
-        tomorrowAtPreferred.minute = schedule.preferredMinute
-        tomorrowAtPreferred.second = 0
-        return calendar.date(from: tomorrowAtPreferred)
+        var components = calendar.dateComponents([.year, .month, .day], from: tomorrow)
+        components.hour = schedule.preferredHour
+        components.minute = schedule.preferredMinute
+        components.second = 0
+        return calendar.date(from: components)
     }
 
     private static func completedDayExportDates(
@@ -574,11 +578,20 @@ enum ScheduleDateMath {
         day: Date,
         calendar: Calendar
     ) -> [Date] {
+        // Gap normalization can resolve two civil slots to the same instant.
+        Array(Set(resolveTodayRefreshSlots(schedule: schedule, day: day, calendar: calendar).compactMap { $0 })).sorted()
+    }
+
+    private static func resolveTodayRefreshSlots(
+        schedule: ExportSchedule,
+        day: Date,
+        calendar: Calendar
+    ) -> [Date?] {
         let start = calendar.startOfDay(for: day)
         let interval = schedule.todayRefreshMinutes
         guard ExportSchedule.todayRefreshMinuteOptions.contains(interval) else { return [] }
         let firstMinute = schedule.preferredHour * 60 + schedule.preferredMinute
-        let slots = stride(from: firstMinute, to: 1440, by: interval).compactMap { minute -> Date? in
+        return stride(from: firstMinute, to: 1440, by: interval).map { minute -> Date? in
             guard let slot = calendar.nextDate(
                 after: start.addingTimeInterval(-1),
                 matching: DateComponents(hour: minute / 60, minute: minute % 60, second: 0),
@@ -588,8 +601,6 @@ enum ScheduleDateMath {
             ), calendar.isDate(slot, inSameDayAs: start) else { return nil }
             return slot
         }
-        // Gap normalization can resolve two civil slots to the same instant.
-        return Array(Set(slots)).sorted()
     }
 
     private static func latestTodayRefreshOccurrenceDate(
@@ -601,4 +612,30 @@ enum ScheduleDateMath {
 
         return todayRefreshSlots(schedule: schedule, day: now, calendar: calendar).last(where: { $0 <= now })
     }
+
+    #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER
+    /// Uncompacted native calendar slots for the sealed synthetic comparison.
+    static func todayRefreshComparison(schedule: ExportSchedule, now: Date, calendar: Calendar) -> (request: [Any], expected: [Any])? {
+        guard schedule.isEnabled, schedule.todayRefreshEnabled,
+              (0...23).contains(schedule.preferredHour), (0...59).contains(schedule.preferredMinute),
+              ExportSchedule.todayRefreshMinuteOptions.contains(schedule.todayRefreshMinutes) else { return nil }
+        func milliseconds(_ date: Date?) -> Any {
+            date.map { $0.timeIntervalSince1970 * 1000 as Any } ?? NSNull()
+        }
+        let today = calendar.startOfDay(for: now)
+        let raws = resolveTodayRefreshSlots(schedule: schedule, day: today, calendar: calendar)
+        let tomorrow = tomorrowAtRefreshTime(schedule: schedule, today: today, calendar: calendar)
+        let next = nextTodayRefreshRunDate(schedule: schedule, now: now, calendar: calendar)
+        let latest = latestTodayRefreshOccurrenceDate(schedule: schedule, now: now, calendar: calendar)
+        let due = latest.flatMap { fireDate in
+            shouldRunScheduledOccurrence(schedule: schedule, kind: .todayRefresh,
+                                         fireDate: fireDate, now: now, calendar: calendar) ? fireDate : nil
+        }
+        let input: [Any] = [milliseconds(now), schedule.preferredHour * 60 + schedule.preferredMinute,
+                            schedule.todayRefreshMinutes, schedule.isEnabled, schedule.todayRefreshEnabled,
+                            milliseconds(schedule.enabledAt), milliseconds(schedule.lastTodayRefreshDate)]
+        return (["refresh-occurrence", input, raws.map(milliseconds), milliseconds(tomorrow)],
+                [milliseconds(next), milliseconds(due)])
+    }
+    #endif
 }

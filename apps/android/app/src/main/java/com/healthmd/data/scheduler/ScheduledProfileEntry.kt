@@ -9,7 +9,6 @@ import kotlinx.serialization.encoding.Encoder
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -275,15 +274,12 @@ object ScheduledProfileOccurrenceMath {
     fun nextRefreshOccurrence(entry: ScheduledProfileEntry, nowMillis: Long): Instant? {
         if (!entry.isEnabled || !entry.todayRefreshEnabled) return null
         val zone = entry.zone
-        val now = Instant.ofEpochMilli(nowMillis).atZone(zone)
-        val today = now.toLocalDate()
-        return generateSequence(entry.hour * 60 + entry.minute) { it + entry.todayRefreshMinutes }
-            .takeWhile { it < 1440 }
-            .map { today.atTime(it / 60, it % 60).atZone(zone).toInstant() }
-            .filter { it.isAfter(now.toInstant()) }
+        val now = Instant.ofEpochMilli(nowMillis)
+        val today = now.atZone(zone).toLocalDate()
+        return refreshSlots(entry, today, zone)
+            .filter { it.isAfter(now) }
             .minOrNull()
-            ?: today.plusDays(1).atTime(LocalTime.of(entry.hour, entry.minute)).atZone(zone).toInstant()
-
+            ?: refreshTime(today.plusDays(1), entry.hour * 60 + entry.minute, zone)
     }
 
     /**
@@ -295,20 +291,36 @@ object ScheduledProfileOccurrenceMath {
     fun dueRefreshSlotMillis(entry: ScheduledProfileEntry, nowMillis: Long): Long? {
         if (!entry.isEnabled || !entry.todayRefreshEnabled) return null
         val zone = entry.zone
-        val now = Instant.ofEpochMilli(nowMillis).atZone(zone)
-        val today = now.toLocalDate()
-        val interval = entry.todayRefreshMinutes
-        var latest: Long? = null
-        var slotMinute = entry.hour * 60 + entry.minute
-        while (slotMinute < 1440) {
-            val candidate = today.atTime(LocalTime.of(slotMinute / 60, slotMinute % 60)).atZone(zone)
-            if (!candidate.toInstant().isAfter(now.toInstant())) {
-                latest = maxOf(latest ?: Long.MIN_VALUE, candidate.toInstant().toEpochMilli())
-            }
-            slotMinute += interval
-        }
+        val now = Instant.ofEpochMilli(nowMillis)
+        val today = now.atZone(zone).toLocalDate()
+        val latest = refreshSlots(entry, today, zone).filter { !it.isAfter(now) }.maxOrNull()?.toEpochMilli()
         val lastSuccess = entry.lastRefreshSuccessEpochMillis
         return latest?.takeIf { slot -> lastSuccess == null || slot > lastSuccess }
+    }
+
+    private fun refreshTime(day: LocalDate, minute: Int, zone: ZoneId): Instant =
+        day.atTime(minute / 60, minute % 60).atZone(zone).toInstant()
+
+    private fun refreshSlots(entry: ScheduledProfileEntry, today: LocalDate, zone: ZoneId): Sequence<Instant> =
+        (entry.hour * 60 + entry.minute until 1440 step entry.todayRefreshMinutes).asSequence()
+            .map { refreshTime(today, it, zone) }
+
+    internal data class RefreshComparison(
+        val todaySlots: List<Long>,
+        val tomorrowPreferred: Long,
+        val next: Long?,
+        val due: Long?,
+    )
+
+    internal fun refreshComparison(entry: ScheduledProfileEntry, nowMillis: Long): RefreshComparison {
+        val zone = entry.zone
+        val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
+        return RefreshComparison(
+            todaySlots = refreshSlots(entry, today, zone).map(Instant::toEpochMilli).toList(),
+            tomorrowPreferred = refreshTime(today.plusDays(1), entry.hour * 60 + entry.minute, zone).toEpochMilli(),
+            next = nextRefreshOccurrence(entry, nowMillis)?.toEpochMilli(),
+            due = dueRefreshSlotMillis(entry, nowMillis),
+        )
     }
 
     /**

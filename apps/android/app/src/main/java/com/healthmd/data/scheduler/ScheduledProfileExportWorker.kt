@@ -173,8 +173,9 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
         }
 
         val nowMillis = System.currentTimeMillis()
-        var due = ScheduledProfileOccurrenceMath.dueOccurrence(entry, nowMillis)
-            ?: return Result.success() // Nothing actionable (no boundary passed or fully caught up).
+        val nativeDue = ScheduledProfileOccurrenceMath.dueOccurrence(entry, nowMillis)
+        ScheduledProfileRefreshShadow.observe(applicationContext, entry, nowMillis, ScheduledProfileRefreshShadow.Phase.DUE)
+        var due = nativeDue ?: return Result.success() // Nothing actionable (no boundary passed or fully caught up).
         if (due.pendingExport?.receiverPlanId == com.healthmd.data.receivercoverage.ReceiverCoverageSnapshot.QUARANTINED_PLAN_ID) {
             // An inconsistent receiver record is kept for explicit recovery. Never capture or
             // upload from it, and never disable the entry or touch other profiles.

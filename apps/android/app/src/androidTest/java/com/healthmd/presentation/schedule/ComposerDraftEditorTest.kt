@@ -537,6 +537,29 @@ class ComposerDraftEditorTest {
                     tapReact("refresh-interval")
                     scrollToBottom()
                     react("r30", selected = true)
+                    val refreshPhase = "refresh-next:"
+                    val prior = outcomes(refreshPhase).size
+                    val scheduler = access.scheduledProfileScheduler()
+                    val enabled = halfHour.copy(isEnabled = true)
+                    try {
+                        runBlocking {
+                            withTimeout(10_000) {
+                                assertTrue(schedules.upsert(enabled))
+                                scheduler.reconcileEntry(profile.id)
+                            }
+                        }
+                        assertEquals(enabled, saved())
+                        compose.waitUntil(timeoutMillis = 65_000) { outcomes(refreshPhase).size > prior }
+                        assertTrue(outcomes(refreshPhase).drop(prior).all { it == "${refreshPhase}matched" })
+                    } finally {
+                        runBlocking {
+                            withTimeout(10_000) {
+                                assertTrue(schedules.upsert(halfHour))
+                                scheduler.reconcileEntry(profile.id)
+                            }
+                        }
+                    }
+                    assertEquals(halfHour, saved())
                 }
                 assertEquals(List(if (mounted) 8 else 5) { "${phase}matched" }, outcomes(phase))
             } finally {

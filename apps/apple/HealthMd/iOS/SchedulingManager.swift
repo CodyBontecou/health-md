@@ -3186,10 +3186,13 @@ class SchedulingManager: ObservableObject {
         guard schedule.isEnabled else { return .skipped }
 
         let currentDate = now()
-        guard let occurrence = ScheduleDateMath.dueScheduledOccurrences(
-            schedule: schedule,
-            now: currentDate
-        ).first else {
+        let occurrenceCalendar = Calendar.current
+        let due = ScheduleDateMath.dueScheduledOccurrences(schedule: schedule, now: currentDate, calendar: occurrenceCalendar)
+        #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        SyntheticComposerDraftObserver.observeRefreshOccurrence(schedule: schedule, now: currentDate,
+                                                                  calendar: occurrenceCalendar, phase: .refreshDue)
+        #endif
+        guard let occurrence = due.first else {
             logger.info("Wake-up skipped: no scheduled occurrence is due")
             scheduleBackgroundTask()
             return .skipped
@@ -4128,19 +4131,29 @@ class SchedulingManager: ObservableObject {
         // Fresh read: the UI saves schedule edits through its own store
         // instance, and the next-occurrence projection must observe them
         // immediately (next-export status, BGTask begin date, worker sync).
+        func nextOccurrences(_ schedule: ExportSchedule) -> [ScheduleDateMath.DueScheduledOccurrence] {
+            let currentDate = now()
+            let calendar = Calendar.current
+            let result = ScheduleDateMath.nextScheduledOccurrences(schedule: schedule, now: currentDate, calendar: calendar)
+            #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+            SyntheticComposerDraftObserver.observeRefreshOccurrence(schedule: schedule, now: currentDate,
+                                                                      calendar: calendar, phase: .refreshNext)
+            #endif
+            return result
+        }
         let entryPlans: [NextRunPlan] = scheduledEntryStore.enabledEntries()
             .flatMap { entry in
-                ScheduleDateMath.nextScheduledOccurrences(schedule: entry.dateMathProjection, now: now())
+                nextOccurrences(entry.dateMathProjection)
                     .map { NextRunPlan(occurrence: $0, entry: entry) }
             }
         if hasEnabledProfileEntries {
             let legacy: [NextRunPlan] = schedule.isEnabled
-                ? ScheduleDateMath.nextScheduledOccurrences(schedule: schedule, now: now())
+                ? nextOccurrences(schedule)
                     .map { NextRunPlan(occurrence: $0, entry: nil) }
                 : []
             return (entryPlans + legacy).min { $0.occurrence.fireDate < $1.occurrence.fireDate }
         }
-        return ScheduleDateMath.nextScheduledOccurrences(schedule: schedule, now: now())
+        return nextOccurrences(schedule)
             .map { NextRunPlan(occurrence: $0, entry: nil) }
             .first
     }

@@ -496,12 +496,16 @@ final class ScheduledExportEntryStore: ObservableObject {
             .filter(\.isEnabled)
             .flatMap { entry -> [DueEntryOccurrence] in
                 let projection = entry.dateMathProjection
-                return ScheduleDateMath.dueScheduledOccurrences(
+                let due = ScheduleDateMath.dueScheduledOccurrences(
                     schedule: projection,
                     now: now,
                     calendar: calendar
                 )
-                .compactMap { occurrence -> DueEntryOccurrence? in
+                #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+                SyntheticComposerDraftObserver.observeRefreshOccurrence(schedule: projection, now: now,
+                                                                          calendar: calendar, phase: .refreshDue)
+                #endif
+                return due.compactMap { occurrence -> DueEntryOccurrence? in
                     let exportDates: [Date]
                     switch occurrence.kind {
                     case .completedDay:

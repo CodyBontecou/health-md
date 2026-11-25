@@ -13,6 +13,8 @@ enum SyntheticComposerDraftObserver {
         case summaryRange = "summary-range"
         case summaryTiming = "summary-timing"
         case scheduleEdit = "schedule-edit"
+        case refreshNext = "refresh-next"
+        case refreshDue = "refresh-due"
     }
     private static var comparing: Set<Phase> = []
 
@@ -74,6 +76,15 @@ enum SyntheticComposerDraftObserver {
                   before: before, after: after, edit: edit, timeZone: timeZone
               ) else { return }
         compare(comparison, phase: .scheduleEdit)
+    }
+
+    static func observeRefreshOccurrence(schedule: ExportSchedule, now: Date, calendar: Calendar, phase: Phase) {
+        guard enabled, !comparing.contains(phase),
+              let frame = ScheduleDateMath.todayRefreshComparison(schedule: schedule, now: now, calendar: calendar),
+              let request = try? JSONSerialization.data(withJSONObject: frame.request), request.count <= 2048,
+              let expected = try? JSONSerialization.data(withJSONObject: frame.expected) else { return }
+        compare(ComposerDraftComparison(request: String(decoding: request, as: UTF8.self),
+                                        expected: String(decoding: expected, as: UTF8.self)), phase: phase)
     }
 
     private static func compare(_ comparison: ComposerDraftComparison, phase: Phase) {

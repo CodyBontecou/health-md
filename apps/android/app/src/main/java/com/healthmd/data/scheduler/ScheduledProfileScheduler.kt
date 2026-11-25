@@ -136,7 +136,7 @@ class ScheduledProfileScheduler @Inject constructor(
             }
 
             for (entry in armed) {
-                val next = ScheduledProfileOccurrenceMath.nextOccurrence(entry, System.currentTimeMillis())
+                val next = nextOccurrence(entry)
                 if (next == null) {
                     Timber.w("No next occurrence for profile schedule profileId=%s", entry.profileId)
                     cancelEntryRuntimeLocked(entry.profileId)
@@ -167,7 +167,7 @@ class ScheduledProfileScheduler @Inject constructor(
                 cancelEntryRuntimeLocked(profileId)
                 return@withLock
             }
-            val next = ScheduledProfileOccurrenceMath.nextOccurrence(entry, System.currentTimeMillis())
+            val next = nextOccurrence(entry)
             if (next == null) {
                 cancelEntryRuntimeLocked(profileId)
                 return@withLock
@@ -213,7 +213,7 @@ class ScheduledProfileScheduler @Inject constructor(
             cancelEntryRuntimeLocked(profileId)
             val entry = entryStore.entry(profileId)
             if (entry?.isEnabled == true) {
-                ScheduledProfileOccurrenceMath.nextOccurrence(entry, System.currentTimeMillis())?.let {
+                nextOccurrence(entry)?.let {
                     armEntry(entry, it, force = true)
                 }
             }
@@ -246,10 +246,17 @@ class ScheduledProfileScheduler @Inject constructor(
             // A current trigger may be RUNNING and waiting for this mutex. Replacing it would
             // cancel its admission and skip the boundary in favor of a strictly later occurrence.
             if (hasCurrentFallback) return@withLock
-            ScheduledProfileOccurrenceMath.nextOccurrence(latest, System.currentTimeMillis())?.let {
+            nextOccurrence(latest)?.let {
                 armEntry(latest, it, force = false)
             }
         }
+    }
+
+    private fun nextOccurrence(entry: ScheduledProfileEntry): Instant? {
+        val now = System.currentTimeMillis()
+        val next = ScheduledProfileOccurrenceMath.nextOccurrence(entry, now)
+        ScheduledProfileRefreshShadow.observe(context, entry, now, ScheduledProfileRefreshShadow.Phase.NEXT)
+        return next
     }
 
     /** Cancels runtime work and removes the persisted row without an alarm-admission gap. */
