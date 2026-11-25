@@ -100,10 +100,14 @@ class ComposerDraftEditorTest {
                 compose.onNodeWithTag(AutomationDetailTags.EDIT_SENTENCE).performScrollTo().performClick()
                 awaitText(leave)
                 assertFalse(savedSettings().dailyNoteInjection.enabled)
-                val preceding = outcomes()
+                val preceding = outcomes().size
+                val beforeNotePreview = outcomes("preview:").size
+                val beforeFirstSave = outcomes("save:").size
                 compose.onNodeWithText(leave).performScrollTo().performClick()
                 awaitText(update)
                 awaitMatchAfter(preceding)
+                awaitMatchAfter(beforeNotePreview, "preview:")
+                assertEquals(beforeFirstSave, outcomes("save:").size)
                 assertFalse(savedSettings().dailyNoteInjection.enabled)
 
                 scenario.recreate()
@@ -111,35 +115,58 @@ class ComposerDraftEditorTest {
                 assertFalse(savedSettings().dailyNoteInjection.enabled)
                 compose.onNodeWithText(save).performClick()
                 compose.waitUntil(timeoutMillis = 15_000) { savedSettings().dailyNoteInjection.enabled }
+                awaitMatchAfter(beforeFirstSave, "save:")
                 val saved = savedSettings()
                 assertEquals("Synthetic", saved.dailyNoteInjection.folderPath)
                 assertEquals("{year}", saved.filenameFormat)
                 compose.onNodeWithTag(AutomationDetailTags.EDIT_SENTENCE).performScrollTo().performClick()
                 compose.onNodeWithText(update).performScrollTo().assertIsDisplayed()
 
-                val beforeDiscard = outcomes()
+                val beforeDiscard = outcomes().size
+                val beforeDiscardPreview = outcomes("preview:").size
+                val beforeDiscardSave = outcomes("save:").size
                 compose.onNodeWithText(steps).performScrollTo().assertIsOn().performClick()
                 compose.onNodeWithText(steps).assertIsOff()
                 awaitMatchAfter(beforeDiscard)
+                awaitMatchAfter(beforeDiscardPreview, "preview:")
                 assertTrue(savedSettings().metricSelection.isEnabled("steps"))
                 compose.onNodeWithContentDescription(back).performClick()
                 awaitText(discard)
                 compose.onNodeWithText(discard).performClick()
                 compose.onNodeWithTag(AutomationDetailTags.EDIT_SENTENCE).performScrollTo().performClick()
                 compose.onNodeWithText(steps).performScrollTo().assertIsOn()
+                assertEquals(beforeDiscardSave, outcomes("save:").size)
 
-                val beforeSave = outcomes()
+                val beforeMetricToggle = outcomes().size
+                val beforeMetricPreview = outcomes("preview:").size
                 compose.onNodeWithText(steps).performClick()
                 compose.onNodeWithText(steps).assertIsOff()
-                awaitMatchAfter(beforeSave)
+                awaitMatchAfter(beforeMetricToggle)
+                awaitMatchAfter(beforeMetricPreview, "preview:")
                 assertTrue(savedSettings().metricSelection.isEnabled("steps"))
+
+                // An independent settings page can save while these choices are still staged.
+                val latest = savedSettings().let {
+                    it.copy(filenameFormat = "{month}", dailyNoteInjection = it.dailyNoteInjection.copy(folderPath = "Latest synthetic"))
+                }
+                assertTrue(runBlocking {
+                    withTimeout(10_000) {
+                        repository.updateProfile(
+                            profile.id,
+                            settingsSnapshotJson = AndroidExportSettingsSnapshotCodec.encodeCanonical(latest),
+                        )
+                    }
+                })
+                assertEquals(latest, savedSettings())
+                val beforeMetricSave = outcomes("save:").size
                 compose.onNodeWithText(save).performClick()
                 compose.waitUntil(timeoutMillis = 15_000) { !savedSettings().metricSelection.isEnabled("steps") }
+                awaitMatchAfter(beforeMetricSave, "save:")
                 val final = savedSettings()
                 assertTrue(final.metricSelection.isEnabled("weight"))
                 assertTrue(final.dailyNoteInjection.enabled)
-                assertEquals("Synthetic", final.dailyNoteInjection.folderPath)
-                assertEquals("{year}", final.filenameFormat)
+                assertEquals("Latest synthetic", final.dailyNoteInjection.folderPath)
+                assertEquals("{month}", final.filenameFormat)
                 compose.onNodeWithTag(AutomationDetailTags.EDIT_SENTENCE).performScrollTo().performClick()
                 awaitText(update)
                 compose.onNodeWithText(steps).assertDoesNotExist()
@@ -155,23 +182,25 @@ class ComposerDraftEditorTest {
         }
     }
 
-    private fun awaitMatchAfter(preceding: List<String>) {
+    private fun awaitMatchAfter(preceding: Int, prefix: String = "") {
         val deadline = SystemClock.elapsedRealtime() + 65_000
         var following: List<String>
         do {
-            following = outcomes().drop(preceding.size)
+            following = outcomes(prefix).drop(preceding)
             if (following.isNotEmpty()) break
             SystemClock.sleep(200)
         } while (SystemClock.elapsedRealtime() < deadline)
-        assertEquals(listOf("matched"), following)
+        assertEquals(listOf("${prefix}matched"), following)
     }
 
-    private fun outcomes(): List<String> {
+    private fun outcomes(prefix: String = ""): List<String> {
         val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(
             "logcat --pid=${Process.myPid()} -d -v raw -s ComposerDraftShadow:D",
         )
         return ParcelFileDescriptor.AutoCloseInputStream(descriptor).bufferedReader().useLines { lines ->
-            lines.filter { it in setOf("matched", "mismatch", "rejected", "unavailable") }.toList()
+            lines.filter { line ->
+                line.startsWith(prefix) && line.removePrefix(prefix) in setOf("matched", "mismatch", "rejected", "unavailable")
+            }.toList()
         }
     }
 }
