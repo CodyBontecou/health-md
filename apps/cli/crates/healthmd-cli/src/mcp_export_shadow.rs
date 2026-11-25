@@ -90,7 +90,6 @@ async fn compare_result(
 
     let role = match kind {
         StdioResultKind::Export => "mcp_export_result_replay",
-        #[cfg(unix)]
         StdioResultKind::Query => "mcp_query_result_replay",
     };
     let frame = json!({
@@ -100,7 +99,6 @@ async fn compare_result(
     let observed = replay(installation, frame, cancellation).await;
     // An opaque query value can carry either native outcome. Compare its presentation
     // with the legacy frame only when the sealed presenter explicitly requests it.
-    #[cfg(unix)]
     let observed = match observed {
         Ok(value)
             if matches!(kind, StdioResultKind::Query)

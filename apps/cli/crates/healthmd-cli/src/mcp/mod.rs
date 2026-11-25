@@ -324,16 +324,16 @@ pub async fn serve_with_export_result_comparison(
     Ok(())
 }
 
-/// Compare typed query results after native LocalDirect stdio delivery on Unix.
+/// Compare typed query results after native LocalDirect stdio delivery through an installed presenter.
 ///
 /// # Errors
 ///
 /// Returns [`ServeError`] if the native Direct client cannot be initialized.
-#[cfg(all(unix, feature = "private-mcp-export-result-shadow"))]
+#[cfg(all(any(unix, all(windows, target_arch = "x86_64")), feature = "private-mcp-export-result-shadow"))]
 #[doc(hidden)]
 pub async fn serve_with_query_result_comparison(
     options: ServeOptions,
-    installation: healthmd_client::direct::PrivateAgentDataRunner,
+    installation: crate::mcp_export_shadow::ExportResultInstallation,
     report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
 ) -> Result<(), ServeError> {
     serve_stdio_with_query_result_comparison(options, StdioSurface::LocalDirect, installation, None, report).await
@@ -352,16 +352,16 @@ pub async fn serve_read_only(options: ServeOptions) -> Result<(), ServeError> {
     serve_stdio(options, StdioSurface::ReadOnly).await
 }
 
-/// Compare typed query results after native LocalReadOnly stdio delivery on Unix.
+/// Compare typed query results after native LocalReadOnly stdio delivery through an installed presenter.
 ///
 /// # Errors
 ///
 /// Returns [`ServeError`] if the native Direct client cannot be initialized.
-#[cfg(all(unix, feature = "private-mcp-export-result-shadow"))]
+#[cfg(all(any(unix, all(windows, target_arch = "x86_64")), feature = "private-mcp-export-result-shadow"))]
 #[doc(hidden)]
 pub async fn serve_read_only_with_query_result_comparison(
     options: ServeOptions,
-    installation: healthmd_client::direct::PrivateAgentDataRunner,
+    installation: crate::mcp_export_shadow::ExportResultInstallation,
     report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
 ) -> Result<(), ServeError> {
     serve_stdio_with_query_result_comparison(options, StdioSurface::ReadOnly, installation, None, report).await
@@ -376,12 +376,12 @@ pub struct FrozenQueryResult {
 }
 
 /// Run native stdio with comparison limited to exact pinned synthetic exchanges.
-#[cfg(all(unix, feature = "private-mcp-export-result-shadow"))]
+#[cfg(all(any(unix, all(windows, target_arch = "x86_64")), feature = "private-mcp-export-result-shadow"))]
 #[doc(hidden)]
 pub async fn serve_with_frozen_query_result_comparisons(
     options: ServeOptions,
     read_only: bool,
-    installation: healthmd_client::direct::PrivateAgentDataRunner,
+    installation: crate::mcp_export_shadow::ExportResultInstallation,
     witnesses: &'static [FrozenQueryResult],
     report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
 ) -> Result<(), ServeError> {
@@ -389,11 +389,11 @@ pub async fn serve_with_frozen_query_result_comparisons(
     serve_stdio_with_query_result_comparison(options, surface, installation, Some(witnesses), report).await
 }
 
-#[cfg(all(unix, feature = "private-mcp-export-result-shadow"))]
+#[cfg(all(any(unix, all(windows, target_arch = "x86_64")), feature = "private-mcp-export-result-shadow"))]
 async fn serve_stdio_with_query_result_comparison(
     options: ServeOptions,
     surface: StdioSurface,
-    installation: healthmd_client::direct::PrivateAgentDataRunner,
+    installation: crate::mcp_export_shadow::ExportResultInstallation,
     witnesses: Option<&'static [FrozenQueryResult]>,
     report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
 ) -> Result<(), ServeError> {
@@ -403,10 +403,10 @@ async fn serve_stdio_with_query_result_comparison(
     Ok(())
 }
 
-#[cfg(all(unix, feature = "private-mcp-export-result-shadow"))]
+#[cfg(all(any(unix, all(windows, target_arch = "x86_64")), feature = "private-mcp-export-result-shadow"))]
 async fn serve_query_comparison(
     dispatcher: Arc<healthmd_mcp::JsonRpcSession>,
-    installation: healthmd_client::direct::PrivateAgentDataRunner,
+    installation: crate::mcp_export_shadow::ExportResultInstallation,
     witnesses: Option<&'static [FrozenQueryResult]>,
     report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
 ) {
@@ -870,7 +870,7 @@ pub(crate) fn export_operation(name: &str) -> Option<&'static str> {
 pub(crate) enum StdioResultKind {
     #[cfg(all(any(unix, all(windows, target_arch = "x86_64")), feature = "private-mcp-export-result-shadow"))]
     Export,
-    #[cfg(all(unix, feature = "private-mcp-export-result-shadow"))]
+    #[cfg(all(any(unix, all(windows, target_arch = "x86_64")), feature = "private-mcp-export-result-shadow"))]
     Query,
 }
 
@@ -881,7 +881,7 @@ impl StdioResultKind {
         match self {
             #[cfg(all(any(unix, all(windows, target_arch = "x86_64")), feature = "private-mcp-export-result-shadow"))]
             Self::Export => export_operation(name),
-            #[cfg(all(unix, feature = "private-mcp-export-result-shadow"))]
+            #[cfg(all(any(unix, all(windows, target_arch = "x86_64")), feature = "private-mcp-export-result-shadow"))]
             Self::Query => healthmd_operations::definition(name)
                 .filter(|operation| {
                     operation.kind == healthmd_operations::OperationKind::Query
@@ -1727,7 +1727,7 @@ mod tests {
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64")), feature = "private-mcp-export-result-shadow"))]
 mod export_stdio_tests;
 
-#[cfg(all(test, unix, feature = "private-mcp-export-result-shadow"))]
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64")), feature = "private-mcp-export-result-shadow"))]
 mod query_stdio_tests;
 
 #[cfg(any(

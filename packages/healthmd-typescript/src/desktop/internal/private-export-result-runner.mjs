@@ -17,10 +17,23 @@ async function run() {
     if (Object.keys(probe).length !== 1 || probe.probe !== 1) throw Error('invalid native probe');
     await send({ version: 1, loadedLibraries: process.report.getReport().sharedObjects });
     const frame = await receive();
-    const replay = frame.role === 'direct_trust_result_compare'
-      ? (await import('./direct-trust-result-replay.mjs')).replayDirectTrustResult
-      : replayExportResult;
-    await send(await replay(frame));
+    switch (frame.role) {
+      case 'direct_trust_result_compare': {
+        const { replayDirectTrustResult } = await import('./direct-trust-result-replay.mjs');
+        await send(await replayDirectTrustResult(frame));
+        break;
+      }
+      case 'mcp_query_result_replay': {
+        const { replayQueryResult } = await import('./query-result-replay.mjs');
+        await send(await replayQueryResult(frame));
+        break;
+      }
+      case 'mcp_export_result_replay':
+        await send(await replayExportResult(frame));
+        break;
+      default:
+        throw Error('invalid native role');
+    }
     const close = await receive();
     if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
   } finally {

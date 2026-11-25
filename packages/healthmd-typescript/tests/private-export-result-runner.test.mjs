@@ -54,6 +54,49 @@ for (const [name, executableEntry] of [['offline Windows launcher', entry], ['Un
   });
 }
 
+const queryFixture = readFileSync(new URL('./fixtures/mcp-query-result-native-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(queryFixture).digest('hex'),
+  '36b2a0953d9d0be5743b63f490b3bf772b6f8a1bc05df67071b94ebe6956e692');
+const { cases: queryCases } = JSON.parse(queryFixture);
+
+test('the offline Windows launcher compares query results and admits only a closed single exchange', () => {
+  for (const name of ['ordinary-legacy', 'apps-grouped-order-and-dedup', 'apps-untyped-error', 'invalid-root-version']) {
+    const row = queryCases.find(candidate => candidate.name === name);
+    const versioned = name !== 'invalid-root-version';
+    const frame = {
+      role: 'mcp_query_result_replay', version: 2, operation: 'healthmd_query', apps: row.apps,
+      receipt: Buffer.from(row.input_json_utf8).toString('base64'),
+    };
+    const legacy = { ...frame, version: 1, isError: row.is_error };
+    const digest = {
+      resultBytes: Buffer.byteLength(row.result_json_utf8),
+      resultSha256: createHash('sha256').update(row.result_json_utf8).digest('hex'),
+    };
+    for (const [input, expected] of [[frame, versioned ? digest : { requiresLegacyQueryVerdict: true }], [legacy, digest]]) {
+      const result = run([{ probe: 1 }, input, { close: true }]);
+      assert.ifError(result.error);
+      assert.equal(result.status, 0, name);
+      assert.equal(result.stderr, '');
+      const [probe, reply, extra] = result.stdout.trim().split('\n').map(JSON.parse);
+      assert.equal(probe.version, 1);
+      assert.deepEqual(reply, expected, name);
+      assert.equal(extra, undefined);
+    }
+    for (const invalid of [{ ...frame, isError: row.is_error }, { ...frame, operation: 'healthmd_data_records' },
+      { ...frame, role: 'mcp_query_plan_replay' }]) {
+      const result = run([{ probe: 1 }, invalid, { close: true }]);
+      assert.ifError(result.error);
+      assert.equal(result.status, 1);
+      assert.equal(result.stderr, '');
+      assert.equal(result.stdout.trim().split('\n').length, 1);
+    }
+    const second = run([{ probe: 1 }, frame, legacy, { close: true }]);
+    assert.ifError(second.error);
+    assert.equal(second.status, 1);
+    assert.equal(second.stdout.trim().split('\n').length, 2);
+  }
+});
+
 const trustFixture = readFileSync(new URL('./fixtures/desktop-direct-trust-result-native-v1.json', import.meta.url));
 assert.equal(createHash('sha256').update(trustFixture).digest('hex'),
   '518dbf2a742accbad09c63c53b581b62eed790074a340321ad76012cca208a0c');
