@@ -82,8 +82,15 @@ mod installed_direct_cancellation_shadow;
 mod installed_direct_job_status_shadow;
 #[allow(unexpected_cfgs)]
 #[cfg(all(
-    target_os = "macos",
-    target_arch = "aarch64",
+    any(
+        all(target_os = "macos", target_arch = "aarch64"),
+        all(
+            target_os = "linux",
+            target_env = "gnu",
+            any(target_arch = "aarch64", target_arch = "x86_64"),
+            healthmd_installed_direct_source_status_fixture
+        )
+    ),
     feature = "private-direct-source-status-shadow",
     healthmd_installed_direct_source_status_shadow
 ))]
@@ -2263,8 +2270,15 @@ async fn direct_status(
     });
     #[allow(unexpected_cfgs)]
     #[cfg(all(
-        target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                target_os = "linux",
+                target_env = "gnu",
+                any(target_arch = "aarch64", target_arch = "x86_64"),
+                healthmd_installed_direct_source_status_fixture
+            )
+        ),
         feature = "private-direct-source-status-shadow",
         healthmd_installed_direct_source_status_shadow
     ))]
