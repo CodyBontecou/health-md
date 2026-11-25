@@ -475,7 +475,9 @@ class APIEndpointExportRunner private constructor(
         val mixedBody = scheduledMixedBodyComparison?.takeIf {
             freshScheduledComparison && durableOperationId != null &&
                 operationStore is FileAPIExportOperationStore &&
-                QualifiedScheduledMixedBodyApiComparison.admits(request, durableOperationId, durableSettingsSnapshotJson)
+                QualifiedScheduledMixedBodyApiComparison.admits(
+                    request, durableOperationId, durableSettingsSnapshotJson, endpoint,
+                )
         }
         val prepared = prepare(request, retainForObserver = observer != null || scheduledObserver != null || mixedBody != null)
             ?: return preparationFailure(normalizedDates)

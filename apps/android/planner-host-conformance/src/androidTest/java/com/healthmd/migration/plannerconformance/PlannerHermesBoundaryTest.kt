@@ -5319,9 +5319,9 @@ class PlannerHermesBoundaryTest {
             Instant.parse(row.text("exported_at")),
         )
         val id = "profile-api-synthetic-created-mixed-body"
-        assertTrue(QualifiedScheduledMixedBodyApiComparison.admits(request, id, snapshotJson))
-        assertFalse(QualifiedScheduledMixedBodyApiComparison.admits(request, id, null))
-        assertFalse(QualifiedScheduledMixedBodyApiComparison.admits(request, "manual", snapshotJson))
+        assertTrue(QualifiedScheduledMixedBodyApiComparison.admits(request, id, snapshotJson, settings.apiEndpointUrl))
+        assertFalse(QualifiedScheduledMixedBodyApiComparison.admits(request, id, null, settings.apiEndpointUrl))
+        assertFalse(QualifiedScheduledMixedBodyApiComparison.admits(request, "manual", snapshotJson, settings.apiEndpointUrl))
         assertNull(QualifiedScheduledApiTypeScriptShadow.freshWorker(id, dates, accepted, snapshotJson, true))
 
         val incumbent = ProductionAPIExportNativePlanBuilder(APIExportEnvelopeBuilder(JsonExporter())).plan(request)

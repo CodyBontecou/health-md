@@ -4,6 +4,7 @@ import android.content.Context
 import com.healthmd.core.CoreMetricRegistrySnapshot
 import com.healthmd.core.HealthMdCoreService
 import com.healthmd.domain.model.DataTypeSelection
+import com.healthmd.domain.model.ExportTarget
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
@@ -50,7 +51,12 @@ internal class QualifiedScheduledMixedBodyApiComparison(
                 },
             )
 
-        fun admits(request: FrozenAPIExportRequest, operationId: String, snapshotJson: String?): Boolean {
+        fun admits(
+            request: FrozenAPIExportRequest,
+            operationId: String,
+            snapshotJson: String?,
+            nativeEndpoint: String,
+        ): Boolean {
             val pin = request.suppliedPin ?: return false
             val record = request.records.singleOrNull() ?: return false
             if (!operationId.startsWith("profile-api-") ||
@@ -64,7 +70,18 @@ internal class QualifiedScheduledMixedBodyApiComparison(
                 !QualifiedScheduledApiTypeScriptShadow.admitsBaseSettings(request.settings) ||
                 request.settings.dataTypes != activityAndBody || !admitsFrozenV4BodySummary(record)) return false
             val snapshot = AndroidExportSettingsSnapshotCodec.decodeScheduledOrNull(snapshotJson) ?: return false
-            return snapshot.enginePin == pin && snapshot.ianaTimeZone == "UTC"
+            if (snapshot.enginePin != pin || snapshot.exportProfile != request.profile ||
+                snapshot.ianaTimeZone != "UTC" || snapshot.scheduledExportTarget != ExportTarget.API_ENDPOINT) return false
+
+            // Reapply the persisted choices to the settings native capture used. The frozen
+            // request redacts the endpoint, so use the native destination for the snapshot check.
+            val nativeSettings = request.settings.copy(apiEndpointUrl = nativeEndpoint)
+            val restored = try {
+                snapshot.restoreOnto(nativeSettings).copy(executionEnginePin = pin)
+            } catch (_: AndroidExportSettingsSnapshotException) {
+                return false
+            }
+            return restored == nativeSettings
         }
     }
 }
