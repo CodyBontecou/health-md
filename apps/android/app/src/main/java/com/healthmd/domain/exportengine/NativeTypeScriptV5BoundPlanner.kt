@@ -5,6 +5,7 @@ import com.healthmd.domain.model.DateFormatPreference
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.MarkdownTemplateConfig
+import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.TimeFormatPreference
 import com.healthmd.domain.model.UnitPreference
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
@@ -141,8 +142,9 @@ internal class NativeTypeScriptV5BoundPlanner(
                 request.customization.timeFormat != TimeFormatPreference.HOUR_24
             val customFrontmatter = request.customization.frontmatterConfig != FrontmatterConfiguration()
             val customMarkdown = request.customization.markdownTemplate != MarkdownTemplateConfig()
-            val bounded = customPresentation || customFrontmatter || customMarkdown || calendarTimeZone != "UTC" || !measured ||
-                (capture != null && !measuredCapture)
+            val customMetrics = request.metricSelection != MetricSelectionState()
+            val bounded = customPresentation || customFrontmatter || customMarkdown || customMetrics ||
+                calendarTimeZone != "UTC" || !measured || (capture != null && !measuredCapture)
             if (request.formats != scope.formats || request.ids.requestId != input.requestId ||
                 request.ids.sessionId != input.sessionId || batch == null ||
                 ((scope.requiresCapture || metric || bounded) && capture == null) ||

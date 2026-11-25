@@ -52,7 +52,8 @@ internal object QualifiedForegroundV5BoundShadow {
         val context = currentCoroutineContext()
         if (context[Owner] != null) return withContext(Owner(null, null)) { block() }
         if (!NativeTypeScriptSparseV5FramedPlanner.isEnabled() ||
-            !context.allowsInteractiveRouteConsent() || !data.hasAnyData
+            !context.allowsInteractiveRouteConsent() || !data.hasAnyData ||
+            saved.metricSelection.effectiveNativeDetailMetricIds.isNotEmpty()
         ) return block()
         val frontmatter = saved.formatCustomization.frontmatterConfig
         if (frontmatter != FrontmatterConfiguration() && (frontmatter.keyConflicts.isNotEmpty() ||
@@ -61,9 +62,11 @@ internal object QualifiedForegroundV5BoundShadow {
         // Explicit selections own the output formats. The legacy primary may differ in persisted settings.
         val scope = settingsByScope.entries.singleOrNull { (_, expected) ->
             expected.copy(
+                dataTypes = saved.dataTypes,
                 exportFormat = saved.exportFormat,
                 includeMetadata = saved.includeMetadata,
                 groupByCategory = saved.groupByCategory,
+                metricSelection = saved.metricSelection,
                 formatCustomization = expected.formatCustomization.copy(
                     unitPreference = saved.formatCustomization.unitPreference,
                     dateFormat = saved.formatCustomization.dateFormat,

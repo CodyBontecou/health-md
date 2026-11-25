@@ -38,6 +38,7 @@ import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.BodyData
 import com.healthmd.domain.model.BulletStyle
 import com.healthmd.domain.model.CustomFrontmatterField
+import com.healthmd.domain.model.DataTypeSelection
 import com.healthmd.domain.model.DateFormatPreference
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
@@ -49,6 +50,7 @@ import com.healthmd.domain.model.MindfulnessData
 import com.healthmd.domain.model.MedicalResourcesData
 import com.healthmd.domain.model.MarkdownTemplateConfig
 import com.healthmd.domain.model.MarkdownTemplateStyle
+import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.MobilityData
 import com.healthmd.domain.model.NutritionData
 import com.healthmd.domain.model.SleepDayAttribution
@@ -57,6 +59,7 @@ import com.healthmd.domain.model.UnitPreference
 import com.healthmd.export.ExportSignatureFixtures
 import com.healthmd.rawexport.withInteractiveRouteConsent
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
@@ -213,6 +216,24 @@ class AnalyticalV5BoundRichPairWriterTest {
     @Test fun markdownTemplatesImperial() = verifyMarkdownTemplates(Owner.ORIGINAL, UnitPreference.IMPERIAL)
     @Test fun markdownTemplatesMetric() = verifyMarkdownTemplates(Owner.FOLLOWING, UnitPreference.METRIC)
 
+    @Test fun savedSelectionImperial() = verifySavedSelection(Owner.ORIGINAL, UnitPreference.IMPERIAL)
+    @Test fun savedSelectionMetric() = verifySavedSelection(Owner.FOLLOWING, UnitPreference.METRIC)
+
+    private enum class SavedSelection(val categories: DataTypeSelection, val metrics: MetricSelectionState) {
+        ACTIVITY_CATEGORY(DataTypeSelection().deselectAll().copy(activity = true), MetricSelectionState()),
+        ACTIVITY_METRICS(DataTypeSelection(), MetricSelectionState(setOf("steps", "active_calories", "distance"))),
+        SLEEP_METRICS(DataTypeSelection(), MetricSelectionState(setOf("sleep_total", "sleep_in_bed", "sleep_deep"))),
+        BODY_WORKOUT_AND_MEDICAL(DataTypeSelection(), MetricSelectionState(setOf("weight", "height", "bmi", "workouts",
+            "planned_workouts", "medical_resources"))),
+        EXCLUDE_ACTIVITY(DataTypeSelection().deselectAll().copy(body = true),
+            MetricSelectionState(setOf("steps", "weight", "height", "bmi"))),
+    }
+
+    private fun verifySavedSelection(owner: Owner, units: UnitPreference) {
+        for (selection in SavedSelection.entries) verifyScopes(V5BoundComparison.entries, owner,
+            units = units, selection = selection)
+    }
+
     private enum class MarkdownTemplateCase(val dateFormat: DateFormatPreference = DateFormatPreference.ISO8601) {
         COMPACT, DETAILED, CUSTOM_HEADING(DateFormatPreference.US_SHORT),
         NO_TERMINAL_NEWLINE(DateFormatPreference.EU_LONG), CUSTOM_GROUPS(DateFormatPreference.FRIENDLY);
@@ -343,6 +364,7 @@ class AnalyticalV5BoundRichPairWriterTest {
 
     private val frontmatterCases by lazy { measuredCases("android-v5-frontmatter-native-v1.json") }
     private val markdownTemplateCases by lazy { measuredCases("android-v5-markdown-templates-native-v1.json") }
+    private val savedSelectionFixture by lazy { measuredFixture("android-v5-saved-selection-native-v1.json") }
 
     private fun measuredCases(name: String) = measuredFixture(name).getValue("cases").jsonArray
 
@@ -369,6 +391,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         timeFormat: TimeFormatPreference = TimeFormatPreference.HOUR_24,
         frontmatter: FrontmatterCase? = null,
         template: MarkdownTemplateCase? = null,
+        selection: SavedSelection? = null,
     ): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
         assumeTrue("Configured debug v5 shadow and host JNI are required",
@@ -380,7 +403,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         try {
             TimeZone.setDefault(TimeZone.getTimeZone(calendarTimeZone))
             val customDisplay = dateFormat != DateFormatPreference.ISO8601 || timeFormat != TimeFormatPreference.HOUR_24
-            if (customDisplay || frontmatter != null || template != null) {
+            if (customDisplay || frontmatter != null || template != null || selection != null) {
                 Locale.setDefault(if (owner == Owner.ORIGINAL) Locale.US else Locale.GERMANY)
             }
             System.setProperty(property, requireNotNull(library))
@@ -409,13 +432,14 @@ class AnalyticalV5BoundRichPairWriterTest {
                     }
                 } else {
                     val allCases = presentationFlags == 3 && captureGroups == 7 && !calendarPolicy && !customDisplay &&
-                        frontmatter == null && template == null
+                        frontmatter == null && template == null && selection == null
                     val cases = if (allCases || scope == V5BoundComparison.FOUR_FORMATS) Case.entries
                     else listOf(Case.MARKED)
                     for (case in cases) verifyWriter(scope, owner, data, case, units = units, varied = varied,
                         calendarTimeZone = calendarTimeZone, sparse = sparse, presentationFlags = presentationFlags,
                         captureGroups = captureGroups, calendarPolicy = calendarPolicy,
-                        dateFormat = dateFormat, timeFormat = timeFormat, frontmatter = frontmatter, template = template)
+                        dateFormat = dateFormat, timeFormat = timeFormat, frontmatter = frontmatter, template = template,
+                        selection = selection)
                 }
             }
             if (alternatePrimaries) {
@@ -457,6 +481,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         timeFormat: TimeFormatPreference = TimeFormatPreference.HOUR_24,
         frontmatter: FrontmatterCase? = null,
         template: MarkdownTemplateCase? = null,
+        selection: SavedSelection? = null,
     ) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val storeRoot = Files.createTempDirectory("healthmd-rich-pair-settings-").toFile()
@@ -470,6 +495,8 @@ class AnalyticalV5BoundRichPairWriterTest {
 
             val settings = ExportSettings(exportFormat = primary,
                 exportFormats = expectedScope.formats.toSet(),
+                dataTypes = selection?.categories ?: DataTypeSelection(),
+                metricSelection = selection?.metrics ?: MetricSelectionState(),
                 includeMetadata = presentationFlags and 1 != 0,
                 groupByCategory = presentationFlags and 2 != 0,
                 formatCustomization = FormatCustomization.analyticalDefault().copy(
@@ -491,11 +518,13 @@ class AnalyticalV5BoundRichPairWriterTest {
             assertEquals(timeFormat, saved.formatCustomization.timeFormat)
             assertEquals(settings.formatCustomization.frontmatterConfig, saved.formatCustomization.frontmatterConfig)
             assertEquals(settings.formatCustomization.markdownTemplate, saved.formatCustomization.markdownTemplate)
+            assertEquals(settings.dataTypes, saved.dataTypes)
+            assertEquals(settings.metricSelection, saved.metricSelection)
             val existingStepsObserverOwns = sparse && calendarTimeZone == "UTC" &&
                 NativeTypeScriptSparseV5FramedPlanner.acceptsCapture(data, saved)
             val observes = case in setOf(Case.MARKED, Case.CROSSED_INPUT, Case.CROSSED_CAPTURE)
             val customDisplay = dateFormat != DateFormatPreference.ISO8601 || timeFormat != TimeFormatPreference.HOUR_24
-            val bounded = varied || sparse || presentationFlags != 3 || customDisplay
+            val bounded = varied || sparse || presentationFlags != 3 || customDisplay || selection != null
 
             val provider = mockk<HealthConnectDataProvider>()
             every { provider.providerId } returns "health_connect"
@@ -542,11 +571,21 @@ class AnalyticalV5BoundRichPairWriterTest {
                 assertEquals(timeFormat, request.customization.timeFormat)
                 assertEquals(saved.formatCustomization.frontmatterConfig, request.customization.frontmatterConfig)
                 assertEquals(saved.formatCustomization.markdownTemplate, request.customization.markdownTemplate)
+                assertEquals(saved.metricSelection, request.metricSelection)
+                if (selection == SavedSelection.EXCLUDE_ACTIVITY) {
+                    assertTrue(request.metricSelection.isEnabled("steps"))
+                    assertEquals(null, request.data.activity.steps)
+                }
                 val capture = requireNotNull(input.v5CapturedSemanticInput)
                 assertEquals(calendarTimeZone, request.captureContext?.zoneId?.id)
                 val expectedCalendarInput = if (calendarPolicy) calendarPolicyFixture.getValue("semantic_inputs").jsonObject
                     .getValue("${data.date}/$calendarTimeZone").jsonObject else null
+                val expectedSelectionInput = selection?.let {
+                    savedSelectionFixture.getValue("semantic_inputs").jsonObject.getValue("${data.date}/${it.ordinal}").jsonObject
+                }
                 val configurationSize = when {
+                    expectedSelectionInput != null -> expectedSelectionInput.getValue("configurationUtf8").jsonPrimitive.content
+                        .encodeToByteArray().size
                     expectedCalendarInput != null -> expectedCalendarInput.getValue("configurationUtf8").jsonPrimitive.content
                         .encodeToByteArray().size
                     calendarTimeZone == "America/Los_Angeles" -> 1_970
@@ -556,6 +595,8 @@ class AnalyticalV5BoundRichPairWriterTest {
                 assertEquals(configurationSize, capture.configurationBytes().size)
                 val firstBatchSize = if (units == UnitPreference.IMPERIAL) 77_736 else 77_733
                 val batchSize = when {
+                    expectedSelectionInput != null -> expectedSelectionInput.getValue("batchUtf8").jsonPrimitive.content
+                        .encodeToByteArray().size
                     expectedCalendarInput != null -> expectedCalendarInput.getValue("batchUtf8").jsonPrimitive.content
                         .encodeToByteArray().size
                     captureGroups != 7 -> partialGroupFixture.getValue("semantic_inputs").jsonObject
@@ -611,7 +652,8 @@ class AnalyticalV5BoundRichPairWriterTest {
                 rustPlanner = { request ->
                     retained.plan(request).also {
                         val comparison = ExportArtifactPlanComparator().compare(nativePlans.single(), it.plan)
-                        val changesOrder = !sparse && captureGroups and 1 != 0 && captureGroups and 6 != 0
+                        val changesOrder = if (selection != null) selection == SavedSelection.BODY_WORKOUT_AND_MEDICAL
+                        else !sparse && captureGroups and 1 != 0 && captureGroups and 6 != 0
                         val reordered = expectedScope.formats.indices.filter { index ->
                             val format = expectedScope.formats[index]
                             changesOrder && (format == ExportFormat.OBSIDIAN_BASES ||
@@ -651,6 +693,13 @@ class AnalyticalV5BoundRichPairWriterTest {
                 executionEnginePin = pin, executionEngineAuthorityIsFrozen = true)
             suspend fun export() = orchestrator.exportDates(listOf(data.date), operation)
             assertTrue((if (case == Case.UNMARKED) export() else withInteractiveRouteConsent { export() }).isFullSuccess)
+            if (selection != null) {
+                val effective = saved.effectiveDataTypeSelection()
+                coVerify(exactly = 1) { provider.fetchHealthDataRange(any(), eq(effective), any(), any(), any(), any(), any()) }
+                coVerify(exactly = if (case != Case.UNMARKED && effective.workouts) 1 else 0) {
+                    provider.authorizeExerciseRouteConsent(any(), eq(effective), any(), any(), any())
+                }
+            }
             val nativePlan = nativePlans.single()
             assertSame(nativePlan, selections.single().plan)
             if (bounded || units == UnitPreference.METRIC || expectedScope in measuredSelections) {
@@ -658,6 +707,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                 val label = if (metric) "planBoundV5MetricSelection" else "planBoundV5Selection"
                 val mask = if (bounded) expectedScope.formatMask.toString() else expectedScope.finishFor(units).removePrefix(label)
                 val cases = when {
+                    selection != null -> savedSelectionFixture.getValue("cases").jsonArray
                     template != null -> markdownTemplateCases
                     frontmatter != null -> frontmatterCases
                     customDisplay -> displayFormatCases
@@ -674,6 +724,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                     it.getValue("owner_date").jsonPrimitive.content == data.date.toString() &&
                         it.getValue("format_mask").jsonPrimitive.content == mask &&
                         when {
+                            selection != null -> it.getValue("presentation_index").jsonPrimitive.content == selection.ordinal.toString()
                             template != null -> it.getValue("presentation_index").jsonPrimitive.content == template.ordinal.toString()
                             frontmatter != null -> it.getValue("presentation_index").jsonPrimitive.content == frontmatter.ordinal.toString()
                             customDisplay -> it.getValue("date_format").jsonPrimitive.content == dateFormat.ordinal.toString() &&

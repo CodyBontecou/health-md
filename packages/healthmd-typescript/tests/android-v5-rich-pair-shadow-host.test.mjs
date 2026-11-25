@@ -385,6 +385,9 @@ const frontmatterCaptures = JSON.parse(frontmatterFixture);
 const markdownTemplatesFixture = read('./fixtures/android-v5-markdown-templates-native-v1.json');
 assert.equal(digest(markdownTemplatesFixture), '84bafc9e0fe538231a7ac70725d6f7df52e9909be492e37143023842ee5c50ca');
 const markdownTemplateCaptures = JSON.parse(markdownTemplatesFixture);
+const savedSelectionFixture = read('./fixtures/android-v5-saved-selection-native-v1.json');
+assert.equal(digest(savedSelectionFixture), '927675e2d7a4b608c196b947e707eb73361de2f04c426e59abe537b547fca52f');
+const savedSelectionCaptures = JSON.parse(savedSelectionFixture);
 
 function boundedFrames(row, fixture = variableCaptures) {
   const capture = fixture.semantic_inputs[row.cohort ?? row.owner_date];
@@ -468,6 +471,27 @@ test('bounded capture compares 150 native plans with saved frontmatter fields', 
 
 test('bounded capture compares 150 native plans with saved Markdown templates', async () => {
   await compareBoundedCaptures(markdownTemplateCaptures, 150);
+});
+
+test('bounded capture compares 150 native plans with saved category and metric selections', async () => {
+  await compareBoundedCaptures(savedSelectionCaptures, 150);
+});
+
+test('bounded capture refuses a narrower metric selection paired with the original native result', async () => {
+  const row = savedSelectionCaptures.cases.find(candidate => candidate.cohort === '2026-03-16/4' &&
+    candidate.format_mask === 15);
+  const { descriptor, parts } = boundedFrames(row, savedSelectionCaptures);
+  const configuration = JSON.parse(parts[0]);
+  assert.ok(configuration.selected_selection_ids.includes('steps'));
+  assert.ok(configuration.selected_selection_ids.includes('bmi'));
+  configuration.selected_selection_ids = configuration.selected_selection_ids.filter(key => key !== 'bmi');
+  const narrowed = encoded(configuration);
+  descriptor.semanticConfiguration = { byteLength: narrowed.length, sha256: digest(narrowed) };
+  const host = bundledHost('v5-captured-shadow-host.js');
+  await upload(host, [encoded(descriptor), narrowed, ...parts.slice(1)], sizedPart);
+  assert.deepEqual(await host.execute(sizedPlan), {
+    ok: false, error: { stage: 'render', code: 'host_scope_unsupported', message: 'host_scope_unsupported' },
+  });
 });
 
 test('bounded Markdown templates reject invalid trailing-newline declarations', async () => {
