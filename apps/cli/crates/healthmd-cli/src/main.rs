@@ -166,6 +166,11 @@ type CancellationResultObservation = ();
     any(
         all(target_os = "macos", target_arch = "aarch64"),
         all(
+            target_os = "macos",
+            target_arch = "x86_64",
+            healthmd_installed_direct_job_status_macos_x64_fixture
+        ),
+        all(
             target_os = "linux",
             target_env = "gnu",
             any(target_arch = "aarch64", target_arch = "x86_64"),
@@ -296,10 +301,19 @@ mod installed_windows_result_comparison;
         healthmd_installed_direct_source_status_shadow
     ),
     all(
-        target_os = "linux",
-        target_env = "gnu",
-        any(target_arch = "aarch64", target_arch = "x86_64"),
-        healthmd_installed_direct_job_status_linux_fixture,
+        any(
+            all(
+                target_os = "linux",
+                target_env = "gnu",
+                any(target_arch = "aarch64", target_arch = "x86_64"),
+                healthmd_installed_direct_job_status_linux_fixture
+            ),
+            all(
+                target_os = "macos",
+                target_arch = "x86_64",
+                healthmd_installed_direct_job_status_macos_x64_fixture
+            )
+        ),
         any(
             all(feature = "private-direct-v1-status-shadow", healthmd_installed_direct_v1_status_shadow),
             all(feature = "private-direct-v2-status-shadow", healthmd_installed_direct_v2_status_shadow)
@@ -2669,6 +2683,11 @@ async fn direct_status(
                     any(
                         all(target_os = "macos", target_arch = "aarch64"),
                         all(
+                            target_os = "macos",
+                            target_arch = "x86_64",
+                            healthmd_installed_direct_job_status_macos_x64_fixture
+                        ),
+                        all(
                             target_os = "linux",
                             target_env = "gnu",
                             any(target_arch = "aarch64", target_arch = "x86_64"),
@@ -2689,6 +2708,11 @@ async fn direct_status(
                 #[cfg(all(
                     any(
                         all(target_os = "macos", target_arch = "aarch64"),
+                        all(
+                            target_os = "macos",
+                            target_arch = "x86_64",
+                            healthmd_installed_direct_job_status_macos_x64_fixture
+                        ),
                         all(
                             target_os = "linux",
                             target_env = "gnu",
