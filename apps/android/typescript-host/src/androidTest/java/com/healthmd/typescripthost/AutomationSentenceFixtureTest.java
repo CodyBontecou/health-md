@@ -40,11 +40,14 @@ public final class AutomationSentenceFixtureTest {
                 "d6c42ecf8068a0eff01388e6cbf0ab92470331900b0fba9b8d01c65ab142af0c");
         JSONArray outputCases = readCases(context, "automation-output-choices-native-v1.json",
                 "a6e56898f91d4684f58a8ee57fdde8988c30b4a5f05b1a9ed9f17457262057fc");
+        JSONArray rangeCases = readCases(context, "automation-range-native-v1.json",
+                "eb594ecdcf8d69a5ae4aaa29dcba77ace562cc778335e42556e7f7ddfb95ce02");
         Intent intent = new Intent(context, AutomationSentenceFixtureActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         var activity = (AutomationSentenceFixtureActivity) instrumentation.startActivitySync(intent);
         try {
             verifyMountedSentences(activity, cases);
             verifyMountedOutput(activity, outputCases);
+            verifyMountedRange(activity, rangeCases);
         } finally {
             instrumentation.runOnMainSync(activity::finish);
             instrumentation.waitForIdleSync();
@@ -123,21 +126,52 @@ public final class AutomationSentenceFixtureTest {
         assertEquals(before, initial.label());
         assertEquals(3, initial.editableSpans());
         assertEquals(List.of("Edit metrics", "Edit formats", "Edit note"), initial.editActions());
-        AtomicBoolean invoked = new AtomicBoolean();
-        instrumentation.runOnMainSync(() -> {
-            var composer = (TextView) activity.getWindow().getDecorView().findViewWithTag("output-composer");
-            for (var action : composer.createAccessibilityNodeInfo().getActionList()) {
-                if ("Edit formats".equals(String.valueOf(action.getLabel()))) {
-                    invoked.set(composer.performAccessibilityAction(action.getId(), new Bundle()));
-                }
-            }
-        });
-        assertTrue(invoked.get());
+        assertTrue(invokeChoice(activity, "output-composer", "Edit formats"));
         String after = outputSentence(cases, 153);
         Reading refreshed = awaitReading(activity, "output-composer", after);
         assertEquals(after, refreshed.label());
         assertEquals(initial.editActions(), refreshed.editActions());
         assertEquals("output/formats", awaitReading(activity, "sentence-selection", "output/formats").text());
+    }
+
+    private void verifyMountedRange(AutomationSentenceFixtureActivity activity, JSONArray cases) throws Exception {
+        assertEquals(114, cases.length());
+        String summaryText = rangeSentence(cases.getJSONArray(94).getJSONArray(6));
+        Reading summary = awaitReading(activity, "range-summary", summaryText);
+        assertEquals(summaryText, summary.label());
+        assertTrue(summary.editActions().isEmpty());
+
+        String initialText = rangeSentence(cases.getJSONArray(0).getJSONArray(6));
+        Reading initial = awaitReading(activity, "range-composer", initialText);
+        assertEquals(initialText, initial.label());
+        assertEquals(1, initial.editableSpans());
+        assertEquals(List.of("Edit date range"), initial.editActions());
+        assertTrue(invokeChoice(activity, "range-composer", "Edit date range"));
+        String savedText = rangeSentence(cases.getJSONArray(39).getJSONArray(6));
+        Reading saved = awaitReading(activity, "range-composer", savedText);
+        assertEquals(savedText, saved.label());
+        assertEquals(1, saved.editableSpans());
+        assertEquals(initial.editActions(), saved.editActions());
+        assertEquals("range/range", awaitReading(activity, "sentence-selection", "range/range").text());
+    }
+
+    private boolean invokeChoice(AutomationSentenceFixtureActivity activity, String viewId, String label) {
+        AtomicBoolean invoked = new AtomicBoolean();
+        instrumentation.runOnMainSync(() -> {
+            var composer = (TextView) activity.getWindow().getDecorView().findViewWithTag(viewId);
+            for (var action : composer.createAccessibilityNodeInfo().getActionList()) {
+                if (label.equals(String.valueOf(action.getLabel()))) {
+                    invoked.set(composer.performAccessibilityAction(action.getId(), new Bundle()));
+                }
+            }
+        });
+        return invoked.get();
+    }
+
+    private static String rangeSentence(JSONArray nativeRange) throws Exception {
+        String label = nativeRange.getString(0);
+        return nativeRange.getString(nativeRange.length() - 1).equals("multi")
+                ? "Write metrics for " + label + "." : "Write " + label + "’s metrics.";
     }
 
     private static String outputSentence(JSONArray cases, int index) throws Exception {

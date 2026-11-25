@@ -8,6 +8,8 @@ import type {
   AutomationSentenceToken,
 } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-sentence';
 import { projectAutomationOutputChoices } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-output-choices';
+import { projectAutomationRange } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-range-presentation';
+import type { AutomationRangeSchedule } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-range-presentation';
 import fixture from '../../../../packages/healthmd-typescript/tests/fixtures/automation-sentence-native-v1.json';
 
 const cases = [0, 4, 5, 8, 11] as const;
@@ -20,9 +22,27 @@ const actionLabels = {
   note: 'Edit note',
 };
 
+function rangeSegments(style: 'summary' | 'composer', schedule: AutomationRangeSchedule | null) {
+  const range = projectAutomationRange(style, schedule);
+  if (!range) return undefined;
+  if (range.kind === 'rolling') {
+    return projectAutomationSentence('Write metrics for {range}.', { range: `the last ${range.dayCount} days` });
+  }
+  return projectAutomationSentence('Write {range}’s metrics.', { range: range.kind });
+}
+
 function AutomationSentenceFixture() {
   const [selected, setSelected] = useState('');
   const [savedCsv, setSavedCsv] = useState(false);
+  const [savedRange, setSavedRange] = useState(false);
+  const lookback = { lookbackDays: 7, todayRefreshEnabled: true };
+  const pausedSchedule: AutomationRangeSchedule = Platform.OS === 'ios'
+    ? { ...lookback, platform: 'apple', includeToday: false }
+    : { ...lookback, platform: 'android', isEnabled: false };
+  const composerSchedule = pausedSchedule.platform === 'apple'
+    ? { ...pausedSchedule, includeToday: true } : pausedSchedule;
+  const summaryRange = rangeSegments('summary', pausedSchedule);
+  const composerRange = rangeSegments('composer', savedRange ? composerSchedule : null);
   const labels = {
     formats: { markdown: 'Markdown', csv: 'CSV' },
     noteUpdate: 'update my daily note',
@@ -72,6 +92,16 @@ function AutomationSentenceFixture() {
             setSelected(`output/${token}`);
             // Simulate the format page saving a new settings snapshot for the fixture.
             if (token === 'formats') setSavedCsv(true);
+          },
+        }} />}
+      {summaryRange && <AutomationSentence segments={summaryRange} direction="ltr"
+        testID="range-summary" style={styles.sentence} />}
+      {composerRange && <AutomationSentence segments={composerRange} direction="ltr"
+        testID="range-composer" style={styles.sentence} editing={{
+          actionLabels,
+          onChoice: token => {
+            setSelected(`range/${token}`);
+            if (token === 'range') setSavedRange(true);
           },
         }} />}
       <Text testID="sentence-selection">{selected}</Text>

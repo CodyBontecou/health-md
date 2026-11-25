@@ -53,6 +53,12 @@ static NSString *nativeText(NSArray<NSArray *> *rows)
   return text;
 }
 
+static NSString *rangeSentence(NSArray *nativeRange)
+{
+  return [NSString stringWithFormat:[nativeRange.lastObject isEqual:@"multi"]
+      ? @"Write metrics for %@." : @"Write %@’s metrics.", nativeRange.firstObject];
+}
+
 static NSUInteger editableRanges(NSAttributedString *text)
 {
   __block NSUInteger count = 0;
@@ -122,9 +128,12 @@ static BOOL performAction(UIAccessibilityCustomAction *action)
                           expectedPin:@"d6c42ecf8068a0eff01388e6cbf0ab92470331900b0fba9b8d01c65ab142af0c"];
   NSArray *outputCases = [self fixtureCases:@"automation-output-choices-native-v1"
                                 expectedPin:@"a6e56898f91d4684f58a8ee57fdde8988c30b4a5f05b1a9ed9f17457262057fc"];
+  NSArray *rangeCases = [self fixtureCases:@"automation-range-native-v1"
+                               expectedPin:@"eb594ecdcf8d69a5ae4aaa29dcba77ace562cc778335e42556e7f7ddfb95ce02"];
   XCTAssertEqual(cases.count, 15u);
   XCTAssertEqual(outputCases.count, 192u);
-  if (!bundleURL.isFileURL || cases.count != 15 || outputCases.count != 192) return;
+  XCTAssertEqual(rangeCases.count, 114u);
+  if (!bundleURL.isFileURL || cases.count != 15 || outputCases.count != 192 || rangeCases.count != 114) return;
 
   BOOL windowReady = [self waitForMountedCondition:^{ return conformanceWindow() != nil; }];
   XCTAssertTrue(windowReady);
@@ -182,6 +191,7 @@ static BOOL performAction(UIAccessibilityCustomAction *action)
       return [paragraph(root, @"sentence-selection").attributedText.string isEqual:@"8/when"];
     }]);
     [self verifyMountedOutput:outputCases root:root];
+    [self verifyMountedRange:rangeCases root:root];
   } @finally {
     [root removeFromSuperview];
     if ([root isKindOfClass:RCTSurfaceHostingProxyRootView.class]) {
@@ -237,5 +247,33 @@ static BOOL performAction(UIAccessibilityCustomAction *action)
   RCTParagraphComponentView *refreshed = paragraph(root, @"output-composer");
   XCTAssertEqualObjects(refreshed.accessibilityLabel, refreshedText);
   XCTAssertEqualObjects([refreshed.accessibilityCustomActions valueForKey:@"name"], names);
+}
+
+- (void)verifyMountedRange:(NSArray *)cases root:(UIView *)root
+{
+  NSString *summaryText = rangeSentence(cases[94][5]);
+  NSString *initialText = rangeSentence(cases[0][5]);
+  XCTAssertTrue([self waitForMountedCondition:^{
+    return [paragraph(root, @"range-summary").attributedText.string isEqual:summaryText] &&
+           [paragraph(root, @"range-composer").attributedText.string isEqual:initialText];
+  }]);
+  RCTParagraphComponentView *summary = paragraph(root, @"range-summary");
+  XCTAssertEqualObjects(summary.accessibilityLabel, summaryText);
+  XCTAssertEqual(summary.accessibilityCustomActions.count, 0u);
+  RCTParagraphComponentView *composer = paragraph(root, @"range-composer");
+  XCTAssertEqualObjects(composer.accessibilityLabel, initialText);
+  XCTAssertEqual(editableRanges(composer.attributedText), 1u);
+  NSArray *names = [composer.accessibilityCustomActions valueForKey:@"name"];
+  XCTAssertEqualObjects(names, (@[@"Edit date range"]));
+  XCTAssertTrue(performAction(composer.accessibilityCustomActions.firstObject));
+  NSString *savedText = rangeSentence(cases[39][5]);
+  XCTAssertTrue([self waitForMountedCondition:^{
+    return [paragraph(root, @"range-composer").attributedText.string isEqual:savedText] &&
+           [paragraph(root, @"sentence-selection").attributedText.string isEqual:@"range/range"];
+  }]);
+  composer = paragraph(root, @"range-composer");
+  XCTAssertEqualObjects(composer.accessibilityLabel, savedText);
+  XCTAssertEqual(editableRanges(composer.attributedText), 1u);
+  XCTAssertEqualObjects([composer.accessibilityCustomActions valueForKey:@"name"], names);
 }
 @end

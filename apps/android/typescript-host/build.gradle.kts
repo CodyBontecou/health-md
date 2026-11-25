@@ -285,7 +285,9 @@ if (syntheticAutomationSentenceUi) {
         inputs.files(fileTree(typescriptPackage) {
             include("mobile/**", "src/operations/internal/automation-sentence.ts",
                 "src/operations/internal/automation-output-choices.ts",
-                "tests/fixtures/automation-sentence-native-v1.json", "tests/fixtures/automation-output-choices-native-v1.json")
+                "src/operations/internal/automation-range-presentation.ts",
+                "tests/fixtures/automation-sentence-native-v1.json", "tests/fixtures/automation-output-choices-native-v1.json",
+                "tests/fixtures/automation-range-native-v1.json")
         })
         outputs.dir(surfaceAssets)
         doFirst {
@@ -293,6 +295,7 @@ if (syntheticAutomationSentenceUi) {
             directory.mkdirs()
             sentenceFixture.asFile.copyTo(directory.resolve(sentenceFixture.asFile.name), overwrite = true)
             outputChoicesFixture.asFile.copyTo(directory.resolve(outputChoicesFixture.asFile.name), overwrite = true)
+            rangeFixture.asFile.copyTo(directory.resolve(rangeFixture.asFile.name), overwrite = true)
         }
         commandLine("npm", "run", "bundle:sentence-fixture", "--", "--platform", "android", "--out",
             surfaceAssets.get().file("healthmd-automation-sentence-ui.android.js").asFile.absolutePath)
