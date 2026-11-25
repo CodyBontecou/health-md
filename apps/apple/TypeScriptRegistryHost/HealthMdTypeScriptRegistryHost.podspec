@@ -39,7 +39,24 @@ s.app_spec 'ConformanceHost' do |app|
 end
 
 s.test_spec 'HostConformance' do |test|
-  test.source_files = 'HostConformance/Tests/*.m'
+  test.source_files = 'HostConformance/Tests/*.{m,mm}'
+  test.script_phase = {
+    :name => 'Bundle the mounted automation sentence fixture',
+    :execution_position => :after_compile,
+    :script => '/bin/sh "${PODS_TARGET_SRCROOT}/HostConformance/package-mounted-sentence.sh"',
+    :input_files => [
+      '$(PODS_TARGET_SRCROOT)/HostConformance/package-mounted-sentence.sh',
+      '$(PODS_TARGET_SRCROOT)/../typescript-runtime/package.json',
+      '$(PODS_TARGET_SRCROOT)/../typescript-runtime/package-lock.json',
+      '$(PODS_TARGET_SRCROOT)/../typescript-runtime/metro.config.cjs',
+      '$(PODS_TARGET_SRCROOT)/../typescript-runtime/babel.config.cjs',
+      '$(PODS_TARGET_SRCROOT)/../typescript-runtime/fixtures/automation-sentence.tsx',
+      '$(PODS_TARGET_SRCROOT)/../../../packages/healthmd-typescript/mobile/AutomationSentence.tsx',
+      '$(PODS_TARGET_SRCROOT)/../../../packages/healthmd-typescript/src/operations/internal/automation-sentence.ts',
+      '$(PODS_TARGET_SRCROOT)/../../../packages/healthmd-typescript/tests/fixtures/automation-sentence-native-v1.json'
+    ],
+    :output_files => ['$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-automation-sentence-ui.ios.js']
+  }
   test.resources = [
     'HostConformance/Fixtures/registry-oracle-v1.json',
     'HostConformance/Fixtures/apple-v8-daily-json-shadow-oracle-v1.json',
