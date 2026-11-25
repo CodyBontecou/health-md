@@ -1,0 +1,223 @@
+package com.healthmd.data.storage
+
+import android.app.Application
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.test.core.app.ApplicationProvider
+import com.healthmd.data.export.CsvExporter
+import com.healthmd.data.export.ExportOrchestrator
+import com.healthmd.data.export.JsonExporter
+import com.healthmd.data.export.MarkdownExporter
+import com.healthmd.data.export.ObsidianBasesExporter
+import com.healthmd.data.health.HealthConnectDataProvider
+import com.healthmd.data.health.HealthProviderRegistry
+import com.healthmd.data.health.HealthRepositoryImpl
+import com.healthmd.data.settings.SettingsRepositoryImpl
+import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
+import com.healthmd.domain.exportengine.ForegroundV5DestinationComparison
+import com.healthmd.domain.exportengine.NativeTypeScriptSparseV5FramedPlanner
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowProcessHost
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport
+import com.healthmd.domain.exportengine.V5DestinationFile
+import com.healthmd.domain.model.ActivityData
+import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.FormatCustomization
+import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.UnitPreference
+import com.healthmd.domain.model.WriteMode
+import com.healthmd.export.ExportSignatureFixtures
+import com.healthmd.rawexport.withInteractiveRouteConsent
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import java.nio.file.Files
+import java.security.MessageDigest
+import java.time.ZoneId
+import java.util.Locale
+import java.util.TimeZone
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, application = Application::class, sdk = [35],
+    shadows = [ForegroundDocumentsResolverShadow::class])
+class AnalyticalV5DestinationComparisonTest {
+    private enum class Control { MATCH, HOST_FAILED, RECOVERED, UNMARKED_WRITE }
+
+    @Test fun existingPreviewAndWriteMatchTheSealedNativeModes() = withEnvironment {
+        val rich = ExportSignatureFixtures.syntheticDay
+        val sparse = HealthData(rich.date, activity = ActivityData(steps = checkNotNull(rich.activity.steps)))
+        val formats = ExportFormat.entries
+        for ((cohort, input) in listOf(rich, sparse).withIndex()) {
+            for (mode in listOf(WriteMode.APPEND, WriteMode.UPDATE)) {
+                for (mask in 1..15) {
+                    val selected = formats.filterIndexed { index, _ -> mask and (1 shl index) != 0 }.toSet()
+                    verifyNativeMode(input, cohort, selected, mode, mask)
+                }
+            }
+        }
+    }
+
+    @Test fun failedCandidateAndExcludedAuthoritiesPreserveTheNativeFiles() = withEnvironment {
+        for (control in Control.entries - Control.MATCH) {
+            verifyNativeMode(ExportSignatureFixtures.syntheticDay, 0, setOf(ExportFormat.JSON), WriteMode.APPEND, 4, control)
+        }
+    }
+
+    private fun withEnvironment(block: suspend () -> Unit): Unit = runBlocking {
+        assumeTrue(NativeTypeScriptSparseV5FramedPlanner.isEnabled())
+        val zone = TimeZone.getDefault()
+        val locale = Locale.getDefault()
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+            Locale.setDefault(Locale.US)
+            block()
+        } finally {
+            TimeZone.setDefault(zone)
+            Locale.setDefault(locale)
+        }
+    }
+
+    private suspend fun verifyNativeMode(
+        data: HealthData, cohort: Int, formats: Set<ExportFormat>, mode: WriteMode, mask: Int, control: Control = Control.MATCH,
+    ) {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val storeRoot = Files.createTempDirectory("healthmd-v5-write-modes-").toFile()
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true)
+        try {
+            val destination = controller.get()
+            val ids = destination.outputIdsByPath()
+            val baseline = destination.outputBytesByPath()
+            val sentinel = destination.sentinelBytes()
+            val store = PreferenceDataStoreFactory.create(scope = scope) { storeRoot.resolve("export.preferences_pb") }
+            val settings = SettingsRepositoryImpl(store, context)
+            settings.setSleepDayAttribution(SleepDayAttribution.NIGHT_BEGINS)
+            settings.updateExportSettings(ExportSettings(exportFormat = formats.first(), exportFormats = formats, writeMode = mode,
+                formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = UnitPreference.IMPERIAL)))
+            val saved = settings.getExportSettings().let {
+                if (control == Control.RECOVERED) it.copy(
+                    executionSleepCaptureContext = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS),
+                    executionSleepCaptureAuthorityIsFrozen = true,
+                ) else it
+            }
+            assertEquals(mode, saved.writeMode)
+            assertFalse(AndroidDailyAggregateExportPlanner.supportsNonLegacy(saved))
+            assertEquals(null, settings.getExportFolderUri())
+            val provider = mockk<HealthConnectDataProvider>()
+            every { provider.providerId } returns "health_connect"
+            every { provider.isBeforeFirstUnlock() } returns false
+            coEvery { provider.authorizeExerciseRouteConsent(any(), any(), any(), any(), any()) } returns Unit
+            coEvery { provider.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } returns listOf(data)
+            val health = HealthRepositoryImpl(HealthProviderRegistry(provider), settings)
+            val captures = mutableListOf<List<V5DestinationFile>>()
+            val results = mutableListOf<ForegroundV5DestinationComparison.Result>()
+            val delegate = ForegroundV5DestinationComparison.observer({
+                check(control != Control.HOST_FAILED)
+                TypeScriptDailyShadowProcessHost(v7Folder = true)
+            }, results::add)
+            val repository = ExportRepositoryImpl(FileExportManager(context), MarkdownExporter(), JsonExporter(),
+                CsvExporter(), ObsidianBasesExporter(), settings, v5DestinationObserver = { actualMode, files ->
+                    assertEquals(mode, actualMode)
+                    captures += files
+                    delegate.observe(actualMode, files)
+                })
+            val orchestrator = ExportOrchestrator(health, repository)
+            val dates = listOf(data.date)
+            val uncoupled = orchestrator.previewDates(dates, saved).days.single()
+            settings.saveExportFolderUri(ForegroundOwnedDocumentsProvider.TREE_URI)
+            val preview = orchestrator.previewDates(dates, saved).days.single()
+            assertEquals(formats.toList(), uncoupled.files.map { it.format })
+            assertEquals(formats.toList(), preview.files.map { it.format })
+            assertTrue(listOf(uncoupled, preview).all { it.failureReason == null && it.issues.isEmpty() && it.sideEffects.isEmpty() })
+            assertTrue(destination.outputDocumentIds.isEmpty() && destination.outputModes.isEmpty())
+            for ((path, bytes) in baseline) assertArrayEquals(bytes, destination.outputBytesByPath().getValue(path))
+            coVerify(exactly = 0) { provider.authorizeExerciseRouteConsent(any(), any(), any(), any(), any()) }
+            val result = if (control == Control.UNMARKED_WRITE) orchestrator.exportDates(dates, saved)
+                else withInteractiveRouteConsent { orchestrator.exportDates(dates, saved) }
+            assertTrue(result.isFullSuccess)
+            assertEquals(preview.files.map { ids.getValue(it.relativePath) }, destination.outputDocumentIds)
+            assertEquals(List(formats.size) { "wt" }, destination.outputModes)
+            assertEquals(ids, destination.outputIdsByPath())
+            assertArrayEquals(sentinel, destination.sentinelBytes())
+            val after = destination.outputBytesByPath()
+            val selectedPaths = preview.files.map { it.relativePath }.toSet()
+            for (file in preview.files) assertArrayEquals(file.content.encodeToByteArray(), after.getValue(file.relativePath))
+            for ((path, bytes) in baseline.filterKeys { it !in selectedPaths }) assertArrayEquals(bytes, after.getValue(path))
+            coVerify(exactly = 3) {
+                provider.fetchHealthDataRange(eq(dates), eq(saved.effectiveDataTypeSelection()), any(), any(), any(), any(), any())
+            }
+            coVerify(exactly = if (control == Control.UNMARKED_WRITE) 0 else 1) { provider.authorizeExerciseRouteConsent(eq(dates), any(), any(), any(), any()) }
+            val oracle = fixture.getValue("cases").jsonObject.getValue("$cohort/${mode.name}/$mask").jsonArray
+            assertEquals(preview.files.size, oracle.size)
+            for ((index, element) in oracle.withIndex()) {
+                val expected = element.jsonObject
+                val shown = preview.files[index]
+                val original = uncoupled.files[index]
+                fun value(key: String) = expected.getValue(key).jsonPrimitive.content
+                assertEquals(value("format"), shown.format.name)
+                assertEquals(value("relative_path"), shown.relativePath)
+                assertEquals(value("document_id"), destination.outputDocumentIds[index])
+                assertEquals(value("baseline"), sha(baseline.getValue(shown.relativePath)))
+                assertEquals(value("payload"), sha(original.content.encodeToByteArray()))
+                assertEquals(value("published"), sha(shown.content.encodeToByteArray()))
+            }
+            val numberOfComparisons = when (control) {
+                Control.RECOVERED -> 0
+                Control.UNMARKED_WRITE -> 2
+                else -> 3
+            }
+            assertEquals(numberOfComparisons, captures.size)
+            assertEquals(List(numberOfComparisons) {
+                if (control == Control.HOST_FAILED) ForegroundV5DestinationComparison.Result.FAILED
+                else ForegroundV5DestinationComparison.Result.MATCH
+            }, results)
+            for ((index, files) in captures.withIndex()) {
+                assertEquals(formats.toList(), files.map { it.format })
+                for ((fileIndex, entry) in files.withIndex()) {
+                    val raw = uncoupled.files[fileIndex].content
+                    val stored = preview.files[fileIndex]
+                    assertEquals(raw, entry.payload)
+                    assertEquals(if (index == 0) null else baseline.getValue(stored.relativePath).decodeToString(), entry.baseline)
+                    assertEquals(if (index == 0) raw else stored.content, entry.nativeContent)
+                }
+            }
+        } finally {
+            scope.coroutineContext.job.cancelAndJoin()
+            controller.shutdown()
+            check(storeRoot.deleteRecursively())
+        }
+    }
+
+    private val fixture by lazy {
+        val path = TypeScriptDailyShadowTestSupport.root().resolve(
+            "packages/healthmd-typescript/tests/fixtures/android-v5-existing-write-modes-native-v1.json")
+        val bytes = Files.readAllBytes(path)
+        assertEquals("46d901498e09ae6ac48f2178cec20bf79947074f18167eff53fb81ab087dd5a8", sha(bytes))
+        Json.parseToJsonElement(bytes.decodeToString(throwOnInvalidSequence = true)).jsonObject
+    }
+
+    private fun sha(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+}

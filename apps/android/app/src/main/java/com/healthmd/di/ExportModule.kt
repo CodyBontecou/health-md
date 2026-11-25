@@ -26,6 +26,7 @@ import com.healthmd.domain.exportengine.QualifiedForegroundSparseV5Shadow
 import com.healthmd.domain.exportengine.QualifiedForegroundV5BoundShadow
 import com.healthmd.domain.exportengine.QualifiedForegroundTypeScriptShadow
 import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow
+import com.healthmd.domain.exportengine.ForegroundV5DestinationComparison
 import com.healthmd.domain.exportengine.QualifiedWakeDateV6PreviewShadow
 import com.healthmd.domain.exportengine.QualifiedScheduledFolderTypeScriptShadow
 import com.healthmd.domain.exportengine.ShadowExportDiagnosticSink
@@ -161,5 +162,6 @@ object ExportModule {
         foregroundV5BoundShadowObserver = QualifiedForegroundV5BoundShadow.productionObserver(context),
         wakeDateV6PreviewShadowObserver = QualifiedWakeDateV6PreviewShadow.productionObserver(context),
         analyticalV7FolderObserver = QualifiedAnalyticalV7FolderShadow.productionObserver(context),
+        v5DestinationObserver = ForegroundV5DestinationComparison.productionObserver(context),
     )
 }

@@ -14,6 +14,9 @@ import com.healthmd.data.export.ObsidianBasesExporter
 import com.healthmd.domain.exportengine.AnalyticalV7FolderObserver
 import com.healthmd.domain.exportengine.AnalyticalV7FolderOperation
 import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow
+import com.healthmd.domain.exportengine.QualifiedForegroundV5BoundShadow
+import com.healthmd.domain.exportengine.V5DestinationFile
+import com.healthmd.domain.exportengine.V5DestinationObserver
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.AndroidExportProfile
 import com.healthmd.domain.exportengine.DailyAggregateExportIds
@@ -124,6 +127,7 @@ class ExportRepositoryImpl(
     private val foregroundScopedNightNoteShadow: ForegroundScopedNightNoteShadow? = null,
     private val folderPreviewPlanCandidate: FolderPreviewPlanCandidate? = null,
     private val analyticalV7FolderObserver: AnalyticalV7FolderObserver? = null,
+    private val v5DestinationObserver: V5DestinationObserver? = null,
 ) : ExportRepository {
 
     private val dailyNoteInjector = DailyNoteInjector()
@@ -873,13 +877,15 @@ class ExportRepositoryImpl(
 
         val compareV7 = analyticalV7FolderObserver != null && sideEffects.isEmpty() &&
             QualifiedAnalyticalV7FolderShadow.ownsWrite(data, settings)
+        val compareV5 = v5DestinationObserver != null && sideEffects.isEmpty() &&
+            QualifiedForegroundV5BoundShadow.ownsDestination(data, settings, preview = false)
         if (compareV7 && writeMode == FileExportManager.WriteMode.OVERWRITE) {
             observeAnalyticalV7Folder(AnalyticalV7FolderOperation.WRITE, data, settings, aggregateFiles.map { file ->
                 ExportPreviewFile(file.format, file.relativePath, file.content.encodeToByteArray().size, file.content)
             })
         }
 
-        var published = if (compareV7 && writeMode != FileExportManager.WriteMode.OVERWRITE)
+        var published = if ((compareV7 || compareV5) && writeMode != FileExportManager.WriteMode.OVERWRITE)
             linkedMapOf<ExportFormat, FileExportManager.PublishedFile>() else null
         for (planned in aggregateFiles) {
             val captured = published
@@ -898,12 +904,15 @@ class ExportRepositoryImpl(
             }
         }
         published?.let { records ->
-            val files = aggregateFiles.map { planned ->
-                val content = records.getValue(planned.format).content
-                ExportPreviewFile(planned.format, planned.relativePath, content.encodeToByteArray().size, content)
-            }
             try {
-                observeAnalyticalV7Folder(AnalyticalV7FolderOperation.WRITE, data, settings, files, records.mapValues { it.value.baseline })
+                if (compareV7) {
+                    val files = aggregateFiles.map { planned ->
+                        val content = records.getValue(planned.format).content
+                        ExportPreviewFile(planned.format, planned.relativePath, content.encodeToByteArray().size, content)
+                    }
+                    observeAnalyticalV7Folder(AnalyticalV7FolderOperation.WRITE, data, settings, files, records.mapValues { it.value.baseline })
+                }
+                if (compareV5) observeV5Destination(data, settings, preview = false, aggregateFiles, records)
             } catch (_: CancellationException) {
                 // All files were published. Cancellation of the diagnostic cannot undo the native result.
             }
@@ -936,6 +945,28 @@ class ExportRepositoryImpl(
     ) {
         try {
             analyticalV7FolderObserver?.observe(operation, data, settings, files, baseline)
+        } catch (error: Throwable) {
+            rethrowCancellationOrFatal(error)
+        }
+    }
+
+    private suspend fun observeV5Destination(
+        data: HealthData,
+        settings: ExportSettings,
+        preview: Boolean,
+        payloads: List<PlannedAggregateFile>,
+        results: Map<ExportFormat, FileExportManager.PublishedFile>,
+    ) {
+        val observer = v5DestinationObserver ?: return
+        val formats = settings.selectedExportFormats.sortedBy { it.ordinal }
+        if (payloads.map { it.format } != formats || results.keys != formats.toSet() ||
+            payloads.any { it.relativePath != settings.aggregateRelativePath(data.date, it.format) } ||
+            !QualifiedForegroundV5BoundShadow.claimDestination(data, settings, preview)) return
+        try {
+            observer.observe(settings.writeMode, payloads.map {
+                val result = results.getValue(it.format)
+                V5DestinationFile(it.format, it.content, result.baseline, result.content)
+            })
         } catch (error: Throwable) {
             rethrowCancellationOrFatal(error)
         }
@@ -1050,10 +1081,11 @@ class ExportRepositoryImpl(
         data: HealthData,
         settings: ExportSettings,
     ): ExportPreviewDay {
-        val baseline = if (analyticalV7FolderObserver != null &&
-            QualifiedAnalyticalV7FolderShadow.ownsDestinationPreview(data, settings)
-        ) mutableMapOf<ExportFormat, String?>() else null
-        val files = buildAggregateFiles(data, settings).map { planned ->
+        val compareV7 = analyticalV7FolderObserver != null && QualifiedAnalyticalV7FolderShadow.ownsDestinationPreview(data, settings)
+        val compareV5 = v5DestinationObserver != null && QualifiedForegroundV5BoundShadow.ownsDestination(data, settings, preview = true)
+        val baseline = if (compareV7 || compareV5) mutableMapOf<ExportFormat, String?>() else null
+        val payloads = buildAggregateFiles(data, settings)
+        val files = payloads.map { planned ->
             val previewContent = contentAfterWriteMode(
                 folderUri = folderUri,
                 relativePath = planned.relativePath,
@@ -1115,6 +1147,10 @@ class ExportRepositoryImpl(
         )
         if (native.issues.isEmpty() && native.sideEffects.isEmpty()) {
             observeAnalyticalV7Folder(AnalyticalV7FolderOperation.PREVIEW, data, settings, native.files, baseline)
+            if (compareV5 && baseline != null && baseline.keys == settings.selectedExportFormats) {
+                val composed = files.associate { it.format to FileExportManager.PublishedFile(baseline.getValue(it.format), it.content) }
+                observeV5Destination(data, settings, preview = true, payloads, composed)
+            }
         }
         return native
     }

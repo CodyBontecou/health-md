@@ -11,6 +11,7 @@ import com.healthmd.domain.model.HealthDataFields
 import com.healthmd.domain.model.HEALTHMD_CORE_REGISTRY_SHA256
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.UnitPreference
+import com.healthmd.domain.model.WriteMode
 import com.healthmd.rawexport.allowsInteractiveRouteConsent
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.AbstractCoroutineContextElement
@@ -43,21 +44,22 @@ internal object QualifiedForegroundV5BoundShadow {
     )
     private val workoutFields = HealthDataFields.allKeys.filter { it == "workouts" || it.startsWith("workout_") }
 
-    private class Owner(val data: HealthData?, val scope: V5BoundComparison?, val settings: ExportSettings? = null) :
-        AbstractCoroutineContextElement(Key) {
+    private class Owner(
+        val data: HealthData?, val scope: V5BoundComparison?, val settings: ExportSettings? = null, val preview: Boolean = false,
+    ) : AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
         companion object Key : CoroutineContext.Key<Owner>
     }
 
     suspend fun <T> withFreshOwner(data: HealthData, saved: ExportSettings, block: suspend () -> T): T =
-        withOwner(data, saved, currentCoroutineContext().allowsInteractiveRouteConsent(), block)
+        withOwner(data, saved, currentCoroutineContext().allowsInteractiveRouteConsent(), preview = false, block = block)
 
     suspend fun withPreviewOwner(
         data: HealthData, saved: ExportSettings, block: suspend () -> ExportPreviewDay,
-    ): ExportPreviewDay = withOwner(data, saved, allowed = true, block = block)
+    ): ExportPreviewDay = withOwner(data, saved, allowed = true, preview = true, block = block)
 
     private suspend fun <T> withOwner(
-        data: HealthData, saved: ExportSettings, allowed: Boolean, block: suspend () -> T,
+        data: HealthData, saved: ExportSettings, allowed: Boolean, preview: Boolean, block: suspend () -> T,
     ): T {
         val context = currentCoroutineContext()
         if (context[Owner] != null) return withContext(Owner(null, null)) { block() }
@@ -81,6 +83,7 @@ internal object QualifiedForegroundV5BoundShadow {
                 folderOrganization = saved.folderOrganization,
                 folderStructure = saved.folderStructure,
                 subfolder = saved.subfolder,
+                writeMode = saved.writeMode,
                 formatCustomization = expected.formatCustomization.copy(
                     unitPreference = saved.formatCustomization.unitPreference,
                     dateFormat = saved.formatCustomization.dateFormat,
@@ -90,14 +93,28 @@ internal object QualifiedForegroundV5BoundShadow {
                 ),
             ) == saved
         }?.key ?: return block()
-        return withContext(Owner(data, scope, saved)) { block() }
+        return withContext(Owner(data, scope, saved, preview)) { block() }
     }
+
+    suspend fun ownsDestination(data: HealthData, captured: ExportSettings, preview: Boolean): Boolean {
+        val owner = currentCoroutineContext()[Owner] ?: return false
+        val saved = owner.settings ?: return false
+        val clock = captured.executionSleepCaptureContext ?: return false
+        return owner.preview == preview && owner.data == data && saved.writeMode != WriteMode.OVERWRITE &&
+            clock.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS &&
+            clock.exportProfileID in setOf(null, AndroidExportProfile.android_analytical_v5.publicProfileId) &&
+            captured == saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+    }
+
+    suspend fun claimDestination(data: HealthData, captured: ExportSettings, preview: Boolean): Boolean =
+        ownsDestination(data, captured, preview) && currentCoroutineContext()[Owner]?.claimed?.compareAndSet(false, true) == true
 
     suspend fun owns(request: FrozenDailyAggregateExportRequest): Boolean {
         val owner = currentCoroutineContext()[Owner] ?: return false
         val data = owner.data ?: return false
         val scope = owner.scope ?: return false
         val settings = owner.settings ?: return false
+        if (settings.writeMode != WriteMode.OVERWRITE) return false
         val clock = request.captureContext ?: return false
         // Only the UTC steps observer can own these two saved selections.
         if (clock.zoneId.id == "UTC" && NativeTypeScriptSparseV5FramedPlanner.acceptsCapture(data, settings)) return false

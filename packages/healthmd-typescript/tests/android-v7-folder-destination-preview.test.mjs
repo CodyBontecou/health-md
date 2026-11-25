@@ -110,6 +110,53 @@ function bundledHost() {
   };
 }
 
+test('the destination composition control matches 128 native v5 Append and Update publications', async () => {
+  const source = await fixture('android-v5-existing-write-modes-native-v1');
+  assert.equal(hash(source), '46d901498e09ae6ac48f2178cec20bf79947074f18167eff53fb81ab087dd5a8');
+  const { cases, bodies } = JSON.parse(source);
+  assert.equal(Object.keys(cases).length, 60);
+  assert.equal(Object.values(cases).reduce((count, artifacts) => count + artifacts.length, 0), 128);
+  const bytes = key => {
+    const value = Buffer.from(bodies[key], 'base64');
+    assert.equal(hash(value), key);
+    return value;
+  };
+  const formatKey = { MARKDOWN: 'markdown', OBSIDIAN_BASES: 'bases', JSON: 'json', CSV: 'csv' };
+  for (const [selector, entries] of Object.entries(cases)) {
+    const [, mode] = selector.split('/');
+    const host = bundledHost();
+    for (const item of entries) {
+      const input = { mode, format: formatKey[item.format], baseline: bytes(item.baseline).toString('utf8'),
+        payload: bytes(item.payload).toString('utf8') };
+      assert.deepEqual(await host.execute('composeV5FolderDestination', JSON.stringify(input)),
+        { ok: true, result: bytes(item.published).toString('base64') }, selector);
+    }
+    assert.deepEqual(await host.execute('disposeSession'), { ok: true, result: null });
+  }
+});
+
+test('the v5 composition control preserves missing and empty baselines and refuses malformed inputs', async () => {
+  const host = bundledHost();
+  const operation = 'composeV5FolderDestination';
+  const append = { mode: 'APPEND', format: 'json', payload: '{}' };
+  for (const baseline of [null, '']) {
+    const expected = baseline === null ? '{}' : '\n{}';
+    assert.deepEqual(await host.execute(operation, JSON.stringify({ ...append, baseline })),
+      { ok: true, result: Buffer.from(expected).toString('base64') });
+  }
+  const invalid = { ok: false, error: { stage: 'render', code: 'invalid_request', message: 'invalid_request' } };
+  for (const args of [
+    JSON.stringify(append),
+    JSON.stringify({ ...append, baseline: 2 }),
+    JSON.stringify({ ...append, baseline: null, format: 'html' }),
+    JSON.stringify({ ...append, baseline: null, payload: '' }),
+    JSON.stringify({ ...append, baseline: ' '.repeat(32768) }),
+    '{"mode":"UPDATE","mode":"APPEND","format":"json","payload":"{}","baseline":null}',
+  ]) assert.deepEqual(await host.execute(operation, args), invalid);
+  assert.deepEqual(await host.execute('disposeSession'), { ok: true, result: null });
+  assert.deepEqual(await host.execute(operation, JSON.stringify({ ...append, baseline: null })), invalid);
+});
+
 test('closed Android bundle and glue return the exact native destination files', async () => {
   for (const { settings, outputs } of Object.values(native.cases)) {
     const host = bundledHost();

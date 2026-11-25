@@ -1,10 +1,11 @@
 import { decodeBase64UrlNoPad } from '../encoding/base64-url-decode.js';
 import { encodeBase64UrlNoPad } from '../encoding/base64-url.js';
+import { encodeUtf8 } from '../encoding/utf8.js';
 import type { DailyShadowControl } from './daily-shadow-control.js';
 import { renderAndroidV7ExpansionJsonPreview } from './internal/android-v7-expansion-json-preview.js';
 import { renderAndroidV7FourFormatPreview } from './internal/android-v7-four-format-preview.js';
-import { fields, parse, renderAndroidV7BodyJsonPreview } from './internal/android-v7-body-json-preview.js';
-import { renderAndroidV7FolderDestinationPreview } from './internal/android-v7-folder-destination-preview.js';
+import { fields, parse, renderAndroidV7BodyJsonPreview, text } from './internal/android-v7-body-json-preview.js';
+import { composeAndroidFolderPayload, renderAndroidV7FolderDestinationPreview } from './internal/android-v7-folder-destination-preview.js';
 import { compactFolderLimits, framedFolderLimits, maximumFolderCaptureBytes, maximumFolderFileBytes } from './internal/android-v7-folder-limits.js';
 import { androidV7FolderFormats, selectedV7FolderFormats } from './internal/android-v7-folder-format-selection.js';
 import type { AndroidV7FolderFormat } from './internal/android-v7-folder-format-selection.js';
@@ -20,6 +21,8 @@ const baselinePart = /^\{"version":1,"op":"acceptV7FolderBaselinePart","format":
 const readFile = /^\{"version":1,"op":"readV7FolderFile","format":"(markdown|bases|json|csv)","offset":(0|[1-9]\d{0,5})\}(?![\s\S])/u;
 const renderExpansion = '{"version":1,"op":"renderV7ExpansionPreview"}';
 const dispose = '{"version":1,"op":"disposeSession"}';
+const composeV5 = '{"version":1,"op":"composeV5FolderDestination"}';
+const v5DestinationFileBytes = 32_768;
 
 function encode(bytes: Uint8Array): string {
   const text = encodeBase64UrlNoPad(bytes).replaceAll('-', '+').replaceAll('_', '/');
@@ -36,6 +39,22 @@ function decode(text: string, maximumBytes = maximumFrameBytes): Uint8Array | un
 const success = (result: string | Readonly<Record<string, string | number>> | null) => JSON.stringify({ ok: true, result });
 const failure = (stage: 'host' | 'render', code: string) =>
   JSON.stringify({ ok: false, error: { stage, code, message: code } });
+
+async function composeV5Destination(body: string): Promise<Uint8Array> {
+  const input = decode(body, maximumFolderCaptureBytes);
+  if (!input) throw new Error('invalid_request');
+  const request = fields(await parse(input, maximumFolderCaptureBytes), ['mode', 'format', 'baseline', 'payload']);
+  const mode = text(request.get('mode'));
+  const format = text(request.get('format'));
+  const baseline = request.get('baseline');
+  const payload = encodeUtf8(text(request.get('payload')));
+  const prior = baseline?.kind === 'null' ? null : encodeUtf8(text(baseline));
+  if ((mode !== 'APPEND' && mode !== 'UPDATE') ||
+      !androidV7FolderFormats.some(candidate => candidate === format) ||
+      !payload || payload.length === 0 || payload.length > v5DestinationFileBytes ||
+      prior === undefined || (prior?.length ?? 0) > v5DestinationFileBytes) throw new Error('invalid_request');
+  return composeAndroidFolderPayload(mode, format === 'markdown' || format === 'bases', prior, payload, v5DestinationFileBytes);
+}
 
 /** One bounded read-only comparison. The renderer uses no native capability. */
 export function createV7BodyPreviewControl(): DailyShadowControl {
@@ -116,6 +135,17 @@ export function createV7BodyPreviewControl(): DailyShadowControl {
         result = {};
         state = 'disposed';
         return success(null);
+      }
+      if (control === composeV5 && state === 'new') {
+        state = 'rendering';
+        try {
+          const bytes = await composeV5Destination(body);
+          return cancelled ? failure('host', 'host_cancelled') : success(encode(bytes));
+        } catch {
+          return cancelled ? failure('host', 'host_cancelled') : failure('render', 'invalid_request');
+        } finally {
+          state = cancelled ? 'finished' : 'new';
+        }
       }
       if ((control === configure || control === configureFramed) && state === 'new') {
         const bytes = decode(body);

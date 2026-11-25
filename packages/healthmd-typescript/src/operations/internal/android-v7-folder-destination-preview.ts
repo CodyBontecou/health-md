@@ -11,6 +11,20 @@ import type { AndroidV7FolderFormat } from './android-v7-folder-format-selection
 /** Null represents native confirmation that the path is absent. An empty file has zero bytes. */
 export type AndroidV7FolderBaseline = Readonly<Partial<Record<AndroidV7FolderFormat, Uint8Array | null>>>;
 
+export function composeAndroidFolderPayload(
+  mode: 'APPEND' | 'UPDATE', markdown: boolean, baseline: Uint8Array | null, payload: Uint8Array, maximumBytes: number,
+): Uint8Array {
+  if (baseline === null) return payload;
+  const existing = decodeUtf8(baseline);
+  if (existing === undefined) invalid();
+  if (mode === 'UPDATE' && !markdown) return payload;
+  const generated = decodeUtf8(payload);
+  if (generated === undefined) invalid();
+  const output = encodeUtf8(mode === 'APPEND' ? existing + '\n' + generated : mergeAndroidMarkdown(existing, generated));
+  if (!output || output.length > maximumBytes) invalid();
+  return output;
+}
+
 /** Renders an Append or Update preview from an already captured native destination baseline. */
 export async function renderAndroidV7FolderDestinationPreview(
   settings: Uint8Array,
@@ -42,17 +56,7 @@ export async function renderAndroidV7FolderDestinationPreview(
     const prior = baseline[format];
     const file = generated[format];
     if (prior === undefined || file === undefined) invalid();
-    if (prior !== null) {
-      const existing = decodeUtf8(prior);
-      if (existing === undefined) invalid();
-      if (mode === 'APPEND' || format === 'markdown' || format === 'bases') {
-        const payload = decodeUtf8(file);
-        if (payload === undefined) invalid();
-        const output = encodeUtf8(mode === 'APPEND' ? existing + '\n' + payload : mergeAndroidMarkdown(existing, payload));
-        if (!output || output.length > limits.file) invalid();
-        generated[format] = output;
-      }
-    }
+    generated[format] = composeAndroidFolderPayload(mode, format === 'markdown' || format === 'bases', prior, file, limits.file);
     resultBytes += generated[format]!.length;
   }
   if (resultBytes > limits.total) invalid();
