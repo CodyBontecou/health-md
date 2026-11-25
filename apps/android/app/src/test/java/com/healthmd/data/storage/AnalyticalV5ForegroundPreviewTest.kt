@@ -96,6 +96,27 @@ class AnalyticalV5ForegroundPreviewTest {
         }
     }
 
+    @Test fun keepsExplicitZeroAndPositiveStepBoundariesOnTheirQualifiedRoutes() = withFixtures { data, _, _ ->
+        val fixture = Files.readAllBytes(TypeScriptDailyShadowTestSupport.root().resolve(
+            "packages/healthmd-typescript/tests/fixtures/android-v5-steps-bounds-native-v1.json"))
+        assertEquals("059ddd5080f9105b763cb329c6dd13edb209881070b5e4dcdafceee7f2f57126", sha(fixture))
+        val rows = Json.parseToJsonElement(fixture.decodeToString()).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(45, rows.size)
+        val date = data.first().date
+        for (steps in listOf(0, 1, Int.MAX_VALUE)) {
+            val captured = listOf(HealthData(date, activity = ActivityData(steps = steps)))
+            for (scope in V5BoundComparison.entries) {
+                val row = rows.single {
+                    it.getValue("steps").jsonPrimitive.content.toInt() == steps &&
+                        it.getValue("format_mask").jsonPrimitive.content.toInt() == scope.formatMask
+                }
+                assertEquals(date.toString(), row.getValue("owner_date").jsonPrimitive.content)
+                val oracle = mapOf("$date/${scope.formatMask}" to row.getValue("native_artifacts"))
+                verifyPreview(captured, oracle, scope, days = 1, folder = false, stepsOnlyFirst = steps > 0)
+            }
+        }
+    }
+
     private fun withFixtures(
         test: suspend (List<HealthData>, JsonObject, JsonObject) -> Unit,
     ): Unit = runBlocking {

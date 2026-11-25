@@ -391,6 +391,9 @@ const savedSelectionCaptures = JSON.parse(savedSelectionFixture);
 const savedPathsFixture = read('./fixtures/android-v5-saved-paths-native-v1.json');
 assert.equal(digest(savedPathsFixture), '7d976dc0608cb11540abb8fc87135deae3f85ca28970d580922f7f61341b0bd4');
 const savedPathsCaptures = JSON.parse(savedPathsFixture);
+const stepsBoundsFixture = read('./fixtures/android-v5-steps-bounds-native-v1.json');
+assert.equal(digest(stepsBoundsFixture), '059ddd5080f9105b763cb329c6dd13edb209881070b5e4dcdafceee7f2f57126');
+const stepsBoundsCaptures = JSON.parse(stepsBoundsFixture);
 
 function boundedFrames(row, fixture = variableCaptures) {
   const capture = fixture.semantic_inputs[row.cohort ?? row.owner_date];
@@ -450,6 +453,35 @@ test('bounded capture compares all native plans from Los Angeles and Berlin', as
 
 test('bounded capture compares 60 sparse native plans across both saved units', async () => {
   await compareBoundedCaptures(sparseCaptures, 60);
+});
+
+test('bounded v5 captures preserve zero, one and the maximum Android step count', async () => {
+  await compareBoundedCaptures(stepsBoundsCaptures, 45);
+});
+
+test('sparse v5 frames match the positive step boundaries and reserve zero for captured comparison', async () => {
+  const rows = stepsBoundsCaptures.cases.filter(row => row.sparse_request !== undefined);
+  assert.equal(rows.length, 6);
+  for (const row of rows) {
+    const host = bundledHost('daily-shadow-host.js');
+    const operation = row.format_mask === 4 ? 'planSparseV5' : 'planSparseV5JsonCsv';
+    const reply = await host.execute(operation, Buffer.from(row.sparse_request));
+    if (row.steps === 0) {
+      assert.deepEqual(reply, { ok: false, error: {
+        stage: 'host', code: 'host_sequence_invalid', message: 'shadow input sequence is invalid',
+      } });
+    } else {
+      assert.equal(reply.ok, true);
+      const { plan, chunksBase64, chunkBase64 } = reply.result;
+      const chunks = chunksBase64 ?? [chunkBase64];
+      const { items, total_byte_count, ...headers } = plan;
+      const wire = JSON.stringify({ ...headers, total_byte_count,
+        items: items.map((item, index) => ({ ...item, content_base64: chunks[index] })) });
+      assert.equal(digest(wire), row.native_plan_sha256);
+    }
+    assert.deepEqual(await host.execute('disposeSession'), { ok: true, result: null });
+    assert.equal(host.trace().activeHashes, 0);
+  }
 });
 
 test('bounded capture compares 90 native plans with nondefault presentation settings', async () => {
