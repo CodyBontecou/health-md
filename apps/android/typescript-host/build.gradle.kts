@@ -278,6 +278,7 @@ if (syntheticAutomationSentence) tasks.matching { it.name == "mergeDebugAndroidT
 if (syntheticAutomationSentenceUi) {
     val runtime = rootProject.layout.projectDirectory.dir("../apple/typescript-runtime")
     val surfaceAssets = layout.buildDirectory.dir("generated/automation-sentence-ui-test-assets")
+    val timingFixture = typescriptPackage.file("tests/fixtures/automation-timing-native-v1.json")
     val bundleSurface = tasks.register<Exec>("bundleAutomationSentenceUi") {
         dependsOn(buildRegistryBundle)
         workingDir(runtime)
@@ -286,8 +287,9 @@ if (syntheticAutomationSentenceUi) {
             include("mobile/**", "src/operations/internal/automation-sentence.ts",
                 "src/operations/internal/automation-output-choices.ts",
                 "src/operations/internal/automation-range-presentation.ts",
+                "src/operations/internal/automation-timing-presentation.ts",
                 "tests/fixtures/automation-sentence-native-v1.json", "tests/fixtures/automation-output-choices-native-v1.json",
-                "tests/fixtures/automation-range-native-v1.json")
+                "tests/fixtures/automation-range-native-v1.json", "tests/fixtures/automation-timing-native-v1.json")
         })
         outputs.dir(surfaceAssets)
         doFirst {
@@ -296,6 +298,7 @@ if (syntheticAutomationSentenceUi) {
             sentenceFixture.asFile.copyTo(directory.resolve(sentenceFixture.asFile.name), overwrite = true)
             outputChoicesFixture.asFile.copyTo(directory.resolve(outputChoicesFixture.asFile.name), overwrite = true)
             rangeFixture.asFile.copyTo(directory.resolve(rangeFixture.asFile.name), overwrite = true)
+            timingFixture.asFile.copyTo(directory.resolve(timingFixture.asFile.name), overwrite = true)
         }
         commandLine("npm", "run", "bundle:sentence-fixture", "--", "--platform", "android", "--out",
             surfaceAssets.get().file("healthmd-automation-sentence-ui.android.js").asFile.absolutePath)

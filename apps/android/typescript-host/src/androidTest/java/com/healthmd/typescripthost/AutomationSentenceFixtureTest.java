@@ -42,12 +42,15 @@ public final class AutomationSentenceFixtureTest {
                 "a6e56898f91d4684f58a8ee57fdde8988c30b4a5f05b1a9ed9f17457262057fc");
         JSONArray rangeCases = readCases(context, "automation-range-native-v1.json",
                 "eb594ecdcf8d69a5ae4aaa29dcba77ace562cc778335e42556e7f7ddfb95ce02");
+        JSONArray timingCases = readCases(context, "automation-timing-native-v1.json",
+                "08b0bcda9344945076834e88e54340a91b437f4f5ab0717d689f9b5462d1f863");
         Intent intent = new Intent(context, AutomationSentenceFixtureActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         var activity = (AutomationSentenceFixtureActivity) instrumentation.startActivitySync(intent);
         try {
             verifyMountedSentences(activity, cases);
             verifyMountedOutput(activity, outputCases);
             verifyMountedRange(activity, rangeCases);
+            verifyMountedTiming(activity, timingCases, rangeCases, outputCases);
         } finally {
             instrumentation.runOnMainSync(activity::finish);
             instrumentation.waitForIdleSync();
@@ -168,6 +171,36 @@ public final class AutomationSentenceFixtureTest {
         return invoked.get();
     }
 
+    private void verifyMountedTiming(AutomationSentenceFixtureActivity activity, JSONArray timing, JSONArray ranges,
+                                     JSONArray outputs) throws Exception {
+        assertEquals(172, timing.length());
+        String manual = "[\"manual\",false,\"none\",null,null]";
+        assertEquals(manual, timing.getJSONArray(164).getJSONArray(3).toString());
+        assertEquals(manual, timing.getJSONArray(90).getJSONArray(3).toString());
+        assertEquals("[\"weekly\",false,\"clock\",7,null]", timing.getJSONArray(128).getJSONArray(3).toString());
+        String pausedRange = ranges.getJSONArray(94).getJSONArray(6).getString(0);
+        String summaryText = "Manually, write " + pausedRange + ".";
+        Reading summary = awaitReading(activity, "timing-summary", summaryText);
+        assertEquals(summaryText, summary.label());
+        assertTrue(summary.editActions().isEmpty());
+
+        String range = ranges.getJSONArray(39).getJSONArray(6).getString(0);
+        String formats = outputs.getJSONArray(153).getJSONArray(5).getString(1);
+        String suffix = ", write " + range + " as " + formats + ".";
+        String initialText = "Manually" + suffix;
+        Reading initial = awaitReading(activity, "timing-composer", initialText);
+        assertEquals(initialText, initial.label());
+        assertEquals(List.of("Edit timing", "Edit date range", "Edit formats"), initial.editActions());
+        assertTrue(invokeChoice(activity, "timing-composer", "Edit timing"));
+        String savedText = "Every Sunday at 5:15 PM" + suffix;
+        Reading saved = awaitReading(activity, "timing-composer", savedText);
+        assertEquals(savedText, saved.label());
+        assertEquals(3, saved.editableSpans());
+        assertTrue(saved.editableChoices().containsAll(List.of("5:15 PM", range, formats)));
+        assertEquals(initial.editActions(), saved.editActions());
+        assertEquals("timing/when", awaitReading(activity, "sentence-selection", "timing/when").text());
+    }
+
     private static String rangeSentence(JSONArray nativeRange) throws Exception {
         String label = nativeRange.getString(0);
         return nativeRange.getString(nativeRange.length() - 1).equals("multi")
@@ -229,11 +262,15 @@ public final class AutomationSentenceFixtureTest {
                         if (action.getLabel() != null && action.getLabel().toString().startsWith("Edit ")) labels.add(action.getLabel().toString());
                     }
                     CharSequence text = view.getText();
-                    int spans = text instanceof Spanned styled
-                            ? styled.getSpans(0, text.length(), UnderlineSpan.class).length : 0;
+                    var choices = new ArrayList<String>();
+                    if (text instanceof Spanned styled) {
+                        for (UnderlineSpan span : styled.getSpans(0, text.length(), UnderlineSpan.class)) {
+                            choices.add(text.subSequence(styled.getSpanStart(span), styled.getSpanEnd(span)).toString());
+                        }
+                    }
                     found.set(new Reading(text.toString(), view.getContentDescription() == null ? "" :
                             view.getContentDescription().toString(), view.getLineCount(),
-                            view.getLayout().getParagraphDirection(0), spans, labels));
+                            view.getLayout().getParagraphDirection(0), choices, labels));
                 }
             });
             if (found.get() != null && (expected == null || expected.equals(found.get().text()))) return found.get();
@@ -243,5 +280,7 @@ public final class AutomationSentenceFixtureTest {
     }
 
     private record Reading(String text, String label, int lineCount, int direction,
-                           int editableSpans, List<String> editActions) {}
+                           List<String> editableChoices, List<String> editActions) {
+        int editableSpans() { return editableChoices.size(); }
+    }
 }

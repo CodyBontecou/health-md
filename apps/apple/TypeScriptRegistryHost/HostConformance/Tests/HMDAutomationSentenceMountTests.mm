@@ -59,14 +59,19 @@ static NSString *rangeSentence(NSArray *nativeRange)
       ? @"Write metrics for %@." : @"Write %@’s metrics.", nativeRange.firstObject];
 }
 
-static NSUInteger editableRanges(NSAttributedString *text)
+static NSArray<NSString *> *editableChoices(NSAttributedString *text)
 {
-  __block NSUInteger count = 0;
+  NSMutableArray<NSString *> *choices = [NSMutableArray array];
   [text enumerateAttribute:NSUnderlineStyleAttributeName inRange:NSMakeRange(0, text.length)
                     options:0 usingBlock:^(NSNumber *value, NSRange range, BOOL *stop) {
-    if (value.integerValue != NSUnderlineStyleNone) count++;
+    if (value.integerValue != NSUnderlineStyleNone) [choices addObject:[text.string substringWithRange:range]];
   }];
-  return count;
+  return choices;
+}
+
+static NSUInteger editableRanges(NSAttributedString *text)
+{
+  return editableChoices(text).count;
 }
 
 static BOOL performAction(UIAccessibilityCustomAction *action)
@@ -130,10 +135,14 @@ static BOOL performAction(UIAccessibilityCustomAction *action)
                                 expectedPin:@"a6e56898f91d4684f58a8ee57fdde8988c30b4a5f05b1a9ed9f17457262057fc"];
   NSArray *rangeCases = [self fixtureCases:@"automation-range-native-v1"
                                expectedPin:@"eb594ecdcf8d69a5ae4aaa29dcba77ace562cc778335e42556e7f7ddfb95ce02"];
+  NSArray *timingCases = [self fixtureCases:@"automation-timing-native-v1"
+                                expectedPin:@"08b0bcda9344945076834e88e54340a91b437f4f5ab0717d689f9b5462d1f863"];
   XCTAssertEqual(cases.count, 15u);
   XCTAssertEqual(outputCases.count, 192u);
   XCTAssertEqual(rangeCases.count, 114u);
-  if (!bundleURL.isFileURL || cases.count != 15 || outputCases.count != 192 || rangeCases.count != 114) return;
+  XCTAssertEqual(timingCases.count, 172u);
+  if (!bundleURL.isFileURL || cases.count != 15 || outputCases.count != 192 ||
+      rangeCases.count != 114 || timingCases.count != 172) return;
 
   BOOL windowReady = [self waitForMountedCondition:^{ return conformanceWindow() != nil; }];
   XCTAssertTrue(windowReady);
@@ -192,6 +201,7 @@ static BOOL performAction(UIAccessibilityCustomAction *action)
     }]);
     [self verifyMountedOutput:outputCases root:root];
     [self verifyMountedRange:rangeCases root:root];
+    [self verifyMountedTiming:timingCases ranges:rangeCases outputs:outputCases root:root];
   } @finally {
     [root removeFromSuperview];
     if ([root isKindOfClass:RCTSurfaceHostingProxyRootView.class]) {
@@ -274,6 +284,39 @@ static BOOL performAction(UIAccessibilityCustomAction *action)
   composer = paragraph(root, @"range-composer");
   XCTAssertEqualObjects(composer.accessibilityLabel, savedText);
   XCTAssertEqual(editableRanges(composer.attributedText), 1u);
+  XCTAssertEqualObjects([composer.accessibilityCustomActions valueForKey:@"name"], names);
+}
+
+- (void)verifyMountedTiming:(NSArray *)timing ranges:(NSArray *)ranges outputs:(NSArray *)outputs root:(UIView *)root
+{
+  XCTAssertEqualObjects(timing[82][3], (@[@"refresh", @YES, @"paused", @"hour", @3]));
+  XCTAssertEqualObjects(timing[0][3], (@[@"manual", @NO, @"none", NSNull.null, NSNull.null]));
+  XCTAssertEqualObjects(timing[38][3], (@[@"weekly", @NO, @"weekday", @7, NSNull.null]));
+  NSString *summaryText = [NSString stringWithFormat:@"Paused · Every 3 hours, write %@.", ranges[94][5][0]];
+  NSString *range = ranges[39][5][0];
+  NSString *formats = outputs[153][4][1];
+  NSString *suffix = [NSString stringWithFormat:@", write %@ as %@.", range, formats];
+  NSString *initialText = [@"On demand" stringByAppendingString:suffix];
+  XCTAssertTrue([self waitForMountedCondition:^{
+    return [paragraph(root, @"timing-summary").attributedText.string isEqual:summaryText] &&
+           [paragraph(root, @"timing-composer").attributedText.string isEqual:initialText];
+  }]);
+  RCTParagraphComponentView *summary = paragraph(root, @"timing-summary");
+  XCTAssertEqualObjects(summary.accessibilityLabel, summaryText);
+  XCTAssertEqual(summary.accessibilityCustomActions.count, 0u);
+  RCTParagraphComponentView *composer = paragraph(root, @"timing-composer");
+  XCTAssertEqualObjects(composer.accessibilityLabel, initialText);
+  NSArray *names = [composer.accessibilityCustomActions valueForKey:@"name"];
+  XCTAssertEqualObjects(names, (@[@"Edit timing", @"Edit date range", @"Edit formats"]));
+  XCTAssertTrue(performAction(composer.accessibilityCustomActions.firstObject));
+  NSString *savedText = [@"Every Sunday at 5:15 PM" stringByAppendingString:suffix];
+  XCTAssertTrue([self waitForMountedCondition:^{
+    return [paragraph(root, @"timing-composer").attributedText.string isEqual:savedText] &&
+           [paragraph(root, @"sentence-selection").attributedText.string isEqual:@"timing/when"];
+  }]);
+  composer = paragraph(root, @"timing-composer");
+  XCTAssertEqualObjects(composer.accessibilityLabel, savedText);
+  XCTAssertEqualObjects(editableChoices(composer.attributedText), (@[@"Sunday", range, formats]));
   XCTAssertEqualObjects([composer.accessibilityCustomActions valueForKey:@"name"], names);
 }
 @end

@@ -55,6 +55,7 @@ s.test_spec 'HostConformance' do |test|
       '$(PODS_TARGET_SRCROOT)/../../../packages/healthmd-typescript/src/operations/internal/automation-sentence.ts',
       '$(PODS_TARGET_SRCROOT)/../../../packages/healthmd-typescript/src/operations/internal/automation-output-choices.ts',
       '$(PODS_TARGET_SRCROOT)/../../../packages/healthmd-typescript/src/operations/internal/automation-range-presentation.ts',
+      '$(PODS_TARGET_SRCROOT)/../../../packages/healthmd-typescript/src/operations/internal/automation-timing-presentation.ts',
       '$(PODS_TARGET_SRCROOT)/../../../packages/healthmd-typescript/tests/fixtures/automation-sentence-native-v1.json'
     ],
     :output_files => ['$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-automation-sentence-ui.ios.js']
@@ -77,6 +78,7 @@ s.test_spec 'HostConformance' do |test|
     'HostConformance/Fixtures/automation-sentence-native-v1.json',
     'HostConformance/Fixtures/automation-output-choices-native-v1.json',
     'HostConformance/Fixtures/automation-range-native-v1.json',
+    'HostConformance/Fixtures/automation-timing-native-v1.json',
     'HostConformance/Fixtures/healthmd-automation-sentence.ios.js'
   ]
   # CocoaPods omits app-hosted tests' transitive dynamic framework flags. The
