@@ -56,6 +56,11 @@ mod installed_mcp_query_result_shadow;
     any(
         all(target_os = "macos", target_arch = "aarch64"),
         all(
+            target_os = "macos",
+            target_arch = "x86_64",
+            healthmd_installed_direct_export_invocation_macos_x64_fixture
+        ),
+        all(
             windows,
             target_arch = "x86_64",
             healthmd_installed_direct_export_invocation_windows_fixture
@@ -2923,6 +2928,11 @@ async fn direct_export(
         any(
             all(target_os = "macos", target_arch = "aarch64"),
             all(
+                target_os = "macos",
+                target_arch = "x86_64",
+                healthmd_installed_direct_export_invocation_macos_x64_fixture
+            ),
+            all(
                 windows,
                 target_arch = "x86_64",
                 healthmd_installed_direct_export_invocation_windows_fixture
@@ -2968,6 +2978,11 @@ async fn direct_android_export(
     #[cfg(all(
         any(
             all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                target_os = "macos",
+                target_arch = "x86_64",
+                healthmd_installed_direct_export_invocation_macos_x64_fixture
+            ),
             all(
                 windows,
                 target_arch = "x86_64",
@@ -3042,6 +3057,11 @@ async fn direct_android_export(
         #[cfg(all(
             any(
                 all(target_os = "macos", target_arch = "aarch64"),
+                all(
+                    target_os = "macos",
+                    target_arch = "x86_64",
+                    healthmd_installed_direct_export_invocation_macos_x64_fixture
+                ),
                 all(
                     windows,
                     target_arch = "x86_64",
@@ -3142,6 +3162,11 @@ async fn direct_android_export(
         any(
             all(target_os = "macos", target_arch = "aarch64"),
             all(
+                target_os = "macos",
+                target_arch = "x86_64",
+                healthmd_installed_direct_export_invocation_macos_x64_fixture
+            ),
+            all(
                 windows,
                 target_arch = "x86_64",
                 healthmd_installed_direct_export_invocation_windows_fixture
@@ -3224,6 +3249,11 @@ async fn direct_file_export(
         any(
             all(target_os = "macos", target_arch = "aarch64"),
             all(
+                target_os = "macos",
+                target_arch = "x86_64",
+                healthmd_installed_direct_export_invocation_macos_x64_fixture
+            ),
+            all(
                 windows,
                 target_arch = "x86_64",
                 healthmd_installed_direct_export_invocation_windows_fixture
@@ -3298,6 +3328,11 @@ async fn direct_extract(
     #[cfg(all(
         any(
             all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                target_os = "macos",
+                target_arch = "x86_64",
+                healthmd_installed_direct_export_invocation_macos_x64_fixture
+            ),
             all(
                 windows,
                 target_arch = "x86_64",
