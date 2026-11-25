@@ -64,6 +64,7 @@ export function parseScope(
   const options = new Map<string, string | true>();
   const repeated = new Map<string, string[]>();
   let operation: string | undefined;
+  let positionalError: ParserError | undefined;
   let trailing = false;
   let pending: { flag: string; check: ValueCheck; value?: string } | undefined;
   const failure = (error: ParserError): ScopeResult => ({ kind: "error", error });
@@ -90,14 +91,22 @@ export function parseScope(
   }
 
   function finish() {
-    const error = flushPending() ?? (options.has("--json") && options.has("--human") ? "argument_conflict" : undefined);
+    const error = flushPending() ?? positionalError ??
+      (options.has("--json") && options.has("--human") ? "argument_conflict" : undefined);
     return { kind: "options" as const, options, operation, error, repeated };
   }
 
   for (const [index, token] of arguments_.entries()) {
     if (subcommands.length !== 0 && !trailing && (pending === undefined || pending.value !== undefined)) {
       if (subcommands.includes(token)) return { ...finish(), subcommand: token, subcommandOffset: index + 1 };
-      if (token === "help") return { kind: "help", remainder: arguments_.slice(index + 1) };
+      if (token === "help") {
+        const remainder = arguments_.slice(index + 1);
+        const target = remainder[0];
+        if (scope === "root" && target !== undefined && target !== "help" && !rootCommands.has(target)) {
+          return failure("invalid_subcommand");
+        }
+        return { kind: "help", remainder };
+      }
     }
     if (!trailing && token === "--") {
       trailing = true;
@@ -111,7 +120,7 @@ export function parseScope(
       if (!flagChecks.has(flag)) return failure("unknown_argument");
       const check = flagChecks.get(flag);
       if (check === undefined && equals >= 0 && token.startsWith("--")) return failure("too_many_values");
-      const previousError = flushPending();
+      const previousError = flushPending() ?? positionalError;
       if (previousError !== undefined) return failure(previousError);
       if (flag === "--help" || flag === "--version") return { kind: "help", flag };
       if (check === undefined) {
@@ -138,9 +147,9 @@ export function parseScope(
       if (operation !== undefined) return failure("unknown_argument");
       const error = flushPending();
       if (error !== undefined) return failure(error);
-      const positionalError = overrides.positional?.(token);
-      if (positionalError !== undefined) return failure(positionalError);
       operation = token;
+      // Clap resolves positional values at the next recognized argument or at end of input.
+      positionalError = overrides.positional?.(token);
     }
   }
   return finish();

@@ -72,14 +72,26 @@ test('offline MCP schema help and its parser precedence match native pipes and t
 
 test('unqualified help variants and neighboring execution keep the existing preview fallback', async () => {
   for (const argv of [
-    [], ['-h'], ['query', '-h'], ['help', 'query'], ['--version'],
-    ['query', '--json', '--help'], ['--help', '--json'], ['--json', '--json', '--help'],
-    ['query', '--help', '--arguments', '{}'], ['--json', 'query', '--help', '--arguments', '{}'],
+    [], ['-h'], ['--version'], ['--help', '--json'], ['--json', '--json', '--help'],
     ['status'], ['--json', 'direct', 'devices'], ['--json', 'mcp', 'serve'],
     ['--json', 'query', 'healthmd_metric_chart', '--arguments', '{"dates":{"type":"all_available"},"metrics":{"type":"all_available"}}'],
   ]) {
     assert.equal(offlineHelpText(argv), undefined);
     assert.deepEqual(await run(argv), { stdout: '', stderr: usage, exit: 2 });
+  }
+});
+
+test('parsed piped query help wins before querying the bound source', async () => {
+  const reference = fixture.cases.find(entry => entry.argv.join(' ') === 'query --help');
+  assert.ok(reference);
+  const capabilities = new Proxy({}, {
+    getOwnPropertyDescriptor() { assert.fail('offline help inspected a native capability'); },
+  });
+  for (const argv of [
+    ['query', '-h'], ['help', 'query'], ['query', '--json', '--help'],
+    ['query', '--help', '--arguments', '{}'], ['--json', 'query', '--help', '--arguments', '{}'],
+  ]) {
+    assert.deepEqual(await run(argv, capabilities), { stdout: reference.stdout_utf8, stderr: '', exit: 0 });
   }
 });
 

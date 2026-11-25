@@ -1,0 +1,893 @@
+{
+  "schema": "healthmd.synthetic_cli_parse_order",
+  "version": 1,
+  "cli_source": "66e1793be88b05d4988d7ad5c256076f2b734607",
+  "oracle_executable_sha256": "85e20feea7f0bd044b77561974605f49047c62968e4d312e7fb08c53f7fe5495",
+  "cases": [
+    {
+      "name": "differential-1",
+      "argv": [
+        "resume",
+        "--",
+        "invalid",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1674,
+      "stdout_sha256": "4f4cd1906032fdf49bb077beb8c299b6865b196e5a45011104bb64d739088dfb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-2",
+      "argv": [
+        "resume",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1674,
+      "stdout_sha256": "4f4cd1906032fdf49bb077beb8c299b6865b196e5a45011104bb64d739088dfb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-3",
+      "argv": [
+        "cancel",
+        "--",
+        "invalid",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1450,
+      "stdout_sha256": "86285f852467d085fd3c37d823911892b6d78730ed274d06b43bef66779003b7",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-4",
+      "argv": [
+        "cancel",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1450,
+      "stdout_sha256": "86285f852467d085fd3c37d823911892b6d78730ed274d06b43bef66779003b7",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-5",
+      "argv": [
+        "query",
+        "--help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 0,
+      "stdout_bytes": 1947,
+      "stdout_sha256": "32d0f384ab52d2fc425ad8d8a99fad5e48891bf2481eb6cd5daa0666b16cf170",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-6",
+      "argv": [
+        "query",
+        "-hfalse",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 0,
+      "stdout_bytes": 1947,
+      "stdout_sha256": "32d0f384ab52d2fc425ad8d8a99fad5e48891bf2481eb6cd5daa0666b16cf170",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-7",
+      "argv": [
+        "direct",
+        "unpair",
+        "--",
+        "invalid",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1417,
+      "stdout_sha256": "a27f5605b5b7d7a302b2651f91e9ca11e79e9ff9100a7ee32a8e6506bdff3bc8",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-8",
+      "argv": [
+        "direct",
+        "unpair",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1417,
+      "stdout_sha256": "a27f5605b5b7d7a302b2651f91e9ca11e79e9ff9100a7ee32a8e6506bdff3bc8",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-9",
+      "argv": [
+        "--port=0",
+        "resume",
+        "--",
+        "invalid",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1674,
+      "stdout_sha256": "4f4cd1906032fdf49bb077beb8c299b6865b196e5a45011104bb64d739088dfb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-10",
+      "argv": [
+        "--port=0",
+        "resume",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1674,
+      "stdout_sha256": "4f4cd1906032fdf49bb077beb8c299b6865b196e5a45011104bb64d739088dfb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-11",
+      "argv": [
+        "--port=0",
+        "cancel",
+        "--",
+        "invalid",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1450,
+      "stdout_sha256": "86285f852467d085fd3c37d823911892b6d78730ed274d06b43bef66779003b7",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-12",
+      "argv": [
+        "--port=0",
+        "cancel",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1450,
+      "stdout_sha256": "86285f852467d085fd3c37d823911892b6d78730ed274d06b43bef66779003b7",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-13",
+      "argv": [
+        "--port=0",
+        "query",
+        "--help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 0,
+      "stdout_bytes": 1947,
+      "stdout_sha256": "32d0f384ab52d2fc425ad8d8a99fad5e48891bf2481eb6cd5daa0666b16cf170",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-14",
+      "argv": [
+        "--port=0",
+        "query",
+        "-hfalse",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 0,
+      "stdout_bytes": 1947,
+      "stdout_sha256": "32d0f384ab52d2fc425ad8d8a99fad5e48891bf2481eb6cd5daa0666b16cf170",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-15",
+      "argv": [
+        "--port=0",
+        "direct",
+        "unpair",
+        "--",
+        "invalid",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1417,
+      "stdout_sha256": "a27f5605b5b7d7a302b2651f91e9ca11e79e9ff9100a7ee32a8e6506bdff3bc8",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-16",
+      "argv": [
+        "--port=0",
+        "direct",
+        "unpair",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1417,
+      "stdout_sha256": "a27f5605b5b7d7a302b2651f91e9ca11e79e9ff9100a7ee32a8e6506bdff3bc8",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-17",
+      "argv": [
+        "--port=+00000000000000000000000000000",
+        "resume",
+        "--",
+        "invalid",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1674,
+      "stdout_sha256": "4f4cd1906032fdf49bb077beb8c299b6865b196e5a45011104bb64d739088dfb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-18",
+      "argv": [
+        "--port=+00000000000000000000000000000",
+        "resume",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1674,
+      "stdout_sha256": "4f4cd1906032fdf49bb077beb8c299b6865b196e5a45011104bb64d739088dfb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-19",
+      "argv": [
+        "--port=+00000000000000000000000000000",
+        "cancel",
+        "--",
+        "invalid",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1450,
+      "stdout_sha256": "86285f852467d085fd3c37d823911892b6d78730ed274d06b43bef66779003b7",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-20",
+      "argv": [
+        "--port=+00000000000000000000000000000",
+        "cancel",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1450,
+      "stdout_sha256": "86285f852467d085fd3c37d823911892b6d78730ed274d06b43bef66779003b7",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-21",
+      "argv": [
+        "--port=+00000000000000000000000000000",
+        "query",
+        "--help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 0,
+      "stdout_bytes": 1947,
+      "stdout_sha256": "32d0f384ab52d2fc425ad8d8a99fad5e48891bf2481eb6cd5daa0666b16cf170",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-22",
+      "argv": [
+        "--port=+00000000000000000000000000000",
+        "query",
+        "-hfalse",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 0,
+      "stdout_bytes": 1947,
+      "stdout_sha256": "32d0f384ab52d2fc425ad8d8a99fad5e48891bf2481eb6cd5daa0666b16cf170",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-23",
+      "argv": [
+        "--port=+00000000000000000000000000000",
+        "direct",
+        "unpair",
+        "--",
+        "invalid",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1417,
+      "stdout_sha256": "a27f5605b5b7d7a302b2651f91e9ca11e79e9ff9100a7ee32a8e6506bdff3bc8",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-24",
+      "argv": [
+        "--port=+00000000000000000000000000000",
+        "direct",
+        "unpair",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1417,
+      "stdout_sha256": "a27f5605b5b7d7a302b2651f91e9ca11e79e9ff9100a7ee32a8e6506bdff3bc8",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-25",
+      "argv": [
+        "--port",
+        "resume",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1669,
+      "stdout_sha256": "8a0f437aa7dcb9be078be5340d6b0c805689a4344792906f20b02918c127358f",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-26",
+      "argv": [
+        "--port",
+        "cancel",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1445,
+      "stdout_sha256": "e8048c967b497f1b5be80779bef061ba8c752e086e1be052abd23a243f9f0591",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-27",
+      "argv": [
+        "--port",
+        "status",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 602,
+      "stdout_sha256": "014f41a49a9d49f9710d351e148f77cdb30f29715ac4d38a3ff9912bf6f8de97",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-28",
+      "argv": [
+        "--port",
+        "query",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 10887,
+      "stdout_sha256": "91b304d44702f48fbb3a033c2bbee206729179e09f8f748659ff1062315171fd",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-29",
+      "argv": [
+        "--port",
+        "export",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 4380,
+      "stdout_sha256": "581ec629c0e66b13aff1b763b374a434603610b7ddec8a2ba582297e992700ed",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-30",
+      "argv": [
+        "--port",
+        "extract",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 3656,
+      "stdout_sha256": "04be5db16538d4e720bb9fd146cf8dce68344ec5d24ec9e9d6d8e49e993bd91f",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-31",
+      "argv": [
+        "--transport=nearby",
+        "resume",
+        "--",
+        "invalid",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1674,
+      "stdout_sha256": "4f4cd1906032fdf49bb077beb8c299b6865b196e5a45011104bb64d739088dfb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-32",
+      "argv": [
+        "--transport=nearby",
+        "resume",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1674,
+      "stdout_sha256": "4f4cd1906032fdf49bb077beb8c299b6865b196e5a45011104bb64d739088dfb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-33",
+      "argv": [
+        "--transport=nearby",
+        "cancel",
+        "--",
+        "invalid",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1450,
+      "stdout_sha256": "86285f852467d085fd3c37d823911892b6d78730ed274d06b43bef66779003b7",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-34",
+      "argv": [
+        "--transport=nearby",
+        "cancel",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1450,
+      "stdout_sha256": "86285f852467d085fd3c37d823911892b6d78730ed274d06b43bef66779003b7",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-35",
+      "argv": [
+        "--transport=nearby",
+        "query",
+        "--help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 0,
+      "stdout_bytes": 1947,
+      "stdout_sha256": "32d0f384ab52d2fc425ad8d8a99fad5e48891bf2481eb6cd5daa0666b16cf170",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-36",
+      "argv": [
+        "--transport=nearby",
+        "query",
+        "-hfalse",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 0,
+      "stdout_bytes": 1947,
+      "stdout_sha256": "32d0f384ab52d2fc425ad8d8a99fad5e48891bf2481eb6cd5daa0666b16cf170",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-37",
+      "argv": [
+        "--transport=nearby",
+        "direct",
+        "unpair",
+        "--",
+        "invalid",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1417,
+      "stdout_sha256": "a27f5605b5b7d7a302b2651f91e9ca11e79e9ff9100a7ee32a8e6506bdff3bc8",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-38",
+      "argv": [
+        "--transport=nearby",
+        "direct",
+        "unpair",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1417,
+      "stdout_sha256": "a27f5605b5b7d7a302b2651f91e9ca11e79e9ff9100a7ee32a8e6506bdff3bc8",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-39",
+      "argv": [
+        "--json",
+        "resume",
+        "--",
+        "invalid",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1674,
+      "stdout_sha256": "4f4cd1906032fdf49bb077beb8c299b6865b196e5a45011104bb64d739088dfb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-40",
+      "argv": [
+        "--json",
+        "resume",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1674,
+      "stdout_sha256": "4f4cd1906032fdf49bb077beb8c299b6865b196e5a45011104bb64d739088dfb",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-41",
+      "argv": [
+        "--json",
+        "cancel",
+        "--",
+        "invalid",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1450,
+      "stdout_sha256": "86285f852467d085fd3c37d823911892b6d78730ed274d06b43bef66779003b7",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-42",
+      "argv": [
+        "--json",
+        "cancel",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1450,
+      "stdout_sha256": "86285f852467d085fd3c37d823911892b6d78730ed274d06b43bef66779003b7",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-43",
+      "argv": [
+        "--json",
+        "query",
+        "--help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 0,
+      "stdout_bytes": 1947,
+      "stdout_sha256": "32d0f384ab52d2fc425ad8d8a99fad5e48891bf2481eb6cd5daa0666b16cf170",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-44",
+      "argv": [
+        "--json",
+        "query",
+        "-hfalse",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 0,
+      "stdout_bytes": 1947,
+      "stdout_sha256": "32d0f384ab52d2fc425ad8d8a99fad5e48891bf2481eb6cd5daa0666b16cf170",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-45",
+      "argv": [
+        "--json",
+        "direct",
+        "unpair",
+        "--",
+        "invalid",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1417,
+      "stdout_sha256": "a27f5605b5b7d7a302b2651f91e9ca11e79e9ff9100a7ee32a8e6506bdff3bc8",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-46",
+      "argv": [
+        "--json",
+        "direct",
+        "unpair",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1417,
+      "stdout_sha256": "a27f5605b5b7d7a302b2651f91e9ca11e79e9ff9100a7ee32a8e6506bdff3bc8",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-47",
+      "argv": [
+        "--human",
+        "resume",
+        "--",
+        "invalid",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 533,
+      "stdout_sha256": "2fd67f06b51e17bfc9dbacbb91e95afe568e30ca675e2949d0fced18b76ce414",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-48",
+      "argv": [
+        "--human",
+        "resume",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 533,
+      "stdout_sha256": "2fd67f06b51e17bfc9dbacbb91e95afe568e30ca675e2949d0fced18b76ce414",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-49",
+      "argv": [
+        "--human",
+        "cancel",
+        "--",
+        "invalid",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 443,
+      "stdout_sha256": "b97bb9374f65b4ee0f03402937fe8bd2acff7293e3360e36fa136db3940052fd",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-50",
+      "argv": [
+        "--human",
+        "cancel",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 443,
+      "stdout_sha256": "b97bb9374f65b4ee0f03402937fe8bd2acff7293e3360e36fa136db3940052fd",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-51",
+      "argv": [
+        "--human",
+        "query",
+        "--help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 0,
+      "stdout_bytes": 1947,
+      "stdout_sha256": "32d0f384ab52d2fc425ad8d8a99fad5e48891bf2481eb6cd5daa0666b16cf170",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-52",
+      "argv": [
+        "--human",
+        "query",
+        "-hfalse",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 0,
+      "stdout_bytes": 1947,
+      "stdout_sha256": "32d0f384ab52d2fc425ad8d8a99fad5e48891bf2481eb6cd5daa0666b16cf170",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-53",
+      "argv": [
+        "--human",
+        "direct",
+        "unpair",
+        "--",
+        "invalid",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 438,
+      "stdout_sha256": "a300e6ab96d2790948792d6c6253fdbc13ebcadd497f563b62cf4f7970c46283",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "differential-54",
+      "argv": [
+        "--human",
+        "direct",
+        "unpair",
+        "help",
+        "--unknown-synthetic-flag"
+      ],
+      "exit": 2,
+      "stdout_bytes": 438,
+      "stdout_sha256": "a300e6ab96d2790948792d6c6253fdbc13ebcadd497f563b62cf4f7970c46283",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "control-1",
+      "argv": [
+        "resume",
+        "invalid"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1672,
+      "stdout_sha256": "57ef24ada0d6caf8ec98c32ff4b6685fa234c7212519492b7fbaf56d568b4f53",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "control-2",
+      "argv": [
+        "resume",
+        "invalid",
+        "--help"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1672,
+      "stdout_sha256": "57ef24ada0d6caf8ec98c32ff4b6685fa234c7212519492b7fbaf56d568b4f53",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "control-3",
+      "argv": [
+        "resume",
+        "invalid",
+        "--timeout="
+      ],
+      "exit": 2,
+      "stdout_bytes": 1672,
+      "stdout_sha256": "57ef24ada0d6caf8ec98c32ff4b6685fa234c7212519492b7fbaf56d568b4f53",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "control-4",
+      "argv": [
+        "resume",
+        "invalid",
+        "--timeout",
+        "invalid"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1672,
+      "stdout_sha256": "57ef24ada0d6caf8ec98c32ff4b6685fa234c7212519492b7fbaf56d568b4f53",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "control-5",
+      "argv": [
+        "resume",
+        "--timeout",
+        "invalid",
+        "synthetic"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1672,
+      "stdout_sha256": "57ef24ada0d6caf8ec98c32ff4b6685fa234c7212519492b7fbaf56d568b4f53",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "control-6",
+      "argv": [
+        "resume",
+        "invalid",
+        "--human",
+        "--json"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1672,
+      "stdout_sha256": "57ef24ada0d6caf8ec98c32ff4b6685fa234c7212519492b7fbaf56d568b4f53",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "control-7",
+      "argv": [
+        "cancel",
+        "invalid",
+        "--help"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1448,
+      "stdout_sha256": "1934ca2ca89441c66820823574c7e74f5f1047ef697803ebb8ee5aa8bff5692b",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "control-8",
+      "argv": [
+        "direct",
+        "unpair",
+        "invalid"
+      ],
+      "exit": 2,
+      "stdout_bytes": 1415,
+      "stdout_sha256": "ce0e2da009c8c83bd0bfe923ba559faf55770a72607fde0dce8014c1c6408d18",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "control-9",
+      "argv": [
+        "query",
+        "--human",
+        "--help",
+        "junk"
+      ],
+      "exit": 0,
+      "stdout_bytes": 1947,
+      "stdout_sha256": "32d0f384ab52d2fc425ad8d8a99fad5e48891bf2481eb6cd5daa0666b16cf170",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "control-10",
+      "argv": [
+        "query",
+        "--arguments",
+        "--help",
+        "junk"
+      ],
+      "exit": 2,
+      "stdout_bytes": 10887,
+      "stdout_sha256": "92ddf393d32087e53439bb18e37539d44a24eec2ae083ba1cf91fdadb90b8ca4",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "control-11",
+      "argv": [
+        "query",
+        "unrecognized",
+        "--help",
+        "junk"
+      ],
+      "exit": 0,
+      "stdout_bytes": 1947,
+      "stdout_sha256": "32d0f384ab52d2fc425ad8d8a99fad5e48891bf2481eb6cd5daa0666b16cf170",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "control-12",
+      "argv": [
+        "--help",
+        "query",
+        "junk"
+      ],
+      "exit": 0,
+      "stdout_bytes": 2523,
+      "stdout_sha256": "3ea039c3d2cbf918301b88b98c47dc0e3c016bc9e46c55c4f4623aa94222d8c5",
+      "stderr_bytes": 0
+    },
+    {
+      "name": "control-13",
+      "argv": [
+        "--port",
+        "query",
+        "help"
+      ],
+      "exit": 0,
+      "stdout_bytes": 2523,
+      "stdout_sha256": "3ea039c3d2cbf918301b88b98c47dc0e3c016bc9e46c55c4f4623aa94222d8c5",
+      "stderr_bytes": 0
+    }
+  ]
+}
