@@ -949,6 +949,10 @@
 				"$(SRCROOT)/typescript-runtime/babel.config.cjs",
 				"$(SRCROOT)/typescript-runtime/fixtures/automation-sentence-surface.tsx",
 				"$(SRCROOT)/../../packages/healthmd-typescript/mobile/AutomationSentence.tsx",
+				"$(SRCROOT)/../../packages/healthmd-typescript/mobile/AutomationScheduleControls.tsx",
+				"$(SRCROOT)/../../packages/healthmd-typescript/src/operations/internal/automation-schedule-controls.ts",
+				"$(SRCROOT)/../../packages/healthmd-typescript/src/operations/internal/automation-schedule-draft.ts",
+				"$(SRCROOT)/../../packages/healthmd-typescript/src/operations/internal/automation-timing-presentation.ts",
 				"$(SRCROOT)/../../packages/healthmd-typescript/src/operations/internal/automation-sentence.ts",
 			);
 			name = "Package Synthetic Composer Draft";

@@ -1,5 +1,6 @@
 #if os(iOS)
 import SwiftUI
+import UIKit
 
 /// ScheduleG. Same fields and save path as `ProfileScheduleEditorSheet`, plus the same
 /// pending-recovery discard as `ProfileScheduleSection`. A pushed page that saves as it
@@ -27,6 +28,12 @@ struct GlassScheduleSheet: View {
     @State private var showDiscardConfirmation = false
     @State private var isDiscardingRecovery = false
     @State private var showRecoveryError = false
+
+    #if DEBUG && targetEnvironment(simulator)
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.layoutDirection) private var layoutDirection
+    @State private var scheduleControlsMounted = false
+    #endif
 
     init(
         profile: ExportProfile,
@@ -141,15 +148,34 @@ struct GlassScheduleSheet: View {
     // MARK: - When
 
     @ViewBuilder private var whenRows: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            label(String(localized: "Repeat"))
-            GlassSegmentedControl(
-                segments: ScheduleFrequency.allCases.map { .init(value: $0, title: $0.description) },
-                selection: frequency
-            )
+        #if DEBUG && targetEnvironment(simulator)
+        if !dynamicTypeSize.isAccessibilitySize, HMDAutomationSentenceSurface.available(), let scheduleControlsFrame {
+            MountedAutomationSurface(frame: scheduleControlsFrame, accepted: $scheduleControlsMounted, onChoice: chooseScheduleControl)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: scheduleControlsMounted ? nil : 0)
+                .clipped()
+                .accessibilityHidden(!scheduleControlsMounted)
+            nativeWhenRows(mounted: scheduleControlsMounted)
+        } else {
+            nativeWhenRows(mounted: false)
         }
-        .padding(.horizontal, GlassMetrics.panelPadding)
-        .padding(.vertical, 12)
+        #else
+        nativeWhenRows(mounted: false)
+        #endif
+    }
+
+    @ViewBuilder private func nativeWhenRows(mounted: Bool) -> some View {
+        if !mounted {
+            VStack(alignment: .leading, spacing: 8) {
+                label(String(localized: "Repeat"))
+                GlassSegmentedControl(
+                    segments: ScheduleFrequency.allCases.map { .init(value: $0, title: $0.description) },
+                    selection: frequency
+                )
+            }
+            .padding(.horizontal, GlassMetrics.panelPadding)
+            .padding(.vertical, 12)
+        }
 
         if draft.frequency == .weekly {
             divider
@@ -162,23 +188,32 @@ struct GlassScheduleSheet: View {
 
         if draft.frequency == .custom {
             divider
-            // "− 3 days +": the unit sits inside the capsule and opens a menu of units.
-            GlassRow(title: String(localized: "Every")) {
-                GlassCountStepper(
-                    title: String(localized: "Every"),
-                    value: $draft.customInterval,
-                    range: 1...365,
-                    valueText: ScheduleSheetCopy.count(draft.customInterval, unit: draft.customUnit),
-                    unit: GlassCountStepper.UnitChoice(
-                        title: String(localized: "Unit"),
-                        selection: customUnit,
-                        values: ScheduleIntervalUnit.allCases,
-                        label: { ScheduleDisplayCopy.unitChoiceLabel($0) }
-                    ),
-                    setValue: { value, delta in
-                        editSchedule(.interval(delta)) { $0.customInterval = value }
+            if mounted {
+                let title = String(localized: "Unit")
+                GlassRow(title: title) {
+                    menuPicker(title, selection: customUnit, values: ScheduleIntervalUnit.allCases) {
+                        ScheduleDisplayCopy.unitChoiceLabel($0)
                     }
-                )
+                }
+            } else {
+                // "− 3 days +": the unit sits inside the capsule and opens a menu of units.
+                GlassRow(title: String(localized: "Every")) {
+                    GlassCountStepper(
+                        title: String(localized: "Every"),
+                        value: $draft.customInterval,
+                        range: 1...365,
+                        valueText: ScheduleSheetCopy.count(draft.customInterval, unit: draft.customUnit),
+                        unit: GlassCountStepper.UnitChoice(
+                            title: String(localized: "Unit"),
+                            selection: customUnit,
+                            values: ScheduleIntervalUnit.allCases,
+                            label: { ScheduleDisplayCopy.unitChoiceLabel($0) }
+                        ),
+                        setValue: { value, delta in
+                            editSchedule(.interval(delta)) { $0.customInterval = value }
+                        }
+                    )
+                }
             }
             divider
             // The first day and repeating phase of the custom cadence (`customAnchorDate`).
@@ -210,20 +245,22 @@ struct GlassScheduleSheet: View {
                 .frame(maxWidth: .infinity)
         }
 
-        divider
-        GlassRow(
-            title: String(localized: "Look back"),
-            subtitle: String(localized: "Re-exports recent days to catch late data")
-        ) {
-            GlassCountStepper(
+        if !mounted {
+            divider
+            GlassRow(
                 title: String(localized: "Look back"),
-                value: $draft.lookbackDays,
-                range: ExportSchedule.minimumLookbackDays...ExportSchedule.maximumLookbackDays,
-                valueText: ScheduleSheetCopy.count(draft.lookbackDays, unit: .day),
-                setValue: { value, delta in
-                    editSchedule(.lookback(delta)) { $0.lookbackDays = value }
-                }
-            )
+                subtitle: String(localized: "Re-exports recent days to catch late data")
+            ) {
+                GlassCountStepper(
+                    title: String(localized: "Look back"),
+                    value: $draft.lookbackDays,
+                    range: ExportSchedule.minimumLookbackDays...ExportSchedule.maximumLookbackDays,
+                    valueText: ScheduleSheetCopy.count(draft.lookbackDays, unit: .day),
+                    setValue: { value, delta in
+                        editSchedule(.lookback(delta)) { $0.lookbackDays = value }
+                    }
+                )
+            }
         }
 
         divider
@@ -233,6 +270,54 @@ struct GlassScheduleSheet: View {
             isOn: $draft.includeToday
         )
     }
+
+    #if DEBUG && targetEnvironment(simulator)
+    private var scheduleControlsFrame: String? {
+        func rgba(_ color: Color) -> String? {
+            var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+            guard UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return nil }
+            return "#" + [red, green, blue, alpha].map {
+                String(format: "%02x", Int((min(max($0, 0), 1) * 255).rounded()))
+            }.joined()
+        }
+        func stepper(_ count: Int, title: String, unit: ScheduleIntervalUnit) -> [Any] {
+            [count, title, ScheduleSheetCopy.count(count, unit: unit),
+             String(localized: "Decrease \(title)"), String(localized: "Increase \(title)")]
+        }
+        let interval: Any = draft.frequency == .custom
+            ? stepper(draft.customInterval, title: String(localized: "Every"), unit: draft.customUnit)
+            : NSNull()
+        let colors = [palette.text, palette.track, palette.glassStrong, palette.text].compactMap(rgba)
+        guard colors.count == 4 else { return nil }
+        let frame: [Any] = [
+            "schedule", layoutDirection == .rightToLeft ? "rtl" : "ltr", draft.frequency.rawValue.lowercased(),
+            String(localized: "Repeat"), ScheduleFrequency.allCases.map(\.description), interval,
+            stepper(draft.lookbackDays, title: String(localized: "Look back"), unit: .day),
+            String(localized: "Re-exports recent days to catch late data"), colors,
+        ]
+        guard let bytes = try? JSONSerialization.data(withJSONObject: frame), bytes.count <= 16_384 else { return nil }
+        return String(decoding: bytes, as: UTF8.self)
+    }
+
+    private func chooseScheduleControl(_ action: String) {
+        switch action {
+        case "daily": frequency.wrappedValue = .daily
+        case "weekly": frequency.wrappedValue = .weekly
+        case "custom": frequency.wrappedValue = .custom
+        case "int-", "int+":
+            let delta = action == "int-" ? -1 : 1
+            let (next, overflow) = draft.customInterval.addingReportingOverflow(delta)
+            guard draft.frequency == .custom, !overflow, (1...365).contains(next) else { return }
+            editSchedule(.interval(delta)) { $0.customInterval = next }
+        case "back-", "back+":
+            let delta = action == "back-" ? -1 : 1
+            let (next, overflow) = draft.lookbackDays.addingReportingOverflow(delta)
+            guard !overflow, (ExportSchedule.minimumLookbackDays...ExportSchedule.maximumLookbackDays).contains(next) else { return }
+            editSchedule(.lookback(delta)) { $0.lookbackDays = next }
+        default: break
+        }
+    }
+    #endif
 
     // MARK: - Today
 

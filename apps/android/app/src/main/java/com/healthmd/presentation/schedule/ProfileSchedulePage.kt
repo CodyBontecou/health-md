@@ -49,7 +49,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
@@ -58,6 +61,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -78,6 +82,11 @@ import com.healthmd.presentation.theme.GeistRadii
 import com.healthmd.presentation.theme.GeistSpacing
 import com.healthmd.presentation.theme.GeistType
 import com.healthmd.presentation.theme.LocalGeistColors
+import com.healthmd.BuildConfig
+import com.healthmd.presentation.schedule.composer.SyntheticAutomationSurface
+import com.healthmd.testing.TestMode
+import org.json.JSONArray
+import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -212,10 +221,86 @@ private fun WhenRows(
     onChange: (ScheduledProfileEntry) -> Unit,
     onScheduleEdit: ((ScheduledProfileEntry, String, Any) -> Unit)?,
 ) {
+    val intervalRange = 1..ProfileScheduleForm.MAX_CUSTOM_INTERVAL
+    val lookbackRange = ProfileScheduleForm.MIN_LOOKBACK_DAYS..ProfileScheduleForm.MAX_LOOKBACK_DAYS
+    fun interval(value: Int) {
+        val next = ProfileScheduleForm.withInterval(draft, value)
+        onChange(next)
+        onScheduleEdit?.invoke(next, "interval", value - draft.cadenceValue)
+    }
+    fun lookback(value: Int) {
+        val next = ProfileScheduleForm.withLookback(draft, value)
+        onChange(next)
+        onScheduleEdit?.invoke(next, "lookback", value - draft.lookbackDays)
+    }
+    fun unit(value: ScheduledProfileCadenceUnit) {
+        val next = draft.copy(cadenceUnit = value)
+        onChange(next)
+        onScheduleEdit?.invoke(next, "unit", value.name.lowercase())
+    }
+
+    val mountedFrame = if (BuildConfig.AUTOMATION_SENTENCE_SURFACE && TestMode.isActive) scheduleControlsFrame(draft, frequency) else null
+    SyntheticAutomationSurface(mountedFrame, onChoice = { action ->
+        when (action) {
+            "daily" -> onFrequency(ProfileScheduleFrequency.DAILY)
+            "weekly" -> onFrequency(ProfileScheduleFrequency.WEEKLY)
+            "custom" -> onFrequency(ProfileScheduleFrequency.CUSTOM)
+            "int-", "int+" -> {
+                val value = draft.cadenceValue + if (action == "int-") -1 else 1
+                if (frequency == ProfileScheduleFrequency.CUSTOM && value in intervalRange) interval(value)
+            }
+            "back-", "back+" -> {
+                val value = draft.lookbackDays + if (action == "back-") -1 else 1
+                if (value in lookbackRange) lookback(value)
+            }
+        }
+    }) { mounted ->
+        NativeWhenRows(draft, frequency, mounted, onFrequency, onChange, onScheduleEdit, ::interval, ::lookback, ::unit)
+    }
+}
+
+@Composable
+private fun scheduleControlsFrame(draft: ScheduledProfileEntry, frequency: ProfileScheduleFrequency): String? {
+    val palette = LocalGeistColors.current
+    fun rgba(color: Color): String {
+        val argb = color.toArgb().toUInt()
+        return "#" + ((argb shl 8) or (argb shr 24)).toString(16).padStart(8, '0')
+    }
+    val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) "rtl" else "ltr"
+    val intervalTitle = stringResource(R.string.schedule_every)
+    val lookbackTitle = stringResource(R.string.schedule_look_back)
+    val interval = if (frequency == ProfileScheduleFrequency.CUSTOM) JSONArray(listOf(
+        draft.cadenceValue, intervalTitle, countText(draft.cadenceValue, draft.cadenceUnit),
+        stringResource(R.string.schedule_decrease, intervalTitle), stringResource(R.string.schedule_increase, intervalTitle),
+    )) else JSONObject.NULL
+    val lookback = JSONArray(listOf(
+        draft.lookbackDays, lookbackTitle, countText(draft.lookbackDays, ScheduledProfileCadenceUnit.DAY),
+        stringResource(R.string.schedule_decrease, lookbackTitle), stringResource(R.string.schedule_increase, lookbackTitle),
+    ))
+    return JSONArray(listOf(
+        "schedule", direction, frequency.name.lowercase(), stringResource(R.string.schedule_repeat),
+        JSONArray(listOf(stringResource(R.string.schedule_daily), stringResource(R.string.schedule_weekly), stringResource(R.string.schedule_custom))),
+        interval, lookback, stringResource(R.string.schedule_look_back_sub),
+        JSONArray(listOf(palette.primary, palette.gray.c700, palette.secondaryContainer, palette.onSecondaryContainer).map(::rgba)),
+    )).toString().takeIf { it.encodeToByteArray().size <= 16_384 }
+}
+
+@Composable
+private fun NativeWhenRows(
+    draft: ScheduledProfileEntry,
+    frequency: ProfileScheduleFrequency,
+    mounted: Boolean,
+    onFrequency: (ProfileScheduleFrequency) -> Unit,
+    onChange: (ScheduledProfileEntry) -> Unit,
+    onScheduleEdit: ((ScheduledProfileEntry, String, Any) -> Unit)?,
+    onInterval: (Int) -> Unit,
+    onLookback: (Int) -> Unit,
+    onUnit: (ScheduledProfileCadenceUnit) -> Unit,
+) {
     val colors = LocalGeistColors.current
     val locale = LocalConfiguration.current.locales[0]
     val rows = buildList<@Composable (androidx.compose.ui.graphics.Shape) -> Unit> {
-        add { shape ->
+        if (!mounted) add { shape ->
             SettingsFieldRow(shape = shape) {
                 Text(stringResource(R.string.schedule_repeat), style = GeistType.label16, color = colors.primary)
                 SettingsSegmentedChoice(
@@ -248,24 +333,25 @@ private fun WhenRows(
         }
         if (frequency == ProfileScheduleFrequency.CUSTOM) {
             add { shape ->
-                ValueRow(shape, stringResource(R.string.schedule_every)) {
-                    CountStepper(
-                        title = stringResource(R.string.schedule_every),
-                        value = draft.cadenceValue,
-                        range = 1..ProfileScheduleForm.MAX_CUSTOM_INTERVAL,
-                        valueText = countText(draft.cadenceValue, draft.cadenceUnit),
-                        onValue = { value ->
-                            val next = ProfileScheduleForm.withInterval(draft, value)
-                            onChange(next)
-                            onScheduleEdit?.invoke(next, "interval", value - draft.cadenceValue)
-                        },
-                        units = ScheduledProfileCadenceUnit.entries.map { it to unitLabel(it) },
-                        onUnit = { unit ->
-                            val next = draft.copy(cadenceUnit = unit)
-                            onChange(next)
-                            onScheduleEdit?.invoke(next, "unit", unit.name.lowercase())
-                        },
-                    )
+                ValueRow(shape, stringResource(if (mounted) R.string.schedule_unit else R.string.schedule_every)) {
+                    if (mounted) {
+                        MenuValue(
+                            title = stringResource(R.string.schedule_unit),
+                            value = unitLabel(draft.cadenceUnit),
+                            options = ScheduledProfileCadenceUnit.entries.map { it to unitLabel(it) },
+                            onSelect = onUnit,
+                        )
+                    } else {
+                        CountStepper(
+                            title = stringResource(R.string.schedule_every),
+                            value = draft.cadenceValue,
+                            range = 1..ProfileScheduleForm.MAX_CUSTOM_INTERVAL,
+                            valueText = countText(draft.cadenceValue, draft.cadenceUnit),
+                            onValue = onInterval,
+                            units = ScheduledProfileCadenceUnit.entries.map { it to unitLabel(it) },
+                            onUnit = onUnit,
+                        )
+                    }
                 }
             }
             add { shape ->
@@ -310,18 +396,14 @@ private fun WhenRows(
                 )
             }
         }
-        add { shape ->
+        if (!mounted) add { shape ->
             ValueRow(shape, stringResource(R.string.schedule_look_back), subtitle = stringResource(R.string.schedule_look_back_sub)) {
                 CountStepper(
                     title = stringResource(R.string.schedule_look_back),
                     value = draft.lookbackDays,
                     range = ProfileScheduleForm.MIN_LOOKBACK_DAYS..ProfileScheduleForm.MAX_LOOKBACK_DAYS,
                     valueText = countText(draft.lookbackDays, ScheduledProfileCadenceUnit.DAY),
-                    onValue = { value ->
-                        val next = ProfileScheduleForm.withLookback(draft, value)
-                        onChange(next)
-                        onScheduleEdit?.invoke(next, "lookback", value - draft.lookbackDays)
-                    },
+                    onValue = onLookback,
                 )
             }
         }

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { projectAutomationScheduleControls } from '../dist/operations/internal/automation-schedule-controls.js';
 import {
   applyAutomationComposerDraft,
   isAutomationComposerDraftEmpty,
@@ -254,5 +255,34 @@ test('live schedule frames distinguish Android selection from storage and Apple 
   for (const frame of [[null, 2, 'day', 20512, 7, 'daily'], [null, 1, 'day', 20512, 7, null]]) {
     assert.throws(() => host.execute(JSON.stringify(['schedule-edit', 'android', frame, ['interval', 1]])),
       /automation_composer_draft_request_rejected/);
+  }
+});
+
+test('schedule controls preserve localized labels, visible selection and native button bounds', () => {
+  const interval = [1, 'كل', 'يوم واحد', 'تقليل التكرار', 'زيادة التكرار'];
+  const lookback = [30, 'الفترة السابقة', '٣٠ يومًا', 'تقليل الفترة', 'زيادة الفترة'];
+  const repeat = ['schedule', 'rtl', 'custom', 'تكرار', ['يوميًا', 'أسبوعيًا', 'مخصص']];
+  const palette = ['#fafafaff', '#bbbbbbff', '#333333ff', '#ffffffff'];
+  const frame = [...repeat, interval, lookback, 'تحديث البيانات المتأخرة', palette];
+  const controls = projectAutomationScheduleControls(frame);
+  assert.equal(controls.direction, 'rtl');
+  assert.equal(controls.selection, 'custom');
+  assert.equal(controls.palette.selection, '#333333ff');
+  assert.deepEqual(controls.options.at(-1), { id: 'custom', label: 'مخصص' });
+  assert.deepEqual(controls.interval, {
+    title: 'كل', value: 'يوم واحد',
+    decrease: { label: 'تقليل التكرار', enabled: false }, increase: { label: 'زيادة التكرار', enabled: true },
+  });
+  assert.equal(controls.lookback.increase.enabled, false);
+  assert.equal(controls.lookback.decrease.enabled, true);
+  for (const [count, canDecrease] of [[365, true], [366, true], [367, false], [2147483647, false]]) {
+    const projected = projectAutomationScheduleControls([...repeat, [count, ...interval.slice(1)], lookback, frame[7], palette]);
+    assert.equal(projected.interval.decrease.enabled, canDecrease);
+    assert.equal(projected.interval.increase.enabled, false);
+  }
+  assert.equal(projectAutomationScheduleControls(frame.with(2, 'daily').with(5, null)).interval, undefined);
+  for (const invalid of [frame.with(5, null), frame.with(2, 'daily'), frame.with(6, [0, '', '', '', '']),
+    frame.with(1, 'vertical'), frame.with(4, ['a', 'b', ' ']), frame.with(7, 'a'.repeat(513)), frame.with(8, ['#000000']), [...frame, {}]]) {
+    assert.equal(projectAutomationScheduleControls(invalid), undefined);
   }
 });

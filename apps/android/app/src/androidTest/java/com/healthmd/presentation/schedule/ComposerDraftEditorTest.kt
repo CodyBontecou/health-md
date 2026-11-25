@@ -1,11 +1,14 @@
 package com.healthmd.presentation.schedule
 
 import android.content.Intent
+import android.graphics.Rect
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
+import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.TextView
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -22,6 +25,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
 import com.healthmd.BuildConfig
 import com.healthmd.R
 import com.healthmd.data.scheduler.ScheduledProfileEntry
@@ -315,8 +319,13 @@ class ComposerDraftEditorTest {
         }
     }
 
-    @Test fun guardedScheduleEditsMatchHermesAndPreserveNativeSelectionAndSave() {
+    @Test fun guardedScheduleEditsMatchHermesAndPreserveNativeSelectionAndSave() = scheduleEdit(mounted = false)
+
+    @Test fun mountedScheduleEditsMatchHermesAndPreserveNativeSelectionAndSave() = scheduleEdit(mounted = true)
+
+    private fun scheduleEdit(mounted: Boolean) {
         assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW)
+        assumeTrue(BuildConfig.AUTOMATION_SENTENCE_SURFACE == mounted)
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals("com.healthmd.android.e2e", context.packageName)
         val intent = Intent(context, MainActivity::class.java).apply {
@@ -325,7 +334,7 @@ class ComposerDraftEditorTest {
             putExtra(TestMode.KEY_HEALTH_AUTHORIZED, false)
             putExtra(MainActivity.EXTRA_START_ROUTE, NavDestination.AUTOMATIONS.route)
         }
-        ActivityScenario.launch<MainActivity>(intent).use {
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
             assertTrue(TestMode.isActive)
             assertFalse(TestMode.healthAuthorized)
             val access = EntryPointAccessors.fromApplication(context, SharedSetupInstrumentationEntryPoint::class.java)
@@ -351,6 +360,48 @@ class ComposerDraftEditorTest {
             val every = context.getString(R.string.schedule_every)
             val increase = context.getString(R.string.schedule_increase, every)
             val decrease = context.getString(R.string.schedule_decrease, every)
+            val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+            fun react(control: String, enabled: Boolean = true, selected: Boolean? = null): Rect {
+                var bounds: Rect? = null
+                var diagnostic = "React surface missing"
+                try {
+                    compose.waitUntil(timeoutMillis = 15_000) {
+                        scenario.onActivity { activity ->
+                            val tree = activity.window.decorView
+                            val root = tree.findViewWithTag<View>("automation-schedule-react-controls")
+                            val view = tree.findViewWithTag<View>("automation-schedule-$control")
+                            val node = view?.createAccessibilityNodeInfo()
+                            val rect = Rect()
+                            node?.getBoundsInScreen(rect)
+                            val shown = node?.isVisibleToUser == true && !rect.isEmpty
+                            diagnostic = "root=${root != null} rootSize=${root?.width}x${root?.height} " +
+                                "control=${view != null} shown=$shown enabled=${node?.isEnabled} " +
+                                "selected=${node?.isSelected} checked=${node?.isChecked} screenBounds=$rect"
+                            if (shown && node != null && node.isEnabled == enabled &&
+                                (selected == null || (node.isSelected || node.isChecked) == selected)) bounds = rect
+                        }
+                        bounds != null
+                    }
+                } catch (failure: ComposeTimeoutException) {
+                    throw AssertionError("Mounted schedule control $control was unavailable. $diagnostic", failure)
+                }
+                return checkNotNull(bounds) { diagnostic }
+            }
+            fun tapReact(control: String) {
+                val rect = react(control)
+                assertTrue(device.click(rect.centerX(), rect.centerY()))
+            }
+            fun assertSelected(label: String, control: String) {
+                if (mounted) react(control, selected = true)
+                else {
+                    awaitText(label)
+                    compose.onNodeWithText(label).assertIsSelected()
+                }
+            }
+            fun tapStep(control: String, label: String) {
+                if (mounted) tapReact(control)
+                else compose.onNodeWithContentDescription(label).performScrollTo().performClick()
+            }
             fun saved() = runBlocking { withTimeout(10_000) { schedules.entry(profile.id) } }
             fun edit(action: () -> Unit) {
                 val prior = outcomes(phase).size
@@ -365,30 +416,31 @@ class ComposerDraftEditorTest {
                 compose.onNodeWithText(profile.name).performScrollTo().performClick()
                 awaitText(scheduleLabel)
                 compose.onNodeWithText(scheduleLabel).performScrollTo().performClick()
-                awaitText(daily)
-                compose.onNodeWithText(daily).assertIsSelected()
+                awaitText(context.getString(R.string.schedule_when))
+                assertSelected(daily, "daily")
+                assertEquals(original, saved())
                 val today = LocalDate.now().toEpochDay()
-                edit { compose.onNodeWithText(custom).performScrollTo().performClick() }
+                edit {
+                    if (mounted) tapReact("custom")
+                    else compose.onNodeWithText(custom).performScrollTo().performClick()
+                }
                 compose.waitUntil(timeoutMillis = 15_000) { saved()?.cadenceValue == 2 }
                 val customEntry = original.copy(anchorEpochDay = today, cadenceValue = 2)
                 assertEquals(customEntry, saved())
 
-                edit { compose.onNodeWithContentDescription(decrease).performScrollTo().performClick() }
+                edit { tapStep("int-", decrease) }
                 compose.waitUntil(timeoutMillis = 15_000) { saved()?.cadenceValue == 1 }
-                compose.onNodeWithText(custom).assertIsSelected()
-                compose.onNodeWithContentDescription(increase).assertIsDisplayed()
+                assertSelected(custom, "custom")
+                if (mounted) react("int-", enabled = false) else compose.onNodeWithContentDescription(increase).assertIsDisplayed()
 
                 // The visible Custom segment still owns this interval control after the persisted cadence reads as Daily.
-                edit { compose.onNodeWithContentDescription(increase).performScrollTo().performClick() }
+                edit { tapStep("int+", increase) }
                 compose.waitUntil(timeoutMillis = 15_000) { saved()?.cadenceValue == 2 }
-                edit { compose.onNodeWithContentDescription(decrease).performScrollTo().performClick() }
+                edit { tapStep("int-", decrease) }
                 compose.waitUntil(timeoutMillis = 15_000) { saved()?.cadenceValue == 1 }
 
                 val lookback = context.getString(R.string.schedule_look_back)
-                edit {
-                    compose.onNodeWithContentDescription(context.getString(R.string.schedule_increase, lookback))
-                        .performScrollTo().performClick()
-                }
+                edit { tapStep("back+", context.getString(R.string.schedule_increase, lookback)) }
                 compose.waitUntil(timeoutMillis = 15_000) { saved()?.lookbackDays == 2 }
                 assertEquals(customEntry.copy(cadenceValue = 1, lookbackDays = 2), saved())
                 assertEquals(List(5) { "${phase}matched" }, outcomes(phase))

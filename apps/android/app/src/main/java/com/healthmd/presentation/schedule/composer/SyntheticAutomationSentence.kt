@@ -4,7 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.widget.FrameLayout
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -37,12 +37,10 @@ internal fun SyntheticAutomationSentence(
     onToken: ((ComposerToken) -> Unit)? = null,
     native: @Composable () -> Unit,
 ) {
-    val activity = LocalContext.current.sentenceActivity()
-    if (!BuildConfig.AUTOMATION_SENTENCE_SURFACE || !TestMode.isActive || activity == null) {
+    if (!BuildConfig.AUTOMATION_SENTENCE_SURFACE || !TestMode.isActive) {
         native()
         return
     }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) "rtl" else "ltr"
     val frame = remember(template, values, actionLabels, direction) {
         val segments = ComposerSentence.summarySegments(template, values.values, values.emphasis)
@@ -60,17 +58,30 @@ internal fun SyntheticAutomationSentence(
             }))
         }.toString().takeIf { it.encodeToByteArray().size <= 16_384 }
     }
-    if (frame == null) {
-        native()
+    SyntheticAutomationSurface(
+        frame, onChoice = { key ->
+            ComposerToken.fromKey(key)?.takeIf { it in actionLabels && it in values.values }?.let { onToken?.invoke(it) }
+        },
+    ) { rendered ->
+        if (!rendered) native()
+    }
+}
+
+@Composable
+internal fun SyntheticAutomationSurface(
+    frame: String?,
+    onChoice: (String) -> Unit,
+    native: @Composable (mounted: Boolean) -> Unit,
+) {
+    val activity = LocalContext.current.sentenceActivity()
+    if (!BuildConfig.AUTOMATION_SENTENCE_SURFACE || !TestMode.isActive || activity == null || frame == null) {
+        native(false)
         return
     }
-
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var rendered by remember(activity) { mutableStateOf(false) }
-    val currentAction by rememberUpdatedState<(String) -> Unit> { key ->
-        ComposerToken.fromKey(key)?.takeIf { it in actionLabels && it in values.values }?.let { onToken?.invoke(it) }
-    }
-    Box {
-        if (!rendered) native()
+    val currentAction by rememberUpdatedState(onChoice)
+    Column {
         AndroidView(
             modifier = Modifier.fillMaxWidth().then(if (rendered) Modifier else Modifier.height(0.dp)),
             factory = {
@@ -83,6 +94,7 @@ internal fun SyntheticAutomationSentence(
                 rendered = false
             },
         )
+        native(rendered)
     }
 }
 

@@ -55,7 +55,7 @@ val bundleAutomationSentenceSurface = tasks.register<Exec>("bundleSyntheticAutom
     val shared = rootProject.layout.projectDirectory.dir("../../packages/healthmd-typescript")
     workingDir(runtime)
     inputs.files(fileTree(runtime) { include("fixtures/**", "*.cjs", "package*.json", "tsconfig.fixture.json") })
-    inputs.files(fileTree(shared) { include("mobile/**", "src/operations/internal/automation-sentence.ts") })
+    inputs.files(fileTree(shared) { include("mobile/**", "src/operations/internal/automation-*.ts") })
     val asset = automationSentenceSurfaceAssets.map { it.file("healthmd-automation-sentence-surface.android.js") }
     outputs.file(asset)
     doFirst { asset.get().asFile.parentFile.mkdirs() }

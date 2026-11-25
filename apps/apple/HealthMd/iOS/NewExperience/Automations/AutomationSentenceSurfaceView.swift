@@ -33,7 +33,10 @@ struct AutomationSentenceSurfaceView: View {
            ) {
             VStack(alignment: .leading, spacing: 0) {
                 if !accepted { native }
-                MountedSentence(frame: frame, tokens: Set(sentence.values.keys), onToken: onToken, accepted: $accepted)
+                MountedAutomationSurface(frame: frame, accepted: $accepted) { rawToken in
+                    guard let token = AutomationSentence.Token(rawValue: rawToken), sentence.values[token] != nil else { return }
+                    onToken?(token)
+                }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .frame(height: accepted ? nil : 0)
                     .clipped()
@@ -82,11 +85,10 @@ enum AutomationSentenceSurfaceFrame {
     }
 }
 
-private struct MountedSentence: UIViewRepresentable {
+struct MountedAutomationSurface: UIViewRepresentable {
     let frame: String
-    let tokens: Set<AutomationSentence.Token>
-    let onToken: ((AutomationSentence.Token) -> Void)?
     @Binding var accepted: Bool
+    let onChoice: (String) -> Void
 
     final class Coordinator {
         var handle: ((String) -> Void)?
@@ -112,10 +114,7 @@ private struct MountedSentence: UIViewRepresentable {
 
     func updateUIView(_ view: UIView, context: Context) {
         context.coordinator.accepted = $accepted
-        context.coordinator.handle = { rawToken in
-            guard let token = AutomationSentence.Token(rawValue: rawToken), tokens.contains(token) else { return }
-            onToken?(token)
-        }
+        context.coordinator.handle = onChoice
         (view as? HMDAutomationSentenceSurface)?.update(frameJSON: frame)
     }
 

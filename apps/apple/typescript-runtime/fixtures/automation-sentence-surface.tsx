@@ -1,5 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppRegistry, NativeModules, Platform, PlatformColor } from 'react-native';
+import { AutomationScheduleControls } from '../../../../packages/healthmd-typescript/mobile/AutomationScheduleControls';
+import { projectAutomationScheduleControls, type AutomationScheduleControl } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-schedule-controls';
 import { AutomationSentence } from '../../../../packages/healthmd-typescript/mobile/AutomationSentence';
 import {
   projectAutomationSentence,
@@ -17,7 +19,7 @@ type Input = {
 type Props = { readonly revision: string; readonly frame: string };
 type Bridge = {
   rendered(revision: string, accepted: boolean): void;
-  choose(revision: string, token: AutomationSentenceToken): void;
+  choose(revision: string, token: AutomationSentenceToken | AutomationScheduleControl): void;
 };
 
 let latest: Props | null = null;
@@ -48,12 +50,17 @@ function subscribe(listener: () => void) {
 function project(frame: string) {
   try {
     if (typeof frame !== 'string' || frame.length > 16_384) return undefined;
-    const input: Input = JSON.parse(frame);
+    const parsed: unknown = JSON.parse(frame);
+    if (Array.isArray(parsed)) {
+      const controls = projectAutomationScheduleControls(parsed);
+      return controls ? { kind: 'schedule' as const, controls } : undefined;
+    }
+    const input = parsed as Input;
     const segments = projectAutomationSentence(input.template, input.values, input.emphasis);
     const normalized = segments?.map(segment => segment.kind === 'text'
       ? [segment.kind, segment.text] : [segment.kind, segment.token, segment.text]);
     if (normalized === undefined || JSON.stringify(normalized) !== JSON.stringify(input.expected)) return undefined;
-    return { input, segments };
+    return segments ? { kind: 'sentence' as const, input, segments } : undefined;
   } catch {
     return undefined;
   }
@@ -62,9 +69,12 @@ function project(frame: string) {
 function Surface(initial: Props) {
   const { revision, frame } = useSyncExternalStore(subscribe, () => latest) ?? initial;
   const projected = project(frame);
-  const accepted = !!projected?.segments;
+  const accepted = projected !== undefined;
   useEffect(() => { bridge?.rendered(revision, accepted); }, [revision, accepted]);
-  if (!bridge || !projected?.segments) return null;
+  if (!bridge || !projected) return null;
+  if (projected.kind === 'schedule') {
+    return <AutomationScheduleControls controls={projected.controls} choose={control => bridge.choose(revision, control)} />;
+  }
   const editing = Object.keys(projected.input.actions).length > 0 ? {
     actionLabels: projected.input.actions,
     onChoice: (token: AutomationSentenceToken) => bridge.choose(revision, token),
