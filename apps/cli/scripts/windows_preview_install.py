@@ -225,11 +225,11 @@ class InstalledPreview:
             item.parent.mkdir(parents=True, exist_ok=True)
             write_file(item, data)
 
-    def verify_slot(self, path: Path, identity: str, *, manifest_sha256: str | None = None) -> dict:
+    def verify_slot(self, path: Path, identity: str, *, manifest_sha256: str) -> dict:
         self.filesystem.directory(path)
         raw = self.filesystem.read(path / "manifest.json", INSTALLER["file_limit"]("manifest.json"))
         digest = sha256(raw).hexdigest()
-        if manifest_sha256 is not None and digest != manifest_sha256:
+        if digest != manifest_sha256:
             raise ValueError("retained preview manifest differs from the pinned archive")
         binding = selector(identity) + selector(digest)
         if self.filesystem.read(path / ".archive", 130) != binding:
@@ -248,16 +248,16 @@ class InstalledPreview:
         oauth_digest = metadata.get("windows_oauth_launcher_sha256")
         oauth = None
         if oauth_digest is not None:
-            if manifest_sha256 is None or not isinstance(oauth_digest, str) or not INSTALLER["DIGEST"].fullmatch(oauth_digest):
-                raise ValueError("Windows OAuth slot requires its exact manifest pin")
+            if not isinstance(oauth_digest, str) or not INSTALLER["DIGEST"].fullmatch(oauth_digest):
+                raise ValueError("invalid Windows OAuth launcher digest in the retained manifest")
             oauth = self.filesystem.read(path / OAUTH_LAUNCHER, 2 << 20)
             if sha256(oauth).hexdigest() != oauth_digest:
                 raise ValueError("retained Windows OAuth launcher changed")
         export_digest = metadata.get("windows_export_launcher_sha256")
         export = None
         if export_digest is not None:
-            if manifest_sha256 is None or not isinstance(export_digest, str) or not INSTALLER["DIGEST"].fullmatch(export_digest):
-                raise ValueError("protected activation requires an exact manifest pin")
+            if not isinstance(export_digest, str) or not INSTALLER["DIGEST"].fullmatch(export_digest):
+                raise ValueError("invalid Windows export launcher digest in the retained manifest")
             export = self.filesystem.read(path / EXPORT_LAUNCHER, 2 << 20)
             if sha256(export).hexdigest() != export_digest:
                 raise ValueError("Windows export launcher differs from its manifest pin")
@@ -287,7 +287,7 @@ class InstalledPreview:
             raise ValueError("Windows preview slot is missing a payload member")
         return manifest
 
-    def activate(self, identity: str, *, manifest_sha256: str | None = None) -> str:
+    def activate(self, identity: str, *, manifest_sha256: str) -> str:
         selector(identity)
         self.check_layout(self.prefix)
         manifest = self.verify_slot(self.prefix / "versions" / identity, identity,

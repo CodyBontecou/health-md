@@ -317,10 +317,10 @@ python3 apps/cli/scripts/install-typescript-preview.py --prefix "$preview_prefix
   activate --sha256 "$previously_installed_sha256" --manifest-sha256 "$previous_manifest_sha256"
 ```
 
-Record `manifest_sha256` from `verify` alongside each archive SHA-256. With both pins,
-`activate` checks that the retained manifest matches the verified archive and verifies its
-files before moving the shared pointer. Both archive versions remain available for
-subsequent rehearsals.
+Record `manifest_sha256` from `verify` alongside each archive SHA-256. The installer
+requires both digests for `activate` on every platform. It checks that the retained
+manifest matches the verified archive and verifies its files before changing the active
+slot. Both archive versions remain available for subsequent rehearsals.
 
 On macOS or GNU/Linux, [run the upgrade qualification script](../scripts/qualify-typescript-preview-upgrade.py)
 with Python 3.11 or later and the frozen Agent Data catalog stdout. It allocates a disposable

@@ -321,11 +321,11 @@ def write_slot(path: Path, identity: str, raw: bytes, files: dict[str, tuple[int
         sync_directory(Path(directory))
 
 
-def verify_slot(path: Path, identity: str, *, manifest_sha256: str | None = None) -> dict:
+def verify_slot(path: Path, identity: str, *, manifest_sha256: str) -> dict:
     owned_directory(path)
     raw = read_regular(path / "manifest.json", file_limit("manifest.json"))
     digest = sha256(raw).hexdigest()
-    if manifest_sha256 is not None and digest != manifest_sha256:
+    if digest != manifest_sha256:
         raise ValueError("retained preview manifest differs from the pinned archive")
     attestation = (identity + "\n" + digest + "\n").encode()
     if read_regular(path / ".archive", 130) != attestation:
@@ -387,7 +387,7 @@ def active_slot(prefix: Path) -> str:
     return match[1]
 
 
-def activate(prefix: Path, identity: str, *, manifest_sha256: str | None = None) -> str:
+def activate(prefix: Path, identity: str, *, manifest_sha256: str) -> str:
     active_slot(prefix)
     manifest = verify_slot(prefix / "versions" / identity, identity, manifest_sha256=manifest_sha256)
     with TemporaryDirectory(dir=prefix, prefix=".select-") as directory:
@@ -439,7 +439,7 @@ def main() -> None:
     provision.add_argument("--sha256", required=True)
     select = commands.add_parser("activate")
     select.add_argument("--sha256", required=True)
-    select.add_argument("--manifest-sha256", help="Expected manifest digest from archive verification")
+    select.add_argument("--manifest-sha256", required=True, help="Expected manifest digest from archive verification")
     verify = commands.add_parser("verify")
     verify.add_argument("archive", type=Path)
     verify.add_argument("--sha256", required=True)
@@ -465,7 +465,7 @@ def main() -> None:
     try:
         if not DIGEST.fullmatch(args.sha256):
             raise ValueError("expected an exact lowercase archive SHA-256")
-        if args.action == "activate" and args.manifest_sha256 is not None and not DIGEST.fullmatch(args.manifest_sha256):
+        if args.action == "activate" and not DIGEST.fullmatch(args.manifest_sha256):
             raise ValueError("expected an exact lowercase manifest SHA-256")
         if args.action == "verify":
             if not DIGEST.fullmatch(args.preview_sha256):

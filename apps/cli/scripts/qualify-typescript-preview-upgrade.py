@@ -182,6 +182,10 @@ def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = 
 
         for path, value in zip((payload, manifest, binding), (tampered, tampered_manifest, tampered_binding), strict=True):
             overwrite(path, value)
+        unpinned = execute(sys.executable, "-B", INSTALLER, "--prefix", prefix, "activate",
+                           "--sha256", old["archive"], *activate_flags)
+        require(unpinned.returncode == 2 and not unpinned.stdout and b"--manifest-sha256" in unpinned.stderr,
+                "activation without an independent manifest pin did not fail")
         refused = activate(old)
         require(refused.returncode == 1 and not refused.stdout
                 and b"retained preview manifest differs from the pinned archive" in refused.stderr,
@@ -199,7 +203,7 @@ def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = 
                                             for name, pin in (("old", old), ("candidate", candidate))},
             "catalog_sha256": sha256(catalog).hexdigest(), "catalog_bytes": len(catalog),
             "stable_role_paths": True, "concurrent_installs": 2, "wrong_archive_pin_refused": True,
-            "tampered_rollback_refused": True, "rollback_restored": True}
+            "unpinned_rollback_refused": True, "tampered_rollback_refused": True, "rollback_restored": True}
 
 
 def main() -> None:

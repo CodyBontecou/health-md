@@ -127,12 +127,14 @@ class PreviewInstallTests(unittest.TestCase):
     def test_corrupt_retained_slot_cannot_replace_the_current_selection(self):
         module.install(self.prefix, self.old, self.old_id)
         module.install(self.prefix, self.new, self.new_id)
-        file = self.prefix / "versions" / self.old_id / "licenses/node.LICENSE"
+        slot = self.prefix / "versions" / self.old_id
+        manifest_sha256 = sha256((slot / "manifest.json").read_bytes()).hexdigest()
+        file = slot / "licenses/node.LICENSE"
         file.chmod(0o644)
         file.write_bytes(b"X" * file.stat().st_size)
         file.chmod(0o444)
         with self.assertRaisesRegex(ValueError, "did not match"):
-            module.activate(self.prefix, self.old_id)
+            module.activate(self.prefix, self.old_id, manifest_sha256=manifest_sha256)
         self.assertEqual(module.active_slot(self.prefix), self.new_id)
 
     def test_reinstall_refuses_a_self_consistent_slot_with_changed_payload(self):
@@ -364,11 +366,12 @@ class PreviewVerifyTests(unittest.TestCase):
         protected_pin = sha256(archive).hexdigest()
         manifest_pin = sha256(raw).hexdigest()
         installed.install(ordinary, old_pin, launcher, dispatcher)
+        old_manifest_pin = sha256((prefix / "versions" / old_pin / "manifest.json").read_bytes()).hexdigest()
         bin_ids = {name: (prefix / name).stat().st_ino for name in ROLE_PATHS.values()}
         installed.install(output, protected_pin, launcher, dispatcher, oauth)
-        installed.activate(old_pin)
-        with self.assertRaisesRegex(ValueError, "exact manifest pin"):
-            installed.activate(protected_pin)
+        installed.activate(old_pin, manifest_sha256=old_manifest_pin)
+        with self.assertRaisesRegex(ValueError, "differs from the pinned archive"):
+            installed.activate(protected_pin, manifest_sha256=old_manifest_pin)
         self.assertEqual((prefix / "current").read_text().strip(), old_pin)
         installed.activate(protected_pin, manifest_sha256=manifest_pin)
         self.assertEqual((prefix / "current").read_text().strip(), protected_pin)
@@ -411,7 +414,7 @@ class PreviewVerifyTests(unittest.TestCase):
         links = {path: (prefix / path).stat().st_ino for path in ROLE_PATHS.values()}
         with patch.object(files, "move", side_effect=OSError("synthetic selector interruption")):
             with self.assertRaisesRegex(OSError, "synthetic selector interruption"):
-                installed.activate(older[1])
+                installed.activate(older[1], manifest_sha256=older_manifest_sha256)
         self.assertEqual((prefix / "current").read_text().strip(), older[1])
         installed.install(*candidate, dispatcher)
         candidate_slot = prefix / "versions" / candidate[1]
@@ -427,7 +430,7 @@ class PreviewVerifyTests(unittest.TestCase):
         corrupted = prefix / "versions" / candidate[1] / "licenses/node.LICENSE"
         corrupted.write_bytes(b"changed")
         with self.assertRaisesRegex(ValueError, "did not match"):
-            installed.activate(candidate[1])
+            installed.activate(candidate[1], manifest_sha256=candidate_manifest_sha256)
         self.assertEqual((prefix / "current").read_text().strip(), older[1])
         change_retained_payload(candidate_slot, candidate[1])
         with self.assertRaisesRegex(ValueError, "differs from the pinned archive"):
