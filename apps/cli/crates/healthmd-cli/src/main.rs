@@ -182,6 +182,11 @@ mod installed_direct_job_status_shadow;
             target_env = "gnu",
             any(target_arch = "aarch64", target_arch = "x86_64"),
             healthmd_installed_direct_source_status_fixture
+        ),
+        all(
+            windows,
+            target_arch = "x86_64",
+            healthmd_installed_direct_source_status_fixture
         )
     ),
     feature = "private-direct-source-status-shadow",
@@ -227,6 +232,11 @@ mod installed_direct_trust_result_shadow;
             feature = "private-direct-cancellation-shadow",
             healthmd_installed_direct_cancellation_shadow,
             healthmd_installed_direct_cancellation_fixture
+        ),
+        all(
+            feature = "private-direct-source-status-shadow",
+            healthmd_installed_direct_source_status_shadow,
+            healthmd_installed_direct_source_status_fixture
         ),
         all(
             healthmd_installed_direct_job_status_windows_fixture,
@@ -1202,7 +1212,8 @@ fn main() -> ExitCode {
                 target_os = "linux",
                 target_env = "gnu",
                 any(target_arch = "aarch64", target_arch = "x86_64")
-            )
+            ),
+            all(windows, target_arch = "x86_64")
         ),
         feature = "private-direct-source-status-shadow",
         healthmd_installed_direct_source_status_shadow,
@@ -2596,7 +2607,8 @@ async fn direct_status(
                 target_os = "linux",
                 target_env = "gnu",
                 any(target_arch = "aarch64", target_arch = "x86_64")
-            )
+            ),
+            all(windows, target_arch = "x86_64")
         ),
         feature = "private-direct-source-status-shadow",
         healthmd_installed_direct_source_status_shadow,
@@ -2612,7 +2624,8 @@ async fn direct_status(
                 target_os = "linux",
                 target_env = "gnu",
                 any(target_arch = "aarch64", target_arch = "x86_64")
-            )
+            ),
+            all(windows, target_arch = "x86_64")
         ),
         feature = "private-direct-source-status-shadow",
         healthmd_installed_direct_source_status_shadow,
@@ -2729,6 +2742,11 @@ async fn direct_status(
                 target_os = "linux",
                 target_env = "gnu",
                 any(target_arch = "aarch64", target_arch = "x86_64"),
+                healthmd_installed_direct_source_status_fixture
+            ),
+            all(
+                windows,
+                target_arch = "x86_64",
                 healthmd_installed_direct_source_status_fixture
             )
         ),

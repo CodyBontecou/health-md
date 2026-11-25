@@ -1,7 +1,11 @@
 //! Compare readiness in a pinned private installation after native authentication and wake lookup.
 
-use std::{fs, io::IsTerminal as _, os::unix::fs::MetadataExt as _, path::Path};
+#[cfg(unix)]
+use std::{fs, os::unix::fs::MetadataExt as _};
+use std::{io::IsTerminal as _, path::Path};
 
+#[cfg(windows)]
+use healthmd_client::direct::{WindowsSettledResultFixture, WindowsSettledResultRole};
 use healthmd_client::{
     direct::{SourceStatus, StatusResult},
     storage::StorageLayout,
@@ -10,7 +14,7 @@ use healthmd_protocol::transfer::sha256_hex;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::{installed_result_comparison::compare_settled, output, requested_output_mode};
+use crate::{output, requested_output_mode};
 
 include!(env!(
     "HEALTHMD_INSTALLED_DIRECT_SOURCE_STATUS_SHADOW_CONFIG"
@@ -24,6 +28,7 @@ mod fixture;
 #[cfg(healthmd_installed_direct_source_status_fixture)]
 pub(super) use fixture::{fixture_client, fixture_invocation_allowed};
 
+#[cfg(unix)]
 fn qualification_store() -> bool {
     let expected = Path::new(QUALIFICATION_STORE_ROOT);
     if !StorageLayout::discover().is_ok_and(|layout| layout.root == expected)
@@ -41,6 +46,27 @@ fn qualification_store() -> bool {
         && fs::read(identity).is_ok_and(|bytes| sha256_hex(&bytes) == QUALIFICATION_IDENTITY_SHA256)
 }
 
+#[cfg(windows)]
+fn open_qualification_store() -> Option<WindowsSettledResultFixture> {
+    let root = Path::new(QUALIFICATION_STORE_ROOT);
+    if StorageLayout::discover().ok()?.root != root
+        || std::env::var_os("HEALTHMD_NO_WAKE").as_deref() != Some("1".as_ref())
+    {
+        return None;
+    }
+    WindowsSettledResultFixture::open(
+        root,
+        Path::new(RESULT_REPORT_ROOT),
+        QUALIFICATION_IDENTITY_SHA256,
+    )
+    .ok()
+}
+
+#[cfg(windows)]
+fn qualification_store() -> bool {
+    open_qualification_store().is_some()
+}
+
 pub(super) async fn observe(
     installation: Uuid,
     selected: Option<Uuid>,
@@ -49,8 +75,11 @@ pub(super) async fn observe(
 ) {
     if installation.to_string() != QUALIFICATION_INSTALLATION
         || selected.is_none_or(|device| device != result.peer_capabilities.installation_id.0)
-        || !qualification_store()
     {
+        return;
+    }
+    #[cfg(unix)]
+    if !qualification_store() {
         return;
     }
     let arguments = std::env::args_os().skip(1).collect::<Vec<_>>();
@@ -97,6 +126,10 @@ pub(super) async fn observe(
     }) {
         return;
     }
+    #[cfg(windows)]
+    let Some(fixture) = open_qualification_store() else {
+        return;
+    };
     // Attest the complete native view except for the OS-assigned listener port.
     view["port"] = result.port.into();
     let terminal = std::io::stdout().is_terminal();
@@ -121,6 +154,27 @@ pub(super) async fn observe(
         "view": view,
         "presentation": { "terminal": terminal, "color": color, "columns": columns },
     });
-    let result = compare_settled(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST, frame, &receipt).await;
-    eprintln!("healthmd Direct source status shadow: {result}");
+    #[cfg(unix)]
+    {
+        let result = crate::installed_result_comparison::compare_settled(
+            Path::new(BUNDLE_ROOT),
+            MANIFEST_DIGEST,
+            frame,
+            &receipt,
+        )
+        .await;
+        eprintln!("healthmd Direct source status shadow: {result}");
+    }
+    #[cfg(windows)]
+    {
+        let result = crate::installed_windows_result_comparison::compare_settled(
+            Path::new(BUNDLE_ROOT),
+            ARCHIVE_DIGEST,
+            MANIFEST_DIGEST,
+            frame,
+            &receipt,
+        )
+        .await;
+        fixture.report(WindowsSettledResultRole::SourceStatus, result);
+    }
 }
