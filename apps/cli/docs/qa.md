@@ -379,8 +379,8 @@ against the generated operation catalog. It does not call `direct devices` or `h
 open native credentials, pair, or contact a device. A pass is not native credential qualification.
 
 Local smoke does not include native-store/device-list or MCP doctor probes and needs no disposable
-macOS account, Keychain setup, or administrator intervention. Native credential upgrade coverage
-belongs to the automated signed-release probes in
+macOS account, Keychain setup, or administrator intervention. Native credential smoke coverage
+belongs to the automated signed-candidate probes in
 [`sign-macos-archive.sh`](../scripts/sign-macos-archive.sh) and the
 [Windows release workflow](../../../.github/workflows/cli-release.yml). Those release checks remain
 required; hermetic smoke and Rust tests with injected credential stores do not replace them.
@@ -477,7 +477,7 @@ source builds with `cargo run --features streamable-http -- mcp serve-http --hel
 generated-registry freshness, CLI↔MCP canonical query parity, same-binary and compatibility-launcher
 MCP initialize/tools/resources handshakes with expanded nested schemas and examples, an isolated
 idempotent Codex
-configuration test, and the automated signed-release native credential upgrade probes. For Streamable HTTP, require
+configuration test, and the automated signed-candidate native credential probes. For Streamable HTTP, require
 loopback binding (including OAuth mode), nonempty Host policy, fail-closed browser Origin policy,
 rejection of every non-loopback Host or Origin when OAuth is absent, 2 MiB MCP framing, exact
 protocol negotiation, and cancellation. Exercise protected-resource
@@ -491,6 +491,20 @@ proxy, OAuth service, and process logs to ensure they do not retain MCP argument
 Record the exact candidate in the [health-free release evidence template](release-evidence-template.md).
 
 ## Native credential blockers
+
+For migration qualification, start with the previous released archive and the candidate archive
+for the same target. Use independently verified SHA-256 pins from their release evidence.
+
+```bash
+python3 apps/cli/scripts/prepare-signed-credential-upgrade.py --target "$target" \
+  --old "$previous_archive" "$previous_sha256" \
+  --candidate "$candidate_archive" "$candidate_sha256"
+```
+
+The offline receipt records the exact archive and executable digests. On the matching native
+host, verify the signatures and release identities of both packages, then check the same
+synthetic credential with the previous executable, the candidate, and the restored previous
+executable in a disposable OS account. Record native execution and installer rollback separately.
 
 `HEALTHMD_CLI_DATA_DIR` isolates file state, not the operating system's credential namespace.
 An ad-hoc-signed macOS debug binary may receive prompt-free `direct_storage_unavailable` when

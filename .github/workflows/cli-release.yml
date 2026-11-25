@@ -459,14 +459,14 @@ jobs:
             cmdkey.exe /generic:$credentialTarget /user:trust-state-v1 /pass:$trust | Out-Null
             if ($LASTEXITCODE -ne 0) { throw 'Credential Manager fixture creation failed' }
             & $healthmd[0].FullName direct devices | Out-File -Encoding utf8 (Join-Path $credentialState 'after.json')
-            if ($LASTEXITCODE -ne 0) { throw 'signed credential upgrade probe failed' }
+            if ($LASTEXITCODE -ne 0) { throw 'signed candidate credential probe failed' }
             $result = Get-Content (Join-Path $credentialState 'after.json') -Raw | ConvertFrom-Json
             $devices = @($result.devices)
             if ($result.schema -ne 'healthmd.direct_devices' -or $devices.Count -ne 1 -or
                 $devices[0].installation_id -ne $fixtureID -or
                 $devices[0].name -ne 'Signing Fixture' -or
                 $devices[0].platform -ne 'ios') {
-              throw 'signed credential upgrade probe did not read the seeded legacy target'
+              throw 'signed candidate credential probe did not read the seeded legacy target'
             }
           } finally {
             cmdkey.exe /delete:$credentialTarget | Out-Null

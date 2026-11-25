@@ -113,8 +113,8 @@ mcp="$(find "$root" -type f -name healthmd-mcp -perm -111 -print -quit)"
 [[ "$(find "$root" -type f -name healthmd -perm -111 | wc -l | tr -d ' ')" == 1 ]] || exit 1
 [[ "$(find "$root" -type f -name healthmd-mcp -perm -111 | wc -l | tr -d ' ')" == 1 ]] || exit 1
 
-# Sign two independently produced copies with one fixed identifier. The old copy is used below to
-# prove that the Keychain ACL's designated requirement survives replacement by the release copy.
+# Sign two copies of the candidate with one fixed identifier. Use one copy to grant a synthetic
+# Keychain ACL and the other to exercise access under the same designated requirement.
 upgrade_old="$work/healthmd-previous"
 cp "$healthmd" "$upgrade_old"
 codesign --force --timestamp --options runtime \
@@ -142,9 +142,8 @@ grep -F "identifier \"${healthmd_identifier}\"" "$work/new.requirement" >/dev/nu
 codesign -d -r- "$mcp" 2>&1 | grep '^designated =>' > "$work/mcp.requirement"
 grep -F "identifier \"${healthmd_mcp_identifier}\"" "$work/mcp.requirement" >/dev/null
 
-# A signed update must retain access to the deployed native trust service without allowing a hidden
-# authorization prompt. Exercise the real same-executable credential helper against an ACL granted
-# to the previous signed copy. The fixture is a synthetic, health-free trusted-device record whose
+# Exercise the real same-executable credential helper against an ACL granted to another signed copy
+# of the candidate, without allowing a hidden authorization prompt. The synthetic fixture's
 # fixed identity proves that the exact deployed service/account was read.
 credential_state="$work/credential-state"
 mkdir -m 700 "$credential_state"
