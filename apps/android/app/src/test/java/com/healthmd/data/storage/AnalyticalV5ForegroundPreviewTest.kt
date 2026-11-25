@@ -1,0 +1,266 @@
+package com.healthmd.data.storage
+
+import android.app.Application
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.test.core.app.ApplicationProvider
+import com.healthmd.core.HealthMdCoreService
+import com.healthmd.data.export.CsvExporter
+import com.healthmd.data.export.ExportOrchestrator
+import com.healthmd.data.export.JsonExporter
+import com.healthmd.data.export.MarkdownExporter
+import com.healthmd.data.export.ObsidianBasesExporter
+import com.healthmd.data.health.HealthConnectDataProvider
+import com.healthmd.data.health.HealthProviderRegistry
+import com.healthmd.data.health.HealthRepositoryImpl
+import com.healthmd.data.settings.SettingsRepositoryImpl
+import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
+import com.healthmd.domain.exportengine.AndroidExportProfile
+import com.healthmd.domain.exportengine.ExportRenderInput
+import com.healthmd.domain.exportengine.HealthMdRustDailyAggregatePlanner
+import com.healthmd.domain.exportengine.NativeTypeScriptSparseV5FramedPlanner
+import com.healthmd.domain.exportengine.NativeTypeScriptV5BoundPlanner
+import com.healthmd.domain.exportengine.QualifiedForegroundSparseV5Shadow
+import com.healthmd.domain.exportengine.QualifiedForegroundV5BoundShadow
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowEvidence
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowEvidenceSink
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowProcessHost
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport
+import com.healthmd.domain.exportengine.V5BoundComparison
+import com.healthmd.domain.model.ActivityData
+import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.FormatCustomization
+import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.UnitPreference
+import com.healthmd.export.ExportSignatureFixtures
+import com.healthmd.rawexport.allowsInteractiveRouteConsent
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import java.nio.file.Files
+import java.nio.file.Path
+import java.security.MessageDigest
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Locale
+import java.util.TimeZone
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, application = Application::class, sdk = [35],
+    shadows = [ForegroundDocumentsResolverShadow::class])
+class AnalyticalV5ForegroundPreviewTest {
+    private enum class Fault { NONE, RECOVERED, DUPLICATE, FOREIGN, CROSSED }
+
+    @Test fun comparesSparseAndRichPreviewsWithoutWriting() = withFixtures { rich, plans, sparsePlans ->
+        val first = rich.first()
+        val mixed = listOf(HealthData(first.date, activity = ActivityData(steps = checkNotNull(first.activity.steps))), rich.last())
+        for (capture in listOf(rich, mixed)) {
+            val native = if (capture === rich) plans else plans + sparsePlans
+            for (scope in V5BoundComparison.entries) {
+                for (days in listOf(1, 3)) {
+                    for (folder in listOf(false, true)) {
+                        verifyPreview(capture, native, scope, days, folder, stepsOnlyFirst = capture === mixed)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test fun keepsTheNativePreviewForUnqualifiedCapturesAndCrossedBindings() = withFixtures { data, plans, _ ->
+        for (fault in Fault.entries - Fault.NONE) {
+            verifyPreview(data, plans, V5BoundComparison.FOUR_FORMATS, if (fault == Fault.FOREIGN) 1 else 3, true, fault)
+        }
+    }
+
+    private fun withFixtures(
+        test: suspend (List<HealthData>, JsonObject, JsonObject) -> Unit,
+    ): Unit = runBlocking {
+        val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
+        assumeTrue(NativeTypeScriptSparseV5FramedPlanner.isEnabled() && library != null && Files.isRegularFile(Path.of(library)))
+        val key = "uniffi.component.healthmd_core_uniffi.libraryOverride"
+        val previous = System.getProperty(key)
+        val zone = TimeZone.getDefault()
+        val locale = Locale.getDefault()
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+            Locale.setDefault(Locale.US)
+            System.setProperty(key, requireNotNull(library))
+            val bytes = Files.readAllBytes(TypeScriptDailyShadowTestSupport.root().resolve(
+                "packages/healthmd-typescript/tests/fixtures/android-v5-rich-march16-native-capture-v1.json"))
+            assertEquals("7d135de1ad01428a4b6415d666f1d3acedc0747ca2871c264cb8683950cacfe2", sha(bytes))
+            val data = listOf(ExportSignatureFixtures.syntheticDay,
+                Json.decodeFromString(HealthData.serializer(), bytes.decodeToString(throwOnInvalidSequence = true)))
+            fun plans(name: String, digest: String): JsonObject {
+                val fixture = checkNotNull(javaClass.getResourceAsStream("/export-contract/$name.json")).use { it.readBytes() }
+                assertEquals(digest, sha(fixture))
+                return Json.parseToJsonElement(fixture.decodeToString()).jsonObject.getValue("plans").jsonObject
+            }
+            test(data, plans("android-v5-foreground-range-native-v1",
+                "72a2e946075d2d4255aea316cb9ee1db38cd1011025781b949e4d4695833328b"),
+                plans("android-v5-chunked-foreground-range-native-v1",
+                    "7f5c6cb5a3d7eb9b9bf71d3c614273736642826ba547a4f445ebdf4f46262e49"))
+        } finally {
+            TimeZone.setDefault(zone)
+            Locale.setDefault(locale)
+            if (previous == null) System.clearProperty(key) else System.setProperty(key, previous)
+        }
+    }
+
+    private suspend fun verifyPreview(
+        capture: List<HealthData>, expectedPlans: Map<String, JsonElement>, scope: V5BoundComparison,
+        days: Int, folder: Boolean, fault: Fault = Fault.NONE, stepsOnlyFirst: Boolean = false,
+    ) {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val store = Files.createTempDirectory("healthmd-v5-preview-settings-").toFile()
+        val storeScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true, secondDay = true)
+        try {
+            val destination = controller.get()
+            val initial = destination.outputBytesByPath()
+            val ids = destination.outputIdsByPath()
+            val originalSentinel = destination.sentinelBytes()
+            val settings = SettingsRepositoryImpl(PreferenceDataStoreFactory.create(scope = storeScope) {
+                store.resolve("export.preferences_pb")
+            }, context)
+            if (folder) settings.saveExportFolderUri(ForegroundOwnedDocumentsProvider.TREE_URI)
+            settings.setSleepDayAttribution(SleepDayAttribution.NIGHT_BEGINS)
+            settings.updateExportSettings(ExportSettings(exportFormat = scope.formats.first(), exportFormats = scope.formats.toSet(),
+                formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = UnitPreference.IMPERIAL)))
+            val saved = settings.getExportSettings()
+            val dates = List(days) { capture.first().date.plusDays(it.toLong()) }
+            val expectedOwners = if (fault == Fault.FOREIGN) listOf(capture.last().date)
+                else capture.map { it.date }.filter { it in dates }.sortedDescending()
+            val requests = mutableListOf<LocalDate>()
+            val provider = mockk<HealthConnectDataProvider>()
+            every { provider.providerId } returns "health_connect"
+            every { provider.isBeforeFirstUnlock() } returns false
+            coEvery { provider.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
+                val date = firstArg<List<LocalDate>>().single()
+                requests += date
+                val day = capture.firstOrNull { it.date == date }
+                when {
+                    fault == Fault.FOREIGN -> listOf(capture.last())
+                    fault == Fault.DUPLICATE && date == capture.first().date -> listOf(checkNotNull(day), day)
+                    else -> listOfNotNull(day)
+                }
+            }
+            val health = HealthRepositoryImpl(HealthProviderRegistry(provider), settings)
+            val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            val observed = mutableListOf<LocalDate>()
+            val sparseObserved = mutableListOf<LocalDate>()
+            var binding: ExportRenderInput? = null
+            var starts = 0
+            val sink = TypeScriptDailyShadowEvidenceSink(evidence::add)
+            suspend fun note(date: LocalDate) {
+                assertFalse(currentCoroutineContext().allowsInteractiveRouteConsent())
+                assertTrue(destination.outputDocumentIds.isEmpty())
+                observed += date
+            }
+            val bounded = QualifiedForegroundV5BoundShadow.observer(sink) { selection, request, input ->
+                note(request.data.date)
+                assertEquals(scope, selection)
+                checkNotNull(input.v5CapturedSemanticInput)
+                val candidate = if (observed.size == 2 && fault == Fault.CROSSED) checkNotNull(binding) else input
+                if (binding == null) binding = input
+                NativeTypeScriptV5BoundPlanner(selection) {
+                    starts++
+                    TypeScriptDailyShadowProcessHost(boundScope = selection, captured = true)
+                }.plan(request, candidate)
+            }
+            val core = HealthMdCoreService()
+            val sparse = QualifiedForegroundSparseV5Shadow.observer(sink) { request, original ->
+                note(request.data.date)
+                sparseObserved += request.data.date
+                val profile = AndroidExportProfile.android_analytical_v5
+                val registry = core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+                NativeTypeScriptSparseV5FramedPlanner(hostFactory = {
+                    starts++
+                    TypeScriptDailyShadowProcessHost()
+                }).planForeground(request, original, registry)
+            }
+            val native = TypeScriptDailyShadowTestSupport.nativePlanner()
+            val planner = AndroidDailyAggregateExportPlanner(
+                nativePlanner = native, rustPlanner = HealthMdRustDailyAggregatePlanner(coreService = core),
+                foregroundV5BoundShadowObserver = bounded, foregroundSparseV5TypeScriptShadowObserver = sparse,
+            )
+            val repository = ExportRepositoryImpl(FileExportManager(context), MarkdownExporter(), JsonExporter(),
+                CsvExporter(), ObsidianBasesExporter(), settings, dailyAggregatePlanner = planner)
+            val request = if (fault == Fault.RECOVERED) saved.copy(
+                executionSleepCaptureContext = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS),
+                executionSleepCaptureAuthorityIsFrozen = true,
+            ) else saved
+            val preview = ExportOrchestrator(health, repository).previewDates(dates, request)
+            assertEquals(dates.sortedDescending(), requests)
+            coVerify(exactly = 0) { provider.authorizeExerciseRouteConsent(any(), any(), any(), any(), any()) }
+            assertEquals(dates.size, preview.requestedDateCount)
+            assertEquals(expectedOwners.size, preview.previewedDateCount)
+            assertEquals(expectedOwners, preview.days.map { it.date })
+            assertFalse(preview.isTruncated)
+            assertFalse(preview.isRangeArtifact)
+            val expectedObserved = when (fault) {
+                Fault.NONE, Fault.CROSSED -> expectedOwners
+                Fault.DUPLICATE -> expectedOwners - capture.first().date
+                Fault.RECOVERED, Fault.FOREIGN -> emptyList()
+            }
+            assertEquals(expectedObserved, observed)
+            val usesSparseObserver = stepsOnlyFirst && scope in setOf(V5BoundComparison.RICH_JSON, V5BoundComparison.RICH_PAIR)
+            assertEquals(expectedObserved.filter { usesSparseObserver && it == capture.first().date }, sparseObserved)
+            assertEquals(expectedObserved.size - if (fault == Fault.CROSSED) 1 else 0, starts)
+            assertEquals(expectedObserved.size, evidence.size)
+            evidence.forEachIndexed { index, item ->
+                if (fault == Fault.CROSSED && index == 1) assertTrue(item is TypeScriptDailyShadowEvidence.Skipped)
+                else assertTrue((item as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+            }
+            for (day in preview.days) {
+                assertEquals(null, day.failureReason)
+                assertTrue(day.issues.isEmpty() && day.sideEffects.isEmpty())
+                assertEquals(scope.formats, day.files.map { it.format })
+                val rows = expectedPlans.getValue("${day.date}/${scope.formatMask}").jsonArray
+                assertEquals(rows.size, day.files.size)
+                for ((row, file) in rows.zip(day.files)) {
+                    val artifact = row.jsonObject
+                    assertEquals(artifact.getValue("relative_path").jsonPrimitive.content, file.relativePath)
+                    assertEquals(artifact.getValue("byte_count").jsonPrimitive.content.toInt(), file.byteCount)
+                    assertEquals(artifact.getValue("sha256").jsonPrimitive.content, sha(file.content.encodeToByteArray()))
+                }
+            }
+            assertTrue(destination.outputDocumentIds.isEmpty() && destination.outputModes.isEmpty())
+            assertEquals(ids, destination.outputIdsByPath())
+            assertArrayEquals(originalSentinel, destination.sentinelBytes())
+            val after = destination.outputBytesByPath()
+            assertEquals(initial.keys, after.keys)
+            for ((path, bytes) in initial) assertArrayEquals(bytes, after.getValue(path))
+        } finally {
+            storeScope.coroutineContext.job.cancelAndJoin()
+            controller.shutdown()
+            check(store.deleteRecursively())
+        }
+    }
+
+    private fun sha(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+}

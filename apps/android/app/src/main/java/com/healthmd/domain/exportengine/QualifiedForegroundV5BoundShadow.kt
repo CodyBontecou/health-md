@@ -2,6 +2,7 @@ package com.healthmd.domain.exportengine
 
 import android.content.Context
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportPreviewDay
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.FrontmatterConfiguration
@@ -48,11 +49,20 @@ internal object QualifiedForegroundV5BoundShadow {
         companion object Key : CoroutineContext.Key<Owner>
     }
 
-    suspend fun <T> withFreshOwner(data: HealthData, saved: ExportSettings, block: suspend () -> T): T {
+    suspend fun <T> withFreshOwner(data: HealthData, saved: ExportSettings, block: suspend () -> T): T =
+        withOwner(data, saved, currentCoroutineContext().allowsInteractiveRouteConsent(), block)
+
+    suspend fun withPreviewOwner(
+        data: HealthData, saved: ExportSettings, block: suspend () -> ExportPreviewDay,
+    ): ExportPreviewDay = withOwner(data, saved, allowed = true, block = block)
+
+    private suspend fun <T> withOwner(
+        data: HealthData, saved: ExportSettings, allowed: Boolean, block: suspend () -> T,
+    ): T {
         val context = currentCoroutineContext()
         if (context[Owner] != null) return withContext(Owner(null, null)) { block() }
         if (!NativeTypeScriptSparseV5FramedPlanner.isEnabled() ||
-            !context.allowsInteractiveRouteConsent() || !data.hasAnyData ||
+            !allowed || !data.hasAnyData ||
             saved.metricSelection.effectiveNativeDetailMetricIds.isNotEmpty()
         ) return block()
         val frontmatter = saved.formatCustomization.frontmatterConfig

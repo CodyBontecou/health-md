@@ -2,6 +2,7 @@ package com.healthmd.domain.exportengine
 
 import android.content.Context
 import com.healthmd.core.HealthMdCoreService
+import com.healthmd.domain.model.ExportPreviewDay
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
 import com.healthmd.rawexport.allowsInteractiveRouteConsent
@@ -17,8 +18,15 @@ internal object QualifiedForegroundSparseV5Shadow {
     }
 
     suspend fun <T> withFreshOwner(data: HealthData, settings: ExportSettings, block: suspend () -> T): T {
-        if (!currentCoroutineContext().allowsInteractiveRouteConsent() ||
-            !NativeTypeScriptSparseV5FramedPlanner.acceptsCapture(data, settings)) return block()
+        if (!currentCoroutineContext().allowsInteractiveRouteConsent()) return block()
+        return withOwner(data, settings, block)
+    }
+
+    suspend fun withPreviewOwner(data: HealthData, settings: ExportSettings, block: suspend () -> ExportPreviewDay): ExportPreviewDay =
+        withOwner(data, settings, block)
+
+    private suspend fun <T> withOwner(data: HealthData, settings: ExportSettings, block: suspend () -> T): T {
+        if (!NativeTypeScriptSparseV5FramedPlanner.acceptsCapture(data, settings)) return block()
         return withContext(Owner(data, settings)) { block() }
     }
 

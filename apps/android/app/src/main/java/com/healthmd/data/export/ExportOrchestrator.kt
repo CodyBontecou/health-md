@@ -396,8 +396,9 @@ class ExportOrchestrator(
         }
 
         val operationSettings = settings.withCaptureAuthority(captureContext)
-        val compareFreshFolderPreview = dates.size == 1 && settings.exportTarget == ExportTarget.DEVICE_FOLDER &&
-            settings.executionSleepCaptureContext == null && !settings.executionSleepCaptureAuthorityIsFrozen &&
+        val freshFolderPreview = settings.exportTarget == ExportTarget.DEVICE_FOLDER &&
+            settings.executionSleepCaptureContext == null && !settings.executionSleepCaptureAuthorityIsFrozen
+        val compareFreshFolderPreview = dates.size == 1 && freshFolderPreview &&
             QualifiedForegroundTypeScriptShadow.isQualifiedBuild() && operationSettings.includeMetadata &&
             QualifiedForegroundTypeScriptShadow.usesDefaultFlatStepFormats(operationSettings)
 
@@ -414,27 +415,37 @@ class ExportOrchestrator(
             } else {
                 try {
                     val effectiveSelection = settings.effectiveDataTypeSelection()
-                    val healthData = operationRepository.fetchHealthDataRange(
+                    val captured = operationRepository.fetchHealthDataRange(
                         dates = listOf(date),
                         dataTypes = effectiveSelection,
                         includeGranularData = settings.shouldFetchGranularData(),
                         detail = settings.captureDetailSelection(),
                         zoneId = captureContext.zoneId,
                         sleepDayAttributionOverride = captureContext.explicitSleepDayAttributionOverride,
-                    ).firstOrNull() ?: HealthData(date)
+                    )
+                    val healthData = captured.firstOrNull() ?: HealthData(date)
                     val filteredData = healthData.filtered(effectiveSelection).filtered(settings.metricSelection, captureContext)
 
                     if (!filteredData.hasAnyData) {
                         ExportPreviewDay(date = date, failureReason = ExportFailureReason.NO_HEALTH_DATA)
-                    } else if (compareFreshFolderPreview) {
-                        QualifiedForegroundTypeScriptShadow.withStepPreviewDay(date) {
-                            exportRepository.previewHealthData(filteredData, operationSettings)
-                        }
                     } else {
-                        QualifiedWakeDateV6PreviewShadow.withFreshOwner(dates.size, settings, operationSettings, filteredData) {
-                            QualifiedAnalyticalV7FolderShadow.withFreshOwner(normalizedDates.size, settings, operationSettings, filteredData) { data ->
-                                exportRepository.previewHealthData(data, operationSettings)
+                        suspend fun nativePreview(): ExportPreviewDay = if (compareFreshFolderPreview) {
+                            QualifiedForegroundTypeScriptShadow.withStepPreviewDay(date) {
+                                exportRepository.previewHealthData(filteredData, operationSettings)
                             }
+                        } else {
+                            QualifiedWakeDateV6PreviewShadow.withFreshOwner(dates.size, settings, operationSettings, filteredData) {
+                                QualifiedAnalyticalV7FolderShadow.withFreshOwner(normalizedDates.size, settings, operationSettings, filteredData) { data ->
+                                    exportRepository.previewHealthData(data, operationSettings)
+                                }
+                            }
+                        }
+                        if (freshFolderPreview && captured.singleOrNull()?.date == date) {
+                            QualifiedForegroundV5BoundShadow.withPreviewOwner(filteredData, settings) {
+                                QualifiedForegroundSparseV5Shadow.withPreviewOwner(filteredData, settings, ::nativePreview)
+                            }
+                        } else {
+                            nativePreview()
                         }
                     }
                 } catch (e: CancellationException) {
