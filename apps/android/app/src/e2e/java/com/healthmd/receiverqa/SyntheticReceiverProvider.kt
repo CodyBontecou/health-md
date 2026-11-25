@@ -1,10 +1,12 @@
 package com.healthmd.receiverqa
 
 import android.content.Context
+import android.os.Process
 import com.healthmd.data.health.HealthDataProvider
 import com.healthmd.data.health.RestorableHealthDataProvider
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.HealthData
+import com.healthmd.testing.TestMode
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -30,7 +32,12 @@ class SyntheticReceiverProvider(private val context: Context) : HealthDataProvid
     override suspend fun isAvailable() = true
     override suspend fun hasPermissions() = true
     override suspend fun hasHistoricalReadPermission() = true
-    override suspend fun hasBackgroundReadPermission() = true
+    override suspend fun hasBackgroundReadPermission(): Boolean {
+        val state = ReceiverQaState(context)
+        if (state.read()["deny_today_refresh_background"] != "true") return true
+        state.event("today_refresh_background_denied", "${Process.myPid()}:${TestMode.isActive}")
+        return false
+    }
     override suspend fun getEarliestDataDate(): LocalDate = LocalDate.of(2020, 1, 1)
     override fun isBeforeFirstUnlock() = false
     override suspend fun acceptedConnectionId(): String = GRANT

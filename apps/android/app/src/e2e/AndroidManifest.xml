@@ -7,6 +7,10 @@
     <application android:networkSecurityConfig="@xml/receiver_qa_network_security" tools:replace="android:networkSecurityConfig">
         <activity android:name="com.healthmd.receiverqa.ReceiverCoverageQaActivity" android:exported="true" />
         <activity
+            android:name="com.healthmd.receiverqa.TodayRefreshColdQaActivity"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <activity
             android:name=".widget.setup.WidgetSetupActivity"
             tools:node="remove" />
         <receiver
