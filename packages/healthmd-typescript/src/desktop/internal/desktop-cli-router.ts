@@ -1,6 +1,7 @@
 import {
   runBoundDirectJobStatus, type NativeDirectV1JobStatus, type NativeDirectV2JobStatus,
 } from "./direct-job-status.js";
+import { runBoundDirectSourceStatus, type NativeDirectSourceStatus } from "./direct-source-status.js";
 import { runExportExtractPreflight } from "./export-extract-preflight.js";
 import { runJobCommandPreflight } from "./job-command-preflight.js";
 import { runDesktopGroupDiscovery } from "./group-discovery.js";
@@ -67,6 +68,7 @@ type BoundAgentDataExecutor = (capability: unknown, output: DesktopOutput) => Pr
 export interface DesktopCapabilities {
   readonly directQuery?: NativeDesktopQueryCapability;
   readonly directV1JobStatus?: NativeDirectV1JobStatus;
+  readonly directSourceStatus?: NativeDirectSourceStatus;
   readonly directV2JobStatus?: NativeDirectV2JobStatus;
   readonly localAgentDataStdio?: NativeAgentDataStdioCapability;
   readonly localAgentDataIngestReplay?: NativeAgentDataIngestReplayCapability;
@@ -332,7 +334,11 @@ export async function runDesktopCliCore(
       return result.exitCode;
     }
   }
-  if (preflight !== undefined) {
+  if (preflight?.kind === "source") {
+    const exit = await runBoundDirectSourceStatus(capabilities, arguments_, output, preflight.human);
+    if (exit !== undefined) return exit;
+  }
+  if (preflight?.kind === "job") {
     const v1 = Object.getOwnPropertyDescriptor(capabilities, "directV1JobStatus");
     const v2 = Object.getOwnPropertyDescriptor(capabilities, "directV2JobStatus");
     const installed = (binding: PropertyDescriptor | undefined): binding is PropertyDescriptor =>

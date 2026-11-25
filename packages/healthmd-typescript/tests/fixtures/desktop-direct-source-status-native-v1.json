@@ -1,0 +1,388 @@
+{
+  "cases": [
+    {
+      "name": "ios-0",
+      "view": {
+        "installationId": "00112233-4455-6677-8899-aabbccddeeff",
+        "port": 1,
+        "protocolVersion": 1,
+        "source": {
+          "activeJobId": null,
+          "appActive": false,
+          "canTriggerExports": false,
+          "canTriggerRawExports": false,
+          "name": "iPhone 合成 & Ω 🧪",
+          "platform": "ios",
+          "protectedDataAvailable": false
+        },
+        "wakeEnrolled": false
+      },
+      "json": {
+        "bytes": 1036,
+        "sha256": "2bf634c834e01dd6487dccb39087950465e3f69e2e46cabc31416a03455b6b58"
+      },
+      "human-40": {
+        "bytes": 824,
+        "sha256": "4886c7819542d067f15e6fb4a07068f4c75cc3ecff43b24c0ef0f13b82b9f461"
+      },
+      "color-40": {
+        "bytes": 850,
+        "sha256": "d674e2fc09fee52c6e43c7996bed5d05ef99eb01b9ee279a75eb1c96f084b038"
+      },
+      "human-80": {
+        "bytes": 818,
+        "sha256": "bfa050777405b1a7e5afbe44ba88174dcaccdce38d277545224441e429dab19f"
+      },
+      "color-80": {
+        "bytes": 844,
+        "sha256": "aa1ced0073e78bc1cc94e9505bb8f07c15db5759f814f28824596c46f04b9312"
+      },
+      "human-160": {
+        "bytes": 818,
+        "sha256": "bfa050777405b1a7e5afbe44ba88174dcaccdce38d277545224441e429dab19f"
+      },
+      "color-160": {
+        "bytes": 844,
+        "sha256": "aa1ced0073e78bc1cc94e9505bb8f07c15db5759f814f28824596c46f04b9312"
+      }
+    },
+    {
+      "name": "ios-1",
+      "view": {
+        "installationId": "00112233-4455-6677-8899-aabbccddeeff",
+        "port": 51844,
+        "protocolVersion": 1,
+        "source": {
+          "activeJobId": null,
+          "appActive": true,
+          "canTriggerExports": false,
+          "canTriggerRawExports": false,
+          "name": "iPhone 合成 & Ω 🧪",
+          "platform": "ios",
+          "protectedDataAvailable": false
+        },
+        "wakeEnrolled": true
+      },
+      "json": {
+        "bytes": 1035,
+        "sha256": "7c0a6f6a61d89d6db15677f296ac912d484461019bbb95739968194b116dafc0"
+      },
+      "human-40": {
+        "bytes": 827,
+        "sha256": "2bfd6adfd33627f2eddc2f3977d46a2c341abf504794d09ee120430dacad0b1f"
+      },
+      "color-40": {
+        "bytes": 853,
+        "sha256": "8634ddff135b3056a02142505f0ed5b153593d581e4872ea4938fa102819d2c2"
+      },
+      "human-80": {
+        "bytes": 821,
+        "sha256": "7bd5271e7ff3b7383d69b4f7f342cf59fac0689e0fdaf884bfd57dfc1702a077"
+      },
+      "color-80": {
+        "bytes": 847,
+        "sha256": "202014ff0c5f52ebf17e5856546086d40eadea2a309d31192df906cd5c2df37e"
+      },
+      "human-160": {
+        "bytes": 821,
+        "sha256": "7bd5271e7ff3b7383d69b4f7f342cf59fac0689e0fdaf884bfd57dfc1702a077"
+      },
+      "color-160": {
+        "bytes": 847,
+        "sha256": "202014ff0c5f52ebf17e5856546086d40eadea2a309d31192df906cd5c2df37e"
+      }
+    },
+    {
+      "name": "ios-2",
+      "view": {
+        "installationId": "00112233-4455-6677-8899-aabbccddeeff",
+        "port": 65535,
+        "protocolVersion": 1,
+        "source": {
+          "activeJobId": null,
+          "appActive": true,
+          "canTriggerExports": true,
+          "canTriggerRawExports": true,
+          "name": "iPhone 合成 & Ω 🧪",
+          "platform": "ios",
+          "protectedDataAvailable": true
+        },
+        "wakeEnrolled": false
+      },
+      "json": {
+        "bytes": 1032,
+        "sha256": "d3169184aba7352f87a39bed43b7f45c36dbf5e121b52d425084f4d65b1458e7"
+      },
+      "human-40": {
+        "bytes": 836,
+        "sha256": "66468163f82e67b2c26e308e66e37c7e2ace85da1baab0a6d27dffd361498716"
+      },
+      "color-40": {
+        "bytes": 862,
+        "sha256": "ac5b2fa64405080d8594e79108fc7ab932060d65d9bb26de4b1f57f2379fadcc"
+      },
+      "human-80": {
+        "bytes": 830,
+        "sha256": "94b27d1c81a0a50b8ff01808e382c513643a6e0061a09cb0778a73c4f0109047"
+      },
+      "color-80": {
+        "bytes": 856,
+        "sha256": "ce88dc528b26c08a78d0f8d5b9ddd1d51fb5e2cba7a889da24e33e6e20e41426"
+      },
+      "human-160": {
+        "bytes": 830,
+        "sha256": "94b27d1c81a0a50b8ff01808e382c513643a6e0061a09cb0778a73c4f0109047"
+      },
+      "color-160": {
+        "bytes": 856,
+        "sha256": "ce88dc528b26c08a78d0f8d5b9ddd1d51fb5e2cba7a889da24e33e6e20e41426"
+      }
+    },
+    {
+      "name": "ios-3",
+      "view": {
+        "installationId": "00112233-4455-6677-8899-aabbccddeeff",
+        "port": 27774,
+        "protocolVersion": 1,
+        "source": {
+          "activeJobId": "12345678-1234-1234-1234-123456789abc",
+          "appActive": true,
+          "canTriggerExports": false,
+          "canTriggerRawExports": true,
+          "name": "iPhone 合成 & Ω 🧪",
+          "platform": "ios",
+          "protectedDataAvailable": true
+        },
+        "wakeEnrolled": true
+      },
+      "json": {
+        "bytes": 1099,
+        "sha256": "e81985d324f0e6a4cb36959e76a8ba1d9f6051a5d5c6e0e2eb9be9af73c9b449"
+      },
+      "human-40": {
+        "bytes": 899,
+        "sha256": "0038c7fed6f13b043d124e711bffecdd4dd8da4c80155f8a58c9e86f6014abf9"
+      },
+      "color-40": {
+        "bytes": 925,
+        "sha256": "21d6e3eb08cb613b58ec28f19ae892078740afcbd3cb463b70839ac2dffbf80a"
+      },
+      "human-80": {
+        "bytes": 889,
+        "sha256": "6559ab91ebf1fbea4b94bbeb5c92924b6aa35aaa247d438170dfb3409cf48e34"
+      },
+      "color-80": {
+        "bytes": 915,
+        "sha256": "de05f26423663722022888ab5a854a135f52686ba8c08d97702f05e58507a9b2"
+      },
+      "human-160": {
+        "bytes": 889,
+        "sha256": "6559ab91ebf1fbea4b94bbeb5c92924b6aa35aaa247d438170dfb3409cf48e34"
+      },
+      "color-160": {
+        "bytes": 915,
+        "sha256": "de05f26423663722022888ab5a854a135f52686ba8c08d97702f05e58507a9b2"
+      }
+    },
+    {
+      "name": "android-0",
+      "view": {
+        "installationId": "00112233-4455-6677-8899-aabbccddeeff",
+        "port": 1,
+        "protocolVersion": 2,
+        "source": {
+          "activeJobId": null,
+          "appActive": false,
+          "appVersion": "synthetic-42",
+          "availableProducts": [],
+          "exportInProgress": false,
+          "name": "Android 合成 & Ω 🧪",
+          "platform": "android",
+          "protectedDataAvailable": false
+        },
+        "wakeEnrolled": false
+      },
+      "json": {
+        "bytes": 761,
+        "sha256": "65ad020f551fe56f8bb52aa0459f7b57d77b4b469be9d2609cbfce1ced435d69"
+      },
+      "human-40": {
+        "bytes": 611,
+        "sha256": "588153d60af92d7aa30a9c7e4185f96d67aff2ba04b8a293ce0363d85148f127"
+      },
+      "color-40": {
+        "bytes": 637,
+        "sha256": "273ac03ed6595d0ad8e0aae6f286b836932d84cca96530cf471bdf026f23c4e6"
+      },
+      "human-80": {
+        "bytes": 607,
+        "sha256": "c348e8b73ac890782ba5d7e5689106c6a54c60311094d92d86bc28a6415e2bc0"
+      },
+      "color-80": {
+        "bytes": 633,
+        "sha256": "19f50b7af6939e5acdc0bf0a882b4f0e3573ce89ed149b70da8418428784464b"
+      },
+      "human-160": {
+        "bytes": 607,
+        "sha256": "c348e8b73ac890782ba5d7e5689106c6a54c60311094d92d86bc28a6415e2bc0"
+      },
+      "color-160": {
+        "bytes": 633,
+        "sha256": "19f50b7af6939e5acdc0bf0a882b4f0e3573ce89ed149b70da8418428784464b"
+      }
+    },
+    {
+      "name": "android-1",
+      "view": {
+        "installationId": "00112233-4455-6677-8899-aabbccddeeff",
+        "port": 51844,
+        "protocolVersion": 2,
+        "source": {
+          "activeJobId": null,
+          "appActive": true,
+          "appVersion": "synthetic-42",
+          "availableProducts": [
+            "generated_files_v1"
+          ],
+          "exportInProgress": false,
+          "name": "Android 合成 & Ω 🧪",
+          "platform": "android",
+          "protectedDataAvailable": false
+        },
+        "wakeEnrolled": true
+      },
+      "json": {
+        "bytes": 793,
+        "sha256": "be82c6203ab04a3a841ced9ff7cd0e8c6b4ecb8d8a3a71ff0ff4ea6dae22a0f5"
+      },
+      "human-40": {
+        "bytes": 631,
+        "sha256": "5de8946a535246735b86c68706173c431e7540deebf12b1fd11ab6fc6bbb7973"
+      },
+      "color-40": {
+        "bytes": 657,
+        "sha256": "d104042d7121ca0eefe66b4ed74a1f6a3612b4f39cc20fdc7820d80dab88546f"
+      },
+      "human-80": {
+        "bytes": 627,
+        "sha256": "a924e0a5ab4e3531ebd174e2e72cb6aad0f95751a40b697fff47518aa8dbc350"
+      },
+      "color-80": {
+        "bytes": 653,
+        "sha256": "4cb7ee095259b21777abf78bff36829e2544fea65b11813c4a983d5a6f01bd2f"
+      },
+      "human-160": {
+        "bytes": 627,
+        "sha256": "a924e0a5ab4e3531ebd174e2e72cb6aad0f95751a40b697fff47518aa8dbc350"
+      },
+      "color-160": {
+        "bytes": 653,
+        "sha256": "4cb7ee095259b21777abf78bff36829e2544fea65b11813c4a983d5a6f01bd2f"
+      }
+    },
+    {
+      "name": "android-2",
+      "view": {
+        "installationId": "00112233-4455-6677-8899-aabbccddeeff",
+        "port": 65535,
+        "protocolVersion": 2,
+        "source": {
+          "activeJobId": null,
+          "appActive": true,
+          "appVersion": "synthetic-42",
+          "availableProducts": [
+            "android_daily_records_v1",
+            "android_provider_native_snapshot_v1",
+            "generated_files_v1"
+          ],
+          "exportInProgress": false,
+          "name": "Android 合成 & Ω 🧪",
+          "platform": "android",
+          "protectedDataAvailable": true
+        },
+        "wakeEnrolled": false
+      },
+      "json": {
+        "bytes": 874,
+        "sha256": "4ef00fcd4771dd43831ef78589a24189fc22574079c55ed5cca6f30fca18d3be"
+      },
+      "human-40": {
+        "bytes": 717,
+        "sha256": "a835a1be5c8ee483218a48d207fe20ed585d881ba5aee7c379e24568c019fe98"
+      },
+      "color-40": {
+        "bytes": 743,
+        "sha256": "f6f4bde8463071669fa6548d935bf554f35185ccc5a9b4a09befe027e4ac2201"
+      },
+      "human-80": {
+        "bytes": 709,
+        "sha256": "1279079f4d3dac0677cff1adbb09be1f5d9fcb07d1df29fa1b0ae050b4e674d6"
+      },
+      "color-80": {
+        "bytes": 735,
+        "sha256": "e209a4b8590a34c3ecf0069cd5f19b9288049b5b4780c5385ef2b427206e3900"
+      },
+      "human-160": {
+        "bytes": 709,
+        "sha256": "1279079f4d3dac0677cff1adbb09be1f5d9fcb07d1df29fa1b0ae050b4e674d6"
+      },
+      "color-160": {
+        "bytes": 735,
+        "sha256": "e209a4b8590a34c3ecf0069cd5f19b9288049b5b4780c5385ef2b427206e3900"
+      }
+    },
+    {
+      "name": "android-3",
+      "view": {
+        "installationId": "00112233-4455-6677-8899-aabbccddeeff",
+        "port": 27774,
+        "protocolVersion": 2,
+        "source": {
+          "activeJobId": "12345678-1234-1234-1234-123456789abc",
+          "appActive": true,
+          "appVersion": "synthetic-42",
+          "availableProducts": [
+            "generated_files_v1",
+            "android_daily_records_v1",
+            "generated_files_v1"
+          ],
+          "exportInProgress": true,
+          "name": "Android 合成 & Ω 🧪",
+          "platform": "android",
+          "protectedDataAvailable": true
+        },
+        "wakeEnrolled": true
+      },
+      "json": {
+        "bytes": 887,
+        "sha256": "74d569a97cd614e82e6ea7a67960af8bd12912ea7496159a0ac737559fd6573c"
+      },
+      "human-40": {
+        "bytes": 713,
+        "sha256": "c3817c92ef3db94077eccf6c014e15d221809345ddbca8de4f292ad43d9021d1"
+      },
+      "color-40": {
+        "bytes": 739,
+        "sha256": "5f32d49740355fdff4f8933d6c1f26317242494f151b8527622040da94ad5829"
+      },
+      "human-80": {
+        "bytes": 707,
+        "sha256": "ae2e421acb4383d4c67c7b06593de8acc5ca691d3b29b10598516128d4bf4337"
+      },
+      "color-80": {
+        "bytes": 733,
+        "sha256": "0d36b430cf7097e63c8e68efdf6a7c4e61f633f0781a1106a9a25ff46b7df99f"
+      },
+      "human-160": {
+        "bytes": 707,
+        "sha256": "ae2e421acb4383d4c67c7b06593de8acc5ca691d3b29b10598516128d4bf4337"
+      },
+      "color-160": {
+        "bytes": 733,
+        "sha256": "0d36b430cf7097e63c8e68efdf6a7c4e61f633f0781a1106a9a25ff46b7df99f"
+      }
+    }
+  ],
+  "rustMainSha256": "db38479d057c75bfda93915de8e123548a3a46738209b9f635863c7b3ca72aa2",
+  "rustOutputSha256": "49b21a5d23736047fb23af3bf183f45c18803dfa4b6eda0498383cbe89ec0115"
+}
