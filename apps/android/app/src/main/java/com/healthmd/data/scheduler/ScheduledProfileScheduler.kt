@@ -254,9 +254,10 @@ class ScheduledProfileScheduler @Inject constructor(
 
     private fun nextOccurrence(entry: ScheduledProfileEntry): Instant? {
         val now = System.currentTimeMillis()
-        val next = ScheduledProfileOccurrenceMath.nextOccurrence(entry, now)
-        ScheduledProfileRefreshShadow.observe(context, entry, now, ScheduledProfileRefreshShadow.Phase.NEXT)
-        return next
+        val next = ScheduledProfileOccurrenceMath.nextOccurrences(entry, now)
+        ScheduledProfileRefreshShadow.observe(context, entry, now,
+            ScheduledProfileOccurrenceMath.RefreshObservation.Next(next.refresh))
+        return next.earliest
     }
 
     /** Cancels runtime work and removes the persisted row without an alarm-admission gap. */

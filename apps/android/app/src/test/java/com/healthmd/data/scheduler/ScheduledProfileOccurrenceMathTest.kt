@@ -1,5 +1,6 @@
 package com.healthmd.data.scheduler
 
+import com.healthmd.data.scheduler.ScheduledProfileOccurrenceMath.RefreshObservation
 import com.healthmd.domain.model.ExportTarget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -540,6 +541,29 @@ class ScheduledProfileOccurrenceMathTest {
     }
 
     @Test
+    fun `fresh refresh comparison uses the actual observed branch including absence`() {
+        val day = LocalDate.of(2026, 8, 10)
+        val configured = entry(todayRefreshEnabled = true)
+        val now = millisOf(day, LocalTime.of(10, 0))
+        val next = ScheduledProfileOccurrenceMath.nextOccurrences(configured, now)
+        val due = requireNotNull(ScheduledProfileOccurrenceMath.dueOccurrence(configured, now))
+        val observedNext = requireNotNull(ScheduledProfileOccurrenceMath.refreshComparison(
+            configured, now, RefreshObservation.Next(next.refresh),
+        ))
+        val observedDue = requireNotNull(ScheduledProfileOccurrenceMath.refreshComparison(
+            configured, now, RefreshObservation.Due(due),
+        ))
+        assertEquals(observedNext, observedDue)
+        assertEquals(millisOf(day, LocalTime.of(11, 0)), observedNext.next)
+        assertEquals(millisOf(day), observedDue.due)
+
+        val missingNext = ScheduledProfileOccurrenceMath.refreshComparison(configured, now, RefreshObservation.Next(null))
+        val missingDue = ScheduledProfileOccurrenceMath.refreshComparison(configured, now, RefreshObservation.Due(null))
+        assertEquals(observedNext.copy(next = null), missingNext)
+        assertEquals(observedDue.copy(due = null), missingDue)
+    }
+
+    @Test
     fun `residual group is returned without merging a due refresh slot`() {
         val now = millisOf(LocalDate.of(2026, 8, 10), LocalTime.of(12, 0))
         val residualDate = LocalDate.of(2026, 8, 2)
@@ -564,6 +588,7 @@ class ScheduledProfileOccurrenceMathTest {
         assertEquals(listOf(residualDate), due!!.exportDates)
         assertNull(due.refreshSlotMillis)
         assertEquals(residual, due.pendingExport)
+        assertNull(ScheduledProfileOccurrenceMath.refreshComparison(due.entry, now, RefreshObservation.Due(due)))
     }
 
     @Test

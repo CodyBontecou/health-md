@@ -259,10 +259,15 @@ object ScheduledProfileOccurrenceMath {
      * same-day refresh slot when Today Refresh is enabled and comes first. Arming calls this so
      * one alarm covers whichever occurrence is earliest.
      */
-    fun nextOccurrence(entry: ScheduledProfileEntry, nowMillis: Long): Instant? {
+    fun nextOccurrence(entry: ScheduledProfileEntry, nowMillis: Long): Instant? =
+        nextOccurrences(entry, nowMillis).earliest
+
+    internal data class NextOccurrences(val earliest: Instant?, val refresh: Instant?)
+
+    internal fun nextOccurrences(entry: ScheduledProfileEntry, nowMillis: Long): NextOccurrences {
         val cadenceNext = cadenceBoundary(entry, nowMillis, next = true)
         val refreshNext = nextRefreshOccurrence(entry, nowMillis)
-        return listOfNotNull(cadenceNext, refreshNext).minOrNull()
+        return NextOccurrences(listOfNotNull(cadenceNext, refreshNext).minOrNull(), refreshNext)
     }
 
     /**
@@ -312,14 +317,31 @@ object ScheduledProfileOccurrenceMath {
         val due: Long?,
     )
 
-    internal fun refreshComparison(entry: ScheduledProfileEntry, nowMillis: Long): RefreshComparison {
+    internal sealed interface RefreshObservation {
+        data class Next(val refresh: Instant?) : RefreshObservation
+        data class Due(val occurrence: ScheduledProfileEntry.DueOccurrence?) : RefreshObservation
+    }
+
+    internal fun refreshComparison(
+        entry: ScheduledProfileEntry,
+        nowMillis: Long,
+        observed: RefreshObservation,
+    ): RefreshComparison? {
+        // A frozen retry belongs to its original boundary and is outside the fresh refresh policy.
+        if (observed is RefreshObservation.Due && observed.occurrence?.pendingExport != null) return null
         val zone = entry.zone
         val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
         return RefreshComparison(
             todaySlots = refreshSlots(entry, today, zone).map(Instant::toEpochMilli).toList(),
             tomorrowPreferred = refreshTime(today.plusDays(1), entry.hour * 60 + entry.minute, zone).toEpochMilli(),
-            next = nextRefreshOccurrence(entry, nowMillis)?.toEpochMilli(),
-            due = dueRefreshSlotMillis(entry, nowMillis),
+            next = when (observed) {
+                is RefreshObservation.Next -> observed.refresh?.toEpochMilli()
+                is RefreshObservation.Due -> nextRefreshOccurrence(entry, nowMillis)?.toEpochMilli()
+            },
+            due = when (observed) {
+                is RefreshObservation.Next -> dueRefreshSlotMillis(entry, nowMillis)
+                is RefreshObservation.Due -> observed.occurrence?.refreshSlotMillis
+            },
         )
     }
 
