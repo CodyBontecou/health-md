@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.healthmd.BuildConfig
 import com.healthmd.R
 import com.healthmd.presentation.common.LocalAppFolderName
 import com.healthmd.rawexport.ExportMode
@@ -205,18 +206,21 @@ fun AutomationComposerScreen(
                 if (listLayout) {
                     ComposerTokenList(values = values, onToken = onToken)
                 } else {
-                    ComposerSentenceView(
-                        template = stringResource(
-                            when {
-                                rawSnapshot && ComposerSentence.isMultiDay(row.entry) -> R.string.automation_summary_multi
-                                rawSnapshot -> R.string.automation_summary_single
-                                ComposerSentence.isMultiDay(row.entry) -> R.string.composer_template_multi
-                                else -> R.string.composer_template_single
-                            },
-                        ),
-                        values = values,
-                        onToken = onToken,
+                    val template = stringResource(
+                        when {
+                            rawSnapshot && ComposerSentence.isMultiDay(row.entry) -> R.string.automation_summary_multi
+                            rawSnapshot -> R.string.automation_summary_single
+                            ComposerSentence.isMultiDay(row.entry) -> R.string.composer_template_multi
+                            else -> R.string.composer_template_single
+                        },
                     )
+                    if (rawSnapshot || !BuildConfig.AUTOMATION_SENTENCE_SURFACE) {
+                        ComposerSentenceView(template, values, onToken)
+                    } else {
+                        SyntheticAutomationSentence(template, values, composerActionLabels(), onToken) {
+                            ComposerSentenceView(template, values, onToken)
+                        }
+                    }
                 }
             }
             val fields: @Composable () -> Unit = {
@@ -357,14 +361,7 @@ private fun words(text: String): List<String> {
 @Composable
 private fun ComposerTokenList(values: ComposerValues, onToken: (ComposerToken) -> Unit) {
     val colors = LocalGeistColors.current
-    val labels = mapOf(
-        ComposerToken.WHEN to stringResource(R.string.composer_label_when),
-        ComposerToken.RANGE to stringResource(R.string.composer_label_range),
-        ComposerToken.METRICS to stringResource(R.string.automation_detail_metrics),
-        ComposerToken.WHERE to stringResource(R.string.automation_detail_destination),
-        ComposerToken.FORMATS to stringResource(R.string.automation_detail_formats),
-        ComposerToken.NOTE to stringResource(R.string.composer_label_note),
-    )
+    val labels = composerActionLabels()
     Column(Modifier.fillMaxWidth().padding(top = GeistSpacing.space3), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         val tokens = ComposerToken.entries.filter { it in values.values }
         tokens.forEachIndexed { index, token ->
@@ -384,6 +381,16 @@ private fun ComposerTokenList(values: ComposerValues, onToken: (ComposerToken) -
         }
     }
 }
+
+@Composable
+private fun composerActionLabels(): Map<ComposerToken, String> = mapOf(
+    ComposerToken.WHEN to stringResource(R.string.composer_label_when),
+    ComposerToken.RANGE to stringResource(R.string.composer_label_range),
+    ComposerToken.METRICS to stringResource(R.string.automation_detail_metrics),
+    ComposerToken.WHERE to stringResource(R.string.automation_detail_destination),
+    ComposerToken.FORMATS to stringResource(R.string.automation_detail_formats),
+    ComposerToken.NOTE to stringResource(R.string.composer_label_note),
+)
 
 @Composable
 private fun ComposerPreviewCard(state: ComposerPreviewState) {

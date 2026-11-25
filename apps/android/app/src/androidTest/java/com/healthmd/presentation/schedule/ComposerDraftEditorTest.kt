@@ -4,6 +4,8 @@ import android.content.Intent
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.TextView
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -36,6 +38,7 @@ import com.healthmd.sharedsetup.SharedSetupInstrumentationEntryPoint
 import com.healthmd.testing.TestMode
 import dagger.hilt.android.EntryPointAccessors
 import java.time.ZoneId
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -49,6 +52,84 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ComposerDraftEditorTest {
     @get:Rule val compose = createEmptyComposeRule()
+
+    @Test fun guardedReactSentenceStagesNativeNoteAndSavesItOnce() {
+        assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.AUTOMATION_SENTENCE_SURFACE)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        assertEquals("com.healthmd.android.e2e", context.packageName)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(TestMode.EXTRA_ENABLED, true)
+            putExtra(TestMode.KEY_HAS_COMPLETED_ONBOARDING, true)
+            putExtra(TestMode.KEY_HEALTH_AUTHORIZED, false)
+            putExtra(MainActivity.EXTRA_START_ROUTE, NavDestination.AUTOMATIONS.route)
+        }
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+            assertTrue(TestMode.isActive)
+            assertFalse(TestMode.healthAuthorized)
+            val access = EntryPointAccessors.fromApplication(context, SharedSetupInstrumentationEntryPoint::class.java)
+            val repository = access.exportProfileRepository()
+            val settings = ExportSettings(
+                exportMode = ExportMode.COMPATIBILITY,
+                exportFormats = setOf(ExportFormat.MARKDOWN),
+                metricSelection = MetricSelectionState(enabledMetrics = setOf("steps")),
+                dailyNoteInjection = DailyNoteInjectionSettings(enabled = false, folderPath = "Synthetic"),
+            )
+            val profile = runBlocking {
+                withTimeout(10_000) {
+                    access.settingsRepository().setPreventAccidentalChanges(false)
+                    repository.add(
+                        name = "Synthetic React composer",
+                        settingsSnapshotJson = AndroidExportSettingsSnapshotCodec.encodeCanonical(
+                            AndroidExportSettingsSnapshot.capture(settings, pin = null, zone = ZoneId.of("UTC")),
+                        ),
+                        target = ExportTarget.DEVICE_FOLDER,
+                    )
+                }
+            }
+            fun savedNote(): Boolean = runBlocking {
+                withTimeout(10_000) {
+                    AndroidExportSettingsSnapshotCodec.decode(
+                        requireNotNull(repository.profileById(profile.id)).settingsSnapshotJson,
+                    ).dailyNoteInjection.enabled
+                }
+            }
+            fun awaitReactSentence(note: String) {
+                compose.waitUntil(timeoutMillis = 30_000) {
+                    val matches = AtomicBoolean()
+                    scenario.onActivity { activity ->
+                        val sentence = activity.window.decorView.findViewWithTag<TextView>("automation-composer-react-sentence")
+                        matches.set(sentence != null && sentence.height > 0 && note in sentence.text &&
+                            sentence.contentDescription?.toString() == sentence.text.toString())
+                    }
+                    matches.get()
+                }
+            }
+            try {
+                awaitText(profile.name)
+                compose.onNodeWithText(profile.name).performScrollTo().performClick()
+                compose.onNodeWithTag(AutomationDetailTags.EDIT_SENTENCE).performScrollTo().performClick()
+                awaitReactSentence(context.getString(R.string.composer_note_leave))
+                val dispatched = AtomicBoolean()
+                scenario.onActivity { activity ->
+                    val sentence = activity.window.decorView.findViewWithTag<TextView>("automation-composer-react-sentence")
+                    val label = context.getString(R.string.composer_label_note)
+                    val action = sentence.createAccessibilityNodeInfo().actionList.singleOrNull {
+                        it.label?.toString() == label && it.id != AccessibilityNodeInfo.ACTION_CLICK
+                    }
+                    dispatched.set(action != null && sentence.performAccessibilityAction(action.id, android.os.Bundle()))
+                }
+                assertTrue(dispatched.get())
+                awaitReactSentence(context.getString(R.string.composer_note_update))
+                assertFalse(savedNote())
+                compose.onNodeWithText(context.getString(R.string.composer_save)).performClick()
+                compose.waitUntil(timeoutMillis = 15_000) { savedNote() }
+                compose.onNodeWithTag(AutomationDetailTags.EDIT_SENTENCE).assertExists()
+            } finally {
+                runBlocking { withTimeout(10_000) { repository.delete(profile.id) } }
+            }
+        }
+    }
 
     @Test fun syntheticDraftsCompareAndPersistOnlyOnSave() {
         assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW)

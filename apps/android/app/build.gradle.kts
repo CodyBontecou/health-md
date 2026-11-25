@@ -47,6 +47,20 @@ val exportEngineApiV1FrozenV4 = configuredEngineMode("EXPORT_ENGINE_API_V1_FROZE
 val directProtocolEngine = configuredEngineMode("DIRECT_PROTOCOL_ENGINE")
 val composerDraftShadow = providers.gradleProperty("healthmd.syntheticComposerDraftShadow")
     .map(String::toBooleanStrict).getOrElse(false)
+val automationSentenceSurface = providers.gradleProperty("healthmd.syntheticAutomationSentenceSurface")
+    .map(String::toBooleanStrict).getOrElse(false)
+val automationSentenceSurfaceAssets = layout.buildDirectory.dir("generated/synthetic-automation-sentence-surface-assets")
+val bundleAutomationSentenceSurface = tasks.register<Exec>("bundleSyntheticAutomationSentenceSurface") {
+    val runtime = rootProject.layout.projectDirectory.dir("../apple/typescript-runtime")
+    val shared = rootProject.layout.projectDirectory.dir("../../packages/healthmd-typescript")
+    workingDir(runtime)
+    inputs.files(fileTree(runtime) { include("fixtures/**", "*.cjs", "package*.json", "tsconfig.fixture.json") })
+    inputs.files(fileTree(shared) { include("mobile/**", "src/operations/internal/automation-sentence.ts") })
+    val asset = automationSentenceSurfaceAssets.map { it.file("healthmd-automation-sentence-surface.android.js") }
+    outputs.file(asset)
+    doFirst { asset.get().asFile.parentFile.mkdirs() }
+    commandLine("npm", "run", "bundle:sentence-surface", "--", "--platform", "android", "--out", asset.get().asFile.absolutePath)
+}
 val profileOverlapShadow = providers.gradleProperty("healthmd.syntheticProfileOverlapShadow")
     .map(String::toBooleanStrict).getOrElse(false)
 val profileOverlapAssets = layout.buildDirectory.dir("generated/synthetic-profile-overlap-assets")
@@ -94,6 +108,7 @@ val instrumentedTestBuildType = providers.gradleProperty("healthmdInstrumentedTe
 val ciAbi = providers.gradleProperty("healthmd.ciAbi").orNull?.also {
     require(it in setOf("arm64-v8a", "x86_64")) { "healthmd.ciAbi must be arm64-v8a or x86_64" }
 }
+require(!automationSentenceSurface || ciAbi != null) { "Select the synthetic automation sentence ABI with healthmd.ciAbi" }
 
 android {
     namespace = "com.healthmd"
@@ -112,6 +127,7 @@ android {
         // Launch-scoped UI test mode (com.healthmd.testing.TestMode); only the isolated e2e app honors it.
         buildConfigField("boolean", "TEST_MODE_AVAILABLE", "false")
         buildConfigField("boolean", "COMPOSER_DRAFT_SHADOW", "false")
+        buildConfigField("boolean", "AUTOMATION_SENTENCE_SURFACE", "false")
         buildConfigField("boolean", "PROFILE_OVERLAP_SHADOW", "false")
         // Clinic access stays hidden until it launches; existing sponsorships keep working.
         buildConfigField("boolean", "CLINIC_ACCESS_ENABLED", "false")
@@ -219,12 +235,19 @@ android {
             versionNameSuffix = "-e2e"
             buildConfigField("boolean", "TEST_MODE_AVAILABLE", "true")
             buildConfigField("boolean", "COMPOSER_DRAFT_SHADOW", composerDraftShadow.toString())
+            buildConfigField("boolean", "AUTOMATION_SENTENCE_SURFACE", automationSentenceSurface.toString())
             buildConfigField("boolean", "PROFILE_OVERLAP_SHADOW", profileOverlapShadow.toString())
             matchingFallbacks += listOf("debug")
         }
     }
 
     if (composerDraftShadow) sourceSets.getByName("e2e").assets.srcDir(composerDraftAssets)
+    if (automationSentenceSurface) {
+        sourceSets.getByName("e2e").assets.srcDir(automationSentenceSurfaceAssets)
+        sourceSets.getByName("e2e").jniLibs.srcDir(
+            project(":typescript-host").layout.buildDirectory.dir("generated/automation-sentence-ui-test-jni"),
+        )
+    }
     if (profileOverlapShadow) sourceSets.getByName("e2e").assets.srcDir(profileOverlapAssets)
 
     compileOptions {
@@ -263,6 +286,14 @@ android {
 if (composerDraftShadow) {
     tasks.matching { it.name.startsWith("merge") && it.name.endsWith("E2eAssets") }.configureEach {
         dependsOn(packageComposerDraftShadow)
+    }
+}
+if (automationSentenceSurface) {
+    tasks.matching { it.name.startsWith("merge") && it.name.endsWith("E2eAssets") }.configureEach {
+        dependsOn(bundleAutomationSentenceSurface)
+    }
+    tasks.matching { it.name.startsWith("merge") && it.name.endsWith("E2eJniLibFolders") }.configureEach {
+        dependsOn(":typescript-host:linkAutomationSentenceUiBootstrap")
     }
 }
 if (profileOverlapShadow) {

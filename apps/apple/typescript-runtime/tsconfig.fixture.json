@@ -16,5 +16,5 @@
       "react-native": ["./node_modules/react-native"]
     }
   },
-  "include": ["fixtures/automation-sentence.tsx"]
+  "include": ["fixtures/*.tsx"]
 }

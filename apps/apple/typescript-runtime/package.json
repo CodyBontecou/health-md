@@ -16,6 +16,7 @@
   },
   "scripts": {
     "check:sentence-fixture": "node ../../../packages/healthmd-typescript/node_modules/typescript/lib/tsc.js -p tsconfig.fixture.json",
-    "bundle:sentence-fixture": "metro build fixtures/automation-sentence.tsx --config metro.config.cjs --dev=false --minify=true --max-workers=2"
+    "bundle:sentence-fixture": "metro build fixtures/automation-sentence.tsx --config metro.config.cjs --dev=false --minify=true --max-workers=2",
+    "bundle:sentence-surface": "metro build fixtures/automation-sentence-surface.tsx --config metro.config.cjs --dev=false --minify=true --max-workers=2"
   }
 }
