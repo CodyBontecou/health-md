@@ -501,10 +501,18 @@ python3 apps/cli/scripts/prepare-signed-credential-upgrade.py --target "$target"
   --candidate "$candidate_archive" "$candidate_sha256"
 ```
 
-The offline receipt records the exact archive and executable digests. On the matching native
-host, verify the signatures and release identities of both packages, then check the same
-synthetic credential with the previous executable, the candidate, and the restored previous
-executable in a disposable OS account. Record native execution and installer rollback separately.
+The offline receipt records the exact archive and executable digests. To run the macOS rehearsal,
+sign in to an authorized disposable macOS account on the matching architecture with a dedicated,
+unlocked default Keychain and an unused Direct CLI credential slot. Add
+`--macos-disposable-account "$disposable_username" "$absolute_default_keychain"` to the same
+command. The rehearsal verifies both packages' Developer ID identities before it accesses the
+Keychain. It seeds one synthetic credential with the predecessor's ACL, runs the previous,
+candidate, and restored previous CLI at the same executable path, then removes the fixture and
+checks that the slot is empty. If the guest is interrupted, discard it before retrying. Record
+installer and Gatekeeper qualification separately from this executable-level rehearsal.
+
+On Windows, verify the signatures and release identities of both packages and exercise the same
+old, candidate, and restored-old sequence in an authorized disposable account.
 
 `HEALTHMD_CLI_DATA_DIR` isolates file state, not the operating system's credential namespace.
 An ad-hoc-signed macOS debug binary may receive prompt-free `direct_storage_unavailable` when

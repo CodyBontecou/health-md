@@ -32,7 +32,7 @@ def digest(path: Path) -> str:
     return result.hexdigest()
 
 
-def inspect_archive(pin: list[str], target: str, label: str, scratch: Path) -> dict:
+def inspect_archive(pin: list[str], target: str, label: str, scratch: Path) -> tuple[dict, dict]:
     value, expected_digest = pin
     extension, suffix = TARGETS[target]
     basename = f"healthmd-cli-{target}{extension}"
@@ -68,6 +68,7 @@ def inspect_archive(pin: list[str], target: str, label: str, scratch: Path) -> d
     if result.returncode:
         raise ValueError(f"{label} archive failed safe extraction")
     executables = {}
+    paths = {}
     parents = set()
     for role in ("healthmd", "healthmd-mcp"):
         name = role + suffix
@@ -79,10 +80,11 @@ def inspect_archive(pin: list[str], target: str, label: str, scratch: Path) -> d
         if not size or (not suffix and (executable.stat().st_mode & 0o111) == 0):
             raise ValueError(f"{label} archive has an invalid {name}")
         parents.add(executable.parent)
+        paths[role] = executable
         executables[role] = {"bytes": size, "sha256": digest(executable)}
     if len(parents) != 1:
         raise ValueError(f"{label} archive separates the two executable roles")
-    return {"archive_sha256": expected_digest, "executables": executables}
+    return {"archive_sha256": expected_digest, "executables": executables}, paths
 
 
 def main() -> int:
@@ -90,21 +92,37 @@ def main() -> int:
     parser.add_argument("--target", choices=TARGETS, required=True)
     for label in ("old", "candidate"):
         parser.add_argument(f"--{label}", nargs=2, metavar=("ARCHIVE", "SHA256"), required=True)
+    parser.add_argument("--macos-disposable-account", nargs=2, metavar=("USERNAME", "DEFAULT_KEYCHAIN"),
+                        help="Run the native rehearsal in the specified disposable macOS account")
     args = parser.parse_args()
     try:
         if args.old[1] == args.candidate[1]:
             raise ValueError("old and candidate archives require distinct SHA-256 pins")
+        if args.macos_disposable_account and (sys.platform != "darwin" or not args.target.endswith("-apple-darwin")):
+            raise ValueError("native rehearsal requires a matching macOS host and archive target")
+        runtime = None
         with TemporaryDirectory(prefix="healthmd-credential-upgrade-") as directory:
             scratch = Path(directory)
-            old = inspect_archive(args.old, args.target, "old", scratch)
-            candidate = inspect_archive(args.candidate, args.target, "candidate", scratch)
-        if old["executables"]["healthmd"] == candidate["executables"]["healthmd"]:
-            raise ValueError("old and candidate archives contain the same healthmd executable")
+            old, old_paths = inspect_archive(args.old, args.target, "old", scratch)
+            candidate, candidate_paths = inspect_archive(args.candidate, args.target, "candidate", scratch)
+            if old["executables"]["healthmd"] == candidate["executables"]["healthmd"]:
+                raise ValueError("old and candidate archives contain the same healthmd executable")
+            if args.macos_disposable_account:
+                import macos_credential_upgrade
+
+                runtime = macos_credential_upgrade.rehearse(
+                    args.target, *args.macos_disposable_account, scratch,
+                    ((old_paths, old["executables"]), (candidate_paths, candidate["executables"])), digest,
+                )
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"signed credential upgrade preflight failed: {error}\n")
-    print(json.dumps({"schema": "healthmd.signed_credential_upgrade_preflight", "schema_version": 1,
-                      "target": args.target, "old": old, "candidate": candidate,
-                      "native_signature_verified": False, "native_credentials_exercised": False}, sort_keys=True))
+    receipt = {"schema": "healthmd.signed_credential_upgrade_preflight", "schema_version": 1,
+               "target": args.target, "old": old, "candidate": candidate,
+               "native_signature_verified": runtime is not None, "native_credentials_exercised": runtime is not None}
+    if runtime is not None:
+        receipt["schema"] = "healthmd.signed_credential_upgrade_rehearsal"
+        receipt["rehearsal"] = runtime
+    print(json.dumps(receipt, sort_keys=True))
     return 0
 
 
