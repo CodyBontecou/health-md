@@ -176,10 +176,8 @@ async function run() {
       return;
     }
     if (initial.role === 'direct_export_invocation_compare') {
-      if (Buffer.byteLength(JSON.stringify(initial)) > 131072) throw Error('invalid native export comparison size');
-      const { replayDirectExportInvocation } = await import('./direct-export-invocation-replay.js');
-      await send(await replayDirectExportInvocation(initial,
-        async bytes => createHash('sha256').update(bytes).digest('hex'), async () => {}));
+      const { compareDirectExportInvocation } = await import('./direct-export-invocation-runner.mjs');
+      await send(await compareDirectExportInvocation(initial));
       const close = await receive();
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
       return;

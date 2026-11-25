@@ -1,14 +1,27 @@
 //! Installed comparison for the incumbent Direct export invocation in a synthetic store.
 
-use std::{fs, os::unix::fs::MetadataExt as _, path::Path, time::Duration};
+use std::{path::Path, time::Duration};
+
+#[cfg(unix)]
+use std::{fs, os::unix::fs::MetadataExt as _};
 
 use chrono::{NaiveDate, SecondsFormat};
-use healthmd_client::{direct::PrivateAgentDataRunner, storage::StorageLayout};
+#[cfg(unix)]
+use healthmd_client::direct::PrivateAgentDataRunner;
+#[cfg(windows)]
+use healthmd_client::direct::{
+    PrivateExportResultRunner, WindowsSettledResultFixture, WindowsSettledResultRole,
+};
+use healthmd_client::storage::StorageLayout;
 use healthmd_protocol::{
     encoding::canonical_json, models::ExportRequest, transfer::sha256_hex, v2,
 };
 use serde_json::{Value, json};
-use tokio::time::{Instant, timeout_at};
+use tokio::time::Instant;
+#[cfg(unix)]
+use tokio::time::timeout_at;
+#[cfg(windows)]
+use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 use crate::{DateArgs, Detail, ExportArgs, ExtractArgs, RawArtifactFormat, SelectionArgs};
@@ -20,13 +33,21 @@ include!(env!(
 const STARTUP_LIMIT: Duration = Duration::from_secs(20);
 const COMPARISON_LIMIT: Duration = Duration::from_secs(3);
 
+#[cfg(windows)]
+type QualificationStore = WindowsSettledResultFixture;
+#[cfg(unix)]
+type QualificationStore = ();
+
 pub(super) struct ExportComparison {
     input: Value,
     mode: &'static str,
     timeout_seconds: u64,
+    #[cfg(windows)]
+    store: QualificationStore,
 }
 
-fn qualification_store() -> bool {
+#[cfg(unix)]
+fn qualification_store() -> Option<QualificationStore> {
     let expected = Path::new(QUALIFICATION_STORE_ROOT);
     if !StorageLayout::discover().is_ok_and(|layout| layout.root == expected)
         || !expected.canonicalize().is_ok_and(|path| path == expected)
@@ -34,25 +55,47 @@ fn qualification_store() -> bool {
             .symlink_metadata()
             .is_ok_and(|metadata| metadata.is_dir() && metadata.mode() & 0o077 == 0)
     {
-        return false;
+        return None;
     }
     let identity = expected.join("identity.json");
-    identity
-        .symlink_metadata()
-        .is_ok_and(|metadata| metadata.is_file() && metadata.nlink() == 1 && metadata.len() <= 4096)
-        && fs::read(identity).is_ok_and(|bytes| sha256_hex(&bytes) == QUALIFICATION_IDENTITY_SHA256)
+    (identity.symlink_metadata().is_ok_and(|metadata| {
+        metadata.is_file() && metadata.nlink() == 1 && metadata.len() <= 4096
+    }) && fs::read(identity)
+        .is_ok_and(|bytes| sha256_hex(&bytes) == QUALIFICATION_IDENTITY_SHA256))
+    .then_some(())
 }
 
-fn admits(source_id: Uuid, expected: &str, admissions: &[&[&str]]) -> bool {
-    if Uuid::parse_str(expected).ok() != Some(source_id) || !qualification_store() {
-        return false;
+#[cfg(windows)]
+fn qualification_store() -> Option<QualificationStore> {
+    let root = Path::new(QUALIFICATION_STORE_ROOT);
+    if StorageLayout::discover().ok()?.root != root
+        || std::env::var_os("HEALTHMD_NO_WAKE").as_deref() != Some("1".as_ref())
+    {
+        return None;
+    }
+    WindowsSettledResultFixture::open(
+        root,
+        Path::new(RESULT_REPORT_ROOT),
+        QUALIFICATION_IDENTITY_SHA256,
+    )
+    .ok()
+}
+
+fn admit_store(
+    source_id: Uuid,
+    expected: &str,
+    admissions: &[&[&str]],
+) -> Option<QualificationStore> {
+    if Uuid::parse_str(expected).ok() != Some(source_id) {
+        return None;
     }
     let arguments = std::env::args_os().skip(1).collect::<Vec<_>>();
     arguments
         .iter()
         .map(|argument| argument.to_str())
         .collect::<Option<Vec<_>>>()
-        .is_some_and(|argv| admissions.contains(&argv.as_slice()))
+        .filter(|argv| admissions.contains(&argv.as_slice()))?;
+    qualification_store()
 }
 
 fn request_input(options: &DateArgs, selection: &SelectionArgs, timeout: u64) -> Value {
@@ -79,13 +122,11 @@ fn request_input(options: &DateArgs, selection: &SelectionArgs, timeout: u64) ->
 }
 
 pub(super) fn admit(options: &ExportArgs, source_id: Uuid) -> Option<ExportComparison> {
-    if !admits(
+    let _store = admit_store(
         source_id,
         QUALIFICATION_ANDROID_SOURCE,
         ADMITTED_ANDROID_ARGV,
-    ) {
-        return None;
-    }
+    )?;
     let mut input = request_input(&options.dates, &options.selection, options.timeout);
     input["useDeviceSettings"] = json!(options.use_device_settings);
     if let Some(profile) = &options.profile_id {
@@ -109,13 +150,13 @@ pub(super) fn admit(options: &ExportArgs, source_id: Uuid) -> Option<ExportCompa
         input,
         mode,
         timeout_seconds: options.timeout,
+        #[cfg(windows)]
+        store: _store,
     })
 }
 
 pub(super) fn admit_v1_export(options: &ExportArgs, source_id: Uuid) -> Option<ExportComparison> {
-    if !admits(source_id, QUALIFICATION_IOS_SOURCE, ADMITTED_IOS_ARGV) {
-        return None;
-    }
+    let _store = admit_store(source_id, QUALIFICATION_IOS_SOURCE, ADMITTED_IOS_ARGV)?;
     let mut input = request_input(&options.dates, &options.selection, options.timeout);
     input["useDeviceSettings"] = json!(options.use_device_settings);
     let mode = if options.raw_mode.raw {
@@ -133,14 +174,19 @@ pub(super) fn admit_v1_export(options: &ExportArgs, source_id: Uuid) -> Option<E
         input,
         mode,
         timeout_seconds: options.timeout,
+        #[cfg(windows)]
+        store: _store,
     })
 }
 
 pub(super) fn admit_v1_extract(options: &ExtractArgs, source_id: Uuid) -> Option<ExportComparison> {
-    admits(source_id, QUALIFICATION_IOS_SOURCE, ADMITTED_IOS_ARGV).then(|| ExportComparison {
+    let _store = admit_store(source_id, QUALIFICATION_IOS_SOURCE, ADMITTED_IOS_ARGV)?;
+    Some(ExportComparison {
         input: request_input(&options.dates, &options.selection, options.timeout),
         mode: "extract",
         timeout_seconds: options.timeout,
+        #[cfg(windows)]
+        store: _store,
     })
 }
 
@@ -181,7 +227,11 @@ impl ExportComparison {
             },
         });
         let outcome = compare(frame, expected).await;
+        #[cfg(unix)]
         eprintln!("healthmd Direct v1 export invocation shadow: {outcome}");
+        #[cfg(windows)]
+        self.store
+            .report(WindowsSettledResultRole::ExportInvocation, outcome);
     }
 
     pub(super) async fn observe_v2(mut self, request: &v2::ExportRequest, local_today: NaiveDate) {
@@ -209,10 +259,15 @@ impl ExportComparison {
             },
         });
         let outcome = compare(frame, expected).await;
+        #[cfg(unix)]
         eprintln!("healthmd Direct v2 export invocation shadow: {outcome}");
+        #[cfg(windows)]
+        self.store
+            .report(WindowsSettledResultRole::ExportInvocation, outcome);
     }
 }
 
+#[cfg(unix)]
 async fn compare(frame: Value, expected: Value) -> &'static str {
     let Ok(runner) =
         PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
@@ -239,5 +294,29 @@ async fn compare(frame: Value, expected: Value) -> &'static str {
         "match"
     } else {
         "mismatch"
+    }
+}
+
+#[cfg(windows)]
+async fn compare(frame: Value, expected: Value) -> &'static str {
+    let Ok(runner) = PrivateExportResultRunner::from_installed_slot(
+        Path::new(BUNDLE_ROOT),
+        ARCHIVE_DIGEST,
+        MANIFEST_DIGEST,
+    ) else {
+        return "unavailable";
+    };
+    match runner
+        .replay(
+            frame,
+            Instant::now() + STARTUP_LIMIT,
+            COMPARISON_LIMIT,
+            &CancellationToken::new(),
+        )
+        .await
+    {
+        Ok(observed) if observed == expected => "match",
+        Ok(_) => "mismatch",
+        Err(_) => "unavailable",
     }
 }

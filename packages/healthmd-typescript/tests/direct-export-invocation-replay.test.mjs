@@ -6,12 +6,16 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const dist = process.env.HEALTHMD_EXPORT_REPLAY_TEST_DIST ?? fileURLToPath(new URL("../dist/", import.meta.url));
-const runner = `${dist}/desktop/internal/private-agent-data-runner.mjs`;
+const runners = [
+  { name: "Unix", entry: "private-agent-data-runner.mjs", refusal: 2 },
+  { name: "Windows", entry: "private-export-result-runner.mjs", refusal: 1 },
+];
 const digest = value => ({ bytes: Buffer.byteLength(value), sha256: createHash("sha256").update(value).digest("hex") });
 
-function replay(frame, close = { close: true }) {
-  const result = spawnSync(process.execPath, ["--permission", `--allow-fs-read=${dist}`, runner], {
-    input: [{ probe: 1 }, frame, close].map(value => JSON.stringify(value) + "\n").join(""),
+function replay(runner, frame, ...rest) {
+  const result = spawnSync(process.execPath, ["--permission", `--allow-fs-read=${dist}`,
+    `${dist}/desktop/internal/${runner.entry}`], {
+    input: [{ probe: 1 }, frame, ...rest].map(value => JSON.stringify(value) + "\n").join(""),
     encoding: "utf8",
     timeout: 5_000,
   });
@@ -45,7 +49,10 @@ for (const protocol of [1, 2]) {
         timeoutSeconds: expected.timeoutSeconds,
         envelope: digest(expected.envelope_utf8),
       };
-      assert.deepEqual(replay(frameFor(protocol, row, context)), { status: 0, replies: [reply] });
+      for (const runner of runners) {
+        assert.deepEqual(replay(runner, frameFor(protocol, row, context), { close: true }),
+          { status: 0, replies: [reply] }, runner.name);
+      }
     });
   }
 }
@@ -61,6 +68,11 @@ test("private runner refuses crossed modes, unexpected fields, and oversized com
     { ...frame, input: { ...frame.input, nativeDestination: { ...frame.input.nativeDestination, path: "unused" } } },
     { ...frame, input: { ...frame.input, selection: { metricIds: ["x".repeat(131_072)] } } },
   ];
-  for (const candidate of invalid) assert.deepEqual(replay(candidate), { status: 2, replies: [] });
-  assert.equal(replay(frame, { close: false }).status, 2);
+  for (const runner of runners) {
+    for (const candidate of invalid) {
+      assert.deepEqual(replay(runner, candidate, { close: true }), { status: runner.refusal, replies: [] }, runner.name);
+    }
+    assert.equal(replay(runner, frame, { close: false }).status, runner.refusal, runner.name);
+    assert.equal(replay(runner, frame, frame, { close: true }).status, runner.refusal, runner.name);
+  }
 });

@@ -31,6 +31,11 @@ async function run() {
         await send(await replayDirectTrustResult(frame));
         break;
       }
+      case 'direct_export_invocation_compare': {
+        const { compareDirectExportInvocation } = await import('./direct-export-invocation-runner.mjs');
+        await send(await compareDirectExportInvocation(frame));
+        break;
+      }
       case 'mcp_query_result_replay': {
         const { replayQueryResult } = await import('./query-result-replay.mjs');
         await send(await replayQueryResult(frame));

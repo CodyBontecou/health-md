@@ -53,8 +53,14 @@ mod installed_oauth_discovery_shadow;
 mod installed_mcp_query_result_shadow;
 #[allow(unexpected_cfgs)]
 #[cfg(all(
-    target_os = "macos",
-    target_arch = "aarch64",
+    any(
+        all(target_os = "macos", target_arch = "aarch64"),
+        all(
+            windows,
+            target_arch = "x86_64",
+            healthmd_installed_direct_export_invocation_windows_fixture
+        )
+    ),
     feature = "private-direct-export-invocation-shadow",
     healthmd_installed_direct_export_invocation_shadow
 ))]
@@ -2804,8 +2810,14 @@ async fn direct_export(
     };
     let client = DirectClient::open().map_err(client_error)?;
     #[cfg(all(
-        target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                windows,
+                target_arch = "x86_64",
+                healthmd_installed_direct_export_invocation_windows_fixture
+            )
+        ),
         feature = "private-direct-export-invocation-shadow",
         healthmd_installed_direct_export_invocation_shadow
     ))]
@@ -2844,8 +2856,14 @@ async fn direct_android_export(
     let expires_at = created_at + ChronoDuration::seconds(healthmd_protocol::JOB_LIFETIME_SECONDS);
     let timeout = Duration::from_secs(options.timeout);
     #[cfg(all(
-        target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                windows,
+                target_arch = "x86_64",
+                healthmd_installed_direct_export_invocation_windows_fixture
+            )
+        ),
         feature = "private-direct-export-invocation-shadow",
         healthmd_installed_direct_export_invocation_shadow
     ))]
@@ -2912,8 +2930,14 @@ async fn direct_android_export(
             destination: None,
         };
         #[cfg(all(
-            target_os = "macos",
-            target_arch = "aarch64",
+            any(
+                all(target_os = "macos", target_arch = "aarch64"),
+                all(
+                    windows,
+                    target_arch = "x86_64",
+                    healthmd_installed_direct_export_invocation_windows_fixture
+                )
+            ),
             feature = "private-direct-export-invocation-shadow",
             healthmd_installed_direct_export_invocation_shadow
         ))]
@@ -3005,8 +3029,14 @@ async fn direct_android_export(
         }),
     };
     #[cfg(all(
-        target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                windows,
+                target_arch = "x86_64",
+                healthmd_installed_direct_export_invocation_windows_fixture
+            )
+        ),
         feature = "private-direct-export-invocation-shadow",
         healthmd_installed_direct_export_invocation_shadow
     ))]
@@ -3081,8 +3111,14 @@ async fn direct_file_export(
     .map_err(operation_input_error)?;
     let client = DirectClient::open().map_err(client_error)?;
     #[cfg(all(
-        target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                windows,
+                target_arch = "x86_64",
+                healthmd_installed_direct_export_invocation_windows_fixture
+            )
+        ),
         feature = "private-direct-export-invocation-shadow",
         healthmd_installed_direct_export_invocation_shadow
     ))]
@@ -3150,8 +3186,14 @@ async fn direct_extract(
     };
     let pointers = normalized.projection_pointers;
     #[cfg(all(
-        target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                windows,
+                target_arch = "x86_64",
+                healthmd_installed_direct_export_invocation_windows_fixture
+            )
+        ),
         feature = "private-direct-export-invocation-shadow",
         healthmd_installed_direct_export_invocation_shadow
     ))]
