@@ -84,6 +84,15 @@ class AnalyticalV5DestinationComparisonTest {
         }
     }
 
+    @Test fun distinguishesMissingEmptyAndUnknownFolderBaselines() = withEnvironment {
+        for (destination in ForegroundOwnedDocumentsProvider.Destination.entries) {
+            for (mode in listOf(WriteMode.APPEND, WriteMode.UPDATE)) {
+                verifyNativeMode(ExportSignatureFixtures.syntheticDay, 0, ExportFormat.entries.toSet(), mode, 15,
+                    destinationShape = destination)
+            }
+        }
+    }
+
     private fun withEnvironment(block: suspend () -> Unit): Unit = runBlocking {
         assumeTrue(NativeTypeScriptSparseV5FramedPlanner.isEnabled())
         val zone = TimeZone.getDefault()
@@ -100,6 +109,7 @@ class AnalyticalV5DestinationComparisonTest {
 
     private suspend fun verifyNativeMode(
         data: HealthData, cohort: Int, formats: Set<ExportFormat>, mode: WriteMode, mask: Int, control: Control = Control.MATCH,
+        destinationShape: ForegroundOwnedDocumentsProvider.Destination? = null,
     ) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val storeRoot = Files.createTempDirectory("healthmd-v5-write-modes-").toFile()
@@ -107,6 +117,7 @@ class AnalyticalV5DestinationComparisonTest {
         val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true)
         try {
             val destination = controller.get()
+            destinationShape?.let(destination::configureDestination)
             val ids = destination.outputIdsByPath()
             val baseline = destination.outputBytesByPath()
             val sentinel = destination.sentinelBytes()
@@ -147,6 +158,7 @@ class AnalyticalV5DestinationComparisonTest {
             val uncoupled = orchestrator.previewDates(dates, saved).days.single()
             settings.saveExportFolderUri(ForegroundOwnedDocumentsProvider.TREE_URI)
             val preview = orchestrator.previewDates(dates, saved).days.single()
+            val previewEvents = destination.events.toList()
             assertEquals(formats.toList(), uncoupled.files.map { it.format })
             assertEquals(formats.toList(), preview.files.map { it.format })
             assertTrue(listOf(uncoupled, preview).all { it.failureReason == null && it.issues.isEmpty() && it.sideEffects.isEmpty() })
@@ -156,9 +168,11 @@ class AnalyticalV5DestinationComparisonTest {
             val result = if (control == Control.UNMARKED_WRITE) orchestrator.exportDates(dates, saved)
                 else withInteractiveRouteConsent { orchestrator.exportDates(dates, saved) }
             assertTrue(result.isFullSuccess)
-            assertEquals(preview.files.map { ids.getValue(it.relativePath) }, destination.outputDocumentIds)
+            val finalIds = destination.outputIdsByPath()
+            assertEquals(preview.files.map { finalIds.getValue(it.relativePath) }, destination.outputDocumentIds)
             assertEquals(List(formats.size) { "wt" }, destination.outputModes)
-            assertEquals(ids, destination.outputIdsByPath())
+            assertEquals(ids, finalIds.filterKeys { it in ids })
+            assertEquals(preview.files.map { it.relativePath }.toSet() + ids.keys, finalIds.keys)
             assertArrayEquals(sentinel, destination.sentinelBytes())
             val after = destination.outputBytesByPath()
             val selectedPaths = preview.files.map { it.relativePath }.toSet()
@@ -177,15 +191,53 @@ class AnalyticalV5DestinationComparisonTest {
                 fun value(key: String) = expected.getValue(key).jsonPrimitive.content
                 assertEquals(value("format"), shown.format.name)
                 assertEquals(value("relative_path"), shown.relativePath)
-                assertEquals(value("document_id"), destination.outputDocumentIds[index])
-                assertEquals(value("baseline"), sha(baseline.getValue(shown.relativePath)))
                 assertEquals(value("payload"), sha(original.content.encodeToByteArray()))
-                assertEquals(value("published"), sha(shown.content.encodeToByteArray()))
+                val prior = baseline[shown.relativePath]
+                val raw = original.content.encodeToByteArray()
+                val unreadable = destinationShape == ForegroundOwnedDocumentsProvider.Destination.UNREADABLE &&
+                    shown.format == ExportFormat.JSON
+                val expectedSha = when {
+                    unreadable || prior?.isEmpty() == true -> sha(if (mode == WriteMode.APPEND) byteArrayOf(10) + raw else raw)
+                    prior == null -> value("payload")
+                    else -> {
+                        assertEquals(value("baseline"), sha(prior))
+                        value("published")
+                    }
+                }
+                val id = value("document_id")
+                assertEquals(if (prior == null) "new-$id" else id, destination.outputDocumentIds[index])
+                assertEquals(expectedSha, sha(shown.content.encodeToByteArray()))
             }
+            if (destinationShape != null) {
+                val previewOpens = preview.files.mapNotNull { file ->
+                    val id = ids[file.relativePath] ?: return@mapNotNull null
+                    if (destinationShape == ForegroundOwnedDocumentsProvider.Destination.UNREADABLE &&
+                        file.format == ExportFormat.JSON) "unreadable:$id" else "open:$id:r"
+                }
+                fun io(events: List<String>) = events.filter { !it.startsWith("query-") }
+                assertEquals(previewOpens, io(previewEvents))
+                val writes = buildList {
+                    if (destinationShape == ForegroundOwnedDocumentsProvider.Destination.NEW_FOLDER) {
+                        add("create:${ForegroundOwnedDocumentsProvider.HEALTH_ID}")
+                    }
+                    for (file in preview.files) {
+                        val id = finalIds.getValue(file.relativePath)
+                        add(when {
+                            file.relativePath !in ids -> "create:$id"
+                            "unreadable:$id" in previewOpens -> "unreadable:$id"
+                            else -> "open:$id:r"
+                        })
+                        add("open:$id:wt")
+                    }
+                }
+                assertEquals(previewOpens + writes, io(destination.events))
+            }
+            val unknownBaseline = destinationShape == ForegroundOwnedDocumentsProvider.Destination.UNREADABLE ||
+                destinationShape == ForegroundOwnedDocumentsProvider.Destination.LOADING
             val numberOfComparisons = when (control) {
                 Control.RECOVERED -> 0
                 Control.UNMARKED_WRITE -> 2
-                else -> 3
+                else -> if (unknownBaseline) 1 else 3
             }
             assertEquals(numberOfComparisons, captures.size)
             assertEquals(List(numberOfComparisons) {
@@ -198,7 +250,7 @@ class AnalyticalV5DestinationComparisonTest {
                     val raw = uncoupled.files[fileIndex].content
                     val stored = preview.files[fileIndex]
                     assertEquals(raw, entry.payload)
-                    assertEquals(if (index == 0) null else baseline.getValue(stored.relativePath).decodeToString(), entry.baseline)
+                    assertEquals(if (index == 0) null else baseline[stored.relativePath]?.decodeToString(), entry.baseline)
                     assertEquals(if (index == 0) raw else stored.content, entry.nativeContent)
                 }
             }

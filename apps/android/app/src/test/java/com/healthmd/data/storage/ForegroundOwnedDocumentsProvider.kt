@@ -22,8 +22,10 @@ import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowContentResolver
 
-/** Test-only closed authority. No arbitrary URI, file path, SDK, user store or creation API. */
+/** Test-only closed authority over fixed synthetic paths. */
 class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
+    enum class Destination { NEW_FOLDER, MIXED, UNREADABLE, LOADING }
+
     private val directory = Files.createTempDirectory("healthmd-foreground-owned-documents-").toFile()
     private val target = File(directory, "target.bin")
     private val sentinel = File(directory, "sentinel.bin")
@@ -31,6 +33,9 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         TARGET_ID to Output("2026-03-15.json", "application/json", target),
     )
     private var seeded = false
+    private var destination: Destination? = null
+    private var healthFolderExists = true
+    private val permittedCreations = mutableMapOf<String, Output>()
     private var editScopedNoteDuringAggregate = false
     private var isoWeek = false
     private var folderOrganization = FolderOrganization.FLAT
@@ -141,6 +146,27 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     fun sentinelBytes(): ByteArray = sentinel.readBytes()
     fun targetDocumentId(): String = TARGET_ID
 
+    fun configureDestination(shape: Destination) {
+        check(seeded && destination == null && outputs.size == 4 && outputFolderPath == "health")
+        destination = shape
+        when (shape) {
+            Destination.NEW_FOLDER -> {
+                healthFolderExists = false
+                permittedCreations.putAll(outputs)
+            }
+            Destination.MIXED -> {
+                outputs.getValue(MARKDOWN_ID).file.writeBytes(byteArrayOf())
+                permittedCreations[CSV_ID] = outputs.getValue(CSV_ID)
+            }
+            Destination.UNREADABLE -> Unit
+            Destination.LOADING -> permittedCreations[TARGET_ID] = outputs.getValue(TARGET_ID)
+        }
+        for ((id, output) in permittedCreations) {
+            check(output.file.delete())
+            outputs.remove(id)
+        }
+    }
+
     fun outputIdsByPath(): Map<String, String> = outputs.entries.associate { (id, output) ->
         outputPath(id, output) to id
     }
@@ -175,7 +201,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         requireKnown(parentDocumentId)
         val ids = when (parentDocumentId) {
             ROOT_ID -> if (SCOPED_NOTE_ID in outputs) listOf(HEALTH_ID, SENTINEL_ID, DAILY_ID)
-                else listOf(HEALTH_ID, SENTINEL_ID)
+                else listOf(HEALTH_ID, SENTINEL_ID).filter { it != HEALTH_ID || healthFolderExists }
             HEALTH_ID -> when {
                 hasYearFolder -> listOf(ISO_YEAR_ID)
                 hasLeafFolder -> listOf(ISO_WEEK_ID)
@@ -187,7 +213,11 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
             else -> throw FileNotFoundException("Synthetic folder unavailable")
         }
         events += "query-children:$parentDocumentId"
-        return documents(ids, projection)
+        return documents(ids, projection).also {
+            if (parentDocumentId == HEALTH_ID && destination == Destination.LOADING) {
+                it.extras = Bundle().apply { putBoolean(DocumentsContract.EXTRA_LOADING, true) }
+            }
+        }
     }
 
     override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean = when (parentDocumentId) {
@@ -204,6 +234,10 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
 
     override fun openDocument(documentId: String, mode: String, signal: CancellationSignal?): ParcelFileDescriptor {
         check(seeded)
+        if (destination == Destination.UNREADABLE && documentId == TARGET_ID && mode == "r") {
+            events += "unreadable:$documentId"
+            throw FileNotFoundException("Synthetic read unavailable")
+        }
         val file = if (documentId == SENTINEL_ID) {
             sentinel
         } else {
@@ -226,8 +260,23 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         return ParcelFileDescriptor.open(file, flags)
     }
 
-    override fun createDocument(parentDocumentId: String, mimeType: String, displayName: String): String =
-        throw FileNotFoundException("Synthetic creation is outside this scope")
+    override fun createDocument(parentDocumentId: String, mimeType: String, displayName: String): String {
+        if (!healthFolderExists && parentDocumentId == ROOT_ID && displayName == "health" &&
+            mimeType == DocumentsContract.Document.MIME_TYPE_DIR) {
+            healthFolderExists = true
+            events += "create:$HEALTH_ID"
+            return HEALTH_ID
+        }
+        val permitted = permittedCreations.entries.singleOrNull { (_, output) ->
+            output.name == displayName && output.mimeType == mimeType
+        } ?: throw FileNotFoundException("Synthetic creation is outside this scope")
+        check(healthFolderExists && parentDocumentId == HEALTH_ID && permitted.value.file.createNewFile())
+        val id = "new-${permitted.key}"
+        outputs[id] = permitted.value
+        permittedCreations.remove(permitted.key)
+        events += "create:$id"
+        return id
+    }
 
     override fun deleteDocument(documentId: String) {
         throw FileNotFoundException("Synthetic deletion is outside this scope")
