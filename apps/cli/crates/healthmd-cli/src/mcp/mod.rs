@@ -40,7 +40,7 @@ pub use private_oauth_preview::{PrivateOAuthPreview, PrivateOAuthPreviewConfig};
 #[cfg(feature = "streamable-http")]
 pub use healthmd_mcp::transport::streamable_http::{HttpServerError, HttpServerOptions};
 
-use std::{collections::HashMap, fmt, io::BufRead as _, sync::Arc};
+use std::{collections::HashMap, fmt, io::BufRead, sync::Arc};
 
 use clap::Args;
 use serde_json::{Value, json};
@@ -318,7 +318,7 @@ pub async fn serve_with_export_result_comparison(
     let backend = direct_backend::DirectIphoneBackend::open(&options)?;
     let dispatcher = stdio_dispatcher(Arc::new(backend), StdioSurface::LocalDirect);
     crate::mcp_export_shadow::observe_stdio(installation, StdioResultKind::Export, None, report, |observer| {
-        serve_dispatcher(dispatcher, None, None, Some(observer))
+        serve_dispatcher(dispatcher, None, None, Some(observer), None)
     })
     .await;
     Ok(())
@@ -411,7 +411,7 @@ async fn serve_query_comparison(
     report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
 ) {
     crate::mcp_export_shadow::observe_stdio(installation, StdioResultKind::Query, witnesses, report, |observer| {
-        serve_dispatcher(dispatcher, None, None, Some(observer))
+        serve_dispatcher(dispatcher, None, None, Some(observer), None)
     })
     .await;
 }
@@ -440,8 +440,34 @@ pub async fn serve_with_encrypted_query_fixture<C: healthmd_client::credentials:
     if let Some(installation) = installation {
         serve_query_comparison(dispatcher, installation, Some(witnesses), report).await;
     } else {
-        serve_dispatcher(dispatcher, None, None, None).await;
+        serve_dispatcher(dispatcher, None, None, None, None).await;
     }
+    Ok(())
+}
+
+/// Run the Windows validation witness through the native dispatcher and an explicit
+/// synthetic credential port. The input allowlist applies even when replay fails.
+#[cfg(all(windows, target_arch = "x86_64", feature = "private-mcp-export-result-shadow"))]
+#[doc(hidden)]
+pub async fn serve_with_windows_query_fixture<C: healthmd_client::credentials::CredentialStore + 'static>(
+    mut options: ServeOptions,
+    read_only: bool,
+    client: healthmd_client::direct::DirectClient<C>,
+    installation: crate::mcp_export_shadow::ExportResultInstallation,
+    witnesses: &'static [FrozenQueryResult],
+    frames: &'static [&'static [u8]],
+    report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
+) -> Result<(), ServeError> {
+    options.wake_timeout_seconds = Some(0);
+    let backend = direct_backend::DirectIphoneBackend::with_synthetic_client(
+        &options, client.with_loopback_reads(),
+    )?;
+    let surface = if read_only { StdioSurface::ReadOnly } else { StdioSurface::LocalDirect };
+    let dispatcher = stdio_dispatcher(Arc::new(backend), surface);
+    crate::mcp_export_shadow::observe_stdio(
+        installation, StdioResultKind::Query, Some(witnesses), report,
+        |observer| serve_dispatcher(dispatcher, None, None, Some(observer), Some(frames)),
+    ).await;
     Ok(())
 }
 
@@ -464,7 +490,7 @@ pub async fn serve_data(options: DataServeOptions) -> Result<(), DataStoreOpenEr
 pub async fn serve_configured_data_store(store: Arc<dyn healthmd_operations::ArtifactStore>) {
     let backend = healthmd_operations::ArtifactStoreBackend::new(store);
     let dispatcher = stdio_dispatcher(Arc::new(backend), StdioSurface::Data);
-    serve_dispatcher(dispatcher, None, None, None).await;
+    serve_dispatcher(dispatcher, None, None, None, None).await;
 }
 
 type InitializeObserver = fn(frame: &[u8], native_reply: &str);
@@ -552,7 +578,7 @@ async fn serve_data_stdio(
 ) -> Result<(), DataStoreOpenError> {
     let backend = open_data_backend(options)?;
     let dispatcher = stdio_dispatcher(Arc::new(backend), StdioSurface::Data);
-    serve_dispatcher(dispatcher, initialize_observer, page_admission, None).await;
+    serve_dispatcher(dispatcher, initialize_observer, page_admission, None, None).await;
     Ok(())
 }
 
@@ -721,7 +747,7 @@ async fn ingest_data_inner(
 async fn serve_stdio(options: ServeOptions, surface: StdioSurface) -> Result<(), ServeError> {
     let backend = direct_backend::DirectIphoneBackend::open(&options)?;
     let dispatcher = stdio_dispatcher(Arc::new(backend), surface);
-    serve_dispatcher(dispatcher, None, None, None).await;
+    serve_dispatcher(dispatcher, None, None, None, None).await;
     Ok(())
 }
 
@@ -922,55 +948,11 @@ async fn serve_dispatcher(
     initialize_observer: Option<InitializeObserver>,
     page_admission: Option<DataPageAdmission>,
     result_observer: Option<StdioResultObserver>,
+    input_allowlist: Option<&'static [&'static [u8]]>,
 ) {
     let (line_sender, line_receiver) = mpsc::channel::<StdioLine>(32);
     std::thread::spawn(move || {
-        let stdin = std::io::stdin();
-        let mut reader = stdin.lock();
-        let mut line = Vec::new();
-        let mut overflow = false;
-        loop {
-            let Ok(available) = reader.fill_buf() else {
-                break;
-            };
-            if available.is_empty() {
-                if !line.is_empty() || overflow {
-                    let value = if overflow { b"{".to_vec() } else { line };
-                    let _ = line_sender.blocking_send(StdioLine {
-                        bytes: value,
-                        complete: false,
-                    });
-                }
-                break;
-            }
-            let newline = available.iter().position(|byte| *byte == b'\n');
-            let consumed = newline.map_or(available.len(), |index| index + 1);
-            let content = &available[..newline.unwrap_or(available.len())];
-            if !overflow {
-                if line.len().saturating_add(content.len()) > MAXIMUM_INPUT_BYTES {
-                    overflow = true;
-                    line.clear();
-                } else {
-                    line.extend_from_slice(content);
-                }
-            }
-            reader.consume(consumed);
-            if newline.is_some() {
-                let value = if overflow {
-                    b"{".to_vec()
-                } else {
-                    std::mem::take(&mut line)
-                };
-                let frame = StdioLine {
-                    bytes: value,
-                    complete: !overflow,
-                };
-                overflow = false;
-                if line_sender.blocking_send(frame).is_err() {
-                    break;
-                }
-            }
-        }
+        read_stdio(std::io::stdin().lock(), line_sender, input_allowlist);
     });
 
     dispatch_stdio(
@@ -982,6 +964,84 @@ async fn serve_dispatcher(
         result_observer,
     )
     .await;
+}
+
+fn read_stdio(
+    mut reader: impl BufRead,
+    line_sender: mpsc::Sender<StdioLine>,
+    input_allowlist: Option<&'static [&'static [u8]]>,
+) {
+    let mut line = Vec::new();
+    let mut overflow = false;
+    loop {
+        let Ok(available) = reader.fill_buf() else {
+            break;
+        };
+        if available.is_empty() {
+            if input_allowlist.is_none() && (!line.is_empty() || overflow) {
+                let value = if overflow { b"{".to_vec() } else { line };
+                let _ = line_sender.blocking_send(StdioLine {
+                    bytes: value,
+                    complete: false,
+                });
+            }
+            break;
+        }
+        let newline = available.iter().position(|byte| *byte == b'\n');
+        let consumed = newline.map_or(available.len(), |index| index + 1);
+        let content = &available[..newline.unwrap_or(available.len())];
+        if !overflow {
+            if line.len().saturating_add(content.len()) > MAXIMUM_INPUT_BYTES {
+                overflow = true;
+                line.clear();
+            } else {
+                line.extend_from_slice(content);
+            }
+        }
+        reader.consume(consumed);
+        if newline.is_some() {
+            let value = if overflow {
+                b"{".to_vec()
+            } else {
+                std::mem::take(&mut line)
+            };
+            let frame = StdioLine {
+                bytes: value,
+                complete: !overflow,
+            };
+            overflow = false;
+            if input_allowlist.is_some_and(|allowed| !frame.complete || !allowed.contains(&frame.bytes.as_slice())) {
+                continue;
+            }
+            if line_sender.blocking_send(frame).is_err() {
+                break;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn frozen_stdio_reads_only_exact_complete_frames() {
+    const ALLOWED: &[&[u8]] = &[b"initialize", b"query"];
+    let mut input = b"initialize\n query\nquery\r\nquery\n".to_vec();
+    input.extend(std::iter::repeat_n(b'x', MAXIMUM_INPUT_BYTES + 1));
+    input.extend(b"\nquery");
+    let reader = std::io::BufReader::with_capacity(2, input.as_slice());
+    let (sender, mut receiver) = mpsc::channel(4);
+    read_stdio(reader, sender, Some(ALLOWED));
+    let received: Vec<_> = std::iter::from_fn(|| receiver.try_recv().ok()).collect();
+    assert_eq!(received.len(), 2);
+    assert_eq!(received[0].bytes, b"initialize");
+    assert_eq!(received[1].bytes, b"query");
+    assert!(received.iter().all(|line| line.complete));
+
+    let (sender, mut receiver) = mpsc::channel(4);
+    read_stdio(&b" arbitrary \ntrailing"[..], sender, None);
+    assert!(receiver.try_recv().unwrap().complete);
+    let trailing = receiver.try_recv().unwrap();
+    assert_eq!(trailing.bytes, b"trailing");
+    assert!(!trailing.complete);
 }
 
 #[allow(clippy::too_many_lines)]

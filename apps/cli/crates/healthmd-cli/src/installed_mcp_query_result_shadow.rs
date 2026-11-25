@@ -105,32 +105,74 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
 
 #[cfg(windows)]
 pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), ServeError> {
-    if let Some((fixture, installation)) = windows_fixture(read_only) {
-        let (report, mut outcomes) = mpsc::channel(1);
-        let log = async {
-            while let Some(outcome) = outcomes.recv().await {
-                if let Some(status) = comparison_status(outcome) {
-                    // The fixture reports one result per process outside the MCP streams.
-                    fixture.report(WindowsSettledResultRole::McpQuery, status);
-                }
+    let (fixture, installation) = windows_fixture(read_only).ok_or(ServeError)?;
+    let client = healthmd_client::direct::DirectClient::with_credentials(
+        StorageLayout {
+            root: Path::new(QUALIFICATION_STORE_ROOT).to_owned(),
+        },
+        NoCredentials,
+    )
+    .map_err(|_| ServeError)?;
+    let (report, mut outcomes) = mpsc::channel(1);
+    let log = async {
+        while let Some(outcome) = outcomes.recv().await {
+            if let Some(status) = comparison_status(outcome) {
+                // The fixture reports one result per process outside the MCP streams.
+                fixture.report(WindowsSettledResultRole::McpQuery, status);
             }
-        };
-        let (result, ()) = tokio::join!(
-            mcp::serve_with_frozen_query_result_comparisons(
-                options,
-                read_only,
-                installation,
-                WITNESSES,
-                report,
-            ),
-            log,
-        );
-        result
-    } else if read_only {
-        mcp::serve_read_only(options).await
-    } else {
-        mcp::serve(options).await
+        }
+    };
+    let (result, ()) = tokio::join!(
+        mcp::serve_with_windows_query_fixture(
+            options,
+            read_only,
+            client,
+            installation,
+            WITNESSES,
+            ADMITTED_FRAMES,
+            report,
+        ),
+        log,
+    );
+    result
+}
+
+#[cfg(windows)]
+pub(super) fn fixture_invocation_allowed() -> bool {
+    windows_fixture(false).is_some() || windows_fixture(true).is_some()
+}
+
+#[cfg(windows)]
+struct NoCredentials;
+
+#[cfg(windows)]
+#[async_trait::async_trait]
+impl healthmd_client::credentials::CredentialStore for NoCredentials {
+    async fn get(
+        &self,
+        _: &str,
+    ) -> Result<Option<secrecy::SecretString>, healthmd_client::ClientError> {
+        Err(no_credentials())
     }
+
+    async fn set(
+        &self,
+        _: &str,
+        _: secrecy::SecretString,
+    ) -> Result<(), healthmd_client::ClientError> {
+        Err(no_credentials())
+    }
+
+    async fn delete(&self, _: &str) -> Result<(), healthmd_client::ClientError> {
+        Err(no_credentials())
+    }
+}
+
+#[cfg(windows)]
+fn no_credentials() -> healthmd_client::ClientError {
+    healthmd_client::ClientError::CredentialStore(
+        "Synthetic Windows MCP fixture denies credential access".into(),
+    )
 }
 
 #[cfg(windows)]
@@ -139,7 +181,9 @@ fn windows_fixture(
 ) -> Option<(WindowsSettledResultFixture, PrivateExportResultRunner)> {
     let root = Path::new(QUALIFICATION_STORE_ROOT);
     if WITNESSES.is_empty()
+        || ADMITTED_FRAMES.is_empty()
         || !admit_invocation(read_only)
+        || std::env::var_os("HEALTHMD_NO_WAKE").as_deref() != Some("1".as_ref())
         || StorageLayout::discover().ok()?.root != root
     {
         return None;

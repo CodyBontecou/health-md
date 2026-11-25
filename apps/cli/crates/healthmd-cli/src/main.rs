@@ -1206,6 +1206,18 @@ fn offline_query_catalog_shadow_eligible(
 fn main() -> ExitCode {
     #[allow(unexpected_cfgs)]
     #[cfg(all(
+        windows,
+        target_arch = "x86_64",
+        feature = "private-mcp-export-result-shadow",
+        healthmd_installed_mcp_query_result_shadow,
+        healthmd_installed_mcp_query_result_windows_fixture
+    ))]
+    if !installed_mcp_query_result_shadow::fixture_invocation_allowed() {
+        eprintln!("healthmd: synthetic Windows MCP stdio fixture refused");
+        return ExitCode::from(1);
+    }
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
         any(
             all(target_os = "macos", target_arch = "aarch64"),
             all(
