@@ -1,11 +1,18 @@
 //! Private installed comparison after the incumbent has read and validated a synthetic job.
 
-use std::{fs, io::IsTerminal as _, os::unix::fs::MetadataExt as _, path::Path, time::Duration};
+#[cfg(unix)]
+use std::{fs, os::unix::fs::MetadataExt as _, time::Duration};
+use std::{io::IsTerminal as _, path::Path};
 
 use chrono::SecondsFormat;
-use healthmd_client::{direct::PrivateAgentDataRunner, storage::StorageLayout};
+#[cfg(unix)]
+use healthmd_client::direct::PrivateAgentDataRunner;
+#[cfg(windows)]
+use healthmd_client::direct::{WindowsSettledResultFixture, WindowsSettledResultRole};
+use healthmd_client::storage::StorageLayout;
 use healthmd_protocol::transfer::sha256_hex;
 use serde_json::{Value, json};
+#[cfg(unix)]
 use tokio::time::{Instant, timeout_at};
 
 use crate::{output, requested_output_mode};
@@ -21,9 +28,7 @@ include!(env!("HEALTHMD_INSTALLED_DIRECT_V2_STATUS_SHADOW_CONFIG"));
 )))]
 include!(env!("HEALTHMD_INSTALLED_DIRECT_V1_STATUS_SHADOW_CONFIG"));
 
-const STARTUP_LIMIT: Duration = Duration::from_secs(20);
-const COMPARISON_LIMIT: Duration = Duration::from_secs(3);
-
+#[cfg(unix)]
 fn qualification_store() -> bool {
     let expected = Path::new(QUALIFICATION_STORE_ROOT);
     if !StorageLayout::discover().is_ok_and(|layout| layout.root == expected)
@@ -104,6 +109,7 @@ async fn observe(
     incumbent: &Value,
     snapshot: impl FnOnce() -> Value,
 ) {
+    #[cfg(unix)]
     if !qualification_store() {
         return;
     }
@@ -126,6 +132,21 @@ async fn observe(
     if !serde_json::to_vec(&view).is_ok_and(|bytes| sha256_hex(&bytes) == *pinned_snapshot) {
         return;
     }
+    #[cfg(windows)]
+    let fixture = {
+        let root = Path::new(QUALIFICATION_STORE_ROOT);
+        if !StorageLayout::discover().is_ok_and(|layout| layout.root == root) {
+            return;
+        }
+        let Ok(fixture) = WindowsSettledResultFixture::open(
+            root,
+            Path::new(RESULT_REPORT_ROOT),
+            QUALIFICATION_IDENTITY_SHA256,
+        ) else {
+            return;
+        };
+        fixture
+    };
 
     let terminal = std::io::stdout().is_terminal();
     let color = output::color_enabled(terminal);
@@ -148,20 +169,36 @@ async fn observe(
         "version": 1, "role": format!("direct_{protocol}_job_status_replay"), "argv": argv,
         "view": view, "presentation": { "terminal": terminal, "color": color, "columns": columns },
     });
-    let result = compare(frame, &receipt).await;
-    eprintln!("healthmd Direct {protocol} status shadow: {result}");
+    #[cfg(unix)]
+    {
+        let result = compare(frame, &receipt).await;
+        eprintln!("healthmd Direct {protocol} status shadow: {result}");
+    }
+    #[cfg(windows)]
+    {
+        let result = crate::installed_windows_result_comparison::compare_settled(
+            Path::new(BUNDLE_ROOT),
+            ARCHIVE_DIGEST,
+            MANIFEST_DIGEST,
+            frame,
+            &receipt,
+        )
+        .await;
+        fixture.report(WindowsSettledResultRole::JobStatus, result);
+    }
 }
 
+#[cfg(unix)]
 async fn compare(frame: Value, expected: &Value) -> &'static str {
     let Ok(runner) =
         PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
     else {
         return "unavailable";
     };
-    let Ok(mut child) = runner.start(Instant::now() + STARTUP_LIMIT).await else {
+    let Ok(mut child) = runner.start(Instant::now() + Duration::from_secs(20)).await else {
         return "unavailable";
     };
-    let deadline = Instant::now() + COMPARISON_LIMIT;
+    let deadline = Instant::now() + Duration::from_secs(3);
     let Ok(Ok(observed)) = timeout_at(deadline, async {
         child.send(frame).await?;
         child.receive().await

@@ -163,8 +163,10 @@ type CancellationResultObservation = Option<installed_direct_cancellation_shadow
 type CancellationResultObservation = ();
 #[allow(unexpected_cfgs)]
 #[cfg(all(
-    target_os = "macos",
-    target_arch = "aarch64",
+    any(
+        all(target_os = "macos", target_arch = "aarch64"),
+        all(windows, target_arch = "x86_64", healthmd_installed_direct_job_status_windows_fixture)
+    ),
     any(
         all(feature = "private-direct-v1-status-shadow", healthmd_installed_direct_v1_status_shadow),
         all(feature = "private-direct-v2-status-shadow", healthmd_installed_direct_v2_status_shadow)
@@ -225,6 +227,13 @@ mod installed_direct_trust_result_shadow;
             feature = "private-direct-cancellation-shadow",
             healthmd_installed_direct_cancellation_shadow,
             healthmd_installed_direct_cancellation_fixture
+        ),
+        all(
+            healthmd_installed_direct_job_status_windows_fixture,
+            any(
+                all(feature = "private-direct-v1-status-shadow", healthmd_installed_direct_v1_status_shadow),
+                all(feature = "private-direct-v2-status-shadow", healthmd_installed_direct_v2_status_shadow)
+            )
         )
     )
 ))]
@@ -2616,8 +2625,10 @@ async fn direct_status(
                 let payload = direct_job_payload(&record);
                 #[allow(unexpected_cfgs)]
                 #[cfg(all(
-                    target_os = "macos",
-                    target_arch = "aarch64",
+                    any(
+                        all(target_os = "macos", target_arch = "aarch64"),
+                        all(windows, target_arch = "x86_64", healthmd_installed_direct_job_status_windows_fixture)
+                    ),
                     feature = "private-direct-v1-status-shadow",
                     healthmd_installed_direct_v1_status_shadow
                 ))]
@@ -2629,8 +2640,10 @@ async fn direct_status(
                 let payload = direct_v2_job_payload(&record);
                 #[allow(unexpected_cfgs)]
                 #[cfg(all(
-                    target_os = "macos",
-                    target_arch = "aarch64",
+                    any(
+                        all(target_os = "macos", target_arch = "aarch64"),
+                        all(windows, target_arch = "x86_64", healthmd_installed_direct_job_status_windows_fixture)
+                    ),
                     feature = "private-direct-v2-status-shadow",
                     healthmd_installed_direct_v2_status_shadow
                 ))]

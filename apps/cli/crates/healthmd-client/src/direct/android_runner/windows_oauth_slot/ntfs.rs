@@ -170,6 +170,7 @@ pub enum WindowsSettledResultRole {
     Cancellation,
     McpQuery,
     ExportInvocation,
+    JobStatus,
 }
 
 impl WindowsSettledResultFixture {
@@ -206,6 +207,7 @@ impl WindowsSettledResultFixture {
             WindowsSettledResultRole::Cancellation => "cancel",
             WindowsSettledResultRole::McpQuery => "mcp-query",
             WindowsSettledResultRole::ExportInvocation => "export-invocation",
+            WindowsSettledResultRole::JobStatus => "job-status",
         };
         let path = self
             .reports

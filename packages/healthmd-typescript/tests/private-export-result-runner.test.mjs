@@ -20,6 +20,47 @@ function run(frames, permissions = true, executableEntry = entry) {
   ], { input: frames.map(frame => JSON.stringify(frame) + '\n').join(''), encoding: 'utf8', timeout: 10_000 });
 }
 
+for (const [protocol, pin] of [
+  [1, 'c0eacdc4ec286cc61e7841f550216633b301a552fb6629f8aba96bc408889dbd'],
+  [2, '8a7d4a13770363e516cf3144ac6475a239adbdde44d4b58939ac4d65dede494e'],
+]) {
+  test(`the Windows runner matches the frozen Direct v${protocol} status outputs`, () => {
+    const bytes = readFileSync(new URL(`./fixtures/desktop-direct-v${protocol}-job-status-native-v1.json`, import.meta.url));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), pin);
+    const { cases } = JSON.parse(bytes);
+    const frameFor = (view, argv, columns) => ({
+      version: 1, role: `direct_v${protocol}_job_status_replay`, argv, view,
+      presentation: { terminal: false, color: false, columns },
+    });
+    for (const { name, nativeView, outputs } of cases) {
+      for (const { argv, columns, stdoutSha, stdoutBytes } of outputs) {
+        const result = run([{ probe: 1 }, frameFor(nativeView, argv, columns), { close: true }]);
+        assert.ifError(result.error);
+        assert.equal(result.status, 0, name);
+        assert.equal(result.stderr, '', name);
+        const [probe, reply, extra] = result.stdout.trim().split('\n').map(JSON.parse);
+        assert.equal(probe.version, 1);
+        assert.deepEqual(reply, { exit: 0, stdoutSha256: stdoutSha, stdoutBytes, stderrBytes: 0, consumed: 1 }, name);
+        assert.equal(extra, undefined);
+      }
+    }
+
+    const { nativeView, outputs: [{ argv, columns }] } = cases[0];
+    const frame = frameFor(nativeView, argv, columns);
+    for (const denied of [
+      { ...frame, view: { ...nativeView, jobId: cases[1].nativeView.jobId } },
+      { ...frame, role: `direct_v${3 - protocol}_job_status_replay` },
+      { ...frame, extra: true },
+    ]) {
+      const result = run([{ probe: 1 }, denied, { close: true }]);
+      assert.ifError(result.error);
+      assert.equal(result.status, 1);
+      assert.equal(result.stderr, '');
+      assert.equal(result.stdout.trim().split('\n').length, 1);
+    }
+  });
+}
+
 test('the offline entry attests and returns only the digest and size of the exact native export result', () => {
   const result = run([{ probe: 1 }, replay, { close: true }]);
   assert.ifError(result.error);

@@ -18,6 +18,8 @@ async function run() {
     await send({ version: 1, loadedLibraries: process.report.getReport().sharedObjects });
     const frame = await receive();
     switch (frame.role) {
+      case 'direct_v1_job_status_replay':
+      case 'direct_v2_job_status_replay':
       case 'direct_bound_resume_compare':
       case 'direct_bound_cancellation_compare': {
         const { replayDirectCommandResult } = await import('./direct-command-result-replay.mjs');
