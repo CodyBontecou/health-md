@@ -8,6 +8,7 @@ import {
   projectAutomationSentence,
 } from '../dist/operations/internal/automation-sentence.js';
 import { projectAutomationOutputChoices } from '../dist/operations/internal/automation-output-choices.js';
+import { projectAutomationRange } from '../dist/operations/internal/automation-range-presentation.js';
 
 const fixture = readFileSync(new URL('./fixtures/automation-sentence-native-v1.json', import.meta.url));
 assert.equal(createHash('sha256').update(fixture).digest('hex'),
@@ -50,6 +51,45 @@ test('rejects ambiguous delimiter grammar without producing a partial sentence',
 test('automation day periods match both native owners at every hour', () => {
   for (const [hour, period] of periods) assert.equal(automationDayPeriod(hour), period, `hour ${hour}`);
   for (const hour of [4.5, Infinity, NaN]) assert.equal(automationDayPeriod(hour), undefined);
+});
+
+const rangeFixture = readFileSync(new URL('./fixtures/automation-range-native-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(rangeFixture).digest('hex'),
+  'eb594ecdcf8d69a5ae4aaa29dcba77ace562cc778335e42556e7f7ddfb95ce02');
+
+test('automation range labels and template choice match each frozen native schedule', () => {
+  const { cases } = JSON.parse(rangeFixture);
+  assert.equal(cases.length, 114);
+  for (const [style, lookbackDays, todayRefreshEnabled, isEnabled, includeToday, apple, android] of cases) {
+    const owners = [
+      ['apple', { platform: 'apple', lookbackDays, todayRefreshEnabled, includeToday }, apple],
+      ['android', { platform: 'android', lookbackDays, todayRefreshEnabled, isEnabled }, android],
+    ];
+    for (const [owner, input, native] of owners) {
+      const range = projectAutomationRange(style, lookbackDays === null ? null : Object.freeze(input));
+      const detail = JSON.stringify([owner, style, lookbackDays, todayRefreshEnabled, isEnabled, includeToday]);
+      assert.ok(range, detail);
+      const count = owner === 'apple' ? range.dayCount.toLocaleString('en-US') : String(range.dayCount);
+      const visibleLabel = range.kind === 'rolling' ? `the last ${count} days` : range.kind;
+      assert.equal(visibleLabel, native[0], detail);
+      assert.equal(range.kind === 'rolling' ? 'multi' : 'single', native.at(-1), detail);
+      if (owner === 'apple') {
+        const listLabel = visibleLabel[0].toUpperCase() + visibleLabel.slice(1);
+        assert.equal(listLabel, native[1], detail);
+      }
+    }
+  }
+});
+
+test('automation range refuses unsupported values and an unrepresentable inclusive count', () => {
+  const schedule = { platform: 'apple', lookbackDays: Number.MAX_SAFE_INTEGER, includeToday: true,
+    todayRefreshEnabled: false };
+  assert.equal(projectAutomationRange('composer', schedule), undefined);
+  for (const invalid of [{ lookbackDays: Infinity }, { lookbackDays: 2.5 }, { includeToday: 'yes' },
+    { todayRefreshEnabled: 1 }, { platform: 'unknown' }]) {
+    assert.equal(projectAutomationRange('summary', { ...schedule, ...invalid }), undefined);
+  }
+  assert.equal(projectAutomationRange('unknown', null), undefined);
 });
 
 const outputFixture = readFileSync(new URL('./fixtures/automation-output-choices-native-v1.json', import.meta.url));
