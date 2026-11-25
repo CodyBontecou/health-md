@@ -165,6 +165,12 @@ type CancellationResultObservation = ();
 #[cfg(all(
     any(
         all(target_os = "macos", target_arch = "aarch64"),
+        all(
+            target_os = "linux",
+            target_env = "gnu",
+            any(target_arch = "aarch64", target_arch = "x86_64"),
+            healthmd_installed_direct_job_status_linux_fixture
+        ),
         all(windows, target_arch = "x86_64", healthmd_installed_direct_job_status_windows_fixture)
     ),
     any(
@@ -288,6 +294,16 @@ mod installed_windows_result_comparison;
         ),
         feature = "private-direct-source-status-shadow",
         healthmd_installed_direct_source_status_shadow
+    ),
+    all(
+        target_os = "linux",
+        target_env = "gnu",
+        any(target_arch = "aarch64", target_arch = "x86_64"),
+        healthmd_installed_direct_job_status_linux_fixture,
+        any(
+            all(feature = "private-direct-v1-status-shadow", healthmd_installed_direct_v1_status_shadow),
+            all(feature = "private-direct-v2-status-shadow", healthmd_installed_direct_v2_status_shadow)
+        )
     )
 ))]
 mod installed_result_comparison;
@@ -2652,6 +2668,12 @@ async fn direct_status(
                 #[cfg(all(
                     any(
                         all(target_os = "macos", target_arch = "aarch64"),
+                        all(
+                            target_os = "linux",
+                            target_env = "gnu",
+                            any(target_arch = "aarch64", target_arch = "x86_64"),
+                            healthmd_installed_direct_job_status_linux_fixture
+                        ),
                         all(windows, target_arch = "x86_64", healthmd_installed_direct_job_status_windows_fixture)
                     ),
                     feature = "private-direct-v1-status-shadow",
@@ -2667,6 +2689,12 @@ async fn direct_status(
                 #[cfg(all(
                     any(
                         all(target_os = "macos", target_arch = "aarch64"),
+                        all(
+                            target_os = "linux",
+                            target_env = "gnu",
+                            any(target_arch = "aarch64", target_arch = "x86_64"),
+                            healthmd_installed_direct_job_status_linux_fixture
+                        ),
                         all(windows, target_arch = "x86_64", healthmd_installed_direct_job_status_windows_fixture)
                     ),
                     feature = "private-direct-v2-status-shadow",

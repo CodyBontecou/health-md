@@ -1,18 +1,20 @@
 //! Private installed comparison after the incumbent has read and validated a synthetic job.
 
+#[cfg(target_os = "macos")]
+use std::time::Duration;
 #[cfg(unix)]
-use std::{fs, os::unix::fs::MetadataExt as _, time::Duration};
+use std::{fs, os::unix::fs::MetadataExt as _};
 use std::{io::IsTerminal as _, path::Path};
 
 use chrono::SecondsFormat;
-#[cfg(unix)]
+#[cfg(target_os = "macos")]
 use healthmd_client::direct::PrivateAgentDataRunner;
 #[cfg(windows)]
 use healthmd_client::direct::{WindowsSettledResultFixture, WindowsSettledResultRole};
 use healthmd_client::storage::StorageLayout;
 use healthmd_protocol::transfer::sha256_hex;
 use serde_json::{Value, json};
-#[cfg(unix)]
+#[cfg(target_os = "macos")]
 use tokio::time::{Instant, timeout_at};
 
 use crate::{output, requested_output_mode};
@@ -188,7 +190,7 @@ async fn observe(
     }
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "macos")]
 async fn compare(frame: Value, expected: &Value) -> &'static str {
     let Ok(runner) =
         PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
@@ -216,4 +218,15 @@ async fn compare(frame: Value, expected: &Value) -> &'static str {
     } else {
         "mismatch"
     }
+}
+
+#[cfg(target_os = "linux")]
+async fn compare(frame: Value, expected: &Value) -> &'static str {
+    crate::installed_result_comparison::compare_settled(
+        Path::new(BUNDLE_ROOT),
+        MANIFEST_DIGEST,
+        frame,
+        expected,
+    )
+    .await
 }
