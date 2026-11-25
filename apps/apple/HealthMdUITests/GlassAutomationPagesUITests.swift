@@ -410,6 +410,98 @@ final class GlassAutomationPagesUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Total Sleep"].exists, "The field must leave the note once saved off.")
     }
 
+    func testSyntheticComposerSavePreservesNewerOutputChoice() {
+        continueAfterFailure = false
+        let app = UITestLaunchHelper.configuredApp(
+            healthAuthorized: true,
+            vaultSelected: true,
+            purchaseUnlocked: true,
+            scheduleEnabled: true,
+            useHealthKitExportPreviewFixtures: true
+        )
+        app.launchEnvironment["HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_SHADOW"] = "YES"
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(UITestLaunchHelper.openAutomation(in: app))
+
+        let edit = app.buttons["Edit sentence →"]
+        let save = app.buttons["glass.composer.save"]
+        let field = app.buttons["Total Sleep"].firstMatch
+        let output = app.navigationBars["Output"]
+        let folderToggle = app.switches["Format folders"]
+        let metricCount = NSPredicate(format: "label ENDSWITH %@", " metrics")
+        let composerCount = app.buttons.matching(metricCount).firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 5))
+        edit.tap()
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["glass.composer.file"].waitForExistence(timeout: 5))
+        XCTAssertTrue(composerCount.waitForExistence(timeout: 5))
+        let originalCount = composerCount.label
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, "On")
+        field.tap()
+        expectValue("Off", for: field)
+
+        func openOutputFromComposer() {
+            let destination = app.buttons["glass.automation.sentence.token.where"]
+            for _ in 0..<4 where !destination.isHittable { app.swipeDown() }
+            XCTAssertTrue(destination.isHittable)
+            destination.tap()
+            XCTAssertTrue(output.waitForExistence(timeout: 5))
+        }
+
+        func scrollToFormatFolders() {
+            for _ in 0..<4 where !folderToggle.isHittable { app.swipeUp() }
+            XCTAssertTrue(folderToggle.isHittable)
+        }
+
+        func returnToComposer() {
+            output.buttons.firstMatch.tap()
+            XCTAssertTrue(save.waitForExistence(timeout: 5))
+            if !field.isHittable { app.swipeUp() }
+            expectValue("Off", for: field)
+        }
+
+        openOutputFromComposer()
+        scrollToFormatFolders()
+        XCTAssertEqual(folderToggle.value as? String, "0")
+        folderToggle.tap()
+        expectValue("1", for: folderToggle)
+        returnToComposer()
+
+        // The Output page saves independently while the metric remains staged.
+        openOutputFromComposer()
+        scrollToFormatFolders()
+        expectValue("1", for: folderToggle)
+        returnToComposer()
+        save.tap()
+        XCTAssertTrue(edit.waitForExistence(timeout: 5))
+        let savedCount = app.staticTexts.matching(metricCount).firstMatch
+        XCTAssertTrue(savedCount.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(savedCount.label, originalCount)
+
+        let savedOutput = app.buttons["glass.automation.output"]
+        for _ in 0..<4 where !savedOutput.isHittable { app.swipeUp() }
+        XCTAssertTrue(savedOutput.isHittable)
+        savedOutput.tap()
+        XCTAssertTrue(output.waitForExistence(timeout: 5))
+        scrollToFormatFolders()
+        expectValue("1", for: folderToggle)
+        output.buttons.firstMatch.tap()
+        XCTAssertTrue(edit.waitForExistence(timeout: 5))
+        edit.tap()
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertFalse(field.exists, "Reopening the composer must use the saved field selection.")
+    }
+
+    private func expectValue(_ value: String, for element: XCUIElement) {
+        let check = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND value == %@", value),
+            object: element
+        )
+        XCTAssertEqual(XCTWaiter().wait(for: [check], timeout: 5), .completed)
+    }
+
     func testTappingTheCurrentTabReturnsToItsRoot() {
         continueAfterFailure = false
         let app = UITestLaunchHelper.configuredApp(

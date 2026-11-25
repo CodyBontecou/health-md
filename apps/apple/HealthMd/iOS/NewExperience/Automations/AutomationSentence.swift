@@ -427,6 +427,7 @@ struct AutomationSentenceView: View {
                     if let onToken {
                         Button { onToken(token) } label: { tokenPill(token, value) }
                             .buttonStyle(.plain)
+                            .accessibilityIdentifier("glass.automation.sentence.token.\(token.rawValue)")
                     } else {
                         tokenLabel(token, value)
                     }
