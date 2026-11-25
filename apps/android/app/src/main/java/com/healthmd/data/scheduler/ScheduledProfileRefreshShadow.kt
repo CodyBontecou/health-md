@@ -16,7 +16,7 @@ import org.json.JSONObject
 /** Synthetic-only comparison. The scheduler never awaits or consumes the result. */
 internal object ScheduledProfileRefreshShadow {
     private enum class Phase(val label: String) {
-        NEXT("refresh-next"), DUE("refresh-due");
+        NEXT("refresh-next"), DUE("refresh-due"), OCCURRENCE("scheduled-due");
 
         val comparing = AtomicBoolean()
     }
@@ -28,22 +28,62 @@ internal object ScheduledProfileRefreshShadow {
             is RefreshObservation.Next -> Phase.NEXT
             is RefreshObservation.Due -> Phase.DUE
         }
-        if (!BuildConfig.COMPOSER_DRAFT_SHADOW || !TestMode.isActive || !entry.isEnabled ||
-            !entry.todayRefreshEnabled || !phase.comparing.compareAndSet(false, true)
+        if (!entry.isEnabled || !entry.todayRefreshEnabled) return
+        submit(context, phase) {
+            val projection = ScheduledProfileOccurrenceMath.refreshComparison(entry, nowMillis, observed) ?: return@submit null
+            val input = JSONArray(listOf(nowMillis, entry.hour * 60 + entry.minute, entry.todayRefreshMinutes,
+                entry.isEnabled, entry.todayRefreshEnabled, JSONObject.NULL, entry.lastRefreshSuccessEpochMillis ?: JSONObject.NULL))
+            val request = JSONArray().put("refresh-occurrence").put(input)
+                .put(JSONArray(projection.todaySlots)).put(projection.tomorrowPreferred)
+            val expected = JSONArray().put(projection.next ?: JSONObject.NULL).put(projection.due ?: JSONObject.NULL)
+            request to expected
+        }
+    }
+
+    fun observeOccurrence(
+        context: Context,
+        entry: ScheduledProfileEntry,
+        nowMillis: Long,
+        observed: ScheduledProfileEntry.DueOccurrence?,
+    ) {
+        submit(context, Phase.OCCURRENCE) {
+            if (entry.pendingExports.size > 32 || entry.pendingExports.any {
+                it.id.length > 128 || it.ownerEpochDays.size > 31
+            }) return@submit null
+            val projection = ScheduledProfileOccurrenceMath.dueComparison(entry, nowMillis)
+            val boundary = projection.boundary?.let { (millis, day) -> JSONArray().put(millis).put(day) }
+            val pending = JSONArray()
+            entry.pendingExports.forEach { group ->
+                pending.put(JSONArray().put(group.id).put(group.fireAtMillis)
+                    .put(JSONArray(group.ownerEpochDays)).put(group.refreshSlotMillis ?: JSONObject.NULL))
+            }
+            val request = JSONArray().put("android-scheduled-due").put(entry.isEnabled)
+                .put(projection.today).put(entry.lookbackDays).put(boundary ?: JSONObject.NULL)
+                .put(entry.lastSuccessEpochMillis ?: JSONObject.NULL).put(projection.refresh ?: JSONObject.NULL).put(pending)
+            val expected = observed?.let { due ->
+                val index = due.pendingExport?.let { entry.pendingExports.indexOf(it).takeIf { index -> index >= 0 } }
+                if (due.pendingExport != null && index == null) return@submit null
+                JSONArray().put(due.fireAtMillis).put(JSONArray(due.exportDates.map { it.toEpochDay() }))
+                    .put(index ?: JSONObject.NULL).put(due.refreshSlotMillis ?: JSONObject.NULL)
+            } ?: JSONObject.NULL
+            request to expected
+        }
+    }
+
+    private fun submit(context: Context, phase: Phase, project: () -> Pair<JSONArray, Any>?) {
+        if (!BuildConfig.COMPOSER_DRAFT_SHADOW || !TestMode.isActive ||
+            !phase.comparing.compareAndSet(false, true)
         ) return
         scope.launch {
             try {
-                val projection = ScheduledProfileOccurrenceMath.refreshComparison(entry, nowMillis, observed) ?: return@launch
-                val input = JSONArray(listOf(nowMillis, entry.hour * 60 + entry.minute, entry.todayRefreshMinutes,
-                    entry.isEnabled, entry.todayRefreshEnabled, JSONObject.NULL, entry.lastRefreshSuccessEpochMillis ?: JSONObject.NULL))
-                val request = JSONArray().put("refresh-occurrence").put(input)
-                    .put(JSONArray(projection.todaySlots)).put(projection.tomorrowPreferred)
-                val expected = JSONArray().put(projection.next ?: JSONObject.NULL).put(projection.due ?: JSONObject.NULL)
+                val (request, expected) = project() ?: return@launch
                 val status = HealthMdDailyShadowHost.forComposerDraftComparison(context).use { host ->
                     val reply = JSONObject(host.execute(request.toString(), ""))
+                    val result = reply.opt("result")
                     when {
                         !reply.getBoolean("ok") -> "rejected"
-                        reply.getJSONArray("result").toString() == expected.toString() -> "matched"
+                        result === JSONObject.NULL && expected === JSONObject.NULL -> "matched"
+                        result is JSONArray && expected is JSONArray && result.toString() == expected.toString() -> "matched"
                         else -> "mismatch"
                     }
                 }

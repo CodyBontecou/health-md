@@ -391,6 +391,7 @@ class ComposerDraftEditorTest {
                 suspend fun execute(entry: ScheduledProfileEntry) {
                     val prior = outcomes(phase).size
                     val priorArming = outcomes("refresh-next:").size
+                    val priorOccurrence = outcomes("scheduled-due:").size
                     val request = OneTimeWorkRequestBuilder<ScheduledProfileExportWorker>()
                         .setInputData(workDataOf(
                             ScheduledProfileExportWorker.INPUT_PROFILE_ID to profile.id,
@@ -409,6 +410,7 @@ class ComposerDraftEditorTest {
                     assertEquals(expected, finished?.state)
                     awaitMatchAfter(prior, phase)
                     awaitMatchAfter(priorArming, "refresh-next:")
+                    awaitMatchAfter(priorOccurrence, "scheduled-due:")
                     assertEquals(entry, withTimeout(10_000) { store.entry(profile.id) })
                 }
                 try {

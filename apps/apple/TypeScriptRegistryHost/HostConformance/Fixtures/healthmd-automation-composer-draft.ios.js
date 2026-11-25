@@ -1,6 +1,128 @@
 globalThis.HealthMdAutomationComposerDraftHost = (() => {
 "use strict";
 const modules = Object.create(null);
+modules["operations/internal/automation-refresh-occurrence.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.isAutomationRefreshTimestamp = isAutomationRefreshTimestamp;
+exports.evaluateAutomationRefresh = evaluateAutomationRefresh;
+const refreshIntervals = [30, 60, 180, 360, 720];
+function isAutomationRefreshTimestamp(value) {
+    return typeof value === 'number' && Math.abs(value) <= 8_640_000_000_000_000;
+}
+/** Compare Today Refresh slots without dispatching work or updating a native frontier. */
+function evaluateAutomationRefresh(schedule, nowMillis, calendar) {
+    const { enabled, refreshEnabled, preferredMinuteOfDay, intervalMinutes, enabledAtMillis, lastSuccessMillis } = schedule;
+    if (typeof enabled !== 'boolean' || typeof refreshEnabled !== 'boolean' || !isAutomationRefreshTimestamp(nowMillis) ||
+        (enabledAtMillis !== null && !isAutomationRefreshTimestamp(enabledAtMillis)) ||
+        (lastSuccessMillis !== null && !isAutomationRefreshTimestamp(lastSuccessMillis)) ||
+        !Number.isInteger(preferredMinuteOfDay) || preferredMinuteOfDay < 0 || preferredMinuteOfDay >= 1440 ||
+        !refreshIntervals.some(interval => interval === intervalMinutes))
+        return undefined;
+    if (!enabled || !refreshEnabled)
+        return { nextMillis: null, dueMillis: null };
+    let nextMillis = null;
+    let dueMillis = null;
+    const frontier = Math.max(enabledAtMillis ?? -Infinity, lastSuccessMillis ?? -Infinity);
+    // Gap resolution can return the same instant for multiple wall-clock slots
+    // or produce them out of order. Choose the extrema by instant.
+    for (let minute = preferredMinuteOfDay; minute < 1440; minute += intervalMinutes) {
+        const slot = calendar.resolve('today', minute);
+        if (slot === null)
+            continue;
+        if (!isAutomationRefreshTimestamp(slot))
+            return undefined;
+        if (slot > nowMillis)
+            nextMillis = Math.min(nextMillis ?? slot, slot);
+        else if (slot > frontier)
+            dueMillis = Math.max(dueMillis ?? slot, slot);
+    }
+    if (nextMillis === null) {
+        nextMillis = calendar.resolve('tomorrow', preferredMinuteOfDay);
+        if (nextMillis !== null && (!isAutomationRefreshTimestamp(nextMillis) || nextMillis <= nowMillis))
+            return undefined;
+    }
+    return { nextMillis, dueMillis };
+}
+
+return Object.freeze(exports);
+})();
+modules["operations/internal/automation-android-due.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+case "./automation-refresh-occurrence.js": return modules["operations/internal/automation-refresh-occurrence.js"];
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.planAndroidAutomationDue = planAndroidAutomationDue;
+exports.compareAndroidAutomationDue = compareAndroidAutomationDue;
+const automation_refresh_occurrence_js_1 = require("./automation-refresh-occurrence.js");
+const minEpochDay = -365243219162;
+const maxEpochDay = 365241780471;
+const maxLookback = 30;
+function isDay(value) {
+    return typeof value === 'number' && Number.isInteger(value) && value >= minEpochDay && value <= maxEpochDay;
+}
+function isMillis(value) {
+    return (0, automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp)(value) && Number.isInteger(value);
+}
+function isOptionalMillis(value) {
+    return value === null || isMillis(value);
+}
+function isBoundary(value) {
+    return value === null || (Array.isArray(value) && value.length === 2 && isMillis(value[0]) && isDay(value[1]));
+}
+function isPending(value) {
+    return Array.isArray(value) && value.length === 4 &&
+        typeof value[0] === 'string' && value[0].length <= 128 && isMillis(value[1]) &&
+        Array.isArray(value[2]) && value[2].length <= 31 && value[2].every(isDay) && isOptionalMillis(value[3]);
+}
+/** Select Android work from a native civil-calendar boundary and frozen pending groups. */
+function planAndroidAutomationDue(enabled, today, lookback, boundary, lastSuccess, refresh, pending) {
+    if (!enabled)
+        return null;
+    const groups = pending.map(([id, fire, days, slot], index) => ({
+        id, fire, days: [...new Set(days)].sort((left, right) => left - right), slot, index,
+    }));
+    groups.sort((left, right) => (left.fire < right.fire ? -1 : left.fire > right.fire ? 1 : 0) ||
+        (left.days[0] ?? maxEpochDay + 1) - (right.days[0] ?? maxEpochDay + 1) ||
+        (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
+    for (const { fire, days, slot, index } of groups) {
+        const eligible = slot === null ? days.filter(day => day < today) : days;
+        if (eligible.length > 0)
+            return [fire, eligible, index, slot];
+    }
+    if (boundary !== null && (lastSuccess === null || lastSuccess < boundary[0])) {
+        const days = Array.from({ length: lookback }, (_, offset) => boundary[1] - lookback + offset);
+        if (refresh !== null)
+            days.push(today);
+        return [boundary[0], days, null, refresh];
+    }
+    return refresh === null ? null : [refresh, [today], null, refresh];
+}
+/** Closed comparison for staged synthetic snapshots. Calendar resolution and dispatch stay native. */
+function compareAndroidAutomationDue(request) {
+    if (request.length !== 8)
+        return undefined;
+    const [, enabled, today, lookback, boundary, lastSuccess, refresh, pending] = request;
+    if (typeof enabled !== 'boolean' || !isDay(today) ||
+        typeof lookback !== 'number' || !Number.isInteger(lookback) || lookback < 1 || lookback > maxLookback ||
+        !isBoundary(boundary) || (boundary !== null && (boundary[1] > today || boundary[1] - lookback < minEpochDay)) ||
+        !isOptionalMillis(lastSuccess) || !isOptionalMillis(refresh) ||
+        !Array.isArray(pending) || pending.length > 32 || !pending.every(isPending)) {
+        return undefined;
+    }
+    return JSON.stringify(planAndroidAutomationDue(enabled, today, lookback, boundary, lastSuccess, refresh, pending));
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-composer-draft.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -127,57 +249,6 @@ function projectAutomationRange(style, schedule) {
     if (!Number.isSafeInteger(days))
         return undefined;
     return days > 1 ? { kind: 'rolling', dayCount: days } : { kind: 'yesterday', dayCount: 1 };
-}
-
-return Object.freeze(exports);
-})();
-modules["operations/internal/automation-refresh-occurrence.js"] = (() => {
-const exports = Object.create(null);
-function require(name) { switch (name) {
-
-default: throw new Error("host_unavailable");
-} }
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.isAutomationRefreshTimestamp = isAutomationRefreshTimestamp;
-exports.evaluateAutomationRefresh = evaluateAutomationRefresh;
-const refreshIntervals = [30, 60, 180, 360, 720];
-function isAutomationRefreshTimestamp(value) {
-    return typeof value === 'number' && Math.abs(value) <= 8_640_000_000_000_000;
-}
-/** Compare Today Refresh slots without dispatching work or updating a native frontier. */
-function evaluateAutomationRefresh(schedule, nowMillis, calendar) {
-    const { enabled, refreshEnabled, preferredMinuteOfDay, intervalMinutes, enabledAtMillis, lastSuccessMillis } = schedule;
-    if (typeof enabled !== 'boolean' || typeof refreshEnabled !== 'boolean' || !isAutomationRefreshTimestamp(nowMillis) ||
-        (enabledAtMillis !== null && !isAutomationRefreshTimestamp(enabledAtMillis)) ||
-        (lastSuccessMillis !== null && !isAutomationRefreshTimestamp(lastSuccessMillis)) ||
-        !Number.isInteger(preferredMinuteOfDay) || preferredMinuteOfDay < 0 || preferredMinuteOfDay >= 1440 ||
-        !refreshIntervals.some(interval => interval === intervalMinutes))
-        return undefined;
-    if (!enabled || !refreshEnabled)
-        return { nextMillis: null, dueMillis: null };
-    let nextMillis = null;
-    let dueMillis = null;
-    const frontier = Math.max(enabledAtMillis ?? -Infinity, lastSuccessMillis ?? -Infinity);
-    // Gap resolution can return the same instant for multiple wall-clock slots
-    // or produce them out of order. Choose the extrema by instant.
-    for (let minute = preferredMinuteOfDay; minute < 1440; minute += intervalMinutes) {
-        const slot = calendar.resolve('today', minute);
-        if (slot === null)
-            continue;
-        if (!isAutomationRefreshTimestamp(slot))
-            return undefined;
-        if (slot > nowMillis)
-            nextMillis = Math.min(nextMillis ?? slot, slot);
-        else if (slot > frontier)
-            dueMillis = Math.max(dueMillis ?? slot, slot);
-    }
-    if (nextMillis === null) {
-        nextMillis = calendar.resolve('tomorrow', preferredMinuteOfDay);
-        if (nextMillis !== null && (!isAutomationRefreshTimestamp(nextMillis) || nextMillis <= nowMillis))
-            return undefined;
-    }
-    return { nextMillis, dueMillis };
 }
 
 return Object.freeze(exports);
@@ -470,6 +541,7 @@ return Object.freeze(exports);
 modules["operations/internal/automation-composer-draft-host.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
+case "./automation-android-due.js": return modules["operations/internal/automation-android-due.js"];
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
 case "./automation-output-choices.js": return modules["operations/internal/automation-output-choices.js"];
 case "./automation-range-presentation.js": return modules["operations/internal/automation-range-presentation.js"];
@@ -481,6 +553,7 @@ default: throw new Error("host_unavailable");
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.compareAutomationComposerDraft = compareAutomationComposerDraft;
+const automation_android_due_js_1 = require("./automation-android-due.js");
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
 const automation_output_choices_js_1 = require("./automation-output-choices.js");
 const automation_range_presentation_js_1 = require("./automation-range-presentation.js");
@@ -666,6 +739,8 @@ function compareAutomationComposerDraft(request) {
         return compareRange(decoded);
     if (decoded[0] === 'timing')
         return compareTiming(decoded);
+    if (decoded[0] === 'android-scheduled-due')
+        return (0, automation_android_due_js_1.compareAndroidAutomationDue)(decoded) ?? reject();
     if (decoded[0] === 'refresh-occurrence')
         return compareRefreshOccurrence(decoded);
     if (decoded[0] === 'schedule-edit')

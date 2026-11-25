@@ -303,6 +303,21 @@ object ScheduledProfileOccurrenceMath {
         return latest?.takeIf { slot -> lastSuccess == null || slot > lastSuccess }
     }
 
+    internal data class DueComparison(
+        val today: Long,
+        val boundary: Pair<Long, Long>?,
+        val refresh: Long?,
+    )
+
+    internal fun dueComparison(entry: ScheduledProfileEntry, nowMillis: Long): DueComparison {
+        val zone = entry.zone
+        val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate().toEpochDay()
+        val boundary = cadenceBoundary(entry, nowMillis, next = false)?.let {
+            it.toEpochMilli() to it.atZone(zone).toLocalDate().toEpochDay()
+        }
+        return DueComparison(today, boundary, dueRefreshSlotMillis(entry, nowMillis))
+    }
+
     private fun refreshTime(day: LocalDate, minute: Int, zone: ZoneId): Instant =
         day.atTime(minute / 60, minute % 60).atZone(zone).toInstant()
 

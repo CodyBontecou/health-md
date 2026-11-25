@@ -174,6 +174,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
 
         val nowMillis = System.currentTimeMillis()
         val nativeDue = ScheduledProfileOccurrenceMath.dueOccurrence(entry, nowMillis)
+        ScheduledProfileRefreshShadow.observeOccurrence(applicationContext, entry, nowMillis, nativeDue)
         ScheduledProfileRefreshShadow.observe(applicationContext, entry, nowMillis,
             ScheduledProfileOccurrenceMath.RefreshObservation.Due(nativeDue))
         var due = nativeDue ?: return Result.success() // Nothing actionable (no boundary passed or fully caught up).
