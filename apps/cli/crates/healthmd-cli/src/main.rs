@@ -83,6 +83,11 @@ mod installed_direct_resume_planner;
     any(
         all(target_os = "macos", target_arch = "aarch64"),
         all(
+            target_os = "macos",
+            target_arch = "x86_64",
+            healthmd_installed_direct_resume_result_macos_x64_fixture
+        ),
+        all(
             target_os = "linux",
             target_env = "gnu",
             any(target_arch = "aarch64", target_arch = "x86_64"),
@@ -103,6 +108,11 @@ mod installed_direct_resume_result_shadow;
     any(
         all(target_os = "macos", target_arch = "aarch64"),
         all(
+            target_os = "macos",
+            target_arch = "x86_64",
+            healthmd_installed_direct_resume_result_macos_x64_fixture
+        ),
+        all(
             target_os = "linux",
             target_env = "gnu",
             any(target_arch = "aarch64", target_arch = "x86_64"),
@@ -122,6 +132,11 @@ type ResumeResultObservation = Option<installed_direct_resume_result_shadow::Obs
 #[cfg(not(all(
     any(
         all(target_os = "macos", target_arch = "aarch64"),
+        all(
+            target_os = "macos",
+            target_arch = "x86_64",
+            healthmd_installed_direct_resume_result_macos_x64_fixture
+        ),
         all(
             target_os = "linux",
             target_env = "gnu",
@@ -292,6 +307,11 @@ mod installed_windows_result_comparison;
     all(
         any(
             all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                target_os = "macos",
+                target_arch = "x86_64",
+                healthmd_installed_direct_resume_result_macos_x64_fixture
+            ),
             all(
                 target_os = "linux",
                 target_env = "gnu",
@@ -1879,6 +1899,11 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
                 any(
                     all(target_os = "macos", target_arch = "aarch64"),
                     all(
+                        target_os = "macos",
+                        target_arch = "x86_64",
+                        healthmd_installed_direct_resume_result_macos_x64_fixture
+                    ),
+                    all(
                         target_os = "linux",
                         target_env = "gnu",
                         any(target_arch = "aarch64", target_arch = "x86_64"),
@@ -1920,6 +1945,11 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
             #[cfg(all(
                 any(
                     all(target_os = "macos", target_arch = "aarch64"),
+                    all(
+                        target_os = "macos",
+                        target_arch = "x86_64",
+                        healthmd_installed_direct_resume_result_macos_x64_fixture
+                    ),
                     all(
                         target_os = "linux",
                         target_env = "gnu",
@@ -2028,6 +2058,11 @@ async fn emit_command_failure(
     #[cfg(all(
         any(
             all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                target_os = "macos",
+                target_arch = "x86_64",
+                healthmd_installed_direct_resume_result_macos_x64_fixture
+            ),
             all(
                 target_os = "linux",
                 target_env = "gnu",
@@ -3419,6 +3454,11 @@ async fn direct_resume(
                 any(
                     all(target_os = "macos", target_arch = "aarch64"),
                     all(
+                        target_os = "macos",
+                        target_arch = "x86_64",
+                        healthmd_installed_direct_resume_result_macos_x64_fixture
+                    ),
+                    all(
                         target_os = "linux",
                         target_env = "gnu",
                         any(target_arch = "aarch64", target_arch = "x86_64"),
@@ -3491,6 +3531,11 @@ async fn direct_resume(
                 any(
                     all(target_os = "macos", target_arch = "aarch64"),
                     all(
+                        target_os = "macos",
+                        target_arch = "x86_64",
+                        healthmd_installed_direct_resume_result_macos_x64_fixture
+                    ),
+                    all(
                         target_os = "linux",
                         target_env = "gnu",
                         any(target_arch = "aarch64", target_arch = "x86_64"),
@@ -3526,6 +3571,11 @@ async fn direct_resume(
     #[cfg(all(
         any(
             all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                target_os = "macos",
+                target_arch = "x86_64",
+                healthmd_installed_direct_resume_result_macos_x64_fixture
+            ),
             all(
                 target_os = "linux",
                 target_env = "gnu",
@@ -3582,6 +3632,11 @@ async fn direct_resume(
             any(
                 all(target_os = "macos", target_arch = "aarch64"),
                 all(
+                    target_os = "macos",
+                    target_arch = "x86_64",
+                    healthmd_installed_direct_resume_result_macos_x64_fixture
+                ),
+                all(
                     target_os = "linux",
                     target_env = "gnu",
                     any(target_arch = "aarch64", target_arch = "x86_64"),
@@ -3628,6 +3683,11 @@ async fn direct_resume(
     #[cfg(all(
         any(
             all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                target_os = "macos",
+                target_arch = "x86_64",
+                healthmd_installed_direct_resume_result_macos_x64_fixture
+            ),
             all(
                 target_os = "linux",
                 target_env = "gnu",
