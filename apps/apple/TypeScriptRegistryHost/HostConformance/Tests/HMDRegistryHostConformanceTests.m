@@ -335,6 +335,49 @@ typedef void (^HMDMixedPlanHashWitnessObserver)(NSArray<NSDictionary<NSString *,
   [host close];
 }
 
+- (void)testAutomationRangesThroughPackagedAppleHermes
+{
+  NSBundle *tests = [NSBundle bundleForClass:self.class];
+  NSString *fixtureName = @"automation-range-native-v1";
+  XCTAssertNil([NSBundle.mainBundle URLForResource:fixtureName withExtension:@"json"]);
+  NSURL *url = [tests URLForResource:fixtureName withExtension:@"json"];
+  NSData *data = url ? [NSData dataWithContentsOfURL:url] : nil;
+  XCTAssertNotNil(data);
+  if (!data) return;
+  XCTAssertEqualObjects([self sha256:data], @"eb594ecdcf8d69a5ae4aaa29dcba77ace562cc778335e42556e7f7ddfb95ce02");
+  NSDictionary *fixture = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+  NSArray *cases = fixture[@"cases"];
+  XCTAssertEqual(cases.count, 114u);
+  HMDTypeScriptRegistryHost *host = [HMDTypeScriptRegistryHost newAutomationSentenceConformanceHost];
+  XCTAssertNotNil(host);
+  if (!host) return;
+  [self invoke:@"[\"range\",114]" host:host assert:^(NSString *response, NSError *error) {
+    [self assertError:error response:response code:@"invalid_request"];
+  }];
+  [cases enumerateObjectsUsingBlock:^(NSArray *row, NSUInteger index, BOOL *stop) {
+    NSMutableArray *expected = [NSMutableArray arrayWithCapacity:2];
+    for (NSArray *nativeRange in @[row[5], row[6]]) {
+      NSString *label = nativeRange.firstObject;
+      BOOL rolling = [nativeRange.lastObject isEqual:@"multi"];
+      if (rolling) {
+        NSString *number = [[label componentsSeparatedByString:@" "][2] stringByReplacingOccurrencesOfString:@"," withString:@""];
+        [expected addObject:@[@"rolling", @(number.longLongValue)]];
+      } else {
+        [expected addObject:@[label, @1]];
+      }
+    }
+    NSString *request = [NSString stringWithFormat:@"[\"range\",%lu]", (unsigned long)index];
+    [self invoke:request host:host assert:^(NSString *response, NSError *error) {
+      XCTAssertNil(error);
+      NSData *bytes = [response dataUsingEncoding:NSUTF8StringEncoding];
+      XCTAssertNotNil(bytes);
+      if (bytes) XCTAssertEqualObjects([NSJSONSerialization JSONObjectWithData:bytes options:0 error:nil],
+                                      expected, @"range fixture %lu", (unsigned long)index);
+    }];
+  }];
+  [host close];
+}
+
 - (void)testAll150FrozenIncumbentCasesMatchPackagedRuntimeByteLengthsAndHashes
 {
   // Resource is in the synthetic app's main bundle, exactly as in the application package.

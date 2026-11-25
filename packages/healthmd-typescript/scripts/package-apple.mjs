@@ -104,6 +104,8 @@ const iosConformanceAssets = [
     'HostConformance/Fixtures/automation-sentence-native-v1.json'],
   [readFileSync(new URL('../tests/fixtures/automation-output-choices-native-v1.json', import.meta.url)),
     'HostConformance/Fixtures/automation-output-choices-native-v1.json'],
+  [readFileSync(new URL('../tests/fixtures/automation-range-native-v1.json', import.meta.url)),
+    'HostConformance/Fixtures/automation-range-native-v1.json'],
 ];
 for (const [bytes, destination] of iosConformanceAssets) {
   const target = new URL(destination, iosRoot);

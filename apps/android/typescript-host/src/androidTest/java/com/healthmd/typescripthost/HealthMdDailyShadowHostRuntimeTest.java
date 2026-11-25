@@ -146,6 +146,34 @@ public final class HealthMdDailyShadowHostRuntimeTest {
         }
     }
 
+    @Test public void automationRangesMatchBothFrozenNativeProjections() throws Exception {
+        Context context = isolatedContext();
+        Assume.assumeTrue("isolated automation sentence APK",
+                HealthMdDailyShadowHost.AUTOMATION_SENTENCE_FIXTURE_PACKAGE.equals(context.getPackageName()));
+        JSONArray cases = readSentenceFixture(context, "automation-range-native-v1.json",
+                "eb594ecdcf8d69a5ae4aaa29dcba77ace562cc778335e42556e7f7ddfb95ce02").getJSONArray("cases");
+        assertEquals(114, cases.length());
+        try (HealthMdDailyShadowHost host = HealthMdDailyShadowHost.forAutomationSentenceFixture(context)) {
+            JSONObject rejected = new JSONObject(host.execute("[\"range\",114]", ""));
+            assertFalse(rejected.getBoolean("ok"));
+            assertEquals("automation_sentence_request_rejected", rejected.getJSONObject("error").getString("code"));
+            for (int i = 0; i < cases.length(); i++) {
+                JSONArray row = cases.getJSONArray(i);
+                JSONArray actual = (JSONArray) sentenceFixtureReply(host, "range", i);
+                assertEquals(2, actual.length());
+                for (int owner = 0; owner < 2; owner++) {
+                    JSONArray nativeRange = row.getJSONArray(5 + owner);
+                    String label = nativeRange.getString(0);
+                    boolean rolling = nativeRange.getString(nativeRange.length() - 1).equals("multi");
+                    long count = rolling ? Long.parseLong(label.split(" ")[2].replace(",", "")) : 1;
+                    JSONArray expected = new JSONArray().put(rolling ? "rolling" : label).put(count);
+                    assertEquals("range fixture " + i + " owner " + owner, expected.toString(),
+                            actual.getJSONArray(owner).toString());
+                }
+            }
+        }
+    }
+
     private static JSONObject readSentenceFixture(Context context, String name, String digest) throws Exception {
         byte[] bytes;
         try (InputStream input = context.getAssets().open(name);

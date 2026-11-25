@@ -95,18 +95,22 @@ try {
   mkdirSync(sentenceConformance, { recursive: true });
   const sentenceModule = 'operations/internal/automation-sentence.js';
   const outputChoicesModule = 'operations/internal/automation-output-choices.js';
+  const rangeModule = 'operations/internal/automation-range-presentation.js';
   const sentenceFixture = readFileSync(join(packageRoot, 'tests/fixtures/automation-sentence-native-v1.json'));
   const { cases: sentenceCases, periods: sentencePeriods } = JSON.parse(sentenceFixture);
   const outputFixture = JSON.parse(readFileSync(join(packageRoot, 'tests/fixtures/automation-output-choices-native-v1.json')));
+  const rangeFixture = JSON.parse(readFileSync(join(packageRoot, 'tests/fixtures/automation-range-native-v1.json')));
   // Bundle inputs alone. Expected output is read independently by the native tests.
   const inputs = sentenceCases.map(({ template, values, emphasis }) => [template, values, emphasis]);
-  writeBundle('automation-sentence-host.js', 'HealthMdAutomationSentenceHost', [sentenceModule, outputChoicesModule], `
+  writeBundle('automation-sentence-host.js', 'HealthMdAutomationSentenceHost', [sentenceModule, outputChoicesModule, rangeModule], `
 const inputs = ${JSON.stringify(inputs)};
 const hours = ${JSON.stringify(sentencePeriods.map(([hour]) => hour))};
 const outputInputs = ${JSON.stringify(outputFixture.cases.map(row => row.slice(0, 4)))};
+const rangeInputs = ${JSON.stringify(rangeFixture.cases.map(row => row.slice(0, 5)))};
 const availableMetrics = ${JSON.stringify(outputFixture.available_metrics)};
 const {projectAutomationSentence, automationDayPeriod} = modules[${JSON.stringify(sentenceModule)}];
 const {projectAutomationOutputChoices} = modules[${JSON.stringify(outputChoicesModule)}];
+const {projectAutomationRange} = modules[${JSON.stringify(rangeModule)}];
 const formatIds = ['markdown', 'obsidian_bases', 'json', 'csv'];
 function outputChoices(style, mask, selectedMetrics, dailyNoteEnabled, basesName, mode = 'formatted') {
   const choices = projectAutomationOutputChoices({
@@ -141,6 +145,16 @@ return Object.freeze({
     }
     if (kind === "output-raw" && index < 2) {
       return JSON.stringify(outputChoices(index === 0 ? 'summary' : 'composer', 15, 7, true, 'Bases', 'raw'));
+    }
+    if (kind === "range" && index < rangeInputs.length) {
+      const [style, lookbackDays, todayRefreshEnabled, isEnabled, includeToday] = rangeInputs[index];
+      const apple = {platform: 'apple', lookbackDays, todayRefreshEnabled, includeToday};
+      const android = {platform: 'android', lookbackDays, todayRefreshEnabled, isEnabled};
+      return JSON.stringify([apple, android].map(input => {
+        const result = projectAutomationRange(style, lookbackDays === null ? null : input);
+        if (result === undefined) throw Error("invalid_range_fixture");
+        return [result.kind, result.dayCount];
+      }));
     }
     throw Error("invalid_request");
   },

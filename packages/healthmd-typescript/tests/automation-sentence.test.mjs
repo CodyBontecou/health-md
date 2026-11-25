@@ -204,4 +204,10 @@ test('fixture-only native callables expose the same bounded projection and recov
     await compare(JSON.stringify(['output', index]), style === 'composer' && mask === 0 ? [null, null] : [apple, android]);
   }
   for (const index of outputCases.android_raw.keys()) await compare(JSON.stringify(['output-raw', index]), null);
+  await compare('["range",114]', undefined);
+  for (const [index, [, , , , , apple, android]] of JSON.parse(rangeFixture).cases.entries()) {
+    const expected = [apple, android].map(native => native.at(-1) === 'multi'
+      ? ['rolling', Number(native[0].split(' ')[2].replaceAll(',', ''))] : [native[0], 1]);
+    await compare(JSON.stringify(['range', index]), expected);
+  }
 });

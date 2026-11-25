@@ -39,6 +39,7 @@ val buildRegistryBundle = tasks.register<Exec>("buildHealthMdRegistryBundle") {
     outputs.file(typescriptPackage.file("build/automation-composer-draft-host-conformance/automation-composer-draft-host.js"))
     inputs.file(typescriptPackage.file("tests/fixtures/automation-sentence-native-v1.json"))
     inputs.file(typescriptPackage.file("tests/fixtures/automation-output-choices-native-v1.json"))
+    inputs.file(typescriptPackage.file("tests/fixtures/automation-range-native-v1.json"))
     outputs.file(typescriptPackage.file("build/automation-sentence-host-conformance/automation-sentence-host.js"))
     // Dependencies must already be installed with frozen npm ci. Never install from a native build.
     commandLine("npm", "run", "build")
@@ -250,18 +251,20 @@ tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
 val sentenceBundle = typescriptPackage.file("build/automation-sentence-host-conformance/automation-sentence-host.js")
 val sentenceFixture = typescriptPackage.file("tests/fixtures/automation-sentence-native-v1.json")
 val outputChoicesFixture = typescriptPackage.file("tests/fixtures/automation-output-choices-native-v1.json")
+val rangeFixture = typescriptPackage.file("tests/fixtures/automation-range-native-v1.json")
 val sentenceEntry = layout.projectDirectory.file("src/androidTest/js/automation-sentence-entry.js")
 val sentenceTestAssets = layout.buildDirectory.dir("generated/automation-sentence-test-assets")
 if (syntheticAutomationSentence) android.sourceSets.getByName("androidTest").assets.srcDir(sentenceTestAssets)
 val packageAutomationSentence = tasks.register("packageAutomationSentence") {
     dependsOn(buildRegistryBundle)
-    inputs.files(sentenceBundle, sentenceFixture, outputChoicesFixture, sentenceEntry, dailyShadowGlue)
+    inputs.files(sentenceBundle, sentenceFixture, outputChoicesFixture, rangeFixture, sentenceEntry, dailyShadowGlue)
     outputs.dir(sentenceTestAssets)
     doLast {
         val directory = sentenceTestAssets.get().asFile
         directory.mkdirs()
         sentenceFixture.asFile.copyTo(directory.resolve(sentenceFixture.asFile.name), overwrite = true)
         outputChoicesFixture.asFile.copyTo(directory.resolve(outputChoicesFixture.asFile.name), overwrite = true)
+        rangeFixture.asFile.copyTo(directory.resolve(rangeFixture.asFile.name), overwrite = true)
         directory.resolve("healthmd-automation-sentence.android.js").writeBytes(
             listOf(sentenceBundle, sentenceEntry, dailyShadowGlue)
                 .joinToString("\n") { it.asFile.readText(Charsets.UTF_8) }.toByteArray(Charsets.UTF_8),
