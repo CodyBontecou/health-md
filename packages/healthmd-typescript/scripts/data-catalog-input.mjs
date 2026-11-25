@@ -11,7 +11,7 @@ const additionalOwnerPins = {
   "apps/cli/crates/healthmd-operations/src/lib.rs": "e0133c01d1efeb818e0d5b94bfc70958b70d942983a40aaf27a6b6a17eb73191",
   "apps/cli/crates/healthmd-mcp/src/catalog.rs": "ffd8ca6b18a2fef82d617d3b60d5d8efa4b14f61bbc7ff4ff2d7a76390f72d19",
   "apps/cli/crates/healthmd-mcp/src/lib.rs": "27d6f02c69b86bc86500b01b568dd2669530ae8311890b47bc220d76d95e0430",
-  "apps/cli/crates/healthmd-cli/src/main.rs": "07145bf87e6629b4cc34db9a43fdac88e0f24044ee18315f74d472945d75d54a",
+  "apps/cli/crates/healthmd-cli/src/main.rs": "4a8ab6d96257a677af8a8d11173cfc2c8e938ec239dc8c128dc0660920148740",
   "apps/cli/crates/healthmd-cli/src/offline_schema_shadow.rs": "e4380872609c346f8061340fe0aba849c7a3e8aa750825ebe4a7f6e44283ee2a",
   "apps/cli/crates/healthmd-cli/src/installed_offline_schema_shadow.rs": "4ba49546d88d2157edfae99072e95d07b1d46fa2e8c1a52eb175bbdb37edd556",
   "apps/cli/crates/healthmd-cli/src/lib.rs": "f157d3190b4848a8806ba5335b9d0c7ac381a5858d4f17f2659643244eac420e",

@@ -1,19 +1,16 @@
 //! Compare readiness in a pinned private installation after native authentication and wake lookup.
 
-use std::{fs, io::IsTerminal as _, os::unix::fs::MetadataExt as _, path::Path, time::Duration};
+use std::{fs, io::IsTerminal as _, os::unix::fs::MetadataExt as _, path::Path};
 
 use healthmd_client::{
-    ClientError,
-    direct::{PrivateAgentDataRunner, SourceStatus, StatusResult},
+    direct::{SourceStatus, StatusResult},
     storage::StorageLayout,
 };
 use healthmd_protocol::transfer::sha256_hex;
 use serde_json::{Value, json};
-use tokio::time::{Instant, timeout_at};
-use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
-use crate::{output, requested_output_mode};
+use crate::{installed_result_comparison::compare_settled, output, requested_output_mode};
 
 include!(env!(
     "HEALTHMD_INSTALLED_DIRECT_SOURCE_STATUS_SHADOW_CONFIG"
@@ -26,9 +23,6 @@ mod fixture;
 #[allow(unexpected_cfgs)]
 #[cfg(healthmd_installed_direct_source_status_fixture)]
 pub(super) use fixture::{fixture_client, fixture_invocation_allowed};
-
-const STARTUP_LIMIT: Duration = Duration::from_secs(20);
-const COMPARISON_LIMIT: Duration = Duration::from_secs(3);
 
 fn qualification_store() -> bool {
     let expected = Path::new(QUALIFICATION_STORE_ROOT);
@@ -127,62 +121,6 @@ pub(super) async fn observe(
         "view": view,
         "presentation": { "terminal": terminal, "color": color, "columns": columns },
     });
-    let Ok(mut interrupt) =
-        tokio::signal::unix::signal(tokio::signal::unix::SignalKind::interrupt())
-    else {
-        eprintln!("healthmd Direct source status shadow: unavailable");
-        return;
-    };
-    // The native result has already settled. An interrupt only cancels the optional comparison.
-    let cancellation = CancellationToken::new();
-    let comparison = compare(frame, &receipt, &cancellation);
-    tokio::pin!(comparison);
-    let result = tokio::select! {
-        biased;
-        _ = interrupt.recv() => {
-            cancellation.cancel();
-            comparison.await
-        }
-        result = &mut comparison => result,
-    };
+    let result = compare_settled(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST, frame, &receipt).await;
     eprintln!("healthmd Direct source status shadow: {result}");
-}
-
-async fn compare(frame: Value, expected: &Value, cancellation: &CancellationToken) -> &'static str {
-    let Ok(runner) =
-        PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
-    else {
-        return "unavailable";
-    };
-    let mut child = match runner
-        .start_cancellable(Instant::now() + STARTUP_LIMIT, cancellation)
-        .await
-    {
-        Ok(child) => child,
-        Err(ClientError::WaitCancelled) => return "skipped",
-        Err(_) => return "unavailable",
-    };
-    let deadline = Instant::now() + COMPARISON_LIMIT;
-    let observed = tokio::select! {
-        biased;
-        () = cancellation.cancelled() => Err(ClientError::WaitCancelled),
-        result = timeout_at(deadline, async {
-            child.send(frame).await?;
-            child.receive().await
-        }) => result.unwrap_or(Err(ClientError::TimedOut)),
-    };
-    let observed = match observed {
-        Ok(receipt) => match child.close_cancellable(deadline, cancellation).await {
-            Ok(()) => Ok(receipt),
-            Err(error) => Err(error),
-        },
-        Err(error) => child.terminate().await.and(Err(error)),
-    };
-    match observed {
-        Ok(_) if cancellation.is_cancelled() => "skipped",
-        Ok(value) if &value == expected => "match",
-        Ok(_) => "mismatch",
-        Err(ClientError::WaitCancelled) => "skipped",
-        Err(_) => "unavailable",
-    }
 }

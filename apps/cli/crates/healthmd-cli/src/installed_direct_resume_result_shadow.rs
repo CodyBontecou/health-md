@@ -6,21 +6,17 @@ use std::{
     io::{IsTerminal as _, Write as _},
     os::unix::fs::{MetadataExt as _, OpenOptionsExt as _},
     path::Path,
-    time::Duration,
 };
 
-use healthmd_client::{
-    direct::PrivateAgentDataRunner, job::JobRecord, storage::StorageLayout, v2_job::V2JobRecord,
-};
+use healthmd_client::{job::JobRecord, storage::StorageLayout, v2_job::V2JobRecord};
 use healthmd_protocol::{
     encoding::canonical_json, models::ResponseMode, transfer::sha256_hex, v2, wire::RawProfile,
 };
 use serde::Serialize;
 use serde_json::{Value, json};
-use tokio::time::{Instant, timeout_at};
 use uuid::Uuid;
 
-use crate::{CommandError, CommandOutput, output};
+use crate::{CommandError, CommandOutput, installed_result_comparison::compare_settled, output};
 
 include!(env!(
     "HEALTHMD_INSTALLED_DIRECT_RESUME_RESULT_SHADOW_CONFIG"
@@ -170,7 +166,8 @@ impl Observation {
             "exit":exit, "stdoutBytes":rendered.len(), "stdoutSha256":sha256_hex(rendered),
             "stderrBytes":0, "consumed":1,
         });
-        let verdict = compare(frame, &expected).await;
+        let verdict =
+            compare_settled(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST, frame, &expected).await;
         report(verdict);
     }
 }
@@ -243,33 +240,4 @@ fn qualification_store() -> bool {
         .symlink_metadata()
         .is_ok_and(|metadata| metadata.is_file() && metadata.nlink() == 1 && metadata.len() <= 4096)
         && fs::read(identity).is_ok_and(|bytes| sha256_hex(&bytes) == QUALIFICATION_IDENTITY_SHA256)
-}
-
-async fn compare(frame: Value, expected: &Value) -> &'static str {
-    let Ok(runner) =
-        PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
-    else {
-        return "unavailable";
-    };
-    let Ok(mut child) = runner.start(Instant::now() + Duration::from_secs(20)).await else {
-        return "unavailable";
-    };
-    let deadline = Instant::now() + Duration::from_secs(3);
-    let Ok(Ok(observed)) = timeout_at(deadline, async {
-        child.send(frame).await?;
-        child.receive().await
-    })
-    .await
-    else {
-        let _ = child.terminate().await;
-        return "unavailable";
-    };
-    if child.close(deadline).await.is_err() {
-        return "unavailable";
-    }
-    if &observed == expected {
-        "match"
-    } else {
-        "mismatch"
-    }
 }
