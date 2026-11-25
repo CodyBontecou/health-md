@@ -161,6 +161,7 @@ class ExportOrchestrator(
             operationSettings.exportTarget == ExportTarget.DEVICE_FOLDER && coroutineContext.allowsInteractiveRouteConsent()
         val freshCapture = settings.executionSleepCaptureContext == null && !settings.executionSleepCaptureAuthorityIsFrozen
         val foregroundShadow = totalDays in 1..3 && interactiveLocal && QualifiedForegroundTypeScriptShadow.isQualifiedBuild()
+        val compareFreshV5Singleton = totalDays == 1 && interactiveLocal && freshCapture
 
         for (chunk in dates.chunked(chunkSize(settings))) {
             try {
@@ -255,7 +256,7 @@ class ExportOrchestrator(
                 freshCapture &&
                 QualifiedForegroundTypeScriptShadow.admitsFreshStepRange(chunk, healthDataByDate, operationSettings)
             // Each populated day can own a separate comparison from this one provider capture.
-            val compareFreshBoundRange = interactiveLocal && freshCapture && totalDays in 2..3 &&
+            val compareFreshV5Range = interactiveLocal && freshCapture && totalDays in 2..3 &&
                 chunk.size == totalDays && capturedCount == healthDataByDate.size &&
                 healthDataByDate.keys.all { it in chunk }
 
@@ -297,19 +298,17 @@ class ExportOrchestrator(
                             exportRepository.exportHealthData(data, operationSettings)
                         }
                     }
-                    if (totalDays == 1 && operationSettings.exportTarget == ExportTarget.DEVICE_FOLDER && freshCapture) {
+                    if (compareFreshV5Singleton || compareFreshV5Range) {
                         suspend fun exportWithSparseShadow() =
                             QualifiedForegroundSparseV5Shadow.withFreshOwner(filteredData, settings, ::exportDay)
 
-                        if (interactiveLocal) {
-                            QualifiedForegroundV5BoundShadow.withFreshOwner(filteredData, settings) {
+                        QualifiedForegroundV5BoundShadow.withFreshOwner(filteredData, settings) {
+                            if (compareFreshV5Singleton) {
                                 V5ShadowRenderDecimalCompatibility.withFreshOwner(filteredData, settings, ::exportWithSparseShadow)
+                            } else {
+                                exportWithSparseShadow()
                             }
-                        } else {
-                            exportWithSparseShadow()
                         }
-                    } else if (compareFreshBoundRange) {
-                        QualifiedForegroundV5BoundShadow.withFreshOwner(filteredData, settings, ::exportDay)
                     } else {
                         exportDay()
                     }

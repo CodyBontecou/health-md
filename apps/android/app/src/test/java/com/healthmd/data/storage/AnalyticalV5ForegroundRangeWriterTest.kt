@@ -3,6 +3,7 @@ package com.healthmd.data.storage
 import android.app.Application
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
+import com.healthmd.core.HealthMdCoreService
 import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.ExportOrchestrator
 import com.healthmd.data.export.JsonExporter
@@ -29,6 +30,7 @@ import com.healthmd.domain.exportengine.TypeScriptDailyShadowProcessHost
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport
 import com.healthmd.domain.exportengine.V5BoundComparison
 import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
@@ -88,6 +90,31 @@ class AnalyticalV5ForegroundRangeWriterTest {
         }
     }
 
+    @Test fun routesEachMixedOrStepsOnlyDayToItsOwnComparison() = withFixtures { data, plans ->
+        val fixture = checkNotNull(javaClass.getResourceAsStream(
+            "/export-contract/android-v5-sparse-foreground-range-native-v1.json")).use { it.readBytes() }
+        assertEquals("14ffe55bbbe311ebcfda913264f6eb21675e47e0726c25180e17d340f53f942b", sha(fixture))
+        val sparsePlans = Json.parseToJsonElement(fixture.decodeToString()).jsonObject.getValue("plans").jsonObject
+        assertEquals(4, sparsePlans.size)
+        for (scope in listOf(V5BoundComparison.RICH_JSON, V5BoundComparison.RICH_PAIR)) {
+            for (mask in 0..3) {
+                val captured = data.mapIndexed { index, day ->
+                    if (mask and (1 shl index) == 0) day
+                    else HealthData(day.date, activity = ActivityData(steps = checkNotNull(day.activity.steps)))
+                }
+                val sparseDates = captured.filterIndexed { index, _ -> mask and (1 shl index) != 0 }
+                    .map { it.date }.toSet()
+                verify(captured, plans, scope, 2, sparseDates = sparseDates, sparsePlans = sparsePlans)
+                verify(captured, plans, scope, 3, sparseDates = sparseDates, sparsePlans = sparsePlans)
+                if (mask == 3) {
+                    for (admission in listOf(Admission.UNMARKED, Admission.RECOVERED, Admission.DUPLICATE, Admission.FOREIGN)) {
+                        verify(captured, plans, scope, 3, admission, sparseDates, sparsePlans)
+                    }
+                }
+            }
+        }
+    }
+
     private fun withFixtures(block: suspend (List<HealthData>, JsonObject) -> Unit): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
         assumeTrue(NativeTypeScriptSparseV5FramedPlanner.isEnabled() && library != null && Files.isRegularFile(Path.of(library)))
@@ -120,6 +147,8 @@ class AnalyticalV5ForegroundRangeWriterTest {
     private suspend fun verify(
         data: List<HealthData>, plans: JsonObject, selection: V5BoundComparison, days: Int,
         admission: Admission = Admission.FRESH,
+        sparseDates: Set<LocalDate> = emptySet(),
+        sparsePlans: JsonObject = JsonObject(emptyMap()),
     ) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val storeRoot = Files.createTempDirectory("healthmd-v5-range-settings-").toFile()
@@ -156,8 +185,14 @@ class AnalyticalV5ForegroundRangeWriterTest {
             val writtenPlans = mutableListOf<ExportArtifactPlan>()
             val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
             val observedDates = mutableListOf<LocalDate>()
+            val observedSparseDates = mutableListOf<LocalDate>()
             var firstBinding: ExportRenderInput? = null
             var starts = 0
+            fun observeDate(date: LocalDate) {
+                val completedWrites = nativePlans.dropLast(1).flatMap { plan -> plan.items.map { ids.getValue(it.relativePath) } }
+                assertEquals(completedWrites, destination.outputDocumentIds)
+                observedDates += date
+            }
             val observer = checkNotNull(QualifiedForegroundV5BoundShadow.observer(
                 TypeScriptDailyShadowEvidenceSink(evidence::add),
             ) { scope, request, input ->
@@ -165,10 +200,7 @@ class AnalyticalV5ForegroundRangeWriterTest {
                 assertEquals(request.ids.requestId, input.requestId)
                 assertEquals(request.ids.sessionId, input.sessionId)
                 checkNotNull(input.v5CapturedSemanticInput)
-                val completedWrites = if (observedDates.isEmpty()) emptyList()
-                    else nativePlans.first().items.map { ids.getValue(it.relativePath) }
-                assertEquals(completedWrites, destination.outputDocumentIds)
-                observedDates += request.data.date
+                observeDate(request.data.date)
                 val binding = if (admission == Admission.CROSSED && observedDates.size == 2) checkNotNull(firstBinding) else input
                 if (firstBinding == null) firstBinding = input
                 NativeTypeScriptV5BoundPlanner(scope) {
@@ -176,14 +208,24 @@ class AnalyticalV5ForegroundRangeWriterTest {
                     TypeScriptDailyShadowProcessHost(boundScope = scope, captured = true)
                 }.plan(request, binding)
             })
-            val retained = HealthMdRustDailyAggregatePlanner()
+            val core = HealthMdCoreService()
+            val sparseObserver = QualifiedForegroundSparseV5Shadow.observer(TypeScriptDailyShadowEvidenceSink(evidence::add)) {
+                request, ownerSettings ->
+                observeDate(request.data.date)
+                observedSparseDates += request.data.date
+                val profile = AndroidExportProfile.android_analytical_v5
+                val registry = core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+                NativeTypeScriptSparseV5FramedPlanner(hostFactory = {
+                    starts++
+                    TypeScriptDailyShadowProcessHost()
+                }).planForeground(request, ownerSettings, registry)
+            }
+            val retained = HealthMdRustDailyAggregatePlanner(coreService = core)
             val planner = AndroidDailyAggregateExportPlanner(
                 nativePlanner = { native.plan(it).also(nativePlans::add) },
                 rustPlanner = { retained.plan(it) },
                 foregroundV5BoundShadowObserver = observer,
-                foregroundSparseV5TypeScriptShadowObserver = QualifiedForegroundSparseV5Shadow.observer { _, _ ->
-                    error("A singleton sparse comparison must not claim a range")
-                },
+                foregroundSparseV5TypeScriptShadowObserver = sparseObserver,
             )
             val repository = ExportRepositoryImpl(FileExportManager(context), MarkdownExporter(), JsonExporter(),
                 CsvExporter(), ObsidianBasesExporter(), settings,
@@ -210,6 +252,7 @@ class AnalyticalV5ForegroundRangeWriterTest {
             }
             val participates = admission in setOf(Admission.FRESH, Admission.CROSSED)
             assertEquals(if (participates) dates.take(2) else emptyList<LocalDate>(), observedDates)
+            assertEquals(if (participates) dates.filter { it in sparseDates } else emptyList(), observedSparseDates)
             val expectedStarts = when (admission) {
                 Admission.FRESH -> 2
                 Admission.CROSSED -> 1
@@ -227,7 +270,8 @@ class AnalyticalV5ForegroundRangeWriterTest {
             assertEquals(2, writtenPlans.map { it.requestId }.toSet().size)
             for ((date, plan) in dates.zip(writtenPlans)) {
                 assertEquals(AndroidExportProfile.android_analytical_v5, plan.profile)
-                val expected = plans.getValue("$date/${selection.formatMask}").jsonArray
+                val fixture = if (date in sparseDates) sparsePlans else plans
+                val expected = fixture.getValue("$date/${selection.formatMask}").jsonArray
                 assertEquals(expected.size, plan.items.size)
                 for ((row, item) in expected.zip(plan.items)) {
                     val entry = row.jsonObject

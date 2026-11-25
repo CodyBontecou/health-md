@@ -1,0 +1,6 @@
+{"source":"24808bfeb78c473692aab4762b0e8de95137cdbf","plans":{
+  "2026-03-15/4":[{"relative_path":"health/2026-03-15.json","byte_count":198,"sha256":"d52538d0073593bc3cabf216c0bc7401bdf410bdaaa1e8ac6afe3c6d2ddbb6aa"}],
+  "2026-03-15/12":[{"relative_path":"health/2026-03-15.json","byte_count":198,"sha256":"d52538d0073593bc3cabf216c0bc7401bdf410bdaaa1e8ac6afe3c6d2ddbb6aa"},{"relative_path":"health/2026-03-15.csv","byte_count":140,"sha256":"7f6a37d8a326dbcfa689a5dd1106d6b8ec92a0d99c379fd979b178c572b6496d"}],
+  "2026-03-16/4":[{"relative_path":"health/2026-03-16.json","byte_count":197,"sha256":"fd0391ec69180b93c263c6bf1dba1ec2238a1dccce83b04c9b0be909d93c06ee"}],
+  "2026-03-16/12":[{"relative_path":"health/2026-03-16.json","byte_count":197,"sha256":"fd0391ec69180b93c263c6bf1dba1ec2238a1dccce83b04c9b0be909d93c06ee"},{"relative_path":"health/2026-03-16.csv","byte_count":139,"sha256":"95dbb17d0dfa43608870fadf6b7ce754a374742795af9c774eb9fb28007867db"}]
+}}
