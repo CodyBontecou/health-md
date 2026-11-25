@@ -412,7 +412,13 @@ mod installed_agent_data_shadow;
 #[allow(unexpected_cfgs)]
 #[cfg(all(
     target_os = "macos",
-    target_arch = "aarch64",
+    any(
+        target_arch = "aarch64",
+        all(
+            target_arch = "x86_64",
+            healthmd_installed_agent_ingest_macos_x64_fixture
+        )
+    ),
     healthmd_installed_agent_ingest_shadow
 ))]
 mod installed_agent_ingest_shadow;
@@ -1759,14 +1765,26 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
         #[allow(unexpected_cfgs)]
         #[cfg(all(
             target_os = "macos",
-            target_arch = "aarch64",
+            any(
+                target_arch = "aarch64",
+                all(
+                    target_arch = "x86_64",
+                    healthmd_installed_agent_ingest_macos_x64_fixture
+                )
+            ),
             healthmd_installed_agent_ingest_shadow
         ))]
         let result = installed_agent_ingest_shadow::serve(options).await;
         #[allow(unexpected_cfgs)]
         #[cfg(not(all(
             target_os = "macos",
-            target_arch = "aarch64",
+            any(
+                target_arch = "aarch64",
+                all(
+                    target_arch = "x86_64",
+                    healthmd_installed_agent_ingest_macos_x64_fixture
+                )
+            ),
             healthmd_installed_agent_ingest_shadow
         )))]
         let result = mcp::serve_ingest_gateway(options).await;
@@ -2345,14 +2363,26 @@ async fn data_import(options: DataImportArgs) -> Result<Value, CommandError> {
     #[allow(unexpected_cfgs)]
     #[cfg(all(
         target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            target_arch = "aarch64",
+            all(
+                target_arch = "x86_64",
+                healthmd_installed_agent_ingest_macos_x64_fixture
+            )
+        ),
         healthmd_installed_agent_ingest_shadow
     ))]
     let result = installed_agent_ingest_shadow::import(options.database, options.directory).await;
     #[allow(unexpected_cfgs)]
     #[cfg(not(all(
         target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            target_arch = "aarch64",
+            all(
+                target_arch = "x86_64",
+                healthmd_installed_agent_ingest_macos_x64_fixture
+            )
+        ),
         healthmd_installed_agent_ingest_shadow
     )))]
     let result = mcp::import_data(options.database, options.directory).await;
@@ -2366,7 +2396,13 @@ async fn data_ingest(options: DataIngestArgs) -> Result<Value, CommandError> {
     #[allow(unexpected_cfgs)]
     #[cfg(all(
         target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            target_arch = "aarch64",
+            all(
+                target_arch = "x86_64",
+                healthmd_installed_agent_ingest_macos_x64_fixture
+            )
+        ),
         healthmd_installed_agent_ingest_shadow
     ))]
     let result =
@@ -2375,7 +2411,13 @@ async fn data_ingest(options: DataIngestArgs) -> Result<Value, CommandError> {
     #[allow(unexpected_cfgs)]
     #[cfg(not(all(
         target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            target_arch = "aarch64",
+            all(
+                target_arch = "x86_64",
+                healthmd_installed_agent_ingest_macos_x64_fixture
+            )
+        ),
         healthmd_installed_agent_ingest_shadow
     )))]
     let result = mcp::ingest_data(options.database, options.manifest, options.artifact).await;
