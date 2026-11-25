@@ -71,10 +71,8 @@ async fn compare_result(
     let Some(receipt) = native.pointer("/content/0/text").and_then(Value::as_str) else {
         return Unavailable;
     };
-    let Some(is_error) = native.get("isError").and_then(Value::as_bool) else {
-        return Unavailable;
-    };
-    if native.pointer("/content/0/type").and_then(Value::as_str) != Some("text")
+    if native.get("isError").and_then(Value::as_bool).is_none()
+        || native.pointer("/content/0/type").and_then(Value::as_str) != Some("text")
         || receipt.len() > MAXIMUM_RESULT_BYTES
     {
         return Unavailable;
@@ -90,15 +88,18 @@ async fn compare_result(
         "resultSha256": format!("{:x}", Sha256::digest(&bytes)),
     });
 
-    let role = match kind {
-        StdioResultKind::Export => "mcp_export_result_replay",
+    let frame = match kind {
+        // Version 2 lets the sealed presenter derive isError from the settled receipt.
+        StdioResultKind::Export => json!({
+            "version":2, "role":"mcp_export_result_replay", "operation":operation, "apps":apps,
+            "receipt":STANDARD.encode(receipt),
+        }),
         #[cfg(unix)]
-        StdioResultKind::Query => "mcp_query_result_replay",
+        StdioResultKind::Query => json!({
+            "version":1, "role":"mcp_query_result_replay", "operation":operation, "apps":apps,
+            "isError":native["isError"], "receipt":STANDARD.encode(receipt),
+        }),
     };
-    let frame = json!({
-        "version":1, "role":role, "operation":operation, "apps":apps,
-        "isError":is_error, "receipt":STANDARD.encode(receipt),
-    });
     match replay(installation, frame, cancellation).await {
         Ok(_) if cancellation.is_cancelled() => Skipped,
         Ok(observed) if observed == expected => Match,

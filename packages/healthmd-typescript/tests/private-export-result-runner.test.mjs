@@ -34,6 +34,26 @@ test('the offline entry attests and returns only the digest and size of the exac
   assert.equal(result.stdout.trim().split('\n').length, 2);
 });
 
+for (const [name, executableEntry] of [['offline Windows launcher', entry], ['Unix runner', unixEntry]]) {
+  test(`${name} derives the export error verdict without a native isError field`, () => {
+    const { isError, ...input } = replay;
+    const independent = { ...input, version: 2 };
+    const result = run([{ probe: 1 }, independent, { close: true }], true, executableEntry);
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+    const [probe, reply, extra] = result.stdout.trim().split('\n').map(JSON.parse);
+    assert.equal(probe.version, 1);
+    assert.deepEqual(reply, {
+      resultBytes: Buffer.byteLength(fixture.result_json_utf8),
+      resultSha256: createHash('sha256').update(fixture.result_json_utf8).digest('hex'),
+    });
+    assert.equal(extra, undefined);
+    const refusal = run([{ probe: 1 }, { ...independent, isError }, { close: true }], true, executableEntry);
+    assert.notEqual(refusal.status, 0);
+    assert.equal(refusal.stdout.trim().split('\n').length, 1);
+  });
+}
+
 const trustFixture = readFileSync(new URL('./fixtures/desktop-direct-trust-result-native-v1.json', import.meta.url));
 assert.equal(createHash('sha256').update(trustFixture).digest('hex'),
   '518dbf2a742accbad09c63c53b581b62eed790074a340321ad76012cca208a0c');

@@ -36,7 +36,24 @@ function isUnsigned(value: JsonValue | undefined): boolean {
   return value?.kind === 'number' && exactScalars.parseSerdeNumber(value.lexeme)?.representation === 'unsigned_integer';
 }
 
-/** Format a receipt supplied by the native owner, using its outcome and Apps negotiation. */
+/** Classify a settled MCP export receipt using the operation's native outcome policy. */
+export function exportToolIsError(operation: ExportOperation, receipt: JsonValue): boolean {
+  const status = string(field(receipt, 'status'));
+  switch (operation) {
+    case 'healthmd_export_files':
+    case 'healthmd_export_raw':
+      return status !== 'success' && status !== 'partial_success' && status !== 'accepted' && status !== 'preparing';
+    case 'healthmd_export_job_status':
+      return status === 'failure' || status === 'unavailable';
+    case 'healthmd_export_job_resume':
+      return status !== 'success' && status !== 'partial_success';
+    case 'healthmd_export_job_cancel':
+      return string(field(receipt, 'error')) === 'healthmd_request_cancelled' ||
+        (status !== 'cancelled' && status !== 'accepted');
+  }
+}
+
+/** Format a settled receipt using a classified outcome and the negotiated Apps policy. */
 export function presentExportToolResult(
   operation: ExportOperation,
   receipt: JsonValue,
