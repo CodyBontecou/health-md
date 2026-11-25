@@ -10,9 +10,25 @@ TARGETS="aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686
 ABIS="${HEALTHMD_CORE_ANDROID_ABIS:-arm64-v8a armeabi-v7a x86_64 x86}"
 
 usage() {
-    echo "usage: $0 <debug|release> <jni-output-directory>" >&2
+    echo "usage: $0 <debug|release> <jni-output-directory> | --source-revision" >&2
     exit 64
 }
+
+workspace_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+repo_root=$(CDPATH='' cd -- "$workspace_root/../.." && pwd)
+
+resolve_source_revision() {
+    source_revision=${HEALTHMD_CORE_SOURCE_REVISION:-$(git -C "$repo_root" rev-parse HEAD 2>/dev/null || printf development)}
+    if [ "$source_revision" != development ] && [ -n "$(git -C "$repo_root" status --porcelain -- packages/healthmd-core-rust 2>/dev/null)" ]; then
+        source_revision="$source_revision-dirty"
+    fi
+}
+
+if [ "$#" -eq 1 ] && [ "$1" = --source-revision ]; then
+    resolve_source_revision
+    printf '%s\n' "$source_revision"
+    exit 0
+fi
 
 fail() {
     echo "healthmd-core Android build error: $*" >&2
@@ -77,12 +93,7 @@ fi
 grep -Eq "^Pkg\.Revision[[:space:]]*=[[:space:]]*$ANDROID_NDK_VERSION([[:space:]]*)$" "$ndk_dir/source.properties" ||
     fail "Android NDK $ANDROID_NDK_VERSION is required; $ndk_dir contains a different revision"
 
-workspace_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-repo_root=$(CDPATH='' cd -- "$workspace_root/../.." && pwd)
-source_revision=${HEALTHMD_CORE_SOURCE_REVISION:-$(git -C "$repo_root" rev-parse HEAD 2>/dev/null || printf development)}
-if [ "$source_revision" != development ] && [ -n "$(git -C "$repo_root" status --porcelain -- packages/healthmd-core-rust 2>/dev/null)" ]; then
-    source_revision="$source_revision-dirty"
-fi
+resolve_source_revision
 export HEALTHMD_CORE_SOURCE_REVISION="$source_revision"
 case "$output_dir" in
     /*) ;;

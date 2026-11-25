@@ -15,6 +15,9 @@ val ciAbi = providers.gradleProperty("healthmd.ciAbi").orNull?.also {
 val expectedAbis = ciAbi?.let(::listOf) ?: listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
 val rustWorkspace = rootProject.layout.projectDirectory.dir("../../packages/healthmd-core-rust")
 val rustBuildScript = rustWorkspace.file("scripts/build-android-cdylibs.sh")
+val rustSourceRevision = providers.exec {
+    commandLine(rustBuildScript.asFile.absolutePath, "--source-revision")
+}.standardOutput.asText.map { it.removeSuffix("\n") }
 val bindingsScript = rustWorkspace.file("scripts/generate-kotlin-bindings.sh")
 val committedBindings = layout.projectDirectory.file(
     "src/main/kotlin/com/healthmd/core/healthmd_core_uniffi.kt",
@@ -63,6 +66,7 @@ fun registerRustPreparation(
     inputs.property("androidNdkVersion", pinnedNdkVersion)
     inputs.property("androidAbis", expectedAbis)
     inputs.property("rustProfile", profile)
+    inputs.property("coreSourceRevision", rustSourceRevision)
     outputs.dir(outputDirectory)
 
     environment(
