@@ -40,6 +40,7 @@ val prepareOwnerJar = tasks.register<Exec>("prepareProductionPlannerOwnerJar") {
 val fixtureDirectory = rootProject.layout.projectDirectory.dir("../../packages/healthmd-typescript/tests/fixtures")
 val fixtures = listOf(
     Triple("automation-composer-draft-native-transitions-v1.json", 553, "3ce3256b3e90252ccdd5d736d4bf27e1e86e04164ca608dae4e63a1a21db896e"),
+    Triple("automation-refresh-occurrence-native-v1.json", 43218, "f137be6e65deefaed66a9adb29579af356e4ec38ef71b188084f88d5bb5822cf"),
     Triple("android-frozen-scheduled-mixed-format-mask-host-frames-v1.json", 57661, "4a6225cc2e53f2763229ba21a5433fc534af0e225384f32ac654c596a2cdce29"),
     Triple("android-frozen-scheduled-mixed-body-drive-host-frames-v1.json", 86056, "245df582bf9cd41fadadf9261e0676c5ac359abaab10d729d5898659fee40c04"),
     Triple("android-frozen-berlin-api-native-capture-v1.json", 58663, "f65f4e8f65b3b30d3c71174730102c4e42504de527fde04d5a6847611579c4a0"),

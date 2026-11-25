@@ -131,6 +131,57 @@ function projectAutomationRange(style, schedule) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-refresh-occurrence.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.isAutomationRefreshTimestamp = isAutomationRefreshTimestamp;
+exports.evaluateAutomationRefresh = evaluateAutomationRefresh;
+const refreshIntervals = [30, 60, 180, 360, 720];
+function isAutomationRefreshTimestamp(value) {
+    return typeof value === 'number' && Math.abs(value) <= 8_640_000_000_000_000;
+}
+/** Compare Today Refresh slots without dispatching work or updating a native frontier. */
+function evaluateAutomationRefresh(schedule, nowMillis, calendar) {
+    const { enabled, refreshEnabled, preferredMinuteOfDay, intervalMinutes, enabledAtMillis, lastSuccessMillis } = schedule;
+    if (typeof enabled !== 'boolean' || typeof refreshEnabled !== 'boolean' || !isAutomationRefreshTimestamp(nowMillis) ||
+        (enabledAtMillis !== null && !isAutomationRefreshTimestamp(enabledAtMillis)) ||
+        (lastSuccessMillis !== null && !isAutomationRefreshTimestamp(lastSuccessMillis)) ||
+        !Number.isInteger(preferredMinuteOfDay) || preferredMinuteOfDay < 0 || preferredMinuteOfDay >= 1440 ||
+        !refreshIntervals.some(interval => interval === intervalMinutes))
+        return undefined;
+    if (!enabled || !refreshEnabled)
+        return { nextMillis: null, dueMillis: null };
+    let nextMillis = null;
+    let dueMillis = null;
+    const frontier = Math.max(enabledAtMillis ?? -Infinity, lastSuccessMillis ?? -Infinity);
+    // Gap resolution can return the same instant for multiple wall-clock slots
+    // or produce them out of order. Choose the extrema by instant.
+    for (let minute = preferredMinuteOfDay; minute < 1440; minute += intervalMinutes) {
+        const slot = calendar.resolve('today', minute);
+        if (slot === null)
+            continue;
+        if (!isAutomationRefreshTimestamp(slot))
+            return undefined;
+        if (slot > nowMillis)
+            nextMillis = Math.min(nextMillis ?? slot, slot);
+        else if (slot > frontier)
+            dueMillis = Math.max(dueMillis ?? slot, slot);
+    }
+    if (nextMillis === null) {
+        nextMillis = calendar.resolve('tomorrow', preferredMinuteOfDay);
+        if (nextMillis !== null && (!isAutomationRefreshTimestamp(nextMillis) || nextMillis <= nowMillis))
+            return undefined;
+    }
+    return { nextMillis, dueMillis };
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-sentence.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -422,6 +473,7 @@ function require(name) { switch (name) {
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
 case "./automation-output-choices.js": return modules["operations/internal/automation-output-choices.js"];
 case "./automation-range-presentation.js": return modules["operations/internal/automation-range-presentation.js"];
+case "./automation-refresh-occurrence.js": return modules["operations/internal/automation-refresh-occurrence.js"];
 case "./automation-schedule-draft.js": return modules["operations/internal/automation-schedule-draft.js"];
 case "./automation-timing-presentation.js": return modules["operations/internal/automation-timing-presentation.js"];
 default: throw new Error("host_unavailable");
@@ -432,6 +484,7 @@ exports.compareAutomationComposerDraft = compareAutomationComposerDraft;
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
 const automation_output_choices_js_1 = require("./automation-output-choices.js");
 const automation_range_presentation_js_1 = require("./automation-range-presentation.js");
+const automation_refresh_occurrence_js_1 = require("./automation-refresh-occurrence.js");
 const automation_schedule_draft_js_1 = require("./automation-schedule-draft.js");
 const automation_timing_presentation_js_1 = require("./automation-timing-presentation.js");
 const maximumRequestLength = 32 * 1024;
@@ -564,6 +617,34 @@ function compareTiming(decoded) {
         'unit' in result ? result.unit : null;
     return JSON.stringify([result.kind, result.paused, result.emphasis, detail, 'count' in result ? result.count : null]);
 }
+function compareRefreshOccurrence(decoded) {
+    if (decoded.length !== 4)
+        reject();
+    const [, input, today, tomorrow] = decoded;
+    if (!Array.isArray(input) || input.length !== 7 || !Array.isArray(today) || today.length > 48 ||
+        (tomorrow !== null && !(0, automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp)(tomorrow)))
+        reject();
+    const [now, preferredMinuteOfDay, intervalMinutes, enabled, refreshEnabled, enabledAtMillis, lastSuccessMillis] = input;
+    if (typeof preferredMinuteOfDay !== 'number' || typeof intervalMinutes !== 'number' ||
+        typeof enabled !== 'boolean' || typeof refreshEnabled !== 'boolean' || !(0, automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp)(now) ||
+        (enabledAtMillis !== null && !(0, automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp)(enabledAtMillis)) ||
+        (lastSuccessMillis !== null && !(0, automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp)(lastSuccessMillis)))
+        reject();
+    if ((!enabled || !refreshEnabled) && (today.length !== 0 || tomorrow !== null))
+        reject();
+    let offset = 0;
+    const result = (0, automation_refresh_occurrence_js_1.evaluateAutomationRefresh)({ preferredMinuteOfDay, intervalMinutes, enabled, refreshEnabled, enabledAtMillis, lastSuccessMillis }, now, { resolve(day) {
+            if (day === 'tomorrow')
+                return tomorrow;
+            const slot = today[offset++];
+            if (slot !== null && !(0, automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp)(slot))
+                reject();
+            return slot;
+        } });
+    if (!result || offset !== today.length)
+        reject();
+    return JSON.stringify([result.nextMillis, result.dueMillis]);
+}
 /** Compare native editor choices using bounded synthetic inputs and local metric keys. */
 function compareAutomationComposerDraft(request) {
     if (typeof request !== 'string' || request.length > maximumRequestLength)
@@ -585,6 +666,8 @@ function compareAutomationComposerDraft(request) {
         return compareRange(decoded);
     if (decoded[0] === 'timing')
         return compareTiming(decoded);
+    if (decoded[0] === 'refresh-occurrence')
+        return compareRefreshOccurrence(decoded);
     if (decoded[0] === 'schedule-edit')
         return (0, automation_schedule_draft_js_1.compareAutomationScheduleDraft)(decoded) ?? reject();
     if (decoded.length !== 4)

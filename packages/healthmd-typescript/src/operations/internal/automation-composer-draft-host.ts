@@ -9,6 +9,7 @@ import { isAutomationOutputFormat, projectAutomationOutputChoices } from './auto
 import type { AutomationOutputFormat } from './automation-output-choices.js';
 import { projectAutomationRange } from './automation-range-presentation.js';
 import type { AutomationRangeSchedule } from './automation-range-presentation.js';
+import { evaluateAutomationRefresh, isAutomationRefreshTimestamp } from './automation-refresh-occurrence.js';
 import { compareAutomationScheduleDraft } from './automation-schedule-draft.js';
 import { isAutomationTimingUnit, projectAutomationTiming } from './automation-timing-presentation.js';
 import type { AutomationTimingSchedule } from './automation-timing-presentation.js';
@@ -123,6 +124,32 @@ function compareTiming(decoded: readonly unknown[]): string {
   return JSON.stringify([result.kind, result.paused, result.emphasis, detail, 'count' in result ? result.count : null]);
 }
 
+function compareRefreshOccurrence(decoded: readonly unknown[]): string {
+  if (decoded.length !== 4) reject();
+  const [, input, today, tomorrow] = decoded;
+  if (!Array.isArray(input) || input.length !== 7 || !Array.isArray(today) || today.length > 48 ||
+      (tomorrow !== null && !isAutomationRefreshTimestamp(tomorrow))) reject();
+  const [now, preferredMinuteOfDay, intervalMinutes, enabled, refreshEnabled, enabledAtMillis, lastSuccessMillis] = input;
+  if (typeof preferredMinuteOfDay !== 'number' || typeof intervalMinutes !== 'number' ||
+      typeof enabled !== 'boolean' || typeof refreshEnabled !== 'boolean' || !isAutomationRefreshTimestamp(now) ||
+      (enabledAtMillis !== null && !isAutomationRefreshTimestamp(enabledAtMillis)) ||
+      (lastSuccessMillis !== null && !isAutomationRefreshTimestamp(lastSuccessMillis))) reject();
+  if ((!enabled || !refreshEnabled) && (today.length !== 0 || tomorrow !== null)) reject();
+  let offset = 0;
+  const result = evaluateAutomationRefresh(
+    { preferredMinuteOfDay, intervalMinutes, enabled, refreshEnabled, enabledAtMillis, lastSuccessMillis },
+    now,
+    { resolve(day) {
+      if (day === 'tomorrow') return tomorrow;
+      const slot: unknown = today[offset++];
+      if (slot !== null && !isAutomationRefreshTimestamp(slot)) reject();
+      return slot;
+    } },
+  );
+  if (!result || offset !== today.length) reject();
+  return JSON.stringify([result.nextMillis, result.dueMillis]);
+}
+
 /** Compare native editor choices using bounded synthetic inputs and local metric keys. */
 export function compareAutomationComposerDraft(request: unknown): string {
   if (typeof request !== 'string' || request.length > maximumRequestLength) reject();
@@ -137,6 +164,7 @@ export function compareAutomationComposerDraft(request: unknown): string {
   if (decoded[0] === 'output') return compareOutput(decoded);
   if (decoded[0] === 'range' || decoded[0] === 'summary-range') return compareRange(decoded);
   if (decoded[0] === 'timing') return compareTiming(decoded);
+  if (decoded[0] === 'refresh-occurrence') return compareRefreshOccurrence(decoded);
   if (decoded[0] === 'schedule-edit') return compareAutomationScheduleDraft(decoded) ?? reject();
   if (decoded.length !== 4) reject();
   const [stagedFields, stagedNote, metricKey, saved] = decoded;

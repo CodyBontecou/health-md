@@ -19,7 +19,7 @@ export interface AutomationRefreshOccurrence {
   readonly dueMillis: number | null;
 }
 
-function timestamp(value: number): boolean {
+export function isAutomationRefreshTimestamp(value: unknown): value is number {
   return typeof value === 'number' && Math.abs(value) <= 8_640_000_000_000_000;
 }
 
@@ -30,9 +30,9 @@ export function evaluateAutomationRefresh(
   calendar: AutomationRefreshCalendar,
 ): AutomationRefreshOccurrence | undefined {
   const { enabled, refreshEnabled, preferredMinuteOfDay, intervalMinutes, enabledAtMillis, lastSuccessMillis } = schedule;
-  if (typeof enabled !== 'boolean' || typeof refreshEnabled !== 'boolean' || !timestamp(nowMillis) ||
-      (enabledAtMillis !== null && !timestamp(enabledAtMillis)) ||
-      (lastSuccessMillis !== null && !timestamp(lastSuccessMillis)) ||
+  if (typeof enabled !== 'boolean' || typeof refreshEnabled !== 'boolean' || !isAutomationRefreshTimestamp(nowMillis) ||
+      (enabledAtMillis !== null && !isAutomationRefreshTimestamp(enabledAtMillis)) ||
+      (lastSuccessMillis !== null && !isAutomationRefreshTimestamp(lastSuccessMillis)) ||
       !Number.isInteger(preferredMinuteOfDay) || preferredMinuteOfDay < 0 || preferredMinuteOfDay >= 1440 ||
       !refreshIntervals.some(interval => interval === intervalMinutes)) return undefined;
   if (!enabled || !refreshEnabled) return { nextMillis: null, dueMillis: null };
@@ -45,13 +45,13 @@ export function evaluateAutomationRefresh(
   for (let minute = preferredMinuteOfDay; minute < 1440; minute += intervalMinutes) {
     const slot = calendar.resolve('today', minute);
     if (slot === null) continue;
-    if (!timestamp(slot)) return undefined;
+    if (!isAutomationRefreshTimestamp(slot)) return undefined;
     if (slot > nowMillis) nextMillis = Math.min(nextMillis ?? slot, slot);
     else if (slot > frontier) dueMillis = Math.max(dueMillis ?? slot, slot);
   }
   if (nextMillis === null) {
     nextMillis = calendar.resolve('tomorrow', preferredMinuteOfDay);
-    if (nextMillis !== null && (!timestamp(nextMillis) || nextMillis <= nowMillis)) return undefined;
+    if (nextMillis !== null && (!isAutomationRefreshTimestamp(nextMillis) || nextMillis <= nowMillis)) return undefined;
   }
   return { nextMillis, dueMillis };
 }

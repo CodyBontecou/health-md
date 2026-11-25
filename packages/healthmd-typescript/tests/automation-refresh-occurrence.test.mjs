@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { evaluateAutomationRefresh } from '../dist/operations/internal/automation-refresh-occurrence.js';
 
 const fixture = readFileSync(new URL('./fixtures/automation-refresh-occurrence-native-v1.json', import.meta.url));
@@ -58,4 +59,33 @@ test('Today Refresh refuses a broken instant but allows an unresolved calendar s
   }), undefined);
   assert.deepEqual(evaluateAutomationRefresh(schedule, 10, { resolve: () => null }),
     { nextMillis: null, dueMillis: null });
+});
+
+test('packaged Android comparison host matches native Today Refresh frames and recovers after refusal', () => {
+  const bundle = readFileSync(new URL(
+    '../build/automation-composer-draft-host-conformance/automation-composer-draft-host.js', import.meta.url), 'utf8');
+  const glue = readFileSync(new URL(
+    '../../../apps/android/typescript-host/src/main/js/automation-composer-draft-entry.js', import.meta.url), 'utf8');
+  const scope = {};
+  runInNewContext(bundle + '\n' + glue, scope);
+  const host = scope.HealthMdDailyShadowHost.createControl();
+  const call = (frame, chunk = '') => JSON.parse(host.execute(JSON.stringify(frame), chunk));
+  const input = [10, 1439, 30, true, true, null, null];
+  const request = ['refresh-occurrence', input, [1], 100];
+  const code = 'automation_composer_draft_request_rejected';
+  const rejected = { ok: false, error: { stage: 'host', code, message: code } };
+  for (const frame of [
+    [...request, { destination: 'synthetic' }], ['refresh-occurrence', input, [], 100],
+    ['refresh-occurrence', input, [1, 2], 100], ['refresh-occurrence', input, ['1'], 100],
+    ['refresh-occurrence', input, Array(49).fill(1), 100],
+    ['refresh-occurrence', input, [1], 10], ['refresh-occurrence', input, [20], 9e15],
+    ['refresh-occurrence', [10, 1439, 30, false, true, null, null], [1], null],
+    ['refresh-occurrence', [10, 1439, 30, true, true, {}, null], [1], 100],
+  ]) assert.deepEqual(call(frame), rejected);
+  assert.deepEqual(call(request, 'synthetic'), rejected);
+  for (const [platform, name, , native, expected, tomorrow, today] of cases) {
+    const active = native[3] && native[4];
+    assert.deepEqual(call(['refresh-occurrence', native, active ? today : [], active ? tomorrow : null]),
+      { ok: true, result: expected }, `${platform} ${name}`);
+  }
 });

@@ -156,3 +156,26 @@ test('packaged iOS composer callable preserves native draft frames after a refus
   for (const [index, [input]] of cases.entries()) callable.execute(index, JSON.stringify(input));
   assert.deepEqual(received, [['invalid', null], ...cases.map(([, output], index) => [index, JSON.stringify(output)])]);
 });
+
+test('packaged iOS composer callable compares native Today Refresh frames', () => {
+  const bundle = readFileSync(new URL(
+    '../HostConformance/Fixtures/healthmd-automation-composer-draft.ios.js', import.meta.url), 'utf8');
+  const { cases } = JSON.parse(readFileSync(new URL(
+    '../../../../packages/healthmd-typescript/tests/fixtures/automation-refresh-occurrence-native-v1.json', import.meta.url)));
+  let callable;
+  const received = [];
+  runInNewContext(bundle, {
+    RN$registerCallableModule(name, factory) {
+      assert.equal(name, 'ComposerDraftCallable');
+      callable = factory();
+    },
+    __healthmdComposerDraftComplete(token, response) { received.push([token, response]); },
+  });
+  callable.execute('invalid', '["refresh-occurrence",[10,1439,30,true,true,null,null],[],100]');
+  assert.equal(cases.length, 90);
+  for (const [index, [, , , input, , tomorrow, today]] of cases.entries()) {
+    const active = input[3] && input[4];
+    callable.execute(index, JSON.stringify(['refresh-occurrence', input, active ? today : [], active ? tomorrow : null]));
+  }
+  assert.deepEqual(received, [['invalid', null], ...cases.map(([, , , , expected], index) => [index, JSON.stringify(expected)])]);
+});
