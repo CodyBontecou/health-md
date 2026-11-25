@@ -312,22 +312,29 @@ SHA-256. The two paths under `bin/` stay fixed throughout the switch.
 
 ```bash
 python3 apps/cli/scripts/install-typescript-preview.py --prefix "$preview_prefix" \
-  install "$candidate_archive" --sha256 "$candidate_sha256"
+  install "$candidate_archive" --sha256 "$candidate_sha256" \
+  --if-current-sha256 "$previously_installed_sha256"
 python3 apps/cli/scripts/install-typescript-preview.py --prefix "$preview_prefix" \
-  activate --sha256 "$previously_installed_sha256" --manifest-sha256 "$previous_manifest_sha256"
+  activate --sha256 "$previously_installed_sha256" --manifest-sha256 "$previous_manifest_sha256" \
+  --if-current-sha256 "$candidate_sha256"
 ```
 
 Record `manifest_sha256` from `verify` alongside each archive SHA-256. The installer
 requires both digests for `activate` on every platform. It checks that the retained
 manifest matches the verified archive and verifies its files before changing the active
 slot. Both archive versions remain available for subsequent rehearsals.
+Omit `--if-current-sha256` for the first install. On upgrade or rollback, use the
+digest of the archive you expect to be active. A stale digest leaves the active
+selection and retained slots untouched.
 
 On macOS or GNU/Linux, [run the upgrade qualification script](../scripts/qualify-typescript-preview-upgrade.py)
 with Python 3.11 or later and the frozen Agent Data catalog stdout. It allocates a disposable
-prefix, checks both installed roles, and exercises concurrent installs and pinned rollback.
+prefix, checks both installed roles, and verifies that only one of two concurrent
+installs can advance the same active archive. It also checks that an obsolete
+rollback request leaves the newer archive selected.
 With `--interruptions`, it terminates the installer after publishing the candidate slot and
 again after selecting the pinned rollback. It checks both launchers after each termination,
-before retrying the interrupted command.
+before confirming the active digest and retrying.
 
 ```bash
 python3 apps/cli/scripts/qualify-typescript-preview-upgrade.py \
@@ -343,10 +350,12 @@ each with its own archive and extracted-launcher pins and the shared dispatcher 
 ```powershell
 python apps/cli/scripts/install-typescript-preview.py --prefix "$previewPrefix" `
   install "$candidateArchive" --sha256 "$candidateSha256" `
+  --if-current-sha256 "$previousArchiveSha256" `
   --windows-launcher "$launcher" --windows-launcher-sha256 "$launcherSha256" `
   --windows-dispatcher "$dispatcher" --windows-dispatcher-sha256 "$dispatcherSha256"
 python apps/cli/scripts/install-typescript-preview.py --prefix "$previewPrefix" `
   activate --sha256 "$previousArchiveSha256" --manifest-sha256 "$previousManifestSha256" `
+  --if-current-sha256 "$candidateSha256" `
   --windows-dispatcher-sha256 "$dispatcherSha256"
 ```
 

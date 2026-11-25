@@ -174,25 +174,32 @@ def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = 
             return subprocess.run(arguments, cwd=scratch, env=environment, stdin=subprocess.DEVNULL,
                                   capture_output=True, timeout=60)
 
-        def install_arguments(pin, digest=None):
+        def install_arguments(pin, digest=None, current=None):
             return ("--prefix", prefix, "install", pin["path"], "--sha256", digest or pin["archive"],
-                    *archive_flags.get(pin["archive"], ()))
+                    *archive_flags.get(pin["archive"], ()),
+                    *(("--if-current-sha256", current["archive"]) if current else ()))
 
-        def install(pin, digest=None):
-            return execute(sys.executable, "-B", INSTALLER, *install_arguments(pin, digest))
+        def install(pin, digest=None, current=None):
+            return execute(sys.executable, "-B", INSTALLER, *install_arguments(pin, digest, current))
 
-        def activate_arguments(pin):
+        def activate_arguments(pin, current):
             return ("--prefix", prefix, "activate", "--sha256", pin["archive"],
-                    "--manifest-sha256", pin["manifest"], *activate_flags)
+                    "--manifest-sha256", pin["manifest"], "--if-current-sha256", current["archive"],
+                    *activate_flags)
 
-        def activate(pin):
-            return execute(sys.executable, "-B", INSTALLER, *activate_arguments(pin))
+        def activate(pin, current):
+            return execute(sys.executable, "-B", INSTALLER, *activate_arguments(pin, current))
 
         def check_mutation(result, pin):
             require(result.returncode == 0 and not result.stderr, "installer refused a qualified archive")
             require(json.loads(result.stdout) == {
                 "archive_sha256": pin["archive"], "preview_version": pin["metadata"]["version"],
             }, "unexpected installer receipt")
+
+        def check_stale(result):
+            require((result.returncode, result.stdout) == (1, b"")
+                    and b"active preview slot differs from the requested current SHA-256" in result.stderr,
+                    "stale active archive did not refuse the mutation")
 
         def check_launch(pin):
             selector = prefix / "current"
@@ -223,14 +230,17 @@ def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = 
         require(wrong_archive.returncode == 1 and not wrong_archive.stdout, "wrong archive pin succeeded")
         check_launch(old)
         if interruptions:
-            terminate_at("before-selection", install_arguments(candidate), scratch, environment)
+            terminate_at("before-selection", install_arguments(candidate, current=old), scratch, environment)
             staged = prefix / "versions" / candidate["archive"]
             require(sha256((staged / "manifest.json").read_bytes()).hexdigest() == candidate["manifest"],
                     "interrupted install did not retain the published candidate manifest")
             check_launch(old)
         with ThreadPoolExecutor(max_workers=2) as pool:
-            for result in pool.map(install, (candidate, candidate)):
-                check_mutation(result, candidate)
+            results = list(pool.map(lambda pin: install(pin, current=old), (candidate, candidate)))
+        accepted, stale = sorted(results, key=lambda result: result.returncode)
+        check_mutation(accepted, candidate)
+        check_stale(stale)
+        check_stale(activate(old, old))
         check_launch(candidate)
 
         # Change a disposable old slot and its local attestations consistently.
@@ -256,7 +266,7 @@ def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = 
                            "--sha256", old["archive"], *activate_flags)
         require(unpinned.returncode == 2 and not unpinned.stdout and b"--manifest-sha256" in unpinned.stderr,
                 "activation without an independent manifest pin did not fail")
-        refused = activate(old)
+        refused = activate(old, candidate)
         require(refused.returncode == 1 and not refused.stdout
                 and b"retained preview manifest differs from the pinned archive" in refused.stderr,
                 "tampered rollback did not fail at the independent manifest pin")
@@ -264,9 +274,12 @@ def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = 
         for path, value in original.items():
             overwrite(path, value)
         if interruptions:
-            terminate_at("after-selection", activate_arguments(old), scratch, environment)
+            terminate_at("after-selection", activate_arguments(old, candidate), scratch, environment)
             check_launch(old)
-        check_mutation(activate(old), old)
+            check_stale(activate(old, candidate))
+            check_mutation(activate(old, old), old)
+        else:
+            check_mutation(activate(old, candidate), old)
         check_launch(old)
         require(role_identities() == links, "installed role paths changed")
         require({path.name for path in (prefix / "versions").iterdir()} == {old["archive"], candidate["archive"]},
@@ -276,6 +289,7 @@ def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = 
                                           for name, pin in (("old", old), ("candidate", candidate))},
               "catalog_sha256": sha256(catalog).hexdigest(), "catalog_bytes": len(catalog),
               "stable_role_paths": True, "concurrent_installs": 2, "wrong_archive_pin_refused": True,
+              "guarded_installs_applied": 1, "stale_install_refused": True, "stale_rollback_refused": True,
               "unpinned_rollback_refused": True, "tampered_rollback_refused": True, "rollback_restored": True}
     if interruptions:
         result["process_termination"] = {

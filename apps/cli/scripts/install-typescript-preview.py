@@ -387,8 +387,13 @@ def active_slot(prefix: Path) -> str:
     return match[1]
 
 
-def activate(prefix: Path, identity: str, *, manifest_sha256: str) -> str:
-    active_slot(prefix)
+def require_active_slot(current: str | None, expected: str | None) -> None:
+    if expected is not None and current != expected:
+        raise ValueError("active preview slot differs from the requested current SHA-256")
+
+
+def activate(prefix: Path, identity: str, *, manifest_sha256: str, if_current_sha256: str | None = None) -> str:
+    require_active_slot(active_slot(prefix), if_current_sha256)
     manifest = verify_slot(prefix / "versions" / identity, identity, manifest_sha256=manifest_sha256)
     with TemporaryDirectory(dir=prefix, prefix=".select-") as directory:
         selector = Path(directory) / "current"
@@ -398,13 +403,14 @@ def activate(prefix: Path, identity: str, *, manifest_sha256: str) -> str:
     return manifest["version"]
 
 
-def install(prefix: Path, archive: Path, identity: str) -> str:
+def install(prefix: Path, archive: Path, identity: str, *, if_current_sha256: str | None = None) -> str:
     target = host_target()
     archive_data = read_regular(archive, 128 * MIB)
     if sha256(archive_data).hexdigest() != identity:
         raise ValueError("preview archive does not match the requested SHA-256")
     raw, manifest, files = checked_archive(archive_data, target)
     if not os.path.lexists(prefix):
+        require_active_slot(None, if_current_sha256)
         with TemporaryDirectory(dir=prefix.parent, prefix=".preview-install-") as directory:
             root = Path(directory) / "root"
             slot = root / "versions" / identity
@@ -419,7 +425,7 @@ def install(prefix: Path, archive: Path, identity: str) -> str:
                 sync_directory(parent)
             publish(root, prefix)
         return manifest["version"]
-    active_slot(prefix)
+    require_active_slot(active_slot(prefix), if_current_sha256)
     path = prefix / "versions" / identity
     if not os.path.lexists(path):
         with TemporaryDirectory(dir=prefix / "versions", prefix=".slot-") as directory:
@@ -427,7 +433,7 @@ def install(prefix: Path, archive: Path, identity: str) -> str:
             staged.mkdir(mode=0o700)
             write_slot(staged, identity, raw, files)
             publish(staged, path)
-    return activate(prefix, identity, manifest_sha256=sha256(raw).hexdigest())
+    return activate(prefix, identity, manifest_sha256=sha256(raw).hexdigest(), if_current_sha256=if_current_sha256)
 
 
 def main() -> None:
@@ -440,6 +446,8 @@ def main() -> None:
     select = commands.add_parser("activate")
     select.add_argument("--sha256", required=True)
     select.add_argument("--manifest-sha256", required=True, help="Expected manifest digest from archive verification")
+    for action in (provision, select):
+        action.add_argument("--if-current-sha256", help="Refuse to change a different active archive")
     verify = commands.add_parser("verify")
     verify.add_argument("archive", type=Path)
     verify.add_argument("--sha256", required=True)
@@ -472,6 +480,8 @@ def main() -> None:
                 raise ValueError("expected an exact lowercase preview SHA-256")
             print(json.dumps(verify_archive(args), sort_keys=True))
             return
+        if args.if_current_sha256 is not None and not DIGEST.fullmatch(args.if_current_sha256):
+            raise ValueError("expected an exact lowercase current archive SHA-256")
         prefix = args.prefix.absolute()
         if prefix.parent.resolve() != prefix.parent or prefix.name in (".", "..", ""):
             raise ValueError("installation prefix must have a canonical parent")
@@ -486,9 +496,10 @@ def main() -> None:
             owned_directory(prefix.parent)
             with lock_installation(prefix):
                 if args.action == "install":
-                    version = install(prefix, args.archive, args.sha256)
+                    version = install(prefix, args.archive, args.sha256, if_current_sha256=args.if_current_sha256)
                 else:
-                    version = activate(prefix, args.sha256, manifest_sha256=args.manifest_sha256)
+                    version = activate(prefix, args.sha256, manifest_sha256=args.manifest_sha256,
+                                       if_current_sha256=args.if_current_sha256)
         print(json.dumps({"archive_sha256": args.sha256, "preview_version": version}, sort_keys=True))
     except (OSError, ValueError, EOFError, tarfile.TarError, BadZipFile, CompressionError) as error:
         parser.exit(1, f"desktop preview {args.action} failed: {error}\n")

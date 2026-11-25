@@ -201,13 +201,14 @@ class InstalledPreview:
         self.filesystem = filesystem
         self.dispatcher_sha256 = dispatcher_sha256
 
-    def check_layout(self, root: Path) -> None:
+    def check_layout(self, root: Path) -> str:
         for folder in (root, root / "versions", root / "bin"):
             self.filesystem.directory(folder)
         if self.filesystem.read(root / ".layout", 64) != LAYOUT:
             raise ValueError("unknown Windows preview layout")
         current = self.filesystem.read(root / "current", 65)
-        if current != selector(current.rstrip(b"\n").decode("ascii")):
+        identity = current.rstrip(b"\n").decode("ascii")
+        if current != selector(identity):
             raise ValueError("invalid active Windows preview slot")
         names = {Path(path).name for path in ROLE_PATHS.values()}
         if set(os.listdir(root / "bin")) != names:
@@ -215,6 +216,7 @@ class InstalledPreview:
         for path in ROLE_PATHS.values():
             if sha256(self.filesystem.read(root / path, 2 << 20)).hexdigest() != self.dispatcher_sha256:
                 raise ValueError("installed Windows preview dispatcher changed")
+        return identity
 
     def write_slot(self, path: Path, identity: str, raw: bytes, files: dict[str, tuple[int, bytes]]) -> None:
         path.mkdir(parents=True)
@@ -287,9 +289,9 @@ class InstalledPreview:
             raise ValueError("Windows preview slot is missing a payload member")
         return manifest
 
-    def activate(self, identity: str, *, manifest_sha256: str) -> str:
+    def activate(self, identity: str, *, manifest_sha256: str, if_current_sha256: str | None = None) -> str:
         selector(identity)
-        self.check_layout(self.prefix)
+        INSTALLER["require_active_slot"](self.check_layout(self.prefix), if_current_sha256)
         manifest = self.verify_slot(self.prefix / "versions" / identity, identity,
                                     manifest_sha256=manifest_sha256)
         with TemporaryDirectory(dir=self.prefix, prefix=".select-") as directory:
@@ -299,11 +301,12 @@ class InstalledPreview:
         return manifest["version"]
 
     def install(self, archive: Path, identity: str, launcher: bytes, dispatcher: bytes,
-                oauth: bytes | None = None, export: bytes | None = None) -> str:
+                oauth: bytes | None = None, export: bytes | None = None, *, if_current_sha256: str | None = None) -> str:
         selector(identity)
         archive_bytes = PACKAGER["bounded_input"](archive, 128 * INSTALLER["MIB"], identity)
         raw, manifest, files = INSTALLER["checked_archive"](archive_bytes, TARGET, launcher, dispatcher, oauth, export)
         if not os.path.lexists(self.prefix):
+            INSTALLER["require_active_slot"](None, if_current_sha256)
             with TemporaryDirectory(dir=self.prefix.parent, prefix=".preview-install-") as directory:
                 root = Path(directory) / "root"
                 self.write_slot(root / "versions" / identity, identity, raw, files)
@@ -316,7 +319,7 @@ class InstalledPreview:
                 self.verify_slot(root / "versions" / identity, identity, manifest_sha256=sha256(raw).hexdigest())
                 self.filesystem.move(root, self.prefix)
             return manifest["version"]
-        self.check_layout(self.prefix)
+        INSTALLER["require_active_slot"](self.check_layout(self.prefix), if_current_sha256)
         slot = self.prefix / "versions" / identity
         if not os.path.lexists(slot):
             with TemporaryDirectory(dir=slot.parent, prefix=".slot-") as directory:
@@ -324,7 +327,7 @@ class InstalledPreview:
                 self.write_slot(staged, identity, raw, files)
                 self.verify_slot(staged, identity, manifest_sha256=sha256(raw).hexdigest())
                 self.filesystem.move(staged, slot)
-        return self.activate(identity, manifest_sha256=sha256(raw).hexdigest())
+        return self.activate(identity, manifest_sha256=sha256(raw).hexdigest(), if_current_sha256=if_current_sha256)
 
 
 def run_windows(args) -> str:
@@ -342,11 +345,13 @@ def run_windows(args) -> str:
     installation = InstalledPreview(args.prefix, filesystem, dispatcher_digest)
     with filesystem.lock(args.prefix):
         if args.action == "activate":
-            return installation.activate(args.sha256, manifest_sha256=args.manifest_sha256)
+            return installation.activate(args.sha256, manifest_sha256=args.manifest_sha256,
+                                         if_current_sha256=args.if_current_sha256)
         launcher = PACKAGER["read_windows_executable"](TARGET, args.windows_launcher, args.windows_launcher_sha256)
         dispatcher = PACKAGER["read_windows_executable"](TARGET, args.windows_dispatcher, dispatcher_digest)
         if launcher is None or dispatcher is None:
             raise ValueError("Windows installation requires both pinned executables")
         oauth = PACKAGER["read_windows_executable"](TARGET, args.windows_oauth_launcher, args.windows_oauth_launcher_sha256)
         export = PACKAGER["read_windows_executable"](TARGET, args.windows_export_launcher, args.windows_export_launcher_sha256)
-        return installation.install(args.archive, args.sha256, launcher, dispatcher, oauth, export)
+        return installation.install(args.archive, args.sha256, launcher, dispatcher, oauth, export,
+                                    if_current_sha256=args.if_current_sha256)

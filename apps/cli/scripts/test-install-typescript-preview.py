@@ -4,6 +4,7 @@
 from hashlib import sha256
 import importlib.util
 from argparse import Namespace
+from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 import json
 import os
@@ -99,6 +100,37 @@ class PreviewInstallTests(unittest.TestCase):
         self.assertEqual(module.active_slot(self.prefix), self.old_id)
         self.assertEqual(set(os.listdir(self.prefix / "versions")), {self.old_id, self.new_id})
         self.assertEqual({role: (self.prefix / "bin" / role).lstat().st_ino for role in module.ROLES}, before)
+
+    def test_guarded_concurrent_install_and_rollback_require_current_selection(self):
+        with self.assertRaisesRegex(ValueError, "active preview slot differs"):
+            module.install(self.prefix, self.new, self.new_id, if_current_sha256=self.old_id)
+        self.assertFalse(self.prefix.exists())
+        module.install(self.prefix, self.old, self.old_id)
+        old_manifest = self.prefix / "versions" / self.old_id / "manifest.json"
+        old_pin = sha256(old_manifest.read_bytes()).hexdigest()
+        other = self.root / "other.tar.gz"
+        other_id = bundle(other, "0.0.3")
+
+        def attempt(candidate):
+            archive, identity = candidate
+            with module.lock_installation(self.prefix):
+                try:
+                    module.install(self.prefix, archive, identity, if_current_sha256=self.old_id)
+                except ValueError as error:
+                    self.assertIn("active preview slot differs", str(error))
+                    return None
+                return identity
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = list(pool.map(attempt, ((self.new, self.new_id), (other, other_id))))
+        winner, = (result for result in outcomes if result is not None)
+        self.assertEqual(module.active_slot(self.prefix), winner)
+        self.assertEqual({slot.name for slot in (self.prefix / "versions").iterdir()}, {self.old_id, winner})
+        with self.assertRaisesRegex(ValueError, "active preview slot differs"):
+            module.activate(self.prefix, self.old_id, manifest_sha256=old_pin, if_current_sha256=self.old_id)
+        self.assertEqual(module.active_slot(self.prefix), winner)
+        module.activate(self.prefix, self.old_id, manifest_sha256=old_pin, if_current_sha256=winner)
+        self.assertEqual(module.active_slot(self.prefix), self.old_id)
 
     def test_private_agent_data_role_requires_active_archive_manifest_and_payload(self):
         entry = "preview/dist/desktop/internal/" + agent_data.ENTRIES["database"]
@@ -436,11 +468,17 @@ class PreviewVerifyTests(unittest.TestCase):
             with self.assertRaisesRegex(OSError, "synthetic selector interruption"):
                 installed.activate(older[1], manifest_sha256=older_manifest_sha256)
         self.assertEqual((prefix / "current").read_text().strip(), older[1])
-        installed.install(*candidate, dispatcher)
+        with self.assertRaisesRegex(ValueError, "active preview slot differs"):
+            installed.install(*candidate, dispatcher, if_current_sha256=candidate[1])
+        self.assertEqual({path.name for path in (prefix / "versions").iterdir()}, {older[1]})
+        installed.install(*candidate, dispatcher, if_current_sha256=older[1])
         candidate_slot = prefix / "versions" / candidate[1]
         candidate_manifest_sha256 = sha256((candidate_slot / "manifest.json").read_bytes()).hexdigest()
         self.assertEqual((prefix / "current").read_text().strip(), candidate[1])
-        installed.activate(older[1], manifest_sha256=older_manifest_sha256)
+        with self.assertRaisesRegex(ValueError, "active preview slot differs"):
+            installed.activate(older[1], manifest_sha256=older_manifest_sha256, if_current_sha256=older[1])
+        self.assertEqual((prefix / "current").read_text().strip(), candidate[1])
+        installed.activate(older[1], manifest_sha256=older_manifest_sha256, if_current_sha256=candidate[1])
         self.assertEqual((prefix / "current").read_text().strip(), older[1])
         self.assertEqual(links, {path: (prefix / path).stat().st_ino for path in ROLE_PATHS.values()})
         self.assertEqual({path.name for path in (prefix / "versions").iterdir()}, {older[1], candidate[1]})
