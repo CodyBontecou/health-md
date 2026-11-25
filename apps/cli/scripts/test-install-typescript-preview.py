@@ -243,7 +243,8 @@ class PreviewVerifyTests(unittest.TestCase):
         path = self.args.archive
         inputs = Namespace(windows_scratch_parent=path.parent, old_windows_launcher=(str(path), "1" * 64),
                            candidate_windows_launcher=(str(path), "2" * 64), windows_dispatcher=(str(path), "3" * 64),
-                           old_windows_oauth_launcher=None, candidate_windows_oauth_launcher=(str(path), "4" * 64))
+                           old_windows_oauth_launcher=None, candidate_windows_oauth_launcher=(str(path), "4" * 64),
+                           old_windows_export_launcher=(str(path), "5" * 64), candidate_windows_export_launcher=None)
         with self.assertRaisesRegex(ValueError, "require a Windows host"):
             upgrade.windows_inputs(inputs, windows=False)
         checked = upgrade.windows_inputs(inputs, windows=True)
@@ -251,9 +252,28 @@ class PreviewVerifyTests(unittest.TestCase):
         self.assertEqual(checked["candidate_launcher"], (path.resolve(), "2" * 64))
         self.assertIsNone(checked["old_oauth"])
         self.assertEqual(checked["candidate_oauth"], (path.resolve(), "4" * 64))
+        self.assertEqual(checked["old_export"], (path.resolve(), "5" * 64))
+        self.assertIsNone(checked["candidate_export"])
         inputs.windows_dispatcher = None
         with self.assertRaisesRegex(ValueError, "private NTFS parent and three executable pins"):
             upgrade.windows_inputs(inputs, windows=True)
+
+    def test_upgrade_checker_refuses_missing_or_crossed_export_launcher_before_install(self):
+        current = {"metadata": {"target": self.target}, "archive": "1" * 64}
+        candidate = {"metadata": {"target": self.target, "windows_export_launcher_sha256": "2" * 64},
+                     "archive": "3" * 64}
+        executable = self.args.archive.resolve()
+        parameters = {
+            "parent": executable.parent, "dispatcher": (executable, "4" * 64),
+            "old_launcher": (executable, "5" * 64), "candidate_launcher": (executable, "5" * 64),
+            "old_oauth": None, "candidate_oauth": None, "old_export": None,
+        }
+        with patch.dict(os.environ, {"SystemRoot": "C:\\Windows"}), patch.object(upgrade.subprocess, "run") as run:
+            for helper in (None, (executable, "6" * 64)):
+                with self.subTest(helper=helper):
+                    with self.assertRaisesRegex(ValueError, "export launcher input differs from the pinned candidate archive"):
+                        upgrade.rehearse(current, candidate, b"", {**parameters, "candidate_export": helper})
+            run.assert_not_called()
 
     def test_refuses_a_self_consistent_bundle_with_changed_runtime_bytes(self):
         with ZipFile(self.args.archive) as archive:

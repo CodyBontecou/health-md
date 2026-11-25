@@ -362,6 +362,11 @@ python apps/cli/scripts/qualify-typescript-preview-upgrade.py `
   --windows-dispatcher "$dispatcher" "$dispatcherSha256"
 ```
 
+For archives that include private launchers, provide the matching launcher path and
+SHA-256 for each archive. Use `--old-windows-oauth-launcher` or
+`--candidate-windows-oauth-launcher` for OAuth and `--old-windows-export-launcher`
+or `--candidate-windows-export-launcher` for export.
+
 Record Windows execution, concurrent activation, and interruption results before signing.
 
 ## Automated gate
