@@ -157,9 +157,10 @@ class ExportOrchestrator(
             }
         }
 
-        val foregroundShadow = totalDays in 1..3 && durableFolderOperationId == null &&
-            operationSettings.exportTarget == ExportTarget.DEVICE_FOLDER &&
-            coroutineContext.allowsInteractiveRouteConsent() && QualifiedForegroundTypeScriptShadow.isQualifiedBuild()
+        val interactiveLocal = durableFolderOperationId == null &&
+            operationSettings.exportTarget == ExportTarget.DEVICE_FOLDER && coroutineContext.allowsInteractiveRouteConsent()
+        val freshCapture = settings.executionSleepCaptureContext == null && !settings.executionSleepCaptureAuthorityIsFrozen
+        val foregroundShadow = totalDays in 1..3 && interactiveLocal && QualifiedForegroundTypeScriptShadow.isQualifiedBuild()
 
         for (chunk in dates.chunked(chunkSize(settings))) {
             try {
@@ -251,8 +252,12 @@ class ExportOrchestrator(
                     admitsForegroundStepPair(chunk, healthDataByDate, operationSettings, captureContext)))
             val compareFreshStepRange = foregroundShadow && !preserveExistingForegroundOwner && totalDays in 2..3 &&
                 (totalDays == 2 || capturedCount == healthDataByDate.size) &&
-                settings.executionSleepCaptureContext == null && !settings.executionSleepCaptureAuthorityIsFrozen &&
+                freshCapture &&
                 QualifiedForegroundTypeScriptShadow.admitsFreshStepRange(chunk, healthDataByDate, operationSettings)
+            // Each populated day can own a separate comparison from this one provider capture.
+            val compareFreshBoundRange = interactiveLocal && freshCapture && totalDays in 2..3 &&
+                chunk.size == totalDays && capturedCount == healthDataByDate.size &&
+                healthDataByDate.keys.all { it in chunk }
 
             for ((index, date) in chunk.withIndex()) {
                 try {
@@ -280,8 +285,7 @@ class ExportOrchestrator(
                         if (preserveExistingForegroundOwner) {
                             QualifiedForegroundTypeScriptShadow.withOwnerDay(
                                 date,
-                                freshSingleDay = totalDays == 1 && settings.executionSleepCaptureContext == null &&
-                                    !settings.executionSleepCaptureAuthorityIsFrozen,
+                                freshSingleDay = totalDays == 1 && freshCapture,
                             ) {
                                 exportRepository.exportHealthData(data, operationSettings)
                             }
@@ -293,19 +297,19 @@ class ExportOrchestrator(
                             exportRepository.exportHealthData(data, operationSettings)
                         }
                     }
-                    if (totalDays == 1 && operationSettings.exportTarget == ExportTarget.DEVICE_FOLDER &&
-                        settings.executionSleepCaptureContext == null && !settings.executionSleepCaptureAuthorityIsFrozen
-                    ) {
+                    if (totalDays == 1 && operationSettings.exportTarget == ExportTarget.DEVICE_FOLDER && freshCapture) {
                         suspend fun exportWithSparseShadow() =
                             QualifiedForegroundSparseV5Shadow.withFreshOwner(filteredData, settings, ::exportDay)
 
-                        if (coroutineContext.allowsInteractiveRouteConsent()) {
+                        if (interactiveLocal) {
                             QualifiedForegroundV5BoundShadow.withFreshOwner(filteredData, settings) {
                                 V5ShadowRenderDecimalCompatibility.withFreshOwner(filteredData, settings, ::exportWithSparseShadow)
                             }
                         } else {
                             exportWithSparseShadow()
                         }
+                    } else if (compareFreshBoundRange) {
+                        QualifiedForegroundV5BoundShadow.withFreshOwner(filteredData, settings, ::exportDay)
                     } else {
                         exportDay()
                     }
