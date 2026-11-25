@@ -10,9 +10,12 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.put
 
 data class V5DestinationFile(
     val format: ExportFormat,
@@ -176,7 +179,6 @@ internal object ForegroundV5DestinationComparison {
     ): Result = runInterruptible(Dispatchers.Default) {
         require(mode != WriteMode.OVERWRITE && files.size in 1..4)
         val encoder = Base64.getEncoder()
-        val decoder = Base64.getDecoder()
         require(files.all {
             it.nativeContent.length in 1..MAX_FILE_BYTES && it.payload.length in 1..MAX_PAYLOAD_BYTES &&
                 (it.baseline?.length ?: 0) <= MAX_FILE_BYTES
@@ -198,6 +200,12 @@ internal object ForegroundV5DestinationComparison {
                     ExportFormat.JSON -> "json"
                     ExportFormat.CSV -> "csv"
                 }
+                val compact = compactRequest(mode, file, format, baseline?.size, payload.size)
+                if (compact != null) {
+                    val response = transport.call("composeV5FolderDestination", chunk = encoder.encodeToString(compact))
+                    matches = decodeChunk(response, MAX_PAYLOAD_BYTES).contentEquals(expected) && matches
+                    continue
+                }
                 check(transport.call("beginV5FolderComposition",
                     "mode" to JsonPrimitive(mode.name), "format" to JsonPrimitive(format),
                     "baselineBytes" to (baseline?.size?.let(::JsonPrimitive) ?: JsonNull),
@@ -217,10 +225,9 @@ internal object ForegroundV5DestinationComparison {
                 var fileMatches = size == expected.size
                 for (offset in 0 until size step MAX_FRAME_BYTES) {
                     val count = minOf(MAX_FRAME_BYTES, size - offset)
-                    val chunk = transport.call("readV5FolderCompositionPart", "offset" to JsonPrimitive(offset)) as? JsonPrimitive
-                    check(chunk != null && chunk.isString && chunk.content.length == ((count + 2) / 3) * 4)
-                    val actual = decoder.decode(chunk.content)
-                    check(actual.size == count && encoder.encodeToString(actual) == chunk.content)
+                    val chunk = transport.call("readV5FolderCompositionPart", "offset" to JsonPrimitive(offset))
+                    val actual = decodeChunk(chunk, count)
+                    check(actual.size == count)
                     if (fileMatches) fileMatches = actual.indices.all { actual[it] == expected[offset + it] }
                 }
                 matches = fileMatches && matches
@@ -232,5 +239,35 @@ internal object ForegroundV5DestinationComparison {
             if (!completed) try { host.cancel() } catch (_: Exception) { /* Retain comparison failure. */ }
             try { host.close() } catch (_: Exception) { /* The host owns teardown. */ }
         }
+    }
+
+    private fun compactRequest(
+        mode: WriteMode,
+        file: V5DestinationFile,
+        format: String,
+        baselineBytes: Int?,
+        payloadBytes: Int,
+    ): ByteArray? {
+        if ((baselineBytes ?: 0) > MAX_PAYLOAD_BYTES) return null
+        if (baselineBytes != null && mode == WriteMode.APPEND &&
+            baselineBytes + 1 + payloadBytes > MAX_PAYLOAD_BYTES) return null
+        // A Markdown merge can add separators beyond the input byte counts.
+        if (mode == WriteMode.UPDATE && (baselineBytes ?: 0) > 0 &&
+            (file.format == ExportFormat.MARKDOWN || file.format == ExportFormat.OBSIDIAN_BASES)) return null
+        val request = buildJsonObject {
+            put("mode", mode.name)
+            put("format", format)
+            put("baseline", file.baseline?.let(::JsonPrimitive) ?: JsonNull)
+            put("payload", file.payload)
+        }.toString().encodeToByteArray()
+        return request.takeIf { it.size <= MAX_FRAME_BYTES }
+    }
+
+    private fun decodeChunk(value: JsonElement, maximumBytes: Int): ByteArray {
+        val chunk = value as? JsonPrimitive
+        check(chunk != null && chunk.isString && chunk.content.length <= ((maximumBytes + 2) / 3) * 4)
+        val actual = Base64.getDecoder().decode(chunk.content)
+        check(actual.size in 1..maximumBytes && Base64.getEncoder().encodeToString(actual) == chunk.content)
+        return actual
     }
 }

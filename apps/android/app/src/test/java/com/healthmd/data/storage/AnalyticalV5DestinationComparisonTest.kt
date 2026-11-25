@@ -25,6 +25,7 @@ import com.healthmd.domain.exportengine.NativeTypeScriptSparseV5FramedPlanner
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowProcessHost
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostFactory
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostClient
 import com.healthmd.domain.exportengine.V5BoundComparison
 import com.healthmd.domain.exportengine.V5DestinationEvidence
 import com.healthmd.domain.exportengine.V5DestinationFile
@@ -116,6 +117,27 @@ class AnalyticalV5DestinationComparisonTest {
             verifyNativeMode(ExportSignatureFixtures.syntheticDay, 0, ExportFormat.entries.toSet(), mode, 15,
                 largeBaseline = baseline)
         }
+    }
+
+    @Test fun submitsSmallValidatedCompositionInOneCallAndFramesEscapedInput() = withEnvironment {
+        val small = V5DestinationFile(ExportFormat.JSON, "{}", "old", "old\n{}")
+        val escaped = "\u0001".repeat(12_000)
+        val fallback = V5DestinationFile(ExportFormat.CSV, "payload", escaped, escaped + "\npayload")
+        val operations = mutableListOf<String>()
+        val results = mutableListOf<ForegroundV5DestinationComparison.Result>()
+        val observer = ForegroundV5DestinationComparison.observer({
+            val host = TypeScriptDailyShadowProcessHost(v7Folder = true)
+            object : TypeScriptDailyShadowHostClient by host {
+                override fun execute(controlJSON: String, chunkBase64: String): String {
+                    operations += Json.parseToJsonElement(controlJSON).jsonObject.getValue("op").jsonPrimitive.content
+                    return host.execute(controlJSON, chunkBase64)
+                }
+            }
+        }, results::add)
+        observer.observe(WriteMode.APPEND, listOf(small, fallback))
+        assertEquals(listOf(ForegroundV5DestinationComparison.Result.MATCH), results)
+        assertEquals(listOf("composeV5FolderDestination", "beginV5FolderComposition", "acceptV5FolderCompositionPart",
+            "finishV5FolderComposition", "readV5FolderCompositionPart", "disposeSession"), operations)
     }
 
     @Test fun logsOnlyClosedComparisonOutcomesAndLatency() = withEnvironment {
