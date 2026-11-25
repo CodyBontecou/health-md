@@ -84,6 +84,14 @@ mod installed_direct_job_status_shadow;
 #[cfg(all(
     target_os = "macos",
     target_arch = "aarch64",
+    feature = "private-direct-source-status-shadow",
+    healthmd_installed_direct_source_status_shadow
+))]
+mod installed_direct_source_status_shadow;
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    target_arch = "aarch64",
     healthmd_installed_agent_data_shadow
 ))]
 mod installed_agent_data_shadow;
@@ -2201,7 +2209,7 @@ async fn direct_status(
         .status(device, port, Duration::from_secs(20))
         .await
         .map_err(map_direct_client_error)?;
-    let (source, legacy_iphone) = match result.status {
+    let (source, legacy_iphone) = match &result.status {
         SourceStatus::Ios(iphone) => {
             let source = json!({
                 "connected": true,
@@ -2211,7 +2219,7 @@ async fn direct_status(
                 "protected_data_available": iphone.protected_data_available,
                 "can_trigger_exports": iphone.can_trigger_file_exports,
                 "can_trigger_raw_exports": iphone.can_trigger_raw_exports,
-                "active_job_id": iphone.active_job_id.map(|id| id.0.to_string().to_lowercase()),
+                "active_job_id": iphone.active_job_id.as_ref().map(|id| id.0.to_string().to_lowercase()),
                 "message": iphone.message
             });
             (source.clone(), source)
@@ -2239,7 +2247,7 @@ async fn direct_status(
             )
         }
     };
-    Ok(json!({
+    let payload = json!({
         "source": source,
         "iphone": legacy_iphone,
         "active_export": Value::Null,
@@ -2252,7 +2260,22 @@ async fn direct_status(
             "service_type": Value::Null,
             "protocol_version": result.application_protocol_version
         }
-    }))
+    });
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        feature = "private-direct-source-status-shadow",
+        healthmd_installed_direct_source_status_shadow
+    ))]
+    installed_direct_source_status_shadow::observe(
+        client.identity.installation_id.0,
+        device,
+        &result,
+        &payload,
+    )
+    .await;
+    Ok(payload)
 }
 
 #[allow(unexpected_cfgs)]

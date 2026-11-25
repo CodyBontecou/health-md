@@ -159,20 +159,37 @@ async function run() {
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
       return;
     }
-    if (initial.role === 'direct_v1_job_status_replay' || initial.role === 'direct_v2_job_status_replay') {
+    if (initial.role === 'direct_v1_job_status_replay' || initial.role === 'direct_v2_job_status_replay' ||
+        initial.role === 'direct_source_status_compare') {
+      const source = initial.role === 'direct_source_status_compare';
       const version = initial.role === 'direct_v1_job_status_replay' ? 1 : 2;
       const { argv, view, presentation } = initial;
       if (initial.version !== 1 || Object.keys(initial).length !== 5 || !Array.isArray(argv) ||
           argv.length > 16 || !argv.every(word => typeof word === 'string' && word.length <= 512) ||
-          !view || typeof view.jobId !== 'string' || !presentation || Object.keys(presentation).length !== 3 ||
+          !view || (source ? Buffer.byteLength(JSON.stringify(initial)) > 8192 : typeof view.jobId !== 'string') ||
+          !presentation || Object.keys(presentation).length !== 3 ||
           typeof presentation.terminal !== 'boolean' || typeof presentation.color !== 'boolean' ||
           (presentation.columns !== null && typeof presentation.columns !== 'string')) {
-        throw Error('invalid native job status replay');
+        throw Error('invalid native status comparison');
       }
       const { runClosedDesktopCli } = await import('../closed-host.js');
       const digest = createHash('sha256');
       let consumed = 0, stdoutBytes = 0, stderrBytes = 0;
       const frozenArgv = Object.freeze(argv);
+      const read = async () => {
+        if (++consumed !== 1) throw Error('native status view already consumed');
+        return view;
+      };
+      const capabilities = source ? {
+        directSourceStatus: Object.freeze({
+          schema: 'healthmd.native_direct_source_status', schemaVersion: 1, argv: frozenArgv, readBoundSourceStatus: read,
+        }),
+      } : {
+        [version === 1 ? 'directV1JobStatus' : 'directV2JobStatus']: Object.freeze({
+          schema: `healthmd.native_direct_v${version}_job_status`, schemaVersion: 1, argv: frozenArgv, jobId: view.jobId,
+          readBoundJobStatus: read,
+        }),
+      };
       const exit = await runClosedDesktopCli(frozenArgv, {
         stdout: {
           isTTY: presentation.terminal,
@@ -183,15 +200,7 @@ async function run() {
           color: presentation.color,
           ...(presentation.columns === null ? {} : { columns: presentation.columns }),
         },
-      }, {
-        [version === 1 ? 'directV1JobStatus' : 'directV2JobStatus']: Object.freeze({
-          schema: `healthmd.native_direct_v${version}_job_status`, schemaVersion: 1, argv: frozenArgv, jobId: view.jobId,
-          async readBoundJobStatus() {
-            if (++consumed !== 1) throw Error('native job view already consumed');
-            return view;
-          },
-        }),
-      });
+      }, capabilities);
       await send({ exit, stdoutBytes, stdoutSha256: digest.digest('hex'), stderrBytes, consumed });
       const close = await receive();
       if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
