@@ -122,11 +122,12 @@ fun AutomationComposerScreen(
         ExportProfilesViewModel.initialEditDraft(row.profile, uiState.currentSettings)
     }
     var draft by rememberSaveable(profileId, stateSaver = ComposerDraftSaver) { mutableStateOf(ComposerDraft()) }
-    val settings = draft.applyTo(saved.settings)
+    val draftSnapshot = draft
+    val settings = draftSnapshot.applyTo(saved.settings)
     val rawSnapshot = settings.exportMode == ExportMode.RAW_SNAPSHOT
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(settings) { previewViewModel.preview(settings) }
+    LaunchedEffect(settings) { previewViewModel.previewDraft(draftSnapshot, saved.settings, settings) }
     val preview by previewViewModel.state.collectAsStateWithLifecycle()
 
     val toggleDraft: (String?) -> Unit = { metricId ->
@@ -139,8 +140,7 @@ fun AutomationComposerScreen(
     val save = {
         guarded {
             if (!draft.isEmpty) {
-                val staged = draft
-                profilesViewModel.saveDraft(profileId) { it.copy(settings = staged.applyTo(it.settings)) }
+                profilesViewModel.saveComposerDraft(profileId, draft)
                 draft = ComposerDraft()
             }
             onBack()

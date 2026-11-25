@@ -227,6 +227,22 @@ final class AutomationSentenceTests: XCTestCase {
         ))
     }
 
+    func testComposerApplicationUsesLatestChoicesAndPreservesAppleNotesOnlyRules() throws {
+        var saved = settings(formats: [.markdown], metricCount: 0, note: true)
+        saved.metricSelection.enabledMetricIDs = ["steps"]
+        saved.dailyNoteInjection.dailyNotesOnly = true
+        saved.dailyNoteInjection.folderPath = "Latest folder"
+        let draft = ComposerDraft(fields: ["steps": false, "unregistered": true], note: false)
+        let effective = draft.settings(from: saved)
+        let comparison = try XCTUnwrap(ComposerDraftComparison.projectApplication(
+            draft: draft, saved: saved, effective: effective
+        ))
+        XCTAssertEqual(comparison.request, #"["apply",[[0,false],[1,true]],false,[[0,true,true],[1,false,false]],[true,true]]"#)
+        XCTAssertEqual(comparison.expected, "[[[0,false],[1,false]],[false,false]]")
+        XCTAssertEqual(effective.dailyNoteInjection.folderPath, "Latest folder")
+        XCTAssertNil(ComposerDraftComparison.projectApplication(draft: ComposerDraft(), saved: saved, effective: saved))
+    }
+
     /// A translation that drops a token would silently lose a user's choice.
     func testEveryLocalizedTemplateKeepsEveryToken() throws {
         for locale in ["en", "de", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "zh-Hans"] {

@@ -201,4 +201,18 @@ class AutomationFactsTest {
         val oversized = ComposerDraft(fields = (0..150).associate { "synthetic-$it" to false })
         assertThat(ComposerDraftComparison.project(oversized, oversized.toggleNote(saved), null, saved)).isNull()
     }
+
+    @Test
+    fun composerApplicationKeepsOnlyTheLatestSupportedChoicesAndOmitsAppleNotesOnly() {
+        val saved = ExportSettings(dailyNoteInjection = DailyNoteInjectionSettings(enabled = true, folderPath = "Latest folder"))
+        val draft = ComposerDraft(fields = mapOf("steps" to false, "unregistered" to true), note = false)
+        val effective = draft.applyTo(saved)
+        val comparison = checkNotNull(ComposerDraftComparison.projectApplication(draft, saved, effective))
+        assertThat(comparison.request).isEqualTo(
+            """["apply",[[0,false],[1,true]],false,[[0,true,true],[1,false,false]],[true,null]]""",
+        )
+        assertThat(comparison.expected).isEqualTo("[[[0,false],[1,false]],[false,null]]")
+        assertThat(effective.dailyNoteInjection.folderPath).isEqualTo("Latest folder")
+        assertThat(ComposerDraftComparison.projectApplication(ComposerDraft(), saved, saved)).isNull()
+    }
 }

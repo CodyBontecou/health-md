@@ -23,6 +23,8 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportSettingsSnapshotView
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.repository.SettingsRepository
+import com.healthmd.presentation.schedule.ComposerDraft
+import com.healthmd.presentation.schedule.ComposerDraftShadow
 import com.healthmd.rawexport.ExportMode
 import com.healthmd.testing.TestMode
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -128,6 +130,7 @@ class ExportProfilesViewModel @Inject constructor(
 
     private var overlapContext = OverlapPreviewContext()
     private val overlapObserver = SyntheticProfileOverlapObserver(context)
+    private val composerDraftShadow = ComposerDraftShadow(context, viewModelScope)
 
     init {
         viewModelScope.launch {
@@ -268,6 +271,14 @@ class ExportProfilesViewModel @Inject constructor(
                     if (updated != stored) applyEditorUpdate(profileId, updated)
                 }.onFailure { Timber.e(it, "Could not save profile") }
             }
+        }
+    }
+
+    internal fun saveComposerDraft(profileId: String, draft: ComposerDraft) {
+        saveDraft(profileId) { stored ->
+            val effective = draft.applyTo(stored.settings)
+            composerDraftShadow.observeApplication(draft, stored.settings, effective, ComposerDraftShadow.Phase.SAVE)
+            stored.copy(settings = effective)
         }
     }
 

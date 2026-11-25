@@ -1,6 +1,7 @@
 package com.healthmd.presentation.schedule
 
 import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.HealthMetrics
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -68,8 +69,38 @@ internal data class ComposerDraftComparison(val request: String, val expected: S
             val expected = JsonArray(listOf(
                 fields(after), after.note?.let(::JsonPrimitive) ?: JsonNull, JsonPrimitive(after.isEmpty),
             )).toString()
-            // Every character in the projection is ASCII. The native control frame caps at 1 KiB.
-            return if (request.length <= 1024) ComposerDraftComparison(request, expected) else null
+            return bounded(request, expected)
         }
+
+        fun projectApplication(
+            draft: ComposerDraft,
+            saved: ExportSettings,
+            effective: ExportSettings,
+        ): ComposerDraftComparison? {
+            if (draft.isEmpty || draft.fields.size > 512) return null
+            val keys = draft.fields.keys.sorted()
+            val supported = HealthMetrics.allMetrics.mapTo(mutableSetOf()) { it.id }
+            val staged = JsonArray(keys.mapIndexed { index, id ->
+                JsonArray(listOf(JsonPrimitive(index), JsonPrimitive(draft.fields.getValue(id))))
+            })
+            val current = JsonArray(keys.mapIndexed { index, id ->
+                JsonArray(listOf(JsonPrimitive(index), JsonPrimitive(saved.metricSelection.isEnabled(id)), JsonPrimitive(id in supported)))
+            })
+            val applied = JsonArray(keys.mapIndexed { index, id ->
+                JsonArray(listOf(JsonPrimitive(index), JsonPrimitive(effective.metricSelection.isEnabled(id))))
+            })
+            val request = JsonArray(listOf(
+                JsonPrimitive("apply"), staged, draft.note?.let(::JsonPrimitive) ?: JsonNull, current,
+                JsonArray(listOf(JsonPrimitive(saved.dailyNoteInjection.enabled), JsonNull)),
+            )).toString()
+            val expected = JsonArray(listOf(
+                applied, JsonArray(listOf(JsonPrimitive(effective.dailyNoteInjection.enabled), JsonNull)),
+            )).toString()
+            return bounded(request, expected)
+        }
+
+        // Every emitted field is ASCII. The native control frame caps at 1 KiB.
+        private fun bounded(request: String, expected: String): ComposerDraftComparison? =
+            if (request.length <= 1024) ComposerDraftComparison(request, expected) else null
     }
 }

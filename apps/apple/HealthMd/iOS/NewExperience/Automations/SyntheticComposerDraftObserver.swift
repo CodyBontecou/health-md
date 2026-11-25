@@ -8,7 +8,8 @@ enum SyntheticComposerDraftObserver {
         && ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_SHADOW"] == "YES"
         && Bundle.main.url(forResource: "healthmd-automation-composer-draft.ios", withExtension: "js") != nil
     private static let log = Logger(subsystem: "com.healthmd", category: "ComposerDraftShadow")
-    private static var isComparing = false
+    enum Phase: String { case toggle, preview, save }
+    private static var comparing: Set<Phase> = []
 
     static func observe(
         before: ComposerDraft,
@@ -16,15 +17,33 @@ enum SyntheticComposerDraftObserver {
         metricID: String?,
         saved: ExportSettingsSnapshot
     ) {
-        guard enabled, !isComparing,
+        guard enabled, !comparing.contains(.toggle),
               let comparison = ComposerDraftComparison.project(
                   before: before, after: after, metricID: metricID, saved: saved
               ) else { return }
-        isComparing = true
+        compare(comparison, phase: .toggle)
+    }
+
+    static func observeApplication(
+        draft: ComposerDraft,
+        saved: ExportSettingsSnapshot,
+        effective: ExportSettingsSnapshot,
+        phase: Phase
+    ) {
+        guard enabled, !comparing.contains(phase),
+              let comparison = ComposerDraftComparison.projectApplication(
+                  draft: draft, saved: saved, effective: effective
+              ) else { return }
+        compare(comparison, phase: phase)
+    }
+
+    private static func compare(_ comparison: ComposerDraftComparison, phase: Phase) {
+        comparing.insert(phase)
         HMDTypeScriptRegistryHost.compareSyntheticComposerDraft(comparison.request, expected: comparison.expected) { status in
             Task { @MainActor in
-                isComparing = false
-                log.debug("\(status, privacy: .public)")
+                comparing.remove(phase)
+                let message = phase == .toggle ? status : "\(phase.rawValue):\(status)"
+                log.debug("\(message, privacy: .public)")
             }
         }
     }

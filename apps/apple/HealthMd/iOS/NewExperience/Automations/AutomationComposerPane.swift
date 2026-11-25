@@ -86,7 +86,8 @@ struct AutomationComposerPane: View {
 
     private func content(_ profile: ExportProfile) -> some View {
         let entry = entryStore.entries.first { $0.profileID == profile.id }
-        let draftSettings = draft.settings(from: profile.settings)
+        let staged = draft
+        let draftSettings = staged.settings(from: profile.settings)
         let sentence = AutomationFacts(coordinator: coordinator).composerSentence(profile, settings: draftSettings)
         return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -135,6 +136,13 @@ struct AutomationComposerPane: View {
             .padding(GlassMetrics.panelPadding)
             .padding(.bottom, GlassMetrics.scrollBottomInset)
         }
+        #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        .task(id: draftSettings) {
+            SyntheticComposerDraftObserver.observeApplication(
+                draft: staged, saved: profile.settings, effective: draftSettings, phase: .preview
+            )
+        }
+        #endif
         .onGeometryChange(for: Bool.self) { $0.size.width >= Self.columnsMinWidth } action: { fitsColumns = $0 }
         .background(palette.bg.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
@@ -182,7 +190,7 @@ struct AutomationComposerPane: View {
         guard !draft.isEmpty else { return }
         configurationProtection.performConfigurationChange {
             guard let current = profileStore.profile(id: profile.id) else { return }
-            coordinator.saveSettings(draft.settings(from: current.settings), for: current)
+            coordinator.saveSettings(draft.settingsForSave(from: current.settings), for: current)
             draft = ComposerDraft()
         }
     }

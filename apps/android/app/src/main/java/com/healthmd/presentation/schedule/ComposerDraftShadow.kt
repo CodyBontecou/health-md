@@ -1,0 +1,54 @@
+package com.healthmd.presentation.schedule
+
+import android.content.Context
+import android.util.Log
+import com.healthmd.BuildConfig
+import com.healthmd.domain.model.ExportSettings
+import com.healthmd.testing.TestMode
+import com.healthmd.typescripthost.HealthMdDailyShadowHost
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
+import org.json.JSONObject
+
+/** Compares editor choices in the isolated synthetic host without participating in apply or save. */
+internal class ComposerDraftShadow(private val context: Context, private val scope: CoroutineScope) {
+    enum class Phase(val label: String) { TOGGLE("toggle"), PREVIEW("preview"), SAVE("save") }
+
+    private val comparisons = mutableMapOf<Phase, Job>()
+
+    fun observeToggle(before: ComposerDraft, after: ComposerDraft, metricId: String?, saved: ExportSettings) =
+        observe(Phase.TOGGLE) { ComposerDraftComparison.project(before, after, metricId, saved) }
+
+    fun observeApplication(draft: ComposerDraft, saved: ExportSettings, effective: ExportSettings, phase: Phase) =
+        observe(phase) { ComposerDraftComparison.projectApplication(draft, saved, effective) }
+
+    private inline fun observe(phase: Phase, project: () -> ComposerDraftComparison?) {
+        if (!BuildConfig.COMPOSER_DRAFT_SHADOW || !TestMode.isActive || comparisons[phase]?.isActive == true) return
+        val comparison = project() ?: return
+        comparisons[phase] = scope.launch {
+            val result = try {
+                runInterruptible(Dispatchers.IO) {
+                    HealthMdDailyShadowHost.forComposerDraftComparison(context).use { host ->
+                        val reply = JSONObject(host.execute(comparison.request, ""))
+                        when {
+                            !reply.getBoolean("ok") -> "rejected"
+                            reply.getJSONArray("result").toString() == comparison.expected -> "matched"
+                            else -> "mismatch"
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                "unavailable"
+            } catch (_: LinkageError) {
+                "unavailable"
+            }
+            Log.d("ComposerDraftShadow", if (phase == Phase.TOGGLE) result else "${phase.label}:$result")
+        }
+    }
+}

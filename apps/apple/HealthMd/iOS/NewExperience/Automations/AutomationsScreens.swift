@@ -500,7 +500,7 @@ struct AutomationsScreen: View {
         let staged = paneDraft
         configurationProtection.performConfigurationChange {
             if let id = paneProfileID, let current = profileStore.profile(id: id) {
-                coordinator.saveSettings(staged.settings(from: current.settings), for: current)
+                coordinator.saveSettings(staged.settingsForSave(from: current.settings), for: current)
             }
             switchPane(to: target)
         }
@@ -1072,6 +1072,15 @@ struct ComposerDraft: Equatable {
         return settings
     }
 
+    @MainActor
+    func settingsForSave(from saved: ExportSettingsSnapshot) -> ExportSettingsSnapshot {
+        let effective = settings(from: saved)
+        #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        SyntheticComposerDraftObserver.observeApplication(draft: self, saved: saved, effective: effective, phase: .save)
+        #endif
+        return effective
+    }
+
     /// A second toggle back to the saved value unstages the choice.
     mutating func toggleField(_ metricID: String, saved: ExportSettingsSnapshot) {
         let wasOn = saved.metricSelection.enabledMetricIDs.contains(metricID)
@@ -1133,7 +1142,8 @@ struct ComposerScreen: View {
 
     private func content(_ profile: ExportProfile) -> some View {
         let entry = entryStore.entries.first { $0.profileID == profile.id }
-        let draftSettings = draft.settings(from: profile.settings)
+        let staged = draft
+        let draftSettings = staged.settings(from: profile.settings)
         let sentence = AutomationFacts(coordinator: coordinator).composerSentence(profile, settings: draftSettings)
         return HStack(alignment: .top, spacing: 0) {
             composerColumn(profile: profile, entry: entry, sentence: sentence, draftSettings: draftSettings)
@@ -1151,6 +1161,13 @@ struct ComposerScreen: View {
                 .frame(maxWidth: .infinity)
             }
         }
+        #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        .task(id: draftSettings) {
+            SyntheticComposerDraftObserver.observeApplication(
+                draft: staged, saved: profile.settings, effective: draftSettings, phase: .preview
+            )
+        }
+        #endif
         .background(palette.bg.ignoresSafeArea())
         // ComposeLargeTextG keeps the bare name so the title fits at the largest sizes.
         .navigationTitle(dynamicTypeSize.isAccessibilitySize ? profile.name : String(localized: "\(profile.name) automation"))
@@ -1181,7 +1198,7 @@ struct ComposerScreen: View {
         }
         configurationProtection.performConfigurationChange {
             guard let current = profileStore.profile(id: profile.id) else { return }
-            coordinator.saveSettings(draft.settings(from: current.settings), for: current)
+            coordinator.saveSettings(draft.settingsForSave(from: current.settings), for: current)
             draft = ComposerDraft()
             dismiss()
         }
@@ -1233,7 +1250,7 @@ struct ComposerScreen: View {
                     Button(String(localized: "Run now")) {
                         configurationProtection.performConfigurationChange {
                             guard let current = profileStore.profile(id: profile.id) else { return }
-                            coordinator.saveSettings(draft.settings(from: current.settings), for: current)
+                            coordinator.saveSettings(draft.settingsForSave(from: current.settings), for: current)
                             draft = ComposerDraft()
                             onRun(profile.id)
                         }
