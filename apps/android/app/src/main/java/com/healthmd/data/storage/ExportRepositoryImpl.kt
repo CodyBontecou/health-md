@@ -963,7 +963,11 @@ class ExportRepositoryImpl(
             payloads.any { it.relativePath != settings.aggregateRelativePath(data.date, it.format) } ||
             !QualifiedForegroundV5BoundShadow.claimDestination(data, settings, preview)) return
         try {
-            observer.observe(settings.writeMode, payloads.map {
+            val request = FrozenDailyAggregateExportRequest.capture(
+                data, settings, AndroidExportProfile.android_analytical_v5, ExportEngineMode.shadow,
+                DailyAggregateExportIds(UUID.randomUUID().toString(), UUID.randomUUID().toString()),
+            )
+            observer.observe(request, settings.writeMode, payloads.map {
                 val result = results.getValue(it.format)
                 V5DestinationFile(it.format, it.content, result.baseline, result.content)
             })

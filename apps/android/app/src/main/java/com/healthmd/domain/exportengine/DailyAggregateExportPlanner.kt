@@ -282,8 +282,8 @@ class ProductionDailyAggregateNativePlanBuilder(
         require(request.profile != AndroidExportProfile.android_sleep_v6) {
             "wake-date profile cannot invoke historical native exporters"
         }
-        val items = request.formats.map { format ->
-            val content = when (format) {
+        val contents = request.formats.map { format ->
+            when (format) {
                 ExportFormat.MARKDOWN -> markdownExporter.export(
                     data = request.data,
                     includeMetadata = request.includeMetadata,
@@ -309,35 +309,45 @@ class ProductionDailyAggregateNativePlanBuilder(
                     detail = request.detail,
                 )
             }.encodeToByteArray()
-            val relativePath = request.relativePath(format)
-            val mediaType = format.artifactMediaType()
-            val contentSha256 = sha256Hex(content)
-            ExportArtifactPlanItem(
-                artifactId = artifactIdHex(
-                    requestId = request.ids.requestId,
-                    sessionId = request.ids.sessionId,
-                    profile = request.profile,
-                    relativePath = relativePath,
-                    mediaType = mediaType,
-                    writeMode = ExportArtifactWriteMode.overwrite,
-                    contentSha256 = contentSha256,
-                ),
+        }
+        return dailyAggregatePlanFromContents(request, contents)
+    }
+}
+
+internal fun dailyAggregatePlanFromContents(
+    request: FrozenDailyAggregateExportRequest,
+    contents: List<ByteArray>,
+): ExportArtifactPlan {
+    require(request.formats.size == contents.size)
+    val items = request.formats.zip(contents).map { (format, content) ->
+        val relativePath = request.relativePath(format)
+        val mediaType = format.artifactMediaType()
+        val contentSha256 = sha256Hex(content)
+        ExportArtifactPlanItem(
+            artifactId = artifactIdHex(
+                requestId = request.ids.requestId,
+                sessionId = request.ids.sessionId,
+                profile = request.profile,
                 relativePath = relativePath,
                 mediaType = mediaType,
                 writeMode = ExportArtifactWriteMode.overwrite,
-                content = content,
-                sha256 = contentSha256,
-            )
-        }
-        return ExportArtifactPlan(
-            schema = ExportArtifactPlan.SCHEMA,
-            artifactPlanVersion = ExportArtifactPlan.VERSION,
-            requestId = request.ids.requestId,
-            sessionId = request.ids.sessionId,
-            profile = request.profile,
-            items = items,
+                contentSha256 = contentSha256,
+            ),
+            relativePath = relativePath,
+            mediaType = mediaType,
+            writeMode = ExportArtifactWriteMode.overwrite,
+            content = content,
+            sha256 = contentSha256,
         )
     }
+    return ExportArtifactPlan(
+        schema = ExportArtifactPlan.SCHEMA,
+        artifactPlanVersion = ExportArtifactPlan.VERSION,
+        requestId = request.ids.requestId,
+        sessionId = request.ids.sessionId,
+        profile = request.profile,
+        items = items,
+    )
 }
 
 data class DailyAggregateRustPlan(

@@ -14,10 +14,14 @@ import com.healthmd.data.health.HealthRepositoryImpl
 import com.healthmd.data.settings.SettingsRepositoryImpl
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.ForegroundV5DestinationComparison
+import com.healthmd.domain.exportengine.HealthMdRustDailyAggregatePlanner
+import com.healthmd.domain.exportengine.NativeTypeScriptV5BoundPlanner
 import com.healthmd.domain.exportengine.NativeTypeScriptSparseV5FramedPlanner
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowProcessHost
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport
 import com.healthmd.domain.exportengine.V5DestinationFile
+import com.healthmd.domain.exportengine.V5DestinationObserver
+import com.healthmd.domain.exportengine.dailyAggregatePlanFromContents
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
@@ -34,6 +38,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import java.nio.file.Files
+import java.nio.file.Path
 import java.security.MessageDigest
 import java.time.ZoneId
 import java.util.Locale
@@ -63,6 +68,7 @@ import org.robolectric.annotation.Config
     shadows = [ForegroundDocumentsResolverShadow::class])
 class AnalyticalV5DestinationComparisonTest {
     private enum class Control { MATCH, HOST_FAILED, RECOVERED, UNMARKED_WRITE }
+    private enum class Generation { DISABLED, MATCH, HOST_FAILED, MISMATCH }
 
     @Test fun existingPreviewAndWriteMatchTheSealedNativeModes() = withEnvironment {
         val rich = ExportSignatureFixtures.syntheticDay
@@ -93,6 +99,38 @@ class AnalyticalV5DestinationComparisonTest {
         }
     }
 
+    @Test fun generatesTheSealedPayloadAtTheNativeDestinationBeforeComposition() = withEnvironment {
+        val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
+        assumeTrue(library != null && Files.isRegularFile(Path.of(library)))
+        val key = "uniffi.component.healthmd_core_uniffi.libraryOverride"
+        val previous = System.getProperty(key)
+        try {
+            System.setProperty(key, requireNotNull(library))
+            val rich = ExportSignatureFixtures.syntheticDay
+            val steps = HealthData(rich.date, activity = ActivityData(steps = checkNotNull(rich.activity.steps)))
+            for ((cohort, input) in listOf(rich, steps).withIndex()) {
+                for (mode in listOf(WriteMode.APPEND, WriteMode.UPDATE)) {
+                    for (mask in 1..15) {
+                        val formats = ExportFormat.entries.filterIndexed { index, _ -> mask and (1 shl index) != 0 }.toSet()
+                        verifyNativeMode(input, cohort, formats, mode, mask, generation = Generation.MATCH)
+                    }
+                }
+            }
+            for (fault in listOf(Generation.HOST_FAILED, Generation.MISMATCH)) {
+                verifyNativeMode(rich, 0, setOf(ExportFormat.JSON), WriteMode.APPEND, 4, generation = fault)
+            }
+            for (control in listOf(Control.RECOVERED, Control.UNMARKED_WRITE)) {
+                verifyNativeMode(rich, 0, setOf(ExportFormat.JSON), WriteMode.UPDATE, 4, control, generation = Generation.MATCH)
+            }
+            for (destination in ForegroundOwnedDocumentsProvider.Destination.entries) {
+                verifyNativeMode(rich, 0, ExportFormat.entries.toSet(), WriteMode.APPEND, 15,
+                    destinationShape = destination, generation = Generation.MATCH)
+            }
+        } finally {
+            if (previous == null) System.clearProperty(key) else System.setProperty(key, previous)
+        }
+    }
+
     private fun withEnvironment(block: suspend () -> Unit): Unit = runBlocking {
         assumeTrue(NativeTypeScriptSparseV5FramedPlanner.isEnabled())
         val zone = TimeZone.getDefault()
@@ -110,6 +148,7 @@ class AnalyticalV5DestinationComparisonTest {
     private suspend fun verifyNativeMode(
         data: HealthData, cohort: Int, formats: Set<ExportFormat>, mode: WriteMode, mask: Int, control: Control = Control.MATCH,
         destinationShape: ForegroundOwnedDocumentsProvider.Destination? = null,
+        generation: Generation = Generation.DISABLED,
     ) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val storeRoot = Files.createTempDirectory("healthmd-v5-write-modes-").toFile()
@@ -147,12 +186,28 @@ class AnalyticalV5DestinationComparisonTest {
                 check(control != Control.HOST_FAILED)
                 TypeScriptDailyShadowProcessHost(v7Folder = true)
             }, results::add)
+            val composition = V5DestinationObserver { actualMode, files ->
+                assertEquals(mode, actualMode)
+                captures += files
+                delegate.observe(actualMode, files)
+            }
+            val generationResults = mutableListOf<ForegroundV5DestinationComparison.Result>()
+            val observer = if (generation == Generation.DISABLED) composition else
+                ForegroundV5DestinationComparison.generatedObserver(
+                    composition, HealthMdRustDailyAggregatePlanner(), generationResults::add,
+                ) { selection, request, input ->
+                    assertEquals(formats.map { saved.aggregateRelativePath(data.date, it) }, request.formats.map(request::relativePath))
+                    assertEquals(data.date, request.data.date)
+                    check(generation != Generation.HOST_FAILED)
+                    val plan = NativeTypeScriptV5BoundPlanner(selection) {
+                        TypeScriptDailyShadowProcessHost(captured = true)
+                    }.plan(request, input)
+                    if (generation == Generation.MISMATCH) dailyAggregatePlanFromContents(request, plan.items.map {
+                        it.content + byteArrayOf(10)
+                    }) else plan
+                }
             val repository = ExportRepositoryImpl(FileExportManager(context), MarkdownExporter(), JsonExporter(),
-                CsvExporter(), ObsidianBasesExporter(), settings, v5DestinationObserver = { actualMode, files ->
-                    assertEquals(mode, actualMode)
-                    captures += files
-                    delegate.observe(actualMode, files)
-                })
+                CsvExporter(), ObsidianBasesExporter(), settings, v5DestinationObserver = observer)
             val orchestrator = ExportOrchestrator(health, repository)
             val dates = listOf(data.date)
             val uncoupled = orchestrator.previewDates(dates, saved).days.single()
@@ -244,6 +299,15 @@ class AnalyticalV5DestinationComparisonTest {
                 if (control == Control.HOST_FAILED) ForegroundV5DestinationComparison.Result.FAILED
                 else ForegroundV5DestinationComparison.Result.MATCH
             }, results)
+            if (generation != Generation.DISABLED) {
+                val expected = when (generation) {
+                    Generation.MATCH -> ForegroundV5DestinationComparison.Result.MATCH
+                    Generation.HOST_FAILED -> ForegroundV5DestinationComparison.Result.FAILED
+                    Generation.MISMATCH -> ForegroundV5DestinationComparison.Result.MISMATCH
+                    Generation.DISABLED -> error("Generation is disabled")
+                }
+                assertEquals("generation cohort $cohort mode $mode mask $mask", List(numberOfComparisons) { expected }, generationResults)
+            }
             for ((index, files) in captures.withIndex()) {
                 assertEquals(formats.toList(), files.map { it.format })
                 for ((fileIndex, entry) in files.withIndex()) {

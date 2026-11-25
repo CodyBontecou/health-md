@@ -51,6 +51,11 @@ internal object QualifiedForegroundV5BoundShadow {
         companion object Key : CoroutineContext.Key<Owner>
     }
 
+    private class DestinationPayload(val request: FrozenDailyAggregateExportRequest) :
+        AbstractCoroutineContextElement(Key) {
+        companion object Key : CoroutineContext.Key<DestinationPayload>
+    }
+
     suspend fun <T> withFreshOwner(data: HealthData, saved: ExportSettings, block: suspend () -> T): T =
         withOwner(data, saved, currentCoroutineContext().allowsInteractiveRouteConsent(), preview = false, block = block)
 
@@ -110,14 +115,37 @@ internal object QualifiedForegroundV5BoundShadow {
         ownsDestination(data, captured, preview) && currentCoroutineContext()[Owner]?.claimed?.compareAndSet(false, true) == true
 
     suspend fun owns(request: FrozenDailyAggregateExportRequest): Boolean {
-        val owner = currentCoroutineContext()[Owner] ?: return false
+        val context = currentCoroutineContext()
+        if (context[DestinationPayload]?.request === request) return true
+        val owner = context[Owner] ?: return false
         val data = owner.data ?: return false
-        val scope = owner.scope ?: return false
         val settings = owner.settings ?: return false
         if (settings.writeMode != WriteMode.OVERWRITE) return false
         val clock = request.captureContext ?: return false
         // Only the UTC steps observer can own these two saved selections.
         if (clock.zoneId.id == "UTC" && NativeTypeScriptSparseV5FramedPlanner.acceptsCapture(data, settings)) return false
+        return matchesOwner(owner, request)
+    }
+
+    /** Opens the retained and TypeScript planners to one already-claimed, destination-free request. */
+    suspend fun <T> withDestinationPayload(
+        request: FrozenDailyAggregateExportRequest,
+        mode: WriteMode,
+        block: suspend (V5BoundComparison) -> T,
+    ): T? {
+        val context = currentCoroutineContext()
+        val owner = context[Owner] ?: return null
+        val scope = owner.scope ?: return null
+        if (!owner.claimed.get() || owner.settings?.writeMode != mode || mode == WriteMode.OVERWRITE ||
+            context[DestinationPayload] != null || !matchesOwner(owner, request)) return null
+        return withContext(DestinationPayload(request)) { block(scope) }
+    }
+
+    private fun matchesOwner(owner: Owner, request: FrozenDailyAggregateExportRequest): Boolean {
+        val data = owner.data ?: return false
+        val scope = owner.scope ?: return false
+        val settings = owner.settings ?: return false
+        val clock = request.captureContext ?: return false
         return request.data == data &&
             request.profile == AndroidExportProfile.android_analytical_v5 && request.mode == ExportEngineMode.shadow &&
             request.suppliedPin == null &&
@@ -144,19 +172,30 @@ internal object QualifiedForegroundV5BoundShadow {
     ): V5BoundShadowObserver? {
         if (!NativeTypeScriptSparseV5FramedPlanner.isEnabled()) return null
         return V5BoundShadowObserver { request, incumbent, rust, comparison ->
-            val input = rust.v5BoundComparisonInput ?: return@V5BoundShadowObserver
             val owner = currentCoroutineContext()[Owner] ?: return@V5BoundShadowObserver
             val scope = owner.scope ?: return@V5BoundShadowObserver
-            if (!owns(request) || rust.recoveredPresentationMismatch || input.pin != rust.pin ||
-                rust.pin.renderProfileRevision != 2u || rust.pin.registrySha256 != HEALTHMD_CORE_REGISTRY_SHA256 ||
-                input.requestId != request.ids.requestId || input.sessionId != request.ids.sessionId
-            ) return@V5BoundShadowObserver
-            val admitted = comparison.matches ||
-                isKnownFrontmatterDifference(scope, request, incumbent, rust.plan, comparison)
-            if (!admitted || !owner.claimed.compareAndSet(false, true)) return@V5BoundShadowObserver
+            if (!owns(request)) return@V5BoundShadowObserver
+            val input = matchedRetainedInput(scope, request, incumbent, rust, comparison) ?: return@V5BoundShadowObserver
+            if (!owner.claimed.compareAndSet(false, true)) return@V5BoundShadowObserver
             ComparingTypeScriptDailyShadowObserver({ candidate(scope, it, input) }, evidence)
                 .observeAdmitted(request, incumbent)
         }
+    }
+
+    fun matchedRetainedInput(
+        scope: V5BoundComparison,
+        request: FrozenDailyAggregateExportRequest,
+        incumbent: ExportArtifactPlan,
+        rust: DailyAggregateRustPlan,
+        comparison: ExportArtifactPlanComparison,
+    ): ExportRenderInput? {
+        val input = rust.v5BoundComparisonInput ?: return null
+        if (rust.recoveredPresentationMismatch || input.pin != rust.pin ||
+            rust.pin.renderProfileRevision != 2u || rust.pin.registrySha256 != HEALTHMD_CORE_REGISTRY_SHA256 ||
+            input.requestId != request.ids.requestId || input.sessionId != request.ids.sessionId
+        ) return null
+        return input.takeIf { comparison.matches ||
+            isKnownFrontmatterDifference(scope, request, incumbent, rust.plan, comparison) }
     }
 
     private fun isKnownFrontmatterDifference(

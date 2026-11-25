@@ -22,17 +22,75 @@ data class V5DestinationFile(
 
 fun interface V5DestinationObserver {
     suspend fun observe(mode: WriteMode, files: List<V5DestinationFile>)
+
+    suspend fun observe(request: FrozenDailyAggregateExportRequest, mode: WriteMode, files: List<V5DestinationFile>) =
+        observe(mode, files)
 }
 
-/** Compares composition only. The observer has no destination or publication capability. */
+/** Compares generated payloads and composed bytes without a destination or publication capability. */
 internal object ForegroundV5DestinationComparison {
     private const val MAX_FILE_BYTES = 32_768
     private const val MAX_FRAME_BYTES = 65_536
     enum class Result { MATCH, MISMATCH, FAILED }
 
-    fun productionObserver(context: Context): V5DestinationObserver? =
-        if (NativeTypeScriptSparseV5FramedPlanner.isEnabled()) observer(QualifiedAnalyticalV7FolderShadow.hostFactory(context))
-        else null
+    fun productionObserver(context: Context): V5DestinationObserver? {
+        if (!NativeTypeScriptSparseV5FramedPlanner.isEnabled()) return null
+        return generatedObserver(
+            observer(QualifiedAnalyticalV7FolderShadow.hostFactory(context)),
+            HealthMdRustDailyAggregatePlanner(),
+        ) { scope, request, input ->
+            val host = nativeTypeScriptV5BoundHostFactory(context, scope, captured = true)
+            NativeTypeScriptV5BoundPlanner(scope, host).plan(request, input)
+        }
+    }
+
+    fun generatedObserver(
+        composition: V5DestinationObserver,
+        rustPlanner: DailyAggregateRustPlanner,
+        generationEvidence: (Result) -> Unit = {},
+        candidate: suspend (V5BoundComparison, FrozenDailyAggregateExportRequest, ExportRenderInput) -> ExportArtifactPlan,
+    ): V5DestinationObserver = object : V5DestinationObserver {
+        override suspend fun observe(mode: WriteMode, files: List<V5DestinationFile>) = composition.observe(mode, files)
+
+        override suspend fun observe(
+            request: FrozenDailyAggregateExportRequest, mode: WriteMode, files: List<V5DestinationFile>,
+        ) {
+            val generated = try {
+                QualifiedForegroundV5BoundShadow.withDestinationPayload(request, mode) { scope ->
+                    check(files.map { it.format } == request.formats)
+                    val incumbent = dailyAggregatePlanFromContents(request, files.map {
+                        it.payload.encodeToByteArray(throwOnInvalidSequence = true)
+                    })
+                    val comparator = ExportArtifactPlanComparator()
+                    val rust = rustPlanner.plan(request)
+                    val input = QualifiedForegroundV5BoundShadow.matchedRetainedInput(
+                        scope, request, incumbent, rust, comparator.compare(incumbent, rust.plan),
+                    )
+                    if (input?.v5CapturedSemanticInput == null) {
+                        generationEvidence(Result.FAILED)
+                        return@withDestinationPayload null
+                    }
+                    val plan = candidate(scope, request, input)
+                    validatePlanShape(plan, request)
+                    if (!comparator.compare(incumbent, plan).matches) {
+                        generationEvidence(Result.MISMATCH)
+                        return@withDestinationPayload null
+                    }
+                    generationEvidence(Result.MATCH)
+                    files.zip(plan.items) { file, item ->
+                        file.copy(payload = item.content.decodeToString(throwOnInvalidSequence = true))
+                    }
+                }
+            } catch (error: Throwable) {
+                if (error.isFatalExportEngineFailure()) throw error
+                currentCoroutineContext().ensureActive()
+                generationEvidence(Result.FAILED)
+                null
+            }
+            currentCoroutineContext().ensureActive()
+            composition.observe(mode, generated ?: files)
+        }
+    }
 
     fun observer(factory: TypeScriptDailyShadowHostFactory, evidence: (Result) -> Unit = {}): V5DestinationObserver =
         V5DestinationObserver { mode, files ->
