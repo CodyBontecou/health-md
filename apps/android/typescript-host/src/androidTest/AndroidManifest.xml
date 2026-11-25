@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- This library's instrumentation APK is its own synthetic target, never HealthMdApplication. -->
-    <application android:name="android.app.Application" android:allowBackup="false" />
+    <application android:name="android.app.Application" android:allowBackup="false">
+        <activity android:name="com.healthmd.typescripthost.AutomationSentenceFixtureActivity"
+            android:enabled="${automationSentenceUiEnabled}"
+            android:exported="false" />
+    </application>
 </manifest>

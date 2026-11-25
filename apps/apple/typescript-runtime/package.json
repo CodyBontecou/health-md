@@ -2,9 +2,20 @@
   "name": "healthmd-apple-typescript-runtime",
   "version": "0.0.1",
   "private": true,
-  "engines": { "node": ">=26.13.0 <27" },
+  "engines": {
+    "node": ">=26.13.0 <27"
+  },
   "dependencies": {
     "react": "19.2.3",
     "react-native": "0.86.3"
+  },
+  "devDependencies": {
+    "@react-native/babel-preset": "0.86.3",
+    "@react-native/metro-config": "0.86.3",
+    "@types/react": "19.2.14"
+  },
+  "scripts": {
+    "check:sentence-fixture": "node ../../../packages/healthmd-typescript/node_modules/typescript/lib/tsc.js -p tsconfig.fixture.json",
+    "bundle:sentence-fixture": "metro build fixtures/automation-sentence.tsx --config metro.config.cjs --dev=false --minify=true --max-workers=2"
   }
 }

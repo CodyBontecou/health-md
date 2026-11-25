@@ -1,4 +1,6 @@
 import java.security.MessageDigest
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.type.ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE
 
 plugins {
     alias(libs.plugins.android.library)
@@ -161,6 +163,8 @@ val packageV7BodyPreview = tasks.register("packageV7BodyPreview") {
 
 val syntheticSetupPreview = providers.gradleProperty("healthmd.syntheticSharedSetupPreview").orNull == "true"
 val syntheticAutomationSentence = providers.gradleProperty("healthmd.syntheticAutomationSentence").orNull == "true"
+val syntheticAutomationSentenceUi = providers.gradleProperty("healthmd.syntheticAutomationSentenceUi").orNull == "true"
+require(!(syntheticAutomationSentence && syntheticAutomationSentenceUi)) { "Choose one automation sentence test package" }
 val setupPreviewBundle = typescriptPackage.file("build/shared-setup-host-conformance/shared-setup-preview-host.js")
 val setupPreviewAssets = layout.buildDirectory.dir("generated/synthetic-setup-preview-assets")
 val packageSetupPreview = tasks.register("packageSyntheticSharedSetupPreview") {
@@ -178,10 +182,13 @@ val packageSetupPreview = tasks.register("packageSyntheticSharedSetupPreview") {
 android {
     namespace = "com.healthmd.typescripthost"
     compileSdk = 36
+    if (syntheticAutomationSentenceUi) ndkVersion = "27.1.12297006"
     defaultConfig {
         minSdk = 28
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         if (syntheticAutomationSentence) testApplicationId = "com.healthmd.typescripthost.sentencefixture.test"
+        if (syntheticAutomationSentenceUi) testApplicationId = "com.healthmd.typescripthost.sentenceuifixture.test"
+        manifestPlaceholders["automationSentenceUiEnabled"] = syntheticAutomationSentenceUi.toString()
         consumerProguardFiles("consumer-rules.pro")
     }
     sourceSets.getByName("main").assets.srcDir(registryAssets)
@@ -260,6 +267,77 @@ val packageAutomationSentence = tasks.register("packageAutomationSentence") {
 }
 if (syntheticAutomationSentence) tasks.matching { it.name == "mergeDebugAndroidTestAssets" }.configureEach {
     dependsOn(packageAutomationSentence)
+}
+
+if (syntheticAutomationSentenceUi) {
+    val runtime = rootProject.layout.projectDirectory.dir("../apple/typescript-runtime")
+    val surfaceAssets = layout.buildDirectory.dir("generated/automation-sentence-ui-test-assets")
+    val bundleSurface = tasks.register<Exec>("bundleAutomationSentenceUi") {
+        dependsOn(buildRegistryBundle)
+        workingDir(runtime)
+        inputs.files(fileTree(runtime) { include("fixtures/**", "*.cjs", "package*.json", "tsconfig.fixture.json") })
+        inputs.files(fileTree(typescriptPackage) {
+            include("mobile/**", "src/operations/internal/automation-sentence.ts",
+                "tests/fixtures/automation-sentence-native-v1.json")
+        })
+        outputs.dir(surfaceAssets)
+        doFirst {
+            val directory = surfaceAssets.get().asFile
+            directory.mkdirs()
+            sentenceFixture.asFile.copyTo(directory.resolve(sentenceFixture.asFile.name), overwrite = true)
+        }
+        commandLine("npm", "run", "bundle:sentence-fixture", "--", "--platform", "android", "--out",
+            surfaceAssets.get().file("healthmd-automation-sentence-ui.android.js").asFile.absolutePath)
+    }
+    android.sourceSets.getByName("androidTest").assets.srcDir(surfaceAssets)
+    tasks.matching { it.name == "mergeDebugAndroidTestAssets" }.configureEach { dependsOn(bundleSurface) }
+
+    val rnPrefab = providers.provider {
+        configurations.getByName("debugRuntimeClasspath").incoming.artifactView {
+            attributes.attribute(ARTIFACT_TYPE_ATTRIBUTE, "android-exploded-aar")
+            componentFilter { component ->
+                component is ModuleComponentIdentifier && (
+                    component.group == "com.facebook.react" && component.module == "react-android" ||
+                        component.group == "com.facebook.fbjni" && component.module == "fbjni"
+                    )
+            }
+        }.files
+    }
+    val abi = providers.gradleProperty("healthmd.ciAbi").orElse("arm64-v8a").get()
+    val triple = when (abi) {
+        "arm64-v8a" -> "aarch64-linux-android"
+        "x86_64" -> "x86_64-linux-android"
+        else -> error("Unsupported sentence fixture ABI")
+    }
+    val ndk = androidComponents.sdkComponents.ndkDirectory
+    val source = layout.projectDirectory.file("src/androidTest/cpp/AutomationSentenceFixtureOnLoad.cpp")
+    val jni = layout.buildDirectory.dir("generated/automation-sentence-ui-test-jni")
+    val library = jni.map { it.file("$abi/libhealthmd_sentence_fixture.so") }
+    val linkBootstrap = tasks.register<Exec>("linkAutomationSentenceUiBootstrap") {
+        inputs.files(rnPrefab)
+        inputs.file(source)
+        inputs.property("abi", abi)
+        inputs.file(ndk.map { it.file("source.properties") })
+        outputs.file(library)
+        doFirst {
+            val prefab = rnPrefab.get().files.map { it.resolve("prefab/modules") }
+            val react = prefab.single { it.resolve("reactnative").isDirectory }
+            val jniHeaders = prefab.single { it.resolve("fbjni").isDirectory }.resolve("fbjni")
+            val rn = react.resolve("reactnative")
+            val compiler = ndk.get().dir("toolchains/llvm/prebuilt").asFile
+                .listFiles()!!.single { it.isDirectory }.resolve("bin/clang++")
+            val destination = library.get().asFile
+            destination.parentFile.mkdirs()
+            commandLine(compiler, "--target=${triple}28", "-std=c++20", "-shared", "-fPIC", "-O2",
+                "-DFOLLY_NO_CONFIG=1", "-DRN_SERIALIZABLE_STATE",
+                "-Wl,--no-undefined", "-Wl,-soname,libhealthmd_sentence_fixture.so",
+                "-I${rn.resolve("include")}", "-I${react.resolve("jsi/include")}", "-I${jniHeaders.resolve("include")}",
+                source.asFile, rn.resolve("libs/android.$abi/libreactnative.so"),
+                jniHeaders.resolve("libs/android.$abi/libfbjni.so"), "-o", destination)
+        }
+    }
+    android.sourceSets.getByName("androidTest").jniLibs.srcDir(jni)
+    tasks.matching { it.name == "mergeDebugAndroidTestJniLibFolders" }.configureEach { dependsOn(linkBootstrap) }
 }
 
 val dailyShadowFixture = rootProject.layout.projectDirectory.file(
