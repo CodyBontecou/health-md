@@ -150,11 +150,22 @@ fun ProfileSchedulePage(
                 frequency = frequency,
                 onFrequency = { choice ->
                     guarded {
+                        val selectedBefore = frequency
+                        val today = LocalDate.now()
+                        val next = ProfileScheduleForm.withFrequency(draft, choice, today)
                         frequency = choice
-                        state.value = ProfileScheduleForm.withFrequency(draft, choice, LocalDate.now())
+                        state.value = next
+                        if (schedulesViewModel.rangeComparisonEnabled) {
+                            schedulesViewModel.observeScheduleEdit(
+                                draft, next, selectedBefore, choice, "repeat", choice.name.lowercase(), today.toEpochDay(),
+                            )
+                        }
                     }
                 },
                 onChange = { state.value = it },
+                onScheduleEdit = if (schedulesViewModel.rangeComparisonEnabled) {
+                    { next, kind, value -> schedulesViewModel.observeScheduleEdit(draft, next, frequency, frequency, kind, value) }
+                } else null,
             )
 
             Heading(stringResource(R.string.schedule_today))
@@ -199,6 +210,7 @@ private fun WhenRows(
     frequency: ProfileScheduleFrequency,
     onFrequency: (ProfileScheduleFrequency) -> Unit,
     onChange: (ScheduledProfileEntry) -> Unit,
+    onScheduleEdit: ((ScheduledProfileEntry, String, Any) -> Unit)?,
 ) {
     val colors = LocalGeistColors.current
     val locale = LocalConfiguration.current.locales[0]
@@ -242,9 +254,17 @@ private fun WhenRows(
                         value = draft.cadenceValue,
                         range = 1..ProfileScheduleForm.MAX_CUSTOM_INTERVAL,
                         valueText = countText(draft.cadenceValue, draft.cadenceUnit),
-                        onValue = { onChange(ProfileScheduleForm.withInterval(draft, it)) },
+                        onValue = { value ->
+                            val next = ProfileScheduleForm.withInterval(draft, value)
+                            onChange(next)
+                            onScheduleEdit?.invoke(next, "interval", value - draft.cadenceValue)
+                        },
                         units = ScheduledProfileCadenceUnit.entries.map { it to unitLabel(it) },
-                        onUnit = { onChange(draft.copy(cadenceUnit = it)) },
+                        onUnit = { unit ->
+                            val next = draft.copy(cadenceUnit = unit)
+                            onChange(next)
+                            onScheduleEdit?.invoke(next, "unit", unit.name.lowercase())
+                        },
                     )
                 }
             }
@@ -265,7 +285,9 @@ private fun WhenRows(
                         onDismiss = { picking = false },
                         onPick = { day ->
                             picking = false
-                            onChange(draft.copy(anchorEpochDay = day))
+                            val next = draft.copy(anchorEpochDay = day)
+                            onChange(next)
+                            onScheduleEdit?.invoke(next, "start", day)
                         },
                     )
                 }
@@ -295,7 +317,11 @@ private fun WhenRows(
                     value = draft.lookbackDays,
                     range = ProfileScheduleForm.MIN_LOOKBACK_DAYS..ProfileScheduleForm.MAX_LOOKBACK_DAYS,
                     valueText = countText(draft.lookbackDays, ScheduledProfileCadenceUnit.DAY),
-                    onValue = { onChange(ProfileScheduleForm.withLookback(draft, it)) },
+                    onValue = { value ->
+                        val next = ProfileScheduleForm.withLookback(draft, value)
+                        onChange(next)
+                        onScheduleEdit?.invoke(next, "lookback", value - draft.lookbackDays)
+                    },
                 )
             }
         }

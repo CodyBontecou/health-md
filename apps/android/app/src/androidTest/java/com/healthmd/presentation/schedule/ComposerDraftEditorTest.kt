@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -37,6 +38,7 @@ import com.healthmd.rawexport.ExportMode
 import com.healthmd.sharedsetup.SharedSetupInstrumentationEntryPoint
 import com.healthmd.testing.TestMode
 import dagger.hilt.android.EntryPointAccessors
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.runBlocking
@@ -302,6 +304,94 @@ class ComposerDraftEditorTest {
                 compose.onNodeWithTag(AutomationDetailTags.EDIT_SENTENCE).performScrollTo().performClick()
                 awaitText(update)
                 compose.onNodeWithText(steps).assertDoesNotExist()
+            } finally {
+                runBlocking {
+                    withTimeout(10_000) {
+                        schedules.delete(profile.id)
+                        repository.delete(profile.id)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test fun guardedScheduleEditsMatchHermesAndPreserveNativeSelectionAndSave() {
+        assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW)
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals("com.healthmd.android.e2e", context.packageName)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(TestMode.EXTRA_ENABLED, true)
+            putExtra(TestMode.KEY_HAS_COMPLETED_ONBOARDING, true)
+            putExtra(TestMode.KEY_HEALTH_AUTHORIZED, false)
+            putExtra(MainActivity.EXTRA_START_ROUTE, NavDestination.AUTOMATIONS.route)
+        }
+        ActivityScenario.launch<MainActivity>(intent).use {
+            assertTrue(TestMode.isActive)
+            assertFalse(TestMode.healthAuthorized)
+            val access = EntryPointAccessors.fromApplication(context, SharedSetupInstrumentationEntryPoint::class.java)
+            val repository = access.exportProfileRepository()
+            val schedules = access.scheduledProfileEntryStore()
+            val profile = runBlocking {
+                withTimeout(10_000) {
+                    access.settingsRepository().setPreventAccidentalChanges(false)
+                    repository.add(
+                        name = "Synthetic schedule edit",
+                        settingsSnapshotJson = AndroidExportSettingsSnapshotCodec.encodeCanonical(
+                            AndroidExportSettingsSnapshot.capture(ExportSettings(), pin = null, zone = ZoneId.of("UTC")),
+                        ),
+                        target = ExportTarget.DEVICE_FOLDER,
+                    )
+                }
+            }
+            val original = ScheduledProfileEntry(profileId = profile.id, anchorEpochDay = 0, hour = 17, minute = 15)
+            val phase = "schedule-edit:"
+            val scheduleLabel = context.getString(R.string.automation_detail_schedule)
+            val custom = context.getString(R.string.schedule_custom)
+            val daily = context.getString(R.string.schedule_daily)
+            val every = context.getString(R.string.schedule_every)
+            val increase = context.getString(R.string.schedule_increase, every)
+            val decrease = context.getString(R.string.schedule_decrease, every)
+            fun saved() = runBlocking { withTimeout(10_000) { schedules.entry(profile.id) } }
+            fun edit(action: () -> Unit) {
+                val prior = outcomes(phase).size
+                action()
+                awaitMatchAfter(prior, phase)
+            }
+
+            try {
+                runBlocking { withTimeout(10_000) { assertTrue(schedules.upsert(original)) } }
+                assertEquals(original, saved())
+                awaitText(profile.name)
+                compose.onNodeWithText(profile.name).performScrollTo().performClick()
+                awaitText(scheduleLabel)
+                compose.onNodeWithText(scheduleLabel).performScrollTo().performClick()
+                awaitText(daily)
+                compose.onNodeWithText(daily).assertIsSelected()
+                val today = LocalDate.now().toEpochDay()
+                edit { compose.onNodeWithText(custom).performScrollTo().performClick() }
+                compose.waitUntil(timeoutMillis = 15_000) { saved()?.cadenceValue == 2 }
+                val customEntry = original.copy(anchorEpochDay = today, cadenceValue = 2)
+                assertEquals(customEntry, saved())
+
+                edit { compose.onNodeWithContentDescription(decrease).performScrollTo().performClick() }
+                compose.waitUntil(timeoutMillis = 15_000) { saved()?.cadenceValue == 1 }
+                compose.onNodeWithText(custom).assertIsSelected()
+                compose.onNodeWithContentDescription(increase).assertIsDisplayed()
+
+                // The visible Custom segment still owns this interval control after the persisted cadence reads as Daily.
+                edit { compose.onNodeWithContentDescription(increase).performScrollTo().performClick() }
+                compose.waitUntil(timeoutMillis = 15_000) { saved()?.cadenceValue == 2 }
+                edit { compose.onNodeWithContentDescription(decrease).performScrollTo().performClick() }
+                compose.waitUntil(timeoutMillis = 15_000) { saved()?.cadenceValue == 1 }
+
+                val lookback = context.getString(R.string.schedule_look_back)
+                edit {
+                    compose.onNodeWithContentDescription(context.getString(R.string.schedule_increase, lookback))
+                        .performScrollTo().performClick()
+                }
+                compose.waitUntil(timeoutMillis = 15_000) { saved()?.lookbackDays == 2 }
+                assertEquals(customEntry.copy(cadenceValue = 1, lookbackDays = 2), saved())
+                assertEquals(List(5) { "${phase}matched" }, outcomes(phase))
             } finally {
                 runBlocking {
                     withTimeout(10_000) {

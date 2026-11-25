@@ -216,7 +216,7 @@ test('closed schedule editor preserves the native repeat, anchor and stepper dec
   for (const [platform, frame, edit] of [
     ['unexpected', daily, ['lookback', 1]],
     ['apple', daily, ['lookback', 1]],
-    ['apple', ['custom', 366, 'day', 20512, 1], ['interval', -1]],
+    ['apple', ['custom', 366.5, 'day', 20512, 1], ['interval', -1]],
     ['android', ['custom', 2, 'day', 20512, 1], ['interval', -1]],
     ['android', [null, 2147483648, 'week', 20512, 1], ['interval', -1]],
     ['android', [null, 2, 'day', 365241780472, 1], ['interval', -1]],
@@ -235,4 +235,24 @@ test('closed schedule editor preserves the native repeat, anchor and stepper dec
   }
   assert.equal(host.execute(JSON.stringify(['schedule-edit', 'android', daily, ['repeat', 'custom', 20513]])),
     '["custom",2,"day",20513,1]');
+});
+
+test('live schedule frames distinguish Android selection from storage and Apple accessible clamping', () => {
+  const host = loadComposerHost();
+  const android = [null, 1, 'day', 20512, 7, 'custom'];
+  for (const [platform, frame, edit, expected] of [
+    ['android', android, ['interval', 1], ['custom', 2, 'day', 20512, 7, 'custom']],
+    ['android', android, ['unit', 'week'], ['weekly', 1, 'week', 20512, 7, 'custom']],
+    ['android', android, ['start', -1], ['daily', 1, 'day', -1, 7, 'custom']],
+    ['android', android, ['repeat', 'custom', 20513], ['custom', 2, 'day', 20513, 7, 'custom']],
+    ['android', android, ['repeat', 'daily', 20513], ['daily', 1, 'day', 20512, 7, 'daily']],
+    ['apple', ['custom', 367, 'day', 20512, 7], ['interval', -1], ['custom', 365, 'day', 20512, 7]],
+    ['apple', ['daily', 1, 'day', 20512, 32], ['lookback', -1], ['daily', 1, 'day', 20512, 30]],
+  ]) {
+    assert.equal(host.execute(JSON.stringify(['schedule-edit', platform, frame, edit])), JSON.stringify(expected));
+  }
+  for (const frame of [[null, 2, 'day', 20512, 7, 'daily'], [null, 1, 'day', 20512, 7, null]]) {
+    assert.throws(() => host.execute(JSON.stringify(['schedule-edit', 'android', frame, ['interval', 1]])),
+      /automation_composer_draft_request_rejected/);
+  }
 });

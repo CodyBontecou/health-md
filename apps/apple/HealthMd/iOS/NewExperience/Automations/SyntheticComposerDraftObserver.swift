@@ -12,6 +12,7 @@ enum SyntheticComposerDraftObserver {
         case toggle, preview, save, output, range, timing
         case summaryRange = "summary-range"
         case summaryTiming = "summary-timing"
+        case scheduleEdit = "schedule-edit"
     }
     private static var comparing: Set<Phase> = []
 
@@ -60,6 +61,19 @@ enum SyntheticComposerDraftObserver {
         let phase: Phase = summary ? .summaryTiming : .timing
         guard enabled, !comparing.contains(phase), let comparison else { return }
         compare(comparison, phase: phase)
+    }
+
+    static func observeScheduleEdit(
+        before: ScheduledExportEntry,
+        after: ScheduledExportEntry,
+        edit: ComposerDraftComparison.ScheduleEdit,
+        timeZone: TimeZone
+    ) {
+        guard enabled, !comparing.contains(.scheduleEdit),
+              let comparison = ComposerDraftComparison.projectScheduleEdit(
+                  before: before, after: after, edit: edit, timeZone: timeZone
+              ) else { return }
+        compare(comparison, phase: .scheduleEdit)
     }
 
     private static func compare(_ comparison: ComposerDraftComparison, phase: Phase) {

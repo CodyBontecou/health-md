@@ -63,6 +63,14 @@ class ProfileSchedulesViewModel @Inject constructor(
 
     internal fun observeSummaryTiming(comparison: ComposerDraftComparison) = draftShadow.observeTiming(comparison, summary = true)
 
+    internal fun observeScheduleEdit(
+        before: ScheduledProfileEntry,
+        after: ScheduledProfileEntry,
+        selectedBefore: ProfileScheduleFrequency,
+        selectedAfter: ProfileScheduleFrequency,
+        vararg action: Any,
+    ) = draftShadow.observeScheduleEdit(before, after, selectedBefore, selectedAfter, action.asList())
+
     init {
         viewModelScope.launch {
             combine(

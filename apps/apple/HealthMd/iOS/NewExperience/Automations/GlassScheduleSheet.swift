@@ -171,10 +171,13 @@ struct GlassScheduleSheet: View {
                     valueText: ScheduleSheetCopy.count(draft.customInterval, unit: draft.customUnit),
                     unit: GlassCountStepper.UnitChoice(
                         title: String(localized: "Unit"),
-                        selection: $draft.customUnit,
+                        selection: customUnit,
                         values: ScheduleIntervalUnit.allCases,
                         label: { ScheduleDisplayCopy.unitChoiceLabel($0) }
-                    )
+                    ),
+                    setValue: { value, delta in
+                        editSchedule(.interval(delta)) { $0.customInterval = value }
+                    }
                 )
             }
             divider
@@ -216,7 +219,10 @@ struct GlassScheduleSheet: View {
                 title: String(localized: "Look back"),
                 value: $draft.lookbackDays,
                 range: ExportSchedule.minimumLookbackDays...ExportSchedule.maximumLookbackDays,
-                valueText: ScheduleSheetCopy.count(draft.lookbackDays, unit: .day)
+                valueText: ScheduleSheetCopy.count(draft.lookbackDays, unit: .day),
+                setValue: { value, delta in
+                    editSchedule(.lookback(delta)) { $0.lookbackDays = value }
+                }
             )
         }
 
@@ -419,23 +425,50 @@ struct GlassScheduleSheet: View {
 
     // MARK: - Bindings
 
+    private func editSchedule(
+        _ edit: ComposerDraftComparison.ScheduleEdit,
+        calendar: Calendar = .current,
+        apply: (inout ScheduledExportEntry) -> Void
+    ) {
+        #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        let before = draft
+        #endif
+        apply(&draft)
+        #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        SyntheticComposerDraftObserver.observeScheduleEdit(before: before, after: draft, edit: edit, timeZone: calendar.timeZone)
+        #endif
+    }
+
     /// Entering Custom starts its cadence today, matching the schedule settings editor.
     private var frequency: Binding<ScheduleFrequency> {
         Binding(
             get: { draft.frequency },
             set: { newValue in
-                if newValue == .custom, draft.frequency != .custom {
-                    draft.customAnchorDate = Calendar.current.startOfDay(for: Date())
+                let calendar = Calendar.current
+                let today = Date()
+                editSchedule(.repeatChoice(newValue, today), calendar: calendar) { draft in
+                    if newValue == .custom, draft.frequency != .custom {
+                        draft.customAnchorDate = calendar.startOfDay(for: today)
+                    }
+                    draft.frequency = newValue
                 }
-                draft.frequency = newValue
             }
         )
+    }
+
+    private var customUnit: Binding<ScheduleIntervalUnit> {
+        Binding(get: { draft.customUnit }, set: { unit in
+            editSchedule(.unit(unit)) { $0.customUnit = unit }
+        })
     }
 
     private var startDate: Binding<Date> {
         Binding(
             get: { draft.customAnchorDate },
-            set: { draft.customAnchorDate = Calendar.current.startOfDay(for: $0) }
+            set: { date in
+                let calendar = Calendar.current
+                editSchedule(.start(date), calendar: calendar) { $0.customAnchorDate = calendar.startOfDay(for: date) }
+            }
         )
     }
 
@@ -481,6 +514,7 @@ private struct GlassCountStepper: View {
     let range: ClosedRange<Int>
     let valueText: String
     var unit: UnitChoice?
+    let setValue: (Int, Int) -> Void
 
     @Environment(\.glassPalette) private var palette
 
@@ -545,7 +579,7 @@ private struct GlassCountStepper: View {
     }
 
     private func step(_ delta: Int) {
-        value = min(max(value + delta, range.lowerBound), range.upperBound)
+        setValue(min(max(value + delta, range.lowerBound), range.upperBound), delta)
     }
 }
 #endif

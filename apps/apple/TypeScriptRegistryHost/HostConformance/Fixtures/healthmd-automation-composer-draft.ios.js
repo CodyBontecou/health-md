@@ -319,29 +319,31 @@ function frequencyOf(draft) {
 }
 // Android permits older persisted counts above the editor's upper limit. Its buttons
 // can only move to an in-range value, so a count of 367 cannot be decremented here.
-function step(value, delta, max) {
+function step(platform, value, delta, max) {
     const next = value + delta;
+    if (platform === 'apple')
+        return Math.min(Math.max(1, next), max);
     return next >= 1 && next <= max ? next : value;
 }
 function editSchedule(draft, edit) {
     const frequency = frequencyOf(draft);
     if (edit[0] === 'repeat') {
         const [, selected, today] = edit;
-        if (selected === frequency)
-            return draft;
-        const anchorDay = selected === 'custom' ? today : draft.anchorDay;
+        const anchorDay = selected === 'custom' && frequency !== 'custom' ? today : draft.anchorDay;
         if (draft.platform === 'apple')
             return { ...draft, frequency: selected, anchorDay };
+        // Android stores the segment selection separately from its persisted cadence.
+        const next = draft.selection === undefined ? draft : { ...draft, selection: selected };
         if (selected === 'custom')
-            return { ...draft, count: 2, anchorDay };
-        return { ...draft, count: 1, unit: selected === 'daily' ? 'day' : 'week' };
+            return frequency === 'custom' ? next : { ...next, count: 2, anchorDay };
+        return { ...next, count: 1, unit: selected === 'daily' ? 'day' : 'week' };
     }
     if (edit[0] === 'lookback')
-        return { ...draft, lookbackDays: step(draft.lookbackDays, edit[1], 30) };
-    if (frequency !== 'custom')
+        return { ...draft, lookbackDays: step(draft.platform, draft.lookbackDays, edit[1], 30) };
+    if ((draft.platform === 'android' ? draft.selection ?? frequency : frequency) !== 'custom')
         return undefined;
     if (edit[0] === 'interval')
-        return { ...draft, count: step(draft.count, edit[1], 365) };
+        return { ...draft, count: step(draft.platform, draft.count, edit[1], 365) };
     if (edit[0] === 'unit')
         return { ...draft, unit: edit[1] };
     if (edit[0] === 'start')
@@ -379,18 +381,20 @@ function compareAutomationScheduleDraft(request) {
     if (request.length !== 4)
         return undefined;
     const [, platform, frame, command] = request;
-    if (!Array.isArray(frame) || frame.length !== 5)
+    if (!Array.isArray(frame) || (frame.length !== 5 && frame.length !== 6))
         return undefined;
-    const [frequency, count, unit, anchorDay, lookbackDays] = frame;
-    if (!(0, automation_timing_presentation_js_1.isAutomationTimingUnit)(unit) || !isAnchorDay(anchorDay) || !integerIn(lookbackDays, 1, 30))
+    const [frequency, count, unit, anchorDay, lookbackDays, selection] = frame;
+    if (!(0, automation_timing_presentation_js_1.isAutomationTimingUnit)(unit) || !isAnchorDay(anchorDay))
         return undefined;
-    const values = { count, unit, anchorDay, lookbackDays };
     let draft;
-    if (platform === 'apple' && isFrequency(frequency) && integerIn(count, 1, 365)) {
-        draft = { ...values, count, platform, frequency };
+    if (platform === 'apple' && frame.length === 5 && isFrequency(frequency) &&
+        integerIn(count, Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER) &&
+        integerIn(lookbackDays, Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER)) {
+        draft = { count, unit, anchorDay, lookbackDays, platform, frequency };
     }
-    else if (platform === 'android' && frequency === null && integerIn(count, 1, 2147483647)) {
-        draft = { ...values, count, platform };
+    else if (platform === 'android' && frequency === null && integerIn(count, 1, 2147483647) &&
+        integerIn(lookbackDays, 1, 30) && (frame.length === 5 || isFrequency(selection))) {
+        draft = { count, unit, anchorDay, lookbackDays, platform, ...(isFrequency(selection) ? { selection } : {}) };
     }
     else {
         return undefined;
@@ -399,7 +403,10 @@ function compareAutomationScheduleDraft(request) {
     const next = edit && editSchedule(draft, edit);
     if (!next)
         return undefined;
-    return JSON.stringify([frequencyOf(next), next.count, next.unit, next.anchorDay, next.lookbackDays]);
+    const result = [frequencyOf(next), next.count, next.unit, next.anchorDay, next.lookbackDays];
+    if (next.platform === 'android' && next.selection !== undefined)
+        result.push(next.selection);
+    return JSON.stringify(result);
 }
 
 return Object.freeze(exports);

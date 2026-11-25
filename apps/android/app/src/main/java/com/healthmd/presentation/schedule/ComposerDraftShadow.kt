@@ -3,6 +3,7 @@ package com.healthmd.presentation.schedule
 import android.content.Context
 import android.util.Log
 import com.healthmd.BuildConfig
+import com.healthmd.data.scheduler.ScheduledProfileEntry
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.testing.TestMode
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
@@ -19,7 +20,7 @@ import org.json.JSONObject
 internal class ComposerDraftShadow(private val context: Context, private val scope: CoroutineScope) {
     enum class Phase(val label: String) {
         TOGGLE("toggle"), PREVIEW("preview"), SAVE("save"), OUTPUT("output"), RANGE("range"), SUMMARY_RANGE("summary-range"),
-        TIMING("timing"), SUMMARY_TIMING("summary-timing"),
+        TIMING("timing"), SUMMARY_TIMING("summary-timing"), SCHEDULE_EDIT("schedule-edit"),
     }
 
     val enabled: Boolean get() = BuildConfig.COMPOSER_DRAFT_SHADOW && TestMode.isActive
@@ -40,6 +41,22 @@ internal class ComposerDraftShadow(private val context: Context, private val sco
 
     fun observeTiming(comparison: ComposerDraftComparison, summary: Boolean) =
         observe(if (summary) Phase.SUMMARY_TIMING else Phase.TIMING) { comparison }
+
+    fun observeScheduleEdit(
+        before: ScheduledProfileEntry,
+        after: ScheduledProfileEntry,
+        selectedBefore: ProfileScheduleFrequency,
+        selectedAfter: ProfileScheduleFrequency,
+        action: List<Any>,
+    ) = observe(Phase.SCHEDULE_EDIT) {
+        fun frame(entry: ScheduledProfileEntry, cadence: Any, selection: ProfileScheduleFrequency) =
+            JSONArray(listOf(cadence, entry.cadenceValue, entry.cadenceUnit.name.lowercase(),
+                entry.anchorEpochDay, entry.lookbackDays, selection.name.lowercase()))
+        val actionFrame = JSONArray(action)
+        val request = JSONArray(listOf("schedule-edit", "android", frame(before, JSONObject.NULL, selectedBefore), actionFrame))
+        val expected = frame(after, ProfileScheduleFrequency.of(after).name.lowercase(), selectedAfter)
+        ComposerDraftComparison(request.toString(), expected.toString())
+    }
 
     private inline fun observe(phase: Phase, project: () -> ComposerDraftComparison?) {
         if (!enabled || comparisons[phase]?.isActive == true) return
