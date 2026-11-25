@@ -7,6 +7,7 @@ import {
   automationDayPeriod,
   projectAutomationSentence,
 } from '../dist/operations/internal/automation-sentence.js';
+import { projectAutomationOutputChoices } from '../dist/operations/internal/automation-output-choices.js';
 
 const fixture = readFileSync(new URL('./fixtures/automation-sentence-native-v1.json', import.meta.url));
 assert.equal(createHash('sha256').update(fixture).digest('hex'),
@@ -49,6 +50,58 @@ test('rejects ambiguous delimiter grammar without producing a partial sentence',
 test('automation day periods match both native owners at every hour', () => {
   for (const [hour, period] of periods) assert.equal(automationDayPeriod(hour), period, `hour ${hour}`);
   for (const hour of [4.5, Infinity, NaN]) assert.equal(automationDayPeriod(hour), undefined);
+});
+
+const outputFixture = readFileSync(new URL('./fixtures/automation-output-choices-native-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(outputFixture).digest('hex'),
+  'a6e56898f91d4684f58a8ee57fdde8988c30b4a5f05b1a9ed9f17457262057fc');
+const outputCases = JSON.parse(outputFixture);
+const formatIDs = ['markdown', 'obsidian_bases', 'json', 'csv'];
+const outputKeys = ['metrics', 'formats', 'note'];
+
+function outputInput(style, mask, selectedMetrics, dailyNoteEnabled, owner = 'apple') {
+  return {
+    mode: 'formatted', style, selectedMetrics, availableMetrics: outputCases.available_metrics, dailyNoteEnabled,
+    formats: Object.freeze(formatIDs.filter((_, index) => mask & (1 << index)).reverse()),
+    labels: Object.freeze({ metrics: `${selectedMetrics} metrics`,
+      formats: Object.freeze({ markdown: 'Markdown', obsidian_bases: style === 'composer' && owner === 'android' ?
+        'Obsidian Bases' : 'Bases', json: 'JSON', csv: 'CSV' }),
+      noteUpdate: 'update my daily note', noteLeave: 'leave daily notes alone' }),
+  };
+}
+
+test('output choices match the frozen Apple and Android format selections and note rules', () => {
+  for (const [style, mask, count, dailyNote, apple, android] of outputCases.cases) {
+    for (const [owner, expected] of [['apple', apple], ['android', android]]) {
+      const input = Object.freeze(outputInput(style, mask, count, dailyNote, owner));
+      const actual = projectAutomationOutputChoices(input);
+      if (style === 'composer' && mask === 0) {
+        assert.notDeepEqual(apple, android);
+        assert.equal(actual, undefined);
+      } else {
+        const originalChoices = Object.fromEntries(outputKeys.flatMap((key, index) =>
+          expected[index] === null ? [] : [[key, expected[index]]]));
+        assert.deepEqual(actual, originalChoices, JSON.stringify([owner, style, mask, count, dailyNote]));
+        const sentence = projectAutomationSentence('{where}[ · {metrics}][ as {formats}][ and {note}]',
+          { where: 'Synthetic folder', ...actual });
+        assert.deepEqual(sentence.filter(segment => segment.kind === 'choice').slice(1).map(({ token, text }) =>
+          [token, text]), Object.entries(originalChoices));
+      }
+    }
+  }
+});
+
+test('output choices decline raw snapshots and unsupported presentation inputs', () => {
+  assert.deepEqual(outputCases.android_raw, [
+    [null, 'Raw Snapshot (JSON)', null], [null, 'Raw Snapshot (JSON)', null],
+  ]);
+  for (const style of ['summary', 'composer']) {
+    const input = outputInput(style, 15, 3, true);
+    for (const unsupported of [{ mode: 'raw' }, { selectedMetrics: -1 }, { availableMetrics: NaN },
+      { formats: ['markdown', 'unknown'] }, { labels: { ...input.labels, formats: {} } }]) {
+      assert.equal(projectAutomationOutputChoices({ ...input, ...unsupported }), undefined);
+    }
+  }
 });
 
 test('fixture-only native callables expose the same bounded projection and recover after refusal', async () => {
