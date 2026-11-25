@@ -1,0 +1,86 @@
+{
+  "schema": "healthmd.native_clap_short_help_rust/v1",
+  "source_binary_sha256": "85e20feea7f0bd044b77561974605f49047c62968e4d312e7fb08c53f7fe5495",
+  "argv": [
+    "-h"
+  ],
+  "exit": 0,
+  "stdout_utf8": "Portable command-line access to Health.md\n\nUsage: healthmd [OPTIONS] <COMMAND>\n\nCommands:\n  status   Inspect direct mobile readiness or a durable direct job\n  export   Request platform-native raw data or generated files from the mobile source\n  extract  Request a scoped canonical health-data projection (currently iOS only)\n  query    Run the same canonical typed operation exposed by local MCP\n  resume   Resume an interrupted durable direct job\n  cancel   Request cancellation of a durable direct job\n  direct   Pair and manage direct mobile trust\n  data     Import recognized export artifacts into a Health.md-owned local store\n  mcp      Serve Health.md's fixed Model Context Protocol surface\n  setup    Configure a supported local AI host and pair the iPhone when needed\n  help     Print this message or the help of the given subcommand(s)\n\nOptions:\n      --transport <TRANSPORT>  Direct transport. Use `manual-ip` for LAN or Tailscale; Nearby is legacy-only [default: manual-ip] [possible values: manual-ip, nearby]\n      --device <DEVICE>        Trusted mobile installation UUID from `healthmd direct devices`. Required only when more than one source is paired\n      --port <PORT>            TCP listener port saved in the mobile app's Direct CLI settings [default: 17647]\n      --json                   Always emit stable machine-readable JSON for structured command output\n      --human                  Always emit readable terminal text, including when output is piped\n  -h, --help                   Print help (see more with '--help')\n  -V, --version                Print version\n\nTYPED HEALTH QUERIES:\n  CLI and MCP use the same fixed operation registry and canonical query service.\n  Inspect sleep arguments locally with `healthmd query healthmd_sleep_sessions`, then\n  rerun it with `--arguments <JSON>`. `healthmd extract` remains a different canonical\n  projection and is not the sleep-session query API.\n  Example dates shape:\n    {\"dates\":{\"type\":\"exact\",\"range\":{\"start_date\":\"2026-07-22\",\"end_date\":\"2026-07-28\"}}}\n\n  Inspect arguments and examples without contacting iPhone; add --json for full schemas:\n    healthmd query healthmd_sleep_sessions\n    healthmd query healthmd_metric_chart\n    healthmd mcp schema                # direct-operation catalog\n    healthmd mcp schema --data         # data-only artifact-store catalog\n",
+  "stderr_utf8": "",
+  "stdout_bytes": 2351,
+  "stdout_sha256": "d3c5c69ea77fdb91b32867d1f5b3f161ce0be2955582a9242577998f5a13090a",
+  "terminal_profiles": [
+    {
+      "width": 40,
+      "environment": {
+        "TERM": "xterm-256color"
+      },
+      "stdout_sha256": "d3c5c69ea77fdb91b32867d1f5b3f161ce0be2955582a9242577998f5a13090a"
+    },
+    {
+      "width": 40,
+      "environment": {
+        "TERM": "dumb",
+        "NO_COLOR": "1"
+      },
+      "stdout_sha256": "d3c5c69ea77fdb91b32867d1f5b3f161ce0be2955582a9242577998f5a13090a"
+    },
+    {
+      "width": 40,
+      "environment": {
+        "TERM": "xterm",
+        "CLICOLOR_FORCE": "1",
+        "COLUMNS": "40"
+      },
+      "stdout_sha256": "d3c5c69ea77fdb91b32867d1f5b3f161ce0be2955582a9242577998f5a13090a"
+    },
+    {
+      "width": 80,
+      "environment": {
+        "TERM": "xterm-256color"
+      },
+      "stdout_sha256": "d3c5c69ea77fdb91b32867d1f5b3f161ce0be2955582a9242577998f5a13090a"
+    },
+    {
+      "width": 80,
+      "environment": {
+        "TERM": "dumb",
+        "NO_COLOR": "1"
+      },
+      "stdout_sha256": "d3c5c69ea77fdb91b32867d1f5b3f161ce0be2955582a9242577998f5a13090a"
+    },
+    {
+      "width": 80,
+      "environment": {
+        "TERM": "xterm",
+        "CLICOLOR_FORCE": "1",
+        "COLUMNS": "40"
+      },
+      "stdout_sha256": "d3c5c69ea77fdb91b32867d1f5b3f161ce0be2955582a9242577998f5a13090a"
+    },
+    {
+      "width": 160,
+      "environment": {
+        "TERM": "xterm-256color"
+      },
+      "stdout_sha256": "d3c5c69ea77fdb91b32867d1f5b3f161ce0be2955582a9242577998f5a13090a"
+    },
+    {
+      "width": 160,
+      "environment": {
+        "TERM": "dumb",
+        "NO_COLOR": "1"
+      },
+      "stdout_sha256": "d3c5c69ea77fdb91b32867d1f5b3f161ce0be2955582a9242577998f5a13090a"
+    },
+    {
+      "width": 160,
+      "environment": {
+        "TERM": "xterm",
+        "CLICOLOR_FORCE": "1",
+        "COLUMNS": "40"
+      },
+      "stdout_sha256": "d3c5c69ea77fdb91b32867d1f5b3f161ce0be2955582a9242577998f5a13090a"
+    }
+  ]
+}

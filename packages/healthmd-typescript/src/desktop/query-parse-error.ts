@@ -1,6 +1,5 @@
 import { isQueryOperation, queryCatalogGuidance, queryDiscovery } from "./query-discovery.js";
 import { messages, parseScope, rootCommands, type ParserError } from "./internal/cli-option-parser.js";
-import { queryHelpText, rootHelpText } from "../generated/cli-help.js";
 
 export function parseOfflineQuery(arguments_: readonly string[]) {
   if (arguments_.find(token => rootCommands.has(token)) !== "query") return;
@@ -9,20 +8,12 @@ export function parseOfflineQuery(arguments_: readonly string[]) {
     json: arguments_.includes("--json"), human: arguments_.includes("--human"),
   });
   const root = parseScope(arguments_, "root", ["query"]);
-  if (root.kind === "help") {
-    if (root.flag === "--help" || root.remainder?.length === 0) {
-      return { kind: "help" as const, text: rootHelpText };
-    }
-    if (root.remainder?.length === 1 && root.remainder[0] === "query") {
-      return { kind: "help" as const, text: queryHelpText };
-    }
-    return;
-  }
+  if (root.kind === "help") return;
   if (root.kind === "error") return failure(root.error);
   if (root.subcommandOffset === undefined) return root.error === undefined ? undefined : failure(root.error);
 
   const query = parseScope(arguments_.slice(root.subcommandOffset), "query");
-  if (query.kind === "help") return { kind: "help" as const, text: queryHelpText };
+  if (query.kind === "help") return;
   if (query.kind === "error") return failure(query.error);
   // Clap parses and validates the subcommand before finalizing the pending root value.
   const error = query.error ?? root.error;

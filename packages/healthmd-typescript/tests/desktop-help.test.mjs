@@ -24,7 +24,7 @@ async function run(argv, capabilities = {}, isTTY = false, presentation) {
   return { stdout, stderr, exit };
 }
 
-test('four qualified native piped help forms remain literal text before native authority access', async () => {
+test('native root and query help stay plain in pipes and terminals before native authority access', async () => {
   let reads = 0;
   const capabilities = {};
   for (const key of ['pairedSources', 'unorderedPairedSources']) {
@@ -42,8 +42,10 @@ test('four qualified native piped help forms remain literal text before native a
   }
   assert.equal(reads, 0);
   for (const entry of fixture.cases) {
-    assert.deepEqual(await run(entry.argv, {}, true), { stdout: '', stderr: usage, exit: 2 });
+    assert.deepEqual(await run(entry.argv, capabilities, true, { columns: '40', color: true }),
+      { stdout: entry.stdout_utf8, stderr: '', exit: 0 });
   }
+  assert.equal(reads, 0);
 });
 
 test('offline MCP schema help and its parser precedence match native pipes and terminals', async () => {
@@ -72,7 +74,7 @@ test('offline MCP schema help and its parser precedence match native pipes and t
 
 test('unqualified help variants and neighboring execution keep the existing preview fallback', async () => {
   for (const argv of [
-    [], ['-h'], ['--version'], ['--help', '--json'], ['--json', '--json', '--help'],
+    [], ['--version'], ['--json', '--json', '--help'],
     ['status'], ['--json', 'direct', 'devices'], ['--json', 'mcp', 'serve'],
     ['--json', 'query', 'healthmd_metric_chart', '--arguments', '{"dates":{"type":"all_available"},"metrics":{"type":"all_available"}}'],
   ]) {
@@ -81,18 +83,36 @@ test('unqualified help variants and neighboring execution keep the existing prev
   }
 });
 
-test('parsed piped query help wins before querying the bound source', async () => {
+test('parsed root and query help respect native precedence before querying the bound source', async () => {
+  const root = fixture.cases.find(entry => entry.argv.join(' ') === '--help');
   const reference = fixture.cases.find(entry => entry.argv.join(' ') === 'query --help');
-  assert.ok(reference);
+  assert.ok(root && reference);
+  const shortRaw = readFileSync(new URL('./fixtures/desktop-root-short-help-rust-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(shortRaw).digest('hex'), '7c34c300d807b4dbd0d4a3a0be9a7676f3136fac34ef12f8a030836be18a1720');
+  const short = JSON.parse(shortRaw);
   const capabilities = new Proxy({}, {
     getOwnPropertyDescriptor() { assert.fail('offline help inspected a native capability'); },
   });
-  for (const argv of [
-    ['query', '-h'], ['help', 'query'], ['query', '--json', '--help'],
-    ['query', '--help', '--arguments', '{}'], ['--json', 'query', '--help', '--arguments', '{}'],
-  ]) {
-    assert.deepEqual(await run(argv, capabilities), { stdout: reference.stdout_utf8, stderr: '', exit: 0 });
+  const groups = [
+    [root, [['help'], ['--help', '--json'], ['--human', '--help'], ['--help', 'query', 'junk'],
+      ['--port', 'query', 'help']]],
+    [short, [['-h']]],
+    [reference, [['query', '-h'], ['query', '-hfalse'], ['help', 'query'], ['query', '--json', '--help'],
+      ['query', '--help', '--arguments', '{}'], ['--json', 'query', '--help', '--arguments', '{}'],
+      ['--port', 'invalid', 'query', '--help'], ['query', '--json', '--human', '--help']]],
+  ];
+  for (const [entry, forms] of groups) {
+    for (const argv of forms) {
+      const expected = { stdout: entry.stdout_utf8, stderr: '', exit: 0 };
+      assert.deepEqual(await run(argv, capabilities), expected, JSON.stringify(argv));
+      assert.deepEqual(await run(argv, capabilities, true, { columns: '40', color: true }), expected, JSON.stringify(argv));
+    }
   }
+  const trailing = await run(['query', '--', '--help'], capabilities);
+  assert.deepEqual(trailing, await run(['query'], capabilities));
+  const pending = await run(['query', '--arguments', '--help', 'junk'], capabilities);
+  assert.equal(pending.exit, 2);
+  assert.equal(JSON.parse(pending.stdout).error_kind, 'invalid_value');
 });
 
 test('existing incomplete query and Agent Data schema bytes stay unchanged', async () => {

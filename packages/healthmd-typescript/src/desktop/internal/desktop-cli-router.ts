@@ -232,8 +232,11 @@ export async function runDesktopCliCore(
   executors: DesktopQueryExecutors, agentDataStdio: BoundAgentDataExecutor, agentDataIngest: BoundAgentDataExecutor,
   duplicateDirectoryImport: BoundAgentDataExecutor,
 ): Promise<0 | 1 | 2> {
-  // Only four qualified plain-text help forms, before any native capability access.
   const help = offlineHelpText(arguments_);
+  if (help !== undefined) {
+    output.stdout.write(help);
+    return 0;
+  }
   const isTerminal = "isTTY" in output.stdout && output.stdout.isTTY === true;
   if (!isTerminal) {
     const leaf = writeOfflineLeafHelp(arguments_, output);
@@ -408,10 +411,6 @@ export async function runDesktopCliCore(
   if (agentDataServe !== undefined) return agentDataServe;
   const agentDataWrite = runAgentDataWritePreflight(arguments_, output, isTerminal);
   if (agentDataWrite !== undefined) return agentDataWrite;
-  if (help !== undefined && !isTerminal) {
-    output.stdout.write(help);
-    return 0;
-  }
   const query = await runDesktopQuery(arguments_, output, isTerminal,
     () => Object.getOwnPropertyDescriptor(capabilities, "directQuery"));
   if (query !== undefined) return query;

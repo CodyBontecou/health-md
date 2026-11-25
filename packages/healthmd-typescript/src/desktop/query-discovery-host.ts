@@ -44,11 +44,6 @@ export async function runDesktopQuery(
   const argv = [...arguments_];
   const parsed = parseOfflineQuery(argv);
   if (parsed === undefined) return;
-  if (parsed.kind === "help") {
-    if (isTerminal) return;
-    output.stdout.write(parsed.text);
-    return 0;
-  }
   const human = !parsed.json && (parsed.human || isTerminal);
   if (parsed.kind === "error") {
     if (human) writeCliError(parsed.document, output);

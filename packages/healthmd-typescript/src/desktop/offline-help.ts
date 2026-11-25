@@ -1,17 +1,21 @@
-import { rootHelpText, queryHelpText } from "../generated/cli-help.js";
+import { rootHelpText, rootShortHelpText, queryHelpText } from "../generated/cli-help.js";
 import { leafHelp } from "../generated/cli-leaf-help.js";
+import { parseScope, rootCommands } from "./internal/cli-option-parser.js";
 import type { DesktopOutput } from "./json.js";
 
-/** Exact native piped/plain-text forms only; TTY, width/color and other argv are unqualified. */
+/** Root and query help use the same native plain text on pipes and terminals. */
 export function offlineHelpText(arguments_: readonly string[]): string | undefined {
-  if (arguments_.length === 1 && arguments_[0] === "--help") return rootHelpText;
-  if (arguments_.length === 2) {
-    if (arguments_[0] === "--json" && arguments_[1] === "--help") return rootHelpText;
-    if (arguments_[0] === "query" && arguments_[1] === "--help") return queryHelpText;
+  const root = parseScope(arguments_, "root", [...rootCommands]);
+  if (root.kind === "help") {
+    if (root.flag === "--help") return root.short ? rootShortHelpText : rootHelpText;
+    if (root.remainder?.length === 0) return rootHelpText;
+    if (root.remainder?.length === 1 && root.remainder[0] === "query") return queryHelpText;
+    return;
   }
-  if (arguments_.length === 3 && arguments_[0] === "--json" &&
-      arguments_[1] === "query" && arguments_[2] === "--help") return queryHelpText;
-  return undefined;
+  if (root.kind === "options" && root.subcommand === "query") {
+    const query = parseScope(arguments_.slice(root.subcommandOffset), "query");
+    if (query.kind === "help") return queryHelpText;
+  }
 }
 
 /** Replay the default-feature native nested discovery transcript for admitted pipe argv. */

@@ -172,14 +172,14 @@ test('the parser leaves well-formed and out-of-scope arguments to their existing
   }
 });
 
-test('prior piped help and TTY fallback, incomplete query and data schema stay exact', async () => {
+test('piped and terminal help, incomplete query and data schema match native bytes', async () => {
   const helpRaw = readFileSync(new URL('./fixtures/desktop-help-rust-v1.json', import.meta.url));
   assert.equal(createHash('sha256').update(helpRaw).digest('hex'),
     'a2a7c158e0e3e176613a86099265fc6b0948d0aaa52bf97675dd76c8ca83521b');
   for (const help of JSON.parse(helpRaw).cases) {
     assert.equal(offlineQueryParseFailure(help.argv), undefined);
     assert.deepEqual(await run(help.argv), { stdout: help.stdout_utf8, stderr: help.stderr_utf8, exit: help.exit });
-    assert.deepEqual(await run(help.argv, {}, true), { stdout: '', stderr: usage, exit: 2 });
+    assert.deepEqual(await run(help.argv, {}, true), { stdout: help.stdout_utf8, stderr: help.stderr_utf8, exit: help.exit });
   }
   const queryRaw = readFileSync(new URL('./fixtures/desktop-query-discovery-rust-v1.json', import.meta.url));
   assert.equal(createHash('sha256').update(queryRaw).digest('hex'),

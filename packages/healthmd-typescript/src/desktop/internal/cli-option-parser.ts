@@ -35,7 +35,7 @@ const queryFlags = new Map<string, ValueCheck | undefined>([
 export const rootCommands = new Set(["status", "export", "extract", "query", "resume", "cancel", "data", "direct", "mcp", "setup"]);
 type ScopeResult =
   | { kind: "error"; error: ParserError }
-  | { kind: "help"; remainder?: readonly string[]; flag?: "--help" | "--version" }
+  | { kind: "help"; remainder?: readonly string[]; flag?: "--help" | "--version"; short?: true }
   | { kind: "options"; options: ReadonlyMap<string, string | true>; operation: string | undefined; error: ParserError | undefined;
       repeated: ReadonlyMap<string, readonly string[]>; subcommand?: string; subcommandOffset?: number };
 
@@ -122,7 +122,9 @@ export function parseScope(
       if (check === undefined && equals >= 0 && token.startsWith("--")) return failure("too_many_values");
       const previousError = flushPending() ?? positionalError;
       if (previousError !== undefined) return failure(previousError);
-      if (flag === "--help" || flag === "--version") return { kind: "help", flag };
+      if (flag === "--help" || flag === "--version") {
+        return flag === "--help" && token.startsWith("-h") ? { kind: "help", flag, short: true } : { kind: "help", flag };
+      }
       if (check === undefined) {
         if (options.has(flag)) return failure("argument_conflict");
         options.set(flag, true);
