@@ -10,10 +10,13 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import sys
 import tarfile
 from tempfile import TemporaryDirectory
+from threading import Event
+from time import monotonic, sleep
 from zipfile import BadZipFile, ZipFile
 
 
@@ -82,7 +85,57 @@ def windows_inputs(args: argparse.Namespace, windows: bool) -> dict | None:
             **{key: executable(pin) if pin is not None else None for key, pin in optional.items()}}
 
 
-def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = None) -> dict:
+def interrupt_child() -> None:
+    """Run the stock installer in a qualification child with one synchronized stop point."""
+    phase, marker = sys.argv[1:3]
+    del sys.argv[1:3]
+    installer = runpy.run_path(str(INSTALLER))["main"]
+    if sys.platform == "win32":
+        sys.path.insert(0, str(INSTALLER.parent))
+        from windows_preview_install import InstalledPreview
+
+        activate_slot = InstalledPreview.activate
+    else:
+        activate_slot = installer.__globals__["activate"]
+
+    def stop():
+        Path(marker).touch(exist_ok=False)
+        Event().wait(60)
+        raise RuntimeError("qualification parent did not terminate the installer")
+
+    def activate(*args, **kwargs):
+        if phase == "after-selection":
+            activate_slot(*args, **kwargs)
+        stop()
+
+    if sys.platform == "win32":
+        InstalledPreview.activate = activate
+    else:
+        installer.__globals__["activate"] = activate
+    installer()
+
+
+def terminate_at(phase: str, arguments: tuple, scratch: Path, environment: dict) -> None:
+    marker = scratch / phase
+    child_entry = 'import runpy,sys; runpy.run_path(sys.argv.pop(1))["interrupt_child"]()'
+    with subprocess.Popen(
+        [sys.executable, "-B", "-c", child_entry, Path(__file__).resolve(), phase, marker, *arguments],
+        cwd=scratch, env=environment, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    ) as child:
+        deadline = monotonic() + 55
+        while not marker.exists() and child.poll() is None and monotonic() < deadline:
+            sleep(0.02)
+        reached = marker.is_file() and child.poll() is None
+        if child.poll() is None:
+            child.kill()
+        stdout, stderr = child.communicate(timeout=5)
+        require(reached, f"installer failed to reach the {phase} stop point")
+        require(child.returncode != 0 and not stdout and not stderr,
+                f"terminated installer emitted a receipt or an error at {phase}")
+
+
+def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = None, *,
+             interruptions: bool = False) -> dict:
     require(old["archive"] != candidate["archive"], "upgrade archives must be distinct")
     target = old["metadata"]["target"]
     require(target == candidate["metadata"]["target"], "upgrade archives must have the same target")
@@ -121,14 +174,19 @@ def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = 
             return subprocess.run(arguments, cwd=scratch, env=environment, stdin=subprocess.DEVNULL,
                                   capture_output=True, timeout=60)
 
+        def install_arguments(pin, digest=None):
+            return ("--prefix", prefix, "install", pin["path"], "--sha256", digest or pin["archive"],
+                    *archive_flags.get(pin["archive"], ()))
+
         def install(pin, digest=None):
-            return execute(sys.executable, "-B", INSTALLER, "--prefix", prefix,
-                           "install", pin["path"], "--sha256", digest or pin["archive"],
-                           *archive_flags.get(pin["archive"], ()))
+            return execute(sys.executable, "-B", INSTALLER, *install_arguments(pin, digest))
+
+        def activate_arguments(pin):
+            return ("--prefix", prefix, "activate", "--sha256", pin["archive"],
+                    "--manifest-sha256", pin["manifest"], *activate_flags)
 
         def activate(pin):
-            return execute(sys.executable, "-B", INSTALLER, "--prefix", prefix, "activate",
-                           "--sha256", pin["archive"], "--manifest-sha256", pin["manifest"], *activate_flags)
+            return execute(sys.executable, "-B", INSTALLER, *activate_arguments(pin))
 
         def check_mutation(result, pin):
             require(result.returncode == 0 and not result.stderr, "installer refused a qualified archive")
@@ -164,6 +222,12 @@ def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = 
         wrong_archive = install(candidate, old["archive"])
         require(wrong_archive.returncode == 1 and not wrong_archive.stdout, "wrong archive pin succeeded")
         check_launch(old)
+        if interruptions:
+            terminate_at("before-selection", install_arguments(candidate), scratch, environment)
+            staged = prefix / "versions" / candidate["archive"]
+            require(sha256((staged / "manifest.json").read_bytes()).hexdigest() == candidate["manifest"],
+                    "interrupted install did not retain the published candidate manifest")
+            check_launch(old)
         with ThreadPoolExecutor(max_workers=2) as pool:
             for result in pool.map(install, (candidate, candidate)):
                 check_mutation(result, candidate)
@@ -199,17 +263,26 @@ def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = 
         check_launch(candidate)
         for path, value in original.items():
             overwrite(path, value)
+        if interruptions:
+            terminate_at("after-selection", activate_arguments(old), scratch, environment)
+            check_launch(old)
         check_mutation(activate(old), old)
         check_launch(old)
         require(role_identities() == links, "installed role paths changed")
         require({path.name for path in (prefix / "versions").iterdir()} == {old["archive"], candidate["archive"]},
                 "installer did not retain both exact slots")
 
-    return {"target": target, "archives": {name: {key: pin[key] for key in ("archive", "manifest")}
-                                            for name, pin in (("old", old), ("candidate", candidate))},
-            "catalog_sha256": sha256(catalog).hexdigest(), "catalog_bytes": len(catalog),
-            "stable_role_paths": True, "concurrent_installs": 2, "wrong_archive_pin_refused": True,
-            "unpinned_rollback_refused": True, "tampered_rollback_refused": True, "rollback_restored": True}
+    result = {"target": target, "archives": {name: {key: pin[key] for key in ("archive", "manifest")}
+                                          for name, pin in (("old", old), ("candidate", candidate))},
+              "catalog_sha256": sha256(catalog).hexdigest(), "catalog_bytes": len(catalog),
+              "stable_role_paths": True, "concurrent_installs": 2, "wrong_archive_pin_refused": True,
+              "unpinned_rollback_refused": True, "tampered_rollback_refused": True, "rollback_restored": True}
+    if interruptions:
+        result["process_termination"] = {
+            "before_install_selection": "incumbent_launched",
+            "after_rollback_selection_before_receipt": "rollback_launched",
+        }
+    return result
 
 
 def main() -> None:
@@ -222,6 +295,8 @@ def main() -> None:
     parser.add_argument("--windows-scratch-parent", type=Path, help="Existing private local NTFS directory")
     parser.add_argument("--windows-dispatcher", nargs=2, metavar=("PATH", "SHA256"))
     parser.add_argument("--catalog", type=Path, required=True, help="Frozen incumbent Agent Data catalog stdout")
+    parser.add_argument("--interruptions", action="store_true",
+                        help="Terminate installer children before candidate selection and after rollback selection")
     args = parser.parse_args()
     try:
         require(sys.platform in ("darwin", "linux", "win32"), "qualification requires macOS, GNU/Linux or Windows")
@@ -229,7 +304,8 @@ def main() -> None:
         require(args.catalog.is_file() and args.catalog.stat().st_size <= 2 * 1024 * 1024, "invalid catalog input")
         old = pinned_archive(args.old, windows is not None)
         candidate = pinned_archive(args.candidate, windows is not None)
-        print(json.dumps(rehearse(old, candidate, args.catalog.read_bytes(), windows), sort_keys=True))
+        result = rehearse(old, candidate, args.catalog.read_bytes(), windows, interruptions=args.interruptions)
+        print(json.dumps(result, sort_keys=True))
     except (OSError, ValueError, KeyError, BadZipFile, tarfile.TarError, subprocess.SubprocessError) as error:
         parser.exit(1, f"preview upgrade qualification failed: {error}\n")
 

@@ -325,6 +325,9 @@ slot. Both archive versions remain available for subsequent rehearsals.
 On macOS or GNU/Linux, [run the upgrade qualification script](../scripts/qualify-typescript-preview-upgrade.py)
 with Python 3.11 or later and the frozen Agent Data catalog stdout. It allocates a disposable
 prefix, checks both installed roles, and exercises concurrent installs and pinned rollback.
+With `--interruptions`, it terminates the installer after publishing the candidate slot and
+again after selecting the pinned rollback. It checks both launchers after each termination,
+before retrying the interrupted command.
 
 ```bash
 python3 apps/cli/scripts/qualify-typescript-preview-upgrade.py \
