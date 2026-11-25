@@ -1,7 +1,9 @@
 package com.healthmd.presentation.schedule
 
+import android.app.AlarmManager
 import android.content.Intent
 import android.graphics.Rect
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
@@ -442,6 +444,16 @@ class ComposerDraftEditorTest {
         assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW && BuildConfig.FLAVOR == "fdroid")
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals("com.healthmd.android.e2e", context.packageName)
+        val requireWorkManagerFallback = InstrumentationRegistry.getArguments()
+            .getString("requireWorkManagerFallback") == "true"
+        val exactAlarms = context.getSystemService(AlarmManager::class.java)
+        if (requireWorkManagerFallback) {
+            assertTrue("Exact alarm access is configurable on API 31+", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+            assertFalse(
+                "Deny exact alarms for the synthetic package before testing the fallback",
+                exactAlarms.canScheduleExactAlarms(),
+            )
+        }
         val intent = Intent(context, MainActivity::class.java).apply {
             putExtra(TestMode.EXTRA_ENABLED, true)
             putExtra(TestMode.KEY_HAS_COMPLETED_ONBOARDING, true)
@@ -508,6 +520,9 @@ class ComposerDraftEditorTest {
                     assertEquals(0, denied.fileCount)
                     awaitMatchAfter(priorDue, "refresh-due:")
                     assertEquals(entry, store.entry(profile.id))
+                    if (requireWorkManagerFallback) {
+                        assertFalse(exactAlarms.canScheduleExactAlarms())
+                    }
                     val rearmed = work.getWorkInfosForUniqueWorkFlow(fallback).first().single { !it.state.isFinished }
                     assertTrue(rearmed.id != armedId)
                     assertEquals(WorkInfo.State.ENQUEUED, rearmed.state)
