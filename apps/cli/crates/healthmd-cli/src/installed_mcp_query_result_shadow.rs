@@ -1,17 +1,27 @@
 //! Build-only admission for pinned synthetic native stdio exchanges.
 
-use std::{fs, os::unix::fs::MetadataExt as _, path::Path};
+use std::path::Path;
+#[cfg(unix)]
+use std::{fs, os::unix::fs::MetadataExt as _};
 
 use healthmd_cli::{
     mcp::{self, FrozenQueryResult, ServeError, ServeOptions},
     mcp_export_shadow::ResultComparison,
 };
-use healthmd_client::{direct::PrivateAgentDataRunner, storage::StorageLayout};
+#[cfg(unix)]
+use healthmd_client::direct::PrivateAgentDataRunner;
+#[cfg(windows)]
+use healthmd_client::direct::{
+    PrivateExportResultRunner, WindowsSettledResultFixture, WindowsSettledResultRole,
+};
+use healthmd_client::storage::StorageLayout;
+#[cfg(unix)]
 use healthmd_protocol::transfer::sha256_hex;
 use tokio::sync::mpsc;
 
 include!(env!("HEALTHMD_INSTALLED_MCP_QUERY_RESULT_SHADOW_CONFIG"));
 
+#[cfg(unix)]
 pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), ServeError> {
     if !admit(read_only) {
         #[cfg(feature = "private-mcp-encrypted-fixture")]
@@ -44,13 +54,9 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
     let (report, mut outcomes) = mpsc::channel(1);
     let logger = tokio::spawn(async move {
         while let Some(outcome) = outcomes.recv().await {
-            let status = match outcome {
-                ResultComparison::Match => "match",
-                ResultComparison::Mismatch => "mismatch",
-                ResultComparison::Unavailable => "unavailable",
-                ResultComparison::Skipped => continue,
-            };
-            eprintln!("healthmd MCP query result shadow: {status}");
+            if let Some(status) = comparison_status(outcome) {
+                eprintln!("healthmd MCP query result shadow: {status}");
+            }
         }
     });
     #[allow(unexpected_cfgs)]
@@ -97,8 +103,74 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
     result
 }
 
+#[cfg(windows)]
+pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), ServeError> {
+    if let Some((fixture, installation)) = windows_fixture(read_only) {
+        let (report, mut outcomes) = mpsc::channel(1);
+        let log = async {
+            while let Some(outcome) = outcomes.recv().await {
+                if let Some(status) = comparison_status(outcome) {
+                    // The fixture reports one result per process outside the MCP streams.
+                    fixture.report(WindowsSettledResultRole::McpQuery, status);
+                }
+            }
+        };
+        let (result, ()) = tokio::join!(
+            mcp::serve_with_frozen_query_result_comparisons(
+                options,
+                read_only,
+                installation,
+                WITNESSES,
+                report,
+            ),
+            log,
+        );
+        result
+    } else if read_only {
+        mcp::serve_read_only(options).await
+    } else {
+        mcp::serve(options).await
+    }
+}
+
+#[cfg(windows)]
+fn windows_fixture(
+    read_only: bool,
+) -> Option<(WindowsSettledResultFixture, PrivateExportResultRunner)> {
+    let root = Path::new(QUALIFICATION_STORE_ROOT);
+    if WITNESSES.is_empty()
+        || !admit_invocation(read_only)
+        || StorageLayout::discover().ok()?.root != root
+    {
+        return None;
+    }
+    let fixture = WindowsSettledResultFixture::open(
+        root,
+        Path::new(RESULT_REPORT_ROOT),
+        QUALIFICATION_IDENTITY_SHA256,
+    )
+    .ok()?;
+    let installation = PrivateExportResultRunner::from_installed_slot(
+        Path::new(BUNDLE_ROOT),
+        ARCHIVE_DIGEST,
+        MANIFEST_DIGEST,
+    )
+    .ok()?;
+    Some((fixture, installation))
+}
+
+fn comparison_status(outcome: ResultComparison) -> Option<&'static str> {
+    match outcome {
+        ResultComparison::Match => Some("match"),
+        ResultComparison::Mismatch => Some("mismatch"),
+        ResultComparison::Unavailable => Some("unavailable"),
+        ResultComparison::Skipped => None,
+    }
+}
+
 #[allow(unexpected_cfgs)]
 #[cfg(all(
+    unix,
     feature = "private-mcp-encrypted-fixture",
     healthmd_installed_mcp_query_plan_fixture
 ))]
@@ -133,7 +205,7 @@ fn fixture_planner() -> (
     )
 }
 
-fn admit(read_only: bool) -> bool {
+fn admit_invocation(read_only: bool) -> bool {
     let expected = if read_only {
         READ_ONLY_ARGV
     } else {
@@ -141,21 +213,25 @@ fn admit(read_only: bool) -> bool {
     };
     std::env::args_os().skip(1).eq(expected.iter().copied())
         && std::env::var_os("HEALTHMD_WAKE_TIMEOUT").as_deref() == Some("0".as_ref())
-        && qualification_store()
 }
 
-#[cfg(feature = "private-mcp-encrypted-fixture")]
+#[cfg(unix)]
+fn admit(read_only: bool) -> bool {
+    admit_invocation(read_only) && qualification_store()
+}
+
+#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
 pub(super) fn fixture_invocation_allowed() -> bool {
     admit(false) || admit(true)
 }
 
-#[cfg(feature = "private-mcp-encrypted-fixture")]
+#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
 struct SyntheticTrust {
     pinned: healthmd_client::trust::TrustState,
     current: std::sync::Mutex<secrecy::SecretString>,
 }
 
-#[cfg(feature = "private-mcp-encrypted-fixture")]
+#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
 impl SyntheticTrust {
     fn new() -> Result<Self, ServeError> {
         let pinned = serde_json::from_str(QUALIFICATION_TRUST).map_err(|_| ServeError)?;
@@ -168,14 +244,14 @@ impl SyntheticTrust {
     }
 }
 
-#[cfg(feature = "private-mcp-encrypted-fixture")]
+#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
 fn synthetic_trust_error() -> healthmd_client::ClientError {
     healthmd_client::ClientError::CredentialStore(
         "Synthetic trust changed outside the pinned peer".into(),
     )
 }
 
-#[cfg(feature = "private-mcp-encrypted-fixture")]
+#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
 #[async_trait::async_trait]
 impl healthmd_client::credentials::CredentialStore for SyntheticTrust {
     async fn get(
@@ -220,6 +296,7 @@ impl healthmd_client::credentials::CredentialStore for SyntheticTrust {
     }
 }
 
+#[cfg(unix)]
 fn qualification_store() -> bool {
     let root = Path::new(QUALIFICATION_STORE_ROOT);
     if !StorageLayout::discover().is_ok_and(|layout| layout.root == root)

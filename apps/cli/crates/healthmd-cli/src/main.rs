@@ -40,6 +40,11 @@ mod installed_oauth_discovery_shadow;
             any(target_arch = "aarch64", target_arch = "x86_64"),
             feature = "private-mcp-encrypted-fixture",
             healthmd_installed_mcp_query_plan_fixture
+        ),
+        all(
+            windows,
+            target_arch = "x86_64",
+            healthmd_installed_mcp_query_result_windows_fixture
         )
     ),
     feature = "private-mcp-export-result-shadow",
@@ -1612,6 +1617,11 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
                     any(target_arch = "aarch64", target_arch = "x86_64"),
                     feature = "private-mcp-encrypted-fixture",
                     healthmd_installed_mcp_query_plan_fixture
+                ),
+                all(
+                    windows,
+                    target_arch = "x86_64",
+                    healthmd_installed_mcp_query_result_windows_fixture
                 )
             ),
             feature = "private-mcp-export-result-shadow",
@@ -1628,6 +1638,11 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
                     any(target_arch = "aarch64", target_arch = "x86_64"),
                     feature = "private-mcp-encrypted-fixture",
                     healthmd_installed_mcp_query_plan_fixture
+                ),
+                all(
+                    windows,
+                    target_arch = "x86_64",
+                    healthmd_installed_mcp_query_result_windows_fixture
                 )
             ),
             feature = "private-mcp-export-result-shadow",

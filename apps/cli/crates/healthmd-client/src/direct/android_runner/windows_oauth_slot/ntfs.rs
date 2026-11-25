@@ -168,6 +168,7 @@ pub enum WindowsSettledResultRole {
     Trust,
     Resume,
     Cancellation,
+    McpQuery,
 }
 
 impl WindowsSettledResultFixture {
@@ -202,6 +203,7 @@ impl WindowsSettledResultFixture {
             WindowsSettledResultRole::Trust => "trust",
             WindowsSettledResultRole::Resume => "resume",
             WindowsSettledResultRole::Cancellation => "cancel",
+            WindowsSettledResultRole::McpQuery => "mcp-query",
         };
         let path = self
             .reports
