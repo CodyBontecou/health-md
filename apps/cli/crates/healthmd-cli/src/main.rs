@@ -189,6 +189,11 @@ mod installed_direct_job_status_shadow;
     any(
         all(target_os = "macos", target_arch = "aarch64"),
         all(
+            target_os = "macos",
+            target_arch = "x86_64",
+            healthmd_installed_direct_source_status_fixture
+        ),
+        all(
             target_os = "linux",
             target_env = "gnu",
             any(target_arch = "aarch64", target_arch = "x86_64"),
@@ -290,6 +295,11 @@ mod installed_windows_result_comparison;
     all(
         any(
             all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                target_os = "macos",
+                target_arch = "x86_64",
+                healthmd_installed_direct_source_status_fixture
+            ),
             all(
                 target_os = "linux",
                 target_env = "gnu",
@@ -1249,7 +1259,7 @@ fn main() -> ExitCode {
     #[allow(unexpected_cfgs)]
     #[cfg(all(
         any(
-            all(target_os = "macos", target_arch = "aarch64"),
+            all(target_os = "macos", any(target_arch = "aarch64", target_arch = "x86_64")),
             all(
                 target_os = "linux",
                 target_env = "gnu",
@@ -2644,7 +2654,7 @@ async fn direct_status(
     #[allow(unexpected_cfgs)]
     #[cfg(all(
         any(
-            all(target_os = "macos", target_arch = "aarch64"),
+            all(target_os = "macos", any(target_arch = "aarch64", target_arch = "x86_64")),
             all(
                 target_os = "linux",
                 target_env = "gnu",
@@ -2661,7 +2671,7 @@ async fn direct_status(
     #[allow(unexpected_cfgs)]
     #[cfg(not(all(
         any(
-            all(target_os = "macos", target_arch = "aarch64"),
+            all(target_os = "macos", any(target_arch = "aarch64", target_arch = "x86_64")),
             all(
                 target_os = "linux",
                 target_env = "gnu",
@@ -2802,6 +2812,11 @@ async fn direct_status(
     #[cfg(all(
         any(
             all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                target_os = "macos",
+                target_arch = "x86_64",
+                healthmd_installed_direct_source_status_fixture
+            ),
             all(
                 target_os = "linux",
                 target_env = "gnu",

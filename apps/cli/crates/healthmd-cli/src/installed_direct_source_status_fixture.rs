@@ -78,6 +78,11 @@ impl CredentialStore for SyntheticTrust {
         let mut saved = self.current.lock().map_err(|_| refused())?;
         let current: TrustState =
             serde_json::from_str(saved.expose_secret()).map_err(|_| refused())?;
+        // Native reads and reserializes this state before writing it back.
+        // Project the baseline through that same timestamp codec.
+        let current: TrustState = serde_json::to_vec(&current)
+            .and_then(|bytes| serde_json::from_slice(&bytes))
+            .map_err(|_| refused())?;
         let current_selected = current.client(self.selected).ok_or_else(refused)?;
         let pinned_selected = self.pinned.client(self.selected).ok_or_else(refused)?;
         let candidate_selected = candidate
@@ -116,4 +121,41 @@ impl CredentialStore for SyntheticTrust {
     async fn delete(&self, _: &str) -> Result<(), ClientError> {
         Err(refused())
     }
+}
+
+#[cfg(test)]
+#[tokio::test]
+async fn synthetic_trust_admits_native_timestamp_round_trip() {
+    use chrono::{DateTime, TimeDelta};
+
+    let pinned: TrustState = serde_json::from_str(FIXTURE_TRUST).unwrap();
+    let selected: Uuid = ADMISSIONS[0].0.parse().unwrap();
+    let mut record = pinned.client(selected).unwrap().clone();
+    record.last_connected_at = DateTime::from_timestamp(1_795_642_200, 500_001_000).unwrap();
+    let mut current = pinned.clone();
+    current.save_client(record).unwrap();
+    let original = serde_json::to_string(&current).unwrap();
+    let mut native: TrustState = serde_json::from_str(&original).unwrap();
+    let repeated = serde_json::to_string(&native).unwrap();
+    let decoded: TrustState = serde_json::from_str(&repeated).unwrap();
+    assert!(
+        decoded.client(selected).unwrap().last_connected_at
+            < native.client(selected).unwrap().last_connected_at
+    );
+
+    let store = SyntheticTrust {
+        pinned,
+        selected,
+        current: Mutex::new(SecretString::from(original)),
+    };
+    store
+        .set("trust-state-v1", SecretString::from(repeated))
+        .await
+        .unwrap();
+
+    let mut older = native.client(selected).unwrap().clone();
+    older.last_connected_at -= TimeDelta::seconds(1);
+    native.save_client(older).unwrap();
+    let regression = SecretString::from(serde_json::to_string(&native).unwrap());
+    assert!(store.set("trust-state-v1", regression).await.is_err());
 }
