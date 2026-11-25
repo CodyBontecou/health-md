@@ -30,15 +30,26 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.await
+import androidx.work.workDataOf
 import com.healthmd.BuildConfig
 import com.healthmd.R
 import com.healthmd.data.scheduler.ScheduledProfileCadenceUnit
 import com.healthmd.data.scheduler.ScheduledProfileEntry
+import com.healthmd.data.scheduler.ScheduledProfileExportWorker
+import com.healthmd.data.scheduler.ScheduledProfileOccurrenceMath
+import com.healthmd.data.scheduler.ScheduledProfileScheduler
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshot
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec
 import com.healthmd.domain.model.DailyNoteInjectionSettings
+import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.ExportSource
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.presentation.MainActivity
@@ -47,9 +58,13 @@ import com.healthmd.rawexport.ExportMode
 import com.healthmd.sharedsetup.SharedSetupInstrumentationEntryPoint
 import com.healthmd.testing.TestMode
 import dagger.hilt.android.EntryPointAccessors
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -327,6 +342,106 @@ class ComposerDraftEditorTest {
     @Test fun guardedScheduleEditsMatchHermesAndPreserveNativeSelectionAndSave() = scheduleEdit(mounted = false)
 
     @Test fun mountedScheduleEditsMatchHermesAndPreserveNativeSelectionAndSave() = scheduleEdit(mounted = true)
+
+    @Test fun backgroundTodayRefreshWorkerMatchesHermesAndPreservesNativeOutcomes() {
+        assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW && BuildConfig.FLAVOR == "fdroid")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals("com.healthmd.android.e2e", context.packageName)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(TestMode.EXTRA_ENABLED, true)
+            putExtra(TestMode.KEY_HAS_COMPLETED_ONBOARDING, true)
+            putExtra(TestMode.KEY_HEALTH_AUTHORIZED, false)
+        }
+        ActivityScenario.launch<MainActivity>(intent).use {
+            assertTrue(TestMode.isActive)
+            assertFalse(TestMode.healthAuthorized)
+            runBlocking {
+                val services = EntryPointAccessors.fromApplication(context, SharedSetupInstrumentationEntryPoint::class.java)
+                val store = services.scheduledProfileEntryStore()
+                val profiles = services.exportProfileRepository()
+                val history = services.exportHistoryRepository()
+                val scheduler = services.scheduledProfileScheduler()
+                val work = WorkManager.getInstance(context)
+                val now = Instant.now()
+                // Keep the test away from both slot boundaries regardless of the emulator clock.
+                val utcHour = now.atOffset(ZoneOffset.UTC).hour
+                val zoneId = when {
+                    utcHour < 12 -> "Etc/GMT-${12 - utcHour}"
+                    utcHour > 12 -> "Etc/GMT+${utcHour - 12}"
+                    else -> "UTC"
+                }
+                val zone = ZoneId.of(zoneId)
+                val today = now.atZone(zone).toLocalDate()
+                val slot = today.atTime(8, 0).atZone(zone).toInstant().toEpochMilli()
+                val profile = withTimeout(10_000) {
+                    assertFalse(services.healthRepository().hasBackgroundReadPermission())
+                    profiles.add(
+                        name = "Synthetic Today Refresh worker ${UUID.randomUUID()}",
+                        settingsSnapshotJson = AndroidExportSettingsSnapshotCodec.encodeCanonical(
+                            AndroidExportSettingsSnapshot.capture(ExportSettings(), pin = null, zone = zone),
+                        ),
+                        target = ExportTarget.DEVICE_FOLDER,
+                    )
+                }
+                val deduplicated = ScheduledProfileEntry(
+                    profileId = profile.id, isEnabled = true, anchorEpochDay = today.toEpochDay(),
+                    hour = 8, minute = 0, zoneId = zone.id, todayRefreshEnabled = true,
+                    lastSuccessEpochMillis = slot, lastRefreshSuccessEpochMillis = slot,
+                ).withTodayRefreshMinutes(720)
+                val due = deduplicated.copy(lastRefreshSuccessEpochMillis = null)
+                val phase = "refresh-due:"
+                suspend fun historyRows() = history.getAllEntries().first().filter { it.profileName == profile.name }
+                suspend fun execute(entry: ScheduledProfileEntry) {
+                    val prior = outcomes(phase).size
+                    val priorArming = outcomes("refresh-next:").size
+                    val request = OneTimeWorkRequestBuilder<ScheduledProfileExportWorker>()
+                        .setInputData(workDataOf(
+                            ScheduledProfileExportWorker.INPUT_PROFILE_ID to profile.id,
+                            ScheduledProfileExportWorker.INPUT_RECOVERY_GENERATION to entry.recoveryGeneration,
+                        ))
+                        .build()
+                    val finished = withTimeout(45_000) {
+                        assertTrue(store.upsert(entry))
+                        assertEquals(entry, store.entry(profile.id))
+                        work.enqueueUniqueWork(
+                            ScheduledProfileScheduler.exportWorkName(profile.id), ExistingWorkPolicy.KEEP, request,
+                        ).await()
+                        work.getWorkInfoByIdFlow(request.id).first { it?.state?.isFinished == true }
+                    }
+                    val expected = if (entry == deduplicated) WorkInfo.State.SUCCEEDED else WorkInfo.State.FAILED
+                    assertEquals(expected, finished?.state)
+                    awaitMatchAfter(prior, phase)
+                    awaitMatchAfter(priorArming, "refresh-next:")
+                    assertEquals(entry, withTimeout(10_000) { store.entry(profile.id) })
+                }
+                try {
+                    assertEquals(null, ScheduledProfileOccurrenceMath.dueOccurrence(deduplicated, now.toEpochMilli()))
+                    val occurrence = checkNotNull(ScheduledProfileOccurrenceMath.dueOccurrence(due, now.toEpochMilli()))
+                    assertEquals(listOf(today), occurrence.exportDates)
+                    assertEquals(slot, occurrence.refreshSlotMillis)
+                    assertTrue(historyRows().isEmpty())
+                    execute(due)
+                    val denied = historyRows().single()
+                    assertEquals(ExportSource.SCHEDULED, denied.source)
+                    assertEquals(ExportFailureReason.BACKGROUND_PERMISSION_DENIED, denied.failureReason)
+                    assertEquals(today, denied.dateRangeStart)
+                    assertEquals(today, denied.dateRangeEnd)
+                    assertEquals(1, denied.totalCount)
+                    assertEquals(0, denied.successCount)
+                    assertEquals(0, denied.fileCount)
+                    // Schedule saves can advance a success frontier but cannot clear it.
+                    execute(deduplicated)
+                    assertEquals(listOf(denied), historyRows())
+                } finally {
+                    withTimeout(10_000) {
+                        scheduler.removeEntry(profile.id)
+                        historyRows().forEach { history.deleteEntry(it.id) }
+                        profiles.delete(profile.id)
+                    }
+                }
+            }
+        }
+    }
 
     private fun scheduleEdit(mounted: Boolean) {
         assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW)

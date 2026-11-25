@@ -14,14 +14,17 @@ import org.json.JSONObject
 
 /** Synthetic-only comparison. The scheduler never awaits or consumes the result. */
 internal object ScheduledProfileRefreshShadow {
-    enum class Phase(val label: String) { NEXT("refresh-next"), DUE("refresh-due") }
+    enum class Phase(val label: String) {
+        NEXT("refresh-next"), DUE("refresh-due");
 
-    private val comparing = AtomicBoolean()
+        val comparing = AtomicBoolean()
+    }
+
     private val scope by lazy { CoroutineScope(Dispatchers.IO) }
 
     fun observe(context: Context, entry: ScheduledProfileEntry, nowMillis: Long, phase: Phase) {
         if (!BuildConfig.COMPOSER_DRAFT_SHADOW || !TestMode.isActive || !entry.isEnabled ||
-            !entry.todayRefreshEnabled || !comparing.compareAndSet(false, true)
+            !entry.todayRefreshEnabled || !phase.comparing.compareAndSet(false, true)
         ) return
         scope.launch {
             try {
@@ -45,7 +48,7 @@ internal object ScheduledProfileRefreshShadow {
             } catch (_: LinkageError) {
                 Log.d("ComposerDraftShadow", "${phase.label}:unavailable")
             } finally {
-                comparing.set(false)
+                phase.comparing.set(false)
             }
         }
     }
