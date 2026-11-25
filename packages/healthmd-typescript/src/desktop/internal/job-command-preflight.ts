@@ -29,14 +29,19 @@ const acceptedArguments: Readonly<Record<Command, readonly string[]>> = {
   cancel: ["[JOB_UUID]", "--wake-timeout <SECONDS>"],
 };
 
-type NativeStatusRequest =
+type NativeJobRequest =
   | { readonly kind: "source"; readonly human: boolean }
-  | { readonly kind: "job"; readonly jobId: string; readonly human: boolean };
+  | { readonly kind: "job" | "cancel"; readonly jobId: string; readonly human: boolean };
+
+function normalizeJobId(job: string): string {
+  const digits = job.replace(/^(?:urn:uuid:|\{)|\}$|-/gu, "").toLowerCase();
+  return digits.replace(/^(........)(....)(....)(....)(............)$/u, "$1-$2-$3-$4-$5");
+}
 
 /** Handle job discovery and preflight errors before any existing native capability route. */
 export function runJobCommandPreflight(
   argv: readonly string[], output: DesktopOutput, isTerminal: boolean,
-): 0 | 1 | 2 | NativeStatusRequest | undefined {
+): 0 | 1 | 2 | NativeJobRequest | undefined {
   const firstCommand = argv.find(token => rootCommands.has(token));
   const selected = commands.find(command => command === firstCommand);
   if (selected === undefined) return;
@@ -82,8 +87,9 @@ export function runJobCommandPreflight(
   if (error !== undefined) return parserFailure(error);
 
   const json = root.options.has("--json") || leaf.options.has("--json");
+  const human = !json && (root.options.has("--human") || leaf.options.has("--human") || isTerminal);
   if (reference !== undefined && leaf.operation === undefined) {
-    if (!json && (root.options.has("--human") || leaf.options.has("--human") || isTerminal)) {
+    if (human) {
       output.stdout.write(renderGuidance(reference, output.presentation));
     } else {
       writeDesktopJson(reference, output);
@@ -104,18 +110,20 @@ export function runJobCommandPreflight(
   }
   if (selected === "status") {
     const job = leaf.options.get("--job");
-    const human = !json && (root.options.has("--human") || leaf.options.has("--human") || isTerminal);
     if (typeof job !== "string") return { kind: "source", human };
-    const digits = job.replace(/^(?:urn:uuid:|\{)|\}$|-/gu, "").toLowerCase();
-    const jobId = digits.replace(/^(........)(....)(....)(....)(............)$/u, "$1-$2-$3-$4-$5");
-    return { kind: "job", jobId, human };
+    return { kind: "job", jobId: normalizeJobId(job), human };
   }
   const timeout = Number(leaf.options.get("--timeout") ?? 300);
   const wake = Number(leaf.options.get("--wake-timeout") ?? 0);
   const message = selected === "resume" && (timeout < 5 || timeout > 900)
     ? "resume timeout must be between 5 and 900 seconds"
     : wake > 3600 ? "wake timeout must be between 0 and 3600 seconds" : undefined;
-  if (message === undefined) return;
+  if (message === undefined) {
+    if (selected === "cancel" && leaf.operation !== undefined) {
+      return { kind: "cancel", jobId: normalizeJobId(leaf.operation), human };
+    }
+    return;
+  }
   const document = { ...envelope, error: "invalid_request", message, guidance: reference,
     next_actions: [help], request_sent: false };
   writeError(document);

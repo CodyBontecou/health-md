@@ -2,6 +2,7 @@ import {
   runBoundDirectJobStatus, type NativeDirectV1JobStatus, type NativeDirectV2JobStatus,
 } from "./direct-job-status.js";
 import { runBoundDirectSourceStatus, type NativeDirectSourceStatus } from "./direct-source-status.js";
+import { runBoundDirectCancellation, type NativeDirectCancellation } from "./direct-cancel.js";
 import { runExportExtractPreflight } from "./export-extract-preflight.js";
 import { runJobCommandPreflight } from "./job-command-preflight.js";
 import { runDesktopGroupDiscovery } from "./group-discovery.js";
@@ -69,6 +70,7 @@ export interface DesktopCapabilities {
   readonly directQuery?: NativeDesktopQueryCapability;
   readonly directV1JobStatus?: NativeDirectV1JobStatus;
   readonly directSourceStatus?: NativeDirectSourceStatus;
+  readonly directCancellation?: NativeDirectCancellation;
   readonly directV2JobStatus?: NativeDirectV2JobStatus;
   readonly localAgentDataStdio?: NativeAgentDataStdioCapability;
   readonly localAgentDataIngestReplay?: NativeAgentDataIngestReplayCapability;
@@ -270,6 +272,10 @@ export async function runDesktopCliCore(
       output.stdout.write(result.stdout);
       return result.exitCode;
     }
+  }
+  if (preflight?.kind === "cancel") {
+    const exit = await runBoundDirectCancellation(capabilities, arguments_, preflight.jobId, output, preflight.human);
+    if (exit !== undefined) return exit;
   }
   if (!isTerminal && arguments_.length === completedCacheRefusalArgv.length &&
       completedCacheRefusalArgv.every((argument, index) => arguments_[index] === argument)) {
