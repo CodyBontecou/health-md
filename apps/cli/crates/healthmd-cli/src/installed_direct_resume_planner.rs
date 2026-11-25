@@ -35,6 +35,9 @@ fn admit(version: u8, job_id: Uuid, record: &impl Serialize) -> Option<PrivateAn
     let runner =
         PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
             .ok()?;
+    // The paired result verifier reports outside the command's JSONL receipt stream.
+    #[allow(unexpected_cfgs)]
+    #[cfg(not(healthmd_installed_direct_resume_result_shadow))]
     eprintln!("healthmd Direct v{version} resume planner admitted");
     Some(runner)
 }

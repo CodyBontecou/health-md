@@ -66,6 +66,30 @@ mod installed_direct_resume_planner;
 #[cfg(all(
     target_os = "macos",
     target_arch = "aarch64",
+    feature = "private-direct-resume-planner",
+    healthmd_installed_direct_resume_result_shadow
+))]
+mod installed_direct_resume_result_shadow;
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    target_arch = "aarch64",
+    feature = "private-direct-resume-planner",
+    healthmd_installed_direct_resume_result_shadow
+))]
+type ResumeResultObservation = Option<installed_direct_resume_result_shadow::Observation>;
+#[allow(unexpected_cfgs)]
+#[cfg(not(all(
+    target_os = "macos",
+    target_arch = "aarch64",
+    feature = "private-direct-resume-planner",
+    healthmd_installed_direct_resume_result_shadow
+)))]
+type ResumeResultObservation = ();
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    target_arch = "aarch64",
     feature = "private-direct-cancellation-shadow",
     healthmd_installed_direct_cancellation_shadow
 ))]
@@ -1558,8 +1582,17 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let error_context = guidance::ErrorContext::from_cli(&cli);
-    match run(cli, &error_context).await {
+    let mut resume_result = ResumeResultObservation::default();
+    match run(cli, &error_context, &mut resume_result).await {
         Ok(success) => {
+            #[allow(unexpected_cfgs)]
+            #[cfg(all(
+                target_os = "macos",
+                target_arch = "aarch64",
+                feature = "private-direct-resume-planner",
+                healthmd_installed_direct_resume_result_shadow
+            ))]
+            let delivery = resume_result.as_ref().and_then(|observation| observation.delivery(&success.output));
             if emit_output(success.output, output_mode).is_err() {
                 let error = CommandError {
                     code: "output_write_failed",
@@ -1567,20 +1600,55 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
                         .into(),
                 };
                 let value = guidance::command_error(&error, &error_context);
-                let _ = write_value_stdout(&value, output_mode);
+                emit_command_failure(&value, &error, output_mode, &resume_result).await;
                 return ExitCode::from(1);
+            }
+            #[allow(unexpected_cfgs)]
+            #[cfg(all(
+                target_os = "macos",
+                target_arch = "aarch64",
+                feature = "private-direct-resume-planner",
+                healthmd_installed_direct_resume_result_shadow
+            ))]
+            if let (Some(observation), Some(delivery)) = (&resume_result, delivery) {
+                observation.observe_delivery(delivery, success.exit_code).await;
             }
             ExitCode::from(success.exit_code)
         }
         Err(error) => {
             let value = guidance::command_error(&error, &error_context);
-            let _ = write_value_stdout(&value, output_mode);
+            emit_command_failure(&value, &error, output_mode, &resume_result).await;
             ExitCode::from(1)
         }
     }
 }
 
-async fn run(cli: Cli, error_context: &guidance::ErrorContext) -> Result<CommandSuccess, CommandError> {
+async fn emit_command_failure(
+    value: &Value,
+    #[allow(unused_variables)] error: &CommandError,
+    mode: output::OutputMode,
+    #[allow(unused_variables)] resume_result: &ResumeResultObservation,
+) {
+    if write_value_stdout(value, mode).is_err() {
+        return;
+    }
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        feature = "private-direct-resume-planner",
+        healthmd_installed_direct_resume_result_shadow
+    ))]
+    if let Some(observation) = resume_result {
+        observation.observe_failure(error, value, mode).await;
+    }
+}
+
+async fn run(
+    cli: Cli,
+    error_context: &guidance::ErrorContext,
+    resume_result: &mut ResumeResultObservation,
+) -> Result<CommandSuccess, CommandError> {
     if let Some(value) = incomplete_command_guidance(&cli) {
         return Ok(CommandSuccess::json(value));
     }
@@ -1629,7 +1697,7 @@ async fn run(cli: Cli, error_context: &guidance::ErrorContext) -> Result<Command
         Command::Query(options) => direct_query(options, device, port)
             .await
             .map(CommandSuccess::json),
-        Command::Resume(options) => direct_resume(options, device, port).await,
+        Command::Resume(options) => direct_resume(options, device, port, resume_result).await,
         Command::Cancel(options) => direct_cancel(options, device, port, error_context)
             .await
             .map(CommandSuccess::json),
@@ -2822,6 +2890,7 @@ async fn direct_resume(
     options: ResumeArgs,
     device: Option<Uuid>,
     port: u16,
+    #[allow(unused_variables)] resume_result: &mut ResumeResultObservation,
 ) -> Result<CommandSuccess, CommandError> {
     if !(5..=900).contains(&options.timeout) {
         return Err(usage_error(
@@ -2835,6 +2904,16 @@ async fn direct_resume(
     let client = DirectClient::open().map_err(client_error)?;
     match client.v2_job_record(job_id) {
         Ok(record) => {
+            #[allow(unexpected_cfgs)]
+            #[cfg(all(
+                target_os = "macos",
+                target_arch = "aarch64",
+                feature = "private-direct-resume-planner",
+                healthmd_installed_direct_resume_result_shadow
+            ))]
+            {
+                *resume_result = installed_direct_resume_result_shadow::for_v2(&record);
+            }
             match &record.request.product {
                 v2::ExportProduct::AndroidProviderNativeSnapshotV1 { format, .. } => {
                     let matches_saved = options.format.is_none_or(|requested| {
@@ -2885,6 +2964,16 @@ async fn direct_resume(
             )))]
             let result = client.resume_android(job_id, device, port, timeout).await;
             let result = result.map_err(map_direct_client_error)?;
+            #[allow(unexpected_cfgs)]
+            #[cfg(all(
+                target_os = "macos",
+                target_arch = "aarch64",
+                feature = "private-direct-resume-planner",
+                healthmd_installed_direct_resume_result_shadow
+            ))]
+            if let Some(observation) = resume_result {
+                observation.complete(&result.receipt.status);
+            }
             let exit_code =
                 u8::from(result.receipt.status == "partial_success" && !options.allow_partial);
             return Ok(CommandSuccess {
@@ -2899,6 +2988,16 @@ async fn direct_resume(
         Err(error) => return Err(map_direct_client_error(error)),
     }
     let record = client.job_record(job_id).map_err(map_direct_client_error)?;
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        feature = "private-direct-resume-planner",
+        healthmd_installed_direct_resume_result_shadow
+    ))]
+    {
+        *resume_result = installed_direct_resume_result_shadow::for_v1(&record);
+    }
     if record.state.resume_requires_source() {
         // An unbound job (crash window before its first connection) keeps the caller's device
         // selection; a bound job pins the wake preflight to its exact source.
@@ -2932,6 +3031,16 @@ async fn direct_resume(
             .resume_files(job_id, device, port, Duration::from_secs(options.timeout))
             .await
             .map_err(map_direct_file_error)?;
+        #[allow(unexpected_cfgs)]
+        #[cfg(all(
+            target_os = "macos",
+            target_arch = "aarch64",
+            feature = "private-direct-resume-planner",
+            healthmd_installed_direct_resume_result_shadow
+        ))]
+        if let Some(observation) = resume_result {
+            observation.complete("success");
+        }
         return Ok(CommandSuccess {
             output: CommandOutput::Artifact {
                 source: result.receipt.response_path,
@@ -2957,6 +3066,16 @@ async fn direct_resume(
         .resume_raw(job_id, device, port, Duration::from_secs(options.timeout))
         .await
         .map_err(map_direct_client_error)?;
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        feature = "private-direct-resume-planner",
+        healthmd_installed_direct_resume_result_shadow
+    ))]
+    if let Some(observation) = resume_result {
+        observation.complete(&result.artifact.status);
+    }
     if let Some(pointers) = projection_pointers {
         if result.artifact.status == "partial_success" && !options.allow_partial {
             return Err(CommandError {
