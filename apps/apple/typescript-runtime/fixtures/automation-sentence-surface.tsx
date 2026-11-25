@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { AppRegistry, NativeModules, PlatformColor } from 'react-native';
+import { AppRegistry, NativeModules, Platform, PlatformColor } from 'react-native';
 import { AutomationSentence } from '../../../../packages/healthmd-typescript/mobile/AutomationSentence';
 import {
   projectAutomationSentence,
@@ -15,18 +15,31 @@ type Input = {
   readonly direction: 'ltr' | 'rtl';
 };
 type Props = { readonly revision: string; readonly frame: string };
+type Bridge = {
+  rendered(revision: string, accepted: boolean): void;
+  choose(revision: string, token: AutomationSentenceToken): void;
+};
 
 let latest: Props | null = null;
 const listeners = new Set<() => void>();
 const runtime = globalThis as typeof globalThis & {
   RN$registerCallableModule(name: string, factory: () => { update(revision: string, frame: string): void }): void;
+  __healthmdSentenceRendered?: Bridge['rendered'];
+  __healthmdSentenceChoice?: Bridge['choose'];
 };
-runtime.RN$registerCallableModule('AutomationSentenceSurfaceCallable', () => ({
-  update(revision, frame) {
-    latest = { revision, frame };
-    for (const listener of listeners) listener();
-  },
-}));
+if (Platform.OS === 'android') {
+  runtime.RN$registerCallableModule('AutomationSentenceSurfaceCallable', () => ({
+    update(revision, frame) {
+      latest = { revision, frame };
+      for (const listener of listeners) listener();
+    },
+  }));
+}
+const bridge: Bridge | undefined = Platform.OS === 'ios'
+  ? runtime.__healthmdSentenceRendered && runtime.__healthmdSentenceChoice
+    ? { rendered: runtime.__healthmdSentenceRendered, choose: runtime.__healthmdSentenceChoice }
+    : undefined
+  : NativeModules.HealthMdAutomationSentenceSurface;
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
@@ -49,11 +62,14 @@ function project(frame: string) {
 function Surface(initial: Props) {
   const { revision, frame } = useSyncExternalStore(subscribe, () => latest) ?? initial;
   const projected = project(frame);
-  const bridge = NativeModules.HealthMdAutomationSentenceSurface;
-  useEffect(() => { bridge.rendered(revision, !!projected); }, [bridge, revision, !!projected]);
-  if (!projected?.segments) return null;
+  const accepted = !!projected?.segments;
+  useEffect(() => { bridge?.rendered(revision, accepted); }, [revision, accepted]);
+  if (!bridge || !projected?.segments) return null;
   return <AutomationSentence testID="automation-composer-react-sentence" segments={projected.segments}
-    direction={projected.input.direction} style={{ color: PlatformColor('?android:attr/textColorPrimary'), fontSize: 24 }}
+    direction={projected.input.direction} style={{
+      color: Platform.OS === 'ios' ? PlatformColor('labelColor') : PlatformColor('?android:attr/textColorPrimary'),
+      fontSize: 24,
+    }}
     editing={{ actionLabels: projected.input.actions, onChoice: token => bridge.choose(revision, token) }} />;
 }
 

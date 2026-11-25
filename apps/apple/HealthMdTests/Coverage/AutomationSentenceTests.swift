@@ -26,6 +26,27 @@ final class AutomationSentenceTests: XCTestCase {
         XCTAssertEqual(segments, [.text("{bogus}"), .text(" "), .token(.when, "Daily")])
     }
 
+    #if DEBUG && targetEnvironment(simulator)
+    func testMountedFrameCoalescesNativeTextAroundTheEmphasizedChoice() throws {
+        let sentence = AutomationSentence(
+            values: [.when: "Every Sunday at 5:15 PM", .range: "yesterday"],
+            template: "{when}, write {range}.",
+            emphasis: [.when: "Sunday"]
+        )
+        let frame = try XCTUnwrap(AutomationSentenceSurfaceFrame.encode(sentence, direction: "ltr"))
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(frame.utf8)) as? [String: Any])
+        XCTAssertEqual(body["expected"] as? [[String]], [
+            ["text", "Every "], ["choice", "when", "Sunday"], ["text", " at 5:15 PM, write "],
+            ["choice", "range", "yesterday"], ["text", "."],
+        ])
+        XCTAssertEqual(body["values"] as? [String: String], ["when": "Every Sunday at 5:15 PM", "range": "yesterday"])
+        XCTAssertNil(AutomationSentenceSurfaceFrame.encode(
+            AutomationSentence(values: [.where: String(repeating: "é", count: 9_000)], template: "{where}"),
+            direction: "ltr"
+        ))
+    }
+    #endif
+
     /// A long endpoint URL has no spaces to wrap at; it must wrap inside the offered width
     /// rather than widen the sentence (which pushed whole automation screens off-screen).
     func testLongURLTokenStaysWithinOfferedWidth() {

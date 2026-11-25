@@ -943,11 +943,19 @@
 				"$(SRCROOT)/scripts/package-synthetic-composer-draft.sh",
 				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-automation-composer-draft.ios.js",
 				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-profile-overlap.ios.js",
+				"$(SRCROOT)/typescript-runtime/package.json",
+				"$(SRCROOT)/typescript-runtime/package-lock.json",
+				"$(SRCROOT)/typescript-runtime/metro.config.cjs",
+				"$(SRCROOT)/typescript-runtime/babel.config.cjs",
+				"$(SRCROOT)/typescript-runtime/fixtures/automation-sentence-surface.tsx",
+				"$(SRCROOT)/../../packages/healthmd-typescript/mobile/AutomationSentence.tsx",
+				"$(SRCROOT)/../../packages/healthmd-typescript/src/operations/internal/automation-sentence.ts",
 			);
 			name = "Package Synthetic Composer Draft";
 			outputPaths = (
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-automation-composer-draft.ios.js",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-profile-overlap.ios.js",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-automation-sentence-surface.ios.js",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;

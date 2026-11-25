@@ -1233,7 +1233,7 @@ struct ComposerScreen: View {
                 if dynamicTypeSize.isAccessibilitySize {
                     listLayout(sentence)
                 } else {
-                    AutomationSentenceView(sentence: sentence) { handle($0, profile: profile) }
+                    AutomationSentenceEditorView(sentence: sentence) { handle($0, profile: profile) }
                         // DuoInnerComposeG pads its narrower card by 18.
                         .padding(horizontalSizeClass == .regular ? 18 : 20)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1336,7 +1336,7 @@ struct ComposerScreen: View {
                     if let profile = profileStore.profile(id: profileID) { handle(token, profile: profile) }
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(Self.title(for: token)).glassFont(.caption).foregroundStyle(palette.muted)
+                        Text(token.editorTitle).glassFont(.caption).foregroundStyle(palette.muted)
                         listValue(token, sentence.listValues[token] ?? sentence.values[token] ?? "")
                     }
                     .padding(GlassMetrics.panelPadding)
@@ -1352,17 +1352,6 @@ struct ComposerScreen: View {
             Text(verbatim: value).fontDesign(.monospaced).fontWeight(.semibold).glassFont(.body).foregroundStyle(palette.accent)
         } else {
             Text(value).fontWeight(.semibold).glassFont(.body).foregroundStyle(palette.accent)
-        }
-    }
-
-    private static func title(for token: AutomationSentence.Token) -> String {
-        switch token {
-        case .when: return String(localized: "When")
-        case .range: return String(localized: "Dates")
-        case .metrics: return String(localized: "Metrics")
-        case .where: return String(localized: "Where")
-        case .formats: return String(localized: "Formats")
-        case .note: return String(localized: "Daily note")
         }
     }
 

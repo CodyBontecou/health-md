@@ -18,3 +18,16 @@ package_comparison() {
 
 package_comparison "healthmd-automation-composer-draft.ios.js" "${HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_SHADOW:-NO}"
 package_comparison "healthmd-profile-overlap.ios.js" "${HEALTHMD_SYNTHETIC_PROFILE_OVERLAP_SHADOW:-NO}"
+
+surface="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/healthmd-automation-sentence-surface.ios.js"
+if [ "${CONFIGURATION}" = "Debug-iOS" ] &&
+   [ "${EFFECTIVE_PLATFORM_NAME}" = "-iphonesimulator" ] &&
+   [ "${HEALTHMD_SYNTHETIC_AUTOMATION_SENTENCE_SURFACE:-NO}" = "YES" ]; then
+    runtime="${SRCROOT}/typescript-runtime"
+    test -f "${runtime}/node_modules/metro/package.json"
+    /bin/mkdir -p "$(dirname "${surface}")"
+    npm --prefix "${runtime}" run bundle:sentence-surface -- --platform ios --out "${surface}"
+    test -s "${surface}"
+else
+    /bin/rm -f "${surface}"
+fi

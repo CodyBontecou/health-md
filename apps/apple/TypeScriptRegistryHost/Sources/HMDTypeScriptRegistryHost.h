@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import <UIKit/UIKit.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -30,6 +31,16 @@ typedef void (^HMDRegistryHostCompletion)(NSString *_Nullable exactResponse, NSE
                                      completion:(void (^)(NSString *status))completion
     NS_SWIFT_NAME(compareSyntheticProfileOverlap(_:expected:completion:));
 
+@end
+
+/// Mounts the isolated simulator bundle. Frames and choices are local to this view.
+@interface HMDAutomationSentenceSurface : UIView
++ (BOOL)available;
+- (nullable instancetype)initWithFrameJSON:(NSString *)frameJSON
+                                 rendered:(void (^)(BOOL accepted))rendered
+                                   choice:(void (^)(NSString *token))choice NS_SWIFT_NAME(init(frameJSON:rendered:choice:));
+- (void)updateFrameJSON:(NSString *)frameJSON NS_SWIFT_NAME(update(frameJSON:));
+- (void)close;
 @end
 
 NS_ASSUME_NONNULL_END
