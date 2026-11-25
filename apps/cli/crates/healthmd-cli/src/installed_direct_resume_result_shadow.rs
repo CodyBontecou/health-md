@@ -1,12 +1,6 @@
 //! Compare a native resume result after delivery, using only a bounded receipt.
 
-use std::{
-    ffi::OsString,
-    fs,
-    io::{IsTerminal as _, Write as _},
-    os::unix::fs::{MetadataExt as _, OpenOptionsExt as _},
-    path::Path,
-};
+use std::{ffi::OsString, fs, io::IsTerminal as _, os::unix::fs::MetadataExt as _, path::Path};
 
 use healthmd_client::{job::JobRecord, storage::StorageLayout, v2_job::V2JobRecord};
 use healthmd_protocol::{
@@ -16,7 +10,11 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::{CommandError, CommandOutput, installed_result_comparison::compare_settled, output};
+use crate::{
+    CommandError, CommandOutput,
+    installed_result_comparison::{compare_settled, write_report},
+    output,
+};
 
 include!(env!(
     "HEALTHMD_INSTALLED_DIRECT_RESUME_RESULT_SHADOW_CONFIG"
@@ -168,28 +166,7 @@ impl Observation {
         });
         let verdict =
             compare_settled(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST, frame, &expected).await;
-        report(verdict);
-    }
-}
-
-fn report(verdict: &str) {
-    // JSONL resume already owns stderr for its machine-readable receipt.
-    let root = Path::new(RESULT_REPORT_ROOT);
-    if !root.canonicalize().is_ok_and(|resolved| resolved == root)
-        || !root
-            .symlink_metadata()
-            .is_ok_and(|metadata| metadata.is_dir() && metadata.mode() & 0o077 == 0)
-    {
-        return;
-    }
-    let path = root.join(format!("resume-{}.txt", std::process::id()));
-    if let Ok(mut file) = fs::OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .mode(0o600)
-        .open(path)
-    {
-        let _ = writeln!(file, "{verdict}");
+        write_report(Path::new(RESULT_REPORT_ROOT), "resume", verdict);
     }
 }
 

@@ -1,6 +1,12 @@
 //! Run a sealed comparison after native settlement without leaving a child on interruption.
 
-use std::{path::Path, time::Duration};
+use std::{
+    fs,
+    io::Write as _,
+    os::unix::fs::{MetadataExt as _, OpenOptionsExt as _},
+    path::Path,
+    time::Duration,
+};
 
 use healthmd_client::{ClientError, direct::PrivateAgentDataRunner};
 use serde_json::Value;
@@ -74,5 +80,26 @@ async fn compare(
         Ok(_) => "mismatch",
         Err(ClientError::WaitCancelled) => "skipped",
         Err(_) => "unavailable",
+    }
+}
+
+#[allow(dead_code)]
+pub(super) fn write_report(root: &Path, name: &str, verdict: &str) {
+    // Keep reports out of the public command streams.
+    if !root.canonicalize().is_ok_and(|resolved| resolved == root)
+        || !root
+            .symlink_metadata()
+            .is_ok_and(|metadata| metadata.is_dir() && metadata.mode() & 0o077 == 0)
+    {
+        return;
+    }
+    let path = root.join(format!("{name}-{}.txt", std::process::id()));
+    if let Ok(mut file) = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .mode(0o600)
+        .open(path)
+    {
+        let _ = writeln!(file, "{verdict}");
     }
 }

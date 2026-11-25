@@ -23,6 +23,7 @@ private-mcp-export-result-shadow = ["healthmd-client/private-android-typescript"
 private-mcp-encrypted-fixture = ["private-mcp-export-result-shadow", "healthmd-mcp/private-direct-query-planner", "dep:secrecy"]
 private-direct-resume-planner = ["healthmd-client/private-android-typescript"]
 private-direct-cancellation-shadow = ["healthmd-client/private-android-typescript"]
+private-direct-trust-result-shadow = ["healthmd-client/private-android-typescript"]
 private-codex-setup-shadow = ["healthmd-client/private-android-typescript"]
 private-codex-source-selection-shadow = ["healthmd-client/private-android-typescript"]
 private-oauth-discovery-shadow = ["oauth-resource-server", "healthmd-client/private-android-typescript"]

@@ -141,7 +141,21 @@ mod installed_direct_job_status_shadow;
 ))]
 mod installed_direct_source_status_shadow;
 #[allow(unexpected_cfgs)]
+#[cfg(all(
+    target_os = "macos",
+    target_arch = "aarch64",
+    feature = "private-direct-trust-result-shadow",
+    healthmd_installed_direct_trust_result_shadow
+))]
+mod installed_direct_trust_result_shadow;
+#[allow(unexpected_cfgs)]
 #[cfg(any(
+    all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        feature = "private-direct-trust-result-shadow",
+        healthmd_installed_direct_trust_result_shadow
+    ),
     all(
         any(
             all(target_os = "macos", target_arch = "aarch64"),
@@ -1633,9 +1647,28 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let error_context = guidance::ErrorContext::from_cli(&cli);
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        target_os = "macos",
+        target_arch = "aarch64",
+        feature = "private-direct-trust-result-shadow",
+        healthmd_installed_direct_trust_result_shadow
+    ))]
+    let trust_result = installed_direct_trust_result_shadow::Observation::admit(&cli);
     let mut resume_result = ResumeResultObservation::default();
     match run(cli, &error_context, &mut resume_result).await {
         Ok(success) => {
+            #[allow(unexpected_cfgs)]
+            #[cfg(all(
+                target_os = "macos",
+                target_arch = "aarch64",
+                feature = "private-direct-trust-result-shadow",
+                healthmd_installed_direct_trust_result_shadow
+            ))]
+            let trust_document = match (&trust_result, &success.output) {
+                (Some(observation), CommandOutput::Json(value)) => Some((observation, value.clone())),
+                _ => None,
+            };
             #[allow(unexpected_cfgs)]
             #[cfg(all(
                 any(
@@ -1678,11 +1711,32 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
             if let (Some(observation), Some(delivery)) = (&resume_result, delivery) {
                 observation.observe_delivery(delivery, success.exit_code).await;
             }
+            #[allow(unexpected_cfgs)]
+            #[cfg(all(
+                target_os = "macos",
+                target_arch = "aarch64",
+                feature = "private-direct-trust-result-shadow",
+                healthmd_installed_direct_trust_result_shadow
+            ))]
+            if let Some((observation, document)) = trust_document {
+                observation.observe(&document, output_mode, success.exit_code, "success").await;
+            }
             ExitCode::from(success.exit_code)
         }
         Err(error) => {
             let value = guidance::command_error(&error, &error_context);
-            emit_command_failure(&value, &error, output_mode, &resume_result).await;
+            #[allow(unused_variables)]
+            let emitted = emit_command_failure(&value, &error, output_mode, &resume_result).await;
+            #[allow(unexpected_cfgs)]
+            #[cfg(all(
+                target_os = "macos",
+                target_arch = "aarch64",
+                feature = "private-direct-trust-result-shadow",
+                healthmd_installed_direct_trust_result_shadow
+            ))]
+            if emitted && let Some(observation) = trust_result {
+                observation.observe(&value, output_mode, 1, error.code).await;
+            }
             ExitCode::from(1)
         }
     }
@@ -1693,9 +1747,9 @@ async fn emit_command_failure(
     #[allow(unused_variables)] error: &CommandError,
     mode: output::OutputMode,
     #[allow(unused_variables)] resume_result: &ResumeResultObservation,
-) {
+) -> bool {
     if write_value_stdout(value, mode).is_err() {
-        return;
+        return false;
     }
     #[allow(unexpected_cfgs)]
     #[cfg(all(
@@ -1714,6 +1768,7 @@ async fn emit_command_failure(
     if let Some(observation) = resume_result {
         observation.observe_failure(error, value, mode).await;
     }
+    true
 }
 
 async fn run(
