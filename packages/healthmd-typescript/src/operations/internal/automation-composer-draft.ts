@@ -3,6 +3,28 @@ export interface AutomationComposerDraft<MetricKey extends string | number = str
   readonly note?: boolean;
 }
 
+export interface SavedAutomationComposerChoices<MetricKey extends string | number> {
+  readonly fields: ReadonlyMap<MetricKey, Readonly<{ enabled: boolean; canEnable: boolean }>>;
+  readonly note: Readonly<{ enabled: boolean; only?: boolean }>;
+}
+
+/** Apply staged overrides to current native choices without opening or saving a profile. */
+export function applyAutomationComposerDraft<MetricKey extends string | number>(
+  draft: AutomationComposerDraft<MetricKey>,
+  saved: SavedAutomationComposerChoices<MetricKey>,
+) {
+  const fields = new Map<MetricKey, boolean>();
+  for (const [key, { enabled, canEnable }] of saved.fields) {
+    const staged = draft.fields.get(key);
+    fields.set(key, staged !== undefined && (!staged || canEnable) ? staged : enabled);
+  }
+  const note = {
+    enabled: draft.note ?? saved.note.enabled,
+    ...(saved.note.only === undefined ? {} : { only: draft.note === false ? false : saved.note.only }),
+  };
+  return { fields, note };
+}
+
 export function isAutomationComposerDraftEmpty(draft: AutomationComposerDraft<string | number>): boolean {
   return draft.fields.size === 0 && draft.note === undefined;
 }

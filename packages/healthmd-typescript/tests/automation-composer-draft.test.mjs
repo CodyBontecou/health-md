@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import {
+  applyAutomationComposerDraft,
   isAutomationComposerDraftEmpty,
   toggleAutomationComposerField,
   toggleAutomationComposerNote,
@@ -20,6 +22,16 @@ const steps = [
   { saved: false, fields: [], note: true },
   { saved: false, fields: [] },
 ];
+
+const bundlePath = new URL(
+  '../build/automation-composer-draft-host-conformance/automation-composer-draft-host.js', import.meta.url,
+);
+
+function loadComposerHost() {
+  const sandbox = {};
+  runInNewContext(readFileSync(bundlePath, 'utf8'), sandbox);
+  return sandbox.HealthMdAutomationComposerDraftHost;
+}
 
 test('composer draft matches Swift and Kotlin when saved choices change during editing', () => {
   const emptyDraft = { fields: new Map() };
@@ -42,12 +54,7 @@ test('composer draft matches Swift and Kotlin when saved choices change during e
 });
 
 test('closed composer host uses bounded snapshot keys and accepts the next choice after a refusal', () => {
-  const source = readFileSync(new URL(
-    '../build/automation-composer-draft-host-conformance/automation-composer-draft-host.js', import.meta.url,
-  ), 'utf8');
-  const sandbox = {};
-  runInNewContext(source, sandbox);
-  const host = sandbox.HealthMdAutomationComposerDraftHost;
+  const host = loadComposerHost();
   assert.deepEqual(Object.keys(host), ['execute']);
   const keys = new Map([['alpha', 0], ['beta', 1]]);
   let priorFields = [];
@@ -72,4 +79,44 @@ test('closed composer host uses bounded snapshot keys and accepts the next choic
     assert.throws(() => host.execute(invalid), /automation_composer_draft_request_rejected/);
   }
   assert.equal(host.execute('[[[1,false],[0,true]],null,null,true]'), '[[[0,true],[1,false]],false,false]');
+});
+
+test('composer applies staged choices over the latest saved profile on each native platform', () => {
+  const fixture = readFileSync(new URL('./fixtures/automation-composer-apply-native-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(fixture).digest('hex'), 'f1a402ee0a6f687586b98b436e162604b5e0692ebad8fbbf115b573380ab4c9b');
+  const host = loadComposerHost();
+  const { cases } = JSON.parse(fixture);
+  for (const { name, request, result } of cases) {
+    const [, stagedFields, stagedNote, savedFields, [enabled, only]] = request;
+    const draft = { fields: new Map(stagedFields), ...(stagedNote === null ? {} : { note: stagedNote }) };
+    const fields = new Map(savedFields.map(([key, enabled, canEnable]) => [key, Object.freeze({ enabled, canEnable })]));
+    const saved = { fields, note: Object.freeze(only === null ? { enabled } : { enabled, only }) };
+    const applied = applyAutomationComposerDraft(draft, saved);
+    assert.deepEqual([...applied.fields], result[0], name);
+    assert.deepEqual(applied.note, only === null ? { enabled: result[1][0] } :
+      { enabled: result[1][0], only: result[1][1] }, name);
+    assert.deepEqual([...draft.fields], stagedFields, name);
+    assert.deepEqual([...saved.fields].map(([key, value]) => [key, value.enabled, value.canEnable]), savedFields, name);
+    assert.equal(host.execute(JSON.stringify(request)), JSON.stringify(result), name);
+  }
+});
+
+test('closed composer application enforces numeric scope and preserves omitted platform choices', () => {
+  const host = loadComposerHost();
+  const full = Array.from({ length: 512 }, (_, key) => [key, false, true]);
+  for (const request of [
+    ['apply', [], null, [], [false]],
+    ['apply', [[1, true], [1, false]], null, [], [false, null]],
+    ['apply', [], null, [[0, true, true], [0, false, false]], [true, false]],
+    ['apply', [], null, [[0, true, true, false]], [true, false]],
+    ['apply', [], null, [[0, true, null]], [true, false]],
+    ['apply', [], null, [], [true, 'false']],
+    ['apply', [], null, [[-1, true, true]], [false, false]],
+    ['apply', [], null, [...full, [512, true, true]], [true, null]],
+  ]) {
+    assert.throws(() => host.execute(JSON.stringify(request)), /automation_composer_draft_request_rejected/);
+  }
+  const response = host.execute(JSON.stringify(['apply', [[511, true]], null, full.toReversed(), [true, null]]));
+  const fields = full.map(([key]) => [key, key === 511]);
+  assert.equal(response, JSON.stringify([fields, [true, null]]));
 });

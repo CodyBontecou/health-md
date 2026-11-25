@@ -9,9 +9,23 @@ default: throw new Error("host_unavailable");
 } }
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.applyAutomationComposerDraft = applyAutomationComposerDraft;
 exports.isAutomationComposerDraftEmpty = isAutomationComposerDraftEmpty;
 exports.toggleAutomationComposerField = toggleAutomationComposerField;
 exports.toggleAutomationComposerNote = toggleAutomationComposerNote;
+/** Apply staged overrides to current native choices without opening or saving a profile. */
+function applyAutomationComposerDraft(draft, saved) {
+    const fields = new Map();
+    for (const [key, { enabled, canEnable }] of saved.fields) {
+        const staged = draft.fields.get(key);
+        fields.set(key, staged !== undefined && (!staged || canEnable) ? staged : enabled);
+    }
+    const note = {
+        enabled: draft.note ?? saved.note.enabled,
+        ...(saved.note.only === undefined ? {} : { only: draft.note === false ? false : saved.note.only }),
+    };
+    return { fields, note };
+}
 function isAutomationComposerDraftEmpty(draft) {
     return draft.fields.size === 0 && draft.note === undefined;
 }
@@ -53,7 +67,47 @@ function reject() {
 function isMetricKey(value) {
     return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
-/** Closed comparison of one toggle on projected native choices. No settings are accepted. */
+function optionalBoolean(value) {
+    return value === null || typeof value === 'boolean';
+}
+function projectedDraft(rows, note) {
+    if (!Array.isArray(rows) || rows.length > maximumStagedFields || !optionalBoolean(note))
+        reject();
+    const fields = new Map();
+    for (const pair of rows) {
+        if (!Array.isArray(pair) || pair.length !== 2)
+            reject();
+        const [key, value] = pair;
+        if (!isMetricKey(key) || typeof value !== 'boolean' || fields.has(key))
+            reject();
+        fields.set(key, value);
+    }
+    return note === null ? { fields } : { fields, note };
+}
+function compareApplication(decoded) {
+    if (decoded.length !== 5)
+        reject();
+    const [, stagedFields, stagedNote, savedFields, savedNote] = decoded;
+    const draft = projectedDraft(stagedFields, stagedNote);
+    if (!Array.isArray(savedFields) || savedFields.length > maximumStagedFields ||
+        !Array.isArray(savedNote) || savedNote.length !== 2)
+        reject();
+    const [enabled, only] = savedNote;
+    if (typeof enabled !== 'boolean' || !optionalBoolean(only))
+        reject();
+    const fields = new Map();
+    for (const row of savedFields) {
+        if (!Array.isArray(row) || row.length !== 3)
+            reject();
+        const [key, enabled, canEnable] = row;
+        if (!isMetricKey(key) || typeof enabled !== 'boolean' || typeof canEnable !== 'boolean' || fields.has(key))
+            reject();
+        fields.set(key, { enabled, canEnable });
+    }
+    const result = (0, automation_composer_draft_js_1.applyAutomationComposerDraft)(draft, { fields, note: only === null ? { enabled } : { enabled, only } });
+    return JSON.stringify([[...result.fields].sort(([a], [b]) => a - b), [result.note.enabled, result.note.only ?? null]]);
+}
+/** Compare a toggle or application using projected native choices and local metric keys. */
 function compareAutomationComposerDraft(request) {
     if (typeof request !== 'string' || request.length > maximumRequestLength)
         reject();
@@ -64,23 +118,16 @@ function compareAutomationComposerDraft(request) {
     catch {
         reject();
     }
-    if (!Array.isArray(decoded) || decoded.length !== 4)
+    if (!Array.isArray(decoded))
+        reject();
+    if (decoded[0] === 'apply')
+        return compareApplication(decoded);
+    if (decoded.length !== 4)
         reject();
     const [stagedFields, stagedNote, metricKey, saved] = decoded;
-    if (!Array.isArray(stagedFields) || stagedFields.length > maximumStagedFields
-        || (stagedNote !== null && typeof stagedNote !== 'boolean')
-        || (metricKey !== null && !isMetricKey(metricKey)) || typeof saved !== 'boolean')
+    if ((metricKey !== null && !isMetricKey(metricKey)) || typeof saved !== 'boolean')
         reject();
-    const fields = new Map();
-    for (const pair of stagedFields) {
-        if (!Array.isArray(pair) || pair.length !== 2)
-            reject();
-        const [key, value] = pair;
-        if (!isMetricKey(key) || typeof value !== 'boolean' || fields.has(key))
-            reject();
-        fields.set(key, value);
-    }
-    const draft = stagedNote === null ? { fields } : { fields, note: stagedNote };
+    const draft = projectedDraft(stagedFields, stagedNote);
     const next = metricKey === null
         ? (0, automation_composer_draft_js_1.toggleAutomationComposerNote)(draft, saved)
         : (0, automation_composer_draft_js_1.toggleAutomationComposerField)(draft, metricKey, saved);

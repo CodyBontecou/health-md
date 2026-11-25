@@ -1,0 +1,16 @@
+{"cases":[
+  {"name":"empty-draft","native":["apple","android"],"request":["apply",[],null,[[0,true,true],[1,false,true]],[false,null]],"result":[[[0,true],[1,false]],[false,null]]},
+  {"name":"merge-with-latest-save","native":["apple","android"],"request":["apply",[[0,false],[1,true]],null,[[0,true,true],[1,false,true],[2,true,true]],[true,null]],"result":[[[0,false],[1,true],[2,true]],[true,null]]},
+  {"name":"override-external-edit","native":["apple","android"],"request":["apply",[[0,true]],null,[[0,false,true],[3,false,true]],[false,null]],"result":[[[0,true],[3,false]],[false,null]]},
+  {"name":"same-as-latest","native":["apple","android"],"request":["apply",[[0,true],[1,false]],null,[[0,true,true],[1,false,true],[3,true,true]],[false,null]],"result":[[[0,true],[1,false],[3,true]],[false,null]]},
+  {"name":"note-off","native":["apple","android"],"request":["apply",[],false,[[2,true,true]],[true,null]],"result":[[[2,true]],[false,null]]},
+  {"name":"note-on","native":["apple","android"],"request":["apply",[],true,[[2,true,true]],[false,null]],"result":[[[2,true]],[true,null]]},
+  {"name":"unknown-staged-metric","native":["apple","android"],"request":["apply",[[9,true],[4,false]],null,[[2,true,true]],[false,null]],"result":[[[2,true]],[false,null]]},
+  {"name":"no-saved-fields","native":["apple","android"],"request":["apply",[[5,true]],true,[],[false,null]],"result":[[],[true,null]]},
+  {"name":"apple-notes-only-clear","native":["apple"],"request":["apply",[[0,true]],false,[[0,false,true],[1,true,true]],[true,true]],"result":[[[0,true],[1,true]],[false,false]]},
+  {"name":"apple-notes-only-preserve","native":["apple"],"request":["apply",[],null,[],[false,true]],"result":[[],[false,true]]},
+  {"name":"apple-notes-only-explicit-enable","native":["apple"],"request":["apply",[],true,[],[false,true]],"result":[[],[true,true]]},
+  {"name":"apple-already-off-explicit-disable","native":["apple"],"request":["apply",[],false,[],[false,true]],"result":[[],[false,false]]},
+  {"name":"apple-cannot-enable-pending","native":["apple"],"request":["apply",[[0,true],[1,false]],null,[[0,false,false],[1,true,false],[2,true,true]],[true,false]],"result":[[[0,false],[1,false],[2,true]],[true,false]]},
+  {"name":"apple-retains-enabled-pending","native":["apple"],"request":["apply",[[0,true]],null,[[0,true,false]],[true,false]],"result":[[[0,true]],[true,false]]}
+]}

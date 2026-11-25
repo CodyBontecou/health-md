@@ -1,4 +1,5 @@
 import {
+  applyAutomationComposerDraft,
   isAutomationComposerDraftEmpty,
   toggleAutomationComposerField,
   toggleAutomationComposerNote,
@@ -16,7 +17,42 @@ function isMetricKey(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
-/** Closed comparison of one toggle on projected native choices. No settings are accepted. */
+function optionalBoolean(value: unknown): value is boolean | null {
+  return value === null || typeof value === 'boolean';
+}
+
+function projectedDraft(rows: unknown, note: unknown): AutomationComposerDraft<number> {
+  if (!Array.isArray(rows) || rows.length > maximumStagedFields || !optionalBoolean(note)) reject();
+  const fields = new Map<number, boolean>();
+  for (const pair of rows) {
+    if (!Array.isArray(pair) || pair.length !== 2) reject();
+    const [key, value] = pair;
+    if (!isMetricKey(key) || typeof value !== 'boolean' || fields.has(key)) reject();
+    fields.set(key, value);
+  }
+  return note === null ? { fields } : { fields, note };
+}
+
+function compareApplication(decoded: readonly unknown[]): string {
+  if (decoded.length !== 5) reject();
+  const [, stagedFields, stagedNote, savedFields, savedNote] = decoded;
+  const draft = projectedDraft(stagedFields, stagedNote);
+  if (!Array.isArray(savedFields) || savedFields.length > maximumStagedFields ||
+      !Array.isArray(savedNote) || savedNote.length !== 2) reject();
+  const [enabled, only] = savedNote;
+  if (typeof enabled !== 'boolean' || !optionalBoolean(only)) reject();
+  const fields = new Map<number, { enabled: boolean; canEnable: boolean }>();
+  for (const row of savedFields) {
+    if (!Array.isArray(row) || row.length !== 3) reject();
+    const [key, enabled, canEnable] = row;
+    if (!isMetricKey(key) || typeof enabled !== 'boolean' || typeof canEnable !== 'boolean' || fields.has(key)) reject();
+    fields.set(key, { enabled, canEnable });
+  }
+  const result = applyAutomationComposerDraft(draft, { fields, note: only === null ? { enabled } : { enabled, only } });
+  return JSON.stringify([[...result.fields].sort(([a], [b]) => a - b), [result.note.enabled, result.note.only ?? null]]);
+}
+
+/** Compare a toggle or application using projected native choices and local metric keys. */
 export function compareAutomationComposerDraft(request: unknown): string {
   if (typeof request !== 'string' || request.length > maximumRequestLength) reject();
   let decoded: unknown;
@@ -25,21 +61,12 @@ export function compareAutomationComposerDraft(request: unknown): string {
   } catch {
     reject();
   }
-  if (!Array.isArray(decoded) || decoded.length !== 4) reject();
+  if (!Array.isArray(decoded)) reject();
+  if (decoded[0] === 'apply') return compareApplication(decoded);
+  if (decoded.length !== 4) reject();
   const [stagedFields, stagedNote, metricKey, saved] = decoded;
-  if (!Array.isArray(stagedFields) || stagedFields.length > maximumStagedFields
-    || (stagedNote !== null && typeof stagedNote !== 'boolean')
-    || (metricKey !== null && !isMetricKey(metricKey)) || typeof saved !== 'boolean') reject();
-
-  const fields = new Map<number, boolean>();
-  for (const pair of stagedFields) {
-    if (!Array.isArray(pair) || pair.length !== 2) reject();
-    const [key, value] = pair;
-    if (!isMetricKey(key) || typeof value !== 'boolean' || fields.has(key)) reject();
-    fields.set(key, value);
-  }
-
-  const draft: AutomationComposerDraft<number> = stagedNote === null ? { fields } : { fields, note: stagedNote };
+  if ((metricKey !== null && !isMetricKey(metricKey)) || typeof saved !== 'boolean') reject();
+  const draft = projectedDraft(stagedFields, stagedNote);
   const next = metricKey === null
     ? toggleAutomationComposerNote(draft, saved)
     : toggleAutomationComposerField(draft, metricKey, saved);
