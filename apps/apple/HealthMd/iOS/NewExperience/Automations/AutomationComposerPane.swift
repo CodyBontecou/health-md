@@ -143,6 +143,9 @@ struct AutomationComposerPane: View {
         .task(id: sentence.rangeComparison) {
             SyntheticComposerDraftObserver.observeRange(sentence.rangeComparison)
         }
+        .task(id: sentence.timingComparison) {
+            SyntheticComposerDraftObserver.observeTiming(sentence.timingComparison, summary: false)
+        }
         .task(id: draftSettings) {
             SyntheticComposerDraftObserver.observeApplication(
                 draft: staged, saved: profile.settings, effective: draftSettings, phase: .preview

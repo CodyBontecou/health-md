@@ -9,8 +9,9 @@ enum SyntheticComposerDraftObserver {
         && Bundle.main.url(forResource: "healthmd-automation-composer-draft.ios", withExtension: "js") != nil
     private static let log = Logger(subsystem: "com.healthmd", category: "ComposerDraftShadow")
     enum Phase: String {
-        case toggle, preview, save, output, range
+        case toggle, preview, save, output, range, timing
         case summaryRange = "summary-range"
+        case summaryTiming = "summary-timing"
     }
     private static var comparing: Set<Phase> = []
 
@@ -53,6 +54,12 @@ enum SyntheticComposerDraftObserver {
     static func observeSummaryRange(_ comparison: ComposerDraftComparison?) {
         guard enabled, !comparing.contains(.summaryRange), let comparison else { return }
         compare(comparison, phase: .summaryRange)
+    }
+
+    static func observeTiming(_ comparison: ComposerDraftComparison?, summary: Bool) {
+        let phase: Phase = summary ? .summaryTiming : .timing
+        guard enabled, !comparing.contains(phase), let comparison else { return }
+        compare(comparison, phase: phase)
     }
 
     private static func compare(_ comparison: ComposerDraftComparison, phase: Phase) {

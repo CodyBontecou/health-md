@@ -61,6 +61,8 @@ class ProfileSchedulesViewModel @Inject constructor(
 
     internal fun observeSummaryRange(comparison: ComposerDraftComparison) = draftShadow.observeSummaryRange(comparison)
 
+    internal fun observeSummaryTiming(comparison: ComposerDraftComparison) = draftShadow.observeTiming(comparison, summary = true)
+
     init {
         viewModelScope.launch {
             combine(

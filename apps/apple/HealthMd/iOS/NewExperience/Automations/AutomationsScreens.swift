@@ -864,6 +864,9 @@ struct AutomationDetailScreen: View {
         .task(id: sentence.rangeComparison) {
             SyntheticComposerDraftObserver.observeSummaryRange(sentence.rangeComparison)
         }
+        .task(id: sentence.timingComparison) {
+            SyntheticComposerDraftObserver.observeTiming(sentence.timingComparison, summary: true)
+        }
         #endif
         .background(palette.bg.ignoresSafeArea())
         .navigationTitle(profile.name)
@@ -1173,6 +1176,9 @@ struct ComposerScreen: View {
         }
         .task(id: sentence.rangeComparison) {
             SyntheticComposerDraftObserver.observeRange(sentence.rangeComparison)
+        }
+        .task(id: sentence.timingComparison) {
+            SyntheticComposerDraftObserver.observeTiming(sentence.timingComparison, summary: false)
         }
         .task(id: draftSettings) {
             SyntheticComposerDraftObserver.observeApplication(

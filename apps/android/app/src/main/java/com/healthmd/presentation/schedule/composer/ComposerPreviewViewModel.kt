@@ -82,6 +82,8 @@ class ComposerPreviewViewModel @Inject constructor(
 
     internal fun observeRange(comparison: ComposerDraftComparison) = draftShadow.observeRange(comparison)
 
+    internal fun observeTiming(comparison: ComposerDraftComparison) = draftShadow.observeTiming(comparison, summary = false)
+
     private suspend fun render(settings: ExportSettings): ComposerPreviewState {
         if (settings.exportMode == ExportMode.RAW_SNAPSHOT) return ComposerPreviewState.RangeArtifactOnly
         val date = ComposerSentence.previewDate(LocalDate.now())

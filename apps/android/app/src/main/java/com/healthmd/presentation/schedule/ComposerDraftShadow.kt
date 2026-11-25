@@ -19,6 +19,7 @@ import org.json.JSONObject
 internal class ComposerDraftShadow(private val context: Context, private val scope: CoroutineScope) {
     enum class Phase(val label: String) {
         TOGGLE("toggle"), PREVIEW("preview"), SAVE("save"), OUTPUT("output"), RANGE("range"), SUMMARY_RANGE("summary-range"),
+        TIMING("timing"), SUMMARY_TIMING("summary-timing"),
     }
 
     val enabled: Boolean get() = BuildConfig.COMPOSER_DRAFT_SHADOW && TestMode.isActive
@@ -36,6 +37,9 @@ internal class ComposerDraftShadow(private val context: Context, private val sco
     fun observeRange(comparison: ComposerDraftComparison) = observe(Phase.RANGE) { comparison }
 
     fun observeSummaryRange(comparison: ComposerDraftComparison) = observe(Phase.SUMMARY_RANGE) { comparison }
+
+    fun observeTiming(comparison: ComposerDraftComparison, summary: Boolean) =
+        observe(if (summary) Phase.SUMMARY_TIMING else Phase.TIMING) { comparison }
 
     private inline fun observe(phase: Phase, project: () -> ComposerDraftComparison?) {
         if (!enabled || comparisons[phase]?.isActive == true) return

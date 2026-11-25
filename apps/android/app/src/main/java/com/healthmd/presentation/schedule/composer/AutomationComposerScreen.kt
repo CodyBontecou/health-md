@@ -199,6 +199,7 @@ fun AutomationComposerScreen(
                 settings, row.entry, destination, summary = false,
                 onOutputComparison = if (previewViewModel.sentenceComparisonEnabled) previewViewModel::observeOutput else null,
                 onRangeComparison = if (previewViewModel.sentenceComparisonEnabled) previewViewModel::observeRange else null,
+                onTimingComparison = if (previewViewModel.sentenceComparisonEnabled) previewViewModel::observeTiming else null,
             )
             val sentence: @Composable () -> Unit = {
                 if (listLayout) {

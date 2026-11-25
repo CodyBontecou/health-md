@@ -24,6 +24,9 @@ import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 
 /** Token values of an automation's sentence, and the part of a value that is the choice. */
 internal data class ComposerValues(val values: Map<ComposerToken, String>, val emphasis: Map<ComposerToken, String>)
@@ -42,6 +45,7 @@ internal fun automationSentenceValues(
     summary: Boolean,
     onOutputComparison: ((ComposerDraftComparison) -> Unit)? = null,
     onRangeComparison: ((ComposerDraftComparison) -> Unit)? = null,
+    onTimingComparison: ((ComposerDraftComparison) -> Unit)? = null,
 ): ComposerValues {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
@@ -50,6 +54,8 @@ internal fun automationSentenceValues(
         LocalTime.of(it.hour, it.minute).format(DateTimeFormatter.ofPattern(pattern, locale))
     }.orEmpty()
     val refreshes = summary && entry?.isEnabled == true && entry.todayRefreshEnabled
+    val whenKind = ComposerSentence.whenKind(entry)
+    val period = entry?.takeIf { whenKind == ComposerWhenKind.DAILY }?.let { ComposerDayPeriod.of(it.hour) }
     var emphasis: String? = clock.takeIf { it.isNotEmpty() }
     val whenText = when {
         refreshes -> {
@@ -61,10 +67,10 @@ internal fun automationSentenceValues(
                 pluralStringResource(R.plurals.automation_refresh_every_hours, minutes / 60, minutes / 60)
             }
         }
-        else -> when (ComposerSentence.whenKind(entry)) {
+        else -> when (whenKind) {
             ComposerWhenKind.MANUAL -> stringResource(R.string.composer_when_manual)
             ComposerWhenKind.DAILY -> stringResource(
-                when (ComposerDayPeriod.of(requireNotNull(entry).hour)) {
+                when (requireNotNull(period)) {
                     ComposerDayPeriod.MORNING -> R.string.composer_when_morning
                     ComposerDayPeriod.AFTERNOON -> R.string.composer_when_afternoon
                     ComposerDayPeriod.EVENING -> R.string.composer_when_evening
@@ -92,6 +98,11 @@ internal fun automationSentenceValues(
                 )
             }
         }
+    }
+    if (onTimingComparison != null) {
+        val emphasizesClock = emphasis?.let { it in whenText } == true
+        val comparison = timingComparison(entry, summary, refreshes, whenKind, period, emphasizesClock)
+        if (comparison != null) LaunchedEffect(comparison) { onTimingComparison(comparison) }
     }
     val days = ComposerSentence.rangeDays(entry)
     val range = when {
@@ -144,6 +155,40 @@ internal fun automationSentenceValues(
     return ComposerValues(values, emphasis = emphasis?.let { mapOf(ComposerToken.WHEN to it) } ?: emptyMap())
 }
 
+private fun timingComparison(
+    entry: ScheduledProfileEntry?,
+    summary: Boolean,
+    refreshes: Boolean,
+    kind: ComposerWhenKind,
+    period: ComposerDayPeriod?,
+    emphasizesClock: Boolean,
+): ComposerDraftComparison? {
+    val frame = entry?.let {
+        JsonArray(listOf(
+            JsonPrimitive(it.hour), JsonPrimitive(it.weekdayIso), JsonPrimitive(it.isEnabled),
+            if (it.todayRefreshEnabled) JsonPrimitive(it.todayRefreshMinutes) else JsonNull,
+            JsonNull, JsonPrimitive(it.cadenceUnit.name.lowercase()), JsonPrimitive(it.cadenceValue),
+        ))
+    }
+    val detail = when {
+        refreshes -> JsonPrimitive(if (requireNotNull(entry).todayRefreshMinutes < 60) "minute" else "hour")
+        kind == ComposerWhenKind.DAILY -> JsonPrimitive(requireNotNull(period).name.lowercase())
+        kind == ComposerWhenKind.WEEKLY -> JsonPrimitive(requireNotNull(entry).weekdayIso)
+        kind == ComposerWhenKind.CUSTOM -> JsonPrimitive(requireNotNull(entry).cadenceUnit.name.lowercase())
+        else -> JsonNull
+    }
+    val count = when {
+        refreshes -> requireNotNull(entry).todayRefreshMinutes.let { if (it < 60) it else it / 60 }
+        kind == ComposerWhenKind.CUSTOM -> requireNotNull(entry).cadenceValue
+        else -> null
+    }
+    val native = JsonArray(listOf(
+        JsonPrimitive(if (refreshes) "refresh" else kind.name.lowercase()), JsonPrimitive(false),
+        JsonPrimitive(if (emphasizesClock) "clock" else "none"), detail, count?.let(::JsonPrimitive) ?: JsonNull,
+    ))
+    return ComposerDraftComparison.projectTiming(summary, frame, native)
+}
+
 /** The read-only summary sentence of cards and the detail, its choices in [tokenStyle]. */
 @Composable
 internal fun automationSummary(
@@ -153,8 +198,9 @@ internal fun automationSummary(
     sends: Boolean,
     tokenStyle: SpanStyle,
     onRangeComparison: ((ComposerDraftComparison) -> Unit)? = null,
+    onTimingComparison: ((ComposerDraftComparison) -> Unit)? = null,
 ): AnnotatedString {
-    val values = automationSentenceValues(settings, entry, destination, summary = true)
+    val values = automationSentenceValues(settings, entry, destination, summary = true, onTimingComparison = onTimingComparison)
     val today = values.values[ComposerToken.RANGE] == stringResource(R.string.automation_range_today)
     val multiDay = !today && ComposerSentence.isMultiDay(entry)
     if (onRangeComparison != null) {

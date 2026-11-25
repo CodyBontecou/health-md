@@ -148,6 +148,14 @@ internal data class ComposerDraftComparison(val request: String, val expected: S
             return bounded(request, expected)
         }
 
+        fun projectTiming(summary: Boolean, frame: JsonArray?, native: JsonArray): ComposerDraftComparison? {
+            val request = JsonArray(listOf(
+                JsonPrimitive("timing"), JsonPrimitive(if (summary) "summary" else "composer"),
+                JsonPrimitive("android"), frame ?: JsonNull,
+            )).toString()
+            return bounded(request, native.toString())
+        }
+
         private fun bounded(request: String, expected: String): ComposerDraftComparison? =
             if (request.length <= 1024 && request.encodeToByteArray().size <= 1024) ComposerDraftComparison(request, expected) else null
     }

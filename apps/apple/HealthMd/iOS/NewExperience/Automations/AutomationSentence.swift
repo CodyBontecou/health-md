@@ -22,6 +22,7 @@ struct AutomationSentence: Equatable {
     #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
     var outputComparison: ComposerDraftComparison?
     var rangeComparison: ComposerDraftComparison?
+    var timingComparison: ComposerDraftComparison?
     #endif
 
     /// The editable sentence. Keep every `{token}` in each translation.
@@ -233,6 +234,9 @@ struct AutomationSentence: Equatable {
             observed.rangeComparison = ComposerDraftComparison.projectRange(
                 entry: entry, displayedDays: range.dayCount, summary: style == .summary, displayedToday: range.isToday
             )
+            observed.timingComparison = ComposerDraftComparison.projectTiming(
+                entry: entry, summary: style == .summary, native: when
+            )
             if style == .composer {
                 observed.outputComparison = ComposerDraftComparison.projectOutput(
                     metricCount: metricCount, availableMetricCount: availableMetricCount, formats: sortedFormats,
@@ -250,7 +254,7 @@ struct AutomationSentence: Equatable {
     // MARK: - When
 
     /// The time of day a daily run names: "Every morning at 7:30".
-    enum DayPeriod: Equatable {
+    enum DayPeriod: String {
         case morning, afternoon, evening, night
 
         init(hour: Int) {
@@ -264,9 +268,19 @@ struct AutomationSentence: Equatable {
     }
 
     struct When: Equatable {
+        enum Timing: Equatable {
+            case manual
+            case daily(DayPeriod)
+            case weekly(Int)
+            case custom(ScheduleIntervalUnit, Int)
+            case refresh(Int)
+        }
+
         let text: String
         let emphasis: String?
         let listText: String
+        let timing: Timing
+        var paused = false
 
         static func make(_ entry: ScheduledExportEntry?, style: Style, locale: Locale, calendar: Calendar) -> When {
             let when = scheduled(entry, style: style, locale: locale, calendar: calendar)
@@ -276,7 +290,9 @@ struct AutomationSentence: Equatable {
             return When(
                 text: String(localized: "Paused · \(when.text)"),
                 emphasis: paused,
-                listText: String(localized: "Paused · \(when.listText)")
+                listText: String(localized: "Paused · \(when.listText)"),
+                timing: when.timing,
+                paused: true
             )
         }
 
@@ -288,30 +304,31 @@ struct AutomationSentence: Equatable {
         ) -> When {
             guard let entry else {
                 let text = String(localized: "On demand")
-                return When(text: text, emphasis: nil, listText: text)
+                return When(text: text, emphasis: nil, listText: text, timing: .manual)
             }
             // A Today Refresh card leads with its refresh cadence: "Every 2 hours, send today".
             if style == .summary, entry.todayRefreshEnabled {
                 let text = ExportSchedule.todayRefreshLabel(entry.todayRefreshMinutes)
                 let emphasis = text.firstIndex(where: \.isNumber).map { String(text[$0...]) }
-                return When(text: text, emphasis: emphasis, listText: text)
+                return When(text: text, emphasis: emphasis, listText: text, timing: .refresh(entry.todayRefreshMinutes))
             }
             let cadence = ExportProfileCadenceSummary.from(entry, locale: locale, calendar: calendar)
             if let interval = cadence.customInterval, let unit = cadence.customUnit {
                 let text = ScheduleDisplayCopy.cadence(count: interval, unit: unit, at: cadence.timeLabel)
-                return When(text: text, emphasis: cadence.timeLabel, listText: text)
+                return When(text: text, emphasis: cadence.timeLabel, listText: text, timing: .custom(unit, interval))
             }
             if let weekday = cadence.weekdayIndex {
                 let name = ExportProfileCadenceSummary.weekdayName(weekday, locale: locale)
                 let text = String(localized: "Every \(name) at \(cadence.timeLabel)")
-                return When(text: text, emphasis: name, listText: text)
+                return When(text: text, emphasis: name, listText: text, timing: .weekly(weekday))
             }
             let clock = AutomationSentence.clockTime(
                 hour: entry.preferredHour, minute: entry.preferredMinute, locale: locale, calendar: calendar
             )
             let text: String
             let listText: String
-            switch DayPeriod(hour: entry.preferredHour) {
+            let period = DayPeriod(hour: entry.preferredHour)
+            switch period {
             case .morning:
                 text = String(localized: "Every morning at \(clock)")
                 listText = String(localized: "Every morning, \(clock)")
@@ -325,7 +342,7 @@ struct AutomationSentence: Equatable {
                 text = String(localized: "Every night at \(clock)")
                 listText = String(localized: "Every night, \(clock)")
             }
-            return When(text: text, emphasis: clock, listText: listText)
+            return When(text: text, emphasis: clock, listText: listText, timing: .daily(period))
         }
     }
 

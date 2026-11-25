@@ -92,6 +92,36 @@ struct ComposerDraftComparison: Equatable {
         return encode(request, [kind, displayedDays])
     }
 
+    static func projectTiming(entry: ScheduledExportEntry?, summary: Bool, native: AutomationSentence.When) -> Self? {
+        let frame: [Any]? = entry.map {
+            let custom = $0.frequency == .custom
+            return [$0.preferredHour, $0.weekday, $0.isEnabled,
+                    $0.todayRefreshEnabled ? $0.todayRefreshMinutes as Any : NSNull(),
+                    $0.frequency.rawValue.lowercased(),
+                    custom ? $0.customUnit.rawValue as Any : NSNull(), custom ? $0.customInterval as Any : NSNull()]
+        }
+        let kind: String
+        let detail: Any
+        let count: Any
+        let emphasis: String
+        switch native.timing {
+        case .manual:
+            (kind, detail, count, emphasis) = ("manual", NSNull(), NSNull(), "none")
+        case let .daily(period):
+            (kind, detail, count, emphasis) = ("daily", period.rawValue, NSNull(), "clock")
+        case let .weekly(weekday):
+            (kind, detail, count, emphasis) = ("weekly", weekday, NSNull(), "weekday")
+        case let .custom(unit, interval):
+            (kind, detail, count, emphasis) = ("custom", unit.rawValue, interval, "clock")
+        case let .refresh(minutes):
+            (kind, detail, count, emphasis) = ("refresh", minutes < 60 ? "minute" : "hour",
+                                               minutes < 60 ? minutes : minutes / 60, "refresh-interval")
+        }
+        let nativeEmphasis = native.paused ? "paused" : native.emphasis?.isEmpty == false ? emphasis : "none"
+        return encode(["timing", summary ? "summary" : "composer", "apple", frame.map { $0 as Any } ?? NSNull()],
+                      [kind, native.paused, nativeEmphasis, detail, count])
+    }
+
     private static func encode(_ request: [Any], _ expected: [Any]) -> Self? {
         guard let requestBytes = try? JSONSerialization.data(withJSONObject: request, options: [.withoutEscapingSlashes]),
               requestBytes.count <= 1024,

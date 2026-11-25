@@ -100,6 +100,7 @@ class ComposerDraftEditorTest {
             val schedules = access.scheduledProfileEntryStore()
             val rangeDays = 7
             val rolling = context.resources.getQuantityString(R.plurals.composer_range_last_days, rangeDays, rangeDays)
+            val manually = context.getString(R.string.composer_when_manual)
             try {
                 runBlocking {
                     withTimeout(10_000) {
@@ -111,19 +112,25 @@ class ComposerDraftEditorTest {
                 }
                 awaitText(profile.name)
                 val beforeOpeningSummary = outcomes("summary-range:").size
+                val beforeSummaryTiming = outcomes("summary-timing:").size
                 compose.onNodeWithText(profile.name).performScrollTo().performClick()
                 compose.waitUntil(timeoutMillis = 15_000) {
-                    compose.onAllNodes(hasTestTag(AutomationDetailTags.SENTENCE) and hasText(rolling, substring = true))
+                    compose.onAllNodes(hasTestTag(AutomationDetailTags.SENTENCE) and
+                        hasText(rolling, substring = true) and hasText(manually, substring = true))
                         .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
                 }
                 awaitMatchAfter(beforeOpeningSummary, "summary-range:")
+                awaitMatchAfter(beforeSummaryTiming, "summary-timing:")
                 val beforeOpeningOutput = outcomes("output:").size
                 val beforeOpeningRange = outcomes("range:").size
+                val beforeComposerTiming = outcomes("timing:").size
                 compose.onNodeWithTag(AutomationDetailTags.EDIT_SENTENCE).performScrollTo().performClick()
                 awaitText(leave)
                 awaitText(rolling)
+                awaitText(manually)
                 awaitMatchAfter(beforeOpeningOutput, "output:")
                 awaitMatchAfter(beforeOpeningRange, "range:")
+                awaitMatchAfter(beforeComposerTiming, "timing:")
                 assertFalse(savedSettings().dailyNoteInjection.enabled)
                 val preceding = outcomes().size
                 val beforeNotePreview = outcomes("preview:").size
