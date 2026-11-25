@@ -1,6 +1,6 @@
 import { decodeBase64UrlNoPad } from '../encoding/base64-url-decode.js';
 import { encodeBase64UrlNoPad } from '../encoding/base64-url.js';
-import { encodeUtf8 } from '../encoding/utf8.js';
+import { decodeUtf8, encodeUtf8 } from '../encoding/utf8.js';
 import type { DailyShadowControl } from './daily-shadow-control.js';
 import { renderAndroidV7ExpansionJsonPreview } from './internal/android-v7-expansion-json-preview.js';
 import { renderAndroidV7FourFormatPreview } from './internal/android-v7-four-format-preview.js';
@@ -22,6 +22,10 @@ const readFile = /^\{"version":1,"op":"readV7FolderFile","format":"(markdown|bas
 const renderExpansion = '{"version":1,"op":"renderV7ExpansionPreview"}';
 const dispose = '{"version":1,"op":"disposeSession"}';
 const composeV5 = '{"version":1,"op":"composeV5FolderDestination"}';
+const beginV5 = /^\{"version":1,"op":"beginV5FolderComposition","mode":"(APPEND|UPDATE)","format":"(markdown|bases|json|csv)","baselineBytes":(null|0|[1-9]\d{0,5}),"payloadBytes":([1-9]\d{0,5})\}(?![\s\S])/u;
+const partV5 = /^\{"version":1,"op":"acceptV5FolderCompositionPart","offset":(0|[1-9]\d{0,5})\}(?![\s\S])/u;
+const readV5 = /^\{"version":1,"op":"readV5FolderCompositionPart","offset":(0|[1-9]\d{0,5})\}(?![\s\S])/u;
+const finishV5 = '{"version":1,"op":"finishV5FolderComposition"}';
 const v5DestinationFileBytes = 32_768;
 
 function encode(bytes: Uint8Array): string {
@@ -63,9 +67,12 @@ export function createV7BodyPreviewControl(): DailyShadowControl {
   let baselineBytes = 0;
   let framed = false;
   let selected: readonly AndroidV7FolderFormat[] = [];
-  let state: 'new' | 'configured' | 'rendering' | 'reading' | 'finished' | 'disposed' = 'new';
+  let state: 'new' | 'configured' | 'rendering' | 'reading' | 'v5-receiving' | 'v5-reading' | 'finished' | 'disposed' = 'new';
   let pending: Uint8Array[] = [];
   let pendingBytes = 0;
+  let v5Input: { mode: 'APPEND' | 'UPDATE'; markdown: boolean; baselineBytes: number | null; bytes: Uint8Array } | undefined;
+  let v5Output: Uint8Array | undefined;
+  let v5Offset = 0;
   let result: Partial<Record<AndroidV7FolderFormat, Uint8Array>> = {};
   let resultFormats: readonly AndroidV7FolderFormat[] = [];
   let resultIndex = 0;
@@ -76,6 +83,70 @@ export function createV7BodyPreviewControl(): DailyShadowControl {
     baseline.clear();
     pending = [];
     pendingBytes = 0;
+    v5Input = undefined;
+    v5Output = undefined;
+    v5Offset = 0;
+  }
+
+  function handleFramedV5(control: string, body: string): string | undefined {
+    if (state === 'new') {
+      const begin = beginV5.exec(control);
+      if (!begin) return undefined;
+      const baselineBytes = begin[3] === 'null' ? null : Number(begin[3]);
+      const payloadBytes = Number(begin[4]);
+      if (body || (baselineBytes ?? 0) > framedFolderLimits.file || payloadBytes > v5DestinationFileBytes) {
+        return failure('render', 'invalid_request');
+      }
+      v5Input = {
+        mode: begin[1] === 'APPEND' ? 'APPEND' : 'UPDATE',
+        markdown: begin[2] === 'markdown' || begin[2] === 'bases',
+        baselineBytes,
+        bytes: new Uint8Array((baselineBytes ?? 0) + payloadBytes),
+      };
+      state = 'v5-receiving';
+      return success(null);
+    }
+    if (state === 'v5-receiving' && v5Input) {
+      if (control === finishV5 && !body && v5Offset === v5Input.bytes.length) {
+        try {
+          const { mode, markdown, baselineBytes, bytes } = v5Input;
+          const payload = bytes.subarray(baselineBytes ?? 0);
+          if (decodeUtf8(payload) === undefined) throw new Error('invalid_request');
+          const prior = baselineBytes === null ? null : bytes.subarray(0, baselineBytes);
+          v5Output = composeAndroidFolderPayload(mode, markdown, prior, payload, framedFolderLimits.file);
+          v5Input = undefined;
+          v5Offset = 0;
+          state = 'v5-reading';
+          return success({ bytes: v5Output.length });
+        } catch {
+          clearInput();
+          state = 'finished';
+          return failure('render', 'invalid_request');
+        }
+      }
+      const part = partV5.exec(control);
+      const size = Math.min(maximumFolderFileBytes, v5Input.bytes.length - v5Offset);
+      if (!part || Number(part[1]) !== v5Offset || size === 0) return failure('render', 'invalid_request');
+      const bytes = decode(body, size);
+      if (!bytes || bytes.length !== size) return failure('render', 'invalid_request');
+      v5Input.bytes.set(bytes, v5Offset);
+      v5Offset += size;
+      return success(null);
+    }
+    if (state === 'v5-reading' && v5Output) {
+      const read = readV5.exec(control);
+      if (!read || body || Number(read[1]) !== v5Offset) return failure('render', 'invalid_request');
+      const end = Math.min(v5Offset + maximumFolderFileBytes, v5Output.length);
+      const chunk = encode(v5Output.subarray(v5Offset, end));
+      v5Offset = end;
+      if (end === v5Output.length) {
+        v5Output = undefined;
+        v5Offset = 0;
+        state = 'new';
+      }
+      return success(chunk);
+    }
+    return undefined;
   }
 
   function acceptBaselinePart(match: RegExpExecArray, body: string): string {
@@ -136,6 +207,8 @@ export function createV7BodyPreviewControl(): DailyShadowControl {
         state = 'disposed';
         return success(null);
       }
+      const v5Reply = handleFramedV5(control, body);
+      if (v5Reply !== undefined) return v5Reply;
       if (control === composeV5 && state === 'new') {
         state = 'rendering';
         try {
@@ -225,7 +298,7 @@ export function createV7BodyPreviewControl(): DailyShadowControl {
     },
     cancel() {
       if (state === 'rendering') cancelled = true;
-      if (state === 'configured' || state === 'reading') {
+      if (state === 'configured' || state === 'reading' || state === 'v5-receiving' || state === 'v5-reading') {
         clearInput();
         result = {};
         state = 'finished';

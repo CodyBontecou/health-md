@@ -9,9 +9,9 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
+import kotlinx.serialization.json.intOrNull
 
 data class V5DestinationFile(
     val format: ExportFormat,
@@ -29,7 +29,8 @@ fun interface V5DestinationObserver {
 
 /** Compares generated payloads and composed bytes without a destination or publication capability. */
 internal object ForegroundV5DestinationComparison {
-    private const val MAX_FILE_BYTES = 32_768
+    private const val MAX_FILE_BYTES = 262_144
+    private const val MAX_PAYLOAD_BYTES = 32_768
     private const val MAX_FRAME_BYTES = 65_536
     enum class Result { MATCH, MISMATCH, FAILED }
 
@@ -111,36 +112,53 @@ internal object ForegroundV5DestinationComparison {
         require(mode != WriteMode.OVERWRITE && files.size in 1..4)
         val encoder = Base64.getEncoder()
         val decoder = Base64.getDecoder()
-        val requests = files.map { file ->
-            val expected = file.nativeContent.encodeToByteArray(throwOnInvalidSequence = true)
-            require(expected.size in 1..MAX_FILE_BYTES &&
-                file.payload.encodeToByteArray(throwOnInvalidSequence = true).size in 1..MAX_FILE_BYTES &&
-                (file.baseline?.encodeToByteArray(throwOnInvalidSequence = true)?.size ?: 0) <= MAX_FILE_BYTES)
-            val request = buildJsonObject {
-                put("mode", mode.name)
-                put("format", when (file.format) {
-                    ExportFormat.MARKDOWN -> "markdown"
-                    ExportFormat.OBSIDIAN_BASES -> "bases"
-                    ExportFormat.JSON -> "json"
-                    ExportFormat.CSV -> "csv"
-                })
-                put("baseline", file.baseline?.let(::JsonPrimitive) ?: JsonNull)
-                put("payload", file.payload)
-            }.toString().encodeToByteArray()
-            require(request.size <= MAX_FRAME_BYTES)
-            encoder.encodeToString(request) to expected
-        }
+        require(files.all {
+            it.nativeContent.length in 1..MAX_FILE_BYTES && it.payload.length in 1..MAX_PAYLOAD_BYTES &&
+                (it.baseline?.length ?: 0) <= MAX_FILE_BYTES
+        })
         val host = factory.create()
         val transport = NativeTypeScriptDailyShadowPlanner.Transport(host)
         var completed = false
         try {
             var matches = true
-            for ((request, expected) in requests) {
-                val chunk = transport.call("composeV5FolderDestination", chunk = request) as? JsonPrimitive
-                check(chunk != null && chunk.isString && chunk.content.length <= ((MAX_FILE_BYTES + 2) / 3) * 4)
-                val actual = decoder.decode(chunk.content)
-                check(actual.size in 1..MAX_FILE_BYTES && encoder.encodeToString(actual) == chunk.content)
-                matches = actual.contentEquals(expected) && matches
+            for (file in files) {
+                val expected = file.nativeContent.encodeToByteArray(throwOnInvalidSequence = true)
+                val payload = file.payload.encodeToByteArray(throwOnInvalidSequence = true)
+                val baseline = file.baseline?.encodeToByteArray(throwOnInvalidSequence = true)
+                require(expected.size in 1..MAX_FILE_BYTES && payload.size in 1..MAX_PAYLOAD_BYTES &&
+                    (baseline?.size ?: 0) <= MAX_FILE_BYTES)
+                val format = when (file.format) {
+                    ExportFormat.MARKDOWN -> "markdown"
+                    ExportFormat.OBSIDIAN_BASES -> "bases"
+                    ExportFormat.JSON -> "json"
+                    ExportFormat.CSV -> "csv"
+                }
+                check(transport.call("beginV5FolderComposition",
+                    "mode" to JsonPrimitive(mode.name), "format" to JsonPrimitive(format),
+                    "baselineBytes" to (baseline?.size?.let(::JsonPrimitive) ?: JsonNull),
+                    "payloadBytes" to JsonPrimitive(payload.size)) === JsonNull)
+                val input = if (baseline == null || baseline.isEmpty()) payload else baseline + payload
+                for (offset in input.indices step MAX_FRAME_BYTES) {
+                    val end = minOf(offset + MAX_FRAME_BYTES, input.size)
+                    check(transport.call("acceptV5FolderCompositionPart", "offset" to JsonPrimitive(offset),
+                        chunk = encoder.encodeToString(input.copyOfRange(offset, end))) === JsonNull)
+                }
+                val result = transport.call("finishV5FolderComposition") as? JsonObject
+                check(result != null && result.size == 1)
+                val length = result["bytes"] as? JsonPrimitive
+                check(length != null && !length.isString)
+                val size = checkNotNull(length.intOrNull)
+                check(size in 1..MAX_FILE_BYTES)
+                var fileMatches = size == expected.size
+                for (offset in 0 until size step MAX_FRAME_BYTES) {
+                    val count = minOf(MAX_FRAME_BYTES, size - offset)
+                    val chunk = transport.call("readV5FolderCompositionPart", "offset" to JsonPrimitive(offset)) as? JsonPrimitive
+                    check(chunk != null && chunk.isString && chunk.content.length == ((count + 2) / 3) * 4)
+                    val actual = decoder.decode(chunk.content)
+                    check(actual.size == count && encoder.encodeToString(actual) == chunk.content)
+                    if (fileMatches) fileMatches = actual.indices.all { actual[it] == expected[offset + it] }
+                }
+                matches = fileMatches && matches
             }
             check(transport.call("disposeSession") === JsonNull)
             completed = true

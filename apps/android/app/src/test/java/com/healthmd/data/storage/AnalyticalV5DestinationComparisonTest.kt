@@ -7,6 +7,7 @@ import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.ExportOrchestrator
 import com.healthmd.data.export.JsonExporter
 import com.healthmd.data.export.MarkdownExporter
+import com.healthmd.data.export.MarkdownMerger
 import com.healthmd.data.export.ObsidianBasesExporter
 import com.healthmd.data.health.HealthConnectDataProvider
 import com.healthmd.data.health.HealthProviderRegistry
@@ -99,6 +100,15 @@ class AnalyticalV5DestinationComparisonTest {
         }
     }
 
+    @Test fun comparesLargeNativeDestinationBodiesWithoutExtraProviderAccess() = withEnvironment {
+        val header = "---\nlabel: synthetic\n---\n\n## Journal\n\n"
+        val baseline = header + "x".repeat(65_535 - header.length) + "é\n" + "\"\\\n".repeat(24_000)
+        for (mode in listOf(WriteMode.APPEND, WriteMode.UPDATE)) {
+            verifyNativeMode(ExportSignatureFixtures.syntheticDay, 0, ExportFormat.entries.toSet(), mode, 15,
+                largeBaseline = baseline)
+        }
+    }
+
     @Test fun generatesTheSealedPayloadAtTheNativeDestinationBeforeComposition() = withEnvironment {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
         assumeTrue(library != null && Files.isRegularFile(Path.of(library)))
@@ -149,6 +159,7 @@ class AnalyticalV5DestinationComparisonTest {
         data: HealthData, cohort: Int, formats: Set<ExportFormat>, mode: WriteMode, mask: Int, control: Control = Control.MATCH,
         destinationShape: ForegroundOwnedDocumentsProvider.Destination? = null,
         generation: Generation = Generation.DISABLED,
+        largeBaseline: String? = null,
     ) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val storeRoot = Files.createTempDirectory("healthmd-v5-write-modes-").toFile()
@@ -157,6 +168,7 @@ class AnalyticalV5DestinationComparisonTest {
         try {
             val destination = controller.get()
             destinationShape?.let(destination::configureDestination)
+            largeBaseline?.let(destination::replaceAggregateBaseline)
             val ids = destination.outputIdsByPath()
             val baseline = destination.outputBytesByPath()
             val sentinel = destination.sentinelBytes()
@@ -252,6 +264,16 @@ class AnalyticalV5DestinationComparisonTest {
                 val unreadable = destinationShape == ForegroundOwnedDocumentsProvider.Destination.UNREADABLE &&
                     shown.format == ExportFormat.JSON
                 val expectedSha = when {
+                    largeBaseline != null -> {
+                        assertEquals(largeBaseline, prior?.decodeToString())
+                        val expected = when {
+                            mode == WriteMode.APPEND -> largeBaseline + "\n" + original.content
+                            shown.format in setOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES) ->
+                                MarkdownMerger().merge(largeBaseline, original.content)
+                            else -> original.content
+                        }
+                        sha(expected.encodeToByteArray())
+                    }
                     unreadable || prior?.isEmpty() == true -> sha(if (mode == WriteMode.APPEND) byteArrayOf(10) + raw else raw)
                     prior == null -> value("payload")
                     else -> {
@@ -263,7 +285,7 @@ class AnalyticalV5DestinationComparisonTest {
                 assertEquals(if (prior == null) "new-$id" else id, destination.outputDocumentIds[index])
                 assertEquals(expectedSha, sha(shown.content.encodeToByteArray()))
             }
-            if (destinationShape != null) {
+            if (destinationShape != null || largeBaseline != null) {
                 val previewOpens = preview.files.mapNotNull { file ->
                     val id = ids[file.relativePath] ?: return@mapNotNull null
                     if (destinationShape == ForegroundOwnedDocumentsProvider.Destination.UNREADABLE &&

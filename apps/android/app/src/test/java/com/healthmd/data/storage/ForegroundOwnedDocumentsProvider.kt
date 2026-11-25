@@ -146,6 +146,11 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     fun sentinelBytes(): ByteArray = sentinel.readBytes()
     fun targetDocumentId(): String = TARGET_ID
 
+    fun replaceAggregateBaseline(content: String) {
+        check(seeded && destination == null && outputs.size == 4)
+        for (output in outputs.values) output.file.writeText(content)
+    }
+
     fun configureDestination(shape: Destination) {
         check(seeded && destination == null && outputs.size == 4 && outputFolderPath == "health")
         destination = shape

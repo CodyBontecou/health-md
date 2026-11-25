@@ -110,6 +110,30 @@ function bundledHost() {
   };
 }
 
+async function composeFramedV5(host, mode, format, baseline, payload) {
+  const boundary = 65_536;
+  assert.deepEqual(await host.execute('beginV5FolderComposition', '', {
+    mode, format, baselineBytes: baseline?.length ?? null, payloadBytes: payload.length,
+  }), { ok: true, result: null });
+  const input = baseline ? Buffer.concat([baseline, payload]) : payload;
+  for (let offset = 0; offset < input.length; offset += boundary) {
+    assert.deepEqual(await host.execute('acceptV5FolderCompositionPart',
+      input.subarray(offset, offset + boundary), { offset }), { ok: true, result: null });
+  }
+  const reply = await host.execute('finishV5FolderComposition');
+  assert.equal(reply.ok, true);
+  const pieces = [];
+  for (let offset = 0; offset < reply.result.bytes; offset += boundary) {
+    const chunk = await host.execute('readV5FolderCompositionPart', '', { offset });
+    assert.equal(chunk.ok, true);
+    const bytes = Buffer.from(chunk.result, 'base64');
+    assert.equal(bytes.toString('base64'), chunk.result);
+    assert.equal(bytes.length, Math.min(boundary, reply.result.bytes - offset));
+    pieces.push(bytes);
+  }
+  return Buffer.concat(pieces);
+}
+
 test('the destination composition control matches 128 native v5 Append and Update publications', async () => {
   const source = await fixture('android-v5-existing-write-modes-native-v1');
   assert.equal(hash(source), '46d901498e09ae6ac48f2178cec20bf79947074f18167eff53fb81ab087dd5a8');
@@ -130,8 +154,79 @@ test('the destination composition control matches 128 native v5 Append and Updat
         payload: bytes(item.payload).toString('utf8') };
       assert.deepEqual(await host.execute('composeV5FolderDestination', JSON.stringify(input)),
         { ok: true, result: bytes(item.published).toString('base64') }, selector);
+      assert.deepEqual(await composeFramedV5(host, mode, input.format, bytes(item.baseline), bytes(item.payload)),
+        bytes(item.published), selector);
     }
     assert.deepEqual(await host.execute('disposeSession'), { ok: true, result: null });
+  }
+});
+
+test('framed v5 composition handles a split non-ASCII character and a 256 KiB Append result', async () => {
+  const host = bundledHost();
+  const payload = Buffer.from('{}');
+  const first = Buffer.from('x'.repeat(65_535) + 'é"\\\n');
+  const existing = Buffer.concat([first, Buffer.alloc(262_144 - 1 - payload.length - first.length, 34)]);
+  const append = await composeFramedV5(host, 'APPEND', 'json', existing, payload);
+  assert.deepEqual(append, Buffer.concat([existing, Buffer.from('\n'), payload]));
+  assert.equal(append.length, 262_144);
+  assert.deepEqual(await composeFramedV5(host, 'UPDATE', 'csv', Buffer.alloc(262_144, 34), payload), payload);
+  for (const baseline of [null, Buffer.alloc(0)]) {
+    assert.deepEqual(await composeFramedV5(host, 'APPEND', 'json', baseline, payload),
+      baseline === null ? payload : Buffer.from('\n{}'));
+  }
+  assert.equal((await host.execute('disposeSession')).ok, true);
+});
+
+test('framed v5 composition enforces size, phase, offset and cancellation boundaries', async () => {
+  const invalid = { ok: false, error: { stage: 'render', code: 'invalid_request', message: 'invalid_request' } };
+  const begin = (host, baselineBytes, payloadBytes) => host.execute('beginV5FolderComposition', '',
+    { mode: 'APPEND', format: 'markdown', baselineBytes, payloadBytes });
+  const upload = (host, offset, bytes) => host.execute('acceptV5FolderCompositionPart', bytes, { offset });
+  const read = (host, offset) => host.execute('readV5FolderCompositionPart', '', { offset });
+  const finish = host => host.execute('finishV5FolderComposition');
+  const host = bundledHost();
+  assert.deepEqual(await begin(host, 262_145, 1), invalid);
+  assert.deepEqual(await begin(host, null, 32_769), invalid);
+  assert.deepEqual(await read(host, 0), invalid);
+  assert.equal((await begin(host, null, 2)).ok, true);
+  assert.deepEqual(await host.execute('acceptV7FramedFolderSettings', native.cases.append.settings.utf8), invalid);
+  assert.deepEqual(await finish(host), invalid);
+  assert.deepEqual(await upload(host, 1, '{}'), invalid);
+  assert.deepEqual(await upload(host, 0, '{'), invalid);
+  assert.equal((await upload(host, 0, '{}')).ok, true);
+  assert.deepEqual(await upload(host, 0, '{}'), invalid);
+  assert.equal((await finish(host)).ok, true);
+  assert.deepEqual(await begin(host, null, 1), invalid);
+  assert.deepEqual(await read(host, 1), invalid);
+  assert.equal((await read(host, 0)).ok, true);
+  assert.deepEqual(await read(host, 0), invalid);
+  assert.equal((await begin(host, null, 1)).ok, true);
+  assert.equal((await upload(host, 0, Buffer.of(0xff))).ok, true);
+  assert.deepEqual(await finish(host), invalid);
+  assert.equal((await host.execute('disposeSession')).ok, true);
+
+  const over = bundledHost();
+  assert.equal((await begin(over, 262_144, 1)).ok, true);
+  for (let offset = 0; offset < 262_144; offset += 65_536) {
+    assert.equal((await upload(over, offset, Buffer.alloc(65_536, 34))).ok, true);
+  }
+  assert.equal((await upload(over, 262_144, 'x')).ok, true);
+  assert.deepEqual(await finish(over), invalid);
+
+  for (const receiving of [true, false]) {
+    const cancelled = bundledHost();
+    assert.equal((await begin(cancelled, null, 1)).ok, true);
+    if (!receiving) {
+      assert.equal((await upload(cancelled, 0, 'x')).ok, true);
+      assert.equal((await finish(cancelled)).ok, true);
+    }
+    const pending = cancelled.execute('unknownV5Control');
+    await Promise.resolve();
+    cancelled.cancel();
+    assert.deepEqual(await pending, invalid);
+    assert.deepEqual(await begin(cancelled, null, 1), invalid);
+    assert.deepEqual(await read(cancelled, 0), invalid);
+    assert.equal((await cancelled.execute('disposeSession')).ok, true);
   }
 });
 
