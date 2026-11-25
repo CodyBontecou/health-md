@@ -62,6 +62,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.first
@@ -364,13 +365,7 @@ class ComposerDraftEditorTest {
                 val work = WorkManager.getInstance(context)
                 val now = Instant.now()
                 // Keep the test away from both slot boundaries regardless of the emulator clock.
-                val utcHour = now.atOffset(ZoneOffset.UTC).hour
-                val zoneId = when {
-                    utcHour < 12 -> "Etc/GMT-${12 - utcHour}"
-                    utcHour > 12 -> "Etc/GMT+${utcHour - 12}"
-                    else -> "UTC"
-                }
-                val zone = ZoneId.of(zoneId)
+                val zone = syntheticMiddayZone(now)
                 val today = now.atZone(zone).toLocalDate()
                 val slot = today.atTime(8, 0).atZone(zone).toInstant().toEpochMilli()
                 val profile = withTimeout(10_000) {
@@ -441,6 +436,99 @@ class ComposerDraftEditorTest {
                 }
             }
         }
+    }
+
+    @Test fun delayedTodayRefreshTriggerAdmitsWorkerAtNativeBoundary() {
+        assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW && BuildConfig.FLAVOR == "fdroid")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals("com.healthmd.android.e2e", context.packageName)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(TestMode.EXTRA_ENABLED, true)
+            putExtra(TestMode.KEY_HAS_COMPLETED_ONBOARDING, true)
+            putExtra(TestMode.KEY_HEALTH_AUTHORIZED, false)
+        }
+        ActivityScenario.launch<MainActivity>(intent).use {
+            assertTrue(TestMode.isActive)
+            assertFalse(TestMode.healthAuthorized)
+            runBlocking {
+                val services = EntryPointAccessors.fromApplication(context, SharedSetupInstrumentationEntryPoint::class.java)
+                val scheduler = services.scheduledProfileScheduler()
+                val profiles = services.exportProfileRepository()
+                val store = services.scheduledProfileEntryStore()
+                val history = services.exportHistoryRepository()
+                val work = WorkManager.getInstance(context)
+                val zone = syntheticMiddayZone(Instant.now())
+                val profile = withTimeout(10_000) {
+                    assertFalse(services.healthRepository().hasBackgroundReadPermission())
+                    profiles.add(
+                        name = "Synthetic delayed Today Refresh ${UUID.randomUUID()}",
+                        settingsSnapshotJson = AndroidExportSettingsSnapshotCodec.encodeCanonical(
+                            AndroidExportSettingsSnapshot.capture(ExportSettings(), pin = null, zone = zone),
+                        ),
+                        target = ExportTarget.DEVICE_FOLDER,
+                    )
+                }
+                suspend fun historyRows() = history.getAllEntries().first().filter { it.profileName == profile.name }
+                try {
+                    val now = Instant.now()
+                    val fire = now.plusSeconds(20).truncatedTo(ChronoUnit.MINUTES).plusSeconds(60).atZone(zone)
+                    val fireMillis = fire.toInstant().toEpochMilli()
+                    val day = fire.toLocalDate()
+                    val entry = ScheduledProfileEntry(
+                        profileId = profile.id, isEnabled = true, anchorEpochDay = day.plusDays(1).toEpochDay(),
+                        hour = fire.hour, minute = fire.minute, zoneId = zone.id, todayRefreshEnabled = true,
+                    ).withTodayRefreshMinutes(720)
+                    assertEquals(fire.toInstant(), ScheduledProfileOccurrenceMath.nextOccurrence(entry, now.toEpochMilli()))
+                    val fallback = ScheduledProfileScheduler.fallbackName(profile.id)
+                    val exports = ScheduledProfileScheduler.exportWorkName(profile.id)
+                    val priorDue = outcomes("refresh-due:").size
+                    val armedId = withTimeout(10_000) {
+                        assertTrue(store.upsert(entry))
+                        scheduler.reconcileEntry(profile.id)
+                        val armed = work.getWorkInfosForUniqueWorkFlow(fallback).first().single { !it.state.isFinished }
+                        assertEquals(WorkInfo.State.ENQUEUED, armed.state)
+                        assertTrue(work.getWorkInfosForUniqueWorkFlow(exports).first().isEmpty())
+                        assertTrue(historyRows().isEmpty())
+                        assertTrue(System.currentTimeMillis() < fireMillis)
+                        armed.id
+                    }
+                    // No direct worker enqueue, synthetic broadcast, or forcing a JobScheduler job.
+                    val terminal = withTimeout(125_000) {
+                        work.getWorkInfosForUniqueWorkFlow(exports).first { it.any { row -> row.state.isFinished } }
+                    }.single()
+                    assertEquals(WorkInfo.State.FAILED, terminal.state)
+                    val denied = historyRows().single()
+                    assertEquals(ExportSource.SCHEDULED, denied.source)
+                    assertEquals(ExportFailureReason.BACKGROUND_PERMISSION_DENIED, denied.failureReason)
+                    assertEquals(day, denied.dateRangeStart)
+                    assertEquals(day, denied.dateRangeEnd)
+                    assertTrue(denied.timestamp >= fireMillis)
+                    assertEquals(1, denied.totalCount)
+                    assertEquals(0, denied.successCount)
+                    assertEquals(0, denied.fileCount)
+                    awaitMatchAfter(priorDue, "refresh-due:")
+                    assertEquals(entry, store.entry(profile.id))
+                    val rearmed = work.getWorkInfosForUniqueWorkFlow(fallback).first().single { !it.state.isFinished }
+                    assertTrue(rearmed.id != armedId)
+                    assertEquals(WorkInfo.State.ENQUEUED, rearmed.state)
+                } finally {
+                    withTimeout(10_000) {
+                        scheduler.removeEntry(profile.id)
+                        historyRows().forEach { history.deleteEntry(it.id) }
+                        profiles.delete(profile.id)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun syntheticMiddayZone(now: Instant): ZoneId {
+        val utcHour = now.atOffset(ZoneOffset.UTC).hour
+        return ZoneId.of(when {
+            utcHour < 12 -> "Etc/GMT-${12 - utcHour}"
+            utcHour > 12 -> "Etc/GMT+${utcHour - 12}"
+            else -> "UTC"
+        })
     }
 
     private fun scheduleEdit(mounted: Boolean) {
