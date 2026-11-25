@@ -15,11 +15,13 @@ enum SyntheticComposerDraftObserver {
         case scheduleEdit = "schedule-edit"
         case refreshNext = "refresh-next"
         case refreshDue = "refresh-due"
+        case scheduledDue = "scheduled-due"
     }
     private static var comparing: Set<Phase> = []
-    private static var refreshComparisons: [Phase: SyntheticRefreshComparisonQueue<ComposerDraftComparison>] = [
+    private static var scheduledComparisons: [Phase: SyntheticRefreshComparisonQueue<ComposerDraftComparison>] = [
         .refreshNext: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
         .refreshDue: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
+        .scheduledDue: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
     ]
 
     static func observe(
@@ -92,15 +94,33 @@ enum SyntheticComposerDraftObserver {
         case .next: .refreshNext
         case .due: .refreshDue
         }
-        guard enabled, refreshComparisons[phase]?.hasCapacity == true,
+        guard enabled, scheduledComparisons[phase]?.hasCapacity == true,
               let frame = ScheduleDateMath.todayRefreshComparison(schedule: schedule, now: now, calendar: calendar,
-                                                                 observed: observed),
-              let request = try? JSONSerialization.data(withJSONObject: frame.request), request.count <= 2048,
-              let expected = try? JSONSerialization.data(withJSONObject: frame.expected) else { return }
+                                                                 observed: observed) else { return }
+        enqueueScheduled(request: frame.request, expected: frame.expected, phase: phase)
+    }
+
+    static func observeScheduledDue(
+        schedule: ExportSchedule,
+        now: Date,
+        calendar: Calendar,
+        scope: ScheduleDateMath.DueComparisonScope,
+        observed: [ScheduleDateMath.DueScheduledOccurrence]
+    ) {
+        let phase = Phase.scheduledDue
+        guard enabled, scheduledComparisons[phase]?.hasCapacity == true else { return }
+        let frame = ScheduleDateMath.dueComparison(schedule: schedule, now: now, calendar: calendar,
+                                                   scope: scope, observed: observed)
+        enqueueScheduled(request: frame.request, expected: frame.expected, phase: phase)
+    }
+
+    private static func enqueueScheduled(request: [Any], expected: [Any], phase: Phase) {
+        guard let request = try? JSONSerialization.data(withJSONObject: request), request.count <= 2048,
+              let expected = try? JSONSerialization.data(withJSONObject: expected) else { return }
         let comparison = ComposerDraftComparison(request: String(decoding: request, as: UTF8.self),
                                                  expected: String(decoding: expected, as: UTF8.self))
-        if let ready = refreshComparisons[phase]?.submit(comparison) {
-            compareRefresh(ready, phase: phase)
+        if let ready = scheduledComparisons[phase]?.submit(comparison) {
+            compareScheduled(ready, phase: phase)
         }
     }
 
@@ -109,10 +129,10 @@ enum SyntheticComposerDraftObserver {
         submit(comparison, phase: phase) { comparing.remove(phase) }
     }
 
-    private static func compareRefresh(_ comparison: ComposerDraftComparison, phase: Phase) {
+    private static func compareScheduled(_ comparison: ComposerDraftComparison, phase: Phase) {
         submit(comparison, phase: phase) {
-            if let next = refreshComparisons[phase]?.complete() {
-                compareRefresh(next, phase: phase)
+            if let next = scheduledComparisons[phase]?.complete() {
+                compareScheduled(next, phase: phase)
             }
         }
     }

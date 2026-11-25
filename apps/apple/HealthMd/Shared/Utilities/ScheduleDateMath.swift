@@ -62,6 +62,17 @@ enum ScheduleDateMath {
         .sorted { $0.fireDate < $1.fireDate }
     }
 
+    static func completedProfileExportDates(
+        schedule: ExportSchedule,
+        fireDate: Date,
+        lastSuccess: Date?,
+        calendar: Calendar
+    ) -> [Date]? {
+        if let lastSuccess, lastSuccess >= fireDate { return nil }
+        let dates = completedDayExportDates(schedule: schedule, fireDate: fireDate, calendar: calendar)
+        return dates.isEmpty ? nil : dates
+    }
+
     /// Returns whether a scheduled occurrence is eligible to run now.
     /// Occurrences in the future are not due, and occurrences at/before the
     /// current schedule's enable timestamp predate the user's opt-in.
@@ -614,6 +625,51 @@ enum ScheduleDateMath {
     }
 
     #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER
+    enum DueComparisonScope {
+        case legacy
+        case profile(lastSuccess: Date?)
+    }
+
+    static func dueComparison(
+        schedule: ExportSchedule,
+        now: Date,
+        calendar: Calendar,
+        scope: DueComparisonScope,
+        observed: [DueScheduledOccurrence]
+    ) -> (request: [Any], expected: [[Any]]) {
+        func milliseconds(_ date: Date?) -> Any {
+            date.map { $0.timeIntervalSince1970 * 1000 as Any } ?? NSNull()
+        }
+        let completed = latestCompletedDayOccurrenceDate(schedule: schedule, now: now, calendar: calendar)
+        let refresh = latestTodayRefreshOccurrenceDate(schedule: schedule, now: now, calendar: calendar)
+        let mode: String
+        let lastCompleted: Date?
+        switch scope {
+        case .legacy:
+            mode = "legacy"
+            lastCompleted = nil
+        case .profile(let lastSuccess):
+            mode = "profile"
+            lastCompleted = lastSuccess
+        }
+        let completedFrame: Any = completed.map { fireDate -> [Any] in
+            [
+                milliseconds(fireDate),
+                isCompletedDayOccurrence(schedule: schedule, fireDate: fireDate, calendar: calendar),
+                !completedDayExportDates(schedule: schedule, fireDate: fireDate, calendar: calendar).isEmpty,
+            ]
+        } as Any? ?? NSNull()
+        let refreshFrame: Any = refresh.map { fireDate -> [Any] in
+            [milliseconds(fireDate), calendar.isDate(fireDate, inSameDayAs: now)]
+        } as Any? ?? NSNull()
+        return (
+            ["apple-scheduled-due", mode, schedule.isEnabled, schedule.todayRefreshEnabled,
+             milliseconds(now), milliseconds(schedule.enabledAt), milliseconds(lastCompleted),
+             milliseconds(schedule.lastTodayRefreshDate), completedFrame, refreshFrame],
+            observed.map { [$0.kind.rawValue, milliseconds($0.fireDate)] }
+        )
+    }
+
     enum TodayRefreshObservation {
         case next([DueScheduledOccurrence])
         case due([DueScheduledOccurrence])

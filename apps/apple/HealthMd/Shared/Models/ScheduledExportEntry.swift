@@ -505,19 +505,16 @@ final class ScheduledExportEntryStore: ObservableObject {
                 SyntheticComposerDraftObserver.observeRefreshOccurrence(schedule: projection, now: now,
                                                                           calendar: calendar, observed: .due(due))
                 #endif
-                return due.compactMap { occurrence -> DueEntryOccurrence? in
+                let eligible = due.compactMap { occurrence -> DueEntryOccurrence? in
                     let exportDates: [Date]
                     switch occurrence.kind {
                     case .completedDay:
-                        if let lastSuccess = entry.lastExportDate, lastSuccess >= occurrence.fireDate {
-                            return nil
-                        }
-                        let dates = ScheduleDateMath.scheduledExportDates(
+                        guard let dates = ScheduleDateMath.completedProfileExportDates(
                             schedule: projection,
                             fireDate: occurrence.fireDate,
+                            lastSuccess: entry.lastExportDate,
                             calendar: calendar
-                        )
-                        guard !dates.isEmpty else { return nil }
+                        ) else { return nil }
                         exportDates = dates
                     case .todayRefresh:
                         exportDates = []
@@ -532,6 +529,16 @@ final class ScheduledExportEntryStore: ObservableObject {
                         exportDates: exportDates
                     )
                 }
+                #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+                let observed = eligible.map {
+                    ScheduleDateMath.DueScheduledOccurrence(kind: $0.kind, fireDate: $0.fireDate)
+                }
+                SyntheticComposerDraftObserver.observeScheduledDue(
+                    schedule: projection, now: now, calendar: calendar,
+                    scope: .profile(lastSuccess: entry.lastExportDate), observed: observed
+                )
+                #endif
+                return eligible
             }
             .sorted { $0.fireDate < $1.fireDate }
     }

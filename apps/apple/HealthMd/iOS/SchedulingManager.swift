@@ -3191,6 +3191,9 @@ class SchedulingManager: ObservableObject {
         #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
         SyntheticComposerDraftObserver.observeRefreshOccurrence(schedule: schedule, now: currentDate,
                                                                   calendar: occurrenceCalendar, observed: .due(due))
+        SyntheticComposerDraftObserver.observeScheduledDue(
+            schedule: schedule, now: currentDate, calendar: occurrenceCalendar, scope: .legacy, observed: due
+        )
         #endif
         guard let occurrence = due.first else {
             logger.info("Wake-up skipped: no scheduled occurrence is due")

@@ -123,6 +123,54 @@ function compareAndroidAutomationDue(request) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-apple-due.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+case "./automation-refresh-occurrence.js": return modules["operations/internal/automation-refresh-occurrence.js"];
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.compareAppleAutomationDue = compareAppleAutomationDue;
+const automation_refresh_occurrence_js_1 = require("./automation-refresh-occurrence.js");
+function isOptionalMillis(value) {
+    return value === null || (0, automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp)(value);
+}
+function isCandidate(value) {
+    return value === null || (Array.isArray(value) && value.length === 2 &&
+        (0, automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp)(value[0]) && typeof value[1] === 'boolean');
+}
+function isProfileCandidate(value) {
+    return value === null || (Array.isArray(value) && value.length === 3 &&
+        (0, automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp)(value[0]) && typeof value[1] === 'boolean' && typeof value[2] === 'boolean');
+}
+/** Select eligible Apple occurrences from civil-calendar facts captured by the native scheduler. */
+function compareAppleAutomationDue(request) {
+    if (request.length !== 10)
+        return undefined;
+    const [, mode, enabled, refreshEnabled, now, enabledAt, lastCompleted, lastRefresh, completed, refresh] = request;
+    if ((mode !== 'legacy' && mode !== 'profile') || typeof enabled !== 'boolean' || typeof refreshEnabled !== 'boolean' ||
+        !(0, automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp)(now) || !isOptionalMillis(enabledAt) || !isOptionalMillis(lastCompleted) ||
+        !isOptionalMillis(lastRefresh) || !isProfileCandidate(completed) || !isCandidate(refresh) ||
+        (mode === 'legacy' && lastCompleted !== null))
+        return undefined;
+    if (!enabled)
+        return '[]';
+    const due = [];
+    const eligible = (fire, matches) => matches && fire <= now && (enabledAt === null || fire > enabledAt);
+    if (completed !== null && eligible(completed[0], completed[1]) &&
+        (mode === 'legacy' || (completed[2] && (lastCompleted === null || completed[0] > lastCompleted)))) {
+        due.push(['completed-day', completed[0]]);
+    }
+    if (refreshEnabled && refresh !== null && eligible(...refresh) && (lastRefresh === null || refresh[0] > lastRefresh)) {
+        due.push(['today-refresh', refresh[0]]);
+    }
+    // Preserve native kind order when two occurrences share the same fire time.
+    return JSON.stringify(due.sort((first, second) => first[1] - second[1]));
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-composer-draft.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -542,6 +590,7 @@ modules["operations/internal/automation-composer-draft-host.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
 case "./automation-android-due.js": return modules["operations/internal/automation-android-due.js"];
+case "./automation-apple-due.js": return modules["operations/internal/automation-apple-due.js"];
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
 case "./automation-output-choices.js": return modules["operations/internal/automation-output-choices.js"];
 case "./automation-range-presentation.js": return modules["operations/internal/automation-range-presentation.js"];
@@ -554,6 +603,7 @@ default: throw new Error("host_unavailable");
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.compareAutomationComposerDraft = compareAutomationComposerDraft;
 const automation_android_due_js_1 = require("./automation-android-due.js");
+const automation_apple_due_js_1 = require("./automation-apple-due.js");
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
 const automation_output_choices_js_1 = require("./automation-output-choices.js");
 const automation_range_presentation_js_1 = require("./automation-range-presentation.js");
@@ -739,6 +789,8 @@ function compareAutomationComposerDraft(request) {
         return compareRange(decoded);
     if (decoded[0] === 'timing')
         return compareTiming(decoded);
+    if (decoded[0] === 'apple-scheduled-due')
+        return (0, automation_apple_due_js_1.compareAppleAutomationDue)(decoded) ?? reject();
     if (decoded[0] === 'android-scheduled-due')
         return (0, automation_android_due_js_1.compareAndroidAutomationDue)(decoded) ?? reject();
     if (decoded[0] === 'refresh-occurrence')
