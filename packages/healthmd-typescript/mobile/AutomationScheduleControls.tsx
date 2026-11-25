@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type {
   AutomationScheduleControl, AutomationScheduleControls as Controls,
@@ -34,9 +35,70 @@ export function AutomationScheduleControls({ controls, choose }: Props) {
           );
         })}
       </View>
+      {controls.weekday && <ChoicePicker id="weekday" value={controls.weekday} palette={palette} choose={choose} />}
       {controls.interval && <Stepper value={controls.interval} palette={palette} decrease="int-" increase="int+" choose={choose} />}
+      {controls.unit && <ChoicePicker id="unit" value={controls.unit} palette={palette} choose={choose} />}
+      {controls.start && <Disclosure id="start" value={controls.start} palette={palette} onPress={() => choose('start')} />}
+      <Disclosure id="time" value={controls.time} palette={palette} onPress={() => choose('time')} />
       <Stepper help={controls.lookbackHelp} value={controls.lookback} palette={palette} decrease="back-" increase="back+" choose={choose} />
     </View>
+  );
+}
+
+function ChoicePicker({ id, value, palette, choose }: {
+  readonly id: 'weekday' | 'unit';
+  readonly value: NonNullable<Controls['weekday']>;
+  readonly palette: Controls['palette'];
+  readonly choose: Props['choose'];
+}) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <View style={styles.stack}>
+      <Disclosure id={id} value={value} palette={palette} expanded={expanded} onPress={() => setExpanded(!expanded)} />
+      {expanded && (
+        <View accessibilityRole="radiogroup" style={styles.stack}>
+          {value.options.map(({ id, label }) => {
+            const selected = id === value.selected;
+            return (
+              <Pressable
+                key={id}
+                testID={`automation-schedule-${id}`}
+                accessibilityRole="radio"
+                accessibilityLabel={label}
+                accessibilityState={{ selected, checked: selected }}
+                style={[styles.button, { borderColor: palette.border }, selected && { backgroundColor: palette.selection }]}
+                onPress={() => { setExpanded(false); choose(id); }}
+              >
+                <Text style={[styles.label, { color: selected ? palette.selectedText : palette.text }]}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+    </View>
+  );
+}
+
+function Disclosure({ id, value, palette, expanded, onPress }: {
+  readonly id: 'weekday' | 'unit' | 'start' | 'time';
+  readonly value: Controls['time'];
+  readonly palette: Controls['palette'];
+  readonly expanded?: boolean;
+  readonly onPress: () => void;
+}) {
+  return (
+    <Pressable
+      testID={`automation-schedule-${id}`}
+      accessibilityRole="button"
+      accessibilityLabel={value.title}
+      accessibilityValue={{ text: value.value }}
+      accessibilityState={expanded === undefined ? undefined : { expanded }}
+      onPress={onPress}
+      style={[styles.button, styles.disclosure, { borderColor: palette.border }]}
+    >
+      <Text style={[styles.title, styles.disclosureText, { color: palette.text }]}>{value.title}</Text>
+      <Text style={[styles.label, styles.disclosureText, { color: palette.text }]}>{value.value}</Text>
+    </Pressable>
   );
 }
 
@@ -94,6 +156,8 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', minHeight: 48, minWidth: 48,
     paddingHorizontal: 8, borderRadius: 12, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth,
   },
+  disclosure: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  disclosureText: { flexShrink: 1, textAlign: 'auto' },
   segment: { flex: 1 },
   selectedLabel: { fontWeight: '600' },
   label: { fontSize: 15, textAlign: 'center' },

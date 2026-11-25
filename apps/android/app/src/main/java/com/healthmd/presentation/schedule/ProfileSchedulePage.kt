@@ -213,6 +213,8 @@ fun ProfileSchedulePage(
     }
 }
 
+private enum class WhenPicker { START, TIME }
+
 @Composable
 private fun WhenRows(
     draft: ScheduledProfileEntry,
@@ -239,12 +241,23 @@ private fun WhenRows(
         onScheduleEdit?.invoke(next, "unit", value.name.lowercase())
     }
 
+    var picker by remember { mutableStateOf<WhenPicker?>(null) }
     val mountedFrame = if (BuildConfig.AUTOMATION_SENTENCE_SURFACE && TestMode.isActive) scheduleControlsFrame(draft, frequency) else null
     SyntheticAutomationSurface(mountedFrame, onChoice = { action ->
         when (action) {
             "daily" -> onFrequency(ProfileScheduleFrequency.DAILY)
             "weekly" -> onFrequency(ProfileScheduleFrequency.WEEKLY)
             "custom" -> onFrequency(ProfileScheduleFrequency.CUSTOM)
+            "start" -> if (frequency == ProfileScheduleFrequency.CUSTOM) picker = WhenPicker.START
+            "time" -> picker = WhenPicker.TIME
+            "day1", "day2", "day3", "day4", "day5", "day6", "day7" -> {
+                if (frequency == ProfileScheduleFrequency.WEEKLY) onChange(draft.copy(weekdayIso = action.last().digitToInt()))
+            }
+            "u-day", "u-week", "u-month" -> {
+                if (frequency == ProfileScheduleFrequency.CUSTOM) {
+                    unit(ScheduledProfileCadenceUnit.valueOf(action.removePrefix("u-").uppercase()))
+                }
+            }
             "int-", "int+" -> {
                 val value = draft.cadenceValue + if (action == "int-") -1 else 1
                 if (frequency == ProfileScheduleFrequency.CUSTOM && value in intervalRange) interval(value)
@@ -255,7 +268,29 @@ private fun WhenRows(
             }
         }
     }) { mounted ->
-        NativeWhenRows(draft, frequency, mounted, onFrequency, onChange, onScheduleEdit, ::interval, ::lookback, ::unit)
+        if (!mounted) NativeWhenRows(draft, frequency, onFrequency, onChange, ::interval, ::lookback, ::unit) { picker = it }
+    }
+    when (picker) {
+        WhenPicker.START -> StartDateDialog(
+            epochDay = draft.anchorEpochDay,
+            onDismiss = { picker = null },
+            onPick = { day ->
+                picker = null
+                val next = draft.copy(anchorEpochDay = day)
+                onChange(next)
+                onScheduleEdit?.invoke(next, "start", day)
+            },
+        )
+        WhenPicker.TIME -> PreferredTimeDialog(
+            hour = draft.hour,
+            minute = draft.minute,
+            onDismiss = { picker = null },
+            onPick = { hour, minute ->
+                picker = null
+                onChange(draft.copy(hour = hour, minute = minute))
+            },
+        )
+        null -> Unit
     }
 }
 
@@ -277,11 +312,25 @@ private fun scheduleControlsFrame(draft: ScheduledProfileEntry, frequency: Profi
         draft.lookbackDays, lookbackTitle, countText(draft.lookbackDays, ScheduledProfileCadenceUnit.DAY),
         stringResource(R.string.schedule_decrease, lookbackTitle), stringResource(R.string.schedule_increase, lookbackTitle),
     ))
+    val locale = LocalConfiguration.current.locales[0]
+    val weekday = if (frequency == ProfileScheduleFrequency.WEEKLY) JSONArray(listOf(
+        stringResource(R.string.schedule_day), draft.weekdayIso - 1,
+        JSONArray((1..7).map { java.time.DayOfWeek.of(it).getDisplayName(TextStyle.FULL, locale) }),
+    )) else JSONObject.NULL
+    val unit = if (frequency == ProfileScheduleFrequency.CUSTOM) JSONArray(listOf(
+        stringResource(R.string.schedule_unit), draft.cadenceUnit.ordinal,
+        JSONArray(ScheduledProfileCadenceUnit.entries.map { unitLabel(it) }),
+    )) else JSONObject.NULL
+    val start = if (frequency == ProfileScheduleFrequency.CUSTOM) JSONArray(listOf(
+        stringResource(R.string.schedule_starting), startDateText(draft.anchorEpochDay, locale),
+    )) else JSONObject.NULL
+    val time = JSONArray(listOf(stringResource(R.string.schedule_preferred_time), clockText(draft.hour, draft.minute)))
     return JSONArray(listOf(
         "schedule", direction, frequency.name.lowercase(), stringResource(R.string.schedule_repeat),
         JSONArray(listOf(stringResource(R.string.schedule_daily), stringResource(R.string.schedule_weekly), stringResource(R.string.schedule_custom))),
         interval, lookback, stringResource(R.string.schedule_look_back_sub),
         JSONArray(listOf(palette.primary, palette.gray.c700, palette.secondaryContainer, palette.onSecondaryContainer).map(::rgba)),
+        JSONArray(listOf(weekday, unit, start, time)),
     )).toString().takeIf { it.encodeToByteArray().size <= 16_384 }
 }
 
@@ -289,18 +338,17 @@ private fun scheduleControlsFrame(draft: ScheduledProfileEntry, frequency: Profi
 private fun NativeWhenRows(
     draft: ScheduledProfileEntry,
     frequency: ProfileScheduleFrequency,
-    mounted: Boolean,
     onFrequency: (ProfileScheduleFrequency) -> Unit,
     onChange: (ScheduledProfileEntry) -> Unit,
-    onScheduleEdit: ((ScheduledProfileEntry, String, Any) -> Unit)?,
     onInterval: (Int) -> Unit,
     onLookback: (Int) -> Unit,
     onUnit: (ScheduledProfileCadenceUnit) -> Unit,
+    openPicker: (WhenPicker) -> Unit,
 ) {
     val colors = LocalGeistColors.current
     val locale = LocalConfiguration.current.locales[0]
     val rows = buildList<@Composable (androidx.compose.ui.graphics.Shape) -> Unit> {
-        if (!mounted) add { shape ->
+        add { shape ->
             SettingsFieldRow(shape = shape) {
                 Text(stringResource(R.string.schedule_repeat), style = GeistType.label16, color = colors.primary)
                 SettingsSegmentedChoice(
@@ -333,70 +381,30 @@ private fun NativeWhenRows(
         }
         if (frequency == ProfileScheduleFrequency.CUSTOM) {
             add { shape ->
-                ValueRow(shape, stringResource(if (mounted) R.string.schedule_unit else R.string.schedule_every)) {
-                    if (mounted) {
-                        MenuValue(
-                            title = stringResource(R.string.schedule_unit),
-                            value = unitLabel(draft.cadenceUnit),
-                            options = ScheduledProfileCadenceUnit.entries.map { it to unitLabel(it) },
-                            onSelect = onUnit,
-                        )
-                    } else {
-                        CountStepper(
-                            title = stringResource(R.string.schedule_every),
-                            value = draft.cadenceValue,
-                            range = 1..ProfileScheduleForm.MAX_CUSTOM_INTERVAL,
-                            valueText = countText(draft.cadenceValue, draft.cadenceUnit),
-                            onValue = onInterval,
-                            units = ScheduledProfileCadenceUnit.entries.map { it to unitLabel(it) },
-                            onUnit = onUnit,
-                        )
-                    }
+                ValueRow(shape, stringResource(R.string.schedule_every)) {
+                    CountStepper(
+                        title = stringResource(R.string.schedule_every),
+                        value = draft.cadenceValue,
+                        range = 1..ProfileScheduleForm.MAX_CUSTOM_INTERVAL,
+                        valueText = countText(draft.cadenceValue, draft.cadenceUnit),
+                        onValue = onInterval,
+                        units = ScheduledProfileCadenceUnit.entries.map { it to unitLabel(it) },
+                        onUnit = onUnit,
+                    )
                 }
             }
             add { shape ->
-                var picking by remember { mutableStateOf(false) }
-                ValueRow(shape, stringResource(R.string.schedule_starting), onClick = { picking = true }) {
-                    Text(
-                        LocalDate.ofEpochDay(draft.anchorEpochDay).format(
-                            DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMd"), locale),
-                        ),
-                        style = GeistType.label14,
-                        color = colors.secondary,
-                    )
-                }
-                if (picking) {
-                    StartDateDialog(
-                        epochDay = draft.anchorEpochDay,
-                        onDismiss = { picking = false },
-                        onPick = { day ->
-                            picking = false
-                            val next = draft.copy(anchorEpochDay = day)
-                            onChange(next)
-                            onScheduleEdit?.invoke(next, "start", day)
-                        },
-                    )
+                ValueRow(shape, stringResource(R.string.schedule_starting), onClick = { openPicker(WhenPicker.START) }) {
+                    Text(startDateText(draft.anchorEpochDay, locale), style = GeistType.label14, color = colors.secondary)
                 }
             }
         }
         add { shape ->
-            var picking by remember { mutableStateOf(false) }
-            ValueRow(shape, stringResource(R.string.schedule_preferred_time), onClick = { picking = true }) {
+            ValueRow(shape, stringResource(R.string.schedule_preferred_time), onClick = { openPicker(WhenPicker.TIME) }) {
                 Text(clockText(draft.hour, draft.minute), style = GeistType.label14, color = colors.secondary)
             }
-            if (picking) {
-                PreferredTimeDialog(
-                    hour = draft.hour,
-                    minute = draft.minute,
-                    onDismiss = { picking = false },
-                    onPick = { hour, minute ->
-                        picking = false
-                        onChange(draft.copy(hour = hour, minute = minute))
-                    },
-                )
-            }
         }
-        if (!mounted) add { shape ->
+        add { shape ->
             ValueRow(shape, stringResource(R.string.schedule_look_back), subtitle = stringResource(R.string.schedule_look_back_sub)) {
                 CountStepper(
                     title = stringResource(R.string.schedule_look_back),
@@ -412,6 +420,9 @@ private fun NativeWhenRows(
         rows.forEachIndexed { index, content -> content(groupRowShape(index, rows.size)) }
     }
 }
+
+private fun startDateText(day: Long, locale: java.util.Locale): String =
+    LocalDate.ofEpochDay(day).format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMd"), locale))
 
 @Composable
 private fun TodayRows(draft: ScheduledProfileEntry, onChange: (ScheduledProfileEntry) -> Unit) {

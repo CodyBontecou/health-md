@@ -28,6 +28,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.healthmd.BuildConfig
 import com.healthmd.R
+import com.healthmd.data.scheduler.ScheduledProfileCadenceUnit
 import com.healthmd.data.scheduler.ScheduledProfileEntry
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshot
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec
@@ -373,11 +374,12 @@ class ComposerDraftEditorTest {
                             val node = view?.createAccessibilityNodeInfo()
                             val rect = Rect()
                             node?.getBoundsInScreen(rect)
+                            val focused = tree.hasWindowFocus()
                             val shown = node?.isVisibleToUser == true && !rect.isEmpty
-                            diagnostic = "root=${root != null} rootSize=${root?.width}x${root?.height} " +
+                            diagnostic = "focused=$focused root=${root != null} rootSize=${root?.width}x${root?.height} " +
                                 "control=${view != null} shown=$shown enabled=${node?.isEnabled} " +
                                 "selected=${node?.isSelected} checked=${node?.isChecked} screenBounds=$rect"
-                            if (shown && node != null && node.isEnabled == enabled &&
+                            if (focused && shown && node != null && node.isEnabled == enabled &&
                                 (selected == null || (node.isSelected || node.isChecked) == selected)) bounds = rect
                         }
                         bounds != null
@@ -442,8 +444,41 @@ class ComposerDraftEditorTest {
                 val lookback = context.getString(R.string.schedule_look_back)
                 edit { tapStep("back+", context.getString(R.string.schedule_increase, lookback)) }
                 compose.waitUntil(timeoutMillis = 15_000) { saved()?.lookbackDays == 2 }
-                assertEquals(customEntry.copy(cadenceValue = 1, lookbackDays = 2), saved())
-                assertEquals(List(5) { "${phase}matched" }, outcomes(phase))
+                val afterLookback = customEntry.copy(cadenceValue = 1, lookbackDays = 2)
+                assertEquals(afterLookback, saved())
+                if (mounted) {
+                    tapReact("unit")
+                    react("u-day", selected = true)
+                    edit { tapReact("u-month") }
+                    val monthly = afterLookback.copy(cadenceUnit = ScheduledProfileCadenceUnit.MONTH)
+                    compose.waitUntil(timeoutMillis = 15_000) { saved() == monthly }
+
+                    edit {
+                        tapReact("start")
+                        val done = context.getString(R.string.composer_done)
+                        awaitText(done)
+                        compose.onNodeWithText(done).performClick()
+                    }
+                    assertEquals(monthly, saved())
+
+                    tapReact("time")
+                    awaitText(context.getString(R.string.schedule_preferred_time))
+                    val cancel = context.getString(R.string.cancel)
+                    awaitText(cancel)
+                    compose.onNodeWithText(cancel).performClick()
+                    assertEquals(monthly, saved())
+
+                    edit { tapReact("weekly") }
+                    val weekly = monthly.copy(cadenceUnit = ScheduledProfileCadenceUnit.WEEK)
+                    compose.waitUntil(timeoutMillis = 15_000) { saved() == weekly }
+                    tapReact("weekday")
+                    react("day1", selected = true)
+                    tapReact("day3")
+                    compose.waitUntil(timeoutMillis = 15_000) { saved() == weekly.copy(weekdayIso = 3) }
+                    tapReact("weekday")
+                    react("day3", selected = true)
+                }
+                assertEquals(List(if (mounted) 8 else 5) { "${phase}matched" }, outcomes(phase))
             } finally {
                 runBlocking {
                     withTimeout(10_000) {

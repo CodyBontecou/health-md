@@ -263,7 +263,9 @@ test('schedule controls preserve localized labels, visible selection and native 
   const lookback = [30, 'الفترة السابقة', '٣٠ يومًا', 'تقليل الفترة', 'زيادة الفترة'];
   const repeat = ['schedule', 'rtl', 'custom', 'تكرار', ['يوميًا', 'أسبوعيًا', 'مخصص']];
   const palette = ['#fafafaff', '#bbbbbbff', '#333333ff', '#ffffffff'];
-  const frame = [...repeat, interval, lookback, 'تحديث البيانات المتأخرة', palette];
+  const time = ['الوقت', '٥:١٥ م'];
+  const detail = [null, ['الوحدة', 0, ['يوم', 'أسبوع', 'شهر']], ['البداية', '٢٥ نوفمبر'], time];
+  const frame = [...repeat, interval, lookback, 'تحديث البيانات المتأخرة', palette, detail];
   const controls = projectAutomationScheduleControls(frame);
   assert.equal(controls.direction, 'rtl');
   assert.equal(controls.selection, 'custom');
@@ -273,16 +275,28 @@ test('schedule controls preserve localized labels, visible selection and native 
     title: 'كل', value: 'يوم واحد',
     decrease: { label: 'تقليل التكرار', enabled: false }, increase: { label: 'زيادة التكرار', enabled: true },
   });
+  assert.equal(controls.unit.selected, 'u-day');
+  assert.ok(controls.unit.options.every(option => Buffer.byteLength(option.id) <= 8));
+  assert.deepEqual(controls.unit.options.at(-1), { id: 'u-month', label: 'شهر' });
+  assert.deepEqual(controls.start, { title: 'البداية', value: '٢٥ نوفمبر' });
+  assert.deepEqual(controls.time, { title: 'الوقت', value: '٥:١٥ م' });
+  assert.equal(controls.weekday, undefined);
   assert.equal(controls.lookback.increase.enabled, false);
   assert.equal(controls.lookback.decrease.enabled, true);
   for (const [count, canDecrease] of [[365, true], [366, true], [367, false], [2147483647, false]]) {
-    const projected = projectAutomationScheduleControls([...repeat, [count, ...interval.slice(1)], lookback, frame[7], palette]);
+    const projected = projectAutomationScheduleControls([...repeat, [count, ...interval.slice(1)], lookback, frame[7], palette, detail]);
     assert.equal(projected.interval.decrease.enabled, canDecrease);
     assert.equal(projected.interval.increase.enabled, false);
   }
-  assert.equal(projectAutomationScheduleControls(frame.with(2, 'daily').with(5, null)).interval, undefined);
+  const daily = frame.with(2, 'daily').with(5, null).with(9, [null, null, null, time]);
+  assert.equal(projectAutomationScheduleControls(daily).interval, undefined);
+  const days = ['١', '٢', '٣', '٤', '٥', '٦', '٧'];
+  const weekly = daily.with(2, 'weekly').with(9, [['اليوم', 2, days], null, null, time]);
+  assert.equal(projectAutomationScheduleControls(weekly).weekday.selected, 'day3');
+  assert.equal(projectAutomationScheduleControls(weekly).weekday.value, '٣');
+  assert.equal(projectAutomationScheduleControls(weekly.with(9, [['اليوم', 7, days], null, null, time])), undefined);
   for (const invalid of [frame.with(5, null), frame.with(2, 'daily'), frame.with(6, [0, '', '', '', '']),
-    frame.with(1, 'vertical'), frame.with(4, ['a', 'b', ' ']), frame.with(7, 'a'.repeat(513)), frame.with(8, ['#000000']), [...frame, {}]]) {
+    frame.with(1, 'vertical'), frame.with(4, ['a', 'b', ' ']), frame.with(7, 'a'.repeat(513)), frame.with(8, ['#000000']), frame.with(9, [null, null, null, time]), daily.with(9, detail), [...frame, {}]]) {
     assert.equal(projectAutomationScheduleControls(invalid), undefined);
   }
 });

@@ -177,7 +177,7 @@ struct GlassScheduleSheet: View {
             .padding(.vertical, 12)
         }
 
-        if draft.frequency == .weekly {
+        if !mounted && draft.frequency == .weekly {
             divider
             GlassRow(title: String(localized: "Day")) {
                 menuPicker(String(localized: "Day"), selection: $draft.weekday, values: Array(1...7)) {
@@ -187,16 +187,8 @@ struct GlassScheduleSheet: View {
         }
 
         if draft.frequency == .custom {
-            divider
-            if mounted {
-                let title = String(localized: "Unit")
-                GlassRow(title: title) {
-                    menuPicker(title, selection: customUnit, values: ScheduleIntervalUnit.allCases) {
-                        ScheduleDisplayCopy.unitChoiceLabel($0)
-                    }
-                }
-            } else {
-                // "− 3 days +": the unit sits inside the capsule and opens a menu of units.
+            if !mounted {
+                divider
                 GlassRow(title: String(localized: "Every")) {
                     GlassCountStepper(
                         title: String(localized: "Every"),
@@ -214,15 +206,10 @@ struct GlassScheduleSheet: View {
                         }
                     )
                 }
+                divider
+                disclosureRow(String(localized: "Starting"), value: startDateLabel, picker: .start,
+                              identifier: "glass.schedule.starting")
             }
-            divider
-            // The first day and repeating phase of the custom cadence (`customAnchorDate`).
-            disclosureRow(
-                String(localized: "Starting"),
-                value: draft.customAnchorDate.formatted(date: .abbreviated, time: .omitted),
-                picker: .start,
-                identifier: "glass.schedule.starting"
-            )
             if expandedPicker == .start {
                 DatePicker(String(localized: "Starting"), selection: startDate, displayedComponents: .date)
                     .datePickerStyle(.graphical)
@@ -231,13 +218,11 @@ struct GlassScheduleSheet: View {
             }
         }
 
-        divider
-        disclosureRow(
-            String(localized: "Preferred time"),
-            value: timeLabel,
-            picker: .time,
-            identifier: "glass.schedule.preferredTime"
-        )
+        if !mounted {
+            divider
+            disclosureRow(String(localized: "Preferred time"), value: timeLabel, picker: .time,
+                          identifier: "glass.schedule.preferredTime")
+        }
         if expandedPicker == .time {
             DatePicker(String(localized: "Preferred time"), selection: time, displayedComponents: .hourAndMinute)
                 .datePickerStyle(.wheel)
@@ -289,11 +274,19 @@ struct GlassScheduleSheet: View {
             : NSNull()
         let colors = [palette.text, palette.track, palette.glassStrong, palette.text].compactMap(rgba)
         guard colors.count == 4 else { return nil }
+        let weekdays: Any = draft.frequency == .weekly
+            ? [String(localized: "Day"), min(max(draft.weekday, 1), 7) - 1,
+               (1...7).map { ExportProfileCadenceSummary.weekdayName($0) }] as [Any] : NSNull()
+        let unit: Any = draft.frequency == .custom
+            ? [String(localized: "Unit"), ScheduleIntervalUnit.allCases.firstIndex(of: draft.customUnit) ?? 0,
+               ScheduleIntervalUnit.allCases.map { ScheduleDisplayCopy.unitChoiceLabel($0) }] as [Any] : NSNull()
+        let start: Any = draft.frequency == .custom ? [String(localized: "Starting"), startDateLabel] : NSNull()
+        let details: [Any] = [weekdays, unit, start, [String(localized: "Preferred time"), timeLabel]]
         let frame: [Any] = [
             "schedule", layoutDirection == .rightToLeft ? "rtl" : "ltr", draft.frequency.rawValue.lowercased(),
             String(localized: "Repeat"), ScheduleFrequency.allCases.map(\.description), interval,
             stepper(draft.lookbackDays, title: String(localized: "Look back"), unit: .day),
-            String(localized: "Re-exports recent days to catch late data"), colors,
+            String(localized: "Re-exports recent days to catch late data"), colors, details,
         ]
         guard let bytes = try? JSONSerialization.data(withJSONObject: frame), bytes.count <= 16_384 else { return nil }
         return String(decoding: bytes, as: UTF8.self)
@@ -304,6 +297,15 @@ struct GlassScheduleSheet: View {
         case "daily": frequency.wrappedValue = .daily
         case "weekly": frequency.wrappedValue = .weekly
         case "custom": frequency.wrappedValue = .custom
+        case "start":
+            if draft.frequency == .custom { togglePicker(.start) }
+        case "time": togglePicker(.time)
+        case "day1", "day2", "day3", "day4", "day5", "day6", "day7":
+            if draft.frequency == .weekly, let weekday = action.last?.wholeNumberValue { draft.weekday = weekday }
+        case "u-day", "u-week", "u-month":
+            if draft.frequency == .custom, let unit = ScheduleIntervalUnit(rawValue: String(action.dropFirst(2))) {
+                customUnit.wrappedValue = unit
+            }
         case "int-", "int+":
             let delta = action == "int-" ? -1 : 1
             let (next, overflow) = draft.customInterval.addingReportingOverflow(delta)
@@ -474,9 +476,7 @@ struct GlassScheduleSheet: View {
     ) -> some View {
         let isExpanded = expandedPicker == picker
         return Button {
-            withAnimation(.snappy(duration: 0.2)) {
-                expandedPicker = isExpanded ? nil : picker
-            }
+            togglePicker(picker)
         } label: {
             GlassRow(title: title) {
                 Text(value)
@@ -506,6 +506,16 @@ struct GlassScheduleSheet: View {
         .labelsHidden()
         .tint(palette.muted)
         .accessibilityLabel(title)
+    }
+
+    private func togglePicker(_ picker: ExpandedPicker) {
+        withAnimation(.snappy(duration: 0.2)) {
+            expandedPicker = expandedPicker == picker ? nil : picker
+        }
+    }
+
+    private var startDateLabel: String {
+        draft.customAnchorDate.formatted(date: .abbreviated, time: .omitted)
     }
 
     // MARK: - Bindings
