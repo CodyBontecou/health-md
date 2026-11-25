@@ -115,6 +115,32 @@ class AnalyticalV5ForegroundRangeWriterTest {
         }
     }
 
+    @Test fun comparesLongerRangesAcrossTheNativeProviderChunkBoundary() = withFixtures { data, plans ->
+        val bytes = checkNotNull(javaClass.getResourceAsStream(
+            "/export-contract/android-v5-chunked-foreground-range-native-v1.json")).use { it.readBytes() }
+        assertEquals("7f5c6cb5a3d7eb9b9bf71d3c614273736642826ba547a4f445ebdf4f46262e49", sha(bytes))
+        val sparsePlans = Json.parseToJsonElement(bytes.decodeToString()).jsonObject.getValue("plans").jsonObject
+        assertEquals(15, sparsePlans.size)
+        val first = data.first()
+        val steps = HealthData(first.date, activity = ActivityData(steps = checkNotNull(first.activity.steps)))
+        val mixed = listOf(steps, data.last())
+        for ((days, leadingEmpty) in listOf(4 to 1, 31 to 29)) {
+            for (scope in V5BoundComparison.entries) {
+                verify(data, plans, scope, days, leadingEmpty = leadingEmpty)
+                verify(mixed, plans, scope, days, sparseDates = setOf(first.date), sparsePlans = sparsePlans,
+                    leadingEmpty = leadingEmpty)
+            }
+        }
+    }
+
+    @Test fun keepsComparisonInTheValidChunkWhenAnotherChunkIsMalformed() = withFixtures { data, plans ->
+        for (fault in listOf(Admission.DUPLICATE, Admission.FOREIGN)) {
+            for (chunk in 0..1) {
+                verify(data, plans, V5BoundComparison.FOUR_FORMATS, 31, fault, leadingEmpty = 29, malformedChunk = chunk)
+            }
+        }
+    }
+
     private fun withFixtures(block: suspend (List<HealthData>, JsonObject) -> Unit): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
         assumeTrue(NativeTypeScriptSparseV5FramedPlanner.isEnabled() && library != null && Files.isRegularFile(Path.of(library)))
@@ -149,6 +175,8 @@ class AnalyticalV5ForegroundRangeWriterTest {
         admission: Admission = Admission.FRESH,
         sparseDates: Set<LocalDate> = emptySet(),
         sparsePlans: JsonObject = JsonObject(emptyMap()),
+        leadingEmpty: Int = 0,
+        malformedChunk: Int = 0,
     ) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val storeRoot = Files.createTempDirectory("healthmd-v5-range-settings-").toFile()
@@ -168,17 +196,25 @@ class AnalyticalV5ForegroundRangeWriterTest {
                 exportFormats = selection.formats.toSet(), formatCustomization = FormatCustomization.analyticalDefault().copy(
                     unitPreference = UnitPreference.IMPERIAL)))
             val saved = settings.getExportSettings()
-            val dates = List(days) { data.first().date.plusDays(it.toLong()) }
-            val captures = when (admission) {
-                Admission.DUPLICATE -> data + data.first()
-                Admission.FOREIGN -> data + HealthData(dates.last().plusDays(1))
-                else -> data
-            }
+            val ownerDates = data.map { it.date }
+            val firstRequested = ownerDates.first().minusDays(leadingEmpty.toLong())
+            val dates = List(days) { firstRequested.plusDays(it.toLong()) }
+            val chunks = dates.chunked(30)
             val provider = mockk<HealthConnectDataProvider>()
             every { provider.providerId } returns "health_connect"
             every { provider.isBeforeFirstUnlock() } returns false
             coEvery { provider.authorizeExerciseRouteConsent(any(), any(), any(), any(), any()) } returns Unit
-            coEvery { provider.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } returns captures
+            coEvery { provider.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
+                val requested = firstArg<List<LocalDate>>()
+                val owned = data.filter { it.date in requested }
+                if (requested != chunks[malformedChunk]) owned
+                else when (admission) {
+                    Admission.DUPLICATE -> owned + owned.first()
+                    Admission.FOREIGN -> owned + (data.firstOrNull { it.date !in requested }
+                        ?: HealthData(dates.last().plusDays(1)))
+                    else -> owned
+                }
+            }
             val health = HealthRepositoryImpl(HealthProviderRegistry(provider), settings)
             val native = TypeScriptDailyShadowTestSupport.nativePlanner()
             val nativePlans = mutableListOf<ExportArtifactPlan>()
@@ -242,33 +278,36 @@ class AnalyticalV5ForegroundRangeWriterTest {
             val outcome = if (admission == Admission.UNMARKED) export() else withInteractiveRouteConsent { export() }
             assertEquals(2, outcome.successCount)
             assertEquals(days, outcome.totalCount)
-            assertEquals(dates.drop(2), outcome.failedDateDetails.map { it.date })
+            assertEquals(dates - ownerDates.toSet(), outcome.failedDateDetails.map { it.date })
             assertTrue(outcome.failedDateDetails.all { it.reason == ExportFailureReason.NO_HEALTH_DATA })
-            coVerify(exactly = 1) {
-                provider.fetchHealthDataRange(eq(dates), eq(saved.effectiveDataTypeSelection()), any(), any(), any(), any(), any())
+            coVerify(exactly = chunks.size) { provider.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) }
+            for (chunk in chunks) {
+                coVerify(exactly = 1) {
+                    provider.fetchHealthDataRange(eq(chunk), eq(saved.effectiveDataTypeSelection()), any(), any(), any(), any(), any())
+                }
             }
             coVerify(exactly = if (admission == Admission.UNMARKED) 0 else 1) {
                 provider.authorizeExerciseRouteConsent(eq(dates), any(), any(), any(), any())
             }
-            val participates = admission in setOf(Admission.FRESH, Admission.CROSSED)
-            assertEquals(if (participates) dates.take(2) else emptyList<LocalDate>(), observedDates)
-            assertEquals(if (participates) dates.filter { it in sparseDates } else emptyList(), observedSparseDates)
-            val expectedStarts = when (admission) {
-                Admission.FRESH -> 2
-                Admission.CROSSED -> 1
-                else -> 0
+            val expectedObserved = when (admission) {
+                Admission.FRESH, Admission.CROSSED -> ownerDates
+                Admission.DUPLICATE, Admission.FOREIGN -> ownerDates - chunks[malformedChunk].toSet()
+                Admission.UNMARKED, Admission.RECOVERED -> emptyList()
             }
-            assertEquals(expectedStarts, starts)
-            if (participates) {
-                assertEquals(2, evidence.size)
-                assertTrue((evidence.first() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
-                if (admission == Admission.CROSSED) assertTrue(evidence.last() is TypeScriptDailyShadowEvidence.Skipped)
-                else assertTrue((evidence.last() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
-            } else assertTrue(evidence.isEmpty())
+            assertEquals(expectedObserved, observedDates)
+            val sparseObservers = if (selection in setOf(V5BoundComparison.RICH_JSON, V5BoundComparison.RICH_PAIR))
+                expectedObserved.filter { it in sparseDates } else emptyList()
+            assertEquals(sparseObservers, observedSparseDates)
+            assertEquals(expectedObserved.size - if (admission == Admission.CROSSED) 1 else 0, starts)
+            assertEquals(expectedObserved.size, evidence.size)
+            evidence.forEachIndexed { index, observation ->
+                if (admission == Admission.CROSSED && index == 1) assertTrue(observation is TypeScriptDailyShadowEvidence.Skipped)
+                else assertTrue((observation as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+            }
             assertEquals(nativePlans, writtenPlans)
             assertEquals(2, writtenPlans.map { it.sessionId }.toSet().size)
             assertEquals(2, writtenPlans.map { it.requestId }.toSet().size)
-            for ((date, plan) in dates.zip(writtenPlans)) {
+            for ((date, plan) in ownerDates.zip(writtenPlans)) {
                 assertEquals(AndroidExportProfile.android_analytical_v5, plan.profile)
                 val fixture = if (date in sparseDates) sparsePlans else plans
                 val expected = fixture.getValue("$date/${selection.formatMask}").jsonArray

@@ -256,8 +256,8 @@ class ExportOrchestrator(
                 freshCapture &&
                 QualifiedForegroundTypeScriptShadow.admitsFreshStepRange(chunk, healthDataByDate, operationSettings)
             // Each populated day can own a separate comparison from this one provider capture.
-            val compareFreshV5Range = interactiveLocal && freshCapture && totalDays in 2..3 &&
-                chunk.size == totalDays && capturedCount == healthDataByDate.size &&
+            val compareFreshV5Range = interactiveLocal && freshCapture && totalDays > 1 &&
+                capturedCount == healthDataByDate.size &&
                 healthDataByDate.keys.all { it in chunk }
 
             for ((index, date) in chunk.withIndex()) {
