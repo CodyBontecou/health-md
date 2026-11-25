@@ -16,7 +16,11 @@ async function run() {
     const probe = await receive();
     if (Object.keys(probe).length !== 1 || probe.probe !== 1) throw Error('invalid native probe');
     await send({ version: 1, loadedLibraries: process.report.getReport().sharedObjects });
-    await send(await replayExportResult(await receive()));
+    const frame = await receive();
+    const replay = frame.role === 'direct_trust_result_compare'
+      ? (await import('./direct-trust-result-replay.mjs')).replayDirectTrustResult
+      : replayExportResult;
+    await send(await replay(frame));
     const close = await receive();
     if (Object.keys(close).length !== 1 || close.close !== true) throw Error('invalid native close');
   } finally {

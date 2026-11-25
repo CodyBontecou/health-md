@@ -7,15 +7,16 @@ import test from 'node:test';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const entry = dist + 'desktop/internal/private-export-result-runner.mjs';
+const unixEntry = dist + 'desktop/internal/private-agent-data-runner.mjs';
 const { cases } = JSON.parse(readFileSync(new URL('./fixtures/mcp-export-result-native-v1.json', import.meta.url)));
 const fixture = cases.find(row => row.name === 'wide-and-duplicate-numeric-receipt');
 const replay = {
   version: 1, role: 'mcp_export_result_replay', operation: fixture.operation, apps: fixture.apps,
   isError: fixture.is_error, receipt: Buffer.from(fixture.input_json_utf8).toString('base64'),
 };
-function run(frames, permissions = true) {
+function run(frames, permissions = true, executableEntry = entry) {
   return spawnSync(process.execPath, [
-    ...(permissions ? ['--permission', '--allow-fs-read=' + dist + '*'] : []), entry,
+    ...(permissions ? ['--permission', '--allow-fs-read=' + dist + '*'] : []), executableEntry,
   ], { input: frames.map(frame => JSON.stringify(frame) + '\n').join(''), encoding: 'utf8', timeout: 10_000 });
 }
 
@@ -32,6 +33,65 @@ test('the offline entry attests and returns only the digest and size of the exac
   });
   assert.equal(result.stdout.trim().split('\n').length, 2);
 });
+
+const trustFixture = readFileSync(new URL('./fixtures/desktop-direct-trust-result-native-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(trustFixture).digest('hex'),
+  '518dbf2a742accbad09c63c53b581b62eed790074a340321ad76012cca208a0c');
+const { cases: trustCases } = JSON.parse(trustFixture);
+function trustFrame(row, format) {
+  return {
+    version: 1, role: 'direct_trust_result_compare',
+    argv: [format === 'json' ? '--json' : '--human', 'direct', row.view.command, row.view.deviceId ?? '--confirm'],
+    view: row.view,
+    presentation: { terminal: format === 'color', color: format === 'color', columns: format === 'human' ? '40' : '80' },
+  };
+}
+
+for (const [name, executableEntry] of [['offline Windows launcher', entry], ['Unix runner', unixEntry]]) {
+  test(`${name} compares settled native trust using only the bounded digest reply`, () => {
+    for (const row of trustCases) {
+      for (const format of ['json', 'human', 'color']) {
+        const result = run([{ probe: 1 }, trustFrame(row, format), { close: true }], true, executableEntry);
+        assert.ifError(result.error);
+        assert.equal(result.status, 0, row.name);
+        assert.equal(result.stderr, '');
+        const [probe, reply, extra] = result.stdout.trim().split('\n').map(JSON.parse);
+        assert.equal(probe.version, 1);
+        assert.deepEqual(reply, {
+          exit: row.exit, stdoutBytes: row[format].bytes, stdoutSha256: row[format].sha256,
+          stderrBytes: 0, consumed: 1,
+        }, row.name);
+        assert.equal(extra, undefined);
+      }
+    }
+  });
+
+  test(`${name} refuses crossed trust results and requires a single exchange`, () => {
+    const frame = trustFrame(trustCases[0], 'json');
+    const refusal = executableEntry === unixEntry
+      ? { status: 2, stderr: 'Private Agent Data runner unavailable.\n' }
+      : { status: 1, stderr: '' };
+    for (const invalid of [
+      { ...frame, argv: ['--json', 'mcp', 'schema'] },
+      { ...frame, argv: ['--json', 'direct', 'reset-trust', '--confirm'] },
+      { ...frame, argv: ['--json', 'direct', 'reset-trust'] },
+      { ...frame, view: { ...frame.view, outcome: 'fabricated' } },
+      { ...frame, view: { ...frame.view, credential: 'synthetic' } },
+      { ...frame, presentation: { ...frame.presentation, columns: 'x'.repeat(8192) } },
+    ]) {
+      const result = run([{ probe: 1 }, invalid, { close: true }], true, executableEntry);
+      assert.ifError(result.error);
+      assert.equal(result.status, refusal.status);
+      assert.equal(result.stdout.trim().split('\n').length, 1);
+      assert.equal(result.stderr, refusal.stderr);
+    }
+    const second = run([{ probe: 1 }, frame, frame, { close: true }], true, executableEntry);
+    assert.ifError(second.error);
+    assert.equal(second.status, refusal.status);
+    assert.equal(second.stderr, refusal.stderr);
+    assert.equal(second.stdout.trim().split('\n').length, 2);
+  });
+}
 
 test('the offline entry refuses unpermissioned launch, crossed role, crossed operation and extra fields', () => {
   const unpermissioned = run([], false);
