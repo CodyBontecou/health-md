@@ -65,7 +65,8 @@ import com.healthmd.presentation.common.SubScreen
 import com.healthmd.presentation.export.ExportProfileRow
 import com.healthmd.presentation.export.ExportProfilesViewModel
 import com.healthmd.presentation.i18n.localizedDisplayName
-import com.healthmd.presentation.schedule.composer.automationSummary
+import com.healthmd.presentation.schedule.composer.SyntheticAutomationSentence
+import com.healthmd.presentation.schedule.composer.automationSummarySentence
 import com.healthmd.presentation.settings.SettingsGroupHeading
 import com.healthmd.presentation.settings.groupRowShape
 import com.healthmd.presentation.settings.settingsTextFieldColors
@@ -218,21 +219,23 @@ private fun AutomationDetailContent(
             verticalArrangement = Arrangement.spacedBy(GeistSpacing.space2),
         ) {
             Text(stringResource(R.string.automation_section_automation), style = GeistType.label12, color = colors.secondary)
-            Text(
-                automationSummary(
-                    settings = settings,
-                    entry = entry,
-                    destination = AutomationSentence.destination(profile, LocalAppFolderName.current)
-                        ?: stringResource(R.string.automation_destination_selected_folder),
-                    sends = profile.target != ExportTarget.DEVICE_FOLDER,
-                    tokenStyle = SpanStyle(color = colors.brandPrimary, fontWeight = FontWeight.Medium),
-                    onRangeComparison = onRangeComparison,
-                    onTimingComparison = onTimingComparison,
-                ),
-                modifier = Modifier.testTag(AutomationDetailTags.SENTENCE),
-                style = GeistType.copy18,
-                color = colors.secondary,
+            val sentence = automationSummarySentence(
+                settings = settings,
+                entry = entry,
+                destination = AutomationSentence.destination(profile, LocalAppFolderName.current)
+                    ?: stringResource(R.string.automation_destination_selected_folder),
+                sends = profile.target != ExportTarget.DEVICE_FOLDER,
+                onRangeComparison = onRangeComparison,
+                onTimingComparison = onTimingComparison,
             )
+            SyntheticAutomationSentence(sentence.template, sentence.values) {
+                Text(
+                    sentence.annotated(SpanStyle(color = colors.brandPrimary, fontWeight = FontWeight.Medium)),
+                    modifier = Modifier.testTag(AutomationDetailTags.SENTENCE),
+                    style = GeistType.copy18,
+                    color = colors.secondary,
+                )
+            }
             TextButton(onClick = onCompose, modifier = Modifier.testTag(AutomationDetailTags.EDIT_SENTENCE)) {
                 Text(stringResource(R.string.composer_edit_sentence) + " →", style = GeistType.button14, color = colors.brandPrimary)
             }

@@ -14,9 +14,10 @@ extension AutomationSentence.Token {
     }
 }
 
-struct AutomationSentenceEditorView: View {
+struct AutomationSentenceSurfaceView: View {
     let sentence: AutomationSentence
-    let onToken: (AutomationSentence.Token) -> Void
+    var style: GlassTextStyle = .sentence
+    var onToken: ((AutomationSentence.Token) -> Void)?
 
     #if DEBUG && targetEnvironment(simulator)
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -28,7 +29,7 @@ struct AutomationSentenceEditorView: View {
         #if DEBUG && targetEnvironment(simulator)
         if !dynamicTypeSize.isAccessibilitySize, HMDAutomationSentenceSurface.available(),
            let frame = AutomationSentenceSurfaceFrame.encode(
-               sentence, direction: layoutDirection == .rightToLeft ? "rtl" : "ltr"
+               sentence, direction: layoutDirection == .rightToLeft ? "rtl" : "ltr", editable: onToken != nil
            ) {
             VStack(alignment: .leading, spacing: 0) {
                 if !accepted { native }
@@ -47,13 +48,13 @@ struct AutomationSentenceEditorView: View {
     }
 
     private var native: some View {
-        AutomationSentenceView(sentence: sentence, onToken: onToken)
+        AutomationSentenceView(sentence: sentence, style: style, onToken: onToken)
     }
 }
 
 #if DEBUG && targetEnvironment(simulator)
 enum AutomationSentenceSurfaceFrame {
-    static func encode(_ sentence: AutomationSentence, direction: String) -> String? {
+    static func encode(_ sentence: AutomationSentence, direction: String, editable: Bool = true) -> String? {
         var expected: [[String]] = []
         for segment in sentence.segments {
             switch segment {
@@ -71,7 +72,7 @@ enum AutomationSentenceSurfaceFrame {
             "template": sentence.template,
             "values": Dictionary(uniqueKeysWithValues: sentence.values.map { ($0.key.rawValue, $0.value) }),
             "emphasis": Dictionary(uniqueKeysWithValues: sentence.emphasis.map { ($0.key.rawValue, $0.value) }),
-            "actions": Dictionary(uniqueKeysWithValues: sentence.values.keys.map { ($0.rawValue, $0.editorTitle) }),
+            "actions": editable ? Dictionary(uniqueKeysWithValues: sentence.values.keys.map { ($0.rawValue, $0.editorTitle) }) : [:],
             "expected": expected,
             "direction": direction,
         ]
@@ -84,7 +85,7 @@ enum AutomationSentenceSurfaceFrame {
 private struct MountedSentence: UIViewRepresentable {
     let frame: String
     let tokens: Set<AutomationSentence.Token>
-    let onToken: (AutomationSentence.Token) -> Void
+    let onToken: ((AutomationSentence.Token) -> Void)?
     @Binding var accepted: Bool
 
     final class Coordinator {
@@ -113,7 +114,7 @@ private struct MountedSentence: UIViewRepresentable {
         context.coordinator.accepted = $accepted
         context.coordinator.handle = { rawToken in
             guard let token = AutomationSentence.Token(rawValue: rawToken), tokens.contains(token) else { return }
-            onToken(token)
+            onToken?(token)
         }
         (view as? HMDAutomationSentenceSurface)?.update(frameJSON: frame)
     }

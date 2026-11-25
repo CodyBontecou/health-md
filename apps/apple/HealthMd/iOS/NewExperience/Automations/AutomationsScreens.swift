@@ -701,7 +701,7 @@ struct AutomationDetailScreen: View {
             VStack(alignment: .leading, spacing: GlassMetrics.sectionGap) {
                 VStack(alignment: .leading, spacing: 10) {
                     GlassSectionLabel(title: String(localized: "Automation"))
-                    AutomationSentenceView(sentence: sentence, style: .body)
+                    AutomationSentenceSurfaceView(sentence: sentence, style: .body)
                     if showsComposerLink {
                         NavigationLink {
                             ComposerScreen(coordinator: coordinator, profileID: profile.id, onPreview: onPreview, onSchedulesChanged: onSchedulesChanged)
@@ -1233,7 +1233,7 @@ struct ComposerScreen: View {
                 if dynamicTypeSize.isAccessibilitySize {
                     listLayout(sentence)
                 } else {
-                    AutomationSentenceEditorView(sentence: sentence) { handle($0, profile: profile) }
+                    AutomationSentenceSurfaceView(sentence: sentence) { handle($0, profile: profile) }
                         // DuoInnerComposeG pads its narrower card by 18.
                         .padding(horizontalSizeClass == .regular ? 18 : 20)
                         .frame(maxWidth: .infinity, alignment: .leading)

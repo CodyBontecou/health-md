@@ -93,7 +93,7 @@ struct AutomationComposerPane: View {
             VStack(alignment: .leading, spacing: 14) {
                 header(profile)
 
-                AutomationSentenceEditorView(sentence: sentence) { handle($0, profile: profile) }
+                AutomationSentenceSurfaceView(sentence: sentence) { handle($0, profile: profile) }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("glass.automation.sentence")
 

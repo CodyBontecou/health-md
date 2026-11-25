@@ -94,13 +94,15 @@ class ComposerDraftEditorTest {
                     ).dailyNoteInjection.enabled
                 }
             }
-            fun awaitReactSentence(note: String) {
+            fun awaitReactSentence(tag: String, text: String, readOnly: Boolean = false) {
                 compose.waitUntil(timeoutMillis = 30_000) {
                     val matches = AtomicBoolean()
                     scenario.onActivity { activity ->
-                        val sentence = activity.window.decorView.findViewWithTag<TextView>("automation-composer-react-sentence")
-                        matches.set(sentence != null && sentence.height > 0 && note in sentence.text &&
-                            sentence.contentDescription?.toString() == sentence.text.toString())
+                        val sentence = activity.window.decorView.findViewWithTag<TextView>(tag)
+                        val node = sentence?.createAccessibilityNodeInfo()
+                        matches.set(sentence != null && sentence.height > 0 && text in sentence.text &&
+                            sentence.contentDescription?.toString() == sentence.text.toString() &&
+                            (!readOnly || node?.let { !it.isClickable && it.actionList.none { action -> action.label != null } } == true))
                     }
                     matches.get()
                 }
@@ -108,8 +110,11 @@ class ComposerDraftEditorTest {
             try {
                 awaitText(profile.name)
                 compose.onNodeWithText(profile.name).performScrollTo().performClick()
+                awaitReactSentence(
+                    "automation-detail-react-sentence", context.getString(R.string.composer_when_manual), readOnly = true,
+                )
                 compose.onNodeWithTag(AutomationDetailTags.EDIT_SENTENCE).performScrollTo().performClick()
-                awaitReactSentence(context.getString(R.string.composer_note_leave))
+                awaitReactSentence("automation-composer-react-sentence", context.getString(R.string.composer_note_leave))
                 val dispatched = AtomicBoolean()
                 scenario.onActivity { activity ->
                     val sentence = activity.window.decorView.findViewWithTag<TextView>("automation-composer-react-sentence")
@@ -120,11 +125,14 @@ class ComposerDraftEditorTest {
                     dispatched.set(action != null && sentence.performAccessibilityAction(action.id, android.os.Bundle()))
                 }
                 assertTrue(dispatched.get())
-                awaitReactSentence(context.getString(R.string.composer_note_update))
+                awaitReactSentence("automation-composer-react-sentence", context.getString(R.string.composer_note_update))
                 assertFalse(savedNote())
                 compose.onNodeWithText(context.getString(R.string.composer_save)).performClick()
                 compose.waitUntil(timeoutMillis = 15_000) { savedNote() }
                 compose.onNodeWithTag(AutomationDetailTags.EDIT_SENTENCE).assertExists()
+                awaitReactSentence(
+                    "automation-detail-react-sentence", context.getString(R.string.composer_note_update), readOnly = true,
+                )
             } finally {
                 runBlocking { withTimeout(10_000) { repository.delete(profile.id) } }
             }

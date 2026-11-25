@@ -65,12 +65,18 @@ function Surface(initial: Props) {
   const accepted = !!projected?.segments;
   useEffect(() => { bridge?.rendered(revision, accepted); }, [revision, accepted]);
   if (!bridge || !projected?.segments) return null;
-  return <AutomationSentence testID="automation-composer-react-sentence" segments={projected.segments}
+  const editing = Object.keys(projected.input.actions).length > 0 ? {
+    actionLabels: projected.input.actions,
+    onChoice: (token: AutomationSentenceToken) => bridge.choose(revision, token),
+  } : undefined;
+  return <AutomationSentence
+    testID={editing ? 'automation-composer-react-sentence' : 'automation-detail-react-sentence'}
+    segments={projected.segments}
     direction={projected.input.direction} style={{
       color: Platform.OS === 'ios' ? PlatformColor('labelColor') : PlatformColor('?android:attr/textColorPrimary'),
-      fontSize: 24,
+      fontSize: editing ? 24 : 18,
     }}
-    editing={{ actionLabels: projected.input.actions, onChoice: token => bridge.choose(revision, token) }} />;
+    editing={editing} />;
 }
 
 AppRegistry.registerComponent('HealthMdAutomationSentenceSurface', () => Surface);

@@ -197,9 +197,17 @@ internal fun automationSummary(
     destination: String,
     sends: Boolean,
     tokenStyle: SpanStyle,
+): AnnotatedString = automationSummarySentence(settings, entry, destination, sends).annotated(tokenStyle)
+
+@Composable
+internal fun automationSummarySentence(
+    settings: ExportSettings,
+    entry: ScheduledProfileEntry?,
+    destination: String,
+    sends: Boolean,
     onRangeComparison: ((ComposerDraftComparison) -> Unit)? = null,
     onTimingComparison: ((ComposerDraftComparison) -> Unit)? = null,
-): AnnotatedString {
+): AutomationSummarySentence {
     val values = automationSentenceValues(settings, entry, destination, summary = true, onTimingComparison = onTimingComparison)
     val today = values.values[ComposerToken.RANGE] == stringResource(R.string.automation_range_today)
     val multiDay = !today && ComposerSentence.isMultiDay(entry)
@@ -219,9 +227,12 @@ internal fun automationSummary(
             else -> R.string.automation_summary_single
         },
     )
-    val segments = ComposerSentence.summarySegments(template, values.values, values.emphasis)
-    return buildAnnotatedString {
-        segments.forEach { segment ->
+    return AutomationSummarySentence(template, values)
+}
+
+internal data class AutomationSummarySentence(val template: String, val values: ComposerValues) {
+    fun annotated(tokenStyle: SpanStyle): AnnotatedString = buildAnnotatedString {
+        ComposerSentence.summarySegments(template, values.values, values.emphasis).forEach { segment ->
             when (segment) {
                 is ComposerSegment.Text -> append(segment.text)
                 is ComposerSegment.Token -> withStyle(tokenStyle) { append(segment.value) }

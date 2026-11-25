@@ -40,6 +40,10 @@ final class AutomationSentenceTests: XCTestCase {
             ["choice", "range", "yesterday"], ["text", "."],
         ])
         XCTAssertEqual(body["values"] as? [String: String], ["when": "Every Sunday at 5:15 PM", "range": "yesterday"])
+        let summary = try XCTUnwrap(AutomationSentenceSurfaceFrame.encode(sentence, direction: "ltr", editable: false))
+        let summaryBody = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(summary.utf8)) as? [String: Any])
+        XCTAssertEqual(summaryBody["expected"] as? [[String]], body["expected"] as? [[String]])
+        XCTAssertEqual(summaryBody["actions"] as? [String: String], [:])
         XCTAssertNil(AutomationSentenceSurfaceFrame.encode(
             AutomationSentence(values: [.where: String(repeating: "é", count: 9_000)], template: "{where}"),
             direction: "ltr"

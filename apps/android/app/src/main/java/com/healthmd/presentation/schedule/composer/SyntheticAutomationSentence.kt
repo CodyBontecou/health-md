@@ -33,8 +33,8 @@ import org.json.JSONObject
 internal fun SyntheticAutomationSentence(
     template: String,
     values: ComposerValues,
-    actionLabels: Map<ComposerToken, String>,
-    onToken: (ComposerToken) -> Unit,
+    actionLabels: Map<ComposerToken, String> = emptyMap(),
+    onToken: ((ComposerToken) -> Unit)? = null,
     native: @Composable () -> Unit,
 ) {
     val activity = LocalContext.current.sentenceActivity()
@@ -67,7 +67,7 @@ internal fun SyntheticAutomationSentence(
 
     var rendered by remember(activity) { mutableStateOf(false) }
     val currentAction by rememberUpdatedState<(String) -> Unit> { key ->
-        ComposerToken.fromKey(key)?.takeIf(values.values::containsKey)?.let(onToken)
+        ComposerToken.fromKey(key)?.takeIf { it in actionLabels && it in values.values }?.let { onToken?.invoke(it) }
     }
     Box {
         if (!rendered) native()
