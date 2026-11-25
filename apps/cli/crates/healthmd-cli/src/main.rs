@@ -64,24 +64,45 @@ mod installed_direct_export_invocation_shadow;
 mod installed_direct_resume_planner;
 #[allow(unexpected_cfgs)]
 #[cfg(all(
-    target_os = "macos",
-    target_arch = "aarch64",
+    any(
+        all(target_os = "macos", target_arch = "aarch64"),
+        all(
+            target_os = "linux",
+            target_env = "gnu",
+            any(target_arch = "aarch64", target_arch = "x86_64"),
+            healthmd_installed_direct_resume_result_fixture
+        )
+    ),
     feature = "private-direct-resume-planner",
     healthmd_installed_direct_resume_result_shadow
 ))]
 mod installed_direct_resume_result_shadow;
 #[allow(unexpected_cfgs)]
 #[cfg(all(
-    target_os = "macos",
-    target_arch = "aarch64",
+    any(
+        all(target_os = "macos", target_arch = "aarch64"),
+        all(
+            target_os = "linux",
+            target_env = "gnu",
+            any(target_arch = "aarch64", target_arch = "x86_64"),
+            healthmd_installed_direct_resume_result_fixture
+        )
+    ),
     feature = "private-direct-resume-planner",
     healthmd_installed_direct_resume_result_shadow
 ))]
 type ResumeResultObservation = Option<installed_direct_resume_result_shadow::Observation>;
 #[allow(unexpected_cfgs)]
 #[cfg(not(all(
-    target_os = "macos",
-    target_arch = "aarch64",
+    any(
+        all(target_os = "macos", target_arch = "aarch64"),
+        all(
+            target_os = "linux",
+            target_env = "gnu",
+            any(target_arch = "aarch64", target_arch = "x86_64"),
+            healthmd_installed_direct_resume_result_fixture
+        )
+    ),
     feature = "private-direct-resume-planner",
     healthmd_installed_direct_resume_result_shadow
 )))]
@@ -122,8 +143,15 @@ mod installed_direct_source_status_shadow;
 #[allow(unexpected_cfgs)]
 #[cfg(any(
     all(
-        target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                target_os = "linux",
+                target_env = "gnu",
+                any(target_arch = "aarch64", target_arch = "x86_64"),
+                healthmd_installed_direct_resume_result_fixture
+            )
+        ),
         feature = "private-direct-resume-planner",
         healthmd_installed_direct_resume_result_shadow
     ),
@@ -1610,8 +1638,15 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
         Ok(success) => {
             #[allow(unexpected_cfgs)]
             #[cfg(all(
-                target_os = "macos",
-                target_arch = "aarch64",
+                any(
+                    all(target_os = "macos", target_arch = "aarch64"),
+                    all(
+                        target_os = "linux",
+                        target_env = "gnu",
+                        any(target_arch = "aarch64", target_arch = "x86_64"),
+                        healthmd_installed_direct_resume_result_fixture
+                    )
+                ),
                 feature = "private-direct-resume-planner",
                 healthmd_installed_direct_resume_result_shadow
             ))]
@@ -1628,8 +1663,15 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
             }
             #[allow(unexpected_cfgs)]
             #[cfg(all(
-                target_os = "macos",
-                target_arch = "aarch64",
+                any(
+                    all(target_os = "macos", target_arch = "aarch64"),
+                    all(
+                        target_os = "linux",
+                        target_env = "gnu",
+                        any(target_arch = "aarch64", target_arch = "x86_64"),
+                        healthmd_installed_direct_resume_result_fixture
+                    )
+                ),
                 feature = "private-direct-resume-planner",
                 healthmd_installed_direct_resume_result_shadow
             ))]
@@ -1657,8 +1699,15 @@ async fn emit_command_failure(
     }
     #[allow(unexpected_cfgs)]
     #[cfg(all(
-        target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                target_os = "linux",
+                target_env = "gnu",
+                any(target_arch = "aarch64", target_arch = "x86_64"),
+                healthmd_installed_direct_resume_result_fixture
+            )
+        ),
         feature = "private-direct-resume-planner",
         healthmd_installed_direct_resume_result_shadow
     ))]
@@ -2929,8 +2978,15 @@ async fn direct_resume(
         Ok(record) => {
             #[allow(unexpected_cfgs)]
             #[cfg(all(
-                target_os = "macos",
-                target_arch = "aarch64",
+                any(
+                    all(target_os = "macos", target_arch = "aarch64"),
+                    all(
+                        target_os = "linux",
+                        target_env = "gnu",
+                        any(target_arch = "aarch64", target_arch = "x86_64"),
+                        healthmd_installed_direct_resume_result_fixture
+                    )
+                ),
                 feature = "private-direct-resume-planner",
                 healthmd_installed_direct_resume_result_shadow
             ))]
@@ -2989,8 +3045,15 @@ async fn direct_resume(
             let result = result.map_err(map_direct_client_error)?;
             #[allow(unexpected_cfgs)]
             #[cfg(all(
-                target_os = "macos",
-                target_arch = "aarch64",
+                any(
+                    all(target_os = "macos", target_arch = "aarch64"),
+                    all(
+                        target_os = "linux",
+                        target_env = "gnu",
+                        any(target_arch = "aarch64", target_arch = "x86_64"),
+                        healthmd_installed_direct_resume_result_fixture
+                    )
+                ),
                 feature = "private-direct-resume-planner",
                 healthmd_installed_direct_resume_result_shadow
             ))]
@@ -3013,8 +3076,15 @@ async fn direct_resume(
     let record = client.job_record(job_id).map_err(map_direct_client_error)?;
     #[allow(unexpected_cfgs)]
     #[cfg(all(
-        target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                target_os = "linux",
+                target_env = "gnu",
+                any(target_arch = "aarch64", target_arch = "x86_64"),
+                healthmd_installed_direct_resume_result_fixture
+            )
+        ),
         feature = "private-direct-resume-planner",
         healthmd_installed_direct_resume_result_shadow
     ))]
@@ -3056,8 +3126,15 @@ async fn direct_resume(
             .map_err(map_direct_file_error)?;
         #[allow(unexpected_cfgs)]
         #[cfg(all(
-            target_os = "macos",
-            target_arch = "aarch64",
+            any(
+                all(target_os = "macos", target_arch = "aarch64"),
+                all(
+                    target_os = "linux",
+                    target_env = "gnu",
+                    any(target_arch = "aarch64", target_arch = "x86_64"),
+                    healthmd_installed_direct_resume_result_fixture
+                )
+            ),
             feature = "private-direct-resume-planner",
             healthmd_installed_direct_resume_result_shadow
         ))]
@@ -3091,8 +3168,15 @@ async fn direct_resume(
         .map_err(map_direct_client_error)?;
     #[allow(unexpected_cfgs)]
     #[cfg(all(
-        target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                target_os = "linux",
+                target_env = "gnu",
+                any(target_arch = "aarch64", target_arch = "x86_64"),
+                healthmd_installed_direct_resume_result_fixture
+            )
+        ),
         feature = "private-direct-resume-planner",
         healthmd_installed_direct_resume_result_shadow
     ))]
