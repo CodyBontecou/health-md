@@ -92,14 +92,19 @@ def main() -> int:
     parser.add_argument("--target", choices=TARGETS, required=True)
     for label in ("old", "candidate"):
         parser.add_argument(f"--{label}", nargs=2, metavar=("ARCHIVE", "SHA256"), required=True)
-    parser.add_argument("--macos-disposable-account", nargs=2, metavar=("USERNAME", "DEFAULT_KEYCHAIN"),
+    native = parser.add_mutually_exclusive_group()
+    native.add_argument("--macos-disposable-account", nargs=2, metavar=("USERNAME", "DEFAULT_KEYCHAIN"),
                         help="Run the native rehearsal in the specified disposable macOS account")
+    native.add_argument("--windows-disposable-sid", metavar="SID",
+                        help="Run the native rehearsal in the specified disposable Windows account")
     args = parser.parse_args()
     try:
         if args.old[1] == args.candidate[1]:
             raise ValueError("old and candidate archives require distinct SHA-256 pins")
         if args.macos_disposable_account and (sys.platform != "darwin" or not args.target.endswith("-apple-darwin")):
             raise ValueError("native rehearsal requires a matching macOS host and archive target")
+        if args.windows_disposable_sid is not None and (sys.platform != "win32" or args.target != "x86_64-pc-windows-msvc"):
+            raise ValueError("native rehearsal requires a matching Windows host and archive target")
         runtime = None
         with TemporaryDirectory(prefix="healthmd-credential-upgrade-") as directory:
             scratch = Path(directory)
@@ -107,13 +112,17 @@ def main() -> int:
             candidate, candidate_paths = inspect_archive(args.candidate, args.target, "candidate", scratch)
             if old["executables"]["healthmd"] == candidate["executables"]["healthmd"]:
                 raise ValueError("old and candidate archives contain the same healthmd executable")
+            packages = ((old_paths, old["executables"]), (candidate_paths, candidate["executables"]))
             if args.macos_disposable_account:
                 import macos_credential_upgrade
 
                 runtime = macos_credential_upgrade.rehearse(
-                    args.target, *args.macos_disposable_account, scratch,
-                    ((old_paths, old["executables"]), (candidate_paths, candidate["executables"])), digest,
+                    args.target, *args.macos_disposable_account, scratch, packages, digest,
                 )
+            elif args.windows_disposable_sid is not None:
+                import windows_credential_upgrade
+
+                runtime = windows_credential_upgrade.rehearse(args.windows_disposable_sid, scratch, packages, digest)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"signed credential upgrade preflight failed: {error}\n")
     receipt = {"schema": "healthmd.signed_credential_upgrade_preflight", "schema_version": 1,

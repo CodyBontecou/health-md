@@ -511,8 +511,12 @@ candidate, and restored previous CLI at the same executable path, then removes t
 checks that the slot is empty. If the guest is interrupted, discard it before retrying. Record
 installer and Gatekeeper qualification separately from this executable-level rehearsal.
 
-On Windows, verify the signatures and release identities of both packages and exercise the same
-old, candidate, and restored-old sequence in an authorized disposable account.
+On Windows x64, run the same command from an authorized disposable, non-elevated Windows account
+using 64-bit Python. Add `--windows-disposable-sid "$disposable_user_sid"`. The committed Windows
+publisher identity must be qualified before the rehearsal can run. It verifies the timestamped
+embedded Authenticode signatures of both packages, checks that the Credential Manager target is
+empty, then uses a synthetic credential scoped to the current logon session for the same old,
+candidate, and restored-old sequence. Sign out of the disposable account after an interrupted run.
 
 `HEALTHMD_CLI_DATA_DIR` isolates file state, not the operating system's credential namespace.
 An ad-hoc-signed macOS debug binary may receive prompt-free `direct_storage_unavailable` when

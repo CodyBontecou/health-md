@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 import macos_credential_upgrade as rehearsal
+import credential_upgrade_rehearsal as shared
 
 
 def digest(path):
@@ -40,6 +41,7 @@ class UpgradeRehearsalTests(unittest.TestCase):
             patch.object(rehearsal, "disposable_account", return_value=(self.root, self.keychain, (info.st_dev, info.st_ino))),
             patch.object(rehearsal.platform, "machine", return_value="arm64"),
             patch.object(rehearsal, "run", side_effect=self.run_command),
+            patch.object(shared, "run", side_effect=self.run_command),
         )
         for mock in patches:
             mock.start()
@@ -47,7 +49,6 @@ class UpgradeRehearsalTests(unittest.TestCase):
 
     def run_command(self, environment, directory, *command):
         self.assertEqual(directory, self.root)
-        self.assertEqual(environment["HEALTHMD_CLI_DATA_DIR"], str(self.root / "state"))
         executable, operation, *args = command
         result = subprocess.CompletedProcess(command, 0, b"", b"")
         if executable == rehearsal.CODESIGN:
@@ -80,22 +81,23 @@ class UpgradeRehearsalTests(unittest.TestCase):
                     self.assertEqual(args[4], "-w")
                     self.assertEqual(args[6:-1], ["-T", self.cli_path])
                     self.trust = json.loads(args[5])
-                    self.assertEqual(self.trust["ownerInstallationID"], rehearsal.OWNER)
+                    self.assertEqual(self.trust["ownerInstallationID"], shared.OWNER)
                 if operation == "delete-generic-password":
                     self.assertIsNotNone(self.trust)
                     self.trust = None
             return result
         self.assertEqual((executable, operation, args), (self.cli_path, "direct", ["devices"]))
+        self.assertEqual(environment["HEALTHMD_CLI_DATA_DIR"], str(self.root / "state"))
         label, role = self.cli_path.read_text().split()
         self.assertEqual(role, "healthmd")
         self.events.append(f"{label} {'seeded' if self.trust else 'empty'}")
         output = {"schema": "healthmd.direct_devices", "schema_version": 1,
-                  "installation_id": rehearsal.OWNER, "devices": []}
+                  "installation_id": shared.OWNER, "devices": []}
         if label == "old":
             output["backend"] = "direct"
         if self.trust and not (label == "candidate" and self.refuse_candidate):
-            output["devices"] = [{"installation_id": rehearsal.PEER, "name": "Signing Fixture", "platform": "ios",
-                                  "paired_at": rehearsal.STAMP, "last_connected_at": rehearsal.STAMP}]
+            output["devices"] = [{"installation_id": shared.PEER, "name": "Signing Fixture", "platform": "ios",
+                                  "paired_at": shared.STAMP, "last_connected_at": shared.STAMP}]
         result.stdout = json.dumps(output).encode()
         return result
 
