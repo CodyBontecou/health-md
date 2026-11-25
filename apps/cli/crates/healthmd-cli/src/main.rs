@@ -124,12 +124,32 @@ type ResumeResultObservation = Option<installed_direct_resume_result_shadow::Obs
 type ResumeResultObservation = ();
 #[allow(unexpected_cfgs)]
 #[cfg(all(
-    target_os = "macos",
-    target_arch = "aarch64",
+    any(
+        all(target_os = "macos", target_arch = "aarch64"),
+        all(windows, target_arch = "x86_64", healthmd_installed_direct_cancellation_fixture)
+    ),
     feature = "private-direct-cancellation-shadow",
     healthmd_installed_direct_cancellation_shadow
 ))]
 mod installed_direct_cancellation_shadow;
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    windows,
+    target_arch = "x86_64",
+    feature = "private-direct-cancellation-shadow",
+    healthmd_installed_direct_cancellation_shadow,
+    healthmd_installed_direct_cancellation_fixture
+))]
+type CancellationResultObservation = Option<installed_direct_cancellation_shadow::Comparison>;
+#[allow(unexpected_cfgs)]
+#[cfg(not(all(
+    windows,
+    target_arch = "x86_64",
+    feature = "private-direct-cancellation-shadow",
+    healthmd_installed_direct_cancellation_shadow,
+    healthmd_installed_direct_cancellation_fixture
+)))]
+type CancellationResultObservation = ();
 #[allow(unexpected_cfgs)]
 #[cfg(all(
     target_os = "macos",
@@ -189,6 +209,11 @@ mod installed_direct_trust_result_shadow;
             feature = "private-direct-resume-planner",
             healthmd_installed_direct_resume_result_shadow,
             healthmd_installed_direct_resume_result_fixture
+        ),
+        all(
+            feature = "private-direct-cancellation-shadow",
+            healthmd_installed_direct_cancellation_shadow,
+            healthmd_installed_direct_cancellation_fixture
         )
     )
 ))]
@@ -1720,7 +1745,8 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
     ))]
     let trust_result = installed_direct_trust_result_shadow::Observation::admit(&cli);
     let mut resume_result = ResumeResultObservation::default();
-    match run(cli, &error_context, &mut resume_result).await {
+    let mut cancellation_result = CancellationResultObservation::default();
+    match run(cli, &error_context, &mut resume_result, &mut cancellation_result).await {
         Ok(success) => {
             #[allow(unexpected_cfgs)]
             #[cfg(all(
@@ -1765,6 +1791,18 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
                 healthmd_installed_direct_resume_result_shadow
             ))]
             let delivery = resume_result.as_ref().and_then(|observation| observation.delivery(&success.output));
+            #[allow(unexpected_cfgs)]
+            #[cfg(all(
+                windows,
+                target_arch = "x86_64",
+                feature = "private-direct-cancellation-shadow",
+                healthmd_installed_direct_cancellation_shadow,
+                healthmd_installed_direct_cancellation_fixture
+            ))]
+            let cancellation_document = match (&cancellation_result, &success.output) {
+                (Some(_), CommandOutput::Json(value)) => Some(value.clone()),
+                _ => None,
+            };
             if emit_output(success.output, output_mode).is_err() {
                 let error = CommandError {
                     code: "output_write_failed",
@@ -1819,6 +1857,17 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
             if let Some((observation, document)) = trust_document {
                 observation.observe(&document, output_mode, success.exit_code, "success").await;
             }
+            #[allow(unexpected_cfgs)]
+            #[cfg(all(
+                windows,
+                target_arch = "x86_64",
+                feature = "private-direct-cancellation-shadow",
+                healthmd_installed_direct_cancellation_shadow,
+                healthmd_installed_direct_cancellation_fixture
+            ))]
+            if let (Some(observer), Some(document)) = (&cancellation_result, &cancellation_document) {
+                observer.observe(Ok(document), &error_context).await;
+            }
             ExitCode::from(success.exit_code)
         }
         Err(error) => {
@@ -1846,6 +1895,17 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
             ))]
             if emitted && let Some(observation) = trust_result {
                 observation.observe(&value, output_mode, 1, error.code).await;
+            }
+            #[allow(unexpected_cfgs)]
+            #[cfg(all(
+                windows,
+                target_arch = "x86_64",
+                feature = "private-direct-cancellation-shadow",
+                healthmd_installed_direct_cancellation_shadow,
+                healthmd_installed_direct_cancellation_fixture
+            ))]
+            if emitted && let Some(observer) = cancellation_result {
+                observer.observe(Err(&error), &error_context).await;
             }
             ExitCode::from(1)
         }
@@ -1890,6 +1950,7 @@ async fn run(
     cli: Cli,
     error_context: &guidance::ErrorContext,
     resume_result: &mut ResumeResultObservation,
+    cancellation_result: &mut CancellationResultObservation,
 ) -> Result<CommandSuccess, CommandError> {
     if let Some(value) = incomplete_command_guidance(&cli) {
         return Ok(CommandSuccess::json(value));
@@ -1940,7 +2001,7 @@ async fn run(
             .await
             .map(CommandSuccess::json),
         Command::Resume(options) => direct_resume(options, device, port, resume_result).await,
-        Command::Cancel(options) => direct_cancel(options, device, port, error_context)
+        Command::Cancel(options) => direct_cancel(options, device, port, error_context, cancellation_result)
             .await
             .map(CommandSuccess::json),
         command => Err(CommandError {
@@ -3431,6 +3492,7 @@ async fn direct_cancel(
     device: Option<Uuid>,
     port: u16,
     #[allow(unused_variables)] error_context: &guidance::ErrorContext,
+    #[allow(unused_variables)] cancellation_result: &mut CancellationResultObservation,
 ) -> Result<Value, CommandError> {
     validate_wake_timeout(options.wake)?;
     let Some(job_id) = options.job_id else {
@@ -3438,8 +3500,10 @@ async fn direct_cancel(
     };
     let client = DirectClient::open().map_err(client_error)?;
     #[cfg(all(
-        target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(windows, target_arch = "x86_64", healthmd_installed_direct_cancellation_fixture)
+        ),
         feature = "private-direct-cancellation-shadow",
         healthmd_installed_direct_cancellation_shadow
     ))]
@@ -3448,8 +3512,10 @@ async fn direct_cancel(
         match client.v2_job_record(job_id) {
             Ok(record) => {
                 #[cfg(all(
-                    target_os = "macos",
-                    target_arch = "aarch64",
+                    any(
+                        all(target_os = "macos", target_arch = "aarch64"),
+                        all(windows, target_arch = "x86_64", healthmd_installed_direct_cancellation_fixture)
+                    ),
                     feature = "private-direct-cancellation-shadow",
                     healthmd_installed_direct_cancellation_shadow
                 ))]
@@ -3505,8 +3571,10 @@ async fn direct_cancel(
             Err(ClientError::JobNotFound) => {
                 let record = client.job_record(job_id).map_err(map_direct_client_error)?;
                 #[cfg(all(
-                    target_os = "macos",
-                    target_arch = "aarch64",
+                    any(
+                        all(target_os = "macos", target_arch = "aarch64"),
+                        all(windows, target_arch = "x86_64", healthmd_installed_direct_cancellation_fixture)
+                    ),
                     feature = "private-direct-cancellation-shadow",
                     healthmd_installed_direct_cancellation_shadow
                 ))]
@@ -3572,7 +3640,18 @@ async fn direct_cancel(
         healthmd_installed_direct_cancellation_shadow
     ))]
     if let Some(comparison) = comparison {
-        comparison.observe(&outcome, error_context).await;
+        comparison.observe(outcome.as_ref(), error_context).await;
+    }
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        windows,
+        target_arch = "x86_64",
+        feature = "private-direct-cancellation-shadow",
+        healthmd_installed_direct_cancellation_shadow,
+        healthmd_installed_direct_cancellation_fixture
+    ))]
+    {
+        *cancellation_result = comparison;
     }
     outcome
 }

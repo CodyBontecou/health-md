@@ -167,6 +167,7 @@ pub struct WindowsSettledResultFixture {
 pub enum WindowsSettledResultRole {
     Trust,
     Resume,
+    Cancellation,
 }
 
 impl WindowsSettledResultFixture {
@@ -200,6 +201,7 @@ impl WindowsSettledResultFixture {
         let role = match role {
             WindowsSettledResultRole::Trust => "trust",
             WindowsSettledResultRole::Resume => "resume",
+            WindowsSettledResultRole::Cancellation => "cancel",
         };
         let path = self
             .reports

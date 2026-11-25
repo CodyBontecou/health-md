@@ -1,15 +1,15 @@
 //! Compare the incumbent cancellation result in a pinned synthetic CLI installation.
 
-use std::{
-    ffi::OsString, fs, io::IsTerminal as _, os::unix::fs::MetadataExt as _, path::Path,
-    time::Duration,
-};
+use std::{ffi::OsString, io::IsTerminal as _, path::Path};
 
-use healthmd_client::{direct::PrivateAgentDataRunner, job::JobState, storage::StorageLayout};
+#[cfg(unix)]
+use healthmd_client::direct::PrivateAgentDataRunner;
+#[cfg(windows)]
+use healthmd_client::direct::{WindowsSettledResultFixture, WindowsSettledResultRole};
+use healthmd_client::{job::JobState, storage::StorageLayout};
 use healthmd_protocol::{encoding::canonical_json, transfer::sha256_hex};
 use serde::Serialize;
 use serde_json::{Value, json};
-use tokio::time::{Instant, timeout_at};
 use uuid::Uuid;
 
 use crate::{CommandError, guidance, output, requested_output_mode};
@@ -21,6 +21,8 @@ pub(super) struct Comparison {
     job_id: String,
     initially_cancelled: bool,
     arguments: Vec<OsString>,
+    #[cfg(windows)]
+    fixture: WindowsSettledResultFixture,
 }
 
 pub(super) fn admit(
@@ -42,6 +44,7 @@ pub(super) fn admit(
         })
         .peekable();
     matching.peek()?;
+    #[cfg(unix)]
     if !qualification_store() {
         return None;
     }
@@ -49,18 +52,33 @@ pub(super) fn admit(
     if !matching.any(|(_, _, _, pin)| *pin == record) {
         return None;
     }
+    #[cfg(windows)]
+    let fixture = {
+        let root = Path::new(QUALIFICATION_STORE_ROOT);
+        if StorageLayout::discover().ok()?.root != root {
+            return None;
+        }
+        WindowsSettledResultFixture::open(
+            root,
+            Path::new(RESULT_REPORT_ROOT),
+            QUALIFICATION_IDENTITY_SHA256,
+        )
+        .ok()?
+    };
     Some(Comparison {
         protocol,
         job_id,
         initially_cancelled: state == JobState::Cancelled,
         arguments: args,
+        #[cfg(windows)]
+        fixture,
     })
 }
 
 impl Comparison {
     pub(super) async fn observe(
         &self,
-        result: &Result<Value, CommandError>,
+        result: Result<&Value, &CommandError>,
         context: &guidance::ErrorContext,
     ) {
         let (view, exit, native) = match result {
@@ -123,15 +141,33 @@ impl Comparison {
         let frame = json!({ "version": 1, "role": "direct_bound_cancellation_compare",
             "argv": argv, "view": view,
             "presentation": { "terminal": terminal, "color": color, "columns": columns } });
-        let verdict = compare(frame, expected).await;
-        eprintln!(
-            "healthmd Direct v{} cancellation shadow: {verdict}",
-            self.protocol
-        );
+        #[cfg(unix)]
+        {
+            let verdict = compare(frame, expected).await;
+            eprintln!(
+                "healthmd Direct v{} cancellation shadow: {verdict}",
+                self.protocol
+            );
+        }
+        #[cfg(windows)]
+        {
+            let verdict = crate::installed_windows_result_comparison::compare_settled(
+                Path::new(BUNDLE_ROOT),
+                ARCHIVE_DIGEST,
+                MANIFEST_DIGEST,
+                frame,
+                &expected,
+            )
+            .await;
+            self.fixture
+                .report(WindowsSettledResultRole::Cancellation, verdict);
+        }
     }
 }
 
+#[cfg(unix)]
 fn qualification_store() -> bool {
+    use std::{fs, os::unix::fs::MetadataExt as _};
     let expected = Path::new(QUALIFICATION_STORE_ROOT);
     if !StorageLayout::discover().is_ok_and(|layout| layout.root == expected)
         || !expected.canonicalize().is_ok_and(|path| path == expected)
@@ -148,7 +184,10 @@ fn qualification_store() -> bool {
         && fs::read(identity).is_ok_and(|bytes| sha256_hex(&bytes) == QUALIFICATION_IDENTITY_SHA256)
 }
 
+#[cfg(unix)]
 async fn compare(frame: Value, expected: Value) -> &'static str {
+    use std::time::Duration;
+    use tokio::time::{Instant, timeout_at};
     let Ok(runner) =
         PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
     else {
