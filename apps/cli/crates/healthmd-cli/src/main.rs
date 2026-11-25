@@ -149,7 +149,12 @@ mod installed_direct_source_status_shadow;
             target_env = "gnu",
             any(target_arch = "aarch64", target_arch = "x86_64"),
             healthmd_installed_direct_trust_result_fixture
-        )
+        ),
+        all(
+            windows,
+            target_arch = "x86_64",
+            healthmd_installed_direct_trust_result_fixture
+        ),
     ),
     feature = "private-direct-trust-result-shadow",
     healthmd_installed_direct_trust_result_shadow
@@ -165,7 +170,7 @@ mod installed_direct_trust_result_shadow;
                 target_env = "gnu",
                 any(target_arch = "aarch64", target_arch = "x86_64"),
                 healthmd_installed_direct_trust_result_fixture
-            )
+            ),
         ),
         feature = "private-direct-trust-result-shadow",
         healthmd_installed_direct_trust_result_shadow
@@ -1670,7 +1675,12 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
                 target_env = "gnu",
                 any(target_arch = "aarch64", target_arch = "x86_64"),
                 healthmd_installed_direct_trust_result_fixture
-            )
+            ),
+            all(
+                windows,
+                target_arch = "x86_64",
+                healthmd_installed_direct_trust_result_fixture
+            ),
         ),
         feature = "private-direct-trust-result-shadow",
         healthmd_installed_direct_trust_result_shadow
@@ -1688,7 +1698,12 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
                         target_env = "gnu",
                         any(target_arch = "aarch64", target_arch = "x86_64"),
                         healthmd_installed_direct_trust_result_fixture
-                    )
+                    ),
+                    all(
+                        windows,
+                        target_arch = "x86_64",
+                        healthmd_installed_direct_trust_result_fixture
+                    ),
                 ),
                 feature = "private-direct-trust-result-shadow",
                 healthmd_installed_direct_trust_result_shadow
@@ -1748,7 +1763,12 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
                         target_env = "gnu",
                         any(target_arch = "aarch64", target_arch = "x86_64"),
                         healthmd_installed_direct_trust_result_fixture
-                    )
+                    ),
+                    all(
+                        windows,
+                        target_arch = "x86_64",
+                        healthmd_installed_direct_trust_result_fixture
+                    ),
                 ),
                 feature = "private-direct-trust-result-shadow",
                 healthmd_installed_direct_trust_result_shadow
@@ -1771,7 +1791,12 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
                         target_env = "gnu",
                         any(target_arch = "aarch64", target_arch = "x86_64"),
                         healthmd_installed_direct_trust_result_fixture
-                    )
+                    ),
+                    all(
+                        windows,
+                        target_arch = "x86_64",
+                        healthmd_installed_direct_trust_result_fixture
+                    ),
                 ),
                 feature = "private-direct-trust-result-shadow",
                 healthmd_installed_direct_trust_result_shadow

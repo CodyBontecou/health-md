@@ -156,6 +156,48 @@ impl WindowsInstalledOAuthSlot {
     }
 }
 
+/// Held paths for the installed, synthetic Windows trust-result observer.
+#[doc(hidden)]
+pub struct WindowsTrustResultFixture {
+    reports: PathBuf,
+    _handles: Vec<Held>,
+}
+
+impl WindowsTrustResultFixture {
+    pub fn open(store: &Path, reports: &Path, identity_sha256: &str) -> Result<Self, ClientError> {
+        if store.file_name().and_then(|name| name.to_str()) != Some("synthetic-store")
+            || reports.file_name().and_then(|name| name.to_str()) != Some("reports")
+            || store.parent() != reports.parent()
+        {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        let budget = VerificationBudget::unlimited();
+        let (store, volume, mut handles) = hold_slot_path(store, &budget)?;
+        let (identity, length) = open_member(&store.join("identity.json"), volume, false, false)?;
+        if length > 4096 || digest(&identity, length, &budget)? != identity_sha256 {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        handles.push(identity);
+        let (reports, _, report_handles) = hold_slot_path(reports, &budget)?;
+        handles.extend(report_handles);
+        Ok(Self {
+            reports,
+            _handles: handles,
+        })
+    }
+
+    pub fn report(&self, verdict: &str) {
+        use std::io::Write as _;
+        if !matches!(verdict, "match" | "mismatch" | "skipped" | "unavailable") {
+            return;
+        }
+        let path = self.reports.join(format!("trust-{}.txt", std::process::id()));
+        if let Ok(mut file) = fs::OpenOptions::new().write(true).create_new(true).open(path) {
+            let _ = writeln!(file, "{verdict}");
+        }
+    }
+}
+
 fn hold_slot_path(
     root: &Path,
     budget: &VerificationBudget,

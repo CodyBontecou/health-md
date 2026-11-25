@@ -276,7 +276,7 @@ fn loader_member(path: &str, runtime: &str, system: &str) -> Option<LoaderMember
 #[cfg(all(windows, target_arch = "x86_64"))]
 mod ntfs;
 #[cfg(all(windows, target_arch = "x86_64"))]
-pub use ntfs::WindowsInstalledOAuthSlot;
+pub use ntfs::{WindowsInstalledOAuthSlot, WindowsTrustResultFixture};
 #[cfg(all(windows, target_arch = "x86_64"))]
 mod process;
 #[cfg(all(windows, target_arch = "x86_64"))]
