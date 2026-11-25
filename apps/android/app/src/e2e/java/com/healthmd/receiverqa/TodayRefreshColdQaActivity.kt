@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.jsonPrimitive
 
-/** Arms an ordinary exact alarm and verifies its effects after an externally observed cold wake. */
+/** Arms the native scheduler and verifies its effects after an externally observed cold wake. */
 @AndroidEntryPoint
 class TodayRefreshColdQaActivity : ComponentActivity() {
     @Inject lateinit var profiles: ExportProfileRepository
@@ -58,7 +58,8 @@ class TodayRefreshColdQaActivity : ComponentActivity() {
             try {
                 withTimeout(20_000) {
                     when (intent.getStringExtra("cold_today_refresh")) {
-                        "arm" -> arm(state)
+                        "arm" -> arm(state, exactAlarm = true)
+                        "arm_fallback" -> arm(state, exactAlarm = false)
                         "inspect" -> inspect(state)
                         else -> error("Cold Today Refresh fixture phase required")
                     }
@@ -73,10 +74,10 @@ class TodayRefreshColdQaActivity : ComponentActivity() {
         }
     }
 
-    private suspend fun arm(state: ReceiverQaState) {
+    private suspend fun arm(state: ReceiverQaState, exactAlarm: Boolean) {
         check(profiles.getProfiles().isEmpty() && entries.getEntries().isEmpty())
         check(state.read().isEmpty() && state.events().isEmpty())
-        check(scheduler.canScheduleExactAlarms())
+        check(scheduler.canScheduleExactAlarms() == exactAlarm)
         check(providers.providerFor(PROVIDER) is SyntheticReceiverProvider)
         settings.setSelectedHealthProviderId(PROVIDER)
         check(settings.getSelectedHealthProviderId() == PROVIDER)
@@ -99,14 +100,17 @@ class TodayRefreshColdQaActivity : ComponentActivity() {
         val fallback = ScheduledProfileScheduler.fallbackName(profile.id)
         val armed = work.getWorkInfosForUniqueWorkFlow(fallback).first().single { !it.state.isFinished }
         check(armed.state == WorkInfo.State.ENQUEUED)
-        work.cancelWorkById(armed.id).await()
-        check(work.getWorkInfoByIdFlow(armed.id).first()?.state == WorkInfo.State.CANCELLED)
-        check(work.getWorkInfosForUniqueWorkFlow(fallback).first().all { it.state.isFinished })
+        if (exactAlarm) {
+            work.cancelWorkById(armed.id).await()
+            check(work.getWorkInfoByIdFlow(armed.id).first()?.state == WorkInfo.State.CANCELLED)
+            check(work.getWorkInfosForUniqueWorkFlow(fallback).first().all { it.state.isFinished })
+        }
         check(work.getWorkInfosForUniqueWorkFlow(ScheduledProfileScheduler.exportWorkName(profile.id)).first().isEmpty())
         check(history.getAllEntries().first().none { it.profileName == PROFILE_NAME })
         check(Instant.now() < fire)
         state.update(mapOf("profile" to profile.id, "fire" to fire.toString(), "zone" to zone.id,
-            "warm_pid" to Process.myPid().toString(), "cancelled_fallback" to armed.id.toString()))
+            "warm_pid" to Process.myPid().toString(), "initial_fallback" to armed.id.toString(),
+            "exact_alarm" to exactAlarm.toString()))
         Log.i(TAG, "armed")
     }
 
@@ -118,6 +122,7 @@ class TodayRefreshColdQaActivity : ComponentActivity() {
         val day = fire.atZone(zone).toLocalDate()
         val process = Process.myPid().toString()
         check(!TestMode.isActive && process != fixture.getValue("warm_pid"))
+        check(scheduler.canScheduleExactAlarms() == fixture.getValue("exact_alarm").toBooleanStrict())
         val events = state.events()
         val denial = events.single { it.getValue("kind").jsonPrimitive.content == "today_refresh_background_denied" }
         check(denial.getValue("value").jsonPrimitive.content == "$process:false")
@@ -132,7 +137,7 @@ class TodayRefreshColdQaActivity : ComponentActivity() {
         check(entries.entry(profile) == fixtureEntry(profile, fire, zone))
         val next = work.getWorkInfosForUniqueWorkFlow(ScheduledProfileScheduler.fallbackName(profile)).first()
             .single { !it.state.isFinished }
-        check(next.state == WorkInfo.State.ENQUEUED && next.id.toString() != fixture.getValue("cancelled_fallback"))
+        check(next.state == WorkInfo.State.ENQUEUED && next.id.toString() != fixture.getValue("initial_fallback"))
         scheduler.removeEntry(profile)
         history.deleteEntry(row.id)
         profiles.delete(profile)
