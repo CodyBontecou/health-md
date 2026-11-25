@@ -3,12 +3,14 @@
 use std::{fs, io::IsTerminal as _, os::unix::fs::MetadataExt as _, path::Path, time::Duration};
 
 use healthmd_client::{
+    ClientError,
     direct::{PrivateAgentDataRunner, SourceStatus, StatusResult},
     storage::StorageLayout,
 };
 use healthmd_protocol::transfer::sha256_hex;
 use serde_json::{Value, json};
 use tokio::time::{Instant, timeout_at};
+use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 use crate::{output, requested_output_mode};
@@ -117,35 +119,62 @@ pub(super) async fn observe(
         "view": view,
         "presentation": { "terminal": terminal, "color": color, "columns": columns },
     });
-    let result = compare(frame, &receipt).await;
+    let Ok(mut interrupt) =
+        tokio::signal::unix::signal(tokio::signal::unix::SignalKind::interrupt())
+    else {
+        eprintln!("healthmd Direct source status shadow: unavailable");
+        return;
+    };
+    // The native result has already settled. An interrupt only cancels the optional comparison.
+    let cancellation = CancellationToken::new();
+    let comparison = compare(frame, &receipt, &cancellation);
+    tokio::pin!(comparison);
+    let result = tokio::select! {
+        biased;
+        _ = interrupt.recv() => {
+            cancellation.cancel();
+            comparison.await
+        }
+        result = &mut comparison => result,
+    };
     eprintln!("healthmd Direct source status shadow: {result}");
 }
 
-async fn compare(frame: Value, expected: &Value) -> &'static str {
+async fn compare(frame: Value, expected: &Value, cancellation: &CancellationToken) -> &'static str {
     let Ok(runner) =
         PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
     else {
         return "unavailable";
     };
-    let Ok(mut child) = runner.start(Instant::now() + STARTUP_LIMIT).await else {
-        return "unavailable";
+    let mut child = match runner
+        .start_cancellable(Instant::now() + STARTUP_LIMIT, cancellation)
+        .await
+    {
+        Ok(child) => child,
+        Err(ClientError::WaitCancelled) => return "skipped",
+        Err(_) => return "unavailable",
     };
     let deadline = Instant::now() + COMPARISON_LIMIT;
-    let Ok(Ok(observed)) = timeout_at(deadline, async {
-        child.send(frame).await?;
-        child.receive().await
-    })
-    .await
-    else {
-        let _ = child.terminate().await;
-        return "unavailable";
+    let observed = tokio::select! {
+        biased;
+        () = cancellation.cancelled() => Err(ClientError::WaitCancelled),
+        result = timeout_at(deadline, async {
+            child.send(frame).await?;
+            child.receive().await
+        }) => result.unwrap_or(Err(ClientError::TimedOut)),
     };
-    if child.close(deadline).await.is_err() {
-        return "unavailable";
-    }
-    if &observed == expected {
-        "match"
-    } else {
-        "mismatch"
+    let observed = match observed {
+        Ok(receipt) => match child.close_cancellable(deadline, cancellation).await {
+            Ok(()) => Ok(receipt),
+            Err(error) => Err(error),
+        },
+        Err(error) => child.terminate().await.and(Err(error)),
+    };
+    match observed {
+        Ok(_) if cancellation.is_cancelled() => "skipped",
+        Ok(value) if &value == expected => "match",
+        Ok(_) => "mismatch",
+        Err(ClientError::WaitCancelled) => "skipped",
+        Err(_) => "unavailable",
     }
 }
