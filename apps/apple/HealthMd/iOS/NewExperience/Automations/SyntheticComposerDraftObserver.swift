@@ -78,9 +78,19 @@ enum SyntheticComposerDraftObserver {
         compare(comparison, phase: .scheduleEdit)
     }
 
-    static func observeRefreshOccurrence(schedule: ExportSchedule, now: Date, calendar: Calendar, phase: Phase) {
+    static func observeRefreshOccurrence(
+        schedule: ExportSchedule,
+        now: Date,
+        calendar: Calendar,
+        observed: ScheduleDateMath.TodayRefreshObservation
+    ) {
+        let phase: Phase = switch observed {
+        case .next: .refreshNext
+        case .due: .refreshDue
+        }
         guard enabled, !comparing.contains(phase),
-              let frame = ScheduleDateMath.todayRefreshComparison(schedule: schedule, now: now, calendar: calendar),
+              let frame = ScheduleDateMath.todayRefreshComparison(schedule: schedule, now: now, calendar: calendar,
+                                                                 observed: observed),
               let request = try? JSONSerialization.data(withJSONObject: frame.request), request.count <= 2048,
               let expected = try? JSONSerialization.data(withJSONObject: frame.expected) else { return }
         compare(ComposerDraftComparison(request: String(decoding: request, as: UTF8.self),

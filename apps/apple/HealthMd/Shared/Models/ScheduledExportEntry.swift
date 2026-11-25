@@ -503,7 +503,7 @@ final class ScheduledExportEntryStore: ObservableObject {
                 )
                 #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
                 SyntheticComposerDraftObserver.observeRefreshOccurrence(schedule: projection, now: now,
-                                                                          calendar: calendar, phase: .refreshDue)
+                                                                          calendar: calendar, observed: .due(due))
                 #endif
                 return due.compactMap { occurrence -> DueEntryOccurrence? in
                     let exportDates: [Date]

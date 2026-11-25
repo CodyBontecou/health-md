@@ -614,8 +614,18 @@ enum ScheduleDateMath {
     }
 
     #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER
+    enum TodayRefreshObservation {
+        case next([DueScheduledOccurrence])
+        case due([DueScheduledOccurrence])
+    }
+
     /// Uncompacted native calendar slots for the sealed synthetic comparison.
-    static func todayRefreshComparison(schedule: ExportSchedule, now: Date, calendar: Calendar) -> (request: [Any], expected: [Any])? {
+    static func todayRefreshComparison(
+        schedule: ExportSchedule,
+        now: Date,
+        calendar: Calendar,
+        observed: TodayRefreshObservation? = nil
+    ) -> (request: [Any], expected: [Any])? {
         guard schedule.isEnabled, schedule.todayRefreshEnabled,
               (0...23).contains(schedule.preferredHour), (0...59).contains(schedule.preferredMinute),
               ExportSchedule.todayRefreshMinuteOptions.contains(schedule.todayRefreshMinutes) else { return nil }
@@ -625,11 +635,21 @@ enum ScheduleDateMath {
         let today = calendar.startOfDay(for: now)
         let raws = resolveTodayRefreshSlots(schedule: schedule, day: today, calendar: calendar)
         let tomorrow = tomorrowAtRefreshTime(schedule: schedule, today: today, calendar: calendar)
-        let next = nextTodayRefreshRunDate(schedule: schedule, now: now, calendar: calendar)
-        let latest = latestTodayRefreshOccurrenceDate(schedule: schedule, now: now, calendar: calendar)
-        let due = latest.flatMap { fireDate in
-            shouldRunScheduledOccurrence(schedule: schedule, kind: .todayRefresh,
-                                         fireDate: fireDate, now: now, calendar: calendar) ? fireDate : nil
+        func refreshDate(in occurrences: [DueScheduledOccurrence]) -> Date? {
+            occurrences.first { $0.kind == .todayRefresh }?.fireDate
+        }
+        let next: Date?
+        let due: Date?
+        switch observed {
+        case .next(let occurrences):
+            next = refreshDate(in: occurrences)
+            due = refreshDate(in: dueScheduledOccurrences(schedule: schedule, now: now, calendar: calendar))
+        case .due(let occurrences):
+            next = refreshDate(in: nextScheduledOccurrences(schedule: schedule, now: now, calendar: calendar))
+            due = refreshDate(in: occurrences)
+        case nil:
+            next = refreshDate(in: nextScheduledOccurrences(schedule: schedule, now: now, calendar: calendar))
+            due = refreshDate(in: dueScheduledOccurrences(schedule: schedule, now: now, calendar: calendar))
         }
         let input: [Any] = [milliseconds(now), schedule.preferredHour * 60 + schedule.preferredMinute,
                             schedule.todayRefreshMinutes, schedule.isEnabled, schedule.todayRefreshEnabled,

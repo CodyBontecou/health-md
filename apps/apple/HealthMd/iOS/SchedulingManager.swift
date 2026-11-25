@@ -3190,7 +3190,7 @@ class SchedulingManager: ObservableObject {
         let due = ScheduleDateMath.dueScheduledOccurrences(schedule: schedule, now: currentDate, calendar: occurrenceCalendar)
         #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
         SyntheticComposerDraftObserver.observeRefreshOccurrence(schedule: schedule, now: currentDate,
-                                                                  calendar: occurrenceCalendar, phase: .refreshDue)
+                                                                  calendar: occurrenceCalendar, observed: .due(due))
         #endif
         guard let occurrence = due.first else {
             logger.info("Wake-up skipped: no scheduled occurrence is due")
@@ -4137,7 +4137,7 @@ class SchedulingManager: ObservableObject {
             let result = ScheduleDateMath.nextScheduledOccurrences(schedule: schedule, now: currentDate, calendar: calendar)
             #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
             SyntheticComposerDraftObserver.observeRefreshOccurrence(schedule: schedule, now: currentDate,
-                                                                      calendar: calendar, phase: .refreshNext)
+                                                                      calendar: calendar, observed: .next(result))
             #endif
             return result
         }
