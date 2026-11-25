@@ -9,6 +9,7 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.repository.ExportRepository
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.presentation.schedule.ComposerDraft
+import com.healthmd.presentation.schedule.ComposerDraftComparison
 import com.healthmd.presentation.schedule.ComposerDraftShadow
 import com.healthmd.rawexport.ExportMode
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -49,6 +50,7 @@ class ComposerPreviewViewModel @Inject constructor(
     private val _state = MutableStateFlow<ComposerPreviewState>(ComposerPreviewState.Loading)
     val state: StateFlow<ComposerPreviewState> = _state.asStateFlow()
     private val draftShadow = ComposerDraftShadow(context, viewModelScope)
+    internal val outputComparisonEnabled: Boolean get() = draftShadow.enabled
 
     init {
         viewModelScope.launch {
@@ -75,6 +77,8 @@ class ComposerPreviewViewModel @Inject constructor(
         metricId: String?,
         saved: ExportSettings,
     ) = draftShadow.observeToggle(before, after, metricId, saved)
+
+    internal fun observeOutput(comparison: ComposerDraftComparison) = draftShadow.observeOutput(comparison)
 
     private suspend fun render(settings: ExportSettings): ComposerPreviewState {
         if (settings.exportMode == ExportMode.RAW_SNAPSHOT) return ComposerPreviewState.RangeArtifactOnly

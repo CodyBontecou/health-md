@@ -12,11 +12,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** Compares editor choices in the isolated synthetic host without participating in apply or save. */
 internal class ComposerDraftShadow(private val context: Context, private val scope: CoroutineScope) {
-    enum class Phase(val label: String) { TOGGLE("toggle"), PREVIEW("preview"), SAVE("save") }
+    enum class Phase(val label: String) { TOGGLE("toggle"), PREVIEW("preview"), SAVE("save"), OUTPUT("output") }
+
+    val enabled: Boolean get() = BuildConfig.COMPOSER_DRAFT_SHADOW && TestMode.isActive
 
     private val comparisons = mutableMapOf<Phase, Job>()
 
@@ -26,8 +29,10 @@ internal class ComposerDraftShadow(private val context: Context, private val sco
     fun observeApplication(draft: ComposerDraft, saved: ExportSettings, effective: ExportSettings, phase: Phase) =
         observe(phase) { ComposerDraftComparison.projectApplication(draft, saved, effective) }
 
+    fun observeOutput(comparison: ComposerDraftComparison) = observe(Phase.OUTPUT) { comparison }
+
     private inline fun observe(phase: Phase, project: () -> ComposerDraftComparison?) {
-        if (!BuildConfig.COMPOSER_DRAFT_SHADOW || !TestMode.isActive || comparisons[phase]?.isActive == true) return
+        if (!enabled || comparisons[phase]?.isActive == true) return
         val comparison = project() ?: return
         comparisons[phase] = scope.launch {
             val result = try {
@@ -36,7 +41,7 @@ internal class ComposerDraftShadow(private val context: Context, private val sco
                         val reply = JSONObject(host.execute(comparison.request, ""))
                         when {
                             !reply.getBoolean("ok") -> "rejected"
-                            reply.getJSONArray("result").toString() == comparison.expected -> "matched"
+                            reply.getJSONArray("result").toString() == JSONArray(comparison.expected).toString() -> "matched"
                             else -> "mismatch"
                         }
                     }

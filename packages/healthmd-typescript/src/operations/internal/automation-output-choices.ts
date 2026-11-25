@@ -1,7 +1,10 @@
 import type { AutomationSentenceToken } from './automation-sentence.js';
 
 const formatOrder = ['markdown', 'obsidian_bases', 'json', 'csv'] as const;
-type AutomationOutputFormat = typeof formatOrder[number];
+export type AutomationOutputFormat = typeof formatOrder[number];
+export function isAutomationOutputFormat(value: unknown): value is AutomationOutputFormat {
+  return formatOrder.some(format => format === value);
+}
 type OutputToken = Extract<AutomationSentenceToken, 'metrics' | 'formats' | 'note'>;
 
 interface AutomationOutputInput {

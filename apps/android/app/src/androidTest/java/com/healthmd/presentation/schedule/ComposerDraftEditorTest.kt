@@ -97,16 +97,20 @@ class ComposerDraftEditorTest {
             try {
                 awaitText(profile.name)
                 compose.onNodeWithText(profile.name).performScrollTo().performClick()
+                val beforeOpeningOutput = outcomes("output:").size
                 compose.onNodeWithTag(AutomationDetailTags.EDIT_SENTENCE).performScrollTo().performClick()
                 awaitText(leave)
+                awaitMatchAfter(beforeOpeningOutput, "output:")
                 assertFalse(savedSettings().dailyNoteInjection.enabled)
                 val preceding = outcomes().size
                 val beforeNotePreview = outcomes("preview:").size
+                val beforeNoteOutput = outcomes("output:").size
                 val beforeFirstSave = outcomes("save:").size
                 compose.onNodeWithText(leave).performScrollTo().performClick()
                 awaitText(update)
                 awaitMatchAfter(preceding)
                 awaitMatchAfter(beforeNotePreview, "preview:")
+                awaitMatchAfter(beforeNoteOutput, "output:")
                 assertEquals(beforeFirstSave, outcomes("save:").size)
                 assertFalse(savedSettings().dailyNoteInjection.enabled)
 
@@ -139,15 +143,19 @@ class ComposerDraftEditorTest {
 
                 val beforeMetricToggle = outcomes().size
                 val beforeMetricPreview = outcomes("preview:").size
+                val beforeMetricOutput = outcomes("output:").size
                 compose.onNodeWithText(steps).performClick()
                 compose.onNodeWithText(steps).assertIsOff()
                 awaitMatchAfter(beforeMetricToggle)
                 awaitMatchAfter(beforeMetricPreview, "preview:")
+                awaitMatchAfter(beforeMetricOutput, "output:")
                 assertTrue(savedSettings().metricSelection.isEnabled("steps"))
 
                 // An independent settings page can save while these choices are still staged.
+                val beforeLatestOutput = outcomes("output:").size
                 val latest = savedSettings().let {
-                    it.copy(filenameFormat = "{month}", dailyNoteInjection = it.dailyNoteInjection.copy(folderPath = "Latest synthetic"))
+                    it.copy(filenameFormat = "{month}", exportFormats = setOf(ExportFormat.MARKDOWN, ExportFormat.CSV),
+                        dailyNoteInjection = it.dailyNoteInjection.copy(folderPath = "Latest synthetic"))
                 }
                 assertTrue(runBlocking {
                     withTimeout(10_000) {
@@ -158,6 +166,10 @@ class ComposerDraftEditorTest {
                     }
                 })
                 assertEquals(latest, savedSettings())
+                val refreshedFormats = listOf(R.string.format_display_markdown, R.string.format_display_csv)
+                    .joinToString(" + ") { context.getString(it) }
+                awaitText(refreshedFormats)
+                awaitMatchAfter(beforeLatestOutput, "output:")
                 val beforeMetricSave = outcomes("save:").size
                 compose.onNodeWithText(save).performClick()
                 compose.waitUntil(timeoutMillis = 15_000) { !savedSettings().metricSelection.isEnabled("steps") }
@@ -167,6 +179,7 @@ class ComposerDraftEditorTest {
                 assertTrue(final.dailyNoteInjection.enabled)
                 assertEquals("Latest synthetic", final.dailyNoteInjection.folderPath)
                 assertEquals("{month}", final.filenameFormat)
+                assertEquals(setOf(ExportFormat.MARKDOWN, ExportFormat.CSV), final.exportFormats)
                 compose.onNodeWithTag(AutomationDetailTags.EDIT_SENTENCE).performScrollTo().performClick()
                 awaitText(update)
                 compose.onNodeWithText(steps).assertDoesNotExist()

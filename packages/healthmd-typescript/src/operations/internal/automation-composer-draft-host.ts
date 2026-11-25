@@ -5,6 +5,8 @@ import {
   toggleAutomationComposerNote,
 } from './automation-composer-draft.js';
 import type { AutomationComposerDraft } from './automation-composer-draft.js';
+import { isAutomationOutputFormat, projectAutomationOutputChoices } from './automation-output-choices.js';
+import type { AutomationOutputFormat } from './automation-output-choices.js';
 
 const maximumRequestLength = 32 * 1024;
 const maximumStagedFields = 512;
@@ -52,6 +54,27 @@ function compareApplication(decoded: readonly unknown[]): string {
   return JSON.stringify([[...result.fields].sort(([a], [b]) => a - b), [result.note.enabled, result.note.only ?? null]]);
 }
 
+function compareOutput(decoded: readonly unknown[]): string {
+  if (decoded.length !== 8) reject();
+  const [, selectedMetrics, availableMetrics, rows, dailyNoteEnabled, metrics, noteUpdate, noteLeave] = decoded;
+  if (!isMetricKey(selectedMetrics) || !isMetricKey(availableMetrics) || typeof dailyNoteEnabled !== 'boolean' ||
+      typeof metrics !== 'string' || typeof noteUpdate !== 'string' || typeof noteLeave !== 'string' ||
+      !Array.isArray(rows) || rows.length > 4) reject();
+  const formats: AutomationOutputFormat[] = [];
+  const labels: Partial<Record<AutomationOutputFormat, string>> = {};
+  for (const row of rows) {
+    if (!Array.isArray(row) || row.length !== 2) reject();
+    const [format, label] = row;
+    if (!isAutomationOutputFormat(format) || typeof label !== 'string' || formats.includes(format)) reject();
+    formats.push(format);
+    labels[format] = label;
+  }
+  const result = projectAutomationOutputChoices({ mode: 'formatted', style: 'composer', selectedMetrics,
+    availableMetrics, formats, dailyNoteEnabled, labels: { metrics, formats: labels, noteUpdate, noteLeave } });
+  if (!result) reject();
+  return JSON.stringify([result.metrics ?? null, result.formats ?? null, result.note ?? null]);
+}
+
 /** Compare a toggle or application using projected native choices and local metric keys. */
 export function compareAutomationComposerDraft(request: unknown): string {
   if (typeof request !== 'string' || request.length > maximumRequestLength) reject();
@@ -63,6 +86,7 @@ export function compareAutomationComposerDraft(request: unknown): string {
   }
   if (!Array.isArray(decoded)) reject();
   if (decoded[0] === 'apply') return compareApplication(decoded);
+  if (decoded[0] === 'output') return compareOutput(decoded);
   if (decoded.length !== 4) reject();
   const [stagedFields, stagedNote, metricKey, saved] = decoded;
   if ((metricKey !== null && !isMetricKey(metricKey)) || typeof saved !== 'boolean') reject();

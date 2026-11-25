@@ -49,16 +49,68 @@ function toggleAutomationComposerNote(draft, saved) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-output-choices.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.isAutomationOutputFormat = isAutomationOutputFormat;
+exports.projectAutomationOutputChoices = projectAutomationOutputChoices;
+const formatOrder = ['markdown', 'obsidian_bases', 'json', 'csv'];
+function isAutomationOutputFormat(value) {
+    return formatOrder.some(format => format === value);
+}
+/** Resolves output choices that use the same rules in both native automation views. */
+function projectAutomationOutputChoices(input) {
+    const { mode, style, selectedMetrics, availableMetrics, dailyNoteEnabled, labels } = input;
+    if (mode !== 'formatted' || (style !== 'summary' && style !== 'composer') ||
+        !Number.isSafeInteger(selectedMetrics) || selectedMetrics < 0 ||
+        !Number.isSafeInteger(availableMetrics) || availableMetrics < 0)
+        return undefined;
+    const selected = new Set(input.formats);
+    const formats = formatOrder.filter(format => selected.has(format));
+    if (formats.length !== selected.size)
+        return undefined;
+    const composer = style === 'composer';
+    const notesOnly = selected.has('markdown') && !selected.has('json') && !selected.has('csv');
+    const choices = {};
+    if (composer || selectedMetrics < availableMetrics)
+        choices.metrics = labels.metrics;
+    if (composer || !notesOnly) {
+        const names = formats.map(format => labels.formats[format]);
+        if (names.some(name => name === undefined))
+            return undefined;
+        const joined = names.join(' + ');
+        // The native composers display different placeholders when format copy is empty.
+        if (composer && joined === '')
+            return undefined;
+        if (joined !== '')
+            choices.formats = joined;
+    }
+    if (dailyNoteEnabled)
+        choices.note = labels.noteUpdate;
+    else if (composer)
+        choices.note = labels.noteLeave;
+    return choices;
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-composer-draft-host.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
+case "./automation-output-choices.js": return modules["operations/internal/automation-output-choices.js"];
 default: throw new Error("host_unavailable");
 } }
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.compareAutomationComposerDraft = compareAutomationComposerDraft;
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
+const automation_output_choices_js_1 = require("./automation-output-choices.js");
 const maximumRequestLength = 32 * 1024;
 const maximumStagedFields = 512;
 function reject() {
@@ -107,6 +159,31 @@ function compareApplication(decoded) {
     const result = (0, automation_composer_draft_js_1.applyAutomationComposerDraft)(draft, { fields, note: only === null ? { enabled } : { enabled, only } });
     return JSON.stringify([[...result.fields].sort(([a], [b]) => a - b), [result.note.enabled, result.note.only ?? null]]);
 }
+function compareOutput(decoded) {
+    if (decoded.length !== 8)
+        reject();
+    const [, selectedMetrics, availableMetrics, rows, dailyNoteEnabled, metrics, noteUpdate, noteLeave] = decoded;
+    if (!isMetricKey(selectedMetrics) || !isMetricKey(availableMetrics) || typeof dailyNoteEnabled !== 'boolean' ||
+        typeof metrics !== 'string' || typeof noteUpdate !== 'string' || typeof noteLeave !== 'string' ||
+        !Array.isArray(rows) || rows.length > 4)
+        reject();
+    const formats = [];
+    const labels = {};
+    for (const row of rows) {
+        if (!Array.isArray(row) || row.length !== 2)
+            reject();
+        const [format, label] = row;
+        if (!(0, automation_output_choices_js_1.isAutomationOutputFormat)(format) || typeof label !== 'string' || formats.includes(format))
+            reject();
+        formats.push(format);
+        labels[format] = label;
+    }
+    const result = (0, automation_output_choices_js_1.projectAutomationOutputChoices)({ mode: 'formatted', style: 'composer', selectedMetrics,
+        availableMetrics, formats, dailyNoteEnabled, labels: { metrics, formats: labels, noteUpdate, noteLeave } });
+    if (!result)
+        reject();
+    return JSON.stringify([result.metrics ?? null, result.formats ?? null, result.note ?? null]);
+}
 /** Compare a toggle or application using projected native choices and local metric keys. */
 function compareAutomationComposerDraft(request) {
     if (typeof request !== 'string' || request.length > maximumRequestLength)
@@ -122,6 +199,8 @@ function compareAutomationComposerDraft(request) {
         reject();
     if (decoded[0] === 'apply')
         return compareApplication(decoded);
+    if (decoded[0] === 'output')
+        return compareOutput(decoded);
     if (decoded.length !== 4)
         reject();
     const [stagedFields, stagedNote, metricKey, saved] = decoded;

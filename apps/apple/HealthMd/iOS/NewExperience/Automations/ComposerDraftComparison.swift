@@ -1,8 +1,8 @@
 #if os(iOS)
 import Foundation
 
-/// Each comparison carries only local numeric keys and Boolean choices.
-struct ComposerDraftComparison {
+/// A bounded comparison of editor choices, with output copy supplied by the native localizer.
+struct ComposerDraftComparison: Equatable {
     let request: String
     let expected: String
 
@@ -57,10 +57,38 @@ struct ComposerDraftComparison {
         return encode(request, expected)
     }
 
+    static func projectOutput(
+        metricCount: Int,
+        availableMetricCount: Int,
+        formats: [ExportFormat],
+        formatLabels: [String],
+        noteEnabled: Bool,
+        metrics: String,
+        noteUpdate: String,
+        noteLeave: String,
+        values: [AutomationSentence.Token: String]
+    ) -> Self? {
+        guard !formats.isEmpty, formats.count == formatLabels.count else { return nil }
+        let rows = zip(formats, formatLabels).map { format, label -> [String] in
+            let id: String = switch format {
+            case .markdown: "markdown"
+            case .obsidianBases: "obsidian_bases"
+            case .json: "json"
+            case .csv: "csv"
+            }
+            return [id, label]
+        }
+        let expected: [Any] = [AutomationSentence.Token.metrics, .formats, .note].map {
+            values[$0].map { $0 as Any } ?? NSNull()
+        }
+        return encode(["output", metricCount, availableMetricCount, rows, noteEnabled,
+                       metrics, noteUpdate, noteLeave], expected)
+    }
+
     private static func encode(_ request: [Any], _ expected: [Any]) -> Self? {
-        guard let requestBytes = try? JSONSerialization.data(withJSONObject: request),
+        guard let requestBytes = try? JSONSerialization.data(withJSONObject: request, options: [.withoutEscapingSlashes]),
               requestBytes.count <= 1024,
-              let expectedBytes = try? JSONSerialization.data(withJSONObject: expected) else { return nil }
+              let expectedBytes = try? JSONSerialization.data(withJSONObject: expected, options: [.withoutEscapingSlashes]) else { return nil }
         return Self(
             request: String(decoding: requestBytes, as: UTF8.self),
             expected: String(decoding: expectedBytes, as: UTF8.self)

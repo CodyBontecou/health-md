@@ -2,6 +2,7 @@ package com.healthmd.presentation.schedule.composer
 
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -18,6 +19,7 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthMetrics
 import com.healthmd.rawexport.ExportMode
 import com.healthmd.presentation.i18n.localizedDisplayName
+import com.healthmd.presentation.schedule.ComposerDraftComparison
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -38,6 +40,7 @@ internal fun automationSentenceValues(
     entry: ScheduledProfileEntry?,
     destination: String,
     summary: Boolean,
+    onOutputComparison: ((ComposerDraftComparison) -> Unit)? = null,
 ): ComposerValues {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
@@ -123,6 +126,13 @@ internal fun automationSentenceValues(
             put(ComposerToken.FORMATS, ComposerSentence.outputFormatNames(settings, rawSnapshotName) { localizedFormats.getValue(it) }.joinToString(" + ").ifEmpty { "—" })
             if (!rawSnapshot) put(ComposerToken.NOTE, if (noteOn) noteUpdate else noteLeave)
         }
+    }
+    if (onOutputComparison != null && !summary && !rawSnapshot) {
+        val comparison = ComposerDraftComparison.projectOutput(
+            metricCount, HealthMetrics.totalCount, sorted, localizedFormats, noteOn, metrics, noteUpdate, noteLeave,
+            listOf(values[ComposerToken.METRICS], values[ComposerToken.FORMATS], values[ComposerToken.NOTE]),
+        )
+        if (comparison != null) LaunchedEffect(comparison) { onOutputComparison(comparison) }
     }
     return ComposerValues(values, emphasis = emphasis?.let { mapOf(ComposerToken.WHEN to it) } ?: emptyMap())
 }

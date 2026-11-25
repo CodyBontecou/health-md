@@ -109,8 +109,12 @@ default: throw new Error("host_unavailable");
 } }
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.isAutomationOutputFormat = isAutomationOutputFormat;
 exports.projectAutomationOutputChoices = projectAutomationOutputChoices;
 const formatOrder = ['markdown', 'obsidian_bases', 'json', 'csv'];
+function isAutomationOutputFormat(value) {
+    return formatOrder.some(format => format === value);
+}
 /** Resolves output choices that use the same rules in both native automation views. */
 function projectAutomationOutputChoices(input) {
     const { mode, style, selectedMetrics, availableMetrics, dailyNoteEnabled, labels } = input;

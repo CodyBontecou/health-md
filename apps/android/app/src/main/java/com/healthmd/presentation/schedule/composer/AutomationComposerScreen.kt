@@ -195,7 +195,10 @@ fun AutomationComposerScreen(
             val twoPane = maxWidth >= TWO_PANE_MIN_WIDTH && !listLayout
             val destination = AutomationSentence.destination(row.profile, LocalAppFolderName.current)
                 ?: stringResource(R.string.automation_destination_selected_folder)
-            val values = automationSentenceValues(settings, row.entry, destination, summary = false)
+            val values = automationSentenceValues(
+                settings, row.entry, destination, summary = false,
+                onOutputComparison = if (previewViewModel.outputComparisonEnabled) previewViewModel::observeOutput else null,
+            )
             val sentence: @Composable () -> Unit = {
                 if (listLayout) {
                     ComposerTokenList(values = values, onToken = onToken)

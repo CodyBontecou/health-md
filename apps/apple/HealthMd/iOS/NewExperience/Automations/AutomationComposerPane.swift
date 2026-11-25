@@ -137,6 +137,9 @@ struct AutomationComposerPane: View {
             .padding(.bottom, GlassMetrics.scrollBottomInset)
         }
         #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        .task(id: sentence.outputComparison) {
+            SyntheticComposerDraftObserver.observeOutput(sentence.outputComparison)
+        }
         .task(id: draftSettings) {
             SyntheticComposerDraftObserver.observeApplication(
                 draft: staged, saved: profile.settings, effective: draftSettings, phase: .preview

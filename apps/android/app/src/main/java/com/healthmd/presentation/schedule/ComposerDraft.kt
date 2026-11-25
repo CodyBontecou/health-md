@@ -1,5 +1,6 @@
 package com.healthmd.presentation.schedule
 
+import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthMetrics
 import kotlinx.serialization.json.JsonArray
@@ -43,7 +44,7 @@ data class ComposerDraft(
     }
 }
 
-/** Request and expected result contain only action-local numeric keys and Boolean choices. */
+/** Bounded editor comparison with output copy supplied by native localization. */
 internal data class ComposerDraftComparison(val request: String, val expected: String) {
     companion object {
         fun project(
@@ -99,8 +100,31 @@ internal data class ComposerDraftComparison(val request: String, val expected: S
             return bounded(request, expected)
         }
 
-        // Every emitted field is ASCII. The native control frame caps at 1 KiB.
+        fun projectOutput(
+            metricCount: Int,
+            availableMetricCount: Int,
+            formats: List<ExportFormat>,
+            formatLabels: Map<ExportFormat, String>,
+            noteEnabled: Boolean,
+            metrics: String,
+            noteUpdate: String,
+            noteLeave: String,
+            nativeOutput: List<String?>,
+        ): ComposerDraftComparison? {
+            if (formats.isEmpty()) return null
+            val rows = formats.map { format ->
+                val label = formatLabels[format] ?: return null
+                JsonArray(listOf(JsonPrimitive(format.name.lowercase()), JsonPrimitive(label)))
+            }
+            val request = JsonArray(listOf(
+                JsonPrimitive("output"), JsonPrimitive(metricCount), JsonPrimitive(availableMetricCount), JsonArray(rows),
+                JsonPrimitive(noteEnabled), JsonPrimitive(metrics), JsonPrimitive(noteUpdate), JsonPrimitive(noteLeave),
+            )).toString()
+            val expected = JsonArray(nativeOutput.map { it?.let(::JsonPrimitive) ?: JsonNull }).toString()
+            return bounded(request, expected)
+        }
+
         private fun bounded(request: String, expected: String): ComposerDraftComparison? =
-            if (request.length <= 1024) ComposerDraftComparison(request, expected) else null
+            if (request.length <= 1024 && request.encodeToByteArray().size <= 1024) ComposerDraftComparison(request, expected) else null
     }
 }

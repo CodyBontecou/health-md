@@ -19,6 +19,9 @@ struct AutomationSentence: Equatable {
     var emphasis: [Token: String] = [:]
     /// Values for the list layout at accessibility sizes ("Every morning, 7:30", "Yesterday").
     var listValues: [Token: String] = [:]
+    #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+    var outputComparison: ComposerDraftComparison?
+    #endif
 
     /// The editable sentence. Keep every `{token}` in each translation.
     static func composerTemplate(multiDay: Bool) -> String {
@@ -181,8 +184,8 @@ struct AutomationSentence: Equatable {
         let sortedFormats = ExportProfileCardSummary.sortedFormats(settings.exportFormats)
         // "Markdown + Bases" (AutomationsGlass): Bases is the Obsidian product name, as in the
         // Automations list; the other formats keep their localized names.
-        let formats = sortedFormats.map { $0 == .obsidianBases ? "Bases" : $0.localizedDisplayName }
-            .joined(separator: " + ")
+        let formatLabels = sortedFormats.map { $0 == .obsidianBases ? "Bases" : $0.localizedDisplayName }
+        let formats = formatLabels.joined(separator: " + ")
         let metricCount = settings.metricSelection.enabledMetricIDs.count
         let metrics = String(localized: "\(metricCount) metrics")
         let noteEnabled = settings.dailyNoteInjection.enabled
@@ -217,12 +220,25 @@ struct AutomationSentence: Equatable {
         listValues[.metrics] = metrics
         listValues[.formats] = formats
 
-        return AutomationSentence(
+        let sentence = AutomationSentence(
             values: values,
             template: template,
             emphasis: when.emphasis.map { [.when: $0] } ?? [:],
             listValues: listValues
         )
+        #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        if TestMode.isUITesting && style == .composer {
+            var observed = sentence
+            observed.outputComparison = ComposerDraftComparison.projectOutput(
+                metricCount: metricCount, availableMetricCount: availableMetricCount, formats: sortedFormats,
+                formatLabels: formatLabels, noteEnabled: noteEnabled, metrics: metrics,
+                noteUpdate: String(localized: "update my daily note"),
+                noteLeave: String(localized: "leave daily notes alone"), values: values
+            )
+            return observed
+        }
+        #endif
+        return sentence
     }
 
     // MARK: - When

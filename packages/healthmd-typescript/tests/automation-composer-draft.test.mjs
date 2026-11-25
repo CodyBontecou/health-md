@@ -120,3 +120,20 @@ test('closed composer application enforces numeric scope and preserves omitted p
   const fields = full.map(([key]) => [key, key === 511]);
   assert.equal(response, JSON.stringify([fields, [true, null]]));
 });
+
+test('closed composer output compares the selected formats and caller-localized labels', () => {
+  const host = loadComposerHost();
+  const formatted = ['output', 2, 100, [['csv', 'CSV'], ['obsidian_bases', 'Bases / Obsidian'], ['markdown', 'Markdown']],
+    true, '٢ مقاييس', 'ノートを更新', 'ノートを変更しない'];
+  assert.deepEqual(JSON.parse(host.execute(JSON.stringify(formatted))),
+    ['٢ مقاييس', 'Markdown + Bases / Obsidian + CSV', 'ノートを更新']);
+  for (const [index, invalid] of [[1, -1], [2, 'all'], [3, []], [3, [['raw', 'Raw snapshot']]],
+    [3, [['csv', 'CSV'], ['csv', 'CSV']]], [3, [['csv', 3]]], [4, 'true'], [5, null]]) {
+    const request = [...formatted];
+    request[index] = invalid;
+    assert.throws(() => host.execute(JSON.stringify(request)), /automation_composer_draft_request_rejected/);
+  }
+  formatted[4] = false;
+  assert.deepEqual(JSON.parse(host.execute(JSON.stringify(formatted))),
+    ['٢ مقاييس', 'Markdown + Bases / Obsidian + CSV', 'ノートを変更しない']);
+});
