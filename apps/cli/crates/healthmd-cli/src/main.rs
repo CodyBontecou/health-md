@@ -98,7 +98,13 @@ mod installed_direct_export_invocation_shadow;
 #[allow(unexpected_cfgs)]
 #[cfg(all(
     target_os = "macos",
-    target_arch = "aarch64",
+    any(
+        target_arch = "aarch64",
+        all(
+            target_arch = "x86_64",
+            healthmd_installed_direct_resume_planner_macos_x64_fixture
+        )
+    ),
     feature = "private-direct-resume-planner",
     healthmd_installed_direct_resume_planner
 ))]
@@ -3693,7 +3699,13 @@ async fn direct_resume(
             let timeout = Duration::from_secs(options.timeout);
             #[cfg(all(
                 target_os = "macos",
-                target_arch = "aarch64",
+                any(
+                    target_arch = "aarch64",
+                    all(
+                        target_arch = "x86_64",
+                        healthmd_installed_direct_resume_planner_macos_x64_fixture
+                    )
+                ),
                 feature = "private-direct-resume-planner",
                 healthmd_installed_direct_resume_planner
             ))]
@@ -3707,7 +3719,13 @@ async fn direct_resume(
             };
             #[cfg(not(all(
                 target_os = "macos",
-                target_arch = "aarch64",
+                any(
+                    target_arch = "aarch64",
+                    all(
+                        target_arch = "x86_64",
+                        healthmd_installed_direct_resume_planner_macos_x64_fixture
+                    )
+                ),
                 feature = "private-direct-resume-planner",
                 healthmd_installed_direct_resume_planner
             )))]
@@ -3796,7 +3814,13 @@ async fn direct_resume(
     }
     #[cfg(all(
         target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            target_arch = "aarch64",
+            all(
+                target_arch = "x86_64",
+                healthmd_installed_direct_resume_planner_macos_x64_fixture
+            )
+        ),
         feature = "private-direct-resume-planner",
         healthmd_installed_direct_resume_planner
     ))]
