@@ -12,6 +12,7 @@ typedef void (^HMDMixedPlanHashWitnessObserver)(NSArray<NSDictionary<NSString *,
 + (instancetype _Nullable)newSharedSetupPreviewConformanceHost;
 + (instancetype _Nullable)newProfileOverlapConformanceHost;
 + (instancetype _Nullable)newComposerDraftConformanceHost;
++ (instancetype _Nullable)newAutomationSentenceConformanceHost;
 + (instancetype _Nullable)newAppleV8StepsJsonMarkdownPlanConformanceHostWithHashWitnessObserver:
     (HMDMixedPlanHashWitnessObserver)observer;
 @end
@@ -228,6 +229,66 @@ typedef void (^HMDMixedPlanHashWitnessObserver)(NSArray<NSDictionary<NSString *,
   [self invoke:@"[[],null,null,false]" host:host assert:^(NSString *response, NSError *error) {
     XCTAssertNil(error);
     XCTAssertEqualObjects(response, @"[[],true,false]");
+  }];
+  [host close];
+}
+
+- (NSArray *)normalizedSentence:(NSArray<NSArray *> *)rows
+{
+  NSMutableArray<NSArray *> *result = [NSMutableArray new];
+  for (NSArray *row in rows) {
+    NSArray *previous = result.lastObject;
+    if ([row[0] isEqual:@"text"] && [previous.firstObject isEqual:@"text"]) {
+      result[result.count - 1] = @[@"text", [previous[1] stringByAppendingString:row[1]]];
+    } else {
+      [result addObject:row];
+    }
+  }
+  return result;
+}
+
+- (void)testAutomationSentenceThroughPackagedAppleHermes
+{
+  NSBundle *tests = [NSBundle bundleForClass:self.class];
+  NSString *resource = @"healthmd-automation-sentence.ios";
+  XCTAssertNotNil([tests URLForResource:resource withExtension:@"js"]);
+  XCTAssertNil([NSBundle.mainBundle URLForResource:resource withExtension:@"js"]);
+  NSURL *url = [tests URLForResource:@"automation-sentence-native-v1" withExtension:@"json"];
+  NSData *data = url ? [NSData dataWithContentsOfURL:url] : nil;
+  XCTAssertNotNil(data);
+  if (!data) return;
+  XCTAssertEqualObjects([self sha256:data], @"d6c42ecf8068a0eff01388e6cbf0ab92470331900b0fba9b8d01c65ab142af0c");
+  NSDictionary *fixture = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+  NSArray *cases = fixture[@"cases"];
+  NSArray *periods = fixture[@"periods"];
+  XCTAssertEqual(cases.count, 15u);
+  XCTAssertEqual(periods.count, 26u);
+  HMDTypeScriptRegistryHost *host = [HMDTypeScriptRegistryHost newAutomationSentenceConformanceHost];
+  XCTAssertNotNil(host);
+  if (!host) return;
+  [self invoke:@"[\"sentence\",15]" host:host assert:^(NSString *response, NSError *error) {
+    [self assertError:error response:response code:@"invalid_request"];
+  }];
+  [cases enumerateObjectsUsingBlock:^(NSDictionary *sample, NSUInteger index, BOOL *stop) {
+    NSArray *apple = [self normalizedSentence:sample[@"apple"]];
+    NSArray *android = [self normalizedSentence:sample[@"android"]];
+    id expected = [apple isEqual:android] ? (id)apple : NSNull.null;
+    NSString *request = [NSString stringWithFormat:@"[\"sentence\",%lu]", (unsigned long)index];
+    [self invoke:request host:host assert:^(NSString *response, NSError *error) {
+      XCTAssertNil(error);
+      NSData *bytes = [response dataUsingEncoding:NSUTF8StringEncoding];
+      XCTAssertNotNil(bytes);
+      if (bytes) XCTAssertEqualObjects([NSJSONSerialization JSONObjectWithData:bytes
+          options:NSJSONReadingFragmentsAllowed error:nil], expected, @"fixture %lu", (unsigned long)index);
+    }];
+  }];
+  [periods enumerateObjectsUsingBlock:^(NSArray *row, NSUInteger index, BOOL *stop) {
+    NSString *request = [NSString stringWithFormat:@"[\"period\",%lu]", (unsigned long)index];
+    NSString *expected = [NSString stringWithFormat:@"\"%@\"", row[1]];
+    [self invoke:request host:host assert:^(NSString *response, NSError *error) {
+      XCTAssertNil(error);
+      XCTAssertEqualObjects(response, expected);
+    }];
   }];
   [host close];
 }

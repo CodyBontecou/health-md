@@ -54,7 +54,9 @@ s.test_spec 'HostConformance' do |test|
     'HostConformance/Fixtures/apple-profile-overlap-native-projection-v1.json',
     'HostConformance/Fixtures/healthmd-profile-overlap.ios.js',
     'HostConformance/Fixtures/automation-composer-draft-native-transitions-v1.json',
-    'HostConformance/Fixtures/healthmd-automation-composer-draft.ios.js'
+    'HostConformance/Fixtures/healthmd-automation-composer-draft.ios.js',
+    'HostConformance/Fixtures/automation-sentence-native-v1.json',
+    'HostConformance/Fixtures/healthmd-automation-sentence.ios.js'
   ]
   # CocoaPods omits app-hosted tests' transitive dynamic framework flags. The
   # facade's JSI types and factory classes live in the same pinned React binary.

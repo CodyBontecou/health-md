@@ -91,6 +91,35 @@ try {
     '\nreturn Object.freeze({execute: modules["operations/internal/automation-composer-draft-host.js"].compareAutomationComposerDraft});',
     composerConformance);
 
+  const sentenceConformance = join(packageRoot, 'build', 'automation-sentence-host-conformance');
+  mkdirSync(sentenceConformance, { recursive: true });
+  const sentenceModule = 'operations/internal/automation-sentence.js';
+  const sentenceFixture = readFileSync(join(packageRoot, 'tests/fixtures/automation-sentence-native-v1.json'));
+  const { cases: sentenceCases, periods: sentencePeriods } = JSON.parse(sentenceFixture);
+  // Bundle inputs alone. Expected output is read independently by the native tests.
+  const inputs = sentenceCases.map(({ template, values, emphasis }) => [template, values, emphasis]);
+  writeBundle('automation-sentence-host.js', 'HealthMdAutomationSentenceHost', [sentenceModule], `
+const inputs = ${JSON.stringify(inputs)};
+const hours = ${JSON.stringify(sentencePeriods.map(([hour]) => hour))};
+const {projectAutomationSentence, automationDayPeriod} = modules[${JSON.stringify(sentenceModule)}];
+return Object.freeze({
+  execute(request) {
+    if (typeof request !== "string" || request.length > 64) throw Error("invalid_request");
+    const frame = JSON.parse(request);
+    if (!Array.isArray(frame) || frame.length !== 2 || !Number.isSafeInteger(frame[1]) || frame[1] < 0) {
+      throw Error("invalid_request");
+    }
+    const [kind, index] = frame;
+    if (kind === "sentence" && index < inputs.length) {
+      const segments = projectAutomationSentence(...inputs[index]);
+      return JSON.stringify(segments?.map(({kind, token, text}) =>
+        kind === "text" ? [kind, text] : [kind, token, text]) ?? null);
+    }
+    if (kind === "period" && index < hours.length) return JSON.stringify(automationDayPeriod(hours[index]));
+    throw Error("invalid_request");
+  },
+});`, sentenceConformance);
+
   const setupConformance = join(packageRoot, 'build', 'shared-setup-host-conformance');
   mkdirSync(setupConformance, { recursive: true });
   const setupObservation = readFileSync(join(packageRoot, 'scripts/shared-setup-preview-observation.js'), 'utf8') + '\n';

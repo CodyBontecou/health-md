@@ -38,6 +38,7 @@ import kotlin.Unit;
 
 /** Private packaged daily-shadow session. No production export selection or destination authority. */
 public final class HealthMdDailyShadowHost implements AutoCloseable {
+    static final String AUTOMATION_SENTENCE_FIXTURE_PACKAGE = "com.healthmd.typescripthost.sentencefixture.test";
     private static final long WAIT_SECONDS = 30;
     private final Context context;
     private final String asset;
@@ -87,6 +88,13 @@ public final class HealthMdDailyShadowHost implements AutoCloseable {
 
     public static HealthMdDailyShadowHost forComposerDraftComparison(Context context) {
         return new HealthMdDailyShadowHost(context, "assets://healthmd-automation-composer-draft.android.js");
+    }
+
+    static HealthMdDailyShadowHost forAutomationSentenceFixture(Context context) {
+        if (!AUTOMATION_SENTENCE_FIXTURE_PACKAGE.equals(context.getPackageName())) {
+            throw new IllegalArgumentException("fixture_host_required");
+        }
+        return new HealthMdDailyShadowHost(context, "assets://healthmd-automation-sentence.android.js");
     }
 
     public static HealthMdDailyShadowHost forProfileOverlapComparison(Context context) {

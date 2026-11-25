@@ -14,6 +14,7 @@ import java.util.Base64;
 import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.junit.Assume;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -92,6 +93,66 @@ public final class HealthMdDailyShadowHostRuntimeTest {
         JSONObject result = new JSONObject(host.execute(request));
         assertTrue("registry host remains usable in shared RN process", result.getBoolean("ok"));
     }
+    @Test public void automationSentenceMatchesBothFrozenNativeProjections() throws Exception {
+        Context context = isolatedContext();
+        Assume.assumeTrue("isolated automation sentence APK",
+                HealthMdDailyShadowHost.AUTOMATION_SENTENCE_FIXTURE_PACKAGE.equals(context.getPackageName()));
+        byte[] bytes;
+        try (InputStream input = context.getAssets().open("automation-sentence-native-v1.json");
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[4096];
+            for (int count; (count = input.read(chunk)) != -1;) {
+                assertTrue("bounded synthetic sentence fixture", output.size() + count <= 16 * 1024);
+                output.write(chunk, 0, count);
+            }
+            bytes = output.toByteArray();
+        }
+        assertEquals("immutable sentence fixture",
+                "d6c42ecf8068a0eff01388e6cbf0ab92470331900b0fba9b8d01c65ab142af0c", sha256(bytes));
+        JSONObject fixture = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
+        JSONArray cases = fixture.getJSONArray("cases");
+        JSONArray periods = fixture.getJSONArray("periods");
+        assertEquals(15, cases.length());
+        assertEquals(26, periods.length());
+        try (HealthMdDailyShadowHost host = HealthMdDailyShadowHost.forAutomationSentenceFixture(context)) {
+            JSONObject rejected = new JSONObject(host.execute("[\"sentence\",15]", ""));
+            assertFalse(rejected.getBoolean("ok"));
+            assertEquals("automation_sentence_request_rejected", rejected.getJSONObject("error").getString("code"));
+            for (int i = 0; i < cases.length(); i++) {
+                JSONObject sample = cases.getJSONObject(i);
+                String apple = normalizedSentence(sample.getJSONArray("apple")).toString();
+                String android = normalizedSentence(sample.getJSONArray("android")).toString();
+                Object actual = sentenceFixtureReply(host, "sentence", i);
+                assertEquals("sentence fixture " + i, apple.equals(android) ? android : "null", actual.toString());
+            }
+            for (int i = 0; i < periods.length(); i++) {
+                assertEquals(periods.getJSONArray(i).getString(1), sentenceFixtureReply(host, "period", i));
+            }
+        }
+    }
+
+    private static Object sentenceFixtureReply(HealthMdDailyShadowHost host, String kind, int index) throws Exception {
+        String request = new JSONArray().put(kind).put(index).toString();
+        JSONObject envelope = new JSONObject(host.execute(request, ""));
+        assertTrue("sentence fixture request completed", envelope.getBoolean("ok"));
+        return envelope.get("result");
+    }
+
+    private static JSONArray normalizedSentence(JSONArray rows) throws Exception {
+        JSONArray result = new JSONArray();
+        for (int i = 0; i < rows.length(); i++) {
+            JSONArray row = rows.getJSONArray(i);
+            int last = result.length() - 1;
+            if ("text".equals(row.getString(0)) && last >= 0 && "text".equals(result.getJSONArray(last).getString(0))) {
+                JSONArray previous = result.getJSONArray(last);
+                previous.put(1, previous.getString(1) + row.getString(1));
+            } else {
+                result.put(new JSONArray(row.toString()));
+            }
+        }
+        return result;
+    }
+
     // Run each method alone in a fresh instrumentation process to establish both cold-start orders.
     // Running the whole class proves both use orders/reuse, but cannot cold-start RN twice in one process.
     @Test public void mixedHostsRegistryThenDailyShareOneBootstrap() throws Exception {

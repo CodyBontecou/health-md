@@ -37,6 +37,7 @@ typedef NS_ENUM(NSUInteger, HMDConformanceOperation) {
   HMDConformanceOperationSharedSetupPreview,
   HMDConformanceOperationProfileOverlap,
   HMDConformanceOperationComposerDraft,
+  HMDConformanceOperationAutomationSentence,
 };
 
 typedef void (^HMDPlanHashWitnessObserver)(NSArray<NSDictionary<NSString *, id> *> *);
@@ -143,6 +144,7 @@ protected:
   if (operation == HMDConformanceOperationSharedSetupPreview) completionName = "__healthmdSharedSetupPreviewComplete";
   if (operation == HMDConformanceOperationProfileOverlap) completionName = "__healthmdProfileOverlapComplete";
   if (operation == HMDConformanceOperationComposerDraft) completionName = "__healthmdComposerDraftComplete";
+  if (operation == HMDConformanceOperationAutomationSentence) completionName = "__healthmdAutomationSentenceComplete";
   if (HMDPlanHashLimit(operation) != 0) {
     const BOOL mixed = operation == HMDConformanceOperationAppleV8StepsJsonMarkdownPlan;
     completionName = mixed ? "__healthmdAppleV8StepsJsonMarkdownPlanComplete" : "__healthmdAppleV8StepsJsonPlanComplete";
@@ -318,6 +320,11 @@ protected:
   return [self newFixtureHostForOperation:HMDConformanceOperationComposerDraft];
 }
 
++ (instancetype _Nullable)newAutomationSentenceConformanceHost
+{
+  return [self newFixtureHostForOperation:HMDConformanceOperationAutomationSentence];
+}
+
 + (void)compareSyntheticApplicationRequest:(NSString *)request
                                    expected:(NSString *)expected
                                   operation:(HMDConformanceOperation)operation
@@ -383,6 +390,7 @@ protected:
   if (_operation == HMDConformanceOperationSharedSetupPreview) module = @"SharedSetupPreviewCallable";
   if (_operation == HMDConformanceOperationProfileOverlap) module = @"ProfileOverlapCallable";
   if (_operation == HMDConformanceOperationComposerDraft) module = @"ComposerDraftCallable";
+  if (_operation == HMDConformanceOperationAutomationSentence) module = @"AutomationSentenceCallable";
   [_host callFunctionOnJSModule:module method:@"execute" args:@[token, request]];
 }
 
@@ -455,6 +463,7 @@ protected:
   if (_operation == HMDConformanceOperationSharedSetupPreview) resource = @"healthmd-shared-setup-preview.ios";
   if (_operation == HMDConformanceOperationProfileOverlap) resource = @"healthmd-profile-overlap.ios";
   if (_operation == HMDConformanceOperationComposerDraft) resource = @"healthmd-automation-composer-draft.ios";
+  if (_operation == HMDConformanceOperationAutomationSentence) resource = @"healthmd-automation-sentence.ios";
   NSBundle *bundle = _fixtureConformanceBundle ?: NSBundle.mainBundle;
   NSURL *bundleURL = [bundle URLForResource:resource withExtension:@"js"];
   if (!bundleURL.isFileURL) { [self enqueueFailureForEpoch:epoch]; return; }

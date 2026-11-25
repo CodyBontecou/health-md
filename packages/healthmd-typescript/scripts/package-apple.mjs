@@ -95,6 +95,13 @@ const iosConformanceAssets = [
   ]), 'HostConformance/Fixtures/healthmd-automation-composer-draft.ios.js'],
   [readFileSync(new URL('../tests/fixtures/automation-composer-draft-native-transitions-v1.json', import.meta.url)),
     'HostConformance/Fixtures/automation-composer-draft-native-transitions-v1.json'],
+  [Buffer.concat([
+    readFileSync(new URL('../build/automation-sentence-host-conformance/automation-sentence-host.js', import.meta.url)),
+    Buffer.from('\n'),
+    readFileSync(new URL('JavaScript/automation-sentence-native-glue.js', iosRoot)),
+  ]), 'HostConformance/Fixtures/healthmd-automation-sentence.ios.js'],
+  [readFileSync(new URL('../tests/fixtures/automation-sentence-native-v1.json', import.meta.url)),
+    'HostConformance/Fixtures/automation-sentence-native-v1.json'],
 ];
 for (const [bytes, destination] of iosConformanceAssets) {
   const target = new URL(destination, iosRoot);
