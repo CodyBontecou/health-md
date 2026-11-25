@@ -17,6 +17,10 @@ enum SyntheticComposerDraftObserver {
         case refreshDue = "refresh-due"
     }
     private static var comparing: Set<Phase> = []
+    private static var refreshComparisons: [Phase: SyntheticRefreshComparisonQueue<ComposerDraftComparison>] = [
+        .refreshNext: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
+        .refreshDue: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
+    ]
 
     static func observe(
         before: ComposerDraft,
@@ -88,24 +92,71 @@ enum SyntheticComposerDraftObserver {
         case .next: .refreshNext
         case .due: .refreshDue
         }
-        guard enabled, !comparing.contains(phase),
+        guard enabled, refreshComparisons[phase]?.hasCapacity == true,
               let frame = ScheduleDateMath.todayRefreshComparison(schedule: schedule, now: now, calendar: calendar,
                                                                  observed: observed),
               let request = try? JSONSerialization.data(withJSONObject: frame.request), request.count <= 2048,
               let expected = try? JSONSerialization.data(withJSONObject: frame.expected) else { return }
-        compare(ComposerDraftComparison(request: String(decoding: request, as: UTF8.self),
-                                        expected: String(decoding: expected, as: UTF8.self)), phase: phase)
+        let comparison = ComposerDraftComparison(request: String(decoding: request, as: UTF8.self),
+                                                 expected: String(decoding: expected, as: UTF8.self))
+        if let ready = refreshComparisons[phase]?.submit(comparison) {
+            compareRefresh(ready, phase: phase)
+        }
     }
 
     private static func compare(_ comparison: ComposerDraftComparison, phase: Phase) {
         comparing.insert(phase)
-        HMDTypeScriptRegistryHost.compareSyntheticComposerDraft(comparison.request, expected: comparison.expected) { status in
-            Task { @MainActor in
-                comparing.remove(phase)
-                let message = phase == .toggle ? status : "\(phase.rawValue):\(status)"
-                log.debug("\(message, privacy: .public)")
+        submit(comparison, phase: phase) { comparing.remove(phase) }
+    }
+
+    private static func compareRefresh(_ comparison: ComposerDraftComparison, phase: Phase) {
+        submit(comparison, phase: phase) {
+            if let next = refreshComparisons[phase]?.complete() {
+                compareRefresh(next, phase: phase)
             }
         }
+    }
+
+    private static func submit(_ comparison: ComposerDraftComparison, phase: Phase, finished: @escaping @MainActor () -> Void) {
+        HMDTypeScriptRegistryHost.compareSyntheticComposerDraft(comparison.request, expected: comparison.expected) { status in
+            Task { @MainActor in
+                let message = phase == .toggle ? status : "\(phase.rawValue):\(status)"
+                log.debug("\(message, privacy: .public)")
+                finished()
+            }
+        }
+    }
+}
+#endif
+
+#if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && (targetEnvironment(simulator) || os(macOS))
+/// A single host at a time with enough storage for one native scheduler pass.
+struct SyntheticRefreshComparisonQueue<Frame> {
+    private let limit: Int
+    private var inFlight = false
+    private var pending: [Frame] = []
+
+    init(limit: Int) {
+        precondition(limit > 0)
+        self.limit = limit
+    }
+
+    var hasCapacity: Bool { pending.count + (inFlight ? 1 : 0) < limit }
+
+    mutating func submit(_ frame: Frame) -> Frame? {
+        guard hasCapacity else { return nil }
+        if inFlight {
+            pending.append(frame)
+            return nil
+        }
+        inFlight = true
+        return frame
+    }
+
+    mutating func complete() -> Frame? {
+        if !pending.isEmpty { return pending.removeFirst() }
+        inFlight = false
+        return nil
     }
 }
 #endif
