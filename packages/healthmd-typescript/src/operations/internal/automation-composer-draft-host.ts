@@ -9,6 +9,7 @@ import { isAutomationOutputFormat, projectAutomationOutputChoices } from './auto
 import type { AutomationOutputFormat } from './automation-output-choices.js';
 import { projectAutomationRange } from './automation-range-presentation.js';
 import type { AutomationRangeSchedule } from './automation-range-presentation.js';
+import { compareAutomationScheduleDraft } from './automation-schedule-draft.js';
 import { isAutomationTimingUnit, projectAutomationTiming } from './automation-timing-presentation.js';
 import type { AutomationTimingSchedule } from './automation-timing-presentation.js';
 
@@ -136,6 +137,7 @@ export function compareAutomationComposerDraft(request: unknown): string {
   if (decoded[0] === 'output') return compareOutput(decoded);
   if (decoded[0] === 'range' || decoded[0] === 'summary-range') return compareRange(decoded);
   if (decoded[0] === 'timing') return compareTiming(decoded);
+  if (decoded[0] === 'schedule-edit') return compareAutomationScheduleDraft(decoded) ?? reject();
   if (decoded.length !== 4) reject();
   const [stagedFields, stagedNote, metricKey, saved] = decoded;
   if ((metricKey !== null && !isMetricKey(metricKey)) || typeof saved !== 'boolean') reject();

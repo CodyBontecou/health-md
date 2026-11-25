@@ -199,3 +199,40 @@ test('closed timing comparison matches the frozen native cadence, pause and emph
   ]) assert.throws(() => host.execute(JSON.stringify(['timing', ...input])), /automation_composer_draft_request_rejected/);
   assert.equal(host.execute('["timing","summary","android",null]'), '["manual",false,"none",null,null]');
 });
+
+test('closed schedule editor preserves the native repeat, anchor and stepper decisions', () => {
+  const host = loadComposerHost();
+  const frozen = readFileSync(new URL('./fixtures/automation-schedule-editing-native-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(frozen).digest('hex'),
+    'fc2df10f96ccd6d9fd7b5c5c60a1786c432c9b216ef19254ca4f4aa59911e495');
+  const { cases } = JSON.parse(frozen);
+  assert.equal(cases.filter(([request]) => request[1] === 'apple').length, 86);
+  assert.equal(cases.filter(([request]) => request[1] === 'android').length, 75);
+  for (const [request, expected] of cases) {
+    assert.equal(host.execute(JSON.stringify(request)), JSON.stringify(expected), JSON.stringify(request));
+  }
+
+  const daily = [null, 1, 'day', 20512, 1];
+  for (const [platform, frame, edit] of [
+    ['unexpected', daily, ['lookback', 1]],
+    ['apple', daily, ['lookback', 1]],
+    ['apple', ['custom', 366, 'day', 20512, 1], ['interval', -1]],
+    ['android', ['custom', 2, 'day', 20512, 1], ['interval', -1]],
+    ['android', [null, 2147483648, 'week', 20512, 1], ['interval', -1]],
+    ['android', [null, 2, 'day', 365241780472, 1], ['interval', -1]],
+    ['android', [null, 2, 'day', 20512, 0], ['lookback', 1]],
+    ['android', daily, ['interval', 1]],
+    ['android', daily, ['unit', 'month']],
+    ['android', daily, ['start', 20513]],
+    ['android', daily, ['repeat', 'custom', 1.5]],
+    ['android', daily, ['repeat', 'custom']],
+    ['android', daily, ['lookback', 2]],
+    ['android', daily, ['lookback', 1, 20512]],
+    ['android', daily, ['save', true]],
+  ]) {
+    assert.throws(() => host.execute(JSON.stringify(['schedule-edit', platform, frame, edit])),
+      /automation_composer_draft_request_rejected/);
+  }
+  assert.equal(host.execute(JSON.stringify(['schedule-edit', 'android', daily, ['repeat', 'custom', 20513]])),
+    '["custom",2,"day",20513,1]');
+});

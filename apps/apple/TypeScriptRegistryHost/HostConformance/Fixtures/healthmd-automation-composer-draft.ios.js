@@ -298,12 +298,119 @@ function projectAutomationTiming(style, schedule) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-schedule-draft.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+case "./automation-timing-presentation.js": return modules["operations/internal/automation-timing-presentation.js"];
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.compareAutomationScheduleDraft = compareAutomationScheduleDraft;
+const automation_timing_presentation_js_1 = require("./automation-timing-presentation.js");
+function frequencyOf(draft) {
+    if (draft.platform === 'apple')
+        return draft.frequency;
+    if (draft.count === 1 && draft.unit === 'day')
+        return 'daily';
+    if (draft.count === 1 && draft.unit === 'week')
+        return 'weekly';
+    return 'custom';
+}
+// Android permits older persisted counts above the editor's upper limit. Its buttons
+// can only move to an in-range value, so a count of 367 cannot be decremented here.
+function step(value, delta, max) {
+    const next = value + delta;
+    return next >= 1 && next <= max ? next : value;
+}
+function editSchedule(draft, edit) {
+    const frequency = frequencyOf(draft);
+    if (edit[0] === 'repeat') {
+        const [, selected, today] = edit;
+        if (selected === frequency)
+            return draft;
+        const anchorDay = selected === 'custom' ? today : draft.anchorDay;
+        if (draft.platform === 'apple')
+            return { ...draft, frequency: selected, anchorDay };
+        if (selected === 'custom')
+            return { ...draft, count: 2, anchorDay };
+        return { ...draft, count: 1, unit: selected === 'daily' ? 'day' : 'week' };
+    }
+    if (edit[0] === 'lookback')
+        return { ...draft, lookbackDays: step(draft.lookbackDays, edit[1], 30) };
+    if (frequency !== 'custom')
+        return undefined;
+    if (edit[0] === 'interval')
+        return { ...draft, count: step(draft.count, edit[1], 365) };
+    if (edit[0] === 'unit')
+        return { ...draft, unit: edit[1] };
+    if (edit[0] === 'start')
+        return { ...draft, anchorDay: edit[1] };
+    return undefined;
+}
+function isFrequency(value) {
+    return value === 'daily' || value === 'weekly' || value === 'custom';
+}
+function integerIn(value, min, max) {
+    return typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max;
+}
+function isAnchorDay(value) {
+    return integerIn(value, -365243219162, 365241780471); // java.time.LocalDate epoch day range
+}
+function decodeEdit(value) {
+    if (!Array.isArray(value))
+        return undefined;
+    const [kind, selection, today] = value;
+    if (kind === 'repeat' && value.length === 3 && isFrequency(selection) && isAnchorDay(today)) {
+        return [kind, selection, today];
+    }
+    if (value.length !== 2)
+        return undefined;
+    if ((kind === 'interval' || kind === 'lookback') && (selection === -1 || selection === 1))
+        return [kind, selection];
+    if (kind === 'unit' && (0, automation_timing_presentation_js_1.isAutomationTimingUnit)(selection))
+        return [kind, selection];
+    if (kind === 'start' && isAnchorDay(selection))
+        return [kind, selection];
+    return undefined;
+}
+/** Stage a cadence, anchor, or lookback edit using native calendar days. Saving stays with the caller. */
+function compareAutomationScheduleDraft(request) {
+    if (request.length !== 4)
+        return undefined;
+    const [, platform, frame, command] = request;
+    if (!Array.isArray(frame) || frame.length !== 5)
+        return undefined;
+    const [frequency, count, unit, anchorDay, lookbackDays] = frame;
+    if (!(0, automation_timing_presentation_js_1.isAutomationTimingUnit)(unit) || !isAnchorDay(anchorDay) || !integerIn(lookbackDays, 1, 30))
+        return undefined;
+    const values = { count, unit, anchorDay, lookbackDays };
+    let draft;
+    if (platform === 'apple' && isFrequency(frequency) && integerIn(count, 1, 365)) {
+        draft = { ...values, count, platform, frequency };
+    }
+    else if (platform === 'android' && frequency === null && integerIn(count, 1, 2147483647)) {
+        draft = { ...values, count, platform };
+    }
+    else {
+        return undefined;
+    }
+    const edit = decodeEdit(command);
+    const next = edit && editSchedule(draft, edit);
+    if (!next)
+        return undefined;
+    return JSON.stringify([frequencyOf(next), next.count, next.unit, next.anchorDay, next.lookbackDays]);
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-composer-draft-host.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
 case "./automation-output-choices.js": return modules["operations/internal/automation-output-choices.js"];
 case "./automation-range-presentation.js": return modules["operations/internal/automation-range-presentation.js"];
+case "./automation-schedule-draft.js": return modules["operations/internal/automation-schedule-draft.js"];
 case "./automation-timing-presentation.js": return modules["operations/internal/automation-timing-presentation.js"];
 default: throw new Error("host_unavailable");
 } }
@@ -313,6 +420,7 @@ exports.compareAutomationComposerDraft = compareAutomationComposerDraft;
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
 const automation_output_choices_js_1 = require("./automation-output-choices.js");
 const automation_range_presentation_js_1 = require("./automation-range-presentation.js");
+const automation_schedule_draft_js_1 = require("./automation-schedule-draft.js");
 const automation_timing_presentation_js_1 = require("./automation-timing-presentation.js");
 const maximumRequestLength = 32 * 1024;
 const maximumStagedFields = 512;
@@ -465,6 +573,8 @@ function compareAutomationComposerDraft(request) {
         return compareRange(decoded);
     if (decoded[0] === 'timing')
         return compareTiming(decoded);
+    if (decoded[0] === 'schedule-edit')
+        return (0, automation_schedule_draft_js_1.compareAutomationScheduleDraft)(decoded) ?? reject();
     if (decoded.length !== 4)
         reject();
     const [stagedFields, stagedNote, metricKey, saved] = decoded;
