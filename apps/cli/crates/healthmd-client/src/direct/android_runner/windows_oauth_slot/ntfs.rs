@@ -156,14 +156,20 @@ impl WindowsInstalledOAuthSlot {
     }
 }
 
-/// Held paths for the installed, synthetic Windows trust-result observer.
+/// Held paths for installed, synthetic Windows result observers.
 #[doc(hidden)]
-pub struct WindowsTrustResultFixture {
+pub struct WindowsSettledResultFixture {
     reports: PathBuf,
     _handles: Vec<Held>,
 }
 
-impl WindowsTrustResultFixture {
+#[doc(hidden)]
+pub enum WindowsSettledResultRole {
+    Trust,
+    Resume,
+}
+
+impl WindowsSettledResultFixture {
     pub fn open(store: &Path, reports: &Path, identity_sha256: &str) -> Result<Self, ClientError> {
         if store.file_name().and_then(|name| name.to_str()) != Some("synthetic-store")
             || reports.file_name().and_then(|name| name.to_str()) != Some("reports")
@@ -186,13 +192,23 @@ impl WindowsTrustResultFixture {
         })
     }
 
-    pub fn report(&self, verdict: &str) {
+    pub fn report(&self, role: WindowsSettledResultRole, verdict: &str) {
         use std::io::Write as _;
         if !matches!(verdict, "match" | "mismatch" | "skipped" | "unavailable") {
             return;
         }
-        let path = self.reports.join(format!("trust-{}.txt", std::process::id()));
-        if let Ok(mut file) = fs::OpenOptions::new().write(true).create_new(true).open(path) {
+        let role = match role {
+            WindowsSettledResultRole::Trust => "trust",
+            WindowsSettledResultRole::Resume => "resume",
+        };
+        let path = self
+            .reports
+            .join(format!("{role}-{}.txt", std::process::id()));
+        if let Ok(mut file) = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(path)
+        {
             let _ = writeln!(file, "{verdict}");
         }
     }

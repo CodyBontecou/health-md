@@ -1,7 +1,9 @@
 //! Compare a native resume result after delivery, using only a bounded receipt.
 
-use std::{ffi::OsString, fs, io::IsTerminal as _, os::unix::fs::MetadataExt as _, path::Path};
+use std::{ffi::OsString, io::IsTerminal as _, path::Path};
 
+#[cfg(windows)]
+use healthmd_client::direct::{WindowsSettledResultFixture, WindowsSettledResultRole};
 use healthmd_client::{job::JobRecord, storage::StorageLayout, v2_job::V2JobRecord};
 use healthmd_protocol::{
     encoding::canonical_json, models::ResponseMode, transfer::sha256_hex, v2, wire::RawProfile,
@@ -10,11 +12,9 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::{
-    CommandError, CommandOutput,
-    installed_result_comparison::{compare_settled, write_report},
-    output,
-};
+#[cfg(unix)]
+use crate::installed_result_comparison::{compare_settled, write_report};
+use crate::{CommandError, CommandOutput, output};
 
 include!(env!(
     "HEALTHMD_INSTALLED_DIRECT_RESUME_RESULT_SHADOW_CONFIG"
@@ -26,6 +26,8 @@ pub(super) struct Observation {
     product: &'static str,
     format: &'static str,
     status: Option<&'static str>,
+    #[cfg(windows)]
+    fixture: WindowsSettledResultFixture,
 }
 
 pub(super) fn for_v1(record: &JobRecord) -> Option<Observation> {
@@ -70,15 +72,34 @@ fn admit(
     let (_, _, _, pin) = ADMITTED_RESUMES.iter().find(|(protocol, job, words, _)| {
         *protocol == version && *job == job_id && *words == argv.as_slice()
     })?;
-    if !qualification_store() || sha256_hex(&canonical_json(record).ok()?) != *pin {
+    #[cfg(unix)]
+    if !qualification_store() {
         return None;
     }
+    if sha256_hex(&canonical_json(record).ok()?) != *pin {
+        return None;
+    }
+    #[cfg(windows)]
+    let fixture = {
+        let root = Path::new(QUALIFICATION_STORE_ROOT);
+        if StorageLayout::discover().ok()?.root != root {
+            return None;
+        }
+        WindowsSettledResultFixture::open(
+            root,
+            Path::new(RESULT_REPORT_ROOT),
+            QUALIFICATION_IDENTITY_SHA256,
+        )
+        .ok()?
+    };
     Some(Observation {
         args,
         job_id,
         product,
         format,
         status: None,
+        #[cfg(windows)]
+        fixture,
     })
 }
 
@@ -164,9 +185,25 @@ impl Observation {
             "exit":exit, "stdoutBytes":rendered.len(), "stdoutSha256":sha256_hex(rendered),
             "stderrBytes":0, "consumed":1,
         });
-        let verdict =
-            compare_settled(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST, frame, &expected).await;
-        write_report(Path::new(RESULT_REPORT_ROOT), "resume", verdict);
+        #[cfg(unix)]
+        {
+            let verdict =
+                compare_settled(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST, frame, &expected).await;
+            write_report(Path::new(RESULT_REPORT_ROOT), "resume", verdict);
+        }
+        #[cfg(windows)]
+        {
+            let verdict = crate::installed_windows_result_comparison::compare_settled(
+                Path::new(BUNDLE_ROOT),
+                ARCHIVE_DIGEST,
+                MANIFEST_DIGEST,
+                frame,
+                &expected,
+            )
+            .await;
+            self.fixture
+                .report(WindowsSettledResultRole::Resume, verdict);
+        }
     }
 }
 
@@ -202,7 +239,9 @@ fn failure_reason(error: &CommandError) -> Option<&'static str> {
     }
 }
 
+#[cfg(unix)]
 fn qualification_store() -> bool {
+    use std::{fs, os::unix::fs::MetadataExt as _};
     let expected = Path::new(QUALIFICATION_STORE_ROOT);
     if !StorageLayout::discover().is_ok_and(|layout| layout.root == expected)
         || !expected.canonicalize().is_ok_and(|path| path == expected)

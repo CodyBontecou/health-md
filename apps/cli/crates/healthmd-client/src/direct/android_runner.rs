@@ -41,7 +41,8 @@ use verification::{VerificationBudget, verify_blocking};
 mod windows_oauth_slot;
 #[cfg(all(windows, target_arch = "x86_64"))]
 pub use windows_oauth_slot::{
-    PrivateExportResultRunner, PrivateOAuthPreviewRunner, WindowsInstalledOAuthSlot, WindowsTrustResultFixture,
+    PrivateExportResultRunner, PrivateOAuthPreviewRunner, WindowsInstalledOAuthSlot,
+    WindowsSettledResultFixture, WindowsSettledResultRole,
 };
 mod wake_window;
 pub use pairing_receipt::PairingReceiptAddress;

@@ -51,7 +51,8 @@ mod android_runner;
 ))]
 #[doc(hidden)]
 pub use android_runner::{
-    PrivateExportResultRunner, PrivateOAuthPreviewRunner, WindowsInstalledOAuthSlot, WindowsTrustResultFixture,
+    PrivateExportResultRunner, PrivateOAuthPreviewRunner, WindowsInstalledOAuthSlot,
+    WindowsSettledResultFixture, WindowsSettledResultRole,
 };
 #[cfg(any(test, feature = "private-android-typescript"))]
 pub use android_runner::{PairingReceiptAddress, PrivateAndroidRunner, PrivateAndroidRunnerPins};
