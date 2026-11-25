@@ -17,6 +17,7 @@ import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow
 import com.healthmd.domain.exportengine.QualifiedForegroundV5BoundShadow
 import com.healthmd.domain.exportengine.V5DestinationFile
 import com.healthmd.domain.exportengine.V5DestinationObserver
+import com.healthmd.domain.exportengine.V5DestinationObservation
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.AndroidExportProfile
 import com.healthmd.domain.exportengine.DailyAggregateExportIds
@@ -912,7 +913,7 @@ class ExportRepositoryImpl(
                     }
                     observeAnalyticalV7Folder(AnalyticalV7FolderOperation.WRITE, data, settings, files, records.mapValues { it.value.baseline })
                 }
-                if (compareV5) observeV5Destination(data, settings, preview = false, aggregateFiles, records)
+                if (compareV5) observeV5Destination(data, settings, V5DestinationObservation.WRITE, aggregateFiles, records)
             } catch (_: CancellationException) {
                 // All files were published. Cancellation of the diagnostic cannot undo the native result.
             }
@@ -953,7 +954,7 @@ class ExportRepositoryImpl(
     private suspend fun observeV5Destination(
         data: HealthData,
         settings: ExportSettings,
-        preview: Boolean,
+        observation: V5DestinationObservation,
         payloads: List<PlannedAggregateFile>,
         results: Map<ExportFormat, FileExportManager.PublishedFile>,
     ) {
@@ -961,7 +962,7 @@ class ExportRepositoryImpl(
         val formats = settings.selectedExportFormats.sortedBy { it.ordinal }
         if (payloads.map { it.format } != formats || results.keys != formats.toSet() ||
             payloads.any { it.relativePath != settings.aggregateRelativePath(data.date, it.format) } ||
-            !QualifiedForegroundV5BoundShadow.claimDestination(data, settings, preview)) return
+            !QualifiedForegroundV5BoundShadow.claimDestination(data, settings, observation != V5DestinationObservation.WRITE)) return
         try {
             val request = FrozenDailyAggregateExportRequest.capture(
                 data, settings, AndroidExportProfile.android_analytical_v5, ExportEngineMode.shadow,
@@ -970,7 +971,7 @@ class ExportRepositoryImpl(
             observer.observe(request, settings.writeMode, payloads.map {
                 val result = results.getValue(it.format)
                 V5DestinationFile(it.format, it.content, result.baseline, result.content)
-            })
+            }, observation)
         } catch (error: Throwable) {
             rethrowCancellationOrFatal(error)
         }
@@ -1153,7 +1154,9 @@ class ExportRepositoryImpl(
             observeAnalyticalV7Folder(AnalyticalV7FolderOperation.PREVIEW, data, settings, native.files, baseline)
             if (compareV5 && baseline != null && baseline.keys == settings.selectedExportFormats) {
                 val composed = files.associate { it.format to FileExportManager.PublishedFile(baseline.getValue(it.format), it.content) }
-                observeV5Destination(data, settings, preview = true, payloads, composed)
+                val observation = if (folderUri == null) V5DestinationObservation.DETACHED_PREVIEW
+                else V5DestinationObservation.FOLDER_PREVIEW
+                observeV5Destination(data, settings, observation, payloads, composed)
             }
         }
         return native

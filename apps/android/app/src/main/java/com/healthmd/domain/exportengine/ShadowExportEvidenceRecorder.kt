@@ -276,6 +276,16 @@ class AndroidShadowExportEvidenceRecorder @Inject constructor(
         scope.launch { runCatching { store.record(event) } }
     }
 
+    internal fun recordV5Destination(evidence: V5DestinationEvidence) {
+        Log.i(
+            TAG,
+            "profile=android_analytical_v5 candidate=typescript_destination " +
+                "observation=${evidence.observation.name} mode=${evidence.mode.name} " +
+                "generation=${evidence.generation.name} composition=${evidence.composition.name} " +
+                "latency=${evidence.latency.name}",
+        )
+    }
+
     internal suspend fun snapshot(): AndroidShadowExportEvidenceSnapshot =
         withContext(Dispatchers.IO) { store.snapshot() }
 

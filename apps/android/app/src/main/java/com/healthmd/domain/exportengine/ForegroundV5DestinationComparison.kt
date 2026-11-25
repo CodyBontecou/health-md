@@ -4,6 +4,7 @@ import android.content.Context
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.WriteMode
 import java.util.Base64
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -20,11 +21,39 @@ data class V5DestinationFile(
     val nativeContent: String,
 )
 
+enum class V5DestinationObservation { DETACHED_PREVIEW, FOLDER_PREVIEW, WRITE }
+
 fun interface V5DestinationObserver {
     suspend fun observe(mode: WriteMode, files: List<V5DestinationFile>)
 
-    suspend fun observe(request: FrozenDailyAggregateExportRequest, mode: WriteMode, files: List<V5DestinationFile>) =
-        observe(mode, files)
+    suspend fun observe(
+        request: FrozenDailyAggregateExportRequest,
+        mode: WriteMode,
+        files: List<V5DestinationFile>,
+        observation: V5DestinationObservation,
+    ) = observe(mode, files)
+}
+
+/** A closed local event with no payloads, paths, identifiers, counts or exact timings. */
+internal data class V5DestinationEvidence(
+    val observation: V5DestinationObservation,
+    val mode: WriteMode,
+    val generation: ForegroundV5DestinationComparison.Result,
+    val composition: ForegroundV5DestinationComparison.Result,
+    val latency: Latency,
+) {
+    enum class Latency {
+        UNDER_100_MS, UNDER_500_MS, UNDER_2_S, AT_LEAST_2_S;
+
+        companion object {
+            fun fromMilliseconds(elapsed: Long): Latency = when {
+                elapsed < 100 -> UNDER_100_MS
+                elapsed < 500 -> UNDER_500_MS
+                elapsed < 2_000 -> UNDER_2_S
+                else -> AT_LEAST_2_S
+            }
+        }
+    }
 }
 
 /** Compares generated payloads and composed bytes without a destination or publication capability. */
@@ -32,16 +61,39 @@ internal object ForegroundV5DestinationComparison {
     private const val MAX_FILE_BYTES = 262_144
     private const val MAX_PAYLOAD_BYTES = 32_768
     private const val MAX_FRAME_BYTES = 65_536
-    enum class Result { MATCH, MISMATCH, FAILED }
+    enum class Result { MATCH, MISMATCH, FAILED, SKIPPED }
 
-    fun productionObserver(context: Context): V5DestinationObserver? {
+    fun productionObserver(context: Context, evidence: (V5DestinationEvidence) -> Unit): V5DestinationObserver? {
         if (!NativeTypeScriptSparseV5FramedPlanner.isEnabled()) return null
-        return generatedObserver(
-            observer(QualifiedAnalyticalV7FolderShadow.hostFactory(context)),
+        return recordingObserver(
+            QualifiedAnalyticalV7FolderShadow.hostFactory(context),
             HealthMdRustDailyAggregatePlanner(),
+            evidence,
         ) { scope, request, input ->
             val host = nativeTypeScriptV5BoundHostFactory(context, scope, captured = true)
             NativeTypeScriptV5BoundPlanner(scope, host).plan(request, input)
+        }
+    }
+
+    fun recordingObserver(
+        factory: TypeScriptDailyShadowHostFactory,
+        rustPlanner: DailyAggregateRustPlanner,
+        evidence: (V5DestinationEvidence) -> Unit,
+        candidate: suspend (V5BoundComparison, FrozenDailyAggregateExportRequest, ExportRenderInput) -> ExportArtifactPlan,
+    ): V5DestinationObserver = object : V5DestinationObserver {
+        override suspend fun observe(mode: WriteMode, files: List<V5DestinationFile>) {
+            compareSafely(factory, mode, files)
+        }
+
+        override suspend fun observe(
+            request: FrozenDailyAggregateExportRequest, mode: WriteMode, files: List<V5DestinationFile>,
+            observation: V5DestinationObservation,
+        ) {
+            val start = TimeSource.Monotonic.markNow()
+            val generated = generate(request, mode, files, rustPlanner, candidate)
+            val composition = compareSafely(factory, mode, generated.files ?: files)
+            evidence(V5DestinationEvidence(observation, mode, generated.result, composition,
+                V5DestinationEvidence.Latency.fromMilliseconds(start.elapsedNow().inWholeMilliseconds)))
         }
     }
 
@@ -55,56 +107,69 @@ internal object ForegroundV5DestinationComparison {
 
         override suspend fun observe(
             request: FrozenDailyAggregateExportRequest, mode: WriteMode, files: List<V5DestinationFile>,
+            observation: V5DestinationObservation,
         ) {
-            val generated = try {
-                QualifiedForegroundV5BoundShadow.withDestinationPayload(request, mode) { scope ->
-                    check(files.map { it.format } == request.formats)
-                    val incumbent = dailyAggregatePlanFromContents(request, files.map {
-                        it.payload.encodeToByteArray(throwOnInvalidSequence = true)
-                    })
-                    val comparator = ExportArtifactPlanComparator()
-                    val rust = rustPlanner.plan(request)
-                    val input = QualifiedForegroundV5BoundShadow.matchedRetainedInput(
-                        scope, request, incumbent, rust, comparator.compare(incumbent, rust.plan),
-                    )
-                    if (input?.v5CapturedSemanticInput == null) {
-                        generationEvidence(Result.FAILED)
-                        return@withDestinationPayload null
-                    }
-                    val plan = candidate(scope, request, input)
-                    validatePlanShape(plan, request)
-                    if (!comparator.compare(incumbent, plan).matches) {
-                        generationEvidence(Result.MISMATCH)
-                        return@withDestinationPayload null
-                    }
-                    generationEvidence(Result.MATCH)
-                    files.zip(plan.items) { file, item ->
-                        file.copy(payload = item.content.decodeToString(throwOnInvalidSequence = true))
-                    }
-                }
-            } catch (error: Throwable) {
-                if (error.isFatalExportEngineFailure()) throw error
-                currentCoroutineContext().ensureActive()
-                generationEvidence(Result.FAILED)
-                null
-            }
-            currentCoroutineContext().ensureActive()
-            composition.observe(mode, generated ?: files)
+            val generated = generate(request, mode, files, rustPlanner, candidate)
+            if (generated.result != Result.SKIPPED) generationEvidence(generated.result)
+            composition.observe(mode, generated.files ?: files)
         }
     }
 
-    fun observer(factory: TypeScriptDailyShadowHostFactory, evidence: (Result) -> Unit = {}): V5DestinationObserver =
-        V5DestinationObserver { mode, files ->
-            val result = try {
-                compare(factory, mode, files)
-            } catch (error: Throwable) {
-                if (error.isFatalExportEngineFailure()) throw error
-                currentCoroutineContext().ensureActive()
-                Result.FAILED
-            }
+    private data class GeneratedPayload(val result: Result, val files: List<V5DestinationFile>? = null)
+
+    private suspend fun generate(
+        request: FrozenDailyAggregateExportRequest,
+        mode: WriteMode,
+        files: List<V5DestinationFile>,
+        rustPlanner: DailyAggregateRustPlanner,
+        candidate: suspend (V5BoundComparison, FrozenDailyAggregateExportRequest, ExportRenderInput) -> ExportArtifactPlan,
+    ): GeneratedPayload {
+        val generated = try {
+            QualifiedForegroundV5BoundShadow.withDestinationPayload(request, mode) { scope ->
+                check(files.map { it.format } == request.formats)
+                val incumbent = dailyAggregatePlanFromContents(request, files.map {
+                    it.payload.encodeToByteArray(throwOnInvalidSequence = true)
+                })
+                val comparator = ExportArtifactPlanComparator()
+                val rust = rustPlanner.plan(request)
+                val input = QualifiedForegroundV5BoundShadow.matchedRetainedInput(
+                    scope, request, incumbent, rust, comparator.compare(incumbent, rust.plan),
+                )
+                if (input?.v5CapturedSemanticInput == null) return@withDestinationPayload GeneratedPayload(Result.FAILED)
+                val plan = candidate(scope, request, input)
+                validatePlanShape(plan, request)
+                if (!comparator.compare(incumbent, plan).matches) {
+                    return@withDestinationPayload GeneratedPayload(Result.MISMATCH)
+                }
+                GeneratedPayload(Result.MATCH, files.zip(plan.items) { file, item ->
+                    file.copy(payload = item.content.decodeToString(throwOnInvalidSequence = true))
+                })
+            } ?: GeneratedPayload(Result.SKIPPED)
+        } catch (error: Throwable) {
+            if (error.isFatalExportEngineFailure()) throw error
             currentCoroutineContext().ensureActive()
-            evidence(result)
+            GeneratedPayload(Result.FAILED)
         }
+        currentCoroutineContext().ensureActive()
+        return generated
+    }
+
+    fun observer(factory: TypeScriptDailyShadowHostFactory, evidence: (Result) -> Unit = {}): V5DestinationObserver =
+        V5DestinationObserver { mode, files -> evidence(compareSafely(factory, mode, files)) }
+
+    private suspend fun compareSafely(
+        factory: TypeScriptDailyShadowHostFactory, mode: WriteMode, files: List<V5DestinationFile>,
+    ): Result {
+        val result = try {
+            compare(factory, mode, files)
+        } catch (error: Throwable) {
+            if (error.isFatalExportEngineFailure()) throw error
+            currentCoroutineContext().ensureActive()
+            Result.FAILED
+        }
+        currentCoroutineContext().ensureActive()
+        return result
+    }
 
     private suspend fun compare(
         factory: TypeScriptDailyShadowHostFactory, mode: WriteMode, files: List<V5DestinationFile>,

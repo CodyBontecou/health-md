@@ -14,14 +14,22 @@ import com.healthmd.data.health.HealthProviderRegistry
 import com.healthmd.data.health.HealthRepositoryImpl
 import com.healthmd.data.settings.SettingsRepositoryImpl
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
+import com.healthmd.domain.exportengine.AndroidShadowExportEvidenceRecorder
+import com.healthmd.domain.exportengine.ExportArtifactPlan
+import com.healthmd.domain.exportengine.ExportRenderInput
 import com.healthmd.domain.exportengine.ForegroundV5DestinationComparison
+import com.healthmd.domain.exportengine.FrozenDailyAggregateExportRequest
 import com.healthmd.domain.exportengine.HealthMdRustDailyAggregatePlanner
 import com.healthmd.domain.exportengine.NativeTypeScriptV5BoundPlanner
 import com.healthmd.domain.exportengine.NativeTypeScriptSparseV5FramedPlanner
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowProcessHost
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostFactory
+import com.healthmd.domain.exportengine.V5BoundComparison
+import com.healthmd.domain.exportengine.V5DestinationEvidence
 import com.healthmd.domain.exportengine.V5DestinationFile
 import com.healthmd.domain.exportengine.V5DestinationObserver
+import com.healthmd.domain.exportengine.V5DestinationObservation
 import com.healthmd.domain.exportengine.dailyAggregatePlanFromContents
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
@@ -63,6 +71,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, application = Application::class, sdk = [35],
@@ -109,13 +118,21 @@ class AnalyticalV5DestinationComparisonTest {
         }
     }
 
+    @Test fun logsOnlyClosedComparisonOutcomesAndLatency() = withEnvironment {
+        withHostCore {
+            val rich = ExportSignatureFixtures.syntheticDay
+            val formats = setOf(ExportFormat.JSON)
+            verifyNativeMode(rich, 0, formats, WriteMode.APPEND, 4, generation = Generation.MATCH, recordEvidence = true)
+            verifyNativeMode(rich, 0, formats, WriteMode.UPDATE, 4, generation = Generation.HOST_FAILED, recordEvidence = true)
+            verifyNativeMode(rich, 0, formats, WriteMode.APPEND, 4, generation = Generation.MISMATCH, recordEvidence = true)
+            for (control in listOf(Control.HOST_FAILED, Control.RECOVERED, Control.UNMARKED_WRITE)) {
+                verifyNativeMode(rich, 0, formats, WriteMode.APPEND, 4, control, generation = Generation.MATCH, recordEvidence = true)
+            }
+        }
+    }
+
     @Test fun generatesTheSealedPayloadAtTheNativeDestinationBeforeComposition() = withEnvironment {
-        val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
-        assumeTrue(library != null && Files.isRegularFile(Path.of(library)))
-        val key = "uniffi.component.healthmd_core_uniffi.libraryOverride"
-        val previous = System.getProperty(key)
-        try {
-            System.setProperty(key, requireNotNull(library))
+        withHostCore {
             val rich = ExportSignatureFixtures.syntheticDay
             val steps = HealthData(rich.date, activity = ActivityData(steps = checkNotNull(rich.activity.steps)))
             for ((cohort, input) in listOf(rich, steps).withIndex()) {
@@ -136,6 +153,17 @@ class AnalyticalV5DestinationComparisonTest {
                 verifyNativeMode(rich, 0, ExportFormat.entries.toSet(), WriteMode.APPEND, 15,
                     destinationShape = destination, generation = Generation.MATCH)
             }
+        }
+    }
+
+    private suspend fun withHostCore(block: suspend () -> Unit) {
+        val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
+        assumeTrue(library != null && Files.isRegularFile(Path.of(library)))
+        val key = "uniffi.component.healthmd_core_uniffi.libraryOverride"
+        val previous = System.getProperty(key)
+        try {
+            System.setProperty(key, requireNotNull(library))
+            block()
         } finally {
             if (previous == null) System.clearProperty(key) else System.setProperty(key, previous)
         }
@@ -160,6 +188,7 @@ class AnalyticalV5DestinationComparisonTest {
         destinationShape: ForegroundOwnedDocumentsProvider.Destination? = null,
         generation: Generation = Generation.DISABLED,
         largeBaseline: String? = null,
+        recordEvidence: Boolean = false,
     ) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val storeRoot = Files.createTempDirectory("healthmd-v5-write-modes-").toFile()
@@ -194,30 +223,62 @@ class AnalyticalV5DestinationComparisonTest {
             val health = HealthRepositoryImpl(HealthProviderRegistry(provider), settings)
             val captures = mutableListOf<List<V5DestinationFile>>()
             val results = mutableListOf<ForegroundV5DestinationComparison.Result>()
-            val delegate = ForegroundV5DestinationComparison.observer({
+            val factory = TypeScriptDailyShadowHostFactory {
                 check(control != Control.HOST_FAILED)
                 TypeScriptDailyShadowProcessHost(v7Folder = true)
-            }, results::add)
+            }
+            val delegate = ForegroundV5DestinationComparison.observer(factory, results::add)
             val composition = V5DestinationObserver { actualMode, files ->
                 assertEquals(mode, actualMode)
                 captures += files
                 delegate.observe(actualMode, files)
             }
             val generationResults = mutableListOf<ForegroundV5DestinationComparison.Result>()
-            val observer = if (generation == Generation.DISABLED) composition else
-                ForegroundV5DestinationComparison.generatedObserver(
-                    composition, HealthMdRustDailyAggregatePlanner(), generationResults::add,
-                ) { selection, request, input ->
-                    assertEquals(formats.map { saved.aggregateRelativePath(data.date, it) }, request.formats.map(request::relativePath))
-                    assertEquals(data.date, request.data.date)
-                    check(generation != Generation.HOST_FAILED)
-                    val plan = NativeTypeScriptV5BoundPlanner(selection) {
-                        TypeScriptDailyShadowProcessHost(captured = true)
-                    }.plan(request, input)
-                    if (generation == Generation.MISMATCH) dailyAggregatePlanFromContents(request, plan.items.map {
-                        it.content + byteArrayOf(10)
-                    }) else plan
+            suspend fun candidate(
+                selection: V5BoundComparison, request: FrozenDailyAggregateExportRequest, input: ExportRenderInput,
+            ): ExportArtifactPlan {
+                assertEquals(formats.map { saved.aggregateRelativePath(data.date, it) }, request.formats.map(request::relativePath))
+                assertEquals(data.date, request.data.date)
+                check(generation != Generation.HOST_FAILED)
+                val plan = NativeTypeScriptV5BoundPlanner(selection) {
+                    TypeScriptDailyShadowProcessHost(captured = true)
+                }.plan(request, input)
+                return if (generation == Generation.MISMATCH) dailyAggregatePlanFromContents(request, plan.items.map {
+                    it.content + byteArrayOf(10)
+                }) else plan
+            }
+            val evidence = mutableListOf<V5DestinationEvidence>()
+            val tag = "HealthMdSharedCore"
+            val existingLogs = ShadowLog.getLogsForTag(tag).size
+            val observer = when {
+                !recordEvidence && generation == Generation.DISABLED -> composition
+                !recordEvidence -> ForegroundV5DestinationComparison.generatedObserver(
+                    composition, HealthMdRustDailyAggregatePlanner(), generationResults::add, ::candidate,
+                )
+                else -> {
+                    val recorder = AndroidShadowExportEvidenceRecorder(context)
+                    val recording = ForegroundV5DestinationComparison.recordingObserver(
+                        factory, HealthMdRustDailyAggregatePlanner(), {
+                            evidence += it
+                            results += it.composition
+                            generationResults += it.generation
+                            recorder.recordV5Destination(it)
+                        }, ::candidate,
+                    )
+                    object : V5DestinationObserver {
+                        override suspend fun observe(mode: WriteMode, files: List<V5DestinationFile>) =
+                            error("missing operation observation")
+
+                        override suspend fun observe(
+                            request: FrozenDailyAggregateExportRequest, mode: WriteMode, files: List<V5DestinationFile>,
+                            observation: V5DestinationObservation,
+                        ) {
+                            captures += files
+                            recording.observe(request, mode, files, observation)
+                        }
+                    }
                 }
+            }
             val repository = ExportRepositoryImpl(FileExportManager(context), MarkdownExporter(), JsonExporter(),
                 CsvExporter(), ObsidianBasesExporter(), settings, v5DestinationObserver = observer)
             val orchestrator = ExportOrchestrator(health, repository)
@@ -329,6 +390,16 @@ class AnalyticalV5DestinationComparisonTest {
                     Generation.DISABLED -> error("Generation is disabled")
                 }
                 assertEquals("generation cohort $cohort mode $mode mask $mask", List(numberOfComparisons) { expected }, generationResults)
+            }
+            if (recordEvidence) {
+                assertEquals(V5DestinationObservation.entries.take(numberOfComparisons), evidence.map { it.observation })
+                assertEquals(List(numberOfComparisons) { mode }, evidence.map { it.mode })
+                val messages = ShadowLog.getLogsForTag(tag).drop(existingLogs).map { it.msg }
+                assertEquals(evidence.map {
+                    "profile=android_analytical_v5 candidate=typescript_destination " +
+                        "observation=${it.observation.name} mode=${mode.name} " +
+                        "generation=${it.generation.name} composition=${it.composition.name} latency=${it.latency.name}"
+                }, messages)
             }
             for ((index, files) in captures.withIndex()) {
                 assertEquals(formats.toList(), files.map { it.format })

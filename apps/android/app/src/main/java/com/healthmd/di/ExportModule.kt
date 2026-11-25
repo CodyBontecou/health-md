@@ -142,6 +142,7 @@ object ExportModule {
         settingsRepository: SettingsRepository,
         scheduledFolderJournalStore: ScheduledFolderExportJournalStore,
         diagnosticSink: ShadowExportDiagnosticSink,
+        evidenceRecorder: AndroidShadowExportEvidenceRecorder,
     ): ExportRepository = ExportRepositoryImpl(
         fileExportManager = fileExportManager,
         markdownExporter = markdownExporter,
@@ -162,6 +163,6 @@ object ExportModule {
         foregroundV5BoundShadowObserver = QualifiedForegroundV5BoundShadow.productionObserver(context),
         wakeDateV6PreviewShadowObserver = QualifiedWakeDateV6PreviewShadow.productionObserver(context),
         analyticalV7FolderObserver = QualifiedAnalyticalV7FolderShadow.productionObserver(context),
-        v5DestinationObserver = ForegroundV5DestinationComparison.productionObserver(context),
+        v5DestinationObserver = ForegroundV5DestinationComparison.productionObserver(context, evidenceRecorder::recordV5Destination),
     )
 }
