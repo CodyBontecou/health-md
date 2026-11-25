@@ -1165,6 +1165,9 @@ struct ComposerScreen: View {
         .task(id: sentence.outputComparison) {
             SyntheticComposerDraftObserver.observeOutput(sentence.outputComparison)
         }
+        .task(id: sentence.rangeComparison) {
+            SyntheticComposerDraftObserver.observeRange(sentence.rangeComparison)
+        }
         .task(id: draftSettings) {
             SyntheticComposerDraftObserver.observeApplication(
                 draft: staged, saved: profile.settings, effective: draftSettings, phase: .preview

@@ -41,6 +41,7 @@ internal fun automationSentenceValues(
     destination: String,
     summary: Boolean,
     onOutputComparison: ((ComposerDraftComparison) -> Unit)? = null,
+    onRangeComparison: ((ComposerDraftComparison) -> Unit)? = null,
 ): ComposerValues {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
@@ -97,6 +98,12 @@ internal fun automationSentenceValues(
         refreshes -> stringResource(R.string.automation_range_today)
         days > 1 -> pluralStringResource(R.plurals.composer_range_last_days, days, days)
         else -> stringResource(R.string.composer_range_yesterday)
+    }
+    if (onRangeComparison != null && !summary) {
+        val comparison = ComposerDraftComparison.projectRange(
+            entry?.lookbackDays, entry?.todayRefreshEnabled == true, entry?.isEnabled == true, days,
+        )
+        if (comparison != null) LaunchedEffect(comparison) { onRangeComparison(comparison) }
     }
     val metricCount = settings.metricSelection.enabledCount
     val metrics = pluralStringResource(R.plurals.composer_metrics, metricCount, metricCount)

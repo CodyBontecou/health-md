@@ -197,7 +197,8 @@ fun AutomationComposerScreen(
                 ?: stringResource(R.string.automation_destination_selected_folder)
             val values = automationSentenceValues(
                 settings, row.entry, destination, summary = false,
-                onOutputComparison = if (previewViewModel.outputComparisonEnabled) previewViewModel::observeOutput else null,
+                onOutputComparison = if (previewViewModel.sentenceComparisonEnabled) previewViewModel::observeOutput else null,
+                onRangeComparison = if (previewViewModel.sentenceComparisonEnabled) previewViewModel::observeRange else null,
             )
             val sentence: @Composable () -> Unit = {
                 if (listLayout) {

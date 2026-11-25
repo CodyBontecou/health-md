@@ -7,6 +7,8 @@ import {
 import type { AutomationComposerDraft } from './automation-composer-draft.js';
 import { isAutomationOutputFormat, projectAutomationOutputChoices } from './automation-output-choices.js';
 import type { AutomationOutputFormat } from './automation-output-choices.js';
+import { projectAutomationRange } from './automation-range-presentation.js';
+import type { AutomationRangeSchedule } from './automation-range-presentation.js';
 
 const maximumRequestLength = 32 * 1024;
 const maximumStagedFields = 512;
@@ -75,7 +77,22 @@ function compareOutput(decoded: readonly unknown[]): string {
   return JSON.stringify([result.metrics ?? null, result.formats ?? null, result.note ?? null]);
 }
 
-/** Compare a toggle or application using projected native choices and local metric keys. */
+function compareRange(decoded: readonly unknown[]): string {
+  if (decoded.length !== 5) reject();
+  const [, platform, lookbackDays, todayRefreshEnabled, platformOption] = decoded;
+  if ((platform !== 'apple' && platform !== 'android') ||
+      typeof todayRefreshEnabled !== 'boolean' || typeof platformOption !== 'boolean') reject();
+  if (lookbackDays === null && (todayRefreshEnabled || platformOption)) reject();
+  if (lookbackDays !== null && (typeof lookbackDays !== 'number' || !Number.isSafeInteger(lookbackDays))) reject();
+  const schedule: AutomationRangeSchedule | null = lookbackDays === null ? null : platform === 'apple'
+    ? { platform, lookbackDays, todayRefreshEnabled, includeToday: platformOption }
+    : { platform, lookbackDays, todayRefreshEnabled, isEnabled: platformOption };
+  const result = projectAutomationRange('composer', schedule);
+  if (!result) reject();
+  return JSON.stringify([result.kind, result.dayCount]);
+}
+
+/** Compare native editor choices using bounded synthetic inputs and local metric keys. */
 export function compareAutomationComposerDraft(request: unknown): string {
   if (typeof request !== 'string' || request.length > maximumRequestLength) reject();
   let decoded: unknown;
@@ -87,6 +104,7 @@ export function compareAutomationComposerDraft(request: unknown): string {
   if (!Array.isArray(decoded)) reject();
   if (decoded[0] === 'apply') return compareApplication(decoded);
   if (decoded[0] === 'output') return compareOutput(decoded);
+  if (decoded[0] === 'range') return compareRange(decoded);
   if (decoded.length !== 4) reject();
   const [stagedFields, stagedNote, metricKey, saved] = decoded;
   if ((metricKey !== null && !isMetricKey(metricKey)) || typeof saved !== 'boolean') reject();

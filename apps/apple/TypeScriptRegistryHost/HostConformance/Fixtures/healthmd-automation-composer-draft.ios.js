@@ -99,11 +99,44 @@ function projectAutomationOutputChoices(input) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-range-presentation.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.projectAutomationRange = projectAutomationRange;
+/** Projects the range label and template choice. The native host supplies localized copy. */
+function projectAutomationRange(style, schedule) {
+    if (style !== 'composer' && style !== 'summary')
+        return undefined;
+    if (schedule === null)
+        return { kind: 'yesterday', dayCount: 1 };
+    if (!Number.isSafeInteger(schedule.lookbackDays) || typeof schedule.todayRefreshEnabled !== 'boolean' ||
+        (schedule.platform === 'apple' ? typeof schedule.includeToday !== 'boolean' :
+            schedule.platform !== 'android' || typeof schedule.isEnabled !== 'boolean'))
+        return undefined;
+    // A paused Apple summary retains the Today Refresh range. Android's uses the saved lookback.
+    const today = style === 'summary' && schedule.todayRefreshEnabled &&
+        (schedule.platform === 'apple' || schedule.isEnabled);
+    if (today)
+        return { kind: 'today', dayCount: 1 };
+    const days = schedule.lookbackDays + (schedule.platform === 'apple' && schedule.includeToday ? 1 : 0);
+    if (!Number.isSafeInteger(days))
+        return undefined;
+    return days > 1 ? { kind: 'rolling', dayCount: days } : { kind: 'yesterday', dayCount: 1 };
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-composer-draft-host.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
 case "./automation-output-choices.js": return modules["operations/internal/automation-output-choices.js"];
+case "./automation-range-presentation.js": return modules["operations/internal/automation-range-presentation.js"];
 default: throw new Error("host_unavailable");
 } }
 "use strict";
@@ -111,6 +144,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.compareAutomationComposerDraft = compareAutomationComposerDraft;
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
 const automation_output_choices_js_1 = require("./automation-output-choices.js");
+const automation_range_presentation_js_1 = require("./automation-range-presentation.js");
 const maximumRequestLength = 32 * 1024;
 const maximumStagedFields = 512;
 function reject() {
@@ -184,7 +218,26 @@ function compareOutput(decoded) {
         reject();
     return JSON.stringify([result.metrics ?? null, result.formats ?? null, result.note ?? null]);
 }
-/** Compare a toggle or application using projected native choices and local metric keys. */
+function compareRange(decoded) {
+    if (decoded.length !== 5)
+        reject();
+    const [, platform, lookbackDays, todayRefreshEnabled, platformOption] = decoded;
+    if ((platform !== 'apple' && platform !== 'android') ||
+        typeof todayRefreshEnabled !== 'boolean' || typeof platformOption !== 'boolean')
+        reject();
+    if (lookbackDays === null && (todayRefreshEnabled || platformOption))
+        reject();
+    if (lookbackDays !== null && (typeof lookbackDays !== 'number' || !Number.isSafeInteger(lookbackDays)))
+        reject();
+    const schedule = lookbackDays === null ? null : platform === 'apple'
+        ? { platform, lookbackDays, todayRefreshEnabled, includeToday: platformOption }
+        : { platform, lookbackDays, todayRefreshEnabled, isEnabled: platformOption };
+    const result = (0, automation_range_presentation_js_1.projectAutomationRange)('composer', schedule);
+    if (!result)
+        reject();
+    return JSON.stringify([result.kind, result.dayCount]);
+}
+/** Compare native editor choices using bounded synthetic inputs and local metric keys. */
 function compareAutomationComposerDraft(request) {
     if (typeof request !== 'string' || request.length > maximumRequestLength)
         reject();
@@ -201,6 +254,8 @@ function compareAutomationComposerDraft(request) {
         return compareApplication(decoded);
     if (decoded[0] === 'output')
         return compareOutput(decoded);
+    if (decoded[0] === 'range')
+        return compareRange(decoded);
     if (decoded.length !== 4)
         reject();
     const [stagedFields, stagedNote, metricKey, saved] = decoded;

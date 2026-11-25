@@ -137,3 +137,18 @@ test('closed composer output compares the selected formats and caller-localized 
   assert.deepEqual(JSON.parse(host.execute(JSON.stringify(formatted))),
     ['٢ مقاييس', 'Markdown + Bases / Obsidian + CSV', 'ノートを変更しない']);
 });
+
+test('closed composer range uses the native schedule without choosing summary-only today', () => {
+  const host = loadComposerHost();
+  for (const [input, expected] of [
+    [['apple', null, false, false], ['yesterday', 1]],
+    [['apple', 1, true, true], ['rolling', 2]],
+    [['android', 7, true, false], ['rolling', 7]],
+    [['android', 1, true, true], ['yesterday', 1]],
+  ]) assert.deepEqual(JSON.parse(host.execute(JSON.stringify(['range', ...input]))), expected);
+  for (const input of [
+    ['other', 1, false, false], ['apple', 1.5, false, false], ['apple', '7', false, false],
+    ['apple', null, true, false], ['android', null, false, true], ['apple', 1, false, null],
+    ['apple', Number.MAX_SAFE_INTEGER, false, true], ['android', 1, false, true, 'extra'],
+  ]) assert.throws(() => host.execute(JSON.stringify(['range', ...input])), /automation_composer_draft_request_rejected/);
+});

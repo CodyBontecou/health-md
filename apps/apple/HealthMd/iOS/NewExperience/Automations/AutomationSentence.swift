@@ -21,6 +21,7 @@ struct AutomationSentence: Equatable {
     var listValues: [Token: String] = [:]
     #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
     var outputComparison: ComposerDraftComparison?
+    var rangeComparison: ComposerDraftComparison?
     #endif
 
     /// The editable sentence. Keep every `{token}` in each translation.
@@ -229,6 +230,7 @@ struct AutomationSentence: Equatable {
         #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
         if TestMode.isUITesting && style == .composer {
             var observed = sentence
+            observed.rangeComparison = ComposerDraftComparison.projectRange(entry: entry, displayedDays: range.dayCount)
             observed.outputComparison = ComposerDraftComparison.projectOutput(
                 metricCount: metricCount, availableMetricCount: availableMetricCount, formats: sortedFormats,
                 formatLabels: formatLabels, noteEnabled: noteEnabled, metrics: metrics,
@@ -350,19 +352,20 @@ struct AutomationSentence: Equatable {
     struct DateRange: Equatable {
         let text: String
         let listText: String
-        let isMultiDay: Bool
+        let dayCount: Int
+        var isMultiDay: Bool { dayCount > 1 }
 
         static func make(_ entry: ScheduledExportEntry?, style: Style) -> DateRange {
             // Include Today adds today to the look-back days.
             let lookback = (entry?.lookbackDays ?? 1) + (entry?.includeToday == true ? 1 : 0)
             if style == .summary && entry?.todayRefreshEnabled == true {
-                return DateRange(text: String(localized: "today"), listText: String(localized: "Today"), isMultiDay: false)
+                return DateRange(text: String(localized: "today"), listText: String(localized: "Today"), dayCount: 1)
             }
             if lookback <= 1 {
-                return DateRange(text: String(localized: "yesterday"), listText: String(localized: "Yesterday"), isMultiDay: false)
+                return DateRange(text: String(localized: "yesterday"), listText: String(localized: "Yesterday"), dayCount: 1)
             }
             let text = String(localized: "the last \(lookback) days")
-            return DateRange(text: text, listText: text.prefix(1).uppercased() + text.dropFirst(), isMultiDay: true)
+            return DateRange(text: text, listText: text.prefix(1).uppercased() + text.dropFirst(), dayCount: lookback)
         }
     }
 }

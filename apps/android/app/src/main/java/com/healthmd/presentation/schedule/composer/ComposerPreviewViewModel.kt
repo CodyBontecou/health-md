@@ -50,7 +50,7 @@ class ComposerPreviewViewModel @Inject constructor(
     private val _state = MutableStateFlow<ComposerPreviewState>(ComposerPreviewState.Loading)
     val state: StateFlow<ComposerPreviewState> = _state.asStateFlow()
     private val draftShadow = ComposerDraftShadow(context, viewModelScope)
-    internal val outputComparisonEnabled: Boolean get() = draftShadow.enabled
+    internal val sentenceComparisonEnabled: Boolean get() = draftShadow.enabled
 
     init {
         viewModelScope.launch {
@@ -79,6 +79,8 @@ class ComposerPreviewViewModel @Inject constructor(
     ) = draftShadow.observeToggle(before, after, metricId, saved)
 
     internal fun observeOutput(comparison: ComposerDraftComparison) = draftShadow.observeOutput(comparison)
+
+    internal fun observeRange(comparison: ComposerDraftComparison) = draftShadow.observeRange(comparison)
 
     private suspend fun render(settings: ExportSettings): ComposerPreviewState {
         if (settings.exportMode == ExportMode.RAW_SNAPSHOT) return ComposerPreviewState.RangeArtifactOnly

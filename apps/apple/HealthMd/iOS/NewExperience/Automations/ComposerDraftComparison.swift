@@ -85,6 +85,12 @@ struct ComposerDraftComparison: Equatable {
                        metrics, noteUpdate, noteLeave], expected)
     }
 
+    static func projectRange(entry: ScheduledExportEntry?, displayedDays: Int) -> Self? {
+        let request: [Any] = ["range", "apple", entry.map { $0.lookbackDays as Any } ?? NSNull(),
+                              entry?.todayRefreshEnabled == true, entry?.includeToday == true]
+        return encode(request, [displayedDays > 1 ? "rolling" : "yesterday", displayedDays])
+    }
+
     private static func encode(_ request: [Any], _ expected: [Any]) -> Self? {
         guard let requestBytes = try? JSONSerialization.data(withJSONObject: request, options: [.withoutEscapingSlashes]),
               requestBytes.count <= 1024,

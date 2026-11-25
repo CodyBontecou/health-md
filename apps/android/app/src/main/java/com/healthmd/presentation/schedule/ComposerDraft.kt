@@ -124,6 +124,22 @@ internal data class ComposerDraftComparison(val request: String, val expected: S
             return bounded(request, expected)
         }
 
+        fun projectRange(
+            lookbackDays: Int?,
+            todayRefreshEnabled: Boolean,
+            scheduleEnabled: Boolean,
+            displayedDays: Int,
+        ): ComposerDraftComparison? {
+            val request = JsonArray(listOf(
+                JsonPrimitive("range"), JsonPrimitive("android"), lookbackDays?.let(::JsonPrimitive) ?: JsonNull,
+                JsonPrimitive(todayRefreshEnabled), JsonPrimitive(scheduleEnabled),
+            )).toString()
+            val expected = JsonArray(listOf(
+                JsonPrimitive(if (displayedDays > 1) "rolling" else "yesterday"), JsonPrimitive(displayedDays),
+            )).toString()
+            return bounded(request, expected)
+        }
+
         private fun bounded(request: String, expected: String): ComposerDraftComparison? =
             if (request.length <= 1024 && request.encodeToByteArray().size <= 1024) ComposerDraftComparison(request, expected) else null
     }

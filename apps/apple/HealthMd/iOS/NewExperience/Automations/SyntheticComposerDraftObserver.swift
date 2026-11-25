@@ -8,7 +8,7 @@ enum SyntheticComposerDraftObserver {
         && ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_SHADOW"] == "YES"
         && Bundle.main.url(forResource: "healthmd-automation-composer-draft.ios", withExtension: "js") != nil
     private static let log = Logger(subsystem: "com.healthmd", category: "ComposerDraftShadow")
-    enum Phase: String { case toggle, preview, save, output }
+    enum Phase: String { case toggle, preview, save, output, range }
     private static var comparing: Set<Phase> = []
 
     static func observe(
@@ -40,6 +40,11 @@ enum SyntheticComposerDraftObserver {
     static func observeOutput(_ comparison: ComposerDraftComparison?) {
         guard enabled, !comparing.contains(.output), let comparison else { return }
         compare(comparison, phase: .output)
+    }
+
+    static func observeRange(_ comparison: ComposerDraftComparison?) {
+        guard enabled, !comparing.contains(.range), let comparison else { return }
+        compare(comparison, phase: .range)
     }
 
     private static func compare(_ comparison: ComposerDraftComparison, phase: Phase) {

@@ -19,6 +19,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.healthmd.BuildConfig
 import com.healthmd.R
+import com.healthmd.data.scheduler.ScheduledProfileEntry
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshot
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec
 import com.healthmd.domain.model.DailyNoteInjectionSettings
@@ -94,13 +95,26 @@ class ComposerDraftEditorTest {
             val steps = context.getString(R.string.metric_name_steps)
             val back = context.getString(R.string.back)
             val discard = context.getString(R.string.composer_discard)
+            val schedules = access.scheduledProfileEntryStore()
+            val rangeDays = 7
+            val rolling = context.resources.getQuantityString(R.plurals.composer_range_last_days, rangeDays, rangeDays)
             try {
+                runBlocking {
+                    withTimeout(10_000) {
+                        assertTrue(schedules.upsert(ScheduledProfileEntry(
+                            profileId = profile.id, anchorEpochDay = 0, lookbackDays = rangeDays,
+                        )))
+                    }
+                }
                 awaitText(profile.name)
                 compose.onNodeWithText(profile.name).performScrollTo().performClick()
                 val beforeOpeningOutput = outcomes("output:").size
+                val beforeOpeningRange = outcomes("range:").size
                 compose.onNodeWithTag(AutomationDetailTags.EDIT_SENTENCE).performScrollTo().performClick()
                 awaitText(leave)
+                awaitText(rolling)
                 awaitMatchAfter(beforeOpeningOutput, "output:")
+                awaitMatchAfter(beforeOpeningRange, "range:")
                 assertFalse(savedSettings().dailyNoteInjection.enabled)
                 val preceding = outcomes().size
                 val beforeNotePreview = outcomes("preview:").size
@@ -184,7 +198,12 @@ class ComposerDraftEditorTest {
                 awaitText(update)
                 compose.onNodeWithText(steps).assertDoesNotExist()
             } finally {
-                runBlocking { withTimeout(10_000) { repository.delete(profile.id) } }
+                runBlocking {
+                    withTimeout(10_000) {
+                        schedules.delete(profile.id)
+                        repository.delete(profile.id)
+                    }
+                }
             }
         }
     }
