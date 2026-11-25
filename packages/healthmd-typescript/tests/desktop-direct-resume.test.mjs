@@ -142,10 +142,10 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
 }
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
-function replay(frame) {
+function replay(frame, runner = "private-agent-data-runner.mjs", suffix = [{ close: true }]) {
   const child = spawnSync(process.execPath, ["--permission", `--allow-fs-read=${dist}`,
-    `${dist}/desktop/internal/private-agent-data-runner.mjs`], {
-    input: [{ probe: 1 }, frame, { close: true }].map(value => JSON.stringify(value) + "\n").join(""),
+    `${dist}/desktop/internal/${runner}`], {
+    input: [{ probe: 1 }, frame, ...suffix].map(value => JSON.stringify(value) + "\n").join(""),
     encoding: "utf8", timeout: 10_000,
   });
   assert.ifError(child.error);
@@ -170,4 +170,37 @@ test("sealed resume only returns a projection receipt", () => {
   assert.deepEqual(replay({ ...frame, view: { ...successful, artifact: "x".repeat(8192) } }), {
     exit: 2, stderr: "Private Agent Data runner unavailable.\n", frames: [],
   });
+});
+
+test("the offline Windows preview runner replays settled resume with the same digest receipt", () => {
+  const runner = "private-export-result-runner.mjs";
+  const frame = {
+    version: 1, role: "direct_bound_resume_compare", argv: ["resume", id],
+    view: successful, presentation: { terminal: false, color: false, columns: null },
+  };
+  assert.deepEqual(replay(frame, runner), { exit: 0, stderr: "", frames: [{
+    exit: 0, stdoutBytes: 0, stdoutSha256: digest(""), stderrBytes: 0, consumed: 1,
+  }] });
+  for (const [key, presentation, globalFlags] of formats) {
+    const row = cases.find(row => row.reason === "direct_export_paused") ?? cases[0];
+    const input = { ...frame,
+      argv: [...globalFlags, "resume", `urn:uuid:${row.jobId.toUpperCase()}`, ...row.flags],
+      view: { jobId: row.jobId, outcome: "failure", reason: row.reason },
+      presentation: { terminal: false, color: false, columns: "80", ...presentation },
+    };
+    assert.deepEqual(replay(input, runner), { exit: 0, stderr: "", frames: [{
+      exit: 1, stdoutBytes: row[key].bytes, stdoutSha256: row[key].sha256, stderrBytes: 0, consumed: 1,
+    }] });
+  }
+  for (const input of [
+    { ...frame, argv: ["direct", "status", id] },
+    { ...frame, view: { ...successful, jobId: cases[1].jobId } },
+    { ...frame, view: { ...successful, artifact: "synthetic" } },
+    { ...frame, presentation: { ...frame.presentation, columns: "x".repeat(8192) } },
+    { ...frame, role: "direct_bound_cancellation_compare" },
+  ]) assert.deepEqual(replay(input, runner), { exit: 1, stderr: "", frames: [] });
+  const extra = replay(frame, runner, [frame, { close: true }]);
+  assert.equal(extra.exit, 1);
+  assert.equal(extra.stderr, "");
+  assert.equal(extra.frames.length, 1);
 });

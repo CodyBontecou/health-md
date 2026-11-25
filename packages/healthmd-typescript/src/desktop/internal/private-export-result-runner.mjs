@@ -18,6 +18,13 @@ async function run() {
     await send({ version: 1, loadedLibraries: process.report.getReport().sharedObjects });
     const frame = await receive();
     switch (frame.role) {
+      case 'direct_bound_resume_compare': {
+        const { replayDirectCommandResult } = await import('./direct-command-result-replay.mjs');
+        const receipt = await replayDirectCommandResult(frame);
+        if (receipt.consumed !== 1 || receipt.stderrBytes !== 0) throw Error('unmatched native resume comparison');
+        await send(receipt);
+        break;
+      }
       case 'direct_trust_result_compare': {
         const { replayDirectTrustResult } = await import('./direct-trust-result-replay.mjs');
         await send(await replayDirectTrustResult(frame));
