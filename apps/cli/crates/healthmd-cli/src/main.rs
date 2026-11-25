@@ -1015,6 +1015,24 @@ fn main() -> ExitCode {
             all(
                 target_os = "linux",
                 target_env = "gnu",
+                any(target_arch = "aarch64", target_arch = "x86_64")
+            )
+        ),
+        feature = "private-direct-source-status-shadow",
+        healthmd_installed_direct_source_status_shadow,
+        healthmd_installed_direct_source_status_fixture
+    ))]
+    if !installed_direct_source_status_shadow::fixture_invocation_allowed() {
+        eprintln!("healthmd: synthetic status fixture configuration refused");
+        return ExitCode::from(1);
+    }
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                target_os = "linux",
+                target_env = "gnu",
                 any(target_arch = "aarch64", target_arch = "x86_64"),
                 healthmd_installed_mcp_query_plan_fixture
             )
@@ -2169,6 +2187,36 @@ async fn direct_status(
     device: Option<Uuid>,
     port: u16,
 ) -> Result<Value, CommandError> {
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                target_os = "linux",
+                target_env = "gnu",
+                any(target_arch = "aarch64", target_arch = "x86_64")
+            )
+        ),
+        feature = "private-direct-source-status-shadow",
+        healthmd_installed_direct_source_status_shadow,
+        healthmd_installed_direct_source_status_fixture
+    ))]
+    let client =
+        installed_direct_source_status_shadow::fixture_client(device, port).map_err(client_error)?;
+    #[allow(unexpected_cfgs)]
+    #[cfg(not(all(
+        any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                target_os = "linux",
+                target_env = "gnu",
+                any(target_arch = "aarch64", target_arch = "x86_64")
+            )
+        ),
+        feature = "private-direct-source-status-shadow",
+        healthmd_installed_direct_source_status_shadow,
+        healthmd_installed_direct_source_status_fixture
+    )))]
     let client = DirectClient::open().map_err(client_error)?;
     if let Some(job_id) = options.job {
         return match client.job_record(job_id) {

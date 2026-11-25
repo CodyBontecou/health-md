@@ -19,6 +19,14 @@ include!(env!(
     "HEALTHMD_INSTALLED_DIRECT_SOURCE_STATUS_SHADOW_CONFIG"
 ));
 
+#[allow(unexpected_cfgs)]
+#[cfg(healthmd_installed_direct_source_status_fixture)]
+#[path = "installed_direct_source_status_fixture.rs"]
+mod fixture;
+#[allow(unexpected_cfgs)]
+#[cfg(healthmd_installed_direct_source_status_fixture)]
+pub(super) use fixture::{fixture_client, fixture_invocation_allowed};
+
 const STARTUP_LIMIT: Duration = Duration::from_secs(20);
 const COMPARISON_LIMIT: Duration = Duration::from_secs(3);
 
