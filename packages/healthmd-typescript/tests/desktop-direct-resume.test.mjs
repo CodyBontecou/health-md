@@ -44,6 +44,18 @@ const formats = [
 ];
 const products = ["v1_raw", "v1_extract", "v1_generated", "v2_raw", "v2_generated", "v2_daily_records"];
 for (const run of [runDesktopCli, runClosedDesktopCli]) {
+  test(run.name + " matches the native pause before Android confirmation", async () => {
+    const jobId = "aabb1234-5678-4abc-8def-012345678901";
+    const argv = ["--json", "--port", "0", "resume", jobId, "--no-wake", "--wake-timeout", "0",
+      "--timeout", "8", "--format", "json"];
+    const owner = capability(argv, jobId, async () => ({ jobId, outcome: "failure", reason: "direct_export_paused" }));
+    const result = await capture(run, argv, { directResume: owner });
+    assert.equal(result.exit, 1);
+    assert.equal(result.stderr, "");
+    assert.equal(Buffer.byteLength(result.stdout), 554);
+    assert.equal(digest(result.stdout), "187d5189c83f2fb51ee7f4cd930ee3d41803a52a871e531050445bf025d4a9aa");
+  });
+
   for (const row of cases) {
     for (const [key, presentation, globalFlags] of formats) {
       test(`${run.name} matches native resume ${row.name} in ${key}`, async () => {

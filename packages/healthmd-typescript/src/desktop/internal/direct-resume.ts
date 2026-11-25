@@ -42,6 +42,13 @@ const errors = {
   direct_source_unavailable: {
     message: 'The direct mobile source is unavailable.', next_actions: readinessActions,
   },
+  direct_export_paused: {
+    message: 'The durable direct export paused and can be resumed.',
+    next_actions: [
+      { command_template: 'healthmd status --job <JOB_UUID>', description: 'Inspect the durable job without changing it.' },
+      { command_template: 'healthmd resume <JOB_UUID>', description: 'Resume the exact immutable job.' },
+    ],
+  },
   partial_canonical_extraction: {
     message: 'Canonical extraction was incomplete; rerun resume with --allow-partial to emit retained data.',
     next_actions: [

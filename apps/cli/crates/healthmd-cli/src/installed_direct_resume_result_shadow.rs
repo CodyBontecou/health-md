@@ -221,6 +221,7 @@ fn failure_reason(error: &CommandError) -> Option<&'static str> {
         | "invalid_direct_response"
         | "invalid_direct_file_receipt"
         | "direct_source_unavailable"
+        | "direct_export_paused"
         | "partial_canonical_extraction"
         | "output_write_failed" => Some(error.code),
         _ => None,
