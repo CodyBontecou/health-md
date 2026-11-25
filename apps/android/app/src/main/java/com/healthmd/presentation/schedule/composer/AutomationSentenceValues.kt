@@ -152,10 +152,19 @@ internal fun automationSummary(
     destination: String,
     sends: Boolean,
     tokenStyle: SpanStyle,
+    onRangeComparison: ((ComposerDraftComparison) -> Unit)? = null,
 ): AnnotatedString {
     val values = automationSentenceValues(settings, entry, destination, summary = true)
-    val multiDay = values.values[ComposerToken.RANGE] != stringResource(R.string.automation_range_today) &&
-        ComposerSentence.isMultiDay(entry)
+    val today = values.values[ComposerToken.RANGE] == stringResource(R.string.automation_range_today)
+    val multiDay = !today && ComposerSentence.isMultiDay(entry)
+    if (onRangeComparison != null) {
+        val comparison = ComposerDraftComparison.projectRange(
+            entry?.lookbackDays, entry?.todayRefreshEnabled == true, entry?.isEnabled == true,
+            displayedDays = if (multiDay) ComposerSentence.rangeDays(entry) else 1,
+            summary = true, displayedToday = today,
+        )
+        if (comparison != null) LaunchedEffect(comparison) { onRangeComparison(comparison) }
+    }
     val template = stringResource(
         when {
             sends && multiDay -> R.string.automation_summary_send_multi

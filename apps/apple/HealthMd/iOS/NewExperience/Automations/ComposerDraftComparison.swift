@@ -85,10 +85,11 @@ struct ComposerDraftComparison: Equatable {
                        metrics, noteUpdate, noteLeave], expected)
     }
 
-    static func projectRange(entry: ScheduledExportEntry?, displayedDays: Int) -> Self? {
-        let request: [Any] = ["range", "apple", entry.map { $0.lookbackDays as Any } ?? NSNull(),
+    static func projectRange(entry: ScheduledExportEntry?, displayedDays: Int, summary: Bool, displayedToday: Bool) -> Self? {
+        let request: [Any] = [summary ? "summary-range" : "range", "apple", entry.map { $0.lookbackDays as Any } ?? NSNull(),
                               entry?.todayRefreshEnabled == true, entry?.includeToday == true]
-        return encode(request, [displayedDays > 1 ? "rolling" : "yesterday", displayedDays])
+        let kind = if displayedToday { "today" } else if displayedDays > 1 { "rolling" } else { "yesterday" }
+        return encode(request, [kind, displayedDays])
     }
 
     private static func encode(_ request: [Any], _ expected: [Any]) -> Self? {

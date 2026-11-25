@@ -87,7 +87,7 @@ function compareRange(decoded: readonly unknown[]): string {
   const schedule: AutomationRangeSchedule | null = lookbackDays === null ? null : platform === 'apple'
     ? { platform, lookbackDays, todayRefreshEnabled, includeToday: platformOption }
     : { platform, lookbackDays, todayRefreshEnabled, isEnabled: platformOption };
-  const result = projectAutomationRange('composer', schedule);
+  const result = projectAutomationRange(decoded[0] === 'summary-range' ? 'summary' : 'composer', schedule);
   if (!result) reject();
   return JSON.stringify([result.kind, result.dayCount]);
 }
@@ -104,7 +104,7 @@ export function compareAutomationComposerDraft(request: unknown): string {
   if (!Array.isArray(decoded)) reject();
   if (decoded[0] === 'apply') return compareApplication(decoded);
   if (decoded[0] === 'output') return compareOutput(decoded);
-  if (decoded[0] === 'range') return compareRange(decoded);
+  if (decoded[0] === 'range' || decoded[0] === 'summary-range') return compareRange(decoded);
   if (decoded.length !== 4) reject();
   const [stagedFields, stagedNote, metricKey, saved] = decoded;
   if ((metricKey !== null && !isMetricKey(metricKey)) || typeof saved !== 'boolean') reject();

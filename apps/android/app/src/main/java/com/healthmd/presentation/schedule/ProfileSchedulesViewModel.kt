@@ -1,5 +1,6 @@
 package com.healthmd.presentation.schedule
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.healthmd.data.scheduler.ScheduledProfileCadenceUnit
@@ -14,6 +15,7 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.util.runCatchingCancellable
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -49,10 +51,15 @@ class ProfileSchedulesViewModel @Inject constructor(
     private val snapshotFactory: ScheduledProfileSnapshotFactory,
     private val settingsRepository: SettingsRepository,
     private val profileCoordinator: ExportProfileCoordinator,
+    @ApplicationContext context: Context,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileSchedulesUiState())
     val uiState: StateFlow<ProfileSchedulesUiState> = _uiState.asStateFlow()
+    private val draftShadow = ComposerDraftShadow(context, viewModelScope)
+    internal val rangeComparisonEnabled: Boolean get() = draftShadow.enabled
+
+    internal fun observeSummaryRange(comparison: ComposerDraftComparison) = draftShadow.observeSummaryRange(comparison)
 
     init {
         viewModelScope.launch {

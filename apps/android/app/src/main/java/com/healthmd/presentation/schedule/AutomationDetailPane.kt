@@ -82,6 +82,7 @@ internal object AutomationDetailTags {
     const val DUPLICATE = "automation.detail.duplicate"
     const val PAUSE = "automation.detail.pause"
     const val EDIT_SENTENCE = "automation.detail.editSentence"
+    const val SENTENCE = "automation.detail.sentence"
     const val DELETE = "automation.detail.delete"
 }
 
@@ -142,6 +143,7 @@ fun AutomationDetailPane(
         AutomationDetailContent(
             row = row,
             settings = settings,
+            onRangeComparison = if (schedulesViewModel.rangeComparisonEnabled) schedulesViewModel::observeSummaryRange else null,
             canDelete = profiles.rows.size > 1,
             onCompose = { guarded { onCompose(id) } },
             onRunNow = { onRunNow(id) },
@@ -184,6 +186,7 @@ fun AutomationDetailPane(
 private fun AutomationDetailContent(
     row: ExportProfileRow,
     settings: ExportSettings,
+    onRangeComparison: ((ComposerDraftComparison) -> Unit)?,
     canDelete: Boolean,
     onCompose: () -> Unit,
     onRunNow: () -> Unit,
@@ -221,7 +224,9 @@ private fun AutomationDetailContent(
                         ?: stringResource(R.string.automation_destination_selected_folder),
                     sends = profile.target != ExportTarget.DEVICE_FOLDER,
                     tokenStyle = SpanStyle(color = colors.brandPrimary, fontWeight = FontWeight.Medium),
+                    onRangeComparison = onRangeComparison,
                 ),
+                modifier = Modifier.testTag(AutomationDetailTags.SENTENCE),
                 style = GeistType.copy18,
                 color = colors.secondary,
             )

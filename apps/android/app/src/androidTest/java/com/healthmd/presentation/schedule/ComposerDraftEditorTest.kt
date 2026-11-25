@@ -7,6 +7,8 @@ import android.os.SystemClock
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -103,11 +105,18 @@ class ComposerDraftEditorTest {
                     withTimeout(10_000) {
                         assertTrue(schedules.upsert(ScheduledProfileEntry(
                             profileId = profile.id, anchorEpochDay = 0, lookbackDays = rangeDays,
+                            todayRefreshEnabled = true,
                         )))
                     }
                 }
                 awaitText(profile.name)
+                val beforeOpeningSummary = outcomes("summary-range:").size
                 compose.onNodeWithText(profile.name).performScrollTo().performClick()
+                compose.waitUntil(timeoutMillis = 15_000) {
+                    compose.onAllNodes(hasTestTag(AutomationDetailTags.SENTENCE) and hasText(rolling, substring = true))
+                        .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                }
+                awaitMatchAfter(beforeOpeningSummary, "summary-range:")
                 val beforeOpeningOutput = outcomes("output:").size
                 val beforeOpeningRange = outcomes("range:").size
                 compose.onNodeWithTag(AutomationDetailTags.EDIT_SENTENCE).performScrollTo().performClick()

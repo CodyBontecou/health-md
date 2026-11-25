@@ -228,15 +228,19 @@ struct AutomationSentence: Equatable {
             listValues: listValues
         )
         #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
-        if TestMode.isUITesting && style == .composer {
+        if TestMode.isUITesting {
             var observed = sentence
-            observed.rangeComparison = ComposerDraftComparison.projectRange(entry: entry, displayedDays: range.dayCount)
-            observed.outputComparison = ComposerDraftComparison.projectOutput(
-                metricCount: metricCount, availableMetricCount: availableMetricCount, formats: sortedFormats,
-                formatLabels: formatLabels, noteEnabled: noteEnabled, metrics: metrics,
-                noteUpdate: String(localized: "update my daily note"),
-                noteLeave: String(localized: "leave daily notes alone"), values: values
+            observed.rangeComparison = ComposerDraftComparison.projectRange(
+                entry: entry, displayedDays: range.dayCount, summary: style == .summary, displayedToday: range.isToday
             )
+            if style == .composer {
+                observed.outputComparison = ComposerDraftComparison.projectOutput(
+                    metricCount: metricCount, availableMetricCount: availableMetricCount, formats: sortedFormats,
+                    formatLabels: formatLabels, noteEnabled: noteEnabled, metrics: metrics,
+                    noteUpdate: String(localized: "update my daily note"),
+                    noteLeave: String(localized: "leave daily notes alone"), values: values
+                )
+            }
             return observed
         }
         #endif
@@ -353,19 +357,20 @@ struct AutomationSentence: Equatable {
         let text: String
         let listText: String
         let dayCount: Int
+        let isToday: Bool
         var isMultiDay: Bool { dayCount > 1 }
 
         static func make(_ entry: ScheduledExportEntry?, style: Style) -> DateRange {
             // Include Today adds today to the look-back days.
             let lookback = (entry?.lookbackDays ?? 1) + (entry?.includeToday == true ? 1 : 0)
             if style == .summary && entry?.todayRefreshEnabled == true {
-                return DateRange(text: String(localized: "today"), listText: String(localized: "Today"), dayCount: 1)
+                return DateRange(text: String(localized: "today"), listText: String(localized: "Today"), dayCount: 1, isToday: true)
             }
             if lookback <= 1 {
-                return DateRange(text: String(localized: "yesterday"), listText: String(localized: "Yesterday"), dayCount: 1)
+                return DateRange(text: String(localized: "yesterday"), listText: String(localized: "Yesterday"), dayCount: 1, isToday: false)
             }
             let text = String(localized: "the last \(lookback) days")
-            return DateRange(text: text, listText: text.prefix(1).uppercased() + text.dropFirst(), dayCount: lookback)
+            return DateRange(text: text, listText: text.prefix(1).uppercased() + text.dropFirst(), dayCount: lookback, isToday: false)
         }
     }
 }

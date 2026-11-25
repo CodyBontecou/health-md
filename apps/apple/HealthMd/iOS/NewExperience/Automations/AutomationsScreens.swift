@@ -696,11 +696,12 @@ struct AutomationDetailScreen: View {
 
     private func content(_ profile: ExportProfile) -> some View {
         let entry = entryStore.entries.first { $0.profileID == profile.id }
+        let sentence = facts.sentence(profile)
         return ScrollView {
             VStack(alignment: .leading, spacing: GlassMetrics.sectionGap) {
                 VStack(alignment: .leading, spacing: 10) {
                     GlassSectionLabel(title: String(localized: "Automation"))
-                    AutomationSentenceView(sentence: facts.sentence(profile), style: .body)
+                    AutomationSentenceView(sentence: sentence, style: .body)
                     if showsComposerLink {
                         NavigationLink {
                             ComposerScreen(coordinator: coordinator, profileID: profile.id, onPreview: onPreview, onSchedulesChanged: onSchedulesChanged)
@@ -859,6 +860,11 @@ struct AutomationDetailScreen: View {
             .padding(.top, 12)
             .padding(.bottom, GlassMetrics.scrollBottomInset)
         }
+        #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        .task(id: sentence.rangeComparison) {
+            SyntheticComposerDraftObserver.observeSummaryRange(sentence.rangeComparison)
+        }
+        #endif
         .background(palette.bg.ignoresSafeArea())
         .navigationTitle(profile.name)
         .navigationBarTitleDisplayMode(.inline)

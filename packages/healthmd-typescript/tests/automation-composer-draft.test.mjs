@@ -152,3 +152,23 @@ test('closed composer range uses the native schedule without choosing summary-on
     ['apple', Number.MAX_SAFE_INTEGER, false, true], ['android', 1, false, true, 'extra'],
   ]) assert.throws(() => host.execute(JSON.stringify(['range', ...input])), /automation_composer_draft_request_rejected/);
 });
+
+test('closed summary range matches the frozen platform-specific refresh rules', () => {
+  const host = loadComposerHost();
+  const frozen = readFileSync(new URL('./fixtures/automation-range-native-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(frozen).digest('hex'),
+    'eb594ecdcf8d69a5ae4aaa29dcba77ace562cc778335e42556e7f7ddfb95ce02');
+  const summary = JSON.parse(frozen).cases.filter(row => row[0] === 'summary');
+  assert.equal(summary.length, 57);
+  for (const [, days, refresh, enabled, includeToday, apple, android] of summary) {
+    for (const [platform, option, native] of [['apple', includeToday, apple], ['android', enabled, android]]) {
+      const expected = native.at(-1) === 'multi'
+        ? ['rolling', Number(native[0].split(' ')[2].replaceAll(',', ''))] : [native[0], 1];
+      const request = ['summary-range', platform, days, refresh, option];
+      assert.deepEqual(JSON.parse(host.execute(JSON.stringify(request))), expected, JSON.stringify(request));
+    }
+  }
+  assert.throws(() => host.execute('["summary-range","android",null,true,false]'),
+    /automation_composer_draft_request_rejected/);
+  assert.equal(host.execute('["summary-range","android",7,true,false]'), '["rolling",7]');
+});

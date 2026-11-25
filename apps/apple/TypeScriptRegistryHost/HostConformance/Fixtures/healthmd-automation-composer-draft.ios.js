@@ -232,7 +232,7 @@ function compareRange(decoded) {
     const schedule = lookbackDays === null ? null : platform === 'apple'
         ? { platform, lookbackDays, todayRefreshEnabled, includeToday: platformOption }
         : { platform, lookbackDays, todayRefreshEnabled, isEnabled: platformOption };
-    const result = (0, automation_range_presentation_js_1.projectAutomationRange)('composer', schedule);
+    const result = (0, automation_range_presentation_js_1.projectAutomationRange)(decoded[0] === 'summary-range' ? 'summary' : 'composer', schedule);
     if (!result)
         reject();
     return JSON.stringify([result.kind, result.dayCount]);
@@ -254,7 +254,7 @@ function compareAutomationComposerDraft(request) {
         return compareApplication(decoded);
     if (decoded[0] === 'output')
         return compareOutput(decoded);
-    if (decoded[0] === 'range')
+    if (decoded[0] === 'range' || decoded[0] === 'summary-range')
         return compareRange(decoded);
     if (decoded.length !== 4)
         reject();

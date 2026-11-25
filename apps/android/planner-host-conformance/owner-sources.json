@@ -4,7 +4,7 @@
     {
       "path": "apps/android/app/src/main/java/com/healthmd/presentation/schedule/ComposerDraft.kt",
       "package": "com.healthmd.presentation.schedule",
-      "sha256": "1381f8bf1340f4e1ae25973436870eb1ed0c10031c243d192548eabf379601b6"
+      "sha256": "48dad5136effcd01fd532700a324fbdd273e176571e9aaa0271f1292c53f7c6f"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/ExportProfileOverlapDetector.kt",

@@ -17,7 +17,9 @@ import org.json.JSONObject
 
 /** Compares editor choices in the isolated synthetic host without participating in apply or save. */
 internal class ComposerDraftShadow(private val context: Context, private val scope: CoroutineScope) {
-    enum class Phase(val label: String) { TOGGLE("toggle"), PREVIEW("preview"), SAVE("save"), OUTPUT("output"), RANGE("range") }
+    enum class Phase(val label: String) {
+        TOGGLE("toggle"), PREVIEW("preview"), SAVE("save"), OUTPUT("output"), RANGE("range"), SUMMARY_RANGE("summary-range"),
+    }
 
     val enabled: Boolean get() = BuildConfig.COMPOSER_DRAFT_SHADOW && TestMode.isActive
 
@@ -32,6 +34,8 @@ internal class ComposerDraftShadow(private val context: Context, private val sco
     fun observeOutput(comparison: ComposerDraftComparison) = observe(Phase.OUTPUT) { comparison }
 
     fun observeRange(comparison: ComposerDraftComparison) = observe(Phase.RANGE) { comparison }
+
+    fun observeSummaryRange(comparison: ComposerDraftComparison) = observe(Phase.SUMMARY_RANGE) { comparison }
 
     private inline fun observe(phase: Phase, project: () -> ComposerDraftComparison?) {
         if (!enabled || comparisons[phase]?.isActive == true) return
