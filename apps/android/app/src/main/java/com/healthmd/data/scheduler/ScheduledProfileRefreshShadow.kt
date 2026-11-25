@@ -6,6 +6,8 @@ import com.healthmd.BuildConfig
 import com.healthmd.data.scheduler.ScheduledProfileOccurrenceMath.RefreshObservation
 import com.healthmd.testing.TestMode
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
+import java.time.Instant
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,7 +18,7 @@ import org.json.JSONObject
 /** Synthetic-only comparison. The scheduler never awaits or consumes the result. */
 internal object ScheduledProfileRefreshShadow {
     private enum class Phase(val label: String) {
-        NEXT("refresh-next"), DUE("refresh-due"), OCCURRENCE("scheduled-due");
+        NEXT("refresh-next"), DUE("refresh-due"), OCCURRENCE("scheduled-due"), CADENCE("scheduled-cadence");
 
         val comparing = AtomicBoolean()
     }
@@ -66,6 +68,21 @@ internal object ScheduledProfileRefreshShadow {
                 JSONArray().put(due.fireAtMillis).put(JSONArray(due.exportDates.map { it.toEpochDay() }))
                     .put(index ?: JSONObject.NULL).put(due.refreshSlotMillis ?: JSONObject.NULL)
             } ?: JSONObject.NULL
+            request to expected
+        }
+    }
+
+    fun observeCadence(context: Context, entry: ScheduledProfileEntry, nowMillis: Long, next: Instant?) {
+        submit(context, Phase.CADENCE) {
+            val projection = ScheduledProfileOccurrenceMath.cadenceComparison(entry, nowMillis)
+            val candidates = JSONArray()
+            projection.candidates.forEach { candidate ->
+                candidates.put(candidate?.let { (day, millis) -> JSONArray().put(day).put(millis) } ?: JSONObject.NULL)
+            }
+            val request = JSONArray().put("android-scheduled-cadence").put(nowMillis)
+                .put(projection.today).put(entry.anchorEpochDay).put(entry.cadenceUnit.name.lowercase(Locale.ROOT))
+                .put(entry.cadenceValue).put(entry.weekdayIso).put(candidates)
+            val expected = JSONArray().put(projection.latest ?: JSONObject.NULL).put(next?.toEpochMilli() ?: JSONObject.NULL)
             request to expected
         }
     }

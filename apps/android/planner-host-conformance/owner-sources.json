@@ -419,7 +419,7 @@
     {
       "path": "apps/android/app/src/main/java/com/healthmd/data/scheduler/ScheduledProfileEntry.kt",
       "package": "com.healthmd.data.scheduler",
-      "sha256": "b5ff13f6cf82874a1be7724f3982f254b09a8d2a0bb635fca49faba3f3c2225c"
+      "sha256": "801db44bc73a93b8c9c27706286678f0be1d0e60f815a86c9cb93f62bafc0a56"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/sharedsetup/SharedSetupCanonicalAliases.kt",

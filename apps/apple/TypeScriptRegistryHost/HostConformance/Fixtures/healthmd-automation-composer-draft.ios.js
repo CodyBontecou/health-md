@@ -52,6 +52,75 @@ function evaluateAutomationRefresh(schedule, nowMillis, calendar) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-android-cadence.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+case "./automation-refresh-occurrence.js": return modules["operations/internal/automation-refresh-occurrence.js"];
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.compareAndroidAutomationCadence = compareAndroidAutomationCadence;
+const automation_refresh_occurrence_js_1 = require("./automation-refresh-occurrence.js");
+const dayMillis = 86_400_000;
+const maxEpochDay = 100_000_000;
+function isEpochDay(value) {
+    return typeof value === 'number' && Number.isInteger(value) && Math.abs(value) <= maxEpochDay;
+}
+function isMillis(value) {
+    return (0, automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp)(value) && Number.isInteger(value);
+}
+function isOccurrence(value) {
+    return Array.isArray(value) && value.length === 2 && isEpochDay(value[0]) && isMillis(value[1]);
+}
+function monthIndex(date) {
+    return date.getUTCFullYear() * 12 + date.getUTCMonth();
+}
+function monthDayFromAnchor(anchor, offset) {
+    const day = anchor.getUTCDate();
+    const target = new Date(anchor.getTime());
+    target.setUTCMonth(anchor.getUTCMonth() + offset + 1, 0);
+    const lastDay = target.getUTCDate();
+    target.setUTCDate(Math.min(day, lastDay));
+    return target.getTime() / dayMillis;
+}
+/** Compute anchored civil days in UTC. The native port resolves each day at the configured wall time. */
+function candidateDays(savedAnchor, today, unit, stride, weekday) {
+    const savedDate = new Date(savedAnchor * dayMillis);
+    const isoWeekday = savedDate.getUTCDay() || 7;
+    const anchor = unit === 'week' ? savedAnchor + (weekday - isoWeekday + 7) % 7 : savedAnchor;
+    const periodDays = unit === 'week' ? 7 : 1;
+    const elapsed = unit === 'month'
+        ? monthIndex(new Date(today * dayMillis)) - monthIndex(savedDate)
+        : Math.floor((today - anchor) / periodDays);
+    const index = Math.max(0, Math.floor(elapsed / stride));
+    const dayAt = (candidate) => unit === 'month'
+        ? monthDayFromAnchor(savedDate, candidate * stride)
+        : anchor + candidate * stride * periodDays;
+    return [index === 0 ? null : dayAt(index - 1), dayAt(index), dayAt(index + 1)];
+}
+/** Validate native wall-clock resolutions against independently computed civil candidates. */
+function compareAndroidAutomationCadence(request) {
+    if (request.length !== 8)
+        return undefined;
+    const [, now, today, savedAnchor, unit, stride, weekday, rows] = request;
+    if (!isMillis(now) || !isEpochDay(today) || !isEpochDay(savedAnchor) ||
+        (unit !== 'day' && unit !== 'week' && unit !== 'month') ||
+        typeof stride !== 'number' || !Number.isInteger(stride) || stride < 1 || stride > 2147483647 ||
+        typeof weekday !== 'number' || !Number.isInteger(weekday) || weekday < 1 || weekday > 7 ||
+        !Array.isArray(rows) || rows.length !== 3)
+        return undefined;
+    const [previousDay, currentDay, nextDay] = candidateDays(savedAnchor, today, unit, stride, weekday);
+    const [previous, current, next] = rows;
+    if (!isOccurrence(current) || current[0] !== currentDay || !isOccurrence(next) || next[0] !== nextDay)
+        return undefined;
+    if (previous === null ? previousDay !== null : !isOccurrence(previous) || previous[0] !== previousDay)
+        return undefined;
+    return JSON.stringify(current[1] > now ? [previous?.[1] ?? null, current[1]] : [current[1], next[1]]);
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-android-due.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -589,6 +658,7 @@ return Object.freeze(exports);
 modules["operations/internal/automation-composer-draft-host.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
+case "./automation-android-cadence.js": return modules["operations/internal/automation-android-cadence.js"];
 case "./automation-android-due.js": return modules["operations/internal/automation-android-due.js"];
 case "./automation-apple-due.js": return modules["operations/internal/automation-apple-due.js"];
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
@@ -602,6 +672,7 @@ default: throw new Error("host_unavailable");
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.compareAutomationComposerDraft = compareAutomationComposerDraft;
+const automation_android_cadence_js_1 = require("./automation-android-cadence.js");
 const automation_android_due_js_1 = require("./automation-android-due.js");
 const automation_apple_due_js_1 = require("./automation-apple-due.js");
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
@@ -791,6 +862,8 @@ function compareAutomationComposerDraft(request) {
         return compareTiming(decoded);
     if (decoded[0] === 'apple-scheduled-due')
         return (0, automation_apple_due_js_1.compareAppleAutomationDue)(decoded) ?? reject();
+    if (decoded[0] === 'android-scheduled-cadence')
+        return (0, automation_android_cadence_js_1.compareAndroidAutomationCadence)(decoded) ?? reject();
     if (decoded[0] === 'android-scheduled-due')
         return (0, automation_android_due_js_1.compareAndroidAutomationDue)(decoded) ?? reject();
     if (decoded[0] === 'refresh-occurrence')

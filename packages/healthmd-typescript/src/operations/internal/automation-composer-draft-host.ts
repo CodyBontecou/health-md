@@ -1,3 +1,4 @@
+import { compareAndroidAutomationCadence } from './automation-android-cadence.js';
 import { compareAndroidAutomationDue } from './automation-android-due.js';
 import { compareAppleAutomationDue } from './automation-apple-due.js';
 import {
@@ -167,6 +168,7 @@ export function compareAutomationComposerDraft(request: unknown): string {
   if (decoded[0] === 'range' || decoded[0] === 'summary-range') return compareRange(decoded);
   if (decoded[0] === 'timing') return compareTiming(decoded);
   if (decoded[0] === 'apple-scheduled-due') return compareAppleAutomationDue(decoded) ?? reject();
+  if (decoded[0] === 'android-scheduled-cadence') return compareAndroidAutomationCadence(decoded) ?? reject();
   if (decoded[0] === 'android-scheduled-due') return compareAndroidAutomationDue(decoded) ?? reject();
   if (decoded[0] === 'refresh-occurrence') return compareRefreshOccurrence(decoded);
   if (decoded[0] === 'schedule-edit') return compareAutomationScheduleDraft(decoded) ?? reject();

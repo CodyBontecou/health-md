@@ -262,12 +262,12 @@ object ScheduledProfileOccurrenceMath {
     fun nextOccurrence(entry: ScheduledProfileEntry, nowMillis: Long): Instant? =
         nextOccurrences(entry, nowMillis).earliest
 
-    internal data class NextOccurrences(val earliest: Instant?, val refresh: Instant?)
+    internal data class NextOccurrences(val earliest: Instant?, val refresh: Instant?, val completed: Instant?)
 
     internal fun nextOccurrences(entry: ScheduledProfileEntry, nowMillis: Long): NextOccurrences {
         val cadenceNext = cadenceBoundary(entry, nowMillis, next = true)
         val refreshNext = nextRefreshOccurrence(entry, nowMillis)
-        return NextOccurrences(listOfNotNull(cadenceNext, refreshNext).minOrNull(), refreshNext)
+        return NextOccurrences(listOfNotNull(cadenceNext, refreshNext).minOrNull(), refreshNext, cadenceNext)
     }
 
     /**
@@ -435,13 +435,9 @@ object ScheduledProfileOccurrenceMath {
         )
     }
 
-    /**
-     * One anchored calendar calculation for arming and due evaluation. Otherwise every-N
-     * schedules can invent intervening boundaries and replay a full lookback on off-cadence
-     * wake-ups. Monthly addition starts from the original anchor (Jan 31 → Feb 28 → Mar 31).
-     */
-    private fun cadenceBoundary(entry: ScheduledProfileEntry, nowMillis: Long, next: Boolean): Instant? {
-        val now = Instant.ofEpochMilli(nowMillis)
+    private data class CadenceCalendar(val today: LocalDate, val anchor: LocalDate, val index: Long)
+
+    private fun cadenceCalendar(entry: ScheduledProfileEntry, now: Instant): CadenceCalendar {
         val today = now.atZone(entry.zone).toLocalDate()
         val savedAnchor = LocalDate.ofEpochDay(entry.anchorEpochDay)
         val anchor = if (entry.cadenceUnit == ScheduledProfileCadenceUnit.WEEK) {
@@ -455,20 +451,54 @@ object ScheduledProfileOccurrenceMath {
             ScheduledProfileCadenceUnit.MONTH -> ChronoUnit.MONTHS.between(YearMonth.from(anchor), YearMonth.from(today))
         }
         val stride = entry.cadenceValue.toLong()
-        var index = Math.floorDiv(elapsed, stride).coerceAtLeast(0)
-        fun occurrence(index: Long): Instant {
-            val offset = index * stride
-            val day = when (entry.cadenceUnit) {
-                ScheduledProfileCadenceUnit.DAY -> anchor.plusDays(offset)
-                ScheduledProfileCadenceUnit.WEEK -> anchor.plusWeeks(offset)
-                ScheduledProfileCadenceUnit.MONTH -> anchor.plusMonths(offset)
-            }
-            return day.atTime(entry.hour, entry.minute).atZone(entry.zone).toInstant()
+        return CadenceCalendar(today, anchor, Math.floorDiv(elapsed, stride).coerceAtLeast(0))
+    }
+
+    private fun cadenceDay(entry: ScheduledProfileEntry, anchor: LocalDate, index: Long): LocalDate {
+        val offset = index * entry.cadenceValue.toLong()
+        return when (entry.cadenceUnit) {
+            ScheduledProfileCadenceUnit.DAY -> anchor.plusDays(offset)
+            ScheduledProfileCadenceUnit.WEEK -> anchor.plusWeeks(offset)
+            ScheduledProfileCadenceUnit.MONTH -> anchor.plusMonths(offset)
         }
-        val candidate = occurrence(index)
-        if (next && !candidate.isAfter(now)) index++
-        if (!next && candidate.isAfter(now)) index--
+    }
+
+    private fun cadenceTime(entry: ScheduledProfileEntry, day: LocalDate): Instant =
+        day.atTime(entry.hour, entry.minute).atZone(entry.zone).toInstant()
+
+    /**
+     * One anchored calendar calculation for arming and due evaluation. Otherwise every-N
+     * schedules can invent intervening boundaries and replay a full lookback on off-cadence
+     * wake-ups. Monthly addition starts from the original anchor (Jan 31 → Feb 28 → Mar 31).
+     */
+    private fun cadenceBoundary(entry: ScheduledProfileEntry, nowMillis: Long, next: Boolean): Instant? {
+        val now = Instant.ofEpochMilli(nowMillis)
+        val (_, anchor, current) = cadenceCalendar(entry, now)
+        fun occurrence(index: Long) = cadenceTime(entry, cadenceDay(entry, anchor, index))
+        val candidate = occurrence(current)
+        val index = when {
+            next && !candidate.isAfter(now) -> current + 1
+            !next && candidate.isAfter(now) -> current - 1
+            else -> current
+        }
         return index.takeIf { it >= 0 }?.let(::occurrence)
+    }
+
+    internal data class CadenceComparison(
+        val today: Long,
+        val candidates: List<Pair<Long, Long>?>,
+        val latest: Long?,
+    )
+
+    internal fun cadenceComparison(entry: ScheduledProfileEntry, nowMillis: Long): CadenceComparison {
+        val (today, anchor, current) = cadenceCalendar(entry, Instant.ofEpochMilli(nowMillis))
+        val candidates = ((current - 1)..(current + 1)).map { index ->
+            if (index < 0) null else {
+                val day = cadenceDay(entry, anchor, index)
+                day.toEpochDay() to cadenceTime(entry, day).toEpochMilli()
+            }
+        }
+        return CadenceComparison(today.toEpochDay(), candidates, cadenceBoundary(entry, nowMillis, next = false)?.toEpochMilli())
     }
 
 }

@@ -255,6 +255,7 @@ class ScheduledProfileScheduler @Inject constructor(
     private fun nextOccurrence(entry: ScheduledProfileEntry): Instant? {
         val now = System.currentTimeMillis()
         val next = ScheduledProfileOccurrenceMath.nextOccurrences(entry, now)
+        ScheduledProfileRefreshShadow.observeCadence(context, entry, now, next.completed)
         ScheduledProfileRefreshShadow.observe(context, entry, now,
             ScheduledProfileOccurrenceMath.RefreshObservation.Next(next.refresh))
         return next.earliest
