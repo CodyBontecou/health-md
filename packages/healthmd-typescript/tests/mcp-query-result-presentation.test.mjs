@@ -5,13 +5,17 @@ import test from 'node:test';
 import { losslessJson } from '../dist/encoding/json.js';
 import { canonical } from '../dist/desktop/internal/native-query.js';
 import { presentQueryToolResult } from '../dist/desktop/internal/query-tool-result.js';
-import { replayQueryResult } from '../dist/desktop/internal/query-result-replay.mjs';
+import { compareNativeQueryResult, replayQueryResult } from '../dist/desktop/internal/query-result-replay.mjs';
 
 const fixture = readFileSync(new URL('./fixtures/mcp-query-result-native-v1.json', import.meta.url));
 assert.equal(createHash('sha256').update(fixture).digest('hex'),
   '36b2a0953d9d0be5743b63f490b3bf772b6f8a1bc05df67071b94ebe6956e692');
 const { cases } = JSON.parse(fixture);
 assert.equal(cases.length, 20);
+
+const independentFrame = { role: 'mcp_query_result_replay', version: 2, operation: 'healthmd_query', apps: false };
+const requiresLegacy = { requiresLegacyQueryVerdict: true };
+const jsonOptions = { maximumBytes: 4096, yieldToHost: async () => {} };
 
 for (const fixture of cases) {
   test('native MCP query presentation matches ' + fixture.name, async () => {
@@ -52,7 +56,42 @@ test('query replay builds the exact native chart image block', async () => {
     { text: 'History: legacy/unassessed. Completed capture and empty results do not prove full history.', type: 'text' },
   ], isError: false });
   assert.deepEqual(await replayQueryResult({
-    role: 'mcp_query_result_replay', version: 1, operation: 'healthmd_metric_chart',
-    apps: false, isError: false, receipt: Buffer.from(page).toString('base64'),
+    ...independentFrame, operation: 'healthmd_metric_chart', receipt: Buffer.from(page).toString('base64'),
   }), { resultBytes: Buffer.byteLength(native), resultSha256: createHash('sha256').update(native).digest('hex') });
+});
+
+test('independent query replay classifies known native receipts and asks for the verdict on opaque values', async () => {
+  const cancellation = {
+    error: 'healthmd_request_cancelled', status: 'cancelled', operation_outcome: 'cancelled',
+    message: 'The transient health query waiter was cancelled.',
+  };
+  const backend = { error: 'synthetic_unavailable', message: 'Synthetic source unavailable' };
+  const success = { schema: 'healthmd.query_response', schema_version: 1 };
+  for (const [value, isError] of [
+    [success, false], [{ ...success, schema: 'healthmd.mcp_query_pages', pages: [] }, false],
+    [backend, true], [cancellation, true],
+    [{ ...backend, job_id: '00000000-0000-4000-8000-000000000001', wake_window_seconds: 10 }, true],
+    [{ ...backend, error: cancellation.error }], [{ ...cancellation, status: 'accepted' }],
+    [{ ...backend, wake_window_seconds: -1 }], [{ ...backend, job_id: 'invalid' }],
+    [{ ...backend, extra: true }], [{ ...success, error: 'opaque' }], [{ synthetic: 'opaque' }], [null],
+  ]) {
+    const frame = { ...independentFrame, receipt: Buffer.from(JSON.stringify(value)).toString('base64') };
+    assert.deepEqual(await replayQueryResult(frame), isError === undefined ? requiresLegacy :
+      await replayQueryResult({ ...frame, version: 1, isError }));
+    await assert.rejects(replayQueryResult({ ...frame, isError: false }));
+  }
+});
+
+test('OAuth query observation independently detects a conflicting native verdict', async () => {
+  for (const [receipt, isError, expected] of [
+    [{ schema: 'healthmd.query_response', schema_version: 1 }, true, 'mismatch'],
+    [{ error: 'synthetic_unavailable', message: 'Synthetic source unavailable' }, false, 'mismatch'],
+    [{ synthetic: 'opaque' }, false, 'match'],
+  ]) {
+    const parsed = await losslessJson.parse(Buffer.from(JSON.stringify(receipt)), jsonOptions);
+    assert.equal(parsed.ok, true);
+    const native = await presentQueryToolResult(parsed.value, { isError, apps: true });
+    assert.equal(await compareNativeQueryResult('healthmd_query', true, native, { requested: false }), expected);
+    assert.equal(await compareNativeQueryResult('healthmd_query', true, native, { requested: true }), 'unavailable');
+  }
 });

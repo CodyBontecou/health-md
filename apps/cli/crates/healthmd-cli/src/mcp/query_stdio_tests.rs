@@ -76,6 +76,11 @@ impl HealthDataBackend for Fixture {
                 "synthetic_unavailable",
                 "Synthetic source unavailable",
             )),
+            Some("coverage") => Err(BackendError::new(
+                "healthmd_request_cancelled",
+                "Synthetic query cancelled",
+            )),
+            Some("workout_sleep_alignment") => Ok(json!({"synthetic":"opaque legacy reply"})),
             operation => panic!("unexpected synthetic query: {operation:?}"),
         }
     }
@@ -174,7 +179,7 @@ async fn frozen_comparison_admits_only_the_pinned_wire_pair_and_apps_mode() {
 #[ignore = "requires a pinned private installed preview"]
 async fn sealed_query_comparison_follows_identical_local_stdio_deliveries() {
     exercise_sealed_query_comparison(StdioSurface::LocalDirect).await;
-    println!("Six sealed query observations matched native stdio deliveries.");
+    println!("Ten sealed query observations matched native stdio deliveries.");
 }
 
 #[tokio::test]
@@ -182,7 +187,7 @@ async fn sealed_query_comparison_follows_identical_local_stdio_deliveries() {
 async fn sealed_read_only_query_comparison_preserves_native_admission_and_delivery() {
     exercise_sealed_query_comparison(StdioSurface::ReadOnly).await;
     println!(
-        "Six sealed LocalReadOnly query observations matched; the 13-tool profile refused pairing and export calls."
+        "Ten sealed LocalReadOnly query observations matched; the 13-tool profile refused pairing and export calls."
     );
 }
 
@@ -224,6 +229,10 @@ async fn exercise_sealed_query_comparison(surface: StdioSurface) {
                     } else { json!({}) }
                 }), false),
                 ("tools/list", json!({}), false),
+                ("tools/call", json!({"name":"healthmd_coverage","arguments":{
+                    "dates":dates,"metrics":{"type":"explicit","metric_ids":["steps"]}
+                }}), true),
+                ("tools/call", json!({"name":"healthmd_training_alignment","arguments":{"dates":dates}}), true),
             ].into_iter().enumerate() {
                 let frame = json!({"jsonrpc":"2.0","id":id,"method":method,"params":params}).to_string();
                 let expected = baseline.handle(&frame, CancellationToken::new()).await.unwrap();
@@ -233,7 +242,7 @@ async fn exercise_sealed_query_comparison(surface: StdioSurface) {
                 let reply: Value = serde_json::from_str(&wire).unwrap();
                 if observed {
                     let result = &reply["result"];
-                    assert_eq!(result["isError"], id == 3);
+                    assert_eq!(result["isError"], matches!(id, 3 | 8));
                     if id == 1 {
                         assert_eq!(result.get("structuredContent").is_some(), apps);
                         assert_eq!(result["content"][1]["type"] == "image", !apps);
@@ -241,6 +250,14 @@ async fn exercise_sealed_query_comparison(surface: StdioSurface) {
                     if id == 2 {
                         let page: Value = serde_json::from_str(result["content"][0]["text"].as_str().unwrap()).unwrap();
                         assert_eq!(page["pages"].as_array().unwrap().len(), 2);
+                    }
+                    if id == 8 || id == 9 {
+                        let receipt: Value = serde_json::from_str(result["content"][0]["text"].as_str().unwrap()).unwrap();
+                        if id == 8 {
+                            assert_eq!(receipt["operation_outcome"], "cancelled");
+                        } else {
+                            assert_eq!(receipt, json!({"synthetic":"opaque legacy reply"}));
+                        }
                     }
                     assert_eq!(reports.recv().await, Some(ResultComparison::Match), "request {id}, Apps {apps}");
                 } else {
@@ -259,7 +276,7 @@ async fn exercise_sealed_query_comparison(surface: StdioSurface) {
                 }
             }
             if surface == StdioSurface::ReadOnly {
-                let frame = r#"{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"healthmd_pairing_start","arguments":{}}}"#;
+                let frame = r#"{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"healthmd_pairing_start","arguments":{}}}"#;
                 let expected = baseline
                     .handle(frame, CancellationToken::new())
                     .await
@@ -284,6 +301,6 @@ async fn exercise_sealed_query_comparison(surface: StdioSurface) {
         })
         .await
         .unwrap();
-        assert_eq!(backend.calls.load(Ordering::Relaxed), 4);
+        assert_eq!(backend.calls.load(Ordering::Relaxed), 6);
     }
 }

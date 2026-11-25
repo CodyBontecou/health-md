@@ -88,19 +88,38 @@ async fn compare_result(
         "resultSha256": format!("{:x}", Sha256::digest(&bytes)),
     });
 
-    let frame = match kind {
-        // Version 2 lets the sealed presenter derive isError from the settled receipt.
-        StdioResultKind::Export => json!({
-            "version":2, "role":"mcp_export_result_replay", "operation":operation, "apps":apps,
-            "receipt":STANDARD.encode(receipt),
-        }),
+    let role = match kind {
+        StdioResultKind::Export => "mcp_export_result_replay",
         #[cfg(unix)]
-        StdioResultKind::Query => json!({
-            "version":1, "role":"mcp_query_result_replay", "operation":operation, "apps":apps,
-            "isError":native["isError"], "receipt":STANDARD.encode(receipt),
-        }),
+        StdioResultKind::Query => "mcp_query_result_replay",
     };
-    match replay(installation, frame, cancellation).await {
+    let frame = json!({
+        "version":2, "role":role, "operation":operation, "apps":apps,
+        "receipt":STANDARD.encode(receipt),
+    });
+    let observed = replay(installation, frame, cancellation).await;
+    // An opaque query value can carry either native outcome. Compare its presentation
+    // with the legacy frame only when the sealed presenter explicitly requests it.
+    #[cfg(unix)]
+    let observed = match observed {
+        Ok(value)
+            if matches!(kind, StdioResultKind::Query)
+                && value == json!({"requiresLegacyQueryVerdict": true})
+                && !cancellation.is_cancelled() =>
+        {
+            replay(
+                installation,
+                json!({
+                    "version":1, "role":role, "operation":operation, "apps":apps,
+                    "receipt":STANDARD.encode(receipt), "isError":native["isError"],
+                }),
+                cancellation,
+            )
+            .await
+        }
+        result => result,
+    };
+    match observed {
         Ok(_) if cancellation.is_cancelled() => Skipped,
         Ok(observed) if observed == expected => Match,
         Ok(_) => Mismatch,

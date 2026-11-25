@@ -1,5 +1,7 @@
 import type { JsonValue } from '../../encoding/types.js';
+import { exactScalars } from '../../encoding/numbers.js';
 import { compareStrings } from '../../encoding/utf8.js';
+import { uuidPattern } from './cli-option-parser.js';
 import { field, object, string, text, textBlock, toolResult, legacyHistory, versionOne } from './mcp-tool-result.js';
 
 const invalidHistory = 'History: invalid supplied evidence; historical access is unverified.';
@@ -10,6 +12,30 @@ export function isMcpQueryReceipt(value: JsonValue): boolean {
   const schema = string(field(value, 'schema'));
   return versionOne(field(value, 'schema_version')) &&
     (schema === 'healthmd.query_response' || schema === 'healthmd.mcp_query_pages');
+}
+
+/** Classify known native receipt shapes. Opaque backend values still need the native outcome. */
+export function queryToolIsError(value: JsonValue): boolean | undefined {
+  const error = field(value, 'error');
+  if (isMcpQueryReceipt(value)) return error === undefined ? false : undefined;
+  if (value.kind !== 'object' || error?.kind !== 'string') return undefined;
+  const message = string(field(value, 'message'));
+  if (error.value === 'healthmd_request_cancelled') {
+    if (value.entries.length === 4 && message === 'The transient health query waiter was cancelled.' &&
+        string(field(value, 'status')) === 'cancelled' &&
+        string(field(value, 'operation_outcome')) === 'cancelled') return true;
+    return undefined;
+  }
+  if (message === undefined) return undefined;
+  const jobId = field(value, 'job_id');
+  const wakeWindow = field(value, 'wake_window_seconds');
+  if (value.entries.length !== 2 + Number(jobId !== undefined) + Number(wakeWindow !== undefined)) return undefined;
+  if (jobId !== undefined && (jobId.kind !== 'string' || uuidPattern.exec(jobId.value)?.[0] !== jobId.value)) {
+    return undefined;
+  }
+  if (wakeWindow !== undefined && (wakeWindow.kind !== 'number' ||
+      exactScalars.parseSerdeNumber(wakeWindow.lexeme)?.representation !== 'unsigned_integer')) return undefined;
+  return true;
 }
 
 function historyDisclosure(page: JsonValue): string {
