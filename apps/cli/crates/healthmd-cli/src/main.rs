@@ -35,6 +35,13 @@ mod installed_oauth_discovery_shadow;
     any(
         all(target_os = "macos", target_arch = "aarch64"),
         all(
+            target_os = "macos",
+            target_arch = "x86_64",
+            healthmd_installed_mcp_query_result_macos_x64_fixture,
+            feature = "private-mcp-encrypted-fixture",
+            healthmd_installed_mcp_query_plan_fixture
+        ),
+        all(
             target_os = "linux",
             target_env = "gnu",
             any(target_arch = "aarch64", target_arch = "x86_64"),
@@ -1320,6 +1327,13 @@ fn main() -> ExitCode {
         any(
             all(target_os = "macos", target_arch = "aarch64"),
             all(
+                target_os = "macos",
+                target_arch = "x86_64",
+                healthmd_installed_mcp_query_result_macos_x64_fixture,
+                feature = "private-mcp-encrypted-fixture",
+                healthmd_installed_mcp_query_plan_fixture
+            ),
+            all(
                 target_os = "linux",
                 target_env = "gnu",
                 any(target_arch = "aarch64", target_arch = "x86_64"),
@@ -1730,6 +1744,13 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
             any(
                 all(target_os = "macos", target_arch = "aarch64"),
                 all(
+                    target_os = "macos",
+                    target_arch = "x86_64",
+                    healthmd_installed_mcp_query_result_macos_x64_fixture,
+                    feature = "private-mcp-encrypted-fixture",
+                    healthmd_installed_mcp_query_plan_fixture
+                ),
+                all(
                     target_os = "linux",
                     target_env = "gnu",
                     any(target_arch = "aarch64", target_arch = "x86_64"),
@@ -1750,6 +1771,13 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
         #[cfg(not(all(
             any(
                 all(target_os = "macos", target_arch = "aarch64"),
+                all(
+                    target_os = "macos",
+                    target_arch = "x86_64",
+                    healthmd_installed_mcp_query_result_macos_x64_fixture,
+                    feature = "private-mcp-encrypted-fixture",
+                    healthmd_installed_mcp_query_plan_fixture
+                ),
                 all(
                     target_os = "linux",
                     target_env = "gnu",
