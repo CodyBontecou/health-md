@@ -7,6 +7,7 @@ import {
 import type {
   AutomationSentenceToken,
 } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-sentence';
+import { projectAutomationOutputChoices } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-output-choices';
 import fixture from '../../../../packages/healthmd-typescript/tests/fixtures/automation-sentence-native-v1.json';
 
 const cases = [0, 4, 5, 8, 11] as const;
@@ -21,6 +22,26 @@ const actionLabels = {
 
 function AutomationSentenceFixture() {
   const [selected, setSelected] = useState('');
+  const [savedCsv, setSavedCsv] = useState(false);
+  const labels = {
+    formats: { markdown: 'Markdown', csv: 'CSV' },
+    noteUpdate: 'update my daily note',
+    noteLeave: 'leave daily notes alone',
+  };
+  const summary = projectAutomationOutputChoices({
+    mode: 'formatted', style: 'summary', formats: ['markdown'], selectedMetrics: 8,
+    availableMetrics: 8, dailyNoteEnabled: false, labels: { ...labels, metrics: '8 metrics' },
+  });
+  const composer = projectAutomationOutputChoices({
+    mode: 'formatted', style: 'composer', formats: savedCsv ? ['csv', 'markdown'] : ['markdown'],
+    selectedMetrics: 7, availableMetrics: 8, dailyNoteEnabled: true, labels: { ...labels, metrics: '7 metrics' },
+  });
+  const summarySegments = summary && projectAutomationSentence(
+    'Write to {where}[ · {metrics}][ as {formats}][ and {note}].', { where: 'Fixture folder', ...summary },
+  );
+  const composerSegments = composer && projectAutomationSentence(
+    'Write {metrics} as {formats} and {note}.', composer,
+  );
   return (
     <ScrollView contentContainerStyle={styles.fixture} contentInsetAdjustmentBehavior="automatic">
       {cases.map(index => {
@@ -42,6 +63,17 @@ function AutomationSentenceFixture() {
           />
         );
       })}
+      {summarySegments && <AutomationSentence segments={summarySegments} direction="ltr"
+        testID="output-summary" style={styles.sentence} />}
+      {composerSegments && <AutomationSentence segments={composerSegments} direction="ltr"
+        testID="output-composer" style={styles.sentence} editing={{
+          actionLabels,
+          onChoice: token => {
+            setSelected(`output/${token}`);
+            // Simulate the format page saving a new settings snapshot for the fixture.
+            if (token === 'formats') setSavedCsv(true);
+          },
+        }} />}
       <Text testID="sentence-selection">{selected}</Text>
     </ScrollView>
   );

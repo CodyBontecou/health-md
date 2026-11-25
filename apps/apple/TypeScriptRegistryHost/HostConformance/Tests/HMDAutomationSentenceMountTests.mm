@@ -89,6 +89,22 @@ static BOOL performAction(UIAccessibilityCustomAction *action)
   return [XCTWaiter waitForExpectations:@[ready] timeout:15] == XCTWaiterResultCompleted;
 }
 
+- (NSArray *)fixtureCases:(NSString *)name expectedPin:(NSString *)expectedPin
+{
+  NSURL *url = [[NSBundle bundleForClass:self.class] URLForResource:name withExtension:@"json"];
+  NSData *data = url ? [NSData dataWithContentsOfURL:url] : nil;
+  XCTAssertTrue(data.length > 0 && data.length <= 32 * 1024);
+  if (!data || data.length > 32 * 1024) return nil;
+  unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+  CC_SHA256(data.bytes, (CC_LONG)data.length, digest);
+  NSMutableString *pin = [NSMutableString new];
+  for (unsigned char byte : digest) [pin appendFormat:@"%02x", byte];
+  XCTAssertEqualObjects(pin, expectedPin);
+  if (![pin isEqual:expectedPin]) return nil;
+  NSDictionary *frozen = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+  return frozen[@"cases"];
+}
+
 - (void)testMountedSentencePreservesNativeTextAndAccessibleChoiceIdentity
 {
   XCTAssertTrue(NSThread.isMainThread);
@@ -102,21 +118,13 @@ static BOOL performAction(UIAccessibilityCustomAction *action)
   NSURL *bundleURL = [tests URLForResource:asset withExtension:@"js"];
   XCTAssertTrue(bundleURL.isFileURL);
   XCTAssertNil([NSBundle.mainBundle URLForResource:asset withExtension:@"js"]);
-  NSURL *fixture = [tests URLForResource:@"automation-sentence-native-v1" withExtension:@"json"];
-  NSData *data = fixture ? [NSData dataWithContentsOfURL:fixture] : nil;
-  XCTAssertNotNil(data);
-  if (!bundleURL.isFileURL || !data) return;
-  unsigned char digest[CC_SHA256_DIGEST_LENGTH];
-  CC_SHA256(data.bytes, (CC_LONG)data.length, digest);
-  NSMutableString *pin = [NSMutableString new];
-  for (unsigned char byte : digest) [pin appendFormat:@"%02x", byte];
-  NSString *expectedPin = @"d6c42ecf8068a0eff01388e6cbf0ab92470331900b0fba9b8d01c65ab142af0c";
-  XCTAssertEqualObjects(pin, expectedPin);
-  if (![pin isEqual:expectedPin]) return;
-  NSDictionary *frozen = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
-  NSArray *cases = frozen[@"cases"];
+  NSArray *cases = [self fixtureCases:@"automation-sentence-native-v1"
+                          expectedPin:@"d6c42ecf8068a0eff01388e6cbf0ab92470331900b0fba9b8d01c65ab142af0c"];
+  NSArray *outputCases = [self fixtureCases:@"automation-output-choices-native-v1"
+                                expectedPin:@"a6e56898f91d4684f58a8ee57fdde8988c30b4a5f05b1a9ed9f17457262057fc"];
   XCTAssertEqual(cases.count, 15u);
-  if (cases.count != 15) return;
+  XCTAssertEqual(outputCases.count, 192u);
+  if (!bundleURL.isFileURL || cases.count != 15 || outputCases.count != 192) return;
 
   BOOL windowReady = [self waitForMountedCondition:^{ return conformanceWindow() != nil; }];
   XCTAssertTrue(windowReady);
@@ -173,6 +181,7 @@ static BOOL performAction(UIAccessibilityCustomAction *action)
     XCTAssertTrue([self waitForMountedCondition:^{
       return [paragraph(root, @"sentence-selection").attributedText.string isEqual:@"8/when"];
     }]);
+    [self verifyMountedOutput:outputCases root:root];
   } @finally {
     [root removeFromSuperview];
     if ([root isKindOfClass:RCTSurfaceHostingProxyRootView.class]) {
@@ -182,5 +191,51 @@ static BOOL performAction(UIAccessibilityCustomAction *action)
     // The factory's delegate is weak. Keep it alive through surface teardown.
     delegate.fixtureURL = nil;
   }
+}
+
+- (void)verifyMountedOutput:(NSArray *)cases root:(UIView *)root
+{
+  NSArray *defaults = cases[10];
+  XCTAssertEqualObjects(defaults[4], (@[NSNull.null, NSNull.null, NSNull.null]));
+  XCTAssertEqualObjects(defaults[4], defaults[5]);
+  XCTAssertTrue([self waitForMountedCondition:^{
+    return [paragraph(root, @"output-summary").attributedText.string isEqual:@"Write to Fixture folder."];
+  }]);
+  RCTParagraphComponentView *summary = paragraph(root, @"output-summary");
+  XCTAssertEqualObjects(summary.accessibilityLabel, @"Write to Fixture folder.");
+  XCTAssertEqual(summary.accessibilityCustomActions.count, 0u);
+
+  NSArray *before = cases[105];
+  NSArray *after = cases[153];
+  XCTAssertEqualObjects(before[4], before[5]);
+  XCTAssertEqualObjects(after[4], after[5]);
+  NSArray *initialOutput = before[4];
+  NSArray *refreshedOutput = after[4];
+  NSString *initialText = [NSString stringWithFormat:@"Write %@ as %@ and %@.",
+                           initialOutput[0], initialOutput[1], initialOutput[2]];
+  NSString *refreshedText = [NSString stringWithFormat:@"Write %@ as %@ and %@.",
+                             refreshedOutput[0], refreshedOutput[1], refreshedOutput[2]];
+  BOOL mounted = [self waitForMountedCondition:^{
+    return [paragraph(root, @"output-composer").attributedText.string isEqual:initialText];
+  }];
+  XCTAssertTrue(mounted);
+  if (!mounted) return;
+  RCTParagraphComponentView *composer = paragraph(root, @"output-composer");
+  XCTAssertEqualObjects(composer.accessibilityLabel, initialText);
+  XCTAssertEqual(editableRanges(composer.attributedText), 3u);
+  NSArray *names = [composer.accessibilityCustomActions valueForKey:@"name"];
+  XCTAssertEqualObjects(names, (@[@"Edit metrics", @"Edit formats", @"Edit note"]));
+  UIAccessibilityCustomAction *formats = nil;
+  for (UIAccessibilityCustomAction *action in composer.accessibilityCustomActions) {
+    if ([action.name isEqual:@"Edit formats"]) formats = action;
+  }
+  XCTAssertTrue(performAction(formats));
+  XCTAssertTrue([self waitForMountedCondition:^{
+    return [paragraph(root, @"output-composer").attributedText.string isEqual:refreshedText] &&
+           [paragraph(root, @"sentence-selection").attributedText.string isEqual:@"output/formats"];
+  }]);
+  RCTParagraphComponentView *refreshed = paragraph(root, @"output-composer");
+  XCTAssertEqualObjects(refreshed.accessibilityLabel, refreshedText);
+  XCTAssertEqualObjects([refreshed.accessibilityCustomActions valueForKey:@"name"], names);
 }
 @end

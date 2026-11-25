@@ -53,6 +53,7 @@ s.test_spec 'HostConformance' do |test|
       '$(PODS_TARGET_SRCROOT)/../typescript-runtime/fixtures/automation-sentence.tsx',
       '$(PODS_TARGET_SRCROOT)/../../../packages/healthmd-typescript/mobile/AutomationSentence.tsx',
       '$(PODS_TARGET_SRCROOT)/../../../packages/healthmd-typescript/src/operations/internal/automation-sentence.ts',
+      '$(PODS_TARGET_SRCROOT)/../../../packages/healthmd-typescript/src/operations/internal/automation-output-choices.ts',
       '$(PODS_TARGET_SRCROOT)/../../../packages/healthmd-typescript/tests/fixtures/automation-sentence-native-v1.json'
     ],
     :output_files => ['$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-automation-sentence-ui.ios.js']

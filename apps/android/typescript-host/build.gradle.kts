@@ -281,13 +281,15 @@ if (syntheticAutomationSentenceUi) {
         inputs.files(fileTree(runtime) { include("fixtures/**", "*.cjs", "package*.json", "tsconfig.fixture.json") })
         inputs.files(fileTree(typescriptPackage) {
             include("mobile/**", "src/operations/internal/automation-sentence.ts",
-                "tests/fixtures/automation-sentence-native-v1.json")
+                "src/operations/internal/automation-output-choices.ts",
+                "tests/fixtures/automation-sentence-native-v1.json", "tests/fixtures/automation-output-choices-native-v1.json")
         })
         outputs.dir(surfaceAssets)
         doFirst {
             val directory = surfaceAssets.get().asFile
             directory.mkdirs()
             sentenceFixture.asFile.copyTo(directory.resolve(sentenceFixture.asFile.name), overwrite = true)
+            outputChoicesFixture.asFile.copyTo(directory.resolve(outputChoicesFixture.asFile.name), overwrite = true)
         }
         commandLine("npm", "run", "bundle:sentence-fixture", "--", "--platform", "android", "--out",
             surfaceAssets.get().file("healthmd-automation-sentence-ui.android.js").asFile.absolutePath)
