@@ -15,6 +15,12 @@ const hyphenatedUuid = "[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
 export const uuidPattern = new RegExp(
   `^(?:[0-9a-fA-F]{32}|${hyphenatedUuid}|\\{${hyphenatedUuid}\\}|urn:uuid:${hyphenatedUuid})$`,
 );
+
+/** Convert an already validated CLI UUID to its canonical form. */
+export function normalizeUuid(value: string): string {
+  const digits = value.replace(/^(?:urn:uuid:|\{)|\}$|-/gu, "").toLowerCase();
+  return digits.replace(/^(........)(....)(....)(....)(............)$/u, "$1-$2-$3-$4-$5");
+}
 const globalFlags: readonly (readonly [string, ValueCheck | undefined])[] = [
   ["--port", value => unsignedIntegerError(value, "65535")],
   ["--device", value => uuidPattern.test(value) ? undefined : "value_validation"],

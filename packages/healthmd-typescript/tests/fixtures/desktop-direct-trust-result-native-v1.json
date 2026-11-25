@@ -1,0 +1,172 @@
+{
+  "cases": [
+    {
+      "name": "unpair-success",
+      "view": {
+        "command": "unpair",
+        "deviceId": "0b000000-0000-4000-8000-000000000003",
+        "outcome": "success"
+      },
+      "exit": 0,
+      "json": {
+        "bytes": 203,
+        "sha256": "d22c4887b676e2a36952fcdd3cf81243f2ad369eb3c5c433e410cfcfba8ca88d"
+      },
+      "human": {
+        "bytes": 187,
+        "sha256": "264c1ad63edddb6b6a190b593e3482162088ccf5d970281d2ba52daac3a99cb4"
+      },
+      "color": {
+        "bytes": 213,
+        "sha256": "f9d65cd94718da0bed31850d320c9dab8e606855d9b7c4809dcf178412885194"
+      }
+    },
+    {
+      "name": "unpair-absent",
+      "view": {
+        "command": "unpair",
+        "deviceId": "0b000000-0000-4000-8000-000000000099",
+        "outcome": "direct_device_not_found"
+      },
+      "exit": 1,
+      "json": {
+        "bytes": 626,
+        "sha256": "061f02593bcbbd33d9f6447fd1cc2dd0d11154f4983f91f26f75aaf0021d0126"
+      },
+      "human": {
+        "bytes": 487,
+        "sha256": "46f0b04253b6f0d8d1e5d2d3e87a224a93c5f813f9bb532a345d6b427d5a0d2b"
+      },
+      "color": {
+        "bytes": 580,
+        "sha256": "c7c12e0965bff7295831332e951753894c502a440dda99f5dd6da2ee81717a80"
+      }
+    },
+    {
+      "name": "unpair-invalid",
+      "view": {
+        "command": "unpair",
+        "deviceId": "0b000000-0000-4000-8000-000000000003",
+        "outcome": "direct_trust_invalid"
+      },
+      "exit": 1,
+      "json": {
+        "bytes": 626,
+        "sha256": "82d96ff6d203d23cf68afa5d6e788f425b0d1b95fb69dbd79eeb89e7c21294ad"
+      },
+      "human": {
+        "bytes": 481,
+        "sha256": "b3e97e8bac09396ddd045754c1f3f76ddae690e1bc19ab8f0ae827a4801b5da0"
+      },
+      "color": {
+        "bytes": 574,
+        "sha256": "fcd4d3ab0a269495749de57586d609ac3e73e41cf2fccd10a91684bacd67c572"
+      }
+    },
+    {
+      "name": "unpair-unavailable",
+      "view": {
+        "command": "unpair",
+        "deviceId": "0b000000-0000-4000-8000-000000000003",
+        "outcome": "direct_storage_unavailable"
+      },
+      "exit": 1,
+      "json": {
+        "bytes": 608,
+        "sha256": "29c0d6dd49251cddbea127397916e9a89f4112f814edb6264726d64d0ba9df99"
+      },
+      "human": {
+        "bytes": 475,
+        "sha256": "7df86205ac0ef6bdcbebd112f6372a9e5491a1f8c96a40720f4bfb2378467b2e"
+      },
+      "color": {
+        "bytes": 568,
+        "sha256": "61cf334d2cf34a0e8d4c55c0ab753988138eee45b4ccf0d22f9ebaf7c2f061c5"
+      }
+    },
+    {
+      "name": "unpair-unknown",
+      "view": {
+        "command": "unpair",
+        "deviceId": "0b000000-0000-4000-8000-000000000003",
+        "outcome": "direct_storage_outcome_unknown"
+      },
+      "exit": 1,
+      "json": {
+        "bytes": 639,
+        "sha256": "ad8c331bb8e1396b43aa6d2f292502578144280fe9353161a3b4198dd61e0565"
+      },
+      "human": {
+        "bytes": 514,
+        "sha256": "32e120ce32217d2dc220cbf4f516d89aff9dce34d517493e86afdd00441e7238"
+      },
+      "color": {
+        "bytes": 607,
+        "sha256": "3bf0c58d3a40833056037c3990ddf15a4c5076780fd68c00cb4e7a7343acb725"
+      }
+    },
+    {
+      "name": "reset-success",
+      "view": {
+        "command": "reset-trust",
+        "deviceId": null,
+        "outcome": "success"
+      },
+      "exit": 0,
+      "json": {
+        "bytes": 145,
+        "sha256": "78f5ddb7bc7808236e27feaa966f116d02434071ea5df30dd87a27a6601c7acb"
+      },
+      "human": {
+        "bytes": 136,
+        "sha256": "e8af82883754056dd18f012a156f22be7e83fb3152dfedb79dd6edf4ecd92c0f"
+      },
+      "color": {
+        "bytes": 162,
+        "sha256": "8548f54d48e0efddef1e4e6cc5394cd453b901d2abed062081864fb8c8cfcb09"
+      }
+    },
+    {
+      "name": "reset-unavailable",
+      "view": {
+        "command": "reset-trust",
+        "deviceId": null,
+        "outcome": "direct_storage_unavailable"
+      },
+      "exit": 1,
+      "json": {
+        "bytes": 618,
+        "sha256": "08ea1d44e333f5f535b8380d53beca1b2ee3e08fa3021f7c0bdfa0762f6b2b3c"
+      },
+      "human": {
+        "bytes": 485,
+        "sha256": "218c249ecabf965a49b51626e2221f54fc29ca715ffcec949abcc6f2e73c12f5"
+      },
+      "color": {
+        "bytes": 578,
+        "sha256": "59e7780674bbc1cc031a0d3716516cdbaec52aae4c08cc33f7c400cdc4f4cb85"
+      }
+    },
+    {
+      "name": "reset-unknown",
+      "view": {
+        "command": "reset-trust",
+        "deviceId": null,
+        "outcome": "direct_storage_outcome_unknown"
+      },
+      "exit": 1,
+      "json": {
+        "bytes": 649,
+        "sha256": "b910f5fff8db581611005e68f015c8b663ea3eb06d15a3f175058a05658e6ec4"
+      },
+      "human": {
+        "bytes": 524,
+        "sha256": "5b18b1585ecd984d217f8a5f71fa34b9ecfaffd03980da1d650467903b0b4ef4"
+      },
+      "color": {
+        "bytes": 617,
+        "sha256": "be623933a4c08dc8ece0b253cae2a1b2d476d8df2299c4ceaee5b250b58ec05e"
+      }
+    }
+  ]
+}

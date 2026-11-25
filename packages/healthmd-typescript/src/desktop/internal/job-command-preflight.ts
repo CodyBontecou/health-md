@@ -1,6 +1,6 @@
 import { jobGuidance, jobHelp } from "../../generated/cli-job-commands.js";
 import { writeDesktopJson, type DesktopOutput } from "../json.js";
-import { messages, parseScope, rootCommands, unsignedIntegerError, uuidPattern, type ParserError } from "./cli-option-parser.js";
+import { messages, normalizeUuid, parseScope, rootCommands, unsignedIntegerError, uuidPattern, type ParserError } from "./cli-option-parser.js";
 import { renderGuidance, writeCliError } from "./structured-presentation.js";
 import type { BoundResumeRequest } from "./direct-resume.js";
 
@@ -34,11 +34,6 @@ type NativeJobRequest =
   | { readonly kind: "source"; readonly human: boolean }
   | { readonly kind: "job" | "cancel"; readonly jobId: string; readonly human: boolean }
   | ({ readonly kind: "resume" } & BoundResumeRequest);
-
-function normalizeJobId(job: string): string {
-  const digits = job.replace(/^(?:urn:uuid:|\{)|\}$|-/gu, "").toLowerCase();
-  return digits.replace(/^(........)(....)(....)(....)(............)$/u, "$1-$2-$3-$4-$5");
-}
 
 /** Handle job discovery and preflight errors before any existing native capability route. */
 export function runJobCommandPreflight(
@@ -113,7 +108,7 @@ export function runJobCommandPreflight(
   if (selected === "status") {
     const job = leaf.options.get("--job");
     if (typeof job !== "string") return { kind: "source", human };
-    return { kind: "job", jobId: normalizeJobId(job), human };
+    return { kind: "job", jobId: normalizeUuid(job), human };
   }
   const timeout = Number(leaf.options.get("--timeout") ?? 300);
   const wake = Number(leaf.options.get("--wake-timeout") ?? 120);
@@ -122,7 +117,7 @@ export function runJobCommandPreflight(
     : wake > 3600 ? "wake timeout must be between 0 and 3600 seconds" : undefined;
   if (message === undefined) {
     if (leaf.operation === undefined) return;
-    const jobId = normalizeJobId(leaf.operation);
+    const jobId = normalizeUuid(leaf.operation);
     if (selected === "cancel") return { kind: "cancel", jobId, human };
     const format = leaf.options.get("--format");
     return {

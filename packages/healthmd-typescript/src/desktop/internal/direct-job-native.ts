@@ -28,16 +28,18 @@ export async function nativeReply(read: unknown, owner: unknown): Promise<unknow
 }
 
 // Only the native host knows the already bound operation and its output authority.
-export async function readBoundJobResult(
-  capabilities: object, key: string, schema: string, method: string, request: BoundJobCommand,
+export async function readBoundCommandResult(
+  capabilities: object, key: string, schema: string, method: string,
+  request: { readonly argv: readonly string[]; readonly jobId?: string },
 ): Promise<{ readonly view: unknown } | undefined> {
   const binding = Object.getOwnPropertyDescriptor(capabilities, key);
   if (!binding) return;
   if (!Object.hasOwn(binding, 'value')) throw new TypeError();
   const owner: unknown = binding.value;
   if (owner === undefined) return;
-  const [nativeSchema, version, nativeArgv, nativeJob, read] =
-    ownData(owner, ['schema', 'schemaVersion', 'argv', 'jobId', method]);
+  const [nativeSchema, version, nativeArgv, read, nativeJob] = ownData(owner, [
+    'schema', 'schemaVersion', 'argv', method, ...(request.jobId === undefined ? [] : ['jobId']),
+  ]);
   if (!Object.isFrozen(owner) || nativeSchema !== schema || version !== 1 ||
       nativeJob !== request.jobId || typeof read !== 'function' || !Array.isArray(nativeArgv) ||
       !Object.isFrozen(nativeArgv) || nativeArgv.length !== request.argv.length ||

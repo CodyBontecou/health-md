@@ -48,7 +48,9 @@ test("confirmed trust operations still require a qualified native host", async (
         stdout: { write(chunk) { stdout += chunk; } },
         stderr: { write(chunk) { stderr += chunk; } },
       };
-      assert.equal(await run(argv, output, capabilities), 2);
+      // Pairing has no preview route. Unpair and reset require a bound native result.
+      const native = argv[1] === "pair" ? capabilities : {};
+      assert.equal(await run(argv, output, native), 2);
       assert.equal(stdout, "");
       assert.equal(stderr, "Usage: healthmd-js-preview --json mcp schema [--data] [tool]\n");
     }

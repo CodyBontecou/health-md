@@ -1,8 +1,9 @@
 import { directGuidance, directHelp } from "../../generated/direct-offline.js";
 import { writeDesktopJson, type DesktopOutput } from "../json.js";
-import { messages } from "./cli-option-parser.js";
+import { messages, normalizeUuid } from "./cli-option-parser.js";
 import { parseDirectCommand, type DirectCommand } from "./direct-command-parser.js";
 import { runDesktopDirectDevices } from "./direct-devices-host.js";
+import { runBoundDirectTrustResult } from "./direct-trust-result.js";
 import { renderGuidance, writeCliError } from "./structured-presentation.js";
 
 const acceptedArguments: Readonly<Record<DirectCommand, readonly string[]>> = {
@@ -90,4 +91,11 @@ export async function runDesktopDirectCommand(
     }
   }
   if (selected === "devices") return runDesktopDirectDevices(output, human, capabilities);
+  if (selected === "unpair" && parsed.position !== undefined) {
+    return runBoundDirectTrustResult(capabilities, argv,
+      { command: selected, deviceId: normalizeUuid(parsed.position) }, output, human);
+  }
+  if (selected === "reset-trust" && parsed.flags?.has("--confirm")) {
+    return runBoundDirectTrustResult(capabilities, argv, { command: selected, deviceId: null }, output, human);
+  }
 }

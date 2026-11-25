@@ -1,7 +1,7 @@
 import { losslessJson } from '../../encoding/json.js';
 import { encodeUtf8 } from '../../encoding/utf8.js';
 import { serializeDesktopJson, writeDesktopJson, type DesktopOutput } from '../json.js';
-import { nativeReply, ownData, readBoundJobResult } from './direct-job-native.js';
+import { nativeReply, ownData, readBoundCommandResult } from './direct-job-native.js';
 import { jobCommandError } from './direct-job-failure.js';
 import { renderDocumentPresentation } from './document-presentation.js';
 import { writeCliError } from './structured-presentation.js';
@@ -61,7 +61,7 @@ export async function runBoundDirectCancellation(
   capabilities: object, argv: readonly string[], jobId: string, output: DesktopOutput, human: boolean,
 ): Promise<0 | 1 | undefined> {
   try {
-    const read = await readBoundJobResult(capabilities, 'directCancellation',
+    const read = await readBoundCommandResult(capabilities, 'directCancellation',
       'healthmd.native_direct_cancellation', 'readBoundCancellation', { argv, jobId });
     if (!read) return;
     const [settledJob, outcome, protocol, error] = ownData(read.view, ['jobId', 'outcome', 'protocol', 'error']);

@@ -12,6 +12,7 @@ import { runAgentDataServePreflight } from "./agent-data-serve-preflight.js";
 import { runAgentDataWritePreflight } from "./agent-data-write-preflight.js";
 import { encodeUtf8 } from "../../encoding/utf8.js";
 import { runDesktopDirectCommand } from "./direct-command-host.js";
+import type { NativeDirectTrustResult } from "./direct-trust-result.js";
 import type { NativePairedSourcesPort, NativeUnorderedPairedSourcesPort } from "../../operations/direct-devices.types.js";
 import type { DesktopOutput } from "../json.js";
 import { runDesktopQuery } from "../query-discovery-host.js";
@@ -73,6 +74,7 @@ export interface DesktopCapabilities {
   readonly directSourceStatus?: NativeDirectSourceStatus;
   readonly directCancellation?: NativeDirectCancellation;
   readonly directResume?: NativeDirectResume;
+  readonly directTrustResult?: NativeDirectTrustResult;
   readonly directV2JobStatus?: NativeDirectV2JobStatus;
   readonly localAgentDataStdio?: NativeAgentDataStdioCapability;
   readonly localAgentDataIngestReplay?: NativeAgentDataIngestReplayCapability;

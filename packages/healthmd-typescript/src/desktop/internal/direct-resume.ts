@@ -1,7 +1,7 @@
 import { jobGuidance } from '../../generated/cli-job-commands.js';
 import { writeDesktopJson, type DesktopOutput } from '../json.js';
 import { jobCommandError, jobCommandHelp } from './direct-job-failure.js';
-import { ownData, readBoundJobResult, type BoundJobCommand } from './direct-job-native.js';
+import { ownData, readBoundCommandResult, type BoundJobCommand } from './direct-job-native.js';
 import { writeCliError } from './structured-presentation.js';
 
 export interface NativeDirectResume {
@@ -134,7 +134,7 @@ export async function runBoundDirectResume(
   capabilities: object, request: BoundResumeRequest, output: DesktopOutput,
 ): Promise<0 | 1 | undefined> {
   try {
-    const read = await readBoundJobResult(capabilities, 'directResume', 'healthmd.native_direct_resume',
+    const read = await readBoundCommandResult(capabilities, 'directResume', 'healthmd.native_direct_resume',
       'readBoundResume', request);
     if (!read) return;
     const view = read.view;

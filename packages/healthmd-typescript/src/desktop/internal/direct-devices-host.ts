@@ -1,17 +1,13 @@
 import { losslessJson } from "../../encoding/json.js";
 import { encodeUtf8 } from "../../encoding/utf8.js";
 import { listDirectDevices, listUnorderedDirectDevices, DirectDevicesFailure } from "../../operations/direct-devices.js";
-import type { NativePairedSourcesFailure, NativePairedSourcesPort, NativeUnorderedPairedSourcesPort } from "../../operations/direct-devices.types.js";
+import type { NativePairedSourcesPort, NativeUnorderedPairedSourcesPort } from "../../operations/direct-devices.types.js";
 import { serializeDesktopJson, writeDesktopJson, type DesktopOutput } from "../json.js";
 import { renderDocumentPresentation } from "./document-presentation.js";
+import { directTrustError } from "./direct-trust-result.js";
 import { writeCliError } from "./structured-presentation.js";
 
 const command = "healthmd direct devices";
-const helpCommand = command + " --help";
-const envelope = {
-  command, help_command: helpCommand, schema: "healthmd.cli_error", schema_version: 1, status: "failure",
-} as const;
-
 /** Present locally paired devices through the existing, explicit native metadata owner. */
 export async function runDesktopDirectDevices(
   output: DesktopOutput, human: boolean,
@@ -49,26 +45,7 @@ export async function runDesktopDirectDevices(
     return 0;
   } catch (error: unknown) {
     if (!(error instanceof DirectDevicesFailure)) throw error;
-    writeFailure(nativeFailureDocument(error.code));
+    writeFailure(directTrustError(command, error.code));
     return 1;
   }
-}
-
-function nativeFailureDocument(code: NativePairedSourcesFailure) {
-  const messages: Readonly<Record<NativePairedSourcesFailure, string>> = {
-    direct_trust_invalid: "The saved direct trust state is invalid. Reset trust explicitly before pairing again.",
-    direct_storage_unavailable: "The native credential or private state store is unavailable.",
-    direct_storage_outcome_unknown: "A native credential mutation may have completed. Inspect pairing state before retrying.",
-  };
-  const next = code === "direct_trust_invalid" ? [
-    { command: "healthmd direct devices", description: "Inspect local trust before destructive recovery." },
-    { command: "healthmd direct reset-trust", description: "Review the explicit reset requirements; this invocation does not remove trust." },
-  ] : [
-    { command: "healthmd direct devices", description: "Recheck the native credential store and current trust state before retrying a mutation." },
-    { command: "healthmd --help", description: "See the platform credential-store recovery guidance." },
-  ];
-  return {
-    ...envelope, error: code,
-    message: messages[code], next_actions: next,
-  };
 }
