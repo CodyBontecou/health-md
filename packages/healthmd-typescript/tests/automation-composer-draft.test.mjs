@@ -172,3 +172,30 @@ test('closed summary range matches the frozen platform-specific refresh rules', 
     /automation_composer_draft_request_rejected/);
   assert.equal(host.execute('["summary-range","android",7,true,false]'), '["rolling",7]');
 });
+
+test('closed timing comparison matches the frozen native cadence, pause and emphasis decisions', () => {
+  const host = loadComposerHost();
+  const frozen = readFileSync(new URL('./fixtures/automation-timing-native-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(frozen).digest('hex'),
+    '08b0bcda9344945076834e88e54340a91b437f4f5ab0717d689f9b5462d1f863');
+  const { cases } = JSON.parse(frozen);
+  assert.equal(cases.filter(row => row[1] === 'apple').length, 90);
+  assert.equal(cases.filter(row => row[1] === 'android').length, 82);
+  for (const [style, platform, frame, expected] of cases) {
+    const request = JSON.stringify(['timing', style, platform, frame]);
+    assert.deepEqual(JSON.parse(host.execute(request)), expected, request);
+  }
+  for (const input of [
+    ['bad', 'apple', null], ['summary', 'unknown', null], ['summary', 'apple', null, false],
+    ['summary', 'apple', [24, 1, true, null, 'daily', null, null]],
+    ['summary', 'apple', [12, 0, true, null, 'weekly', null, null]],
+    ['summary', 'apple', [12, 1, true, 90, 'daily', null, null]],
+    ['summary', 'apple', [12, 1, true, null, 'daily', 'day', 1]],
+    ['summary', 'apple', [12, 1, true, null, 'custom', 'month', 366]],
+    ['summary', 'android', [12, 1, true, null, 'weekly', 'week', 1]],
+    ['summary', 'android', [12, 1, 'yes', null, null, 'week', 1]],
+    ['summary', 'android', [12, 1, true, null, null, 'year', 1]],
+    ['summary', 'android', [12, 1, true, null, null, 'month', 2.5]],
+  ]) assert.throws(() => host.execute(JSON.stringify(['timing', ...input])), /automation_composer_draft_request_rejected/);
+  assert.equal(host.execute('["timing","summary","android",null]'), '["manual",false,"none",null,null]');
+});

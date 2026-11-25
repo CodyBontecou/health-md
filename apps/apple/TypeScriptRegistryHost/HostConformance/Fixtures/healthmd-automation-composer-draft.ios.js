@@ -131,12 +131,180 @@ function projectAutomationRange(style, schedule) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-sentence.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.automationDayPeriod = automationDayPeriod;
+exports.projectAutomationSentence = projectAutomationSentence;
+const automationSentenceTokens = ['when', 'range', 'metrics', 'where', 'formats', 'note'];
+// Native emphasis uses grapheme boundaries on Apple and code units on Android.
+const splitSensitive = /[\p{M}\p{Cf}\p{Sk}\p{Regional_Indicator}\u0D4E\u1100-\u11FF\uA960-\uA97F\uD7B0-\uD7FF\r\n]/u;
+function automationDayPeriod(hour) {
+    if (!Number.isSafeInteger(hour))
+        return undefined;
+    if (hour >= 5 && hour < 12)
+        return 'morning';
+    if (hour >= 12 && hour < 17)
+        return 'afternoon';
+    if (hour >= 17 && hour < 21)
+        return 'evening';
+    return 'night';
+}
+function isToken(name) {
+    return automationSentenceTokens.some((token) => token === name);
+}
+/** Resolves the shared native grammar, returning undefined for ambiguous templates or emphasis. */
+function projectAutomationSentence(template, values, emphasis = {}) {
+    const groupPattern = /\[([^\[\]]*)\]/gu;
+    const placeholderPattern = /\{([^{}\[\]]*)\}/gu;
+    const delimiters = /[\[\]{}]/u;
+    if (/[\[\]{}][\p{M}\u200C\u200D]|[\p{Cf}\u0D4E][\[\]{}]/u.test(template))
+        return undefined;
+    if (delimiters.test(template.replace(/\[[^\[\]]*\]|\{[^{}\[\]]*\}/gu, '')))
+        return undefined;
+    const segments = [];
+    function appendText(text) {
+        if (text === '')
+            return;
+        const last = segments.at(-1);
+        if (last?.kind === 'text')
+            segments[segments.length - 1] = { kind: 'text', text: last.text + text };
+        else
+            segments.push({ kind: 'text', text });
+    }
+    let rejected = false;
+    const resolved = template.replace(groupPattern, (_, group) => {
+        let complete = true;
+        for (const [, name = ''] of group.matchAll(placeholderPattern)) {
+            // Native implementations disagree on unknown placeholders in optional groups.
+            if (!isToken(name))
+                rejected = true;
+            else if (values[name] === undefined)
+                complete = false;
+        }
+        if (delimiters.test(group.replace(placeholderPattern, '')))
+            rejected = true;
+        return complete ? group : '';
+    });
+    if (rejected)
+        return undefined;
+    let cursor = 0;
+    for (const match of resolved.matchAll(placeholderPattern)) {
+        const [placeholder, token = ''] = match;
+        appendText(resolved.slice(cursor, match.index));
+        cursor = match.index + placeholder.length;
+        if (!isToken(token)) {
+            appendText(placeholder);
+            continue;
+        }
+        const value = values[token];
+        if (value === undefined) {
+            appendText(placeholder);
+            continue;
+        }
+        const part = emphasis[token];
+        if (!part || part === value) {
+            segments.push({ kind: 'choice', token, text: value });
+            continue;
+        }
+        // Keep partial emphasis to text where the two native searches agree.
+        if (splitSensitive.test(part) || splitSensitive.test(value) ||
+            part !== part.normalize('NFC') || value !== value.normalize('NFC'))
+            return undefined;
+        const index = value.indexOf(part);
+        if (index < 0)
+            segments.push({ kind: 'choice', token, text: value });
+        else {
+            appendText(value.slice(0, index));
+            segments.push({ kind: 'choice', token, text: part });
+            appendText(value.slice(index + part.length));
+        }
+    }
+    appendText(resolved.slice(cursor));
+    return segments;
+}
+
+return Object.freeze(exports);
+})();
+modules["operations/internal/automation-timing-presentation.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+case "./automation-sentence.js": return modules["operations/internal/automation-sentence.js"];
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.isAutomationTimingUnit = isAutomationTimingUnit;
+exports.projectAutomationTiming = projectAutomationTiming;
+const automation_sentence_js_1 = require("./automation-sentence.js");
+function isAutomationTimingUnit(unit) {
+    return unit === 'day' || unit === 'week' || unit === 'month';
+}
+function validInterval(interval, limit) {
+    return isAutomationTimingUnit(interval.unit) && Number.isSafeInteger(interval.count) &&
+        interval.count >= 1 && interval.count <= limit;
+}
+/** Selects the native timing phrase and emphasis, leaving clock, weekday and plural formatting to the host. */
+function projectAutomationTiming(style, schedule) {
+    if (style !== 'composer' && style !== 'summary')
+        return undefined;
+    if (schedule === null)
+        return { kind: 'manual', paused: false, emphasis: 'none' };
+    const { platform, cadence, isEnabled, hour, weekday, refreshMinutes } = schedule;
+    if (typeof isEnabled !== 'boolean' || !Number.isSafeInteger(hour) || hour < 0 || hour > 23 ||
+        !Number.isSafeInteger(weekday) || weekday < 1 || weekday > 7 ||
+        (refreshMinutes !== null && ![30, 60, 180, 360, 720].includes(refreshMinutes)))
+        return undefined;
+    if (platform === 'apple') {
+        if (cadence.kind === 'custom' ? !validInterval(cadence, 365) :
+            cadence.kind !== 'daily' && cadence.kind !== 'weekly')
+            return undefined;
+    }
+    else if (platform !== 'android' || !validInterval(cadence, 2147483647))
+        return undefined;
+    const paused = platform === 'apple' && style === 'summary' && !isEnabled;
+    if (style === 'summary' && refreshMinutes !== null && (platform === 'apple' || isEnabled)) {
+        const emphasis = paused ? 'paused' : platform === 'apple' && refreshMinutes !== 60 ? 'refresh-interval' : 'none';
+        return refreshMinutes < 60
+            ? { kind: 'refresh', unit: 'minute', count: refreshMinutes, paused, emphasis }
+            : { kind: 'refresh', unit: 'hour', count: refreshMinutes / 60, paused, emphasis };
+    }
+    if (platform === 'android' && !isEnabled)
+        return { kind: 'manual', paused: false, emphasis: 'none' };
+    const clock = paused ? 'paused' : 'clock';
+    if (platform === 'apple') {
+        if (cadence.kind === 'custom') {
+            return { kind: 'custom', unit: cadence.unit, count: cadence.count, paused, emphasis: clock };
+        }
+        if (cadence.kind === 'weekly')
+            return { kind: 'weekly', weekday, paused, emphasis: paused ? 'paused' : 'weekday' };
+    }
+    else {
+        if (cadence.count !== 1)
+            return { kind: 'custom', unit: cadence.unit, count: cadence.count, paused, emphasis: clock };
+        if (cadence.unit === 'month')
+            return { kind: 'monthly', paused, emphasis: clock };
+        if (cadence.unit === 'week')
+            return { kind: 'weekly', weekday, paused, emphasis: clock };
+    }
+    const period = (0, automation_sentence_js_1.automationDayPeriod)(hour);
+    return period && { kind: 'daily', period, paused, emphasis: clock };
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-composer-draft-host.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
 case "./automation-output-choices.js": return modules["operations/internal/automation-output-choices.js"];
 case "./automation-range-presentation.js": return modules["operations/internal/automation-range-presentation.js"];
+case "./automation-timing-presentation.js": return modules["operations/internal/automation-timing-presentation.js"];
 default: throw new Error("host_unavailable");
 } }
 "use strict";
@@ -145,6 +313,7 @@ exports.compareAutomationComposerDraft = compareAutomationComposerDraft;
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
 const automation_output_choices_js_1 = require("./automation-output-choices.js");
 const automation_range_presentation_js_1 = require("./automation-range-presentation.js");
+const automation_timing_presentation_js_1 = require("./automation-timing-presentation.js");
 const maximumRequestLength = 32 * 1024;
 const maximumStagedFields = 512;
 function reject() {
@@ -237,6 +406,44 @@ function compareRange(decoded) {
         reject();
     return JSON.stringify([result.kind, result.dayCount]);
 }
+function compareTiming(decoded) {
+    if (decoded.length !== 4)
+        reject();
+    const [, style, platform, frame] = decoded;
+    if ((style !== 'summary' && style !== 'composer') || (platform !== 'apple' && platform !== 'android'))
+        reject();
+    let schedule = null;
+    if (frame !== null) {
+        if (!Array.isArray(frame) || frame.length !== 7)
+            reject();
+        const [hour, weekday, isEnabled, refreshMinutes, kind, unit, count] = frame;
+        if (typeof hour !== 'number' || typeof weekday !== 'number' || typeof isEnabled !== 'boolean' ||
+            (refreshMinutes !== null && typeof refreshMinutes !== 'number'))
+            reject();
+        const settings = { hour, weekday, isEnabled, refreshMinutes };
+        if (platform === 'apple' && (kind === 'daily' || kind === 'weekly')) {
+            if (unit !== null || count !== null)
+                reject();
+            schedule = { ...settings, platform, cadence: { kind } };
+        }
+        else {
+            if (!(0, automation_timing_presentation_js_1.isAutomationTimingUnit)(unit) || typeof count !== 'number')
+                reject();
+            if (platform === 'apple' && kind === 'custom')
+                schedule = { ...settings, platform, cadence: { kind, unit, count } };
+            else if (platform === 'android' && kind === null)
+                schedule = { ...settings, platform, cadence: { unit, count } };
+            else
+                reject();
+        }
+    }
+    const result = (0, automation_timing_presentation_js_1.projectAutomationTiming)(style, schedule);
+    if (!result)
+        reject();
+    const detail = 'period' in result ? result.period : 'weekday' in result ? result.weekday :
+        'unit' in result ? result.unit : null;
+    return JSON.stringify([result.kind, result.paused, result.emphasis, detail, 'count' in result ? result.count : null]);
+}
 /** Compare native editor choices using bounded synthetic inputs and local metric keys. */
 function compareAutomationComposerDraft(request) {
     if (typeof request !== 'string' || request.length > maximumRequestLength)
@@ -256,6 +463,8 @@ function compareAutomationComposerDraft(request) {
         return compareOutput(decoded);
     if (decoded[0] === 'range' || decoded[0] === 'summary-range')
         return compareRange(decoded);
+    if (decoded[0] === 'timing')
+        return compareTiming(decoded);
     if (decoded.length !== 4)
         reject();
     const [stagedFields, stagedNote, metricKey, saved] = decoded;
