@@ -444,13 +444,16 @@ class ComposerDraftEditorTest {
         assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW && BuildConfig.FLAVOR == "fdroid")
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals("com.healthmd.android.e2e", context.packageName)
-        val requireWorkManagerFallback = InstrumentationRegistry.getArguments()
-            .getString("requireWorkManagerFallback") == "true"
+        val arguments = InstrumentationRegistry.getArguments()
+        val requireWorkManagerFallback = arguments.getString("requireWorkManagerFallback") == "true"
+        val requireExactAlarm = arguments.getString("requireExactAlarm") == "true"
+        assertFalse(requireWorkManagerFallback && requireExactAlarm)
         val exactAlarms = context.getSystemService(AlarmManager::class.java)
-        if (requireWorkManagerFallback) {
+        if (requireWorkManagerFallback || requireExactAlarm) {
             assertTrue("Exact alarm access is configurable on API 31+", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-            assertFalse(
-                "Deny exact alarms for the synthetic package before testing the fallback",
+            assertEquals(
+                "Set exact alarm access for the delivery route before running the test",
+                requireExactAlarm,
                 exactAlarms.canScheduleExactAlarms(),
             )
         }
@@ -499,6 +502,12 @@ class ComposerDraftEditorTest {
                         scheduler.reconcileEntry(profile.id)
                         val armed = work.getWorkInfosForUniqueWorkFlow(fallback).first().single { !it.state.isFinished }
                         assertEquals(WorkInfo.State.ENQUEUED, armed.state)
+                        if (requireExactAlarm) {
+                            // Cancel only the paired fallback. The scheduler's alarm remains armed.
+                            work.cancelWorkById(armed.id).await()
+                            assertEquals(WorkInfo.State.CANCELLED, work.getWorkInfoByIdFlow(armed.id).first()?.state)
+                            assertTrue(work.getWorkInfosForUniqueWorkFlow(fallback).first().all { it.state.isFinished })
+                        }
                         assertTrue(work.getWorkInfosForUniqueWorkFlow(exports).first().isEmpty())
                         assertTrue(historyRows().isEmpty())
                         assertTrue(System.currentTimeMillis() < fireMillis)
@@ -520,8 +529,12 @@ class ComposerDraftEditorTest {
                     assertEquals(0, denied.fileCount)
                     awaitMatchAfter(priorDue, "refresh-due:")
                     assertEquals(entry, store.entry(profile.id))
-                    if (requireWorkManagerFallback) {
-                        assertFalse(exactAlarms.canScheduleExactAlarms())
+                    if (requireWorkManagerFallback || requireExactAlarm) {
+                        assertEquals(requireExactAlarm, exactAlarms.canScheduleExactAlarms())
+                    }
+                    if (requireExactAlarm) {
+                        val expected = "ScheduledProfileAlarmReceiver fired profileId=${profile.id}"
+                        assertEquals(1, processLog("ScheduledProfileAlarmReceiver:I").count { it == expected })
                     }
                     val rearmed = work.getWorkInfosForUniqueWorkFlow(fallback).first().single { !it.state.isFinished }
                     assertTrue(rearmed.id != armedId)
@@ -808,14 +821,14 @@ class ComposerDraftEditorTest {
         assertEquals(listOf("${prefix}matched"), following)
     }
 
-    private fun outcomes(prefix: String = ""): List<String> {
+    private fun outcomes(prefix: String = ""): List<String> = processLog("ComposerDraftShadow:D").filter { line ->
+        line.startsWith(prefix) && line.removePrefix(prefix) in setOf("matched", "mismatch", "rejected", "unavailable")
+    }
+
+    private fun processLog(tagFilter: String): List<String> {
         val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(
-            "logcat --pid=${Process.myPid()} -d -v raw -s ComposerDraftShadow:D",
+            "logcat --pid=${Process.myPid()} -d -v raw -s $tagFilter",
         )
-        return ParcelFileDescriptor.AutoCloseInputStream(descriptor).bufferedReader().useLines { lines ->
-            lines.filter { line ->
-                line.startsWith(prefix) && line.removePrefix(prefix) in setOf("matched", "mismatch", "rejected", "unavailable")
-            }.toList()
-        }
+        return ParcelFileDescriptor.AutoCloseInputStream(descriptor).bufferedReader().use { it.readLines() }
     }
 }
