@@ -315,7 +315,7 @@ class InstalledPreview:
                     write_file(root / name, dispatcher)
                 write_file(root / ".layout", LAYOUT)
                 write_file(root / "current", selector(identity))
-                self.check_layout(root)
+                INSTALLER["require_active_slot"](self.check_layout(root), identity)
                 self.verify_slot(root / "versions" / identity, identity, manifest_sha256=sha256(raw).hexdigest())
                 self.filesystem.move(root, self.prefix)
             return manifest["version"]

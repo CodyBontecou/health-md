@@ -323,6 +323,8 @@ Record `manifest_sha256` from `verify` alongside each archive SHA-256. The insta
 requires both digests for `activate` on every platform. It checks that the retained
 manifest matches the verified archive and verifies its files before changing the active
 slot. Both archive versions remain available for subsequent rehearsals.
+The installer checks newly written files in staging before it publishes an installation
+or a retained slot. A staging failure leaves the archive available for a clean retry.
 Omit `--if-current-sha256` for the first install. On upgrade or rollback, use the
 digest of the archive you expect to be active. A stale digest leaves the active
 selection and retained slots untouched.

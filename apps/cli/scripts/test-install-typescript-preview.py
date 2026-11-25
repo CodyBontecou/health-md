@@ -190,6 +190,38 @@ class PreviewInstallTests(unittest.TestCase):
         self.assertEqual(os.listdir(self.prefix / "versions"), [self.old_id])
         self.assertEqual(module.install(self.prefix, self.new, self.new_id), "0.0.2")
 
+    def test_corrupt_staged_bytes_never_publish_and_retry_succeeds(self):
+        write = module.write_file
+
+        def write_with_corruption(path, data, mode):
+            if path.name == "node.LICENSE":
+                data = bytes([data[0] ^ 1]) + data[1:]
+            write(path, data, mode)
+
+        with patch.object(module, "write_file", side_effect=write_with_corruption):
+            with self.assertRaisesRegex(ValueError, "did not match the manifest"):
+                module.install(self.prefix, self.old, self.old_id)
+        self.assertFalse(self.prefix.exists())
+
+        module.install(self.prefix, self.old, self.old_id)
+        with patch.object(module, "write_file", side_effect=write_with_corruption):
+            with self.assertRaisesRegex(ValueError, "did not match the manifest"):
+                module.install(self.prefix, self.new, self.new_id, if_current_sha256=self.old_id)
+        self.assertEqual(module.active_slot(self.prefix), self.old_id)
+        self.assertEqual(os.listdir(self.prefix / "versions"), [self.old_id])
+        self.assertEqual(module.install(self.prefix, self.new, self.new_id, if_current_sha256=self.old_id), "0.0.2")
+
+    def test_first_install_refuses_staged_selector_for_wrong_archive(self):
+        symlink = Path.symlink_to
+
+        def wrong_selector(path, target):
+            symlink(path, f"versions/{self.new_id}" if path.name == "current" else target)
+
+        with patch.object(Path, "symlink_to", autospec=True, side_effect=wrong_selector):
+            with self.assertRaisesRegex(ValueError, "active preview slot differs"):
+                module.install(self.prefix, self.old, self.old_id)
+        self.assertFalse(self.prefix.exists())
+
     def test_wrong_digest_and_unowned_layout_preserve_existing_files(self):
         with self.assertRaisesRegex(ValueError, "SHA-256"):
             module.install(self.prefix, self.new, self.old_id)
@@ -470,6 +502,17 @@ class PreviewVerifyTests(unittest.TestCase):
         self.assertEqual((prefix / "current").read_text().strip(), older[1])
         with self.assertRaisesRegex(ValueError, "active preview slot differs"):
             installed.install(*candidate, dispatcher, if_current_sha256=candidate[1])
+        self.assertEqual({path.name for path in (prefix / "versions").iterdir()}, {older[1]})
+
+        write_slot = installed.write_slot
+
+        def corrupt_staged_slot(path, identity, raw, entries):
+            write_slot(path, identity, raw, entries)
+            (path / "licenses/node.LICENSE").write_bytes(b"invalid staged payload")
+
+        with patch.object(installed, "write_slot", side_effect=corrupt_staged_slot):
+            with self.assertRaisesRegex(ValueError, "did not match the manifest"):
+                installed.install(*candidate, dispatcher, if_current_sha256=older[1])
         self.assertEqual({path.name for path in (prefix / "versions").iterdir()}, {older[1]})
         installed.install(*candidate, dispatcher, if_current_sha256=older[1])
         candidate_slot = prefix / "versions" / candidate[1]

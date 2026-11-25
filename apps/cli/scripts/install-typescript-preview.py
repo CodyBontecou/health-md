@@ -409,6 +409,7 @@ def install(prefix: Path, archive: Path, identity: str, *, if_current_sha256: st
     if sha256(archive_data).hexdigest() != identity:
         raise ValueError("preview archive does not match the requested SHA-256")
     raw, manifest, files = checked_archive(archive_data, target)
+    manifest_sha256 = sha256(raw).hexdigest()
     if not os.path.lexists(prefix):
         require_active_slot(None, if_current_sha256)
         with TemporaryDirectory(dir=prefix.parent, prefix=".preview-install-") as directory:
@@ -423,6 +424,8 @@ def install(prefix: Path, archive: Path, identity: str, *, if_current_sha256: st
             write_file(root / ".layout", LAYOUT, 0o444)
             for parent in (root / "versions", root / "bin", root):
                 sync_directory(parent)
+            require_active_slot(active_slot(root), identity)
+            verify_slot(slot, identity, manifest_sha256=manifest_sha256)
             publish(root, prefix)
         return manifest["version"]
     require_active_slot(active_slot(prefix), if_current_sha256)
@@ -432,8 +435,9 @@ def install(prefix: Path, archive: Path, identity: str, *, if_current_sha256: st
             staged = Path(directory) / "root"
             staged.mkdir(mode=0o700)
             write_slot(staged, identity, raw, files)
+            verify_slot(staged, identity, manifest_sha256=manifest_sha256)
             publish(staged, path)
-    return activate(prefix, identity, manifest_sha256=sha256(raw).hexdigest(), if_current_sha256=if_current_sha256)
+    return activate(prefix, identity, manifest_sha256=manifest_sha256, if_current_sha256=if_current_sha256)
 
 
 def main() -> None:
