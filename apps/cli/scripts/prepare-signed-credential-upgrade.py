@@ -17,6 +17,8 @@ SAFE_EXTRACT = Path(__file__).with_name("safe-extract-release.py").resolve()
 TARGETS = {
     "aarch64-apple-darwin": (".tar.xz", ""),
     "x86_64-apple-darwin": (".tar.xz", ""),
+    "aarch64-unknown-linux-gnu": (".tar.xz", ""),
+    "x86_64-unknown-linux-gnu": (".tar.xz", ""),
     "x86_64-pc-windows-msvc": (".zip", ".exe"),
 }
 SHA256 = re.compile(r"[a-f0-9]{64}")
@@ -97,6 +99,10 @@ def main() -> int:
                         help="Run the native rehearsal in the specified disposable macOS account")
     native.add_argument("--windows-disposable-sid", metavar="SID",
                         help="Run the native rehearsal in the specified disposable Windows account")
+    native.add_argument("--linux-disposable-session", nargs=2, metavar=("UID", "DBUS_SOCKET"),
+                        help="Run the native rehearsal in the specified disposable GNU/Linux session")
+    for label in ("old", "candidate"):
+        parser.add_argument(f"--linux-{label}-release", nargs=3, metavar=("VERSION", "CHECKSUMS", "BUNDLE"))
     args = parser.parse_args()
     try:
         if args.old[1] == args.candidate[1]:
@@ -105,6 +111,14 @@ def main() -> int:
             raise ValueError("native rehearsal requires a matching macOS host and archive target")
         if args.windows_disposable_sid is not None and (sys.platform != "win32" or args.target != "x86_64-pc-windows-msvc"):
             raise ValueError("native rehearsal requires a matching Windows host and archive target")
+        linux_releases = (args.linux_old_release, args.linux_candidate_release)
+        if args.linux_disposable_session:
+            if sys.platform != "linux" or not args.target.endswith("-unknown-linux-gnu"):
+                raise ValueError("native rehearsal requires a matching GNU/Linux host and archive target")
+            if not all(linux_releases):
+                raise ValueError("both signed Linux release checksum bundles are required")
+        elif any(linux_releases):
+            raise ValueError("Linux release evidence requires a disposable GNU/Linux session")
         runtime = None
         with TemporaryDirectory(prefix="healthmd-credential-upgrade-") as directory:
             scratch = Path(directory)
@@ -123,6 +137,13 @@ def main() -> int:
                 import windows_credential_upgrade
 
                 runtime = windows_credential_upgrade.rehearse(args.windows_disposable_sid, scratch, packages, digest)
+            elif args.linux_disposable_session:
+                import linux_credential_upgrade
+
+                runtime = linux_credential_upgrade.rehearse(
+                    args.target, args.linux_disposable_session, linux_releases,
+                    (old["archive_sha256"], candidate["archive_sha256"]), scratch, packages, digest,
+                )
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"signed credential upgrade preflight failed: {error}\n")
     receipt = {"schema": "healthmd.signed_credential_upgrade_preflight", "schema_version": 1,

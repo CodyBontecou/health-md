@@ -45,7 +45,7 @@ class PreflightTests(unittest.TestCase):
                               capture_output=True, text=True, timeout=15)
 
     def test_exact_distinct_archives_on_each_target(self):
-        for target in (MAC, "x86_64-apple-darwin", WINDOWS):
+        for target in (MAC, "x86_64-apple-darwin", "aarch64-unknown-linux-gnu", "x86_64-unknown-linux-gnu", WINDOWS):
             with self.subTest(target=target):
                 suffix = ".exe" if target == WINDOWS else ""
                 cli = b"synthetic archived executable"

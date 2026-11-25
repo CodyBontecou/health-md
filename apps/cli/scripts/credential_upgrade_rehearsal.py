@@ -14,10 +14,11 @@ PEER = "11111111-1111-4111-8111-111111111111"
 STAMP = "2026-05-09T06:13:20Z"
 
 
-def run(environment, directory, *command):
+def run(environment, directory, *command, input_data=None):
+    input_options = {"stdin": subprocess.DEVNULL} if input_data is None else {"input": input_data}
     try:
-        return subprocess.run(command, env=environment, cwd=directory, stdin=subprocess.DEVNULL,
-                              capture_output=True, timeout=30)
+        return subprocess.run(command, env=environment, cwd=directory, capture_output=True, timeout=30,
+                              **input_options)
     except (OSError, subprocess.TimeoutExpired) as error:
         raise ValueError("a native credential rehearsal command could not complete") from error
 
@@ -39,7 +40,6 @@ def check_devices(result, seeded: bool, phase: str) -> None:
         del value["backend"]
     if value != expected or type(value["schema_version"]) is not int:
         raise ValueError(f"{phase} device projection differs from the synthetic expectation")
-
 
 
 def rehearse_devices(scratch, packages, digest, environment, require_absent, seed, remove, before_observe,

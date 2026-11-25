@@ -518,6 +518,21 @@ embedded Authenticode signatures of both packages, checks that the Credential Ma
 empty, then uses a synthetic credential scoped to the current logon session for the same old,
 candidate, and restored-old sequence. Sign out of the disposable account after an interrupted run.
 
+On GNU/Linux, use an authorized disposable account on the matching architecture with a private
+D-Bus socket and an unlocked Secret Service default collection. Install Cosign, `gdbus`,
+`secret-tool`, and `libkeyutils` in the guest. Add these options to the archive preflight command:
+
+```bash
+--linux-disposable-session "$disposable_uid" "$private_bus_socket" \
+--linux-old-release "$previous_version" "$previous_sha256_sum" "$previous_sigstore_bundle" \
+--linux-candidate-release "$candidate_version" "$candidate_sha256_sum" "$candidate_sigstore_bundle"
+```
+
+Both versioned release signatures must bind the supplied archive hashes. Each seeded read evicts
+the fixture's kernel cache key, so the previous, candidate, and restored CLI must read the secret
+from Secret Service. The rehearsal verifies the fixture is absent after cleanup. Discard the
+disposable account after an interrupted run.
+
 `HEALTHMD_CLI_DATA_DIR` isolates file state, not the operating system's credential namespace.
 An ad-hoc-signed macOS debug binary may receive prompt-free `direct_storage_unavailable` when
 existing Keychain trust does not authorize its rebuilt executable identity, or when Keychain is
