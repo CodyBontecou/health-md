@@ -6,7 +6,13 @@ mod guidance;
 #[allow(unexpected_cfgs)]
 #[cfg(all(
     target_os = "macos",
-    target_arch = "aarch64",
+    any(
+        target_arch = "aarch64",
+        all(
+            target_arch = "x86_64",
+            healthmd_installed_codex_setup_macos_x64_fixture
+        )
+    ),
     feature = "private-codex-setup-shadow",
     any(
         healthmd_installed_codex_setup_shadow,
@@ -17,7 +23,13 @@ mod installed_codex_setup_shadow;
 #[allow(unexpected_cfgs)]
 #[cfg(all(
     target_os = "macos",
-    target_arch = "aarch64",
+    any(
+        target_arch = "aarch64",
+        all(
+            target_arch = "x86_64",
+            healthmd_installed_codex_source_selection_macos_x64_fixture
+        )
+    ),
     feature = "private-codex-source-selection-shadow",
     healthmd_installed_codex_source_selection_shadow
 ))]
@@ -2593,7 +2605,13 @@ async fn setup_codex_pairing(
     let selection = select_codex_iphone(sources(), requested_device);
     #[cfg(all(
         target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            target_arch = "aarch64",
+            all(
+                target_arch = "x86_64",
+                healthmd_installed_codex_source_selection_macos_x64_fixture
+            )
+        ),
         feature = "private-codex-source-selection-shadow",
         healthmd_installed_codex_source_selection_shadow
     ))]
@@ -2703,7 +2721,13 @@ async fn setup_codex(
     let result = codex_setup_result(&receipt, &pairing, options.skip_pairing);
     #[cfg(all(
         target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            target_arch = "aarch64",
+            all(
+                target_arch = "x86_64",
+                healthmd_installed_codex_setup_macos_x64_fixture
+            )
+        ),
         feature = "private-codex-setup-shadow",
         healthmd_installed_codex_setup_shadow
     ))]
@@ -2713,7 +2737,13 @@ async fn setup_codex(
     }
     #[cfg(all(
         target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            target_arch = "aarch64",
+            all(
+                target_arch = "x86_64",
+                healthmd_installed_codex_setup_macos_x64_fixture
+            )
+        ),
         feature = "private-codex-setup-shadow",
         healthmd_installed_codex_paired_receipt_shadow
     ))]
