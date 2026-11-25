@@ -382,6 +382,9 @@ const displayFormatCaptures = JSON.parse(displayFormatsFixture);
 const frontmatterFixture = read('./fixtures/android-v5-frontmatter-native-v1.json');
 assert.equal(digest(frontmatterFixture), '5b07b33ae14e2b6c02a6df9c01bf0b3ca9b121c6f4b34ee289e7fc861acaad2b');
 const frontmatterCaptures = JSON.parse(frontmatterFixture);
+const markdownTemplatesFixture = read('./fixtures/android-v5-markdown-templates-native-v1.json');
+assert.equal(digest(markdownTemplatesFixture), '84bafc9e0fe538231a7ac70725d6f7df52e9909be492e37143023842ee5c50ca');
+const markdownTemplateCaptures = JSON.parse(markdownTemplatesFixture);
 
 function boundedFrames(row, fixture = variableCaptures) {
   const capture = fixture.semantic_inputs[row.cohort ?? row.owner_date];
@@ -461,6 +464,28 @@ test('bounded capture compares 300 native plans with saved date and time formats
 
 test('bounded capture compares 150 native plans with saved frontmatter fields', async () => {
   await compareBoundedCaptures(frontmatterCaptures, 150);
+});
+
+test('bounded capture compares 150 native plans with saved Markdown templates', async () => {
+  await compareBoundedCaptures(markdownTemplateCaptures, 150);
+});
+
+test('bounded Markdown templates reject invalid trailing-newline declarations', async () => {
+  for (const [variant, trailing] of [[0, 'false'], [3, '"false"']]) {
+    const row = markdownTemplateCaptures.cases.find(candidate => candidate.presentation_index === variant &&
+      candidate.owner_date === '2026-03-16' && candidate.format_mask === 1);
+    const { descriptor, parts } = boundedFrames(row, markdownTemplateCaptures);
+    const batchOffset = descriptor.semanticBatch.byteLength > 65_536 ? 4 : 3;
+    const batch = Buffer.concat(parts.slice(batchOffset)).toString();
+    const changed = Buffer.from(batch.replace(/"trailing_newline":(?:true|false)/u, `"trailing_newline":${trailing}`));
+    assert.notEqual(changed.toString(), batch);
+    descriptor.render.frameByteLength.renderBatch = changed.length;
+    descriptor.render.frameSha256 = { ...descriptor.render.frameSha256, renderBatch: digest(changed) };
+    const frames = changed.length <= 65_536 ? [changed] : [changed.subarray(0, 65_536), changed.subarray(65_536)];
+    const host = bundledHost('v5-captured-shadow-host.js');
+    await upload(host, [encoded(descriptor), ...parts.slice(0, batchOffset), ...frames], sizedPart);
+    assert.deepEqual(await host.execute(sizedPlan), invalid);
+  }
 });
 
 test('bounded display dates cannot cross native Markdown, JSON or CSV captures', async () => {

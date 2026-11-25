@@ -506,10 +506,17 @@ async function prepareRichDay(
   if (expectedFormats.includes('obsidian_bases')) expectFields(paths, { bases_suffix: '-bases' });
   const documents = object(renderDay.get('profile_documents'));
   if (includesMarkdown) {
+    const markdownConfig = object(config.get('markdown'));
+    const template = markdownConfig.get('custom_template');
+    const custom = bounded && template?.kind === 'string';
+    if (!custom) expectFields(markdownConfig, { custom_template: null });
     const markdown = object(documents.get('markdown_body'));
-    expectFields(markdown, { trailing_newline: true });
+    const trailing = markdown.get('trailing_newline');
+    if (trailing?.kind !== 'boolean' || (!custom && !trailing.value)) invalid();
     const lines = array(markdown.get('lines')).map(string);
-    if (presentation.displayDate !== undefined && !lines.includes(`# Health Data — ${displayDate}`)) invalid();
+    // Custom templates may place the display date anywhere or omit it. Render
+    // the native body already bound to this capture and compare the entire plan.
+    if (!custom && presentation.displayDate !== undefined && !lines.includes(`# Health Data — ${displayDate}`)) invalid();
   } else {
     expectFields(documents, { markdown_body: null });
   }

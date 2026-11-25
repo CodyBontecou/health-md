@@ -69,6 +69,7 @@ internal object QualifiedForegroundV5BoundShadow {
                     dateFormat = saved.formatCustomization.dateFormat,
                     timeFormat = saved.formatCustomization.timeFormat,
                     frontmatterConfig = frontmatter,
+                    markdownTemplate = saved.formatCustomization.markdownTemplate,
                 ),
             ) == saved
         }?.key ?: return block()
