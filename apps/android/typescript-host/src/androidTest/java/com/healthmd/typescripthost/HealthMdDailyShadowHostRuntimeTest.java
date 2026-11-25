@@ -97,19 +97,8 @@ public final class HealthMdDailyShadowHostRuntimeTest {
         Context context = isolatedContext();
         Assume.assumeTrue("isolated automation sentence APK",
                 HealthMdDailyShadowHost.AUTOMATION_SENTENCE_FIXTURE_PACKAGE.equals(context.getPackageName()));
-        byte[] bytes;
-        try (InputStream input = context.getAssets().open("automation-sentence-native-v1.json");
-                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            byte[] chunk = new byte[4096];
-            for (int count; (count = input.read(chunk)) != -1;) {
-                assertTrue("bounded synthetic sentence fixture", output.size() + count <= 16 * 1024);
-                output.write(chunk, 0, count);
-            }
-            bytes = output.toByteArray();
-        }
-        assertEquals("immutable sentence fixture",
-                "d6c42ecf8068a0eff01388e6cbf0ab92470331900b0fba9b8d01c65ab142af0c", sha256(bytes));
-        JSONObject fixture = new JSONObject(new String(bytes, StandardCharsets.UTF_8));
+        JSONObject fixture = readSentenceFixture(context, "automation-sentence-native-v1.json",
+                "d6c42ecf8068a0eff01388e6cbf0ab92470331900b0fba9b8d01c65ab142af0c");
         JSONArray cases = fixture.getJSONArray("cases");
         JSONArray periods = fixture.getJSONArray("periods");
         assertEquals(15, cases.length());
@@ -129,6 +118,47 @@ public final class HealthMdDailyShadowHostRuntimeTest {
                 assertEquals(periods.getJSONArray(i).getString(1), sentenceFixtureReply(host, "period", i));
             }
         }
+    }
+
+    @Test public void automationOutputChoicesMatchBothFrozenNativeProjections() throws Exception {
+        Context context = isolatedContext();
+        Assume.assumeTrue("isolated automation sentence APK",
+                HealthMdDailyShadowHost.AUTOMATION_SENTENCE_FIXTURE_PACKAGE.equals(context.getPackageName()));
+        JSONObject fixture = readSentenceFixture(context, "automation-output-choices-native-v1.json",
+                "a6e56898f91d4684f58a8ee57fdde8988c30b4a5f05b1a9ed9f17457262057fc");
+        JSONArray cases = fixture.getJSONArray("cases");
+        assertEquals(192, cases.length());
+        assertEquals(2, fixture.getJSONArray("android_raw").length());
+        try (HealthMdDailyShadowHost host = HealthMdDailyShadowHost.forAutomationSentenceFixture(context)) {
+            JSONObject rejected = new JSONObject(host.execute("[\"output\",192]", ""));
+            assertFalse(rejected.getBoolean("ok"));
+            assertEquals("automation_sentence_request_rejected", rejected.getJSONObject("error").getString("code"));
+            for (int i = 0; i < cases.length(); i++) {
+                JSONArray row = cases.getJSONArray(i);
+                boolean divergent = row.getString(0).equals("composer") && row.getInt(1) == 0;
+                JSONArray expected = new JSONArray().put(divergent ? JSONObject.NULL : row.getJSONArray(4))
+                        .put(divergent ? JSONObject.NULL : row.getJSONArray(5));
+                assertEquals("output fixture " + i, expected.toString(), sentenceFixtureReply(host, "output", i).toString());
+            }
+            for (int i = 0; i < 2; i++) {
+                assertEquals(JSONObject.NULL, sentenceFixtureReply(host, "output-raw", i));
+            }
+        }
+    }
+
+    private static JSONObject readSentenceFixture(Context context, String name, String digest) throws Exception {
+        byte[] bytes;
+        try (InputStream input = context.getAssets().open(name);
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[4096];
+            for (int count; (count = input.read(chunk)) != -1;) {
+                assertTrue("bounded synthetic sentence fixture", output.size() + count <= 64 * 1024);
+                output.write(chunk, 0, count);
+            }
+            bytes = output.toByteArray();
+        }
+        assertEquals("immutable sentence fixture", digest, sha256(bytes));
+        return new JSONObject(new String(bytes, StandardCharsets.UTF_8));
     }
 
     private static Object sentenceFixtureReply(HealthMdDailyShadowHost host, String kind, int index) throws Exception {

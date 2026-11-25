@@ -293,6 +293,48 @@ typedef void (^HMDMixedPlanHashWitnessObserver)(NSArray<NSDictionary<NSString *,
   [host close];
 }
 
+- (void)testAutomationOutputChoicesThroughPackagedAppleHermes
+{
+  NSBundle *tests = [NSBundle bundleForClass:self.class];
+  NSString *fixtureName = @"automation-output-choices-native-v1";
+  XCTAssertNil([NSBundle.mainBundle URLForResource:fixtureName withExtension:@"json"]);
+  NSURL *url = [tests URLForResource:fixtureName withExtension:@"json"];
+  NSData *data = url ? [NSData dataWithContentsOfURL:url] : nil;
+  XCTAssertNotNil(data);
+  if (!data) return;
+  XCTAssertEqualObjects([self sha256:data], @"a6e56898f91d4684f58a8ee57fdde8988c30b4a5f05b1a9ed9f17457262057fc");
+  NSDictionary *fixture = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+  NSArray *cases = fixture[@"cases"];
+  XCTAssertEqual(cases.count, 192u);
+  XCTAssertEqual([fixture[@"android_raw"] count], 2u);
+  HMDTypeScriptRegistryHost *host = [HMDTypeScriptRegistryHost newAutomationSentenceConformanceHost];
+  XCTAssertNotNil(host);
+  if (!host) return;
+  [self invoke:@"[\"output\",192]" host:host assert:^(NSString *response, NSError *error) {
+    [self assertError:error response:response code:@"invalid_request"];
+  }];
+  [cases enumerateObjectsUsingBlock:^(NSArray *row, NSUInteger index, BOOL *stop) {
+    BOOL divergent = [row[0] isEqual:@"composer"] && [row[1] intValue] == 0;
+    NSArray *expected = divergent ? @[NSNull.null, NSNull.null] : @[row[4], row[5]];
+    NSString *request = [NSString stringWithFormat:@"[\"output\",%lu]", (unsigned long)index];
+    [self invoke:request host:host assert:^(NSString *response, NSError *error) {
+      XCTAssertNil(error);
+      NSData *bytes = [response dataUsingEncoding:NSUTF8StringEncoding];
+      XCTAssertNotNil(bytes);
+      if (bytes) XCTAssertEqualObjects([NSJSONSerialization JSONObjectWithData:bytes options:0 error:nil],
+                                      expected, @"output fixture %lu", (unsigned long)index);
+    }];
+  }];
+  for (NSUInteger index = 0; index < 2; index++) {
+    NSString *request = [NSString stringWithFormat:@"[\"output-raw\",%lu]", (unsigned long)index];
+    [self invoke:request host:host assert:^(NSString *response, NSError *error) {
+      XCTAssertNil(error);
+      XCTAssertEqualObjects(response, @"null");
+    }];
+  }
+  [host close];
+}
+
 - (void)testAll150FrozenIncumbentCasesMatchPackagedRuntimeByteLengthsAndHashes
 {
   // Resource is in the synthetic app's main bundle, exactly as in the application package.

@@ -158,4 +158,10 @@ test('fixture-only native callables expose the same bounded projection and recov
     await compare(JSON.stringify(['sentence', index]), item.name.endsWith('-disagrees') ? null : segments);
   }
   for (const [index, [, period]] of periods.entries()) await compare(JSON.stringify(['period', index]), period);
+  await compare('["output",192]', undefined);
+  await compare('["output-raw",2]', undefined);
+  for (const [index, [style, mask, , , apple, android]] of outputCases.cases.entries()) {
+    await compare(JSON.stringify(['output', index]), style === 'composer' && mask === 0 ? [null, null] : [apple, android]);
+  }
+  for (const index of outputCases.android_raw.keys()) await compare(JSON.stringify(['output-raw', index]), null);
 });

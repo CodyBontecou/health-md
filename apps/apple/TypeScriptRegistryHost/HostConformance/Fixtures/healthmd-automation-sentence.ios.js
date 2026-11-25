@@ -101,10 +101,70 @@ function projectAutomationSentence(template, values, emphasis = {}) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-output-choices.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.projectAutomationOutputChoices = projectAutomationOutputChoices;
+const formatOrder = ['markdown', 'obsidian_bases', 'json', 'csv'];
+/** Resolves output choices that use the same rules in both native automation views. */
+function projectAutomationOutputChoices(input) {
+    const { mode, style, selectedMetrics, availableMetrics, dailyNoteEnabled, labels } = input;
+    if (mode !== 'formatted' || (style !== 'summary' && style !== 'composer') ||
+        !Number.isSafeInteger(selectedMetrics) || selectedMetrics < 0 ||
+        !Number.isSafeInteger(availableMetrics) || availableMetrics < 0)
+        return undefined;
+    const selected = new Set(input.formats);
+    const formats = formatOrder.filter(format => selected.has(format));
+    if (formats.length !== selected.size)
+        return undefined;
+    const composer = style === 'composer';
+    const notesOnly = selected.has('markdown') && !selected.has('json') && !selected.has('csv');
+    const choices = {};
+    if (composer || selectedMetrics < availableMetrics)
+        choices.metrics = labels.metrics;
+    if (composer || !notesOnly) {
+        const names = formats.map(format => labels.formats[format]);
+        if (names.some(name => name === undefined))
+            return undefined;
+        const joined = names.join(' + ');
+        // The native composers display different placeholders when format copy is empty.
+        if (composer && joined === '')
+            return undefined;
+        if (joined !== '')
+            choices.formats = joined;
+    }
+    if (dailyNoteEnabled)
+        choices.note = labels.noteUpdate;
+    else if (composer)
+        choices.note = labels.noteLeave;
+    return choices;
+}
+
+return Object.freeze(exports);
+})();
 
 const inputs = [["{when}, write {range}’s {metrics} to {where} as {formats}, and {note}.",{"when":"Every morning at 7:30","range":"yesterday","metrics":"5 metrics","where":"Fixture/Vault","formats":"CSV","note":"update a note"},{"when":"7:30"}],["{when}, write {range}[’s {metrics}][ as {formats}] to {where}[ and {note}].",{"when":"On demand","range":"yesterday","where":"Fixture/Vault"},{}],["{when}, send[ {metrics} for] {range}[ as {formats}] to {where}[ and {note}].",{"when":"Every Monday","range":"7 days","metrics":"5 metrics","formats":"JSON","where":"example.invalid"},{}],["{when}[ · {metrics} as {formats}] to {where}.",{"when":"On demand","metrics":"5 metrics","where":"Fixture/Vault"},{}],["{when}、{where}に{range}の{metrics}を{formats}で書き出し、{note}。",{"when":"毎朝7:30","where":"見本","range":"昨日","metrics":"5項目","formats":"JSON","note":"ノートを更新"},{"when":"7:30"}],["إلى {where}، {when}[، بتنسيق {formats}]",{"when":"كل يوم عند ٧:٣٠","where":"مجلد تجريبي","formats":"CSV"},{"when":"٧:٣٠"}],["{unknown} / {note} / {when}",{"when":"On demand"},{}],["{when}[ · {note}]",{"when":"On demand","note":""},{}],["at {when}, after {when}!",{"when":"07:30 or 07:30"},{"when":"07:30"}],["{when}{range}",{"when":"Monday","range":"Friday"},{"when":"Sunday","range":"Friday"}],["to {where}[ · {note}]",{"where":"🧪/{when}[sample]","note":"Example"},{}],["{when}[ · {unknown}]",{"when":"On demand"},{}],["{when}",{"when":"Export café"},{"when":"café"}],["{when}",{"when":"x 🏳️‍🌈"},{"when":"🏳"}],["{when}̸",{"when":"On demand"},{}]];
 const hours = [-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24];
+const outputInputs = [["summary",0,0,false],["summary",0,0,true],["summary",0,7,false],["summary",0,7,true],["summary",0,8,false],["summary",0,8,true],["summary",1,0,false],["summary",1,0,true],["summary",1,7,false],["summary",1,7,true],["summary",1,8,false],["summary",1,8,true],["summary",2,0,false],["summary",2,0,true],["summary",2,7,false],["summary",2,7,true],["summary",2,8,false],["summary",2,8,true],["summary",3,0,false],["summary",3,0,true],["summary",3,7,false],["summary",3,7,true],["summary",3,8,false],["summary",3,8,true],["summary",4,0,false],["summary",4,0,true],["summary",4,7,false],["summary",4,7,true],["summary",4,8,false],["summary",4,8,true],["summary",5,0,false],["summary",5,0,true],["summary",5,7,false],["summary",5,7,true],["summary",5,8,false],["summary",5,8,true],["summary",6,0,false],["summary",6,0,true],["summary",6,7,false],["summary",6,7,true],["summary",6,8,false],["summary",6,8,true],["summary",7,0,false],["summary",7,0,true],["summary",7,7,false],["summary",7,7,true],["summary",7,8,false],["summary",7,8,true],["summary",8,0,false],["summary",8,0,true],["summary",8,7,false],["summary",8,7,true],["summary",8,8,false],["summary",8,8,true],["summary",9,0,false],["summary",9,0,true],["summary",9,7,false],["summary",9,7,true],["summary",9,8,false],["summary",9,8,true],["summary",10,0,false],["summary",10,0,true],["summary",10,7,false],["summary",10,7,true],["summary",10,8,false],["summary",10,8,true],["summary",11,0,false],["summary",11,0,true],["summary",11,7,false],["summary",11,7,true],["summary",11,8,false],["summary",11,8,true],["summary",12,0,false],["summary",12,0,true],["summary",12,7,false],["summary",12,7,true],["summary",12,8,false],["summary",12,8,true],["summary",13,0,false],["summary",13,0,true],["summary",13,7,false],["summary",13,7,true],["summary",13,8,false],["summary",13,8,true],["summary",14,0,false],["summary",14,0,true],["summary",14,7,false],["summary",14,7,true],["summary",14,8,false],["summary",14,8,true],["summary",15,0,false],["summary",15,0,true],["summary",15,7,false],["summary",15,7,true],["summary",15,8,false],["summary",15,8,true],["composer",0,0,false],["composer",0,0,true],["composer",0,7,false],["composer",0,7,true],["composer",0,8,false],["composer",0,8,true],["composer",1,0,false],["composer",1,0,true],["composer",1,7,false],["composer",1,7,true],["composer",1,8,false],["composer",1,8,true],["composer",2,0,false],["composer",2,0,true],["composer",2,7,false],["composer",2,7,true],["composer",2,8,false],["composer",2,8,true],["composer",3,0,false],["composer",3,0,true],["composer",3,7,false],["composer",3,7,true],["composer",3,8,false],["composer",3,8,true],["composer",4,0,false],["composer",4,0,true],["composer",4,7,false],["composer",4,7,true],["composer",4,8,false],["composer",4,8,true],["composer",5,0,false],["composer",5,0,true],["composer",5,7,false],["composer",5,7,true],["composer",5,8,false],["composer",5,8,true],["composer",6,0,false],["composer",6,0,true],["composer",6,7,false],["composer",6,7,true],["composer",6,8,false],["composer",6,8,true],["composer",7,0,false],["composer",7,0,true],["composer",7,7,false],["composer",7,7,true],["composer",7,8,false],["composer",7,8,true],["composer",8,0,false],["composer",8,0,true],["composer",8,7,false],["composer",8,7,true],["composer",8,8,false],["composer",8,8,true],["composer",9,0,false],["composer",9,0,true],["composer",9,7,false],["composer",9,7,true],["composer",9,8,false],["composer",9,8,true],["composer",10,0,false],["composer",10,0,true],["composer",10,7,false],["composer",10,7,true],["composer",10,8,false],["composer",10,8,true],["composer",11,0,false],["composer",11,0,true],["composer",11,7,false],["composer",11,7,true],["composer",11,8,false],["composer",11,8,true],["composer",12,0,false],["composer",12,0,true],["composer",12,7,false],["composer",12,7,true],["composer",12,8,false],["composer",12,8,true],["composer",13,0,false],["composer",13,0,true],["composer",13,7,false],["composer",13,7,true],["composer",13,8,false],["composer",13,8,true],["composer",14,0,false],["composer",14,0,true],["composer",14,7,false],["composer",14,7,true],["composer",14,8,false],["composer",14,8,true],["composer",15,0,false],["composer",15,0,true],["composer",15,7,false],["composer",15,7,true],["composer",15,8,false],["composer",15,8,true]];
+const availableMetrics = 8;
 const {projectAutomationSentence, automationDayPeriod} = modules["operations/internal/automation-sentence.js"];
+const {projectAutomationOutputChoices} = modules["operations/internal/automation-output-choices.js"];
+const formatIds = ['markdown', 'obsidian_bases', 'json', 'csv'];
+function outputChoices(style, mask, selectedMetrics, dailyNoteEnabled, basesName, mode = 'formatted') {
+  const choices = projectAutomationOutputChoices({
+    mode, style, selectedMetrics, availableMetrics, dailyNoteEnabled,
+    formats: formatIds.filter((_, index) => mask & (1 << index)).reverse(),
+    labels: {metrics: selectedMetrics + ' metrics', noteUpdate: 'update my daily note',
+      noteLeave: 'leave daily notes alone',
+      formats: {markdown: 'Markdown', obsidian_bases: basesName, json: 'JSON', csv: 'CSV'}},
+  });
+  return choices === undefined ? null : [choices.metrics ?? null, choices.formats ?? null, choices.note ?? null];
+}
 return Object.freeze({
   execute(request) {
     if (typeof request !== "string" || request.length > 64) throw Error("invalid_request");
@@ -119,6 +179,16 @@ return Object.freeze({
         kind === "text" ? [kind, text] : [kind, token, text]) ?? null);
     }
     if (kind === "period" && index < hours.length) return JSON.stringify(automationDayPeriod(hours[index]));
+    if (kind === "output" && index < outputInputs.length) {
+      const input = outputInputs[index];
+      return JSON.stringify([
+        outputChoices(...input, 'Bases'),
+        outputChoices(...input, input[0] === 'composer' ? 'Obsidian Bases' : 'Bases'),
+      ]);
+    }
+    if (kind === "output-raw" && index < 2) {
+      return JSON.stringify(outputChoices(index === 0 ? 'summary' : 'composer', 15, 7, true, 'Bases', 'raw'));
+    }
     throw Error("invalid_request");
   },
 });

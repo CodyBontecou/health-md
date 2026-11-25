@@ -94,14 +94,30 @@ try {
   const sentenceConformance = join(packageRoot, 'build', 'automation-sentence-host-conformance');
   mkdirSync(sentenceConformance, { recursive: true });
   const sentenceModule = 'operations/internal/automation-sentence.js';
+  const outputChoicesModule = 'operations/internal/automation-output-choices.js';
   const sentenceFixture = readFileSync(join(packageRoot, 'tests/fixtures/automation-sentence-native-v1.json'));
   const { cases: sentenceCases, periods: sentencePeriods } = JSON.parse(sentenceFixture);
+  const outputFixture = JSON.parse(readFileSync(join(packageRoot, 'tests/fixtures/automation-output-choices-native-v1.json')));
   // Bundle inputs alone. Expected output is read independently by the native tests.
   const inputs = sentenceCases.map(({ template, values, emphasis }) => [template, values, emphasis]);
-  writeBundle('automation-sentence-host.js', 'HealthMdAutomationSentenceHost', [sentenceModule], `
+  writeBundle('automation-sentence-host.js', 'HealthMdAutomationSentenceHost', [sentenceModule, outputChoicesModule], `
 const inputs = ${JSON.stringify(inputs)};
 const hours = ${JSON.stringify(sentencePeriods.map(([hour]) => hour))};
+const outputInputs = ${JSON.stringify(outputFixture.cases.map(row => row.slice(0, 4)))};
+const availableMetrics = ${JSON.stringify(outputFixture.available_metrics)};
 const {projectAutomationSentence, automationDayPeriod} = modules[${JSON.stringify(sentenceModule)}];
+const {projectAutomationOutputChoices} = modules[${JSON.stringify(outputChoicesModule)}];
+const formatIds = ['markdown', 'obsidian_bases', 'json', 'csv'];
+function outputChoices(style, mask, selectedMetrics, dailyNoteEnabled, basesName, mode = 'formatted') {
+  const choices = projectAutomationOutputChoices({
+    mode, style, selectedMetrics, availableMetrics, dailyNoteEnabled,
+    formats: formatIds.filter((_, index) => mask & (1 << index)).reverse(),
+    labels: {metrics: selectedMetrics + ' metrics', noteUpdate: 'update my daily note',
+      noteLeave: 'leave daily notes alone',
+      formats: {markdown: 'Markdown', obsidian_bases: basesName, json: 'JSON', csv: 'CSV'}},
+  });
+  return choices === undefined ? null : [choices.metrics ?? null, choices.formats ?? null, choices.note ?? null];
+}
 return Object.freeze({
   execute(request) {
     if (typeof request !== "string" || request.length > 64) throw Error("invalid_request");
@@ -116,6 +132,16 @@ return Object.freeze({
         kind === "text" ? [kind, text] : [kind, token, text]) ?? null);
     }
     if (kind === "period" && index < hours.length) return JSON.stringify(automationDayPeriod(hours[index]));
+    if (kind === "output" && index < outputInputs.length) {
+      const input = outputInputs[index];
+      return JSON.stringify([
+        outputChoices(...input, 'Bases'),
+        outputChoices(...input, input[0] === 'composer' ? 'Obsidian Bases' : 'Bases'),
+      ]);
+    }
+    if (kind === "output-raw" && index < 2) {
+      return JSON.stringify(outputChoices(index === 0 ? 'summary' : 'composer', 15, 7, true, 'Bases', 'raw'));
+    }
     throw Error("invalid_request");
   },
 });`, sentenceConformance);

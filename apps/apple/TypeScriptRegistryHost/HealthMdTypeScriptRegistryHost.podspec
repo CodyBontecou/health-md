@@ -73,6 +73,7 @@ s.test_spec 'HostConformance' do |test|
     'HostConformance/Fixtures/automation-composer-draft-native-transitions-v1.json',
     'HostConformance/Fixtures/healthmd-automation-composer-draft.ios.js',
     'HostConformance/Fixtures/automation-sentence-native-v1.json',
+    'HostConformance/Fixtures/automation-output-choices-native-v1.json',
     'HostConformance/Fixtures/healthmd-automation-sentence.ios.js'
   ]
   # CocoaPods omits app-hosted tests' transitive dynamic framework flags. The
