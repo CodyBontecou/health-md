@@ -399,7 +399,13 @@ mod installed_result_comparison;
 #[allow(unexpected_cfgs)]
 #[cfg(all(
     target_os = "macos",
-    target_arch = "aarch64",
+    any(
+        target_arch = "aarch64",
+        all(
+            target_arch = "x86_64",
+            healthmd_installed_agent_data_macos_x64_fixture
+        )
+    ),
     healthmd_installed_agent_data_shadow
 ))]
 mod installed_agent_data_shadow;
@@ -429,7 +435,13 @@ mod installed_offline_schema_shadow;
 #[allow(unexpected_cfgs)]
 #[cfg(all(
     target_os = "macos",
-    target_arch = "aarch64",
+    any(
+        target_arch = "aarch64",
+        all(
+            target_arch = "x86_64",
+            healthmd_installed_agent_data_macos_x64_fixture
+        )
+    ),
     healthmd_installed_agent_data_shadow,
     any(
         healthmd_installed_mcp_initialize_shadow,
@@ -1578,14 +1590,26 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
             #[allow(unexpected_cfgs)]
             #[cfg(all(
                 target_os = "macos",
-                target_arch = "aarch64",
+                any(
+                    target_arch = "aarch64",
+                    all(
+                        target_arch = "x86_64",
+                        healthmd_installed_agent_data_macos_x64_fixture
+                    )
+                ),
                 healthmd_installed_agent_data_shadow
             ))]
             let result = installed_agent_data_shadow::serve_http(backing, http_options).await;
             #[allow(unexpected_cfgs)]
             #[cfg(not(all(
                 target_os = "macos",
-                target_arch = "aarch64",
+                any(
+                    target_arch = "aarch64",
+                    all(
+                        target_arch = "x86_64",
+                        healthmd_installed_agent_data_macos_x64_fixture
+                    )
+                ),
                 healthmd_installed_agent_data_shadow
             )))]
             let result = mcp::serve_data_http(backing, http_options).await;
@@ -1683,21 +1707,36 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
         #[allow(unexpected_cfgs)]
         #[cfg(not(all(
             target_os = "macos",
-            target_arch = "aarch64",
             any(
-                healthmd_installed_mcp_initialize_shadow,
-                healthmd_installed_mcp_catalog_shadow,
-                healthmd_installed_mcp_records_shadow,
-                healthmd_installed_mcp_artifacts_shadow,
-                healthmd_installed_mcp_read_chunks_shadow,
-                healthmd_installed_agent_data_shadow
+                all(
+                    target_arch = "aarch64",
+                    any(
+                        healthmd_installed_mcp_initialize_shadow,
+                        healthmd_installed_mcp_catalog_shadow,
+                        healthmd_installed_mcp_records_shadow,
+                        healthmd_installed_mcp_artifacts_shadow,
+                        healthmd_installed_mcp_read_chunks_shadow,
+                        healthmd_installed_agent_data_shadow
+                    )
+                ),
+                all(
+                    target_arch = "x86_64",
+                    healthmd_installed_agent_data_macos_x64_fixture,
+                    healthmd_installed_agent_data_shadow
+                )
             )
         )))]
         let result = mcp::serve_data(backing).await;
         #[allow(unexpected_cfgs)]
         #[cfg(all(
             target_os = "macos",
-            target_arch = "aarch64",
+            any(
+                target_arch = "aarch64",
+                all(
+                    target_arch = "x86_64",
+                    healthmd_installed_agent_data_macos_x64_fixture
+                )
+            ),
             healthmd_installed_agent_data_shadow
         ))]
         let result = installed_agent_data_shadow::serve(backing).await;
