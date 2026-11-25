@@ -2,6 +2,7 @@ import { jobGuidance, jobHelp } from "../../generated/cli-job-commands.js";
 import { writeDesktopJson, type DesktopOutput } from "../json.js";
 import { messages, parseScope, rootCommands, unsignedIntegerError, uuidPattern, type ParserError } from "./cli-option-parser.js";
 import { renderGuidance, writeCliError } from "./structured-presentation.js";
+import type { BoundResumeRequest } from "./direct-resume.js";
 
 const commands = ["status", "resume", "cancel"] as const;
 type Command = typeof commands[number];
@@ -31,7 +32,8 @@ const acceptedArguments: Readonly<Record<Command, readonly string[]>> = {
 
 type NativeJobRequest =
   | { readonly kind: "source"; readonly human: boolean }
-  | { readonly kind: "job" | "cancel"; readonly jobId: string; readonly human: boolean };
+  | { readonly kind: "job" | "cancel"; readonly jobId: string; readonly human: boolean }
+  | ({ readonly kind: "resume" } & BoundResumeRequest);
 
 function normalizeJobId(job: string): string {
   const digits = job.replace(/^(?:urn:uuid:|\{)|\}$|-/gu, "").toLowerCase();
@@ -114,15 +116,20 @@ export function runJobCommandPreflight(
     return { kind: "job", jobId: normalizeJobId(job), human };
   }
   const timeout = Number(leaf.options.get("--timeout") ?? 300);
-  const wake = Number(leaf.options.get("--wake-timeout") ?? 0);
+  const wake = Number(leaf.options.get("--wake-timeout") ?? 120);
   const message = selected === "resume" && (timeout < 5 || timeout > 900)
     ? "resume timeout must be between 5 and 900 seconds"
     : wake > 3600 ? "wake timeout must be between 0 and 3600 seconds" : undefined;
   if (message === undefined) {
-    if (selected === "cancel" && leaf.operation !== undefined) {
-      return { kind: "cancel", jobId: normalizeJobId(leaf.operation), human };
-    }
-    return;
+    if (leaf.operation === undefined) return;
+    const jobId = normalizeJobId(leaf.operation);
+    if (selected === "cancel") return { kind: "cancel", jobId, human };
+    const format = leaf.options.get("--format");
+    return {
+      kind: "resume", argv, jobId, human, wakeSeconds: wake,
+      format: format === "json" || format === "jsonl" ? format : undefined,
+      allowPartial: leaf.options.has("--allow-partial"), toDestination: leaf.options.has("--output"),
+    };
   }
   const document = { ...envelope, error: "invalid_request", message, guidance: reference,
     next_actions: [help], request_sent: false };

@@ -160,15 +160,17 @@ async function run() {
       return;
     }
     if (initial.role === 'direct_v1_job_status_replay' || initial.role === 'direct_v2_job_status_replay' ||
-        initial.role === 'direct_source_status_compare' || initial.role === 'direct_bound_cancellation_compare') {
+        initial.role === 'direct_source_status_compare' || initial.role === 'direct_bound_cancellation_compare' ||
+        initial.role === 'direct_bound_resume_compare') {
       const source = initial.role === 'direct_source_status_compare';
       const cancel = initial.role === 'direct_bound_cancellation_compare';
+      const resume = initial.role === 'direct_bound_resume_compare';
       const version = initial.role === 'direct_v1_job_status_replay' ? 1 : 2;
       const { argv, view, presentation } = initial;
       if (initial.version !== 1 || Object.keys(initial).length !== 5 || !Array.isArray(argv) ||
           argv.length > 16 || !argv.every(word => typeof word === 'string' && word.length <= 512) ||
           !view || (!source && typeof view.jobId !== 'string') ||
-          ((source || cancel) && Buffer.byteLength(JSON.stringify(initial)) > 8192) ||
+          ((source || cancel || resume) && Buffer.byteLength(JSON.stringify(initial)) > 8192) ||
           !presentation || Object.keys(presentation).length !== 3 ||
           typeof presentation.terminal !== 'boolean' || typeof presentation.color !== 'boolean' ||
           (presentation.columns !== null && typeof presentation.columns !== 'string')) {
@@ -191,6 +193,10 @@ async function run() {
       } else if (cancel) {
         capabilities.directCancellation = Object.freeze({
           ...binding, schema: 'healthmd.native_direct_cancellation', jobId: view.jobId, readBoundCancellation: read,
+        });
+      } else if (resume) {
+        capabilities.directResume = Object.freeze({
+          ...binding, schema: 'healthmd.native_direct_resume', jobId: view.jobId, readBoundResume: read,
         });
       } else {
         capabilities[version === 1 ? 'directV1JobStatus' : 'directV2JobStatus'] = Object.freeze({

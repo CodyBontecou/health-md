@@ -3,6 +3,7 @@ import {
 } from "./direct-job-status.js";
 import { runBoundDirectSourceStatus, type NativeDirectSourceStatus } from "./direct-source-status.js";
 import { runBoundDirectCancellation, type NativeDirectCancellation } from "./direct-cancel.js";
+import { runBoundDirectResume, type NativeDirectResume } from "./direct-resume.js";
 import { runExportExtractPreflight } from "./export-extract-preflight.js";
 import { runJobCommandPreflight } from "./job-command-preflight.js";
 import { runDesktopGroupDiscovery } from "./group-discovery.js";
@@ -71,6 +72,7 @@ export interface DesktopCapabilities {
   readonly directV1JobStatus?: NativeDirectV1JobStatus;
   readonly directSourceStatus?: NativeDirectSourceStatus;
   readonly directCancellation?: NativeDirectCancellation;
+  readonly directResume?: NativeDirectResume;
   readonly directV2JobStatus?: NativeDirectV2JobStatus;
   readonly localAgentDataStdio?: NativeAgentDataStdioCapability;
   readonly localAgentDataIngestReplay?: NativeAgentDataIngestReplayCapability;
@@ -301,6 +303,10 @@ export async function runDesktopCliCore(
       output.stdout.write(result.stdout);
       return result.exitCode;
     }
+  }
+  if (preflight?.kind === "resume") {
+    const exit = await runBoundDirectResume(capabilities, preflight, output);
+    if (exit !== undefined) return exit;
   }
   if (!isTerminal && arguments_.length === 4 && arguments_[0] === "--json" &&
       arguments_[1] === "status" && arguments_[2] === "--job") {
