@@ -142,6 +142,11 @@ type ResumeResultObservation = ();
 #[cfg(all(
     any(
         all(target_os = "macos", target_arch = "aarch64"),
+        all(
+            target_os = "macos",
+            target_arch = "x86_64",
+            healthmd_installed_direct_cancellation_macos_x64_fixture
+        ),
         all(windows, target_arch = "x86_64", healthmd_installed_direct_cancellation_fixture)
     ),
     feature = "private-direct-cancellation-shadow",
@@ -3704,6 +3709,11 @@ async fn direct_cancel(
     #[cfg(all(
         any(
             all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                target_os = "macos",
+                target_arch = "x86_64",
+                healthmd_installed_direct_cancellation_macos_x64_fixture
+            ),
             all(windows, target_arch = "x86_64", healthmd_installed_direct_cancellation_fixture)
         ),
         feature = "private-direct-cancellation-shadow",
@@ -3716,6 +3726,11 @@ async fn direct_cancel(
                 #[cfg(all(
                     any(
                         all(target_os = "macos", target_arch = "aarch64"),
+                        all(
+                            target_os = "macos",
+                            target_arch = "x86_64",
+                            healthmd_installed_direct_cancellation_macos_x64_fixture
+                        ),
                         all(windows, target_arch = "x86_64", healthmd_installed_direct_cancellation_fixture)
                     ),
                     feature = "private-direct-cancellation-shadow",
@@ -3775,6 +3790,11 @@ async fn direct_cancel(
                 #[cfg(all(
                     any(
                         all(target_os = "macos", target_arch = "aarch64"),
+                        all(
+                            target_os = "macos",
+                            target_arch = "x86_64",
+                            healthmd_installed_direct_cancellation_macos_x64_fixture
+                        ),
                         all(windows, target_arch = "x86_64", healthmd_installed_direct_cancellation_fixture)
                     ),
                     feature = "private-direct-cancellation-shadow",
@@ -3837,7 +3857,13 @@ async fn direct_cancel(
     .await;
     #[cfg(all(
         target_os = "macos",
-        target_arch = "aarch64",
+        any(
+            target_arch = "aarch64",
+            all(
+                target_arch = "x86_64",
+                healthmd_installed_direct_cancellation_macos_x64_fixture
+            )
+        ),
         feature = "private-direct-cancellation-shadow",
         healthmd_installed_direct_cancellation_shadow
     ))]
