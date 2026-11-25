@@ -172,6 +172,13 @@ function invalid(): never {
   throw new AndroidV5RichJsonSingletonFailure('invalid_request');
 }
 
+function validateRichPath(path: string): void {
+  // The closed v5 bundle loads whole modules. Keep the native renderer's
+  // relative-path rules here without bundling the full frozen renderer.
+  if (!path || utf8(path).length > 4_096 || /^[a-zA-Z]:/u.test(path) || /[\\{}\u0000-\u001f\u007f-\u009f]/u.test(path) ||
+      path.split('/').some(part => !part || part === '.' || part === '..')) invalid();
+}
+
 function object(value: JsonValue | undefined): ReadonlyMap<string, JsonValue> {
   if (value?.kind !== 'object') invalid();
   const fields = new Map<string, JsonValue>();
@@ -500,7 +507,13 @@ async function prepareRichDay(
   expectFields(semanticDay, { owner_date: date });
   const displayDate = presentation.displayDate ?? date;
   const paths = object(config.get('paths'));
-  expectFields(paths, { base_directory: 'health', filename_template: date, folder_template: '' });
+  expectFields(paths, { folder_template: '' });
+  const directory = string(paths.get('base_directory'));
+  const filename = string(paths.get('filename_template'));
+  if (!bounded && (directory !== 'health' || filename !== date)) invalid();
+  if (filename.includes('/')) invalid();
+  validateRichPath(filename);
+  if (directory !== '') validateRichPath(directory);
   const formatFolders = object(paths.get('format_folders'));
   for (const format of expectedFormats) expectFields(formatFolders, { [format]: '' });
   if (expectedFormats.includes('obsidian_bases')) expectFields(paths, { bases_suffix: '-bases' });
@@ -537,7 +550,7 @@ async function prepareRichDay(
 
   return {
     identity: { requestIdBytes: utf8(requestId), sessionIdBytes: utf8(sessionId) },
-    relativeStem: 'health/' + date,
+    relativeStem: directory === '' ? filename : `${directory}/${filename}`,
     plan: {
       schema: 'healthmd.artifact_plan' as const,
       artifact_plan_version: 1 as const,
@@ -848,8 +861,10 @@ async function renderKotlinSelection(
       }
     })();
     if (bytes.length === 0 || bytes.length > 16_384) invalid();
+    const path = prepared.relativeStem + suffix;
+    validateRichPath(path);
     try {
-      items.push(await identifyAndroidV5SparseStepsArtifact(prepared.identity, prepared.relativeStem + suffix, media, bytes, ports.sha256));
+      items.push(await identifyAndroidV5SparseStepsArtifact(prepared.identity, path, media, bytes, ports.sha256));
     } catch {
       throw new AndroidV5RichJsonSingletonFailure('hash_unavailable');
     }

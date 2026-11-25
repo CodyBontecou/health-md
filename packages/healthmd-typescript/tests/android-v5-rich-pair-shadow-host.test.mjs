@@ -388,6 +388,9 @@ const markdownTemplateCaptures = JSON.parse(markdownTemplatesFixture);
 const savedSelectionFixture = read('./fixtures/android-v5-saved-selection-native-v1.json');
 assert.equal(digest(savedSelectionFixture), '927675e2d7a4b608c196b947e707eb73361de2f04c426e59abe537b547fca52f');
 const savedSelectionCaptures = JSON.parse(savedSelectionFixture);
+const savedPathsFixture = read('./fixtures/android-v5-saved-paths-native-v1.json');
+assert.equal(digest(savedPathsFixture), '7d976dc0608cb11540abb8fc87135deae3f85ca28970d580922f7f61341b0bd4');
+const savedPathsCaptures = JSON.parse(savedPathsFixture);
 
 function boundedFrames(row, fixture = variableCaptures) {
   const capture = fixture.semantic_inputs[row.cohort ?? row.owner_date];
@@ -475,6 +478,32 @@ test('bounded capture compares 150 native plans with saved Markdown templates', 
 
 test('bounded capture compares 150 native plans with saved category and metric selections', async () => {
   await compareBoundedCaptures(savedSelectionCaptures, 150);
+});
+
+test('bounded capture compares 105 native plans with resolved saved folders and filenames', async () => {
+  await compareBoundedCaptures(savedPathsCaptures, 105);
+});
+
+test('bounded saved paths reject noncanonical or crossed render configurations', async () => {
+  const row = savedPathsCaptures.cases.find(candidate => candidate.owner_date === '2026-03-15' &&
+    candidate.presentation_index === 3 && candidate.format_mask === 15);
+  for (const [changes, reseal] of [
+    [{ base_directory: 'health//2026' }, true],
+    [{ filename_template: 'draft/2026-03-15' }, true],
+    [{ filename_template: '{date}' }, true],
+    [{ base_directory: 'health/2026/Week 12' }, false],
+  ]) {
+    const { descriptor, parts } = boundedFrames(row, savedPathsCaptures);
+    const index = descriptor.semanticBatch.byteLength > 65_536 ? 3 : 2;
+    const config = JSON.parse(parts[index]);
+    const altered = encoded({ ...config, paths: { ...config.paths, ...changes } });
+    parts[index] = altered;
+    descriptor.render.frameByteLength.renderConfiguration = altered.length;
+    if (reseal) descriptor.render.frameSha256 = { ...descriptor.render.frameSha256, renderConfiguration: digest(altered) };
+    const host = bundledHost('v5-captured-shadow-host.js');
+    await upload(host, [encoded(descriptor), ...parts], sizedPart);
+    assert.deepEqual(await host.execute(sizedPlan), invalid);
+  }
 });
 
 test('bounded capture refuses a narrower metric selection paired with the original native result', async () => {

@@ -67,6 +67,10 @@ internal object QualifiedForegroundV5BoundShadow {
                 includeMetadata = saved.includeMetadata,
                 groupByCategory = saved.groupByCategory,
                 metricSelection = saved.metricSelection,
+                filenameFormat = saved.filenameFormat,
+                folderOrganization = saved.folderOrganization,
+                folderStructure = saved.folderStructure,
+                subfolder = saved.subfolder,
                 formatCustomization = expected.formatCustomization.copy(
                     unitPreference = saved.formatCustomization.unitPreference,
                     dateFormat = saved.formatCustomization.dateFormat,
@@ -96,7 +100,9 @@ internal object QualifiedForegroundV5BoundShadow {
             request.metricSelection == settings.metricSelection && request.detail == settings.exportDetailSelection() &&
             request.includeMetadata == settings.includeMetadata && request.groupByCategory == settings.groupByCategory &&
             !request.includeGranularData &&
-            request.aggregateSubfolder == "health" && request.baseName == data.date.toString()
+            request.aggregateSubfolder == settings.aggregateSubfolderPath(data.date) &&
+            request.baseName == settings.formatFilename(data.date) &&
+            scope.formats.all { request.relativePath(it) == settings.aggregateRelativePath(data.date, it) }
     }
 
     fun productionObserver(context: Context): V5BoundShadowObserver? =

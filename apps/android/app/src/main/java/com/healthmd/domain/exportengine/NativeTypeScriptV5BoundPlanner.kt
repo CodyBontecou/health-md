@@ -143,7 +143,8 @@ internal class NativeTypeScriptV5BoundPlanner(
             val customFrontmatter = request.customization.frontmatterConfig != FrontmatterConfiguration()
             val customMarkdown = request.customization.markdownTemplate != MarkdownTemplateConfig()
             val customMetrics = request.metricSelection != MetricSelectionState()
-            val bounded = customPresentation || customFrontmatter || customMarkdown || customMetrics ||
+            val customPath = request.aggregateSubfolder != "health" || request.baseName != request.data.date.toString()
+            val bounded = customPresentation || customFrontmatter || customMarkdown || customMetrics || customPath ||
                 calendarTimeZone != "UTC" || !measured || (capture != null && !measuredCapture)
             if (request.formats != scope.formats || request.ids.requestId != input.requestId ||
                 request.ids.sessionId != input.sessionId || batch == null ||

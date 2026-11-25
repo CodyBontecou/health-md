@@ -42,6 +42,7 @@ import com.healthmd.domain.model.DataTypeSelection
 import com.healthmd.domain.model.DateFormatPreference
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.FolderOrganization
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthData
@@ -219,6 +220,23 @@ class AnalyticalV5BoundRichPairWriterTest {
     @Test fun savedSelectionImperial() = verifySavedSelection(Owner.ORIGINAL, UnitPreference.IMPERIAL)
     @Test fun savedSelectionMetric() = verifySavedSelection(Owner.FOLLOWING, UnitPreference.METRIC)
 
+    @Test fun savedPathsFoldersAndJournal() {
+        for (path in SavedPath.entries) verifyScopes(V5BoundComparison.entries, Owner.ORIGINAL, savedPath = path)
+    }
+
+    @Test fun savedPathsFollowingJournal() = verifyScopes(V5BoundComparison.entries, Owner.FOLLOWING,
+        units = UnitPreference.METRIC, savedPath = SavedPath.JOURNAL)
+
+    private enum class SavedPath(
+        val organization: FolderOrganization = FolderOrganization.FLAT,
+        val folder: String = "",
+        val filename: String = ExportSettings.DEFAULT_FILENAME_FORMAT,
+    ) {
+        YEAR(FolderOrganization.BY_YEAR), MONTH(FolderOrganization.BY_MONTH), YEAR_MONTH(FolderOrganization.BY_YEAR_MONTH),
+        ISO_WEEK(folder = ExportSettings.YEAR_WEEK_FOLDER_TEMPLATE), LITERAL_WEEK(folder = "2026/Week 11"),
+        JOURNAL(filename = "journal-{date}"),
+    }
+
     private enum class SavedSelection(val categories: DataTypeSelection, val metrics: MetricSelectionState) {
         ACTIVITY_CATEGORY(DataTypeSelection().deselectAll().copy(activity = true), MetricSelectionState()),
         ACTIVITY_METRICS(DataTypeSelection(), MetricSelectionState(setOf("steps", "active_calories", "distance"))),
@@ -365,6 +383,7 @@ class AnalyticalV5BoundRichPairWriterTest {
     private val frontmatterCases by lazy { measuredCases("android-v5-frontmatter-native-v1.json") }
     private val markdownTemplateCases by lazy { measuredCases("android-v5-markdown-templates-native-v1.json") }
     private val savedSelectionFixture by lazy { measuredFixture("android-v5-saved-selection-native-v1.json") }
+    private val savedPathCases by lazy { measuredCases("android-v5-saved-paths-native-v1.json") }
 
     private fun measuredCases(name: String) = measuredFixture(name).getValue("cases").jsonArray
 
@@ -392,6 +411,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         frontmatter: FrontmatterCase? = null,
         template: MarkdownTemplateCase? = null,
         selection: SavedSelection? = null,
+        savedPath: SavedPath? = null,
     ): Unit = runBlocking {
         val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
         assumeTrue("Configured debug v5 shadow and host JNI are required",
@@ -403,7 +423,7 @@ class AnalyticalV5BoundRichPairWriterTest {
         try {
             TimeZone.setDefault(TimeZone.getTimeZone(calendarTimeZone))
             val customDisplay = dateFormat != DateFormatPreference.ISO8601 || timeFormat != TimeFormatPreference.HOUR_24
-            if (customDisplay || frontmatter != null || template != null || selection != null) {
+            if (customDisplay || frontmatter != null || template != null || selection != null || savedPath != null) {
                 Locale.setDefault(if (owner == Owner.ORIGINAL) Locale.US else Locale.GERMANY)
             }
             System.setProperty(property, requireNotNull(library))
@@ -432,14 +452,14 @@ class AnalyticalV5BoundRichPairWriterTest {
                     }
                 } else {
                     val allCases = presentationFlags == 3 && captureGroups == 7 && !calendarPolicy && !customDisplay &&
-                        frontmatter == null && template == null && selection == null
+                        frontmatter == null && template == null && selection == null && savedPath == null
                     val cases = if (allCases || scope == V5BoundComparison.FOUR_FORMATS) Case.entries
                     else listOf(Case.MARKED)
                     for (case in cases) verifyWriter(scope, owner, data, case, units = units, varied = varied,
                         calendarTimeZone = calendarTimeZone, sparse = sparse, presentationFlags = presentationFlags,
                         captureGroups = captureGroups, calendarPolicy = calendarPolicy,
                         dateFormat = dateFormat, timeFormat = timeFormat, frontmatter = frontmatter, template = template,
-                        selection = selection)
+                        selection = selection, savedPath = savedPath)
                 }
             }
             if (alternatePrimaries) {
@@ -482,11 +502,19 @@ class AnalyticalV5BoundRichPairWriterTest {
         frontmatter: FrontmatterCase? = null,
         template: MarkdownTemplateCase? = null,
         selection: SavedSelection? = null,
+        savedPath: SavedPath? = null,
     ) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val storeRoot = Files.createTempDirectory("healthmd-rich-pair-settings-").toFile()
         val storeScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-        val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true, secondDay = owner == Owner.FOLLOWING)
+        val following = owner == Owner.FOLLOWING
+        val journal = savedPath == SavedPath.JOURNAL
+        val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true, secondDay = following,
+            isoWeek = savedPath == SavedPath.ISO_WEEK || savedPath == SavedPath.LITERAL_WEEK,
+            journalNames = journal && !following,
+            journalPairDate = "2026-03-16".takeIf { journal && following },
+            folderOrganization = savedPath?.organization ?: FolderOrganization.FLAT,
+            journalAlternateFourFormats = journal && following)
         try {
             val destination = controller.get()
             val originalBytes = destination.outputBytesByPath()
@@ -497,6 +525,9 @@ class AnalyticalV5BoundRichPairWriterTest {
                 exportFormats = expectedScope.formats.toSet(),
                 dataTypes = selection?.categories ?: DataTypeSelection(),
                 metricSelection = selection?.metrics ?: MetricSelectionState(),
+                folderOrganization = savedPath?.organization ?: FolderOrganization.FLAT,
+                folderStructure = savedPath?.folder.orEmpty(),
+                filenameFormat = savedPath?.filename ?: ExportSettings.DEFAULT_FILENAME_FORMAT,
                 includeMetadata = presentationFlags and 1 != 0,
                 groupByCategory = presentationFlags and 2 != 0,
                 formatCustomization = FormatCustomization.analyticalDefault().copy(
@@ -520,11 +551,14 @@ class AnalyticalV5BoundRichPairWriterTest {
             assertEquals(settings.formatCustomization.markdownTemplate, saved.formatCustomization.markdownTemplate)
             assertEquals(settings.dataTypes, saved.dataTypes)
             assertEquals(settings.metricSelection, saved.metricSelection)
+            assertEquals(settings.folderOrganization, saved.folderOrganization)
+            assertEquals(settings.folderStructure, saved.folderStructure)
+            assertEquals(settings.filenameFormat, saved.filenameFormat)
             val existingStepsObserverOwns = sparse && calendarTimeZone == "UTC" &&
                 NativeTypeScriptSparseV5FramedPlanner.acceptsCapture(data, saved)
             val observes = case in setOf(Case.MARKED, Case.CROSSED_INPUT, Case.CROSSED_CAPTURE)
             val customDisplay = dateFormat != DateFormatPreference.ISO8601 || timeFormat != TimeFormatPreference.HOUR_24
-            val bounded = varied || sparse || presentationFlags != 3 || customDisplay || selection != null
+            val bounded = varied || sparse || presentationFlags != 3 || customDisplay || selection != null || savedPath != null
 
             val provider = mockk<HealthConnectDataProvider>()
             every { provider.providerId } returns "health_connect"
@@ -572,6 +606,11 @@ class AnalyticalV5BoundRichPairWriterTest {
                 assertEquals(saved.formatCustomization.frontmatterConfig, request.customization.frontmatterConfig)
                 assertEquals(saved.formatCustomization.markdownTemplate, request.customization.markdownTemplate)
                 assertEquals(saved.metricSelection, request.metricSelection)
+                if (savedPath != null) {
+                    assertEquals(saved.aggregateSubfolderPath(data.date), request.aggregateSubfolder)
+                    assertEquals(saved.formatFilename(data.date), request.baseName)
+                    assertEquals(scope.formats.map { saved.aggregateRelativePath(data.date, it) }, scope.formats.map(request::relativePath))
+                }
                 if (selection == SavedSelection.EXCLUDE_ACTIVITY) {
                     assertTrue(request.metricSelection.isEnabled("steps"))
                     assertEquals(null, request.data.activity.steps)
@@ -707,6 +746,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                 val label = if (metric) "planBoundV5MetricSelection" else "planBoundV5Selection"
                 val mask = if (bounded) expectedScope.formatMask.toString() else expectedScope.finishFor(units).removePrefix(label)
                 val cases = when {
+                    savedPath != null -> savedPathCases
                     selection != null -> savedSelectionFixture.getValue("cases").jsonArray
                     template != null -> markdownTemplateCases
                     frontmatter != null -> frontmatterCases
@@ -724,6 +764,7 @@ class AnalyticalV5BoundRichPairWriterTest {
                     it.getValue("owner_date").jsonPrimitive.content == data.date.toString() &&
                         it.getValue("format_mask").jsonPrimitive.content == mask &&
                         when {
+                            savedPath != null -> it.getValue("presentation_index").jsonPrimitive.content == savedPath.ordinal.toString()
                             selection != null -> it.getValue("presentation_index").jsonPrimitive.content == selection.ordinal.toString()
                             template != null -> it.getValue("presentation_index").jsonPrimitive.content == template.ordinal.toString()
                             frontmatter != null -> it.getValue("presentation_index").jsonPrimitive.content == frontmatter.ordinal.toString()
