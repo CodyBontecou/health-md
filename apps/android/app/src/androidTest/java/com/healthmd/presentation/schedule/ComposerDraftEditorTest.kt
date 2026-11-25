@@ -8,7 +8,10 @@ import android.os.SystemClock
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.TextView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -22,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -418,9 +422,37 @@ class ComposerDraftEditorTest {
                 compose.onNodeWithText(profile.name).performScrollTo().performClick()
                 awaitText(scheduleLabel)
                 compose.onNodeWithText(scheduleLabel).performScrollTo().performClick()
-                awaitText(context.getString(R.string.schedule_when))
+                compose.waitUntil(timeoutMillis = 15_000) {
+                    compose.onAllNodes(hasTestTag("profile-schedule-controls"))
+                        .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                }
                 assertSelected(daily, "daily")
                 assertEquals(original, saved())
+                if (mounted) {
+                    react("enabled", selected = false)
+                    tapReact("enabled")
+                    compose.waitUntil(timeoutMillis = 15_000) { saved()?.isEnabled == true }
+                    react("enabled", selected = true)
+                    tapReact("enabled")
+                    compose.waitUntil(timeoutMillis = 15_000) { saved() == original }
+                    val lockTitle = context.getString(R.string.configuration_protection_blocked_title)
+                    fun awaitProtection(locked: Boolean) {
+                        val state = if (locked) SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, lockTitle)
+                        else SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription)
+                        compose.waitUntil(timeoutMillis = 15_000) {
+                            compose.onAllNodes(hasTestTag("profile-schedule-controls") and state)
+                                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                        }
+                    }
+                    runBlocking { withTimeout(10_000) { access.settingsRepository().setPreventAccidentalChanges(true) } }
+                    awaitProtection(locked = true)
+                    tapReact("enabled")
+                    awaitText(lockTitle)
+                    react("enabled", selected = false)
+                    assertEquals(original, saved())
+                    runBlocking { withTimeout(10_000) { access.settingsRepository().setPreventAccidentalChanges(false) } }
+                    awaitProtection(locked = false)
+                }
                 val today = LocalDate.now().toEpochDay()
                 edit {
                     if (mounted) tapReact("custom")
@@ -477,6 +509,34 @@ class ComposerDraftEditorTest {
                     compose.waitUntil(timeoutMillis = 15_000) { saved() == weekly.copy(weekdayIso = 3) }
                     tapReact("weekday")
                     react("day3", selected = true)
+                    tapReact("weekday")
+
+                    fun scrollToBottom() {
+                        compose.onNodeWithTag("profile-schedule-controls").performSemanticsAction(SemanticsActions.ScrollBy) {
+                            it(0f, 2_000f)
+                        }
+                        compose.waitForIdle()
+                    }
+                    val withWeekday = weekly.copy(weekdayIso = 3)
+                    scrollToBottom()
+                    react("refresh", selected = false)
+                    tapReact("refresh")
+                    val refreshing = withWeekday.copy(todayRefreshEnabled = true)
+                    compose.waitUntil(timeoutMillis = 15_000) { saved() == refreshing }
+                    react("refresh", selected = true)
+                    tapReact("refresh-interval")
+                    scrollToBottom()
+                    react("r180", selected = true)
+                    tapReact("r30")
+                    val halfHour = refreshing.withTodayRefreshMinutes(30)
+                    compose.waitUntil(timeoutMillis = 15_000) { saved() == halfHour }
+                    tapReact("refresh")
+                    compose.waitUntil(timeoutMillis = 15_000) { saved() == halfHour.copy(todayRefreshEnabled = false) }
+                    tapReact("refresh")
+                    compose.waitUntil(timeoutMillis = 15_000) { saved() == halfHour }
+                    tapReact("refresh-interval")
+                    scrollToBottom()
+                    react("r30", selected = true)
                 }
                 assertEquals(List(if (mounted) 8 else 5) { "${phase}matched" }, outcomes(phase))
             } finally {

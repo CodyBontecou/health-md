@@ -265,7 +265,9 @@ test('schedule controls preserve localized labels, visible selection and native 
   const palette = ['#fafafaff', '#bbbbbbff', '#333333ff', '#ffffffff'];
   const time = ['الوقت', '٥:١٥ م'];
   const detail = [null, ['الوحدة', 0, ['يوم', 'أسبوع', 'شهر']], ['البداية', '٢٥ نوفمبر'], time];
-  const frame = [...repeat, interval, lookback, 'تحديث البيانات المتأخرة', palette, detail];
+  const policy = ['When', 'Today', ['Run', 'Runs when closed', false], ['Refresh', 'Keep today fresh', false],
+    ['Include today', 'End on today', true], null];
+  const frame = [...repeat, interval, lookback, 'تحديث البيانات المتأخرة', palette, detail, policy];
   const controls = projectAutomationScheduleControls(frame);
   assert.equal(controls.direction, 'rtl');
   assert.equal(controls.selection, 'custom');
@@ -281,10 +283,24 @@ test('schedule controls preserve localized labels, visible selection and native 
   assert.deepEqual(controls.start, { title: 'البداية', value: '٢٥ نوفمبر' });
   assert.deepEqual(controls.time, { title: 'الوقت', value: '٥:١٥ م' });
   assert.equal(controls.weekday, undefined);
+  assert.equal(controls.enabled.checked, false);
+  assert.equal(controls.refreshInterval, undefined);
+  assert.equal(controls.includeToday.checked, true);
+  const intervalLabels = ['30 min', '1 hour', '3 hours', '6 hours', '12 hours'];
+  const refreshing = policy.with(3, ['Refresh', 'Keep today fresh', true]).with(4, null)
+    .with(5, ['Every', 0, intervalLabels]);
+  assert.equal(projectAutomationScheduleControls(frame.with(10, refreshing)).refreshInterval.selected, 'r30');
+  assert.equal(projectAutomationScheduleControls(frame.with(10, refreshing)).includeToday, undefined);
+  assert.deepEqual(projectAutomationScheduleControls(frame.with(10, refreshing)).refreshInterval.options.map(({ id }) => id),
+    ['r30', 'r60', 'r180', 'r360', 'r720']);
+  for (const invalid of [refreshing.with(5, null), policy.with(5, refreshing[5]), refreshing.with(5, ['Every', 5, intervalLabels]),
+    policy.with(2, ['Run', 'Runs when closed', 1]), policy.with(4, {})]) {
+    assert.equal(projectAutomationScheduleControls(frame.with(10, invalid)), undefined);
+  }
   assert.equal(controls.lookback.increase.enabled, false);
   assert.equal(controls.lookback.decrease.enabled, true);
   for (const [count, canDecrease] of [[365, true], [366, true], [367, false], [2147483647, false]]) {
-    const projected = projectAutomationScheduleControls([...repeat, [count, ...interval.slice(1)], lookback, frame[7], palette, detail]);
+    const projected = projectAutomationScheduleControls([...repeat, [count, ...interval.slice(1)], lookback, frame[7], palette, detail, policy]);
     assert.equal(projected.interval.decrease.enabled, canDecrease);
     assert.equal(projected.interval.increase.enabled, false);
   }

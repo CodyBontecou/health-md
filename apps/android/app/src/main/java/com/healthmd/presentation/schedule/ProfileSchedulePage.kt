@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -136,25 +137,20 @@ fun ProfileSchedulePage(
     val protection = LocalConfigurationProtection.current
     val guarded: (() -> Unit) -> Unit = { action -> if (protection.enabled) protection.onBlockedChange() else action() }
     var confirmDiscard by remember { mutableStateOf(false) }
+    val lockDescription = if (BuildConfig.AUTOMATION_SENTENCE_SURFACE && TestMode.isActive && protection.enabled) {
+        stringResource(R.string.configuration_protection_blocked_title)
+    } else null
 
     SubScreen(title = stringResource(R.string.automation_detail_schedule), onBack = onBack) {
         Column(
             Modifier
                 .fillMaxSize()
+                .testTag("profile-schedule-controls")
+                .semantics { if (lockDescription != null) stateDescription = lockDescription }
                 .verticalScroll(rememberScrollState())
                 .padding(start = GeistSpacing.space4, end = GeistSpacing.space4, bottom = GeistSpacing.space10),
         ) {
-            SettingsToggleRow(
-                shape = groupRowShape(0, 1),
-                title = stringResource(R.string.schedule_run_on_schedule),
-                subtitle = stringResource(R.string.schedule_run_on_schedule_sub),
-                checked = draft.isEnabled,
-                onCheckedChange = { state.value = draft.copy(isEnabled = it) },
-                modifier = Modifier.padding(top = GeistSpacing.space2),
-            )
-
-            Heading(stringResource(R.string.schedule_when))
-            WhenRows(
+            ScheduleRows(
                 draft = draft,
                 frequency = frequency,
                 onFrequency = { choice ->
@@ -172,13 +168,12 @@ fun ProfileSchedulePage(
                     }
                 },
                 onChange = { state.value = it },
+                guarded = guarded,
                 onScheduleEdit = if (schedulesViewModel.rangeComparisonEnabled) {
                     { next, kind, value -> schedulesViewModel.observeScheduleEdit(draft, next, frequency, frequency, kind, value) }
                 } else null,
             )
 
-            Heading(stringResource(R.string.schedule_today))
-            TodayRows(draft = draft, onChange = { state.value = it })
             // Today Refresh resends the current day's complete snapshot, so receivers must upsert.
             if (row.profile.target == ExportTarget.API_ENDPOINT) {
                 Footnote(stringResource(R.string.schedule_api_refresh_note))
@@ -216,11 +211,12 @@ fun ProfileSchedulePage(
 private enum class WhenPicker { START, TIME }
 
 @Composable
-private fun WhenRows(
+private fun ScheduleRows(
     draft: ScheduledProfileEntry,
     frequency: ProfileScheduleFrequency,
     onFrequency: (ProfileScheduleFrequency) -> Unit,
     onChange: (ScheduledProfileEntry) -> Unit,
+    guarded: (() -> Unit) -> Unit,
     onScheduleEdit: ((ScheduledProfileEntry, String, Any) -> Unit)?,
 ) {
     val intervalRange = 1..ProfileScheduleForm.MAX_CUSTOM_INTERVAL
@@ -248,6 +244,14 @@ private fun WhenRows(
             "daily" -> onFrequency(ProfileScheduleFrequency.DAILY)
             "weekly" -> onFrequency(ProfileScheduleFrequency.WEEKLY)
             "custom" -> onFrequency(ProfileScheduleFrequency.CUSTOM)
+            "on", "off" -> guarded { onChange(draft.copy(isEnabled = action == "on")) }
+            "ref-on", "ref-off" -> guarded { onChange(draft.copy(todayRefreshEnabled = action == "ref-on")) }
+            "r30", "r60", "r180", "r360", "r720" -> {
+                val minutes = action.drop(1).toInt()
+                if (draft.todayRefreshEnabled && minutes in ScheduledProfileEntry.TODAY_REFRESH_MINUTE_OPTIONS) {
+                    guarded { onChange(draft.withTodayRefreshMinutes(minutes)) }
+                }
+            }
             "start" -> if (frequency == ProfileScheduleFrequency.CUSTOM) picker = WhenPicker.START
             "time" -> picker = WhenPicker.TIME
             "day1", "day2", "day3", "day4", "day5", "day6", "day7" -> {
@@ -268,7 +272,20 @@ private fun WhenRows(
             }
         }
     }) { mounted ->
-        if (!mounted) NativeWhenRows(draft, frequency, onFrequency, onChange, ::interval, ::lookback, ::unit) { picker = it }
+        if (!mounted) {
+            SettingsToggleRow(
+                shape = groupRowShape(0, 1),
+                title = stringResource(R.string.schedule_run_on_schedule),
+                subtitle = stringResource(R.string.schedule_run_on_schedule_sub),
+                checked = draft.isEnabled,
+                onCheckedChange = { onChange(draft.copy(isEnabled = it)) },
+                modifier = Modifier.padding(top = GeistSpacing.space2),
+            )
+            Heading(stringResource(R.string.schedule_when))
+            NativeWhenRows(draft, frequency, onFrequency, onChange, ::interval, ::lookback, ::unit) { picker = it }
+            Heading(stringResource(R.string.schedule_today))
+            TodayRows(draft, onChange)
+        }
     }
     when (picker) {
         WhenPicker.START -> StartDateDialog(
@@ -325,12 +342,26 @@ private fun scheduleControlsFrame(draft: ScheduledProfileEntry, frequency: Profi
         stringResource(R.string.schedule_starting), startDateText(draft.anchorEpochDay, locale),
     )) else JSONObject.NULL
     val time = JSONArray(listOf(stringResource(R.string.schedule_preferred_time), clockText(draft.hour, draft.minute)))
+    val refresh = if (draft.todayRefreshEnabled) JSONArray(listOf(
+        stringResource(R.string.schedule_every),
+        ScheduledProfileEntry.TODAY_REFRESH_MINUTE_OPTIONS.indexOf(draft.todayRefreshMinutes),
+        JSONArray(ScheduledProfileEntry.TODAY_REFRESH_MINUTE_OPTIONS.map { refreshIntervalLabel(it) }),
+    )) else JSONObject.NULL
+    val policy = JSONArray(listOf(
+        stringResource(R.string.schedule_when),
+        stringResource(R.string.schedule_today),
+        JSONArray(listOf(stringResource(R.string.schedule_run_on_schedule),
+            stringResource(R.string.schedule_run_on_schedule_sub), draft.isEnabled)),
+        JSONArray(listOf(stringResource(R.string.schedule_refresh_today),
+            stringResource(R.string.schedule_refresh_today_sub), draft.todayRefreshEnabled)),
+        JSONObject.NULL, refresh,
+    ))
     return JSONArray(listOf(
         "schedule", direction, frequency.name.lowercase(), stringResource(R.string.schedule_repeat),
         JSONArray(listOf(stringResource(R.string.schedule_daily), stringResource(R.string.schedule_weekly), stringResource(R.string.schedule_custom))),
         interval, lookback, stringResource(R.string.schedule_look_back_sub),
         JSONArray(listOf(palette.primary, palette.gray.c700, palette.secondaryContainer, palette.onSecondaryContainer).map(::rgba)),
-        JSONArray(listOf(weekday, unit, start, time)),
+        JSONArray(listOf(weekday, unit, start, time)), policy,
     )).toString().takeIf { it.encodeToByteArray().size <= 16_384 }
 }
 
@@ -441,18 +472,19 @@ private fun TodayRows(draft: ScheduledProfileEntry, onChange: (ScheduledProfileE
                 SettingsSegmentedChoice(
                     options = ScheduledProfileEntry.TODAY_REFRESH_MINUTE_OPTIONS,
                     selected = draft.todayRefreshMinutes,
-                    label = { minutes ->
-                        if (minutes < 60) {
-                            stringResource(R.string.schedule_refresh_every_minutes, minutes)
-                        } else {
-                            stringResource(R.string.schedule_refresh_every_hours, minutes / 60)
-                        }
-                    },
+                    label = { refreshIntervalLabel(it) },
                     onSelect = { onChange(draft.withTodayRefreshMinutes(it)) },
                 )
             }
         }
     }
+}
+
+@Composable
+private fun refreshIntervalLabel(minutes: Int): String = if (minutes < 60) {
+    stringResource(R.string.schedule_refresh_every_minutes, minutes)
+} else {
+    stringResource(R.string.schedule_refresh_every_hours, minutes / 60)
 }
 
 @Composable

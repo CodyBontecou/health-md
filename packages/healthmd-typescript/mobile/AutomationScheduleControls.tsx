@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native';
 import type {
   AutomationScheduleControl, AutomationScheduleControls as Controls,
 } from '../src/operations/internal/automation-schedule-controls';
@@ -15,6 +15,8 @@ export function AutomationScheduleControls({ controls, choose }: Props) {
   const stack = fontScale >= 1.3 || width < 340;
   return (
     <View testID="automation-schedule-react-controls" style={[styles.surface, { direction: controls.direction }]}>
+      <ScheduleToggle id="enabled" value={controls.enabled} palette={palette} onChange={checked => choose(checked ? 'on' : 'off')} />
+      <Text accessibilityRole="header" style={[styles.header, { color: palette.text }]}>{controls.whenTitle}</Text>
       <Text style={[styles.title, { color: palette.text }]}>{controls.repeatTitle}</Text>
       <View accessibilityRole="radiogroup" style={stack ? styles.stack : styles.segments}>
         {controls.options.map(({ id, label }) => {
@@ -41,12 +43,44 @@ export function AutomationScheduleControls({ controls, choose }: Props) {
       {controls.start && <Disclosure id="start" value={controls.start} palette={palette} onPress={() => choose('start')} />}
       <Disclosure id="time" value={controls.time} palette={palette} onPress={() => choose('time')} />
       <Stepper help={controls.lookbackHelp} value={controls.lookback} palette={palette} decrease="back-" increase="back+" choose={choose} />
+      {controls.includeToday && <ScheduleToggle id="include-today" value={controls.includeToday} palette={palette}
+        onChange={checked => choose(checked ? 'inc-on' : 'inc-off')} />}
+      <Text accessibilityRole="header" style={[styles.header, { color: palette.text }]}>{controls.todayTitle}</Text>
+      <ScheduleToggle id="refresh" value={controls.refresh} palette={palette} onChange={checked => choose(checked ? 'ref-on' : 'ref-off')} />
+      {controls.refreshInterval && <ChoicePicker id="refresh-interval" value={controls.refreshInterval} palette={palette} choose={choose} />}
     </View>
   );
 }
 
+function ScheduleToggle({ id, value, palette, onChange }: {
+  readonly id: 'enabled' | 'refresh' | 'include-today';
+  readonly value: Controls['enabled'];
+  readonly palette: Controls['palette'];
+  readonly onChange: (checked: boolean) => void;
+}) {
+  return (
+    <Pressable
+      testID={`automation-schedule-${id}`}
+      accessibilityRole="switch"
+      accessibilityLabel={value.title}
+      accessibilityHint={value.help}
+      accessibilityState={{ checked: value.checked }}
+      onPress={() => onChange(!value.checked)}
+      style={[styles.toggle, { borderColor: palette.border }]}
+    >
+      <View style={styles.toggleCopy}>
+        <Text style={[styles.title, { color: palette.text }]}>{value.title}</Text>
+        <Text style={[styles.help, { color: palette.text }]}>{value.help}</Text>
+      </View>
+      <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Switch accessible={false} style={styles.switch} value={value.checked} />
+      </View>
+    </Pressable>
+  );
+}
+
 function ChoicePicker({ id, value, palette, choose }: {
-  readonly id: 'weekday' | 'unit';
+  readonly id: 'weekday' | 'unit' | 'refresh-interval';
   readonly value: NonNullable<Controls['weekday']>;
   readonly palette: Controls['palette'];
   readonly choose: Props['choose'];
@@ -80,7 +114,7 @@ function ChoicePicker({ id, value, palette, choose }: {
 }
 
 function Disclosure({ id, value, palette, expanded, onPress }: {
-  readonly id: 'weekday' | 'unit' | 'start' | 'time';
+  readonly id: 'weekday' | 'unit' | 'refresh-interval' | 'start' | 'time';
   readonly value: Controls['time'];
   readonly palette: Controls['palette'];
   readonly expanded?: boolean;
@@ -149,6 +183,13 @@ function StepButton({ id, label, enabled, glyph, palette, choose }: {
 const styles = StyleSheet.create({
   surface: { paddingHorizontal: 12, paddingVertical: 8, gap: 4 },
   title: { fontSize: 16, fontWeight: '600' },
+  header: { fontSize: 16, fontWeight: '700', marginTop: 8 },
+  toggle: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 48,
+    padding: 8, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth,
+  },
+  toggleCopy: { flex: 1, gap: 4 },
+  switch: { width: 56, height: 48, flexShrink: 0 },
   segments: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   stack: { gap: 4 },
   stepper: { paddingTop: 4, gap: 4 },

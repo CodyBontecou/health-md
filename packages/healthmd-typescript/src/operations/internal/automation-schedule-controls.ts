@@ -4,13 +4,16 @@ const automationScheduleFrequencies = ['daily', 'weekly', 'custom'] as const;
 type Frequency = typeof automationScheduleFrequencies[number];
 const weekdays = ['day1', 'day2', 'day3', 'day4', 'day5', 'day6', 'day7'] as const;
 const units = ['u-day', 'u-week', 'u-month'] as const;
-type ChoiceId = typeof weekdays[number] | typeof units[number];
+const refreshIntervals = ['r30', 'r60', 'r180', 'r360', 'r720'] as const;
+type ChoiceId = typeof weekdays[number] | typeof units[number] | typeof refreshIntervals[number];
 type ValueControl = { readonly title: string; readonly value: string };
 type Choices = ValueControl & {
   readonly selected: ChoiceId;
   readonly options: readonly { readonly id: ChoiceId; readonly label: string }[];
 };
-export type AutomationScheduleControl = Frequency | ChoiceId | 'start' | 'time' | 'int-' | 'int+' | 'back-' | 'back+';
+type Toggle = { readonly title: string; readonly help: string; readonly checked: boolean };
+type ToggleAction = 'on' | 'off' | 'ref-on' | 'ref-off' | 'inc-on' | 'inc-off';
+export type AutomationScheduleControl = Frequency | ChoiceId | ToggleAction | 'start' | 'time' | 'int-' | 'int+' | 'back-' | 'back+';
 
 type Stepper = {
   readonly title: string;
@@ -31,6 +34,12 @@ export type AutomationScheduleControls = {
   readonly time: ValueControl;
   readonly lookback: Stepper;
   readonly lookbackHelp: string;
+  readonly whenTitle: string;
+  readonly todayTitle: string;
+  readonly enabled: Toggle;
+  readonly refresh: Toggle;
+  readonly includeToday: Toggle | undefined;
+  readonly refreshInterval: Choices | undefined;
   readonly palette: {
     readonly text: string;
     readonly border: string;
@@ -82,10 +91,17 @@ function choices(input: unknown, ids: readonly ChoiceId[]): Choices | undefined 
   return { title, value: current.label, selected: current.id, options };
 }
 
+function toggle(input: unknown): Toggle | undefined {
+  if (!Array.isArray(input) || input.length !== 3) return undefined;
+  const [title, help, checked] = input;
+  if (!isLabel(title) || !isLabel(help) || typeof checked !== 'boolean') return undefined;
+  return { title, help, checked };
+}
+
 /** Projects controls from the visible native selection and localized labels. */
 export function projectAutomationScheduleControls(input: unknown): AutomationScheduleControls | undefined {
-  if (!Array.isArray(input) || input.length !== 10) return undefined;
-  const [kind, direction, selection, repeatTitle, labels, intervalInput, lookbackInput, lookbackHelp, colors, details] = input;
+  if (!Array.isArray(input) || input.length !== 11) return undefined;
+  const [kind, direction, selection, repeatTitle, labels, intervalInput, lookbackInput, lookbackHelp, colors, details, policy] = input;
   if (kind !== 'schedule' || (direction !== 'ltr' && direction !== 'rtl') ||
       (selection !== 'daily' && selection !== 'weekly' && selection !== 'custom') ||
       !isLabel(repeatTitle) || !Array.isArray(labels) || labels.length !== automationScheduleFrequencies.length) return undefined;
@@ -105,10 +121,19 @@ export function projectAutomationScheduleControls(input: unknown): AutomationSch
   const time = valueControl(timeInput);
   if (!time || (selection === 'weekly' ? !weekday : weekdayInput !== null) ||
       (selection === 'custom' ? !unit || !start : unitInput !== null || startInput !== null)) return undefined;
+  if (!Array.isArray(policy) || policy.length !== 6) return undefined;
+  const [whenTitle, todayTitle, enabledInput, refreshInput, includeInput, refreshIntervalInput] = policy;
+  const enabled = toggle(enabledInput);
+  const refresh = toggle(refreshInput);
+  const includeToday = toggle(includeInput);
+  const refreshInterval = choices(refreshIntervalInput, refreshIntervals);
+  if (!isLabel(whenTitle) || !isLabel(todayTitle) || !enabled || !refresh || (includeInput !== null && !includeToday) ||
+      (refresh.checked ? !refreshInterval : refreshIntervalInput !== null)) return undefined;
   return {
     direction, selection, repeatTitle, lookback, lookbackHelp,
     palette: { text, border, selection: selectionColor, selectedText },
     interval, weekday, unit, start, time,
+    whenTitle, todayTitle, enabled, refresh, includeToday, refreshInterval,
     options: [{ id: 'daily', label: daily }, { id: 'weekly', label: weekly }, { id: 'custom', label: custom }],
   };
 }

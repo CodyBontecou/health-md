@@ -61,25 +61,7 @@ struct GlassScheduleSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: GlassMetrics.sectionGap) {
-                section(nil) {
-                    GlassToggleRow(
-                        title: String(localized: "Run on a schedule"),
-                        subtitle: String(localized: "Runs even when this screen is closed"),
-                        isOn: Binding(get: { draft.isEnabled }, set: setEnabled)
-                    )
-                    .accessibilityIdentifier("glass.schedule.enabled")
-                }
-
-                section(String(localized: "When")) { whenRows }
-
-                VStack(alignment: .leading, spacing: 6) {
-                    section(String(localized: "Today")) { todayRows }
-                    // Today Refresh resends the current day's complete snapshot
-                    // (docs/features/api-endpoint-export.md), so receivers must upsert.
-                    if profile.target == .apiEndpoint {
-                        footnote(String(localized: "API profiles resend a full JSON snapshot each refresh — your endpoint should replace or upsert."))
-                    }
-                }
+                scheduleRows
 
                 if profile.target == .apiEndpoint { ReceiverCoverageSettingsButton(profile: profile, style: .glass) }
                 if hasPendingRecovery { pendingRecoveryCard }
@@ -147,22 +129,50 @@ struct GlassScheduleSheet: View {
 
     // MARK: - When
 
-    @ViewBuilder private var whenRows: some View {
+    @ViewBuilder private var scheduleRows: some View {
         #if DEBUG && targetEnvironment(simulator)
         if !dynamicTypeSize.isAccessibilitySize, HMDAutomationSentenceSurface.available(), let scheduleControlsFrame {
-            MountedAutomationSurface(frame: scheduleControlsFrame, accepted: $scheduleControlsMounted, onChoice: chooseScheduleControl)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(height: scheduleControlsMounted ? nil : 0)
-                .clipped()
-                .accessibilityHidden(!scheduleControlsMounted)
-            nativeWhenRows(mounted: scheduleControlsMounted)
+            if !scheduleControlsMounted { nativeScheduleRows(showFootnote: false) }
+            mountedSchedule(frame: scheduleControlsFrame)
+            if scheduleControlsMounted { nativeWhenRows(mounted: true) }
+            if profile.target == .apiEndpoint { refreshFootnote }
         } else {
-            nativeWhenRows(mounted: false)
+            nativeScheduleRows()
         }
         #else
-        nativeWhenRows(mounted: false)
+        nativeScheduleRows()
         #endif
     }
+
+    @ViewBuilder private func nativeScheduleRows(showFootnote: Bool = true) -> some View {
+        section(nil) {
+            GlassToggleRow(
+                title: String(localized: "Run on a schedule"),
+                subtitle: String(localized: "Runs even when this screen is closed"),
+                isOn: Binding(get: { draft.isEnabled }, set: setEnabled)
+            )
+            .accessibilityIdentifier("glass.schedule.enabled")
+        }
+        section(String(localized: "When")) { nativeWhenRows(mounted: false) }
+        VStack(alignment: .leading, spacing: 6) {
+            section(String(localized: "Today")) { todayRows }
+            if showFootnote && profile.target == .apiEndpoint { refreshFootnote }
+        }
+    }
+
+    private var refreshFootnote: some View {
+        footnote(String(localized: "API profiles resend a full JSON snapshot each refresh — your endpoint should replace or upsert."))
+    }
+
+    #if DEBUG && targetEnvironment(simulator)
+    private func mountedSchedule(frame: String) -> some View {
+        MountedAutomationSurface(frame: frame, accepted: $scheduleControlsMounted, onChoice: chooseScheduleControl)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: scheduleControlsMounted ? nil : 0)
+            .clipped()
+            .accessibilityHidden(!scheduleControlsMounted)
+    }
+    #endif
 
     @ViewBuilder private func nativeWhenRows(mounted: Bool) -> some View {
         if !mounted {
@@ -248,12 +258,14 @@ struct GlassScheduleSheet: View {
             }
         }
 
-        divider
-        GlassToggleRow(
-            title: String(localized: "Include today"),
-            subtitle: String(localized: "End each range on today instead of yesterday"),
-            isOn: $draft.includeToday
-        )
+        if !mounted {
+            divider
+            GlassToggleRow(
+                title: String(localized: "Include today"),
+                subtitle: String(localized: "End each range on today instead of yesterday"),
+                isOn: $draft.includeToday
+            )
+        }
     }
 
     #if DEBUG && targetEnvironment(simulator)
@@ -282,11 +294,22 @@ struct GlassScheduleSheet: View {
                ScheduleIntervalUnit.allCases.map { ScheduleDisplayCopy.unitChoiceLabel($0) }] as [Any] : NSNull()
         let start: Any = draft.frequency == .custom ? [String(localized: "Starting"), startDateLabel] : NSNull()
         let details: [Any] = [weekdays, unit, start, [String(localized: "Preferred time"), timeLabel]]
+        let refresh: Any = draft.todayRefreshEnabled
+            ? [String(localized: "Refresh Interval"), ExportSchedule.todayRefreshMinuteOptions.firstIndex(of: draft.todayRefreshMinutes) ?? 0,
+               ExportSchedule.todayRefreshMinuteOptions.map { ExportSchedule.todayRefreshLabel($0) }] as [Any]
+            : NSNull()
+        let policy: [Any] = [
+            String(localized: "When"), String(localized: "Today"),
+            [String(localized: "Run on a schedule"), String(localized: "Runs even when this screen is closed"), draft.isEnabled],
+            [String(localized: "Refresh today"), String(localized: "Keeps today’s partial file fresh"), draft.todayRefreshEnabled],
+            [String(localized: "Include today"), String(localized: "End each range on today instead of yesterday"), draft.includeToday],
+            refresh,
+        ]
         let frame: [Any] = [
             "schedule", layoutDirection == .rightToLeft ? "rtl" : "ltr", draft.frequency.rawValue.lowercased(),
             String(localized: "Repeat"), ScheduleFrequency.allCases.map(\.description), interval,
             stepper(draft.lookbackDays, title: String(localized: "Look back"), unit: .day),
-            String(localized: "Re-exports recent days to catch late data"), colors, details,
+            String(localized: "Re-exports recent days to catch late data"), colors, details, policy,
         ]
         guard let bytes = try? JSONSerialization.data(withJSONObject: frame), bytes.count <= 16_384 else { return nil }
         return String(decoding: bytes, as: UTF8.self)
@@ -297,6 +320,14 @@ struct GlassScheduleSheet: View {
         case "daily": frequency.wrappedValue = .daily
         case "weekly": frequency.wrappedValue = .weekly
         case "custom": frequency.wrappedValue = .custom
+        case "on", "off": setEnabled(action == "on")
+        case "ref-on", "ref-off": draft.todayRefreshEnabled = action == "ref-on"
+        case "inc-on", "inc-off": draft.includeToday = action == "inc-on"
+        case "r30", "r60", "r180", "r360", "r720":
+            if draft.todayRefreshEnabled, let minutes = Int(action.dropFirst()),
+               ExportSchedule.todayRefreshMinuteOptions.contains(minutes) {
+                draft.todayRefreshMinutes = minutes
+            }
         case "start":
             if draft.frequency == .custom { togglePicker(.start) }
         case "time": togglePicker(.time)
