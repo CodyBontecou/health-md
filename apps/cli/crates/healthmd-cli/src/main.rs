@@ -25,7 +25,13 @@ mod installed_codex_source_selection_shadow;
 #[allow(unexpected_cfgs)]
 #[cfg(all(
     target_os = "macos",
-    target_arch = "aarch64",
+    any(
+        target_arch = "aarch64",
+        all(
+            target_arch = "x86_64",
+            healthmd_installed_oauth_discovery_macos_x64_fixture
+        )
+    ),
     feature = "private-oauth-discovery-shadow",
     healthmd_installed_oauth_discovery_shadow
 ))]
@@ -1855,7 +1861,13 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
             #[allow(unexpected_cfgs)]
             #[cfg(all(
                 target_os = "macos",
-                target_arch = "aarch64",
+                any(
+                    target_arch = "aarch64",
+                    all(
+                        target_arch = "x86_64",
+                        healthmd_installed_oauth_discovery_macos_x64_fixture
+                    )
+                ),
                 feature = "private-oauth-discovery-shadow",
                 healthmd_installed_oauth_discovery_shadow
             ))]
@@ -1869,7 +1881,13 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
             #[allow(unexpected_cfgs)]
             #[cfg(not(all(
                 target_os = "macos",
-                target_arch = "aarch64",
+                any(
+                    target_arch = "aarch64",
+                    all(
+                        target_arch = "x86_64",
+                        healthmd_installed_oauth_discovery_macos_x64_fixture
+                    )
+                ),
                 feature = "private-oauth-discovery-shadow",
                 healthmd_installed_oauth_discovery_shadow
             )))]
