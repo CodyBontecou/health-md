@@ -119,9 +119,9 @@ for (const run of [runDesktopCli, runClosedDesktopCli]) {
 }
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
-function replay(frame, close = { close: true }) {
+function replay(frame, close = { close: true }, runner = "private-agent-data-runner.mjs") {
   const child = spawnSync(process.execPath, ["--permission", `--allow-fs-read=${dist}`,
-    `${dist}/desktop/internal/private-agent-data-runner.mjs`], {
+    `${dist}/desktop/internal/${runner}`], {
     input: [{ probe: 1 }, frame, close].map(value => JSON.stringify(value) + "\n").join(""),
     encoding: "utf8", timeout: 10_000,
   });
@@ -138,9 +138,11 @@ for (const row of cases) {
       view: row.view, presentation: { terminal: true, color: true, columns: "40" },
     };
     const expected = row["color-40"];
-    assert.deepEqual(replay(frame), { exit: 0, stderr: "", frames: [{
+    const receipt = { exit: 0, stderr: "", frames: [{
       exit: row.nativeExit, stdoutBytes: expected.bytes, stdoutSha256: expected.sha256, stderrBytes: 0, consumed: 1,
-    }] });
+    }] };
+    assert.deepEqual(replay(frame), receipt);
+    assert.deepEqual(replay(frame, { close: true }, "private-export-result-runner.mjs"), receipt);
   });
 }
 
@@ -156,4 +158,24 @@ test("sealed cancellation requires close and refuses an outsize view", () => {
   assert.deepEqual(replay({ ...frame, view: { ...view, unexpected: "x".repeat(8192) } }), {
     exit: 2, stderr: "Private Agent Data runner unavailable.\n", frames: [],
   });
+});
+
+test("offline Windows cancellation restricts the exchange to one matching native outcome", () => {
+  const runner = "private-export-result-runner.mjs";
+  const view = cases[0].view;
+  const frame = {
+    version: 1, role: "direct_bound_cancellation_compare", argv: ["cancel", view.jobId],
+    view, presentation: { terminal: false, color: false, columns: null },
+  };
+  for (const invalid of [
+    { ...frame, argv: ["status", "--job", view.jobId] },
+    { ...frame, argv: ["cancel", "beef0000-0000-4000-8000-000000000001"] },
+    { ...frame, view: { ...view, outcome: "fabricated" } },
+    { ...frame, view: { ...view, path: "synthetic" } },
+    { ...frame, presentation: { ...frame.presentation, columns: "x".repeat(8192) } },
+  ]) assert.deepEqual(replay(invalid, { close: true }, runner), { exit: 1, stderr: "", frames: [] });
+  const second = replay(frame, frame, runner);
+  assert.equal(second.exit, 1);
+  assert.equal(second.stderr, "");
+  assert.equal(second.frames.length, 1);
 });

@@ -18,10 +18,11 @@ async function run() {
     await send({ version: 1, loadedLibraries: process.report.getReport().sharedObjects });
     const frame = await receive();
     switch (frame.role) {
-      case 'direct_bound_resume_compare': {
+      case 'direct_bound_resume_compare':
+      case 'direct_bound_cancellation_compare': {
         const { replayDirectCommandResult } = await import('./direct-command-result-replay.mjs');
         const receipt = await replayDirectCommandResult(frame);
-        if (receipt.consumed !== 1 || receipt.stderrBytes !== 0) throw Error('unmatched native resume comparison');
+        if (receipt.consumed !== 1 || receipt.stderrBytes !== 0) throw Error('unmatched native command comparison');
         await send(receipt);
         break;
       }
