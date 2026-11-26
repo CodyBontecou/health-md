@@ -61,7 +61,20 @@ import com.healthmd.domain.model.RawSnapshotSettings
 import com.healthmd.presentation.MainActivity
 import com.healthmd.presentation.navigation.NavDestination
 import com.healthmd.rawexport.ExportMode
+import com.healthmd.rawexport.RawExportFormat
+import com.healthmd.rawexport.RawExportItem
+import com.healthmd.rawexport.RawHealthRepository
+import com.healthmd.rawexport.RawInstant
+import com.healthmd.rawexport.RawIssue
+import com.healthmd.rawexport.RawProviderCapabilities
+import com.healthmd.rawexport.RawProviderTypeDefinition
+import com.healthmd.rawexport.RawRangeBehavior
+import com.healthmd.rawexport.RawSnapshotExportOrchestrator
+import com.healthmd.rawexport.RawSnapshotRequest
 import com.healthmd.rawexport.RawSnapshotScope
+import com.healthmd.rawexport.RawSnapshotStatus
+import com.healthmd.rawexport.RawTypeReport
+import com.healthmd.rawexport.RawTypeStatus
 import com.healthmd.sharedsetup.SharedSetupInstrumentationEntryPoint
 import com.healthmd.testing.TestMode
 import dagger.hilt.android.EntryPointAccessors
@@ -74,6 +87,7 @@ import java.time.temporal.ChronoUnit
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -698,6 +712,57 @@ class ComposerDraftEditorTest {
                 awaitMatchAfter(beforeSplit, phase)
             } finally {
                 file.delete()
+            }
+        }
+    }
+
+    @Test fun rawManifestCompletenessMatchesHermesWithSyntheticProvider() {
+        assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW && BuildConfig.FLAVOR == "fdroid")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals("com.healthmd.android.e2e", context.packageName)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(TestMode.EXTRA_ENABLED, true)
+            putExtra(TestMode.KEY_HAS_COMPLETED_ONBOARDING, true)
+            putExtra(TestMode.KEY_HEALTH_AUTHORIZED, false)
+        }
+        ActivityScenario.launch<MainActivity>(intent).use {
+            assertTrue(TestMode.isActive)
+            assertFalse(TestMode.healthAuthorized)
+            val definition = RawProviderTypeDefinition(
+                "steps", "steps", rangeBehavior = RawRangeBehavior.INSTANT, metricIds = setOf("steps"),
+            )
+            val repository = object : RawHealthRepository {
+                override suspend fun capabilities() = RawProviderCapabilities(available = true)
+                override fun typeDefinitions() = listOf(definition)
+                override fun stream(request: RawSnapshotRequest) = flowOf(
+                    RawExportItem.Status(RawSnapshotStatus.RUNNING),
+                    RawExportItem.Issue(RawIssue("permission_not_granted", "synthetic missing permission", recordType = "steps")),
+                    RawExportItem.TypeReport(RawTypeReport(
+                        definition.typeKey, definition.wireType, RawTypeStatus.PERMISSION_NOT_GRANTED,
+                        rangeBehavior = definition.rangeBehavior,
+                    )),
+                    RawExportItem.Status(RawSnapshotStatus.COMPLETE),
+                )
+            }
+            val orchestrator = RawSnapshotExportOrchestrator(context, repository)
+            runBlocking {
+                for ((scope, expected) in listOf(
+                    RawSnapshotScope.SELECTED_RECORD_TYPES to RawSnapshotStatus.PARTIAL,
+                    RawSnapshotScope.ALL_AUTHORIZED_SUPPORTED_DATA to RawSnapshotStatus.COMPLETE,
+                )) {
+                    val phase = "raw-manifest-status:"
+                    val prior = outcomes(phase).size
+                    val captured = orchestrator.export(RawSnapshotRequest(
+                        RawExportFormat.JSON, scope, RawInstant(0, 0), RawInstant(100, 0), selectedMetricIds = setOf("steps"),
+                    ))
+                    try {
+                        assertEquals(expected, captured.manifest.status)
+                        assertEquals(RawTypeStatus.PERMISSION_NOT_GRANTED, captured.manifest.typeReports.single().status)
+                        awaitMatchAfter(prior, phase)
+                    } finally {
+                        File(captured.finalLocation).delete()
+                    }
+                }
             }
         }
     }

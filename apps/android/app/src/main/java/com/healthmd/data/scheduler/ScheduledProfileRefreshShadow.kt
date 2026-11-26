@@ -10,6 +10,11 @@ import com.healthmd.domain.model.ExportResult
 import com.healthmd.domain.model.ExportPreview
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.rawexport.ExportMode
+import com.healthmd.rawexport.RawProviderTypeDefinition
+import com.healthmd.rawexport.RawSnapshotRequest
+import com.healthmd.rawexport.RawSnapshotScope
+import com.healthmd.rawexport.RawSnapshotStatus
+import com.healthmd.rawexport.RawTypeReport
 import com.healthmd.testing.TestMode
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
 import java.time.Instant
@@ -31,7 +36,7 @@ internal object ScheduledProfileRefreshShadow {
         RETRY_DISPOSITION("scheduled-retry-disposition"), RAW_RANGES("scheduled-raw-ranges"),
         RAW_PROVIDER_AGGREGATE("raw-provider-aggregate"), RAW_RANGE_AGGREGATE("raw-range-aggregate"),
         RAW_PROVIDER_SELECTION("raw-provider-selection"), RAW_PREVIEW("raw-preview-summary"),
-        RAW_PREVIEW_BYTES("raw-preview-bytes");
+        RAW_PREVIEW_BYTES("raw-preview-bytes"), RAW_MANIFEST_STATUS("raw-manifest-status");
 
         val comparing = AtomicBoolean()
     }
@@ -340,6 +345,34 @@ internal object ScheduledProfileRefreshShadow {
             val request = JSONArray().put("android-raw-preview-bytes").put(byteCount).put(maximumBytes)
                 .put(headBytes).put(tailBytes).put(encode(head)).put(tail?.let(::encode) ?: JSONObject.NULL)
             request to JSONArray().put(preview.content).put(preview.tailContent).put(preview.omittedByteCount)
+        }
+    }
+
+    fun observeRawManifestStatus(
+        context: Context,
+        providerStatus: RawSnapshotStatus,
+        request: RawSnapshotRequest,
+        definitions: List<RawProviderTypeDefinition>,
+        reports: Collection<RawTypeReport>,
+        finalStatus: RawSnapshotStatus,
+    ) {
+        submit(context, Phase.RAW_MANIFEST_STATUS) {
+            if (definitions.size > 128 || reports.size > 128 || request.selectedMetricIds.size > 256 ||
+                definitions.sumOf { it.metricIds.size.toLong() } > 1024) return@submit null
+            val types = (definitions.map { it.typeKey } + reports.map { it.typeKey }).distinct()
+                .withIndex().associate { it.value to it.index }
+            val metrics = (request.selectedMetricIds + definitions.flatMap { it.metricIds })
+                .withIndex().associate { it.value to it.index }
+            if (metrics.size > 256) return@submit null
+            val inventory = JSONArray()
+            definitions.forEach { definition -> inventory.put(JSONArray().put(types.getValue(definition.typeKey))
+                .put(JSONArray(definition.metricIds.map(metrics::getValue)))) }
+            val outcomes = JSONArray()
+            reports.forEach { report -> outcomes.put(JSONArray().put(types.getValue(report.typeKey)).put(report.status.name)) }
+            val frame = JSONArray().put("android-raw-manifest-status").put(providerStatus.name)
+                .put(request.scope == RawSnapshotScope.SELECTED_RECORD_TYPES)
+                .put(JSONArray(request.selectedMetricIds.map(metrics::getValue))).put(inventory).put(outcomes)
+            frame to JSONArray().put(finalStatus.name)
         }
     }
 

@@ -1,6 +1,7 @@
 package com.healthmd.rawexport
 
 import android.content.Context
+import com.healthmd.data.scheduler.ScheduledProfileRefreshShadow
 import java.io.File
 import java.io.FilterOutputStream
 import java.io.OutputStream
@@ -24,13 +25,14 @@ class RawSnapshotExportOrchestrator(
     private val spoolRoot: File,
     private val clock: () -> Instant = Instant::now,
     private val maxRecordsInMemory: Int = 512,
+    private val observationContext: Context? = null,
 ) {
     constructor(
         context: Context,
         repository: RawHealthRepository,
         storage: RawExportStorage = NoBackupRawExportStorage(context),
         clock: () -> Instant = Instant::now,
-    ) : this(repository, storage, File(context.noBackupFilesDir, "raw-export"), clock)
+    ) : this(repository, storage, File(context.noBackupFilesDir, "raw-export"), clock, observationContext = context)
 
     suspend fun export(inputRequest: RawSnapshotRequest): RawExportResult {
         val exportContext = currentCoroutineContext()
@@ -194,6 +196,11 @@ class RawSnapshotExportOrchestrator(
             }
             val finalStatus = resolveFinalStatus(effectiveTerminalStatus, request, reports.values, definitions, definitionsByKey)
             check(finalStatus in FINAL_ARTIFACT_STATUSES) { "Transient status cannot be promoted: $finalStatus" }
+            observationContext?.let { context ->
+                ScheduledProfileRefreshShadow.observeRawManifestStatus(
+                    context, effectiveTerminalStatus, request, definitions, reports.values, finalStatus,
+                )
+            }
             spool.prepare(checkCancellation)
 
             val header = RawSnapshotHeader(

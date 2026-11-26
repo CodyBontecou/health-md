@@ -11,6 +11,7 @@ import { compareAndroidRawAggregate } from './automation-android-raw-aggregate.j
 import { compareAndroidRawProviderSelection } from './automation-android-raw-providers.js';
 import { compareAndroidRawPreview } from './automation-android-raw-preview.js';
 import { compareAndroidRawPreviewBytes } from './automation-android-raw-preview-bytes.js';
+import { compareAndroidRawManifest } from './automation-android-raw-manifest.js';
 import { compareAndroidRefreshSettlement } from './automation-android-refresh-settlement.js';
 import { compareAppleAutomationDue } from './automation-apple-due.js';
 import {
@@ -194,6 +195,7 @@ export function compareAutomationComposerDraft(request: unknown): string {
   if (decoded[0] === 'android-raw-provider-selection') return compareAndroidRawProviderSelection(decoded) ?? reject();
   if (decoded[0] === 'android-raw-preview-summary') return compareAndroidRawPreview(decoded) ?? reject();
   if (decoded[0] === 'android-raw-preview-bytes') return compareAndroidRawPreviewBytes(decoded) ?? reject();
+  if (decoded[0] === 'android-raw-manifest-status') return compareAndroidRawManifest(decoded) ?? reject();
   if (decoded[0] === 'android-scheduled-refresh-settlement') return compareAndroidRefreshSettlement(decoded) ?? reject();
   if (decoded[0] === 'refresh-occurrence') return compareRefreshOccurrence(decoded);
   if (decoded[0] === 'schedule-edit') return compareAutomationScheduleDraft(decoded) ?? reject();

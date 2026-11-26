@@ -54,6 +54,11 @@ assert.equal(createHash('sha256').update(rawPreviewBytesFixture).digest('hex'), 
 const { cases: rawPreviewByteCases } = JSON.parse(rawPreviewBytesFixture);
 assert.equal(rawPreviewByteCases.length, 144);
 
+const rawManifestFixture = readFileSync(new URL('./fixtures/automation-android-raw-manifest-status-native-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(rawManifestFixture).digest('hex'), '7883c03173e2f591b5c8c1b9395a3fa56e6140907fba73d7f2fc7264b40cdd87');
+const { cases: rawManifestCases } = JSON.parse(rawManifestFixture);
+assert.equal(rawManifestCases.length, 240);
+
 function compare(request) {
   return JSON.parse(compareAutomationComposerDraft(JSON.stringify(request)));
 }
@@ -245,6 +250,27 @@ test('preview windows validate their lengths and clamp native omitted-byte accou
     [route, 1, 2, 1, 1, [], null], [route, 1, 2, 1, 1, [65], []], [route, 3, 2, 1, 1, [65], []],
     [route, 3, 2, 1, 2, [65], [66, 67]], [route, 1, 2, 1, 1, [256], null],
     [route, 5000, 5000, 5000, 0, Array(5000).fill(65), null],
+  ]) {
+    assert.throws(() => compare(request));
+  }
+});
+
+test('raw manifest status matches the native scope and report precedence', () => {
+  for (const [name, request, expected] of rawManifestCases) {
+    assert.deepEqual(compare(request), expected, name);
+  }
+});
+
+test('raw manifest frames reject transient states, duplicate definitions and nonnumeric identities', () => {
+  const route = 'android-raw-manifest-status';
+  const inventory = [[0, [0]]];
+  assert.deepEqual(compare([route, 'COMPLETE', false, [0], inventory, [[0, 'READ_ERROR']]]), ['PARTIAL']);
+  for (const request of [
+    [route, 'RUNNING', false, [0], inventory, []],
+    [route, 'COMPLETE', false, ['metric-id'], inventory, []],
+    [route, 'FAILED', false, [0], [[0, []], [0, [1]]], []],
+    [route, 'COMPLETE', true, [], [], []],
+    [route, 'COMPLETE', false, [0], inventory, [[0, 'arbitrary state']]],
   ]) {
     assert.throws(() => compare(request));
   }

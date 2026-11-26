@@ -892,6 +892,62 @@ function compareAndroidRawPreviewBytes(request) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-android-raw-manifest.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.compareAndroidRawManifest = compareAndroidRawManifest;
+const providerStatuses = new Set(['FAILED', 'PARTIAL', 'COMPLETE']);
+const reportStatuses = new Set([
+    'EXPORTED', 'NOT_SELECTED', 'PERMISSION_NOT_GRANTED', 'FEATURE_UNAVAILABLE',
+    'HISTORY_PERMISSION_MISSING', 'READ_ERROR', 'UNSUPPORTED_BY_PROVIDER',
+]);
+function isRank(value) {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < 256;
+}
+function isMetricList(value) {
+    return Array.isArray(value) && value.length <= 256 && value.every(isRank);
+}
+function isDefinition(value) {
+    return Array.isArray(value) && value.length === 2 && isRank(value[0]) && isMetricList(value[1]);
+}
+function isReport(value) {
+    return Array.isArray(value) && value.length === 2 && isRank(value[0]) &&
+        typeof value[1] === 'string' && reportStatuses.has(value[1]);
+}
+/** Reduce stabilized provider reports to the native raw manifest terminal status. */
+function compareAndroidRawManifest(request) {
+    if (request.length !== 6)
+        return undefined;
+    const [, providerStatus, selectedScope, selected, definitions, reports] = request;
+    if (typeof providerStatus !== 'string' || !providerStatuses.has(providerStatus) ||
+        typeof selectedScope !== 'boolean' || !isMetricList(selected) ||
+        !Array.isArray(definitions) || definitions.length === 0 || definitions.length > 128 || !definitions.every(isDefinition) ||
+        !Array.isArray(reports) || reports.length > 128 || !reports.every(isReport) ||
+        definitions.reduce((count, [, metrics]) => count + metrics.length, 0) > 1024)
+        return undefined;
+    const byType = new Map(definitions);
+    if (byType.size !== definitions.length)
+        return undefined;
+    if (providerStatus === 'FAILED' || providerStatus === 'PARTIAL')
+        return JSON.stringify([providerStatus]);
+    const selection = new Set(selected);
+    const knownMetrics = new Set(definitions.flatMap(([, metrics]) => metrics));
+    const unknownSelection = selectedScope && selected.some(metric => !knownMetrics.has(metric));
+    const incomplete = reports.some(([type, status]) => {
+        if (!selectedScope)
+            return status === 'READ_ERROR' || status === 'HISTORY_PERMISSION_MISSING';
+        return status !== 'EXPORTED' && (byType.get(type)?.some(metric => selection.has(metric)) ?? false);
+    });
+    return JSON.stringify([unknownSelection || incomplete ? 'PARTIAL' : 'COMPLETE']);
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-android-refresh-settlement.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -1398,6 +1454,7 @@ case "./automation-android-raw-aggregate.js": return modules["operations/interna
 case "./automation-android-raw-providers.js": return modules["operations/internal/automation-android-raw-providers.js"];
 case "./automation-android-raw-preview.js": return modules["operations/internal/automation-android-raw-preview.js"];
 case "./automation-android-raw-preview-bytes.js": return modules["operations/internal/automation-android-raw-preview-bytes.js"];
+case "./automation-android-raw-manifest.js": return modules["operations/internal/automation-android-raw-manifest.js"];
 case "./automation-android-refresh-settlement.js": return modules["operations/internal/automation-android-refresh-settlement.js"];
 case "./automation-apple-due.js": return modules["operations/internal/automation-apple-due.js"];
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
@@ -1424,6 +1481,7 @@ const automation_android_raw_aggregate_js_1 = require("./automation-android-raw-
 const automation_android_raw_providers_js_1 = require("./automation-android-raw-providers.js");
 const automation_android_raw_preview_js_1 = require("./automation-android-raw-preview.js");
 const automation_android_raw_preview_bytes_js_1 = require("./automation-android-raw-preview-bytes.js");
+const automation_android_raw_manifest_js_1 = require("./automation-android-raw-manifest.js");
 const automation_android_refresh_settlement_js_1 = require("./automation-android-refresh-settlement.js");
 const automation_apple_due_js_1 = require("./automation-apple-due.js");
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
@@ -1641,6 +1699,8 @@ function compareAutomationComposerDraft(request) {
         return (0, automation_android_raw_preview_js_1.compareAndroidRawPreview)(decoded) ?? reject();
     if (decoded[0] === 'android-raw-preview-bytes')
         return (0, automation_android_raw_preview_bytes_js_1.compareAndroidRawPreviewBytes)(decoded) ?? reject();
+    if (decoded[0] === 'android-raw-manifest-status')
+        return (0, automation_android_raw_manifest_js_1.compareAndroidRawManifest)(decoded) ?? reject();
     if (decoded[0] === 'android-scheduled-refresh-settlement')
         return (0, automation_android_refresh_settlement_js_1.compareAndroidRefreshSettlement)(decoded) ?? reject();
     if (decoded[0] === 'refresh-occurrence')
