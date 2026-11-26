@@ -165,6 +165,11 @@ impl<'a> AndroidTransferReceiver<'a> {
             }))
     }
 
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(super) const fn awaiting_peer_confirmation(&self) -> bool {
+        self.final_acknowledged
+    }
+
     pub(crate) fn record_cancellation_sent(&mut self) {
         self.cancellation_sent = true;
     }

@@ -39,7 +39,7 @@ function finalIdentity(payload: Fields) {
   };
 }
 
-/** Binds an authenticated source session. A reopened receiver must replay finalization before confirming. */
+/** Binds finalization and its replay to the admitted source session. */
 export async function createDirectV2CompletionReceiver(admittedSession: Uint8Array, ports: DirectV2CompletionPorts) {
   const yieldToHost = () => ports.yieldToHost();
   async function control(input: Uint8Array, kind: string, source = true) {
@@ -87,7 +87,7 @@ export async function createDirectV2CompletionReceiver(admittedSession: Uint8Arr
   return {
     finalize(input: Uint8Array): Promise<Uint8Array> {
       return run(async () => {
-        if (phase !== 'awaiting_finalize') return unavailable();
+        if (phase === 'completed') return unavailable();
         const request = await control(input, 'transfer_finalize');
         if (closed || label(request.payload, 'job_id') !== jobId || label(request.payload, 'session_id') !== sessionId ||
             label(request.payload, 'request_fingerprint') !== fingerprint) return unavailable();

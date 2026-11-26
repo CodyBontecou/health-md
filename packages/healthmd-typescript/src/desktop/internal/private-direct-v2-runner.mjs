@@ -97,7 +97,9 @@ async function run() {
     createHash('sha256').digest();
     await writeFrame({ version: 1, loadedLibraries: process.report.getReport().sharedObjects });
     const initial = await receive();
-    if (Object.keys(initial).length !== 2 || initial.version !== 1) {
+    const hasConfirmationState = Object.hasOwn(initial, 'awaitingPeerConfirmation');
+    if (initial.version !== 1 || Object.keys(initial).length !== (hasConfirmationState ? 3 : 2) ||
+        (hasConfirmationState && (typeof initial.awaitingPeerConfirmation !== 'boolean' || !Object.hasOwn(initial, 'request')))) {
       throw new Error('unsupported native runner request');
     }
     if (Object.hasOwn(initial, 'wake')) {
@@ -191,7 +193,7 @@ async function run() {
       async append(bytes) { await call('append', bytes); },
       async commit(bytes) { await call('commit', bytes); },
       async confirm(bytes) { await call('confirm', bytes); },
-    });
+    }, initial.awaitingPeerConfirmation);
     await writeFrame({ outcome });
   } finally {
     await frames.return();

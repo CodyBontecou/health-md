@@ -5530,6 +5530,7 @@ async fn android_generated_resume_reconciles_retained_final_acknowledgement() {
         b"fresh",
         b"old\nfresh",
         None,
+        None,
     )
     .await;
 }
@@ -5551,6 +5552,22 @@ async fn android_generated_markdown_update_reconciles_retained_final_acknowledge
         INCOMING,
         MERGED,
         None,
+        None,
+    )
+    .await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires an explicitly pinned offline Node runtime and preview"]
+async fn synthetic_private_android_replays_final_ack_and_reconciles_confirmation_only() {
+    assert_android_generated_resume_preserves_committed_file(
+        v2::FileWriteMode::Append,
+        b"old",
+        b"fresh",
+        b"old\nfresh",
+        None,
+        Some(private_direct_test_runner()),
     )
     .await;
 }
@@ -5626,6 +5643,7 @@ impl GeneratedReplayPreview {
             b"fresh",
             b"old\nfresh",
             Some(self),
+            None,
         )
         .await;
         assert_android_generated_resume_preserves_committed_file(
@@ -5634,6 +5652,7 @@ impl GeneratedReplayPreview {
             incoming,
             incoming,
             Some(self),
+            None,
         )
         .await;
         for (mode, preamble) in [
@@ -5652,6 +5671,7 @@ impl GeneratedReplayPreview {
                 incoming,
                 committed.as_bytes(),
                 Some(self),
+                None,
             )
             .await;
         }
@@ -5773,6 +5793,7 @@ async fn assert_android_generated_resume_preserves_committed_file(
     payload: &[u8],
     committed: &[u8],
     preview: Option<&GeneratedReplayPreview>,
+    transfer_runner: Option<PrivateAndroidRunner>,
 ) {
     use crate::v2_receiver::{
         GeneratedFileCommitAction, SYNTHETIC_GENERATED_FILE_ACTION, SYNTHETIC_GENERATED_FILE_CUT,
@@ -5782,6 +5803,10 @@ async fn assert_android_generated_resume_preserves_committed_file(
     let temporary = TempDir::new().unwrap();
     let credentials = MemoryCredentials::default();
     let client = test_client_with_credentials(&temporary, credentials.clone());
+    let client = match transfer_runner {
+        Some(runner) => client.with_private_android_runner(runner),
+        None => client,
+    };
     let interrupt_install = preview.is_some();
     let now = Utc::now().with_nanosecond(0).unwrap();
     let trust = FakeMobileTrust {
@@ -5970,6 +5995,31 @@ async fn assert_android_generated_resume_preserves_committed_file(
             JobState::AwaitingPeerAcknowledgement
         );
         assert_eq!(fs::read(&target).unwrap(), committed);
+        let installed = fs::symlink_metadata(&target).unwrap();
+        channel
+            .send_v2(&v2::Envelope::new(v2::Message::ArtifactManifest(
+                manifest.clone(),
+            )))
+            .await
+            .unwrap();
+        offer_android_raw_partition(
+            &mut channel,
+            &session,
+            &partition,
+            v2::TransferDispositionKind::AlreadyCommitted,
+        )
+        .await;
+        channel
+            .send_v2(&v2::Envelope::new(v2::Message::TransferFinalize(
+                finalize.clone(),
+            )))
+            .await
+            .unwrap();
+        assert_eq!(
+            channel.receive_v2().await.unwrap().message,
+            v2::Message::TransferFinalAcknowledgement(ack.clone())
+        );
+        assert_unchanged_android_resume_artifact(&target, committed, &installed);
         // ACK reception is the barrier. Do not send CompletionConfirmed.
         drop(channel);
         Some(ack)

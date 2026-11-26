@@ -37,10 +37,11 @@ export class DirectV2TransferConnectionUnavailable extends Error {
 export async function receiveDirectV2TransferConnection(
   canonicalRequest: Uint8Array,
   ports: DirectV2TransferConnectionPorts,
+  awaitingPeerConfirmation = false,
 ): Promise<'confirmed' | 'disconnected' | 'cancelled' | 'rejected'> {
   let completion: Awaited<ReturnType<typeof createDirectV2CompletionReceiver>> | undefined;
   let partition: DirectV2PartitionReceiver | undefined;
-  let finalized = false;
+  let finalized = awaitingPeerConfirmation;
   let cancellationSent = false;
   let accepted = false;
   let generatedPaths: GeneratedFilePaths | undefined;
@@ -92,7 +93,7 @@ export async function receiveDirectV2TransferConnection(
       } else if (kind === 'transfer_session' && accepted && !completion && jobId === admittedJobId) {
         completion = await createDirectV2CompletionReceiver(bytes, ports);
         generatedPathPages = await ports.admitSession(bytes) === true;
-      } else if (kind === 'artifact_manifest' && completion && !partition && !finalized) {
+      } else if (kind === 'artifact_manifest' && completion && !partition) {
         if (label(payload, 'kind') === 'generated_file') {
           if (!generatedPaths) {
             const { GeneratedFilePaths } = await import('../operations/internal/generated-file-path.js');
@@ -108,7 +109,7 @@ export async function receiveDirectV2TransferConnection(
           }
         }
         await ports.storeManifest(bytes);
-      } else if (kind === 'transfer_open' && completion && !partition && !finalized) {
+      } else if (kind === 'transfer_open' && completion && !partition) {
         let replay = false;
         partition = createDirectV2PartitionReceiver({
           yieldToHost,
@@ -116,6 +117,7 @@ export async function receiveDirectV2TransferConnection(
           async prepare(open) {
             const disposition = await ports.prepare(open);
             replay = disposition === 'already_committed';
+            if (finalized && !replay) throw new DirectV2TransferConnectionUnavailable();
             return disposition;
           },
           append: chunk => ports.append(chunk),
@@ -130,11 +132,11 @@ export async function receiveDirectV2TransferConnection(
         await ports.send(await partition.complete(bytes));
         partition.close();
         partition = undefined;
-      } else if (kind === 'transfer_finalize' && completion && !partition && !finalized) {
+      } else if (kind === 'transfer_finalize' && completion && !partition) {
         await ports.send(await completion.finalize(bytes));
         finalized = true;
-      } else if (kind === 'completion_confirmed' && completion && finalized) {
-        await completion.confirm(bytes);
+      } else if (kind === 'completion_confirmed' && finalized && jobId === admittedJobId) {
+        await ports.confirm(bytes);
         return 'confirmed';
       } else {
         throw new DirectV2TransferConnectionUnavailable();

@@ -32,7 +32,7 @@ const ack = control('transfer_final_acknowledgement', {
   ...identity, accepted: true, total_partitions: 0, total_bytes: 0,
 });
 
-function given(frames, overrides = {}) {
+function given(frames, overrides = {}, awaitingPeerConfirmation = false) {
   const calls = [];
   const requests = [];
   const operation = name => async () => { calls.push(name); };
@@ -59,7 +59,7 @@ function given(frames, overrides = {}) {
     recordProgress: operation('progress'),
     confirm: operation('confirm'),
     ...rest,
-  });
+  }, awaitingPeerConfirmation);
   return { calls, result, requests };
 }
 
@@ -67,6 +67,35 @@ test('dispatches confirmation only after native finalization and acknowledgement
   const { calls, result } = given([accepted, session, finalize, confirmation]);
   assert.equal(await result, 'confirmed');
   assert.deepEqual(calls, ['accept', 'admit', 'finalize', 'send', 'confirm']);
+});
+
+test('replays finalization through native before sending a second acknowledgement', async () => {
+  const { calls, result } = given([accepted, session, finalize, finalize, confirmation]);
+  assert.equal(await result, 'confirmed');
+  assert.deepEqual(calls, ['accept', 'admit', 'finalize', 'send', 'finalize', 'send', 'confirm']);
+});
+
+test('reconciles a retained native commit with confirmation only', async () => {
+  const resumed = given([confirmation], {}, true);
+  assert.equal(await resumed.result, 'confirmed');
+  assert.deepEqual(resumed.calls, ['confirm']);
+  for (const [frame, retained] of [
+    [confirmation, false],
+    [control('completion_confirmed', { job_id: '22222222-2222-4333-8444-555555555555' }), true],
+    [control('cancel_acknowledged', { job_id: id }), true],
+  ]) {
+    const refused = given([frame], {}, retained);
+    await assert.rejects(refused.result, DirectV2TransferConnectionUnavailable);
+    assert.deepEqual(refused.calls, []);
+  }
+});
+
+test('a retained commit can be cancelled by a bound acknowledgement after sending cancel', async () => {
+  const { calls, result } = given([control('cancel_acknowledged', { job_id: id })], {
+    cancellationRequested: async () => true,
+  }, true);
+  assert.equal(await result, 'cancelled');
+  assert.deepEqual(calls, ['send', 'cancel']);
 });
 
 test('generated declarations refuse unsafe paths, aliases and changed replays before the native callback', async () => {

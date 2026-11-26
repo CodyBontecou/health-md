@@ -913,11 +913,11 @@ impl PrivateAndroidRunner {
         let request_bytes = canonical_json(request).map_err(|_| ClientError::MalformedPacket)?;
         let mut runner = self.start(deadline).await?;
 
-        write_frame(
-            &mut runner.input,
-            json!({"version":1,"request":STANDARD.encode(request_bytes)}),
-        )
-        .await?;
+        let mut initial = json!({"version":1,"request":STANDARD.encode(request_bytes)});
+        if receiver.awaiting_peer_confirmation() {
+            initial["awaitingPeerConfirmation"] = json!(true);
+        }
+        write_frame(&mut runner.input, initial).await?;
         let mut transfer = RunnerTransfer {
             receiver,
             inbound: None,
