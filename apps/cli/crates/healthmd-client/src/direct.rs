@@ -1624,11 +1624,11 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             )
             .await?;
             validate_iphone_peer(&connection.channel, &peer)?;
-            let negotiation = negotiate_transfer(
-                &PeerCapabilities::portable_cli(self.identity.installation_id).transfer,
-                &peer.transfer,
-            )
-            .ok_or_else(|| {
+            let local = PeerCapabilities::portable_cli(self.identity.installation_id).transfer;
+            let negotiation = negotiate_transfer(&local, &peer.transfer);
+            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            v3_query_shadow::compare_transfer(&local, &peer.transfer, negotiation).await;
+            let negotiation = negotiation.ok_or_else(|| {
                 ClientError::Authentication(
                     "the iPhone cannot negotiate bounded direct transfer".into(),
                 )
@@ -1769,11 +1769,11 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             )
             .await?;
             validate_iphone_peer(&connection.channel, &peer)?;
-            let negotiation = negotiate_transfer(
-                &PeerCapabilities::portable_cli(self.identity.installation_id).transfer,
-                &peer.transfer,
-            )
-            .ok_or_else(|| {
+            let local = PeerCapabilities::portable_cli(self.identity.installation_id).transfer;
+            let negotiation = negotiate_transfer(&local, &peer.transfer);
+            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            v3_query_shadow::compare_transfer(&local, &peer.transfer, negotiation).await;
+            let negotiation = negotiation.ok_or_else(|| {
                 ClientError::Authentication(
                     "the iPhone cannot negotiate bounded direct transfer".into(),
                 )

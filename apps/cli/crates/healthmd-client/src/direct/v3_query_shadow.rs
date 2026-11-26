@@ -7,10 +7,10 @@ use std::{
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use healthmd_protocol::{
     encoding::{SwiftUuid, canonical_json},
-    transfer::sha256_hex,
+    transfer::{TransferNegotiation, sha256_hex},
     wire::{
         DirectMessage, DirectQueryFailure, DirectQueryRequest, DirectQueryResponse,
-        PeerCapabilities, PeerPlatform, Unlabeled,
+        PeerCapabilities, PeerPlatform, TransferCapabilities, Unlabeled,
     },
 };
 use serde_json::{Value, json};
@@ -40,14 +40,15 @@ pub(super) struct Shadow {
     pub(super) reply_verdict: Cell<Option<Verdict>>,
 }
 
-pub(super) struct HelloShadow {
+pub(super) struct ControlShadow {
     pub(super) runner: Option<Arc<Runner>>,
     pub(super) verdicts: RefCell<Vec<Verdict>>,
 }
 
 tokio::task_local! {
     pub(super) static REQUEST_SHADOW: Shadow;
-    pub(super) static HELLO_SHADOW: HelloShadow;
+    pub(super) static HELLO_SHADOW: ControlShadow;
+    pub(super) static TRANSFER_SHADOW: ControlShadow;
 }
 
 pub(super) async fn compare_hello(
@@ -103,6 +104,48 @@ fn hello_frames(
             "expectsWakeEnrollment":enrolled,
         }),
     ))
+}
+
+pub(super) async fn compare_transfer(
+    local: &TransferCapabilities,
+    peer: &TransferCapabilities,
+    negotiated: Option<TransferNegotiation>,
+) {
+    let Ok(runner) = TRANSFER_SHADOW.try_with(|shadow| shadow.runner.clone()) else {
+        return;
+    };
+    let verdict = if [local, peer]
+        .iter()
+        .all(|offer| offer.protocol_versions.len() <= 32 && offer.binary_frame_versions.len() <= 32)
+    {
+        let frame = json!({
+            "version":1, "role":"direct_v1_transfer_negotiation_compare",
+            "local":transfer_offer(local), "peer":transfer_offer(peer),
+        });
+        let result = negotiated.map(|result| {
+            json!({
+                "protocolVersion":result.protocol_version,
+                "binaryFrameVersion":result.binary_frame_version,
+                "partitionTargetBytes":result.partition_target_bytes.to_string(),
+                "maximumInFlightChunks":result.maximum_in_flight_chunks,
+            })
+        });
+        replay_with(runner, vec![frame], json!({"negotiated":result})).await
+    } else {
+        Verdict::Unavailable
+    };
+    TRANSFER_SHADOW.with(|shadow| shadow.verdicts.borrow_mut().push(verdict));
+}
+
+fn transfer_offer(offer: &TransferCapabilities) -> Value {
+    json!({
+        "protocolVersions":offer.protocol_versions,
+        "binaryFrameVersions":offer.binary_frame_versions,
+        "minimumPartitionBytes":offer.minimum_partition_bytes.to_string(),
+        "preferredPartitionBytes":offer.preferred_partition_bytes.to_string(),
+        "maximumPartitionBytes":offer.maximum_partition_bytes.to_string(),
+        "maximumInFlightChunks":offer.maximum_in_flight_chunks,
+    })
 }
 
 pub(super) fn input(request: &DirectQueryRequest, peer: &PeerCapabilities) -> Option<Value> {

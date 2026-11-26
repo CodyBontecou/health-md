@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { replayDirectV1TransferNegotiation } from '../dist/desktop/internal/direct-cli-hello-replay.mjs';
 
 const fixturePath = process.env.HEALTHMD_TEST_DIRECT_V3_SWIFT_FIXTURE ??
   new URL('../../../packages/contracts/direct-protocol/v3/fixtures/swift-reference.json', import.meta.url);
@@ -142,5 +143,40 @@ test('protected CLI hello refuses crossed projection fields, unbounded versions 
     [{ ...frame, peer: { ...frame.peer, protocolVersions: Array(33).fill(1) } }, close],
     [{ ...frame, peer: { ...frame.peer, scopedDailyNoteVersions: [2_147_483_648] } }, close],
     [{ ...frame, peer: { ...frame.peer, wake: { supported: true, key: 'unrequested' } } }, close],
+  ]) assert.deepEqual(replay(input, ...end), { code: 1, verdicts: [] });
+});
+
+const transferOracle = process.env.HEALTHMD_TEST_DIRECT_V1_TRANSFER_ORACLE;
+test('the sealed transfer role preserves the complete native negotiation matrix',
+  { skip: !transferOracle }, () => {
+  const cases = JSON.parse(readFileSync(transferOracle));
+  assert.equal(cases.length, 324);
+  for (const { local, peer, expected } of cases) {
+    assert.deepEqual(replayDirectV1TransferNegotiation({
+      version: 1, role: 'direct_v1_transfer_negotiation_compare', local, peer,
+    }), { negotiated: expected });
+  }
+});
+
+test('protected transfer negotiation returns exact decimal text, refuses malformed offers and requires EOF', () => {
+  const offer = {
+    protocolVersions: [1], binaryFrameVersions: [1], maximumInFlightChunks: 4,
+    minimumPartitionBytes: '9007199254740993', preferredPartitionBytes: '9007199254740995',
+    maximumPartitionBytes: '9223372036854775807',
+  };
+  const frame = { version: 1, role: 'direct_v1_transfer_negotiation_compare', local: offer, peer: offer };
+  const close = { close: true };
+  assert.deepEqual(replay(frame, close), { code: 0, verdicts: [{ negotiated: {
+    protocolVersion: 1, binaryFrameVersion: 1, partitionTargetBytes: '9007199254740995', maximumInFlightChunks: 4,
+  } }] });
+  assert.deepEqual(replay({ ...frame, peer: { ...offer, binaryFrameVersions: [2] } }, close),
+    { code: 0, verdicts: [{ negotiated: null }] });
+  for (const [input, ...end] of [
+    [frame], [frame, close, {}], [{ ...frame, version: 2 }, close],
+    ...[
+      { minimumPartitionBytes: 1 }, { preferredPartitionBytes: '1\n' }, { maximumPartitionBytes: '9223372036854775808' },
+      { protocolVersions: Array(33).fill(1) }, { binaryFrameVersions: [1, 2147483648] }, { maximumInFlightChunks: 1.5 },
+      { destination: 'unrequested' },
+    ].map(change => [{ ...frame, peer: { ...offer, ...change } }, close]),
   ]) assert.deepEqual(replay(input, ...end), { code: 1, verdicts: [] });
 });

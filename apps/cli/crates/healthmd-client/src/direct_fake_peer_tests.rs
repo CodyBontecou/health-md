@@ -41,6 +41,10 @@ mod private_wake;
 #[path = "direct_legacy_raw_recovery_tests.rs"]
 mod private_legacy_raw;
 
+#[cfg(any(unix, all(windows, target_arch = "x86_64")))]
+#[path = "direct_v1_transfer_negotiation_tests.rs"]
+mod private_v1_transfer;
+
 #[cfg(unix)]
 #[path = "direct_installed_android_raw_tests.rs"]
 mod installed_android_raw;
@@ -663,11 +667,11 @@ async fn windows_native_cli_hello_preserves_fallback() {
 
 #[cfg(any(unix, all(windows, target_arch = "x86_64")))]
 async fn assert_cli_hello_shadow(runner: Option<v3_query_shadow::Runner>, available: bool) {
-    use v3_query_shadow::{HELLO_SHADOW, HelloShadow, Verdict};
+    use v3_query_shadow::{ControlShadow, HELLO_SHADOW, Verdict};
 
     let verdicts = HELLO_SHADOW
         .scope(
-            HelloShadow {
+            ControlShadow {
                 runner: runner.map(Arc::new),
                 verdicts: std::cell::RefCell::new(Vec::new()),
             },
@@ -2837,8 +2841,16 @@ async fn check_ios_scoped_note_export(
             .unwrap();
         let cli = receive_cli_hello(&mut channel).await;
         assert_eq!(cli.scoped_daily_note_versions, Some(vec![1]));
+        // The sealed transfer observer verifies the package before Rust sends this request.
+        let request_timeout = Duration::from_secs(5);
+        #[cfg(any(unix, all(windows, target_arch = "x86_64")))]
+        let request_timeout = if v3_query_shadow::TRANSFER_SHADOW.try_with(|_| ()).is_ok() {
+            Duration::from_secs(35)
+        } else {
+            request_timeout
+        };
         let DirectMessage::ExportRequest(Unlabeled { value: received }) =
-            receive_message(&mut channel, Duration::from_secs(5))
+            receive_message(&mut channel, request_timeout)
                 .await
                 .unwrap()
         else {
