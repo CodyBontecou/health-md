@@ -86,6 +86,10 @@ pub(crate) mod v1_partition_shadow;
 pub(crate) mod v1_raw_admission_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_raw_response_shadow;
+mod v1_terminal_control;
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+mod v1_terminal_control_shadow;
+use v1_terminal_control::TerminalAction;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_retained_result_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
@@ -2186,12 +2190,11 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     job_id: SwiftUuid(job_id),
                 }))
                 .await?;
-            let DirectMessage::CancelAcknowledged(payload) =
-                receive_message(&mut connection.channel, timeout).await?
-            else {
-                return Err(ClientError::UnexpectedMessage);
-            };
-            if payload.job_id.0 != job_id {
+            let message = receive_message(&mut connection.channel, timeout).await?;
+            let action = v1_terminal_control::cancellation_action(&message, SwiftUuid(job_id));
+            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            v1_terminal_control_shadow::compare_cancel(&message, SwiftUuid(job_id), action).await;
+            if action != TerminalAction::Cancel {
                 return Err(ClientError::UnexpectedMessage);
             }
             let mut receiver = RawReceiver::new(self.layout.clone(), jobs.clone());
@@ -2338,10 +2341,22 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             let payload = tokio::time::timeout(remaining, channel.receive())
                 .await
                 .map_err(|_| ClientError::TimedOut)??;
+            let action =
+                v1_terminal_control::transfer_action(&payload, request.job_id, finalized.is_some());
+            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            v1_terminal_control_shadow::compare_transfer(
+                &payload,
+                request.job_id,
+                finalized.is_some(),
+                action,
+            )
+            .await;
+            match action {
+                TerminalAction::UnexpectedMessage => return Err(ClientError::UnexpectedMessage),
+                TerminalAction::Ignore => continue,
+                _ => {}
+            }
             match payload {
-                SecurePayload::BinaryTransferFrame(_) if finalized.is_some() => {
-                    return Err(ClientError::UnexpectedMessage);
-                }
                 SecurePayload::BinaryTransferFrame(frame) => {
                     let chunk = decode_binary_chunk(&frame)
                         .map_err(|error| ClientError::InvalidTransfer(error.to_string()))?;
@@ -2354,12 +2369,6 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                             Unlabeled::from(acknowledgement),
                         ))
                         .await?;
-                }
-                SecurePayload::Message(message)
-                    if finalized.is_some()
-                        && !allowed_after_finalize(message.as_ref(), request.job_id) =>
-                {
-                    return Err(ClientError::UnexpectedMessage);
                 }
                 SecurePayload::Message(message) => match *message {
                     DirectMessage::ExportAccepted(Unlabeled { value }) => {
@@ -2467,9 +2476,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                             .await?;
                         finalized = Some(receipt);
                     }
-                    DirectMessage::CompletionConfirmed(payload)
-                        if payload.job_id == request.job_id && finalized.is_some() =>
-                    {
+                    DirectMessage::CompletionConfirmed(_) if action == TerminalAction::Complete => {
                         receiver.acknowledge_peer_completion(request.job_id.0)?;
                         return finalized.ok_or(ClientError::UnexpectedMessage);
                     }
@@ -2485,9 +2492,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     DirectMessage::Ping(Empty {}) => {
                         channel.send(&DirectMessage::Pong(Empty {})).await?;
                     }
-                    DirectMessage::CancelAcknowledged(payload)
-                        if payload.job_id == request.job_id =>
-                    {
+                    DirectMessage::CancelAcknowledged(_) if action == TerminalAction::Cancel => {
                         let mut record = jobs.load(request.job_id.0)?;
                         record.state = JobState::Cancelled;
                         record.updated_at = Utc::now();
@@ -2533,10 +2538,22 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             let payload = tokio::time::timeout(remaining, channel.receive())
                 .await
                 .map_err(|_| ClientError::TimedOut)??;
+            let action =
+                v1_terminal_control::transfer_action(&payload, request.job_id, finalized.is_some());
+            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            v1_terminal_control_shadow::compare_transfer(
+                &payload,
+                request.job_id,
+                finalized.is_some(),
+                action,
+            )
+            .await;
+            match action {
+                TerminalAction::UnexpectedMessage => return Err(ClientError::UnexpectedMessage),
+                TerminalAction::Ignore => continue,
+                _ => {}
+            }
             match payload {
-                SecurePayload::BinaryTransferFrame(_) if finalized.is_some() => {
-                    return Err(ClientError::UnexpectedMessage);
-                }
                 SecurePayload::BinaryTransferFrame(frame) => {
                     let chunk = decode_binary_chunk(&frame)
                         .map_err(|error| ClientError::InvalidTransfer(error.to_string()))?;
@@ -2549,12 +2566,6 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                             Unlabeled::from(acknowledgement),
                         ))
                         .await?;
-                }
-                SecurePayload::Message(message)
-                    if finalized.is_some()
-                        && !allowed_after_finalize(message.as_ref(), request.job_id) =>
-                {
-                    return Err(ClientError::UnexpectedMessage);
                 }
                 SecurePayload::Message(message) => match *message {
                     DirectMessage::ExportAccepted(Unlabeled { value }) => {
@@ -2661,9 +2672,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                             .await?;
                         finalized = Some(artifact);
                     }
-                    DirectMessage::CompletionConfirmed(payload)
-                        if payload.job_id == request.job_id && finalized.is_some() =>
-                    {
+                    DirectMessage::CompletionConfirmed(_) if action == TerminalAction::Complete => {
                         receiver.acknowledge_peer_completion(request.job_id.0)?;
                         return finalized.ok_or(ClientError::UnexpectedMessage);
                     }
@@ -2679,9 +2688,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     DirectMessage::Ping(Empty {}) => {
                         channel.send(&DirectMessage::Pong(Empty {})).await?;
                     }
-                    DirectMessage::CancelAcknowledged(payload)
-                        if payload.job_id == request.job_id =>
-                    {
+                    DirectMessage::CancelAcknowledged(_) if action == TerminalAction::Cancel => {
                         receiver.cancel(request.job_id.0)?;
                         jobs.clear_cancellation_request(request.job_id.0);
                         return Err(ClientError::Cancelled);
@@ -4355,18 +4362,6 @@ fn ensure_job_execution_window(record: &JobRecord, timeout: Duration) -> Result<
         return Err(ClientError::JobExpired);
     }
     Ok(())
-}
-
-fn allowed_after_finalize(message: &DirectMessage, job_id: SwiftUuid) -> bool {
-    matches!(message, DirectMessage::Ping(Empty {}))
-        || matches!(
-            message,
-            DirectMessage::CompletionConfirmed(payload) if payload.job_id == job_id
-        )
-        || matches!(
-            message,
-            DirectMessage::TransferFinalize(Unlabeled { value }) if value.job_id == job_id
-        )
 }
 
 fn validate_v1_export_acceptance(

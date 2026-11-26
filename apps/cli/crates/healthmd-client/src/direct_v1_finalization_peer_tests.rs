@@ -35,6 +35,12 @@ pub(super) enum Control {
     ExportRejected,
     ExportCancelled,
     ExportRejectionBadMessage,
+    EarlyCompletion,
+    CrossedCompletion,
+    LateCancelAcknowledgement,
+    LateBinary,
+    RetryFinalization,
+    ExportCancelAcknowledgements,
 }
 
 impl Control {
@@ -66,7 +72,12 @@ impl Control {
             | Self::RawWide
             | Self::RawPartial
             | Self::RawManifestDuplicate
-            | Self::ExportProgress => true,
+            | Self::ExportProgress
+            | Self::EarlyCompletion
+            | Self::CrossedCompletion
+            | Self::LateCancelAcknowledgement
+            | Self::LateBinary
+            | Self::RetryFinalization => true,
             Self::MalformedOutcome => !file,
             _ => false,
         }
@@ -373,6 +384,61 @@ pub(super) async fn exercise_peer(
         ));
         return;
     }
+    if control == Control::EarlyCompletion {
+        for job_id in [session.job_id, SwiftUuid(Uuid::nil())] {
+            channel
+                .send(&DirectMessage::CompletionConfirmed(ios::JobIdPayload {
+                    job_id,
+                }))
+                .await
+                .unwrap();
+        }
+        channel.send(&DirectMessage::Ping(Empty {})).await.unwrap();
+        assert_eq!(
+            receive_message(channel, timeout).await.unwrap(),
+            DirectMessage::Pong(Empty {})
+        );
+        let record = JobStore::new(layout.clone())
+            .unwrap()
+            .load(session.job_id.0)
+            .unwrap();
+        assert!(!record.state.is_terminal() && record.response_artifact.is_none());
+    }
+    if control == Control::ExportCancelAcknowledgements {
+        let jobs = JobStore::new(layout.clone()).unwrap();
+        jobs.request_cancellation(session.job_id.0).unwrap();
+        channel
+            .send(&DirectMessage::CancelAcknowledged(ios::JobIdPayload {
+                job_id: SwiftUuid(Uuid::nil()),
+            }))
+            .await
+            .unwrap();
+        assert_eq!(
+            receive_message(channel, timeout).await.unwrap(),
+            DirectMessage::Cancel(ios::JobIdPayload {
+                job_id: session.job_id,
+            })
+        );
+        // A heartbeat drains the crossed acknowledgement before inspecting the native marker.
+        channel.send(&DirectMessage::Ping(Empty {})).await.unwrap();
+        assert_eq!(
+            receive_message(channel, timeout).await.unwrap(),
+            DirectMessage::Pong(Empty {})
+        );
+        assert!(jobs.cancellation_requested(session.job_id.0));
+        assert!(!jobs.load(session.job_id.0).unwrap().state.is_terminal());
+        channel
+            .send(&DirectMessage::CancelAcknowledged(ios::JobIdPayload {
+                job_id: session.job_id,
+            }))
+            .await
+            .unwrap();
+        assert!(matches!(
+            receive_message(channel, timeout).await,
+            Err(ClientError::Connection(_))
+        ));
+        return;
+    }
     let document_date = if control == Control::CrossedIdentity {
         "2026-07-24"
     } else {
@@ -587,6 +653,61 @@ pub(super) async fn exercise_peer(
             assert!(response["raw_result"]["canonical_selection"].is_object());
         }
     }
+    if matches!(
+        control,
+        Control::CrossedCompletion | Control::LateCancelAcknowledgement | Control::LateBinary
+    ) {
+        let jobs = JobStore::new(layout.clone()).unwrap();
+        let retained = jobs.load(session.job_id.0).unwrap();
+        match control {
+            Control::CrossedCompletion => channel
+                .send(&DirectMessage::CompletionConfirmed(ios::JobIdPayload {
+                    job_id: SwiftUuid(Uuid::nil()),
+                }))
+                .await
+                .unwrap(),
+            Control::LateCancelAcknowledgement => channel
+                .send(&DirectMessage::CancelAcknowledged(ios::JobIdPayload {
+                    job_id: session.job_id,
+                }))
+                .await
+                .unwrap(),
+            Control::LateBinary => {
+                let chunk = ios::TransferChunk {
+                    transfer_id: SwiftUuid(Uuid::new_v4()),
+                    sequence: 1,
+                    data: b"synthetic late frame".to_vec(),
+                    sha256: sha256_hex(b"synthetic late frame"),
+                };
+                channel
+                    .send_binary_transfer_frame(&encode_binary_chunk(&chunk).unwrap())
+                    .await
+                    .unwrap();
+            }
+            _ => unreachable!(),
+        }
+        assert!(matches!(
+            receive_message(channel, timeout).await,
+            Err(ClientError::Connection(_))
+        ));
+        assert_eq!(jobs.load(session.job_id.0).unwrap(), retained);
+        return;
+    }
+    if control == Control::RetryFinalization {
+        channel.send(&DirectMessage::Ping(Empty {})).await.unwrap();
+        assert_eq!(
+            receive_message(channel, timeout).await.unwrap(),
+            DirectMessage::Pong(Empty {})
+        );
+        channel
+            .send(&DirectMessage::TransferFinalize(Unlabeled::from(finalize)))
+            .await
+            .unwrap();
+        assert_eq!(
+            receive_message(channel, timeout).await.unwrap(),
+            DirectMessage::TransferFinalAcknowledgement(Unlabeled::from(ack))
+        );
+    }
     if control != Control::Unconfirmed {
         channel
             .send(&DirectMessage::CompletionConfirmed(ios::JobIdPayload {
@@ -671,9 +792,30 @@ pub(super) fn assert_export(
 ) {
     let job = JobStore::new(layout.clone()).unwrap().load(id.0).unwrap();
     let durable = control.has_durable_result(file);
-    let expected = if control == Control::Unconfirmed {
+    let expected = if matches!(
+        control,
+        Control::Unconfirmed
+            | Control::CrossedCompletion
+            | Control::LateCancelAcknowledgement
+            | Control::LateBinary
+    ) {
         assert!(matches!(result, Err(ClientError::ExportPaused(job)) if job == id.0));
         JobState::AwaitingPeerAcknowledgement
+    } else if control == Control::ExportCancelAcknowledgements {
+        assert!(matches!(result, Err(ClientError::Cancelled)));
+        assert!(
+            !JobStore::new(layout.clone())
+                .unwrap()
+                .cancellation_requested(id.0)
+        );
+        assert_eq!((job.committed_partitions, job.committed_bytes), (0, 0));
+        if !file {
+            assert_eq!(
+                job.message.as_deref(),
+                Some("Direct export cancelled by the CLI.")
+            );
+        }
+        JobState::Cancelled
     } else if matches!(control, Control::ExportRejected | Control::ExportCancelled) {
         assert!(matches!(result, Err(ClientError::InvalidTransfer(_))));
         assert_eq!(
@@ -867,3 +1009,6 @@ mod raw_admission;
 
 #[path = "direct_v1_export_control_peer_tests.rs"]
 mod export_control;
+
+#[path = "direct_v1_terminal_control_peer_tests.rs"]
+mod terminal_control;

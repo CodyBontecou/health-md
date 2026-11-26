@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
+import { planDirectV1TerminalControl } from '../../protocol/direct-v1-terminal-control.js';
 import { planDirectV1ExportControl } from '../../protocol/direct-v1-export-control.js';
 import { planDirectV1Finalization, projectDirectV1FinalAcknowledgement } from '../../protocol/direct-v1-finalization.js';
 import { verifyDirectV1Corpus } from '../../protocol/direct-v1-corpus.js';
@@ -447,4 +448,19 @@ export function replayDirectV1ExportControl(frame) {
     throw Error('invalid native export control input');
   }
   return planDirectV1ExportControl(frame.jobID, event, record ?? undefined);
+}
+
+export function replayDirectV1TerminalControl(frame) {
+  if (!hasFields(frame, ['version', 'role', 'input']) || frame.version !== 1 ||
+      frame.role !== 'direct_v1_terminal_control_compare' ||
+      !hasFields(frame.input, ['jobID', 'finalized', 'message']) || !uuid(frame.input.jobID) ||
+      (frame.input.finalized !== null && typeof frame.input.finalized !== 'boolean')) {
+    throw Error('invalid native terminal control frame');
+  }
+  const message = frame.input.message;
+  const plain = hasFields(message, ['kind']) && ['binary', 'ping', 'other'].includes(message.kind);
+  const bound = hasFields(message, ['kind', 'jobID']) &&
+    ['finalize', 'completion_confirmed', 'cancel_acknowledged'].includes(message.kind) && uuid(message.jobID);
+  if (!plain && !bound) throw Error('invalid native terminal control message');
+  return { action: planDirectV1TerminalControl(frame.input) };
 }

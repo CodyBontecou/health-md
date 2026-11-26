@@ -5239,7 +5239,7 @@ async fn deliver_synthetic_legacy_cancellation(
     jobs: &JobStore,
     trust: &FakeMobileTrust,
     job_id: Uuid,
-    acknowledge: bool,
+    acknowledged_job: Option<Uuid>,
 ) -> Result<(), ClientError> {
     // This existing test helper only binds 127.0.0.1:0 and connects while owned.
     let (listener, stream, port) = bind_synthetic_android_listener().await;
@@ -5279,10 +5279,10 @@ async fn deliver_synthetic_legacy_cancellation(
             jobs.load(job_id).unwrap().state,
             JobState::CancellationPending
         );
-        if acknowledge {
+        if let Some(acknowledged_job) = acknowledged_job {
             channel
                 .send(&DirectMessage::CancelAcknowledged(JobIdPayload {
-                    job_id: SwiftUuid(job_id),
+                    job_id: SwiftUuid(acknowledged_job),
                 }))
                 .await
                 .unwrap();
@@ -5398,7 +5398,7 @@ async fn legacy_v1_cancel_stays_pending_until_exact_peer_acknowledgement() {
     assert_eq!(counts(), (0, 1, 0));
 
     let interrupted =
-        deliver_synthetic_legacy_cancellation(&client, &jobs, &trust, job_id, false).await;
+        deliver_synthetic_legacy_cancellation(&client, &jobs, &trust, job_id, None).await;
     assert!(matches!(interrupted, Err(ClientError::CancellationPending(found)) if found == job_id));
     let pending = jobs.load(job_id).unwrap();
     assert_eq!(pending.state, JobState::CancellationPending);
@@ -5418,7 +5418,7 @@ async fn legacy_v1_cancel_stays_pending_until_exact_peer_acknowledgement() {
     let client = test_client_with_credentials(&temporary, credentials.clone());
     assert_eq!(client.identity.installation_id, owner);
     assert_eq!(client.job_record(job_id).unwrap(), pending);
-    deliver_synthetic_legacy_cancellation(&client, &jobs, &trust, job_id, true)
+    deliver_synthetic_legacy_cancellation(&client, &jobs, &trust, job_id, Some(job_id))
         .await
         .unwrap();
     let terminal = jobs.load(job_id).unwrap();
