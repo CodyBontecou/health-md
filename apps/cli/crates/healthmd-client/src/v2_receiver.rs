@@ -450,6 +450,31 @@ impl V2ArtifactReceiver {
         }))
     }
 
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(crate) fn published_finalization(&self, job_id: Uuid) -> Result<Value, ClientError> {
+        let journal = self
+            .journal
+            .as_ref()
+            .ok_or(ClientError::UnexpectedMessage)?;
+        let record = self.jobs.load(job_id)?;
+        if record.state != JobState::AwaitingPeerAcknowledgement
+            || record.request.job_id != journal.request.job_id
+            || record.session_id != Some(journal.session.session_id)
+        {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        let artifact = record
+            .response_artifact
+            .ok_or(ClientError::UnexpectedMessage)?;
+        Ok(json!({
+            "job": record.request.job_id,
+            "session": journal.session.session_id,
+            "responseBytes": artifact.byte_count.to_string(),
+            "responseSha256": artifact.sha256,
+            "skipped": !journal.skipped_notes.is_empty(),
+        }))
+    }
+
     #[must_use]
     pub const fn new(layout: StorageLayout, jobs: V2JobStore) -> Self {
         Self {

@@ -133,6 +133,7 @@ pub(crate) struct TestRunnerEvents {
 #[cfg(test)]
 tokio::task_local! {
     pub(super) static SYNTHETIC_FINALIZATION_INVENTORY_READS: std::cell::Cell<usize>;
+    pub(super) static SYNTHETIC_CROSSED_FINALIZATION_RECEIPT: uuid::Uuid;
 }
 
 impl PrivateAndroidRunner {
@@ -1503,7 +1504,23 @@ impl RunnerTransfer<'_> {
                     }
                     v2::Message::TransferFinalAcknowledgement(_) => {
                         let bytes = encode_v2_plaintext(&v2::Envelope::new(message.clone()))?;
-                        json!({"ok":true,"acknowledgement":STANDARD.encode(bytes)})
+                        let published = self.receiver.published_finalization()?;
+                        #[cfg(test)]
+                        let published = if SYNTHETIC_CROSSED_FINALIZATION_RECEIPT
+                            .try_with(|job| *job == request.job_id)
+                            .unwrap_or(false)
+                        {
+                            let mut crossed = published;
+                            crossed["responseSha256"] = json!("0".repeat(64));
+                            crossed
+                        } else {
+                            published
+                        };
+                        json!({
+                            "ok": true,
+                            "acknowledgement": STANDARD.encode(bytes),
+                            "publishedFinalization": published,
+                        })
                     }
                     _ => json!({"ok":true}),
                 };

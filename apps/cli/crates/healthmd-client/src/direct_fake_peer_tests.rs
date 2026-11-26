@@ -4011,14 +4011,14 @@ async fn synthetic_stalled_raw_before_publication_cancel_preserves_native_protoc
 #[tokio::test]
 #[ignore = "requires a sealed TypeScript runner and synthetic localhost peer"]
 async fn synthetic_private_raw_cold_finalize_and_ack_replay_preserve_publication() {
-    for format in [v2::RawSnapshotFormat::Json, v2::RawSnapshotFormat::Ndjson] {
-        check_private_raw_cold_finalize(format).await;
-    }
+    check_private_raw_cold_finalize(v2::RawSnapshotFormat::Json, false).await;
+    check_private_raw_cold_finalize(v2::RawSnapshotFormat::Ndjson, true).await;
 }
 
 #[cfg(unix)]
 #[allow(clippy::too_many_lines)]
-async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat) {
+async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_first_receipt: bool) {
+    use super::android_runner::SYNTHETIC_CROSSED_FINALIZATION_RECEIPT;
     use healthmd_protocol::transfer::sha256_hex;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use tokio::sync::mpsc::error::TryRecvError;
@@ -4165,6 +4165,7 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat) {
 
     let mut published = None;
     for confirm in [false, true] {
+        let cross_receipt = cross_first_receipt && !confirm;
         let client = test_client_with_credentials(&temporary, credentials.clone())
             .with_private_android_runner(
                 pinned_runner().with_synthetic_raw_prepublication_comparison(observer.clone()),
@@ -4181,6 +4182,15 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat) {
                 Duration::from_secs(20),
             ),
         );
+        let resume = async {
+            if cross_receipt {
+                SYNTHETIC_CROSSED_FINALIZATION_RECEIPT
+                    .scope(job_id, resume)
+                    .await
+            } else {
+                resume.await
+            }
+        };
         let peer = async {
             let mut channel = android_raw_export_peer(stream, owner, &trust, request)
                 .await
@@ -4218,7 +4228,14 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat) {
                 )))
                 .await
                 .unwrap();
-            assert_eq!(channel.receive_v2().await.unwrap().message, native_ack);
+            if cross_receipt {
+                assert!(matches!(
+                    channel.receive_v2().await,
+                    Err(ClientError::Connection(_))
+                ));
+            } else {
+                assert_eq!(channel.receive_v2().await.unwrap().message, native_ack);
+            }
             if confirm {
                 assert_eq!(comparison.try_recv(), Err(TryRecvError::Empty));
                 channel

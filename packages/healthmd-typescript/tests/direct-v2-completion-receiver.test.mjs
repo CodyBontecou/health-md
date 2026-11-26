@@ -74,6 +74,32 @@ test('rejects negative and inconsistent native acknowledgements without advancin
   }
 });
 
+test('binds the exact published response count, digest and skipped-note message', async () => {
+  const message = 'Android export processed with skipped notes.';
+  const count = '9007199254740993';
+  const acknowledgement = Buffer.from(ack({ message }).toString().replace(
+    '"response_byte_count":129', `"response_byte_count":${count}`,
+  ));
+  const published = { job: id, session: id, responseBytes: count, responseSha256: digest, skipped: true };
+  const bound = await given({ finalize: async () => ({ acknowledgement, publishedFinalization: published }) });
+  assert.match(Buffer.from(await bound.receiver.finalize(finalize())).toString(), /"response_byte_count":9007199254740993/);
+  await bound.receiver.confirm(confirmation);
+
+  for (const fact of [
+    { ...published, responseBytes: '9007199254740992' },
+    { ...published, responseSha256: 'b'.repeat(64) },
+    { ...published, skipped: false },
+    { ...published, session: other },
+    { ...published, responseBytes: 129 },
+    null,
+  ]) {
+    const { receiver, calls } = await given({ finalize: async () => ({ acknowledgement, publishedFinalization: fact }) });
+    await assert.rejects(receiver.finalize(finalize()), DirectV2CompletionUnavailable);
+    await assert.rejects(receiver.confirm(confirmation), DirectV2CompletionUnavailable);
+    assert.deepEqual(calls, []);
+  }
+});
+
 test('suppresses late native acknowledgements after close and can replay through a fresh receiver', async () => {
   let resolve;
   let entered;

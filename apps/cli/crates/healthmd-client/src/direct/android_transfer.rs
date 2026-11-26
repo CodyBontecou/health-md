@@ -178,6 +178,11 @@ impl<'a> AndroidTransferReceiver<'a> {
         self.receiver.finalization_inventory_page(offset)
     }
 
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(super) fn published_finalization(&self) -> Result<serde_json::Value, ClientError> {
+        self.receiver.published_finalization(self.request.job_id)
+    }
+
     pub(crate) fn record_cancellation_sent(&mut self) {
         self.cancellation_sent = true;
     }

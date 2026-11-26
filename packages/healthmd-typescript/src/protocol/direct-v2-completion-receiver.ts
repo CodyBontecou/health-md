@@ -1,13 +1,16 @@
 import { losslessJson } from '../encoding/json.js';
 import { fields, label, type Fields } from './direct-v2-json-shape.js';
-import { matchesDirectV2FinalAcknowledgement, type DirectV2Finalize } from './direct-v2-finalization.js';
+import { matchesDirectV2FinalAcknowledgement, projectDirectV2FinalAcknowledgement, type DirectV2Finalize } from './direct-v2-finalization.js';
 import { canonicalizeDirectV2TransferAcknowledgement } from './direct-v2-transfer-acknowledgement.js';
 import { canonicalizeDirectV2SourceTransferControl } from './direct-v2-transfer-source.js';
 
 export interface DirectV2CompletionPorts {
   yieldToHost(): Promise<void>;
   /** Native verifies the complete journal and publishes the durable response before resolving. */
-  finalize(ownedRequest: Uint8Array): Promise<Uint8Array>;
+  finalize(ownedRequest: Uint8Array): Promise<Uint8Array | {
+    readonly acknowledgement: Uint8Array;
+    readonly publishedFinalization: unknown;
+  }>;
   /** Native records peer confirmation and retires its own spool. */
   confirm(ownedConfirmation: Uint8Array): Promise<void>;
 }
@@ -37,6 +40,17 @@ function finalIdentity(payload: Fields) {
     bytes: numberToken(payload, 'total_bytes') ?? unavailable(),
     terminalDigest: label(payload, 'final_partition_sha256') ?? null,
   };
+}
+
+function matchesPublishedReceipt(request: DirectV2Finalize, acknowledgement: Fields, published: unknown): boolean {
+  if (!published || typeof published !== 'object' || Array.isArray(published)) return false;
+  const { job, session, responseBytes, responseSha256, skipped } = published as Record<string, unknown>;
+  if (job !== request.job || session !== request.session || typeof responseBytes !== 'string' ||
+      typeof responseSha256 !== 'string' || typeof skipped !== 'boolean') return false;
+  const expected = projectDirectV2FinalAcknowledgement(request, { job, session, responseBytes, responseSha256, skipped });
+  return numberToken(acknowledgement, 'response_byte_count') === expected.response_byte_count &&
+    label(acknowledgement, 'response_sha256') === expected.response_sha256 &&
+    label(acknowledgement, 'message') === expected.message;
 }
 
 /** Binds finalization and its replay to the admitted source session. */
@@ -91,13 +105,17 @@ export async function createDirectV2CompletionReceiver(admittedSession: Uint8Arr
         const request = await control(input, 'transfer_finalize');
         if (closed || label(request.payload, 'job_id') !== jobId || label(request.payload, 'session_id') !== sessionId ||
             label(request.payload, 'request_fingerprint') !== fingerprint) return unavailable();
-        const identity = finalIdentity(request.payload);
-        if (admit && (!(await admit({ ...identity, fingerprint })) || closed)) return unavailable();
+        const identity = { ...finalIdentity(request.payload), fingerprint };
+        if (admit && (!(await admit(identity)) || closed)) return unavailable();
 
-        const acknowledgement = await control(await ports.finalize(request.bytes), 'transfer_final_acknowledgement', false);
+        const result = await ports.finalize(request.bytes);
+        const nativeBytes = result instanceof Uint8Array ? result : result.acknowledgement;
+        const acknowledgement = await control(nativeBytes, 'transfer_final_acknowledgement', false);
         const accepted = acknowledgement.payload.get('accepted');
         if (accepted?.kind !== 'boolean' || !accepted.value ||
-            !matchesDirectV2FinalAcknowledgement(identity, finalIdentity(acknowledgement.payload))) {
+            !matchesDirectV2FinalAcknowledgement(identity, finalIdentity(acknowledgement.payload)) ||
+            (!(result instanceof Uint8Array) &&
+              !matchesPublishedReceipt(identity, acknowledgement.payload, result.publishedFinalization))) {
           return unavailable();
         }
         phase = 'awaiting_confirmation';

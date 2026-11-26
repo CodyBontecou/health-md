@@ -174,7 +174,11 @@ async function run() {
         return disposition;
       },
       async finalize(bytes) {
-        return decodeBytes((await call('finalize', bytes)).acknowledgement);
+        const reply = await call('finalize', bytes);
+        const acknowledgement = decodeBytes(reply.acknowledgement);
+        return Object.hasOwn(reply, 'publishedFinalization')
+          ? { acknowledgement, publishedFinalization: reply.publishedFinalization }
+          : acknowledgement;
       },
       async send(bytes) { await call('send', bytes); },
       async cancelAcknowledged(bytes) { await call('cancelAcknowledged', bytes); },
