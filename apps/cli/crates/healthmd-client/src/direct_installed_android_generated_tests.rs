@@ -1,4 +1,5 @@
 use std::{
+    cell::Cell,
     io::Write as _,
     path::{Path, PathBuf},
 };
@@ -8,7 +9,12 @@ use serde_json::Value;
 use tokio::net::TcpSocket;
 
 use super::*;
-use crate::v2_receiver::SYNTHETIC_GENERATED_FILE_CUT;
+use crate::{
+    direct::android_runner::{
+        SYNTHETIC_FINALIZATION_INVENTORY_READS, SYNTHETIC_GENERATED_COMMIT_COUNTS,
+    },
+    v2_receiver::SYNTHETIC_GENERATED_FILE_CUT,
+};
 
 const SOURCE: Uuid = Uuid::from_u128(0xf0000000_0000_4000_8000_000000000001);
 const JOB: Uuid = Uuid::from_u128(0xf0000000_0000_4000_8000_000000000003);
@@ -17,20 +23,35 @@ const ORIGINAL: &[u8] = b"existing synthetic note";
 const SENTINEL: &[u8] = b"synthetic sibling sentinel";
 const OWNER_EDIT: &[u8] = b"synthetic edit by destination owner";
 
+enum RecoveryScenario {
+    Native,
+    OwnerEdit,
+    PrivateTransfer,
+}
+
 #[tokio::test]
 #[ignore = "requires the pinned signed synthetic Android sender and private desktop preview"]
 async fn installed_android_generated_sender_resumes_after_install_before_journal_commit() {
-    check_installed_generated_recovery(false).await;
+    check_installed_generated_recovery(RecoveryScenario::Native).await;
 }
 
 #[tokio::test]
 #[ignore = "requires the pinned signed synthetic Android sender and private desktop preview"]
 async fn installed_android_generated_sender_preserves_owner_edit_and_remains_retryable() {
-    check_installed_generated_recovery(true).await;
+    check_installed_generated_recovery(RecoveryScenario::OwnerEdit).await;
+}
+
+#[tokio::test]
+#[ignore = "requires the pinned signed synthetic Android sender and sealed live TypeScript receiver"]
+async fn installed_android_generated_sender_recovers_through_live_typescript_receiver() {
+    Box::pin(check_installed_generated_recovery(
+        RecoveryScenario::PrivateTransfer,
+    ))
+    .await;
 }
 
 #[allow(clippy::too_many_lines)]
-async fn check_installed_generated_recovery(owner_edit: bool) {
+async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     let root =
         PathBuf::from(std::env::var_os("HEALTHMD_INSTALLED_ANDROID_GENERATED_ROOT").unwrap());
     assert!(root.is_absolute() && root.canonicalize().unwrap() == root);
@@ -39,6 +60,7 @@ async fn check_installed_generated_recovery(owner_edit: bool) {
     assert!(code.len() == 20 && code.bytes().all(|byte| byte.is_ascii_digit()));
     let expected = generated_files();
     let runner = private_direct_test_runner();
+    let drive_transfer = matches!(scenario, RecoveryScenario::PrivateTransfer);
     let temporary = TempDir::new_in(&root).unwrap();
     let credentials = MemoryCredentials::default();
     let client = test_client_with_credentials(&temporary, credentials.clone());
@@ -84,20 +106,33 @@ async fn check_installed_generated_recovery(owner_edit: bool) {
     assert_eq!(paired.device.installation_id.0, SOURCE);
     assert_eq!(paired.device.platform, Some(PeerPlatform::Android));
 
-    let paused = SYNTHETIC_RESUME_LISTENER
-        .scope(
-            std::cell::RefCell::new(Some(listen(port))),
-            SYNTHETIC_GENERATED_FILE_CUT.scope(
-                JOB,
-                client.export_android(
-                    request.clone(),
-                    Some(vault.to_owned()),
-                    Some(SOURCE),
-                    port,
-                    Duration::from_secs(60),
-                ),
+    let client = if drive_transfer {
+        client.with_private_android_runner(private_direct_test_runner())
+    } else {
+        client
+    };
+    let interrupt = SYNTHETIC_RESUME_LISTENER.scope(
+        std::cell::RefCell::new(Some(listen(port))),
+        SYNTHETIC_GENERATED_FILE_CUT.scope(
+            JOB,
+            client.export_android(
+                request.clone(),
+                Some(vault.to_owned()),
+                Some(SOURCE),
+                port,
+                Duration::from_secs(60),
             ),
-        )
+        ),
+    );
+    let paused = SYNTHETIC_FINALIZATION_INVENTORY_READS
+        .scope(Cell::new(0), async {
+            let result = interrupt.await;
+            assert_eq!(
+                SYNTHETIC_FINALIZATION_INVENTORY_READS.with(Cell::get),
+                usize::from(drive_transfer)
+            );
+            result
+        })
         .await;
     assert!(matches!(paused, Err(ClientError::ExportPaused(id)) if id == JOB));
     let paused = client.v2_job_record(JOB).unwrap();
@@ -153,7 +188,7 @@ async fn check_installed_generated_recovery(owner_edit: bool) {
     let mut reopened = test_client_with_credentials(&temporary, credentials.clone());
     assert_eq!(fs::read(reopened.layout.identity_path()).unwrap(), identity);
     assert_eq!(reopened.v2_job_record(JOB).unwrap(), paused);
-    if owner_edit {
+    if matches!(scenario, RecoveryScenario::OwnerEdit) {
         fs::write(&installed, OWNER_EDIT).unwrap();
         let edited_metadata = fs::symlink_metadata(&installed).unwrap();
         let conflict = project(
@@ -206,9 +241,29 @@ async fn check_installed_generated_recovery(owner_edit: bool) {
         assert_eq!(fs::read(reopened.layout.identity_path()).unwrap(), identity);
         assert_eq!(reopened.v2_job_record(JOB).unwrap(), retry);
     }
-    let outcome = resume_generated(&reopened, &runner, &root, "resume-ready", port)
-        .await
-        .unwrap();
+    if drive_transfer {
+        reopened = reopened.with_private_android_runner(private_direct_test_runner());
+    }
+    let outcome = SYNTHETIC_FINALIZATION_INVENTORY_READS
+        .scope(Cell::new(0), async {
+            SYNTHETIC_GENERATED_COMMIT_COUNTS
+                .scope(Cell::new((0, 0)), async {
+                    let outcome = resume_generated(&reopened, &runner, &root, "resume-ready", port)
+                        .await
+                        .unwrap();
+                    assert_eq!(
+                        SYNTHETIC_FINALIZATION_INVENTORY_READS.with(Cell::get),
+                        usize::from(drive_transfer)
+                    );
+                    assert_eq!(
+                        SYNTHETIC_GENERATED_COMMIT_COUNTS.with(Cell::get),
+                        if drive_transfer { (3, 1) } else { (0, 0) }
+                    );
+                    outcome
+                })
+                .await
+        })
+        .await;
     assert_eq!(
         reopened.v2_job_record(JOB).unwrap().state,
         JobState::Completed
