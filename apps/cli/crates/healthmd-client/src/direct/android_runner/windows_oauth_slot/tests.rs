@@ -281,3 +281,46 @@ async fn verifies_pinned_kotlin_raw_snapshots_through_the_protected_offline_laun
                                           Duration::from_secs(10), &cancellation).await.unwrap();
     }
 }
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[test]
+fn windows_raw_copy_requires_exact_order_lengths_and_digests() {
+    use super::super::VerificationBudget;
+    use crate::{direct::android_runner::kotlin_direct_raw, v2_receiver::RawSnapshotSegment};
+    use healthmd_protocol::v2::RawSnapshotFormat;
+    use std::fs;
+
+    let raw = include_bytes!(
+        "../../../../../../../../packages/healthmd-typescript/tests/fixtures/android-direct-raw-snapshot-v1/partial.json"
+    );
+    let root = tempfile::TempDir::new().unwrap();
+    let directory = root.path().canonicalize().unwrap();
+    let (first, second) = raw.split_at(raw.len() / 2);
+    let mut segments: Vec<_> = [first, second]
+        .into_iter()
+        .enumerate()
+        .map(|(index, bytes)| {
+            let path = directory.join(format!("partition-{index:08}.bin"));
+            fs::write(&path, bytes).unwrap();
+            RawSnapshotSegment {
+                path,
+                offset: (index * first.len()) as u64,
+                byte_count: bytes.len() as u64,
+                sha256: sha256_hex(bytes),
+            }
+        })
+        .collect();
+    let pin = kotlin_direct_raw::pin(RawSnapshotFormat::Json);
+    let copy = |segments: &[RawSnapshotSegment]| {
+        ntfs::copy_pinned_partitions(&directory, segments, &pin, &VerificationBudget::unlimited())
+    };
+    assert_eq!(copy(&segments).unwrap(), raw.as_slice());
+    segments.swap(0, 1);
+    assert!(copy(&segments).is_err());
+    segments.swap(0, 1);
+    fs::write(&segments[1].path, vec![0; second.len()]).unwrap();
+    assert!(copy(&segments).is_err());
+    fs::write(&segments[1].path, &second[..second.len() - 1]).unwrap();
+    assert!(copy(&segments).is_err());
+    assert_eq!(fs::read(&segments[0].path).unwrap(), first);
+}

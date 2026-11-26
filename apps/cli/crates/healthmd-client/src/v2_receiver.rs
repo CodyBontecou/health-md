@@ -264,12 +264,15 @@ impl RawSnapshotCopySource {
     }
 }
 
-#[cfg(all(unix, any(test, feature = "private-android-typescript")))]
-struct RawSnapshotSegment {
-    path: PathBuf,
-    offset: u64,
-    byte_count: u64,
-    sha256: String,
+#[cfg(all(
+    any(unix, all(windows, target_arch = "x86_64")),
+    any(test, feature = "private-android-typescript")
+))]
+pub(crate) struct RawSnapshotSegment {
+    pub(crate) path: PathBuf,
+    pub(crate) offset: u64,
+    pub(crate) byte_count: u64,
+    pub(crate) sha256: String,
 }
 
 pub struct V2ArtifactReceiver {
@@ -894,6 +897,58 @@ impl V2ArtifactReceiver {
         filename: &str,
         matches_manifest: impl FnOnce(&ArtifactManifest) -> bool,
     ) -> Option<(RawSnapshotBinding, RawSnapshotCopySource)> {
+        let (journal, manifest) =
+            self.raw_snapshot_publication_journal(finalize, filename, matches_manifest)?;
+        let binding =
+            RawSnapshotBinding::from_admission(&journal.request, &journal.accepted, manifest)?;
+        let (directory, segments) = self.raw_snapshot_partitions(journal)?;
+        Some((
+            binding,
+            RawSnapshotCopySource {
+                storage_root: self.layout.root.clone(),
+                directory,
+                segments,
+                byte_count: manifest.byte_count,
+                sha256: manifest.sha256.clone(),
+            },
+        ))
+    }
+
+    /// Windows holds the native spool directories and read handles while copying the exact fixture.
+    #[cfg(all(
+        windows,
+        target_arch = "x86_64",
+        any(test, feature = "private-android-typescript")
+    ))]
+    pub(crate) fn windows_raw_snapshot_before_publication(
+        &self,
+        finalize: &TransferFinalize,
+        filename: &str,
+        matches_manifest: impl FnOnce(&ArtifactManifest) -> bool,
+    ) -> Option<(PathBuf, Vec<RawSnapshotSegment>)> {
+        let (journal, _) =
+            self.raw_snapshot_publication_journal(finalize, filename, matches_manifest)?;
+        let accepted = &journal.accepted;
+        if accepted.provider_id.as_deref() != Some("health_connect")
+            || accepted.resolved_range.start_date != "2026-07-01"
+            || accepted.resolved_range.end_date != "2026-07-01"
+            || accepted.resolved_range.time_zone_id != "UTC"
+        {
+            return None;
+        }
+        self.raw_snapshot_partitions(journal)
+    }
+
+    #[cfg(all(
+        any(unix, all(windows, target_arch = "x86_64")),
+        any(test, feature = "private-android-typescript")
+    ))]
+    fn raw_snapshot_publication_journal(
+        &self,
+        finalize: &TransferFinalize,
+        filename: &str,
+        matches_manifest: impl FnOnce(&ArtifactManifest) -> bool,
+    ) -> Option<(&ReceiverJournal, &ArtifactManifest)> {
         let journal = self.journal.as_ref()?;
         if journal.manifests.len() != 1 {
             return None;
@@ -919,8 +974,17 @@ impl V2ArtifactReceiver {
         {
             return None;
         }
-        let binding =
-            RawSnapshotBinding::from_admission(&journal.request, &journal.accepted, manifest)?;
+        Some((journal, manifest))
+    }
+
+    #[cfg(all(
+        any(unix, all(windows, target_arch = "x86_64")),
+        any(test, feature = "private-android-typescript")
+    ))]
+    fn raw_snapshot_partitions(
+        &self,
+        journal: &ReceiverJournal,
+    ) -> Option<(PathBuf, Vec<RawSnapshotSegment>)> {
         let directory = self
             .layout
             .v2_artifact_spools_dir()
@@ -939,16 +1003,7 @@ impl V2ArtifactReceiver {
                 })
             })
             .collect::<Option<Vec<_>>>()?;
-        Some((
-            binding,
-            RawSnapshotCopySource {
-                storage_root: self.layout.root.clone(),
-                directory,
-                segments,
-                byte_count: manifest.byte_count,
-                sha256: manifest.sha256.clone(),
-            },
-        ))
+        Some((directory, segments))
     }
 
     fn finalize_raw_snapshot(

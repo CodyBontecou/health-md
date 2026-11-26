@@ -242,6 +242,40 @@ pub(super) fn copy_pinned_snapshot(
     Ok(copy)
 }
 
+pub(super) fn copy_pinned_partitions(
+    directory: &Path,
+    segments: &[crate::v2_receiver::RawSnapshotSegment],
+    pin: &super::super::kotlin_direct_raw::Pin,
+    budget: &VerificationBudget,
+) -> Result<Vec<u8>, ClientError> {
+    let (held_directory, volume, _ancestors) = hold_slot_path(directory, budget)?;
+    let mut copy = Vec::new();
+    for segment in segments {
+        budget.check()?;
+        if segment.path.parent() != Some(directory) || segment.offset != copy.len() as u64 {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        let name = segment
+            .path
+            .file_name()
+            .ok_or(ClientError::UnexpectedMessage)?;
+        let (file, size) = open_member(&held_directory.join(name), volume, false, false)?;
+        if size != segment.byte_count || size > pin.byte_count.saturating_sub(copy.len() as u64) {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        let bytes = read_small(&file, size, budget)?;
+        if sha256_hex(&bytes) != segment.sha256 {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        copy.extend(bytes);
+    }
+    if copy.len() as u64 != pin.byte_count || sha256_hex(&copy) != pin.sha256 {
+        return Err(ClientError::UnexpectedMessage);
+    }
+    budget.check()?;
+    Ok(copy)
+}
+
 fn hold_slot_path(
     root: &Path,
     budget: &VerificationBudget,

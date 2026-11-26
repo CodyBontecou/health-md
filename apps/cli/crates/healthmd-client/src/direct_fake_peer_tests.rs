@@ -120,6 +120,8 @@ fn memory_client(
         legacy_recovery_runner: None,
         #[cfg(all(windows, target_arch = "x86_64"))]
         windows_kotlin_raw_comparison: None,
+        #[cfg(all(windows, target_arch = "x86_64"))]
+        windows_kotlin_raw_before_publication: None,
         loopback_reads: false,
     }
 }
@@ -3729,6 +3731,8 @@ struct WindowsRawWitness {
     send: tokio::sync::mpsc::Sender<SyntheticRawSnapshotComparison>,
     receive:
         std::cell::RefCell<Option<tokio::sync::mpsc::Receiver<SyntheticRawSnapshotComparison>>>,
+    before_send: tokio::sync::mpsc::Sender<SyntheticRawSnapshotComparison>,
+    before_receive: std::cell::RefCell<tokio::sync::mpsc::Receiver<SyntheticRawSnapshotComparison>>,
     expected: SyntheticRawSnapshotComparison,
 }
 
@@ -3740,8 +3744,7 @@ tokio::task_local! {
 #[cfg(all(windows, target_arch = "x86_64"))]
 #[tokio::test]
 #[ignore = "requires the exact Windows NTFS slot and protected launcher"]
-async fn windows_native_raw_resume_invokes_the_protected_kotlin_comparison_only_after_confirmation()
-{
+async fn windows_native_raw_resume_compares_in_both_phases_and_preserves_native_fallback() {
     let root = std::path::PathBuf::from(
         std::env::var_os("HEALTHMD_TEST_WINDOWS_KOTLIN_RAW_SLOT").unwrap(),
     );
@@ -3760,6 +3763,7 @@ async fn windows_native_raw_resume_invokes_the_protected_kotlin_comparison_only_
         )
         .unwrap();
         let (send, receive) = tokio::sync::mpsc::channel(1);
+        let (before_send, before_receive) = tokio::sync::mpsc::channel(1);
         let expected = if valid_slot {
             SyntheticRawSnapshotComparison::Matched
         } else {
@@ -3771,6 +3775,8 @@ async fn windows_native_raw_resume_invokes_the_protected_kotlin_comparison_only_
                     runner,
                     send,
                     receive: std::cell::RefCell::new(Some(receive)),
+                    before_send,
+                    before_receive: std::cell::RefCell::new(before_receive),
                     expected,
                 },
                 check_interrupted_android_raw_job(
@@ -4151,10 +4157,16 @@ async fn check_interrupted_android_raw_job(
     drop(client);
     let client = test_client_with_credentials(&temporary, credentials.clone());
     #[cfg(all(windows, target_arch = "x86_64"))]
-    let client = match WINDOWS_KOTLIN_RAW_OBSERVER
-        .try_with(|witness| (witness.runner.clone(), witness.send.clone()))
-    {
-        Ok((runner, observer)) => client.with_windows_kotlin_raw_comparison(runner, observer),
+    let client = match WINDOWS_KOTLIN_RAW_OBSERVER.try_with(|witness| {
+        (
+            witness.runner.clone(),
+            witness.send.clone(),
+            witness.before_send.clone(),
+        )
+    }) {
+        Ok((runner, observer, before)) => client
+            .with_windows_kotlin_raw_comparison(runner.clone(), observer)
+            .with_windows_kotlin_raw_prepublication_comparison(runner, before),
         Err(_) => client,
     };
     let (client, planner, launches) = if let Some(private) = private {
@@ -4327,8 +4339,15 @@ async fn check_interrupted_android_raw_job(
             })
         );
         #[cfg(all(windows, target_arch = "x86_64"))]
-        let _ = WINDOWS_KOTLIN_RAW_OBSERVER
-            .try_with(|witness| assert_eq!(witness.send.capacity(), witness.send.max_capacity()));
+        let _ = WINDOWS_KOTLIN_RAW_OBSERVER.try_with(|witness| {
+            assert_eq!(witness.send.capacity(), witness.send.max_capacity());
+            let mut before = witness.before_receive.borrow_mut();
+            assert_eq!(before.try_recv(), Ok(witness.expected));
+            assert_eq!(
+                before.try_recv(),
+                Err(tokio::sync::mpsc::error::TryRecvError::Empty)
+            );
+        });
         let awaiting = client.v2_job_record(job_id).unwrap();
         assert_eq!(awaiting.state, JobState::AwaitingPeerAcknowledgement);
         assert_eq!(awaiting.committed_bytes, byte_count);
@@ -4492,8 +4511,13 @@ async fn check_interrupted_android_raw_job(
             .await
             .unwrap();
         assert_eq!(cached.receipt, result.receipt);
-        WINDOWS_KOTLIN_RAW_OBSERVER
-            .with(|witness| assert_eq!(witness.send.capacity(), witness.send.max_capacity()));
+        WINDOWS_KOTLIN_RAW_OBSERVER.with(|witness| {
+            assert_eq!(witness.send.capacity(), witness.send.max_capacity());
+            assert_eq!(
+                witness.before_send.capacity(),
+                witness.before_send.max_capacity()
+            );
+        });
         assert_eq!(
             events.try_recv(),
             Err(tokio::sync::mpsc::error::TryRecvError::Empty)

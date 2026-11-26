@@ -299,6 +299,15 @@ pub struct DirectClient<C = OsCredentialStore> {
         PrivateExportResultRunner,
         tokio::sync::mpsc::Sender<SyntheticRawSnapshotComparison>,
     )>,
+    #[cfg(all(
+        windows,
+        target_arch = "x86_64",
+        any(test, feature = "private-android-typescript")
+    ))]
+    windows_kotlin_raw_before_publication: Option<(
+        PrivateExportResultRunner,
+        tokio::sync::mpsc::Sender<SyntheticRawSnapshotComparison>,
+    )>,
     #[cfg(any(test, feature = "private-android-typescript"))]
     loopback_reads: bool,
 }
@@ -417,6 +426,12 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 any(test, feature = "private-android-typescript")
             ))]
             windows_kotlin_raw_comparison: None,
+            #[cfg(all(
+                windows,
+                target_arch = "x86_64",
+                any(test, feature = "private-android-typescript")
+            ))]
+            windows_kotlin_raw_before_publication: None,
             #[cfg(any(test, feature = "private-android-typescript"))]
             loopback_reads: false,
         })
@@ -463,6 +478,23 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         observer: tokio::sync::mpsc::Sender<SyntheticRawSnapshotComparison>,
     ) -> Self {
         self.windows_kotlin_raw_comparison = Some((runner, observer));
+        self
+    }
+
+    /// Compare an exact synthetic Android raw snapshot before native publication through the protected Windows slot.
+    #[cfg(all(
+        windows,
+        target_arch = "x86_64",
+        any(test, feature = "private-android-typescript")
+    ))]
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_windows_kotlin_raw_prepublication_comparison(
+        mut self,
+        runner: PrivateExportResultRunner,
+        observer: tokio::sync::mpsc::Sender<SyntheticRawSnapshotComparison>,
+    ) -> Self {
+        self.windows_kotlin_raw_before_publication = Some((runner, observer));
         self
     }
 
@@ -2565,6 +2597,21 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             let Some(payload) = poll_android_transfer_payload(channel, deadline).await? else {
                 continue;
             };
+            #[cfg(all(
+                windows,
+                target_arch = "x86_64",
+                any(test, feature = "private-android-typescript")
+            ))]
+            if let Some((runner, observer)) = &self.windows_kotlin_raw_before_publication
+                && let crate::secure_channel::V2SecurePayload::Message(envelope) = &payload
+                && let v2::Message::TransferFinalize(finalize) = &envelope.message
+            {
+                runner
+                    .compare_kotlin_raw_before_publication(
+                        request, finalize, &receiver, deadline, observer,
+                    )
+                    .await;
+            }
             match receiver.apply(payload)? {
                 AndroidTransferAction::Continue => {}
                 AndroidTransferAction::Reply(message) => {

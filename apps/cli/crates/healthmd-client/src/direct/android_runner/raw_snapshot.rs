@@ -11,10 +11,7 @@ use super::{
     AndroidTransferReceiver, PrivateAndroidRunner, SyntheticRawSnapshotComparison,
     V2ArtifactReceipt, until_preview_deadline,
 };
-use crate::{
-    direct::android_transfer::CANCELLATION_POLL_INTERVAL, limits::StorageReservation,
-    v2_receiver::RawSnapshotCopySource,
-};
+use crate::{limits::StorageReservation, v2_receiver::RawSnapshotCopySource};
 
 const SOURCE: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abced);
 const JOB: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcee);
@@ -194,7 +191,7 @@ impl PrivateAndroidRunner {
         tokio::pin!(compare);
         let result = tokio::select! {
             result = &mut compare => result,
-            () = wait_for_native_cancellation(receiver) => {
+            () = receiver.wait_for_cancellation() => {
                 cancellation.cancel();
                 compare.await
             }
@@ -273,12 +270,6 @@ impl PrivateAndroidRunner {
             return crate::limits::MAXIMUM_RETAINED_STORAGE_BYTES + 1;
         }
         byte_count
-    }
-}
-
-async fn wait_for_native_cancellation(receiver: &AndroidTransferReceiver<'_>) {
-    while receiver.pending_cancellation().is_none() {
-        tokio::time::sleep(CANCELLATION_POLL_INTERVAL).await;
     }
 }
 

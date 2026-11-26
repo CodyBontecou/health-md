@@ -3,6 +3,7 @@ use std::{
     os::windows::fs::MetadataExt as _,
     path::{Path, PathBuf},
     process::Stdio,
+    time::Duration,
 };
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
@@ -19,7 +20,10 @@ use tokio::{
 use tokio_util::sync::CancellationToken;
 use winsafe::co;
 
-use crate::{storage::StorageLayout, v2_receiver::V2ArtifactReceipt};
+use crate::{
+    direct::android_transfer::AndroidTransferReceiver, storage::StorageLayout,
+    v2_receiver::V2ArtifactReceipt,
+};
 
 use super::{
     super::{
@@ -221,6 +225,68 @@ impl PrivateExportResultRunner {
         }
     }
 
+    pub(in crate::direct) async fn compare_kotlin_raw_before_publication(
+        &self,
+        request: &v2::ExportRequest,
+        finalize: &v2::TransferFinalize,
+        receiver: &AndroidTransferReceiver<'_>,
+        transfer_deadline: Instant,
+        observer: &tokio::sync::mpsc::Sender<SyntheticRawSnapshotComparison>,
+    ) {
+        let Some((format, pin)) = kotlin_direct_raw::request_pin(request) else {
+            return;
+        };
+        let now = Instant::now();
+        let Some(deadline) = transfer_deadline
+            .checked_sub(Duration::from_secs(2))
+            .map(|bound| bound.min(now + Duration::from_secs(8)))
+        else {
+            return;
+        };
+        if now >= deadline {
+            return;
+        }
+        let Ok(permit) = observer.try_reserve() else {
+            return;
+        };
+        let Some((directory, segments)) =
+            receiver.windows_raw_snapshot_before_publication(finalize, pin.filename, |manifest| {
+                manifest.provider_id.as_deref() == Some("health_connect")
+                    && manifest.byte_count == pin.byte_count
+                    && manifest.sha256 == pin.sha256
+                    && manifest.snapshot_status.as_deref() == Some("PARTIAL")
+                    && manifest.logical_checksum_sha256.as_deref()
+                        == Some(kotlin_direct_raw::LOGICAL_SHA256)
+            })
+        else {
+            return;
+        };
+        let cancellation = CancellationToken::new();
+        let _cancel_on_drop = cancellation.clone().drop_guard();
+        let compare = async {
+            let bytes = verify_blocking(deadline, &cancellation, move |budget| {
+                super::ntfs::copy_pinned_partitions(&directory, &segments, &pin, budget)
+            })
+            .await?;
+            self.compare_kotlin_raw_snapshot(
+                format,
+                &bytes,
+                deadline,
+                Duration::from_secs(5),
+                &cancellation,
+            )
+            .await
+        };
+        tokio::pin!(compare);
+        // A stopped exchange retains its own launcher and slot until the worker reaps it.
+        let result = tokio::select! {
+            result = &mut compare => result,
+            () = tokio::time::sleep_until(deadline) => Err(ClientError::TimedOut),
+            () = receiver.wait_for_cancellation() => Err(ClientError::WaitCancelled),
+        };
+        permit.send(comparison_result(result));
+    }
+
     pub(in crate::direct) fn observe_kotlin_raw_snapshot(
         &self,
         layout: &StorageLayout,
@@ -267,11 +333,7 @@ impl PrivateExportResultRunner {
                     .await
             }
             .await;
-            permit.send(if compared.is_ok() {
-                SyntheticRawSnapshotComparison::Matched
-            } else {
-                SyntheticRawSnapshotComparison::Unavailable
-            });
+            permit.send(comparison_result(compared));
         });
     }
 
@@ -324,6 +386,14 @@ impl PrivateExportResultRunner {
         })
         .await
         .map_err(|_| ClientError::UnexpectedMessage)?
+    }
+}
+
+fn comparison_result(result: Result<(), ClientError>) -> SyntheticRawSnapshotComparison {
+    if result.is_ok() {
+        SyntheticRawSnapshotComparison::Matched
+    } else {
+        SyntheticRawSnapshotComparison::Unavailable
     }
 }
 

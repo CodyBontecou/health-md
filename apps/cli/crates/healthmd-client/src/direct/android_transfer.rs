@@ -104,14 +104,50 @@ impl<'a> AndroidTransferReceiver<'a> {
         crate::v2_receiver::RawSnapshotBinding,
         crate::v2_receiver::RawSnapshotCopySource,
     )> {
-        if self.final_acknowledged
-            || self.cancellation_sent
-            || self.pending_cancellation().is_some()
-        {
+        if !self.can_compare_before_publication() {
             return None;
         }
         self.receiver
             .raw_snapshot_before_publication(finalize, filename, matches_manifest)
+    }
+
+    #[cfg(all(
+        windows,
+        target_arch = "x86_64",
+        any(test, feature = "private-android-typescript")
+    ))]
+    pub(super) fn windows_raw_snapshot_before_publication(
+        &self,
+        finalize: &v2::TransferFinalize,
+        filename: &str,
+        matches_manifest: impl FnOnce(&v2::ArtifactManifest) -> bool,
+    ) -> Option<(
+        std::path::PathBuf,
+        Vec<crate::v2_receiver::RawSnapshotSegment>,
+    )> {
+        if !self.can_compare_before_publication() {
+            return None;
+        }
+        self.receiver
+            .windows_raw_snapshot_before_publication(finalize, filename, matches_manifest)
+    }
+
+    #[cfg(all(
+        any(unix, all(windows, target_arch = "x86_64")),
+        any(test, feature = "private-android-typescript")
+    ))]
+    fn can_compare_before_publication(&self) -> bool {
+        !self.final_acknowledged && !self.cancellation_sent && self.pending_cancellation().is_none()
+    }
+
+    #[cfg(all(
+        any(unix, all(windows, target_arch = "x86_64")),
+        any(test, feature = "private-android-typescript")
+    ))]
+    pub(super) async fn wait_for_cancellation(&self) {
+        while self.pending_cancellation().is_none() {
+            tokio::time::sleep(CANCELLATION_POLL_INTERVAL).await;
+        }
     }
 
     pub(crate) fn pending_cancellation(&self) -> Option<v2::Message> {
