@@ -98,6 +98,11 @@ pub struct PrivateAndroidRunner {
     pub(crate) events: Option<TestRunnerEvents>,
     #[cfg(all(unix, test))]
     pub(crate) deny_raw_snapshot_comparison_storage: bool,
+    #[cfg(all(unix, test))]
+    pub(crate) raw_comparison_events: Option<(
+        std::sync::Arc<tokio::sync::Notify>,
+        tokio::sync::mpsc::Sender<bool>,
+    )>,
 }
 
 #[derive(Clone)]
@@ -144,6 +149,8 @@ impl PrivateAndroidRunner {
             events: None,
             #[cfg(all(unix, test))]
             deny_raw_snapshot_comparison_storage: false,
+            #[cfg(all(unix, test))]
+            raw_comparison_events: None,
         })
     }
 
@@ -167,6 +174,8 @@ impl PrivateAndroidRunner {
             events: None,
             #[cfg(all(unix, test))]
             deny_raw_snapshot_comparison_storage: false,
+            #[cfg(all(unix, test))]
+            raw_comparison_events: None,
         })
     }
 
@@ -210,12 +219,36 @@ impl PrivateAndroidRunner {
     #[cfg(unix)]
     pub(crate) async fn compare_synthetic_raw_snapshot_stream(
         &self,
+        input: impl tokio::io::AsyncRead + Unpin,
+        byte_count: u64,
+        format: v2::RawSnapshotFormat,
+        expected_sha256: &str,
+        binding: Option<&crate::v2_receiver::RawSnapshotBinding>,
+        deadline: Instant,
+    ) -> Result<String, ClientError> {
+        self.compare_raw_snapshot_stream(
+            input,
+            byte_count,
+            format,
+            expected_sha256,
+            binding,
+            deadline,
+            &CancellationToken::new(),
+        )
+        .await
+    }
+
+    #[cfg(unix)]
+    #[allow(clippy::too_many_arguments)]
+    async fn compare_raw_snapshot_stream(
+        &self,
         mut input: impl tokio::io::AsyncRead + Unpin,
         byte_count: u64,
         format: v2::RawSnapshotFormat,
         expected_sha256: &str,
         binding: Option<&crate::v2_receiver::RawSnapshotBinding>,
         deadline: Instant,
+        cancellation: &CancellationToken,
     ) -> Result<String, ClientError> {
         let limit = if format == v2::RawSnapshotFormat::Ndjson && binding.is_some() {
             crate::limits::MAXIMUM_JOB_BYTES
@@ -229,64 +262,86 @@ impl PrivateAndroidRunner {
             v2::RawSnapshotFormat::Json => "JSON",
             v2::RawSnapshotFormat::Ndjson => "NDJSON",
         };
-        let mut runner = timeout_at(deadline, self.start(deadline))
-            .await
-            .map_err(|_| ClientError::TimedOut)??;
-        let reply: Result<Value, ClientError> = timeout_at(deadline, async {
-            let mut request =
-                json!({"format":format,"sha256":expected_sha256,"byteCount":byte_count});
-            if let Some(binding) = binding {
-                request["binding"] =
-                    serde_json::to_value(binding).map_err(|_| ClientError::UnexpectedMessage)?;
-            }
-            write_frame(
-                &mut runner.input,
-                json!({"version":1,"rawSnapshot":request}),
-            )
-            .await?;
-            let mut remaining = byte_count;
-            let mut chunk = vec![0; 65_536];
-            while remaining != 0 {
-                let limit = usize::try_from(remaining)
-                    .unwrap_or(usize::MAX)
-                    .min(chunk.len());
-                let count = input
-                    .read(&mut chunk[..limit])
-                    .await
-                    .map_err(|_| ClientError::UnexpectedMessage)?;
-                if count == 0 {
-                    return Err(ClientError::UnexpectedMessage);
+        let mut runner =
+            until_preview_deadline(deadline, cancellation, self.start(deadline)).await?;
+        let reply: Result<Value, ClientError> =
+            until_preview_deadline(deadline, cancellation, async {
+                let mut request =
+                    json!({"format":format,"sha256":expected_sha256,"byteCount":byte_count});
+                if let Some(binding) = binding {
+                    request["binding"] = serde_json::to_value(binding)
+                        .map_err(|_| ClientError::UnexpectedMessage)?;
                 }
-                remaining -= count as u64;
                 write_frame(
                     &mut runner.input,
-                    json!({"chunk":STANDARD.encode(&chunk[..count])}),
+                    json!({"version":1,"rawSnapshot":request}),
                 )
                 .await?;
-            }
-            if input
-                .read(&mut chunk[..1])
-                .await
-                .map_err(|_| ClientError::UnexpectedMessage)?
-                != 0
-            {
-                return Err(ClientError::UnexpectedMessage);
-            }
-            write_frame(&mut runner.input, json!({"end":true})).await?;
-            read_frame(&mut runner.output).await
-        })
-        .await
-        .unwrap_or(Err(ClientError::TimedOut));
+                let mut remaining = byte_count;
+                let mut chunk = vec![0; 65_536];
+                while remaining != 0 {
+                    let limit = usize::try_from(remaining)
+                        .unwrap_or(usize::MAX)
+                        .min(chunk.len());
+                    let count = input
+                        .read(&mut chunk[..limit])
+                        .await
+                        .map_err(|_| ClientError::UnexpectedMessage)?;
+                    if count == 0 {
+                        return Err(ClientError::UnexpectedMessage);
+                    }
+                    remaining -= count as u64;
+                    write_frame(
+                        &mut runner.input,
+                        json!({"chunk":STANDARD.encode(&chunk[..count])}),
+                    )
+                    .await?;
+                }
+                if input
+                    .read(&mut chunk[..1])
+                    .await
+                    .map_err(|_| ClientError::UnexpectedMessage)?
+                    != 0
+                {
+                    return Err(ClientError::UnexpectedMessage);
+                }
+                write_frame(&mut runner.input, json!({"end":true})).await?;
+                #[cfg(test)]
+                if let Some((ready, _)) = &self.raw_comparison_events {
+                    ready.notify_one();
+                }
+                read_frame(&mut runner.output).await
+            })
+            .await;
         let reply = match reply {
             Ok(value) => value,
             Err(error) => {
                 reap_preview(&mut runner.child).await?;
+                #[cfg(test)]
+                if let Some((_, reaped)) = &self.raw_comparison_events
+                    && matches!(error, ClientError::WaitCancelled | ClientError::TimedOut)
+                {
+                    let _ = reaped.try_send(matches!(error, ClientError::WaitCancelled));
+                }
                 return Err(error);
             }
         };
-        timeout_at(deadline, runner.finish())
-            .await
-            .map_err(|_| ClientError::TimedOut)??;
+        let RunnerIo {
+            mut child,
+            input,
+            mut output,
+        } = runner;
+        drop(input);
+        if let Err(error) = until_preview_deadline(
+            deadline,
+            cancellation,
+            wait_for_runner_exit(&mut child, &mut output),
+        )
+        .await
+        {
+            reap_preview(&mut child).await?;
+            return Err(error);
+        }
         let result = reply
             .as_object()
             .filter(|object| object.len() == 1)
@@ -740,21 +795,28 @@ impl RunnerIo {
             mut output,
         } = self;
         drop(input);
-        if output
-            .read(&mut [0])
+        wait_for_runner_exit(&mut child, &mut output).await
+    }
+}
+
+async fn wait_for_runner_exit(
+    child: &mut Child,
+    output: &mut BufReader<ChildStdout>,
+) -> Result<(), ClientError> {
+    if output
+        .read(&mut [0])
+        .await
+        .map_err(|_| ClientError::UnexpectedMessage)?
+        != 0
+        || !child
+            .wait()
             .await
             .map_err(|_| ClientError::UnexpectedMessage)?
-            != 0
-            || !child
-                .wait()
-                .await
-                .map_err(|_| ClientError::UnexpectedMessage)?
-                .success()
-        {
-            return Err(ClientError::UnexpectedMessage);
-        }
-        Ok(())
+            .success()
+    {
+        return Err(ClientError::UnexpectedMessage);
     }
+    Ok(())
 }
 
 fn measure_installation(

@@ -3154,6 +3154,10 @@ enum RawResumeObservation {
     BeforePublicationRefused,
     #[cfg(unix)]
     BeforePublicationStorageDenied,
+    #[cfg(unix)]
+    BeforePublicationTimeout,
+    #[cfg(unix)]
+    BeforePublicationCancelled,
 }
 
 #[cfg(unix)]
@@ -3162,6 +3166,14 @@ struct RawResumeComparison {
     expected: super::SyntheticRawSnapshotComparison,
     before_publication: bool,
     runs_candidate_before_publication: bool,
+    stalled: Option<StalledRawComparison>,
+}
+
+#[cfg(unix)]
+struct StalledRawComparison {
+    ready: Arc<tokio::sync::Notify>,
+    reaped: tokio::sync::mpsc::Receiver<bool>,
+    cancel: bool,
 }
 
 struct PrivateRawResume {
@@ -3380,6 +3392,30 @@ async fn synthetic_refused_large_raw_before_publication_keeps_native_commit() {
         v2::RawSnapshotFormat::Ndjson,
         RawResumeFixture::Large,
         RawResumeObservation::BeforePublicationRefused,
+    )
+    .await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a sealed runner that stalls only the raw snapshot comparison"]
+async fn synthetic_stalled_raw_before_publication_timeout_keeps_native_commit() {
+    check_synthetic_private_raw_resume(
+        v2::RawSnapshotFormat::Ndjson,
+        RawResumeFixture::Partial,
+        RawResumeObservation::BeforePublicationTimeout,
+    )
+    .await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a sealed runner that stalls only the raw snapshot comparison"]
+async fn synthetic_stalled_raw_before_publication_cancel_preserves_native_protocol() {
+    check_synthetic_private_raw_resume(
+        v2::RawSnapshotFormat::Ndjson,
+        RawResumeFixture::Partial,
+        RawResumeObservation::BeforePublicationCancelled,
     )
     .await;
 }
@@ -3674,12 +3710,29 @@ async fn check_synthetic_private_raw_resume(
                 | RawResumeObservation::BeforePublicationSaturated
                 | RawResumeObservation::BeforePublicationRefused
                 | RawResumeObservation::BeforePublicationStorageDenied
+                | RawResumeObservation::BeforePublicationTimeout
+                | RawResumeObservation::BeforePublicationCancelled
         );
         let storage_denied = matches!(
             observation,
             RawResumeObservation::BeforePublicationStorageDenied
         );
+        let (reaped, reaping) = tokio::sync::mpsc::channel(1);
+        let stalled = matches!(
+            observation,
+            RawResumeObservation::BeforePublicationTimeout
+                | RawResumeObservation::BeforePublicationCancelled
+        )
+        .then(|| StalledRawComparison {
+            ready: Arc::new(tokio::sync::Notify::new()),
+            reaped: reaping,
+            cancel: matches!(
+                observation,
+                RawResumeObservation::BeforePublicationCancelled
+            ),
+        });
         let expected = if saturated
+            || stalled.is_some()
             || storage_denied
             || matches!(observation, RawResumeObservation::BeforePublicationRefused)
         {
@@ -3693,6 +3746,9 @@ async fn check_synthetic_private_raw_resume(
         let transfer = if before_publication {
             let mut transfer = transfer.with_synthetic_raw_prepublication_comparison(sender);
             transfer.deny_raw_snapshot_comparison_storage = storage_denied;
+            transfer.raw_comparison_events = stalled
+                .as_ref()
+                .map(|events| (Arc::clone(&events.ready), reaped));
             transfer
         } else {
             transfer.with_synthetic_raw_snapshot_comparison(sender)
@@ -3706,6 +3762,7 @@ async fn check_synthetic_private_raw_resume(
                 runs_candidate_before_publication: before_publication
                     && !saturated
                     && !storage_denied,
+                stalled,
             },
         )
     };
@@ -4090,6 +4147,32 @@ async fn check_interrupted_android_raw_job(
             .send_v2(&v2::Envelope::new(v2::Message::TransferFinalize(finalize)))
             .await
             .unwrap();
+        #[cfg(unix)]
+        if let Some(stalled) = comparison.as_mut().and_then(|value| value.stalled.as_mut()) {
+            tokio::time::timeout(Duration::from_secs(7), stalled.ready.notified())
+                .await
+                .unwrap();
+            assert!(!artifact.try_exists().unwrap());
+            assert_eq!(
+                fs::read_dir(client.layout.root.join(".storage-reservations"))
+                    .unwrap()
+                    .count(),
+                1
+            );
+            if stalled.cancel {
+                V2JobStore::new(client.layout.clone())
+                    .unwrap()
+                    .request_cancellation(job_id)
+                    .unwrap();
+            }
+            let wait = Duration::from_secs(if stalled.cancel { 3 } else { 10 });
+            assert_eq!(
+                tokio::time::timeout(wait, stalled.reaped.recv())
+                    .await
+                    .unwrap(),
+                Some(stalled.cancel)
+            );
+        }
         assert_eq!(
             channel.receive_v2().await.unwrap().message,
             v2::Message::TransferFinalAcknowledgement(v2::TransferFinalAcknowledgement {
@@ -4140,6 +4223,24 @@ async fn check_interrupted_android_raw_job(
                 assert_eq!(comparison.receiver.capacity(), 1);
             }
         }
+        #[cfg(unix)]
+        if comparison
+            .as_ref()
+            .and_then(|value| value.stalled.as_ref())
+            .is_some_and(|stalled| stalled.cancel)
+        {
+            assert_eq!(
+                channel.receive_v2().await.unwrap().message,
+                v2::Message::Cancel(v2::JobPayload { job_id })
+            );
+            channel
+                .send_v2(&v2::Envelope::new(v2::Message::CancelAcknowledged(
+                    v2::JobPayload { job_id },
+                )))
+                .await
+                .unwrap();
+            return awaiting;
+        }
         channel
             .send_v2(&v2::Envelope::new(v2::Message::CompletionConfirmed(
                 v2::JobPayload { job_id },
@@ -4158,6 +4259,33 @@ async fn check_interrupted_android_raw_job(
     })
     .await
     .expect("bounded resumed Android transfer");
+    #[cfg(unix)]
+    if comparison
+        .as_ref()
+        .and_then(|value| value.stalled.as_ref())
+        .is_some_and(|stalled| stalled.cancel)
+    {
+        assert!(matches!(result, Err(ClientError::Cancelled)));
+        assert_eq!(launches.unwrap().load(Ordering::Relaxed), 3);
+        let cancelled = client.v2_job_record(job_id).unwrap();
+        assert_eq!(cancelled.state, JobState::Cancelled);
+        // Native cancellation removes the input spool and retains an already
+        // published response until the job's normal expiry.
+        assert_eq!(cancelled.response_artifact, awaiting.response_artifact);
+        assert_eq!(fs::read(&artifact).unwrap(), fixture.snapshot);
+        assert!(!spool.try_exists().unwrap());
+        assert_eq!(
+            fs::read(sibling.join("sentinel")).unwrap(),
+            b"preserve unrelated synthetic spool"
+        );
+        assert_eq!(fs::read(identity_file).unwrap(), identity_bytes);
+        assert!(
+            !V2JobStore::new(client.layout.clone())
+                .unwrap()
+                .cancellation_requested(job_id)
+        );
+        return;
+    }
     let result = result.unwrap();
     if let Some(launches) = launches {
         #[cfg(unix)]

@@ -166,15 +166,20 @@ impl RawSnapshotWitness {
         &self,
         deadline: std::time::Instant,
         reservation_bytes: u64,
+        cancellation: &tokio_util::sync::CancellationToken,
     ) -> Option<(File, StorageReservation)> {
         use cap_fs_ext::{FollowSymlinks, OpenOptionsFollowExt as _};
         use cap_std::fs::{Dir, OpenOptions};
         use std::{io::Seek as _, os::unix::fs::MetadataExt as _};
 
-        ensure_deadline(Some(deadline)).ok()?;
+        let active = || {
+            (!cancellation.is_cancelled()).then_some(())?;
+            ensure_deadline(Some(deadline)).ok()
+        };
+        active()?;
         let lease =
             reserve_private_storage(&self.storage_root, &self.directory, reservation_bytes).ok()?;
-        ensure_deadline(Some(deadline)).ok()?;
+        active()?;
         let directory =
             Dir::open_ambient_dir(&self.directory, cap_std::ambient_authority()).ok()?;
         let mut output = tempfile::tempfile_in(&self.directory).ok()?;
@@ -202,7 +207,7 @@ impl RawSnapshotWitness {
             let mut partition_digest = Sha256::new();
             let mut partition_bytes = 0_u64;
             loop {
-                ensure_deadline(Some(deadline)).ok()?;
+                active()?;
                 let count = input.read(&mut buffer).ok()?;
                 if count == 0 {
                     break;
@@ -225,6 +230,7 @@ impl RawSnapshotWitness {
         if total != self.byte_count || encode_hex(&digest.finalize()) != self.sha256 {
             return None;
         }
+        active()?;
         output.rewind().ok()?;
         Some((output, lease))
     }

@@ -7,9 +7,13 @@ use cap_std::fs::{Dir, OpenOptions};
 use healthmd_protocol::v2::{self, RawSnapshotFormat};
 use sha2::{Digest as _, Sha256};
 use tokio::{sync::mpsc, time::Instant};
+use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
-use super::{AndroidTransferReceiver, PrivateAndroidRunner, V2ArtifactReceipt};
+use super::{
+    AndroidTransferReceiver, PrivateAndroidRunner, V2ArtifactReceipt, until_preview_deadline,
+};
+use crate::direct::android_transfer::CANCELLATION_POLL_INTERVAL;
 
 const SOURCE: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abced);
 const JOB: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcee);
@@ -170,30 +174,53 @@ impl PrivateAndroidRunner {
         } else {
             reservation_bytes
         };
-        let result = async {
-            let (witness, (snapshot, _lease)) = tokio::time::timeout_at(
-                deadline,
-                tokio::task::spawn_blocking(move || {
-                    let copy =
-                        witness.copy_to_reserved_file(deadline.into_std(), reservation_bytes)?;
-                    Some((witness, copy))
-                }),
-            )
-            .await
-            .ok()?
-            .ok()??;
-            self.compare_synthetic_raw_snapshot_stream(
+        let cancellation = CancellationToken::new();
+        let _cancel_on_drop = cancellation.clone().drop_guard();
+        let compare = async {
+            let copy_cancellation = cancellation.clone();
+            let mut copy = tokio::task::spawn_blocking(move || {
+                let snapshot = witness.copy_to_reserved_file(
+                    deadline.into_std(),
+                    reservation_bytes,
+                    &copy_cancellation,
+                )?;
+                Some((witness, snapshot))
+            });
+            let copied = until_preview_deadline(deadline, &cancellation, async {
+                (&mut copy)
+                    .await
+                    .map_err(|_| crate::ClientError::UnexpectedMessage)
+            })
+            .await;
+            let (witness, (snapshot, _lease)) = match copied {
+                Ok(copied) => copied?,
+                Err(_) => {
+                    cancellation.cancel();
+                    copy.abort();
+                    let _ = tokio::time::timeout(Duration::from_secs(1), copy).await;
+                    return None;
+                }
+            };
+            self.compare_raw_snapshot_stream(
                 tokio::fs::File::from_std(snapshot),
                 pin.byte_count,
                 format,
                 pin.sha256,
                 Some(&witness.binding),
                 deadline,
+                &cancellation,
             )
             .await
             .ok()
-        }
-        .await;
+        };
+        tokio::pin!(compare);
+        let result = tokio::select! {
+            result = &mut compare => result,
+            () = wait_for_native_cancellation(receiver) => {
+                cancellation.cancel();
+                compare.await
+            }
+        };
         permit.send(comparison_result(result.as_deref(), pin.logical_sha256));
     }
 
@@ -225,6 +252,8 @@ impl PrivateAndroidRunner {
             events: None,
             #[cfg(test)]
             deny_raw_snapshot_comparison_storage: false,
+            #[cfg(test)]
+            raw_comparison_events: None,
         };
         tokio::spawn(async move {
             let expected_logical_sha256 = pin.logical_sha256;
@@ -262,6 +291,12 @@ impl PrivateAndroidRunner {
                 expected_logical_sha256,
             ));
         });
+    }
+}
+
+async fn wait_for_native_cancellation(receiver: &AndroidTransferReceiver<'_>) {
+    while receiver.pending_cancellation().is_none() {
+        tokio::time::sleep(CANCELLATION_POLL_INTERVAL).await;
     }
 }
 

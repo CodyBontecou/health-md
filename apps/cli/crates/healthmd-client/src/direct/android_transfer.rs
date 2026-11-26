@@ -14,7 +14,7 @@ use crate::{
     v2_receiver::{V2ArtifactReceipt, V2ArtifactReceiver},
 };
 
-const CANCELLATION_POLL_INTERVAL: Duration = Duration::from_millis(250);
+pub(super) const CANCELLATION_POLL_INTERVAL: Duration = Duration::from_millis(250);
 
 pub(crate) enum AndroidTransferAction {
     Continue,
