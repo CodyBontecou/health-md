@@ -8,7 +8,7 @@ import {
 
 const snapshot = 'healthmd.raw-snapshot';
 const changes = 'healthmd.raw-changes';
-const maximumLineBytes = 2_097_152;
+export const maximumAgentDataNdjsonLineBytes = 2_097_152;
 const maximumArtifactBytes = 67_108_864;
 
 type RawSchema = typeof snapshot | typeof changes;
@@ -67,18 +67,49 @@ export function parseRawJson(value: JsonValue): RawParse {
   return { schema, records };
 }
 
-export async function parseRawNdjson(bytes: Uint8Array, yieldToHost: () => Promise<void>): Promise<RawParse> {
-  let start = 0, number = 1;
+function* bufferedLines(bytes: Uint8Array) {
+  let start = 0;
+  while (start < bytes.length) {
+    const window = bytes.subarray(start, start + maximumAgentDataNdjsonLineBytes + 1);
+    const next = window.indexOf(10);
+    const line = next < 0 ? window : window.subarray(0, next + 1);
+    yield line;
+    start += line.length;
+  }
+}
+
+export function parseRawNdjson(bytes: Uint8Array, yieldToHost: () => Promise<void>): Promise<RawParse> {
+  return parseRawNdjsonLines(bufferedLines(bytes), yieldToHost);
+}
+
+async function trimLineEnd(line: Uint8Array, yieldToHost: () => Promise<void>) {
+  let end = line.length;
+  let budget = 65_536;
+  while (end > 0) {
+    const byte = line[end - 1];
+    if (byte !== 32 && byte !== 9 && byte !== 10 && byte !== 13) break;
+    end--;
+    if (--budget === 0) {
+      await yieldToHost();
+      budget = 65_536;
+    }
+  }
+  return line.subarray(0, end);
+}
+
+/** Parse physical lines, including their original delimiters, from one source. */
+export async function parseRawNdjsonLines(
+  lines: AsyncIterable<Uint8Array> | Iterable<Uint8Array>, yieldToHost: () => Promise<void>,
+): Promise<RawParse> {
+  let number = 0;
   let snapshotId: string | undefined;
   let finalized = false;
   const records: RawRecord[] = [];
-  while (start < bytes.length) {
-    const next = bytes.subarray(start, start + maximumLineBytes).indexOf(10);
-    const end = next < 0 ? bytes.length : start + next + 1;
-    if (finalized || end - start > maximumLineBytes) return;
-    const rawLine = bytes.subarray(start, next < 0 ? end : end - 1);
-    const line = next >= 0 && rawLine.at(-1) === 13 ? rawLine.subarray(0, -1) : rawLine;
-    const parsed = await losslessJson.parse(line, { maximumBytes: maximumLineBytes, yieldToHost });
+  for await (const rawLine of lines) {
+    number++;
+    if (finalized || rawLine.length > maximumAgentDataNdjsonLineBytes) return;
+    const line = await trimLineEnd(rawLine, yieldToHost);
+    const parsed = await losslessJson.parse(line, { maximumBytes: maximumAgentDataNdjsonLineBytes, yieldToHost });
     if (!parsed.ok) return;
     const value = parsed.value;
     const kind = field(value, 'kind');
@@ -103,8 +134,6 @@ export async function parseRawNdjson(bytes: Uint8Array, yieldToHost: () => Promi
     } else if (kind !== 'issue') {
       return;
     }
-    start = end;
-    number++;
   }
   return finalized ? { schema: snapshot, records } : undefined;
 }

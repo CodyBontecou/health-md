@@ -1,8 +1,8 @@
 import { losslessJson } from '../encoding/json.js';
 import { parseDailyIndex, projectDailyIndex } from './agent-data-daily-ingest-index.js';
 import { isIngestDigest } from './agent-data-ingest-manifest.js';
-import { parseRawJson, parseRawNdjson, projectRawIndex } from './agent-data-raw-ingest-index.js';
-import { sqliteSchemaVersion } from './internal/agent-data-index-values.js';
+import { parseRawJson, parseRawNdjson, parseRawNdjsonLines, projectRawIndex } from './agent-data-raw-ingest-index.js';
+import { sqliteSchemaVersion, type AgentDataIndexSource } from './internal/agent-data-index-values.js';
 
 const maximumJsonBytes = 64 * 1_048_576;
 
@@ -20,12 +20,7 @@ export async function deriveAgentDataSourceIndex(
     mediaType: physicalFormat === 'json' ? 'application/json' : 'application/x-ndjson',
   };
 
-  if (physicalFormat === 'ndjson') {
-    const parsed = await parseRawNdjson(owned, yieldToHost);
-    if (parsed === 'ignored') return { status: 'ignored' } as const;
-    if (parsed === undefined || parsed === 'outside_scope') return { status: 'invalid' } as const;
-    return projectRawIndex(artifact, parsed, hash);
-  }
+  if (physicalFormat === 'ndjson') return projectNdjsonSource(() => artifact, await parseRawNdjson(owned, yieldToHost), hash);
 
   const decoded = await losslessJson.parse(owned, { maximumBytes: maximumJsonBytes, yieldToHost });
   if (!decoded.ok) return { status: 'invalid' } as const;
@@ -36,4 +31,27 @@ export async function deriveAgentDataSourceIndex(
   const raw = parseRawJson(decoded.value);
   if (raw === undefined || typeof raw === 'string') return { status: 'invalid' } as const;
   return projectRawIndex(artifact, raw, hash);
+}
+
+type NdjsonParse = Awaited<ReturnType<typeof parseRawNdjsonLines>>;
+
+function projectNdjsonSource(
+  artifact: () => AgentDataIndexSource, parsed: NdjsonParse, hash: (bytes: Uint8Array) => Promise<string>,
+) {
+  if (parsed === 'ignored') return { status: 'ignored' } as const;
+  if (parsed === undefined || parsed === 'outside_scope') return { status: 'invalid' } as const;
+  return projectRawIndex(artifact(), parsed, hash);
+}
+
+/** Finalize a directory source after its bound stream has supplied the exact artifact digest. */
+export async function deriveAgentDataStreamingNdjsonIndex(
+  relativePath: string, byteCount: bigint, lines: AsyncIterable<Uint8Array>, finish: () => string,
+  hash: (bytes: Uint8Array) => Promise<string>, yieldToHost: () => Promise<void>,
+) {
+  const parsed = await parseRawNdjsonLines(lines, yieldToHost);
+  return projectNdjsonSource(() => {
+    const sha256 = finish();
+    if (!isIngestDigest(sha256)) throw Error('invalid Agent Data artifact hash');
+    return { sha256, relativePath, byteCount, physicalFormat: 'ndjson', mediaType: 'application/x-ndjson' };
+  }, parsed, hash);
 }

@@ -31,7 +31,7 @@ async function readCandidate(path, expected, format) {
   return bytes;
 }
 
-export async function scanImportSources(root, source) {
+export async function scanImportSources(root, source, indexNdjson) {
   const files = [];
   const pending = [{ path: Buffer.from(root), relative: '', state: source, depth: 0 }];
   while (pending.length) {
@@ -60,8 +60,10 @@ export async function scanImportSources(root, source) {
       if (format === 'unsupported') continue;
       if (files.length === 10_000) fail('the Agent Data directory contains too many candidate files');
       if (Buffer.byteLength(relativePath) > 4096) fail('an Agent Data artifact path exceeds the supported bound');
-      files.push({ relativePath, format, byteCount: stat.size, modifiedNanos: stat.mtimeNs,
-        read: () => readCandidate(path, stat, format) });
+      const candidate = { relativePath, format, byteCount: stat.size, modifiedNanos: stat.mtimeNs };
+      if (indexNdjson && format === 'ndjson') candidate.index = () => indexNdjson(path, stat, relativePath);
+      else candidate.read = () => readCandidate(path, stat, format);
+      files.push(candidate);
     }
     if (!await stillBound(current.path, current.state, true).catch(() => false)) {
       fail('the Agent Data directory changed during indexing');

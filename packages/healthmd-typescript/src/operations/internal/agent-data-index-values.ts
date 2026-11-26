@@ -65,7 +65,7 @@ export type IndexLocator = { readonly type: 'json_pointer'; readonly pointer: st
 export interface AgentDataIndexSource {
   readonly sha256: string;
   readonly relativePath: string;
-  readonly byteCount: number;
+  readonly byteCount: number | bigint;
   readonly physicalFormat: 'json' | 'ndjson';
   readonly mediaType: string;
 }

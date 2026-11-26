@@ -86,14 +86,8 @@ export async function buildAgentDataExternalIndex(admitted, rescan, changed) {
   let ignored = 0;
   let invalid = 0;
   for (const file of admitted.files) {
-    const bytes = await file.read().catch(() => undefined);
-    if (!bytes) {
-      invalid++;
-      continue;
-    }
-    const result = await deriveAgentDataSourceIndex(file.relativePath, file.format, bytes, async value => sha256(value),
-      yieldToHost, fullVersion);
-    if (result.status === 'invalid') invalid++;
+    const result = file.index ? await file.index() : await indexBuffered(file);
+    if (!result || result.status === 'invalid') invalid++;
     else if (result.status === 'ignored' || artifacts.has(result.artifact.artifact_id)) ignored++;
     else {
       artifacts.set(result.artifact.artifact_id, artifact(result.artifact));
@@ -109,4 +103,11 @@ export async function buildAgentDataExternalIndex(admitted, rescan, changed) {
     schema: 'healthmd.agent_data_index', schema_version: 1, source_fingerprint: fingerprint, index_revision: revision,
     artifacts: sortedArtifacts, records: sortedRecords, ignored_file_count: ignored, invalid_artifact_count: invalid,
   };
+}
+
+async function indexBuffered(file) {
+  const bytes = await file.read().catch(() => undefined);
+  if (!bytes) return;
+  return deriveAgentDataSourceIndex(file.relativePath, file.format, bytes, async value => sha256(value),
+    yieldToHost, fullVersion);
 }
