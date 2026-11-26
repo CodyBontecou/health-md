@@ -3195,11 +3195,29 @@ async fn synthetic_native_android_scoped_note_verifies_comparison_and_native_fal
     }
 }
 
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a sealed TypeScript preview and a synthetic Android peer"]
+async fn synthetic_android_private_resume_requires_the_exact_locked_record() {
+    for crossed in [false, true] {
+        Box::pin(check_android_scoped_note_precommit(
+            crate::test_support::NoteCase::CreateMissing,
+            ScopedNoteTestRoute::PrivateResume { crossed },
+            true,
+        ))
+        .await;
+    }
+}
+
 #[derive(Clone, Copy)]
 enum ScopedNoteTestRoute {
     Native,
     #[cfg(unix)]
     Private,
+    #[cfg(unix)]
+    PrivateResume {
+        crossed: bool,
+    },
     #[cfg(unix)]
     NativeCompared {
         crossed: bool,
@@ -3224,7 +3242,9 @@ async fn check_android_scoped_note_precommit(
     #[cfg(unix)]
     let (private, native_comparison, cross_native) = match route {
         ScopedNoteTestRoute::Native => (false, false, false),
-        ScopedNoteTestRoute::Private => (true, false, false),
+        ScopedNoteTestRoute::Private | ScopedNoteTestRoute::PrivateResume { .. } => {
+            (true, false, false)
+        }
         ScopedNoteTestRoute::NativeCompared { crossed } => (false, true, crossed),
     };
     #[cfg(not(unix))]
@@ -3380,7 +3400,7 @@ async fn check_android_scoped_note_precommit(
         let client = match route {
             ScopedNoteTestRoute::Native => client,
             #[cfg(unix)]
-            ScopedNoteTestRoute::Private => {
+            ScopedNoteTestRoute::Private | ScopedNoteTestRoute::PrivateResume { .. } => {
                 client.with_private_android_runner(private_direct_test_runner())
             }
             #[cfg(unix)]
@@ -3393,27 +3413,53 @@ async fn check_android_scoped_note_precommit(
             assert_eq!(client.v2_job_record(request.job_id).unwrap(), held.job);
             assert_eq!(fs::read(&journal_path).unwrap(), held.journal);
         }
-        let probe = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
-        let port = probe.local_addr().unwrap().port();
-        drop(probe);
-        let limit = Duration::from_secs(if observes { 20 } else { 5 });
-        let export = Box::pin(async {
-            if retry {
-                client
-                    .resume_android(request.job_id, Some(trust.installation_id.0), port, limit)
-                    .await
-            } else {
-                client
-                    .export_android(
-                        request.clone(),
-                        Some(destination.clone()),
-                        Some(trust.installation_id.0),
-                        port,
-                        limit,
-                    )
-                    .await
+        let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let limit = Duration::from_secs(if observes { 30 } else { 5 });
+        #[cfg(unix)]
+        let private_retry = match (route, &retained) {
+            (ScopedNoteTestRoute::PrivateResume { crossed }, Some(held)) => {
+                let mut expected = held.job.clone();
+                if crossed {
+                    expected.message = Some("Synthetic stale record".into());
+                }
+                Some((expected, crossed))
             }
-        });
+            _ => None,
+        };
+        let export = Box::pin(SYNTHETIC_RESUME_LISTENER.scope(
+            std::cell::RefCell::new(Some(listener)),
+            async {
+                #[cfg(unix)]
+                if let Some((expected, _)) = &private_retry {
+                    return client
+                        .resume_android_with_private_generated_transfer(
+                            &private_direct_test_runner(),
+                            expected,
+                            Some(trust.installation_id.0),
+                            port,
+                            limit,
+                            || {},
+                        )
+                        .await;
+                }
+                if retry {
+                    client
+                        .resume_android(request.job_id, Some(trust.installation_id.0), port, limit)
+                        .await
+                } else {
+                    client
+                        .export_android(
+                            request.clone(),
+                            Some(destination.clone()),
+                            Some(trust.installation_id.0),
+                            port,
+                            limit,
+                        )
+                        .await
+                }
+            },
+        ));
         let peer = Box::pin(async {
             let (mut channel, reconnect) =
                 connect_fake_mobile(port, 2, &trust.display_name, None, Some(&trust)).await;
@@ -3534,7 +3580,11 @@ async fn check_android_scoped_note_precommit(
             } else {
                 journey.await
             };
-            let compared = private && !skipped && !refuse;
+            let private_transfer = private;
+            #[cfg(unix)]
+            let private_transfer =
+                private_transfer && !private_retry.as_ref().is_some_and(|(_, crossed)| *crossed);
+            let compared = private_transfer && !skipped && !refuse;
             assert_eq!(
                 SYNTHETIC_ACCEPTED_SCOPED_STAGES.with(Cell::get),
                 usize::from(compared || native_comparison && !skipped && !cross_native)
@@ -3547,7 +3597,7 @@ async fn check_android_scoped_note_precommit(
                 SYNTHETIC_GENERATED_COMMIT_COUNTS.with(Cell::get),
                 if compared { (1, 1) } else { (0, 0) }
             );
-            let inventory_reads = if private {
+            let inventory_reads = if private_transfer {
                 if refuse { 1 } else { 2 }
             } else {
                 0

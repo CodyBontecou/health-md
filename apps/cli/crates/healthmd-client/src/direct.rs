@@ -323,6 +323,16 @@ impl DirectRecoveryAction {
     }
 }
 
+#[cfg(any(test, feature = "private-android-typescript"))]
+enum PrivateAndroidRecovery<'a> {
+    Planner(&'a PrivateAndroidRunner),
+    GeneratedTransfer {
+        runner: &'a PrivateAndroidRunner,
+        expected: &'a V2JobRecord,
+        report_completed: fn(),
+    },
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct QueryResult {
     pub response: serde_json::Value,
@@ -1323,8 +1333,8 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         port: u16,
         timeout: Duration,
         create_if_missing: bool,
-        #[cfg(any(test, feature = "private-android-typescript"))] recovery_runner: Option<
-            &PrivateAndroidRunner,
+        #[cfg(any(test, feature = "private-android-typescript"))] recovery: Option<
+            PrivateAndroidRecovery<'_>,
         >,
     ) -> Result<AndroidExportResult, ClientError> {
         validate_v2_job_time(request.created_at, request.expires_at)?;
@@ -1349,7 +1359,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             match jobs.open_for_export(&request, destination_root.as_deref(), create_if_missing)? {
                 V2ExportAdmission::Completed => {
                     #[cfg(any(test, feature = "private-android-typescript"))]
-                    if let Some(runner) = recovery_runner {
+                    if let Some(PrivateAndroidRecovery::Planner(runner)) = recovery {
                         runner.plan_recovery(JobState::Completed).await?;
                     }
                     return Ok(AndroidExportResult {
@@ -1366,6 +1376,28 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 return Err(ClientError::JobExpired);
             }
             Ok(())
+        };
+        #[cfg(any(test, feature = "private-android-typescript"))]
+        let (recovery_runner, transfer_runner, report_completed) = match recovery {
+            Some(PrivateAndroidRecovery::GeneratedTransfer {
+                runner,
+                expected,
+                report_completed,
+            }) if record == *expected
+                && record.state == JobState::Paused
+                && matches!(
+                    record.request.product,
+                    v2::ExportProduct::GeneratedFilesV1 { .. }
+                ) =>
+            {
+                (Some(runner), Some(runner), Some(report_completed))
+            }
+            // A changed record uses incumbent recovery, including confirmation-only jobs.
+            Some(PrivateAndroidRecovery::GeneratedTransfer { .. }) => (None, None, None),
+            Some(PrivateAndroidRecovery::Planner(runner)) => {
+                (Some(runner), self.android_runner.as_ref(), None)
+            }
+            None => (None, self.android_runner.as_ref(), None),
         };
         ensure_lifetime()?;
         let action = DirectRecoveryAction::for_state(record.state);
@@ -1422,7 +1454,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 .await?;
             admit_android_export_request(&mut connection.channel, selected, &request).await?;
             #[cfg(any(test, feature = "private-android-typescript"))]
-            if let Some(runner) = &self.android_runner {
+            if let Some(runner) = transfer_runner {
                 let receiver = AndroidTransferReceiver::new(
                     self.layout.clone(),
                     &jobs,
@@ -1431,7 +1463,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     operation_deadline,
                     extensions.scoped_daily_note_version,
                 )?;
-                return runner
+                let result = runner
                     .drive(
                         receiver,
                         &request,
@@ -1439,6 +1471,12 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         operation_deadline,
                     )
                     .await;
+                if result.is_ok()
+                    && let Some(report_completed) = report_completed
+                {
+                    report_completed();
+                }
+                return result;
             }
             connection
                 .channel
@@ -1540,8 +1578,45 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         port: u16,
         timeout: Duration,
     ) -> Result<AndroidExportResult, ClientError> {
-        self.resume_android_for(job_id, device_id, port, timeout, Some(runner))
-            .await
+        self.resume_android_for(
+            job_id,
+            device_id,
+            port,
+            timeout,
+            Some(PrivateAndroidRecovery::Planner(runner)),
+        )
+        .await
+    }
+
+    /// Qualify the private TypeScript receiver against an exact paused generated-file job.
+    /// Rust still owns source authentication, the execution lease and durable writes.
+    ///
+    /// # Errors
+    ///
+    /// Returns native resume errors or errors reported by the qualified receiver.
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    #[doc(hidden)]
+    pub async fn resume_android_with_private_generated_transfer(
+        &self,
+        runner: &PrivateAndroidRunner,
+        expected: &V2JobRecord,
+        device_id: Option<Uuid>,
+        port: u16,
+        timeout: Duration,
+        report_completed: fn(),
+    ) -> Result<AndroidExportResult, ClientError> {
+        self.resume_android_for(
+            expected.request.job_id,
+            device_id,
+            port,
+            timeout,
+            Some(PrivateAndroidRecovery::GeneratedTransfer {
+                runner,
+                expected,
+                report_completed,
+            }),
+        )
+        .await
     }
 
     async fn resume_android_for(
@@ -1550,8 +1625,8 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         device_id: Option<Uuid>,
         port: u16,
         timeout: Duration,
-        #[cfg(any(test, feature = "private-android-typescript"))] recovery_runner: Option<
-            &PrivateAndroidRunner,
+        #[cfg(any(test, feature = "private-android-typescript"))] recovery: Option<
+            PrivateAndroidRecovery<'_>,
         >,
     ) -> Result<AndroidExportResult, ClientError> {
         let jobs = V2JobStore::new(self.layout.clone())?;
@@ -1570,7 +1645,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             timeout,
             false,
             #[cfg(any(test, feature = "private-android-typescript"))]
-            recovery_runner,
+            recovery,
         )
         .await
     }
