@@ -3719,29 +3719,49 @@ async fn direct_extract(
                     .into(),
         });
     }
-    if options.format == ExtractionFormat::Jsonl {
-        let artifact = client
-            .extraction_jsonl(job_id, &pointers)
-            .map_err(map_direct_client_error)?;
+    extraction_output(
+        &client,
+        job_id,
+        &pointers,
+        options.format == ExtractionFormat::Jsonl,
+        options.output,
+    )
+    .await
+}
+
+async fn extraction_output(
+    client: &DirectClient,
+    job_id: Uuid,
+    pointers: &[String],
+    jsonl: bool,
+    output: Option<PathBuf>,
+) -> Result<CommandSuccess, CommandError> {
+    if jsonl {
+        #[cfg(all(unix, feature = "private-direct-export-invocation-shadow"))]
+        let artifact = client.qualified_v1_extraction_jsonl(job_id, pointers).await;
+        #[cfg(not(all(unix, feature = "private-direct-export-invocation-shadow")))]
+        let artifact = client.extraction_jsonl(job_id, pointers);
+        let artifact = artifact.map_err(map_direct_client_error)?;
         return Ok(CommandSuccess {
             output: CommandOutput::JsonlArtifact {
                 source: artifact.path,
                 receipt: artifact.receipt_path,
-                output: options.output,
+                output,
             },
             exit_code: 0,
         });
     }
-    let artifact = client
-        .extraction(job_id, &pointers)
-        .map_err(map_direct_client_error)?;
-    let exit_code = 0;
+    #[cfg(all(unix, feature = "private-direct-export-invocation-shadow"))]
+    let artifact = client.qualified_v1_extraction(job_id, pointers).await;
+    #[cfg(not(all(unix, feature = "private-direct-export-invocation-shadow")))]
+    let artifact = client.extraction(job_id, pointers);
+    let artifact = artifact.map_err(map_direct_client_error)?;
     Ok(CommandSuccess {
         output: CommandOutput::Artifact {
             source: artifact.path,
-            output: options.output,
+            output,
         },
-        exit_code,
+        exit_code: 0,
     })
 }
 
@@ -4082,29 +4102,35 @@ async fn direct_resume(
                     .into(),
             });
         }
-        if options.format == Some(ExtractionFormat::Jsonl) {
-            let artifact = client
-                .extraction_jsonl(job_id, &pointers)
-                .map_err(map_direct_client_error)?;
-            return Ok(CommandSuccess {
-                output: CommandOutput::JsonlArtifact {
-                    source: artifact.path,
-                    receipt: artifact.receipt_path,
-                    output: options.output,
-                },
-                exit_code: 0,
-            });
-        }
-        let artifact = client
-            .extraction(job_id, &pointers)
-            .map_err(map_direct_client_error)?;
-        return Ok(CommandSuccess {
-            output: CommandOutput::Artifact {
-                source: artifact.path,
-                output: options.output,
-            },
-            exit_code: 0,
-        });
+        #[cfg(all(
+            any(
+                all(target_os = "macos", target_arch = "aarch64"),
+                all(
+                    target_os = "macos",
+                    target_arch = "x86_64",
+                    healthmd_installed_direct_export_invocation_macos_x64_fixture
+                ),
+                all(
+                    target_os = "linux",
+                    target_env = "gnu",
+                    any(target_arch = "aarch64", target_arch = "x86_64"),
+                    healthmd_installed_direct_export_invocation_linux_fixture
+                ),
+            ),
+            feature = "private-direct-export-invocation-shadow",
+            healthmd_installed_direct_export_invocation_shadow
+        ))]
+        let client = installed_direct_export_invocation_shadow::prepare_v1_cached_extraction(
+            client, &record,
+        );
+        return extraction_output(
+            &client,
+            job_id,
+            &pointers,
+            options.format == Some(ExtractionFormat::Jsonl),
+            options.output,
+        )
+        .await;
     }
     if options.format == Some(ExtractionFormat::Jsonl) {
         return Err(usage_error(

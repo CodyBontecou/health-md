@@ -426,6 +426,7 @@ struct PrivateV1Export {
 
 #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
 #[doc(hidden)]
+#[derive(Default)]
 pub struct PrivateV1ExportReports {
     pub wire: Option<fn(bool)>,
     pub negotiation: Option<fn(bool)>,
@@ -436,6 +437,7 @@ pub struct PrivateV1ExportReports {
     pub finalization: Option<fn(bool)>,
     pub terminal: Option<fn(bool)>,
     pub artifact: Option<fn(bool)>,
+    pub extraction: Option<fn(bool)>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -2474,6 +2476,66 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
     ) -> Result<JsonlExtractionArtifact, ClientError> {
         let jobs = JobStore::new(self.layout.clone())?;
         RawReceiver::new(self.layout.clone(), jobs).extraction_jsonl(job_id, pointers)
+    }
+
+    #[cfg(all(unix, feature = "private-android-typescript"))]
+    #[doc(hidden)]
+    pub async fn qualified_v1_extraction(
+        &self,
+        job_id: Uuid,
+        pointers: &[String],
+    ) -> Result<RawReceiveArtifact, ClientError> {
+        self.qualify_v1_extraction_result(
+            || self.extraction(job_id, pointers),
+            v1_raw_response_shadow::comparison,
+        )
+        .await
+    }
+
+    #[cfg(all(unix, feature = "private-android-typescript"))]
+    #[doc(hidden)]
+    pub async fn qualified_v1_extraction_jsonl(
+        &self,
+        job_id: Uuid,
+        pointers: &[String],
+    ) -> Result<JsonlExtractionArtifact, ClientError> {
+        self.qualify_v1_extraction_result(
+            || self.extraction_jsonl(job_id, pointers),
+            v1_raw_response_shadow::comparison_jsonl,
+        )
+        .await
+    }
+
+    #[cfg(all(unix, feature = "private-android-typescript"))]
+    async fn qualify_v1_extraction_result<T>(
+        &self,
+        native: impl FnOnce() -> Result<T, ClientError>,
+        project: impl FnOnce(
+            v1_receive_qualification::ArtifactObservation,
+            &Result<T, ClientError>,
+        ) -> Option<(Vec<serde_json::Value>, serde_json::Value)>,
+    ) -> Result<T, ClientError> {
+        let Some(preview) = &self.v1_export_preview else {
+            return native();
+        };
+        let Some(report) = preview.reports.extraction else {
+            return native();
+        };
+        let (result, _, artifact) = v1_receive_qualification::capture_result(false, true, native);
+        let matched = if let Some((frames, expected)) = project(artifact, &result) {
+            preview
+                .runner
+                .compare_v1_receiver(
+                    frames.into_iter(),
+                    expected,
+                    Instant::now() + Duration::from_secs(15),
+                )
+                .await
+        } else {
+            false
+        };
+        report(matched);
+        result
     }
 
     /// Durably record an explicit cancellation request for an Android job without opening a

@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use super::v1_receive_qualification::with_artifact;
 #[cfg(test)]
 use super::v3_query_shadow::{ControlShadow, Verdict, replay_with};
-#[cfg(test)]
+#[cfg(any(test, all(unix, feature = "private-android-typescript")))]
 use crate::raw_receiver::{JsonlExtractionArtifact, inspect_file};
 use crate::{ClientError, raw_receiver::RawReceiveArtifact};
 
@@ -145,8 +145,24 @@ pub(super) fn comparison(
     artifact: super::v1_receive_qualification::ArtifactObservation,
     result: &Result<RawReceiveArtifact, ClientError>,
 ) -> Option<(Vec<Value>, Value)> {
+    artifact_comparison(artifact, expected(result))
+}
+
+#[cfg(unix)]
+fn artifact_comparison(
+    artifact: super::v1_receive_qualification::ArtifactObservation,
+    expected: Option<Value>,
+) -> Option<(Vec<Value>, Value)> {
     let observation = artifact.raw.into_inner().filter(|item| item.supported)?;
-    Some((observation.frames, expected(result)?))
+    Some((observation.frames, expected?))
+}
+
+#[cfg(all(unix, feature = "private-android-typescript"))]
+pub(super) fn comparison_jsonl(
+    artifact: super::v1_receive_qualification::ArtifactObservation,
+    result: &Result<JsonlExtractionArtifact, ClientError>,
+) -> Option<(Vec<Value>, Value)> {
+    artifact_comparison(artifact, expected_jsonl(result))
 }
 
 #[cfg(test)]
@@ -154,12 +170,12 @@ pub(super) async fn compare(result: &Result<RawReceiveArtifact, ClientError>) {
     compare_expected(expected(result)).await;
 }
 
-#[cfg(test)]
-pub(super) async fn compare_jsonl(result: &Result<JsonlExtractionArtifact, ClientError>) {
-    let expected = match result {
+#[cfg(any(test, all(unix, feature = "private-android-typescript")))]
+fn expected_jsonl(result: &Result<JsonlExtractionArtifact, ClientError>) -> Option<Value> {
+    match result {
         Ok(artifact) => {
-            let (data_bytes, data_sha) = inspect_file(&artifact.path).unwrap();
-            let (receipt_bytes, receipt_sha) = inspect_file(&artifact.receipt_path).unwrap();
+            let (data_bytes, data_sha) = inspect_file(&artifact.path).ok()?;
+            let (receipt_bytes, receipt_sha) = inspect_file(&artifact.receipt_path).ok()?;
             Some(json!({"status":"written","responseStatus":artifact.status,
                 "dataByteCount":data_bytes.to_string(),"dataSha256":data_sha,
                 "receiptByteCount":receipt_bytes.to_string(),"receiptSha256":receipt_sha}))
@@ -167,8 +183,12 @@ pub(super) async fn compare_jsonl(result: &Result<JsonlExtractionArtifact, Clien
         Err(ClientError::InvalidTransfer(_)) => Some(json!({"status":"invalid_transfer"})),
         Err(ClientError::Storage(_)) => Some(json!({"status":"storage_error"})),
         Err(_) => None,
-    };
-    compare_expected(expected).await;
+    }
+}
+
+#[cfg(test)]
+pub(super) async fn compare_jsonl(result: &Result<JsonlExtractionArtifact, ClientError>) {
+    compare_expected(expected_jsonl(result)).await;
 }
 
 #[cfg(test)]

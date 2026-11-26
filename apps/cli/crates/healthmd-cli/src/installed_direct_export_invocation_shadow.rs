@@ -248,6 +248,7 @@ impl ExportComparison {
         local_today: NaiveDate,
         projection: Option<&[String]>,
     ) -> DirectClient {
+        let extraction = self.mode == "extract" && cfg!(healthmd_installed_direct_v1_extraction);
         let matched = self.observe_v1(request, local_today, projection).await;
         let wire = cfg!(healthmd_installed_direct_v1_export_wire);
         let negotiation = cfg!(healthmd_installed_direct_v1_transfer_negotiation);
@@ -267,7 +268,8 @@ impl ExportComparison {
                 || progress
                 || finalization
                 || terminal
-                || artifact)
+                || artifact
+                || extraction)
             && let Ok(runner) =
                 PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
         {
@@ -293,6 +295,7 @@ impl ExportComparison {
                         .then_some(|matched| report_v1_selection("terminal control", matched)),
                     artifact: artifact
                         .then_some(|matched| report_v1_selection("final artifact", matched)),
+                    extraction: extraction.then_some(report_v1_extraction),
                 },
             );
         }
@@ -375,6 +378,67 @@ impl ExportComparison {
             .report(WindowsSettledResultRole::ExportInvocation, outcome);
         outcome == "match"
     }
+}
+
+#[cfg(unix)]
+fn report_v1_extraction(matched: bool) {
+    report_v1_selection("extraction artifact", matched);
+}
+
+#[cfg(unix)]
+#[allow(unexpected_cfgs)]
+pub(super) fn prepare_v1_cached_extraction(
+    client: DirectClient,
+    record: &healthmd_client::job::JobRecord,
+) -> DirectClient {
+    use healthmd_client::job::JobState;
+    use healthmd_protocol::{models::ResponseMode, wire::RawProfile};
+
+    if !cfg!(healthmd_installed_direct_v1_extraction)
+        || record.state != JobState::Completed
+        || record.request.protocol_version != 1
+        || record.request.response_mode != ResponseMode::RawJson
+        || record.request.raw_profile != Some(RawProfile::HealthDataProjection)
+        || record.request.canonical_selection.is_none()
+        || record.response_artifact.is_none()
+        || record.peer_binding.as_ref().is_none_or(|binding| {
+            Uuid::parse_str(QUALIFICATION_IOS_SOURCE).ok() != Some(binding.source_installation_id.0)
+        })
+        || qualification_store().is_none()
+    {
+        return client;
+    }
+    let job = record.request.job_id.0.to_string();
+    let argv = std::env::args_os().skip(1).collect::<Vec<_>>();
+    let matches_resume = ADMITTED_IOS_ARGV.iter().any(|shape| {
+        shape.len() == argv.len()
+            && shape
+                .windows(2)
+                .filter(|pair| *pair == ["resume", "{job}"])
+                .count()
+                == 1
+            && shape.iter().zip(&argv).all(|(expected, actual)| {
+                actual
+                    == if *expected == "{job}" {
+                        job.as_str()
+                    } else {
+                        *expected
+                    }
+            })
+    });
+    if matches_resume
+        && let Ok(runner) =
+            PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
+    {
+        return client.with_private_v1_export(
+            runner,
+            PrivateV1ExportReports {
+                extraction: Some(report_v1_extraction),
+                ..PrivateV1ExportReports::default()
+            },
+        );
+    }
+    client
 }
 
 #[cfg(unix)]

@@ -763,7 +763,10 @@ impl RawReceiver {
             &journal,
         )?;
         let source_versions = validate_complete_corpus(&self.layout, &journal)?;
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_raw_response_shadow::begin("direct_v1_extraction_compare", || {
             serde_json::json!({
                 "metadata": raw_response_projection(&journal),
