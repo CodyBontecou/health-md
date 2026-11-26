@@ -24,6 +24,11 @@ assert.equal(createHash('sha256').update(refreshFixture).digest('hex'), '91728c5
 const { cases: refreshCases } = JSON.parse(refreshFixture);
 assert.equal(refreshCases.length, 160);
 
+const dispositionFixture = readFileSync(new URL('./fixtures/automation-android-scheduled-retry-disposition-native-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(dispositionFixture).digest('hex'), '284e460cb17e154014df9adeafd48808d52297a36f2a998e1addd6a8935173ba');
+const { cases: dispositionCases } = JSON.parse(dispositionFixture);
+assert.equal(dispositionCases.length, 256);
+
 function compare(request) {
   return JSON.parse(compareAutomationComposerDraft(JSON.stringify(request)));
 }
@@ -102,6 +107,25 @@ test('the Today Refresh settlement frame accepts only bounded slot and outcome f
   for (const [index, value] of [
     [1, Number.MAX_SAFE_INTEGER + 1], [2, 0], [3, 'raw'], [4, 'cancelled'],
     [5, 2147483648], [6, 1.5], [7, []],
+  ]) {
+    const invalid = [...request];
+    invalid[index] = value;
+    assert.throws(() => compare(invalid));
+  }
+  assert.throws(() => compare(request.slice(0, -1)));
+});
+
+test('the scheduled retry disposition agrees with the native WorkManager branches', () => {
+  for (const [name, request, expected] of dispositionCases) {
+    assert.deepEqual(compare(request), expected, name);
+  }
+});
+
+test('retry disposition requires explicit flags and a positive, bounded cap', () => {
+  const request = ['android-scheduled-retry-disposition', true, true, false, true, false, 2, 3];
+  assert.deepEqual(compare(request), ['retry']);
+  for (const [index, value] of [
+    [1, null], [2, 'current'], [3, 1], [4, []], [5, 'raw'], [6, -1], [6, 0.5], [7, 0], [7, 2147483648],
   ]) {
     const invalid = [...request];
     invalid[index] = value;

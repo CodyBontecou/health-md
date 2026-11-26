@@ -5,6 +5,7 @@ import { compareAndroidAutomationCadence } from './automation-android-cadence.js
 import { compareAndroidAutomationDue } from './automation-android-due.js';
 import { compareAndroidAutomationResidual, compareAndroidAutomationResidualGroups } from './automation-android-residual.js';
 import { compareAndroidRetryCheckpoint } from './automation-android-retry-checkpoint.js';
+import { compareAndroidRetryDisposition } from './automation-android-retry-disposition.js';
 import { compareAndroidRefreshSettlement } from './automation-android-refresh-settlement.js';
 import { compareAppleAutomationDue } from './automation-apple-due.js';
 import {
@@ -182,6 +183,7 @@ export function compareAutomationComposerDraft(request: unknown): string {
   if (decoded[0] === 'android-scheduled-residual') return compareAndroidAutomationResidual(decoded) ?? reject();
   if (decoded[0] === 'android-scheduled-residual-groups') return compareAndroidAutomationResidualGroups(decoded) ?? reject();
   if (decoded[0] === 'android-scheduled-retry-checkpoint') return compareAndroidRetryCheckpoint(decoded) ?? reject();
+  if (decoded[0] === 'android-scheduled-retry-disposition') return compareAndroidRetryDisposition(decoded) ?? reject();
   if (decoded[0] === 'android-scheduled-refresh-settlement') return compareAndroidRefreshSettlement(decoded) ?? reject();
   if (decoded[0] === 'refresh-occurrence') return compareRefreshOccurrence(decoded);
   if (decoded[0] === 'schedule-edit') return compareAutomationScheduleDraft(decoded) ?? reject();

@@ -2,6 +2,7 @@ package com.healthmd.data.scheduler
 
 import android.content.Context
 import android.util.Log
+import androidx.work.ListenableWorker.Result
 import com.healthmd.BuildConfig
 import com.healthmd.data.scheduler.ScheduledProfileOccurrenceMath.RefreshObservation
 import com.healthmd.domain.model.ExportResult
@@ -24,7 +25,8 @@ internal object ScheduledProfileRefreshShadow {
     private enum class Phase(val label: String) {
         NEXT("refresh-next"), DUE("refresh-due"), OCCURRENCE("scheduled-due"), CADENCE("scheduled-cadence"),
         RESIDUAL("scheduled-residual"), RESIDUAL_GROUPS("scheduled-residual-groups"),
-        RETRY_CHECKPOINT("scheduled-retry-checkpoint"), REFRESH_SETTLEMENT("scheduled-refresh-settlement");
+        RETRY_CHECKPOINT("scheduled-retry-checkpoint"), REFRESH_SETTLEMENT("scheduled-refresh-settlement"),
+        RETRY_DISPOSITION("scheduled-retry-disposition");
 
         val comparing = AtomicBoolean()
     }
@@ -207,6 +209,31 @@ internal object ScheduledProfileRefreshShadow {
                 .put(mode == ExportMode.RAW_SNAPSHOT).put(result.wasCancelled)
                 .put(result.successCount).put(result.totalCount).put(unresolved)
             request to JSONArray().put(settledSlot ?: JSONObject.NULL)
+        }
+    }
+
+    fun observeRetryDisposition(
+        context: Context,
+        checkpointPersisted: Boolean,
+        generationMatches: Boolean,
+        driveReauthorization: Boolean,
+        hasCompletedDayWork: Boolean,
+        mode: ExportMode,
+        attemptCount: Int,
+        attemptLimit: Int,
+        disposition: Result,
+    ) {
+        submit(context, Phase.RETRY_DISPOSITION) {
+            val outcome = when (disposition) {
+                is Result.Success -> "success"
+                is Result.Failure -> "failure"
+                is Result.Retry -> "retry"
+                else -> error("Unknown WorkManager disposition")
+            }
+            val request = JSONArray().put("android-scheduled-retry-disposition").put(checkpointPersisted)
+                .put(generationMatches).put(driveReauthorization).put(hasCompletedDayWork)
+                .put(mode == ExportMode.RAW_SNAPSHOT).put(attemptCount).put(attemptLimit)
+            request to JSONArray().put(outcome)
         }
     }
 

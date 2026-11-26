@@ -624,26 +624,37 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 expectedRecoveryGeneration = entry.recoveryGeneration,
             )
             if (!retryPersisted) {
-                if (entryStore.entry(profileId)?.recoveryGeneration != entry.recoveryGeneration) {
-                    return Result.success()
+                val generationMatches = entryStore.entry(profileId)?.recoveryGeneration == entry.recoveryGeneration
+                val disposition = if (generationMatches) {
+                    Timber.e(
+                        "Profile retry checkpoint failed profileId=%s operationId=%s",
+                        profileId,
+                        durableOperationId,
+                    )
+                    Result.retry()
+                } else {
+                    Result.success()
                 }
-                Timber.e(
-                    "Profile retry checkpoint failed profileId=%s operationId=%s",
-                    profileId,
-                    durableOperationId,
+                ScheduledProfileRefreshShadow.observeRetryDisposition(
+                    applicationContext, retryPersisted, generationMatches, false, hasCompletedDayWork,
+                    settings.exportMode, runAttemptCount, MAX_WORKER_ATTEMPTS, disposition,
                 )
-                return Result.retry()
+                return disposition
             }
             notifications.failure(applicationContext, id, profile.name)
-            if (result.target == ExportTarget.GOOGLE_DRIVE && driveExports.handleReauthorization(result)) {
-                return Result.failure()
+            val driveReauthorization = result.target == ExportTarget.GOOGLE_DRIVE && driveExports.handleReauthorization(result)
+            val disposition = when {
+                driveReauthorization -> Result.failure()
+                // Reconciliation already arms the next slot. A raw refresh-only failure leaves it unsatisfied.
+                !hasCompletedDayWork && settings.exportMode == ExportMode.RAW_SNAPSHOT -> Result.success()
+                runAttemptCount < MAX_WORKER_ATTEMPTS -> Result.retry()
+                else -> Result.failure()
             }
-            // Reconciliation already arms the next ordinary slot. Raw refresh-only failures
-            // must not back off into another capture of this same slot or claim it succeeded.
-            if (!hasCompletedDayWork && settings.exportMode == ExportMode.RAW_SNAPSHOT) {
-                return Result.success()
-            }
-            return if (runAttemptCount < MAX_WORKER_ATTEMPTS) Result.retry() else Result.failure()
+            ScheduledProfileRefreshShadow.observeRetryDisposition(
+                applicationContext, retryPersisted, true, driveReauthorization, hasCompletedDayWork,
+                settings.exportMode, runAttemptCount, MAX_WORKER_ATTEMPTS, disposition,
+            )
+            return disposition
         }
         return Result.success()
     }

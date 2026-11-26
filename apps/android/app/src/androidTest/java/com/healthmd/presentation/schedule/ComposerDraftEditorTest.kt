@@ -491,6 +491,8 @@ class ComposerDraftEditorTest {
                     val priorCheckpoints = outcomes(checkpointPhase).size
                     val settlementPhase = "scheduled-refresh-settlement:"
                     val priorSettlements = outcomes(settlementPhase).size
+                    val dispositionPhase = "scheduled-retry-disposition:"
+                    val priorDispositions = outcomes(dispositionPhase).size
                     val request = OneTimeWorkRequestBuilder<ScheduledProfileExportWorker>()
                         .setInputData(workDataOf(
                             ScheduledProfileExportWorker.INPUT_PROFILE_ID to profile.id,
@@ -512,6 +514,7 @@ class ComposerDraftEditorTest {
                     awaitMatchAfter(priorGroups, groupsPhase)
                     awaitMatchAfter(priorCheckpoints, checkpointPhase)
                     awaitMatchAfter(priorSettlements, settlementPhase)
+                    awaitMatchAfter(priorDispositions, dispositionPhase)
                     val residual = checkNotNull(store.entry(profile.id))
                     assertEquals(due.fireAtMillis, residual.lastSuccessEpochMillis)
                     assertEquals(null, residual.lastRefreshSuccessEpochMillis)
