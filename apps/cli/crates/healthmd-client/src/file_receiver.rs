@@ -1278,7 +1278,7 @@ impl FileReceiver {
     }
 }
 
-fn validate_file_session(
+pub(crate) fn validate_file_session(
     request: &ExportRequest,
     accepted: &ExportAccepted,
     session: &TransferSession,

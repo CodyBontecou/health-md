@@ -676,7 +676,7 @@ impl RawReceiver {
     }
 }
 
-fn validate_prepare(
+pub(crate) fn validate_prepare(
     request: &ExportRequest,
     accepted: &ExportAccepted,
     session: &TransferSession,

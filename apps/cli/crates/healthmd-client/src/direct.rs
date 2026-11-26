@@ -2305,15 +2305,12 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                             source_installation_id: SwiftUuid(channel.peer_installation_id),
                             destination_installation_id: self.identity.installation_id,
                         };
-                        if value.job_id != request.job_id
-                            || value.peer_binding != expected
-                            || value.resolved_date_identifiers.is_empty()
-                            || !accepted_dates_match(request, &value.resolved_date_identifiers)
-                            || (value.history_observation.is_some()
-                                && history_observation_version != Some(1))
-                        {
-                            return Err(ClientError::UnexpectedMessage);
-                        }
+                        validate_v1_export_acceptance(
+                            request,
+                            &value,
+                            &expected,
+                            history_observation_version,
+                        )?;
                         let mut record = jobs.load(request.job_id.0)?;
                         record.state = JobState::Accepted;
                         record.updated_at = Utc::now();
@@ -2328,14 +2325,12 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         accepted = Some(value);
                     }
                     DirectMessage::TransferSession(Unlabeled { value }) => {
-                        if value.partition_target_bytes != partition_target_bytes {
-                            return Err(ClientError::UnexpectedMessage);
-                        }
-                        receiver.prepare(
-                            request.clone(),
-                            accepted.clone().ok_or(ClientError::UnexpectedMessage)?,
-                            value,
+                        let accepted = v1_transfer_acceptance(
+                            accepted.as_ref(),
+                            &value,
+                            partition_target_bytes,
                         )?;
+                        receiver.prepare(request.clone(), accepted.clone(), value)?;
                     }
                     DirectMessage::FileManifest(Unlabeled { value }) => {
                         receiver.store_manifest(value)?;
@@ -2484,15 +2479,12 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                             source_installation_id: SwiftUuid(channel.peer_installation_id),
                             destination_installation_id: self.identity.installation_id,
                         };
-                        if value.job_id != request.job_id
-                            || value.peer_binding != expected_binding
-                            || value.resolved_date_identifiers.is_empty()
-                            || !accepted_dates_match(request, &value.resolved_date_identifiers)
-                            || (value.history_observation.is_some()
-                                && history_observation_version != Some(1))
-                        {
-                            return Err(ClientError::UnexpectedMessage);
-                        }
+                        validate_v1_export_acceptance(
+                            request,
+                            &value,
+                            &expected_binding,
+                            history_observation_version,
+                        )?;
                         let mut record = jobs.load(request.job_id.0)?;
                         record.state = JobState::Accepted;
                         record.updated_at = Utc::now();
@@ -2507,14 +2499,12 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         accepted = Some(value);
                     }
                     DirectMessage::TransferSession(Unlabeled { value }) => {
-                        if value.partition_target_bytes != partition_target_bytes {
-                            return Err(ClientError::UnexpectedMessage);
-                        }
-                        receiver.prepare(
-                            request.clone(),
-                            accepted.clone().ok_or(ClientError::UnexpectedMessage)?,
-                            value,
+                        let accepted = v1_transfer_acceptance(
+                            accepted.as_ref(),
+                            &value,
+                            partition_target_bytes,
                         )?;
+                        receiver.prepare(request.clone(), accepted.clone(), value)?;
                     }
                     DirectMessage::RawDayManifest(Unlabeled { value }) => {
                         receiver.store_manifest(value)?;
@@ -4279,6 +4269,34 @@ fn allowed_after_finalize(message: &DirectMessage, job_id: SwiftUuid) -> bool {
         )
 }
 
+fn validate_v1_export_acceptance(
+    request: &ExportRequest,
+    accepted: &healthmd_protocol::models::ExportAccepted,
+    expected: &PeerBinding,
+    history_version: Option<i32>,
+) -> Result<(), ClientError> {
+    if accepted.job_id != request.job_id
+        || accepted.peer_binding != *expected
+        || accepted.resolved_date_identifiers.is_empty()
+        || !accepted_dates_match(request, &accepted.resolved_date_identifiers)
+        || (accepted.history_observation.is_some() && history_version != Some(1))
+    {
+        return Err(ClientError::UnexpectedMessage);
+    }
+    Ok(())
+}
+
+fn v1_transfer_acceptance<'a>(
+    accepted: Option<&'a healthmd_protocol::models::ExportAccepted>,
+    session: &healthmd_protocol::models::TransferSession,
+    partition_target_bytes: i64,
+) -> Result<&'a healthmd_protocol::models::ExportAccepted, ClientError> {
+    if session.partition_target_bytes != partition_target_bytes {
+        return Err(ClientError::UnexpectedMessage);
+    }
+    accepted.ok_or(ClientError::UnexpectedMessage)
+}
+
 fn accepted_dates_match(request: &ExportRequest, accepted: &[String]) -> bool {
     let DateSelection::Exact(exact) = &request.date_selection else {
         return true;
@@ -4470,6 +4488,10 @@ fn connection_error(error: std::io::Error) -> ClientError {
 #[cfg(test)]
 #[path = "direct_fake_peer_tests.rs"]
 pub(crate) mod fake_peer_tests;
+
+#[cfg(test)]
+#[path = "direct_v1_session_binding_tests.rs"]
+mod v1_session_binding_tests;
 
 #[cfg(test)]
 mod tests {
