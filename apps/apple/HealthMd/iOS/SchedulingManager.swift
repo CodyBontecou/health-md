@@ -4141,6 +4141,9 @@ class SchedulingManager: ObservableObject {
             #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
             SyntheticComposerDraftObserver.observeRefreshOccurrence(schedule: schedule, now: currentDate,
                                                                       calendar: calendar, observed: .next(result))
+            SyntheticComposerDraftObserver.observeScheduledCadence(
+                schedule: schedule, now: currentDate, calendar: calendar, occurrences: result
+            )
             #endif
             return result
         }

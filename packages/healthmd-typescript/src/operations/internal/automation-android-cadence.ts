@@ -1,3 +1,4 @@
+import { anchoredCadenceIndex } from './automation-cadence.js';
 import { isAutomationRefreshTimestamp } from './automation-refresh-occurrence.js';
 
 type Unit = 'day' | 'week' | 'month';
@@ -39,7 +40,7 @@ function candidateDays(savedAnchor: number, today: number, unit: Unit, stride: n
   const elapsed = unit === 'month'
     ? monthIndex(new Date(today * dayMillis)) - monthIndex(savedDate)
     : Math.floor((today - anchor) / periodDays);
-  const index = Math.max(0, Math.floor(elapsed / stride));
+  const index = anchoredCadenceIndex(elapsed, stride);
   const dayAt = (candidate: number) => unit === 'month'
     ? monthDayFromAnchor(savedDate, candidate * stride)
     : anchor + candidate * stride * periodDays;

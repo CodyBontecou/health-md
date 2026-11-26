@@ -16,12 +16,14 @@ enum SyntheticComposerDraftObserver {
         case refreshNext = "refresh-next"
         case refreshDue = "refresh-due"
         case scheduledDue = "scheduled-due"
+        case scheduledCadence = "scheduled-cadence"
     }
     private static var comparing: Set<Phase> = []
     private static var scheduledComparisons: [Phase: SyntheticRefreshComparisonQueue<ComposerDraftComparison>] = [
         .refreshNext: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
         .refreshDue: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
         .scheduledDue: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
+        .scheduledCadence: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
     ]
 
     static func observe(
@@ -111,6 +113,21 @@ enum SyntheticComposerDraftObserver {
         guard enabled, scheduledComparisons[phase]?.hasCapacity == true else { return }
         let frame = ScheduleDateMath.dueComparison(schedule: schedule, now: now, calendar: calendar,
                                                    scope: scope, observed: observed)
+        enqueueScheduled(request: frame.request, expected: frame.expected, phase: phase)
+    }
+
+    static func observeScheduledCadence(
+        schedule: ExportSchedule,
+        now: Date,
+        calendar: Calendar,
+        occurrences: [ScheduleDateMath.DueScheduledOccurrence]
+    ) {
+        let phase = Phase.scheduledCadence
+        guard enabled, scheduledComparisons[phase]?.hasCapacity == true,
+              let frame = ScheduleDateMath.cadenceComparison(
+                  schedule: schedule, now: now, calendar: calendar,
+                  observedNext: occurrences.first { $0.kind == .completedDay }?.fireDate
+              ) else { return }
         enqueueScheduled(request: frame.request, expected: frame.expected, phase: phase)
     }
 

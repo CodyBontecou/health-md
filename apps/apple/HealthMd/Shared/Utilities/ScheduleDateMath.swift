@@ -215,12 +215,7 @@ enum ScheduleDateMath {
             return nextWeeklyCompletedDayRunDate(schedule: schedule, now: now, calendar: calendar)
         }
 
-        var todayAtPreferred = calendar.dateComponents([.year, .month, .day], from: now)
-        todayAtPreferred.hour = schedule.preferredHour
-        todayAtPreferred.minute = schedule.preferredMinute
-        todayAtPreferred.second = 0
-
-        guard let scheduled = calendar.date(from: todayAtPreferred) else { return nil }
+        guard let scheduled = dailyPreferredTime(schedule: schedule, now: now, calendar: calendar) else { return nil }
 
         if scheduled > now {
             return scheduled
@@ -297,12 +292,8 @@ enum ScheduleDateMath {
             return latestWeeklyCompletedDayOccurrenceDate(schedule: schedule, now: now, calendar: calendar)
         }
 
-        var components = calendar.dateComponents([.year, .month, .day], from: now)
-        components.hour = schedule.preferredHour
-        components.minute = schedule.preferredMinute
-        components.second = 0
-
-        guard let todayAtPreferredTime = calendar.date(from: components) else { return nil }
+        guard let todayAtPreferredTime = dailyPreferredTime(schedule: schedule, now: now, calendar: calendar)
+        else { return nil }
 
         if todayAtPreferredTime <= now {
             return todayAtPreferredTime
@@ -314,6 +305,18 @@ enum ScheduleDateMath {
         case .weekly, .custom:
             return nil
         }
+    }
+
+    private static func dailyPreferredTime(
+        schedule: ExportSchedule,
+        now: Date,
+        calendar: Calendar
+    ) -> Date? {
+        var components = calendar.dateComponents([.year, .month, .day], from: now)
+        components.hour = schedule.preferredHour
+        components.minute = schedule.preferredMinute
+        components.second = 0
+        return calendar.date(from: components)
     }
 
     private static func nextWeeklyCompletedDayRunDate(
@@ -625,6 +628,83 @@ enum ScheduleDateMath {
     }
 
     #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER
+    /// Foundation resolves the requested candidate dates without selecting the winning boundary.
+    static func cadenceComparison(
+        schedule: ExportSchedule,
+        now: Date,
+        calendar: Calendar,
+        observedNext: Date?
+    ) -> (request: [Any], expected: [Any])? {
+        func milliseconds(_ date: Date?) -> Any {
+            date.map { $0.timeIntervalSince1970 * 1000 as Any } ?? NSNull()
+        }
+        func row(_ offset: Int, _ instant: Date?, admitted: Bool = true) -> [Any] {
+            [offset, milliseconds(instant), admitted]
+        }
+        let today = calendar.startOfDay(for: now)
+        let basis: [Any]
+        let candidates: [[Any]]
+        switch schedule.frequency {
+        case .daily:
+            let primary = dailyPreferredTime(schedule: schedule, now: now, calendar: calendar)
+            basis = ["daily"]
+            candidates = [
+                row(-1, primary.flatMap { calendar.date(byAdding: .day, value: -1, to: $0) }),
+                row(0, primary),
+                row(0, primary),
+                row(1, primary.flatMap { calendar.date(byAdding: .day, value: 1, to: $0) }),
+            ]
+        case .weekly:
+            let current = isoWeekday(for: today, calendar: calendar)
+            let target = clampedISOWeekday(schedule.weekday)
+            let backward = -((current - target + 7) % 7)
+            let forward = (target - current + 7) % 7
+            basis = ["weekly", current, target]
+            func candidate(_ offset: Int, future: Bool) -> [Any] {
+                let day = calendar.date(byAdding: .day, value: offset, to: today)
+                let instant = day.flatMap { preferredTime(on: $0, schedule: schedule, calendar: calendar) }
+                let admitted = day.map { future ? $0 >= today : $0 <= today } ?? false
+                return row(offset, instant, admitted: admitted)
+            }
+            candidates = [candidate(backward - 7, future: false), candidate(backward, future: false),
+                          candidate(forward, future: true), candidate(forward + 7, future: true)]
+        case .custom:
+            let interval = ExportSchedule.clampedCustomInterval(schedule.customInterval)
+            switch schedule.customUnit {
+            case .day, .week:
+                let stride = interval * (schedule.customUnit == .week ? 7 : 1)
+                let anchor = calendar.startOfDay(for: schedule.customAnchorDate)
+                let beforeAnchor = today < anchor
+                let elapsed = calendar.dateComponents([.day], from: anchor, to: today).day ?? 0
+                let offset = beforeAnchor ? 0 : (elapsed / stride) * stride
+                let day = beforeAnchor ? anchor : calendar.date(byAdding: .day, value: offset, to: anchor)
+                let preceding = offset >= stride ? calendar.date(byAdding: .day, value: offset - stride, to: anchor) : nil
+                // The incumbent advances from the resolved day, which can differ from advancing the original anchor.
+                let following = day.flatMap { calendar.date(byAdding: .day, value: stride, to: $0) }
+                func candidate(_ offset: Int, _ day: Date?, latest: Bool) -> [Any] {
+                    let instant = day.flatMap { preferredTime(on: $0, schedule: schedule, calendar: calendar) }
+                    return row(offset, instant, admitted: !latest || day.map { $0 >= anchor } == true)
+                }
+                basis = ["custom", elapsed, stride, beforeAnchor]
+                candidates = [candidate(offset - stride, preceding, latest: true), candidate(offset, day, latest: true),
+                              candidate(offset, day, latest: false), candidate(offset + stride, following, latest: false)]
+            case .month:
+                guard let anchor = startOfMonth(for: schedule.customAnchorDate, calendar: calendar),
+                      let current = startOfMonth(for: now, calendar: calendar) else { return nil }
+                let elapsed = calendar.dateComponents([.month], from: anchor, to: current).month ?? 0
+                let offset = elapsed < 0 ? 0 : (elapsed / interval) * interval
+                func candidate(_ offset: Int) -> [Any] {
+                    row(offset, customMonthOccurrence(schedule: schedule, monthOffset: offset, calendar: calendar))
+                }
+                basis = ["custom", elapsed, interval, elapsed < 0]
+                candidates = [candidate(offset - interval), candidate(offset), candidate(offset), candidate(offset + interval)]
+            }
+        }
+        let latest = latestCompletedDayOccurrenceDate(schedule: schedule, now: now, calendar: calendar)
+        return (["apple-scheduled-cadence", milliseconds(now), basis, candidates],
+                [milliseconds(latest), milliseconds(observedNext)])
+    }
+
     enum DueComparisonScope {
         case legacy
         case profile(lastSuccess: Date?)
