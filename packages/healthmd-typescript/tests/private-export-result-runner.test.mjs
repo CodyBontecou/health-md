@@ -255,3 +255,49 @@ test('the protected offline entry compares only the two exact Kotlin Direct snap
     }
   }
 });
+
+test('the protected offline entry returns generated-file decisions and exact receipt evidence', () => {
+  const before = '1'.repeat(64);
+  const after = '2'.repeat(64);
+  const commit = { version: 1, role: 'direct_generated_file_commit' };
+  const jobId = '01234567-89ab-4cde-8012-3456789abced';
+  const destinationPath = 'C:\\synthetic\\Ω';
+  const receipt = { version: 1, role: 'direct_generated_file_receipt', input: {
+    jobId, destinationPath, writtenPaths: ['𐀀.md', '\uE000.md'], skippedPaths: ['old.md'],
+  } };
+  const exactReceipt = '{"destination_path":"C:\\\\synthetic\\\\Ω","files_written":2,"job_id":"' + jobId +
+    '","message":"Android export completed with skipped notes.","platform":"android",' +
+    '"relative_paths":["\uE000.md","𐀀.md"],"schema":"healthmd.android_direct_file_receipt",' +
+    '"schema_version":1,"skipped_relative_paths":["old.md"],"status":"success"}';
+
+  const cases = [
+    [{ ...commit, input: { beforeSha256: before, afterSha256: after, currentSha256: after } }, { action: 'already_installed' }],
+    [{ ...commit, input: { beforeSha256: null, afterSha256: after, currentSha256: null } }, { action: 'install_stage' }],
+    [{ ...commit, input: { beforeSha256: before, afterSha256: after, currentSha256: null } }, { action: 'destination_changed' }],
+    [receipt, { receiptBytes: Buffer.byteLength(exactReceipt), receiptSha256: createHash('sha256').update(exactReceipt).digest('hex') }],
+  ];
+  for (const [frame, expected] of cases) {
+    const result = run([{ probe: 1 }, frame, { close: true }]);
+    assert.ifError(result.error);
+    assert.equal(result.status, 0);
+    assert.equal(result.stderr, '');
+    const [probe, reply, extra] = result.stdout.trim().split('\n').map(JSON.parse);
+    assert.equal(probe.version, 1);
+    assert.deepEqual(reply, expected);
+    assert.equal(extra, undefined);
+  }
+
+  for (const frame of [
+    { ...cases[0][0], version: 2 },
+    { ...cases[0][0], input: { beforeSha256: before, afterSha256: after, currentSha256: 'invalid' } },
+    { ...receipt, extra: true },
+    { ...receipt, input: { ...receipt.input, skippedPaths: [null] } },
+  ]) {
+    const refusal = run([{ probe: 1 }, frame, { close: true }]);
+    assert.ifError(refusal.error);
+    assert.equal(refusal.status, 1);
+    assert.equal(refusal.stderr, '');
+    assert.equal(refusal.stdout.trim().split('\n').length, 1);
+  }
+  assert.equal(run([{ probe: 1 }, receipt, { close: false }]).status, 1);
+});

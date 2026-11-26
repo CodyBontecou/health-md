@@ -62,7 +62,7 @@ struct CommitPlan {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[cfg_attr(all(unix, test), derive(Deserialize), serde(rename_all = "snake_case"))]
+#[cfg_attr(test, derive(Deserialize), serde(rename_all = "snake_case"))]
 enum GeneratedFileCommitAction {
     AlreadyInstalled,
     InstallStage,
@@ -4663,31 +4663,13 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
+    #[cfg(any(unix, all(windows, target_arch = "x86_64")))]
     #[tokio::test]
-    #[ignore = "requires an explicitly pinned offline Node runtime and preview"]
+    #[ignore = "requires a pinned offline Node preview or a protected native Windows slot"]
     async fn synthetic_android_generated_file_receipts_match_native() {
-        use crate::{
-            direct::{PrivateAndroidRunner, measure_test_pins},
-            test_support::NoteCase,
-        };
-        use tokio::time::{Instant, timeout_at};
+        use crate::test_support::NoteCase;
 
-        #[derive(Deserialize)]
-        #[serde(deny_unknown_fields)]
-        struct Reply {
-            receipt: String,
-        }
-
-        let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
-        let package =
-            PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
-        let runner = PrivateAndroidRunner::from_installation(
-            &node,
-            &package,
-            measure_test_pins(&node, &package).unwrap(),
-        )
-        .unwrap();
+        let runner = generated_file_projection_runner();
         for (label, scoped, case, written, skipped) in [
             (
                 "legacy",
@@ -4720,48 +4702,38 @@ mod tests {
         ] {
             let (destination, job_id, native) =
                 check_generated_file_transfer(scoped, case).unwrap();
-            let deadline = Instant::now() + std::time::Duration::from_secs(15);
-            let candidate: Reply = timeout_at(
-                deadline,
-                runner.replay_synthetic_generated_file_projection(
-                    json!({"version": 1, "generatedFileReceipt": {
-                        "jobId": job_id,
-                        "destinationPath": destination,
-                        "writtenPaths": written,
-                        "skippedPaths": skipped,
-                    }}),
-                    deadline,
-                ),
+            let candidate = project_generated_file(
+                &runner,
+                "generatedFileReceipt",
+                "direct_generated_file_receipt",
+                json!({
+                    "jobId": job_id,
+                    "destinationPath": destination,
+                    "writtenPaths": written,
+                    "skippedPaths": skipped,
+                }),
             )
-            .await
-            .unwrap()
-            .unwrap();
-            assert_eq!(candidate.receipt.as_bytes(), native, "{label}");
+            .await;
+            #[cfg(unix)]
+            let expected = json!({"receipt": String::from_utf8(native).unwrap()});
+            #[cfg(windows)]
+            let expected =
+                json!({"receiptBytes": native.len(), "receiptSha256": sha256_hex(&native)});
+            assert_eq!(candidate, expected, "{label}");
         }
     }
 
-    #[cfg(unix)]
+    #[cfg(any(unix, all(windows, target_arch = "x86_64")))]
     #[tokio::test]
-    #[ignore = "requires an explicitly pinned offline Node runtime and preview"]
+    #[ignore = "requires a pinned offline Node preview or a protected native Windows slot"]
     async fn synthetic_android_generated_file_commit_replay_matches_native() {
-        use crate::direct::{PrivateAndroidRunner, measure_test_pins};
-        use tokio::time::{Instant, timeout_at};
-
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
         struct Reply {
             action: GeneratedFileCommitAction,
         }
 
-        let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
-        let package =
-            PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
-        let runner = PrivateAndroidRunner::from_installation(
-            &node,
-            &package,
-            measure_test_pins(&node, &package).unwrap(),
-        )
-        .unwrap();
+        let runner = generated_file_projection_runner();
         let before = sha256_hex(b"original file");
         let after = sha256_hex(b"durable stage");
         let other = sha256_hex(b"owner edit");
@@ -4805,23 +4777,81 @@ mod tests {
         ] {
             let native = generated_file_commit_action(before, &after, current);
             assert_eq!(native, expected);
-            let deadline = Instant::now() + std::time::Duration::from_secs(15);
-            let candidate: Reply = timeout_at(
+            let candidate = project_generated_file(
+                &runner,
+                "generatedFileCommit",
+                "direct_generated_file_commit",
+                json!({
+                    "beforeSha256": before,
+                    "afterSha256": after,
+                    "currentSha256": current,
+                }),
+            )
+            .await;
+            let candidate: Reply = serde_json::from_value(candidate).unwrap();
+            assert_eq!(candidate.action, native);
+        }
+    }
+
+    #[cfg(unix)]
+    use crate::direct::PrivateAndroidRunner as GeneratedFileProjectionRunner;
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    use crate::direct::PrivateExportResultRunner as GeneratedFileProjectionRunner;
+
+    #[cfg(unix)]
+    fn generated_file_projection_runner() -> GeneratedFileProjectionRunner {
+        let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+        let package =
+            PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
+        let pins = crate::direct::measure_test_pins(&node, &package).unwrap();
+        GeneratedFileProjectionRunner::from_installation(&node, &package, pins).unwrap()
+    }
+
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    fn generated_file_projection_runner() -> GeneratedFileProjectionRunner {
+        let slot = PathBuf::from(std::env::var_os("HEALTHMD_TEST_WINDOWS_GENERATED_SLOT").unwrap());
+        let archive = std::env::var("HEALTHMD_TEST_WINDOWS_GENERATED_ARCHIVE").unwrap();
+        let manifest = std::env::var("HEALTHMD_TEST_WINDOWS_GENERATED_MANIFEST").unwrap();
+        GeneratedFileProjectionRunner::from_installed_slot(&slot, &archive, &manifest).unwrap()
+    }
+
+    #[cfg(unix)]
+    async fn project_generated_file(
+        runner: &GeneratedFileProjectionRunner,
+        unix_role: &str,
+        _windows_role: &str,
+        input: Value,
+    ) -> Value {
+        use tokio::time::{Instant, timeout_at};
+        let deadline = Instant::now() + std::time::Duration::from_secs(15);
+        timeout_at(
+            deadline,
+            runner.replay_synthetic_generated_file_projection(
+                json!({"version": 1, (unix_role): input}),
                 deadline,
-                runner.replay_synthetic_generated_file_projection(
-                    json!({"version": 1, "generatedFileCommit": {
-                        "beforeSha256": before,
-                        "afterSha256": after,
-                        "currentSha256": current,
-                    }}),
-                    deadline,
-                ),
+            ),
+        )
+        .await
+        .unwrap()
+        .unwrap()
+    }
+
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    async fn project_generated_file(
+        runner: &GeneratedFileProjectionRunner,
+        _unix_role: &str,
+        windows_role: &str,
+        input: Value,
+    ) -> Value {
+        runner
+            .replay(
+                json!({"version": 1, "role": windows_role, "input": input}),
+                tokio::time::Instant::now() + std::time::Duration::from_secs(30),
+                std::time::Duration::from_secs(10),
+                &tokio_util::sync::CancellationToken::new(),
             )
             .await
             .unwrap()
-            .unwrap();
-            assert_eq!(candidate.action, native);
-        }
     }
 
     #[allow(clippy::too_many_lines)]

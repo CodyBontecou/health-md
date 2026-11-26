@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readPrivateJsonFrames } from './private-json-frames.mjs';
 import { replayExportResult } from './export-result-replay.mjs';
 
@@ -70,6 +71,26 @@ async function run() {
           { ...pin, format: frame.format, binding: kotlinDirectBinding }, receive,
         );
         await send({ rawSnapshot });
+        break;
+      }
+      case 'direct_generated_file_commit': {
+        if (frame.version !== 1 || Object.keys(frame).length !== 3 || !Object.hasOwn(frame, 'input')) {
+          throw Error('invalid generated-file commit request');
+        }
+        const { planAndroidGeneratedFileCommit } = await import('../../operations/android-generated-file-commit.js');
+        await send({ action: planAndroidGeneratedFileCommit(frame.input) });
+        break;
+      }
+      case 'direct_generated_file_receipt': {
+        if (frame.version !== 1 || Object.keys(frame).length !== 3 || !Object.hasOwn(frame, 'input')) {
+          throw Error('invalid generated-file receipt request');
+        }
+        const { renderAndroidGeneratedFileReceipt } = await import('../../operations/android-generated-file-receipt.js');
+        const receipt = renderAndroidGeneratedFileReceipt(frame.input);
+        await send({
+          receiptBytes: Buffer.byteLength(receipt, 'utf8'),
+          receiptSha256: createHash('sha256').update(receipt, 'utf8').digest('hex'),
+        });
         break;
       }
       case 'mcp_export_result_replay':
