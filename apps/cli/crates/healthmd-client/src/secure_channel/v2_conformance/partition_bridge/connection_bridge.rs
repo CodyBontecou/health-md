@@ -52,6 +52,7 @@ enum Journey {
     Confirm,
     Disconnect,
     CutAfterInstall,
+    RefuseScopedCapture,
     Reconnect,
     ReconnectWithoutConfirmation,
     RetainedPathAlias,
@@ -370,7 +371,10 @@ async fn drive_connection(
             peer.send_v2(&v2::Envelope::new(v2::Message::TransferFinalize(finalize)))
                 .await
                 .unwrap();
-            if journey == Journey::CutAfterInstall {
+            if matches!(
+                journey,
+                Journey::CutAfterInstall | Journey::RefuseScopedCapture
+            ) {
                 assert!(matches!(
                     peer.receive_v2().await,
                     Err(ClientError::Connection(_))
@@ -433,6 +437,10 @@ async fn drive_connection(
             result, Err(ClientError::InvalidTransfer(message))
                 if message == "the Android app does not advertise the requested export product"
         )),
+        Journey::RefuseScopedCapture => assert!(matches!(
+            result, Err(ClientError::InvalidTransfer(message))
+                if message == "scoped daily note does not match its accepted policy"
+        )),
         Journey::Cancel | Journey::CancelSplit => {
             assert!(matches!(result, Err(ClientError::Cancelled)))
         }
@@ -460,8 +468,10 @@ async fn drive_connection(
             | Journey::RetainedPathAlias => JobState::AwaitingPeerAcknowledgement,
             Journey::Cancel | Journey::CancelSplit => JobState::Cancelled,
             Journey::Reject => JobState::Failed,
-            Journey::CutAfterInstall | Journey::Stall | Journey::RefuseCapabilities =>
-                JobState::Paused,
+            Journey::CutAfterInstall
+            | Journey::RefuseScopedCapture
+            | Journey::Stall
+            | Journey::RefuseCapabilities => JobState::Paused,
             _ => JobState::Completed,
         }
     );
@@ -1025,131 +1035,261 @@ async fn synthetic_v2_generated_markdown_stages_survive_install_cut_and_reconnec
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "requires a built TypeScript package, pinned Node and a synthetic localhost peer"]
 async fn synthetic_v2_generated_scoped_note_observes_native_stage_and_cold_recovery() {
+    use healthmd_core::semantic::SemanticProfile;
+
+    for scenario in [
+        ScopedNoteScenario::Update(false),
+        ScopedNoteScenario::Update(true),
+        ScopedNoteScenario::Missing(false),
+    ] {
+        qualify_encrypted_scoped_note(SemanticProfile::AndroidSleepV6, scenario).await;
+    }
+}
+
+#[cfg(unix)]
+#[derive(Clone, Copy)]
+enum ScopedNoteScenario {
+    Update(bool),
+    Missing(bool),
+    RefuseProfile,
+    RefuseClock,
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires a built TypeScript package, pinned Node and a synthetic localhost peer"]
+async fn synthetic_v2_generated_historical_scoped_notes_bind_profile_clock_and_recover() {
+    use healthmd_core::semantic::SemanticProfile;
+
+    for (profile, refusal) in [
+        (
+            SemanticProfile::AndroidFrozenV4,
+            ScopedNoteScenario::RefuseProfile,
+        ),
+        (
+            SemanticProfile::AndroidAnalyticalV5,
+            ScopedNoteScenario::RefuseClock,
+        ),
+    ] {
+        for scenario in [
+            ScopedNoteScenario::Update(false),
+            ScopedNoteScenario::Update(true),
+            ScopedNoteScenario::Missing(true),
+            refusal,
+        ] {
+            qualify_encrypted_scoped_note(profile, scenario).await;
+        }
+    }
+}
+
+#[cfg(unix)]
+async fn qualify_encrypted_scoped_note(
+    profile: healthmd_core::semantic::SemanticProfile,
+    scenario: ScopedNoteScenario,
+) {
+    use healthmd_core::semantic::SemanticProfile;
     use healthmd_protocol::notes::ScopedDailyNotePolicy;
     use serde_json::{Value, json};
     use std::os::unix::fs::MetadataExt as _;
 
     const DAY: &str = "2026-07-23";
-    for (exists, inject_sections) in [(true, false), (true, true), (false, true)] {
-        let (node, temporary, layout, jobs) = test_context();
-        let target = temporary.path().join("synthetic-destination");
-        fs::create_dir(&target).unwrap();
-        let note = target.join("daily.md");
-        let journal_body = crate::test_support::personal_journal();
-        if exists {
-            fs::write(&note, &journal_body).unwrap();
-        }
+    let record_profile = match profile {
+        SemanticProfile::AndroidFrozenV4 => "android-frozen-v4",
+        SemanticProfile::AndroidAnalyticalV5 => "android-analytical-v5",
+        SemanticProfile::AndroidSleepV6 => "android-sleep-v6",
+        _ => panic!("unexpected Android scoped-note profile"),
+    };
+    let exists = !matches!(scenario, ScopedNoteScenario::Missing(_));
+    let create_if_missing = matches!(scenario, ScopedNoteScenario::Missing(true));
+    let inject_sections = !matches!(scenario, ScopedNoteScenario::Update(false));
+    let rejects = matches!(
+        scenario,
+        ScopedNoteScenario::RefuseProfile | ScopedNoteScenario::RefuseClock
+    );
+    let capture_profile = if matches!(scenario, ScopedNoteScenario::RefuseProfile) {
+        SemanticProfile::AndroidAnalyticalV5
+    } else {
+        profile
+    };
+    let capture_clock = if matches!(scenario, ScopedNoteScenario::RefuseClock) {
+        "America/New_York"
+    } else {
+        "UTC"
+    };
+    let (node, temporary, layout, jobs) = test_context();
+    let target = temporary.path().join("synthetic-destination");
+    fs::create_dir(&target).unwrap();
+    let note = target.join("daily.md");
+    let mut journal_body = crate::test_support::personal_journal();
+    if exists && !rejects && profile != SemanticProfile::AndroidSleepV6 {
+        let morning = crate::test_support::scoped_note_patch(true);
+        let frontmatter = morning.split("## Activity").next().unwrap();
+        journal_body = healthmd_core::render::merge_scoped_daily_note_for_capture(
+            SemanticProfile::AndroidSleepV6,
+            &journal_body,
+            frontmatter,
+            DAY,
+            "UTC",
+            false,
+        )
+        .unwrap();
+        assert!(journal_body.contains("healthmd_injection_kind: daily_capture_v1"));
+    }
+    if exists {
+        fs::write(&note, &journal_body).unwrap();
+    }
+    let patch = if profile == SemanticProfile::AndroidSleepV6 {
         let patch = crate::test_support::scoped_note_patch(true);
-        let patch = if inject_sections {
-            &patch
+        if inject_sections {
+            patch
         } else {
-            patch.split("## Activity").next().unwrap()
-        };
-        let paired = PairedAndroidPeer::pair(&layout).await;
-        let mut fixture = synthetic_generated(
-            &target,
-            paired.binding(),
-            v2::FileWriteMode::MergeMarkdownPreservingPreamble,
-            patch.as_bytes(),
-        );
-        fixture.request.date_selection = v2::DateSelection::Exact {
-            start_date: DAY.into(),
-            end_date: DAY.into(),
-        };
-        let fingerprint = v2::request_fingerprint(&fixture.request).unwrap();
-        fixture
-            .accepted
-            .request_fingerprint
-            .clone_from(&fingerprint);
-        fixture.session.request_fingerprint.clone_from(&fingerprint);
-        fixture.finalize.request_fingerprint = fingerprint;
-        fixture.accepted.resolved_range = v2::ResolvedRange {
-            start_date: DAY.into(),
-            end_date: DAY.into(),
-            time_zone_id: "UTC".into(),
-        };
-        let policy = ScopedDailyNotePolicy {
-            version: 1,
-            record_profile: "android-sleep-v6".into(),
-            owner_date: DAY.into(),
-            calendar_timezone: "UTC".into(),
-            create_if_missing: false,
-            inject_sections,
-        };
-        fixture.manifest.scoped_note_policy = Some(policy.clone());
-        let job = fixture.request.job_id;
-        let spool = layout.v2_artifact_spools_dir().join(job.to_string());
-        let stage = spool.join(format!("commit-{}.stage", fixture.manifest.artifact_id));
-        let receiver = V2ArtifactReceiver::new(layout.clone(), jobs.clone());
-        let run = |journey| {
-            let transfer = drive_connection(&node, &layout, &jobs, &fixture, journey, &paired);
-            SYNTHETIC_SCOPED_NOTE_PLAN.scope(
-                (stage.clone(), std::cell::RefCell::new(None)),
-                async move {
-                    let ack = transfer.await;
-                    let plan = SYNTHETIC_SCOPED_NOTE_PLAN.with(|(_, plan)| plan.take());
-                    (ack, plan)
-                },
-            )
-        };
-        if !exists {
-            let (ack, plan) = run(Journey::Confirm).await;
-            assert!(ack.is_some() && plan.is_none());
-            assert!(!note.exists() && !stage.exists());
-            let receipt = receiver.receipt(job).unwrap();
-            let body: Value = serde_json::from_slice(&fs::read(receipt.path).unwrap()).unwrap();
-            assert_eq!(body["files_written"], 0);
-            assert_eq!(body["skipped_relative_paths"], json!(["daily.md"]));
-            continue;
+            patch.split("## Activity").next().unwrap().into()
         }
-        let (ack, plan) = run(Journey::CutAfterInstall).await;
-        assert!(ack.is_none() && receiver.receipt(job).is_err());
-        let input = plan.expect("native scoped-note stage admitted a comparison plan");
-        let installed = fs::read(&note).unwrap();
-        assert_eq!(fs::read(&stage).unwrap(), installed);
-        let text = std::str::from_utf8(&installed).unwrap();
-        assert_eq!(text.contains("Current steps."), inject_sections);
-        assert_eq!(text.matches("Personal journal.\r\n").count(), 500);
-        let staged = &fs::read(spool.join("receiver-journal.json")).unwrap();
-        let retained: Value = serde_json::from_slice(staged).unwrap();
-        assert_eq!(retained["scoped_daily_note_version"], 1);
-        let manifest = &retained["manifests"][fixture.manifest.artifact_id.to_string()];
-        assert_eq!(manifest["scoped_note_policy"], json!(policy));
-        let metadata = fs::metadata(&note).unwrap();
-        let preview = runner_installation(&node)
-            .replay_synthetic_scoped_note_plan(
-                inject_sections,
-                &input,
-                tokio::time::Instant::now() + Duration::from_secs(15),
-            )
-            .await
-            .unwrap();
-        assert_eq!(
-            preview,
-            json!({
-                "stageBytes": installed.len(), "stageSha256": sha256_hex(&installed),
-            })
-        );
-        assert_eq!(
-            fs::read(spool.join("receiver-journal.json")).unwrap(),
-            *staged
-        );
-        let ((ack, rebuilt), action) = SYNTHETIC_GENERATED_FILE_ACTION
-            .scope((job, std::cell::Cell::new(None)), async {
-                let result = run(Journey::Reconnect).await;
-                let action = SYNTHETIC_GENERATED_FILE_ACTION.with(|(_, observed)| observed.get());
-                (result, action)
-            })
-            .await;
-        assert!(ack.is_some() && rebuilt.is_none());
-        assert_eq!(action, Some(GeneratedFileCommitAction::AlreadyInstalled));
-        assert_eq!(fs::read(&note).unwrap(), installed);
-        assert_eq!(fs::metadata(&note).unwrap().ino(), metadata.ino());
+    } else {
+        let mut record = json!({"date": DAY, "type": "health-data", "activity": {"steps": 42}});
+        if capture_profile == SemanticProfile::AndroidAnalyticalV5 {
+            record["schemaVersion"] = 5.into();
+            record["schemaProfile"] = "android-analytical-v5".into();
+        }
+        healthmd_core::render::prepare_scoped_android_night_note(
+            capture_profile,
+            &record.to_string(),
+            capture_clock,
+            "---\nsteps: 42\n---\n",
+            "## Activity\nCurrent steps.\n",
+            &["steps".into()],
+            inject_sections,
+        )
+        .unwrap()
+    };
+    let paired = PairedAndroidPeer::pair(&layout).await;
+    let mut fixture = synthetic_generated(
+        &target,
+        paired.binding(),
+        v2::FileWriteMode::MergeMarkdownPreservingPreamble,
+        patch.as_bytes(),
+    );
+    fixture.request.date_selection = v2::DateSelection::Exact {
+        start_date: DAY.into(),
+        end_date: DAY.into(),
+    };
+    let fingerprint = v2::request_fingerprint(&fixture.request).unwrap();
+    fixture
+        .accepted
+        .request_fingerprint
+        .clone_from(&fingerprint);
+    fixture.session.request_fingerprint.clone_from(&fingerprint);
+    fixture.finalize.request_fingerprint = fingerprint;
+    fixture.accepted.resolved_range = v2::ResolvedRange {
+        start_date: DAY.into(),
+        end_date: DAY.into(),
+        time_zone_id: "UTC".into(),
+    };
+    let policy = ScopedDailyNotePolicy {
+        version: 1,
+        record_profile: record_profile.into(),
+        owner_date: DAY.into(),
+        calendar_timezone: "UTC".into(),
+        create_if_missing,
+        inject_sections,
+    };
+    fixture.manifest.scoped_note_policy = Some(policy.clone());
+    let job = fixture.request.job_id;
+    let spool = layout.v2_artifact_spools_dir().join(job.to_string());
+    let stage = spool.join(format!("commit-{}.stage", fixture.manifest.artifact_id));
+    let receiver = V2ArtifactReceiver::new(layout.clone(), jobs.clone());
+    let run = |journey| {
+        let transfer = drive_connection(&node, &layout, &jobs, &fixture, journey, &paired);
+        SYNTHETIC_SCOPED_NOTE_PLAN.scope(
+            (stage.clone(), std::cell::RefCell::new(None)),
+            async move {
+                let ack = transfer.await;
+                let plan = SYNTHETIC_SCOPED_NOTE_PLAN.with(|(_, plan)| plan.take());
+                (ack, plan)
+            },
+        )
+    };
+    if rejects {
+        let (ack, plan) = run(Journey::RefuseScopedCapture).await;
+        let paused = jobs.load(job).unwrap();
+        assert_eq!(paused.committed_partitions, 1);
+        assert_eq!(paused.committed_bytes, fixture.manifest.byte_count);
+        assert!(ack.is_none() && plan.is_none() && !stage.exists());
+        assert!(paused.response_artifact.is_none() && receiver.receipt(job).is_err());
+        assert_eq!(fs::read_to_string(&note).unwrap(), journal_body);
+        return;
+    }
+    if !exists && !create_if_missing {
+        let (ack, plan) = run(Journey::Confirm).await;
+        assert!(ack.is_some() && plan.is_none());
+        assert!(!note.exists() && !stage.exists());
         let receipt = receiver.receipt(job).unwrap();
         let body: Value = serde_json::from_slice(&fs::read(receipt.path).unwrap()).unwrap();
-        assert_eq!(body["relative_paths"], json!(["daily.md"]));
-        assert!(!spool.exists());
+        assert_eq!(body["files_written"], 0);
+        assert_eq!(body["skipped_relative_paths"], json!(["daily.md"]));
+        return;
     }
+    let (ack, plan) = run(Journey::CutAfterInstall).await;
+    assert!(ack.is_none() && receiver.receipt(job).is_err());
+    let input = plan.expect("native scoped-note stage admitted a comparison plan");
+    let installed = fs::read(&note).unwrap();
+    assert_eq!(fs::read(&stage).unwrap(), installed);
+    let text = std::str::from_utf8(&installed).unwrap();
+    assert_eq!(text.contains("Current steps."), inject_sections);
+    assert_eq!(
+        text.matches("Personal journal.\r\n").count(),
+        if exists { 500 } else { 0 }
+    );
+    if profile != SemanticProfile::AndroidSleepV6 {
+        assert!(text.contains("healthmd_injection_kind: daily_capture_v2"));
+        assert!(text.contains("healthmd_daily_injection_v1: null"));
+    }
+    let staged = &fs::read(spool.join("receiver-journal.json")).unwrap();
+    let retained: Value = serde_json::from_slice(staged).unwrap();
+    assert_eq!(retained["scoped_daily_note_version"], 1);
+    let manifest = &retained["manifests"][fixture.manifest.artifact_id.to_string()];
+    assert_eq!(manifest["scoped_note_policy"], json!(policy));
+    let commit = &retained["commit_plans"][fixture.manifest.artifact_id.to_string()];
+    assert_eq!(commit["committed"], false);
+    assert_eq!(
+        commit["before_sha256"],
+        json!(exists.then(|| sha256_hex(journal_body.as_bytes())))
+    );
+    assert_eq!(commit["after_sha256"], sha256_hex(&installed));
+    let metadata = fs::metadata(&note).unwrap();
+    let preview = runner_installation(&node)
+        .replay_synthetic_scoped_note_plan(
+            inject_sections,
+            &input,
+            tokio::time::Instant::now() + Duration::from_secs(15),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        preview,
+        json!({
+            "stageBytes": installed.len(), "stageSha256": sha256_hex(&installed),
+        })
+    );
+    assert_eq!(
+        fs::read(spool.join("receiver-journal.json")).unwrap(),
+        *staged
+    );
+    let ((ack, rebuilt), action) = SYNTHETIC_GENERATED_FILE_ACTION
+        .scope((job, std::cell::Cell::new(None)), async {
+            let result = run(Journey::Reconnect).await;
+            let action = SYNTHETIC_GENERATED_FILE_ACTION.with(|(_, observed)| observed.get());
+            (result, action)
+        })
+        .await;
+    assert!(ack.is_some() && rebuilt.is_none());
+    assert_eq!(action, Some(GeneratedFileCommitAction::AlreadyInstalled));
+    assert_eq!(fs::read(&note).unwrap(), installed);
+    assert_eq!(fs::metadata(&note).unwrap().ino(), metadata.ino());
+    let receipt = receiver.receipt(job).unwrap();
+    let body: Value = serde_json::from_slice(&fs::read(receipt.path).unwrap()).unwrap();
+    assert_eq!(body["relative_paths"], json!(["daily.md"]));
+    assert!(!spool.exists());
 }
 
 #[tokio::test]
