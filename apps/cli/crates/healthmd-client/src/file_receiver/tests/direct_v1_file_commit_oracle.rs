@@ -198,3 +198,53 @@ fn synthetic_direct_v1_file_commit_oracle() {
         fs::write(path, serde_json::to_vec(&cases).unwrap()).unwrap();
     }
 }
+
+#[test]
+fn retained_manifest_admission_keeps_fresh_bounds_and_destination_binding() {
+    for (observed, scoped, note) in [
+        (false, false, NoteCase::Legacy),
+        (true, true, NoteCase::SkipMissing),
+    ] {
+        exercise_append_commit(observed, scoped, note, |layout, journal, _| {
+            let (file_id, manifest) = journal.manifests.first_key_value().unwrap();
+            let journal_path = session_directory(layout, manifest.job_id.0)
+                .unwrap()
+                .join("file-journal.json");
+            let saved = fs::read(&journal_path).unwrap();
+            let jobs = JobStore::new(layout.clone()).unwrap();
+            let mut receiver = FileReceiver::new(layout.clone(), jobs);
+            receiver.journal = Some(journal.clone());
+            receiver.store_manifest(manifest.clone()).unwrap();
+            assert_eq!(receiver.journal.as_ref(), Some(journal));
+            assert_eq!(fs::read(&journal_path).unwrap(), saved);
+
+            let mut changed = manifest.clone();
+            changed.sha256 = "f".repeat(64);
+            assert!(matches!(
+                receiver.store_manifest(changed),
+                Err(ClientError::InvalidTransfer(message))
+                    if message == "file manifest changed or exceeds receiver limits"
+            ));
+            let different_root = TempDir::new().unwrap();
+            receiver.journal.as_mut().unwrap().destination_identity =
+                destination_identity(different_root.path()).unwrap();
+            assert!(matches!(
+                receiver.store_manifest(manifest.clone()),
+                Err(ClientError::InvalidTransfer(message))
+                    if message == "destination root identity changed"
+            ));
+
+            if !scoped {
+                let mut pending = journal.clone();
+                assert!(pending.commit_plans.remove(file_id).is_some());
+                receiver.journal = Some(pending);
+                assert!(matches!(
+                    receiver.store_manifest(manifest.clone()),
+                    Err(ClientError::InvalidTransfer(message))
+                        if message == "existing destination exceeds bounded stage amplification"
+                ));
+            }
+            assert_eq!(fs::read(&journal_path).unwrap(), saved);
+        });
+    }
+}

@@ -829,6 +829,15 @@ impl FileReceiver {
             .ok_or_else(|| invalid("generated-file destination binding is missing"))?;
         let destination = GeneratedDestination::open(Path::new(&binding.root_path))?
             .with_private_storage_root(&self.layout.root);
+        if journal.commit_plans.contains_key(&manifest.file_id)
+            || journal.skipped_notes.contains(&manifest.file_id)
+        {
+            if destination.identity != journal.destination_identity {
+                return Err(invalid("destination root identity changed"));
+            }
+            // Finalization validates a retained stage against its original and installed digests.
+            return Ok(());
+        }
         destination.validate_stage_admission(
             &manifest.relative_path,
             manifest_bytes,
@@ -1740,7 +1749,8 @@ fn retained_commit_action(
 
 #[cfg(test)]
 tokio::task_local! {
-    static RETAINED_COMMIT_OBSERVATION: std::cell::RefCell<Option<serde_json::Value>>;
+    pub(crate) static RETAINED_COMMIT_OBSERVATION: std::cell::RefCell<Option<serde_json::Value>>;
+    pub(crate) static SYNTHETIC_V1_FILE_COMMIT_CUT: Uuid;
 }
 
 #[cfg(test)]
@@ -1915,6 +1925,15 @@ fn commit_file(
     )?;
     if digest_cap_file(&parent, &name)?.as_deref() != Some(&after) {
         return Err(invalid("destination digest failed after commit"));
+    }
+    #[cfg(test)]
+    if SYNTHETIC_V1_FILE_COMMIT_CUT
+        .try_with(|job| *job == journal.request.job_id.0)
+        .unwrap_or(false)
+    {
+        return Err(ClientError::Connection(
+            "synthetic interruption after generated file installation".into(),
+        ));
     }
     let mut committed = plan;
     committed.committed = true;

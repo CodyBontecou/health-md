@@ -467,7 +467,7 @@ async fn stage_partition(
     item: String,
     digest: &str,
     offset: i64,
-) {
+) -> ios::TransferPartition {
     let count = i64::try_from(body.len()).unwrap();
     let transfer_id = SwiftUuid(Uuid::new_v4());
     let partition = ios::TransferPartition {
@@ -489,7 +489,7 @@ async fn stage_partition(
         channel,
         ios::TransferOpen {
             session: session.clone(),
-            partition,
+            partition: partition.clone(),
         },
         ios::TransferDispositionKind::Needed,
     )
@@ -521,6 +521,7 @@ async fn stage_partition(
         .unwrap();
     assert!(matches!(receive_message(channel, timeout).await.unwrap(),
         DirectMessage::TransferPartitionAcknowledgement(Unlabeled { value }) if value.accepted && value.transfer_id == transfer_id));
+    partition
 }
 
 pub(super) fn assert_export(
@@ -696,3 +697,6 @@ async fn compare_file_commit_rows(
     }
     rows
 }
+
+#[path = "direct_v1_file_commit_reconnect_tests.rs"]
+mod file_commit_reconnect;
