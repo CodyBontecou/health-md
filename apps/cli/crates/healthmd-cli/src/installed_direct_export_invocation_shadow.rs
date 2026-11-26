@@ -259,6 +259,8 @@ impl ExportComparison {
         let finalization = cfg!(healthmd_installed_direct_v1_finalization);
         let terminal = cfg!(healthmd_installed_direct_v1_terminal_control);
         let artifact = cfg!(healthmd_installed_direct_v1_final_artifact);
+        let export_control = cfg!(healthmd_installed_direct_v1_export_control);
+        let corpus = cfg!(healthmd_installed_direct_v1_corpus);
         if matched
             && (wire
                 || negotiation
@@ -269,7 +271,9 @@ impl ExportComparison {
                 || finalization
                 || terminal
                 || artifact
-                || extraction)
+                || extraction
+                || export_control
+                || corpus)
             && let Ok(runner) =
                 PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
         {
@@ -298,6 +302,9 @@ impl ExportComparison {
                     extraction: extraction.then_some(report_v1_extraction),
                     retained: None,
                     job_admission: None,
+                    export_control: export_control
+                        .then_some(|matched| report_v1_selection("export control", matched)),
+                    corpus: corpus.then_some(|matched| report_v1_selection("corpus", matched)),
                 },
             );
         }

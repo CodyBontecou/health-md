@@ -3,9 +3,11 @@ use std::{cell::RefCell, collections::BTreeMap};
 use healthmd_protocol::models::TransferPartition;
 use serde_json::{Value, json};
 
+#[cfg(test)]
 use super::v3_query_shadow::{ControlShadow, Verdict, replay_with};
 use crate::ClientError;
 
+#[cfg(test)]
 pub(super) struct CorpusShadow {
     pub(super) control: ControlShadow,
     pub(super) observation: RefCell<Option<Observation>>,
@@ -18,19 +20,46 @@ pub(super) struct Observation {
     supported: bool,
 }
 
+#[cfg(test)]
 tokio::task_local! {
     pub(super) static CORPUS_SHADOW: CorpusShadow;
 }
 
+#[cfg(unix)]
+tokio::task_local! {
+    static INSTALLED: RefCell<Option<Observation>>;
+}
+
+#[cfg(unix)]
+pub(super) fn capture<T>(native: impl FnOnce() -> T) -> (T, Option<Observation>) {
+    INSTALLED.sync_scope(RefCell::default(), || {
+        let result = native();
+        (result, INSTALLED.with(RefCell::take))
+    })
+}
+
+fn with_observation(f: impl FnOnce(&RefCell<Option<Observation>>)) {
+    let mut f = Some(f);
+    #[cfg(unix)]
+    if INSTALLED
+        .try_with(|pending| f.take().unwrap()(pending))
+        .is_ok()
+    {
+        return;
+    }
+    #[cfg(test)]
+    let _ = CORPUS_SHADOW.try_with(|shadow| f.take().unwrap()(&shadow.observation));
+}
+
 pub(crate) fn begin(snapshot: impl FnOnce() -> Value) {
-    let _ = CORPUS_SHADOW.try_with(|shadow| {
+    with_observation(|pending| {
         let observation = Observation {
             corpus: snapshot(),
             facts: Vec::new(),
             expected: None,
             supported: true,
         };
-        assert!(shadow.observation.replace(Some(observation)).is_none());
+        assert!(pending.replace(Some(observation)).is_none());
     });
 }
 
@@ -62,22 +91,22 @@ pub(crate) fn corpus(
 }
 
 pub(crate) fn active() -> bool {
-    CORPUS_SHADOW
-        .try_with(|shadow| shadow.observation.borrow().is_some())
-        .unwrap_or(false)
+    let mut active = false;
+    with_observation(|pending| active = pending.borrow().is_some());
+    active
 }
 
 fn fact(value: impl FnOnce() -> Value) {
-    let _ = CORPUS_SHADOW.try_with(|shadow| {
-        if let Some(observation) = shadow.observation.borrow_mut().as_mut() {
+    with_observation(|pending| {
+        if let Some(observation) = pending.borrow_mut().as_mut() {
             observation.facts.push(value());
         }
     });
 }
 
 fn effect(value: impl FnOnce() -> Value, error: Option<&ClientError>) {
-    let _ = CORPUS_SHADOW.try_with(|shadow| {
-        if let Some(observation) = shadow.observation.borrow_mut().as_mut() {
+    with_observation(|pending| {
+        if let Some(observation) = pending.borrow_mut().as_mut() {
             if error.is_none_or(|err| matches!(err, ClientError::Storage(_))) {
                 observation.facts.push(value());
             } else {
@@ -120,9 +149,11 @@ pub(crate) fn finish<T>(
     result: &Result<T, ClientError>,
     versions: impl FnOnce(&T) -> Vec<(String, i64)>,
 ) {
-    let _ = CORPUS_SHADOW.try_with(|shadow| {
-        let mut pending = shadow.observation.borrow_mut();
-        let observation = pending.as_mut().unwrap();
+    with_observation(|pending| {
+        let mut pending = pending.borrow_mut();
+        let Some(observation) = pending.as_mut() else {
+            return;
+        };
         observation.expected = match result {
             Ok(value) => Some(json!({"status":"verified","sourceVersions":versions(value)})),
             Err(ClientError::InvalidTransfer(_)) => Some(json!({"status":"invalid_transfer"})),
@@ -139,21 +170,25 @@ pub(crate) fn source_versions(versions: &BTreeMap<String, i64>) -> Vec<(String, 
         .collect()
 }
 
+pub(super) fn comparison(observation: Observation) -> Option<(Value, Value)> {
+    let expected = observation.expected.filter(|_| observation.supported)?;
+    let frame = json!({
+        "version":1,"role":"direct_v1_corpus_compare",
+        "corpus":observation.corpus,"facts":observation.facts,
+    });
+    Some((frame, expected))
+}
+
+#[cfg(test)]
 pub(super) async fn compare_pending() {
     let Ok((runner, Some(observation))) =
         CORPUS_SHADOW.try_with(|shadow| (shadow.control.runner.clone(), shadow.observation.take()))
     else {
         return;
     };
-    let verdict = match observation.expected {
-        Some(expected) if observation.supported => {
-            let frame = json!({
-                "version":1,"role":"direct_v1_corpus_compare",
-                "corpus":observation.corpus,"facts":observation.facts,
-            });
-            replay_with(runner, vec![frame], expected).await
-        }
-        _ => Verdict::Unavailable,
+    let verdict = match comparison(observation) {
+        Some((frame, expected)) => replay_with(runner, vec![frame], expected).await,
+        None => Verdict::Unavailable,
     };
     CORPUS_SHADOW.with(|shadow| shadow.control.verdicts.borrow_mut().push(verdict));
 }

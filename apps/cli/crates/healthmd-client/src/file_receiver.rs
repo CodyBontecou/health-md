@@ -1254,7 +1254,10 @@ impl FileReceiver {
                 "generated files conflict with operation history metadata",
             ));
         }
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_corpus_shadow::begin(|| {
             crate::direct::v1_corpus_shadow::corpus(
                 "file",
@@ -1269,7 +1272,10 @@ impl FileReceiver {
             )
         });
         let inspected = validate_complete_corpus(&self.layout, &journal);
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_corpus_shadow::finish(&inspected, |_| Vec::new());
         #[cfg(any(
             all(unix, any(test, feature = "private-android-typescript")),
@@ -1771,7 +1777,10 @@ fn validate_complete_corpus(
             }
             continue;
         }
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         if crate::direct::v1_corpus_shadow::active() {
             crate::direct::v1_corpus_shadow::open(
                 &manifest.file_id.0.to_string().to_uppercase(),
@@ -1794,7 +1803,10 @@ fn validate_complete_corpus(
                 .map_err(storage_error)?;
                 io::copy(&mut input, &mut HashWriter(&mut hasher)).map_err(storage_error)
             })();
-            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            #[cfg(any(
+                all(unix, any(test, feature = "private-android-typescript")),
+                all(test, windows, target_arch = "x86_64")
+            ))]
             if descriptor.index >= 0 {
                 crate::direct::v1_corpus_shadow::append(descriptor.index, &appended);
             }
@@ -1810,7 +1822,10 @@ fn validate_complete_corpus(
             return Err(invalid("file corpus digest is incomplete"));
         }
         let digest = hex(&hasher.finalize());
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_corpus_shadow::digest(&Ok(&digest), |value| (*value).clone());
         if digest != manifest.sha256 {
             return Err(invalid("file corpus digest is incomplete"));

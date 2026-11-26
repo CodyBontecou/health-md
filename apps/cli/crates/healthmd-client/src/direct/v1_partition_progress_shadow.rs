@@ -82,7 +82,7 @@ pub(crate) fn observe_append(next_sequence: i64, received_bytes: i64, data: &[u8
             "appendBytes": data.len(), "appendSHA256": sha256_hex(data),
         });
         if let Some(observed) = pending.borrow_mut().as_mut() {
-            observed.append = Some(append);
+            observed.expected = Some(append);
         }
     });
 }
@@ -128,7 +128,7 @@ pub(super) fn chunk_comparison(
 ) -> Option<(Value, Value)> {
     let expected = match native {
         Ok(ack) => {
-            let mut result = observed.append?;
+            let mut result = observed.expected?;
             let mut acknowledgement = json!(ack);
             acknowledgement["sequence"] = json!(ack.sequence.to_string());
             result["acknowledgement"] = acknowledgement;

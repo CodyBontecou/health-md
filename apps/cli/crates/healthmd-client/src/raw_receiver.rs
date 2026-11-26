@@ -599,7 +599,10 @@ impl RawReceiver {
         {
             return Err(invalid("finalization does not match durable corpus"));
         }
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_corpus_shadow::begin(|| {
             let mut projection = crate::direct::v1_corpus_shadow::corpus(
                 "raw",
@@ -618,7 +621,10 @@ impl RawReceiver {
             projection
         });
         let inspected = validate_complete_corpus(&self.layout, journal);
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_corpus_shadow::finish(
             &inspected,
             crate::direct::v1_corpus_shadow::source_versions,
@@ -1112,7 +1118,10 @@ fn validate_complete_corpus(
                 .map_err(storage_error)?;
             Ok(reservation)
         })();
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_corpus_shadow::open(date, &opened);
         let _storage_reservation = opened?;
         let logical_day = logical_day.as_mut().expect("raw logical stage opened");
@@ -1129,7 +1138,10 @@ fn validate_complete_corpus(
                 let mut input = File::open(path).map_err(storage_error)?;
                 io::copy(&mut input, logical_day.as_file_mut()).map_err(storage_error)
             })();
-            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            #[cfg(any(
+                all(unix, any(test, feature = "private-android-typescript")),
+                all(test, windows, target_arch = "x86_64")
+            ))]
             if descriptor.index >= 0 {
                 crate::direct::v1_corpus_shadow::append(descriptor.index, &appended);
             }
@@ -1146,7 +1158,10 @@ fn validate_complete_corpus(
                 .map_err(storage_error)?;
             Ok(hasher)
         })();
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_corpus_shadow::digest(&hashed, |hasher| hex(&hasher.clone().finalize()));
         let hasher = hashed?;
         if offset != manifest.health_data_byte_count
@@ -1172,7 +1187,10 @@ fn validate_complete_corpus(
                 .map_err(|_| invalid("logical day has trailing JSON"))?;
             Ok(identity)
         })();
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_corpus_shadow::identity(&decoded, |identity| {
             let mut value = serde_json::json!({"schema":identity.schema,"schemaVersion":identity.schema_version,"date":identity.date});
             if let Some(archive) = &identity.healthkit_record_archive {

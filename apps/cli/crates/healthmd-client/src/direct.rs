@@ -65,11 +65,17 @@ pub(crate) fn retained_job_projection(mode: &str, record: &JobRecord) -> serde_j
 }
 
 pub(crate) mod android_transfer;
-#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+#[cfg(any(
+    all(unix, any(test, feature = "private-android-typescript")),
+    all(test, windows, target_arch = "x86_64")
+))]
 pub(crate) mod v1_corpus_shadow;
-#[cfg(test)]
+#[cfg(any(test, all(unix, feature = "private-android-typescript")))]
 mod v1_export_control_projection;
-#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+#[cfg(any(
+    all(unix, any(test, feature = "private-android-typescript")),
+    all(test, windows, target_arch = "x86_64")
+))]
 mod v1_export_control_shadow;
 #[cfg(any(
     all(unix, any(test, feature = "private-android-typescript")),
@@ -443,6 +449,8 @@ pub struct PrivateV1ExportReports {
     pub extraction: Option<fn(bool)>,
     pub retained: Option<fn(bool)>,
     pub job_admission: Option<fn(bool)>,
+    pub export_control: Option<fn(bool)>,
+    pub corpus: Option<fn(bool)>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -1923,14 +1931,38 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             return native();
         };
         let reports = &preview.reports;
-        if reports.finalization.is_none() && reports.artifact.is_none() {
+        if reports.finalization.is_none() && reports.artifact.is_none() && reports.corpus.is_none()
+        {
             return native();
         }
-        let (result, receiver, artifact) = v1_receive_qualification::capture_result(
-            reports.finalization.is_some(),
-            reports.artifact.is_some(),
-            native,
-        );
+        let capture = || {
+            v1_receive_qualification::capture_result(
+                reports.finalization.is_some(),
+                reports.artifact.is_some(),
+                native,
+            )
+        };
+        let ((result, receiver, artifact), corpus) = if reports.corpus.is_some() {
+            v1_corpus_shadow::capture(capture)
+        } else {
+            (capture(), None)
+        };
+        if let Some(report) = reports.corpus {
+            let matched =
+                if let Some((frame, expected)) = corpus.and_then(v1_corpus_shadow::comparison) {
+                    preview
+                        .runner
+                        .compare_v1_receiver(
+                            std::iter::once(frame),
+                            expected,
+                            deadline.min(Instant::now() + Duration::from_secs(15)),
+                        )
+                        .await
+                } else {
+                    false
+                };
+            report(matched);
+        }
         if let Some(report) = reports.finalization {
             let matched = if let Some((frame, expected)) = receiver
                 .and_then(|entry| entry.frame)
@@ -2972,6 +3004,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         return Err(ClientError::UnexpectedMessage);
                     }
                     DirectMessage::ExportProgress(Unlabeled { value }) => {
+                        #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+                        let progress = self
+                            .qualify_v1_receiver(
+                                |preview| preview.reports.export_control,
+                                deadline,
+                                || record_ios_progress(jobs, request.job_id, &value),
+                                v1_export_control_shadow::comparison,
+                            )
+                            .await;
+                        #[cfg(not(all(unix, any(test, feature = "private-android-typescript"))))]
                         let progress = record_ios_progress(jobs, request.job_id, &value);
                         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                         v1_export_control_shadow::compare(&progress).await;
@@ -3065,6 +3107,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         return finalized.ok_or(ClientError::UnexpectedMessage);
                     }
                     DirectMessage::ExportRejected(Unlabeled { value }) => {
+                        #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+                        let rejection = self
+                            .qualify_v1_receiver(
+                                |preview| preview.reports.export_control,
+                                deadline,
+                                || record_ios_rejection(jobs, request.job_id, value),
+                                v1_export_control_shadow::comparison,
+                            )
+                            .await;
+                        #[cfg(not(all(unix, any(test, feature = "private-android-typescript"))))]
                         let rejection = record_ios_rejection(jobs, request.job_id, value);
                         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                         v1_export_control_shadow::compare(&rejection).await;
@@ -3227,6 +3279,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         return Err(ClientError::UnexpectedMessage);
                     }
                     DirectMessage::ExportProgress(Unlabeled { value }) => {
+                        #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+                        let progress = self
+                            .qualify_v1_receiver(
+                                |preview| preview.reports.export_control,
+                                deadline,
+                                || record_ios_progress(jobs, request.job_id, &value),
+                                v1_export_control_shadow::comparison,
+                            )
+                            .await;
+                        #[cfg(not(all(unix, any(test, feature = "private-android-typescript"))))]
                         let progress = record_ios_progress(jobs, request.job_id, &value);
                         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                         v1_export_control_shadow::compare(&progress).await;
@@ -3317,6 +3379,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         return finalized.ok_or(ClientError::UnexpectedMessage);
                     }
                     DirectMessage::ExportRejected(Unlabeled { value }) => {
+                        #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+                        let rejection = self
+                            .qualify_v1_receiver(
+                                |preview| preview.reports.export_control,
+                                deadline,
+                                || record_ios_rejection(jobs, request.job_id, value),
+                                v1_export_control_shadow::comparison,
+                            )
+                            .await;
+                        #[cfg(not(all(unix, any(test, feature = "private-android-typescript"))))]
                         let rejection = record_ios_rejection(jobs, request.job_id, value);
                         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                         v1_export_control_shadow::compare(&rejection).await;
@@ -5133,14 +5205,23 @@ fn record_ios_progress(
     job_id: SwiftUuid,
     value: &healthmd_protocol::models::ExportProgress,
 ) -> Result<(), ClientError> {
-    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+    #[cfg(any(
+        all(unix, any(test, feature = "private-android-typescript")),
+        all(test, windows, target_arch = "x86_64")
+    ))]
     v1_export_control_shadow::begin(job_id, || v1_export_control_projection::progress(value));
     check_ios_progress(job_id, value)?;
     let mut record = jobs.load(job_id.0)?;
-    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+    #[cfg(any(
+        all(unix, any(test, feature = "private-android-typescript")),
+        all(test, windows, target_arch = "x86_64")
+    ))]
     v1_export_control_shadow::record(&record);
     apply_ios_progress(&mut record, value)?;
-    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+    #[cfg(any(
+        all(unix, any(test, feature = "private-android-typescript")),
+        all(test, windows, target_arch = "x86_64")
+    ))]
     v1_export_control_shadow::transition(|| {
         v1_export_control_projection::updated_progress(&record)
     });
@@ -5161,12 +5242,18 @@ fn record_ios_rejection(
     job_id: SwiftUuid,
     failure: ExportFailure,
 ) -> Result<(), ClientError> {
-    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+    #[cfg(any(
+        all(unix, any(test, feature = "private-android-typescript")),
+        all(test, windows, target_arch = "x86_64")
+    ))]
     v1_export_control_shadow::begin(job_id, || v1_export_control_projection::rejection(&failure));
     check_ios_rejection(job_id, &failure)?;
     let mut record = jobs.load(job_id.0)?;
     apply_ios_rejection(&mut record, failure);
-    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+    #[cfg(any(
+        all(unix, any(test, feature = "private-android-typescript")),
+        all(test, windows, target_arch = "x86_64")
+    ))]
     v1_export_control_shadow::transition(|| v1_export_control_projection::rejected(&record));
     jobs.save(&record)
 }
