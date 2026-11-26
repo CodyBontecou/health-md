@@ -2717,9 +2717,16 @@ async fn synthetic_private_legacy_resume_preserves_marker_and_cached_receipt() {
     assert_eq!(launches.load(std::sync::atomic::Ordering::Relaxed), 3);
 }
 
-#[allow(clippy::too_many_lines)]
 async fn check_ios_scoped_note_export(
     private: Option<(PrivateAndroidRunner, Arc<std::sync::atomic::AtomicUsize>)>,
+) {
+    check_ios_scoped_note_case(private, None).await;
+}
+
+#[allow(clippy::too_many_lines)]
+async fn check_ios_scoped_note_case(
+    private: Option<(PrivateAndroidRunner, Arc<std::sync::atomic::AtomicUsize>)>,
+    observed: Option<bool>,
 ) {
     use healthmd_protocol::{
         models as ios,
@@ -2736,6 +2743,16 @@ async fn check_ios_scoped_note_export(
     let trust = pair_fake_ios(&client).await;
     let destination = temporary.path().join("vault");
     fs::create_dir(&destination).unwrap();
+    let existing_note = observed == Some(true);
+    let note_path = "Daily/2026-07-23.md";
+    if existing_note {
+        fs::create_dir(destination.join("Daily")).unwrap();
+        fs::write(
+            destination.join(note_path),
+            crate::test_support::personal_journal(),
+        )
+        .unwrap();
+    }
     let request = ios::ExportRequest {
         protocol_version: 1,
         job_id: SwiftUuid(Uuid::new_v4()),
@@ -2814,8 +2831,9 @@ async fn check_ios_scoped_note_export(
     let session_timeout = if super::v1_session_shadow::SESSION_SHADOW
         .try_with(|_| ())
         .is_ok()
+        || observed.is_some()
     {
-        Duration::from_secs(35)
+        Duration::from_secs(45)
     } else {
         session_timeout
     };
@@ -2840,12 +2858,18 @@ async fn check_ios_scoped_note_export(
             connect_fake_mobile(port, 1, &trust.display_name, None, Some(&trust)).await;
         let mut capabilities = mobile_capabilities(&reconnect, PeerPlatform::Ios, vec![1, 3], None);
         capabilities.scoped_daily_note_versions = Some(vec![1]);
+        if observed.is_some() {
+            capabilities.export_history_observation_versions = Some(vec![1]);
+        }
         channel
             .send(&DirectMessage::Hello(Unlabeled::from(capabilities)))
             .await
             .unwrap();
         let cli = receive_cli_hello(&mut channel).await;
         assert_eq!(cli.scoped_daily_note_versions, Some(vec![1]));
+        if observed.is_some() {
+            assert_eq!(cli.export_history_observation_versions, Some(vec![1]));
+        }
         // The sealed observers verify the package before Rust sends this request.
         let request_timeout = Duration::from_secs(5);
         #[cfg(any(unix, all(windows, target_arch = "x86_64")))]
@@ -2868,7 +2892,7 @@ async fn check_ios_scoped_note_export(
             source_installation_id: reconnect.installation_id,
             destination_installation_id: cli.installation_id,
         };
-        let accepted = ios::ExportAccepted {
+        let mut accepted = ios::ExportAccepted {
             job_id: request.job_id,
             accepted_at: request.created_at,
             peer_binding: binding.clone(),
@@ -2887,13 +2911,34 @@ async fn check_ios_scoped_note_export(
             partition_target_bytes: 48 * 1024 * 1024,
             created_at: request.created_at,
         };
+        if observed.is_some() {
+            let fixture: serde_json::Value = serde_json::from_str(include_str!(
+                "../tests/fixtures/export-history-direct-job-v1.json"
+            ))
+            .unwrap();
+            accepted.resolved_canonical_selection =
+                serde_json::from_value(fixture["accepted"]["resolvedCanonicalSelection"].clone())
+                    .unwrap();
+            let mut history = fixture["accepted"]["historyObservation"].clone();
+            history["operation_id"] = json!(job_id);
+            history["source_installation_id"] =
+                json!(session.peer_binding.source_installation_id.0);
+            history["destination_installation_id"] =
+                json!(session.peer_binding.destination_installation_id.0);
+            history["request_binding_sha256"] = json!(session.request_fingerprint.sha256);
+            history["time_zone_identifier"] = json!("UTC");
+            history["requested_start"] = json!("2026-07-23T00:00:00.000000000Z");
+            history["requested_end"] = json!("2026-07-23T00:00:00.000000000Z");
+            history["all_available"] = json!(false);
+            accepted.history_observation = Some(serde_json::from_value(history).unwrap());
+        }
         let data = crate::test_support::scoped_note_patch(false).into_bytes();
         let digest = sha256_hex(&data);
         let file_id = SwiftUuid(Uuid::new_v4());
         let manifest = ios::FileManifest {
             job_id: request.job_id,
             file_id,
-            relative_path: "Daily/2026-07-23.md".into(),
+            relative_path: note_path.into(),
             byte_count: i64::try_from(data.len()).unwrap(),
             sha256: digest.clone(),
             write_mode: ios::FileWriteMode::MergeMarkdownPreservingPreamble,
@@ -2993,13 +3038,31 @@ async fn check_ios_scoped_note_export(
             .await
             .unwrap();
         let DirectMessage::TransferFinalAcknowledgement(Unlabeled { value: ack }) =
-            receive_message(&mut channel, Duration::from_secs(5))
+            receive_message(&mut channel, session_timeout)
                 .await
                 .unwrap()
         else {
             panic!("expected final acknowledgement")
         };
         assert!(ack.accepted);
+        let jobs = JobStore::new(client.layout.clone()).unwrap();
+        let artifact = jobs.load(job_id).unwrap().response_artifact.unwrap();
+        let durable = fs::read(
+            client
+                .layout
+                .response_spools_dir()
+                .join(job_id.to_string())
+                .join(artifact.relative_path),
+        )
+        .unwrap();
+        assert_eq!(
+            ack.response_byte_count,
+            Some(i64::try_from(durable.len()).unwrap())
+        );
+        assert_eq!(
+            ack.response_sha256.as_deref(),
+            Some(sha256_hex(&durable).as_str())
+        );
         channel
             .send(&DirectMessage::CompletionConfirmed(ios::JobIdPayload {
                 job_id: request.job_id,
@@ -3009,13 +3072,45 @@ async fn check_ios_scoped_note_export(
     };
     let (result, ()) = tokio::join!(export, peer);
     let receipt = result.unwrap().receipt;
-    assert_eq!(receipt.payload.files_written, 0);
-    assert!(receipt.payload.relative_paths.is_empty());
+    assert_eq!(receipt.payload.files_written, i64::from(existing_note));
+    assert_eq!(
+        receipt.payload.relative_paths,
+        if existing_note {
+            vec![note_path]
+        } else {
+            vec![]
+        }
+    );
     assert_eq!(
         receipt.payload.skipped_relative_paths,
-        ["Daily/2026-07-23.md"]
+        if existing_note {
+            vec![]
+        } else {
+            vec![note_path]
+        }
     );
-    assert!(!destination.join("Daily").exists());
+    assert_eq!(destination.join("Daily").exists(), existing_note);
+    if observed.is_some() {
+        let sidecar = receipt.payload.history_sidecar.as_ref().unwrap();
+        let published = fs::read(destination.join(&sidecar.relative_path)).unwrap();
+        assert_eq!(sidecar.sha256, sha256_hex(&published));
+        assert_eq!(sidecar.byte_count, i64::try_from(published.len()).unwrap());
+        let retained = fs::read(
+            receipt
+                .response_path
+                .with_file_name("file-history-receipt.json"),
+        )
+        .unwrap();
+        assert_eq!(retained, published);
+        let parsed: healthmd_protocol::history::ExportHistoryFileReceipt =
+            serde_json::from_slice(&published).unwrap();
+        assert_eq!(parsed.artifacts().len(), usize::from(existing_note));
+        if let Some(committed) = parsed.artifacts().first() {
+            let bytes = fs::read(destination.join(note_path)).unwrap();
+            assert_eq!(committed.committed_sha256, sha256_hex(&bytes));
+            assert_ne!(committed.generated_sha256, committed.committed_sha256);
+        }
+    }
     if launches.is_some() {
         let cached = SYNTHETIC_RESUME_LISTENER
             .scope(

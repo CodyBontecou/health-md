@@ -2,40 +2,6 @@ use super::*;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::Value;
 
-fn input(journal: &FileJournal) -> Value {
-    let outcome = journal.outcome.as_ref().unwrap();
-    let mut value = json!({
-        "jobID": journal.request.job_id,
-        "destination": journal.request.destination.as_ref().unwrap().root_path,
-        "status": outcome.status,
-        "successCount": outcome.success_count.to_string(),
-        "totalCount": outcome.total_count.to_string(),
-        "failedDates": outcome.failed_date_identifiers,
-        // Reverse native iteration so the comparison also exercises renderer sorting.
-        "files": journal.manifests.values().rev().map(|manifest| {
-            let mut file = json!({
-                "path": manifest.relative_path,
-                "generatedByteCount": manifest.byte_count.to_string(),
-                "generatedSHA256": manifest.sha256,
-                "writeMode": manifest.write_mode,
-                "skipped": journal.skipped_notes.contains(&manifest.file_id),
-            });
-            if let Some(plan) = journal.commit_plans.get(&manifest.file_id) {
-                file["commit"] = json!({
-                    "path": plan.destination_relative_path,
-                    "committed": plan.committed,
-                    "sha256": plan.after_sha256,
-                });
-            }
-            file
-        }).collect::<Vec<_>>(),
-    });
-    if let Some(history) = &journal.accepted.history_observation {
-        value["historyObservationJSON"] = json!(serde_json::to_string(history).unwrap());
-    }
-    value
-}
-
 fn snapshot(name: &str, journal: &FileJournal, receipt: &FileExportReceipt) -> Value {
     let body = fs::read(&receipt.response_path).unwrap();
     assert_eq!(sha256_hex(&body), receipt.response_sha256);
@@ -57,7 +23,7 @@ fn snapshot(name: &str, journal: &FileJournal, receipt: &FileExportReceipt) -> V
         });
         STANDARD.encode(bytes)
     });
-    json!({"name":name,"input":input(journal),"expected":expected,"receipt":STANDARD.encode(body),"sidecar":sidecar})
+    json!({"name":name,"input":file_receipt_projection(journal),"expected":expected,"receipt":STANDARD.encode(body),"sidecar":sidecar})
 }
 
 #[test]
@@ -114,7 +80,7 @@ fn synthetic_direct_v1_file_receipt_oracle() {
                     make_receipt(layout, &invalid_journal),
                     Err(ClientError::InvalidTransfer(_))
                 ));
-                cases.push(json!({"name":error,"input":input(&invalid_journal),"expected":{"status":"invalid_transfer"}}));
+                cases.push(json!({"name":error,"input":file_receipt_projection(&invalid_journal),"expected":{"status":"invalid_transfer"}}));
             }
             assert_eq!(
                 inspect_file(&receipt.response_path).unwrap().1,

@@ -1219,6 +1219,8 @@ impl FileReceiver {
             commit_file(&self.layout, manifest, &mut journal)?;
         }
         save_journal(&self.layout, &journal)?;
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_file_receipt_shadow::observe(|| file_receipt_projection(&journal));
         let receipt = make_receipt(&self.layout, &journal)?;
         let mut record = self.jobs.load(journal.request.job_id.0)?;
         record.state = JobState::AwaitingPeerAcknowledgement;
@@ -2499,6 +2501,40 @@ fn install_history_sidecar(
     }
     destination.install_stage(&descriptor.relative_path, &stage, None, &descriptor.sha256)?;
     Ok(Some(descriptor))
+}
+
+#[cfg(test)]
+fn file_receipt_projection(journal: &FileJournal) -> serde_json::Value {
+    let outcome = journal.outcome.as_ref().unwrap();
+    let mut value = json!({
+        "jobID": journal.request.job_id,
+        "destination": journal.request.destination.as_ref().unwrap().root_path,
+        "status": outcome.status,
+        "successCount": outcome.success_count.to_string(),
+        "totalCount": outcome.total_count.to_string(),
+        "failedDates": outcome.failed_date_identifiers,
+        "files": journal.manifests.values().map(|manifest| {
+            let mut file = json!({
+                "path": manifest.relative_path,
+                "generatedByteCount": manifest.byte_count.to_string(),
+                "generatedSHA256": manifest.sha256,
+                "writeMode": manifest.write_mode,
+                "skipped": journal.skipped_notes.contains(&manifest.file_id),
+            });
+            if let Some(plan) = journal.commit_plans.get(&manifest.file_id) {
+                file["commit"] = json!({
+                    "path": plan.destination_relative_path,
+                    "committed": plan.committed,
+                    "sha256": plan.after_sha256,
+                });
+            }
+            file
+        }).collect::<Vec<_>>(),
+    });
+    if let Some(history) = &journal.accepted.history_observation {
+        value["historyObservationJSON"] = json!(serde_json::to_string(history).unwrap());
+    }
+    value
 }
 
 fn make_receipt(

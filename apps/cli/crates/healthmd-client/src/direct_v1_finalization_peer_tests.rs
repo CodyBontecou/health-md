@@ -553,3 +553,97 @@ pub(super) fn assert_export(
         assert_eq!(destination.join(leaf(id)).exists(), durable);
     }
 }
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a sealed file receipt bundle and authenticated synthetic peers"]
+async fn sealed_native_v1_file_receipt_preserves_fallback() {
+    let bundle = std::path::PathBuf::from(env::var_os("HEALTHMD_WAKE_TEST_BUNDLE").unwrap());
+    let manifest = env::var("HEALTHMD_WAKE_TEST_BUNDLE_PIN").unwrap();
+    let runner = PrivateAndroidRunner::from_installed_bundle(&bundle, &manifest).unwrap();
+    assert_file_receipt_shadow(Some(runner), Verdict::Matched).await;
+    let crossed = PrivateAndroidRunner::from_installed_bundle(&bundle, &"0".repeat(64));
+    assert!(matches!(crossed, Err(ClientError::UnexpectedMessage)));
+    assert_file_receipt_shadow(crossed.ok(), Verdict::Unavailable).await;
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[tokio::test]
+#[ignore = "requires the protected Windows slot and authenticated synthetic peers"]
+async fn windows_native_v1_file_receipt_preserves_fallback() {
+    let slot =
+        std::path::PathBuf::from(env::var_os("HEALTHMD_TEST_WINDOWS_GENERATED_SLOT").unwrap());
+    let archive = env::var("HEALTHMD_TEST_WINDOWS_GENERATED_ARCHIVE").unwrap();
+    let manifest = env::var("HEALTHMD_TEST_WINDOWS_GENERATED_MANIFEST").unwrap();
+    for (pin, expected) in [
+        (manifest, Verdict::Matched),
+        ("0".repeat(64), Verdict::Unavailable),
+    ] {
+        let runner = PrivateExportResultRunner::from_installed_slot(&slot, &archive, &pin).unwrap();
+        assert_file_receipt_shadow(Some(runner), expected).await;
+    }
+}
+
+async fn assert_file_receipt_shadow(runner: Option<v3_query_shadow::Runner>, expected: Verdict) {
+    use super::super::v1_file_receipt_shadow::{FILE_RECEIPT_SHADOW, FileReceiptShadow};
+
+    FILE_RECEIPT_SHADOW
+        .scope(
+            FileReceiptShadow {
+                control: ControlShadow {
+                    runner: runner.map(Arc::new),
+                    verdicts: std::cell::RefCell::new(Vec::new()),
+                },
+                frame: std::cell::RefCell::new(None),
+            },
+            async {
+                let temporary = TempDir::new().unwrap();
+                let client = test_client(&temporary);
+                let trust = pair_fake_ios(&client).await;
+                let destination = temporary.path().join("vault");
+                fs::create_dir(&destination).unwrap();
+                for control in [
+                    Control::Full,
+                    Control::Empty,
+                    Control::Observed,
+                    Control::PartialOutcome,
+                    Control::Unconfirmed,
+                    Control::CrossedFrontier,
+                    Control::ChangedSpool,
+                    Control::MalformedOutcome,
+                ] {
+                    check_session(
+                        &client,
+                        &trust,
+                        &destination,
+                        true,
+                        TransferCapabilities::default(),
+                        Some(48 * 1024 * 1024),
+                        true,
+                        SessionControl::Finalization(control),
+                    )
+                    .await;
+                    FILE_RECEIPT_SHADOW.with(|shadow| {
+                        assert!(shadow.frame.borrow().is_none());
+                        assert_eq!(
+                            shadow.control.verdicts.take(),
+                            vec![expected; usize::from(control.has_durable_result(true))],
+                            "{control:?}"
+                        );
+                    });
+                }
+                for existing in [true, false] {
+                    check_ios_scoped_note_case(None, Some(existing)).await;
+                    FILE_RECEIPT_SHADOW.with(|shadow| {
+                        assert!(shadow.frame.borrow().is_none());
+                        assert_eq!(
+                            shadow.control.verdicts.take(),
+                            vec![expected],
+                            "existing={existing}"
+                        );
+                    });
+                }
+            },
+        )
+        .await;
+}
