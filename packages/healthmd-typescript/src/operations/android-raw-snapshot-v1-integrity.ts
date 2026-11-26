@@ -4,6 +4,7 @@ import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { ByteSink, JsonParseOptions, JsonValue } from '../encoding/types.js';
 import { compareStrings } from '../encoding/utf8.js';
+import { healthConnectRawSelection } from '../generated/android-raw-selection.js';
 import type { ShadowSha256Port } from './android-frozen-daily-shadow.types.js';
 
 type JsonObject = Extract<JsonValue, { kind: 'object' }>;
@@ -295,7 +296,8 @@ const reportStatuses = new Set(['exported', 'not_selected', 'permission_not_gran
   'feature_unavailable', 'history_permission_missing', 'read_error', 'unsupported_by_provider']);
 const reportRanges = new Set(['instant', 'overlap', 'unbounded_non_temporal']);
 
-function checkTypeReports(manifest: JsonObject, observed: ReadonlyMap<string, bigint>): void {
+function checkTypeReports(manifest: JsonObject, observed: ReadonlyMap<string, bigint>,
+  selectedWireTypes: ReadonlySet<string> | undefined): void {
   const reports = getField(manifest, 'typeReports');
   if (reports?.kind !== 'array') throw Error('android_raw_snapshot_v1_type_reports');
 
@@ -319,6 +321,9 @@ function checkTypeReports(manifest: JsonObject, observed: ReadonlyMap<string, bi
         })) {
       throw Error('android_raw_snapshot_v1_type_reports');
     }
+    if (selectedWireTypes && selectedWireTypes.has(wire) === (status === 'not_selected')) {
+      throw Error('android_raw_snapshot_v1_report_selection');
+    }
     prior = key;
     if (records === 0n) continue;
     // A wire type can be split across several report keys. Subtracting from
@@ -329,6 +334,12 @@ function checkTypeReports(manifest: JsonObject, observed: ReadonlyMap<string, bi
     else remaining.set(wire, count - records);
   }
   if (remaining.size !== 0) throw Error('android_raw_snapshot_v1_type_reports');
+}
+
+function selectedHealthConnectWireTypes(binding: AndroidRawSnapshotV1Binding | undefined): ReadonlySet<string> | undefined {
+  if (binding?.providerId !== 'health_connect' || binding.scope !== 'SELECTED_RECORD_TYPES') return undefined;
+  const metrics = new Set(binding.selectedMetricIds);
+  return new Set(healthConnectRawSelection.filter(([, ids]) => ids.some(id => metrics.has(id))).map(([wire]) => wire));
 }
 
 function snapshotSecond(value: JsonValue | undefined, exclusiveEnd: boolean): bigint | undefined {
@@ -453,8 +464,12 @@ async function verifySnapshot(format: SnapshotFormat, readFrames: ReadFrames, sh
     if (binding && (stringField(final, 'status') !== binding.snapshotStatus || logicalSha256 !== binding.logicalSha256)) {
       throw Error('android_raw_snapshot_v1_request_binding');
     }
+    const selectedWireTypes = selectedHealthConnectWireTypes(binding);
+    if (selectedWireTypes && [...observed.keys()].some(wire => !selectedWireTypes.has(wire))) {
+      throw Error('android_raw_snapshot_v1_record_selection');
+    }
     checkWireCounts(final, observed);
-    checkTypeReports(final, observed);
+    checkTypeReports(final, observed, selectedWireTypes);
     const manifest = final;
     const [, manifestSha256] = await digest(sha256, sink => writeManifestPreimage(manifest, sink, options));
     if (manifestSha256 !== stringField(manifest, 'manifestChecksumSha256')) throw Error('android_raw_snapshot_v1_manifest_checksum');

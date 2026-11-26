@@ -3094,6 +3094,30 @@ mod tests {
     }
 
     #[cfg(unix)]
+    fn raw_metadata_fixture_document(fixture: &RawSnapshotFixture) -> Value {
+        let mut document: Value = serde_json::from_slice(&fixture.snapshot).unwrap();
+        document["records"] = json!([{
+            "wireType":"steps", "nativeIdentity":"synthetic", "recordKind":"health_connect_record",
+            "source":{}, "startTime":null, "endTime":null, "startZoneOffsetSeconds":null,
+            "endZoneOffsetSeconds":null, "metadata":null, "fields":{}, "providerPayload":null
+        }]);
+        document["issues"] = json!([{
+            "code":"synthetic", "message":"Synthetic notification", "severity":"INFO",
+            "recordType":null, "retryable":false
+        }]);
+        let manifest = &mut document["manifest"];
+        manifest["recordCount"] = json!(1);
+        manifest["issueCount"] = json!(1);
+        manifest["typeCounts"] = json!([{"wireType":"steps","count":1}]);
+        manifest["typeReports"] = json!([{
+            "typeKey":"steps", "wireType":"steps", "status":"exported", "recordCount":1,
+            "issueCount":0, "permission":null, "feature":null, "message":null, "rangeBehavior":"overlap"
+        }]);
+
+        document
+    }
+
+    #[cfg(unix)]
     #[tokio::test]
     #[ignore = "requires an explicitly pinned offline Node runtime and preview"]
     async fn synthetic_android_raw_metadata_matches_native_validator() {
@@ -3112,25 +3136,7 @@ mod tests {
         let job = Uuid::new_v4();
         let fixture =
             |format| raw_snapshot_fixture_with_format(Utc::now(), source, owner, job, format);
-        let mut document: Value =
-            serde_json::from_slice(&fixture(RawSnapshotFormat::Json).snapshot).unwrap();
-        document["records"] = json!([{
-            "wireType":"steps", "nativeIdentity":"synthetic", "recordKind":"health_connect_record",
-            "source":{}, "startTime":null, "endTime":null, "startZoneOffsetSeconds":null,
-            "endZoneOffsetSeconds":null, "metadata":null, "fields":{}, "providerPayload":null
-        }]);
-        document["issues"] = json!([{
-            "code":"synthetic", "message":"Synthetic notification", "severity":"INFO",
-            "recordType":null, "retryable":false
-        }]);
-        let manifest = &mut document["manifest"];
-        manifest["recordCount"] = json!(1);
-        manifest["issueCount"] = json!(1);
-        manifest["typeCounts"] = json!([{"wireType":"steps","count":1}]);
-        manifest["typeReports"] = json!([{
-            "typeKey":"steps", "wireType":"steps", "status":"exported", "recordCount":1,
-            "issueCount":0, "permission":null, "feature":null, "message":null, "rangeBehavior":"overlap"
-        }]);
+        let mut document = raw_metadata_fixture_document(&fixture(RawSnapshotFormat::Json));
 
         for (format, format_name) in [
             (RawSnapshotFormat::Json, "JSON"),
@@ -3261,6 +3267,179 @@ mod tests {
                 } else {
                     native.unwrap();
                     assert_eq!(preview.unwrap(), artifact.logical_checksum_sha256.unwrap());
+                }
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore = "requires an explicitly pinned offline Node runtime and preview"]
+    #[allow(clippy::too_many_lines)] // Keep the differential cases next to their wire setup.
+    async fn synthetic_android_raw_selection_matches_native_validator() {
+        use crate::direct::{PrivateAndroidRunner, measure_test_pins};
+        use tokio::time::Instant;
+
+        let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+        let package =
+            PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
+        let pins = measure_test_pins(&node, &package).unwrap();
+        let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
+        let temporary = TempDir::new().unwrap();
+        let path = temporary.path().join("synthetic-raw-selection");
+        let base_document = raw_metadata_fixture_document(&raw_snapshot_fixture(
+            Utc::now(),
+            Uuid::new_v4(),
+            Uuid::new_v4(),
+            Uuid::new_v4(),
+        ));
+        let record_scope = Some("Android raw snapshot contains an out-of-scope record type");
+        let report_scope = Some("Android raw type report selection is inconsistent");
+        for format in [RawSnapshotFormat::Json, RawSnapshotFormat::Ndjson] {
+            for (metric, wire, report_wire, status, provider, error) in [
+                (
+                    "bmi",
+                    "height",
+                    "weight",
+                    "permission_not_granted",
+                    "health_connect",
+                    None,
+                ),
+                (
+                    "running_speed",
+                    "speed",
+                    "exercise_session",
+                    "not_selected",
+                    "health_connect",
+                    report_scope,
+                ),
+                (
+                    "bmi",
+                    "weight",
+                    "steps",
+                    "not_selected",
+                    "health_connect",
+                    None,
+                ),
+                (
+                    "bmi",
+                    "weight",
+                    "steps",
+                    "read_error",
+                    "health_connect",
+                    report_scope,
+                ),
+                (
+                    "bmi",
+                    "steps",
+                    "weight",
+                    "not_selected",
+                    "health_connect",
+                    record_scope,
+                ),
+                (
+                    "medical_resources",
+                    "medical_resource",
+                    "medical_resource",
+                    "feature_unavailable",
+                    "health_connect",
+                    None,
+                ),
+                (
+                    "medical_resources",
+                    "medical_resource/conditions",
+                    "steps",
+                    "not_selected",
+                    "health_connect",
+                    record_scope,
+                ),
+                (
+                    "bmi",
+                    "steps",
+                    "weight",
+                    "not_selected",
+                    "other_provider",
+                    None,
+                ),
+            ] {
+                let mut fixture = raw_snapshot_fixture_with_format(
+                    Utc::now(),
+                    Uuid::new_v4(),
+                    Uuid::new_v4(),
+                    Uuid::new_v4(),
+                    format,
+                );
+                fixture.request.product = v2::ExportProduct::AndroidProviderNativeSnapshotV1 {
+                    provider_id: provider.into(),
+                    format,
+                    scope: v2::RawSnapshotScope::SelectedRecordTypes {
+                        selected_metric_ids: vec![metric.into()],
+                    },
+                    include_exercise_routes: false,
+                };
+                fixture.accepted.provider_id = Some(provider.into());
+                fixture.accepted.request_fingerprint =
+                    v2::request_fingerprint(&fixture.request).unwrap();
+                fixture.manifest.provider_id = Some(provider.into());
+                let mut document = base_document.clone();
+                if format == RawSnapshotFormat::Ndjson {
+                    document["header"]["request"]["format"] = json!("NDJSON");
+                }
+                document["header"]["request"]["scope"] = json!("SELECTED_RECORD_TYPES");
+                document["header"]["request"]["selectedMetricIds"] = json!([metric]);
+                document["header"]["capabilities"]["providerId"] = json!(provider);
+                document["records"][0]["wireType"] = json!(wire);
+                let manifest = &mut document["manifest"];
+                manifest["typeCounts"][0]["wireType"] = json!(wire);
+                // Different report keys may share a wire type, even when one emits no records.
+                let mut report = manifest["typeReports"][0].clone();
+                manifest["typeReports"][0]["wireType"] = json!(wire);
+                manifest["typeReports"][0]["typeKey"] = json!("a");
+                report["typeKey"] = json!("b");
+                report["wireType"] = json!(report_wire);
+                report["recordCount"] = json!(0);
+                report["status"] = json!(status);
+                manifest["typeReports"].as_array_mut().unwrap().push(report);
+                let bytes =
+                    encode_raw_metadata_fixture(&mut document, format, &mut fixture.manifest);
+                fs::write(&path, &bytes).unwrap();
+                let native = validate_android_snapshot(
+                    &path,
+                    &fixture.manifest,
+                    &fixture.request,
+                    &fixture.accepted,
+                    None,
+                );
+                let binding = RawSnapshotBinding::from_admission(
+                    &fixture.request,
+                    &fixture.accepted,
+                    &fixture.manifest,
+                )
+                .expect("retained synthetic selection");
+                let preview = runner
+                    .compare_synthetic_raw_snapshot(
+                        &bytes,
+                        format,
+                        &fixture.manifest.sha256,
+                        Some(&binding),
+                        Instant::now() + std::time::Duration::from_secs(15),
+                    )
+                    .await;
+                if let Some(expected) = error {
+                    assert!(
+                        matches!(native, Err(ClientError::InvalidTransfer(reason)) if reason == expected),
+                        "{format:?} {metric} {wire} {report_wire} {status}"
+                    );
+                    assert!(
+                        preview.is_err(),
+                        "{format:?} {metric} {wire} {report_wire} {status}"
+                    );
+                } else {
+                    native.unwrap();
+                    assert_eq!(
+                        preview.unwrap(),
+                        fixture.manifest.logical_checksum_sha256.unwrap()
+                    );
                 }
             }
         }
