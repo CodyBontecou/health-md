@@ -105,14 +105,34 @@ test('private scoped frontmatter accepts only the native output shape and emits 
   ]);
 });
 
-const scopedOracle = process.env.HEALTHMD_SCOPED_FRONTMATTER_ORACLE;
-test('packed scoped frontmatter matches synthetic native profiles and personal-note preimages',
-  { skip: !scopedOracle }, () => {
-    const cases = JSON.parse(readFileSync(scopedOracle, 'utf8'));
-    assert.equal(cases.length, 35);
+test('private section renderer rejects an embedded frontmatter suffix or invalid section boundaries', () => {
+  const input = {
+    frontmatter: { kind: 'plain', existing: '', generated: '---\n---\n' },
+    preamble: 'Personal note', boundaryLineEnding: '\r\n',
+    existing: [], incoming: [{ key: 0, heading: '## Activity', body: 'New section' }],
+  };
+  for (const generatedScopedSections of [
+    { ...input, frontmatter: { ...input.frontmatter, existing: 'wrong suffix' } },
+    { ...input, boundaryLineEnding: '' },
+    { ...input, incoming: [{ key: -1, heading: '## Activity', body: '' }] },
+  ]) {
+    const result = run([probe, { version: 1, generatedScopedSections }].map(line).join(''));
+    assert.equal(result.status, 2);
+    assert.equal(result.stderr, failure);
+    assert.equal(result.stdout.trimEnd().split('\n').length, 1);
+  }
+});
+
+for (const [role, oracle, count] of [
+  ['generatedScopedFrontmatter', process.env.HEALTHMD_SCOPED_FRONTMATTER_ORACLE, 35],
+  ['generatedScopedSections', process.env.HEALTHMD_SCOPED_SECTIONS_ORACLE, 30],
+]) {
+  test('packed runner matches native scoped note oracle for ' + role, { skip: !oracle }, () => {
+    const cases = JSON.parse(readFileSync(oracle, 'utf8'));
+    assert.equal(cases.length, count);
     assert.equal(new Set(cases.map(entry => entry.id)).size, cases.length);
-    for (const { id, request: generatedScopedFrontmatter, expected } of cases) {
-      const result = run([probe, { version: 1, generatedScopedFrontmatter }].map(line).join(''));
+    for (const { id, request, expected } of cases) {
+      const result = run([probe, { version: 1, [role]: request }].map(line).join(''));
       assert.equal(result.status, 0, id);
       assert.equal(result.stderr, '', id);
       assert.deepEqual(result.stdout.trimEnd().split('\n').slice(1).map(JSON.parse), [
@@ -120,6 +140,7 @@ test('packed scoped frontmatter matches synthetic native profiles and personal-n
       ], id);
     }
   });
+}
 
 test('private desktop runner verifies exact native files through bounded stdin only', () => {
   for (const format of ['JSON', 'NDJSON']) {

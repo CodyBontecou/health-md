@@ -122,9 +122,11 @@ async function run() {
       await writeFrame({ receipt: renderAndroidGeneratedFileReceipt(initial.generatedFileReceipt) });
       return;
     }
-    if (Object.hasOwn(initial, 'generatedScopedFrontmatter')) {
-      const { renderScopedNoteFrontmatter } = await import('../../render/scoped-note-frontmatter.js');
-      const rendered = renderScopedNoteFrontmatter(initial.generatedScopedFrontmatter);
+    if (Object.hasOwn(initial, 'generatedScopedFrontmatter') || Object.hasOwn(initial, 'generatedScopedSections')) {
+      const { renderScopedNoteFrontmatter, renderScopedNoteSections } = await import('../../render/scoped-note-frontmatter.js');
+      const rendered = Object.hasOwn(initial, 'generatedScopedSections')
+        ? renderScopedNoteSections(initial.generatedScopedSections)
+        : renderScopedNoteFrontmatter(initial.generatedScopedFrontmatter);
       const stageBytes = Buffer.byteLength(rendered, 'utf8');
       if (stageBytes > 8 * 1024 ** 2) throw Error('scoped note exceeds merge limit');
       await writeFrame({ stageBytes, stageSha256: createHash('sha256').update(rendered).digest('hex') });

@@ -599,50 +599,69 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    fn write_scoped_oracle(variable: &str, cases: &[Value]) {
+        use std::{fs::OpenOptions, io::Write as _};
+
+        let path = std::env::var_os(variable).unwrap();
+        let mut file = OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(path)
+            .unwrap();
+        serde_json::to_writer(&mut file, cases).unwrap();
+        file.write_all(b"\n").unwrap();
+    }
+
+    const SCOPED_PROFILES: [SemanticProfile; 5] = [
+        SemanticProfile::AppleHealthDataV8,
+        SemanticProfile::AppleHealthDataV11,
+        SemanticProfile::AndroidFrozenV4,
+        SemanticProfile::AndroidAnalyticalV5,
+        SemanticProfile::AndroidSleepV6,
+    ];
+    const SCOPED_ORACLE_DATE: &str = "2026-03-08";
+    const SCOPED_ORACLE_CLOCK: &str = "America/New_York";
+
+    fn scoped_frontmatter_patch(profile: SemanticProfile) -> String {
+        let patch = match profile {
+            SemanticProfile::AndroidFrozenV4 | SemanticProfile::AndroidAnalyticalV5 => {
+                let mut record = json!({"date": SCOPED_ORACLE_DATE, "type": "health-data"});
+                if profile == SemanticProfile::AndroidAnalyticalV5 {
+                    record["schemaVersion"] = 5.into();
+                    record["schemaProfile"] = "android-analytical-v5".into();
+                }
+                prepare_scoped_android_night_note(
+                    profile,
+                    &record.to_string(),
+                    SCOPED_ORACLE_CLOCK,
+                    "---\nsteps: 42\n---\n",
+                    "",
+                    &["steps".into()],
+                    false,
+                )
+                .unwrap()
+            }
+            _ => patch(profile)
+                .split("## Activity")
+                .next()
+                .unwrap()
+                .to_owned(),
+        };
+        patch.replacen(
+            "steps: 42\n",
+            "\"true\": replacement\nsteps: 40\nsteps: 42\n",
+            1,
+        )
+    }
+
     #[test]
     #[ignore = "emits a synthetic native oracle for the private TypeScript frontend"]
     fn emit_scoped_note_frontmatter_oracle() {
-        use std::{fs::OpenOptions, io::Write as _};
-
         let mut cases = Vec::new();
-        let date = "2026-03-08";
-        let clock = "America/New_York";
-        for profile in [
-            SemanticProfile::AppleHealthDataV8,
-            SemanticProfile::AppleHealthDataV11,
-            SemanticProfile::AndroidFrozenV4,
-            SemanticProfile::AndroidAnalyticalV5,
-            SemanticProfile::AndroidSleepV6,
-        ] {
-            let patch = match profile {
-                SemanticProfile::AndroidFrozenV4 | SemanticProfile::AndroidAnalyticalV5 => {
-                    let mut record = json!({"date": date, "type": "health-data"});
-                    if profile == SemanticProfile::AndroidAnalyticalV5 {
-                        record["schemaVersion"] = 5.into();
-                        record["schemaProfile"] = "android-analytical-v5".into();
-                    }
-                    prepare_scoped_android_night_note(
-                        profile,
-                        &record.to_string(),
-                        clock,
-                        "---\nsteps: 42\n---\n",
-                        "",
-                        &["steps".into()],
-                        false,
-                    )
-                    .unwrap()
-                }
-                _ => patch(profile)
-                    .split("## Activity")
-                    .next()
-                    .unwrap()
-                    .to_owned(),
-            };
-            let patch = patch.replacen(
-                "steps: 42\n",
-                "\"true\": replacement\nsteps: 40\nsteps: 42\n",
-                1,
-            );
+        let date = SCOPED_ORACLE_DATE;
+        let clock = SCOPED_ORACLE_CLOCK;
+        for profile in SCOPED_PROFILES {
+            let patch = scoped_frontmatter_patch(profile);
             let merge = |existing| {
                 merge_scoped_daily_note_for_capture(profile, existing, &patch, date, clock, false)
             };
@@ -685,14 +704,88 @@ mod tests {
                     .is_err()
             );
         }
-        let path = std::env::var_os("HEALTHMD_SCOPED_FRONTMATTER_ORACLE").unwrap();
-        let mut file = OpenOptions::new()
-            .create_new(true)
-            .write(true)
-            .open(path)
-            .unwrap();
-        serde_json::to_writer(&mut file, &cases).unwrap();
-        file.write_all(b"\n").unwrap();
+        write_scoped_oracle("HEALTHMD_SCOPED_FRONTMATTER_ORACLE", &cases);
+    }
+
+    #[test]
+    #[ignore = "emits a synthetic native oracle for the private TypeScript section renderer"]
+    fn emit_scoped_note_sections_oracle() {
+        let mut cases = Vec::new();
+        for profile in SCOPED_PROFILES {
+            let frontmatter = scoped_frontmatter_patch(profile);
+            let merge = |existing: &str, patch: &str, inject_sections| {
+                merge_scoped_daily_note_for_capture(
+                    profile,
+                    existing,
+                    patch,
+                    SCOPED_ORACLE_DATE,
+                    SCOPED_ORACLE_CLOCK,
+                    inject_sections,
+                )
+            };
+            let normalized = merge("", &frontmatter, false).unwrap();
+            let sections = "# Incoming title is discarded\r\n### Activity\r\nfirst\r\n### Sleep\nretained replacement\n### Activity\r\nlast\r\n### Nutrition";
+            for (name, existing, incoming) in [
+                ("missing", "", sections),
+                ("no-final-newline", "Personal header", sections),
+                ("unterminated-delimiter", "---\r\nsteps: 1\r\n---", sections),
+                (
+                    "duplicate-sections",
+                    "---\nsteps: 1\n---\n# Diary\n## Activity\nold A\n## Journal\nKeep 🌊\n## Activity\nold B\n## Other\nLast note",
+                    sections,
+                ),
+                (
+                    "mixed-line-endings",
+                    "---\rnotes: |\r  preserve: value\r---\rPreamble\r# Sleep\rOld\r# Journal\rKeep",
+                    sections,
+                ),
+                (
+                    "empty-incoming-sections",
+                    "# Personal\r\n## Activity\r\nKeep current section",
+                    "",
+                ),
+            ] {
+                let patch = format!("{frontmatter}{incoming}");
+                let expected = merge(existing, &patch, true).unwrap();
+                cases.push(json!({
+                    "id": format!("{}-{name}", profile.public_profile_id()),
+                    "request": sections_oracle_request(existing, &format!("{normalized}{incoming}")),
+                    "expected": expected,
+                }));
+            }
+            let patch = format!("{frontmatter}{sections}");
+            assert!(merge("Personal journal", &patch, false).is_err());
+        }
+        write_scoped_oracle("HEALTHMD_SCOPED_SECTIONS_ORACLE", &cases);
+    }
+
+    fn sections_oracle_request(existing: &str, generated: &str) -> Value {
+        use super::super::{AppleSection, apple_parse, apple_section_level, first_line_ending};
+        use std::collections::HashMap;
+
+        let boundary = first_line_ending(existing)
+            .or_else(|| first_line_ending(generated))
+            .unwrap_or("\n");
+        let existing = apple_parse(existing, apple_section_level(existing));
+        let generated = apple_parse(generated, apple_section_level(generated));
+        let mut keys = HashMap::new();
+        let mut encode = |sections: Vec<AppleSection>| {
+            sections
+                .into_iter()
+                .map(|section| {
+                    let next = keys.len();
+                    let key = *keys.entry(section.name).or_insert(next);
+                    json!({"key": key, "heading": section.heading, "body": section.body})
+                })
+                .collect::<Vec<_>>()
+        };
+        json!({
+            "frontmatter": frontmatter_oracle_request(&existing.frontmatter, &generated.frontmatter),
+            "preamble": existing.preamble,
+            "boundaryLineEnding": boundary,
+            "existing": encode(existing.sections),
+            "incoming": encode(generated.sections),
+        })
     }
 
     fn frontmatter_oracle_request(existing: &str, generated: &str) -> Value {
