@@ -1,8 +1,8 @@
 const magic = Uint8Array.of(72, 77, 68, 68, 73, 82, 67, 84); // HMDDIRCT
 const version = 1;
 const headerBytes = 66;
-const maximumPayloadBytes = 512 * 1024;
-export const maximumDirectBinaryFrameBytes = headerBytes + maximumPayloadBytes;
+export const maximumDirectBinaryPayloadBytes = 512 * 1024;
+export const maximumDirectBinaryFrameBytes = headerBytes + maximumDirectBinaryPayloadBytes;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const hexadecimal = /^[0-9a-f]+$/;
 
@@ -53,7 +53,7 @@ async function verifyDigest(payload: Uint8Array, expected: string, sha256: Hash)
 /** Encodes the deployed inner frame. The caller owns encryption and negotiated peer limits. */
 export async function encodeDirectBinaryChunk(chunk: DirectBinaryChunk, sha256: Hash): Promise<Uint8Array> {
   const { transferId, sequence, payload, sha256: digest } = chunk;
-  if (payload.length > maximumPayloadBytes) throw new DirectBinaryFrameError('too_large');
+  if (payload.length > maximumDirectBinaryPayloadBytes) throw new DirectBinaryFrameError('too_large');
   if (transferId.length !== 36 || !uuid.test(transferId) || !Number.isInteger(sequence) ||
       sequence < 1 || sequence > 0xffff_ffff || digest.length !== 64 || !hexadecimal.test(digest)) {
     throw new DirectBinaryFrameError('invalid_chunk');

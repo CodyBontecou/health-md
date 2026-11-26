@@ -30,6 +30,26 @@ impl Receiver {
         }
     }
 
+    fn append(
+        &mut self,
+        chunk: TransferChunk,
+    ) -> Result<healthmd_protocol::models::TransferChunkAcknowledgement, ClientError> {
+        match self {
+            Self::Raw(receiver) => receiver.receive_chunk(chunk),
+            Self::File(receiver) => receiver.receive_chunk(chunk),
+        }
+    }
+
+    fn complete(
+        &mut self,
+        complete: TransferPartitionComplete,
+    ) -> Result<healthmd_protocol::models::TransferPartitionAcknowledgement, ClientError> {
+        match self {
+            Self::Raw(receiver) => receiver.commit_partition(complete),
+            Self::File(receiver) => receiver.commit_partition(complete),
+        }
+    }
+
     fn persist(&mut self, session: &TransferSession, descriptor: &TransferPartition, data: &[u8]) {
         let open = TransferOpen {
             session: session.clone(),
@@ -52,16 +72,8 @@ impl Receiver {
             transfer_id: descriptor.transfer_id,
             partition_sha256: descriptor.sha256.clone(),
         };
-        match self {
-            Self::Raw(receiver) => {
-                receiver.receive_chunk(chunk).unwrap();
-                receiver.commit_partition(complete).unwrap();
-            }
-            Self::File(receiver) => {
-                receiver.receive_chunk(chunk).unwrap();
-                receiver.commit_partition(complete).unwrap();
-            }
-        }
+        self.append(chunk).unwrap();
+        self.complete(complete).unwrap();
     }
 }
 
@@ -516,3 +528,6 @@ fn synthetic_direct_v1_partition_oracle() {
         serde_json::to_writer(output, &cases).unwrap();
     }
 }
+
+#[path = "direct_v1_partition_progress_tests.rs"]
+mod progress;
