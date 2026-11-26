@@ -3359,6 +3359,60 @@ mod tests {
     }
 
     #[test]
+    fn android_raw_snapshot_validates_the_exact_kotlin_direct_capture() {
+        let fixtures = [
+            (
+                RawSnapshotFormat::Json,
+                include_bytes!("../../../../../packages/healthmd-typescript/tests/fixtures/android-direct-raw-snapshot-v1/partial.json").as_slice(),
+                "c31e5c89c607a572310cde42e0a302a858da513e217306c225353a5b1192a830",
+            ),
+            (
+                RawSnapshotFormat::Ndjson,
+                include_bytes!("../../../../../packages/healthmd-typescript/tests/fixtures/android-direct-raw-snapshot-v1/partial.ndjson").as_slice(),
+                "c1a620646617af4bd2138064c257ebf07bc7cfc2a1f1eeb0f4e1b50bbd311a66",
+            ),
+        ];
+        let directory = TempDir::new().unwrap();
+        let artifact_path = directory.path().join("synthetic-direct-snapshot");
+        for (format, bytes, physical_sha) in fixtures {
+            let RawSnapshotFixture {
+                mut request,
+                mut accepted,
+                mut manifest,
+                ..
+            } = partial_raw_resume_fixture(
+                Utc::now().with_nanosecond(0).unwrap(),
+                Uuid::new_v4(),
+                Uuid::new_v4(),
+                Uuid::new_v4(),
+                format,
+            );
+            let ExportProduct::AndroidProviderNativeSnapshotV1 { scope, .. } = &mut request.product
+            else {
+                unreachable!("expected a raw export request");
+            };
+            *scope = RawSnapshotScope::SelectedRecordTypes {
+                selected_metric_ids: vec!["steps".into(), "weight".into()],
+            };
+            accepted.request_fingerprint = v2::request_fingerprint(&request).unwrap();
+            assert_eq!(sha256_hex(bytes), physical_sha);
+            manifest.byte_count = u64::try_from(bytes.len()).unwrap();
+            manifest.sha256 = physical_sha.into();
+            manifest.logical_checksum_sha256 =
+                Some("3179e6a82aaed32a543e10c08e4f16144499a3bcdd3dc9e8276396a8a269ac47".into());
+
+            fs::write(&artifact_path, bytes).unwrap();
+            validate_android_snapshot(&artifact_path, &manifest, &request, &accepted, None)
+                .expect("native Kotlin snapshot must match the retained Direct request");
+            accepted.resolved_range.end_date = "2026-07-02".into();
+            assert!(
+                validate_android_snapshot(&artifact_path, &manifest, &request, &accepted, None)
+                    .is_err()
+            );
+        }
+    }
+
+    #[test]
     fn android_raw_snapshot_transfer_is_durable_and_validated() {
         for format in [RawSnapshotFormat::Json, RawSnapshotFormat::Ndjson] {
             exercise_android_raw_snapshot_transfer(format);

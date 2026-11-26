@@ -191,3 +191,34 @@ test('manifest reports account for exact wire counts even when several report ke
     }
   }
 });
+
+test('matches the exact Kotlin Direct capture for its retained selected day', async () => {
+  const logicalSha256 = '3179e6a82aaed32a543e10c08e4f16144499a3bcdd3dc9e8276396a8a269ac47';
+  const binding = {
+    providerId: 'health_connect',
+    scope: 'SELECTED_RECORD_TYPES',
+    selectedMetricIds: ['steps', 'weight'],
+    includeExerciseRoutes: false,
+    timeZoneId: 'UTC',
+    startDate: '2026-07-01',
+    endDate: '2026-07-01',
+    snapshotStatus: 'PARTIAL',
+    logicalSha256,
+    calendarDateAtSecond(second, zone) {
+      assert.equal(zone, 'UTC');
+      if (second >= 1782864000n && second < 1782950400n) return '2026-07-01';
+      return undefined;
+    },
+  };
+  for (const [format, verify, artifactSha256] of [
+    ['json', verifyAndroidRawSnapshotV1Json, 'c31e5c89c607a572310cde42e0a302a858da513e217306c225353a5b1192a830'],
+    ['ndjson', verifyAndroidRawSnapshotV1Ndjson, 'c1a620646617af4bd2138064c257ebf07bc7cfc2a1f1eeb0f4e1b50bbd311a66'],
+  ]) {
+    const capture = readFileSync(new URL(`./fixtures/android-direct-raw-snapshot-v1/partial.${format}`, import.meta.url));
+    const port = hashPort();
+    assert.deepEqual(await verify([capture], port, options, artifactSha256, binding), { artifactSha256, logicalSha256 });
+    await assert.rejects(verify([capture], port, options, artifactSha256,
+      { ...binding, endDate: '2026-07-02' }), /request_binding/);
+    assert.equal(port.open, 0);
+  }
+});
