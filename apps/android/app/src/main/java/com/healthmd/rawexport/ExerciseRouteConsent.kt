@@ -1,5 +1,6 @@
 package com.healthmd.rawexport
 
+import android.content.Context
 import androidx.health.connect.client.records.ExerciseRoute
 import androidx.health.connect.client.records.ExerciseRouteResult
 import androidx.health.connect.client.records.ExerciseSessionRecord
@@ -141,6 +142,7 @@ internal suspend fun emitExerciseSessionsWithRouteConsent(
     gateway: ExerciseRouteConsentGateway,
     readPage: suspend (pageToken: String?) -> Pair<List<ExerciseSessionRecord>, String?>,
     mapper: (ExerciseSessionRecord) -> RawRecord,
+    observationContext: Context? = null,
     emitRecord: suspend (RawRecord) -> Unit,
 ): Long {
     val interactive = currentCoroutineContext().allowsInteractiveRouteConsent()
@@ -207,7 +209,7 @@ internal suspend fun emitExerciseSessionsWithRouteConsent(
         currentCoroutineContext().ensureActive()
         for (native in records) {
             val mapped = mapper(native)
-            if (!mapped.isInHalfOpenRange(request, RawRangeBehavior.OVERLAP)) continue
+            if (!mapped.isInHalfOpenRange(request, RawRangeBehavior.OVERLAP, observationContext)) continue
             val route = granted[native.metadata.id]
             val merged = if (route != null && native.exerciseRouteResult is ExerciseRouteResult.ConsentRequired) {
                 try {

@@ -10,7 +10,9 @@ import com.healthmd.domain.model.ExportResult
 import com.healthmd.domain.model.ExportPreview
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.rawexport.ExportMode
+import com.healthmd.rawexport.RawInstant
 import com.healthmd.rawexport.RawProviderTypeDefinition
+import com.healthmd.rawexport.RawRangeBehavior
 import com.healthmd.rawexport.RawSnapshotRequest
 import com.healthmd.rawexport.RawSnapshotScope
 import com.healthmd.rawexport.RawSnapshotStatus
@@ -37,7 +39,8 @@ internal object ScheduledProfileRefreshShadow {
         RAW_PROVIDER_AGGREGATE("raw-provider-aggregate"), RAW_RANGE_AGGREGATE("raw-range-aggregate"),
         RAW_PROVIDER_SELECTION("raw-provider-selection"), RAW_PREVIEW("raw-preview-summary"),
         RAW_PREVIEW_BYTES("raw-preview-bytes"), RAW_MANIFEST_STATUS("raw-manifest-status"),
-        RAW_REPORT_NORMALIZATION("raw-report-normalization"), RAW_PROVIDER_TERMINATION("raw-provider-termination");
+        RAW_REPORT_NORMALIZATION("raw-report-normalization"), RAW_PROVIDER_TERMINATION("raw-provider-termination"),
+        RAW_RANGE_ADMISSION("raw-range-admission");
 
         val comparing = AtomicBoolean()
     }
@@ -426,6 +429,24 @@ internal object ScheduledProfileRefreshShadow {
             if (events.size > 256) return@submit null
             val request = JSONArray().put("android-raw-provider-termination").put(JSONArray(events)).put(end)
             request to JSONArray().put(disposition).put(terminal?.name ?: JSONObject.NULL)
+        }
+    }
+
+    internal fun observeRawRangeAdmission(
+        context: Context,
+        request: RawSnapshotRequest,
+        behavior: RawRangeBehavior,
+        start: RawInstant?,
+        end: RawInstant?,
+        admitted: Boolean,
+    ) {
+        submit(context, Phase.RAW_RANGE_ADMISSION) {
+            fun encode(instant: RawInstant?): Any = instant?.let {
+                JSONArray().put(it.epochSecondExact).put(it.nano)
+            } ?: JSONObject.NULL
+            val frame = JSONArray().put("android-raw-range-admission").put(behavior.name)
+                .put(encode(request.startTime)).put(encode(request.endTime)).put(encode(start)).put(encode(end))
+            frame to JSONArray().put(admitted)
         }
     }
 

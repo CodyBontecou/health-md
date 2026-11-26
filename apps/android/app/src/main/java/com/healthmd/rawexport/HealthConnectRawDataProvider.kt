@@ -254,6 +254,7 @@ class HealthConnectRawDataProvider(
                     response.records to response.pageToken
                 },
                 mapper = { native -> requireNotNull(exerciseDescriptor.mapper).invoke(native) },
+                observationContext = context,
                 emitRecord = emitRecord,
             )
         }
@@ -280,7 +281,7 @@ class HealthConnectRawDataProvider(
             // The provider query is permitted to be broader. Enforce v1 half-open semantics page by page.
             for (native in response.records) {
                 val mapped = descriptor.mapper?.invoke(native) ?: error("mapper_missing:${descriptor.wireType}")
-                if (!mapped.isInHalfOpenRange(request, descriptor.rangeBehavior)) continue
+                if (!mapped.isInHalfOpenRange(request, descriptor.rangeBehavior, context)) continue
                 val privacyFiltered = if (!request.includeExerciseRoutes && descriptor.wireType == "exercise_session") {
                     mapped.copy(fields = kotlinx.serialization.json.JsonObject(mapped.fields - "route"), hash = "")
                         .withCanonicalIdentityAndHash()

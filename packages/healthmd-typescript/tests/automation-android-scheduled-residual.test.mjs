@@ -74,6 +74,11 @@ assert.equal(createHash('sha256').update(rawTerminationFixture).digest('hex'), '
 const { cases: rawTerminationCases } = JSON.parse(rawTerminationFixture);
 assert.equal(rawTerminationCases.length, 150);
 
+const rawAdmissionFixture = readFileSync(new URL('./fixtures/automation-android-raw-range-admission-native-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(rawAdmissionFixture).digest('hex'), '5c458191987bb2a31f6934680ae9df7ae2a5f75178873073b262a7e33ec933cb');
+const { cases: rawAdmissionCases } = JSON.parse(rawAdmissionFixture);
+assert.equal(rawAdmissionCases.length, 155);
+
 function compare(request) {
   return JSON.parse(compareAutomationComposerDraft(JSON.stringify(request)));
 }
@@ -336,4 +341,27 @@ test('raw stream comparison admits event kinds and bounded traces only', () => {
   assert.throws(() => compare([tag, ['raw-record-body'], 'closed']));
   assert.throws(() => compare([tag, Array(257).fill('item'), 'closed']));
   assert.throws(() => compare([tag, [], 'another-end']));
+});
+
+test('raw range admission matches native points and intervals across exact signed seconds', () => {
+  for (const [name, request, expected] of rawAdmissionCases) {
+    assert.deepEqual(compare(request), expected, name);
+  }
+});
+
+test('raw range frames reject rounded timestamps, invalid nanoseconds and malformed records', () => {
+  const tag = 'android-raw-range-admission';
+  const lower = ['9007199254740993', 4];
+  const upper = ['9007199254740994', 4];
+  const frame = [tag, 'INSTANT', lower, upper, lower, null];
+  assert.deepEqual(compare(frame), [true]);
+  for (const [index, value] of [
+    [2, [9007199254740994, 4]], [2, ['-0', 4]], [3, lower], [4, null],
+    [4, ['9223372036854775808', 0]], [4, ['9007199254740993', 1000000000]], [5, upper],
+  ]) {
+    const invalid = [...frame];
+    invalid[index] = value;
+    assert.throws(() => compare(invalid));
+  }
+  assert.throws(() => compare([tag, 'OVERLAP', lower, upper, lower, null]));
 });

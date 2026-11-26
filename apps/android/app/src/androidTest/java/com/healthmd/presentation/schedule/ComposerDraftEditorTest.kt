@@ -69,12 +69,14 @@ import com.healthmd.rawexport.RawIssue
 import com.healthmd.rawexport.RawProviderCapabilities
 import com.healthmd.rawexport.RawProviderTypeDefinition
 import com.healthmd.rawexport.RawRangeBehavior
+import com.healthmd.rawexport.RawRecord
 import com.healthmd.rawexport.RawSnapshotExportOrchestrator
 import com.healthmd.rawexport.RawSnapshotRequest
 import com.healthmd.rawexport.RawSnapshotScope
 import com.healthmd.rawexport.RawSnapshotStatus
 import com.healthmd.rawexport.RawTypeReport
 import com.healthmd.rawexport.RawTypeStatus
+import com.healthmd.rawexport.isInHalfOpenRange
 import com.healthmd.sharedsetup.SharedSetupInstrumentationEntryPoint
 import com.healthmd.testing.TestMode
 import dagger.hilt.android.EntryPointAccessors
@@ -91,6 +93,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -867,6 +870,42 @@ class ComposerDraftEditorTest {
                         artifact?.let { File(it.finalLocation).delete() }
                     }
                 }
+            }
+        }
+    }
+
+    @Test fun rawRangeAdmissionMatchesHermesAtExactTimeBoundaries() {
+        assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW && BuildConfig.FLAVOR == "fdroid")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals("com.healthmd.android.e2e", context.packageName)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(TestMode.EXTRA_ENABLED, true)
+            putExtra(TestMode.KEY_HAS_COMPLETED_ONBOARDING, true)
+            putExtra(TestMode.KEY_HEALTH_AUTHORIZED, false)
+        }
+        ActivityScenario.launch<MainActivity>(intent).use {
+            assertTrue(TestMode.isActive)
+            assertFalse(TestMode.healthAuthorized)
+            val seconds = 9_007_199_254_740_993L
+            val lower = RawInstant(seconds, 10)
+            val upper = RawInstant(seconds + 1, 5)
+            val request = RawSnapshotRequest(RawExportFormat.JSON, RawSnapshotScope.ALL_AUTHORIZED_SUPPORTED_DATA, lower, upper)
+            fun record(start: RawInstant?, end: RawInstant? = null) =
+                RawRecord("synthetic", "fixture", startTime = start, endTime = end, fields = JsonObject(emptyMap()), hash = "")
+            val cases = listOf(
+                Triple(RawRangeBehavior.INSTANT, record(RawInstant(seconds, 9)), false),
+                Triple(RawRangeBehavior.INSTANT, record(lower), true),
+                Triple(RawRangeBehavior.INSTANT, record(upper), false),
+                Triple(RawRangeBehavior.OVERLAP, record(RawInstant(seconds - 1, 0), lower), false),
+                Triple(RawRangeBehavior.OVERLAP, record(RawInstant(seconds - 1, 0), RawInstant(seconds, 11)), true),
+                Triple(RawRangeBehavior.OVERLAP, record(upper, RawInstant(seconds + 2, 0)), false),
+                Triple(RawRangeBehavior.UNBOUNDED_NON_TEMPORAL, record(null), true),
+            )
+            for ((behavior, row, expected) in cases) {
+                val phase = "raw-range-admission:"
+                val prior = outcomes(phase).size
+                assertEquals(expected, row.isInHalfOpenRange(request, behavior, context))
+                awaitMatchAfter(prior, phase)
             }
         }
     }
