@@ -3346,6 +3346,263 @@ async fn synthetic_refused_raw_before_publication_keeps_native_commit() {
     .await;
 }
 
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a sealed TypeScript runner and synthetic localhost peer"]
+async fn synthetic_private_raw_cold_finalize_and_ack_replay_preserve_publication() {
+    for format in [v2::RawSnapshotFormat::Json, v2::RawSnapshotFormat::Ndjson] {
+        check_private_raw_cold_finalize(format).await;
+    }
+}
+
+#[cfg(unix)]
+#[allow(clippy::too_many_lines)]
+async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat) {
+    use healthmd_protocol::transfer::sha256_hex;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use tokio::sync::mpsc::error::TryRecvError;
+    use v2::TransferDispositionKind::{AlreadyCommitted, Needed};
+
+    let temporary = TempDir::new().unwrap();
+    let credentials = MemoryCredentials::default();
+    let client = test_client_with_credentials(&temporary, credentials.clone());
+    let owner = client.identity.installation_id;
+    let now = Utc::now().with_nanosecond(0).unwrap();
+    let trust = FakeMobileTrust {
+        installation_id: SwiftUuid(Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abced)),
+        display_name: "Synthetic Android source".into(),
+        reconnect_secret: vec![0xa7; 32],
+    };
+    let mut trusted = TrustState::empty(owner);
+    trusted
+        .save_client(TrustedClient {
+            installation_id: trust.installation_id,
+            display_name: trust.display_name.clone(),
+            platform: Some(PeerPlatform::Android),
+            reconnect_secret: trust.reconnect_secret.clone(),
+            paired_at: now,
+            last_connected_at: now,
+            wake: None,
+        })
+        .unwrap();
+    client.trust_store.save(&trusted).await.unwrap();
+
+    let (job_id, filename, expected_status) = match format {
+        v2::RawSnapshotFormat::Json => (
+            Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcee),
+            "android-raw-snapshot.json",
+            "success",
+        ),
+        v2::RawSnapshotFormat::Ndjson => (
+            Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcf3),
+            "android-raw-snapshot.ndjson",
+            "partial_success",
+        ),
+    };
+    let build_fixture = match format {
+        v2::RawSnapshotFormat::Json => raw_snapshot_fixture_with_format,
+        v2::RawSnapshotFormat::Ndjson => partial_raw_resume_fixture,
+    };
+    let fixture = build_fixture(now, trust.installation_id.0, owner.0, job_id, format);
+    let request = &fixture.request;
+    let session = &fixture.session;
+    let cut = fixture.snapshot.len() / 2;
+    let (first_bytes, last_bytes) = fixture.snapshot.split_at(cut);
+    let first = v2::TransferPartition {
+        byte_count: cut as u64,
+        sha256: sha256_hex(first_bytes),
+        ..fixture.partition
+    };
+    let last = v2::TransferPartition {
+        index: 1,
+        artifact_offset: cut as u64,
+        transfer_id: Uuid::new_v4(),
+        byte_count: last_bytes.len() as u64,
+        sha256: sha256_hex(last_bytes),
+        previous_sha256: Some(first.sha256.clone()),
+        ..first.clone()
+    };
+    let finalize = v2::TransferFinalize {
+        total_partitions: 2,
+        final_partition_sha256: Some(last.sha256.clone()),
+        ..fixture.finalize
+    };
+    let artifact = client
+        .layout
+        .v2_response_spools_dir()
+        .join(job_id.to_string())
+        .join(filename);
+    let spool = client
+        .layout
+        .v2_artifact_spools_dir()
+        .join(job_id.to_string());
+    let paths = [
+        spool.join("partition-00000000.bin"),
+        spool.join("partition-00000001.bin"),
+    ];
+
+    let (listener, stream, port) = bind_synthetic_android_listener().await;
+    let initial = SYNTHETIC_RESUME_LISTENER.scope(
+        std::cell::RefCell::new(Some(listener)),
+        client.export_android(
+            request.clone(),
+            None,
+            Some(trust.installation_id.0),
+            port,
+            Duration::from_secs(8),
+        ),
+    );
+    let send_partitions = async {
+        let mut channel = android_raw_export_peer(stream, owner, &trust, request).await;
+        open_android_raw_session(&mut channel, &fixture.accepted, session, &fixture.manifest).await;
+        for (partition, bytes) in [(&first, first_bytes), (&last, last_bytes)] {
+            offer_android_raw_partition(&mut channel, session, partition, Needed).await;
+            send_android_raw_partition_chunks(&mut channel, session, partition, bytes).await;
+        }
+    };
+    let (initial, ()) = tokio::time::timeout(Duration::from_secs(12), async {
+        tokio::join!(initial, send_partitions)
+    })
+    .await
+    .unwrap();
+    assert!(matches!(initial, Err(ClientError::ExportPaused(id)) if id == job_id));
+    let paused = client.v2_job_record(job_id).unwrap();
+    assert_eq!(paused.state, JobState::Paused);
+    assert_eq!(paused.committed_partitions, 2);
+    assert_eq!(paused.committed_bytes, fixture.manifest.byte_count);
+    assert!(paused.response_artifact.is_none());
+    assert!(!artifact.try_exists().unwrap());
+    let partition_metadata =
+        std::array::from_fn::<_, 2, _>(|i| fs::symlink_metadata(&paths[i]).unwrap());
+    drop(client);
+
+    let launches = Arc::new(AtomicUsize::new(0));
+    let pinned_runner = || {
+        let mut runner = private_direct_test_runner();
+        runner.events = Some(TestRunnerEvents {
+            launches: Arc::clone(&launches),
+            idle_after_chunk: Arc::new(tokio::sync::Notify::new()),
+            require_partial: false,
+        });
+        runner
+    };
+    let planner = pinned_runner();
+    let (observer, mut comparison) = tokio::sync::mpsc::channel(1);
+    let native_ack = v2::Message::TransferFinalAcknowledgement(v2::TransferFinalAcknowledgement {
+        session_id: session.session_id,
+        job_id,
+        accepted: true,
+        total_partitions: 2,
+        total_bytes: fixture.manifest.byte_count,
+        final_partition_sha256: Some(last.sha256.clone()),
+        response_byte_count: Some(fixture.manifest.byte_count),
+        response_sha256: Some(fixture.manifest.sha256.clone()),
+        message: Some("Android export validated and committed.".into()),
+    });
+
+    let mut published = None;
+    for confirm in [false, true] {
+        let client = test_client_with_credentials(&temporary, credentials.clone())
+            .with_private_android_runner(
+                pinned_runner().with_synthetic_raw_prepublication_comparison(observer.clone()),
+            );
+        assert_eq!(client.identity.installation_id, owner);
+        let (listener, stream, port) = bind_synthetic_android_listener().await;
+        let resume = SYNTHETIC_RESUME_LISTENER.scope(
+            std::cell::RefCell::new(Some(listener)),
+            client.resume_android_with_private_recovery(
+                &planner,
+                job_id,
+                Some(trust.installation_id.0),
+                port,
+                Duration::from_secs(20),
+            ),
+        );
+        let peer = async {
+            let mut channel = android_raw_export_peer(stream, owner, &trust, request).await;
+            open_android_raw_session(&mut channel, &fixture.accepted, session, &fixture.manifest)
+                .await;
+            for ((partition, bytes), (path, before)) in [(&first, first_bytes), (&last, last_bytes)]
+                .into_iter()
+                .zip(paths.iter().zip(&partition_metadata))
+            {
+                offer_android_raw_partition(&mut channel, session, partition, AlreadyCommitted)
+                    .await;
+                assert_unchanged_android_resume_artifact(path, bytes, before);
+            }
+            let before_finalize = client.v2_job_record(job_id).unwrap();
+            assert_eq!(
+                before_finalize.state,
+                if confirm {
+                    JobState::AwaitingPeerAcknowledgement
+                } else {
+                    JobState::Preparing
+                }
+            );
+            if let Some((previous, metadata)) = &published {
+                assert_eq!(&before_finalize.response_artifact, previous);
+                assert_unchanged_android_resume_artifact(&artifact, &fixture.snapshot, metadata);
+            } else {
+                assert!(before_finalize.response_artifact.is_none());
+                assert!(!artifact.try_exists().unwrap());
+            }
+            assert_eq!(comparison.try_recv(), Err(TryRecvError::Empty));
+            channel
+                .send_v2(&v2::Envelope::new(v2::Message::TransferFinalize(
+                    finalize.clone(),
+                )))
+                .await
+                .unwrap();
+            assert_eq!(channel.receive_v2().await.unwrap().message, native_ack);
+            if confirm {
+                assert_eq!(comparison.try_recv(), Err(TryRecvError::Empty));
+                channel
+                    .send_v2(&v2::Envelope::new(v2::Message::CompletionConfirmed(
+                        v2::JobPayload { job_id },
+                    )))
+                    .await
+                    .unwrap();
+            } else {
+                assert_eq!(
+                    comparison.try_recv(),
+                    Ok(super::SyntheticRawSnapshotComparison::Matched)
+                );
+                assert_eq!(comparison.try_recv(), Err(TryRecvError::Empty));
+            }
+        };
+        let (result, ()) = tokio::time::timeout(Duration::from_secs(30), async {
+            tokio::join!(resume, peer)
+        })
+        .await
+        .unwrap();
+        let durable = client.v2_job_record(job_id).unwrap();
+        let descriptor = durable.response_artifact.as_ref().unwrap();
+        assert_eq!(descriptor.status, expected_status);
+        assert_eq!(descriptor.sha256, fixture.manifest.sha256);
+        assert_eq!(descriptor.byte_count, fixture.manifest.byte_count);
+        if let Some((previous, metadata)) = &published {
+            let result = result.unwrap();
+            assert_eq!(result.port, port);
+            assert_eq!(result.receipt.path, artifact);
+            assert_eq!(result.receipt.status, expected_status);
+            assert_eq!(&durable.response_artifact, previous);
+            assert_eq!(durable.state, JobState::Completed);
+            assert!(!spool.try_exists().unwrap());
+            assert_unchanged_android_resume_artifact(&artifact, &fixture.snapshot, metadata);
+            assert_eq!(launches.load(Ordering::Relaxed), 5);
+        } else {
+            assert!(matches!(result, Err(ClientError::ExportPaused(id)) if id == job_id));
+            assert_eq!(durable.state, JobState::AwaitingPeerAcknowledgement);
+            assert_eq!(fs::read(&artifact).unwrap(), fixture.snapshot);
+            assert_eq!(launches.load(Ordering::Relaxed), 3);
+            published = Some((
+                durable.response_artifact,
+                fs::symlink_metadata(&artifact).unwrap(),
+            ));
+        }
+    }
+}
+
 async fn check_synthetic_private_raw_resume(
     format: v2::RawSnapshotFormat,
     shape: RawResumeFixture,

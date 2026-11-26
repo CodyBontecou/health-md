@@ -785,7 +785,9 @@ impl V2ArtifactReceiver {
             .v2_response_spools_dir()
             .join(journal.request.job_id.to_string())
             .join(filename);
-        if record.state != JobState::Transferring
+        // Reopening a durable journal moves the job back to Preparing, even
+        // when all retained partitions are already complete.
+        if !matches!(record.state, JobState::Preparing | JobState::Transferring)
             || record.committed_partitions != finalize.total_partitions
             || record.committed_bytes != finalize.total_bytes
             || record.response_artifact.is_some()
