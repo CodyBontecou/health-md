@@ -11,8 +11,8 @@ use tokio::net::TcpSocket;
 use super::{installed_preview_rollback::PreviewRollback, *};
 use crate::{
     direct::android_runner::{
-        SYNTHETIC_CROSSED_GENERATED_PRECOMMIT, SYNTHETIC_FINALIZATION_INVENTORY_READS,
-        SYNTHETIC_GENERATED_COMMIT_COUNTS,
+        SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS, SYNTHETIC_CROSSED_GENERATED_PRECOMMIT,
+        SYNTHETIC_FINALIZATION_INVENTORY_READS, SYNTHETIC_GENERATED_COMMIT_COUNTS,
     },
     v2_receiver::SYNTHETIC_GENERATED_FILE_CUT,
 };
@@ -73,6 +73,22 @@ async fn installed_android_generated_sender_resumes_after_preview_rollback() {
         )),
     ))
     .await;
+}
+
+#[tokio::test]
+#[ignore = "requires the signed synthetic Android sender, compared candidate, and legacy preview slot"]
+async fn installed_android_generated_sender_rolls_back_after_compared_install() {
+    SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS
+        .scope(Cell::new(0), async {
+            Box::pin(check_installed_generated_recovery(
+                RecoveryScenario::PrivateRollback(PreviewRollback::read(
+                    "HEALTHMD_INSTALLED_ANDROID_GENERATED_ROLLBACK",
+                )),
+            ))
+            .await;
+            assert_eq!(SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS.with(Cell::get), 1);
+        })
+        .await;
 }
 
 #[tokio::test]
@@ -255,6 +271,10 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     }
 
     if let Some(rollback) = rollback {
+        if let Ok(count) = SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS.try_with(Cell::get) {
+            assert_eq!(count, 1);
+            mark(&root, "candidate-comparisons", &count.to_string());
+        }
         mark(&root, "preview-before", &rollback.candidate.archive_sha256);
     }
     drop(runner);

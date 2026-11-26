@@ -145,6 +145,7 @@ tokio::task_local! {
     pub(super) static SYNTHETIC_GENERATED_COMMIT_COUNTS: std::cell::Cell<(usize, usize)>;
     pub(super) static SYNTHETIC_CROSSED_GENERATED_COMMIT_REPLAY: std::cell::Cell<bool>;
     pub(super) static SYNTHETIC_CROSSED_GENERATED_PRECOMMIT: std::cell::Cell<bool>;
+    pub(super) static SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS: std::cell::Cell<usize>;
 }
 
 impl PrivateAndroidRunner {
@@ -992,6 +993,9 @@ async fn compare_generated_commit(io: &mut RunnerIo, facts: Value) -> Result<(),
     if read_frame::<Value>(&mut io.output).await? != expected {
         return Err(ClientError::UnexpectedMessage);
     }
+    #[cfg(test)]
+    let _ = SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS
+        .try_with(|accepted| accepted.set(accepted.get() + 1));
     Ok(())
 }
 
