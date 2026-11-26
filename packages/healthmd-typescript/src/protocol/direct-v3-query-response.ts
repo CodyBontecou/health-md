@@ -55,6 +55,12 @@ const bounded = (value: JsonValue | undefined, maximum: number, check: Check) =>
 const optional = (value: JsonValue | undefined, check: Check) => value === undefined || check(value);
 const nullable = (check: Check): Check => value => value.kind === 'null' || check(value);
 const object = (value: JsonValue) => value.kind === 'object';
+const string = (value: JsonValue) => value.kind === 'string';
+const number = (value: JsonValue) => value.kind === 'number';
+const strings = (value: JsonValue | undefined) => bounded(value, Infinity, nonempty);
+const oneOf = (value: JsonValue | undefined, choices: readonly string[]) => choices.includes(text(value) ?? '');
+const allFields = (row: Fields, keys: readonly string[], check: (value: JsonValue | undefined) => boolean) =>
+  keys.every(key => check(row.get(key)));
 const statuses = new Set([
   'available', 'complete_empty', 'partial', 'failed', 'unsupported', 'skipped', 'cancelled', 'not_requested',
   'legacy_unavailable', 'redacted', 'not_synchronized',
@@ -157,12 +163,95 @@ function metric(value: JsonValue) {
     bounded(row.get('evidence'), Infinity, evidence) && bounded(row.get('limitations'), 64, limitation);
 }
 
-const itemKinds = new Set(['metric', 'comparison', 'workout', 'sleep_session', 'workout_sleep_alignment', 'evidence']);
-function itemDiscriminator(value: JsonValue) {
+function aggregation(value: JsonValue) {
+  const row = shape(value, ['metric_id', 'kind'], ['expected_unit']);
+  return row !== undefined && nonempty(row.get('metric_id')) &&
+    oneOf(row.get('kind'), ['sum', 'average', 'minimum', 'maximum', 'latest', 'count', 'duration_sum']) &&
+    optional(row.get('expected_unit'), string);
+}
+
+function comparison(value: JsonValue) {
+  const values = ['first_value', 'second_value', 'absolute_change'];
+  const row = shape(value, ['metric_id', 'aggregation', 'first_range', 'second_range', 'direction', 'coverage',
+    'evidence', 'limitations'], [...values, 'percent_change']);
+  return row !== undefined && nonempty(row.get('metric_id')) && aggregation(row.get('aggregation')!) &&
+    dateRange(row.get('first_range')!) && dateRange(row.get('second_range')!) &&
+    oneOf(row.get('direction'), ['increased', 'decreased', 'unchanged', 'not_comparable']) &&
+    coverage(row.get('coverage')) && allFields(row, values, value => optional(value, nullable(typedValue))) &&
+    optional(row.get('percent_change'), nullable(number)) &&
+    bounded(row.get('evidence'), Infinity, evidence) && bounded(row.get('limitations'), 64, limitation);
+}
+
+function workout(value: JsonValue) {
+  const labels = ['workout_id', 'activity', 'start', 'end'];
+  const row = shape(value, [...labels, 'details', 'evidence_ids']);
+  const details = fields(row?.get('details'));
+  return row !== undefined && allFields(row, labels, nonempty) && details !== undefined &&
+    [...details.values()].every(value => typedValue(value)) && strings(row.get('evidence_ids'));
+}
+
+function sleepPhysiology(value: JsonValue) {
+  const sampleTimes = ['first_sample_at', 'last_sample_at'];
+  const row = shape(value, ['metric_id', 'status', 'sample_count', 'observed_owner_dates', 'evidence'], sampleTimes);
+  return row !== undefined && nonempty(row.get('metric_id')) && status(row.get('status')) &&
+    count(row.get('sample_count')) !== undefined && allFields(row, sampleTimes, value => optional(value, nullable(string))) &&
+    strings(row.get('observed_owner_dates')) && bounded(row.get('evidence'), Infinity, evidence);
+}
+
+function sleepWindow(value: JsonValue) {
+  const row = shape(value, ['duration_seconds'], ['start_offset_seconds']);
+  return row !== undefined && number(row.get('duration_seconds')!) && optional(row.get('start_offset_seconds'), number);
+}
+
+function sleepSession(value: JsonValue) {
+  const labels = ['session_id', 'owner_date', 'start', 'end', 'local_start', 'local_end', 'calendar_timezone',
+    'analysis_start', 'analysis_end'];
+  const durations = ['elapsed_duration_seconds', 'observed_duration_seconds', 'untracked_duration_seconds',
+    'asleep_duration_seconds', 'awake_duration_seconds'];
+  const row = shape(value, [...labels, ...durations, 'calendar_dates', 'classification', 'completeness',
+    'stage_durations_seconds', 'physiology', 'evidence', 'limitations'], ['requested_window']);
+  const stages = fields(row?.get('stage_durations_seconds'));
+  return row !== undefined && allFields(row, labels, nonempty) &&
+    oneOf(row.get('classification'), ['overnight', 'nap', 'sleep']) &&
+    oneOf(row.get('completeness'), ['complete', 'partial', 'truncated_at_start', 'truncated_at_end',
+      'truncated_at_both', 'aggregated', 'outside_session']) &&
+    strings(row.get('calendar_dates')) && allFields(row, durations, value => value?.kind === 'number') &&
+    stages !== undefined && [...stages.values()].every(number) &&
+    optional(row.get('requested_window'), nullable(sleepWindow)) &&
+    bounded(row.get('physiology'), Infinity, sleepPhysiology) &&
+    bounded(row.get('evidence'), Infinity, evidence) && bounded(row.get('limitations'), 64, limitation);
+}
+
+function alignment(value: JsonValue) {
+  const sleep = ['preceding_sleep', 'following_sleep'];
+  const offsets = ['seconds_from_preceding_sleep', 'seconds_until_following_sleep'];
+  const row = shape(value, ['alignment_id', 'workout', 'physiology_sample_count', 'status', 'evidence', 'limitations'],
+    [...sleep, ...offsets]);
+  return row !== undefined && nonempty(row.get('alignment_id')) && workout(row.get('workout')!) &&
+    count(row.get('physiology_sample_count')) !== undefined &&
+    oneOf(row.get('status'), ['complete', 'partial', 'unavailable']) &&
+    allFields(row, sleep, value => optional(value, nullable(sleepSession))) &&
+    allFields(row, offsets, value => optional(value, nullable(number))) &&
+    bounded(row.get('evidence'), Infinity, evidence) && bounded(row.get('limitations'), 64, limitation);
+}
+
+function contextEvidence(value: JsonValue) {
+  const row = shape(value, ['reference', 'metric_ids'], ['value', 'note']);
+  return row !== undefined && evidence(row.get('reference')!) && strings(row.get('metric_ids')) &&
+    optional(row.get('value'), nullable(typedValue)) && optional(row.get('note'), string);
+}
+
+const itemValidators = new Map<string, Check>([
+  ['metric', metric], ['comparison', comparison], ['workout', workout], ['sleep_session', sleepSession],
+  ['workout_sleep_alignment', alignment], ['evidence', contextEvidence],
+]);
+function queryItem(value: JsonValue) {
   const kind = text(fields(value)?.get('type'));
-  if (kind === undefined || !itemKinds.has(kind)) return false;
+  if (kind === undefined) return false;
+  const validate = itemValidators.get(kind);
+  if (!validate) return false;
   const payload = shape(value, ['type', kind])?.get(kind);
-  return payload !== undefined && (kind === 'metric' ? metric(payload) : object(payload));
+  return payload !== undefined && validate(payload);
 }
 
 function packetCount(packet: JsonValue, items: number) {
@@ -184,7 +273,7 @@ function pageCount(response: JsonValue) {
     ['packet', 'next_cursor', 'metadata']);
   const items = array(page?.get('items'));
   if (!page || text(page.get('schema')) !== 'healthmd.query_response' || count(page.get('schema_version')) !== 1n ||
-      !items || !items.every(itemDiscriminator) || !coverage(page.get('coverage')) || !bounded(page.get('sources'), 64, source) ||
+      !items || !items.every(queryItem) || !coverage(page.get('coverage')) || !bounded(page.get('sources'), 64, source) ||
       !bounded(page.get('evidence'), Infinity, evidence) || !bounded(page.get('limitations'), 64, limitation) ||
       !optional(page.get('next_cursor'), nullable(value => value.kind === 'string')) ||
       !optional(page.get('metadata'), nullable(object))) return;
@@ -208,7 +297,7 @@ async function canonicalSize(response: JsonValue, maximum: number, yieldToHost: 
   }
 }
 
-/** Check the decrypted envelope and page bounds. Full item admission and request history remain native. */
+/** Check the decrypted envelope, typed items and page bounds before request history is applied. */
 export async function inspectDirectV3QueryReply(
   input: Uint8Array, requestId: string, maximumItems: number, maximumBytes: number,
   yieldToHost: () => Promise<void>,
