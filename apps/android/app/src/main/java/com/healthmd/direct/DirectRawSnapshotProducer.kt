@@ -9,13 +9,18 @@ import com.healthmd.rawexport.RawSnapshotStatus
 import com.healthmd.rawexport.RawSnapshotValidator
 import com.healthmd.rawexport.RawValidationOptions
 import java.io.File
+import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class DirectRawSnapshotProducer @Inject constructor(
+class DirectRawSnapshotProducer internal constructor(
     private val repositories: RawHealthRepositoryRegistry,
+    private val clock: () -> Instant,
 ) {
+    @Inject
+    constructor(repositories: RawHealthRepositoryRegistry) : this(repositories, Instant::now)
+
     /**
      * Produces a raw snapshot for the direct CLI protocol.
      *
@@ -39,6 +44,7 @@ class DirectRawSnapshotProducer @Inject constructor(
             repository = repository,
             storage = DirectRawExportStorage(File(jobDirectory, "raw")),
             spoolRoot = File(jobDirectory, "spool"),
+            clock = clock,
         ).export(request)
         require(raw.manifest.status == RawSnapshotStatus.COMPLETE || raw.manifest.status == RawSnapshotStatus.PARTIAL) {
             "The provider did not produce a completed raw snapshot."

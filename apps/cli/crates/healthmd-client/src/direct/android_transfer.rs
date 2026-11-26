@@ -16,6 +16,11 @@ use crate::{
 
 pub(super) const CANCELLATION_POLL_INTERVAL: Duration = Duration::from_millis(250);
 
+#[cfg(test)]
+tokio::task_local! {
+    pub(super) static SYNTHETIC_DROP_COMMITTED_PARTITION_ACK: Uuid;
+}
+
 pub(crate) enum AndroidTransferAction {
     Continue,
     Reply(v2::Message),
@@ -162,8 +167,18 @@ impl<'a> AndroidTransferReceiver<'a> {
                 v2::Message::TransferDisposition(self.receiver.disposition(open)?),
             ),
             v2::Message::TransferPartitionComplete(complete) if !self.final_acknowledged => {
+                let acknowledgement = self.receiver.commit_partition(&complete)?;
+                #[cfg(test)]
+                if SYNTHETIC_DROP_COMMITTED_PARTITION_ACK
+                    .try_with(|expected| *expected == job_id)
+                    .unwrap_or(false)
+                {
+                    return Err(ClientError::Connection(
+                        "synthetic partition acknowledgment drop".into(),
+                    ));
+                }
                 AndroidTransferAction::Reply(v2::Message::TransferPartitionAcknowledgement(
-                    self.receiver.commit_partition(&complete)?,
+                    acknowledgement,
                 ))
             }
             v2::Message::TransferFinalize(finalize) => {

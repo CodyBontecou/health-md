@@ -279,6 +279,10 @@ android {
     }
 
     sourceSets {
+        getByName("test").java.srcDir("src/sharedTest/java")
+        if (instrumentedTestBuildType == "e2e") {
+            getByName("androidTest").java.srcDirs("src/sharedTest/java", "src/rawDirectAndroidTest/java")
+        }
         getByName("testPlay").java.srcDir("src/playTest/java")
         getByName("testFdroid").java.srcDir("src/fdroidTest/java")
     }

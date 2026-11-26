@@ -41,6 +41,10 @@ mod private_wake;
 #[path = "direct_legacy_raw_recovery_tests.rs"]
 mod private_legacy_raw;
 
+#[cfg(unix)]
+#[path = "direct_installed_android_raw_tests.rs"]
+mod installed_android_raw;
+
 #[derive(Clone, Default)]
 struct MemoryCredentials(Arc<Mutex<MemoryCredentialState>>);
 
