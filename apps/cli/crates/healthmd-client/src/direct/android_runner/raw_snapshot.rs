@@ -109,6 +109,70 @@ impl PrivateAndroidRunner {
         self
     }
 
+    /// Compare an exact synthetic snapshot before the native receiver publishes it.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_synthetic_raw_prepublication_comparison(
+        mut self,
+        observer: mpsc::Sender<SyntheticRawSnapshotComparison>,
+    ) -> Self {
+        self.raw_snapshot_before_publication = Some(observer);
+        self
+    }
+
+    pub(super) async fn compare_synthetic_raw_before_publication(
+        &self,
+        request: &v2::ExportRequest,
+        finalize: &v2::TransferFinalize,
+        receiver: &AndroidTransferReceiver<'_>,
+        transfer_deadline: Instant,
+    ) {
+        let Some(observer) = &self.raw_snapshot_before_publication else {
+            return;
+        };
+        let Some((format, pin)) = synthetic_request_pin(request) else {
+            return;
+        };
+        let Some(deadline) = transfer_deadline.checked_sub(Duration::from_secs(2)) else {
+            return;
+        };
+        let now = Instant::now();
+        if pin.byte_count > 4096 || now >= deadline {
+            return;
+        }
+        let Ok(permit) = observer.try_reserve() else {
+            return;
+        };
+        let expected_status = if pin.receipt_status == "partial_success" {
+            "PARTIAL"
+        } else {
+            "COMPLETE"
+        };
+        let Some((binding, bytes)) =
+            receiver.raw_snapshot_before_publication(finalize, pin.filename, |manifest| {
+                manifest.provider_id.as_deref() == Some("health_connect")
+                    && manifest.sha256 == pin.sha256
+                    && manifest.byte_count == pin.byte_count
+                    && manifest.logical_checksum_sha256.as_deref() == Some(pin.logical_sha256)
+                    && manifest.snapshot_status.as_deref() == Some(expected_status)
+            })
+        else {
+            return;
+        };
+        let result = self
+            .compare_synthetic_raw_snapshot_stream(
+                bytes.as_slice(),
+                pin.byte_count,
+                format,
+                pin.sha256,
+                Some(&binding),
+                deadline.min(now + Duration::from_secs(8)),
+            )
+            .await
+            .ok();
+        permit.send(comparison_result(result.as_deref(), pin.logical_sha256));
+    }
+
     pub(super) fn observe_synthetic_raw_snapshot(
         &self,
         request: &v2::ExportRequest,
@@ -132,6 +196,7 @@ impl PrivateAndroidRunner {
         let preview = Self {
             installation: self.installation.clone(),
             raw_snapshot_comparison: None,
+            raw_snapshot_before_publication: None,
             #[cfg(test)]
             events: None,
         };
@@ -166,19 +231,23 @@ impl PrivateAndroidRunner {
                     .ok()
             }
             .await;
-            permit.send(if result.as_deref() == Some(expected_logical_sha256) {
-                SyntheticRawSnapshotComparison::Matched
-            } else {
-                SyntheticRawSnapshotComparison::Unavailable
-            });
+            permit.send(comparison_result(
+                result.as_deref(),
+                expected_logical_sha256,
+            ));
         });
     }
 }
 
-fn synthetic_receipt_pin(
-    request: &v2::ExportRequest,
-    receipt: &V2ArtifactReceipt,
-) -> Option<(RawSnapshotFormat, SnapshotPin)> {
+fn comparison_result(observed: Option<&str>, expected: &str) -> SyntheticRawSnapshotComparison {
+    if observed == Some(expected) {
+        SyntheticRawSnapshotComparison::Matched
+    } else {
+        SyntheticRawSnapshotComparison::Unavailable
+    }
+}
+
+fn synthetic_request_pin(request: &v2::ExportRequest) -> Option<(RawSnapshotFormat, SnapshotPin)> {
     let v2::ExportProduct::AndroidProviderNativeSnapshotV1 {
         provider_id,
         format,
@@ -206,8 +275,16 @@ fn synthetic_receipt_pin(
     };
     (request.source_installation_id == SOURCE
         && request.destination.is_none()
-        && provider_id == "health_connect"
-        && receipt.product_id == v2::ProductId::AndroidProviderNativeSnapshotV1
+        && provider_id == "health_connect")
+        .then_some((*format, pin))
+}
+
+fn synthetic_receipt_pin(
+    request: &v2::ExportRequest,
+    receipt: &V2ArtifactReceipt,
+) -> Option<(RawSnapshotFormat, SnapshotPin)> {
+    let (format, pin) = synthetic_request_pin(request)?;
+    (receipt.product_id == v2::ProductId::AndroidProviderNativeSnapshotV1
         && receipt.status == pin.receipt_status
         && receipt.byte_count == pin.byte_count
         && receipt.sha256 == pin.sha256
@@ -215,7 +292,7 @@ fn synthetic_receipt_pin(
         && receipt
             .path
             .ends_with(format!("{}/{}", request.job_id, pin.filename)))
-    .then_some((*format, pin))
+    .then_some((format, pin))
 }
 
 fn approved_fixture_copy(path: &std::path::Path, pin: &SnapshotPin) -> Option<std::fs::File> {

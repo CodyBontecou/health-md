@@ -66,6 +66,23 @@ impl<'a> AndroidTransferReceiver<'a> {
         self.receiver.raw_snapshot_comparison_binding(receipt)
     }
 
+    #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+    pub(super) fn raw_snapshot_before_publication(
+        &self,
+        finalize: &v2::TransferFinalize,
+        filename: &str,
+        matches_manifest: impl FnOnce(&v2::ArtifactManifest) -> bool,
+    ) -> Option<(crate::v2_receiver::RawSnapshotBinding, Vec<u8>)> {
+        if self.final_acknowledged
+            || self.cancellation_sent
+            || self.pending_cancellation().is_some()
+        {
+            return None;
+        }
+        self.receiver
+            .raw_snapshot_before_publication(finalize, filename, matches_manifest)
+    }
+
     pub(crate) fn pending_cancellation(&self) -> Option<v2::Message> {
         (!self.cancellation_sent && self.jobs.cancellation_requested(self.request.job_id))
             .then_some(v2::Message::Cancel(v2::JobPayload {

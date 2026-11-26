@@ -754,6 +754,84 @@ impl V2ArtifactReceiver {
         RawSnapshotBinding::from_admission(&journal.request, &journal.accepted, manifest)
     }
 
+    /// Read the small, admitted synthetic snapshot from durable partitions before publication.
+    /// The candidate receives a bounded copy and has no handle to native storage.
+    #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+    pub(crate) fn raw_snapshot_before_publication(
+        &self,
+        finalize: &TransferFinalize,
+        filename: &str,
+        matches_manifest: impl FnOnce(&ArtifactManifest) -> bool,
+    ) -> Option<(RawSnapshotBinding, Vec<u8>)> {
+        use cap_fs_ext::{FollowSymlinks, OpenOptionsFollowExt as _};
+        use cap_std::fs::{Dir, OpenOptions};
+        use std::os::unix::fs::MetadataExt as _;
+
+        let journal = self.journal.as_ref()?;
+        if journal.manifests.len() != 1 {
+            return None;
+        }
+        let manifest = journal.manifests.values().next()?;
+        if manifest.kind != ArtifactKind::RawSnapshot
+            || manifest.byte_count > 4096
+            || !matches_manifest(manifest)
+        {
+            return None;
+        }
+        validate_finalize(finalize, journal).ok()?;
+        let record = self.jobs.load(journal.request.job_id).ok()?;
+        let response = self
+            .layout
+            .v2_response_spools_dir()
+            .join(journal.request.job_id.to_string())
+            .join(filename);
+        if record.state != JobState::Transferring
+            || record.committed_partitions != finalize.total_partitions
+            || record.committed_bytes != finalize.total_bytes
+            || record.response_artifact.is_some()
+            || response.try_exists().ok()?
+        {
+            return None;
+        }
+        let binding =
+            RawSnapshotBinding::from_admission(&journal.request, &journal.accepted, manifest)?;
+        let mut bytes = Vec::with_capacity(usize::try_from(manifest.byte_count).ok()?);
+        let directory = self
+            .layout
+            .v2_artifact_spools_dir()
+            .join(journal.request.job_id.to_string());
+        let directory = Dir::open_ambient_dir(directory, cap_std::ambient_authority()).ok()?;
+        let mut options = OpenOptions::new();
+        options.read(true).follow(FollowSymlinks::No);
+        for partition in &journal.committed_partitions {
+            self.ensure_before_deadline().ok()?;
+            let path =
+                partition_path(&self.layout, journal.request.job_id, partition.index).ok()?;
+            let name = path.file_name()?;
+            if !directory.symlink_metadata(name).ok()?.is_file() {
+                return None;
+            }
+            let file = directory.open_with(name, &options).ok()?.into_std();
+            let metadata = file.metadata().ok()?;
+            if !metadata.is_file()
+                || metadata.nlink() != 1
+                || metadata.len() != partition.byte_count
+            {
+                return None;
+            }
+            let offset = bytes.len();
+            file.take(partition.byte_count + 1)
+                .read_to_end(&mut bytes)
+                .ok()?;
+            let chunk = &bytes[offset..];
+            if chunk.len() as u64 != partition.byte_count || sha256_hex(chunk) != partition.sha256 {
+                return None;
+            }
+        }
+        (bytes.len() as u64 == manifest.byte_count && sha256_hex(&bytes) == manifest.sha256)
+            .then_some((binding, bytes))
+    }
+
     fn finalize_raw_snapshot(
         &self,
         journal: &ReceiverJournal,

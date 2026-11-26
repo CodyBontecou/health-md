@@ -3142,15 +3142,32 @@ enum RawResumeFixture {
     Large,
 }
 
+#[derive(Clone, Copy)]
+enum RawResumeObservation {
+    Confirmed,
+    ConfirmedSaturated,
+    #[cfg(unix)]
+    BeforePublication,
+    #[cfg(unix)]
+    BeforePublicationSaturated,
+    #[cfg(unix)]
+    BeforePublicationRefused,
+}
+
+#[cfg(unix)]
+struct RawResumeComparison {
+    receiver: tokio::sync::mpsc::Receiver<super::SyntheticRawSnapshotComparison>,
+    expected: super::SyntheticRawSnapshotComparison,
+    before_publication: bool,
+    runs_candidate_before_publication: bool,
+}
+
 struct PrivateRawResume {
     planner: PrivateAndroidRunner,
     transfer: PrivateAndroidRunner,
     launches: Arc<std::sync::atomic::AtomicUsize>,
     #[cfg(unix)]
-    comparison: Option<(
-        tokio::sync::mpsc::Receiver<super::SyntheticRawSnapshotComparison>,
-        super::SyntheticRawSnapshotComparison,
-    )>,
+    comparison: Option<RawResumeComparison>,
 }
 
 #[tokio::test]
@@ -3181,7 +3198,7 @@ async fn synthetic_private_raw_resume_preserves_the_committed_frontier() {
     check_synthetic_private_raw_resume(
         v2::RawSnapshotFormat::Json,
         RawResumeFixture::AllAuthorized,
-        false,
+        RawResumeObservation::Confirmed,
     )
     .await;
 }
@@ -3192,7 +3209,7 @@ async fn synthetic_private_raw_resume_ndjson_preserves_the_committed_frontier() 
     check_synthetic_private_raw_resume(
         v2::RawSnapshotFormat::Ndjson,
         RawResumeFixture::AllAuthorized,
-        false,
+        RawResumeObservation::Confirmed,
     )
     .await;
 }
@@ -3204,7 +3221,7 @@ async fn synthetic_private_raw_resume_selected_json_preserves_the_committed_fron
     check_synthetic_private_raw_resume(
         v2::RawSnapshotFormat::Json,
         RawResumeFixture::Selected,
-        false,
+        RawResumeObservation::Confirmed,
     )
     .await;
 }
@@ -3216,7 +3233,7 @@ async fn synthetic_private_raw_resume_selected_ndjson_preserves_the_committed_fr
     check_synthetic_private_raw_resume(
         v2::RawSnapshotFormat::Ndjson,
         RawResumeFixture::Selected,
-        false,
+        RawResumeObservation::Confirmed,
     )
     .await;
 }
@@ -3228,7 +3245,7 @@ async fn synthetic_private_raw_resume_with_full_observer_preserves_native_receip
     check_synthetic_private_raw_resume(
         v2::RawSnapshotFormat::Ndjson,
         RawResumeFixture::Selected,
-        true,
+        RawResumeObservation::ConfirmedSaturated,
     )
     .await;
 }
@@ -3253,7 +3270,7 @@ async fn synthetic_private_raw_resume_partial_json_preserves_the_native_partial_
     check_synthetic_private_raw_resume(
         v2::RawSnapshotFormat::Json,
         RawResumeFixture::Partial,
-        false,
+        RawResumeObservation::Confirmed,
     )
     .await;
 }
@@ -3265,7 +3282,7 @@ async fn synthetic_private_raw_resume_partial_ndjson_preserves_the_native_partia
     check_synthetic_private_raw_resume(
         v2::RawSnapshotFormat::Ndjson,
         RawResumeFixture::Partial,
-        false,
+        RawResumeObservation::Confirmed,
     )
     .await;
 }
@@ -3276,7 +3293,55 @@ async fn synthetic_private_large_raw_resume_streams_only_the_uncommitted_partiti
     check_synthetic_private_raw_resume(
         v2::RawSnapshotFormat::Ndjson,
         RawResumeFixture::Large,
-        false,
+        RawResumeObservation::Confirmed,
+    )
+    .await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
+async fn synthetic_private_raw_before_publication_matches_complete_json() {
+    check_synthetic_private_raw_resume(
+        v2::RawSnapshotFormat::Json,
+        RawResumeFixture::AllAuthorized,
+        RawResumeObservation::BeforePublication,
+    )
+    .await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
+async fn synthetic_private_raw_before_publication_matches_partial_ndjson() {
+    check_synthetic_private_raw_resume(
+        v2::RawSnapshotFormat::Ndjson,
+        RawResumeFixture::Partial,
+        RawResumeObservation::BeforePublication,
+    )
+    .await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
+async fn synthetic_private_raw_before_publication_with_full_observer_keeps_native_commit() {
+    check_synthetic_private_raw_resume(
+        v2::RawSnapshotFormat::Ndjson,
+        RawResumeFixture::Partial,
+        RawResumeObservation::BeforePublicationSaturated,
+    )
+    .await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a sealed synthetic runner that refuses the snapshot comparison"]
+async fn synthetic_refused_raw_before_publication_keeps_native_commit() {
+    check_synthetic_private_raw_resume(
+        v2::RawSnapshotFormat::Ndjson,
+        RawResumeFixture::Partial,
+        RawResumeObservation::BeforePublicationRefused,
     )
     .await;
 }
@@ -3284,10 +3349,10 @@ async fn synthetic_private_large_raw_resume_streams_only_the_uncommitted_partiti
 async fn check_synthetic_private_raw_resume(
     format: v2::RawSnapshotFormat,
     shape: RawResumeFixture,
-    observer_saturated: bool,
+    observation: RawResumeObservation,
 ) {
     #[cfg(not(unix))]
-    let _ = observer_saturated;
+    let _ = observation;
     let launches = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let pinned_runner = || {
         let mut runner = private_direct_test_runner();
@@ -3301,17 +3366,43 @@ async fn check_synthetic_private_raw_resume(
     let planner = pinned_runner();
     let transfer = pinned_runner();
     #[cfg(unix)]
-    let (sender, comparison) = tokio::sync::mpsc::channel(1);
-    #[cfg(unix)]
-    let expected = if observer_saturated {
-        let sentinel = super::SyntheticRawSnapshotComparison::Unavailable;
-        sender.try_send(sentinel).unwrap();
-        sentinel
-    } else {
-        super::SyntheticRawSnapshotComparison::Matched
+    let (transfer, comparison) = {
+        let (sender, receiver) = tokio::sync::mpsc::channel(1);
+        let saturated = matches!(
+            observation,
+            RawResumeObservation::ConfirmedSaturated
+                | RawResumeObservation::BeforePublicationSaturated
+        );
+        let before_publication = matches!(
+            observation,
+            RawResumeObservation::BeforePublication
+                | RawResumeObservation::BeforePublicationSaturated
+                | RawResumeObservation::BeforePublicationRefused
+        );
+        let expected =
+            if saturated || matches!(observation, RawResumeObservation::BeforePublicationRefused) {
+                super::SyntheticRawSnapshotComparison::Unavailable
+            } else {
+                super::SyntheticRawSnapshotComparison::Matched
+            };
+        if saturated {
+            sender.try_send(expected).unwrap();
+        }
+        let transfer = if before_publication {
+            transfer.with_synthetic_raw_prepublication_comparison(sender)
+        } else {
+            transfer.with_synthetic_raw_snapshot_comparison(sender)
+        };
+        (
+            transfer,
+            RawResumeComparison {
+                receiver,
+                expected,
+                before_publication,
+                runs_candidate_before_publication: before_publication && !saturated,
+            },
+        )
     };
-    #[cfg(unix)]
-    let transfer = transfer.with_synthetic_raw_snapshot_comparison(sender);
     check_interrupted_android_raw_job(
         InterruptedAndroidJobAction::Resume,
         format,
@@ -3321,7 +3412,7 @@ async fn check_synthetic_private_raw_resume(
             transfer,
             launches,
             #[cfg(unix)]
-            comparison: Some((comparison, expected)),
+            comparison: Some(comparison),
         }),
     )
     .await;
@@ -3341,7 +3432,7 @@ async fn check_interrupted_android_raw_job(
     #[cfg(unix)]
     let mut private = private;
     #[cfg(unix)]
-    let comparison = private
+    let mut comparison = private
         .as_mut()
         .and_then(|fixture| fixture.comparison.take());
     let temporary = TempDir::new().unwrap();
@@ -3676,6 +3767,14 @@ async fn check_interrupted_android_raw_job(
         assert_eq!(fs::read(&second_path).unwrap(), remaining_bytes);
         assert_unchanged_android_resume_artifact(&first_path, first_bytes, &metadata);
 
+        assert!(!artifact.try_exists().unwrap());
+        assert!(
+            client
+                .v2_job_record(job_id)
+                .unwrap()
+                .response_artifact
+                .is_none()
+        );
         let finalize = v2::TransferFinalize {
             total_partitions: 2,
             final_partition_sha256: Some(remaining.sha256.clone()),
@@ -3718,8 +3817,16 @@ async fn check_interrupted_android_raw_job(
             assert_eq!(recovered[key], journal[key]);
         }
         #[cfg(unix)]
-        if let Some((observer, super::SyntheticRawSnapshotComparison::Matched)) = &comparison {
-            assert_eq!(observer.capacity(), 1);
+        if let Some(comparison) = &mut comparison {
+            if comparison.before_publication {
+                assert_eq!(comparison.receiver.try_recv(), Ok(comparison.expected));
+                assert_eq!(
+                    comparison.receiver.try_recv(),
+                    Err(tokio::sync::mpsc::error::TryRecvError::Empty)
+                );
+            } else if comparison.expected == super::SyntheticRawSnapshotComparison::Matched {
+                assert_eq!(comparison.receiver.capacity(), 1);
+            }
         }
         channel
             .send_v2(&v2::Envelope::new(v2::Message::CompletionConfirmed(
@@ -3741,7 +3848,15 @@ async fn check_interrupted_android_raw_job(
     .expect("bounded resumed Android transfer");
     let result = result.unwrap();
     if let Some(launches) = launches {
-        assert_eq!(launches.load(Ordering::Relaxed), 2);
+        #[cfg(unix)]
+        let expected_launches = 2 + usize::from(
+            comparison
+                .as_ref()
+                .is_some_and(|comparison| comparison.runs_candidate_before_publication),
+        );
+        #[cfg(not(unix))]
+        let expected_launches = 2;
+        assert_eq!(launches.load(Ordering::Relaxed), expected_launches);
     }
     assert_eq!(result.port, port);
     assert_eq!(result.receipt.path, artifact);
@@ -3770,18 +3885,21 @@ async fn check_interrupted_android_raw_job(
     );
     assert_eq!(fs::read(identity_file).unwrap(), identity_bytes);
     #[cfg(unix)]
-    if let Some((mut comparison, expected)) = comparison {
+    if let Some(mut comparison) = comparison.filter(|comparison| !comparison.before_publication) {
         let comparison_seconds = if large { 190 } else { 20 };
         // Keep the synthetic response directory owned until the detached observer reads it.
         assert_eq!(
-            tokio::time::timeout(Duration::from_secs(comparison_seconds), comparison.recv())
-                .await
-                .unwrap(),
-            Some(expected)
+            tokio::time::timeout(
+                Duration::from_secs(comparison_seconds),
+                comparison.receiver.recv()
+            )
+            .await
+            .unwrap(),
+            Some(comparison.expected)
         );
-        if expected == super::SyntheticRawSnapshotComparison::Unavailable {
+        if comparison.expected == super::SyntheticRawSnapshotComparison::Unavailable {
             assert_eq!(
-                comparison.try_recv(),
+                comparison.receiver.try_recv(),
                 Err(tokio::sync::mpsc::error::TryRecvError::Empty)
             );
         }

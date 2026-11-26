@@ -91,6 +91,9 @@ pub struct PrivateAndroidRunner {
     installation: DesktopInstallation,
     #[cfg(unix)]
     raw_snapshot_comparison: Option<tokio::sync::mpsc::Sender<SyntheticRawSnapshotComparison>>,
+    #[cfg(unix)]
+    raw_snapshot_before_publication:
+        Option<tokio::sync::mpsc::Sender<SyntheticRawSnapshotComparison>>,
     #[cfg(test)]
     pub(crate) events: Option<TestRunnerEvents>,
 }
@@ -133,6 +136,8 @@ impl PrivateAndroidRunner {
             )?,
             #[cfg(unix)]
             raw_snapshot_comparison: None,
+            #[cfg(unix)]
+            raw_snapshot_before_publication: None,
             #[cfg(test)]
             events: None,
         })
@@ -152,6 +157,8 @@ impl PrivateAndroidRunner {
                 DIRECT_ENTRY,
             )?,
             raw_snapshot_comparison: None,
+            #[cfg(unix)]
+            raw_snapshot_before_publication: None,
             #[cfg(test)]
             events: None,
         })
@@ -694,7 +701,9 @@ impl PrivateAndroidRunner {
             let frame: RunnerFrame = read_frame(&mut runner.output).await?;
             match frame {
                 RunnerFrame::Call(call) => {
-                    let reply = transfer.call(call, channel, deadline).await?;
+                    let reply = transfer
+                        .call(call, channel, deadline, self, request)
+                        .await?;
                     write_frame(&mut runner.input, reply).await?;
                 }
                 RunnerFrame::Finished(finished) => {
@@ -996,6 +1005,8 @@ impl RunnerTransfer<'_> {
         call: RunnerCall,
         channel: &mut SecureChannel,
         deadline: Instant,
+        runner: &PrivateAndroidRunner,
+        request: &v2::ExportRequest,
     ) -> Result<Value, ClientError> {
         if self.terminal.is_some() || self.disconnected || call.bytes.len() > MAX_ENCODED {
             return Err(ClientError::UnexpectedMessage);
@@ -1017,7 +1028,7 @@ impl RunnerTransfer<'_> {
             })),
             Method::Receive => self.receive(channel, deadline).await,
             Method::Send => self.send(&bytes, channel).await,
-            method => self.apply(method, &bytes),
+            method => self.apply(method, &bytes, runner, request, deadline).await,
         }
     }
 
@@ -1088,10 +1099,32 @@ impl RunnerTransfer<'_> {
         Ok(json!({"ok":true}))
     }
 
-    fn apply(&mut self, method: Method, bytes: &[u8]) -> Result<Value, ClientError> {
+    async fn apply(
+        &mut self,
+        method: Method,
+        bytes: &[u8],
+        runner: &PrivateAndroidRunner,
+        request: &v2::ExportRequest,
+        deadline: Instant,
+    ) -> Result<Value, ClientError> {
         let frame = self.inbound.take().ok_or(ClientError::UnexpectedMessage)?;
         if method_for(&frame)? != method || frame_bytes(&frame)?.1 != bytes {
             return Err(ClientError::UnexpectedMessage);
+        }
+        #[cfg(not(unix))]
+        let _ = (runner, request, deadline);
+        #[cfg(unix)]
+        if let V2SecurePayload::Message(envelope) = &frame
+            && let v2::Message::TransferFinalize(finalize) = &envelope.message
+        {
+            runner
+                .compare_synthetic_raw_before_publication(
+                    request,
+                    finalize,
+                    &self.receiver,
+                    deadline,
+                )
+                .await;
         }
         match self.receiver.apply(frame)? {
             AndroidTransferAction::Continue => Ok(json!({"ok":true})),
