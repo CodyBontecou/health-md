@@ -580,6 +580,42 @@ impl GeneratedDestination {
         digest_cap_file(&parent, &name)
     }
 
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(crate) fn scoped_note_stage_comparison(
+        &self,
+        relative_path: &str,
+        patch: &str,
+        policy: &ScopedDailyNotePolicy,
+        before_sha256: Option<&str>,
+    ) -> Result<(String, serde_json::Value), ClientError> {
+        let existing = if let Some(expected) = before_sha256 {
+            self.ensure_identity()?;
+            let relative = validate_generated_relative_path(relative_path)?;
+            let root =
+                Dir::open_ambient_dir(&self.root, ambient_authority()).map_err(storage_error)?;
+            #[cfg(unix)]
+            self.validate_open_root_identity(&root)?;
+            let (parent, name) = open_existing_safe_parent(root, &relative)?
+                .ok_or_else(|| invalid("generated destination changed before commit"))?;
+            let mut bytes = Vec::new();
+            open_regular_cap_file(&parent, &name)?
+                .take(MAXIMUM_SCOPED_NOTE_BYTES + 1)
+                .read_to_end(&mut bytes)
+                .map_err(storage_error)?;
+            if u64::try_from(bytes.len()).unwrap_or(u64::MAX) > MAXIMUM_SCOPED_NOTE_BYTES {
+                return Err(invalid("scoped note exceeds the merge limit"));
+            }
+            if sha256_hex(&bytes) != expected {
+                return Err(invalid("generated destination changed before commit"));
+            }
+            String::from_utf8(bytes).map_err(|_| invalid("existing Markdown is not UTF-8"))?
+        } else {
+            String::new()
+        };
+        markdown::merge_personal_note_with_conformance_plan(&existing, patch, policy)
+            .map_err(invalid)
+    }
+
     // Identity must describe the exact open capability used below, not an earlier path lookup.
     #[cfg(unix)]
     fn validate_open_root_identity(&self, root: &Dir) -> Result<(), ClientError> {

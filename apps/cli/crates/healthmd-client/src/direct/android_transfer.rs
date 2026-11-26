@@ -271,11 +271,15 @@ impl<'a> AndroidTransferReceiver<'a> {
     pub(super) async fn finalize_with_generated_comparison(
         &mut self,
         finalize: &v2::TransferFinalize,
-        compare: impl AsyncFnMut(serde_json::Value) -> Result<(), ClientError>,
+        compare_scoped: bool,
+        compare: impl AsyncFnMut(
+            serde_json::Value,
+            Option<crate::v2_receiver::ScopedStageComparison>,
+        ) -> Result<(), ClientError>,
     ) -> Result<(v2::TransferFinalAcknowledgement, Option<serde_json::Value>), ClientError> {
         let result = self
             .receiver
-            .finalize_with_generated_comparison(finalize, compare)
+            .finalize_with_generated_comparison(finalize, compare_scoped, compare)
             .await?;
         self.note_final_acknowledgement()?;
         Ok(result)

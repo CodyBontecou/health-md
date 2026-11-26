@@ -13,7 +13,7 @@ publish = ["crates-io"]
 
 [features]
 default = []
-private-android-typescript = []
+private-android-typescript = ["healthmd-core/scoped-note-conformance"]
 # Compatibility alias retained for alpha.6 source-install commands. Wake requests are now
 # compiled into every healthmd-client build; every failure still degrades to the P1 window.
 wake-worker = []
@@ -50,7 +50,7 @@ unicode-normalization.workspace = true
 tinyvec.workspace = true
 uuid.workspace = true
 
-[target.'cfg(unix)'.dev-dependencies]
+[dev-dependencies]
 healthmd-core = { path = "../../../../packages/healthmd-core-rust/crates/healthmd-core", version = "=0.1.0-alpha.7", features = ["scoped-note-conformance"] }
 
 [target.'cfg(unix)'.dependencies]

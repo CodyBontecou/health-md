@@ -89,17 +89,19 @@ async function run() {
     for (;;) {
       const reply = await receive();
       if (reply.ok === true) return reply;
-      if (!compareGeneratedCommit || Object.keys(reply).length !== 1 ||
-          !Object.hasOwn(reply, 'generatedCommitComparison')) throw new Error('native operation refused');
-      await writeFrame(compareGeneratedCommit(reply.generatedCommitComparison));
+      const hasScoped = Object.hasOwn(reply, 'scopedNotePlan');
+      if (!compareGeneratedCommit || !Object.hasOwn(reply, 'generatedCommitComparison') ||
+          Object.keys(reply).length !== (hasScoped ? 2 : 1) ||
+          (hasScoped && method !== 'finalizeScopedCompared')) throw new Error('native operation refused');
+      await writeFrame(await compareGeneratedCommit(reply.generatedCommitComparison, reply.scopedNotePlan));
     }
   };
   const checkDestination = async (operation, bytes, binding) => {
     if (binding === undefined) return;
     const { admitsDirectV2Destination } = await import('../../operations/direct-v2-destination-identity.js');
-    const { facts, generatedCommitComparison } = await call('destinationAdmission', bytes);
+    const { facts, generatedCommitComparison, scopedNoteStageComparison } = await call('destinationAdmission', bytes);
     if (!admitsDirectV2Destination(operation, binding, facts)) throw Error('native destination binding differs');
-    return generatedCommitComparison === true;
+    return { compare: generatedCommitComparison === true, compareScoped: scopedNoteStageComparison === true };
   };
 
   try {
@@ -207,13 +209,21 @@ async function run() {
         return disposition;
       },
       async finalize(bytes, binding, inventory) {
-        const compare = await checkDestination('finalize', bytes, binding);
+        const { compare, compareScoped } = await checkDestination('finalize', bytes, binding) ?? {};
         const compared = new Set();
         let reply;
         if (compare) {
           if (inventory === undefined) throw Error('missing generated inventory');
           const { compareAndroidGeneratedFileCommit } = await import('../../operations/android-generated-file-commit.js');
-          reply = await call('finalizeCompared', bytes, facts => compareAndroidGeneratedFileCommit(facts, inventory.artifacts, compared));
+          reply = await call(compareScoped ? 'finalizeScopedCompared' : 'finalizeCompared', bytes, async (facts, header) => {
+            const decision = compareAndroidGeneratedFileCommit(facts, inventory.artifacts, compared);
+            if (header === undefined) return decision;
+            if (decision.action !== 'install_stage') throw new Error('unexpected scoped stage');
+            const { readScopedNotePlan, scopedNoteStageDigest } = await import('./scoped-note-stream.mjs');
+            const stage = scopedNoteStageDigest(await readScopedNotePlan(header, receive));
+            if (stage.stageSha256 !== facts.afterSha256) throw new Error('native scoped stage differs');
+            return { ...decision, ...stage };
+          });
         } else {
           reply = await call('finalize', bytes);
         }

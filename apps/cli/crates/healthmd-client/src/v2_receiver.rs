@@ -105,8 +105,17 @@ struct CommitPlan {
 struct PreparedGeneratedCommit {
     plan: CommitPlan,
     stage: PathBuf,
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    source: PathBuf,
     current: Option<String>,
     action: GeneratedFileCommitAction,
+}
+
+#[cfg(any(test, feature = "private-android-typescript"))]
+pub(crate) struct ScopedStageComparison {
+    pub(crate) plan: Value,
+    pub(crate) inject_sections: bool,
+    pub(crate) bytes: usize,
 }
 
 #[cfg(any(test, feature = "private-android-typescript"))]
@@ -1051,7 +1060,8 @@ impl V2ArtifactReceiver {
     pub(crate) async fn finalize_with_generated_comparison(
         &mut self,
         finalize: &TransferFinalize,
-        mut compare: impl AsyncFnMut(Value) -> Result<(), ClientError>,
+        compare_scoped: bool,
+        mut compare: impl AsyncFnMut(Value, Option<ScopedStageComparison>) -> Result<(), ClientError>,
     ) -> Result<(TransferFinalAcknowledgement, Option<Value>), ClientError> {
         let mut journal = self.begin_finalization(finalize)?;
         if journal.request.product.product_id() != ProductId::GeneratedFilesV1 {
@@ -1071,7 +1081,13 @@ impl V2ArtifactReceiver {
                 prepared.current.as_deref(),
                 prepared.action,
             );
-            compare(facts.clone()).await?;
+            let scoped =
+                if compare_scoped && prepared.action == GeneratedFileCommitAction::InstallStage {
+                    self.scoped_stage_comparison(&destination, manifest, &prepared)?
+                } else {
+                    None
+                };
+            compare(facts.clone(), scoped).await?;
             self.ensure_before_deadline()?;
             self.verify_generated_stage(&prepared.stage, &prepared.plan)?;
             if destination.current_digest(&prepared.plan.relative_path)? != prepared.current {
@@ -1084,6 +1100,42 @@ impl V2ArtifactReceiver {
         let receipt = self.publish_generated_files(&journal, &destination)?;
         let acknowledgement = self.finish_finalization(finalize, journal, &receipt)?;
         Ok((acknowledgement, self.generated_commit_observations(rows)?))
+    }
+
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    fn scoped_stage_comparison(
+        &self,
+        destination: &GeneratedDestination,
+        manifest: &ArtifactManifest,
+        prepared: &PreparedGeneratedCommit,
+    ) -> Result<Option<ScopedStageComparison>, ClientError> {
+        let Some(policy) = &manifest.scoped_note_policy else {
+            return Ok(None);
+        };
+        let patch = read_bounded(
+            &prepared.source,
+            MAXIMUM_SCOPED_NOTE_BYTES,
+            "scoped note exceeds the merge limit",
+        )?;
+        if sha256_hex(&patch) != manifest.sha256 {
+            return Err(invalid("scoped note source digest changed"));
+        }
+        let patch = std::str::from_utf8(&patch).map_err(|_| invalid("scoped note is not UTF-8"))?;
+        let (output, plan) = destination.scoped_note_stage_comparison(
+            &prepared.plan.relative_path,
+            patch,
+            policy,
+            prepared.plan.before_sha256.as_deref(),
+        )?;
+        if sha256_hex(output.as_bytes()) != prepared.plan.after_sha256 {
+            return Err(invalid("scoped note comparison stage differs"));
+        }
+        self.ensure_before_deadline()?;
+        Ok(Some(ScopedStageComparison {
+            plan,
+            inject_sections: policy.inject_sections,
+            bytes: output.len(),
+        }))
     }
 
     fn finalize_observing(
@@ -1534,6 +1586,8 @@ impl V2ArtifactReceiver {
         Ok(Some(PreparedGeneratedCommit {
             plan,
             stage,
+            #[cfg(any(test, feature = "private-android-typescript"))]
+            source,
             current,
             action,
         }))
@@ -1560,6 +1614,7 @@ impl V2ArtifactReceiver {
             stage,
             current,
             action,
+            ..
         } = prepared;
         #[cfg(test)]
         let _ = SYNTHETIC_GENERATED_FILE_ACTION.try_with(|(job, observation)| {

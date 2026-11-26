@@ -91,7 +91,7 @@ pub(crate) fn merge_personal_note_for_policy(
     .map_err(|_| "scoped daily note does not match its accepted policy")
 }
 
-#[cfg(all(test, unix))]
+#[cfg(any(test, feature = "private-android-typescript"))]
 pub(crate) fn merge_personal_note_with_conformance_plan(
     existing: &str,
     patch: &str,

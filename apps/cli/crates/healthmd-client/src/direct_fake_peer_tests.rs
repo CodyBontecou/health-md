@@ -3179,8 +3179,9 @@ async fn check_android_scoped_note_precommit(
     refuse: bool,
 ) {
     use super::android_runner::{
-        SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS, SYNTHETIC_CROSSED_GENERATED_PRECOMMIT,
-        SYNTHETIC_FINALIZATION_INVENTORY_READS, SYNTHETIC_GENERATED_COMMIT_COUNTS,
+        SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS, SYNTHETIC_ACCEPTED_SCOPED_STAGES,
+        SYNTHETIC_CROSSED_SCOPED_STAGE, SYNTHETIC_FINALIZATION_INVENTORY_READS,
+        SYNTHETIC_GENERATED_COMMIT_COUNTS,
     };
     use crate::test_support::NoteCase;
     use healthmd_protocol::{notes::ScopedDailyNotePolicy, transfer::sha256_hex};
@@ -3214,9 +3215,12 @@ async fn check_android_scoped_note_precommit(
         owner_date: "2026-07-23".into(),
         calendar_timezone: "UTC".into(),
         create_if_missing: case == NoteCase::CreateMissing,
-        inject_sections: true,
+        inject_sections: case != NoteCase::Existing,
     };
-    let patch = crate::test_support::scoped_note_patch(true);
+    let mut patch = crate::test_support::scoped_note_patch(true);
+    if !policy.inject_sections {
+        patch.truncate(patch.find("## Activity").unwrap());
+    }
     let rendered =
         crate::markdown::merge_personal_note_for_policy(&original, &patch, &policy).unwrap();
     let now = Utc::now().with_nanosecond(0).unwrap();
@@ -3404,19 +3408,17 @@ async fn check_android_scoped_note_precommit(
             .unwrap();
     });
     let journey = Box::pin(async { tokio::join!(export, peer) });
-    let (result, ()) = SYNTHETIC_FINALIZATION_INVENTORY_READS
-        .scope(Cell::new(0), async {
+    let measured = Box::pin(
+        SYNTHETIC_FINALIZATION_INVENTORY_READS.scope(Cell::new(0), async {
             SYNTHETIC_GENERATED_COMMIT_COUNTS
                 .scope(Cell::new((0, 0)), async {
                     SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS
                         .scope(Cell::new(0), async {
                             let result = if refuse {
-                                SYNTHETIC_CROSSED_GENERATED_PRECOMMIT
+                                SYNTHETIC_CROSSED_SCOPED_STAGE
                                     .scope(Cell::new(true), async {
                                         let result = journey.await;
-                                        assert!(
-                                            !SYNTHETIC_CROSSED_GENERATED_PRECOMMIT.with(Cell::get)
-                                        );
+                                        assert!(!SYNTHETIC_CROSSED_SCOPED_STAGE.with(Cell::get));
                                         result
                                     })
                                     .await
@@ -3447,6 +3449,16 @@ async fn check_android_scoped_note_precommit(
                         .await
                 })
                 .await
+        }),
+    );
+    let (result, ()) = SYNTHETIC_ACCEPTED_SCOPED_STAGES
+        .scope(Cell::new(0), async {
+            let result = measured.await;
+            assert_eq!(
+                SYNTHETIC_ACCEPTED_SCOPED_STAGES.with(Cell::get),
+                usize::from(private && !skipped && !refuse)
+            );
+            result
         })
         .await;
     let spool = client

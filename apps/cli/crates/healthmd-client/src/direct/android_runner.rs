@@ -146,6 +146,8 @@ tokio::task_local! {
     pub(super) static SYNTHETIC_CROSSED_GENERATED_COMMIT_REPLAY: std::cell::Cell<bool>;
     pub(super) static SYNTHETIC_CROSSED_GENERATED_PRECOMMIT: std::cell::Cell<bool>;
     pub(super) static SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS: std::cell::Cell<usize>;
+    pub(super) static SYNTHETIC_CROSSED_SCOPED_STAGE: std::cell::Cell<bool>;
+    pub(super) static SYNTHETIC_ACCEPTED_SCOPED_STAGES: std::cell::Cell<usize>;
 }
 
 impl PrivateAndroidRunner {
@@ -320,16 +322,7 @@ impl PrivateAndroidRunner {
         plan: &Value,
         deadline: Instant,
     ) -> Result<Value, ClientError> {
-        const MAX_PLAN_BYTES: usize = 256 * 1024 * 1024;
-        let plan = serde_json::to_vec(plan).map_err(|_| ClientError::UnexpectedMessage)?;
-        if plan.len() > MAX_PLAN_BYTES {
-            return Err(ClientError::UnexpectedMessage);
-        }
-        let kind = if inject_sections {
-            "sections"
-        } else {
-            "frontmatter"
-        };
+        let (header, plan) = encode_scoped_note_plan(inject_sections, plan)?;
         timeout_at(deadline, async {
             let RunnerIo {
                 mut child,
@@ -338,17 +331,10 @@ impl PrivateAndroidRunner {
             } = self.start(deadline).await?;
             write_frame(
                 &mut input,
-                json!({"version": 1, "generatedScopedNoteStream": {
-                    "kind": kind,
-                    "byteCount": plan.len(),
-                    "sha256": healthmd_protocol::transfer::sha256_hex(&plan),
-                }}),
+                json!({"version": 1, "generatedScopedNoteStream": header}),
             )
             .await?;
-            for chunk in plan.chunks(65_536) {
-                write_frame(&mut input, json!({"chunk": STANDARD.encode(chunk)})).await?;
-            }
-            write_frame(&mut input, json!({"end": true})).await?;
+            write_scoped_note_plan(&mut input, &plan).await?;
             drop(input);
             let reply = read_frame(&mut output).await?;
             wait_for_runner_exit(&mut child, &mut output).await?;
@@ -976,8 +962,37 @@ struct RunnerIo {
     output: BufReader<ChildStdout>,
 }
 
-async fn compare_generated_commit(io: &mut RunnerIo, facts: Value) -> Result<(), ClientError> {
-    let expected = json!({"artifact": facts["artifact"], "action": facts["action"]});
+fn encode_scoped_note_plan(
+    inject_sections: bool,
+    plan: &Value,
+) -> Result<(Value, Vec<u8>), ClientError> {
+    const MAX_PLAN_BYTES: usize = 256 * 1024 * 1024;
+    let plan = serde_json::to_vec(plan).map_err(|_| ClientError::UnexpectedMessage)?;
+    if plan.len() > MAX_PLAN_BYTES {
+        return Err(ClientError::UnexpectedMessage);
+    }
+    let kind = if inject_sections {
+        "sections"
+    } else {
+        "frontmatter"
+    };
+    let header = json!({"kind": kind, "byteCount": plan.len(), "sha256": healthmd_protocol::transfer::sha256_hex(&plan)});
+    Ok((header, plan))
+}
+
+async fn write_scoped_note_plan(input: &mut ChildStdin, plan: &[u8]) -> Result<(), ClientError> {
+    for chunk in plan.chunks(65_536) {
+        write_frame(input, json!({"chunk": STANDARD.encode(chunk)})).await?;
+    }
+    write_frame(input, json!({"end": true})).await
+}
+
+async fn compare_generated_commit(
+    io: &mut RunnerIo,
+    facts: Value,
+    scoped: Option<crate::v2_receiver::ScopedStageComparison>,
+) -> Result<(), ClientError> {
+    let mut expected = json!({"artifact": facts["artifact"], "action": facts["action"]});
     #[cfg(test)]
     let facts = if SYNTHETIC_CROSSED_GENERATED_PRECOMMIT
         .try_with(|cross| cross.replace(false))
@@ -989,13 +1004,43 @@ async fn compare_generated_commit(io: &mut RunnerIo, facts: Value) -> Result<(),
     } else {
         facts
     };
-    write_frame(&mut io.input, json!({"generatedCommitComparison": facts})).await?;
+    if let Some(scoped) = scoped {
+        let plan = scoped.plan;
+        #[cfg(test)]
+        let plan = if SYNTHETIC_CROSSED_SCOPED_STAGE
+            .try_with(|cross| cross.replace(false))
+            .unwrap_or(false)
+        {
+            assert!(scoped.inject_sections);
+            let mut plan = plan;
+            plan["preamble"] = json!("Synthetic crossed preamble\n");
+            plan
+        } else {
+            plan
+        };
+        let (header, plan) = encode_scoped_note_plan(scoped.inject_sections, &plan)?;
+        expected["stageBytes"] = json!(scoped.bytes);
+        expected["stageSha256"] = facts["afterSha256"].clone();
+        write_frame(
+            &mut io.input,
+            json!({"generatedCommitComparison": facts, "scopedNotePlan": header}),
+        )
+        .await?;
+        write_scoped_note_plan(&mut io.input, &plan).await?;
+    } else {
+        write_frame(&mut io.input, json!({"generatedCommitComparison": facts})).await?;
+    }
     if read_frame::<Value>(&mut io.output).await? != expected {
         return Err(ClientError::UnexpectedMessage);
     }
     #[cfg(test)]
     let _ = SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS
         .try_with(|accepted| accepted.set(accepted.get() + 1));
+    #[cfg(test)]
+    if expected.get("stageBytes").is_some() {
+        let _ =
+            SYNTHETIC_ACCEPTED_SCOPED_STAGES.try_with(|accepted| accepted.set(accepted.get() + 1));
+    }
     Ok(())
 }
 
@@ -1321,6 +1366,7 @@ enum Method {
     FinalizationInventoryPage,
     Finalize,
     FinalizeCompared,
+    FinalizeScopedCompared,
     Confirm,
 }
 
@@ -1515,6 +1561,7 @@ impl RunnerTransfer<'_> {
                 let mut reply = json!({"ok": true, "facts": facts});
                 if manifest_id.is_none() && self.receiver.generated_destination() {
                     reply["generatedCommitComparison"] = json!(true);
+                    reply["scopedNoteStageComparison"] = json!(true);
                 }
                 Ok(reply)
             }
@@ -1628,7 +1675,8 @@ impl RunnerTransfer<'_> {
         io: &mut RunnerIo,
     ) -> Result<Value, ClientError> {
         let frame = self.inbound.take().ok_or(ClientError::UnexpectedMessage)?;
-        let compare_generated = method == Method::FinalizeCompared;
+        let compare_scoped = method == Method::FinalizeScopedCompared;
+        let compare_generated = compare_scoped || method == Method::FinalizeCompared;
         let method = if compare_generated {
             Method::Finalize
         } else {
@@ -1676,9 +1724,11 @@ impl RunnerTransfer<'_> {
             };
             let (ack, facts) = if compare_generated {
                 self.receiver
-                    .finalize_with_generated_comparison(&finalize, async |facts| {
-                        compare_generated_commit(io, facts).await
-                    })
+                    .finalize_with_generated_comparison(
+                        &finalize,
+                        compare_scoped,
+                        async |facts, scoped| compare_generated_commit(io, facts, scoped).await,
+                    )
                     .await?
             } else {
                 self.receiver.finalize_for_runner(&finalize)?
