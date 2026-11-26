@@ -902,6 +902,7 @@ default: throw new Error("host_unavailable");
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.compareAndroidRawManifest = compareAndroidRawManifest;
 exports.compareAndroidRawReportNormalization = compareAndroidRawReportNormalization;
+exports.compareAndroidRawReportIssues = compareAndroidRawReportIssues;
 const providerStatuses = new Set(['FAILED', 'PARTIAL', 'COMPLETE']);
 const reportPrecedence = new Map([
     'EXPORTED', 'HISTORY_PERMISSION_MISSING', 'READ_ERROR', 'PERMISSION_NOT_GRANTED',
@@ -956,29 +957,68 @@ function compareAndroidRawManifest(request) {
     const { providerStatus, selectedScope, selected, byType, reports } = frame;
     return JSON.stringify([finalStatus(providerStatus, selectedScope, selected, byType, reports)]);
 }
+function normalizeReports(frame, providerIssueTypes) {
+    const { providerStatus, selectedScope, selected, definitions, byType, reports } = frame;
+    let incomplete = false;
+    const issues = [];
+    const hasIssue = new Set(providerIssueTypes);
+    const retained = new Map();
+    for (const [type, status] of reports) {
+        const prior = retained.get(type);
+        if (prior !== undefined) {
+            incomplete = true;
+            issues.push(['duplicate_type_report', null]);
+        }
+        if (prior === undefined || reportPrecedence.get(status) > reportPrecedence.get(prior))
+            retained.set(type, status);
+    }
+    const selection = new Set(selected);
+    for (const [type, metrics] of definitions) {
+        const inScope = !selectedScope || metrics.some(metric => selection.has(metric));
+        const supplied = retained.get(type);
+        if (inScope && (supplied === undefined || supplied === 'NOT_SELECTED')) {
+            issues.push([supplied === undefined ? 'type_report_missing' : 'invalid_type_status', type]);
+            hasIssue.add(type);
+            retained.set(type, 'READ_ERROR');
+        }
+        else if (supplied === undefined) {
+            retained.set(type, 'NOT_SELECTED');
+        }
+    }
+    for (const type of retained.keys()) {
+        if (!byType.has(type)) {
+            incomplete = true;
+            retained.delete(type);
+            issues.push(['unknown_type_report', null]);
+        }
+    }
+    for (const [type, status] of retained) {
+        if (status !== 'EXPORTED' && status !== 'NOT_SELECTED' && !hasIssue.has(type)) {
+            issues.push(['type_status_issue_missing', type]);
+        }
+    }
+    if (providerStatus === 'PARTIAL')
+        issues.push(['provider_partial_status', null]);
+    const normalized = definitions.map(([type]) => [type, retained.get(type)]);
+    const effective = incomplete && providerStatus !== 'FAILED' ? 'PARTIAL' : providerStatus;
+    return [effective, normalized, finalStatus(effective, selectedScope, selected, byType, normalized), issues];
+}
 /** Normalize bounded provider reports before resolving the final manifest status. */
 function compareAndroidRawReportNormalization(request) {
     const frame = readFrame(request, 256);
     if (!frame)
         return undefined;
-    const { providerStatus, selectedScope, selected, definitions, byType, reports } = frame;
-    let incomplete = false;
-    const retained = new Map();
-    for (const [type, status] of reports) {
-        const prior = retained.get(type);
-        if (!byType.has(type) || prior !== undefined)
-            incomplete = true;
-        if (prior === undefined || reportPrecedence.get(status) > reportPrecedence.get(prior))
-            retained.set(type, status);
-    }
-    const selection = new Set(selected);
-    const normalized = definitions.map(([type, metrics]) => {
-        const inScope = !selectedScope || metrics.some(metric => selection.has(metric));
-        const status = retained.get(type) ?? 'NOT_SELECTED';
-        return [type, status === 'NOT_SELECTED' && inScope ? 'READ_ERROR' : status];
-    });
-    const effective = incomplete && providerStatus !== 'FAILED' ? 'PARTIAL' : providerStatus;
-    return JSON.stringify([effective, normalized, finalStatus(effective, selectedScope, selected, byType, normalized)]);
+    const [effective, normalized, final] = normalizeReports(frame, []);
+    return JSON.stringify([effective, normalized, final]);
+}
+/** Compare recovery issues as ordered codes and optional type ranks. */
+function compareAndroidRawReportIssues(request) {
+    if (request.length !== 7 || !isMetricList(request[6]))
+        return undefined;
+    const frame = readFrame(request.slice(0, 6), 256);
+    if (!frame || !request[6].every(type => frame.byType.has(type)))
+        return undefined;
+    return JSON.stringify(normalizeReports(frame, request[6]));
 }
 
 return Object.freeze(exports);
@@ -1738,6 +1778,8 @@ function compareAutomationComposerDraft(request) {
         return (0, automation_android_raw_manifest_js_1.compareAndroidRawManifest)(decoded) ?? reject();
     if (decoded[0] === 'android-raw-report-normalization')
         return (0, automation_android_raw_manifest_js_1.compareAndroidRawReportNormalization)(decoded) ?? reject();
+    if (decoded[0] === 'android-raw-report-issues')
+        return (0, automation_android_raw_manifest_js_1.compareAndroidRawReportIssues)(decoded) ?? reject();
     if (decoded[0] === 'android-scheduled-refresh-settlement')
         return (0, automation_android_refresh_settlement_js_1.compareAndroidRefreshSettlement)(decoded) ?? reject();
     if (decoded[0] === 'refresh-occurrence')

@@ -386,9 +386,11 @@ internal object ScheduledProfileRefreshShadow {
         normalized: Map<String, RawTypeReport>,
         effectiveStatus: RawSnapshotStatus,
         finalStatus: RawSnapshotStatus,
+        providerIssueTypes: List<String>,
+        generatedIssues: List<Pair<String, String?>>,
     ) {
         submit(context, Phase.RAW_REPORT_NORMALIZATION) {
-            if (definitions.size > 128 || supplied.size > 256 || request.selectedMetricIds.size > 256 ||
+            if (definitions.size > 128 || supplied.size > 256 || request.selectedMetricIds.size > 256 || generatedIssues.size > 512 ||
                 definitions.sumOf { it.metricIds.size.toLong() } > 1024) return@submit null
             val types = (definitions.map { it.typeKey } + supplied.map { it.typeKey }).distinct()
                 .withIndex().associate { it.value to it.index }
@@ -399,12 +401,16 @@ internal object ScheduledProfileRefreshShadow {
             definitions.forEach { definition -> inventory.put(JSONArray().put(types.getValue(definition.typeKey))
                 .put(JSONArray(definition.metricIds.map(metrics::getValue)))) }
             fun encode(report: RawTypeReport) = JSONArray().put(types.getValue(report.typeKey)).put(report.status.name)
-            val frame = JSONArray().put("android-raw-report-normalization").put(providerStatus.name)
+            val frame = JSONArray().put("android-raw-report-issues").put(providerStatus.name)
                 .put(request.scope == RawSnapshotScope.SELECTED_RECORD_TYPES)
                 .put(JSONArray(request.selectedMetricIds.map(metrics::getValue))).put(inventory)
-                .put(JSONArray(supplied.map(::encode)))
+                .put(JSONArray(supplied.map(::encode))).put(JSONArray(providerIssueTypes.map(types::getValue)))
+            val issues = JSONArray()
+            generatedIssues.forEach { (code, type) ->
+                issues.put(JSONArray().put(code).put(type?.let(types::getValue) ?: JSONObject.NULL))
+            }
             val expected = JSONArray().put(effectiveStatus.name)
-                .put(JSONArray(definitions.map { encode(normalized.getValue(it.typeKey)) })).put(finalStatus.name)
+                .put(JSONArray(definitions.map { encode(normalized.getValue(it.typeKey)) })).put(finalStatus.name).put(issues)
             frame to expected
         }
     }

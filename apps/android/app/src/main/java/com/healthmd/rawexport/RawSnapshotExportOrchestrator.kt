@@ -70,6 +70,17 @@ class RawSnapshotExportOrchestrator(
         } else {
             null
         }
+        val generatedReportIssues = if (suppliedReports != null && definitions.size <= 128) {
+            mutableListOf<Pair<String, String?>>()
+        } else {
+            null
+        }
+        fun spoolReportIssue(issue: RawIssue, check: () -> Unit = {}) {
+            spool.append(issue, check)
+            if (generatedReportIssues != null && generatedReportIssues.size <= 512) {
+                generatedReportIssues += issue.code to issue.recordType
+            }
+        }
         val observedIssueCounts = mutableMapOf<String, Long>()
         var providerFinalStatus: RawSnapshotStatus? = null
         var providerContractIncomplete = false
@@ -95,7 +106,7 @@ class RawSnapshotExportOrchestrator(
                             reports[item.report.typeKey] = if (prior == null) item.report else retainHigherSeverity(prior, item.report)
                             if (prior != null) {
                                 providerContractIncomplete = true
-                                spool.append(RawIssue("duplicate_type_report", "The provider emitted more than one report for a type.", RawIssueSeverity.ERROR, recordType = null), checkCancellation)
+                                spoolReportIssue(RawIssue("duplicate_type_report", "The provider emitted more than one report for a type.", RawIssueSeverity.ERROR, recordType = null), checkCancellation)
                             }
                         }
                         is RawExportItem.Status -> when (item.status) {
@@ -124,13 +135,18 @@ class RawSnapshotExportOrchestrator(
             checkCancellation()
             // A normal end without exactly one terminal provider status is incomplete, not partial.
             val terminalStatus = providerFinalStatus ?: error("Provider ended without a terminal raw export status")
+            val providerIssueTypes = if (generatedReportIssues != null) {
+                definitions.map { it.typeKey }.filter(observedIssueCounts::containsKey)
+            } else {
+                emptyList()
+            }
             for (definition in definitions) {
                 checkCancellation()
                 val supplied = reports[definition.typeKey]
                 if (supplied == null) {
                     if (isSelected(definition, request)) {
                         val message = "The provider did not emit the required type report."
-                        spool.append(RawIssue("type_report_missing", message, RawIssueSeverity.ERROR, definition.typeKey))
+                        spoolReportIssue(RawIssue("type_report_missing", message, RawIssueSeverity.ERROR, definition.typeKey))
                         observedIssueCounts[definition.typeKey] = (observedIssueCounts[definition.typeKey] ?: 0) + 1
                         reports[definition.typeKey] = definition.report(RawTypeStatus.READ_ERROR, message)
                     } else {
@@ -140,7 +156,7 @@ class RawSnapshotExportOrchestrator(
                     val selected = isSelected(definition, request)
                     val resolvedStatus = if (selected && supplied.status == RawTypeStatus.NOT_SELECTED) {
                         val message = "The provider marked a scope-selected type as not selected."
-                        spool.append(RawIssue("invalid_type_status", message, RawIssueSeverity.ERROR, definition.typeKey))
+                        spoolReportIssue(RawIssue("invalid_type_status", message, RawIssueSeverity.ERROR, definition.typeKey))
                         observedIssueCounts[definition.typeKey] = (observedIssueCounts[definition.typeKey] ?: 0) + 1
                         RawTypeStatus.READ_ERROR
                     } else {
@@ -164,14 +180,14 @@ class RawSnapshotExportOrchestrator(
             unknownReportKeys.sortedWith(RawJson.codePointComparator).forEach { key ->
                 reports.remove(key)
                 // There can be no matching retained report, so this is a global issue by contract.
-                spool.append(RawIssue("unknown_type_report", "The provider emitted a report outside its declared capability inventory.", RawIssueSeverity.ERROR, recordType = null), checkCancellation)
+                spoolReportIssue(RawIssue("unknown_type_report", "The provider emitted a report outside its declared capability inventory.", RawIssueSeverity.ERROR, recordType = null), checkCancellation)
             }
             reports.values.forEach { report ->
                 checkCancellation()
                 if (report.status != RawTypeStatus.EXPORTED && report.status != RawTypeStatus.NOT_SELECTED &&
                     (observedIssueCounts[report.typeKey] ?: 0L) == 0L
                 ) {
-                    spool.append(
+                    spoolReportIssue(
                         RawIssue(
                             code = "type_status_issue_missing",
                             message = "A non-exported type status did not include its required structured issue.",
@@ -185,7 +201,7 @@ class RawSnapshotExportOrchestrator(
             }
 
             if (terminalStatus == RawSnapshotStatus.PARTIAL) {
-                spool.append(
+                spoolReportIssue(
                     RawIssue(
                         code = "provider_partial_status",
                         message = "The provider completed with an explicit partial status.",
@@ -206,8 +222,9 @@ class RawSnapshotExportOrchestrator(
                 ScheduledProfileRefreshShadow.observeRawManifestStatus(
                     context, effectiveTerminalStatus, request, definitions, reports.values, finalStatus,
                 )
-                if (suppliedReports != null) ScheduledProfileRefreshShadow.observeRawReportNormalization(
+                if (suppliedReports != null && generatedReportIssues != null) ScheduledProfileRefreshShadow.observeRawReportNormalization(
                     context, terminalStatus, request, definitions, suppliedReports, reports, effectiveTerminalStatus, finalStatus,
+                    providerIssueTypes, generatedReportIssues,
                 )
             }
             spool.prepare(checkCancellation)

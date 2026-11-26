@@ -64,6 +64,11 @@ assert.equal(createHash('sha256').update(rawNormalizationFixture).digest('hex'),
 const { cases: rawNormalizationCases } = JSON.parse(rawNormalizationFixture);
 assert.equal(rawNormalizationCases.length, 240);
 
+const rawIssueFixture = readFileSync(new URL('./fixtures/automation-android-raw-report-issues-native-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(rawIssueFixture).digest('hex'), '697a5d320e7f1df2b7a3fbf6966f3205f74a8b48c3f7d06b1ba482d6c799fa5a');
+const { cases: rawIssueCases } = JSON.parse(rawIssueFixture);
+assert.equal(rawIssueCases.length, 120);
+
 function compare(request) {
   return JSON.parse(compareAutomationComposerDraft(JSON.stringify(request)));
 }
@@ -295,4 +300,19 @@ test('raw normalization keeps the more severe report and never clears a failed p
     ['FAILED', [[0, 'READ_ERROR'], [1, 'NOT_SELECTED']], 'FAILED']);
   assert.throws(() => compare([tag, 'COMPLETE', true, [0], inventory, Array(257).fill(reports[0])]));
   assert.throws(() => compare([tag, 'COMPLETE', true, [0], inventory, [[0, 'provider-private-payload']]]));
+});
+
+test('raw recovery issue codes and type ranks preserve native append order', () => {
+  for (const [name, request, expected] of rawIssueCases) {
+    assert.deepEqual(compare(request), expected, name);
+  }
+});
+
+test('existing typed issues suppress only the corresponding synthesized issue', () => {
+  const tag = 'android-raw-report-issues';
+  const frame = [tag, 'COMPLETE', false, [], [[0, []], [1, []]], [[1, 'READ_ERROR'], [0, 'READ_ERROR']]];
+  assert.deepEqual(compare([...frame, []]).at(-1), [['type_status_issue_missing', 1], ['type_status_issue_missing', 0]]);
+  assert.deepEqual(compare([...frame, [1]]).at(-1), [['type_status_issue_missing', 0]]);
+  assert.throws(() => compare([...frame, [2]]));
+  assert.throws(() => compare([...frame, ['identifier']]));
 });

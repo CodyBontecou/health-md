@@ -736,9 +736,13 @@ class ComposerDraftEditorTest {
             val definition = RawProviderTypeDefinition(
                 "steps", "steps", rangeBehavior = RawRangeBehavior.INSTANT, metricIds = setOf("steps"),
             )
+            val missing = definition.copy(typeKey = "synthetic_missing", wireType = "synthetic_missing", metricIds = emptySet())
+            val invalid = missing.copy(typeKey = "synthetic_invalid", wireType = "synthetic_invalid")
+            val unaccompanied = missing.copy(typeKey = "synthetic_unaccompanied", wireType = "synthetic_unaccompanied")
+            val definitions = listOf(definition, missing, invalid, unaccompanied)
             val repository = object : RawHealthRepository {
                 override suspend fun capabilities() = RawProviderCapabilities(available = true)
-                override fun typeDefinitions() = listOf(definition)
+                override fun typeDefinitions() = definitions
                 override fun stream(request: RawSnapshotRequest) = flow {
                     emit(RawExportItem.Status(RawSnapshotStatus.RUNNING))
                     emit(RawExportItem.Issue(RawIssue("permission_not_granted", "synthetic missing permission", recordType = "steps")))
@@ -750,8 +754,21 @@ class ComposerDraftEditorTest {
                     if (request.format == RawExportFormat.NDJSON) {
                         emit(RawExportItem.TypeReport(report.copy(status = RawTypeStatus.EXPORTED)))
                         emit(RawExportItem.TypeReport(report.copy(typeKey = "synthetic-unknown")))
+                        emit(RawExportItem.TypeReport(report.copy(
+                            typeKey = invalid.typeKey, wireType = invalid.wireType, status = RawTypeStatus.NOT_SELECTED,
+                        )))
+                        emit(RawExportItem.TypeReport(report.copy(
+                            typeKey = unaccompanied.typeKey, wireType = unaccompanied.wireType, status = RawTypeStatus.FEATURE_UNAVAILABLE,
+                        )))
+                        emit(RawExportItem.Status(RawSnapshotStatus.PARTIAL))
+                    } else {
+                        definitions.drop(1).forEach { additional ->
+                            emit(RawExportItem.TypeReport(report.copy(
+                                typeKey = additional.typeKey, wireType = additional.wireType, status = RawTypeStatus.EXPORTED,
+                            )))
+                        }
+                        emit(RawExportItem.Status(RawSnapshotStatus.COMPLETE))
                     }
-                    emit(RawExportItem.Status(RawSnapshotStatus.COMPLETE))
                 }
             }
             val orchestrator = RawSnapshotExportOrchestrator(context, repository)
@@ -770,7 +787,17 @@ class ComposerDraftEditorTest {
                     ))
                     try {
                         assertEquals(expected, captured.manifest.status)
-                        assertEquals(RawTypeStatus.PERMISSION_NOT_GRANTED, captured.manifest.typeReports.single().status)
+                        val reports = captured.manifest.typeReports.associate { it.typeKey to it.status }
+                        assertEquals(RawTypeStatus.PERMISSION_NOT_GRANTED, reports[definition.typeKey])
+                        if (format == RawExportFormat.NDJSON) {
+                            assertEquals(RawTypeStatus.READ_ERROR, reports[missing.typeKey])
+                            assertEquals(RawTypeStatus.READ_ERROR, reports[invalid.typeKey])
+                            val output = File(captured.finalLocation).readText()
+                            for (code in listOf("duplicate_type_report", "unknown_type_report", "type_report_missing",
+                                "invalid_type_status", "type_status_issue_missing", "provider_partial_status")) {
+                                assertTrue(code, output.contains("\"code\":\"$code\""))
+                            }
+                        }
                         awaitMatchAfter(prior, phase)
                         awaitMatchAfter(priorNormalization, normalization)
                     } finally {
