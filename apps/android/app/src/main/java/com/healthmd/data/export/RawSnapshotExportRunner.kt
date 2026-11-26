@@ -233,7 +233,7 @@ class RawSnapshotExportRunner @Inject constructor(
                 val raw = producePreviewArtifact(repository, request, context)
                 artifact = File(raw.finalLocation)
                 check(artifact.isFile) { "Completed raw snapshot preview artifact is missing." }
-                val bounded = readRawArtifactPreview(artifact)
+                val bounded = readRawArtifactPreview(artifact, observationContext = context)
                 val prefix = "healthmd-raw-$providerId-${startDate}_to_${endDate}-schema-v1"
                 val relativeDirectory = listOf(
                     settings.subfolder.trim('/').takeIf(String::isNotBlank),
@@ -807,15 +807,22 @@ class RawSnapshotExportRunner @Inject constructor(
             maximumBytes: Int = RAW_PREVIEW_MAX_BYTES,
             headBytes: Int = RAW_PREVIEW_HEAD_BYTES,
             tailBytes: Int = RAW_PREVIEW_TAIL_BYTES,
+            observationContext: Context? = null,
         ): RawArtifactPreview {
             require(maximumBytes > 0)
             require(headBytes >= 0 && tailBytes >= 0 && headBytes + tailBytes <= maximumBytes)
             val byteCount = file.length()
-            if (byteCount <= maximumBytes) {
-                return RawArtifactPreview(
-                    content = decodeValidUtf8(file.readBytes()),
-                    omittedByteCount = 0,
+            fun observe(head: ByteArray, tail: ByteArray?, preview: RawArtifactPreview) {
+                if (observationContext != null) ScheduledProfileRefreshShadow.observeRawPreviewBytes(
+                    observationContext, byteCount, maximumBytes, headBytes, tailBytes, head, tail, preview,
                 )
+            }
+            if (byteCount <= maximumBytes) {
+                val bytes = file.readBytes()
+                return RawArtifactPreview(
+                    content = decodeValidUtf8(bytes),
+                    omittedByteCount = 0,
+                ).also { observe(bytes, null, it) }
             }
 
             val headBuffer = ByteArray(headBytes)
@@ -834,7 +841,7 @@ class RawSnapshotExportRunner @Inject constructor(
                 content = head,
                 tailContent = tail,
                 omittedByteCount = omitted.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-            )
+            ).also { observe(headBuffer, tailBuffer, it) }
         }
 
         private fun decodeValidUtf8(bytes: ByteArray): String = Charsets.UTF_8.newDecoder()

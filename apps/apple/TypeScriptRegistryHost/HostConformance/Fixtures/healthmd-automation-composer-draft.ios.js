@@ -726,6 +726,172 @@ function compareAndroidRawPreview(request) {
 
 return Object.freeze(exports);
 })();
+modules["encoding/utf8.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.scalarAt = scalarAt;
+exports.utf8Scalar = utf8Scalar;
+exports.scalarBytes = scalarBytes;
+exports.encodeUtf8 = encodeUtf8;
+exports.decodeUtf8 = decodeUtf8;
+exports.compareStrings = compareStrings;
+/** Strict Unicode scalar operations; no ambient decoder/locale/normalization authority. */
+function scalarAt(value, index) {
+    const first = value.charCodeAt(index);
+    if (first >= 0xd800 && first <= 0xdbff) {
+        const second = value.charCodeAt(index + 1);
+        return second >= 0xdc00 && second <= 0xdfff
+            ? { scalar: 0x10000 + (first - 0xd800) * 0x400 + second - 0xdc00, next: index + 2 } : undefined;
+    }
+    return first >= 0xdc00 && first <= 0xdfff || !Number.isFinite(first) ? undefined : { scalar: first, next: index + 1 };
+}
+function utf8Scalar(bytes, index) {
+    const first = bytes[index];
+    if (first === undefined)
+        return undefined;
+    if (first < 0x80)
+        return { scalar: first, next: index + 1 };
+    const count = first >= 0xc2 && first <= 0xdf ? 2 : first >= 0xe0 && first <= 0xef ? 3 : first >= 0xf0 && first <= 0xf4 ? 4 : 0;
+    if (count === 0 || index + count > bytes.length)
+        return undefined;
+    let scalar = first & (count === 2 ? 31 : count === 3 ? 15 : 7);
+    for (let at = 1; at < count; at++) {
+        const byte = bytes[index + at];
+        if ((byte & 0xc0) !== 0x80)
+            return undefined;
+        scalar = scalar * 64 + (byte & 63);
+    }
+    if (scalar < (count === 2 ? 0x80 : count === 3 ? 0x800 : 0x10000)
+        || scalar > 0x10ffff || scalar >= 0xd800 && scalar <= 0xdfff)
+        return undefined;
+    return { scalar, next: index + count };
+}
+function scalarBytes(scalar) {
+    if (scalar < 0x80)
+        return [scalar];
+    if (scalar < 0x800)
+        return [0xc0 | scalar >> 6, 0x80 | scalar & 63];
+    if (scalar < 0x10000)
+        return [0xe0 | scalar >> 12, 0x80 | scalar >> 6 & 63, 0x80 | scalar & 63];
+    return [0xf0 | scalar >> 18, 0x80 | scalar >> 12 & 63, 0x80 | scalar >> 6 & 63, 0x80 | scalar & 63];
+}
+function encodeUtf8(value) {
+    let length = 0;
+    for (let at = 0; at < value.length;) {
+        const next = scalarAt(value, at);
+        if (!next)
+            return undefined;
+        length += next.scalar < 0x80 ? 1 : next.scalar < 0x800 ? 2 : next.scalar < 0x10000 ? 3 : 4;
+        at = next.next;
+    }
+    const bytes = new Uint8Array(length);
+    let offset = 0;
+    for (let at = 0; at < value.length;) {
+        const next = scalarAt(value, at);
+        for (const byte of scalarBytes(next.scalar))
+            bytes[offset++] = byte;
+        at = next.next;
+    }
+    return bytes;
+}
+function decodeUtf8(bytes) {
+    let value = '';
+    for (let at = 0; at < bytes.length;) {
+        const next = utf8Scalar(bytes, at);
+        if (!next)
+            return undefined;
+        value += String.fromCodePoint(next.scalar);
+        at = next.next;
+    }
+    return value;
+}
+function compareStrings(left, right) {
+    let a = 0;
+    let b = 0;
+    let result = 0;
+    // Validate both complete inputs even when an earlier scalar already decides ordering.
+    while (a < left.length || b < right.length) {
+        const x = a < left.length ? scalarAt(left, a) : undefined;
+        const y = b < right.length ? scalarAt(right, b) : undefined;
+        if (a < left.length && !x || b < right.length && !y)
+            throw Error('invalid_unicode_scalar');
+        if (result === 0)
+            result = !x ? -1 : !y ? 1 : x.scalar < y.scalar ? -1 : x.scalar > y.scalar ? 1 : 0;
+        if (x)
+            a = x.next;
+        if (y)
+            b = y.next;
+    }
+    return result;
+}
+
+return Object.freeze(exports);
+})();
+modules["operations/internal/automation-android-raw-preview-bytes.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+case "../../encoding/utf8.js": return modules["encoding/utf8.js"];
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.compareAndroidRawPreviewBytes = compareAndroidRawPreviewBytes;
+const utf8_js_1 = require("../../encoding/utf8.js");
+const maximumFrameBytes = 4096;
+const maximumNativeInt = 2147483647;
+function isNonnegativeInteger(value) {
+    return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+function isByteList(value) {
+    return Array.isArray(value) && value.length <= maximumFrameBytes &&
+        value.every(byte => isNonnegativeInteger(byte) && byte <= 255);
+}
+function decodeWindow(bytes) {
+    let text = '';
+    let retainedBytes = 0;
+    for (let offset = 0; offset < bytes.length;) {
+        const decoded = (0, utf8_js_1.utf8Scalar)(bytes, offset);
+        if (!decoded) {
+            // Invalid scalar prefixes and isolated continuation bytes contribute no text.
+            offset++;
+            continue;
+        }
+        text += String.fromCodePoint(decoded.scalar);
+        retainedBytes += decoded.next - offset;
+        offset = decoded.next;
+    }
+    return { text, retainedBytes };
+}
+/** Decode the two raw preview windows separately and preserve native omitted-byte accounting. */
+function compareAndroidRawPreviewBytes(request) {
+    if (request.length !== 7)
+        return undefined;
+    const [, total, maximum, headLimit, tailLimit, head, tail] = request;
+    if (!isNonnegativeInteger(total) || !isNonnegativeInteger(maximum) || maximum === 0 || maximum > maximumNativeInt ||
+        !isNonnegativeInteger(headLimit) || !isNonnegativeInteger(tailLimit) || headLimit + tailLimit > maximum ||
+        !isByteList(head) || (tail !== null && !isByteList(tail)) ||
+        head.length + (tail?.length ?? 0) > maximumFrameBytes)
+        return undefined;
+    if (total <= maximum) {
+        if (tail !== null || head.length !== total)
+            return undefined;
+        return JSON.stringify([decodeWindow(Uint8Array.from(head)).text, '', 0]);
+    }
+    if (tail === null || head.length !== headLimit || tail.length !== tailLimit)
+        return undefined;
+    const first = decodeWindow(Uint8Array.from(head));
+    const last = decodeWindow(Uint8Array.from(tail));
+    const omitted = Math.min(maximumNativeInt, total - first.retainedBytes - last.retainedBytes);
+    return JSON.stringify([first.text, last.text, omitted]);
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-android-refresh-settlement.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -1231,6 +1397,7 @@ case "./automation-android-raw-ranges.js": return modules["operations/internal/a
 case "./automation-android-raw-aggregate.js": return modules["operations/internal/automation-android-raw-aggregate.js"];
 case "./automation-android-raw-providers.js": return modules["operations/internal/automation-android-raw-providers.js"];
 case "./automation-android-raw-preview.js": return modules["operations/internal/automation-android-raw-preview.js"];
+case "./automation-android-raw-preview-bytes.js": return modules["operations/internal/automation-android-raw-preview-bytes.js"];
 case "./automation-android-refresh-settlement.js": return modules["operations/internal/automation-android-refresh-settlement.js"];
 case "./automation-apple-due.js": return modules["operations/internal/automation-apple-due.js"];
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
@@ -1256,6 +1423,7 @@ const automation_android_raw_ranges_js_1 = require("./automation-android-raw-ran
 const automation_android_raw_aggregate_js_1 = require("./automation-android-raw-aggregate.js");
 const automation_android_raw_providers_js_1 = require("./automation-android-raw-providers.js");
 const automation_android_raw_preview_js_1 = require("./automation-android-raw-preview.js");
+const automation_android_raw_preview_bytes_js_1 = require("./automation-android-raw-preview-bytes.js");
 const automation_android_refresh_settlement_js_1 = require("./automation-android-refresh-settlement.js");
 const automation_apple_due_js_1 = require("./automation-apple-due.js");
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
@@ -1471,6 +1639,8 @@ function compareAutomationComposerDraft(request) {
         return (0, automation_android_raw_providers_js_1.compareAndroidRawProviderSelection)(decoded) ?? reject();
     if (decoded[0] === 'android-raw-preview-summary')
         return (0, automation_android_raw_preview_js_1.compareAndroidRawPreview)(decoded) ?? reject();
+    if (decoded[0] === 'android-raw-preview-bytes')
+        return (0, automation_android_raw_preview_bytes_js_1.compareAndroidRawPreviewBytes)(decoded) ?? reject();
     if (decoded[0] === 'android-scheduled-refresh-settlement')
         return (0, automation_android_refresh_settlement_js_1.compareAndroidRefreshSettlement)(decoded) ?? reject();
     if (decoded[0] === 'refresh-occurrence')

@@ -49,6 +49,11 @@ assert.equal(createHash('sha256').update(rawPreviewFixture).digest('hex'), 'e4c9
 const { cases: rawPreviewCases } = JSON.parse(rawPreviewFixture);
 assert.equal(rawPreviewCases.length, 60);
 
+const rawPreviewBytesFixture = readFileSync(new URL('./fixtures/automation-android-raw-preview-bytes-native-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(rawPreviewBytesFixture).digest('hex'), 'd981d1555a0e745245bf707b29896f0ce4e08a8201daf9dc87cfba8ff83f76e7');
+const { cases: rawPreviewByteCases } = JSON.parse(rawPreviewBytesFixture);
+assert.equal(rawPreviewByteCases.length, 144);
+
 function compare(request) {
   return JSON.parse(compareAutomationComposerDraft(JSON.stringify(request)));
 }
@@ -222,6 +227,24 @@ test('raw preview comparison refuses arbitrary artifact text and malformed outco
   for (const request of [
     [route, '10', 12, false, null], [route, 10, 12, 0, null], [route, 10, 12, false, []],
     [route, 10, 12, false, ['artifact body']], [route, 10, 12, false, Array(65).fill('complete')],
+  ]) {
+    assert.throws(() => compare(request));
+  }
+});
+
+test('bounded raw preview bytes match native whole-file and split-window decoding', () => {
+  for (const [name, request, expected] of rawPreviewByteCases) {
+    assert.deepEqual(compare(request), expected, name);
+  }
+});
+
+test('preview windows validate their lengths and clamp native omitted-byte accounting', () => {
+  const route = 'android-raw-preview-bytes';
+  assert.deepEqual(compare([route, 2147483655, 2, 1, 1, [65], [66]]), ['A', 'B', 2147483647]);
+  for (const request of [
+    [route, 1, 2, 1, 1, [], null], [route, 1, 2, 1, 1, [65], []], [route, 3, 2, 1, 1, [65], []],
+    [route, 3, 2, 1, 2, [65], [66, 67]], [route, 1, 2, 1, 1, [256], null],
+    [route, 5000, 5000, 5000, 0, Array(5000).fill(65), null],
   ]) {
     assert.throws(() => compare(request));
   }

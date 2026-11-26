@@ -3,6 +3,7 @@ package com.healthmd.data.scheduler
 import android.content.Context
 import android.util.Log
 import androidx.work.ListenableWorker.Result
+import com.healthmd.data.export.RawArtifactPreview
 import com.healthmd.BuildConfig
 import com.healthmd.data.scheduler.ScheduledProfileOccurrenceMath.RefreshObservation
 import com.healthmd.domain.model.ExportResult
@@ -29,7 +30,8 @@ internal object ScheduledProfileRefreshShadow {
         RETRY_CHECKPOINT("scheduled-retry-checkpoint"), REFRESH_SETTLEMENT("scheduled-refresh-settlement"),
         RETRY_DISPOSITION("scheduled-retry-disposition"), RAW_RANGES("scheduled-raw-ranges"),
         RAW_PROVIDER_AGGREGATE("raw-provider-aggregate"), RAW_RANGE_AGGREGATE("raw-range-aggregate"),
-        RAW_PROVIDER_SELECTION("raw-provider-selection"), RAW_PREVIEW("raw-preview-summary");
+        RAW_PROVIDER_SELECTION("raw-provider-selection"), RAW_PREVIEW("raw-preview-summary"),
+        RAW_PREVIEW_BYTES("raw-preview-bytes");
 
         val comparing = AtomicBoolean()
     }
@@ -319,6 +321,25 @@ internal object ScheduledProfileRefreshShadow {
                     .put(day.requestedDates.firstOrNull()?.toEpochDay() ?: JSONObject.NULL)
                     .put(day.requestedDates.lastOrNull()?.toEpochDay() ?: JSONObject.NULL))
             request to expected
+        }
+    }
+
+    internal fun observeRawPreviewBytes(
+        context: Context,
+        byteCount: Long,
+        maximumBytes: Int,
+        headBytes: Int,
+        tailBytes: Int,
+        head: ByteArray,
+        tail: ByteArray?,
+        preview: RawArtifactPreview,
+    ) {
+        submit(context, Phase.RAW_PREVIEW_BYTES) {
+            if (head.size + (tail?.size ?: 0) > 4096) return@submit null
+            fun encode(bytes: ByteArray) = JSONArray(bytes.map { it.toInt() and 0xff })
+            val request = JSONArray().put("android-raw-preview-bytes").put(byteCount).put(maximumBytes)
+                .put(headBytes).put(tailBytes).put(encode(head)).put(tail?.let(::encode) ?: JSONObject.NULL)
+            request to JSONArray().put(preview.content).put(preview.tailContent).put(preview.omittedByteCount)
         }
     }
 

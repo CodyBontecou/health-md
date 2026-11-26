@@ -40,6 +40,7 @@ import androidx.work.await
 import androidx.work.workDataOf
 import com.healthmd.BuildConfig
 import com.healthmd.R
+import com.healthmd.data.export.RawSnapshotExportRunner
 import com.healthmd.data.scheduler.ScheduledProfileCadenceUnit
 import com.healthmd.data.scheduler.ScheduledProfileEntry
 import com.healthmd.data.scheduler.ScheduledProfileExportWorker
@@ -64,6 +65,7 @@ import com.healthmd.rawexport.RawSnapshotScope
 import com.healthmd.sharedsetup.SharedSetupInstrumentationEntryPoint
 import com.healthmd.testing.TestMode
 import dagger.hilt.android.EntryPointAccessors
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -658,6 +660,44 @@ class ComposerDraftEditorTest {
                 assertEquals(ExportFailureReason.NO_HEALTH_DATA, emptySelection.days.single().failureReason)
                 assertTrue(emptySelection.days.single().files.isEmpty())
                 awaitMatchAfter(selections, phase)
+            }
+        }
+    }
+
+    @Test fun rawPreviewByteWindowsMatchHermesWithoutProviderReads() {
+        assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW && BuildConfig.FLAVOR == "fdroid")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals("com.healthmd.android.e2e", context.packageName)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(TestMode.EXTRA_ENABLED, true)
+            putExtra(TestMode.KEY_HAS_COMPLETED_ONBOARDING, true)
+            putExtra(TestMode.KEY_HEALTH_AUTHORIZED, false)
+        }
+        ActivityScenario.launch<MainActivity>(intent).use {
+            assertTrue(TestMode.isActive)
+            assertFalse(TestMode.healthAuthorized)
+            val file = File.createTempFile("raw-preview-utf8", ".fixture", context.cacheDir)
+            try {
+                val phase = "raw-preview-bytes:"
+                val beforeWhole = outcomes(phase).size
+                file.writeBytes(byteArrayOf(65, 0xe2.toByte(), 0x82.toByte(), 66, 0xf0.toByte(),
+                    0x9f.toByte(), 0x99.toByte(), 0x82.toByte(), 0xc0.toByte(), 0xaf.toByte()))
+                val whole = RawSnapshotExportRunner.readRawArtifactPreview(file, observationContext = context)
+                assertEquals("AB🙂", whole.content)
+                assertEquals(0, whole.omittedByteCount)
+                awaitMatchAfter(beforeWhole, phase)
+
+                val beforeSplit = outcomes(phase).size
+                file.writeBytes(byteArrayOf(97, 0xe2.toByte(), 0x82.toByte(), 0xac.toByte(), 0, 0x80.toByte(), 90))
+                val split = RawSnapshotExportRunner.readRawArtifactPreview(
+                    file, maximumBytes = 5, headBytes = 3, tailBytes = 2, observationContext = context,
+                )
+                assertEquals("a", split.content)
+                assertEquals("Z", split.tailContent)
+                assertEquals(5, split.omittedByteCount)
+                awaitMatchAfter(beforeSplit, phase)
+            } finally {
+                file.delete()
             }
         }
     }
