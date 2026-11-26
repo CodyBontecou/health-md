@@ -553,7 +553,10 @@ impl GeneratedDestination {
             };
             Ok(Some(existing_cap_file_size(&parent, &name)?.unwrap_or(0)))
         })();
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_file_admission_shadow::observe_stage(&existing);
         let Some(existing_bytes) = existing? else {
             return Ok(());
@@ -797,7 +800,10 @@ impl FileReceiver {
     ///
     /// Returns an error for unsafe paths, bad digest/count, changed manifest, or storage failure.
     pub fn store_manifest(&mut self, manifest: FileManifest) -> Result<(), ClientError> {
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_file_admission_shadow::begin(
             || file_manifest_projection(&manifest),
             || {
@@ -856,7 +862,10 @@ impl FileReceiver {
             .as_ref()
             .ok_or_else(|| invalid("generated-file destination binding is missing"))?;
         let destination = GeneratedDestination::open(Path::new(&binding.root_path));
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_file_admission_shadow::observe_root(
             &destination
                 .as_ref()
@@ -870,7 +879,10 @@ impl FileReceiver {
                 return Err(invalid("destination root identity changed"));
             }
             // Finalization validates a retained stage against its original and installed digests.
-            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            #[cfg(any(
+                all(unix, any(test, feature = "private-android-typescript")),
+                all(test, windows, target_arch = "x86_64")
+            ))]
             crate::direct::v1_file_admission_shadow::decision("replay");
             return Ok(());
         }
@@ -880,7 +892,10 @@ impl FileReceiver {
             manifest.write_mode,
             2,
         )?;
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_file_admission_shadow::decision("store");
         journal.manifests.insert(manifest.file_id, manifest);
         journal.updated_at = Utc::now();
@@ -898,7 +913,10 @@ impl FileReceiver {
             .journal
             .as_mut()
             .ok_or_else(|| invalid("file receiver is not prepared"))?;
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         if crate::direct::v1_partition_shadow::active() {
             let manifest = open.partition.item_segment.as_ref().and_then(|segment| {
                 Uuid::parse_str(&segment.item_id).ok().and_then(|id| {
@@ -928,7 +946,10 @@ impl FileReceiver {
                 &partition_path(&self.layout, open.session.job_id.0, descriptor.index)?,
                 &descriptor,
             );
-            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            #[cfg(any(
+                all(unix, any(test, feature = "private-android-typescript")),
+                all(test, windows, target_arch = "x86_64")
+            ))]
             crate::direct::v1_partition_shadow::observe_integrity(&durable);
             if durable? {
                 return Ok(TransferDisposition {
@@ -952,7 +973,10 @@ impl FileReceiver {
             }
             journal.updated_at = Utc::now();
             save_journal(&self.layout, journal)?;
-            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            #[cfg(any(
+                all(unix, any(test, feature = "private-android-typescript")),
+                all(test, windows, target_arch = "x86_64")
+            ))]
             crate::direct::v1_partition_shadow::observe_rewind(index);
         }
         if index != journal.committed_partitions.len() {
@@ -2440,14 +2464,17 @@ fn open_regular_cap_file(directory: &Dir, name: &Path) -> Result<File, ClientErr
     Ok(file)
 }
 
-#[cfg(test)]
+#[cfg(any(test, all(unix, feature = "private-android-typescript")))]
 fn file_manifest_projection(manifest: &FileManifest) -> serde_json::Value {
     let mut value = json!(manifest);
     value["byteCount"] = json!(manifest.byte_count.to_string());
     value
 }
 
-#[cfg(test)]
+#[cfg(any(
+    all(unix, any(test, feature = "private-android-typescript")),
+    all(test, windows, target_arch = "x86_64")
+))]
 fn file_admission_journal_projection(journal: &FileJournal, id: SwiftUuid) -> serde_json::Value {
     let mut value = json!({
         "jobID":journal.request.job_id, "history":journal.accepted.history_observation.is_some(),

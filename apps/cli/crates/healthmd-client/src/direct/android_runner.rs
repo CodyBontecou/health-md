@@ -293,6 +293,18 @@ impl PrivateAndroidRunner {
     }
 
     #[cfg(unix)]
+    pub(super) async fn compare_v1_receiver(
+        &self,
+        frame: Value,
+        expected: Value,
+        deadline: Instant,
+    ) -> bool {
+        self.replay_synthetic_offline_frames(std::iter::once(frame), deadline)
+            .await
+            .is_ok_and(|candidate| candidate == expected)
+    }
+
+    #[cfg(unix)]
     pub(super) async fn v1_session_candidate(
         &self,
         frame: Value,

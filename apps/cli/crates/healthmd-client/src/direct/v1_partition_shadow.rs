@@ -7,26 +7,41 @@ use serde_json::{Value, json};
 
 use super::{
     v1_partition_projection::{partition_projection, session_projection},
-    v3_query_shadow::{ControlShadow, Verdict, replay_with},
+    v1_receive_qualification::{Observation, with_installed},
 };
 use crate::ClientError;
 
+#[cfg(test)]
+use super::v3_query_shadow::{ControlShadow, Verdict, replay_with};
+
+#[cfg(test)]
 pub(super) struct PartitionShadow {
     pub(super) control: ControlShadow,
     pub(super) pending: RefCell<Option<Observation>>,
 }
 
-pub(super) struct Observation {
-    frame: Value,
-    rewind: Option<usize>,
-}
-
+#[cfg(test)]
 tokio::task_local! {
     pub(super) static PARTITION_SHADOW: PartitionShadow;
 }
 
 pub(crate) fn active() -> bool {
-    PARTITION_SHADOW.try_with(|_| ()).is_ok()
+    if with_installed(|_| ()) {
+        return true;
+    }
+    #[cfg(test)]
+    return PARTITION_SHADOW.try_with(|_| ()).is_ok();
+    #[cfg(not(test))]
+    false
+}
+
+fn with_observation(f: impl FnOnce(&RefCell<Option<Observation>>)) {
+    let mut f = Some(f);
+    if with_installed(|pending| f.take().unwrap()(pending)) {
+        return;
+    }
+    #[cfg(test)]
+    let _ = PARTITION_SHADOW.try_with(|shadow| f.take().unwrap()(&shadow.pending));
 }
 
 pub(crate) fn observe_open(
@@ -36,8 +51,10 @@ pub(crate) fn observe_open(
     committed: &[TransferPartition],
     manifest: Option<(String, i64, bool)>,
 ) {
-    PARTITION_SHADOW.with(|shadow| {
-        let retained = usize::try_from(open.partition.index).ok().and_then(|index| committed.get(index));
+    with_observation(|pending| {
+        let retained = usize::try_from(open.partition.index)
+            .ok()
+            .and_then(|index| committed.get(index));
         let frame = json!({
             "version":1, "role":"direct_v1_partition_disposition_compare",
             "mode":mode,
@@ -50,60 +67,72 @@ pub(crate) fn observe_open(
                 "integrity":null,
             },
         });
-        assert!(shadow.pending.replace(Some(Observation { frame, rewind: None })).is_none());
+        assert!(
+            pending
+                .replace(Some(Observation::new(Some(frame))))
+                .is_none()
+        );
     });
 }
 
 pub(crate) fn observe_integrity(native: &Result<bool, ClientError>) {
-    let _ = PARTITION_SHADOW.try_with(|shadow| {
-        let mut pending = shadow.pending.borrow_mut();
-        let observation = pending.as_mut().unwrap();
-        observation.frame["journal"]["integrity"] = json!(match native {
-            Ok(true) => "verified",
-            Ok(false) => "stale",
-            Err(_) => "storage_error",
-        });
+    with_observation(|pending| {
+        if let Some(frame) = pending
+            .borrow_mut()
+            .as_mut()
+            .and_then(|observed| observed.frame.as_mut())
+        {
+            frame["journal"]["integrity"] = json!(match native {
+                Ok(true) => "verified",
+                Ok(false) => "stale",
+                Err(_) => "storage_error",
+            });
+        }
     });
 }
 
 pub(crate) fn observe_rewind(index: usize) {
-    let _ = PARTITION_SHADOW.try_with(|shadow| {
-        shadow.pending.borrow_mut().as_mut().unwrap().rewind = Some(index);
+    with_observation(|pending| {
+        if let Some(observed) = pending.borrow_mut().as_mut() {
+            observed.rewind = Some(index);
+        }
     });
 }
 
-pub(super) async fn compare_disposition(native: &Result<TransferDisposition, ClientError>) {
-    let Ok((runner, pending)) =
-        PARTITION_SHADOW.try_with(|shadow| (shadow.control.runner.clone(), shadow.pending.take()))
-    else {
-        return;
-    };
-    let Some(Observation { frame, rewind }) = pending else {
-        return;
-    };
+pub(super) fn comparison(
+    observed: Observation,
+    native: &Result<TransferDisposition, ClientError>,
+) -> Option<(Value, Value)> {
+    let frame = observed.frame?;
     let expected = match native {
         Ok(result) if result.disposition == TransferDispositionKind::AlreadyCommitted => {
             json!({"status":"already_committed"})
         }
-        Ok(result) if result.disposition == TransferDispositionKind::Needed => match rewind {
-            Some(index) => json!({"status":"needed","rewindFrom":index}),
-            None => json!({"status":"needed"}),
-        },
+        Ok(result) if result.disposition == TransferDispositionKind::Needed => {
+            match observed.rewind {
+                Some(index) => json!({"status":"needed","rewindFrom":index}),
+                None => json!({"status":"needed"}),
+            }
+        }
         Err(ClientError::InvalidTransfer(_)) => json!({"status":"invalid_transfer"}),
         Err(_) if frame["journal"]["integrity"] == "storage_error" => {
             json!({"status":"storage_error"})
         }
-        _ => {
-            PARTITION_SHADOW.with(|shadow| {
-                shadow
-                    .control
-                    .verdicts
-                    .borrow_mut()
-                    .push(Verdict::Unavailable)
-            });
-            return;
-        }
+        _ => return None,
     };
-    let verdict = replay_with(runner, vec![frame], expected).await;
+    Some((frame, expected))
+}
+
+#[cfg(test)]
+pub(super) async fn compare_disposition(native: &Result<TransferDisposition, ClientError>) {
+    let Ok((runner, Some(observed))) =
+        PARTITION_SHADOW.try_with(|shadow| (shadow.control.runner.clone(), shadow.pending.take()))
+    else {
+        return;
+    };
+    let verdict = match comparison(observed, native) {
+        Some((frame, expected)) => replay_with(runner, vec![frame], expected).await,
+        None => Verdict::Unavailable,
+    };
     PARTITION_SHADOW.with(|shadow| shadow.control.verdicts.borrow_mut().push(verdict));
 }

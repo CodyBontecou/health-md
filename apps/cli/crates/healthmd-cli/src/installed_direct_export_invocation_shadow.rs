@@ -250,8 +250,10 @@ impl ExportComparison {
         let wire = cfg!(healthmd_installed_direct_v1_export_wire);
         let negotiation = cfg!(healthmd_installed_direct_v1_transfer_negotiation);
         let session = cfg!(healthmd_installed_direct_v1_session_binding);
+        let manifest = cfg!(healthmd_installed_direct_v1_manifest_admission);
+        let partition = cfg!(healthmd_installed_direct_v1_partition_disposition);
         if matched
-            && (wire || negotiation || session)
+            && (wire || negotiation || session || manifest || partition)
             && let Ok(runner) =
                 PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
         {
@@ -263,6 +265,9 @@ impl ExportComparison {
                 wire.then_some(wire_report),
                 negotiation.then_some(negotiation_report),
                 session.then_some(|matched| report_v1_selection("session binding", matched)),
+                manifest.then_some(|matched| report_v1_selection("manifest admission", matched)),
+                partition
+                    .then_some(|matched| report_v1_selection("partition disposition", matched)),
             );
         }
         client

@@ -71,7 +71,10 @@ pub(crate) mod v1_corpus_shadow;
 mod v1_export_control_projection;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 mod v1_export_control_shadow;
-#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+#[cfg(any(
+    all(unix, any(test, feature = "private-android-typescript")),
+    all(test, windows, target_arch = "x86_64")
+))]
 pub(crate) mod v1_file_admission_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_file_receipt_shadow;
@@ -80,14 +83,25 @@ pub(crate) mod v1_finalization_shadow;
 mod v1_job_admission;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_partition_progress_shadow;
-#[cfg(test)]
+#[cfg(any(test, all(unix, feature = "private-android-typescript")))]
 mod v1_partition_projection;
-#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+#[cfg(any(
+    all(unix, any(test, feature = "private-android-typescript")),
+    all(test, windows, target_arch = "x86_64")
+))]
 pub(crate) mod v1_partition_shadow;
-#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+#[cfg(any(
+    all(unix, any(test, feature = "private-android-typescript")),
+    all(test, windows, target_arch = "x86_64")
+))]
 pub(crate) mod v1_raw_admission_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_raw_response_shadow;
+#[cfg(any(
+    all(unix, any(test, feature = "private-android-typescript")),
+    all(test, windows, target_arch = "x86_64")
+))]
+mod v1_receive_qualification;
 use v1_job_admission::{JobAdmission, Operation as JobOperation};
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 mod v1_job_admission_shadow;
@@ -395,6 +409,8 @@ struct PrivateV1Export {
     wire: Option<fn(bool)>,
     negotiation: Option<fn(bool)>,
     session: Option<fn(bool)>,
+    manifest: Option<fn(bool)>,
+    partition: Option<fn(bool)>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -1763,12 +1779,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         wire: Option<fn(bool)>,
         negotiation: Option<fn(bool)>,
         session: Option<fn(bool)>,
+        manifest: Option<fn(bool)>,
+        partition: Option<fn(bool)>,
     ) -> Self {
         self.v1_export_preview = Some(PrivateV1Export {
             runner,
             wire,
             negotiation,
             session,
+            manifest,
+            partition,
         });
         self
     }
@@ -1824,6 +1844,44 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 .await;
         }
         Ok(())
+    }
+
+    #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+    async fn qualify_v1_receiver<T>(
+        &self,
+        select_report: impl FnOnce(&PrivateV1Export) -> Option<fn(bool)>,
+        deadline: Instant,
+        native: impl FnOnce() -> Result<T, ClientError>,
+        project: impl FnOnce(
+            v1_receive_qualification::Observation,
+            &Result<T, ClientError>,
+        ) -> Option<(serde_json::Value, serde_json::Value)>,
+    ) -> Result<T, ClientError> {
+        let Some((preview, report)) = self
+            .v1_export_preview
+            .as_ref()
+            .and_then(|preview| select_report(preview).map(|report| (preview, report)))
+        else {
+            return native();
+        };
+
+        let (result, observation) = v1_receive_qualification::capture(native);
+        let matched = if let Some((frame, expected)) =
+            observation.and_then(|observed| project(observed, &result))
+        {
+            preview
+                .runner
+                .compare_v1_receiver(
+                    frame,
+                    expected,
+                    deadline.min(Instant::now() + Duration::from_secs(15)),
+                )
+                .await
+        } else {
+            false
+        };
+        report(matched);
+        result
     }
 
     async fn send_v1_export_request(
@@ -2644,6 +2702,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         receiver.prepare(request.clone(), accepted.clone(), value)?;
                     }
                     DirectMessage::FileManifest(Unlabeled { value }) => {
+                        #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+                        let admission = self
+                            .qualify_v1_receiver(
+                                |preview| preview.manifest,
+                                deadline,
+                                || receiver.store_manifest(value),
+                                v1_file_admission_shadow::comparison,
+                            )
+                            .await;
+                        #[cfg(not(all(unix, any(test, feature = "private-android-typescript"))))]
                         let admission = receiver.store_manifest(value);
                         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                         v1_file_admission_shadow::compare(&admission).await;
@@ -2659,6 +2727,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         progress?;
                     }
                     DirectMessage::TransferOpen(Unlabeled { value }) => {
+                        #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+                        let disposition = self
+                            .qualify_v1_receiver(
+                                |preview| preview.partition,
+                                deadline,
+                                || receiver.disposition(value),
+                                v1_partition_shadow::comparison,
+                            )
+                            .await;
+                        #[cfg(not(all(unix, any(test, feature = "private-android-typescript"))))]
                         let disposition = receiver.disposition(value);
                         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                         v1_partition_shadow::compare_disposition(&disposition).await;
@@ -2847,6 +2925,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         receiver.prepare(request.clone(), accepted.clone(), value)?;
                     }
                     DirectMessage::RawDayManifest(Unlabeled { value }) => {
+                        #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+                        let admission = self
+                            .qualify_v1_receiver(
+                                |preview| preview.manifest,
+                                deadline,
+                                || receiver.store_manifest(value),
+                                v1_raw_admission_shadow::comparison,
+                            )
+                            .await;
+                        #[cfg(not(all(unix, any(test, feature = "private-android-typescript"))))]
                         let admission = receiver.store_manifest(value);
                         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                         v1_raw_admission_shadow::compare(&admission).await;
@@ -2862,6 +2950,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         progress?;
                     }
                     DirectMessage::TransferOpen(Unlabeled { value }) => {
+                        #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+                        let disposition = self
+                            .qualify_v1_receiver(
+                                |preview| preview.partition,
+                                deadline,
+                                || receiver.disposition(value),
+                                v1_partition_shadow::comparison,
+                            )
+                            .await;
+                        #[cfg(not(all(unix, any(test, feature = "private-android-typescript"))))]
                         let disposition = receiver.disposition(value);
                         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                         v1_partition_shadow::compare_disposition(&disposition).await;

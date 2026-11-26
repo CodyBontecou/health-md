@@ -198,7 +198,10 @@ impl RawReceiver {
     ///
     /// Returns an error for invalid/unexpected/changed manifests or storage failure.
     pub fn store_manifest(&mut self, manifest: RawDayManifest) -> Result<(), ClientError> {
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_raw_admission_shadow::begin(
             || raw_admission_manifest_projection(&manifest),
             || self.journal.as_ref().map(raw_admission_journal_projection),
@@ -242,7 +245,10 @@ impl RawReceiver {
                 .checked_add(manifest_bytes)
                 .ok_or_else(|| invalid("raw manifest byte total overflow"))?,
         )?;
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_raw_admission_shadow::observe_store();
         journal.manifests.insert(manifest.date.clone(), manifest);
         journal.updated_at = Utc::now();
@@ -260,7 +266,10 @@ impl RawReceiver {
             .journal
             .as_mut()
             .ok_or_else(|| invalid("raw receiver is not prepared"))?;
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         if crate::direct::v1_partition_shadow::active() {
             let manifest = open.partition.item_segment.as_ref().and_then(|segment| {
                 journal.manifests.get(&segment.item_id).map(|manifest| {
@@ -291,7 +300,10 @@ impl RawReceiver {
                 &partition_path(&self.layout, open.session.job_id.0, descriptor.index)?,
                 &descriptor,
             );
-            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            #[cfg(any(
+                all(unix, any(test, feature = "private-android-typescript")),
+                all(test, windows, target_arch = "x86_64")
+            ))]
             crate::direct::v1_partition_shadow::observe_integrity(&durable);
             if durable? {
                 return Ok(TransferDisposition {
@@ -315,7 +327,10 @@ impl RawReceiver {
             }
             journal.updated_at = Utc::now();
             save_journal(&self.layout, journal)?;
-            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            #[cfg(any(
+                all(unix, any(test, feature = "private-android-typescript")),
+                all(test, windows, target_arch = "x86_64")
+            ))]
             crate::direct::v1_partition_shadow::observe_rewind(index);
         }
         if index != journal.committed_partitions.len() {
@@ -1758,7 +1773,7 @@ pub(crate) fn synthetic_raw_response_projection(snapshot: serde_json::Value) -> 
     raw_response_projection(&serde_json::from_value(snapshot).unwrap())
 }
 
-#[cfg(test)]
+#[cfg(any(test, all(unix, feature = "private-android-typescript")))]
 fn raw_day_projection(manifest: &RawDayManifest) -> serde_json::Value {
     let mut day = serde_json::json!({
         "date":manifest.date,"status":manifest.status,
@@ -1780,7 +1795,10 @@ fn raw_day_projection(manifest: &RawDayManifest) -> serde_json::Value {
     day
 }
 
-#[cfg(test)]
+#[cfg(any(
+    all(unix, any(test, feature = "private-android-typescript")),
+    all(test, windows, target_arch = "x86_64")
+))]
 fn raw_admission_manifest_projection(manifest: &RawDayManifest) -> serde_json::Value {
     let mut value = raw_day_projection(manifest);
     value["jobID"] = serde_json::json!(manifest.job_id);
@@ -1790,7 +1808,10 @@ fn raw_admission_manifest_projection(manifest: &RawDayManifest) -> serde_json::V
     value
 }
 
-#[cfg(test)]
+#[cfg(any(
+    all(unix, any(test, feature = "private-android-typescript")),
+    all(test, windows, target_arch = "x86_64")
+))]
 fn raw_admission_journal_projection(journal: &RawJournal) -> serde_json::Value {
     serde_json::json!({
         "jobID":journal.request.job_id,
