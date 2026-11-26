@@ -328,12 +328,10 @@ impl GeneratedDestination {
         self.validate_open_root_identity(&root)?;
         #[cfg(all(test, unix))]
         migration_stage_root_race::after_open_root();
-        let (parent, name) = open_safe_parent(root, &relative)?;
-        let before_sha256 = digest_cap_file(&parent, &name)?;
+        let parent = open_existing_safe_parent(root, &relative)?;
+        let (existing, before_sha256) = staged_preimage(parent.as_ref())?;
         build_stage(
-            &parent,
-            &name,
-            before_sha256.is_some(),
+            existing,
             source,
             stage,
             v2_write_mode(mode),
@@ -348,7 +346,8 @@ impl GeneratedDestination {
         })
     }
 
-    /// Build an Android-parity stage using the single-newline append separator.
+    /// Build a private Android-parity stage using the single-newline append separator.
+    /// A missing destination parent is left for installation.
     ///
     /// # Errors
     ///
@@ -369,12 +368,10 @@ impl GeneratedDestination {
         self.validate_open_root_identity(&root)?;
         #[cfg(all(test, unix))]
         migration_stage_root_race::after_open_root();
-        let (parent, name) = open_safe_parent(root, &relative)?;
-        let before_sha256 = digest_cap_file(&parent, &name)?;
+        let parent = open_existing_safe_parent(root, &relative)?;
+        let (existing, before_sha256) = staged_preimage(parent.as_ref())?;
         build_stage(
-            &parent,
-            &name,
-            before_sha256.is_some(),
+            existing,
             source,
             stage,
             v2_write_mode(mode),
@@ -389,19 +386,19 @@ impl GeneratedDestination {
                 return;
             }
             const MAX_FIXTURE_BYTES: u64 = 128 * 1024;
-            let existing = (mode != healthmd_protocol::v2::FileWriteMode::Overwrite
-                && before_sha256.is_some())
-            .then(|| {
-                let mut bytes = Vec::new();
-                open_regular_cap_file(&parent, &name)
-                    .unwrap()
-                    .take(MAX_FIXTURE_BYTES + 1)
-                    .read_to_end(&mut bytes)
-                    .unwrap();
-                assert!(u64::try_from(bytes.len()).unwrap() <= MAX_FIXTURE_BYTES);
-                assert_eq!(Some(sha256_hex(&bytes)), before_sha256);
-                bytes
-            });
+            let existing = existing
+                .filter(|_| mode != healthmd_protocol::v2::FileWriteMode::Overwrite)
+                .map(|(parent, name)| {
+                    let mut bytes = Vec::new();
+                    open_regular_cap_file(parent, name)
+                        .unwrap()
+                        .take(MAX_FIXTURE_BYTES + 1)
+                        .read_to_end(&mut bytes)
+                        .unwrap();
+                    assert!(u64::try_from(bytes.len()).unwrap() <= MAX_FIXTURE_BYTES);
+                    assert_eq!(Some(sha256_hex(&bytes)), before_sha256);
+                    bytes
+                });
             let source = read_bounded(
                 source,
                 MAX_FIXTURE_BYTES,
@@ -423,6 +420,7 @@ impl GeneratedDestination {
     }
 
     /// Prepare a policy-bound note or skip a missing existing-only destination.
+    /// Preparation preserves missing destination parents even for a creatable note.
     /// No destination directory or private stage is created for a skipped note.
     /// The owning receiver must validate the negotiated version and accepted job
     /// authority, then persist this disposition before installing any ready stage.
@@ -453,14 +451,8 @@ impl GeneratedDestination {
         self.validate_open_root_identity(&root)?;
         #[cfg(all(test, unix))]
         migration_scoped_note_root_binding::after_first_open();
-        let existing_parent = open_existing_safe_parent(root, &relative)?;
-        let (parent, name, before_sha256) = if let Some((parent, name)) = existing_parent {
-            let before = digest_cap_file(&parent, &name)?;
-            if before.is_none() && !policy.create_if_missing {
-                return Ok(GeneratedNoteStage::SkippedMissing);
-            }
-            (parent, name, before)
-        } else {
+        let mut parent = open_existing_safe_parent(root, &relative)?;
+        if parent.is_none() {
             if !policy.create_if_missing {
                 return Ok(GeneratedNoteStage::SkippedMissing);
             }
@@ -472,14 +464,14 @@ impl GeneratedDestination {
             self.validate_open_root_identity(&root)?;
             #[cfg(all(test, unix))]
             migration_scoped_note_root_binding::after_second_open();
-            let (parent, name) = open_safe_parent(root, &relative)?;
-            let before = digest_cap_file(&parent, &name)?;
-            (parent, name, before)
-        };
+            parent = open_existing_safe_parent(root, &relative)?;
+        }
+        let (existing, before_sha256) = staged_preimage(parent.as_ref())?;
+        if existing.is_none() && !policy.create_if_missing {
+            return Ok(GeneratedNoteStage::SkippedMissing);
+        }
         build_stage(
-            &parent,
-            &name,
-            before_sha256.is_some(),
+            existing,
             source,
             stage,
             FileWriteMode::MergeMarkdownPreservingPreamble,
@@ -1902,9 +1894,7 @@ fn commit_file(
     );
     let stage = session_directory(layout, journal.request.job_id.0)?.join(&stage_name);
     build_stage(
-        &parent,
-        &name,
-        current.is_some(),
+        current.as_ref().map(|_| (&parent, name.as_path())),
         &source,
         &stage,
         manifest.write_mode,
@@ -1952,11 +1942,19 @@ fn commit_file(
     save_journal(layout, journal)
 }
 
+fn staged_preimage(
+    parent: Option<&(Dir, PathBuf)>,
+) -> Result<(Option<(&Dir, &Path)>, Option<String>), ClientError> {
+    let Some((parent, name)) = parent else {
+        return Ok((None, None));
+    };
+    let digest = digest_cap_file(parent, name)?;
+    Ok((digest.as_ref().map(|_| (parent, name.as_path())), digest))
+}
+
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 fn build_stage(
-    parent: &Dir,
-    name: &Path,
-    exists: bool,
+    existing: Option<(&Dir, &Path)>,
     source: &Path,
     stage: &Path,
     mode: FileWriteMode,
@@ -1968,14 +1966,15 @@ fn build_stage(
         return Err(invalid("scoped note policy requires personal-note mode"));
     }
     let source_bytes = fs::metadata(source).map_err(storage_error)?.len();
-    let existing_bytes = if exists && mode != FileWriteMode::Overwrite {
-        open_regular_cap_file(parent, name)?
-            .metadata()
-            .map_err(storage_error)?
-            .len()
-    } else {
-        0
-    };
+    let existing_bytes =
+        if let Some((parent, name)) = existing.filter(|_| mode != FileWriteMode::Overwrite) {
+            open_regular_cap_file(parent, name)?
+                .metadata()
+                .map_err(storage_error)?
+                .len()
+        } else {
+            0
+        };
     if mode != FileWriteMode::Overwrite
         && mode != FileWriteMode::MergeMarkdownPreservingPreamble
         && existing_bytes > source_bytes
@@ -1984,7 +1983,7 @@ fn build_stage(
             "existing destination exceeds bounded stage amplification",
         ));
     }
-    let separator_bytes = if exists && mode == FileWriteMode::Append {
+    let separator_bytes = if existing.is_some() && mode == FileWriteMode::Append {
         u64::try_from(append_separator.len()).unwrap_or(u64::MAX)
     } else {
         0
@@ -2016,35 +2015,34 @@ fn build_stage(
     };
     let mut output = private_file(stage)?;
     output.set_len(0).map_err(storage_error)?;
-    match mode {
-        FileWriteMode::Append if exists => {
+    match (mode, existing) {
+        (FileWriteMode::Append, Some((parent, name))) => {
             let mut current = open_regular_cap_file(parent, name)?;
             io::copy(&mut current, &mut output).map_err(storage_error)?;
             output.write_all(append_separator).map_err(storage_error)?;
         }
-        FileWriteMode::MergeMarkdown | FileWriteMode::MergeMarkdownPreservingPreamble
-            if exists || mode == FileWriteMode::MergeMarkdownPreservingPreamble =>
-        {
+        (FileWriteMode::MergeMarkdown, Some(_))
+        | (FileWriteMode::MergeMarkdownPreservingPreamble, _) => {
             if fs::metadata(source).map_err(storage_error)?.len()
                 > u64::try_from(MAXIMUM_MERGE_BYTES).unwrap()
             {
                 return Err(invalid("Markdown merge exceeds 64 MiB"));
             }
             let source_bytes = fs::read(source).map_err(storage_error)?;
-            let mut existing = Vec::new();
-            if exists {
+            let mut existing_bytes = Vec::new();
+            if let Some((parent, name)) = existing {
                 let current = open_regular_cap_file(parent, name)?;
                 current
                     .take(u64::try_from(MAXIMUM_MERGE_BYTES + 1).unwrap())
-                    .read_to_end(&mut existing)
+                    .read_to_end(&mut existing_bytes)
                     .map_err(storage_error)?;
             }
-            if i64::try_from(existing.len()).unwrap_or(i64::MAX) > MAXIMUM_MERGE_BYTES
+            if i64::try_from(existing_bytes.len()).unwrap_or(i64::MAX) > MAXIMUM_MERGE_BYTES
                 || i64::try_from(source_bytes.len()).unwrap_or(i64::MAX) > MAXIMUM_MERGE_BYTES
             {
                 return Err(invalid("Markdown merge exceeds 64 MiB"));
             }
-            let existing = String::from_utf8(existing)
+            let existing = String::from_utf8(existing_bytes)
                 .map_err(|_| invalid("existing Markdown is not UTF-8"))?;
             let new = String::from_utf8(source_bytes)
                 .map_err(|_| invalid("generated Markdown is not UTF-8"))?;
@@ -3295,6 +3293,37 @@ mod tests {
     }
 
     #[test]
+    fn ordinary_stages_leave_nested_destination_parents_for_installation() {
+        use healthmd_protocol::v2::FileWriteMode::{Append, MergeMarkdown, Overwrite};
+
+        for prepare in [
+            GeneratedDestination::prepare_stage,
+            GeneratedDestination::prepare_android_stage,
+        ] {
+            for mode in [Overwrite, Append, MergeMarkdown] {
+                let root = tempfile::tempdir().unwrap();
+                let vault = root.path().join("vault");
+                fs::create_dir(&vault).unwrap();
+                let source = root.path().join("source");
+                let stage = root.path().join("output.stage");
+                let relative = "missing/nested/daily.md";
+                let payload = b"# Synthetic note\n";
+                fs::write(&source, payload).unwrap();
+                let bound = GeneratedDestination::open(&vault).unwrap();
+                let prepared = prepare(&bound, relative, &source, &stage, mode).unwrap();
+                assert_eq!(prepared.before_sha256, None);
+                assert_eq!(prepared.after_sha256, sha256_hex(payload));
+                assert_eq!(fs::read(&stage).unwrap(), payload);
+                assert!(!vault.join("missing").exists());
+                bound
+                    .install_stage(relative, &stage, None, &prepared.after_sha256)
+                    .unwrap();
+                assert_eq!(fs::read(vault.join(relative)).unwrap(), payload);
+            }
+        }
+    }
+
+    #[test]
     fn scoped_note_preparation_obeys_host_existence_and_section_policy() {
         for android in [false, true] {
             for create in [false, true] {
@@ -3357,6 +3386,7 @@ mod tests {
                             fs::read_to_string(&note).ok(),
                             exists.then(|| personal.clone())
                         );
+                        assert_eq!(destination.join("Daily").exists(), exists);
                         let bytes = fs::read(&stage).unwrap();
                         assert_eq!(sha256_hex(&bytes), prepared.after_sha256);
                         let text = std::str::from_utf8(&bytes).unwrap();
@@ -5223,6 +5253,7 @@ mod migration_scoped_note_root_binding {
             fs::read(fixture.retired.join(RELATIVE)).ok(),
             fixture.original_note
         );
+        assert_eq!(fixture.retired.join("Daily").exists(), !second);
         assert_eq!(
             fs::read(fixture.replacement_path(symlink).join(RELATIVE)).unwrap(),
             fixture.replacement_note

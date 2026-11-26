@@ -31,6 +31,7 @@ enum RecoveryScenario {
     PrivateOwnerEdit,
     PrivateRollback(PreviewRollback),
     PrivatePrecommitRefusal,
+    PrivateMissingParentRefusal,
 }
 
 #[tokio::test]
@@ -100,6 +101,15 @@ async fn installed_android_generated_sender_retries_after_precommit_refusal() {
     .await;
 }
 
+#[tokio::test]
+#[ignore = "requires the signed synthetic Android sender and sealed live TypeScript receiver"]
+async fn installed_android_generated_sender_leaves_missing_parent_absent_until_retry() {
+    Box::pin(check_installed_generated_recovery(
+        RecoveryScenario::PrivateMissingParentRefusal,
+    ))
+    .await;
+}
+
 #[allow(clippy::too_many_lines)]
 async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     let root =
@@ -108,7 +118,9 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     assert!(fs::read_dir(&root).unwrap().next().is_none());
     let code = std::env::var("HEALTHMD_INSTALLED_ANDROID_GENERATED_CODE").unwrap();
     assert!(code.len() == 20 && code.bytes().all(|byte| byte.is_ascii_digit()));
-    let expected = generated_files();
+    let missing_parent = matches!(scenario, RecoveryScenario::PrivateMissingParentRefusal);
+    let original_note = (!missing_parent).then_some(ORIGINAL);
+    let expected = generated_files(original_note);
     let rollback = match &scenario {
         RecoveryScenario::PrivateRollback(rollback) => Some(rollback),
         _ => None,
@@ -119,20 +131,25 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
         })
     };
     let runner = candidate_runner();
-    let precommit_refusal = matches!(scenario, RecoveryScenario::PrivatePrecommitRefusal);
+    let precommit_refusal =
+        missing_parent || matches!(scenario, RecoveryScenario::PrivatePrecommitRefusal);
     let drive_transfer = matches!(
         scenario,
         RecoveryScenario::PrivateTransfer
             | RecoveryScenario::PrivateOwnerEdit
             | RecoveryScenario::PrivateRollback(_)
             | RecoveryScenario::PrivatePrecommitRefusal
+            | RecoveryScenario::PrivateMissingParentRefusal
     );
     let temporary = TempDir::new_in(&root).unwrap();
     let credentials = MemoryCredentials::default();
     let client = test_client_with_credentials(&temporary, credentials.clone());
     let vault = temporary.path().join("vault");
-    fs::create_dir_all(vault.join("health")).unwrap();
-    fs::write(vault.join(MARKDOWN), ORIGINAL).unwrap();
+    fs::create_dir(&vault).unwrap();
+    if let Some(original_note) = original_note {
+        fs::create_dir(vault.join("health")).unwrap();
+        fs::write(vault.join(MARKDOWN), original_note).unwrap();
+    }
     fs::write(vault.join("untouched.txt"), SENTINEL).unwrap();
     let destination = GeneratedDestination::open(&vault).unwrap();
     let vault = destination.root();
@@ -240,13 +257,13 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     assert_eq!(plan["committed"], false);
     assert_eq!(plan["after_sha256"], sha256_hex(&installed_bytes));
     let mut metadata = if precommit_refusal {
-        assert_other_destinations_unmodified(vault, &expected, "");
+        assert_other_destinations_unmodified(vault, &expected, "", original_note);
         None
     } else {
         assert_eq!(fs::read(&installed).unwrap(), installed_bytes);
         Some(fs::symlink_metadata(&installed).unwrap())
     };
-    assert_other_destinations_unmodified(vault, &expected, installed_path);
+    assert_other_destinations_unmodified(vault, &expected, installed_path, original_note);
 
     let current = if precommit_refusal {
         plan["before_sha256"].clone()
@@ -268,6 +285,16 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     assert_eq!(fs::read(&journal_path).unwrap(), journal_bytes);
     if let Some(metadata) = &metadata {
         assert_unchanged_android_resume_artifact(&installed, &installed_bytes, metadata);
+    }
+    if missing_parent {
+        assert_eq!(
+            fs::symlink_metadata(vault.join("health"))
+                .unwrap_err()
+                .kind(),
+            std::io::ErrorKind::NotFound
+        );
+        assert!(plan["before_sha256"].is_null());
+        mark(&root, "missing-parent-preserved", "true");
     }
 
     if let Some(rollback) = rollback {
@@ -331,7 +358,7 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
             Err(ClientError::InvalidTransfer(reason)) if reason == "generated destination changed before commit"
         ));
         assert_unchanged_android_resume_artifact(&installed, OWNER_EDIT, &edited_metadata);
-        assert_other_destinations_unmodified(vault, &expected, installed_path);
+        assert_other_destinations_unmodified(vault, &expected, installed_path, original_note);
         let retained: Value = serde_json::from_slice(&fs::read(&journal_path).unwrap()).unwrap();
         assert_eq!(retained["commit_plans"], journal["commit_plans"]);
         assert_eq!(
@@ -407,10 +434,11 @@ fn assert_other_destinations_unmodified(
     vault: &Path,
     expected: &std::collections::BTreeMap<String, Vec<u8>>,
     installed: &str,
+    original_note: Option<&[u8]>,
 ) {
     for path in expected.keys().filter(|path| path.as_str() != installed) {
-        if path == MARKDOWN {
-            assert_eq!(fs::read(vault.join(path)).unwrap(), ORIGINAL);
+        if let Some(before) = original_note.filter(|_| path == MARKDOWN) {
+            assert_eq!(fs::read(vault.join(path)).unwrap(), before);
         } else {
             assert!(!vault.join(path).exists());
         }
@@ -468,7 +496,7 @@ async fn wait_for_marker(root: &Path, marker: &str) {
     .unwrap();
 }
 
-fn generated_files() -> std::collections::BTreeMap<String, Vec<u8>> {
+fn generated_files(original_note: Option<&[u8]>) -> std::collections::BTreeMap<String, Vec<u8>> {
     let path =
         PathBuf::from(std::env::var_os("HEALTHMD_INSTALLED_ANDROID_GENERATED_FIXTURE").unwrap());
     let fixture = fs::read(path).unwrap();
@@ -493,8 +521,8 @@ fn generated_files() -> std::collections::BTreeMap<String, Vec<u8>> {
                 .decode(row["content_base64"].as_str().unwrap())
                 .unwrap();
             assert_eq!(row["sha256"], sha256_hex(&body));
-            let expected = if path == MARKDOWN {
-                [ORIGINAL, b"\n", &body].concat()
+            let expected = if let Some(before) = original_note.filter(|_| path == MARKDOWN) {
+                [before, b"\n", &body].concat()
             } else {
                 body
             };
