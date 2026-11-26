@@ -72,7 +72,7 @@ impl<'a> AndroidTransferReceiver<'a> {
         finalize: &v2::TransferFinalize,
         filename: &str,
         matches_manifest: impl FnOnce(&v2::ArtifactManifest) -> bool,
-    ) -> Option<(crate::v2_receiver::RawSnapshotBinding, Vec<u8>)> {
+    ) -> Option<crate::v2_receiver::RawSnapshotWitness> {
         if self.final_acknowledged
             || self.cancellation_sent
             || self.pending_cancellation().is_some()

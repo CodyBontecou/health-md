@@ -3152,6 +3152,8 @@ enum RawResumeObservation {
     BeforePublicationSaturated,
     #[cfg(unix)]
     BeforePublicationRefused,
+    #[cfg(unix)]
+    BeforePublicationStorageDenied,
 }
 
 #[cfg(unix)]
@@ -3341,6 +3343,42 @@ async fn synthetic_refused_raw_before_publication_keeps_native_commit() {
     check_synthetic_private_raw_resume(
         v2::RawSnapshotFormat::Ndjson,
         RawResumeFixture::Partial,
+        RawResumeObservation::BeforePublicationRefused,
+    )
+    .await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
+async fn synthetic_private_large_raw_before_publication_streams_the_exact_snapshot() {
+    check_synthetic_private_raw_resume(
+        v2::RawSnapshotFormat::Ndjson,
+        RawResumeFixture::Large,
+        RawResumeObservation::BeforePublication,
+    )
+    .await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
+async fn synthetic_private_large_raw_before_publication_quota_denial_keeps_native_commit() {
+    check_synthetic_private_raw_resume(
+        v2::RawSnapshotFormat::Ndjson,
+        RawResumeFixture::Large,
+        RawResumeObservation::BeforePublicationStorageDenied,
+    )
+    .await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a sealed synthetic runner that refuses the snapshot comparison"]
+async fn synthetic_refused_large_raw_before_publication_keeps_native_commit() {
+    check_synthetic_private_raw_resume(
+        v2::RawSnapshotFormat::Ndjson,
+        RawResumeFixture::Large,
         RawResumeObservation::BeforePublicationRefused,
     )
     .await;
@@ -3635,18 +3673,27 @@ async fn check_synthetic_private_raw_resume(
             RawResumeObservation::BeforePublication
                 | RawResumeObservation::BeforePublicationSaturated
                 | RawResumeObservation::BeforePublicationRefused
+                | RawResumeObservation::BeforePublicationStorageDenied
         );
-        let expected =
-            if saturated || matches!(observation, RawResumeObservation::BeforePublicationRefused) {
-                super::SyntheticRawSnapshotComparison::Unavailable
-            } else {
-                super::SyntheticRawSnapshotComparison::Matched
-            };
+        let storage_denied = matches!(
+            observation,
+            RawResumeObservation::BeforePublicationStorageDenied
+        );
+        let expected = if saturated
+            || storage_denied
+            || matches!(observation, RawResumeObservation::BeforePublicationRefused)
+        {
+            super::SyntheticRawSnapshotComparison::Unavailable
+        } else {
+            super::SyntheticRawSnapshotComparison::Matched
+        };
         if saturated {
             sender.try_send(expected).unwrap();
         }
         let transfer = if before_publication {
-            transfer.with_synthetic_raw_prepublication_comparison(sender)
+            let mut transfer = transfer.with_synthetic_raw_prepublication_comparison(sender);
+            transfer.deny_raw_snapshot_comparison_storage = storage_denied;
+            transfer
         } else {
             transfer.with_synthetic_raw_snapshot_comparison(sender)
         };
@@ -3656,7 +3703,9 @@ async fn check_synthetic_private_raw_resume(
                 receiver,
                 expected,
                 before_publication,
-                runs_candidate_before_publication: before_publication && !saturated,
+                runs_candidate_before_publication: before_publication
+                    && !saturated
+                    && !storage_denied,
             },
         )
     };
@@ -4080,6 +4129,12 @@ async fn check_interrupted_android_raw_job(
                 assert_eq!(
                     comparison.receiver.try_recv(),
                     Err(tokio::sync::mpsc::error::TryRecvError::Empty)
+                );
+                assert_eq!(
+                    fs::read_dir(client.layout.root.join(".storage-reservations"))
+                        .unwrap()
+                        .count(),
+                    0
                 );
             } else if comparison.expected == super::SyntheticRawSnapshotComparison::Matched {
                 assert_eq!(comparison.receiver.capacity(), 1);

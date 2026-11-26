@@ -133,13 +133,17 @@ impl PrivateAndroidRunner {
         let Some((format, pin)) = synthetic_request_pin(request) else {
             return;
         };
-        let Some(deadline) = transfer_deadline.checked_sub(Duration::from_secs(2)) else {
+        let large = pin.byte_count > crate::v2_receiver::MAXIMUM_IN_MEMORY_JSON_BYTES;
+        let native_headroom = Duration::from_secs(if large { 20 } else { 2 });
+        let Some(deadline) = transfer_deadline.checked_sub(native_headroom) else {
             return;
         };
         let now = Instant::now();
-        if pin.byte_count > 4096 || now >= deadline {
+        if now >= deadline {
             return;
         }
+        let comparison_budget = Duration::from_secs(if large { 90 } else { 8 });
+        let deadline = deadline.min(now + comparison_budget);
         let Ok(permit) = observer.try_reserve() else {
             return;
         };
@@ -148,7 +152,7 @@ impl PrivateAndroidRunner {
         } else {
             "COMPLETE"
         };
-        let Some((binding, bytes)) =
+        let Some(witness) =
             receiver.raw_snapshot_before_publication(finalize, pin.filename, |manifest| {
                 manifest.provider_id.as_deref() == Some("health_connect")
                     && manifest.sha256 == pin.sha256
@@ -159,17 +163,37 @@ impl PrivateAndroidRunner {
         else {
             return;
         };
-        let result = self
-            .compare_synthetic_raw_snapshot_stream(
-                bytes.as_slice(),
+        let reservation_bytes = pin.byte_count;
+        #[cfg(test)]
+        let reservation_bytes = if self.deny_raw_snapshot_comparison_storage {
+            crate::limits::MAXIMUM_RETAINED_STORAGE_BYTES + 1
+        } else {
+            reservation_bytes
+        };
+        let result = async {
+            let (witness, (snapshot, _lease)) = tokio::time::timeout_at(
+                deadline,
+                tokio::task::spawn_blocking(move || {
+                    let copy =
+                        witness.copy_to_reserved_file(deadline.into_std(), reservation_bytes)?;
+                    Some((witness, copy))
+                }),
+            )
+            .await
+            .ok()?
+            .ok()??;
+            self.compare_synthetic_raw_snapshot_stream(
+                tokio::fs::File::from_std(snapshot),
                 pin.byte_count,
                 format,
                 pin.sha256,
-                Some(&binding),
-                deadline.min(now + Duration::from_secs(8)),
+                Some(&witness.binding),
+                deadline,
             )
             .await
-            .ok();
+            .ok()
+        }
+        .await;
         permit.send(comparison_result(result.as_deref(), pin.logical_sha256));
     }
 
@@ -199,6 +223,8 @@ impl PrivateAndroidRunner {
             raw_snapshot_before_publication: None,
             #[cfg(test)]
             events: None,
+            #[cfg(test)]
+            deny_raw_snapshot_comparison_storage: false,
         };
         tokio::spawn(async move {
             let expected_logical_sha256 = pin.logical_sha256;

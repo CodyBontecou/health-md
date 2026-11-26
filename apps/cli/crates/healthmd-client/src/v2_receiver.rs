@@ -148,6 +148,88 @@ impl RawSnapshotBinding {
     }
 }
 
+#[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+pub(crate) struct RawSnapshotWitness {
+    pub(crate) binding: RawSnapshotBinding,
+    storage_root: PathBuf,
+    directory: PathBuf,
+    partitions: Vec<(PathBuf, v2::TransferPartition)>,
+    byte_count: u64,
+    sha256: String,
+}
+
+#[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+impl RawSnapshotWitness {
+    /// Use an ordinary quota lease for the optional copy, preserving the materialization
+    /// budget reserved for native publication.
+    pub(crate) fn copy_to_reserved_file(
+        &self,
+        deadline: std::time::Instant,
+        reservation_bytes: u64,
+    ) -> Option<(File, StorageReservation)> {
+        use cap_fs_ext::{FollowSymlinks, OpenOptionsFollowExt as _};
+        use cap_std::fs::{Dir, OpenOptions};
+        use std::{io::Seek as _, os::unix::fs::MetadataExt as _};
+
+        ensure_deadline(Some(deadline)).ok()?;
+        let lease =
+            reserve_private_storage(&self.storage_root, &self.directory, reservation_bytes).ok()?;
+        ensure_deadline(Some(deadline)).ok()?;
+        let directory =
+            Dir::open_ambient_dir(&self.directory, cap_std::ambient_authority()).ok()?;
+        let mut output = tempfile::tempfile_in(&self.directory).ok()?;
+        let mut options = OpenOptions::new();
+        options.read(true).follow(FollowSymlinks::No);
+        let mut buffer = vec![0; 65_536];
+        let mut digest = Sha256::new();
+        let mut total = 0_u64;
+        for (path, partition) in &self.partitions {
+            let name = path.file_name()?;
+            if total != partition.artifact_offset
+                || !directory.symlink_metadata(name).ok()?.is_file()
+            {
+                return None;
+            }
+            let file = directory.open_with(name, &options).ok()?.into_std();
+            let metadata = file.metadata().ok()?;
+            if !metadata.is_file()
+                || metadata.nlink() != 1
+                || metadata.len() != partition.byte_count
+            {
+                return None;
+            }
+            let mut input = file.take(partition.byte_count + 1);
+            let mut partition_digest = Sha256::new();
+            let mut partition_bytes = 0_u64;
+            loop {
+                ensure_deadline(Some(deadline)).ok()?;
+                let count = input.read(&mut buffer).ok()?;
+                if count == 0 {
+                    break;
+                }
+                partition_bytes += count as u64;
+                if partition_bytes > partition.byte_count {
+                    return None;
+                }
+                output.write_all(&buffer[..count]).ok()?;
+                partition_digest.update(&buffer[..count]);
+                digest.update(&buffer[..count]);
+            }
+            if partition_bytes != partition.byte_count
+                || encode_hex(&partition_digest.finalize()) != partition.sha256
+            {
+                return None;
+            }
+            total += partition_bytes;
+        }
+        if total != self.byte_count || encode_hex(&digest.finalize()) != self.sha256 {
+            return None;
+        }
+        output.rewind().ok()?;
+        Some((output, lease))
+    }
+}
+
 pub struct V2ArtifactReceiver {
     scoped_daily_note_version: Option<i32>,
     layout: StorageLayout,
@@ -754,28 +836,20 @@ impl V2ArtifactReceiver {
         RawSnapshotBinding::from_admission(&journal.request, &journal.accepted, manifest)
     }
 
-    /// Read the small, admitted synthetic snapshot from durable partitions before publication.
-    /// The candidate receives a bounded copy and has no handle to native storage.
+    /// Admit the pinned synthetic snapshot from the durable journal before publication.
     #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
     pub(crate) fn raw_snapshot_before_publication(
         &self,
         finalize: &TransferFinalize,
         filename: &str,
         matches_manifest: impl FnOnce(&ArtifactManifest) -> bool,
-    ) -> Option<(RawSnapshotBinding, Vec<u8>)> {
-        use cap_fs_ext::{FollowSymlinks, OpenOptionsFollowExt as _};
-        use cap_std::fs::{Dir, OpenOptions};
-        use std::os::unix::fs::MetadataExt as _;
-
+    ) -> Option<RawSnapshotWitness> {
         let journal = self.journal.as_ref()?;
         if journal.manifests.len() != 1 {
             return None;
         }
         let manifest = journal.manifests.values().next()?;
-        if manifest.kind != ArtifactKind::RawSnapshot
-            || manifest.byte_count > 4096
-            || !matches_manifest(manifest)
-        {
+        if manifest.kind != ArtifactKind::RawSnapshot || !matches_manifest(manifest) {
             return None;
         }
         validate_finalize(finalize, journal).ok()?;
@@ -797,41 +871,27 @@ impl V2ArtifactReceiver {
         }
         let binding =
             RawSnapshotBinding::from_admission(&journal.request, &journal.accepted, manifest)?;
-        let mut bytes = Vec::with_capacity(usize::try_from(manifest.byte_count).ok()?);
         let directory = self
             .layout
             .v2_artifact_spools_dir()
             .join(journal.request.job_id.to_string());
-        let directory = Dir::open_ambient_dir(directory, cap_std::ambient_authority()).ok()?;
-        let mut options = OpenOptions::new();
-        options.read(true).follow(FollowSymlinks::No);
-        for partition in &journal.committed_partitions {
-            self.ensure_before_deadline().ok()?;
-            let path =
-                partition_path(&self.layout, journal.request.job_id, partition.index).ok()?;
-            let name = path.file_name()?;
-            if !directory.symlink_metadata(name).ok()?.is_file() {
-                return None;
-            }
-            let file = directory.open_with(name, &options).ok()?.into_std();
-            let metadata = file.metadata().ok()?;
-            if !metadata.is_file()
-                || metadata.nlink() != 1
-                || metadata.len() != partition.byte_count
-            {
-                return None;
-            }
-            let offset = bytes.len();
-            file.take(partition.byte_count + 1)
-                .read_to_end(&mut bytes)
-                .ok()?;
-            let chunk = &bytes[offset..];
-            if chunk.len() as u64 != partition.byte_count || sha256_hex(chunk) != partition.sha256 {
-                return None;
-            }
-        }
-        (bytes.len() as u64 == manifest.byte_count && sha256_hex(&bytes) == manifest.sha256)
-            .then_some((binding, bytes))
+        let partitions = journal
+            .committed_partitions
+            .iter()
+            .map(|partition| {
+                let path =
+                    partition_path(&self.layout, journal.request.job_id, partition.index).ok()?;
+                Some((path, partition.clone()))
+            })
+            .collect::<Option<Vec<_>>>()?;
+        Some(RawSnapshotWitness {
+            binding,
+            storage_root: self.layout.root.clone(),
+            directory,
+            partitions,
+            byte_count: manifest.byte_count,
+            sha256: manifest.sha256.clone(),
+        })
     }
 
     fn finalize_raw_snapshot(

@@ -96,6 +96,8 @@ pub struct PrivateAndroidRunner {
         Option<tokio::sync::mpsc::Sender<SyntheticRawSnapshotComparison>>,
     #[cfg(test)]
     pub(crate) events: Option<TestRunnerEvents>,
+    #[cfg(all(unix, test))]
+    pub(crate) deny_raw_snapshot_comparison_storage: bool,
 }
 
 #[derive(Clone)]
@@ -140,6 +142,8 @@ impl PrivateAndroidRunner {
             raw_snapshot_before_publication: None,
             #[cfg(test)]
             events: None,
+            #[cfg(all(unix, test))]
+            deny_raw_snapshot_comparison_storage: false,
         })
     }
 
@@ -161,6 +165,8 @@ impl PrivateAndroidRunner {
             raw_snapshot_before_publication: None,
             #[cfg(test)]
             events: None,
+            #[cfg(all(unix, test))]
+            deny_raw_snapshot_comparison_storage: false,
         })
     }
 
