@@ -442,6 +442,7 @@ pub struct PrivateV1ExportReports {
     pub artifact: Option<fn(bool)>,
     pub extraction: Option<fn(bool)>,
     pub retained: Option<fn(bool)>,
+    pub job_admission: Option<fn(bool)>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -1977,10 +1978,25 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
         v1_terminal_control_shadow::compare_transfer(payload, job_id, finalized, native).await;
         #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+        return self
+            .select_v1_terminal_candidate(native, deadline, || {
+                v1_terminal_control_shadow::transfer_frame(payload, job_id, finalized, native)
+            })
+            .await;
+        #[cfg(not(all(unix, any(test, feature = "private-android-typescript"))))]
+        native
+    }
+
+    #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+    async fn select_v1_terminal_candidate(
+        &self,
+        native: TerminalAction,
+        deadline: Instant,
+        frame: impl FnOnce() -> Option<serde_json::Value>,
+    ) -> TerminalAction {
         if let Some(preview) = &self.v1_export_preview
             && let Some(report) = preview.reports.terminal
-            && let Some(frame) =
-                v1_terminal_control_shadow::transfer_frame(payload, job_id, finalized, native)
+            && let Some(frame) = frame()
         {
             let candidate = preview
                 .runner
@@ -1996,6 +2012,31 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             report(false);
         }
         native
+    }
+
+    #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+    async fn compare_v1_job_admission(
+        &self,
+        input: JobAdmission,
+        native: v1_job_admission::Admission,
+    ) {
+        if let Some(preview) = &self.v1_export_preview
+            && let Some(report) = preview.reports.job_admission
+        {
+            let frame = serde_json::json!({
+                "version":1,"role":"direct_v1_job_admission_compare","input":input,
+            });
+            report(
+                preview
+                    .runner
+                    .compare_v1_receiver(
+                        std::iter::once(frame),
+                        serde_json::json!(native),
+                        Instant::now() + Duration::from_secs(15),
+                    )
+                    .await,
+            );
+        }
     }
 
     async fn send_v1_export_request(
@@ -2369,6 +2410,8 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         let admission = input.plan();
         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
         v1_job_admission_shadow::compare(input, admission).await;
+        #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+        self.compare_v1_job_admission(input, admission).await;
         Ok((record.request, input.apply(job_id, admission)?))
     }
 
@@ -2686,6 +2729,8 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         let admission = input.plan();
         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
         v1_job_admission_shadow::compare(input, admission).await;
+        #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+        self.compare_v1_job_admission(input, admission).await;
         let Some(selected) = input.apply(job_id, admission)? else {
             return Ok(());
         };
@@ -2712,6 +2757,15 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             let action = v1_terminal_control::cancellation_action(&message, SwiftUuid(job_id));
             #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
             v1_terminal_control_shadow::compare_cancel(&message, SwiftUuid(job_id), action).await;
+            #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+            let action = self
+                .select_v1_terminal_candidate(action, Instant::now() + timeout, || {
+                    Some(v1_terminal_control_shadow::cancel_frame(
+                        &message,
+                        SwiftUuid(job_id),
+                    ))
+                })
+                .await;
             if action != TerminalAction::Cancel {
                 return Err(ClientError::UnexpectedMessage);
             }

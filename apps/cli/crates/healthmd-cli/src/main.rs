@@ -4262,6 +4262,25 @@ async fn direct_cancel(
                         &record,
                     );
                 }
+                #[cfg(all(
+                    any(
+                        all(target_os = "macos", target_arch = "aarch64"),
+                        all(
+                            target_os = "macos",
+                            target_arch = "x86_64",
+                            healthmd_installed_direct_export_invocation_macos_x64_fixture
+                        ),
+                        all(
+                            target_os = "linux",
+                            target_env = "gnu",
+                            any(target_arch = "aarch64", target_arch = "x86_64"),
+                            healthmd_installed_direct_export_invocation_linux_fixture
+                        ),
+                    ),
+                    feature = "private-direct-export-invocation-shadow",
+                    healthmd_installed_direct_export_invocation_shadow
+                ))]
+                let client = installed_direct_export_invocation_shadow::prepare_v1_cancel(client, &record);
                 let delivery_device = if record.state.is_terminal() {
                     device
                 } else {

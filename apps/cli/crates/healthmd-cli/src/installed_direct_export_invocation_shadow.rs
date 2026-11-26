@@ -297,6 +297,7 @@ impl ExportComparison {
                         .then_some(|matched| report_v1_selection("final artifact", matched)),
                     extraction: extraction.then_some(report_v1_extraction),
                     retained: None,
+                    job_admission: None,
                 },
             );
         }
@@ -408,7 +409,67 @@ pub(super) fn prepare_v1_resume(
             record.state,
             JobState::Paused | JobState::AwaitingPeerAcknowledgement
         );
-    if !(extraction || retained || reconnect)
+    let frontier =
+        cfg!(healthmd_installed_direct_v1_paused_frontier) && record.state == JobState::Paused;
+    prepare_v1_job(
+        client,
+        record,
+        "resume",
+        PrivateV1ExportReports {
+            extraction: extraction.then_some(report_v1_extraction),
+            retained: retained
+                .then_some(|matched| report_v1_selection("retained artifact", matched)),
+            finalization: (reconnect || frontier)
+                .then_some(|matched| report_v1_selection("finalization", matched)),
+            artifact: (reconnect || frontier)
+                .then_some(|matched| report_v1_selection("final artifact", matched)),
+            terminal: (reconnect || frontier)
+                .then_some(|matched| report_v1_selection("terminal control", matched)),
+            partition: frontier
+                .then_some(|matched| report_v1_selection("partition disposition", matched)),
+            progress: frontier
+                .then_some(|matched| report_v1_selection("partition progress", matched)),
+            job_admission: frontier.then_some(report_v1_job_admission),
+            ..PrivateV1ExportReports::default()
+        },
+        extraction || retained || reconnect || frontier,
+    )
+}
+
+#[cfg(unix)]
+#[allow(unexpected_cfgs)]
+pub(super) fn prepare_v1_cancel(
+    client: DirectClient,
+    record: &healthmd_client::job::JobRecord,
+) -> DirectClient {
+    let enabled = cfg!(healthmd_installed_direct_v1_cancel) && !record.state.is_terminal();
+    prepare_v1_job(
+        client,
+        record,
+        "cancel",
+        PrivateV1ExportReports {
+            job_admission: Some(report_v1_job_admission),
+            terminal: Some(|matched| report_v1_selection("cancellation acknowledgement", matched)),
+            ..PrivateV1ExportReports::default()
+        },
+        enabled,
+    )
+}
+
+#[cfg(unix)]
+fn report_v1_job_admission(matched: bool) {
+    report_v1_selection("job admission", matched);
+}
+
+#[cfg(unix)]
+fn prepare_v1_job(
+    client: DirectClient,
+    record: &healthmd_client::job::JobRecord,
+    command: &str,
+    reports: PrivateV1ExportReports,
+    enabled: bool,
+) -> DirectClient {
+    if !enabled
         || record.request.protocol_version != 1
         || record.peer_binding.as_ref().is_none_or(|binding| {
             Uuid::parse_str(QUALIFICATION_IOS_SOURCE).ok() != Some(binding.source_installation_id.0)
@@ -419,11 +480,11 @@ pub(super) fn prepare_v1_resume(
     }
     let job = record.request.job_id.0.to_string();
     let argv = std::env::args_os().skip(1).collect::<Vec<_>>();
-    let matches_resume = ADMITTED_IOS_ARGV.iter().any(|shape| {
+    let matches_command = ADMITTED_IOS_ARGV.iter().any(|shape| {
         shape.len() == argv.len()
             && shape
                 .windows(2)
-                .filter(|pair| *pair == ["resume", "{job}"])
+                .filter(|pair| *pair == [command, "{job}"])
                 .count()
                 == 1
             && shape.iter().zip(&argv).all(|(expected, actual)| {
@@ -435,25 +496,11 @@ pub(super) fn prepare_v1_resume(
                     }
             })
     });
-    if matches_resume
+    if matches_command
         && let Ok(runner) =
             PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
     {
-        return client.with_private_v1_export(
-            runner,
-            PrivateV1ExportReports {
-                extraction: extraction.then_some(report_v1_extraction),
-                retained: retained
-                    .then_some(|matched| report_v1_selection("retained artifact", matched)),
-                finalization: reconnect
-                    .then_some(|matched| report_v1_selection("finalization", matched)),
-                artifact: reconnect
-                    .then_some(|matched| report_v1_selection("final artifact", matched)),
-                terminal: reconnect
-                    .then_some(|matched| report_v1_selection("terminal control", matched)),
-                ..PrivateV1ExportReports::default()
-            },
-        );
+        return client.with_private_v1_export(runner, reports);
     }
     client
 }

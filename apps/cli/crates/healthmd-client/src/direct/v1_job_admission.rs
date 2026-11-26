@@ -1,7 +1,11 @@
 use super::{ClientError, DirectRecoveryAction, JobState, SwiftUuid, Uuid};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[cfg_attr(test, derive(serde::Serialize), serde(rename_all = "snake_case"))]
+#[cfg_attr(
+    any(test, all(unix, feature = "private-android-typescript")),
+    derive(serde::Serialize),
+    serde(rename_all = "snake_case")
+)]
 pub(super) enum Operation {
     Resume,
     Cancel,
@@ -9,26 +13,36 @@ pub(super) enum Operation {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[cfg_attr(
-    test,
+    any(test, all(unix, feature = "private-android-typescript")),
     derive(serde::Serialize),
     serde(tag = "action", rename_all = "snake_case")
 )]
 pub(super) enum Admission {
     Proceed {
-        #[cfg_attr(test, serde(rename = "deviceID"))]
+        #[cfg_attr(
+            any(test, all(unix, feature = "private-android-typescript")),
+            serde(rename = "deviceID")
+        )]
         device_id: Option<SwiftUuid>,
     },
     AlreadyCancelled,
     NotResumable,
     Unbound,
     WrongDevice {
-        #[cfg_attr(test, serde(skip))]
+        #[cfg_attr(
+            any(test, all(unix, feature = "private-android-typescript")),
+            serde(skip)
+        )]
         requested: SwiftUuid,
     },
 }
 
 #[derive(Clone, Copy)]
-#[cfg_attr(test, derive(serde::Serialize), serde(rename_all = "camelCase"))]
+#[cfg_attr(
+    any(test, all(unix, feature = "private-android-typescript")),
+    derive(serde::Serialize),
+    serde(rename_all = "camelCase")
+)]
 pub(super) struct JobAdmission {
     pub operation: Operation,
     pub state: JobState,

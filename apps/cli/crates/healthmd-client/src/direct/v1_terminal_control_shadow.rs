@@ -1,4 +1,3 @@
-#[cfg(test)]
 use super::DirectMessage;
 use super::v1_terminal_control::{TerminalAction, message_projection};
 #[cfg(test)]
@@ -39,13 +38,17 @@ pub(super) async fn compare_transfer(
     }
 }
 
+pub(super) fn cancel_frame(message: &DirectMessage, job_id: SwiftUuid) -> Value {
+    frame(job_id, None, message_projection(message))
+}
+
 #[cfg(test)]
 pub(super) async fn compare_cancel(
     message: &DirectMessage,
     job_id: SwiftUuid,
     action: TerminalAction,
 ) {
-    compare(frame(job_id, None, message_projection(message)), action).await;
+    compare(cancel_frame(message, job_id), action).await;
 }
 
 fn frame(job_id: SwiftUuid, finalized: Option<bool>, message: Value) -> Value {
