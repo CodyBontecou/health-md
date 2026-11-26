@@ -69,6 +69,11 @@ assert.equal(createHash('sha256').update(rawIssueFixture).digest('hex'), '697a5d
 const { cases: rawIssueCases } = JSON.parse(rawIssueFixture);
 assert.equal(rawIssueCases.length, 120);
 
+const rawTerminationFixture = readFileSync(new URL('./fixtures/automation-android-raw-provider-termination-native-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(rawTerminationFixture).digest('hex'), '961219b1a508764a41b7e172de884492733de06930a1f4e04db27b6029372bf0');
+const { cases: rawTerminationCases } = JSON.parse(rawTerminationFixture);
+assert.equal(rawTerminationCases.length, 150);
+
 function compare(request) {
   return JSON.parse(compareAutomationComposerDraft(JSON.stringify(request)));
 }
@@ -315,4 +320,20 @@ test('existing typed issues suppress only the corresponding synthesized issue', 
   assert.deepEqual(compare([...frame, [1]]).at(-1), [['type_status_issue_missing', 0]]);
   assert.throws(() => compare([...frame, [2]]));
   assert.throws(() => compare([...frame, ['identifier']]));
+});
+
+test('raw provider termination matches the native cancellation and terminal-state rules', () => {
+  for (const [name, request, expected] of rawTerminationCases) {
+    assert.deepEqual(compare(request), expected, name);
+  }
+});
+
+test('raw stream comparison admits event kinds and bounded traces only', () => {
+  const tag = 'android-raw-provider-termination';
+  assert.deepEqual(compare([tag, ['PENDING', 'RUNNING', 'PARTIAL'], 'closed']), ['terminal', 'PARTIAL']);
+  assert.deepEqual(compare([tag, ['COMPLETE'], 'failed']), ['terminal', 'FAILED']);
+  assert.deepEqual(compare([tag, ['COMPLETE', 'item'], 'closed']), ['output-after-terminal', null]);
+  assert.throws(() => compare([tag, ['raw-record-body'], 'closed']));
+  assert.throws(() => compare([tag, Array(257).fill('item'), 'closed']));
+  assert.throws(() => compare([tag, [], 'another-end']));
 });

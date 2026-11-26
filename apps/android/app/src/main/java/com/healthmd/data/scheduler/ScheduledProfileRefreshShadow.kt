@@ -37,7 +37,7 @@ internal object ScheduledProfileRefreshShadow {
         RAW_PROVIDER_AGGREGATE("raw-provider-aggregate"), RAW_RANGE_AGGREGATE("raw-range-aggregate"),
         RAW_PROVIDER_SELECTION("raw-provider-selection"), RAW_PREVIEW("raw-preview-summary"),
         RAW_PREVIEW_BYTES("raw-preview-bytes"), RAW_MANIFEST_STATUS("raw-manifest-status"),
-        RAW_REPORT_NORMALIZATION("raw-report-normalization");
+        RAW_REPORT_NORMALIZATION("raw-report-normalization"), RAW_PROVIDER_TERMINATION("raw-provider-termination");
 
         val comparing = AtomicBoolean()
     }
@@ -412,6 +412,20 @@ internal object ScheduledProfileRefreshShadow {
             val expected = JSONArray().put(effectiveStatus.name)
                 .put(JSONArray(definitions.map { encode(normalized.getValue(it.typeKey)) })).put(finalStatus.name).put(issues)
             frame to expected
+        }
+    }
+
+    internal fun observeRawProviderTermination(
+        context: Context,
+        events: List<String>,
+        end: String,
+        disposition: String,
+        terminal: RawSnapshotStatus?,
+    ) {
+        submit(context, Phase.RAW_PROVIDER_TERMINATION) {
+            if (events.size > 256) return@submit null
+            val request = JSONArray().put("android-raw-provider-termination").put(JSONArray(events)).put(end)
+            request to JSONArray().put(disposition).put(terminal?.name ?: JSONObject.NULL)
         }
     }
 

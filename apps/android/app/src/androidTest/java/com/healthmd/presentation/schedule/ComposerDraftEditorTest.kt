@@ -86,6 +86,7 @@ import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
@@ -802,6 +803,68 @@ class ComposerDraftEditorTest {
                         awaitMatchAfter(priorNormalization, normalization)
                     } finally {
                         File(captured.finalLocation).delete()
+                    }
+                }
+            }
+        }
+    }
+
+    @Test fun rawProviderTerminationMatchesHermesBeforePublication() {
+        assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW && BuildConfig.FLAVOR == "fdroid")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals("com.healthmd.android.e2e", context.packageName)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(TestMode.EXTRA_ENABLED, true)
+            putExtra(TestMode.KEY_HAS_COMPLETED_ONBOARDING, true)
+            putExtra(TestMode.KEY_HEALTH_AUTHORIZED, false)
+        }
+        ActivityScenario.launch<MainActivity>(intent).use {
+            assertTrue(TestMode.isActive)
+            assertFalse(TestMode.healthAuthorized)
+            val definition = RawProviderTypeDefinition(
+                "steps", "steps", rangeBehavior = RawRangeBehavior.INSTANT, metricIds = setOf("steps"),
+            )
+            val request = RawSnapshotRequest(
+                RawExportFormat.JSON, RawSnapshotScope.SELECTED_RECORD_TYPES, RawInstant(0, 0), RawInstant(100, 0),
+                selectedMetricIds = setOf("steps"),
+            )
+            runBlocking {
+                val phase = "raw-provider-termination:"
+                for (scenario in listOf("complete", "missing", "late", "cancelled", "thrown")) {
+                    val prior = outcomes(phase).size
+                    val repository = object : RawHealthRepository {
+                        override suspend fun capabilities() = RawProviderCapabilities(available = true)
+                        override fun typeDefinitions() = listOf(definition)
+                        override fun stream(request: RawSnapshotRequest) = flow {
+                            emit(RawExportItem.Status(RawSnapshotStatus.RUNNING))
+                            emit(RawExportItem.TypeReport(RawTypeReport(
+                                definition.typeKey, definition.wireType, RawTypeStatus.EXPORTED,
+                                rangeBehavior = definition.rangeBehavior,
+                            )))
+                            when (scenario) {
+                                "complete" -> emit(RawExportItem.Status(RawSnapshotStatus.COMPLETE))
+                                "late" -> {
+                                    emit(RawExportItem.Status(RawSnapshotStatus.COMPLETE))
+                                    emit(RawExportItem.Issue(RawIssue("synthetic_late", "Synthetic output after terminal")))
+                                }
+                                "cancelled" -> emit(RawExportItem.Status(RawSnapshotStatus.CANCELLED))
+                                "thrown" -> error("Synthetic provider stream failure")
+                            }
+                        }
+                    }
+                    val result = runCatching { RawSnapshotExportOrchestrator(context, repository).export(request) }
+                    val artifact = result.getOrNull()
+                    try {
+                        when (scenario) {
+                            "complete" -> assertEquals(RawSnapshotStatus.COMPLETE, artifact?.manifest?.status)
+                            "thrown" -> assertEquals(RawSnapshotStatus.FAILED, artifact?.manifest?.status)
+                            "missing" -> assertEquals("Provider ended without a terminal raw export status", result.exceptionOrNull()?.message)
+                            "late" -> assertEquals("Provider emitted output after its terminal status", result.exceptionOrNull()?.message)
+                            "cancelled" -> assertTrue(result.exceptionOrNull() is CancellationException)
+                        }
+                        awaitMatchAfter(prior, phase)
+                    } finally {
+                        artifact?.let { File(it.finalLocation).delete() }
                     }
                 }
             }

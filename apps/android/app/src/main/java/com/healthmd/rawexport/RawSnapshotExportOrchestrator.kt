@@ -82,13 +82,25 @@ class RawSnapshotExportOrchestrator(
             }
         }
         val observedIssueCounts = mutableMapOf<String, Long>()
+        val providerEvents = suppliedReports?.let { mutableListOf<String>() }
+        fun observeTermination(end: String, disposition: String, terminal: RawSnapshotStatus? = null) {
+            if (observationContext != null && providerEvents != null) {
+                ScheduledProfileRefreshShadow.observeRawProviderTermination(
+                    observationContext, providerEvents, end, disposition, terminal,
+                )
+            }
+        }
         var providerFinalStatus: RawSnapshotStatus? = null
+        var streamEnd = "closed"
         var providerContractIncomplete = false
         var sink: RawAtomicExportSink? = null
         try {
             try {
                 repository.stream(request).collect { item ->
                     checkCancellation()
+                    if (providerEvents != null && providerEvents.size <= 256) {
+                        providerEvents += if (item is RawExportItem.Status) item.status.name else "item"
+                    }
                     if (providerFinalStatus != null) {
                         throw ProviderProtocolException("Provider emitted output after its terminal status")
                     }
@@ -117,8 +129,10 @@ class RawSnapshotExportOrchestrator(
                     }
                 }
             } catch (cancelled: CancellationException) {
+                observeTermination("cancelled", "cancelled")
                 throw cancelled
             } catch (protocol: ProviderProtocolException) {
+                observeTermination("closed", "output-after-terminal")
                 throw protocol
             } catch (_: Exception) {
                 spool.append(
@@ -130,11 +144,16 @@ class RawSnapshotExportOrchestrator(
                     ),
                 )
                 providerFinalStatus = RawSnapshotStatus.FAILED
+                streamEnd = "failed"
             }
 
             checkCancellation()
             // A normal end without exactly one terminal provider status is incomplete, not partial.
-            val terminalStatus = providerFinalStatus ?: error("Provider ended without a terminal raw export status")
+            val terminalStatus = providerFinalStatus ?: run {
+                observeTermination(streamEnd, "missing-terminal")
+                error("Provider ended without a terminal raw export status")
+            }
+            observeTermination(streamEnd, "terminal", terminalStatus)
             val providerIssueTypes = if (generatedReportIssues != null) {
                 definitions.map { it.typeKey }.filter(observedIssueCounts::containsKey)
             } else {

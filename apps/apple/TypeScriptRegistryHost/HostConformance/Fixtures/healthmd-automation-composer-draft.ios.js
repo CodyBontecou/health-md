@@ -1023,6 +1023,45 @@ function compareAndroidRawReportIssues(request) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-android-raw-termination.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.compareAndroidRawProviderTermination = compareAndroidRawProviderTermination;
+const terminalStatuses = new Set(['COMPLETE', 'PARTIAL', 'FAILED']);
+const otherEvents = new Set(['PENDING', 'RUNNING', 'CANCELLED', 'item']);
+const streamEnds = new Set(['closed', 'cancelled', 'failed']);
+/** Resolve whether a provider stream may proceed to native raw finalization. */
+function compareAndroidRawProviderTermination(request) {
+    if (request.length !== 3)
+        return undefined;
+    const [, events, end] = request;
+    if (!Array.isArray(events) || events.length > 256 ||
+        !events.every(event => typeof event === 'string' && (terminalStatuses.has(event) || otherEvents.has(event))) ||
+        typeof end !== 'string' || !streamEnds.has(end))
+        return undefined;
+    let terminal = null;
+    for (const event of events) {
+        if (terminal !== null)
+            return JSON.stringify(['output-after-terminal', null]);
+        if (event === 'CANCELLED')
+            return JSON.stringify(['cancelled', null]);
+        if (terminalStatuses.has(event))
+            terminal = event;
+    }
+    if (end === 'cancelled')
+        return JSON.stringify(['cancelled', null]);
+    if (end === 'failed')
+        terminal = 'FAILED';
+    return JSON.stringify([terminal === null ? 'missing-terminal' : 'terminal', terminal]);
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-android-refresh-settlement.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -1530,6 +1569,7 @@ case "./automation-android-raw-providers.js": return modules["operations/interna
 case "./automation-android-raw-preview.js": return modules["operations/internal/automation-android-raw-preview.js"];
 case "./automation-android-raw-preview-bytes.js": return modules["operations/internal/automation-android-raw-preview-bytes.js"];
 case "./automation-android-raw-manifest.js": return modules["operations/internal/automation-android-raw-manifest.js"];
+case "./automation-android-raw-termination.js": return modules["operations/internal/automation-android-raw-termination.js"];
 case "./automation-android-refresh-settlement.js": return modules["operations/internal/automation-android-refresh-settlement.js"];
 case "./automation-apple-due.js": return modules["operations/internal/automation-apple-due.js"];
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
@@ -1557,6 +1597,7 @@ const automation_android_raw_providers_js_1 = require("./automation-android-raw-
 const automation_android_raw_preview_js_1 = require("./automation-android-raw-preview.js");
 const automation_android_raw_preview_bytes_js_1 = require("./automation-android-raw-preview-bytes.js");
 const automation_android_raw_manifest_js_1 = require("./automation-android-raw-manifest.js");
+const automation_android_raw_termination_js_1 = require("./automation-android-raw-termination.js");
 const automation_android_refresh_settlement_js_1 = require("./automation-android-refresh-settlement.js");
 const automation_apple_due_js_1 = require("./automation-apple-due.js");
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
@@ -1780,6 +1821,8 @@ function compareAutomationComposerDraft(request) {
         return (0, automation_android_raw_manifest_js_1.compareAndroidRawReportNormalization)(decoded) ?? reject();
     if (decoded[0] === 'android-raw-report-issues')
         return (0, automation_android_raw_manifest_js_1.compareAndroidRawReportIssues)(decoded) ?? reject();
+    if (decoded[0] === 'android-raw-provider-termination')
+        return (0, automation_android_raw_termination_js_1.compareAndroidRawProviderTermination)(decoded) ?? reject();
     if (decoded[0] === 'android-scheduled-refresh-settlement')
         return (0, automation_android_refresh_settlement_js_1.compareAndroidRefreshSettlement)(decoded) ?? reject();
     if (decoded[0] === 'refresh-occurrence')
