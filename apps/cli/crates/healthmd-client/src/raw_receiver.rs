@@ -936,6 +936,15 @@ fn validate_open(open: &TransferOpen, journal: &RawJournal) -> Result<(), Client
     Ok(())
 }
 
+#[cfg(test)]
+pub(crate) fn validate_synthetic_corpus(
+    layout: &StorageLayout,
+    journal: serde_json::Value,
+) -> Result<BTreeMap<String, i64>, ClientError> {
+    let journal = serde_json::from_value::<RawJournal>(journal).unwrap();
+    validate_complete_corpus(layout, &journal)
+}
+
 #[allow(clippy::too_many_lines)]
 fn validate_complete_corpus(
     layout: &StorageLayout,

@@ -544,3 +544,6 @@ mod progress;
 
 #[path = "direct_v1_finalization_tests.rs"]
 mod finalization;
+
+#[path = "direct_v1_corpus_tests.rs"]
+mod corpus;

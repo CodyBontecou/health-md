@@ -1571,6 +1571,15 @@ fn validate_open(open: &TransferOpen, journal: &FileJournal) -> Result<(), Clien
     Ok(())
 }
 
+#[cfg(test)]
+pub(crate) fn validate_synthetic_corpus(
+    layout: &StorageLayout,
+    journal: serde_json::Value,
+) -> Result<BTreeMap<String, i64>, ClientError> {
+    let journal = serde_json::from_value::<FileJournal>(journal).unwrap();
+    validate_complete_corpus(layout, &journal).map(|()| BTreeMap::new())
+}
+
 fn validate_complete_corpus(
     layout: &StorageLayout,
     journal: &FileJournal,
