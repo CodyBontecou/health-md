@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
 import { planDirectV1Finalization, projectDirectV1FinalAcknowledgement } from '../../protocol/direct-v1-finalization.js';
+import { verifyDirectV1Corpus } from '../../protocol/direct-v1-corpus.js';
 import { encodeDirectV1ExportRequest } from '../../protocol/direct-v1-export-request.js';
 import { decodePrivateBase64 } from './private-json-frames.mjs';
 import { planDirectV1Chunk, planDirectV1PartitionCompletion } from '../../protocol/direct-v1-partition-progress.js';
@@ -292,4 +293,77 @@ export async function replayDirectV1Finalization(frame) {
   }
   if (frame.durable !== null) throw Error('unexpected native Direct durable result');
   return plan;
+}
+
+function corpusInput(value) {
+  const common = ['mode', 'manifests', 'partitions'];
+  const raw = value?.mode === 'raw';
+  if (!hasFields(value, raw ? [...common, 'resolvedDates', 'expectsArchive'] : common) ||
+      (!raw && value.mode !== 'file') ||
+      (raw && (!texts(value.resolvedDates) || value.resolvedDates.length > 36_600 || typeof value.expectsArchive !== 'boolean')) ||
+      !Array.isArray(value.manifests) || value.manifests.length > (raw ? 36_600 : 100_000) ||
+      !Array.isArray(value.partitions) || value.partitions.length > 16_384) return false;
+  return value.manifests.every(manifest => projection(manifest, ['itemID', 'byteCount'], ['sha256']) &&
+    text(manifest.itemID) && signedBytes(manifest.byteCount) &&
+    (manifest.sha256 === undefined || digest(manifest.sha256))) &&
+    value.partitions.every(part => {
+      if (!projection(part, ['index', 'byteCount'], ['itemSegment']) ||
+          !signedBytes(part.index) || !signedBytes(part.byteCount)) return false;
+      const segment = part.itemSegment;
+      return segment === undefined || (hasFields(segment, ['itemID', 'offset', 'itemByteCount', 'isFinalSegment']) &&
+        text(segment.itemID) && signedBytes(segment.offset) && signedBytes(segment.itemByteCount) &&
+        typeof segment.isFinalSegment === 'boolean');
+    });
+}
+
+function corpusIdentity(value) {
+  return projection(value, ['schema', 'schemaVersion', 'date'], ['archive']) && text(value.schema) &&
+    Number.isInteger(value.schemaVersion) && text(value.date) &&
+    (value.archive === undefined || (hasFields(value.archive, ['schema', 'schemaVersion']) &&
+      text(value.archive.schema) && Number.isInteger(value.archive.schemaVersion)));
+}
+
+function corpusFact(fact) {
+  switch (fact?.op) {
+    case 'open':
+      return hasFields(fact, ['op', 'itemID', 'ok']) && text(fact.itemID) && typeof fact.ok === 'boolean';
+    case 'append':
+      return hasFields(fact, ['op', 'index', 'ok']) && signedBytes(fact.index) && typeof fact.ok === 'boolean';
+    case 'digest':
+      return hasFields(fact, ['op', 'sha256']) && (fact.sha256 === null || digest(fact.sha256));
+    case 'identity':
+      return hasFields(fact, ['op', 'ok', 'value']) && typeof fact.ok === 'boolean' &&
+        (fact.value === null || (fact.ok && corpusIdentity(fact.value)));
+    default:
+      return false;
+  }
+}
+
+export async function replayDirectV1Corpus(frame) {
+  if (!hasFields(frame, ['version', 'role', 'corpus', 'facts']) || frame.version !== 1 ||
+      frame.role !== 'direct_v1_corpus_compare' || !corpusInput(frame.corpus) ||
+      !Array.isArray(frame.facts) || frame.facts.length > 4 * 16_384 + 3 ||
+      !frame.facts.every(corpusFact)) throw Error('invalid native Direct corpus frame');
+
+  let position = 0;
+  let crossed = false;
+  const take = (op, key, value) => {
+    const fact = frame.facts[position++];
+    if (fact?.op !== op || (key !== undefined && fact[key] !== value)) {
+      crossed = true;
+      throw Error('crossed native Direct corpus fact');
+    }
+    if (fact.ok === false || fact.sha256 === null) throw Error('native Direct corpus storage failed');
+    return fact;
+  };
+  const result = await verifyDirectV1Corpus(frame.corpus, async item => {
+    take('open', 'itemID', item.itemID);
+    return {
+      async append(index) { take('append', 'index', index); },
+      async digest() { return take('digest').sha256; },
+      async rawIdentity() { return take('identity').value; },
+    };
+  });
+  if (crossed || position !== frame.facts.length) throw Error('unmatched native Direct corpus facts');
+  return result;
 }

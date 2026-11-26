@@ -1162,7 +1162,23 @@ impl FileReceiver {
                 "generated files conflict with operation history metadata",
             ));
         }
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_corpus_shadow::begin(|| {
+            crate::direct::v1_corpus_shadow::corpus(
+                "file",
+                journal.manifests.iter().map(|(id, manifest)| {
+                    (
+                        id.0.to_string().to_uppercase(),
+                        manifest.byte_count,
+                        Some(manifest.sha256.clone()),
+                    )
+                }),
+                &journal.committed_partitions,
+            )
+        });
         let inspected = validate_complete_corpus(&self.layout, &journal);
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_corpus_shadow::finish(&inspected, |_| Vec::new());
         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
         crate::direct::v1_finalization_shadow::observe_inspection(&inspected);
         inspected?;
@@ -1605,6 +1621,13 @@ fn validate_complete_corpus(
             }
             continue;
         }
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        if crate::direct::v1_corpus_shadow::active() {
+            crate::direct::v1_corpus_shadow::open(
+                &manifest.file_id.0.to_string().to_uppercase(),
+                &Ok(()),
+            );
+        }
         let mut offset = 0_i64;
         let mut hasher = Sha256::new();
         for descriptor in &descriptors {
@@ -1612,13 +1635,20 @@ fn validate_complete_corpus(
             if segment.offset != offset || segment.item_byte_count != manifest.byte_count {
                 return Err(invalid("file segments are discontinuous"));
             }
-            let mut input = File::open(partition_path(
-                layout,
-                journal.request.job_id.0,
-                descriptor.index,
-            )?)
-            .map_err(storage_error)?;
-            io::copy(&mut input, &mut HashWriter(&mut hasher)).map_err(storage_error)?;
+            let appended = (|| {
+                let mut input = File::open(partition_path(
+                    layout,
+                    journal.request.job_id.0,
+                    descriptor.index,
+                )?)
+                .map_err(storage_error)?;
+                io::copy(&mut input, &mut HashWriter(&mut hasher)).map_err(storage_error)
+            })();
+            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            if descriptor.index >= 0 {
+                crate::direct::v1_corpus_shadow::append(descriptor.index, &appended);
+            }
+            appended?;
             offset += descriptor.byte_count;
         }
         if offset != manifest.byte_count
@@ -1626,8 +1656,13 @@ fn validate_complete_corpus(
                 .last()
                 .and_then(|part| part.item_segment.as_ref())
                 .is_none_or(|segment| !segment.is_final_segment)
-            || hex(&hasher.finalize()) != manifest.sha256
         {
+            return Err(invalid("file corpus digest is incomplete"));
+        }
+        let digest = hex(&hasher.finalize());
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_corpus_shadow::digest(&Ok(&digest), |value| (*value).clone());
+        if digest != manifest.sha256 {
             return Err(invalid("file corpus digest is incomplete"));
         }
     }

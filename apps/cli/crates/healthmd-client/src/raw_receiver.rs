@@ -559,7 +559,30 @@ impl RawReceiver {
         {
             return Err(invalid("finalization does not match durable corpus"));
         }
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_corpus_shadow::begin(|| {
+            let mut projection = crate::direct::v1_corpus_shadow::corpus(
+                "raw",
+                journal.manifests.iter().map(|(date, manifest)| {
+                    (
+                        date.clone(),
+                        manifest.health_data_byte_count,
+                        manifest.health_data_sha256.clone(),
+                    )
+                }),
+                &journal.committed_partitions,
+            );
+            projection["resolvedDates"] =
+                serde_json::json!(journal.accepted.resolved_date_identifiers);
+            projection["expectsArchive"] = serde_json::json!(expects_archive(journal));
+            projection
+        });
         let inspected = validate_complete_corpus(&self.layout, journal);
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_corpus_shadow::finish(
+            &inspected,
+            crate::direct::v1_corpus_shadow::source_versions,
+        );
         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
         crate::direct::v1_finalization_shadow::observe_inspection(&inspected);
         inspected?;
@@ -978,27 +1001,30 @@ fn validate_complete_corpus(
             }
             continue;
         }
-        let _storage_reservation = reserve_materialization_storage(
-            &layout.root,
-            &validation_directory,
-            u64::try_from(manifest.health_data_byte_count)
-                .map_err(|_| invalid("logical day byte count is invalid"))?,
-        )?;
-        let logical_day = match &mut logical_day {
-            Some(file) => file,
-            slot @ None => {
-                slot.insert(NamedTempFile::new_in(&validation_directory).map_err(storage_error)?)
-            }
-        };
-        set_private_file(logical_day.as_file())?;
-        logical_day
-            .as_file_mut()
-            .set_len(0)
-            .map_err(storage_error)?;
-        logical_day
-            .as_file_mut()
-            .seek(io::SeekFrom::Start(0))
-            .map_err(storage_error)?;
+        let opened = (|| {
+            let reservation = reserve_materialization_storage(
+                &layout.root,
+                &validation_directory,
+                u64::try_from(manifest.health_data_byte_count)
+                    .map_err(|_| invalid("logical day byte count is invalid"))?,
+            )?;
+            let stage = match &mut logical_day {
+                Some(file) => file,
+                slot @ None => slot
+                    .insert(NamedTempFile::new_in(&validation_directory).map_err(storage_error)?),
+            };
+            set_private_file(stage.as_file())?;
+            stage.as_file_mut().set_len(0).map_err(storage_error)?;
+            stage
+                .as_file_mut()
+                .seek(io::SeekFrom::Start(0))
+                .map_err(storage_error)?;
+            Ok(reservation)
+        })();
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_corpus_shadow::open(date, &opened);
+        let _storage_reservation = opened?;
+        let logical_day = logical_day.as_mut().expect("raw logical stage opened");
         let mut offset = 0_i64;
         for descriptor in &descriptors {
             let segment = descriptor.item_segment.as_ref().unwrap();
@@ -1007,17 +1033,31 @@ fn validate_complete_corpus(
             {
                 return Err(invalid("logical day segment is discontinuous"));
             }
-            let path = partition_path(layout, journal.request.job_id.0, descriptor.index)?;
-            let mut input = File::open(path).map_err(storage_error)?;
-            io::copy(&mut input, logical_day.as_file_mut()).map_err(storage_error)?;
+            let appended = (|| {
+                let path = partition_path(layout, journal.request.job_id.0, descriptor.index)?;
+                let mut input = File::open(path).map_err(storage_error)?;
+                io::copy(&mut input, logical_day.as_file_mut()).map_err(storage_error)
+            })();
+            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            if descriptor.index >= 0 {
+                crate::direct::v1_corpus_shadow::append(descriptor.index, &appended);
+            }
+            appended?;
             offset += descriptor.byte_count;
         }
-        logical_day
-            .as_file_mut()
-            .seek(io::SeekFrom::Start(0))
-            .map_err(storage_error)?;
-        let mut hasher = Sha256::new();
-        io::copy(logical_day.as_file_mut(), &mut HashWriter(&mut hasher)).map_err(storage_error)?;
+        let hashed = (|| {
+            logical_day
+                .as_file_mut()
+                .seek(io::SeekFrom::Start(0))
+                .map_err(storage_error)?;
+            let mut hasher = Sha256::new();
+            io::copy(logical_day.as_file_mut(), &mut HashWriter(&mut hasher))
+                .map_err(storage_error)?;
+            Ok(hasher)
+        })();
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_corpus_shadow::digest(&hashed, |hasher| hex(&hasher.clone().finalize()));
+        let hasher = hashed?;
         if offset != manifest.health_data_byte_count
             || descriptors
                 .last()
@@ -1027,33 +1067,36 @@ fn validate_complete_corpus(
         {
             return Err(invalid("logical day digest is incomplete"));
         }
-        logical_day
-            .as_file_mut()
-            .seek(io::SeekFrom::Start(0))
-            .map_err(storage_error)?;
-        let mut deserializer =
-            serde_json::Deserializer::from_reader(BufReader::new(logical_day.as_file_mut()));
-        let identity = HealthDataIdentity::deserialize(&mut deserializer)
-            .map_err(|_| invalid("logical day is not a healthmd.health_data document"))?;
-        deserializer
-            .end()
-            .map_err(|_| invalid("logical day has trailing JSON"))?;
+        let decoded = (|| {
+            logical_day
+                .as_file_mut()
+                .seek(io::SeekFrom::Start(0))
+                .map_err(storage_error)?;
+            let mut deserializer =
+                serde_json::Deserializer::from_reader(BufReader::new(logical_day.as_file_mut()));
+            let identity = HealthDataIdentity::deserialize(&mut deserializer)
+                .map_err(|_| invalid("logical day is not a healthmd.health_data document"))?;
+            deserializer
+                .end()
+                .map_err(|_| invalid("logical day has trailing JSON"))?;
+            Ok(identity)
+        })();
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_corpus_shadow::identity(&decoded, |identity| {
+            let mut value = serde_json::json!({"schema":identity.schema,"schemaVersion":identity.schema_version,"date":identity.date});
+            if let Some(archive) = &identity.healthkit_record_archive {
+                value["archive"] = serde_json::json!({"schema":archive.schema,"schemaVersion":archive.schema_version});
+            }
+            value
+        });
+        let identity = decoded?;
         if identity.schema != "healthmd.health_data"
             || !matches!(identity.schema_version, 7 | 8)
             || identity.date != manifest.date
         {
             return Err(invalid("logical day identity does not match its manifest"));
         }
-        let expects_archive = journal.request.raw_profile
-            == Some(RawProfile::CanonicalSourceRecordsV1)
-            || journal
-                .accepted
-                .resolved_canonical_selection
-                .as_ref()
-                .is_some_and(|selection| {
-                    selection.detail_level == healthmd_protocol::models::DetailLevel::Lossless
-                });
-        match (expects_archive, identity.healthkit_record_archive) {
+        match (expects_archive(journal), identity.healthkit_record_archive) {
             (true, Some(archive))
                 if archive.schema == "healthmd.healthkit_records"
                     && archive.schema_version == 1 => {}
@@ -1082,6 +1125,17 @@ fn validate_complete_corpus(
         source_versions.insert(manifest.date.clone(), identity.schema_version);
     }
     Ok(source_versions)
+}
+
+fn expects_archive(journal: &RawJournal) -> bool {
+    journal.request.raw_profile == Some(RawProfile::CanonicalSourceRecordsV1)
+        || journal
+            .accepted
+            .resolved_canonical_selection
+            .as_ref()
+            .is_some_and(|selection| {
+                selection.detail_level == healthmd_protocol::models::DetailLevel::Lossless
+            })
 }
 
 struct BoundedWriter<W> {

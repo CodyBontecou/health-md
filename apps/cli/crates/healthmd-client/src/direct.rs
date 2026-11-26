@@ -38,6 +38,8 @@ use crate::{
 
 pub(crate) mod android_transfer;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+pub(crate) mod v1_corpus_shadow;
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_finalization_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_partition_progress_shadow;
@@ -2398,6 +2400,8 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     DirectMessage::TransferFinalize(Unlabeled { value }) => {
                         let receipt = receiver.finalize(&value);
                         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                        v1_corpus_shadow::compare_pending().await;
+                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                         if let Err(error) = &receipt {
                             v1_finalization_shadow::compare_rejection(error).await;
                         }
@@ -2601,6 +2605,8 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     }
                     DirectMessage::TransferFinalize(Unlabeled { value }) => {
                         let artifact = receiver.finalize(&value);
+                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                        v1_corpus_shadow::compare_pending().await;
                         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                         if let Err(error) = &artifact {
                             v1_finalization_shadow::compare_rejection(error).await;

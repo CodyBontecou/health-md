@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { replayDirectV1ExportRequestWire, replayDirectV1Finalization, replayDirectV1PartitionDisposition, replayDirectV1PartitionProgress, replayDirectV1SessionBinding, replayDirectV1TransferNegotiation } from '../dist/desktop/internal/direct-cli-hello-replay.mjs';
+import { replayDirectV1Corpus, replayDirectV1ExportRequestWire, replayDirectV1Finalization, replayDirectV1PartitionDisposition, replayDirectV1PartitionProgress, replayDirectV1SessionBinding, replayDirectV1TransferNegotiation } from '../dist/desktop/internal/direct-cli-hello-replay.mjs';
 
 const fixturePath = process.env.HEALTHMD_TEST_DIRECT_V3_SWIFT_FIXTURE ??
   new URL('../../../packages/contracts/direct-protocol/v3/fixtures/swift-reference.json', import.meta.url);
@@ -393,5 +393,58 @@ test('protected finalization requires coherent corpus and durable facts on a clo
     [{ ...raw, durable: { ...raw.durable, mode: 'file', skippedNotes: false } }, close],
     [{ ...raw, durable: { ...raw.durable, path: 'unused' } }, close],
     [{ ...raw, request: { ...raw.request, totalBytes: 0 } }, close],
+  ]) assert.deepEqual(replay(candidate, ...end), { code: 1, verdicts: [] });
+});
+
+const corpusOracle = process.env.HEALTHMD_TEST_DIRECT_V1_CORPUS_ORACLE;
+const openCorpus = row => ({ op: 'open', itemID: row.corpus.manifests[0].itemID, ok: true });
+const appendCorpus = (index, ok = true) => ({ op: 'append', index, ok });
+const corpusDigest = sha256 => ({ op: 'digest', sha256 });
+const corpusIdentity = date => ({
+  op: 'identity', ok: true, value: { schema: 'healthmd.health_data', schemaVersion: 8, date },
+});
+
+function corpusFrame(row, facts) {
+  return { version: 1, role: 'direct_v1_corpus_compare', corpus: row.corpus, facts };
+}
+
+test('sealed corpus compares native ordered spool facts with raw and file decisions', { skip: !corpusOracle }, async () => {
+  const cases = JSON.parse(readFileSync(corpusOracle));
+  for (const [name, facts] of [
+    ['raw-v8', row => [openCorpus(row), appendCorpus('0'), corpusDigest(row.corpus.manifests[0].sha256),
+      corpusIdentity(row.corpus.resolvedDates[0])]],
+    ['raw-crossed-date', row => [openCorpus(row), appendCorpus('0'), corpusDigest(row.corpus.manifests[0].sha256),
+      corpusIdentity('2026-01-02')]],
+    ['raw-empty-day', () => []],
+    ['raw-incomplete', row => [openCorpus(row), appendCorpus('0'),
+      corpusDigest(createHash('sha256').update(row.spools['0']).digest('hex'))]],
+    ['file-two-segments', row => [openCorpus(row), appendCorpus('0'), appendCorpus('1'),
+      corpusDigest(row.corpus.manifests[0].sha256)]],
+    ['file-gap-after-missing', row => [openCorpus(row), appendCorpus('0', false)]],
+  ]) {
+    const row = cases.find(candidate => candidate.name === name);
+    assert.deepEqual(await replayDirectV1Corpus(corpusFrame(row, facts(row))), row.expected, name);
+  }
+});
+
+test('protected corpus rejects crossed, missing or surplus facts on a closed stream', { skip: !corpusOracle }, () => {
+  const cases = JSON.parse(readFileSync(corpusOracle));
+  const close = { close: true };
+  const row = cases.find(candidate => candidate.name === 'file-two-segments');
+  const frame = corpusFrame(row, [openCorpus(row), appendCorpus('0'), appendCorpus('1'),
+    corpusDigest(row.corpus.manifests[0].sha256)]);
+  const missing = cases.find(candidate => candidate.name === 'raw-missing-spool');
+  const unavailable = corpusFrame(missing, [openCorpus(missing), appendCorpus('0', false)]);
+  assert.deepEqual(replay(frame, close), { code: 0, verdicts: [row.expected] });
+  assert.deepEqual(replay(unavailable, close), { code: 0, verdicts: [missing.expected] });
+  const [open, first, second, final] = frame.facts;
+  for (const [candidate, ...end] of [
+    [frame], [frame, close, {}],
+    [{ ...frame, facts: [open, second, first, final] }, close],
+    [{ ...frame, facts: [open, first, second] }, close],
+    [{ ...frame, facts: [{ ...open, itemID: 'crossed' }, first, second, final] }, close],
+    [{ ...frame, facts: [open, first, second, final, final] }, close],
+    [{ ...frame, facts: [open, { ...first, path: 'unused' }, second, final] }, close],
+    [{ ...frame, facts: [open, { ...first, bytes: 'unused' }, second, final] }, close],
   ]) assert.deepEqual(replay(candidate, ...end), { code: 1, verdicts: [] });
 });

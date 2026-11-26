@@ -1,3 +1,4 @@
+use super::super::v1_corpus_shadow::{CORPUS_SHADOW, CorpusShadow};
 use super::super::v1_finalization_shadow::{FINALIZATION_SHADOW, FinalizationShadow};
 use super::*;
 
@@ -13,6 +14,9 @@ pub(super) enum Control {
     MalformedOutcome,
     PartialOutcome,
     Unconfirmed,
+    IncompleteCorpus,
+    GappedCorpus,
+    CrossedIdentity,
 }
 
 impl Control {
@@ -109,6 +113,97 @@ async fn assert_finalization_shadow(runner: Option<v3_query_shadow::Runner>, exp
         .await;
 }
 
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a sealed private corpus bundle and synthetic peers"]
+async fn sealed_native_v1_corpus_preserves_fallback() {
+    let bundle = std::path::PathBuf::from(env::var_os("HEALTHMD_WAKE_TEST_BUNDLE").unwrap());
+    let manifest = env::var("HEALTHMD_WAKE_TEST_BUNDLE_PIN").unwrap();
+    let runner = PrivateAndroidRunner::from_installed_bundle(&bundle, &manifest).unwrap();
+    assert_corpus_shadow(Some(runner), Verdict::Matched).await;
+    let crossed = PrivateAndroidRunner::from_installed_bundle(&bundle, &"0".repeat(64));
+    assert!(matches!(crossed, Err(ClientError::UnexpectedMessage)));
+    assert_corpus_shadow(crossed.ok(), Verdict::Unavailable).await;
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[tokio::test]
+#[ignore = "requires the protected Windows slot and synthetic peers"]
+async fn windows_native_v1_corpus_preserves_fallback() {
+    let slot =
+        std::path::PathBuf::from(env::var_os("HEALTHMD_TEST_WINDOWS_GENERATED_SLOT").unwrap());
+    let archive = env::var("HEALTHMD_TEST_WINDOWS_GENERATED_ARCHIVE").unwrap();
+    let manifest = env::var("HEALTHMD_TEST_WINDOWS_GENERATED_MANIFEST").unwrap();
+    for (pin, expected) in [
+        (manifest, Verdict::Matched),
+        ("0".repeat(64), Verdict::Unavailable),
+    ] {
+        let runner = PrivateExportResultRunner::from_installed_slot(&slot, &archive, &pin).unwrap();
+        assert_corpus_shadow(Some(runner), expected).await;
+    }
+}
+
+async fn assert_corpus_shadow(runner: Option<v3_query_shadow::Runner>, expected: Verdict) {
+    CORPUS_SHADOW
+        .scope(
+            CorpusShadow {
+                control: ControlShadow {
+                    runner: runner.map(Arc::new),
+                    verdicts: std::cell::RefCell::new(Vec::new()),
+                },
+                observation: std::cell::RefCell::new(None),
+            },
+            async {
+                let temporary = TempDir::new().unwrap();
+                let client = test_client(&temporary);
+                let trust = pair_fake_ios(&client).await;
+                let destination = temporary.path().join("vault");
+                fs::create_dir(&destination).unwrap();
+                for file in [false, true] {
+                    let controls = [
+                        Control::Full,
+                        Control::Empty,
+                        Control::CrossedFrontier,
+                        Control::ChangedSpool,
+                        Control::MissingSpool,
+                        Control::MalformedOutcome,
+                        Control::PartialOutcome,
+                        Control::Unconfirmed,
+                        Control::IncompleteCorpus,
+                        Control::GappedCorpus,
+                    ];
+                    for control in controls
+                        .into_iter()
+                        .chain((!file).then_some(Control::CrossedIdentity))
+                    {
+                        check_session(
+                            &client,
+                            &trust,
+                            &destination,
+                            file,
+                            TransferCapabilities::default(),
+                            Some(48 * 1024 * 1024),
+                            true,
+                            SessionControl::Finalization(control),
+                        )
+                        .await;
+                        CORPUS_SHADOW.with(|shadow| {
+                            assert!(shadow.observation.borrow().is_none());
+                            let comparisons = usize::from(control != Control::CrossedFrontier);
+                            assert_eq!(
+                                shadow.control.verdicts.take(),
+                                vec![expected; comparisons],
+                                "file={file} {control:?}"
+                            );
+                        });
+                    }
+                }
+                assert_eq!(fs::read_dir(destination).unwrap().count(), 4);
+            },
+        )
+        .await;
+}
+
 fn leaf(job_id: SwiftUuid) -> String {
     format!("synthetic-{}.txt", job_id.0)
 }
@@ -136,7 +231,12 @@ pub(super) async fn exercise_peer(
     control: Control,
 ) {
     let timeout = Duration::from_secs(40);
-    let body = synthetic_body(file, date, control == Control::Empty);
+    let document_date = if control == Control::CrossedIdentity {
+        "2026-07-24"
+    } else {
+        date
+    };
+    let body = synthetic_body(file, document_date, control == Control::Empty);
     let count = i64::try_from(body.len()).unwrap();
     let digest = sha256_hex(&body);
     let file_id = SwiftUuid(Uuid::new_v4());
@@ -179,9 +279,25 @@ pub(super) async fn exercise_peer(
         }))
     };
     channel.send(&manifest).await.unwrap();
-    if !body.is_empty() {
-        stage_partition(channel, &session, body.clone(), item, &digest).await;
-    }
+    let offset = usize::from(control == Control::GappedCorpus);
+    let staged = !body.is_empty() && control != Control::IncompleteCorpus;
+    let (staged_count, staged_digest) = if staged {
+        let suffix = body[offset..].to_vec();
+        let staged_count = i64::try_from(suffix.len()).unwrap();
+        let staged_digest = sha256_hex(&suffix);
+        stage_partition(
+            channel,
+            &session,
+            suffix,
+            item,
+            &staged_digest,
+            i64::try_from(offset).unwrap(),
+        )
+        .await;
+        (staged_count, Some(staged_digest))
+    } else {
+        (0, None)
+    };
     let spool = layout
         .corpus_sessions_dir()
         .join(session.job_id.0.to_string())
@@ -199,9 +315,9 @@ pub(super) async fn exercise_peer(
         session_id: session.session_id,
         job_id: session.job_id,
         request_fingerprint: session.request_fingerprint,
-        total_partitions: i64::from(!body.is_empty()),
-        total_bytes: count + i64::from(control == Control::CrossedFrontier),
-        final_partition_sha256: (!body.is_empty()).then_some(digest),
+        total_partitions: i64::from(staged),
+        total_bytes: staged_count + i64::from(control == Control::CrossedFrontier),
+        final_partition_sha256: staged_digest,
         outcome: match control {
             Control::MalformedOutcome => Some(ios::ExportOutcome {
                 status: "failed".into(),
@@ -290,6 +406,7 @@ async fn stage_partition(
     body: Vec<u8>,
     item: String,
     digest: &str,
+    offset: i64,
 ) {
     let count = i64::try_from(body.len()).unwrap();
     let transfer_id = SwiftUuid(Uuid::new_v4());
@@ -303,8 +420,8 @@ async fn stage_partition(
         previous_sha256: None,
         item_segment: Some(ios::TransferItemSegment {
             item_id: item,
-            offset: 0,
-            item_byte_count: count,
+            offset,
+            item_byte_count: count + offset,
             is_final_segment: true,
         }),
     };
