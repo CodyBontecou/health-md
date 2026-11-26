@@ -2968,6 +2968,159 @@ mod tests {
         (published_bytes, receipt.sha256, logical_sha256)
     }
 
+    /// Re-sign the synthetic checksums independently so the test reaches metadata admission.
+    #[cfg(unix)]
+    fn encode_raw_metadata_fixture(
+        document: &mut Value,
+        format: RawSnapshotFormat,
+        artifact: &mut ArtifactManifest,
+    ) -> Vec<u8> {
+        let record = document["records"][0].as_object_mut().unwrap();
+        record.remove("hash");
+        let record_hash = sha256_hex(&canonical_json(&Value::Object(record.clone())).unwrap());
+        record.insert("hash".into(), json!(record_hash));
+
+        let mut logical = Sha256::new();
+        for (kind, item) in [
+            (
+                "header",
+                normalized_logical_header(&document["header"]).unwrap(),
+            ),
+            ("record", document["records"][0].clone()),
+            ("issue", document["issues"][0].clone()),
+        ] {
+            update_logical_digest(&mut logical, kind, &item).unwrap();
+        }
+        let logical = encode_hex(&logical.finalize());
+        artifact.logical_checksum_sha256 = Some(logical.clone());
+        let manifest = document["manifest"].as_object_mut().unwrap();
+        manifest.insert("logicalChecksumSha256".into(), json!(logical));
+        manifest.remove("manifestChecksumSha256");
+        manifest.remove("artifactChecksumSha256");
+        let checksum = sha256_hex(&canonical_json(&Value::Object(manifest.clone())).unwrap());
+        manifest.insert("manifestChecksumSha256".into(), json!(checksum));
+        manifest.insert("artifactChecksumSha256".into(), Value::Null);
+
+        let bytes = match format {
+            RawSnapshotFormat::Json => serde_json::to_vec(document).unwrap(),
+            RawSnapshotFormat::Ndjson => [
+                json!({"kind":"header","header":document["header"]}),
+                json!({"kind":"record","record":document["records"][0]}),
+                json!({"kind":"issue","issue":document["issues"][0]}),
+                json!({"kind":"manifest","manifest":document["manifest"]}),
+            ]
+            .iter()
+            .map(|line| format!("{line}\n"))
+            .collect::<String>()
+            .into_bytes(),
+        };
+        artifact.byte_count = u64::try_from(bytes.len()).unwrap();
+        artifact.sha256 = sha256_hex(&bytes);
+        bytes
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore = "requires an explicitly pinned offline Node runtime and preview"]
+    async fn synthetic_android_raw_metadata_matches_native_validator() {
+        use crate::direct::{PrivateAndroidRunner, measure_test_pins};
+        use tokio::time::Instant;
+
+        let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+        let package =
+            PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
+        let pins = measure_test_pins(&node, &package).unwrap();
+        let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
+        let temporary = TempDir::new().unwrap();
+        let path = temporary.path().join("synthetic-raw");
+        let source = Uuid::new_v4();
+        let owner = Uuid::new_v4();
+        let job = Uuid::new_v4();
+        let fixture =
+            |format| raw_snapshot_fixture_with_format(Utc::now(), source, owner, job, format);
+        let mut document: Value =
+            serde_json::from_slice(&fixture(RawSnapshotFormat::Json).snapshot).unwrap();
+        document["records"] = json!([{
+            "wireType":"steps", "nativeIdentity":"synthetic", "recordKind":"health_connect_record",
+            "source":{}, "startTime":null, "endTime":null, "startZoneOffsetSeconds":null,
+            "endZoneOffsetSeconds":null, "metadata":null, "fields":{}, "providerPayload":null
+        }]);
+        document["issues"] = json!([{
+            "code":"synthetic", "message":"Synthetic notification", "severity":"INFO",
+            "recordType":null, "retryable":false
+        }]);
+        let manifest = &mut document["manifest"];
+        manifest["recordCount"] = json!(1);
+        manifest["issueCount"] = json!(1);
+        manifest["typeCounts"] = json!([{"wireType":"steps","count":1}]);
+        manifest["typeReports"] = json!([{
+            "typeKey":"steps", "wireType":"steps", "status":"exported", "recordCount":1,
+            "issueCount":0, "permission":null, "feature":null, "message":null, "rangeBehavior":"overlap"
+        }]);
+
+        for (format, format_name) in [
+            (RawSnapshotFormat::Json, "JSON"),
+            (RawSnapshotFormat::Ndjson, "NDJSON"),
+        ] {
+            let fixture = fixture(format);
+            document["header"]["request"]["format"] = json!(format_name);
+            for (key, replacement, error) in [
+                ("/manifest/typeReports/0/recordCount", json!(1), None),
+                (
+                    "/manifest/typeReports/0/recordCount",
+                    json!(0),
+                    Some("Android raw type reports do not match records"),
+                ),
+                (
+                    "/manifest/typeReports/0/rangeBehavior",
+                    json!("invalid"),
+                    Some("Android raw manifest type reports are invalid"),
+                ),
+                (
+                    "/issues/0/retryable",
+                    json!(null),
+                    Some("Android raw issue metadata has invalid types"),
+                ),
+                (
+                    "/records/0/nativeIdentity",
+                    json!(null),
+                    Some("Android raw record metadata has invalid types"),
+                ),
+            ] {
+                let mut changed = document.clone();
+                *changed.pointer_mut(key).unwrap() = replacement;
+                let mut artifact = fixture.manifest.clone();
+                let bytes = encode_raw_metadata_fixture(&mut changed, format, &mut artifact);
+                fs::write(&path, &bytes).unwrap();
+                let native = validate_android_snapshot(
+                    &path,
+                    &artifact,
+                    &fixture.request,
+                    &fixture.accepted,
+                    None,
+                );
+                let preview = runner
+                    .compare_synthetic_raw_snapshot(
+                        &bytes,
+                        format,
+                        &artifact.sha256,
+                        Instant::now() + std::time::Duration::from_secs(15),
+                    )
+                    .await;
+                if let Some(expected) = error {
+                    assert!(
+                        matches!(native, Err(ClientError::InvalidTransfer(reason)) if reason == expected),
+                        "{format_name} {key}"
+                    );
+                    assert!(preview.is_err(), "{format_name} {key}");
+                } else {
+                    native.unwrap();
+                    assert_eq!(preview.unwrap(), artifact.logical_checksum_sha256.unwrap());
+                }
+            }
+        }
+    }
+
     #[cfg(unix)]
     #[tokio::test]
     #[ignore = "requires an explicitly pinned offline Node runtime and preview"]

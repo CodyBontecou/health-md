@@ -131,6 +131,23 @@ function stringField(value: JsonObject, key: string): string | undefined {
   return field?.kind === 'string' ? field.value : undefined;
 }
 
+function hasFields(value: JsonObject, keys: readonly string[]): boolean {
+  return keys.every(key => getField(value, key) !== undefined);
+}
+
+function validRecordMetadata(record: JsonObject): boolean {
+  return hasFields(record, ['startTime', 'endTime', 'startZoneOffsetSeconds', 'endZoneOffsetSeconds',
+    'metadata', 'providerPayload']) && stringField(record, 'nativeIdentity') !== undefined &&
+    getField(record, 'source')?.kind === 'object' && getField(record, 'fields')?.kind === 'object';
+}
+
+function validIssueMetadata(issue: JsonObject): boolean {
+  const severity = stringField(issue, 'severity');
+  return stringField(issue, 'code') !== undefined && stringField(issue, 'message') !== undefined &&
+    (severity === 'INFO' || severity === 'WARNING' || severity === 'ERROR') &&
+    getField(issue, 'retryable')?.kind === 'boolean' && getField(issue, 'recordType') !== undefined;
+}
+
 function countField(value: JsonObject, key: string): bigint | undefined {
   const field = getField(value, key);
   return field?.kind === 'number' ? exactScalars.parseU64(field.lexeme) : undefined;
@@ -248,7 +265,9 @@ function checkWireCounts(manifest: JsonObject, observed: Map<string, bigint>): v
   if (counts?.kind !== 'array' || counts.items.length !== observed.size) throw Error('android_raw_snapshot_v1_type_counts');
   let prior: string | undefined;
   for (const row of counts.items) {
-    if (row.kind !== 'object') throw Error('android_raw_snapshot_v1_type_counts');
+    if (row.kind !== 'object' || row.entries.some(entry => entry.key !== 'wireType' && entry.key !== 'count')) {
+      throw Error('android_raw_snapshot_v1_type_counts');
+    }
     const wire = stringField(row, 'wireType');
     if (wire === undefined || (prior !== undefined && compareStrings(prior, wire) >= 0) ||
         !observed.has(wire) || countField(row, 'count') !== observed.get(wire)) {
@@ -256,6 +275,46 @@ function checkWireCounts(manifest: JsonObject, observed: Map<string, bigint>): v
     }
     prior = wire;
   }
+}
+
+const reportStatuses = new Set(['exported', 'not_selected', 'permission_not_granted',
+  'feature_unavailable', 'history_permission_missing', 'read_error', 'unsupported_by_provider']);
+const reportRanges = new Set(['instant', 'overlap', 'unbounded_non_temporal']);
+
+function checkTypeReports(manifest: JsonObject, observed: ReadonlyMap<string, bigint>): void {
+  const reports = getField(manifest, 'typeReports');
+  if (reports?.kind !== 'array') throw Error('android_raw_snapshot_v1_type_reports');
+
+  const remaining = new Map(observed);
+  let prior: string | undefined;
+  for (const row of reports.items) {
+    if (row.kind !== 'object') throw Error('android_raw_snapshot_v1_type_reports');
+    const key = stringField(row, 'typeKey');
+    const wire = stringField(row, 'wireType');
+    const status = stringField(row, 'status');
+    const range = stringField(row, 'rangeBehavior');
+    const records = countField(row, 'recordCount');
+    const issues = countField(row, 'issueCount');
+    if (key === undefined || (prior !== undefined && compareStrings(prior, key) >= 0) ||
+        wire === undefined || status === undefined || !reportStatuses.has(status) ||
+        range === undefined || !reportRanges.has(range) || records === undefined || issues === undefined ||
+        (status !== 'exported' && records !== 0n) || (status === 'not_selected' && issues !== 0n) ||
+        !['permission', 'feature', 'message'].every(field => {
+          const kind = getField(row, field)?.kind;
+          return kind === 'string' || kind === 'null';
+        })) {
+      throw Error('android_raw_snapshot_v1_type_reports');
+    }
+    prior = key;
+    if (records === 0n) continue;
+    // A wire type can be split across several report keys. Subtracting from
+    // the observed count bounds the total and keeps zero-record reports valid.
+    const count = remaining.get(wire) ?? 0n;
+    if (records > count) throw Error('android_raw_snapshot_v1_type_reports');
+    if (records === count) remaining.delete(wire);
+    else remaining.set(wire, count - records);
+  }
+  if (remaining.size !== 0) throw Error('android_raw_snapshot_v1_type_reports');
 }
 
 /**
@@ -304,7 +363,9 @@ async function verifySnapshot(format: SnapshotFormat, readFrames: ReadFrames, sh
           throw Error('android_raw_snapshot_v1_ndjson_framing');
         } else if (kind === 'record' && issueCount === 0n) {
           const wire = stringField(value, 'wireType');
-          if (!wire || wire.length > 256) throw Error('android_raw_snapshot_v1_record');
+          if (!wire || wire.length > 256 || !validRecordMetadata(value)) {
+            throw Error('android_raw_snapshot_v1_record');
+          }
           const [, computed] = await digest(sha256, sink => writeRecordPreimage(value, sink, options));
           if (computed !== stringField(value, 'hash')) throw Error('android_raw_snapshot_v1_record_checksum');
           if (!observed.has(wire) && observed.size === 4096) throw Error('android_raw_snapshot_v1_type_counts');
@@ -312,6 +373,7 @@ async function verifySnapshot(format: SnapshotFormat, readFrames: ReadFrames, sh
           recordCount++;
           await writeLogicalItem('record', value, logical, options);
         } else if (kind === 'issue') {
+          if (!validIssueMetadata(value)) throw Error('android_raw_snapshot_v1_issue');
           issueCount++;
           await writeLogicalItem('issue', value, logical, options);
         } else if (kind === 'manifest') {
@@ -323,7 +385,8 @@ async function verifySnapshot(format: SnapshotFormat, readFrames: ReadFrames, sh
       if (final === undefined) throw Error('android_raw_snapshot_v1_manifest_missing');
     });
     if (final === undefined || stringField(final, 'schema') !== 'healthmd.raw-snapshot.manifest' ||
-        countField(final, 'version') !== 1n || stringField(final, 'snapshotId') !== snapshotId) {
+        countField(final, 'version') !== 1n || stringField(final, 'snapshotId') !== snapshotId ||
+        !hasFields(final, ['status', 'completedAt', 'duplicateCount', 'identityCollisionCount'])) {
       throw Error('android_raw_snapshot_v1_manifest');
     }
     if (countField(final, 'recordCount') !== recordCount || countField(final, 'issueCount') !== issueCount) {
@@ -331,6 +394,7 @@ async function verifySnapshot(format: SnapshotFormat, readFrames: ReadFrames, sh
     }
     if (stringField(final, 'logicalChecksumSha256') !== logicalSha256) throw Error('android_raw_snapshot_v1_logical_checksum');
     checkWireCounts(final, observed);
+    checkTypeReports(final, observed);
     const manifest = final;
     const [, manifestSha256] = await digest(sha256, sink => writeManifestPreimage(manifest, sink, options));
     if (manifestSha256 !== stringField(manifest, 'manifestChecksumSha256')) throw Error('android_raw_snapshot_v1_manifest_checksum');

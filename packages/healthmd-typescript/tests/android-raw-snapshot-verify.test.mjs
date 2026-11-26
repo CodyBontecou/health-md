@@ -145,3 +145,49 @@ test('JSON rejects incomplete envelopes, extra or repeated members and crossed c
   await assert.rejects(verifyAndroidRawSnapshotV1Json([original], port, options), /malformed/);
   assert.equal(port.open, 0);
 });
+
+function withTypeReports(reports) {
+  const { manifest } = JSON.parse(jsonText);
+  const { manifestChecksumSha256: _manifest, artifactChecksumSha256: _artifact, ...preimage } = manifest;
+  preimage.typeReports = reports;
+  const checksum = createHash('sha256').update(JSON.stringify(preimage)).digest('hex');
+  return { ...preimage, manifestChecksumSha256: checksum, artifactChecksumSha256: null };
+}
+
+test('manifest reports account for exact wire counts even when several report keys share one wire type', async () => {
+  // Keep the producer fixture and its raw record number tokens intact.
+  const old = JSON.parse(jsonText).manifest;
+  const steps = old.typeReports.find(row => row.typeKey === 'steps');
+  const first = { ...steps, recordCount: 1 };
+  const second = { ...first, typeKey: 'steps/split' };
+  const empty = { ...steps, typeKey: 'steps/omitted', status: 'not_selected', recordCount: 0, issueCount: 0 };
+  const cases = [
+    [[first, empty, second], true],
+    [[first, second, empty], false],
+    [[first, { ...second, typeKey: first.typeKey }], false],
+    [[first, { ...second, wireType: 'other' }], false],
+    [[first], false],
+    [[first, { ...second, recordCount: 2 }], false],
+    [[first, { ...second, status: 'read_error' }], false],
+    [[first, { ...empty, issueCount: 1 }, second], false],
+    [[first, { ...second, rangeBehavior: 'unknown' }], false],
+    [[first, { ...second, permission: false }], false],
+    [[first, { ...second, issueCount: -1 }], false],
+  ];
+  for (const [reports, valid] of cases) {
+    const port = hashPort();
+    const manifest = JSON.stringify(withTypeReports(reports));
+    const json = Buffer.from(jsonText.replace(/,"manifest":.*\}$/su, `,"manifest":${manifest}}`));
+    const ndjson = Buffer.from(lines.slice(0, -1).join('\n') + `\n{"kind":"manifest","manifest":${manifest}}\n`);
+    for (const [verify, bytes] of [
+      [verifyAndroidRawSnapshotV1Json, json],
+      [verifyAndroidRawSnapshotV1Ndjson, ndjson],
+    ]) {
+      const artifactSha256 = createHash('sha256').update(bytes).digest('hex');
+      const result = verify([bytes], port, options, artifactSha256);
+      if (valid) assert.deepEqual(await result, { artifactSha256, logicalSha256 });
+      else await assert.rejects(result, /v1_type_reports/);
+      assert.equal(port.open, 0);
+    }
+  }
+});
