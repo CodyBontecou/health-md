@@ -204,6 +204,29 @@ impl PrivateAndroidRunner {
     }
 
     #[cfg(all(unix, test))]
+    pub(crate) async fn replay_synthetic_generated_file_receipt(
+        &self,
+        input: Value,
+        deadline: Instant,
+    ) -> Result<String, ClientError> {
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Reply {
+            receipt: String,
+        }
+
+        let mut io = self.start(deadline).await?;
+        write_frame(
+            &mut io.input,
+            json!({ "version": 1, "generatedFileReceipt": input }),
+        )
+        .await?;
+        let reply: Reply = read_frame(&mut io.output).await?;
+        io.finish().await?;
+        Ok(reply.receipt)
+    }
+
+    #[cfg(all(unix, test))]
     pub(crate) async fn compare_synthetic_raw_snapshot(
         &self,
         bytes: &[u8],

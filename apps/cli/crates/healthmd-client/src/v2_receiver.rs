@@ -4592,12 +4592,16 @@ mod tests {
 
     #[test]
     fn android_generated_file_transfer_commits_with_v2_destination_binding() {
-        check_generated_file_transfer(false, crate::test_support::NoteCase::Legacy);
+        assert!(
+            check_generated_file_transfer(false, crate::test_support::NoteCase::Legacy).is_some()
+        );
     }
 
     #[test]
     fn android_scoped_note_transfer_survives_restart_and_rejects_legacy_stages() {
-        check_generated_file_transfer(true, crate::test_support::NoteCase::Legacy);
+        assert!(
+            check_generated_file_transfer(true, crate::test_support::NoteCase::Legacy).is_some()
+        );
     }
 
     #[test]
@@ -4609,12 +4613,89 @@ mod tests {
             NoteCase::CreateMissing,
             NoteCase::RejectCapture,
         ] {
-            check_generated_file_transfer(true, case);
+            assert_eq!(
+                check_generated_file_transfer(true, case).is_none(),
+                case == NoteCase::RejectCapture,
+            );
+        }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore = "requires an explicitly pinned offline Node runtime and preview"]
+    async fn synthetic_android_generated_file_receipts_match_native() {
+        use crate::{
+            direct::{PrivateAndroidRunner, measure_test_pins},
+            test_support::NoteCase,
+        };
+        use tokio::time::{Instant, timeout_at};
+
+        let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+        let package =
+            PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
+        let runner = PrivateAndroidRunner::from_installation(
+            &node,
+            &package,
+            measure_test_pins(&node, &package).unwrap(),
+        )
+        .unwrap();
+        for (label, scoped, case, written, skipped) in [
+            (
+                "legacy",
+                false,
+                NoteCase::Legacy,
+                &["daily.md"][..],
+                &[][..],
+            ),
+            (
+                "existing",
+                true,
+                NoteCase::Existing,
+                &["daily.md"][..],
+                &[][..],
+            ),
+            (
+                "create missing",
+                true,
+                NoteCase::CreateMissing,
+                &["daily.md"][..],
+                &[][..],
+            ),
+            (
+                "skip missing",
+                true,
+                NoteCase::SkipMissing,
+                &[][..],
+                &["daily.md"][..],
+            ),
+        ] {
+            let (destination, job_id, native) =
+                check_generated_file_transfer(scoped, case).unwrap();
+            let deadline = Instant::now() + std::time::Duration::from_secs(15);
+            let candidate = timeout_at(
+                deadline,
+                runner.replay_synthetic_generated_file_receipt(
+                    json!({
+                        "jobId": job_id,
+                        "destinationPath": destination,
+                        "writtenPaths": written,
+                        "skippedPaths": skipped,
+                    }),
+                    deadline,
+                ),
+            )
+            .await
+            .unwrap()
+            .unwrap();
+            assert_eq!(candidate.as_bytes(), native, "{label}");
         }
     }
 
     #[allow(clippy::too_many_lines)]
-    fn check_generated_file_transfer(scoped: bool, case: crate::test_support::NoteCase) {
+    fn check_generated_file_transfer(
+        scoped: bool,
+        case: crate::test_support::NoteCase,
+    ) -> Option<(PathBuf, Uuid, Vec<u8>)> {
         use crate::test_support::NoteCase;
         let negotiated = case != NoteCase::Legacy;
         let missing = matches!(
@@ -4899,7 +4980,7 @@ mod tests {
             let journal = load_journal(&path).unwrap();
             assert!(journal.skipped_notes.is_empty());
             assert!(journal.commit_plans.is_empty());
-            return;
+            return None;
         }
         if case == NoteCase::SkipMissing {
             let mut interrupted = receiver.journal.clone().unwrap();
@@ -5007,7 +5088,11 @@ mod tests {
                     .unwrap(),
                 receipt
             );
-            return;
+            return Some((
+                destination.root().to_owned(),
+                job_id,
+                fs::read(receipt.path).unwrap(),
+            ));
         }
         receiver.finalize(&finalize).unwrap();
         assert_eq!(
@@ -5103,6 +5188,12 @@ mod tests {
         }
         receiver.acknowledge_completion(job_id).unwrap();
         assert_eq!(jobs.load(job_id).unwrap().state, JobState::Completed);
+        let receipt = receiver.receipt(job_id).unwrap();
+        Some((
+            destination.root().to_owned(),
+            job_id,
+            fs::read(receipt.path).unwrap(),
+        ))
     }
 
     #[test]

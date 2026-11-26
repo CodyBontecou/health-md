@@ -117,6 +117,11 @@ async function run() {
       await writeFrame({ rawSnapshot: await verifyRawSnapshot(initial.rawSnapshot, receive) });
       return;
     }
+    if (Object.hasOwn(initial, 'generatedFileReceipt')) {
+      const { renderAndroidGeneratedFileReceipt } = await import('../../operations/android-generated-file-receipt.js');
+      await writeFrame({ receipt: renderAndroidGeneratedFileReceipt(initial.generatedFileReceipt) });
+      return;
+    }
     const outcome = await receiveDirectV2TransferConnection(decodeBytes(initial.request), {
       yieldToHost: async () => {},
       sha256: async bytes => createHash('sha256').update(bytes).digest('hex'),
