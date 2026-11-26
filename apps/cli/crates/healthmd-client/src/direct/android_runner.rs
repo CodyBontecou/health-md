@@ -293,6 +293,21 @@ impl PrivateAndroidRunner {
     }
 
     #[cfg(unix)]
+    pub(super) async fn v1_session_candidate(
+        &self,
+        frame: Value,
+        deadline: Instant,
+    ) -> Option<super::v1_session_shadow::SessionVerdict> {
+        let reply = self
+            .replay_synthetic_offline_frames(std::iter::once(frame), deadline)
+            .await
+            .ok()?;
+        serde_json::from_value::<super::v1_session_shadow::SessionReply>(reply)
+            .ok()
+            .map(|reply| reply.verdict)
+    }
+
+    #[cfg(unix)]
     pub(crate) async fn v1_export_wire_candidate(
         &self,
         request: &healthmd_protocol::models::ExportRequest,

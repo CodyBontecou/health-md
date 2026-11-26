@@ -249,8 +249,9 @@ impl ExportComparison {
         let matched = self.observe_v1(request, local_today, projection).await;
         let wire = cfg!(healthmd_installed_direct_v1_export_wire);
         let negotiation = cfg!(healthmd_installed_direct_v1_transfer_negotiation);
+        let session = cfg!(healthmd_installed_direct_v1_session_binding);
         if matched
-            && (wire || negotiation)
+            && (wire || negotiation || session)
             && let Ok(runner) =
                 PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
         {
@@ -261,6 +262,7 @@ impl ExportComparison {
                 runner,
                 wire.then_some(wire_report),
                 negotiation.then_some(negotiation_report),
+                session.then_some(|matched| report_v1_selection("session binding", matched)),
             );
         }
         client

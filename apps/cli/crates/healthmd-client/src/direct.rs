@@ -104,7 +104,10 @@ mod v1_terminal_control_shadow;
 use v1_terminal_control::TerminalAction;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_retained_result_shadow;
-#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+#[cfg(any(
+    all(unix, any(test, feature = "private-android-typescript")),
+    all(test, windows, target_arch = "x86_64")
+))]
 mod v1_session_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 mod v3_query_shadow;
@@ -391,6 +394,7 @@ struct PrivateV1Export {
     runner: PrivateAndroidRunner,
     wire: Option<fn(bool)>,
     negotiation: Option<fn(bool)>,
+    session: Option<fn(bool)>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -1758,11 +1762,13 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         runner: PrivateAndroidRunner,
         wire: Option<fn(bool)>,
         negotiation: Option<fn(bool)>,
+        session: Option<fn(bool)>,
     ) -> Self {
         self.v1_export_preview = Some(PrivateV1Export {
             runner,
             wire,
             negotiation,
+            session,
         });
         self
     }
@@ -1792,6 +1798,32 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             }
         }
         native
+    }
+
+    #[cfg(any(
+        all(unix, any(test, feature = "private-android-typescript")),
+        all(test, windows, target_arch = "x86_64")
+    ))]
+    async fn qualify_v1_session(
+        &self,
+        binding: v1_session_shadow::SessionBinding<'_>,
+        #[allow(unused_variables)] deadline: Instant,
+    ) -> Result<(), ClientError> {
+        #[cfg(test)]
+        binding.compare_before_journal().await;
+        #[cfg(unix)]
+        if let Some(preview) = &self.v1_export_preview
+            && let Some(report) = preview.session
+        {
+            return binding
+                .select(
+                    &preview.runner,
+                    deadline.min(Instant::now() + Duration::from_secs(15)),
+                    report,
+                )
+                .await;
+        }
+        Ok(())
     }
 
     async fn send_v1_export_request(
@@ -2584,20 +2616,26 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         accepted = Some(value);
                     }
                     DirectMessage::TransferSession(Unlabeled { value }) => {
-                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
-                        v1_session_shadow::compare_before_journal(
-                            v1_session_shadow::ReceiverMode::File,
-                            request,
-                            accepted.as_ref(),
-                            &value,
-                            PeerBinding {
-                                source_installation_id: SwiftUuid(channel.peer_installation_id),
-                                destination_installation_id: self.identity.installation_id,
+                        #[cfg(any(
+                            all(unix, any(test, feature = "private-android-typescript")),
+                            all(test, windows, target_arch = "x86_64")
+                        ))]
+                        self.qualify_v1_session(
+                            v1_session_shadow::SessionBinding {
+                                mode: v1_session_shadow::ReceiverMode::File,
+                                request,
+                                accepted: accepted.as_ref(),
+                                session: &value,
+                                peer: PeerBinding {
+                                    source_installation_id: SwiftUuid(channel.peer_installation_id),
+                                    destination_installation_id: self.identity.installation_id,
+                                },
+                                history_version: history_observation_version,
+                                target: partition_target_bytes,
                             },
-                            history_observation_version,
-                            partition_target_bytes,
+                            deadline,
                         )
-                        .await;
+                        .await?;
                         let accepted = v1_transfer_acceptance(
                             accepted.as_ref(),
                             &value,
@@ -2781,20 +2819,26 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         accepted = Some(value);
                     }
                     DirectMessage::TransferSession(Unlabeled { value }) => {
-                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
-                        v1_session_shadow::compare_before_journal(
-                            v1_session_shadow::ReceiverMode::Raw,
-                            request,
-                            accepted.as_ref(),
-                            &value,
-                            PeerBinding {
-                                source_installation_id: SwiftUuid(channel.peer_installation_id),
-                                destination_installation_id: self.identity.installation_id,
+                        #[cfg(any(
+                            all(unix, any(test, feature = "private-android-typescript")),
+                            all(test, windows, target_arch = "x86_64")
+                        ))]
+                        self.qualify_v1_session(
+                            v1_session_shadow::SessionBinding {
+                                mode: v1_session_shadow::ReceiverMode::Raw,
+                                request,
+                                accepted: accepted.as_ref(),
+                                session: &value,
+                                peer: PeerBinding {
+                                    source_installation_id: SwiftUuid(channel.peer_installation_id),
+                                    destination_installation_id: self.identity.installation_id,
+                                },
+                                history_version: history_observation_version,
+                                target: partition_target_bytes,
                             },
-                            history_observation_version,
-                            partition_target_bytes,
+                            deadline,
                         )
-                        .await;
+                        .await?;
                         let accepted = v1_transfer_acceptance(
                             accepted.as_ref(),
                             &value,
