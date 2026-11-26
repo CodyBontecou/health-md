@@ -226,6 +226,20 @@ pub struct GeneratedStage {
     pub after_sha256: String,
 }
 
+#[cfg(all(test, unix))]
+pub(crate) struct SyntheticAndroidStage {
+    pub existing: Option<Vec<u8>>,
+    pub source: Vec<u8>,
+    pub bytes: i64,
+    pub sha256: String,
+}
+
+#[cfg(all(test, unix))]
+tokio::task_local! {
+    pub(crate) static SYNTHETIC_ANDROID_STAGE:
+        (PathBuf, std::cell::RefCell<Option<SyntheticAndroidStage>>);
+}
+
 /// A missing existing-only note is a real disposition, never an empty staged file.
 /// Callers must freeze this decision in their durable job before continuing.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -350,10 +364,48 @@ impl GeneratedDestination {
             self.private_storage_root.as_deref(),
             None,
         )?;
-        let (_, after_sha256) = inspect_file(stage)?;
+        let stage_digest = inspect_file(stage)?;
+        #[cfg(all(test, unix))]
+        let _ = SYNTHETIC_ANDROID_STAGE.try_with(|(expected_stage, observation)| {
+            if stage != expected_stage {
+                return;
+            }
+            const MAX_FIXTURE_BYTES: u64 = 128 * 1024;
+            assert!(matches!(
+                mode,
+                healthmd_protocol::v2::FileWriteMode::Append
+                    | healthmd_protocol::v2::FileWriteMode::Overwrite
+            ));
+            let existing = (mode == healthmd_protocol::v2::FileWriteMode::Append
+                && before_sha256.is_some())
+            .then(|| {
+                let mut bytes = Vec::new();
+                open_regular_cap_file(&parent, &name)
+                    .unwrap()
+                    .take(MAX_FIXTURE_BYTES + 1)
+                    .read_to_end(&mut bytes)
+                    .unwrap();
+                assert!(u64::try_from(bytes.len()).unwrap() <= MAX_FIXTURE_BYTES);
+                assert_eq!(Some(sha256_hex(&bytes)), before_sha256);
+                bytes
+            });
+            let source = read_bounded(
+                source,
+                MAX_FIXTURE_BYTES,
+                "synthetic stage source too large",
+            )
+            .unwrap();
+            let previous = observation.replace(Some(SyntheticAndroidStage {
+                existing,
+                source,
+                bytes: stage_digest.0,
+                sha256: stage_digest.1.clone(),
+            }));
+            assert!(previous.is_none(), "native stage was built twice");
+        });
         Ok(GeneratedStage {
             before_sha256,
-            after_sha256,
+            after_sha256: stage_digest.1,
         })
     }
 

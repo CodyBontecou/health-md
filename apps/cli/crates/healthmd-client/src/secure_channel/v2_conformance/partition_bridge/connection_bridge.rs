@@ -28,6 +28,9 @@ use tokio::{
     time::timeout,
 };
 
+#[cfg(unix)]
+use crate::file_receiver::{SYNTHETIC_ANDROID_STAGE, SyntheticAndroidStage};
+
 struct ConnectionFixture {
     request: v2::ExportRequest,
     destination_root: Option<PathBuf>,
@@ -513,6 +516,50 @@ fn test_context() -> (PathBuf, tempfile::TempDir, StorageLayout, V2JobStore) {
     (node, temporary, layout, jobs)
 }
 
+#[cfg(unix)]
+async fn observe_generated_stage<T>(
+    layout: &StorageLayout,
+    fixture: &ConnectionFixture,
+    journey: impl Future<Output = T>,
+) -> (T, Option<SyntheticAndroidStage>) {
+    let stage_path = layout
+        .v2_artifact_spools_dir()
+        .join(fixture.request.job_id.to_string())
+        .join(format!("commit-{}.stage", fixture.manifest.artifact_id));
+    SYNTHETIC_ANDROID_STAGE
+        .scope((stage_path, std::cell::RefCell::new(None)), async {
+            let result = journey.await;
+            let stage = SYNTHETIC_ANDROID_STAGE.with(|(_, stage)| stage.take());
+            (result, stage)
+        })
+        .await
+}
+
+#[cfg(unix)]
+async fn compare_generated_stage(
+    node: &Path,
+    fixture: &ConnectionFixture,
+    stage: SyntheticAndroidStage,
+    installed: &[u8],
+) {
+    assert_eq!(sha256_hex(&stage.source), fixture.manifest.sha256);
+    assert_eq!(stage.bytes, i64::try_from(installed.len()).unwrap());
+    assert_eq!(stage.sha256, sha256_hex(installed));
+    let preview = runner_installation(node)
+        .replay_synthetic_generated_file_stage(
+            fixture.manifest.write_mode.unwrap(),
+            stage.existing.as_deref(),
+            &stage.source,
+            tokio::time::Instant::now() + Duration::from_secs(15),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        preview,
+        serde_json::json!({"stageBytes": stage.bytes, "stageSha256": stage.sha256})
+    );
+}
+
 #[tokio::test]
 #[ignore = "requires a synthetic localhost peer"]
 async fn synthetic_v2_connection_refuses_unqualified_sources_before_request() {
@@ -656,16 +703,25 @@ async fn synthetic_v2_generated_transfer_reconnect_does_not_append_twice() {
     let paired = PairedAndroidPeer::pair(&layout).await;
     let fixture = synthetic_generated(&target, paired.binding());
     let job_id = fixture.request.job_id;
-    let first_ack = drive_connection(
+    let first = drive_connection(
         &node,
         &layout,
         &jobs,
         &fixture,
         Journey::Disconnect,
         &paired,
-    )
-    .await;
+    );
+    #[cfg(unix)]
+    let (first_ack, stage) = observe_generated_stage(&layout, &fixture, first).await;
+    #[cfg(not(unix))]
+    let first_ack = first.await;
     assert_eq!(fs::read(&note).unwrap(), b"old\nfresh");
+    #[cfg(unix)]
+    {
+        let stage = stage.expect("encrypted transfer built a native append stage");
+        assert_eq!(stage.existing.as_deref(), Some(&b"old"[..]));
+        compare_generated_stage(&node, &fixture, stage, &fs::read(&note).unwrap()).await;
+    }
     let read_receipt = || {
         let receiver = V2ArtifactReceiver::new(layout.clone(), jobs.clone());
         let receipt = receiver.receipt(job_id).unwrap();
@@ -711,8 +767,15 @@ async fn synthetic_v2_generated_transfer_reconnect_does_not_append_twice() {
     assert_eq!(fs::read(&journal_path).unwrap(), retained);
     assert_eq!(fs::read(&note).unwrap(), b"old\nfresh");
     assert_eq!(read_receipt(), initial_receipt);
-    let replay =
-        drive_connection(&node, &layout, &jobs, &fixture, Journey::Reconnect, &paired).await;
+    let reconnect = drive_connection(&node, &layout, &jobs, &fixture, Journey::Reconnect, &paired);
+    #[cfg(unix)]
+    let replay = {
+        let (replay, stage) = observe_generated_stage(&layout, &fixture, reconnect).await;
+        assert!(stage.is_none(), "cold reconnect rebuilt the retained stage");
+        replay
+    };
+    #[cfg(not(unix))]
+    let replay = reconnect.await;
     assert!(
         first_ack == replay,
         "native final acknowledgement changed on reconnect"
@@ -744,6 +807,32 @@ async fn synthetic_v2_generated_transfer_reconnect_does_not_append_twice() {
         .unwrap();
     assert_eq!(cached.receipt.sha256, initial_receipt.0);
     assert_eq!(fs::read(cached.receipt.path).unwrap(), initial_receipt.1);
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires a built TypeScript package, pinned Node and a synthetic localhost peer"]
+async fn synthetic_v2_generated_overwrite_stage_matches_installed_bytes() {
+    let (node, temporary, layout, jobs) = test_context();
+    let target = temporary.path().join("synthetic-destination");
+    fs::create_dir(&target).unwrap();
+    let note = target.join("daily.md");
+    fs::write(&note, b"previous longer contents\r\n").unwrap();
+    let paired = PairedAndroidPeer::pair(&layout).await;
+    let mut fixture = synthetic_generated(&target, paired.binding());
+    fixture.manifest.write_mode = Some(v2::FileWriteMode::Overwrite);
+    let (ack, stage) = observe_generated_stage(
+        &layout,
+        &fixture,
+        drive_connection(&node, &layout, &jobs, &fixture, Journey::Confirm, &paired),
+    )
+    .await;
+    assert!(ack.is_some());
+    let installed = fs::read(note).unwrap();
+    assert_eq!(installed, b"fresh");
+    let stage = stage.expect("encrypted transfer built a native overwrite stage");
+    assert!(stage.existing.is_none());
+    compare_generated_stage(&node, &fixture, stage, &installed).await;
 }
 
 #[tokio::test]
