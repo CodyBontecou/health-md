@@ -91,6 +91,8 @@ use v1_job_admission::{JobAdmission, Operation as JobOperation};
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 mod v1_job_admission_shadow;
 mod v1_terminal_control;
+mod v2_export_binding;
+use v2_export_binding::{ExportBinding, LocalDestination};
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 mod v1_terminal_control_shadow;
 use v1_terminal_control::TerminalAction;
@@ -1308,24 +1310,20 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
     ) -> Result<AndroidExportResult, ClientError> {
         validate_v2_job_time(request.created_at, request.expires_at)?;
         let selected = self.selected_device_id(device_id).await?;
-        if request.source_installation_id != selected {
-            return Err(ClientError::DeviceNotPaired(request.source_installation_id));
+        let local_root = destination_root.as_deref().map(std::path::Path::to_str);
+        ExportBinding::Request {
+            source: request.source_installation_id,
+            selected,
+            generated: matches!(request.product, v2::ExportProduct::GeneratedFilesV1 { .. }),
+            wire_destination: request.destination.is_some(),
+            local_destination: match local_root {
+                None => LocalDestination::Absent,
+                Some(Some(_)) => LocalDestination::Utf8,
+                Some(None) => LocalDestination::InvalidEncoding,
+            },
         }
-        let generated = matches!(request.product, v2::ExportProduct::GeneratedFilesV1 { .. });
-        if generated != destination_root.is_some() || generated != request.destination.is_some() {
-            return Err(ClientError::InvalidTransfer(
-                "Android destination does not match the requested product".into(),
-            ));
-        }
-        let destination_root = destination_root
-            .map(|path| {
-                path.to_str().map(ToOwned::to_owned).ok_or_else(|| {
-                    ClientError::InvalidTransfer(
-                        "Android generated-file destination must be valid UTF-8".into(),
-                    )
-                })
-            })
-            .transpose()?;
+        .check()?;
+        let destination_root = local_root.flatten().map(ToOwned::to_owned);
         let jobs = V2JobStore::new(self.layout.clone())?;
         let _ = jobs.remove_expired(Utc::now())?;
         let (_execution, mut record) =
@@ -1366,18 +1364,17 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 format!("{:?}", record.state).to_lowercase(),
             ));
         }
-        let binding = v2::PeerBinding {
-            source_installation_id: selected,
-            destination_installation_id: self.identity.installation_id.0,
-        };
-        if record
-            .peer_binding
-            .as_ref()
-            .is_some_and(|saved| saved != &binding)
-        {
-            return Err(ClientError::DeviceNotPaired(selected));
+        let local = self.identity.installation_id.0;
+        ExportBinding::Retained {
+            selected,
+            local,
+            saved: record.peer_binding.as_ref(),
         }
-        record.peer_binding = Some(binding);
+        .check()?;
+        record.peer_binding = Some(v2::PeerBinding {
+            source_installation_id: selected,
+            destination_installation_id: local,
+        });
         if action == DirectRecoveryAction::Connect {
             record.state = JobState::Connecting;
             record.updated_at = Utc::now();
@@ -1541,11 +1538,11 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         let jobs = V2JobStore::new(self.layout.clone())?;
         let record = jobs.load(job_id)?;
         let selected = record.request.source_installation_id;
-        if let Some(requested) = device_id {
-            if requested != selected {
-                return Err(ClientError::DeviceNotPaired(requested));
-            }
+        ExportBinding::Resume {
+            source: selected,
+            requested: device_id,
         }
+        .check()?;
         self.export_android_for(
             record.request,
             record.destination_root.map(Into::into),

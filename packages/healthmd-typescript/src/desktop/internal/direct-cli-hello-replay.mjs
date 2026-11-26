@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
+import { planDirectV2ExportBinding } from '../../operations/direct-v2-export-binding.js';
 import { planDirectDurableExportOpen } from '../../operations/direct-durable-export-open.js';
 import { planDirectV1JobAdmission } from '../../operations/direct-v1-job-admission.js';
 import { planDirectV1TerminalControl } from '../../protocol/direct-v1-terminal-control.js';
@@ -501,5 +502,29 @@ export function replayDirectDurableExportOpen(frame) {
       destination(read.savedDestination) && destination(read.requestedDestination);
     if (!plain && !retained) throw Error('invalid native durable export read facts');
     return planDirectDurableExportOpen(input);
+  }) };
+}
+
+export function replayDirectV2ExportBinding(frame) {
+  if (!hasFields(frame, ['version', 'role', 'checks']) || frame.version !== 1 ||
+      frame.role !== 'direct_v2_export_binding_compare' ||
+      !Array.isArray(frame.checks) || frame.checks.length === 0 || frame.checks.length > 64) {
+    throw Error('invalid native v2 export binding frame');
+  }
+  const id = value => text(value) && value.length === 36 &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
+  return { actions: frame.checks.map(input => {
+    const resume = hasFields(input, ['phase', 'source', 'requested']) && input.phase === 'resume' &&
+      id(input.source) && (input.requested === null || id(input.requested));
+    const request = hasFields(input, ['phase', 'source', 'selected', 'generated', 'wireDestination', 'localDestination']) &&
+      input.phase === 'request' && id(input.source) && id(input.selected) &&
+      typeof input.generated === 'boolean' && typeof input.wireDestination === 'boolean' &&
+      ['absent', 'utf8', 'invalid_encoding'].includes(input.localDestination);
+    const retained = hasFields(input, ['phase', 'selected', 'local', 'saved']) &&
+      input.phase === 'retained' && id(input.selected) && id(input.local) &&
+      (input.saved === null || (hasFields(input.saved, ['source_installation_id', 'destination_installation_id']) &&
+        id(input.saved.source_installation_id) && id(input.saved.destination_installation_id)));
+    if (!resume && !request && !retained) throw Error('invalid native v2 export binding facts');
+    return planDirectV2ExportBinding(input);
   }) };
 }
