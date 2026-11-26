@@ -444,6 +444,81 @@ class ComposerDraftEditorTest {
         }
     }
 
+    @Test fun scheduledResidualWorkerMatchesHermesAndKeepsRetryDates() {
+        assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW && BuildConfig.FLAVOR == "fdroid")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals("com.healthmd.android.e2e", context.packageName)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(TestMode.EXTRA_ENABLED, true)
+            putExtra(TestMode.KEY_HAS_COMPLETED_ONBOARDING, true)
+            putExtra(TestMode.KEY_HEALTH_AUTHORIZED, true)
+        }
+        ActivityScenario.launch<MainActivity>(intent).use {
+            assertTrue(TestMode.isActive && TestMode.healthAuthorized)
+            runBlocking {
+                val services = EntryPointAccessors.fromApplication(context, SharedSetupInstrumentationEntryPoint::class.java)
+                assertTrue(services.healthRepository().hasBackgroundReadPermission())
+                val store = services.scheduledProfileEntryStore()
+                val profiles = services.exportProfileRepository()
+                val history = services.exportHistoryRepository()
+                val scheduler = services.scheduledProfileScheduler()
+                val work = WorkManager.getInstance(context)
+                val now = Instant.now()
+                val zone = syntheticMiddayZone(now)
+                val today = now.atZone(zone).toLocalDate()
+                // The Drive route with an absent destination returns a native retry without transport.
+                val profile = profiles.add(
+                    name = "Synthetic residual worker ${UUID.randomUUID()}",
+                    settingsSnapshotJson = AndroidExportSettingsSnapshotCodec.encodeCanonical(
+                        AndroidExportSettingsSnapshot.capture(ExportSettings(), pin = null, zone = zone),
+                    ),
+                    target = ExportTarget.GOOGLE_DRIVE,
+                )
+                suspend fun historyRows() = history.getAllEntries().first().filter { it.profileName == profile.name }
+                try {
+                    val entry = ScheduledProfileEntry(
+                        profileId = profile.id, isEnabled = true, anchorEpochDay = today.minusDays(2).toEpochDay(),
+                        hour = 8, minute = 0, zoneId = zone.id, lookbackDays = 2,
+                    )
+                    val due = checkNotNull(ScheduledProfileOccurrenceMath.dueOccurrence(entry, now.toEpochMilli()))
+                    assertEquals(listOf(today.minusDays(2), today.minusDays(1)), due.exportDates)
+                    val phase = "scheduled-residual:"
+                    val prior = outcomes(phase).size
+                    val request = OneTimeWorkRequestBuilder<ScheduledProfileExportWorker>()
+                        .setInputData(workDataOf(
+                            ScheduledProfileExportWorker.INPUT_PROFILE_ID to profile.id,
+                            ScheduledProfileExportWorker.INPUT_RECOVERY_GENERATION to entry.recoveryGeneration,
+                        ))
+                        .build()
+                    val retried = withTimeout(45_000) {
+                        assertTrue(store.upsert(entry))
+                        work.enqueueUniqueWork(
+                            ScheduledProfileScheduler.exportWorkName(profile.id), ExistingWorkPolicy.KEEP, request,
+                        ).await()
+                        work.getWorkInfoByIdFlow(request.id).first {
+                            it != null && (it.state.isFinished ||
+                                (it.runAttemptCount > 0 && it.state == WorkInfo.State.ENQUEUED))
+                        }
+                    }
+                    assertEquals(WorkInfo.State.ENQUEUED, retried?.state)
+                    awaitMatchAfter(prior, phase)
+                    val residual = checkNotNull(store.entry(profile.id))
+                    assertEquals(due.exportDates.map { it.toEpochDay() }, residual.pendingExports.single().ownerEpochDays)
+                    val failed = historyRows().single()
+                    assertEquals(ExportFailureReason.NO_FOLDER_SELECTED, failed.failureReason)
+                    assertEquals(0, failed.successCount)
+                    assertEquals(2, failed.totalCount)
+                } finally {
+                    withTimeout(10_000) {
+                        scheduler.removeEntry(profile.id)
+                        historyRows().forEach { history.deleteEntry(it.id) }
+                        profiles.delete(profile.id)
+                    }
+                }
+            }
+        }
+    }
+
     @Test fun delayedTodayRefreshTriggerAdmitsWorkerAtNativeBoundary() {
         assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW && BuildConfig.FLAVOR == "fdroid")
         val context = InstrumentationRegistry.getInstrumentation().targetContext

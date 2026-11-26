@@ -4,9 +4,13 @@ import android.content.Context
 import android.util.Log
 import com.healthmd.BuildConfig
 import com.healthmd.data.scheduler.ScheduledProfileOccurrenceMath.RefreshObservation
+import com.healthmd.domain.model.ExportResult
+import com.healthmd.domain.model.ExportTarget
+import com.healthmd.rawexport.ExportMode
 import com.healthmd.testing.TestMode
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
 import java.time.Instant
+import java.time.LocalDate
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
@@ -18,7 +22,8 @@ import org.json.JSONObject
 /** Synthetic-only comparison. The scheduler never awaits or consumes the result. */
 internal object ScheduledProfileRefreshShadow {
     private enum class Phase(val label: String) {
-        NEXT("refresh-next"), DUE("refresh-due"), OCCURRENCE("scheduled-due"), CADENCE("scheduled-cadence");
+        NEXT("refresh-next"), DUE("refresh-due"), OCCURRENCE("scheduled-due"), CADENCE("scheduled-cadence"),
+        RESIDUAL("scheduled-residual");
 
         val comparing = AtomicBoolean()
     }
@@ -84,6 +89,29 @@ internal object ScheduledProfileRefreshShadow {
                 .put(entry.cadenceValue).put(entry.weekdayIso).put(candidates)
             val expected = JSONArray().put(projection.latest ?: JSONObject.NULL).put(next?.toEpochMilli() ?: JSONObject.NULL)
             request to expected
+        }
+    }
+
+    fun observeResidual(
+        context: Context,
+        attempted: List<LocalDate>,
+        target: ExportTarget,
+        mode: ExportMode,
+        result: ExportResult,
+        remaining: Set<LocalDate>,
+    ) {
+        submit(context, Phase.RESIDUAL) {
+            val dateLists = listOf(
+                attempted, result.remainingDates, result.retryOperationIds.keys,
+                result.retryFolderOperationIds.keys, result.retryDriveOperationIds.keys,
+                result.freshCaptureRetryDates, result.failedDateDetails.map { it.date },
+            )
+            if (dateLists.any { it.size > 64 }) return@submit null
+            val request = JSONArray().put("android-scheduled-residual")
+                .put(mode == ExportMode.RAW_SNAPSHOT).put(target == ExportTarget.API_ENDPOINT)
+                .put(result.successCount).put(result.totalCount)
+            dateLists.forEach { dates -> request.put(JSONArray(dates.map(LocalDate::toEpochDay))) }
+            request to JSONArray(remaining.map(LocalDate::toEpochDay))
         }
     }
 

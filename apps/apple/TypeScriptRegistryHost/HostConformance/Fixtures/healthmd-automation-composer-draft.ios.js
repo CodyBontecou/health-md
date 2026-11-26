@@ -378,6 +378,54 @@ function compareAndroidAutomationDue(request) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-android-residual.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.compareAndroidAutomationResidual = compareAndroidAutomationResidual;
+const maximumDates = 64;
+const maximumCount = 2147483647;
+function isDateList(value) {
+    return Array.isArray(value) && value.length <= maximumDates && value.every(day => Number.isInteger(day) && day >= -365243219162 && day <= 365241780471);
+}
+function isCount(value) {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= maximumCount;
+}
+/** Compare the synthetic date projection of Android's acknowledgement and retry policy. */
+function compareAndroidAutomationResidual(request) {
+    if (request.length !== 12)
+        return undefined;
+    const [, raw, api, success, total, attempted, remaining, apiRetry, folderRetry, driveRetry, freshRetry, failures] = request;
+    if (typeof raw !== 'boolean' || typeof api !== 'boolean' || !isCount(success) || !isCount(total) ||
+        !isDateList(attempted) || !isDateList(remaining) || !isDateList(apiRetry) || !isDateList(folderRetry) ||
+        !isDateList(driveRetry) || !isDateList(freshRetry) || !isDateList(failures))
+        return undefined;
+    const attemptedDays = new Set(attempted);
+    if (raw)
+        return JSON.stringify([...attemptedDays]);
+    const failedDays = new Set(failures);
+    // A Drive journal may survive successful publication until history is recorded.
+    const unresolvedDriveDays = driveRetry.filter(day => success === 0 || failedDays.has(day));
+    const explicit = [...new Set([...remaining, ...apiRetry, ...folderRetry, ...unresolvedDriveDays, ...freshRetry])]
+        .filter(day => attemptedDays.has(day));
+    if (explicit.length > 0 || success >= total)
+        return JSON.stringify(explicit);
+    if (success === 0 || api)
+        return JSON.stringify([...attemptedDays]);
+    const processedCount = success + failedDays.size;
+    if (processedCount > maximumCount)
+        return undefined;
+    const processed = attempted.slice(0, processedCount);
+    const successful = new Set(processed.filter(day => !failedDays.has(day)));
+    return JSON.stringify([...attemptedDays].filter(day => !successful.has(day)));
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-apple-due.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -849,6 +897,7 @@ case "./automation-apple-window.js": return modules["operations/internal/automat
 case "./automation-apple-cadence.js": return modules["operations/internal/automation-apple-cadence.js"];
 case "./automation-android-cadence.js": return modules["operations/internal/automation-android-cadence.js"];
 case "./automation-android-due.js": return modules["operations/internal/automation-android-due.js"];
+case "./automation-android-residual.js": return modules["operations/internal/automation-android-residual.js"];
 case "./automation-apple-due.js": return modules["operations/internal/automation-apple-due.js"];
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
 case "./automation-output-choices.js": return modules["operations/internal/automation-output-choices.js"];
@@ -866,6 +915,7 @@ const automation_apple_window_js_1 = require("./automation-apple-window.js");
 const automation_apple_cadence_js_1 = require("./automation-apple-cadence.js");
 const automation_android_cadence_js_1 = require("./automation-android-cadence.js");
 const automation_android_due_js_1 = require("./automation-android-due.js");
+const automation_android_residual_js_1 = require("./automation-android-residual.js");
 const automation_apple_due_js_1 = require("./automation-apple-due.js");
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
 const automation_output_choices_js_1 = require("./automation-output-choices.js");
@@ -1064,6 +1114,8 @@ function compareAutomationComposerDraft(request) {
         return (0, automation_android_cadence_js_1.compareAndroidAutomationCadence)(decoded) ?? reject();
     if (decoded[0] === 'android-scheduled-due')
         return (0, automation_android_due_js_1.compareAndroidAutomationDue)(decoded) ?? reject();
+    if (decoded[0] === 'android-scheduled-residual')
+        return (0, automation_android_residual_js_1.compareAndroidAutomationResidual)(decoded) ?? reject();
     if (decoded[0] === 'refresh-occurrence')
         return compareRefreshOccurrence(decoded);
     if (decoded[0] === 'schedule-edit')

@@ -493,17 +493,24 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
         if (entryStore.entry(profileId)?.recoveryGeneration != entry.recoveryGeneration) {
             return Result.success()
         }
+        val observedRemainingDates by lazy(LazyThreadSafetyMode.NONE) {
+            cancellationRemainingDates(dates, target, settings.exportMode, result).also { remaining ->
+                ScheduledProfileRefreshShadow.observeResidual(
+                    applicationContext, dates, target, settings.exportMode, result, remaining,
+                )
+            }
+        }
         if (receiverLease != null) {
             // The upload already happened: always finish the bookkeeping below. A failed
             // acknowledgement leaves a larger residual, which only causes a conservative re-export.
             try {
-                val remaining = cancellationRemainingDates(dates, target, settings.exportMode, result)
+                val remaining = observedRemainingDates
                 receiverLease.acknowledge(dates.filterNot { it in remaining })
             } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
             catch (_: Exception) { Timber.w("Receiver plan acknowledgement failed; residual kept for re-export") }
         }
         if (result.wasCancelled) {
-            val remainingDates = cancellationRemainingDates(dates, target, settings.exportMode, result)
+            val remainingDates = observedRemainingDates
             val replacements = if (hasCompletedDayWork) {
                 residualPendingExports(
                     profile = profile,
@@ -587,7 +594,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
         }
 
         if (!result.isFullSuccess) {
-            val remainingDates = cancellationRemainingDates(dates, target, settings.exportMode, result)
+            val remainingDates = observedRemainingDates
             val replacements = if (hasCompletedDayWork || due.pendingExport?.refreshSlotMillis != null) {
                 residualPendingExports(
                     profile = profile,
