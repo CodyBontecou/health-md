@@ -148,7 +148,9 @@ impl PrivateAndroidRunner {
     }
 
     async fn start(&self, deadline: Instant) -> Result<RunnerIo, ClientError> {
-        self.installation.verify_installation(deadline, &CancellationToken::new()).await?;
+        self.installation
+            .verify_installation(deadline, &CancellationToken::new())
+            .await?;
         if Instant::now() >= deadline {
             return Err(ClientError::TimedOut);
         }
@@ -160,6 +162,68 @@ impl PrivateAndroidRunner {
                 .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         }
         self.installation.attest(child).await
+    }
+
+    #[cfg(all(test, unix))]
+    pub(crate) async fn compare_synthetic_raw_snapshot(
+        &self,
+        bytes: &[u8],
+        format: v2::RawSnapshotFormat,
+        expected_sha256: &str,
+        deadline: Instant,
+    ) -> Result<String, ClientError> {
+        if bytes.is_empty() || bytes.len() > 64 * 1024 * 1024 {
+            return Err(ClientError::FrameTooLarge);
+        }
+        let format = match format {
+            v2::RawSnapshotFormat::Json => "JSON",
+            v2::RawSnapshotFormat::Ndjson => "NDJSON",
+        };
+        let mut runner = timeout_at(deadline, self.start(deadline))
+            .await
+            .map_err(|_| ClientError::TimedOut)??;
+        let reply: Result<Value, ClientError> = timeout_at(deadline, async {
+            write_frame(
+                &mut runner.input,
+                json!({"version":1,"rawSnapshot":{
+                    "format":format,"sha256":expected_sha256,"byteCount":bytes.len()
+                }}),
+            )
+            .await?;
+            for chunk in bytes.chunks(65_536) {
+                write_frame(&mut runner.input, json!({"chunk":STANDARD.encode(chunk)})).await?;
+            }
+            write_frame(&mut runner.input, json!({"end":true})).await?;
+            read_frame(&mut runner.output).await
+        })
+        .await
+        .unwrap_or(Err(ClientError::TimedOut));
+        let reply = match reply {
+            Ok(value) => value,
+            Err(error) => {
+                reap_preview(&mut runner.child).await?;
+                return Err(error);
+            }
+        };
+        timeout_at(deadline, runner.finish())
+            .await
+            .map_err(|_| ClientError::TimedOut)??;
+        let result = reply
+            .as_object()
+            .filter(|object| object.len() == 1)
+            .and_then(|object| object.get("rawSnapshot"))
+            .and_then(Value::as_object)
+            .filter(|object| object.len() == 2)
+            .ok_or(ClientError::UnexpectedMessage)?;
+        if result.get("artifactSha256").and_then(Value::as_str) != Some(expected_sha256) {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        result
+            .get("logicalSha256")
+            .and_then(Value::as_str)
+            .filter(|value| healthmd_protocol::transfer::is_sha256(value))
+            .map(str::to_owned)
+            .ok_or(ClientError::UnexpectedMessage)
     }
 }
 

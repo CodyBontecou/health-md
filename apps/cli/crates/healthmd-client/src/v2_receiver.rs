@@ -2676,6 +2676,27 @@ mod tests {
         destination_id: Uuid,
         job_id: Uuid,
     ) -> RawSnapshotFixture {
+        raw_snapshot_fixture_with_format(
+            now,
+            source_id,
+            destination_id,
+            job_id,
+            RawSnapshotFormat::Json,
+        )
+    }
+
+    #[allow(clippy::too_many_lines)]
+    fn raw_snapshot_fixture_with_format(
+        now: chrono::DateTime<Utc>,
+        source_id: Uuid,
+        destination_id: Uuid,
+        job_id: Uuid,
+        format: RawSnapshotFormat,
+    ) -> RawSnapshotFixture {
+        let (format_name, media_type) = match format {
+            RawSnapshotFormat::Json => ("JSON", "application/vnd.healthmd.raw-snapshot+json"),
+            RawSnapshotFormat::Ndjson => ("NDJSON", "application/x-ndjson"),
+        };
         let snapshot_id = "0123456789abcdef0123456789abcdef";
         let header = json!({
             "schema": "healthmd.raw-snapshot",
@@ -2683,7 +2704,7 @@ mod tests {
             "snapshotId": snapshot_id,
             "createdAt": {"epochSecond": "1784764800", "nano": 0},
             "request": {
-                "format": "JSON",
+                "format": format_name,
                 "scope": "ALL_AUTHORIZED_SUPPORTED_DATA",
                 "startTime": {"epochSecond": "1782864000", "nano": 0},
                 "endTime": {"epochSecond": "1782950400", "nano": 0},
@@ -2706,7 +2727,12 @@ mod tests {
             }
         });
         let mut logical = Sha256::new();
-        update_logical_digest(&mut logical, "header", &header).unwrap();
+        update_logical_digest(
+            &mut logical,
+            "header",
+            &normalized_logical_header(&header).unwrap(),
+        )
+        .unwrap();
         let logical_checksum = encode_hex(&logical.finalize());
         let mut raw_manifest = json!({
             "schema": "healthmd.raw-snapshot.manifest",
@@ -2726,13 +2752,21 @@ mod tests {
         let manifest_object = raw_manifest.as_object_mut().unwrap();
         manifest_object.insert("manifestChecksumSha256".into(), json!(manifest_checksum));
         manifest_object.insert("artifactChecksumSha256".into(), Value::Null);
-        let snapshot = serde_json::to_vec(&json!({
-            "header": header,
-            "records": [],
-            "issues": [],
-            "manifest": raw_manifest
-        }))
-        .unwrap();
+        let snapshot = match format {
+            RawSnapshotFormat::Json => serde_json::to_vec(&json!({
+                "header": header,
+                "records": [],
+                "issues": [],
+                "manifest": raw_manifest
+            }))
+            .unwrap(),
+            RawSnapshotFormat::Ndjson => format!(
+                "{}\n{}\n",
+                json!({"kind":"header","header":header}),
+                json!({"kind":"manifest","manifest":raw_manifest}),
+            )
+            .into_bytes(),
+        };
         let request = v2::ExportRequest {
             job_id,
             created_at: now,
@@ -2744,7 +2778,7 @@ mod tests {
             },
             product: ExportProduct::AndroidProviderNativeSnapshotV1 {
                 provider_id: "health_connect".into(),
-                format: RawSnapshotFormat::Json,
+                format,
                 scope: RawSnapshotScope::AllAuthorizedSupportedData,
                 include_exercise_routes: false,
             },
@@ -2788,7 +2822,7 @@ mod tests {
                 id: "healthmd.raw-snapshot".into(),
                 major: 1,
             },
-            media_type: "application/vnd.healthmd.raw-snapshot+json".into(),
+            media_type: media_type.into(),
             byte_count: u64::try_from(snapshot.len()).unwrap(),
             sha256: artifact_sha.clone(),
             logical_checksum_sha256: Some(logical_checksum),
@@ -2846,6 +2880,14 @@ mod tests {
 
     #[test]
     fn android_raw_snapshot_transfer_is_durable_and_validated() {
+        for format in [RawSnapshotFormat::Json, RawSnapshotFormat::Ndjson] {
+            exercise_android_raw_snapshot_transfer(format);
+        }
+    }
+
+    fn exercise_android_raw_snapshot_transfer(
+        format: RawSnapshotFormat,
+    ) -> (Vec<u8>, String, String) {
         let temporary = TempDir::new().unwrap();
         let layout = StorageLayout {
             root: temporary.path().join("data"),
@@ -2862,12 +2904,14 @@ mod tests {
             complete,
             finalize,
             snapshot,
-        } = raw_snapshot_fixture(
+        } = raw_snapshot_fixture_with_format(
             Utc::now().with_nanosecond(0).unwrap(),
             Uuid::new_v4(),
             Uuid::new_v4(),
             job_id,
+            format,
         );
+        let logical_sha256 = manifest.logical_checksum_sha256.clone().unwrap();
         jobs.save(&V2JobRecord::new(request.clone(), None)).unwrap();
 
         let mut receiver = V2ArtifactReceiver::new(layout.clone(), jobs.clone());
@@ -2912,7 +2956,8 @@ mod tests {
         assert!(receiver.finalize(&finalize).unwrap().accepted);
         receiver.acknowledge_completion(job_id).unwrap();
         let receipt = receiver.receipt(job_id).unwrap();
-        assert_eq!(fs::read(&receipt.path).unwrap(), snapshot);
+        let published_bytes = fs::read(&receipt.path).unwrap();
+        assert_eq!(published_bytes, snapshot);
         assert_eq!(jobs.load(job_id).unwrap().state, JobState::Completed);
 
         let external = temporary.path().join("same-digest-external.json");
@@ -2921,6 +2966,50 @@ mod tests {
         redirected.response_artifact.as_mut().unwrap().path = external.to_string_lossy().into();
         jobs.save(&redirected).unwrap();
         assert!(receiver.receipt(job_id).is_err());
+        (published_bytes, receipt.sha256, logical_sha256)
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore = "requires an explicitly pinned offline Node runtime and preview"]
+    async fn synthetic_android_raw_snapshot_compares_after_native_receipt() {
+        use crate::direct::{PrivateAndroidRunner, measure_test_pins};
+        use std::time::Duration;
+        use tokio::time::Instant;
+
+        let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+        let package =
+            PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
+        let pins = measure_test_pins(&node, &package).unwrap();
+        let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
+        for format in [RawSnapshotFormat::Json, RawSnapshotFormat::Ndjson] {
+            let (bytes, artifact_sha256, logical_sha256) =
+                exercise_android_raw_snapshot_transfer(format);
+            assert_eq!(
+                runner
+                    .compare_synthetic_raw_snapshot(
+                        &bytes,
+                        format,
+                        &artifact_sha256,
+                        Instant::now() + Duration::from_secs(15),
+                    )
+                    .await
+                    .unwrap(),
+                logical_sha256,
+            );
+            let truncated = &bytes[..bytes.len() - 1];
+            assert!(
+                runner
+                    .compare_synthetic_raw_snapshot(
+                        truncated,
+                        format,
+                        &artifact_sha256,
+                        Instant::now() + Duration::from_secs(15),
+                    )
+                    .await
+                    .is_err()
+            );
+        }
     }
 
     #[test]

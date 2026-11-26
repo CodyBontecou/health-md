@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { realpathSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
@@ -76,4 +77,37 @@ test('private desktop runner fails closed on a malformed cancellation reply', ()
   assert.equal(result.stderr, failure);
   assert.deepEqual(result.stdout.trimEnd().split('\n').slice(1).map(frame => JSON.parse(frame).method),
     ['send', 'cancellationRequested']);
+});
+
+test('private desktop runner verifies exact native files through bounded stdin only', () => {
+  for (const format of ['JSON', 'NDJSON']) {
+    const fixture = readFileSync(new URL(`./fixtures/android-raw-snapshot-v1-integrity/populated.${format.toLowerCase()}`,
+      import.meta.url));
+    const text = fixture.toString('utf8');
+    const manifest = format === 'JSON' ? JSON.parse(text).manifest : JSON.parse(text.trimEnd().split('\n').at(-1)).manifest;
+    const sha256 = createHash('sha256').update(fixture).digest('hex');
+    const rawSnapshot = { format, sha256, byteCount: fixture.length };
+    const request = { version: 1, rawSnapshot };
+    const boundary = fixture.indexOf(Buffer.from('𐀀')) + 1;
+    assert.ok(boundary > 1);
+    const chunks = [fixture.subarray(0, boundary), fixture.subarray(boundary, boundary + 2), fixture.subarray(boundary + 2)];
+    const input = chunks.map(chunk => ({ chunk: chunk.toString('base64') }));
+    const result = run([probe, request, ...input, { end: true }].map(line).join(''));
+    assert.equal(result.status, 0);
+    assert.equal(result.stderr, '');
+    assert.deepEqual(JSON.parse(result.stdout.trimEnd().split('\n')[1]), {
+      rawSnapshot: { artifactSha256: sha256, logicalSha256: manifest.logicalChecksumSha256 },
+    });
+    for (const bad of [
+      [request, ...input.slice(0, 2), { end: true }],
+      [request, ...input, { end: true, extra: true }],
+      [{ version: 1, rawSnapshot: { ...rawSnapshot, sha256: '0'.repeat(64) } }, ...input, { end: true }],
+      [{ version: 1, rawSnapshot: { ...rawSnapshot, byteCount: 65_537 } }, { chunk: Buffer.alloc(65_537).toString('base64') }],
+    ]) {
+      const refused = run([probe, ...bad].map(line).join(''));
+      assert.equal(refused.status, 2);
+      assert.equal(refused.stderr, failure);
+      assert.equal(refused.stdout.trimEnd().split('\n').length, 1);
+    }
+  }
 });

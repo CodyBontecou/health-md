@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { verifyAndroidRawSnapshotV1Json, verifyAndroidRawSnapshotV1Ndjson } from '../../operations/android-raw-snapshot-v1-integrity.js';
 import { waitForActiveDirectSource } from '../../operations/direct-wake-window.js';
 import { renderDirectPairingReceipt } from '../../operations/direct-pairing-receipt.js';
 import { planDirectRecovery } from '../../operations/direct-recovery.js';
@@ -69,6 +70,47 @@ async function runWake(wake, receive) {
   await writeFrame({ outcome: result.kind });
 }
 
+async function verifyRawSnapshot(request, receive) {
+  const maximumLineOrDocumentBytes = 64 * 1024 * 1024;
+  if (!request || Object.keys(request).length !== 3 || !['JSON', 'NDJSON'].includes(request.format) ||
+      typeof request.sha256 !== 'string' || request.sha256.length !== 64 || !/^[0-9a-f]+$/u.test(request.sha256) ||
+      !Number.isSafeInteger(request.byteCount) || request.byteCount < 1 || request.byteCount > maximumLineOrDocumentBytes) {
+    throw new Error('invalid raw verification request');
+  }
+  async function* chunks() {
+    let count = 0;
+    for (;;) {
+      const frame = await receive();
+      if (Object.keys(frame).length !== 1) throw new Error('invalid raw verification frame');
+      if (frame.end === true && count === request.byteCount) return;
+      const chunk = decodePrivateBase64(frame.chunk, 65_536);
+      count += chunk.length;
+      if (chunk.length === 0 || count > request.byteCount) throw new Error('invalid raw verification frame');
+      yield chunk;
+    }
+  }
+  const hashes = new Map();
+  const sha256 = {
+    async create() {
+      const handle = Symbol();
+      hashes.set(handle, createHash('sha256'));
+      return handle;
+    },
+    async update(handle, bytes) { hashes.get(handle).update(bytes); },
+    async finish(handle) {
+      const hash = hashes.get(handle);
+      hashes.delete(handle);
+      return hash.digest('hex');
+    },
+    async discard(handle) { hashes.delete(handle); },
+  };
+  const verify = request.format === 'JSON' ? verifyAndroidRawSnapshotV1Json : verifyAndroidRawSnapshotV1Ndjson;
+  const result = await verify(chunks(), sha256, {
+    maximumBytes: maximumLineOrDocumentBytes, async yieldToHost() {},
+  }, request.sha256);
+  await writeFrame({ rawSnapshot: result });
+}
+
 async function run() {
   if (process.argv.length !== 2 || process.permission === undefined) {
     throw new Error('native permission boundary required');
@@ -110,6 +152,10 @@ async function run() {
     }
     if (Object.hasOwn(initial, 'recoveryState')) {
       await writeFrame({ action: planDirectRecovery(initial.recoveryState) });
+      return;
+    }
+    if (Object.hasOwn(initial, 'rawSnapshot')) {
+      await verifyRawSnapshot(initial.rawSnapshot, receive);
       return;
     }
     const outcome = await receiveDirectV2TransferConnection(decodeBytes(initial.request), {
