@@ -79,6 +79,7 @@ import com.healthmd.rawexport.RawSnapshotScope
 import com.healthmd.rawexport.RawSnapshotStatus
 import com.healthmd.rawexport.RawTypeReport
 import com.healthmd.rawexport.RawTypeStatus
+import com.healthmd.rawexport.SyntheticRawIntegrityRepository
 import com.healthmd.rawexport.isInHalfOpenRange
 import com.healthmd.rawexport.withCanonicalIdentityAndHash
 import com.healthmd.sharedsetup.SharedSetupInstrumentationEntryPoint
@@ -986,6 +987,72 @@ class ComposerDraftEditorTest {
                     } finally {
                         File(artifact.finalLocation).delete()
                     }
+                }
+            }
+        }
+    }
+
+    @Test fun rawIntegrityMatchesPackagedHermesAfterNativePublication() {
+        assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW && BuildConfig.FLAVOR == "fdroid")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals("com.healthmd.android.e2e", context.packageName)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(TestMode.EXTRA_ENABLED, true)
+            putExtra(TestMode.KEY_HAS_COMPLETED_ONBOARDING, true)
+            putExtra(TestMode.KEY_HEALTH_AUTHORIZED, false)
+        }
+        ActivityScenario.launch<MainActivity>(intent).use {
+            assertTrue(TestMode.isActive)
+            assertFalse(TestMode.healthAuthorized)
+            val definition = RawProviderTypeDefinition("steps", "steps",
+                rangeBehavior = RawRangeBehavior.UNBOUNDED_NON_TEMPORAL, metricIds = emptySet())
+            val fields = RawJson.codec.parseToJsonElement("""{"𐀀":1.0E-6,"":-0.0,"exact":9223372036854775807}""") as JsonObject
+            val first = RawRecord("steps", "synthetic-a", fields = fields, hash = "").withCanonicalIdentityAndHash()
+            val second = first.copy(nativeIdentity = "synthetic-b").withCanonicalIdentityAndHash()
+            runBlocking {
+                val phase = "raw-integrity:"
+                for (populated in listOf(false, true)) {
+                    val repository = object : SyntheticRawIntegrityRepository {
+                        override suspend fun capabilities() = RawProviderCapabilities(available = true)
+                        override fun typeDefinitions() = listOf(definition)
+                        override fun stream(request: RawSnapshotRequest) = flow {
+                            if (populated) {
+                                emit(RawExportItem.Record(second))
+                                emit(RawExportItem.Record(first))
+                                emit(RawExportItem.Record(first))
+                                emit(RawExportItem.Issue(RawIssue("synthetic_b", "First issue")))
+                                emit(RawExportItem.Issue(RawIssue("synthetic_a", "Second issue", recordType = "steps")))
+                            }
+                            emit(RawExportItem.TypeReport(RawTypeReport("steps", "steps", RawTypeStatus.EXPORTED,
+                                rangeBehavior = definition.rangeBehavior)))
+                            emit(RawExportItem.Status(RawSnapshotStatus.COMPLETE))
+                        }
+                    }
+                    val logicalDigests = mutableSetOf<String>()
+                    val physicalDigests = mutableSetOf<String>()
+                    for (format in RawExportFormat.entries) {
+                        val prior = outcomes(phase).size
+                        val artifact = RawSnapshotExportOrchestrator(context, repository, clock = {
+                            Instant.ofEpochSecond(if (populated) 1001 else 1000, 123)
+                        }).export(RawSnapshotRequest(
+                            format, RawSnapshotScope.ALL_AUTHORIZED_SUPPORTED_DATA, RawInstant(0, 0), RawInstant(100, 0),
+                        ))
+                        val file = File(artifact.finalLocation)
+                        try {
+                            assertEquals(if (populated) 2L else 0L, artifact.manifest.recordCount)
+                            assertEquals(if (populated) 1L else 0L, artifact.manifest.duplicateCount)
+                            assertEquals(if (populated) 2L else 0L, artifact.manifest.issueCount)
+                            assertEquals(artifact.artifactChecksumSha256, file.inputStream().use(RawJson::sha256))
+                            awaitMatchAfter(prior, phase)
+                            assertEquals(artifact.artifactChecksumSha256, file.inputStream().use(RawJson::sha256))
+                            logicalDigests += artifact.manifest.logicalChecksumSha256
+                            physicalDigests += artifact.artifactChecksumSha256
+                        } finally {
+                            file.delete()
+                        }
+                    }
+                    assertEquals(1, logicalDigests.size)
+                    assertEquals(2, physicalDigests.size)
                 }
             }
         }

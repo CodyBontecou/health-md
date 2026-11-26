@@ -259,6 +259,7 @@ class RawSnapshotExportOrchestrator(
             val artifactDigest = MessageDigest.getInstance("SHA-256")
             val counting = CountingOutputStream(DigestOutputStream(sink.output, artifactDigest))
             val logicalDigest = MessageDigest.getInstance("SHA-256")
+            val integrity = RawSnapshotIntegrityShadow.start(observationContext, repository)
             val typeCounts = linkedMapOf<String, Long>()
             val reportRecordCounts = mutableMapOf<String, Long>()
             val reportIssueCounts = mutableMapOf<String, Long>()
@@ -271,8 +272,10 @@ class RawSnapshotExportOrchestrator(
                 logicalDigest.update(0)
                 logicalDigest.update(canonical.toByteArray(Charsets.UTF_8))
                 logicalDigest.update('\n'.code.toByte())
+                if (kind == "issue") integrity?.issue(canonical)
             }
-            fun account(record: RawRecord) {
+            fun account(record: RawRecord, canonical: String) {
+                integrity?.record(record, canonical)
                 typeCounts[record.wireType] = (typeCounts[record.wireType] ?: 0L) + 1
                 val typeKey = record.reportTypeKey(definitionsByKey)
                 reportRecordCounts[typeKey] = (reportRecordCounts[typeKey] ?: 0L) + 1
@@ -312,7 +315,7 @@ class RawSnapshotExportOrchestrator(
                         first = false
                         counting.utf8(canonical)
                         logical("record", canonical)
-                        account(record)
+                        account(record, canonical)
                         checkCancellation()
                     }
                     counting.utf8("],\"issues\":[")
@@ -336,7 +339,7 @@ class RawSnapshotExportOrchestrator(
                         val canonical = RawJson.canonicalRecord(record)
                         counting.utf8(envelope("record", "record", canonical) + "\n")
                         logical("record", canonical)
-                        account(record)
+                        account(record, canonical)
                         checkCancellation()
                     }
                     spool.forEachIssue(checkCancellation) { issue ->
@@ -400,6 +403,7 @@ class RawSnapshotExportOrchestrator(
                 "Storage promotion receipt does not identify the completed partial."
             }
             checkCancellation()
+            integrity?.published(headerJson, manifestJson, manifest)
             return RawExportResult(
                 snapshotId = snapshotId,
                 finalLocation = receipt.location,

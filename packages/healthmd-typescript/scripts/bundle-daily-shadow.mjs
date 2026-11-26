@@ -91,6 +91,13 @@ try {
     '\nreturn Object.freeze({execute: modules["operations/internal/automation-composer-draft-host.js"].compareAutomationComposerDraft});',
     composerConformance);
 
+  const rawIntegrityConformance = join(packageRoot, 'build', 'android-raw-integrity-host-conformance');
+  mkdirSync(rawIntegrityConformance, { recursive: true });
+  writeBundle('android-raw-integrity-host.js', 'HealthMdDailyShadowHost',
+    ['operations/internal/android-raw-integrity-control.js'],
+    '\nreturn Object.freeze({createControl: modules["operations/internal/android-raw-integrity-control.js"].createAndroidRawIntegrityControl});',
+    rawIntegrityConformance);
+
   const sentenceConformance = join(packageRoot, 'build', 'automation-sentence-host-conformance');
   mkdirSync(sentenceConformance, { recursive: true });
   const sentenceModule = 'operations/internal/automation-sentence.js';

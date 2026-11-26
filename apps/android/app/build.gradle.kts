@@ -85,17 +85,21 @@ val composerDraftAssets = layout.buildDirectory.dir("generated/synthetic-compose
 val packageComposerDraftShadow = tasks.register("packageSyntheticComposerDraftShadow") {
     val typescript = rootProject.layout.projectDirectory.dir("../../packages/healthmd-typescript")
     val bundle = typescript.file("build/automation-composer-draft-host-conformance/automation-composer-draft-host.js")
+    val rawIntegrity = typescript.file("build/android-raw-integrity-host-conformance/android-raw-integrity-host.js")
     val js = rootProject.layout.projectDirectory.dir("typescript-host/src/main/js")
     val entry = js.file("automation-composer-draft-entry.js")
     val glue = js.file("daily-shadow-native-glue.js")
     dependsOn(":typescript-host:buildHealthMdRegistryBundle")
-    inputs.files(bundle, entry, glue)
+    inputs.files(bundle, rawIntegrity, entry, glue)
     outputs.dir(composerDraftAssets)
     doLast {
         val destination = composerDraftAssets.get().file("healthmd-automation-composer-draft.android.js").asFile
         destination.parentFile.mkdirs()
         destination.writeBytes(
             bundle.asFile.readBytes() + byteArrayOf(10) + entry.asFile.readBytes() + byteArrayOf(10) + glue.asFile.readBytes(),
+        )
+        composerDraftAssets.get().file("healthmd-android-raw-integrity.android.js").asFile.writeBytes(
+            rawIntegrity.asFile.readBytes() + byteArrayOf(10) + glue.asFile.readBytes(),
         )
     }
 }
