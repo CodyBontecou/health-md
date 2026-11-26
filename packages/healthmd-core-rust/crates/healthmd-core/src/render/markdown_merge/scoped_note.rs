@@ -13,6 +13,8 @@ use serde::{
     Deserialize, Deserializer,
     de::{self, IgnoredAny, MapAccess, Visitor},
 };
+#[cfg(any(test, feature = "scoped-note-conformance"))]
+use serde_json::json;
 use serde_json::{Map, Value};
 use std::{collections::HashSet, fmt::Write};
 
@@ -338,6 +340,58 @@ fn merge_scoped_daily_note_impl(
     inject_sections: bool,
     expected_capture: Option<(&str, &str)>,
 ) -> Result<String, RenderError> {
+    merge_scoped_daily_note_observed(
+        profile,
+        existing,
+        patch,
+        inject_sections,
+        expected_capture,
+        |_| {},
+    )
+}
+
+/// Return the incumbent output and its admitted private rendering plan for conformance.
+///
+/// # Errors
+/// Returns the same refusals as the native scoped-note renderer.
+#[cfg(feature = "scoped-note-conformance")]
+#[doc(hidden)]
+pub fn merge_scoped_note_with_conformance_plan(
+    profile: SemanticProfile,
+    existing: &str,
+    patch: &str,
+    owner_date: &str,
+    calendar_timezone: &str,
+    inject_sections: bool,
+) -> Result<(String, Value), RenderError> {
+    let mut plan = Value::Null;
+    let output = merge_scoped_daily_note_observed(
+        profile,
+        existing,
+        patch,
+        inject_sections,
+        Some((owner_date, calendar_timezone)),
+        |normalized| {
+            plan = if inject_sections {
+                section_plan(existing, normalized)
+            } else {
+                let envelope =
+                    frontmatter_document(normalized).expect("admitted patch has frontmatter");
+                frontmatter_plan(existing, &render_frontmatter_envelope(&envelope))
+            };
+        },
+    )?;
+    Ok((output, plan))
+}
+
+fn merge_scoped_daily_note_observed(
+    profile: SemanticProfile,
+    existing: &str,
+    patch: &str,
+    inject_sections: bool,
+    expected_capture: Option<(&str, &str)>,
+    observe: impl FnOnce(&str),
+) -> Result<String, RenderError> {
     validate(existing, patch)?;
     let mut incoming = frontmatter_document(patch).ok_or(RenderError::PresentationMismatch)?;
     let blocks = property_blocks(&incoming.content).ok_or(RenderError::PresentationMismatch)?;
@@ -414,6 +468,7 @@ fn merge_scoped_daily_note_impl(
         }
     };
     validate(&output, "")?;
+    observe(patch);
     Ok(output)
 }
 
@@ -594,10 +649,92 @@ fn validate_night_capture(
     Ok(())
 }
 
+#[cfg(any(test, feature = "scoped-note-conformance"))]
+fn section_plan(existing: &str, generated: &str) -> Value {
+    use super::{AppleSection, apple_parse, apple_section_level, first_line_ending};
+    use std::collections::HashMap;
+
+    let boundary = first_line_ending(existing)
+        .or_else(|| first_line_ending(generated))
+        .unwrap_or("\n");
+    let existing = apple_parse(existing, apple_section_level(existing));
+    let generated = apple_parse(generated, apple_section_level(generated));
+    let mut keys = HashMap::new();
+    let mut encode = |sections: Vec<AppleSection>| {
+        sections
+            .into_iter()
+            .map(|section| {
+                let next = keys.len();
+                let key = *keys.entry(section.name).or_insert(next);
+                json!({"key": key, "heading": section.heading, "body": section.body})
+            })
+            .collect::<Vec<_>>()
+    };
+    json!({
+        "frontmatter": frontmatter_plan(&existing.frontmatter, &generated.frontmatter),
+        "preamble": existing.preamble,
+        "boundaryLineEnding": boundary,
+        "existing": encode(existing.sections),
+        "incoming": encode(generated.sections),
+    })
+}
+
+#[cfg(any(test, feature = "scoped-note-conformance"))]
+fn frontmatter_plan(existing: &str, generated: &str) -> Value {
+    use super::preferred_line_ending;
+    use std::collections::HashMap;
+
+    let Some(previous) = frontmatter_document(existing) else {
+        return json!({"kind": "plain", "existing": existing, "generated": generated});
+    };
+    let generated = frontmatter_document(generated).unwrap();
+    let mut keys = HashMap::new();
+    let mut identify = |key| {
+        let next = keys.len();
+        *keys.entry(key).or_insert(next)
+    };
+    let mut previous_segments = Vec::new();
+    let mut at = 0;
+    let with_endings = |lines: &[PhysicalLine]| {
+        let mut output = String::new();
+        append_lines(&mut output, lines);
+        output
+    };
+    for block in property_blocks(&previous.content).unwrap() {
+        if at < block.range.start {
+            previous_segments.push(json!(with_endings(
+                &previous.content[at..block.range.start]
+            )));
+        }
+        at = block.range.end;
+        previous_segments.push(json!({
+            "key": identify(block.key),
+            "text": with_endings(&previous.content[block.range]),
+        }));
+    }
+    if at < previous.content.len() {
+        previous_segments.push(json!(with_endings(&previous.content[at..])));
+    }
+    let incoming = property_blocks(&generated.content).unwrap().into_iter().map(|block| {
+        json!({
+            "key": identify(block.key),
+            "lines": generated.content[block.range].iter().map(|line| &line.content).collect::<Vec<_>>(),
+        })
+    }).collect::<Vec<_>>();
+    json!({
+        "kind": "splice",
+        "opening": with_endings(std::slice::from_ref(&previous.opening)),
+        "closing": with_endings(std::slice::from_ref(&previous.closing)),
+        "suffix": with_endings(&previous.suffix),
+        "lineEnding": preferred_line_ending(&previous),
+        "existing": previous_segments,
+        "incoming": incoming,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
 
     fn write_scoped_oracle(variable: &str, cases: &[Value]) {
         use std::{fs::OpenOptions, io::Write as _};
@@ -689,7 +826,7 @@ mod tests {
             ] {
                 cases.push(json!({
                     "id": format!("{}-{name}", profile.public_profile_id()),
-                    "request": frontmatter_oracle_request(existing, &generated),
+                    "request": frontmatter_plan(existing, &generated),
                     "expected": merge(existing).unwrap(),
                 }));
             }
@@ -749,7 +886,7 @@ mod tests {
                 let expected = merge(existing, &patch, true).unwrap();
                 cases.push(json!({
                     "id": format!("{}-{name}", profile.public_profile_id()),
-                    "request": sections_oracle_request(existing, &format!("{normalized}{incoming}")),
+                    "request": section_plan(existing, &format!("{normalized}{incoming}")),
                     "expected": expected,
                 }));
             }
@@ -757,35 +894,6 @@ mod tests {
             assert!(merge("Personal journal", &patch, false).is_err());
         }
         write_scoped_oracle("HEALTHMD_SCOPED_SECTIONS_ORACLE", &cases);
-    }
-
-    fn sections_oracle_request(existing: &str, generated: &str) -> Value {
-        use super::super::{AppleSection, apple_parse, apple_section_level, first_line_ending};
-        use std::collections::HashMap;
-
-        let boundary = first_line_ending(existing)
-            .or_else(|| first_line_ending(generated))
-            .unwrap_or("\n");
-        let existing = apple_parse(existing, apple_section_level(existing));
-        let generated = apple_parse(generated, apple_section_level(generated));
-        let mut keys = HashMap::new();
-        let mut encode = |sections: Vec<AppleSection>| {
-            sections
-                .into_iter()
-                .map(|section| {
-                    let next = keys.len();
-                    let key = *keys.entry(section.name).or_insert(next);
-                    json!({"key": key, "heading": section.heading, "body": section.body})
-                })
-                .collect::<Vec<_>>()
-        };
-        json!({
-            "frontmatter": frontmatter_oracle_request(&existing.frontmatter, &generated.frontmatter),
-            "preamble": existing.preamble,
-            "boundaryLineEnding": boundary,
-            "existing": encode(existing.sections),
-            "incoming": encode(generated.sections),
-        })
     }
 
     #[test]
@@ -833,62 +941,10 @@ mod tests {
         write_scoped_oracle(
             "HEALTHMD_SCOPED_MAXIMUM_ORACLE",
             &[
-                json!({"injectSections": false, "request": frontmatter_oracle_request(&existing, &envelope), "expected": expected(&merged)}),
-                json!({"injectSections": true, "request": sections_oracle_request("", &body_patch), "expected": expected(&rendered)}),
+                json!({"injectSections": false, "request": frontmatter_plan(&existing, &envelope), "expected": expected(&merged)}),
+                json!({"injectSections": true, "request": section_plan("", &body_patch), "expected": expected(&rendered)}),
             ],
         );
-    }
-
-    fn frontmatter_oracle_request(existing: &str, generated: &str) -> Value {
-        use super::super::preferred_line_ending;
-        use std::collections::HashMap;
-
-        let Some(previous) = frontmatter_document(existing) else {
-            return json!({"kind": "plain", "existing": existing, "generated": generated});
-        };
-        let generated = frontmatter_document(generated).unwrap();
-        let mut keys = HashMap::new();
-        let mut identify = |key| {
-            let next = keys.len();
-            *keys.entry(key).or_insert(next)
-        };
-        let mut previous_segments = Vec::new();
-        let mut at = 0;
-        let with_endings = |lines: &[PhysicalLine]| {
-            let mut output = String::new();
-            append_lines(&mut output, lines);
-            output
-        };
-        for block in property_blocks(&previous.content).unwrap() {
-            if at < block.range.start {
-                previous_segments.push(json!(with_endings(
-                    &previous.content[at..block.range.start]
-                )));
-            }
-            at = block.range.end;
-            previous_segments.push(json!({
-                "key": identify(block.key),
-                "text": with_endings(&previous.content[block.range]),
-            }));
-        }
-        if at < previous.content.len() {
-            previous_segments.push(json!(with_endings(&previous.content[at..])));
-        }
-        let incoming = property_blocks(&generated.content).unwrap().into_iter().map(|block| {
-            json!({
-                "key": identify(block.key),
-                "lines": generated.content[block.range].iter().map(|line| &line.content).collect::<Vec<_>>(),
-            })
-        }).collect::<Vec<_>>();
-        json!({
-            "kind": "splice",
-            "opening": with_endings(std::slice::from_ref(&previous.opening)),
-            "closing": with_endings(std::slice::from_ref(&previous.closing)),
-            "suffix": with_endings(&previous.suffix),
-            "lineEnding": preferred_line_ending(&previous),
-            "existing": previous_segments,
-            "incoming": incoming,
-        })
     }
 
     #[test]

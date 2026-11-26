@@ -6,7 +6,7 @@ const ownerPins = {
   "packages/healthmd-core-rust/Cargo.lock": "170a5432597cb057c398cb44b91bb2449bd26ba4fe085eced8671d51fc29af58",
   "packages/healthmd-core-rust/crates/healthmd-core/src/lib.rs": "0e7546613f475b201f8f6c2fe1a64a7b3ad531b3eed91a6c1df2d9af7d206fc2",
   "packages/healthmd-core-rust/crates/healthmd-core/src/semantic.rs": "7155d5b761f4dbebe7fd74656d20da7c35fbec6209c9fc49b5c1da37d5513b84",
-  "packages/healthmd-core-rust/crates/healthmd-core/src/render/mod.rs": "84c9f7068b31623e78bff3802ddcb5693c5916a1dae9b8dd1e1c042c958852fb",
+  "packages/healthmd-core-rust/crates/healthmd-core/src/render/mod.rs": "2c66c85a94a3705dd3aa200d7a422aa0162986d5dc8feecf12ae32a3f4dd4e32",
   "packages/healthmd-core-rust/crates/healthmd-core/src/render/artifact_plan.rs": "986913e90e031b32f114c73ad52fa95511d78fdc13ef500f12fe81bd4a7614c7"
 };
 function sha256(bytes) { return createHash('sha256').update(bytes).digest('hex'); }

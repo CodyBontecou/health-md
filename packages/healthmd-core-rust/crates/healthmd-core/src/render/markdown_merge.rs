@@ -13,6 +13,8 @@ use crate::semantic::SemanticProfile;
 mod scoped_note;
 mod wake_date;
 
+#[cfg(feature = "scoped-note-conformance")]
+pub use scoped_note::merge_scoped_note_with_conformance_plan;
 pub use scoped_note::{
     merge_scoped_daily_note, merge_scoped_daily_note_for_capture,
     merge_scoped_daily_note_if_present, prepare_scoped_android_night_note,

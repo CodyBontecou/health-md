@@ -11,6 +11,9 @@ homepage.workspace = true
 publish = ["crates-io"]
 readme = "README.md"
 
+[features]
+scoped-note-conformance = []
+
 [dependencies]
 base64.workspace = true
 chrono.workspace = true

@@ -33,6 +33,8 @@ pub mod stream;
 pub use artifact_plan::{ArtifactPlan, ArtifactPlanItem, validate_relative_path};
 pub use format::merge_markdown;
 pub use markdown_merge::merge_profile_markdown;
+#[cfg(feature = "scoped-note-conformance")]
+pub use markdown_merge::merge_scoped_note_with_conformance_plan;
 pub use markdown_merge::{
     merge_scoped_daily_note, merge_scoped_daily_note_for_capture,
     merge_scoped_daily_note_if_present,

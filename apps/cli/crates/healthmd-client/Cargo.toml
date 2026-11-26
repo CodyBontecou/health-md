@@ -50,6 +50,9 @@ unicode-normalization.workspace = true
 tinyvec.workspace = true
 uuid.workspace = true
 
+[target.'cfg(unix)'.dev-dependencies]
+healthmd-core = { path = "../../../../packages/healthmd-core-rust/crates/healthmd-core", version = "=0.1.0-alpha.7", features = ["scoped-note-conformance"] }
+
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1.1", features = ["fs"] }
 

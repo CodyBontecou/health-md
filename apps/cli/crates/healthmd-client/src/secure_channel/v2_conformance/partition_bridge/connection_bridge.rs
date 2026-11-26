@@ -31,7 +31,7 @@ use tokio::{
 
 #[cfg(unix)]
 use crate::{
-    file_receiver::{SYNTHETIC_ANDROID_STAGE, SyntheticAndroidStage},
+    file_receiver::{SYNTHETIC_ANDROID_STAGE, SYNTHETIC_SCOPED_NOTE_PLAN, SyntheticAndroidStage},
     v2_receiver::{GeneratedFileCommitAction, SYNTHETIC_GENERATED_FILE_ACTION},
 };
 
@@ -124,10 +124,11 @@ async fn send_source_hellos(
     destination: Uuid,
     protocol_version: i32,
     source_hello: Option<v2::SourceHello>,
+    scoped_notes: bool,
 ) {
     let hello = PeerCapabilities {
         export_history_observation_versions: None,
-        scoped_daily_note_versions: None,
+        scoped_daily_note_versions: scoped_notes.then(|| vec![1]),
         protocol_versions: vec![protocol_version],
         platform: PeerPlatform::Android,
         installation_id: SwiftUuid(source),
@@ -149,6 +150,10 @@ async fn send_source_hellos(
     };
     assert_eq!(reply.installation_id, SwiftUuid(destination));
     assert_eq!(reply.platform, PeerPlatform::Cli);
+    assert_eq!(
+        reply.scoped_daily_note_versions,
+        scoped_notes.then(|| vec![1])
+    );
     if let Some(source_hello) = source_hello {
         peer.send_v2(&v2::Envelope::new(v2::Message::SourceHello(source_hello)))
             .await
@@ -225,6 +230,7 @@ async fn drive_connection(
                 destination,
                 ANDROID_APPLICATION_PROTOCOL_VERSION,
                 Some(synthetic_source_hello(source, product)),
+                manifest.scoped_note_policy.is_some(),
             )
             .await;
             if journey == Journey::RefuseCapabilities {
@@ -681,6 +687,7 @@ async fn synthetic_v2_connection_refuses_unqualified_sources_before_request() {
                 destination,
                 version,
                 source_hello,
+                false,
             )
             .await;
             assert!(matches!(
@@ -1014,6 +1021,137 @@ async fn synthetic_v2_generated_markdown_stages_survive_install_cut_and_reconnec
     }
 }
 
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires a built TypeScript package, pinned Node and a synthetic localhost peer"]
+async fn synthetic_v2_generated_scoped_note_observes_native_stage_and_cold_recovery() {
+    use healthmd_protocol::notes::ScopedDailyNotePolicy;
+    use serde_json::{Value, json};
+    use std::os::unix::fs::MetadataExt as _;
+
+    const DAY: &str = "2026-07-23";
+    for (exists, inject_sections) in [(true, false), (true, true), (false, true)] {
+        let (node, temporary, layout, jobs) = test_context();
+        let target = temporary.path().join("synthetic-destination");
+        fs::create_dir(&target).unwrap();
+        let note = target.join("daily.md");
+        let journal_body = crate::test_support::personal_journal();
+        if exists {
+            fs::write(&note, &journal_body).unwrap();
+        }
+        let patch = crate::test_support::scoped_note_patch(true);
+        let patch = if inject_sections {
+            &patch
+        } else {
+            patch.split("## Activity").next().unwrap()
+        };
+        let paired = PairedAndroidPeer::pair(&layout).await;
+        let mut fixture = synthetic_generated(
+            &target,
+            paired.binding(),
+            v2::FileWriteMode::MergeMarkdownPreservingPreamble,
+            patch.as_bytes(),
+        );
+        fixture.request.date_selection = v2::DateSelection::Exact {
+            start_date: DAY.into(),
+            end_date: DAY.into(),
+        };
+        let fingerprint = v2::request_fingerprint(&fixture.request).unwrap();
+        fixture
+            .accepted
+            .request_fingerprint
+            .clone_from(&fingerprint);
+        fixture.session.request_fingerprint.clone_from(&fingerprint);
+        fixture.finalize.request_fingerprint = fingerprint;
+        fixture.accepted.resolved_range = v2::ResolvedRange {
+            start_date: DAY.into(),
+            end_date: DAY.into(),
+            time_zone_id: "UTC".into(),
+        };
+        let policy = ScopedDailyNotePolicy {
+            version: 1,
+            record_profile: "android-sleep-v6".into(),
+            owner_date: DAY.into(),
+            calendar_timezone: "UTC".into(),
+            create_if_missing: false,
+            inject_sections,
+        };
+        fixture.manifest.scoped_note_policy = Some(policy.clone());
+        let job = fixture.request.job_id;
+        let spool = layout.v2_artifact_spools_dir().join(job.to_string());
+        let stage = spool.join(format!("commit-{}.stage", fixture.manifest.artifact_id));
+        let receiver = V2ArtifactReceiver::new(layout.clone(), jobs.clone());
+        let run = |journey| {
+            let transfer = drive_connection(&node, &layout, &jobs, &fixture, journey, &paired);
+            SYNTHETIC_SCOPED_NOTE_PLAN.scope(
+                (stage.clone(), std::cell::RefCell::new(None)),
+                async move {
+                    let ack = transfer.await;
+                    let plan = SYNTHETIC_SCOPED_NOTE_PLAN.with(|(_, plan)| plan.take());
+                    (ack, plan)
+                },
+            )
+        };
+        if !exists {
+            let (ack, plan) = run(Journey::Confirm).await;
+            assert!(ack.is_some() && plan.is_none());
+            assert!(!note.exists() && !stage.exists());
+            let receipt = receiver.receipt(job).unwrap();
+            let body: Value = serde_json::from_slice(&fs::read(receipt.path).unwrap()).unwrap();
+            assert_eq!(body["files_written"], 0);
+            assert_eq!(body["skipped_relative_paths"], json!(["daily.md"]));
+            continue;
+        }
+        let (ack, plan) = run(Journey::CutAfterInstall).await;
+        assert!(ack.is_none() && receiver.receipt(job).is_err());
+        let input = plan.expect("native scoped-note stage admitted a comparison plan");
+        let installed = fs::read(&note).unwrap();
+        assert_eq!(fs::read(&stage).unwrap(), installed);
+        let text = std::str::from_utf8(&installed).unwrap();
+        assert_eq!(text.contains("Current steps."), inject_sections);
+        assert_eq!(text.matches("Personal journal.\r\n").count(), 500);
+        let staged = &fs::read(spool.join("receiver-journal.json")).unwrap();
+        let retained: Value = serde_json::from_slice(staged).unwrap();
+        assert_eq!(retained["scoped_daily_note_version"], 1);
+        let manifest = &retained["manifests"][fixture.manifest.artifact_id.to_string()];
+        assert_eq!(manifest["scoped_note_policy"], json!(policy));
+        let metadata = fs::metadata(&note).unwrap();
+        let preview = runner_installation(&node)
+            .replay_synthetic_scoped_note_plan(
+                inject_sections,
+                &input,
+                tokio::time::Instant::now() + Duration::from_secs(15),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            preview,
+            json!({
+                "stageBytes": installed.len(), "stageSha256": sha256_hex(&installed),
+            })
+        );
+        assert_eq!(
+            fs::read(spool.join("receiver-journal.json")).unwrap(),
+            *staged
+        );
+        let ((ack, rebuilt), action) = SYNTHETIC_GENERATED_FILE_ACTION
+            .scope((job, std::cell::Cell::new(None)), async {
+                let result = run(Journey::Reconnect).await;
+                let action = SYNTHETIC_GENERATED_FILE_ACTION.with(|(_, observed)| observed.get());
+                (result, action)
+            })
+            .await;
+        assert!(ack.is_some() && rebuilt.is_none());
+        assert_eq!(action, Some(GeneratedFileCommitAction::AlreadyInstalled));
+        assert_eq!(fs::read(&note).unwrap(), installed);
+        assert_eq!(fs::metadata(&note).unwrap().ino(), metadata.ino());
+        let receipt = receiver.receipt(job).unwrap();
+        let body: Value = serde_json::from_slice(&fs::read(receipt.path).unwrap()).unwrap();
+        assert_eq!(body["relative_paths"], json!(["daily.md"]));
+        assert!(!spool.exists());
+    }
+}
+
 #[tokio::test]
 #[ignore = "requires a built TypeScript package, pinned Node and a synthetic localhost peer"]
 async fn synthetic_v2_private_recovery_refuses_terminal_and_missing_jobs() {
@@ -1179,6 +1317,7 @@ async fn synthetic_v2_native_host_refuses_unapproved_child_output() {
                     source,
                     v2::ProductId::AndroidProviderNativeSnapshotV1,
                 )),
+                false,
             )
             .await;
             assert!(matches!(

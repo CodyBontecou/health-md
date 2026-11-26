@@ -79,6 +79,41 @@ pub(crate) fn merge_personal_note_for_policy(
     patch: &str,
     policy: &healthmd_protocol::notes::ScopedDailyNotePolicy,
 ) -> Result<String, &'static str> {
+    let profile = scoped_note_profile(existing, patch, policy)?;
+    healthmd_core::render::merge_scoped_daily_note_for_capture(
+        profile,
+        existing,
+        patch,
+        &policy.owner_date,
+        &policy.calendar_timezone,
+        policy.inject_sections,
+    )
+    .map_err(|_| "scoped daily note does not match its accepted policy")
+}
+
+#[cfg(all(test, unix))]
+pub(crate) fn merge_personal_note_with_conformance_plan(
+    existing: &str,
+    patch: &str,
+    policy: &healthmd_protocol::notes::ScopedDailyNotePolicy,
+) -> Result<(String, serde_json::Value), &'static str> {
+    let profile = scoped_note_profile(existing, patch, policy)?;
+    healthmd_core::render::merge_scoped_note_with_conformance_plan(
+        profile,
+        existing,
+        patch,
+        &policy.owner_date,
+        &policy.calendar_timezone,
+        policy.inject_sections,
+    )
+    .map_err(|_| "scoped daily note does not match its accepted policy")
+}
+
+fn scoped_note_profile(
+    existing: &str,
+    patch: &str,
+    policy: &healthmd_protocol::notes::ScopedDailyNotePolicy,
+) -> Result<healthmd_core::semantic::SemanticProfile, &'static str> {
     use healthmd_core::semantic::SemanticProfile;
     validate_personal_note_destination(existing)?;
     validate_personal_note_destination(patch)?;
@@ -93,15 +128,7 @@ pub(crate) fn merge_personal_note_for_policy(
         "android-sleep-v6" => SemanticProfile::AndroidSleepV6,
         _ => return Err("invalid scoped daily note policy"),
     };
-    healthmd_core::render::merge_scoped_daily_note_for_capture(
-        profile,
-        existing,
-        patch,
-        &policy.owner_date,
-        &policy.calendar_timezone,
-        policy.inject_sections,
-    )
-    .map_err(|_| "scoped daily note does not match its accepted policy")
+    Ok(profile)
 }
 
 /// A personal-note update must never acquire the role of a complete source export.

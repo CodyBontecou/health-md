@@ -22,9 +22,9 @@ const additionalOwnerPins = {
   "apps/cli/rust-toolchain.toml": "980c9752cb40dca3265ce4e3e31de1c369b469c9837be059b806ea93fe76799d",
   "apps/cli/crates/healthmd-operations/Cargo.toml": "174e82e56036f8b36497121e413117fd931d3b236265ca39506802e41a8bdf04",
   "apps/cli/crates/healthmd-mcp/Cargo.toml": "1b9407688c4f3005bf05b91e5955d26afd10d74ec2c1662d2bc23fe2128d7a2e",
-  "apps/cli/crates/healthmd-client/Cargo.toml": "ea9aec7e4d995b0a1424f99e5af72ff272806588166e397ee9b2ac285a5443b5",
+  "apps/cli/crates/healthmd-client/Cargo.toml": "7906d5125987d232f3e2b82baee276234d5861e0a8628df9698b3200ca6eddad",
   "apps/cli/crates/healthmd-cli/Cargo.toml": "d34ee47a060f7b5aa34b37285069d950792bec56b7a54d5bd49791061fe9d139",
-  "packages/healthmd-core-rust/crates/healthmd-core/Cargo.toml": "63536d8d221925c2428fd5febe40ed05f52fb640c4872fafba57625a269e2481",
+  "packages/healthmd-core-rust/crates/healthmd-core/Cargo.toml": "2ee140e20c3f5fa8ef03804d05998d369807ca487c11ca11656a532d939ff623",
   "packages/healthmd-core-rust/crates/healthmd-protocol/Cargo.toml": "14c8e442a1ef89c68b8c8c9694db9ec16ac93cc4d288c57a9a0d647fc700177f"
 };
 const semanticOwnerPaths = [

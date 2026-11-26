@@ -238,6 +238,8 @@ pub(crate) struct SyntheticAndroidStage {
 tokio::task_local! {
     pub(crate) static SYNTHETIC_ANDROID_STAGE:
         (PathBuf, std::cell::RefCell<Option<SyntheticAndroidStage>>);
+    pub(crate) static SYNTHETIC_SCOPED_NOTE_PLAN:
+        (PathBuf, std::cell::RefCell<Option<serde_json::Value>>);
 }
 
 /// A missing existing-only note is a real disposition, never an empty staged file.
@@ -1814,8 +1816,7 @@ fn build_stage(
             let new = String::from_utf8(source_bytes)
                 .map_err(|_| invalid("generated Markdown is not UTF-8"))?;
             let merged = if let Some(policy) = note_policy {
-                markdown::merge_personal_note_for_policy(&existing, &new, policy)
-                    .map_err(invalid)?
+                render_scoped_note_stage(&existing, &new, policy, stage)?
             } else if mode == FileWriteMode::MergeMarkdownPreservingPreamble {
                 markdown::merge_personal_note(&existing, &new).map_err(invalid)?
             } else {
@@ -1833,6 +1834,31 @@ fn build_stage(
     let mut input = File::open(source).map_err(storage_error)?;
     io::copy(&mut input, &mut output).map_err(storage_error)?;
     output.sync_all().map_err(storage_error)
+}
+
+fn render_scoped_note_stage(
+    existing: &str,
+    incoming: &str,
+    policy: &ScopedDailyNotePolicy,
+    _stage: &Path,
+) -> Result<String, ClientError> {
+    #[cfg(all(test, unix))]
+    if let Ok(Some(merged)) = SYNTHETIC_SCOPED_NOTE_PLAN.try_with(|(expected, observation)| {
+        if _stage != expected {
+            return None;
+        }
+        Some(
+            markdown::merge_personal_note_with_conformance_plan(existing, incoming, policy)
+                .map(|(output, plan)| {
+                    assert!(observation.replace(Some(plan)).is_none());
+                    output
+                })
+                .map_err(invalid),
+        )
+    }) {
+        return merged;
+    }
+    markdown::merge_personal_note_for_policy(existing, incoming, policy).map_err(invalid)
 }
 
 fn install_stage(
