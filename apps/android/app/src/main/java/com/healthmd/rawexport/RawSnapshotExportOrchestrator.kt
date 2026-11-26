@@ -2,6 +2,7 @@ package com.healthmd.rawexport
 
 import android.content.Context
 import com.healthmd.data.scheduler.ScheduledProfileRefreshShadow
+import com.healthmd.data.scheduler.RawAccountingRecord
 import java.io.File
 import java.io.FilterOutputStream
 import java.io.OutputStream
@@ -261,6 +262,9 @@ class RawSnapshotExportOrchestrator(
             val typeCounts = linkedMapOf<String, Long>()
             val reportRecordCounts = mutableMapOf<String, Long>()
             val reportIssueCounts = mutableMapOf<String, Long>()
+            val compareAccounting = observationContext != null && ScheduledProfileRefreshShadow.isEnabled
+            val observedRecords = if (compareAccounting) mutableListOf<RawAccountingRecord>() else null
+            val observedIssues = if (compareAccounting) mutableListOf<String?>() else null
 
             fun logical(kind: String, canonical: String) {
                 logicalDigest.update(kind.toByteArray(Charsets.UTF_8))
@@ -272,11 +276,21 @@ class RawSnapshotExportOrchestrator(
                 typeCounts[record.wireType] = (typeCounts[record.wireType] ?: 0L) + 1
                 val typeKey = record.reportTypeKey(definitionsByKey)
                 reportRecordCounts[typeKey] = (reportRecordCounts[typeKey] ?: 0L) + 1
+                if (observedRecords != null && observedRecords.size <= 128) {
+                    val endpoint = record.providerPayload?.endpointKey
+                    val candidate = if (endpoint == null && record.wireType == "medical_resource") {
+                        record.medicalResourceReportCandidate()
+                    } else {
+                        null
+                    }
+                    observedRecords += RawAccountingRecord(record.wireType, endpoint, candidate)
+                }
             }
             fun account(issue: RawIssue) {
                 issue.recordType?.let { typeKey ->
                     reportIssueCounts[typeKey] = (reportIssueCounts[typeKey] ?: 0L) + 1
                 }
+                if (observedIssues != null && observedIssues.size <= 128) observedIssues += issue.recordType
             }
 
             val headerJson = RawJson.canonical(RawJson.codec.encodeToJsonElement(RawSnapshotHeader.serializer(), header))
@@ -359,6 +373,11 @@ class RawSnapshotExportOrchestrator(
                 logicalChecksumSha256 = logicalChecksum,
                 manifestChecksumSha256 = "",
             )
+            if (observationContext != null && observedRecords != null && observedIssues != null) {
+                ScheduledProfileRefreshShadow.observeRawManifestAccounting(
+                    observationContext, definitionsByKey.keys, observedRecords, observedIssues, unsigned,
+                )
+            }
             checkCancellation()
             val manifest = unsigned.copy(manifestChecksumSha256 = RawJson.manifestHash(unsigned))
             val manifestJson = RawJson.canonical(RawJson.codec.encodeToJsonElement(RawSnapshotManifest.serializer(), manifest))
@@ -455,8 +474,12 @@ class RawSnapshotExportOrchestrator(
     private fun RawRecord.reportTypeKey(definitionsByKey: Map<String, RawProviderTypeDefinition>): String {
         providerPayload?.endpointKey?.let { return it }
         if (wireType != "medical_resource") return wireType
+        return medicalResourceReportCandidate()?.takeIf(definitionsByKey::containsKey) ?: wireType
+    }
+
+    private fun RawRecord.medicalResourceReportCandidate(): String? {
         val label = fields["medicalResourceType"]?.jsonObject?.get("label")?.jsonPrimitive?.content
-        return label?.let { "medical_resource/$it" }?.takeIf(definitionsByKey::containsKey) ?: wireType
+        return label?.let { "medical_resource/$it" }
     }
 
     private fun createSnapshotId(request: RawSnapshotRequest, created: Instant, providerId: String): String {

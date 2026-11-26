@@ -1315,6 +1315,61 @@ function compareAndroidRawRangeAdmission(request) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-android-raw-accounting.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.compareAndroidRawManifestAccounting = compareAndroidRawManifestAccounting;
+function isRank(value) {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 640;
+}
+function isOptionalRank(value) {
+    return value === null || isRank(value);
+}
+function isRecord(value) {
+    return Array.isArray(value) && value.length === 3 && isRank(value[0]) &&
+        isOptionalRank(value[1]) && isOptionalRank(value[2]);
+}
+function increment(counts, key) {
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+}
+/** Compare raw manifest counts from the bounded, already-emitted records and issues. */
+function compareAndroidRawManifestAccounting(request) {
+    if (request.length !== 5)
+        return undefined;
+    const [, medical, declared, records, issues] = request;
+    if (!isRank(medical) || !Array.isArray(declared) || declared.length > 128 || !declared.every(isRank) ||
+        new Set(declared).size !== declared.length || !Array.isArray(records) || records.length > 128 ||
+        !records.every(isRecord) || !Array.isArray(issues) || issues.length > 128 || !issues.every(isOptionalRank)) {
+        return undefined;
+    }
+    const definitionKeys = new Set(declared);
+    const typeCounts = new Map();
+    const recordCounts = new Map();
+    const issueCounts = new Map();
+    for (const [wire, endpoint, medicalCandidate] of records) {
+        increment(typeCounts, wire);
+        const subtype = wire === medical && medicalCandidate !== null && definitionKeys.has(medicalCandidate)
+            ? medicalCandidate : wire;
+        increment(recordCounts, endpoint ?? subtype);
+    }
+    for (const issue of issues) {
+        if (issue !== null)
+            increment(issueCounts, issue);
+    }
+    const wireCounts = [...typeCounts].sort(([left], [right]) => left - right);
+    const reports = [...declared].sort((left, right) => left - right).map(key => [
+        key, recordCounts.get(key) ?? 0, issueCounts.get(key) ?? 0,
+    ]);
+    return JSON.stringify([records.length, issues.length, wireCounts, reports]);
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-android-refresh-settlement.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -1824,6 +1879,7 @@ case "./automation-android-raw-preview-bytes.js": return modules["operations/int
 case "./automation-android-raw-manifest.js": return modules["operations/internal/automation-android-raw-manifest.js"];
 case "./automation-android-raw-termination.js": return modules["operations/internal/automation-android-raw-termination.js"];
 case "./automation-android-raw-range-admission.js": return modules["operations/internal/automation-android-raw-range-admission.js"];
+case "./automation-android-raw-accounting.js": return modules["operations/internal/automation-android-raw-accounting.js"];
 case "./automation-android-refresh-settlement.js": return modules["operations/internal/automation-android-refresh-settlement.js"];
 case "./automation-apple-due.js": return modules["operations/internal/automation-apple-due.js"];
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
@@ -1853,6 +1909,7 @@ const automation_android_raw_preview_bytes_js_1 = require("./automation-android-
 const automation_android_raw_manifest_js_1 = require("./automation-android-raw-manifest.js");
 const automation_android_raw_termination_js_1 = require("./automation-android-raw-termination.js");
 const automation_android_raw_range_admission_js_1 = require("./automation-android-raw-range-admission.js");
+const automation_android_raw_accounting_js_1 = require("./automation-android-raw-accounting.js");
 const automation_android_refresh_settlement_js_1 = require("./automation-android-refresh-settlement.js");
 const automation_apple_due_js_1 = require("./automation-apple-due.js");
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
@@ -2080,6 +2137,8 @@ function compareAutomationComposerDraft(request) {
         return (0, automation_android_raw_termination_js_1.compareAndroidRawProviderTermination)(decoded) ?? reject();
     if (decoded[0] === 'android-raw-range-admission')
         return (0, automation_android_raw_range_admission_js_1.compareAndroidRawRangeAdmission)(decoded) ?? reject();
+    if (decoded[0] === 'android-raw-manifest-accounting')
+        return (0, automation_android_raw_accounting_js_1.compareAndroidRawManifestAccounting)(decoded) ?? reject();
     if (decoded[0] === 'android-scheduled-refresh-settlement')
         return (0, automation_android_refresh_settlement_js_1.compareAndroidRefreshSettlement)(decoded) ?? reject();
     if (decoded[0] === 'refresh-occurrence')

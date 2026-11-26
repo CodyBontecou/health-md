@@ -11,9 +11,11 @@ import com.healthmd.domain.model.ExportPreview
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.rawexport.ExportMode
 import com.healthmd.rawexport.RawInstant
+import com.healthmd.rawexport.RawJson
 import com.healthmd.rawexport.RawProviderTypeDefinition
 import com.healthmd.rawexport.RawRangeBehavior
 import com.healthmd.rawexport.RawSnapshotRequest
+import com.healthmd.rawexport.RawSnapshotManifest
 import com.healthmd.rawexport.RawSnapshotScope
 import com.healthmd.rawexport.RawSnapshotStatus
 import com.healthmd.rawexport.RawTypeReport
@@ -29,6 +31,8 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal data class RawAccountingRecord(val wire: String, val endpoint: String?, val medicalCandidate: String?)
+
 /** Synthetic-only comparison. The scheduler never awaits or consumes the result. */
 internal object ScheduledProfileRefreshShadow {
     private enum class Phase(val label: String) {
@@ -40,7 +44,7 @@ internal object ScheduledProfileRefreshShadow {
         RAW_PROVIDER_SELECTION("raw-provider-selection"), RAW_PREVIEW("raw-preview-summary"),
         RAW_PREVIEW_BYTES("raw-preview-bytes"), RAW_MANIFEST_STATUS("raw-manifest-status"),
         RAW_REPORT_NORMALIZATION("raw-report-normalization"), RAW_PROVIDER_TERMINATION("raw-provider-termination"),
-        RAW_RANGE_ADMISSION("raw-range-admission");
+        RAW_RANGE_ADMISSION("raw-range-admission"), RAW_MANIFEST_ACCOUNTING("raw-manifest-accounting");
 
         val comparing = AtomicBoolean()
     }
@@ -447,6 +451,36 @@ internal object ScheduledProfileRefreshShadow {
             val frame = JSONArray().put("android-raw-range-admission").put(behavior.name)
                 .put(encode(request.startTime)).put(encode(request.endTime)).put(encode(start)).put(encode(end))
             frame to JSONArray().put(admitted)
+        }
+    }
+
+    internal fun observeRawManifestAccounting(
+        context: Context,
+        definitions: Set<String>,
+        records: List<RawAccountingRecord>,
+        issues: List<String?>,
+        manifest: RawSnapshotManifest,
+    ) {
+        submit(context, Phase.RAW_MANIFEST_ACCOUNTING) {
+            if (definitions.size > 128 || records.size > 128 || issues.size > 128) return@submit null
+            val medical = "medical_resource"
+            val keys = (definitions + medical + records.flatMap { listOfNotNull(it.wire, it.endpoint, it.medicalCandidate) } +
+                issues.filterNotNull()).sortedWith(RawJson.codePointComparator)
+            val ranks = keys.withIndex().associate { it.value to it.index }
+            fun optional(value: String?): Any = value?.let(ranks::getValue) ?: JSONObject.NULL
+            val rows = JSONArray()
+            records.forEach { record ->
+                rows.put(JSONArray().put(ranks.getValue(record.wire)).put(optional(record.endpoint))
+                    .put(optional(record.medicalCandidate)))
+            }
+            val frame = JSONArray().put("android-raw-manifest-accounting").put(ranks.getValue(medical))
+                .put(JSONArray(definitions.map(ranks::getValue))).put(rows).put(JSONArray(issues.map(::optional)))
+            val counts = JSONArray()
+            manifest.typeCounts.forEach { count -> counts.put(JSONArray().put(ranks.getValue(count.wireType)).put(count.count)) }
+            val reports = JSONArray()
+            manifest.typeReports.forEach { report -> reports.put(JSONArray().put(ranks.getValue(report.typeKey))
+                .put(report.recordCount).put(report.issueCount)) }
+            frame to JSONArray().put(manifest.recordCount).put(manifest.issueCount).put(counts).put(reports)
         }
     }
 

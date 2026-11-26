@@ -79,6 +79,11 @@ assert.equal(createHash('sha256').update(rawAdmissionFixture).digest('hex'), '5c
 const { cases: rawAdmissionCases } = JSON.parse(rawAdmissionFixture);
 assert.equal(rawAdmissionCases.length, 155);
 
+const rawAccountingFixture = readFileSync(new URL('./fixtures/automation-android-raw-manifest-accounting-native-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(rawAccountingFixture).digest('hex'), 'b507a0470216813f5d9d62123290ac844bfe37762ce09d41995fe8b9297d1193');
+const { cases: rawAccountingCases } = JSON.parse(rawAccountingFixture);
+assert.equal(rawAccountingCases.length, 100);
+
 function compare(request) {
   return JSON.parse(compareAutomationComposerDraft(JSON.stringify(request)));
 }
@@ -364,4 +369,19 @@ test('raw range frames reject rounded timestamps, invalid nanoseconds and malfor
     assert.throws(() => compare(invalid));
   }
   assert.throws(() => compare([tag, 'OVERLAP', lower, upper, lower, null]));
+});
+
+test('raw manifest accounting matches native wire, report and issue counts', () => {
+  for (const [name, request, expected] of rawAccountingCases) {
+    assert.deepEqual(compare(request), expected, name);
+  }
+});
+
+test('manifest accounting preserves endpoint precedence and omits undeclared per-type entries', () => {
+  const tag = 'android-raw-manifest-accounting';
+  const frame = [tag, 0, [0, 1], [[0, 1, 2], [0, null, 2]], [null, 1, 2]];
+  assert.deepEqual(compare(frame), [2, 3, [[0, 2]], [[0, 1, 0], [1, 1, 1]]]);
+  assert.throws(() => compare([tag, 0, [1, 1], [], []]));
+  assert.throws(() => compare([tag, 0, [], [[0, 'provider-id', null]], []]));
+  assert.throws(() => compare([tag, 0, [], [], Array(129).fill(null)]));
 });

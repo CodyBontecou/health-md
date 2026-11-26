@@ -66,10 +66,13 @@ import com.healthmd.rawexport.RawExportItem
 import com.healthmd.rawexport.RawHealthRepository
 import com.healthmd.rawexport.RawInstant
 import com.healthmd.rawexport.RawIssue
+import com.healthmd.rawexport.RawJson
 import com.healthmd.rawexport.RawProviderCapabilities
+import com.healthmd.rawexport.RawProviderPayload
 import com.healthmd.rawexport.RawProviderTypeDefinition
 import com.healthmd.rawexport.RawRangeBehavior
 import com.healthmd.rawexport.RawRecord
+import com.healthmd.rawexport.RawRecordKind
 import com.healthmd.rawexport.RawSnapshotExportOrchestrator
 import com.healthmd.rawexport.RawSnapshotRequest
 import com.healthmd.rawexport.RawSnapshotScope
@@ -77,6 +80,7 @@ import com.healthmd.rawexport.RawSnapshotStatus
 import com.healthmd.rawexport.RawTypeReport
 import com.healthmd.rawexport.RawTypeStatus
 import com.healthmd.rawexport.isInHalfOpenRange
+import com.healthmd.rawexport.withCanonicalIdentityAndHash
 import com.healthmd.sharedsetup.SharedSetupInstrumentationEntryPoint
 import com.healthmd.testing.TestMode
 import dagger.hilt.android.EntryPointAccessors
@@ -94,6 +98,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -906,6 +911,82 @@ class ComposerDraftEditorTest {
                 val prior = outcomes(phase).size
                 assertEquals(expected, row.isInHalfOpenRange(request, behavior, context))
                 awaitMatchAfter(prior, phase)
+            }
+        }
+    }
+
+    @Test fun rawManifestAccountingMatchesHermesForWireAndReportTypes() {
+        assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW && BuildConfig.FLAVOR == "fdroid")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals("com.healthmd.android.e2e", context.packageName)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(TestMode.EXTRA_ENABLED, true)
+            putExtra(TestMode.KEY_HAS_COMPLETED_ONBOARDING, true)
+            putExtra(TestMode.KEY_HEALTH_AUTHORIZED, false)
+        }
+        ActivityScenario.launch<MainActivity>(intent).use {
+            assertTrue(TestMode.isActive)
+            assertFalse(TestMode.healthAuthorized)
+            val endpoint = "synthetic_endpoint"
+            val subtype = "medical_resource/fixture"
+            val keys = listOf("steps", "medical_resource", subtype, endpoint)
+            val definitions = keys.map { key ->
+                RawProviderTypeDefinition(key, key.substringBefore('/'), rangeBehavior = RawRangeBehavior.UNBOUNDED_NON_TEMPORAL,
+                    metricIds = emptySet())
+            }
+            fun medical(label: String) = RawRecord(
+                "medical_resource", "synthetic-$label",
+                fields = JsonObject(mapOf("medicalResourceType" to JsonObject(mapOf("label" to JsonPrimitive(label))))),
+                hash = "",
+            ).withCanonicalIdentityAndHash()
+            val payload = RawProviderPayload(
+                providerId = "health_connect", endpointKey = endpoint, endpointIdentifier = "fixture",
+                fetchedAt = RawInstant(0, 0), httpStatus = 200, charset = "UTF-8", pageOrdinal = 0,
+                responseBytesBase64 = "e30=", responseSha256 = RawJson.sha256("{}".toByteArray()),
+            )
+            val rows = listOf(
+                RawRecord("steps", "synthetic-step", fields = JsonObject(emptyMap()), hash = "").withCanonicalIdentityAndHash(),
+                medical("fixture"), medical("unknown"),
+                RawRecord("provider_payload", "synthetic-page", recordKind = RawRecordKind.PROVIDER_PAYLOAD,
+                    fields = JsonObject(emptyMap()), providerPayload = payload, hash = "").withCanonicalIdentityAndHash(),
+            )
+            val repository = object : RawHealthRepository {
+                override suspend fun capabilities() = RawProviderCapabilities(available = true)
+                override fun typeDefinitions() = definitions
+                override fun stream(request: RawSnapshotRequest) = flow {
+                    emit(RawExportItem.Status(RawSnapshotStatus.RUNNING))
+                    rows.forEach { emit(RawExportItem.Record(it)) }
+                    emit(RawExportItem.Record(rows.first()))
+                    emit(RawExportItem.Issue(RawIssue("synthetic_global", "Synthetic global issue")))
+                    emit(RawExportItem.Issue(RawIssue("synthetic_typed", "Synthetic endpoint issue", recordType = endpoint)))
+                    definitions.forEach { definition ->
+                        emit(RawExportItem.TypeReport(RawTypeReport(
+                            definition.typeKey, definition.wireType, RawTypeStatus.EXPORTED, rangeBehavior = definition.rangeBehavior,
+                        )))
+                    }
+                    emit(RawExportItem.Status(RawSnapshotStatus.COMPLETE))
+                }
+            }
+            runBlocking {
+                val phase = "raw-manifest-accounting:"
+                for (format in listOf(RawExportFormat.JSON, RawExportFormat.NDJSON)) {
+                    val prior = outcomes(phase).size
+                    val artifact = RawSnapshotExportOrchestrator(context, repository).export(RawSnapshotRequest(
+                        format, RawSnapshotScope.ALL_AUTHORIZED_SUPPORTED_DATA, RawInstant(0, 0), RawInstant(100, 0),
+                    ))
+                    try {
+                        assertEquals(4L, artifact.manifest.recordCount)
+                        assertEquals(2L, artifact.manifest.issueCount)
+                        assertEquals(1L, artifact.manifest.duplicateCount)
+                        assertEquals(mapOf("steps" to 1L, "medical_resource" to 2L, "provider_payload" to 1L),
+                            artifact.manifest.typeCounts.associate { it.wireType to it.count })
+                        assertEquals(keys.associateWith { 1L }, artifact.manifest.typeReports.associate { it.typeKey to it.recordCount })
+                        assertEquals(1L, artifact.manifest.typeReports.single { it.typeKey == endpoint }.issueCount)
+                        awaitMatchAfter(prior, phase)
+                    } finally {
+                        File(artifact.finalLocation).delete()
+                    }
+                }
             }
         }
     }
