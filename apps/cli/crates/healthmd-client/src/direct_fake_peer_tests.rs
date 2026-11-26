@@ -28,7 +28,9 @@ use crate::{
     credentials::CredentialStore,
     packet::PacketConnection,
     secure_channel::{SecureChannel, SecurePayload},
-    v2_receiver::{raw_snapshot_fixture, raw_snapshot_fixture_with_format},
+    v2_receiver::{
+        raw_snapshot_fixture, raw_snapshot_fixture_with_format, selected_raw_resume_fixture,
+    },
 };
 
 #[path = "direct_fake_peer_wake_tests.rs"]
@@ -3131,6 +3133,7 @@ async fn android_raw_resume_transfers_only_uncommitted_partition_after_disconnec
     check_interrupted_android_raw_job(
         InterruptedAndroidJobAction::Resume,
         v2::RawSnapshotFormat::Json,
+        false,
         None,
     )
     .await;
@@ -3141,6 +3144,7 @@ async fn android_raw_cancel_purges_interrupted_transfer_only_after_exact_peer_ac
     check_interrupted_android_raw_job(
         InterruptedAndroidJobAction::Cancel,
         v2::RawSnapshotFormat::Json,
+        false,
         None,
     )
     .await;
@@ -3149,24 +3153,39 @@ async fn android_raw_cancel_purges_interrupted_transfer_only_after_exact_peer_ac
 #[tokio::test]
 #[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
 async fn synthetic_private_raw_resume_preserves_the_committed_frontier() {
-    check_synthetic_private_raw_resume(v2::RawSnapshotFormat::Json, false).await;
+    check_synthetic_private_raw_resume(v2::RawSnapshotFormat::Json, false, false).await;
 }
 
 #[tokio::test]
 #[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
 async fn synthetic_private_raw_resume_ndjson_preserves_the_committed_frontier() {
-    check_synthetic_private_raw_resume(v2::RawSnapshotFormat::Ndjson, false).await;
+    check_synthetic_private_raw_resume(v2::RawSnapshotFormat::Ndjson, false, false).await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
+async fn synthetic_private_raw_resume_selected_json_preserves_the_committed_frontier() {
+    check_synthetic_private_raw_resume(v2::RawSnapshotFormat::Json, true, false).await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
+async fn synthetic_private_raw_resume_selected_ndjson_preserves_the_committed_frontier() {
+    check_synthetic_private_raw_resume(v2::RawSnapshotFormat::Ndjson, true, false).await;
 }
 
 #[cfg(unix)]
 #[tokio::test]
 #[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
 async fn synthetic_private_raw_resume_with_full_observer_preserves_native_receipt() {
-    check_synthetic_private_raw_resume(v2::RawSnapshotFormat::Ndjson, true).await;
+    check_synthetic_private_raw_resume(v2::RawSnapshotFormat::Ndjson, true, true).await;
 }
 
 async fn check_synthetic_private_raw_resume(
     format: v2::RawSnapshotFormat,
+    selected: bool,
     observer_saturated: bool,
 ) {
     #[cfg(not(unix))]
@@ -3198,6 +3217,7 @@ async fn check_synthetic_private_raw_resume(
     check_interrupted_android_raw_job(
         InterruptedAndroidJobAction::Resume,
         format,
+        selected,
         Some(PrivateRawResume {
             planner,
             transfer,
@@ -3213,6 +3233,7 @@ async fn check_synthetic_private_raw_resume(
 async fn check_interrupted_android_raw_job(
     action: InterruptedAndroidJobAction,
     format: v2::RawSnapshotFormat,
+    selected: bool,
     private: Option<PrivateRawResume>,
 ) {
     use healthmd_protocol::transfer::sha256_hex;
@@ -3251,26 +3272,50 @@ async fn check_interrupted_android_raw_job(
         .unwrap();
     client.trust_store.save(&trusted).await.unwrap();
 
-    let job_id = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcee);
-    let fixture =
-        raw_snapshot_fixture_with_format(now, trust.installation_id.0, owner_id.0, job_id, format);
+    let (job_id, fixture) = if selected {
+        let id = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcf1);
+        (
+            id,
+            selected_raw_resume_fixture(now, trust.installation_id.0, owner_id.0, id, format),
+        )
+    } else {
+        let id = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcee);
+        (
+            id,
+            raw_snapshot_fixture_with_format(now, trust.installation_id.0, owner_id.0, id, format),
+        )
+    };
     let request = &fixture.request;
     let accepted = &fixture.accepted;
     let session = &fixture.session;
     let manifest = &fixture.manifest;
-    let (byte_count, artifact_pin, first_pin, remaining_pin, filename) = match format {
-        v2::RawSnapshotFormat::Json => (
+    let (byte_count, artifact_pin, first_pin, remaining_pin, filename) = match (format, selected) {
+        (v2::RawSnapshotFormat::Json, false) => (
             1242,
             "549c33f82103a799e92bfdaeac6f25970633994fcc3f3a2cf19b1ff3b2a275e8",
             "46349408f1ba8364d6d9aec06edb5136ebdb2c94d5b07e53b1683c43a7d5e9a1",
             "9e0079d191d5ef5a92da074b3e4931d5e08f727bbc77458ca755367273c61829",
             "android-raw-snapshot.json",
         ),
-        v2::RawSnapshotFormat::Ndjson => (
+        (v2::RawSnapshotFormat::Ndjson, false) => (
             1256,
             "a4796753e0636c6cc26b49bea30f1d383c4bf7acd35e8eec20c7b6106f628ee4",
             "2fa2ed84bb14f39919abb7782ff09549643c0f9155e34aa123b36d0b108eed4e",
             "552775b8654a5790887313d7a9d95b3a4beaca0f3ae338faeebd306db0b1fa4a",
+            "android-raw-snapshot.ndjson",
+        ),
+        (v2::RawSnapshotFormat::Json, true) => (
+            1924,
+            "cef53cf220c8cb3b1a977be2d002031e35ea834688fd4eed097b0a292f0877bc",
+            "637af46c832d36ebe07a0dda9403435a320f757a286ffc7815078af014d1a17a",
+            "8fb1412e0261e2bd6160092a81a81e9355ace9c766ad58b8140339ccedbb146e",
+            "android-raw-snapshot.json",
+        ),
+        (v2::RawSnapshotFormat::Ndjson, true) => (
+            1966,
+            "7da05b4ba20c6152469698d74f61eb15ef5178f02cedd9f4560b0d92bd78b806",
+            "bd27ebcb0eaf55fcd275e45f318c6532e59b762588172fcbba4c794d1fdb61ca",
+            "850786ef63a9bd3075d65aad3ddc74774e1d00b7a6f5e1f4aa7738475c534262",
             "android-raw-snapshot.ndjson",
         ),
     };
@@ -3517,6 +3562,10 @@ async fn check_interrupted_android_raw_job(
         );
         for key in ["version", "request", "accepted", "session", "manifests"] {
             assert_eq!(recovered[key], journal[key]);
+        }
+        #[cfg(unix)]
+        if let Some((observer, super::SyntheticRawSnapshotComparison::Matched)) = &comparison {
+            assert_eq!(observer.capacity(), 1);
         }
         channel
             .send_v2(&v2::Envelope::new(v2::Message::CompletionConfirmed(

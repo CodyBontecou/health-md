@@ -2544,7 +2544,9 @@ fn storage_error(error: io::Error) -> ClientError {
 }
 
 #[cfg(test)]
-pub(crate) use tests::{raw_snapshot_fixture, raw_snapshot_fixture_with_format};
+pub(crate) use tests::{
+    raw_snapshot_fixture, raw_snapshot_fixture_with_format, selected_raw_resume_fixture,
+};
 
 #[cfg(test)]
 mod tests {
@@ -2758,7 +2760,6 @@ mod tests {
         )
     }
 
-    #[allow(clippy::too_many_lines)]
     pub(crate) fn raw_snapshot_fixture_with_format(
         now: chrono::DateTime<Utc>,
         source_id: Uuid,
@@ -2766,11 +2767,48 @@ mod tests {
         job_id: Uuid,
         format: RawSnapshotFormat,
     ) -> RawSnapshotFixture {
+        build_raw_snapshot_fixture(now, source_id, destination_id, job_id, format, false)
+    }
+
+    pub(crate) fn selected_raw_resume_fixture(
+        now: chrono::DateTime<Utc>,
+        source_id: Uuid,
+        destination_id: Uuid,
+        job_id: Uuid,
+        format: RawSnapshotFormat,
+    ) -> RawSnapshotFixture {
+        build_raw_snapshot_fixture(now, source_id, destination_id, job_id, format, true)
+    }
+
+    #[allow(clippy::too_many_lines)]
+    fn build_raw_snapshot_fixture(
+        now: chrono::DateTime<Utc>,
+        source_id: Uuid,
+        destination_id: Uuid,
+        job_id: Uuid,
+        format: RawSnapshotFormat,
+        selected: bool,
+    ) -> RawSnapshotFixture {
         let (format_name, media_type) = match format {
             RawSnapshotFormat::Json => ("JSON", "application/vnd.healthmd.raw-snapshot+json"),
             RawSnapshotFormat::Ndjson => ("NDJSON", "application/x-ndjson"),
         };
         let snapshot_id = "0123456789abcdef0123456789abcdef";
+        let (scope, scope_name, selected_metrics) = if selected {
+            (
+                RawSnapshotScope::SelectedRecordTypes {
+                    selected_metric_ids: vec!["steps".into()],
+                },
+                "SELECTED_RECORD_TYPES",
+                vec!["steps"],
+            )
+        } else {
+            (
+                RawSnapshotScope::AllAuthorizedSupportedData,
+                "ALL_AUTHORIZED_SUPPORTED_DATA",
+                Vec::new(),
+            )
+        };
         let header = json!({
             "schema": "healthmd.raw-snapshot",
             "version": 1,
@@ -2778,10 +2816,10 @@ mod tests {
             "createdAt": {"epochSecond": "1784764800", "nano": 0},
             "request": {
                 "format": format_name,
-                "scope": "ALL_AUTHORIZED_SUPPORTED_DATA",
+                "scope": scope_name,
                 "startTime": {"epochSecond": "1782864000", "nano": 0},
                 "endTime": {"epochSecond": "1782950400", "nano": 0},
-                "selectedMetricIds": [],
+                "selectedMetricIds": selected_metrics,
                 "pageSize": 1000,
                 "includeExerciseRoutes": false,
                 "calendarZoneId": "UTC"
@@ -2806,6 +2844,28 @@ mod tests {
             &normalized_logical_header(&header).unwrap(),
         )
         .unwrap();
+        let mut records = Vec::new();
+        let mut type_counts = Vec::new();
+        let mut type_reports = Vec::new();
+        if selected {
+            let mut record = json!({
+                "wireType":"steps", "nativeIdentity":"synthetic-resume", "recordKind":"health_connect_record",
+                "source":{}, "startTime":null, "endTime":null, "startZoneOffsetSeconds":null,
+                "endZoneOffsetSeconds":null, "metadata":null, "fields":{}, "providerPayload":null
+            });
+            record["hash"] = json!(sha256_hex(&canonical_json(&record).unwrap()));
+            update_logical_digest(&mut logical, "record", &record).unwrap();
+            records.push(record);
+            type_counts.push(json!({"wireType":"steps","count":1}));
+            for (wire, status, record_count) in
+                [("steps", "exported", 1), ("weight", "not_selected", 0)]
+            {
+                type_reports.push(json!({
+                    "typeKey":wire, "wireType":wire, "status":status, "recordCount":record_count,
+                    "issueCount":0, "permission":null, "feature":null, "message":null, "rangeBehavior":"overlap"
+                }));
+            }
+        }
         let logical_checksum = encode_hex(&logical.finalize());
         let mut raw_manifest = json!({
             "schema": "healthmd.raw-snapshot.manifest",
@@ -2813,12 +2873,12 @@ mod tests {
             "snapshotId": snapshot_id,
             "status": "COMPLETE",
             "completedAt": {"epochSecond": "1784764801", "nano": 0},
-            "recordCount": 0,
+            "recordCount": records.len(),
             "issueCount": 0,
             "duplicateCount": 0,
             "identityCollisionCount": 0,
-            "typeCounts": [],
-            "typeReports": [],
+            "typeCounts": type_counts,
+            "typeReports": type_reports,
             "logicalChecksumSha256": logical_checksum
         });
         let manifest_checksum = sha256_hex(&canonical_json(&raw_manifest).unwrap());
@@ -2828,17 +2888,27 @@ mod tests {
         let snapshot = match format {
             RawSnapshotFormat::Json => serde_json::to_vec(&json!({
                 "header": header,
-                "records": [],
+                "records": records,
                 "issues": [],
                 "manifest": raw_manifest
             }))
             .unwrap(),
-            RawSnapshotFormat::Ndjson => format!(
-                "{}\n{}\n",
-                json!({"kind":"header","header":header}),
-                json!({"kind":"manifest","manifest":raw_manifest}),
-            )
-            .into_bytes(),
+            RawSnapshotFormat::Ndjson => {
+                use std::fmt::Write as _;
+
+                let mut bytes = String::new();
+                writeln!(bytes, "{}", json!({"kind":"header","header":header})).unwrap();
+                for record in records {
+                    writeln!(bytes, "{}", json!({"kind":"record","record":record})).unwrap();
+                }
+                writeln!(
+                    bytes,
+                    "{}",
+                    json!({"kind":"manifest","manifest":raw_manifest})
+                )
+                .unwrap();
+                bytes.into_bytes()
+            }
         };
         let request = v2::ExportRequest {
             job_id,
@@ -2852,7 +2922,7 @@ mod tests {
             product: ExportProduct::AndroidProviderNativeSnapshotV1 {
                 provider_id: "health_connect".into(),
                 format,
-                scope: RawSnapshotScope::AllAuthorizedSupportedData,
+                scope,
                 include_exercise_routes: false,
             },
             destination: None,
