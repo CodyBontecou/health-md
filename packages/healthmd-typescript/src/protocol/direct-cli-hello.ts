@@ -1,4 +1,5 @@
 import { encodeUtf8 } from '../encoding/utf8.js';
+import { directV1TransferOffer } from './direct-v1-transfer-negotiation.js';
 
 // These fields come from the native decoder after authentication. The trusted
 // platform comes from the native trust store, independently of the peer hello.
@@ -46,14 +47,7 @@ export function prepareDirectCliHello(installationId: string, trustedPlatform: T
     supportedRawProfiles: ['canonical_source_records_v1', 'health_data_projection'],
     supportsCanonicalExtraction: true,
     supportsDurableJobs: true,
-    transfer: {
-      binaryFrameVersions: [1],
-      maximumInFlightChunks: 4,
-      maximumPartitionBytes: 64 * 1_048_576,
-      minimumPartitionBytes: 32 * 1_048_576,
-      preferredPartitionBytes: 48 * 1_048_576,
-      protocolVersions: [1],
-    },
+    transfer: directV1TransferOffer(),
     wake: { supported: true },
   };
   return {

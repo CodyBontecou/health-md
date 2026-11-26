@@ -158,3 +158,83 @@ fn hex(bytes: &[u8]) -> String {
         output
     })
 }
+
+#[test]
+fn synthetic_direct_v1_transfer_negotiation_oracle() {
+    use healthmd_protocol::{transfer::negotiate_transfer, wire::TransferCapabilities};
+    use serde_json::json;
+
+    let current = TransferCapabilities::default();
+    let policy = |minimum, preferred, maximum, window| TransferCapabilities {
+        minimum_partition_bytes: minimum,
+        preferred_partition_bytes: preferred,
+        maximum_partition_bytes: maximum,
+        maximum_in_flight_chunks: window,
+        ..current.clone()
+    };
+    let versions = |protocol_versions, binary_frame_versions| TransferCapabilities {
+        protocol_versions,
+        binary_frame_versions,
+        ..current.clone()
+    };
+    let offers = [
+        current.clone(),
+        versions(vec![], vec![1]),
+        versions(vec![1], vec![]),
+        versions(vec![2, 1, 3, 3], vec![2, 1, 4]),
+        versions(vec![5, 3, 1], vec![4, 6]),
+        versions(vec![-1, i32::MIN], vec![-2, 0]),
+        versions(vec![i32::MIN, i32::MAX], vec![0, i32::MAX]),
+        policy(32 << 20, 32 << 20, 32 << 20, 0),
+        policy(56 << 20, 0, 64 << 20, 9),
+        policy(0, i64::MAX, 50 << 20, i32::MAX),
+        policy(64 << 20, 0, 63 << 20, i32::MIN),
+        policy(0, 0, 0, 8),
+        policy(i64::MIN, i64::MIN, i64::MIN, -1),
+        policy(i64::MIN, i64::MIN + 1, i64::MIN + 1, 2),
+        policy(i64::MAX - 2, i64::MAX - 1, i64::MAX, 1),
+        policy(i64::MAX, i64::MIN, i64::MAX, 8),
+        policy(
+            9_007_199_254_740_991,
+            9_007_199_254_740_993,
+            9_007_199_254_740_997,
+            4,
+        ),
+        policy(
+            9_007_199_254_740_992,
+            9_007_199_254_740_994,
+            9_007_199_254_740_996,
+            5,
+        ),
+    ];
+    let projection = |offer: &TransferCapabilities| {
+        json!({
+            "protocolVersions": offer.protocol_versions,
+            "binaryFrameVersions": offer.binary_frame_versions,
+            "minimumPartitionBytes": offer.minimum_partition_bytes.to_string(),
+            "preferredPartitionBytes": offer.preferred_partition_bytes.to_string(),
+            "maximumPartitionBytes": offer.maximum_partition_bytes.to_string(),
+            "maximumInFlightChunks": offer.maximum_in_flight_chunks,
+        })
+    };
+    let mut cases = Vec::new();
+    for local in &offers {
+        for peer in &offers {
+            let result = negotiate_transfer(local, peer);
+            assert_eq!(result, negotiate_transfer(peer, local));
+            cases.push(json!({
+                "local": projection(local), "peer": projection(peer),
+                "expected": result.map(|value| json!({
+                    "protocolVersion": value.protocol_version,
+                    "binaryFrameVersion": value.binary_frame_version,
+                    "partitionTargetBytes": value.partition_target_bytes.to_string(),
+                    "maximumInFlightChunks": value.maximum_in_flight_chunks,
+                })),
+            }));
+        }
+    }
+    if let Some(path) = std::env::var_os("HEALTHMD_TEST_DIRECT_V1_TRANSFER_ORACLE") {
+        let output = std::fs::File::create_new(path).unwrap();
+        serde_json::to_writer(output, &cases).unwrap();
+    }
+}
