@@ -71,3 +71,34 @@ test('protected reply replay receives exact bytes and emits health-free verdicts
   assert.deepEqual(replay(input, { close: true }, {}), { code: 1, verdicts: [] });
   assert.deepEqual(replay({ ...input, wire: '%%%=' }, { close: true }), { code: 1, verdicts: [] });
 });
+
+test('protected v3 history uses a separate authenticated binding frame', () => {
+  const path = process.env.HEALTHMD_TEST_DIRECT_V3_HISTORY_FIXTURE ??
+    new URL('../../../packages/contracts/query-history/v1/synthetic-response.json', import.meta.url);
+  const response = JSON.parse(readFileSync(path, 'utf8'));
+  const history = response.metadata.history_assessment;
+  const pack = value => Buffer.from(JSON.stringify(value)).toString('base64');
+  const maximumBytes = 262_144;
+  const input = {
+    version: 2, role: 'direct_v3_query_reply_compare', requestId: requestID, maximumItems: 250, maximumBytes,
+    wire: pack({ queryResponse: { _0: { requestID, response } } }),
+  };
+  const scope = { metrics: history.logical_metrics, sources: history.logical_sources, dates: history.logical_dates };
+  const binding = {
+    query: pack(scope), trustedPeer: history.trusted_peer_installation_id, source: history.source_installation_id,
+  };
+  const size = Buffer.byteLength(JSON.stringify(response));
+  const verdict = historyValid => ({ code: 0, verdicts: [{
+    status: 'bounded_page', items: 0, responseBytes: size, historyValid,
+  }] });
+  assert.deepEqual(replay(input, binding, { close: true }), verdict(true));
+  assert.deepEqual(replay(input, { ...binding, source: binding.trustedPeer }, { close: true }), verdict(false));
+  assert.deepEqual(replay(input, { ...binding, query: pack({ ...scope, metrics: { type: 'all_available' } }) }, { close: true }), verdict(false));
+  assert.deepEqual(replay({ ...input, maximumBytes: size - 1 }, binding, { close: true }),
+    { code: 0, verdicts: [{ status: 'malformed' }] });
+  for (const frames of [
+    [{ close: true }], [binding, { close: true }, {}],
+    [{ ...binding, extra: true }, { close: true }],
+    [{ ...binding, query: pack([]) }, { close: true }],
+  ]) assert.deepEqual(replay(input, ...frames), { code: 1, verdicts: [] });
+});

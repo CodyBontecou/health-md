@@ -249,12 +249,12 @@ impl PrivateAndroidRunner {
     }
 
     #[cfg(all(unix, test))]
-    pub(super) async fn replay_synthetic_v3_query_frame(
+    pub(super) async fn replay_synthetic_v3_query_frames(
         &self,
-        frame: Value,
+        frames: Vec<Value>,
         deadline: Instant,
     ) -> Result<Value, ClientError> {
-        self.replay_synthetic_offline_frames(std::iter::once(frame), deadline)
+        self.replay_synthetic_offline_frames(frames.into_iter(), deadline)
             .await
     }
 

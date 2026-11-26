@@ -1,6 +1,13 @@
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
+import { validateDirectV3QueryHistory } from './direct-v3-query-history.js';
+
+interface HistoryBinding {
+  readonly query: JsonValue;
+  readonly trustedPeer: string;
+  readonly source: string;
+}
 
 type Fields = ReadonlyMap<string, JsonValue>;
 type Check = (value: JsonValue) => boolean;
@@ -297,10 +304,10 @@ async function canonicalSize(response: JsonValue, maximum: number, yieldToHost: 
   }
 }
 
-/** Check the decrypted envelope, typed items and page bounds before request history is applied. */
+/** Check a decrypted reply, then validate history when the authenticated request binding is available. */
 export async function inspectDirectV3QueryReply(
   input: Uint8Array, requestId: string, maximumItems: number, maximumBytes: number,
-  yieldToHost: () => Promise<void>,
+  yieldToHost: () => Promise<void>, history?: HistoryBinding,
 ) {
   const expected = uuid(requestId);
   if (!expected || input.length > maximumControlBytes || !Number.isInteger(maximumItems) ||
@@ -324,5 +331,9 @@ export async function inspectDirectV3QueryReply(
   const items = pageCount(response);
   if (items === undefined || items > maximumItems) return malformed;
   const responseBytes = await canonicalSize(response, maximumBytes, yieldToHost);
-  return responseBytes === undefined ? malformed : { status: 'bounded_page' as const, items, responseBytes };
+  if (responseBytes === undefined) return malformed;
+  const page = { status: 'bounded_page' as const, items, responseBytes };
+  if (!history) return page;
+  const historyValid = await validateDirectV3QueryHistory(response, history.query, history.trustedPeer, history.source, yieldToHost);
+  return { ...page, historyValid };
 }

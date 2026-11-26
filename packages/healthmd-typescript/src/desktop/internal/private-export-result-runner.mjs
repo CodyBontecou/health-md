@@ -63,13 +63,14 @@ async function run() {
       }
       case 'direct_v3_query_request_compare':
       case 'direct_v3_query_reply_compare': {
+        const context = frame.role === 'direct_v3_query_reply_compare' && frame.version === 2 ? await receive() : undefined;
         const close = await receive();
         if (Object.keys(close).length !== 1 || close.close !== true || !(await lines.next()).done) {
           throw Error('invalid native v3 query close');
         }
         const { replayDirectV3QueryRequest, replayDirectV3QueryReply } = await import('./direct-v3-query-request-replay.mjs');
         const compare = frame.role === 'direct_v3_query_request_compare' ? replayDirectV3QueryRequest : replayDirectV3QueryReply;
-        await send(await compare(frame));
+        await send(await compare(frame, context));
         return;
       }
       case 'direct_kotlin_raw_snapshot_compare': {

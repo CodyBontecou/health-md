@@ -626,6 +626,11 @@ enum SyntheticV3Reply {
     TypedInvalid,
     WireMalformed,
     HistoryRejected,
+    HistoryAccepted,
+    HistoryWrongPeer,
+    HistoryWrongSource,
+    HistoryWrongScope,
+    HistoryOpaque,
     Oversized,
 }
 
@@ -671,6 +676,11 @@ async fn assert_v3_query_shadow(runner: Option<v3_query_shadow::Runner>, availab
             TypedInvalid,
             WireMalformed,
             HistoryRejected,
+            HistoryAccepted,
+            HistoryWrongPeer,
+            HistoryWrongSource,
+            HistoryWrongScope,
+            HistoryOpaque,
             Oversized,
         ]
     } else {
@@ -680,6 +690,8 @@ async fn assert_v3_query_shadow(runner: Option<v3_query_shadow::Runner>, availab
             Rejection,
             TypedInvalid,
             HistoryRejected,
+            HistoryAccepted,
+            HistoryWrongScope,
         ]
     };
     for &reply in replies {
@@ -765,7 +777,7 @@ async fn assert_synthetic_v3_query(reply: SyntheticV3Reply) {
         .unwrap();
     let query_port = probe.local_addr().unwrap().port();
     drop(probe);
-    let request = DirectQueryRequest {
+    let mut request = DirectQueryRequest {
         protocol_version: IOS_QUERY_APPLICATION_PROTOCOL_VERSION,
         request_id,
         created_at: created_at.parse().unwrap(),
@@ -777,6 +789,15 @@ async fn assert_synthetic_v3_query(reply: SyntheticV3Reply) {
             "page": {"max_items": 25, "max_bytes": 65536, "cursor": "opaque-input"}
         }),
     };
+    let has_history = matches!(
+        reply,
+        HistoryAccepted | HistoryWrongPeer | HistoryWrongSource | HistoryWrongScope | HistoryOpaque
+    );
+    if has_history {
+        request.query["metrics"] = json!({"type":"explicit","metric_ids":["steps"]});
+        request.query["sources"] = json!({"type":"all_available"});
+        request.query["dates"] = json!({"type":"all_available"});
+    }
     let query = client.query(
         request.clone(),
         Some(trust.installation_id.0),
@@ -895,6 +916,30 @@ async fn assert_synthetic_v3_query(reply: SyntheticV3Reply) {
             Oversized => response["metadata"] = json!({"synthetic": "x".repeat(32_768)}),
             _ => {}
         }
+        if has_history {
+            let fixture: serde_json::Value =
+                serde_json::from_str(include_str!("test-fixtures/history-assessment-v1.json"))
+                    .unwrap();
+            let mut receipt = fixture["metadata"]["history_assessment"].clone();
+            receipt["trusted_peer_installation_id"] = json!(client.identity.installation_id);
+            receipt["source_installation_id"] = json!(reconnect.installation_id);
+            match reply {
+                HistoryWrongPeer => {
+                    receipt["trusted_peer_installation_id"] = json!(SwiftUuid(Uuid::nil()))
+                }
+                HistoryWrongSource => {
+                    receipt["source_installation_id"] = json!(SwiftUuid(Uuid::nil()))
+                }
+                HistoryWrongScope => {
+                    receipt["logical_dates"] = json!({
+                        "type":"exact","range":{"start_date":"2026-01-01","end_date":"2026-01-01"}
+                    })
+                }
+                HistoryOpaque => receipt["schema_version"] = json!(2),
+                _ => {}
+            }
+            response["metadata"] = json!({"history_assessment": receipt});
+        }
         channel
             .send(&DirectMessage::QueryResponse(Unlabeled::from(
                 DirectQueryResponse {
@@ -916,10 +961,28 @@ async fn assert_synthetic_v3_query(reply: SyntheticV3Reply) {
             matches!(result, Err(ClientError::QueryRejected { code, message, retryable: true })
             if code == "query_unavailable" && message == "the iPhone rejected the bounded query")
         ),
-        Page => {
+        Page | HistoryAccepted | HistoryOpaque => {
             let result = result.unwrap();
             assert_eq!(result.port, query_port);
             assert_eq!(result.response["next_cursor"], "opaque-next");
+            if reply == HistoryAccepted {
+                let receipt = &result.response["metadata"]["history_assessment"];
+                assert_eq!(receipt["schema_version"], 1);
+                assert_eq!(
+                    receipt["trusted_peer_installation_id"],
+                    json!(client.identity.installation_id)
+                );
+                assert_eq!(
+                    receipt["source_installation_id"],
+                    json!(trust.installation_id)
+                );
+            }
+            if reply == HistoryOpaque {
+                assert_eq!(
+                    result.response["metadata"]["history_assessment"]["schema_version"],
+                    2
+                );
+            }
         }
         _ => assert!(
             matches!(result, Err(ClientError::MalformedPacket)),

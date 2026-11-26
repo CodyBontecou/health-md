@@ -188,13 +188,13 @@ impl PrivateExportResultRunner {
     }
 
     #[cfg(test)]
-    pub(crate) async fn replay_synthetic_v3_query_frame(
+    pub(crate) async fn replay_synthetic_v3_query_frames(
         &self,
-        frame: Value,
+        frames: Vec<Value>,
         deadline: Instant,
     ) -> Result<Value, ClientError> {
         self.exchange(
-            std::iter::once(frame),
+            frames.into_iter(),
             true,
             deadline,
             Duration::from_secs(25),

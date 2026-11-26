@@ -1099,6 +1099,12 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
 
         let request_id = request.request_id;
         let history_query = request.query.clone();
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        let history_binding = v3_query_shadow::HistoryBinding {
+            query: &history_query,
+            trusted_peer: self.identity.installation_id.0,
+            source: selected,
+        };
         connection
             .channel
             .send(&DirectMessage::QueryRequest(Unlabeled::from(request)))
@@ -1123,6 +1129,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         max_items,
                         max_bytes,
                         v3_query_shadow::malformed(),
+                        &history_binding,
                     )
                     .await;
                 }
@@ -1131,25 +1138,33 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             match incoming? {
                 DirectMessage::QueryResponse(Unlabeled { value }) => {
                     let validation = validate_query_page(&value, request_id, max_items, max_bytes);
+                    let history = if validation.is_ok() {
+                        crate::history::validate_response(
+                            &value.response,
+                            &history_query,
+                            self.identity.installation_id.0,
+                            selected,
+                        )
+                        .map_err(|_| ClientError::MalformedPacket)
+                    } else {
+                        Err(ClientError::MalformedPacket)
+                    };
                     #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                     if let Some(wire) = wire {
-                        let expected = v3_query_shadow::page_verdict(&value, &validation);
+                        let expected =
+                            v3_query_shadow::page_verdict(&value, &validation, history.is_ok());
                         v3_query_shadow::compare_reply(
-                            wire, request_id, max_items, max_bytes, expected,
+                            wire,
+                            request_id,
+                            max_items,
+                            max_bytes,
+                            expected,
+                            &history_binding,
                         )
                         .await;
                     }
                     validation?;
-                    if crate::history::validate_response(
-                        &value.response,
-                        &history_query,
-                        self.identity.installation_id.0,
-                        selected,
-                    )
-                    .is_err()
-                    {
-                        return Err(ClientError::MalformedPacket);
-                    }
+                    history?;
                     return Ok(QueryResult {
                         response: value.response,
                         port: bound_port,
@@ -1161,7 +1176,12 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     if let Some(wire) = wire {
                         let expected = v3_query_shadow::rejection_verdict(&value, &validation);
                         v3_query_shadow::compare_reply(
-                            wire, request_id, max_items, max_bytes, expected,
+                            wire,
+                            request_id,
+                            max_items,
+                            max_bytes,
+                            expected,
+                            &history_binding,
                         )
                         .await;
                     }

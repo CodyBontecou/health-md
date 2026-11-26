@@ -15,6 +15,7 @@ use healthmd_protocol::{
 };
 use serde_json::{Value, json};
 use tokio::time::Instant;
+use uuid::Uuid;
 
 use crate::{
     ClientError,
@@ -77,18 +78,18 @@ pub(super) async fn compare(
         }
         Err(_) => json!({"admitted": false}),
     };
-    let verdict = replay(frame, expected).await;
+    let verdict = replay(vec![frame], expected).await;
     REQUEST_SHADOW.with(|shadow| {
         assert!(shadow.request_verdict.replace(Some(verdict)).is_none());
     });
 }
 
-async fn replay(frame: Value, expected: Value) -> Verdict {
+async fn replay(frames: Vec<Value>, expected: Value) -> Verdict {
     let deadline = Instant::now() + Duration::from_secs(30);
     let runner = REQUEST_SHADOW.with(|shadow| shadow.runner.clone());
     if let Some(runner) = runner {
         match runner
-            .replay_synthetic_v3_query_frame(frame, deadline)
+            .replay_synthetic_v3_query_frames(frames, deadline)
             .await
         {
             Ok(value) if value == expected => Verdict::Matched,
@@ -118,6 +119,7 @@ pub(super) async fn receive(
 pub(super) fn page_verdict(
     value: &DirectQueryResponse,
     validation: &Result<usize, ClientError>,
+    history_valid: bool,
 ) -> Value {
     validation.as_ref().map_or_else(
         |_| malformed(),
@@ -126,7 +128,7 @@ pub(super) fn page_verdict(
                 + value.response["packet"]["facts"]
                     .as_array()
                     .map_or(0, Vec::len);
-            json!({"status":"bounded_page","items":items,"responseBytes":bytes})
+            json!({"status":"bounded_page","items":items,"responseBytes":bytes,"historyValid":history_valid})
         },
     )
 }
@@ -145,19 +147,30 @@ pub(super) fn malformed() -> Value {
     json!({"status":"malformed"})
 }
 
+pub(super) struct HistoryBinding<'a> {
+    pub(super) query: &'a Value,
+    pub(super) trusted_peer: Uuid,
+    pub(super) source: Uuid,
+}
+
 pub(super) async fn compare_reply(
     wire: Vec<u8>,
     request_id: SwiftUuid,
     maximum_items: usize,
     maximum_bytes: usize,
     expected: Value,
+    history: &HistoryBinding<'_>,
 ) {
     let frame = json!({
-        "version":1,"role":"direct_v3_query_reply_compare",
+        "version":2,"role":"direct_v3_query_reply_compare",
         "requestId":request_id,"maximumItems":maximum_items,"maximumBytes":maximum_bytes,
         "wire":STANDARD.encode(wire)
     });
-    let verdict = replay(frame, expected).await;
+    let query = canonical_json(history.query).expect("synthetic query must encode");
+    let context = json!({
+        "query": STANDARD.encode(query), "trustedPeer": SwiftUuid(history.trusted_peer), "source": SwiftUuid(history.source),
+    });
+    let verdict = replay(vec![frame, context], expected).await;
     REQUEST_SHADOW.with(|shadow| {
         assert!(shadow.reply_verdict.replace(Some(verdict)).is_none());
     });
