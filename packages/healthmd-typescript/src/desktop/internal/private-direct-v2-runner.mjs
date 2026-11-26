@@ -90,6 +90,12 @@ async function run() {
     if (reply.ok !== true) throw new Error('native operation refused');
     return reply;
   };
+  const checkDestination = async (operation, bytes, binding) => {
+    if (binding === undefined) return;
+    const { admitsDirectV2Destination } = await import('../../operations/direct-v2-destination-identity.js');
+    const { facts } = await call('destinationAdmission', bytes);
+    if (!admitsDirectV2Destination(operation, binding, facts)) throw Error('native destination binding differs');
+  };
 
   try {
     const probe = await receive();
@@ -168,8 +174,11 @@ async function run() {
             (reply.sessionAdmission !== true || reply.kind !== 'control')) throw Error('invalid session capability');
         if (reply.exportAcceptance !== undefined &&
             (reply.exportAcceptance !== true || reply.kind !== 'control')) throw Error('invalid acceptance capability');
+        if (reply.destinationAdmission !== undefined &&
+            (reply.destinationAdmission !== true || reply.kind !== 'control')) throw Error('invalid destination capability');
         return { kind: reply.kind, bytes: decodeBytes(reply.bytes), finalizationInventory: reply.finalizationInventory,
-          manifestAdmission: reply.manifestAdmission, sessionAdmission: reply.sessionAdmission, exportAcceptance: reply.exportAcceptance };
+          manifestAdmission: reply.manifestAdmission, sessionAdmission: reply.sessionAdmission, exportAcceptance: reply.exportAcceptance,
+          destinationAdmission: reply.destinationAdmission };
       },
       async cancellationRequested() {
         const { requested } = await call('cancellationRequested');
@@ -188,7 +197,8 @@ async function run() {
         }
         return disposition;
       },
-      async finalize(bytes) {
+      async finalize(bytes, binding) {
+        await checkDestination('finalize', bytes, binding);
         const reply = await call('finalize', bytes);
         const acknowledgement = decodeBytes(reply.acknowledgement);
         return Object.hasOwn(reply, 'publishedFinalization')
@@ -230,12 +240,13 @@ async function run() {
         cursor.writeUInt32BE(offset);
         return (await call('finalizationInventoryPage', cursor)).page;
       },
-      async storeManifest(bytes, checkAdmission) {
+      async storeManifest(bytes, checkAdmission, binding) {
         if (checkAdmission) {
           const { admitDirectV2ManifestAfterPathAdmission } = await import('./direct-v2-manifest-admission-replay.mjs');
           const { facts } = await call('manifestAdmission', bytes);
           if (!admitDirectV2ManifestAfterPathAdmission(facts)) throw Error('native manifest admission differs');
         }
+        await checkDestination('manifest', bytes, binding);
         await call('storeManifest', bytes);
       },
       async append(bytes) {

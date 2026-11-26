@@ -17,6 +17,7 @@ export interface DirectV2AuthenticatedFrame {
   readonly manifestAdmission?: true;
   readonly sessionAdmission?: true;
   readonly exportAcceptance?: true;
+  readonly destinationAdmission?: true;
 }
 
 type ExportControlObservation = void | { readonly exportControl: unknown };
@@ -33,7 +34,7 @@ export interface DirectV2TransferConnectionPorts extends DirectV2PartitionPorts,
   recordRejection(ownedRejection: Uint8Array): Promise<ExportControlObservation>;
   admitSession(ownedSession: Uint8Array, checkAdmission?: true): Promise<true | void>;
   readGeneratedPathPage(offset: number): Promise<unknown>;
-  storeManifest(ownedManifest: Uint8Array, checkAdmission?: true): Promise<void>;
+  storeManifest(ownedManifest: Uint8Array, checkAdmission?: true, destinationBinding?: string): Promise<void>;
   readFinalizationInventoryPage?(offset: number): Promise<unknown>;
 }
 
@@ -69,6 +70,8 @@ export async function receiveDirectV2TransferConnection(
     const requestPayload = parsedRequest.ok ? fields(parsedRequest.value)?.get('payload') : undefined;
     const admittedRequest = requestPayload && fields(requestPayload);
     const admittedJobId = label(admittedRequest, 'job_id');
+    const destination = admittedRequest?.get('destination');
+    const boundDestination = label(destination && fields(destination), 'binding_sha256');
     if (!admittedJobId) throw new DirectV2TransferConnectionUnavailable();
     await ports.send(request.envelope);
     for (;;) {
@@ -92,6 +95,8 @@ export async function receiveDirectV2TransferConnection(
       const value = envelope?.get('payload');
       const payload = value && fields(value);
       const jobId = label(payload, 'job_id');
+      if (frame.destinationAdmission && !boundDestination) throw new DirectV2TransferConnectionUnavailable();
+      const destinationBinding = frame.destinationAdmission ? boundDestination : undefined;
       if (kind === 'ping') {
         await ports.send(encodeUtf8('{"payload":{},"protocol_version":2,"type":"pong"}')!);
       } else if (kind === 'export_accepted' && jobId === admittedJobId &&
@@ -144,7 +149,7 @@ export async function receiveDirectV2TransferConnection(
             throw new DirectV2TransferConnectionUnavailable();
           }
         }
-        await ports.storeManifest(bytes, frame.manifestAdmission);
+        await ports.storeManifest(bytes, frame.manifestAdmission, destinationBinding);
       } else if (kind === 'transfer_open' && completion && !partition) {
         let replay = false;
         partition = createDirectV2PartitionReceiver({
@@ -176,7 +181,7 @@ export async function receiveDirectV2TransferConnection(
               payload => ports.sha256(payload),
             )
           : undefined;
-        await ports.send(await completion.finalize(bytes, admit));
+        await ports.send(await completion.finalize(bytes, admit, destinationBinding));
         finalized = true;
         finalizedHere = true;
       } else if (kind === 'completion_confirmed' && finalized && jobId === admittedJobId) {

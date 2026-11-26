@@ -1,7 +1,11 @@
 use super::{ClientError, GeneratedDestination, Path, invalid, v2};
 
 #[derive(Clone, Copy)]
-#[cfg_attr(test, derive(serde::Serialize), serde(rename_all = "snake_case"))]
+#[cfg_attr(
+    any(test, feature = "private-android-typescript"),
+    derive(serde::Serialize),
+    serde(rename_all = "snake_case")
+)]
 pub(super) enum DestinationUse {
     FreshManifest,
     RetainedManifest,
@@ -18,7 +22,17 @@ pub(super) fn open_bound(
     destination_root: Option<&str>,
     binding: Option<&v2::DestinationBinding>,
     private_root: &Path,
+    use_at: DestinationUse,
+) -> Result<GeneratedDestination, ClientError> {
+    open_bound_observing(destination_root, binding, private_root, use_at, |_, _| {})
+}
+
+pub(super) fn open_bound_observing(
+    destination_root: Option<&str>,
+    binding: Option<&v2::DestinationBinding>,
+    private_root: &Path,
     _use_at: DestinationUse,
+    observe: impl FnOnce(&str, &str),
 ) -> Result<GeneratedDestination, ClientError> {
     let root = destination_root.ok_or_else(|| {
         #[cfg(test)]
@@ -37,6 +51,7 @@ pub(super) fn open_bound(
         invalid("generated-file destination binding is missing")
     })?;
     let actual = destination.binding_sha256()?;
+    observe(&binding.binding_sha256, &actual);
     let matches = actual == binding.binding_sha256;
     #[cfg(test)]
     witness::observe_open(

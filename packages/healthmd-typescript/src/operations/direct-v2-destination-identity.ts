@@ -19,6 +19,20 @@ interface DestinationCheck {
   readonly observation: DestinationObservation;
 }
 
+/** Verify a native-opened directory against the binding in the original wire request. */
+export function admitsDirectV2Destination(
+  operation: 'manifest' | 'finalize', expectedSha256: string, observation: unknown,
+): boolean {
+  if (observation === null || typeof observation !== 'object' || Array.isArray(observation)) return false;
+  const facts = observation as Record<string, unknown>;
+  const phaseMatches = operation === 'manifest'
+    ? facts.phase === 'fresh_manifest' || facts.phase === 'retained_manifest'
+    : facts.phase === 'finalize';
+  return phaseMatches && Object.keys(facts).length === 3 &&
+    expectedSha256.length === 64 && /^[a-f0-9]+$/.test(expectedSha256) &&
+    facts.expectedSha256 === expectedSha256 && facts.observedSha256 === expectedSha256;
+}
+
 function numberEntry(key: string, lexeme: string, maximum?: bigint): JsonEntry {
   const value = exactScalars.parseU64(lexeme);
   if (value === undefined || (maximum !== undefined && value > maximum)) throw Error('invalid destination identity integer');

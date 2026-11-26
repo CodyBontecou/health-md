@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { writeDirectV2DestinationIdentity } from '../dist/operations/direct-v2-destination-identity.js';
+import { admitsDirectV2Destination, writeDirectV2DestinationIdentity } from '../dist/operations/direct-v2-destination-identity.js';
 import { replayDirectV2DestinationIdentity } from '../dist/desktop/internal/direct-cli-hello-replay.mjs';
 
 const frame = checks => ({ version: 1, role: 'direct_v2_destination_identity_compare', checks });
@@ -33,6 +33,18 @@ test('the private role refuses unsafe scalar forms and mixed native identity sha
     ])));
   }
   await assert.rejects(replayDirectV2DestinationIdentity(frame(Array(65).fill(check))));
+});
+
+test('live destination admission binds the operation and both digests to the original request', () => {
+  const opened = { phase: 'fresh_manifest', expectedSha256: sha, observedSha256: sha };
+  assert.equal(admitsDirectV2Destination('manifest', sha, opened), true);
+  assert.equal(admitsDirectV2Destination('manifest', sha, { ...opened, phase: 'retained_manifest' }), true);
+  assert.equal(admitsDirectV2Destination('finalize', sha, { ...opened, phase: 'finalize' }), true);
+  for (const crossed of [
+    { phase: 'finalize' }, { observedSha256: '0'.repeat(64) }, { expectedSha256: '0'.repeat(64) },
+    { expectedSha256: '0'.repeat(64), observedSha256: '0'.repeat(64) },
+    { canonicalPath: '/synthetic' },
+  ]) assert.equal(admitsDirectV2Destination('manifest', sha, { ...opened, ...crossed }), false);
 });
 
 const oracle = process.env.HEALTHMD_TEST_DIRECT_V2_DESTINATION_IDENTITY_ORACLE;

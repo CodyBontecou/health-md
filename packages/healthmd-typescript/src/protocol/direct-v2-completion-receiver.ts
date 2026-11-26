@@ -8,7 +8,7 @@ import { canonicalizeDirectV2SourceTransferControl } from './direct-v2-transfer-
 export interface DirectV2CompletionPorts {
   yieldToHost(): Promise<void>;
   /** Native verifies the complete journal and publishes the durable response before resolving. */
-  finalize(ownedRequest: Uint8Array): Promise<Uint8Array | {
+  finalize(ownedRequest: Uint8Array, destinationBinding?: string): Promise<Uint8Array | {
     readonly acknowledgement: Uint8Array;
     readonly publishedFinalization: unknown;
   }>;
@@ -101,7 +101,7 @@ export async function createDirectV2CompletionReceiver(admittedSession: Uint8Arr
   }
 
   return {
-    finalize(input: Uint8Array, admit?: (request: DirectV2Finalize) => Promise<boolean>): Promise<Uint8Array> {
+    finalize(input: Uint8Array, admit?: (request: DirectV2Finalize) => Promise<boolean>, destinationBinding?: string): Promise<Uint8Array> {
       return run(async () => {
         if (phase === 'completed') return unavailable();
         const request = await control(input, 'transfer_finalize');
@@ -110,7 +110,7 @@ export async function createDirectV2CompletionReceiver(admittedSession: Uint8Arr
         const identity = { ...finalIdentity(request.payload), fingerprint };
         if (admit && (!(await admit(identity)) || closed)) return unavailable();
 
-        const result = await ports.finalize(request.bytes);
+        const result = await ports.finalize(request.bytes, destinationBinding);
         const nativeBytes = result instanceof Uint8Array ? result : result.acknowledgement;
         const acknowledgement = await control(nativeBytes, 'transfer_final_acknowledgement', false);
         const accepted = acknowledgement.payload.get('accepted');

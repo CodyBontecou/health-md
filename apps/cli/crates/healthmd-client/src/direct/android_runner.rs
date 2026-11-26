@@ -141,6 +141,7 @@ tokio::task_local! {
     pub(super) static SYNTHETIC_CROSSED_SESSION_FACTS: uuid::Uuid;
     pub(super) static SYNTHETIC_CROSSED_EXPORT_ACCEPTANCE: uuid::Uuid;
     pub(super) static SYNTHETIC_CROSSED_EXPORT_PROGRESS: uuid::Uuid;
+    pub(super) static SYNTHETIC_DESTINATION_ADMISSION_READS: std::cell::Cell<usize>;
 }
 
 impl PrivateAndroidRunner {
@@ -1287,6 +1288,7 @@ enum Method {
     GeneratedPathPage,
     StoreManifest,
     ManifestAdmission,
+    DestinationAdmission,
     Prepare,
     Commit,
     FinalizationInventoryPage,
@@ -1457,6 +1459,32 @@ impl RunnerTransfer<'_> {
                 };
                 Ok(json!({"ok": true, "facts": facts}))
             }
+            Method::DestinationAdmission => {
+                let Some(frame @ V2SecurePayload::Message(envelope)) = &self.inbound else {
+                    return Err(ClientError::UnexpectedMessage);
+                };
+                if self.expected_send.is_some() || frame_bytes(frame)?.1 != bytes {
+                    return Err(ClientError::UnexpectedMessage);
+                }
+                let manifest_id = match &envelope.message {
+                    v2::Message::ArtifactManifest(manifest)
+                        if manifest.job_id == request.job_id =>
+                    {
+                        Some(manifest.artifact_id)
+                    }
+                    v2::Message::TransferFinalize(finalize)
+                        if finalize.job_id == request.job_id =>
+                    {
+                        None
+                    }
+                    _ => return Err(ClientError::UnexpectedMessage),
+                };
+                let facts = self.receiver.destination_admission_facts(manifest_id)?;
+                #[cfg(test)]
+                let _ = SYNTHETIC_DESTINATION_ADMISSION_READS
+                    .try_with(|reads| reads.set(reads.get() + 1));
+                Ok(json!({"ok": true, "facts": facts}))
+            }
             method => self.apply(method, &bytes, runner, request, deadline).await,
         }
     }
@@ -1485,6 +1513,12 @@ impl RunnerTransfer<'_> {
                 if matches!(&frame, V2SecurePayload::Message(envelope) if matches!(envelope.message, v2::Message::ExportAccepted(_)))
                 {
                     reply["exportAcceptance"] = json!(true);
+                }
+                if self.receiver.generated_destination()
+                    && matches!(&frame, V2SecurePayload::Message(envelope) if matches!(envelope.message,
+                        v2::Message::ArtifactManifest(_) | v2::Message::TransferFinalize(_)))
+                {
+                    reply["destinationAdmission"] = json!(true);
                 }
                 if matches!(&frame, V2SecurePayload::Message(envelope) if matches!(envelope.message, v2::Message::Ping(_)))
                 {

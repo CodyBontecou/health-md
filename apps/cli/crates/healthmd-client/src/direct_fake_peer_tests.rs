@@ -6053,18 +6053,28 @@ async fn android_generated_markdown_update_reconciles_retained_final_acknowledge
 #[tokio::test]
 #[ignore = "requires an explicitly pinned offline Node runtime and preview"]
 async fn synthetic_private_android_replays_final_ack_and_reconciles_confirmation_only() {
-    use super::android_runner::SYNTHETIC_FINALIZATION_INVENTORY_READS;
+    use super::android_runner::{
+        SYNTHETIC_DESTINATION_ADMISSION_READS, SYNTHETIC_FINALIZATION_INVENTORY_READS,
+    };
     SYNTHETIC_FINALIZATION_INVENTORY_READS
         .scope(std::cell::Cell::new(0), async {
-            assert_android_generated_resume_preserves_committed_file(
-                v2::FileWriteMode::Append,
-                b"old",
-                b"fresh",
-                b"old\nfresh",
-                None,
-                Some(private_direct_test_runner()),
-            )
-            .await;
+            SYNTHETIC_DESTINATION_ADMISSION_READS
+                .scope(std::cell::Cell::new(0), async {
+                    Box::pin(assert_android_generated_resume_preserves_committed_file(
+                        v2::FileWriteMode::Append,
+                        b"old",
+                        b"fresh",
+                        b"old\nfresh",
+                        None,
+                        Some(private_direct_test_runner()),
+                    ))
+                    .await;
+                    assert_eq!(
+                        SYNTHETIC_DESTINATION_ADMISSION_READS.with(std::cell::Cell::get),
+                        4
+                    );
+                })
+                .await;
             assert_eq!(
                 SYNTHETIC_FINALIZATION_INVENTORY_READS.with(std::cell::Cell::get),
                 2

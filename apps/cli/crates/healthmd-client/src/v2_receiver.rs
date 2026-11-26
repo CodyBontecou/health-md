@@ -624,6 +624,37 @@ impl V2ArtifactReceiver {
         }))
     }
 
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(crate) fn destination_admission_facts(
+        &self,
+        manifest_id: Option<Uuid>,
+    ) -> Result<Value, ClientError> {
+        self.ensure_before_deadline()?;
+        let journal = self
+            .journal
+            .as_ref()
+            .ok_or(ClientError::UnexpectedMessage)?;
+        if journal.request.product.product_id() != ProductId::GeneratedFilesV1 {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        let use_at = match manifest_id {
+            Some(id) => manifest_destination_use(journal, id),
+            None => DestinationUse::Finalize,
+        };
+        let record = self.jobs.load(journal.request.job_id)?;
+        let mut facts = Value::Null;
+        destination_binding::open_bound_observing(
+            record.destination_root.as_deref(),
+            journal.request.destination.as_ref(),
+            &self.layout.root,
+            use_at,
+            |expected, observed| {
+                facts = json!({"phase": use_at, "expectedSha256": expected, "observedSha256": observed});
+            },
+        )?;
+        Ok(facts)
+    }
+
     /// Persist one immutable artifact manifest.
     ///
     /// # Errors
@@ -644,11 +675,7 @@ impl V2ArtifactReceiver {
                 .write_mode
                 .ok_or_else(|| invalid("generated artifact write mode is missing"))?;
             let record = self.jobs.load(journal.request.job_id)?;
-            let use_at = if journal.commit_plans.contains_key(&manifest.artifact_id) {
-                DestinationUse::RetainedManifest
-            } else {
-                DestinationUse::FreshManifest
-            };
+            let use_at = manifest_destination_use(journal, manifest.artifact_id);
             let destination = open_bound(
                 record.destination_root.as_deref(),
                 journal.request.destination.as_ref(),
@@ -1516,6 +1543,14 @@ fn manifest_journal_facts(
         "format": format,
         "saved": saved,
     }))
+}
+
+fn manifest_destination_use(journal: &ReceiverJournal, artifact_id: Uuid) -> DestinationUse {
+    if journal.commit_plans.contains_key(&artifact_id) {
+        DestinationUse::RetainedManifest
+    } else {
+        DestinationUse::FreshManifest
+    }
 }
 
 fn admit_manifest(
