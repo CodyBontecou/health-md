@@ -1,11 +1,14 @@
 import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
+import { SerdeRawJson } from '../../encoding/serde-raw-json.js';
+import { writeDirectV1ExtractionJson, writeDirectV1ExtractionJsonl } from '../../protocol/direct-v1-extraction.js';
 import { exactScalars } from '../../encoding/numbers.js';
 import { writeDirectV1RawResponse } from '../../protocol/direct-v1-raw-response.js';
 import { decodePrivateBase64 } from './private-json-frames.mjs';
 
 const maximumFrameBytes = 65_536;
 const maximumSyntheticBytes = 2 * 1024 * 1024;
+const maximumStagedExtractionBytes = 4 * 1024 * 1024;
 class NativeReadFailure extends Error {}
 const text = value => typeof value === 'string';
 const texts = value => Array.isArray(value) && value.every(text);
@@ -53,9 +56,82 @@ export async function replayDirectV1RawResponse(frame, receive) {
       frame.role !== 'direct_v1_raw_response_compare' || !inputShape(frame.input)) {
     throw Error('invalid native raw response frame');
   }
-  const expectedBytes = new Map(frame.input.days.map(day => [day.date, BigInt(day.documentByteCount)]));
-  if (expectedBytes.size !== frame.input.days.length) throw Error('duplicate native raw response date');
+  return replaySpool(frame.input, receive, readDay => writeJson(frame.input, readDay));
+}
+
+export async function replayDirectV1Extraction(frame, receive) {
+  if (!fields(frame, ['version', 'role', 'input']) || frame.version !== 1 ||
+      frame.role !== 'direct_v1_extraction_compare' ||
+      !fields(frame.input, ['metadata', 'pointers', 'sourceVersions', 'jsonl'])) {
+    throw Error('invalid native extraction frame');
+  }
+  const { metadata, pointers, sourceVersions, jsonl } = frame.input;
+  if (!inputShape(metadata) || !texts(pointers) || typeof jsonl !== 'boolean' ||
+      !Array.isArray(sourceVersions) || !sourceVersions.every(pair =>
+        Array.isArray(pair) && pair.length === 2 && text(pair[0]) && [7, 8].includes(pair[1]))) {
+    throw Error('invalid native extraction input');
+  }
+  const input = { ...metadata, pointers, sourceVersions };
+  return replaySpool(metadata, receive, readDay => jsonl
+    ? writeJsonl(input, readDay)
+    : writeJson(input, readDay, writeDirectV1ExtractionJson));
+}
+
+async function writeJson(input, readDay, write = writeDirectV1RawResponse) {
   const hash = createHash('sha256');
+  const result = await write(input, {
+    async write(bytes) { hash.update(bytes); },
+  }, readDay, yieldToHost);
+  return result.status === 'written' ? { ...result, sha256: hash.digest('hex') } : result;
+}
+
+async function writeJsonl(input, readDay) {
+  const chunks = [];
+  let length = 0;
+  let exceedsStage = false;
+  const source = await writeDirectV1ExtractionJson(input, {
+    async write(bytes) {
+      length += bytes.length;
+      if (length > maximumStagedExtractionBytes) {
+        exceedsStage = true;
+        throw Error('synthetic extraction exceeds stage limit');
+      }
+      chunks.push(bytes);
+    },
+  }, readDay, yieldToHost);
+  if (exceedsStage) throw Error('synthetic extraction exceeds stage limit');
+  if (source.status !== 'written') return source;
+
+  const options = { maximumBytes: length, yieldToHost };
+  const envelope = await new SerdeRawJson(Buffer.concat(chunks, length), options).object();
+  const body = envelope.get(input.pointers.length ? 'projections' : 'health_data');
+  const receipt = envelope.get('receipt');
+  if (!body || !receipt) throw Error('missing staged extraction sections');
+  const entries = [];
+  await new SerdeRawJson(body, options).array(async entry => { entries.push(entry); });
+  const dataHash = createHash('sha256');
+  const receiptHash = createHash('sha256');
+  const result = await writeDirectV1ExtractionJsonl({
+    byteCount: source.byteCount,
+    documentByteCounts: input.days.map(day => day.documentByteCount),
+    entries: (async function* () { yield* entries; })(),
+    async readReceipt() { return receipt; },
+  }, {
+    async write(bytes) { dataHash.update(bytes); },
+  }, {
+    async write(bytes) { receiptHash.update(bytes); },
+  }, yieldToHost);
+  return result.status === 'written' ? {
+    ...result,
+    responseStatus: source.responseStatus,
+    dataSha256: dataHash.digest('hex'),
+    receiptSha256: receiptHash.digest('hex'),
+  } : result;
+}
+
+async function replaySpool(input, receive, render) {
+  const expectedBytes = new Map(input.days.map(day => [day.date, BigInt(day.documentByteCount)]));
+  if (expectedBytes.size !== input.days.length) throw Error('duplicate native raw response date');
   let total = 0;
   let crossed = false;
   async function* readDay(date) {
@@ -81,9 +157,7 @@ export async function replayDirectV1RawResponse(frame, receive) {
       throw error;
     }
   }
-  const result = await writeDirectV1RawResponse(frame.input, {
-    async write(bytes) { hash.update(bytes); },
-  }, readDay, yieldToHost);
+  const result = await render(readDay);
   if (crossed) throw Error('unmatched native raw spool stream');
-  return result.status === 'written' ? { ...result, sha256: hash.digest('hex') } : result;
+  return result;
 }

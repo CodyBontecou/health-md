@@ -702,6 +702,15 @@ impl RawReceiver {
         job_id: Uuid,
         pointers: &[String],
     ) -> Result<RawReceiveArtifact, ClientError> {
+        self.extraction_envelope(job_id, pointers, false)
+    }
+
+    fn extraction_envelope(
+        &self,
+        job_id: Uuid,
+        pointers: &[String],
+        _jsonl: bool,
+    ) -> Result<RawReceiveArtifact, ClientError> {
         let journal = load_journal(&self.session_directory(job_id)?.join("journal.json"))?;
         let record = self.jobs.load(job_id)?;
         validate_offline_history(
@@ -711,6 +720,15 @@ impl RawReceiver {
             &journal,
         )?;
         let source_versions = validate_complete_corpus(&self.layout, &journal)?;
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_raw_response_shadow::begin("direct_v1_extraction_compare", || {
+            serde_json::json!({
+                "metadata": raw_response_projection(&journal),
+                "pointers": pointers,
+                "sourceVersions": source_versions.iter().collect::<Vec<_>>(),
+                "jsonl": _jsonl,
+            })
+        });
         assemble_extraction(&self.layout, &journal, pointers, &source_versions)
     }
 
@@ -734,7 +752,7 @@ impl RawReceiver {
                 "one canonical day exceeds the 64 MiB JSONL item bound; use JSON output",
             ));
         }
-        let extraction = self.extraction(job_id, pointers)?;
+        let extraction = self.extraction_envelope(job_id, pointers, true)?;
         let (path, receipt_path) = extraction_to_jsonl(&self.layout, &extraction.path)?;
         Ok(JsonlExtractionArtifact {
             path,
@@ -1622,14 +1640,29 @@ fn copy_day(
             .map(|segment| segment.item_id.as_str())
             == Some(date)
     }) {
-        let mut input = File::open(partition_path(
-            layout,
-            journal.request.job_id.0,
-            descriptor.index,
-        )?)
-        .map_err(storage_error)?;
-        io::copy(&mut input, output).map_err(storage_error)?;
+        let copied = (|| {
+            let mut input = File::open(partition_path(
+                layout,
+                journal.request.job_id.0,
+                descriptor.index,
+            )?)
+            .map_err(storage_error)?;
+            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            if crate::direct::v1_raw_response_shadow::active() {
+                let mut observed =
+                    crate::direct::v1_raw_response_shadow::ObservedRead::new(&mut input, date);
+                return io::copy(&mut observed, output).map_err(storage_error);
+            }
+            io::copy(&mut input, output).map_err(storage_error)
+        })();
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        if matches!(&copied, Err(ClientError::Storage(_))) {
+            crate::direct::v1_raw_response_shadow::read_failed(date);
+        }
+        copied?;
     }
+    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+    crate::direct::v1_raw_response_shadow::end_day(date);
     Ok(())
 }
 
@@ -1774,7 +1807,9 @@ fn assemble_response(
         .collect();
     let response_status = response_status(journal);
     #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
-    crate::direct::v1_raw_response_shadow::begin(|| raw_response_projection(journal));
+    crate::direct::v1_raw_response_shadow::begin("direct_v1_raw_response_compare", || {
+        raw_response_projection(journal)
+    });
     let directory = layout
         .response_spools_dir()
         .join(journal.request.job_id.0.to_string().to_lowercase());
@@ -1862,39 +1897,7 @@ fn assemble_response(
             output
                 .write_all(b"\"health_data\":")
                 .map_err(storage_error)?;
-            let descriptors = journal.committed_partitions.iter().filter(|partition| {
-                partition
-                    .item_segment
-                    .as_ref()
-                    .map(|segment| &segment.item_id)
-                    == Some(&manifest.date)
-            });
-            for descriptor in descriptors {
-                let copied = (|| {
-                    let mut input = File::open(partition_path(
-                        layout,
-                        journal.request.job_id.0,
-                        descriptor.index,
-                    )?)
-                    .map_err(storage_error)?;
-                    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
-                    if crate::direct::v1_raw_response_shadow::active() {
-                        let mut observed = crate::direct::v1_raw_response_shadow::ObservedRead::new(
-                            &mut input,
-                            &manifest.date,
-                        );
-                        return io::copy(&mut observed, &mut output).map_err(storage_error);
-                    }
-                    io::copy(&mut input, &mut output).map_err(storage_error)
-                })();
-                #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
-                if matches!(&copied, Err(ClientError::Storage(_))) {
-                    crate::direct::v1_raw_response_shadow::read_failed(&manifest.date);
-                }
-                copied?;
-            }
-            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
-            crate::direct::v1_raw_response_shadow::end_day(&manifest.date);
+            copy_day(layout, journal, &manifest.date, &mut output)?;
             output
                 .write_all(&encoded[position + marker.len()..])
                 .map_err(storage_error)?;
@@ -2216,7 +2219,7 @@ fn remove_if_present(path: &Path) -> Result<(), ClientError> {
     }
 }
 
-fn inspect_file(path: &Path) -> Result<(i64, String), ClientError> {
+pub(crate) fn inspect_file(path: &Path) -> Result<(i64, String), ClientError> {
     let mut file = File::open(path).map_err(storage_error)?;
     let mut hasher = Sha256::new();
     let bytes = io::copy(&mut file, &mut HashWriter(&mut hasher)).map_err(storage_error)?;

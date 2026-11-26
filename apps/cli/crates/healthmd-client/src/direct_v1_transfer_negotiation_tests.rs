@@ -449,7 +449,7 @@ async fn check_session(
         },
         raw_profile: (!file_mode).then_some(
             if persists
-                && control != SessionControl::Finalization(finalization::Control::RawProjection)
+                && !matches!(control, SessionControl::Finalization(case) if case.projection())
             {
                 RawProfile::CanonicalSourceRecordsV1
             } else {
@@ -580,7 +580,7 @@ async fn check_session(
                 history["requested_end"] = json!("2026-07-23T04:00:00.000000000Z");
                 accepted.history_observation = serde_json::from_value(history).unwrap();
             }
-            SessionControl::Finalization(finalization::Control::RawProjection) => {
+            SessionControl::Finalization(case) if case.projection() => {
                 let fixture: serde_json::Value = serde_json::from_str(include_str!(
                     "../tests/fixtures/export-history-direct-job-v1.json"
                 ))

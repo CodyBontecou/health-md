@@ -109,9 +109,11 @@ async function run() {
         }
         return;
       }
-      case 'direct_v1_raw_response_compare': {
-        const { replayDirectV1RawResponse } = await import('./direct-v1-raw-response-replay.mjs');
-        const verdict = await replayDirectV1RawResponse(frame, receive);
+      case 'direct_v1_raw_response_compare':
+      case 'direct_v1_extraction_compare': {
+        const { replayDirectV1RawResponse, replayDirectV1Extraction } = await import('./direct-v1-raw-response-replay.mjs');
+        const replay = frame.role === 'direct_v1_extraction_compare' ? replayDirectV1Extraction : replayDirectV1RawResponse;
+        const verdict = await replay(frame, receive);
         const close = await receive();
         if (Object.keys(close).length !== 1 || close.close !== true || !(await lines.next()).done) {
           throw Error('invalid native raw response close');

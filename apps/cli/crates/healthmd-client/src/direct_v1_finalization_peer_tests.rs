@@ -19,11 +19,28 @@ pub(super) enum Control {
     GappedCorpus,
     CrossedIdentity,
     RawProjection,
+    ExtractionEmpty,
+    ExtractionWide,
+    ExtractionPartial,
     RawWide,
     RawPartial,
 }
 
 impl Control {
+    pub(super) fn projection(self) -> bool {
+        matches!(
+            self,
+            Self::RawProjection
+                | Self::ExtractionEmpty
+                | Self::ExtractionWide
+                | Self::ExtractionPartial
+        )
+    }
+
+    fn partial(self) -> bool {
+        matches!(self, Self::RawPartial | Self::ExtractionPartial)
+    }
+
     fn has_durable_result(self, file: bool) -> bool {
         match self {
             Self::Full
@@ -32,6 +49,9 @@ impl Control {
             | Self::PartialOutcome
             | Self::Unconfirmed
             | Self::RawProjection
+            | Self::ExtractionEmpty
+            | Self::ExtractionWide
+            | Self::ExtractionPartial
             | Self::RawWide
             | Self::RawPartial => true,
             Self::MalformedOutcome => !file,
@@ -220,7 +240,7 @@ fn leaf(job_id: SwiftUuid) -> String {
 }
 
 fn synthetic_body(file: bool, date: &str, control: Control) -> Vec<u8> {
-    if control == Control::Empty {
+    if matches!(control, Control::Empty | Control::ExtractionEmpty) {
         return Vec::new();
     }
     if file {
@@ -229,12 +249,17 @@ fn synthetic_body(file: bool, date: &str, control: Control) -> Vec<u8> {
     let mut document = json!({
         "schema":"healthmd.health_data", "schema_version":8, "date":date, "raw_capture_status":"complete",
     });
-    if control != Control::RawProjection {
+    if !control.projection() {
         document["healthkit_record_archive"] =
             json!({"schema":"healthmd.healthkit_records","schema_version":1,"types":[]});
     }
-    if control == Control::RawWide {
+    if matches!(control, Control::RawWide | Control::ExtractionWide) {
         document["synthetic_padding"] = json!("é".repeat(70_000));
+    }
+    if control == Control::ExtractionPartial {
+        document["schema_version"] = json!(7);
+        document["raw_capture_status"] = json!("partial");
+        document["synthetic_conformance"] = json!({"wide":9_007_199_254_740_993_i64,"a/b":[null]});
     }
     serde_json::to_vec_pretty(&document).unwrap()
 }
@@ -275,8 +300,8 @@ pub(super) async fn exercise_peer(
         }))
     } else {
         let status = match control {
-            Control::Empty => "complete_empty",
-            Control::RawPartial => "partial",
+            Control::Empty | Control::ExtractionEmpty => "complete_empty",
+            Control::RawPartial | Control::ExtractionPartial => "partial",
             _ => "complete",
         };
         DirectMessage::RawDayManifest(Unlabeled::from(ios::RawDayManifest {
@@ -285,7 +310,7 @@ pub(super) async fn exercise_peer(
             status: status.into(),
             capture_status: Some(status.into()),
             sample_count: 0,
-            record_count: if control == Control::RawPartial {
+            record_count: if control.partial() {
                 9_007_199_254_740_993
             } else {
                 0
@@ -414,14 +439,14 @@ pub(super) async fn exercise_peer(
         if !body.is_empty() {
             assert!(bytes.windows(body.len()).any(|segment| segment == body));
         }
-        if control == Control::RawPartial {
+        if control.partial() {
             assert_eq!(response["status"], "partial_success");
             assert_eq!(
                 response["raw_result"]["capture_summary"]["record_count"],
                 9_007_199_254_740_993_i64
             );
         }
-        if control == Control::RawProjection {
+        if control.projection() {
             assert!(response["raw_result"]["canonical_selection"].is_object());
         }
     }
