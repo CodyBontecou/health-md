@@ -4520,6 +4520,10 @@ fn connection_error(error: std::io::Error) -> ClientError {
 pub(crate) mod fake_peer_tests;
 
 #[cfg(test)]
+#[path = "direct_v1_partition_tests.rs"]
+mod v1_partition_tests;
+
+#[cfg(test)]
 #[path = "direct_v1_session_binding_tests.rs"]
 mod v1_session_binding_tests;
 
