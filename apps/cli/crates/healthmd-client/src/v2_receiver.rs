@@ -3118,6 +3118,7 @@ mod tests {
         document: &mut Value,
         format: RawSnapshotFormat,
         artifact: &mut ArtifactManifest,
+        issue_first: bool,
     ) -> Vec<u8> {
         let record = document["records"][0].as_object_mut().unwrap();
         record.remove("hash");
@@ -3125,15 +3126,17 @@ mod tests {
         record.insert("hash".into(), json!(record_hash));
 
         let mut logical = Sha256::new();
-        for (kind, item) in [
-            (
-                "header",
-                normalized_logical_header(&document["header"]).unwrap(),
-            ),
-            ("record", document["records"][0].clone()),
-            ("issue", document["issues"][0].clone()),
-        ] {
-            update_logical_digest(&mut logical, kind, &item).unwrap();
+        let header = normalized_logical_header(&document["header"]).unwrap();
+        update_logical_digest(&mut logical, "header", &header).unwrap();
+        let record = ("record", "records");
+        let issue = ("issue", "issues");
+        let items = if issue_first {
+            [issue, record]
+        } else {
+            [record, issue]
+        };
+        for (kind, key) in items {
+            update_logical_digest(&mut logical, kind, &document[key][0]).unwrap();
         }
         let logical = encode_hex(&logical.finalize());
         artifact.logical_checksum_sha256 = Some(logical.clone());
@@ -3147,16 +3150,27 @@ mod tests {
 
         let bytes = match format {
             RawSnapshotFormat::Json => serde_json::to_vec(document).unwrap(),
-            RawSnapshotFormat::Ndjson => [
-                json!({"kind":"header","header":document["header"]}),
-                json!({"kind":"record","record":document["records"][0]}),
-                json!({"kind":"issue","issue":document["issues"][0]}),
-                json!({"kind":"manifest","manifest":document["manifest"]}),
-            ]
-            .iter()
-            .map(|line| format!("{line}\n"))
-            .collect::<String>()
-            .into_bytes(),
+            RawSnapshotFormat::Ndjson => {
+                use std::fmt::Write as _;
+
+                let mut lines = String::new();
+                writeln!(
+                    lines,
+                    "{}",
+                    json!({"kind":"header","header":document["header"]})
+                )
+                .unwrap();
+                for (kind, key) in items {
+                    writeln!(lines, "{}", json!({"kind":kind,(kind):document[key][0]})).unwrap();
+                }
+                writeln!(
+                    lines,
+                    "{}",
+                    json!({"kind":"manifest","manifest":document["manifest"]})
+                )
+                .unwrap();
+                lines.into_bytes()
+            }
         };
         artifact.byte_count = u64::try_from(bytes.len()).unwrap();
         artifact.sha256 = sha256_hex(&bytes);
@@ -3311,7 +3325,7 @@ mod tests {
                     *changed.pointer_mut(key).unwrap() = replacement.clone();
                 }
                 let mut artifact = fixture.manifest.clone();
-                let bytes = encode_raw_metadata_fixture(&mut changed, format, &mut artifact);
+                let bytes = encode_raw_metadata_fixture(&mut changed, format, &mut artifact, false);
                 if key == "artifact.logical" {
                     artifact.logical_checksum_sha256 =
                         Some(replacement.as_str().unwrap().to_owned());
@@ -3481,8 +3495,12 @@ mod tests {
                 report["recordCount"] = json!(0);
                 report["status"] = json!(status);
                 manifest["typeReports"].as_array_mut().unwrap().push(report);
-                let bytes =
-                    encode_raw_metadata_fixture(&mut document, format, &mut fixture.manifest);
+                let bytes = encode_raw_metadata_fixture(
+                    &mut document,
+                    format,
+                    &mut fixture.manifest,
+                    false,
+                );
                 fs::write(&path, &bytes).unwrap();
                 let native = validate_android_snapshot(
                     &path,
@@ -3520,6 +3538,122 @@ mod tests {
                     assert_eq!(
                         preview.unwrap(),
                         fixture.manifest.logical_checksum_sha256.unwrap()
+                    );
+                }
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore = "requires an explicitly pinned offline Node runtime and preview"]
+    #[allow(clippy::too_many_lines)]
+    async fn synthetic_android_raw_receiver_grammar_matches_native_validator() {
+        use crate::direct::{PrivateAndroidRunner, measure_test_pins};
+        use tokio::time::Instant;
+
+        let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+        let package =
+            PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
+        let pins = measure_test_pins(&node, &package).unwrap();
+        let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
+        let temporary = TempDir::new().unwrap();
+        let path = temporary.path().join("synthetic-native-grammar");
+        let now = Utc::now();
+        let source = Uuid::new_v4();
+        let owner = Uuid::new_v4();
+        let job = Uuid::new_v4();
+        let mut base =
+            raw_metadata_fixture_document(&raw_snapshot_fixture(now, source, owner, job));
+        base["header"]["syntheticDecimal"] = json!(125.0);
+        base["manifest"]["syntheticDecimal"] = json!(125.0);
+        for (format, format_name) in [
+            (RawSnapshotFormat::Json, "JSON"),
+            (RawSnapshotFormat::Ndjson, "NDJSON"),
+        ] {
+            let fixture = raw_snapshot_fixture_with_format(now, source, owner, job, format);
+            base["header"]["request"]["format"] = json!(format_name);
+            for case in [
+                "repeated",
+                "numbers",
+                "embedded",
+                "extra",
+                "interleaved",
+                "wrong_order_digest",
+            ] {
+                if format == RawSnapshotFormat::Json
+                    && matches!(case, "interleaved" | "wrong_order_digest")
+                {
+                    continue;
+                }
+                let mut artifact = fixture.manifest.clone();
+                let bytes = encode_raw_metadata_fixture(
+                    &mut base.clone(),
+                    format,
+                    &mut artifact,
+                    case == "interleaved",
+                );
+                let mut wire = String::from_utf8(bytes).unwrap();
+                match case {
+                    "repeated" => wire.insert_str(
+                        1,
+                        if format == RawSnapshotFormat::Json {
+                            "\"header\":null,"
+                        } else {
+                            "\"kind\":\"prior\","
+                        },
+                    ),
+                    "numbers" => {
+                        assert_eq!(wire.matches("125.0").count(), 2);
+                        wire = wire.replace("125.0", "1.25E+2");
+                    }
+                    "embedded" => {
+                        wire = wire.replace(
+                            "\"artifactChecksumSha256\":null",
+                            "\"artifactChecksumSha256\":{\"reserved\":true}",
+                        )
+                    }
+                    "extra" => wire.insert_str(1, "\"foreign\":null,"),
+                    "interleaved" => {}
+                    "wrong_order_digest" => {
+                        let lines = wire.split_inclusive('\n').collect::<Vec<_>>();
+                        wire = [lines[0], lines[2], lines[1], lines[3]].concat();
+                    }
+                    _ => unreachable!(),
+                }
+                artifact.byte_count = u64::try_from(wire.len()).unwrap();
+                artifact.sha256 = sha256_hex(wire.as_bytes());
+                fs::write(&path, &wire).unwrap();
+                let native = validate_android_snapshot(
+                    &path,
+                    &artifact,
+                    &fixture.request,
+                    &fixture.accepted,
+                    None,
+                );
+                let binding = RawSnapshotBinding::from_admission(
+                    &fixture.request,
+                    &fixture.accepted,
+                    &artifact,
+                )
+                .unwrap();
+                let candidate = runner
+                    .compare_synthetic_raw_snapshot(
+                        wire.as_bytes(),
+                        format,
+                        &artifact.sha256,
+                        Some(&binding),
+                        Instant::now() + std::time::Duration::from_secs(15),
+                    )
+                    .await;
+                if matches!(case, "extra" | "wrong_order_digest") {
+                    assert!(native.is_err(), "{format_name} {case}");
+                    assert!(candidate.is_err(), "{format_name} {case}");
+                } else {
+                    native.unwrap_or_else(|error| panic!("{format_name} {case}: {error}"));
+                    assert_eq!(
+                        candidate.unwrap_or_else(|error| panic!("{format_name} {case}: {error}")),
+                        artifact.logical_checksum_sha256.unwrap(),
                     );
                 }
             }

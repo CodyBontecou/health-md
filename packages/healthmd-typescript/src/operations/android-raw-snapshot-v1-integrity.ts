@@ -64,9 +64,10 @@ function logicalHeader(header: JsonObject): JsonObject {
 }
 
 async function writeLogicalItem(kind: 'header' | 'record' | 'issue', value: JsonObject,
-  sink: ByteSink, options: JsonParseOptions): Promise<void> {
+  sink: ByteSink, options: JsonParseOptions, nativeReceiver = false): Promise<void> {
   await sink.write(Uint8Array.from(kind + '\0', character => character.charCodeAt(0)));
-  await writeAndroidRawSnapshotV1Json(value, sink, options.yieldToHost);
+  const write = nativeReceiver && kind === 'header' ? losslessJson.writeCanonical : writeAndroidRawSnapshotV1Json;
+  await write(value, sink, options.yieldToHost);
   await sink.write(Uint8Array.of(10));
 }
 
@@ -137,9 +138,11 @@ export async function writeAndroidRawSnapshotV1ManifestPreimage(manifest: Uint8A
   return writeManifestPreimage(await readObject(manifest, options), sink, options);
 }
 
-async function writeManifestPreimage(value: JsonObject, sink: ByteSink, options: JsonParseOptions): Promise<void> {
+async function writeManifestPreimage(value: JsonObject, sink: ByteSink, options: JsonParseOptions,
+  nativeReceiver = false): Promise<void> {
   const entries = value.entries.filter(entry => entry.key !== 'manifestChecksumSha256' && entry.key !== 'artifactChecksumSha256');
-  await writeAndroidRawSnapshotV1Json({ ...value, entries }, sink, options.yieldToHost);
+  const write = nativeReceiver ? losslessJson.writeCanonical : writeAndroidRawSnapshotV1Json;
+  await write({ ...value, entries }, sink, options.yieldToHost);
 }
 
 function stringField(value: JsonObject, key: string): string | undefined {
@@ -222,8 +225,15 @@ type SnapshotFormat = 'JSON' | 'NDJSON';
 type FrameKind = 'header' | 'record' | 'issue' | 'manifest';
 type ReadFrames = (artifact: ByteSink, accept: (kind: FrameKind, value: JsonObject) => Promise<void>) => Promise<void>;
 
+function hasEnvelopeKeys(object: JsonObject, keys: readonly string[], nativeReceiver: boolean): boolean {
+  if (nativeReceiver) {
+    return hasFields(object, keys) && object.entries.every(entry => keys.includes(entry.key));
+  }
+  return object.entries.length === keys.length;
+}
+
 async function readJsonDocument(chunks: ItemStream, artifact: ByteSink, options: JsonParseOptions,
-  accept: Parameters<ReadFrames>[1]): Promise<void> {
+  accept: Parameters<ReadFrames>[1], nativeReceiver: boolean): Promise<void> {
   let buffer = new Uint8Array(Math.min(4096, options.maximumBytes));
   let used = 0;
   for await (const chunk of chunks) {
@@ -245,7 +255,7 @@ async function readJsonDocument(chunks: ItemStream, artifact: ByteSink, options:
   const records = getField(root, 'records');
   const issues = getField(root, 'issues');
   const manifest = getField(root, 'manifest');
-  if (root.entries.length !== 4 || header?.kind !== 'object' || records?.kind !== 'array' ||
+  if (!hasEnvelopeKeys(root, ['header', 'records', 'issues', 'manifest'], nativeReceiver) || header?.kind !== 'object' || records?.kind !== 'array' ||
       issues?.kind !== 'array' || manifest?.kind !== 'object') {
     throw Error('android_raw_snapshot_v1_json_framing');
   }
@@ -262,7 +272,7 @@ async function readJsonDocument(chunks: ItemStream, artifact: ByteSink, options:
 }
 
 async function readNdjsonDocument(chunks: ItemStream, artifact: ByteSink, options: JsonParseOptions,
-  accept: Parameters<ReadFrames>[1]): Promise<void> {
+  accept: Parameters<ReadFrames>[1], nativeReceiver: boolean): Promise<void> {
   await readNdjsonLines(chunks, options.maximumBytes, artifact, async line => {
     if (line.length === 0) throw Error('android_raw_snapshot_v1_ndjson_framing');
     const envelope = await readObject(line, options);
@@ -271,7 +281,9 @@ async function readNdjsonDocument(chunks: ItemStream, artifact: ByteSink, option
       throw Error('android_raw_snapshot_v1_ndjson_framing');
     }
     const value = getField(envelope, kind);
-    if (envelope.entries.length !== 2 || value?.kind !== 'object') throw Error('android_raw_snapshot_v1_ndjson_framing');
+    if (!hasEnvelopeKeys(envelope, ['kind', kind], nativeReceiver) || value?.kind !== 'object') {
+      throw Error('android_raw_snapshot_v1_ndjson_framing');
+    }
     await accept(kind, value);
   });
 }
@@ -381,12 +393,13 @@ function checkBoundHeader(header: JsonObject, request: JsonObject, binding: Andr
 
 /**
  * Verify bounded NDJSON framing and checksums before handing an artifact to a receiver.
- * Provider/schema semantics and durable transfer authorization are separate native gates.
+ * A receiver binding requires the physical digest from the transfer manifest and applies
+ * the incumbent receiver's envelope and checksum rules. The native host retains transfer authority.
  */
 export async function verifyAndroidRawSnapshotV1Ndjson(chunks: ItemStream, sha256: ShadowSha256Port,
   options: JsonParseOptions, expectedArtifactSha256?: string,
   binding?: AndroidRawSnapshotV1Binding): Promise<{ readonly artifactSha256: string; readonly logicalSha256: string }> {
-  return verifySnapshot('NDJSON', (artifact, accept) => readNdjsonDocument(chunks, artifact, options, accept),
+  return verifySnapshot('NDJSON', (artifact, accept) => readNdjsonDocument(chunks, artifact, options, accept, binding !== undefined),
     sha256, options, expectedArtifactSha256, binding);
 }
 
@@ -394,7 +407,7 @@ export async function verifyAndroidRawSnapshotV1Ndjson(chunks: ItemStream, sha25
 export async function verifyAndroidRawSnapshotV1Json(chunks: ItemStream, sha256: ShadowSha256Port,
   options: JsonParseOptions, expectedArtifactSha256?: string,
   binding?: AndroidRawSnapshotV1Binding): Promise<{ readonly artifactSha256: string; readonly logicalSha256: string }> {
-  return verifySnapshot('JSON', (artifact, accept) => readJsonDocument(chunks, artifact, options, accept),
+  return verifySnapshot('JSON', (artifact, accept) => readJsonDocument(chunks, artifact, options, accept, binding !== undefined),
     sha256, options, expectedArtifactSha256, binding);
 }
 
@@ -403,7 +416,9 @@ async function verifySnapshot(format: SnapshotFormat, readFrames: ReadFrames, sh
   if (!Number.isSafeInteger(options.maximumBytes) || options.maximumBytes < 2 || options.maximumBytes > 67_108_864) {
     throw Error('android_raw_snapshot_v1_invalid_limit');
   }
-  if (expectedArtifactSha256 !== undefined && !isDigest(expectedArtifactSha256)) {
+  const nativeReceiver = binding !== undefined;
+  if ((nativeReceiver && expectedArtifactSha256 === undefined) ||
+      (expectedArtifactSha256 !== undefined && !isDigest(expectedArtifactSha256))) {
     throw Error('android_raw_snapshot_v1_artifact_checksum');
   }
   const [{ logicalSha256, embedded }, artifactSha256] = await digest(sha256, async artifact => {
@@ -423,10 +438,10 @@ async function verifySnapshot(format: SnapshotFormat, readFrames: ReadFrames, sh
             throw Error('android_raw_snapshot_v1_header');
           }
           if (binding) checkBoundHeader(value, request, binding);
-          await writeLogicalItem('header', logicalHeader(value), logical, options);
+          await writeLogicalItem('header', logicalHeader(value), logical, options, nativeReceiver);
         } else if (snapshotId === undefined) {
           throw Error('android_raw_snapshot_v1_ndjson_framing');
-        } else if (kind === 'record' && issueCount === 0n) {
+        } else if (kind === 'record' && (nativeReceiver || issueCount === 0n)) {
           const wire = stringField(value, 'wireType');
           if (!wire || wire.length > 256 || !validRecordMetadata(value)) {
             throw Error('android_raw_snapshot_v1_record');
@@ -473,16 +488,19 @@ async function verifySnapshot(format: SnapshotFormat, readFrames: ReadFrames, sh
     checkWireCounts(final, observed);
     checkTypeReports(final, observed, selectedWireTypes);
     const manifest = final;
-    const [, manifestSha256] = await digest(sha256, sink => writeManifestPreimage(manifest, sink, options));
+    const [, manifestSha256] = await digest(sha256, sink => writeManifestPreimage(manifest, sink, options, nativeReceiver));
     if (manifestSha256 !== stringField(manifest, 'manifestChecksumSha256')) throw Error('android_raw_snapshot_v1_manifest_checksum');
-    const embedded = getField(final, 'artifactChecksumSha256');
-    if (embedded?.kind !== 'null' && (embedded?.kind !== 'string' || !isDigest(embedded.value))) {
+    const field = getField(final, 'artifactChecksumSha256');
+    if (field === undefined || (!nativeReceiver && field.kind !== 'null' &&
+        (field.kind !== 'string' || !isDigest(field.value)))) {
       throw Error('android_raw_snapshot_v1_artifact_checksum');
     }
+    // The native receiver binds the physical digest in its transfer manifest.
+    const embedded = !nativeReceiver && field.kind === 'string' ? field.value : undefined;
     return { logicalSha256, embedded };
   });
   if ((expectedArtifactSha256 !== undefined && artifactSha256 !== expectedArtifactSha256) ||
-      (embedded.kind === 'string' && artifactSha256 !== embedded.value)) {
+      (embedded !== undefined && artifactSha256 !== embedded)) {
     throw Error('android_raw_snapshot_v1_artifact_checksum');
   }
   return { artifactSha256, logicalSha256 };
