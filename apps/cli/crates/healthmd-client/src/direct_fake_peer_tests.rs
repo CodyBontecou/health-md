@@ -141,6 +141,8 @@ fn memory_client(
         display_name: "Hermetic test CLI".into(),
         trust_store: TrustStore::new(credentials),
         android_runner: None,
+        #[cfg(unix)]
+        native_scoped_note_runner: None,
         legacy_recovery_runner: None,
         #[cfg(all(windows, target_arch = "x86_64"))]
         windows_kotlin_raw_comparison: None,
@@ -3144,7 +3146,7 @@ async fn public_android_file_export_negotiates_and_returns_a_truthful_missing_no
     use crate::test_support::NoteCase;
     Box::pin(check_android_scoped_note_precommit(
         NoteCase::SkipMissing,
-        None,
+        ScopedNoteTestRoute::Native,
         false,
     ))
     .await;
@@ -3165,17 +3167,49 @@ async fn synthetic_installed_android_scoped_note_precommit_and_skip_replay() {
     ] {
         Box::pin(check_android_scoped_note_precommit(
             case,
-            Some(private_direct_test_runner),
+            ScopedNoteTestRoute::Private,
             refuse,
         ))
         .await;
     }
 }
 
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires an immutable installed TypeScript preview and a synthetic Android peer"]
+async fn synthetic_native_android_scoped_note_verifies_comparison_and_native_fallback() {
+    use crate::test_support::NoteCase;
+
+    for (case, crossed) in [
+        (NoteCase::SkipMissing, false),
+        (NoteCase::CreateMissing, false),
+        (NoteCase::Existing, false),
+        (NoteCase::CreateMissing, true),
+    ] {
+        Box::pin(check_android_scoped_note_precommit(
+            case,
+            ScopedNoteTestRoute::NativeCompared { crossed },
+            false,
+        ))
+        .await;
+    }
+}
+
+#[derive(Clone, Copy)]
+enum ScopedNoteTestRoute {
+    Native,
+    #[cfg(unix)]
+    Private,
+    #[cfg(unix)]
+    NativeCompared {
+        crossed: bool,
+    },
+}
+
 #[allow(clippy::too_many_lines)]
 async fn check_android_scoped_note_precommit(
     case: crate::test_support::NoteCase,
-    runner: Option<fn() -> PrivateAndroidRunner>,
+    route: ScopedNoteTestRoute,
     exercise_refusal: bool,
 ) {
     use super::android_runner::{
@@ -3187,7 +3221,17 @@ async fn check_android_scoped_note_precommit(
     use healthmd_protocol::{notes::ScopedDailyNotePolicy, transfer::sha256_hex};
     use std::cell::Cell;
     const NOTE: &str = "Daily/2026-07-23.md";
-    let private = runner.is_some();
+    #[cfg(unix)]
+    let (private, native_comparison, cross_native) = match route {
+        ScopedNoteTestRoute::Native => (false, false, false),
+        ScopedNoteTestRoute::Private => (true, false, false),
+        ScopedNoteTestRoute::NativeCompared { crossed } => (false, true, crossed),
+    };
+    #[cfg(not(unix))]
+    let (private, native_comparison, cross_native) = match route {
+        ScopedNoteTestRoute::Native => (false, false, false),
+    };
+    let observes = private || native_comparison;
     let skipped = case == NoteCase::SkipMissing;
     let temporary = TempDir::new().unwrap();
     let credentials = MemoryCredentials::default();
@@ -3333,10 +3377,16 @@ async fn check_android_scoped_note_precommit(
         .take(1 + usize::from(exercise_refusal))
     {
         let client = test_client_with_credentials(&temporary, credentials.clone());
-        let client = if let Some(runner) = runner {
-            client.with_private_android_runner(runner())
-        } else {
-            client
+        let client = match route {
+            ScopedNoteTestRoute::Native => client,
+            #[cfg(unix)]
+            ScopedNoteTestRoute::Private => {
+                client.with_private_android_runner(private_direct_test_runner())
+            }
+            #[cfg(unix)]
+            ScopedNoteTestRoute::NativeCompared { .. } => {
+                client.with_native_android_scoped_note_comparison(private_direct_test_runner())
+            }
         };
         assert_eq!(client.identity.installation_id, owner);
         let retry = retained.is_some();
@@ -3347,7 +3397,7 @@ async fn check_android_scoped_note_precommit(
         let probe = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
         let port = probe.local_addr().unwrap().port();
         drop(probe);
-        let limit = Duration::from_secs(if private { 20 } else { 5 });
+        let limit = Duration::from_secs(if observes { 20 } else { 5 });
         let export = Box::pin(async {
             if retry {
                 client
@@ -3440,7 +3490,7 @@ async fn check_android_scoped_note_precommit(
                 ack.response_sha256.as_deref(),
                 Some(published.sha256.as_str())
             );
-            if private {
+            if observes {
                 let installed = (!skipped).then(|| fs::symlink_metadata(&note).unwrap());
                 channel.send_v2(&finalize).await.unwrap();
                 assert_eq!(
@@ -3474,7 +3524,7 @@ async fn check_android_scoped_note_precommit(
             .expect("bounded synthetic scoped-note transfer")
         });
         let measured = async {
-            let result = if refuse {
+            let result = if refuse || cross_native {
                 SYNTHETIC_CROSSED_SCOPED_STAGE
                     .scope(Cell::new(true), async {
                         let result = journey.await;
@@ -3488,7 +3538,7 @@ async fn check_android_scoped_note_precommit(
             let compared = private && !skipped && !refuse;
             assert_eq!(
                 SYNTHETIC_ACCEPTED_SCOPED_STAGES.with(Cell::get),
-                usize::from(compared)
+                usize::from(compared || native_comparison && !skipped && !cross_native)
             );
             assert_eq!(
                 SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS.with(Cell::get),

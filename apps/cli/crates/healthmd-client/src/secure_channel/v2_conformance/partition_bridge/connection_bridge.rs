@@ -1301,7 +1301,7 @@ async fn qualify_encrypted_scoped_note(
         Journey::ReconnectWithIncumbent
     } else {
         let preview = runner_installation(&node)
-            .replay_synthetic_scoped_note_plan(
+            .compare_scoped_note_plan(
                 inject_sections,
                 &input,
                 tokio::time::Instant::now() + Duration::from_secs(15),

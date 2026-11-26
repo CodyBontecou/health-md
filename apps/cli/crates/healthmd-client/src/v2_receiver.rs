@@ -129,6 +129,17 @@ pub(crate) trait GeneratedCommitComparison: Send {
 }
 
 #[cfg(any(test, feature = "private-android-typescript"))]
+pub(crate) enum GeneratedComparisonMode {
+    Require {
+        scoped: bool,
+    },
+    #[cfg(unix)]
+    ObserveScoped {
+        deadline: tokio::time::Instant,
+    },
+}
+
+#[cfg(any(test, feature = "private-android-typescript"))]
 fn generated_commit_facts(
     plan: &CommitPlan,
     current: Option<&str>,
@@ -1070,7 +1081,7 @@ impl V2ArtifactReceiver {
     pub(crate) async fn finalize_with_generated_comparison(
         &mut self,
         finalize: &TransferFinalize,
-        compare_scoped: bool,
+        mode: GeneratedComparisonMode,
         comparison: &mut impl GeneratedCommitComparison,
     ) -> Result<(TransferFinalAcknowledgement, Option<Value>), ClientError> {
         let mut journal = self.begin_finalization(finalize)?;
@@ -1091,25 +1102,65 @@ impl V2ArtifactReceiver {
                 prepared.current.as_deref(),
                 prepared.action,
             );
-            let scoped =
-                if compare_scoped && prepared.action == GeneratedFileCommitAction::InstallStage {
-                    self.scoped_stage_comparison(&destination, manifest, &prepared)?
-                } else {
-                    None
-                };
-            comparison.compare(facts.clone(), scoped).await?;
-            self.ensure_before_deadline()?;
-            self.verify_generated_stage(&prepared.stage, &prepared.plan)?;
-            if destination.current_digest(&prepared.plan.relative_path)? != prepared.current {
-                return Err(invalid("generated destination changed before commit"));
+            let installs_scoped_note = prepared.action == GeneratedFileCommitAction::InstallStage
+                && manifest.scoped_note_policy.is_some();
+            let recheck_stage = match mode {
+                GeneratedComparisonMode::Require { scoped } => {
+                    let scoped = if scoped && installs_scoped_note {
+                        self.scoped_stage_comparison(&destination, manifest, &prepared)?
+                    } else {
+                        None
+                    };
+                    comparison.compare(facts.clone(), scoped).await?;
+                    true
+                }
+                #[cfg(unix)]
+                GeneratedComparisonMode::ObserveScoped { deadline } => {
+                    if installs_scoped_note && tokio::time::Instant::now() < deadline {
+                        if let Ok(Some(scoped)) =
+                            self.scoped_stage_comparison(&destination, manifest, &prepared)
+                        {
+                            let _ = comparison.compare(facts.clone(), Some(scoped)).await;
+                        }
+                        true
+                    } else {
+                        false
+                    }
+                }
+            };
+            if recheck_stage {
+                self.ensure_before_deadline()?;
+                self.verify_generated_stage(&prepared.stage, &prepared.plan)?;
+                if matches!(mode, GeneratedComparisonMode::Require { .. })
+                    && destination.current_digest(&prepared.plan.relative_path)? != prepared.current
+                {
+                    return Err(invalid("generated destination changed before commit"));
+                }
+                self.ensure_before_deadline()?;
             }
-            self.ensure_before_deadline()?;
             self.commit_generated_file(&mut journal, &destination, prepared, |_, _, _| {})?;
-            rows.push(facts);
+            if matches!(mode, GeneratedComparisonMode::Require { .. }) {
+                rows.push(facts);
+            }
         }
         let receipt = self.publish_generated_files(&journal, &destination)?;
         let acknowledgement = self.finish_finalization(finalize, journal, &receipt)?;
-        Ok((acknowledgement, self.generated_commit_observations(rows)?))
+        let observations = if matches!(mode, GeneratedComparisonMode::Require { .. }) {
+            self.generated_commit_observations(rows)?
+        } else {
+            None
+        };
+        Ok((acknowledgement, observations))
+    }
+
+    #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+    pub(crate) fn has_scoped_note_manifest(&self) -> bool {
+        self.journal.as_ref().is_some_and(|journal| {
+            journal
+                .manifests
+                .values()
+                .any(|manifest| manifest.scoped_note_policy.is_some())
+        })
     }
 
     #[cfg(any(test, feature = "private-android-typescript"))]

@@ -315,8 +315,8 @@ impl PrivateAndroidRunner {
         .map_err(|_| ClientError::TimedOut)?
     }
 
-    #[cfg(all(unix, test))]
-    pub(crate) async fn replay_synthetic_scoped_note_plan(
+    #[cfg(unix)]
+    pub(crate) async fn compare_scoped_note_plan(
         &self,
         inject_sections: bool,
         plan: &Value,
@@ -962,6 +962,49 @@ struct RunnerIo {
     output: BufReader<ChildStdout>,
 }
 
+#[cfg(unix)]
+pub(super) struct NativeScopedNoteComparison<'a> {
+    pub(super) runner: &'a PrivateAndroidRunner,
+    pub(super) deadline: Instant,
+}
+
+#[cfg(unix)]
+impl crate::v2_receiver::GeneratedCommitComparison for NativeScopedNoteComparison<'_> {
+    async fn compare(
+        &mut self,
+        facts: Value,
+        scoped: Option<crate::v2_receiver::ScopedStageComparison>,
+    ) -> Result<(), ClientError> {
+        let scoped = scoped.ok_or(ClientError::UnexpectedMessage)?;
+        let plan = scoped.plan;
+        #[cfg(test)]
+        let plan = cross_synthetic_scoped_stage(plan, scoped.inject_sections);
+        let result = self
+            .runner
+            .compare_scoped_note_plan(scoped.inject_sections, &plan, self.deadline)
+            .await?;
+        if result != json!({"stageBytes": scoped.bytes, "stageSha256": facts["afterSha256"]}) {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        #[cfg(test)]
+        let _ =
+            SYNTHETIC_ACCEPTED_SCOPED_STAGES.try_with(|accepted| accepted.set(accepted.get() + 1));
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+fn cross_synthetic_scoped_stage(mut plan: Value, inject_sections: bool) -> Value {
+    if SYNTHETIC_CROSSED_SCOPED_STAGE
+        .try_with(|cross| cross.replace(false))
+        .unwrap_or(false)
+    {
+        assert!(inject_sections);
+        plan["preamble"] = json!("Synthetic crossed preamble\n");
+    }
+    plan
+}
+
 fn encode_scoped_note_plan(
     inject_sections: bool,
     plan: &Value,
@@ -1008,17 +1051,7 @@ impl crate::v2_receiver::GeneratedCommitComparison for RunnerIo {
         if let Some(scoped) = scoped {
             let plan = scoped.plan;
             #[cfg(test)]
-            let plan = if SYNTHETIC_CROSSED_SCOPED_STAGE
-                .try_with(|cross| cross.replace(false))
-                .unwrap_or(false)
-            {
-                assert!(scoped.inject_sections);
-                let mut plan = plan;
-                plan["preamble"] = json!("Synthetic crossed preamble\n");
-                plan
-            } else {
-                plan
-            };
+            let plan = cross_synthetic_scoped_stage(plan, scoped.inject_sections);
             let (header, plan) = encode_scoped_note_plan(scoped.inject_sections, &plan)?;
             expected["stageBytes"] = json!(scoped.bytes);
             expected["stageSha256"] = facts["afterSha256"].clone();
@@ -1726,7 +1759,13 @@ impl RunnerTransfer<'_> {
             };
             let (ack, facts) = if compare_generated {
                 self.receiver
-                    .finalize_with_generated_comparison(&finalize, compare_scoped, io)
+                    .finalize_with_generated_comparison(
+                        &finalize,
+                        crate::v2_receiver::GeneratedComparisonMode::Require {
+                            scoped: compare_scoped,
+                        },
+                        io,
+                    )
                     .await?
             } else {
                 self.receiver.finalize_for_runner(&finalize)?

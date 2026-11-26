@@ -271,15 +271,20 @@ impl<'a> AndroidTransferReceiver<'a> {
     pub(super) async fn finalize_with_generated_comparison(
         &mut self,
         finalize: &v2::TransferFinalize,
-        compare_scoped: bool,
+        mode: crate::v2_receiver::GeneratedComparisonMode,
         comparison: &mut impl crate::v2_receiver::GeneratedCommitComparison,
     ) -> Result<(v2::TransferFinalAcknowledgement, Option<serde_json::Value>), ClientError> {
         let result = self
             .receiver
-            .finalize_with_generated_comparison(finalize, compare_scoped, comparison)
+            .finalize_with_generated_comparison(finalize, mode, comparison)
             .await?;
         self.note_final_acknowledgement()?;
         Ok(result)
+    }
+
+    #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+    pub(super) fn has_scoped_note_manifest(&self) -> bool {
+        self.receiver.has_scoped_note_manifest()
     }
 
     fn finalize<T>(

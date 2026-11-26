@@ -3176,7 +3176,7 @@ mod tests {
         for case in cases {
             #[cfg(unix)]
             let result = runner
-                .replay_synthetic_scoped_note_plan(
+                .compare_scoped_note_plan(
                     case["injectSections"].as_bool().unwrap(),
                     &case["request"],
                     Instant::now() + Duration::from_secs(25),

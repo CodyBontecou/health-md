@@ -355,6 +355,8 @@ pub struct DirectClient<C = OsCredentialStore> {
     trust_store: TrustStore<C>,
     #[cfg(any(test, feature = "private-android-typescript"))]
     android_runner: Option<PrivateAndroidRunner>,
+    #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+    native_scoped_note_runner: Option<PrivateAndroidRunner>,
     #[cfg(any(test, feature = "private-android-typescript"))]
     legacy_recovery_runner: Option<PrivateAndroidRunner>,
     #[cfg(all(
@@ -485,6 +487,8 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             trust_store: TrustStore::new(credentials),
             #[cfg(any(test, feature = "private-android-typescript"))]
             android_runner: None,
+            #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+            native_scoped_note_runner: None,
             #[cfg(any(test, feature = "private-android-typescript"))]
             legacy_recovery_runner: None,
             #[cfg(all(
@@ -528,6 +532,19 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
     #[must_use]
     pub fn with_private_android_runner(mut self, runner: PrivateAndroidRunner) -> Self {
         self.android_runner = Some(runner);
+        self
+    }
+
+    /// Compare scoped-note stage bytes during the native Android transfer.
+    /// The observer has a bounded deadline and cannot approve or veto the native write.
+    #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_native_android_scoped_note_comparison(
+        mut self,
+        runner: PrivateAndroidRunner,
+    ) -> Self {
+        self.native_scoped_note_runner = Some(runner);
         self
     }
 
@@ -2701,7 +2718,39 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     )
                     .await;
             }
-            match receiver.apply(payload)? {
+            #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+            let now = Instant::now();
+            #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+            let action = if let Some(runner) = &self.native_scoped_note_runner
+                && let crate::secure_channel::V2SecurePayload::Message(envelope) = &payload
+                && let v2::Message::TransferFinalize(finalize) = &envelope.message
+                && receiver.has_scoped_note_manifest()
+                && let Some(native_margin) = deadline.checked_sub(Duration::from_secs(2))
+                && now < native_margin
+            {
+                let comparison_deadline = native_margin.min(now + Duration::from_secs(5));
+                let mut comparison = android_runner::NativeScopedNoteComparison {
+                    runner,
+                    deadline: comparison_deadline,
+                };
+                let (acknowledgement, _) = receiver
+                    .finalize_with_generated_comparison(
+                        finalize,
+                        crate::v2_receiver::GeneratedComparisonMode::ObserveScoped {
+                            deadline: comparison_deadline,
+                        },
+                        &mut comparison,
+                    )
+                    .await?;
+                AndroidTransferAction::Reply(v2::Message::TransferFinalAcknowledgement(
+                    acknowledgement,
+                ))
+            } else {
+                receiver.apply(payload)?
+            };
+            #[cfg(not(all(unix, any(test, feature = "private-android-typescript"))))]
+            let action = receiver.apply(payload)?;
+            match action {
                 AndroidTransferAction::Continue => {}
                 AndroidTransferAction::Reply(message) => {
                     channel.send_v2(&v2::Envelope::new(message)).await?;
