@@ -1,3 +1,4 @@
+import { encodeDirectV1ExportRequest } from "../../protocol/direct-v1-export-request.js";
 import { encodeUtf8 } from "../../encoding/utf8.js";
 import {
   buildDirectV1ExtractInvocation, buildDirectV1GeneratedInvocation, buildDirectV1RawInvocation,
@@ -59,6 +60,13 @@ async function digest(value: unknown, hash: Hash) {
   return { bytes: bytes.length, sha256: await hash(bytes) };
 }
 
+async function appleRequestDigest(value: unknown, hash: Hash, yieldToHost: () => Promise<void>) {
+  const body = encodeUtf8(serializeDesktopJson(value));
+  requireFrame(body !== undefined);
+  const { fingerprint } = await encodeDirectV1ExportRequest(body, hash, yieldToHost);
+  return { bytes: body.length, sha256: fingerprint };
+}
+
 /** Rebuild one native-admitted export request and return only its comparison metadata. */
 export async function replayDirectExportInvocation(initial: unknown, hash: Hash, yieldToHost: () => Promise<void>) {
   const frame = object(initial);
@@ -87,15 +95,15 @@ export async function replayDirectExportInvocation(initial: unknown, hash: Hash,
   if (mode === "generated") {
     requireFrame(shape(input, v1GeneratedInput, { profile: v1Profile }));
     const result = buildDirectV1GeneratedInvocation(input as Parameters<typeof buildDirectV1GeneratedInvocation>[0], owner);
-    return { request: await digest(result.request, hash), timeoutSeconds: result.timeoutSeconds };
+    return { request: await appleRequestDigest(result.request, hash, yieldToHost), timeoutSeconds: result.timeoutSeconds };
   }
   if (mode === "raw") {
     requireFrame(shape(input, v1RawInput));
     const result = buildDirectV1RawInvocation(input as Parameters<typeof buildDirectV1RawInvocation>[0], owner);
-    return { request: await digest(result.request, hash), timeoutSeconds: result.timeoutSeconds };
+    return { request: await appleRequestDigest(result.request, hash, yieldToHost), timeoutSeconds: result.timeoutSeconds };
   }
   requireFrame(shape(input, commonInput));
   const result = buildDirectV1ExtractInvocation(input as Parameters<typeof buildDirectV1ExtractInvocation>[0], owner);
-  return { request: await digest(result.request, hash), projection: await digest(result.projectionPointers, hash),
+  return { request: await appleRequestDigest(result.request, hash, yieldToHost), projection: await digest(result.projectionPointers, hash),
     timeoutSeconds: result.timeoutSeconds };
 }

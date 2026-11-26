@@ -238,3 +238,179 @@ fn synthetic_direct_v1_transfer_negotiation_oracle() {
         serde_json::to_writer(output, &cases).unwrap();
     }
 }
+
+#[test]
+fn synthetic_direct_v1_export_request_wire_oracle() {
+    use healthmd_protocol::MAXIMUM_PACKET_BYTES;
+    use serde_json::{Value, json};
+
+    let canonical = canonical_json(&request()).unwrap();
+    let reference: Value = serde_json::from_slice(&canonical).unwrap();
+    let mut cases = Vec::new();
+    let mut record = |label: &str, bytes: Vec<u8>, admitted: bool| {
+        let mut envelope = br#"{"exportRequest":{"_0":"#.to_vec();
+        envelope.extend_from_slice(&bytes);
+        envelope.extend_from_slice(b"}}");
+        let result = apple_v1_request_fingerprint(&bytes)
+            .ok()
+            .and_then(|fingerprint| {
+                let wire = canonicalize_apple_v1_message(&envelope).ok()?;
+                (wire == envelope)
+                    .then(|| json!({"fingerprint": fingerprint, "wire": STANDARD.encode(wire)}))
+            });
+        assert_eq!(result.is_some(), admitted, "{label}");
+        cases.push(json!({"name":label,"body":STANDARD.encode(bytes),"expected":result}));
+    };
+
+    record("swift-projection", canonical.clone(), true);
+    let mut raw = reference.clone();
+    raw.as_object_mut().unwrap().remove("canonicalSelection");
+    raw["dateSelection"] = json!({"allAvailable":{}});
+    raw["rawProfile"] = json!("canonical_source_records_v1");
+    record("native-source-archive", canonical_json(&raw).unwrap(), true);
+    let mut files = raw.clone();
+    files.as_object_mut().unwrap().remove("rawProfile");
+    files["responseMode"] = json!("write_files");
+    files["settingsPolicy"] = json!("current_iphone_settings");
+    files["destination"] = json!({"rootPath":"/synthetic/🧪/line\n\u{2028}/quote\""});
+    record(
+        "device-settings-file-and-unicode",
+        canonical_json(&files).unwrap(),
+        true,
+    );
+    files["settingsPolicy"] = json!("profile");
+    files["profileReference"] = json!({"profileID":"fixture-lowercase-id","name":"β/β"});
+    record("named-profile", canonical_json(&files).unwrap(), true);
+    files["profileReference"]
+        .as_object_mut()
+        .unwrap()
+        .remove("name");
+    record("unnamed-profile", canonical_json(&files).unwrap(), true);
+    raw["createdAt"] = json!("0000-02-29T23:59:60Z");
+    raw["jobID"] = json!("ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF");
+    record(
+        "canonical-year-zero-leap-second",
+        canonical_json(&raw).unwrap(),
+        true,
+    );
+    let mut lossless = reference.clone();
+    lossless["canonicalSelection"]["detailLevel"] = json!("lossless");
+    lossless["canonicalSelection"]["fieldPointers"] = json!(["/one/~0a", "/two"]);
+    record(
+        "lossless-field-pointers",
+        canonical_json(&lossless).unwrap(),
+        true,
+    );
+    for (label, field, value) in [
+        ("wrong-version", "protocolVersion", json!(2)),
+        ("floating-version", "protocolVersion", json!(1.0)),
+        (
+            "lowercase-uuid",
+            "jobID",
+            json!("abcdefab-cdef-4abc-8def-abcdefabcdef"),
+        ),
+        (
+            "bare-uuid",
+            "jobID",
+            json!("abcdefabcdef4abc8defabcdefabcdef"),
+        ),
+        (
+            "utc-offset",
+            "createdAt",
+            json!("2023-11-14T22:13:20+00:00"),
+        ),
+        (
+            "fractional-date",
+            "createdAt",
+            json!("2023-11-14T22:13:20.123Z"),
+        ),
+        (
+            "invalid-calendar",
+            "createdAt",
+            json!("2026-02-29T00:00:00Z"),
+        ),
+        ("null-destination", "destination", Value::Null),
+        ("null-profile", "profileReference", Value::Null),
+        ("unknown-mode", "responseMode", json!("android_raw")),
+        ("wrong-mode-type", "responseMode", json!(false)),
+        ("android-id", "source_installation_id", json!("synthetic")),
+        ("unknown-top-level-field", "unknown", json!(0)),
+        (
+            "crossed-date-enum",
+            "dateSelection",
+            json!({"type":"all_available"}),
+        ),
+        (
+            "unknown-exact-field",
+            "dateSelection",
+            json!({"exact":{"start":"2026-07-01","end":"2026-07-07","unknown":true}}),
+        ),
+        (
+            "unknown-profile-field",
+            "profileReference",
+            json!({"profileID":"synthetic","unknown":true}),
+        ),
+        (
+            "null-profile-name",
+            "profileReference",
+            json!({"profileID":"synthetic","name":null}),
+        ),
+        (
+            "null-nested-array",
+            "canonicalSelection",
+            json!({"metricIDs":null}),
+        ),
+    ] {
+        let mut changed = reference.clone();
+        changed[field] = value;
+        record(label, canonical_json(&changed).unwrap(), false);
+    }
+    let mut changed = reference.clone();
+    changed.as_object_mut().unwrap().remove("settingsPolicy");
+    record(
+        "missing-required-policy",
+        canonical_json(&changed).unwrap(),
+        false,
+    );
+    for (label, bytes) in [
+        ("empty", vec![]),
+        ("invalid-utf8", vec![0xff]),
+        ("pretty", serde_json::to_vec_pretty(&reference).unwrap()),
+        (
+            "duplicate-key",
+            [br#"{"protocolVersion":1,"#.as_slice(), &canonical[1..]].concat(),
+        ),
+        (
+            "escaped-key",
+            String::from_utf8(canonical.clone())
+                .unwrap()
+                .replacen("createdAt", "created\\u0041t", 1)
+                .into_bytes(),
+        ),
+        ("trailing-newline", [canonical.as_slice(), b"\n"].concat()),
+    ] {
+        record(label, bytes, false);
+    }
+
+    // Body validation and complete control limits are independently observable.
+    let mut maximum = files;
+    let path_len = maximum["destination"]["rootPath"].as_str().unwrap().len();
+    maximum["destination"]["rootPath"] = json!("");
+    let empty_length = canonical_json(&maximum).unwrap().len();
+    let overhead = br#"{"exportRequest":{"_0":"#.len() + 2;
+    let capacity = MAXIMUM_PACKET_BYTES - overhead - empty_length;
+    assert!(capacity > path_len);
+    for excess in [0, 1] {
+        maximum["destination"]["rootPath"] = json!("x".repeat(capacity + excess));
+        let body = canonical_json(&maximum).unwrap();
+        assert!(apple_v1_request_fingerprint(&body).is_ok());
+        let wire = canonical_json(&json!({"exportRequest":{"_0":maximum}})).unwrap();
+        assert_eq!(wire.len(), MAXIMUM_PACKET_BYTES + excess);
+        assert_eq!(canonicalize_apple_v1_message(&wire).is_ok(), excess == 0);
+    }
+
+    if let Some(path) = std::env::var_os("HEALTHMD_TEST_DIRECT_V1_EXPORT_WIRE_ORACLE") {
+        let output = std::fs::File::create_new(path).unwrap();
+        serde_json::to_writer(output, &cases).unwrap();
+    }
+}
