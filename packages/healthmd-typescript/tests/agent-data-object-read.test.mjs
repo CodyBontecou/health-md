@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { openAgentDataObjectRead, scanAgentDataObjects } from '../dist/desktop/internal/agent-data-object-read.mjs';
 
@@ -8,6 +9,11 @@ const grant = { schema: 'healthmd.agent_data_grant', schema_version: 1, metrics:
 const daily = Buffer.from('{"schema":"healthmd.health_data","schema_version":18446744073709551615,"date":"2026-03-15","activity":{"steps":21}}');
 const invalid = { status: 'failure', reason: 'index_invalid' };
 const changed = { status: 'failure', reason: 'source_changed' };
+const ndjson = Buffer.from([
+  '{"kind":"header","header":{"schema":"healthmd.raw-snapshot","version":1,"snapshotId":"synthetic"}}',
+  '{"kind":"record","record":{"wireType":"synthetic-雪"}}',
+  '{"kind":"manifest","manifest":{"schema":"healthmd.raw-snapshot.manifest","version":1,"status":"COMPLETE","snapshotId":"synthetic","recordCount":1}}',
+].join('\r\n'));
 
 function remote(entries) {
   const items = new Map(entries);
@@ -85,6 +91,30 @@ test('object reads coalesce verification and clear cached bytes only after publi
   assert.deepEqual((await reader.readVerifiedArtifact(after.artifacts[0].capability)).bytes, altered);
   reader.close();
   assert.deepEqual(await reader.readVerifiedArtifact(after.artifacts[0].capability), invalid);
+});
+
+test('NDJSON discovery streams exact bytes, keeps line identity and skips oversized objects', async () => {
+  const { store, counts } = remote([['scope/exact.ndjson', { bytes: ndjson, revision: 1n }],
+    ['scope/oversized.ndjson', undefined]]);
+  const streams = [];
+  store.stream = async (key, size, read) => {
+    streams.push([key, size]);
+    async function* chunks() {
+      for (let at = 0; at < ndjson.length; at += 2) yield ndjson.subarray(at, at + 2);
+    }
+    return read(chunks());
+  };
+  let index;
+  const reader = await open(store, candidate => { index = candidate; });
+  try {
+    assert.deepEqual(streams, [['exact.ndjson', BigInt(ndjson.length)]]);
+    assert.equal(counts.get, 0);
+    assert.equal(index.invalid_artifact_count, 1);
+    const [artifact] = index.artifacts;
+    assert.equal(artifact.artifact_id, createHash('sha256').update(ndjson).digest('hex'));
+    assert.deepEqual(index.records[0].locator, { type: 'ndjson_line', line: 2 });
+    assert.deepEqual(index.records[0].metric_ids, ['healthmd.raw-snapshot#wire:synthetic-雪']);
+  } finally { reader.close(); }
 });
 
 test('malformed grant and listing drift refuse admission and close the object transport', async () => {

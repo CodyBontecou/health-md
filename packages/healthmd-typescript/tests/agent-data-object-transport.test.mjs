@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import test from 'node:test';
 import { openAgentDataObjectTransport, parseAgentDataObjectListPage } from '../dist/desktop/internal/agent-data-object-transport.mjs';
 
@@ -26,4 +27,29 @@ test('invalid TLS trust and retired signing authority fail before any request', 
   const store = openAgentDataObjectTransport(config);
   store.close();
   assert.throws(() => store.head('day.json'), { message: 'the object store request is invalid' });
+});
+
+test('a streamed GET verifies the listed byte count even when its consumer returns early', async t => {
+  const requests = [];
+  const server = createServer((req, res) => {
+    requests.push([req.method, req.url]);
+    if (req.url.endsWith('declared.ndjson')) res.setHeader('Content-Length', '4');
+    res.write('abc');
+    setImmediate(() => res.end('d'));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const store = openAgentDataObjectTransport({ ...config, url: 'http://127.0.0.1:' + server.address().port });
+  t.after(() => store.close());
+  const firstChunk = async body => {
+    for await (const chunk of body) return chunk[0];
+  };
+  assert.equal(await store.stream('exact.ndjson', 4n, firstChunk), 97);
+  const invalid = { message: 'the object store response was invalid' };
+  await assert.rejects(store.stream('short.ndjson', 5n, firstChunk), invalid);
+  await assert.rejects(store.stream('long.ndjson', 3n, firstChunk), invalid);
+  await assert.rejects(store.stream('declared.ndjson', 5n, firstChunk), invalid);
+  assert.throws(() => store.stream('too-large.ndjson', 67_108_865n, firstChunk), invalid);
+  assert.deepEqual(requests, ['exact', 'short', 'long', 'declared'].map(name =>
+    ['GET', '/synthetic-bucket/fixture/' + name + '.ndjson']));
 });

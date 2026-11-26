@@ -4,6 +4,7 @@ import { artifactFormat } from './agent-data-filesystem.mjs';
 import { openAgentDataExternalIndex } from './agent-data-external-cache.mjs';
 import { buildAgentDataExternalIndex, externalSourceFingerprint } from './agent-data-external-index.mjs';
 import { openAgentDataExternalRead } from './agent-data-external-read.mjs';
+import { indexAgentDataNdjson } from './agent-data-ndjson-stream.mjs';
 
 const maximumObjectBytes = 67_108_864n;
 const maximumChunkBytes = 1_048_576;
@@ -20,14 +21,23 @@ export async function scanAgentDataObjects(store) {
       if (format === 'unsupported') continue;
       if (Buffer.byteLength(relativePath) > 4096) throw Error('an Agent Data artifact key exceeds the supported bound');
       if (candidates.length >= 10_000) throw Error('the object store contains too many candidate objects');
-      candidates.push({
+      const candidate = {
         relativePath, format, byteCount: row.size, modifiedNanos: row.modifiedNanos,
         async read() {
           if (row.size > maximumObjectBytes) return;
           const bytes = await store.get(relativePath);
           if (BigInt(bytes.length) === row.size) return bytes;
         },
-      });
+      };
+      if (format === 'ndjson') {
+        candidate.indexNdjson = async () => {
+          if (row.size > maximumObjectBytes) return;
+          try {
+            return await store.stream(relativePath, row.size, body => indexAgentDataNdjson(relativePath, row.size, body));
+          } catch { return undefined; }
+        };
+      }
+      candidates.push(candidate);
     }
   }
   return externalSourceFingerprint(candidates, 'object-store');

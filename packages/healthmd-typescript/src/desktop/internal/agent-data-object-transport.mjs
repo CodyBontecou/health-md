@@ -53,7 +53,17 @@ function localLookup(_host, options, callback) {
   }
 }
 
-function exchange(endpoint, plan, ca, signal) {
+async function* checkedBody(response, length) {
+  let total = 0;
+  for await (const chunk of response) {
+    total += chunk.length;
+    if (total > maxBodyBytes || (length !== undefined && BigInt(total) > length)) throw Error(invalid);
+    yield chunk;
+  }
+  if (!response.complete || (length !== undefined && BigInt(total) !== length)) throw Error(invalid);
+}
+
+function exchange(endpoint, plan, ca, signal, sink) {
   const secure = endpoint.protocol === 'https';
   const request = secure ? requestHttps : requestHttp;
   const options = {
@@ -83,15 +93,20 @@ function exchange(endpoint, plan, ca, signal) {
           return;
         }
         if (length !== undefined && length > BigInt(maxBodyBytes)) throw Error(invalid);
-        const chunks = [];
-        let total = 0;
-        for await (const chunk of response) {
-          total += chunk.length;
-          if (total > maxBodyBytes) throw Error(invalid);
-          chunks.push(chunk);
+        if (sink && length !== undefined && length !== sink.size) throw Error(invalid);
+        const body = checkedBody(response, sink?.size ?? length);
+        if (sink) {
+          // Classification may finish at a foreign header. Keep ownership of the
+          // iterator here so the remaining response must still pass the byte check.
+          const input = { [Symbol.asyncIterator]: () => ({ next: () => body.next() }) };
+          const result = await sink.read(input);
+          for await (const _chunk of body) { /* drain any unneeded bytes */ }
+          resolve(result);
+          return;
         }
-        if (!response.complete || (length !== undefined && length !== BigInt(total))) throw Error(invalid);
-        resolve(Buffer.concat(chunks, total));
+        const chunks = [];
+        for await (const chunk of body) chunks.push(chunk);
+        resolve(Buffer.concat(chunks));
       } catch (error) {
         response.destroy();
         const message = [denied, missing].includes(error.message) ? error.message : invalid;
@@ -180,7 +195,7 @@ export function bindAgentDataObjectTransport(signer, extraCa) {
     throw error;
   }
   const lifetime = new AbortController();
-  const call = plan => exchange(signer.endpoint, plan, ca, lifetime.signal);
+  const call = (plan, sink) => exchange(signer.endpoint, plan, ca, lifetime.signal, sink);
   return Object.freeze({
     prefix: signer.prefix,
     async *listPages() {
@@ -198,6 +213,10 @@ export function bindAgentDataObjectTransport(signer, extraCa) {
     },
     head: key => call(signer.head(utcStamp(), key)),
     get: (key, range) => call(signer.get(utcStamp(), key, range)),
+    stream: (key, size, read) => {
+      if (typeof size !== 'bigint' || size < 0n || size > BigInt(maxBodyBytes)) throw Error(invalid);
+      return call(signer.get(utcStamp(), key), { size, read });
+    },
     close() { lifetime.abort(); signer.close(); },
   });
 }

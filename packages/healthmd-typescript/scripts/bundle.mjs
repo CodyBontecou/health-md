@@ -11,6 +11,7 @@ for (const file of ['private-direct-v2-runner.mjs', 'raw-snapshot-replay.mjs', '
   'direct-export-invocation-runner.mjs',
   'private-agent-data-import-main.mjs', 'private-agent-data-ingest-main.mjs', 'private-agent-data-filesystem-cli.mjs',
   'agent-data-import-filesystem.mjs', 'agent-data-directory-index.mjs', 'agent-data-directory-bytes.mjs',
+  'agent-data-ndjson-stream.mjs',
   'agent-data-directory-cache.mjs', 'agent-data-external-cache.mjs', 'agent-data-external-index.mjs',
   'agent-data-external-read.mjs', 'agent-data-object-read.mjs', 'agent-data-directory-read.mjs', 'agent-data-filesystem.mjs', 'agent-data-ingest-socket.mjs',
   'private-agent-data-ingest-serve-main.mjs', 'private-agent-data-sqlite-serve-main.mjs',
