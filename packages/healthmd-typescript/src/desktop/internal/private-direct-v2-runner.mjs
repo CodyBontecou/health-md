@@ -124,21 +124,17 @@ async function run() {
     }
     if (Object.hasOwn(initial, 'generatedScopedFrontmatter') || Object.hasOwn(initial, 'generatedScopedSections') ||
         Object.hasOwn(initial, 'generatedScopedNoteStream')) {
-      const { renderScopedNoteFrontmatter, renderScopedNoteSections } = await import('../../render/scoped-note-frontmatter.js');
+      const { readScopedNotePlan, scopedNoteStageDigest } = await import('./scoped-note-stream.mjs');
       let scoped;
       if (Object.hasOwn(initial, 'generatedScopedNoteStream')) {
-        const { readScopedNotePlan } = await import('./scoped-note-stream.mjs');
-        scoped = await readScopedNotePlan(initial.generatedScopedNoteStream, receive, frames);
+        scoped = await readScopedNotePlan(initial.generatedScopedNoteStream, receive);
+        if (!(await frames.next()).done) throw Error('unexpected scoped note trailing frame');
       } else if (Object.hasOwn(initial, 'generatedScopedSections')) {
         scoped = { kind: 'sections', plan: initial.generatedScopedSections };
       } else {
         scoped = { kind: 'frontmatter', plan: initial.generatedScopedFrontmatter };
       }
-      const rendered = scoped.kind === 'sections'
-        ? renderScopedNoteSections(scoped.plan) : renderScopedNoteFrontmatter(scoped.plan);
-      const stageBytes = Buffer.byteLength(rendered, 'utf8');
-      if (stageBytes > 8 * 1024 ** 2) throw Error('scoped note exceeds merge limit');
-      await writeFrame({ stageBytes, stageSha256: createHash('sha256').update(rendered).digest('hex') });
+      await writeFrame(scopedNoteStageDigest(scoped));
       return;
     }
     if (Object.hasOwn(initial, 'generatedFileStage')) {

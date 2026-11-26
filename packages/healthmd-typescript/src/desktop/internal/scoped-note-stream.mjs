@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
 import { decodePrivateBase64 } from './private-json-frames.mjs';
+import { renderScopedNoteFrontmatter, renderScopedNoteSections } from '../../render/scoped-note-frontmatter.js';
 
 // Two native 8 MiB inputs can expand during JSON escaping and block/section serialization.
 const maximumPlanBytes = 256 * 1024 ** 2;
 const chunkBytes = 64 * 1024;
 
-export async function readScopedNotePlan(header, receive, frames) {
+export async function readScopedNotePlan(header, receive) {
   if (header === null || typeof header !== 'object' || Array.isArray(header) ||
       Object.keys(header).length !== 3 ||
       !['frontmatter', 'sections'].includes(header.kind) ||
@@ -31,9 +32,16 @@ export async function readScopedNotePlan(header, receive, frames) {
   }
   const end = await receive();
   if (Object.keys(end).length !== 1 || end.end !== true ||
-      hash.digest('hex') !== header.sha256 || !(await frames.next()).done) {
+      hash.digest('hex') !== header.sha256) {
     throw Error('invalid scoped note plan end');
   }
   parts.push(decoder.decode());
   return { kind, plan: JSON.parse(parts.join('')) };
+}
+
+export function scopedNoteStageDigest({ kind, plan }) {
+  const rendered = kind === 'sections' ? renderScopedNoteSections(plan) : renderScopedNoteFrontmatter(plan);
+  const stageBytes = Buffer.byteLength(rendered, 'utf8');
+  if (stageBytes > 8 * 1024 ** 2) throw Error('scoped note exceeds merge limit');
+  return { stageBytes, stageSha256: createHash('sha256').update(rendered, 'utf8').digest('hex') };
 }

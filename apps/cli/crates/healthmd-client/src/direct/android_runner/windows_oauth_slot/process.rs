@@ -178,7 +178,53 @@ impl PrivateExportResultRunner {
         cancellation: &CancellationToken,
     ) -> Result<serde_json::Value, ClientError> {
         self.exchange(
-            vec![frame],
+            std::iter::once(frame),
+            false,
+            startup_deadline,
+            exchange_timeout,
+            cancellation,
+        )
+        .await
+    }
+
+    #[cfg(test)]
+    pub(crate) async fn replay_synthetic_scoped_note_plan(
+        &self,
+        inject_sections: bool,
+        plan: &Value,
+        startup_deadline: Instant,
+        exchange_timeout: Duration,
+        cancellation: &CancellationToken,
+    ) -> Result<Value, ClientError> {
+        const MAX_PLAN_BYTES: usize = 256 * 1024 * 1024;
+        let plan = serde_json::to_vec(plan).map_err(|_| ClientError::UnexpectedMessage)?;
+        if plan.len() > MAX_PLAN_BYTES {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        let kind = if inject_sections {
+            "sections"
+        } else {
+            "frontmatter"
+        };
+        let request = json!({"version":1,"role":"direct_scoped_note_stage","input":{
+            "kind":kind,"byteCount":plan.len(),"sha256":sha256_hex(&plan),
+        }});
+        let mut offset = 0;
+        let chunks = std::iter::from_fn(move || {
+            let end = (offset + 65_536).min(plan.len());
+            if offset == end {
+                return None;
+            }
+            let frame = json!({"chunk": STANDARD.encode(&plan[offset..end])});
+            offset = end;
+            Some(frame)
+        });
+        let frames = std::iter::once(request)
+            .chain(chunks)
+            .chain(std::iter::once(json!({"end":true})));
+        self.exchange(
+            frames,
+            true,
             startup_deadline,
             exchange_timeout,
             cancellation,
@@ -212,7 +258,13 @@ impl PrivateExportResultRunner {
         );
         frames.push(json!({"end":true}));
         let reply = self
-            .exchange(frames, startup_deadline, exchange_timeout, cancellation)
+            .exchange(
+                frames.into_iter(),
+                false,
+                startup_deadline,
+                exchange_timeout,
+                cancellation,
+            )
             .await?;
         let expected = json!({"rawSnapshot":{
             "artifactSha256":pin.sha256,
@@ -339,7 +391,8 @@ impl PrivateExportResultRunner {
 
     async fn exchange(
         &self,
-        frames: Vec<Value>,
+        frames: impl Iterator<Item = Value> + Send + 'static,
+        close_before_reply: bool,
         startup_deadline: Instant,
         exchange_timeout: std::time::Duration,
         cancellation: &CancellationToken,
@@ -356,9 +409,16 @@ impl PrivateExportResultRunner {
                 for frame in frames {
                     write_frame(&mut input, frame).await?;
                 }
-                let received: serde_json::Value = read_frame(&mut output).await?;
-                write_frame(&mut input, json!({"close":true})).await?;
-                drop(input);
+                let received: Value = if close_before_reply {
+                    write_frame(&mut input, json!({"close":true})).await?;
+                    drop(input);
+                    read_frame(&mut output).await?
+                } else {
+                    let received = read_frame(&mut output).await?;
+                    write_frame(&mut input, json!({"close":true})).await?;
+                    drop(input);
+                    received
+                };
                 let mut byte = [0];
                 let length = tokio::io::AsyncReadExt::read(&mut output, &mut byte)
                     .await

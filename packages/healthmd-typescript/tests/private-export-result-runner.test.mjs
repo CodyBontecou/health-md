@@ -20,6 +20,39 @@ function run(frames, permissions = true, executableEntry = entry) {
   ], { input: frames.map(frame => JSON.stringify(frame) + '\n').join(''), encoding: 'utf8', timeout: 10_000 });
 }
 
+test('protected offline scoped stage requires a valid close and EOF before returning a digest', () => {
+  const generated = '---\r\n---\r\n';
+  const existing = 'Personal 🌊 note.';
+  const bytes = Buffer.from(JSON.stringify({ kind: 'plain', existing, generated }));
+  const input = { kind: 'frontmatter', byteCount: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') };
+  const request = { version: 1, role: 'direct_scoped_note_stage', input };
+  const chunk = { chunk: bytes.toString('base64') };
+  const end = { end: true };
+  const close = { close: true };
+  const result = run([{ probe: 1 }, request, chunk, end, close]);
+  assert.ifError(result.error);
+  assert.equal(result.status, 0);
+  const [probe, reply, extra] = result.stdout.trim().split('\n').map(JSON.parse);
+  const expected = generated + '\n' + existing;
+  assert.equal(probe.version, 1);
+  assert.deepEqual(reply, {
+    stageBytes: Buffer.byteLength(expected), stageSha256: createHash('sha256').update(expected).digest('hex'),
+  });
+  assert.equal(extra, undefined);
+  for (const frames of [
+    [request, chunk, end],
+    [request, chunk, end, { close: false }],
+    [request, chunk, end, close, { close: true }],
+    [{ ...request, input: { ...input, sha256: '0'.repeat(64) } }, chunk, end, close],
+  ]) {
+    const refused = run([{ probe: 1 }, ...frames]);
+    assert.ifError(refused.error);
+    assert.equal(refused.status, 1);
+    assert.equal(refused.stderr, '');
+    assert.equal(refused.stdout.trim().split('\n').length, 1);
+  }
+});
+
 for (const [protocol, pin] of [
   [1, 'c0eacdc4ec286cc61e7841f550216633b301a552fb6629f8aba96bc408889dbd'],
   [2, '8a7d4a13770363e516cf3144ac6475a239adbdde44d4b58939ac4d65dede494e'],

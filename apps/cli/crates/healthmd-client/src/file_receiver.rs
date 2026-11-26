@@ -2715,29 +2715,55 @@ fn storage_error(error: io::Error) -> ClientError {
 
 #[cfg(test)]
 mod tests {
-    #[cfg(unix)]
+    #[cfg(any(unix, all(windows, target_arch = "x86_64")))]
     #[tokio::test]
-    #[ignore = "requires a pinned offline Node runtime, preview and native maximum-size oracle"]
+    #[ignore = "requires a pinned offline Unix preview or protected Windows slot and a native maximum-size oracle"]
     async fn synthetic_scoped_note_stream_matches_native_at_byte_limit() {
-        use crate::direct::{PrivateAndroidRunner, measure_test_pins};
+        use std::time::Duration;
         use tokio::time::Instant;
 
-        let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
-        let package =
-            PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
+        #[cfg(unix)]
+        let runner = {
+            use crate::direct::{PrivateAndroidRunner, measure_test_pins};
+            let node =
+                PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+            let package =
+                PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
+            let pins = measure_test_pins(&node, &package).unwrap();
+            PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap()
+        };
+        #[cfg(windows)]
+        let runner = {
+            use crate::direct::PrivateExportResultRunner;
+            let slot =
+                PathBuf::from(std::env::var_os("HEALTHMD_TEST_WINDOWS_GENERATED_SLOT").unwrap());
+            let archive = std::env::var("HEALTHMD_TEST_WINDOWS_GENERATED_ARCHIVE").unwrap();
+            let manifest = std::env::var("HEALTHMD_TEST_WINDOWS_GENERATED_MANIFEST").unwrap();
+            PrivateExportResultRunner::from_installed_slot(&slot, &archive, &manifest).unwrap()
+        };
         let oracle = PathBuf::from(std::env::var_os("HEALTHMD_SCOPED_MAXIMUM_ORACLE").unwrap());
-        let pins = measure_test_pins(&node, &package).unwrap();
-        let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
         let bytes =
             read_bounded(&oracle, 24 * 1024 * 1024, "synthetic oracle is too large").unwrap();
         let cases: Vec<serde_json::Value> = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(cases.len(), 2);
         for case in cases {
+            #[cfg(unix)]
             let result = runner
                 .replay_synthetic_scoped_note_plan(
                     case["injectSections"].as_bool().unwrap(),
                     &case["request"],
-                    Instant::now() + std::time::Duration::from_secs(25),
+                    Instant::now() + Duration::from_secs(25),
+                )
+                .await
+                .unwrap();
+            #[cfg(windows)]
+            let result = runner
+                .replay_synthetic_scoped_note_plan(
+                    case["injectSections"].as_bool().unwrap(),
+                    &case["request"],
+                    Instant::now() + Duration::from_secs(30),
+                    Duration::from_secs(25),
+                    &tokio_util::sync::CancellationToken::new(),
                 )
                 .await
                 .unwrap();

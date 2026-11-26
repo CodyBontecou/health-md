@@ -93,6 +93,19 @@ async function run() {
         });
         break;
       }
+      case 'direct_scoped_note_stage': {
+        if (frame.version !== 1 || Object.keys(frame).length !== 3 || !Object.hasOwn(frame, 'input')) {
+          throw Error('invalid scoped note stage request');
+        }
+        const { readScopedNotePlan, scopedNoteStageDigest } = await import('./scoped-note-stream.mjs');
+        const scoped = await readScopedNotePlan(frame.input, receive);
+        const close = await receive();
+        if (Object.keys(close).length !== 1 || close.close !== true || !(await lines.next()).done) {
+          throw Error('invalid scoped note stage close');
+        }
+        await send(scopedNoteStageDigest(scoped));
+        return;
+      }
       case 'mcp_export_result_replay':
         await send(await replayExportResult(frame));
         break;
