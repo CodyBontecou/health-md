@@ -6,6 +6,7 @@ import androidx.work.ListenableWorker.Result
 import com.healthmd.BuildConfig
 import com.healthmd.data.scheduler.ScheduledProfileOccurrenceMath.RefreshObservation
 import com.healthmd.domain.model.ExportResult
+import com.healthmd.domain.model.ExportPreview
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.rawexport.ExportMode
 import com.healthmd.testing.TestMode
@@ -28,7 +29,7 @@ internal object ScheduledProfileRefreshShadow {
         RETRY_CHECKPOINT("scheduled-retry-checkpoint"), REFRESH_SETTLEMENT("scheduled-refresh-settlement"),
         RETRY_DISPOSITION("scheduled-retry-disposition"), RAW_RANGES("scheduled-raw-ranges"),
         RAW_PROVIDER_AGGREGATE("raw-provider-aggregate"), RAW_RANGE_AGGREGATE("raw-range-aggregate"),
-        RAW_PROVIDER_SELECTION("raw-provider-selection");
+        RAW_PROVIDER_SELECTION("raw-provider-selection"), RAW_PREVIEW("raw-preview-summary");
 
         val comparing = AtomicBoolean()
     }
@@ -296,6 +297,28 @@ internal object ScheduledProfileRefreshShadow {
             val request = JSONArray().put("android-raw-provider-selection").put(ranks.getValue(requested))
                 .put(ranks.getValue(allConnected)).put(JSONArray(connected.map(ranks::getValue)))
             request to JSONArray(selected.map(ranks::getValue))
+        }
+    }
+
+    fun observeRawPreview(
+        context: Context,
+        start: LocalDate,
+        end: LocalDate,
+        selectionRequired: Boolean,
+        providerOutcomes: List<String>?,
+        preview: ExportPreview,
+    ) {
+        submit(context, Phase.RAW_PREVIEW) {
+            if (providerOutcomes != null && providerOutcomes.size > 64) return@submit null
+            val request = JSONArray().put("android-raw-preview-summary").put(start.toEpochDay()).put(end.toEpochDay())
+                .put(selectionRequired).put(providerOutcomes?.let(::JSONArray) ?: JSONObject.NULL)
+            val day = preview.days.single()
+            val expected = JSONArray().put(preview.requestedDateCount).put(preview.previewedDateCount)
+                .put(day.failureReason?.name ?: JSONObject.NULL).put(JSONArray(day.issues.map { it.kind.name }))
+                .put(day.files.size).put(JSONArray().put(day.requestedDates.size)
+                    .put(day.requestedDates.firstOrNull()?.toEpochDay() ?: JSONObject.NULL)
+                    .put(day.requestedDates.lastOrNull()?.toEpochDay() ?: JSONObject.NULL))
+            request to expected
         }
     }
 

@@ -44,6 +44,11 @@ assert.equal(createHash('sha256').update(rawProviderFixture).digest('hex'), 'eea
 const { cases: rawProviderCases } = JSON.parse(rawProviderFixture);
 assert.equal(rawProviderCases.length, 100);
 
+const rawPreviewFixture = readFileSync(new URL('./fixtures/automation-android-raw-preview-summary-native-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(rawPreviewFixture).digest('hex'), 'e4c94b58d1377915e3221e21b03b26a483cc313c32c8132a1b573c26ceb35720');
+const { cases: rawPreviewCases } = JSON.parse(rawPreviewFixture);
+assert.equal(rawPreviewCases.length, 60);
+
 function compare(request) {
   return JSON.parse(compareAutomationComposerDraft(JSON.stringify(request)));
 }
@@ -199,6 +204,24 @@ test('raw provider frames accept only bounded numeric identity ranks', () => {
   for (const request of [
     [route, 'provider-id', 1, []], [route, 1, 66, []], [route, 1, 1, ['provider-id']],
     [route, 1, 1, [1.5]], [route, 1, 1, Array(65).fill(0)], [route, 1, 1, [], null],
+  ]) {
+    assert.throws(() => compare(request));
+  }
+});
+
+test('raw previews match native refusals, issue order and available-file precedence', () => {
+  for (const [name, request, expected] of rawPreviewCases) {
+    assert.deepEqual(compare(request), expected, name);
+  }
+});
+
+test('raw preview comparison refuses arbitrary artifact text and malformed outcomes', () => {
+  const route = 'android-raw-preview-summary';
+  assert.deepEqual(compare([route, 10, 12, false, ['RAW_ACCESS_DENIED', 'RAW_PARTIAL']]),
+    [3, 3, null, ['RAW_ACCESS_DENIED', 'RAW_PARTIAL'], 1, [3, 10, 12]]);
+  for (const request of [
+    [route, '10', 12, false, null], [route, 10, 12, 0, null], [route, 10, 12, false, []],
+    [route, 10, 12, false, ['artifact body']], [route, 10, 12, false, Array(65).fill('complete')],
   ]) {
     assert.throws(() => compare(request));
   }

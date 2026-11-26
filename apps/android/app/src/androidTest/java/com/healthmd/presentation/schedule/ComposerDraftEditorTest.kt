@@ -51,13 +51,16 @@ import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec
 import com.healthmd.domain.model.DailyNoteInjectionSettings
 import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportPreviewIssueKind
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportSource
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.MetricSelectionState
+import com.healthmd.domain.model.RawSnapshotSettings
 import com.healthmd.presentation.MainActivity
 import com.healthmd.presentation.navigation.NavDestination
 import com.healthmd.rawexport.ExportMode
+import com.healthmd.rawexport.RawSnapshotScope
 import com.healthmd.sharedsetup.SharedSetupInstrumentationEntryPoint
 import com.healthmd.testing.TestMode
 import dagger.hilt.android.EntryPointAccessors
@@ -615,6 +618,46 @@ class ComposerDraftEditorTest {
                         profiles.delete(profile.id)
                     }
                 }
+            }
+        }
+    }
+
+    @Test fun rawPreviewRefusalsMatchHermesBeforeProviderReads() {
+        assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW && BuildConfig.FLAVOR == "fdroid")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals("com.healthmd.android.e2e", context.packageName)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(TestMode.EXTRA_ENABLED, true)
+            putExtra(TestMode.KEY_HAS_COMPLETED_ONBOARDING, true)
+            putExtra(TestMode.KEY_HEALTH_AUTHORIZED, false)
+        }
+        ActivityScenario.launch<MainActivity>(intent).use {
+            assertTrue(TestMode.isActive)
+            assertFalse(TestMode.healthAuthorized)
+            val raw = EntryPointAccessors.fromApplication(context, SharedSetupInstrumentationEntryPoint::class.java).rawSnapshotService()
+            val day = LocalDate.of(2026, 1, 12)
+            val settings = ExportSettings(
+                exportMode = ExportMode.RAW_SNAPSHOT,
+                metricSelection = MetricSelectionState(enabledMetrics = emptySet()),
+                rawSnapshot = RawSnapshotSettings(scope = RawSnapshotScope.SELECTED_RECORD_TYPES),
+            )
+            runBlocking {
+                val phase = "raw-preview-summary:"
+                val prior = outcomes(phase).size
+                val reversed = raw.previewRange(day, day.minusDays(1), settings)
+                assertEquals(0, reversed.requestedDateCount)
+                assertEquals(ExportPreviewIssueKind.RAW_INVALID_DATE_RANGE, reversed.days.single().issues.single().kind)
+                assertEquals(ExportFailureReason.UNKNOWN, reversed.days.single().failureReason)
+                awaitMatchAfter(prior, phase)
+
+                val selections = outcomes(phase).size
+                val emptySelection = raw.previewRange(day, day.plusDays(2), settings)
+                assertEquals(3, emptySelection.requestedDateCount)
+                assertEquals(0, emptySelection.previewedDateCount)
+                assertEquals(ExportPreviewIssueKind.RAW_SELECTION_REQUIRED, emptySelection.days.single().issues.single().kind)
+                assertEquals(ExportFailureReason.NO_HEALTH_DATA, emptySelection.days.single().failureReason)
+                assertTrue(emptySelection.days.single().files.isEmpty())
+                awaitMatchAfter(selections, phase)
             }
         }
     }

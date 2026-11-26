@@ -1,5 +1,6 @@
 package com.healthmd.sharedsetup
 
+import com.healthmd.data.export.RawSnapshotService
 import com.healthmd.data.scheduler.ExportScheduler
 import com.healthmd.data.scheduler.ScheduledProfileEntryStore
 import com.healthmd.data.scheduler.ScheduledProfileScheduler
@@ -30,4 +31,5 @@ interface SharedSetupInstrumentationEntryPoint {
     fun exportHistoryRepository(): ExportHistoryRepository
     fun profileSnapshotFactory(): ScheduledProfileSnapshotFactory
     fun healthRepository(): HealthRepository
+    fun rawSnapshotService(): RawSnapshotService
 }

@@ -184,38 +184,37 @@ class RawSnapshotExportRunner @Inject constructor(
         allowInteractiveRouteConsent: Boolean,
     ): ExportPreview {
         val requestedDateCount = selectedDateCount(startDate, endDate)
+        fun refused(reason: ExportFailureReason, issue: ExportPreviewIssueKind, selectionRequired: Boolean = false): ExportPreview =
+            rawPreviewFailure(startDate, requestedDateCount, reason, ExportPreviewIssue(issue)).also { preview ->
+                ScheduledProfileRefreshShadow.observeRawPreview(
+                    context, startDate, endDate, selectionRequired, null, preview,
+                )
+            }
         if (endDate.isBefore(startDate)) {
-            return rawPreviewFailure(
-                startDate,
-                requestedDateCount,
-                ExportFailureReason.UNKNOWN,
-                ExportPreviewIssue(ExportPreviewIssueKind.RAW_INVALID_DATE_RANGE),
-            )
+            return refused(ExportFailureReason.UNKNOWN, ExportPreviewIssueKind.RAW_INVALID_DATE_RANGE)
         }
         if (settings.rawSnapshot.scope == RawSnapshotScope.SELECTED_RECORD_TYPES &&
             settings.metricSelection.enabledMetrics.isEmpty()
         ) {
-            return rawPreviewFailure(
-                startDate,
-                requestedDateCount,
+            return refused(
                 ExportFailureReason.NO_HEALTH_DATA,
-                ExportPreviewIssue(ExportPreviewIssueKind.RAW_SELECTION_REQUIRED),
+                ExportPreviewIssueKind.RAW_SELECTION_REQUIRED,
+                selectionRequired = true,
             )
         }
 
         val providerIds = selectedProviderIds()
         if (providerIds.isEmpty()) {
-            return rawPreviewFailure(
-                startDate,
-                requestedDateCount,
+            return refused(
                 ExportFailureReason.RAW_UNSUPPORTED_PROVIDER,
-                ExportPreviewIssue(ExportPreviewIssueKind.RAW_PROVIDER_UNAVAILABLE),
+                ExportPreviewIssueKind.RAW_PROVIDER_UNAVAILABLE,
             )
         }
 
         val request = buildRequest(startDate, endDate, ZoneId.systemDefault(), settings)
         val files = mutableListOf<ExportPreviewFile>()
         val issues = mutableListOf<ExportPreviewIssue>()
+        val observed = if (ScheduledProfileRefreshShadow.isEnabled) mutableListOf<String>() else null
         var firstFailure: ExportFailureReason? = null
 
         for (providerId in providerIds) {
@@ -223,6 +222,7 @@ class RawSnapshotExportRunner @Inject constructor(
             if (repository == null) {
                 firstFailure = firstFailure ?: ExportFailureReason.RAW_UNSUPPORTED_PROVIDER
                 issues += ExportPreviewIssue(ExportPreviewIssueKind.RAW_PROVIDER_UNREGISTERED, providerId)
+                observed?.add(ExportPreviewIssueKind.RAW_PROVIDER_UNREGISTERED.name)
                 continue
             }
 
@@ -249,20 +249,24 @@ class RawSnapshotExportRunner @Inject constructor(
                     previewOmittedByteCount = bounded.omittedByteCount,
                     previewTailContent = bounded.tailContent,
                 )
-                when (raw.manifest.status) {
-                    RawSnapshotStatus.COMPLETE -> Unit
-                    RawSnapshotStatus.PARTIAL -> issues += ExportPreviewIssue(ExportPreviewIssueKind.RAW_PARTIAL, providerId)
-                    RawSnapshotStatus.FAILED -> issues += ExportPreviewIssue(ExportPreviewIssueKind.RAW_FAILED_MANIFEST, providerId)
-                    else -> issues += ExportPreviewIssue(ExportPreviewIssueKind.RAW_NO_FINAL_STATUS, providerId)
+                val issue = when (raw.manifest.status) {
+                    RawSnapshotStatus.COMPLETE -> null
+                    RawSnapshotStatus.PARTIAL -> ExportPreviewIssueKind.RAW_PARTIAL
+                    RawSnapshotStatus.FAILED -> ExportPreviewIssueKind.RAW_FAILED_MANIFEST
+                    else -> ExportPreviewIssueKind.RAW_NO_FINAL_STATUS
                 }
+                if (issue != null) issues += ExportPreviewIssue(issue, providerId)
+                observed?.add(issue?.name ?: "complete")
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: SecurityException) {
                 firstFailure = firstFailure ?: ExportFailureReason.ACCESS_DENIED
                 issues += ExportPreviewIssue(ExportPreviewIssueKind.RAW_ACCESS_DENIED, providerId)
+                observed?.add(ExportPreviewIssueKind.RAW_ACCESS_DENIED.name)
             } catch (_: Exception) {
                 firstFailure = firstFailure ?: ExportFailureReason.HEALTH_CONNECT_ERROR
                 issues += ExportPreviewIssue(ExportPreviewIssueKind.RAW_PREVIEW_FAILED, providerId)
+                observed?.add(ExportPreviewIssueKind.RAW_PREVIEW_FAILED.name)
             } finally {
                 artifact?.let(::cleanupPrivateArtifact)
             }
@@ -285,7 +289,11 @@ class RawSnapshotExportRunner @Inject constructor(
             isTruncated = false,
             days = listOf(day),
             isRangeArtifact = true,
-        )
+        ).also { preview ->
+            if (observed != null) ScheduledProfileRefreshShadow.observeRawPreview(
+                context, startDate, endDate, false, observed, preview,
+            )
+        }
     }
 
     private suspend fun producePreviewArtifact(

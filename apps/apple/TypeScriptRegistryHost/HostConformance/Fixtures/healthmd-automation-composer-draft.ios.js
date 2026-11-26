@@ -671,6 +671,61 @@ function compareAndroidRawProviderSelection(request) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-android-raw-preview.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.compareAndroidRawPreview = compareAndroidRawPreview;
+const providerFailures = new Map([
+    ['RAW_PROVIDER_UNREGISTERED', 'RAW_UNSUPPORTED_PROVIDER'],
+    ['RAW_ACCESS_DENIED', 'ACCESS_DENIED'],
+    ['RAW_PREVIEW_FAILED', 'HEALTH_CONNECT_ERROR'],
+]);
+const artifactOutcomes = new Set(['complete', 'RAW_PARTIAL', 'RAW_FAILED_MANIFEST', 'RAW_NO_FINAL_STATUS']);
+function isEpochDay(value) {
+    return typeof value === 'number' && Number.isInteger(value) && value >= -365243219162 && value <= 365241780471;
+}
+function isProviderOutcome(value) {
+    return typeof value === 'string' && (artifactOutcomes.has(value) || providerFailures.has(value));
+}
+/** Reduce the native raw preview outcomes without reading artifact content. */
+function compareAndroidRawPreview(request) {
+    if (request.length !== 5)
+        return undefined;
+    const [, start, end, selectionRequired, outcomes] = request;
+    if (!isEpochDay(start) || !isEpochDay(end) || typeof selectionRequired !== 'boolean' ||
+        (outcomes !== null && (!Array.isArray(outcomes) || outcomes.length === 0 || outcomes.length > 64 ||
+            !outcomes.every(isProviderOutcome))))
+        return undefined;
+    const requested = Math.max(0, Math.min(end - start + 1, 2147483647));
+    const refused = (reason, issue) => JSON.stringify([requested, 0, reason, [issue], 0, [1, start, start]]);
+    if (end < start)
+        return refused('UNKNOWN', 'RAW_INVALID_DATE_RANGE');
+    if (selectionRequired)
+        return refused('NO_HEALTH_DATA', 'RAW_SELECTION_REQUIRED');
+    if (outcomes === null)
+        return refused('RAW_UNSUPPORTED_PROVIDER', 'RAW_PROVIDER_UNAVAILABLE');
+    let files = 0;
+    let failure = null;
+    const issues = [];
+    for (const outcome of outcomes) {
+        if (artifactOutcomes.has(outcome))
+            files++;
+        else
+            failure ??= providerFailures.get(outcome) ?? null;
+        if (outcome !== 'complete')
+            issues.push(outcome);
+    }
+    return JSON.stringify([requested, files === 0 ? 0 : requested, files === 0 ? failure : null,
+        issues, files, [requested, start, end]]);
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-android-refresh-settlement.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -1175,6 +1230,7 @@ case "./automation-android-retry-disposition.js": return modules["operations/int
 case "./automation-android-raw-ranges.js": return modules["operations/internal/automation-android-raw-ranges.js"];
 case "./automation-android-raw-aggregate.js": return modules["operations/internal/automation-android-raw-aggregate.js"];
 case "./automation-android-raw-providers.js": return modules["operations/internal/automation-android-raw-providers.js"];
+case "./automation-android-raw-preview.js": return modules["operations/internal/automation-android-raw-preview.js"];
 case "./automation-android-refresh-settlement.js": return modules["operations/internal/automation-android-refresh-settlement.js"];
 case "./automation-apple-due.js": return modules["operations/internal/automation-apple-due.js"];
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
@@ -1199,6 +1255,7 @@ const automation_android_retry_disposition_js_1 = require("./automation-android-
 const automation_android_raw_ranges_js_1 = require("./automation-android-raw-ranges.js");
 const automation_android_raw_aggregate_js_1 = require("./automation-android-raw-aggregate.js");
 const automation_android_raw_providers_js_1 = require("./automation-android-raw-providers.js");
+const automation_android_raw_preview_js_1 = require("./automation-android-raw-preview.js");
 const automation_android_refresh_settlement_js_1 = require("./automation-android-refresh-settlement.js");
 const automation_apple_due_js_1 = require("./automation-apple-due.js");
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
@@ -1412,6 +1469,8 @@ function compareAutomationComposerDraft(request) {
         return (0, automation_android_raw_aggregate_js_1.compareAndroidRawAggregate)(decoded) ?? reject();
     if (decoded[0] === 'android-raw-provider-selection')
         return (0, automation_android_raw_providers_js_1.compareAndroidRawProviderSelection)(decoded) ?? reject();
+    if (decoded[0] === 'android-raw-preview-summary')
+        return (0, automation_android_raw_preview_js_1.compareAndroidRawPreview)(decoded) ?? reject();
     if (decoded[0] === 'android-scheduled-refresh-settlement')
         return (0, automation_android_refresh_settlement_js_1.compareAndroidRefreshSettlement)(decoded) ?? reject();
     if (decoded[0] === 'refresh-occurrence')
