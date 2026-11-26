@@ -3165,7 +3165,7 @@ async fn synthetic_installed_android_scoped_note_precommit_and_skip_replay() {
     ] {
         Box::pin(check_android_scoped_note_precommit(
             case,
-            Some(private_direct_test_runner()),
+            Some(private_direct_test_runner),
             refuse,
         ))
         .await;
@@ -3175,8 +3175,8 @@ async fn synthetic_installed_android_scoped_note_precommit_and_skip_replay() {
 #[allow(clippy::too_many_lines)]
 async fn check_android_scoped_note_precommit(
     case: crate::test_support::NoteCase,
-    runner: Option<PrivateAndroidRunner>,
-    refuse: bool,
+    runner: Option<fn() -> PrivateAndroidRunner>,
+    exercise_refusal: bool,
 ) {
     use super::android_runner::{
         SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS, SYNTHETIC_ACCEPTED_SCOPED_STAGES,
@@ -3190,13 +3190,12 @@ async fn check_android_scoped_note_precommit(
     let private = runner.is_some();
     let skipped = case == NoteCase::SkipMissing;
     let temporary = TempDir::new().unwrap();
-    let client = test_client(&temporary);
-    let client = if let Some(runner) = runner {
-        client.with_private_android_runner(runner)
-    } else {
-        client
-    };
-    let trust = pair_fake_android(&client).await;
+    let credentials = MemoryCredentials::default();
+    let pairing_client = test_client_with_credentials(&temporary, credentials.clone());
+    let trust = pair_fake_android(&pairing_client).await;
+    let owner = pairing_client.identity.installation_id;
+    let layout = pairing_client.layout.clone();
+    drop(pairing_client);
     let destination = temporary.path().join("vault");
     fs::create_dir(&destination).unwrap();
     let note = destination.join(NOTE);
@@ -3245,260 +3244,326 @@ async fn check_android_scoped_note_precommit(
             display_name: "Synthetic vault".into(),
         }),
     };
-    let probe = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
-    let port = probe.local_addr().unwrap().port();
-    drop(probe);
-    let export = Box::pin(client.export_android(
-        request.clone(),
-        Some(destination.clone()),
-        Some(trust.installation_id.0),
-        port,
-        Duration::from_secs(if private { 20 } else { 5 }),
-    ));
-    let peer = Box::pin(async {
-        let (mut channel, reconnect) =
-            connect_fake_mobile(port, 2, &trust.display_name, None, Some(&trust)).await;
-        let mut capabilities =
-            mobile_capabilities(&reconnect, PeerPlatform::Android, vec![2], None);
-        capabilities.scoped_daily_note_versions = Some(vec![1]);
-        channel
-            .send(&DirectMessage::Hello(Unlabeled::from(capabilities)))
-            .await
-            .unwrap();
-        let cli = receive_cli_hello(&mut channel).await;
-        assert_eq!(cli.scoped_daily_note_versions, Some(vec![1]));
-        let mut source = android_source_hello(&reconnect);
-        source.products.push(v2::ProductCapability {
-            product_id: v2::ProductId::GeneratedFilesV1,
-            artifact_schema: v2::ArtifactSchema {
-                id: "healthmd.generated-files".into(),
-                major: 1,
-            },
-            formats: vec![v2::ArtifactFormat::Markdown],
-            providers: vec![],
-            settings_policies: vec![v2::SettingsPolicy::SavedDeviceSettings],
-            supports_resume: true,
-        });
-        channel
-            .send_v2(&v2::Envelope::new(v2::Message::SourceHello(source)))
-            .await
-            .unwrap();
-        let v2::Message::ExportRequest(received) = channel.receive_v2().await.unwrap().message
-        else {
-            panic!("expected export request")
-        };
-        assert_eq!(received, request);
-        let binding = v2::PeerBinding {
-            source_installation_id: reconnect.installation_id.0,
-            destination_installation_id: cli.installation_id.0,
-        };
-        let accepted = v2::ExportAccepted {
-            job_id: request.job_id,
-            accepted_at: now,
-            peer_binding: binding.clone(),
-            product_id: v2::ProductId::GeneratedFilesV1,
-            resolved_range: v2::ResolvedRange {
-                start_date: "2026-07-23".into(),
-                end_date: "2026-07-23".into(),
-                time_zone_id: "UTC".into(),
-            },
-            provider_id: None,
-            settings_snapshot_sha256: Some("2".repeat(64)),
-            request_fingerprint: v2::request_fingerprint(&request).unwrap(),
-        };
-        let session = v2::TransferSession {
-            session_id: Uuid::new_v4(),
-            job_id: request.job_id,
-            request_fingerprint: v2::request_fingerprint(&request).unwrap(),
-            peer_binding: binding,
-            partition_target_bytes: 48 * 1024 * 1024,
-            created_at: now,
-        };
-        let data = patch.into_bytes();
-        let digest = sha256_hex(&data);
-        let artifact_id = Uuid::new_v4();
-        let manifest = v2::ArtifactManifest {
-            job_id: request.job_id,
-            artifact_id,
-            kind: v2::ArtifactKind::GeneratedFile,
-            schema: v2::ArtifactSchema {
-                id: "healthmd.generated-files".into(),
-                major: 1,
-            },
-            media_type: "text/markdown; charset=utf-8".into(),
-            byte_count: u64::try_from(data.len()).unwrap(),
-            sha256: digest.clone(),
-            logical_checksum_sha256: None,
-            relative_path: Some(NOTE.into()),
-            write_mode: Some(v2::FileWriteMode::MergeMarkdownPreservingPreamble),
-            scoped_note_policy: Some(policy),
-            snapshot_status: None,
-            provider_id: None,
-        };
-        let transfer_id = Uuid::new_v4();
-        let partition = v2::TransferPartition {
-            index: 0,
-            transfer_id,
-            artifact_id,
-            artifact_offset: 0,
-            byte_count: manifest.byte_count,
-            chunk_count: 1,
-            sha256: digest.clone(),
-            previous_sha256: None,
-        };
-        open_android_raw_session(&mut channel, &accepted, &session, &manifest).await;
-        offer_android_raw_partition(
-            &mut channel,
-            &session,
-            &partition,
-            v2::TransferDispositionKind::Needed,
-        )
-        .await;
-        send_android_raw_partition_chunks(&mut channel, &session, &partition, &data).await;
-        let finalize = v2::Envelope::new(v2::Message::TransferFinalize(v2::TransferFinalize {
-            session_id: session.session_id,
-            job_id: request.job_id,
-            request_fingerprint: session.request_fingerprint.clone(),
-            total_partitions: 1,
-            total_bytes: u64::try_from(data.len()).unwrap(),
-            final_partition_sha256: Some(digest),
-        }));
-        channel.send_v2(&finalize).await.unwrap();
-        if refuse {
-            assert!(matches!(
-                channel.receive_v2_payload().await,
-                Err(ClientError::Connection(_))
-            ));
-            return;
-        }
-        let v2::Message::TransferFinalAcknowledgement(ack) =
-            channel.receive_v2().await.unwrap().message
-        else {
-            panic!("expected final acknowledgement");
-        };
-        assert!(ack.accepted);
-        let saved = client.v2_job_record(request.job_id).unwrap();
-        assert_eq!(saved.state, JobState::AwaitingPeerAcknowledgement);
-        let published = saved.response_artifact.unwrap();
-        assert_eq!(ack.response_byte_count, Some(published.byte_count));
-        assert_eq!(
-            ack.response_sha256.as_deref(),
-            Some(published.sha256.as_str())
-        );
-        if private {
-            let installed = (!skipped).then(|| fs::symlink_metadata(&note).unwrap());
-            channel.send_v2(&finalize).await.unwrap();
-            assert_eq!(
-                channel.receive_v2().await.unwrap().message,
-                v2::Message::TransferFinalAcknowledgement(ack)
-            );
-            if let Some(installed) = installed {
-                assert_unchanged_android_resume_artifact(&note, rendered.as_bytes(), &installed);
-            } else {
-                assert!(!destination.join("Daily").exists());
-            }
-        }
-        channel
-            .send_v2(&v2::Envelope::new(v2::Message::CompletionConfirmed(
-                v2::JobPayload {
-                    job_id: request.job_id,
-                },
-            )))
-            .await
-            .unwrap();
-    });
-    let journey = Box::pin(async { tokio::join!(export, peer) });
-    let measured = Box::pin(
-        SYNTHETIC_FINALIZATION_INVENTORY_READS.scope(Cell::new(0), async {
-            SYNTHETIC_GENERATED_COMMIT_COUNTS
-                .scope(Cell::new((0, 0)), async {
-                    SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS
-                        .scope(Cell::new(0), async {
-                            let result = if refuse {
-                                SYNTHETIC_CROSSED_SCOPED_STAGE
-                                    .scope(Cell::new(true), async {
-                                        let result = journey.await;
-                                        assert!(!SYNTHETIC_CROSSED_SCOPED_STAGE.with(Cell::get));
-                                        result
-                                    })
-                                    .await
-                            } else {
-                                journey.await
-                            };
-                            let compared = private && !skipped && !refuse;
-                            assert_eq!(
-                                SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS.with(Cell::get),
-                                if compared { 2 } else { 0 }
-                            );
-                            assert_eq!(
-                                SYNTHETIC_FINALIZATION_INVENTORY_READS.with(Cell::get),
-                                if !private {
-                                    0
-                                } else if refuse {
-                                    1
-                                } else {
-                                    2
-                                }
-                            );
-                            assert_eq!(
-                                SYNTHETIC_GENERATED_COMMIT_COUNTS.with(Cell::get),
-                                if compared { (1, 1) } else { (0, 0) }
-                            );
-                            result
-                        })
-                        .await
-                })
-                .await
-        }),
-    );
-    let (result, ()) = SYNTHETIC_ACCEPTED_SCOPED_STAGES
-        .scope(Cell::new(0), async {
-            let result = measured.await;
-            assert_eq!(
-                SYNTHETIC_ACCEPTED_SCOPED_STAGES.with(Cell::get),
-                usize::from(private && !skipped && !refuse)
-            );
-            result
-        })
-        .await;
-    let spool = client
-        .layout
+    let binding = v2::PeerBinding {
+        source_installation_id: trust.installation_id.0,
+        destination_installation_id: owner.0,
+    };
+    let accepted = v2::ExportAccepted {
+        job_id: request.job_id,
+        accepted_at: now,
+        peer_binding: binding.clone(),
+        product_id: v2::ProductId::GeneratedFilesV1,
+        resolved_range: v2::ResolvedRange {
+            start_date: "2026-07-23".into(),
+            end_date: "2026-07-23".into(),
+            time_zone_id: "UTC".into(),
+        },
+        provider_id: None,
+        settings_snapshot_sha256: Some("2".repeat(64)),
+        request_fingerprint: v2::request_fingerprint(&request).unwrap(),
+    };
+    let session = v2::TransferSession {
+        session_id: Uuid::new_v4(),
+        job_id: request.job_id,
+        request_fingerprint: v2::request_fingerprint(&request).unwrap(),
+        peer_binding: binding,
+        partition_target_bytes: 48 * 1024 * 1024,
+        created_at: now,
+    };
+    let data = patch.into_bytes();
+    let digest = sha256_hex(&data);
+    let artifact_id = Uuid::new_v4();
+    let manifest = v2::ArtifactManifest {
+        job_id: request.job_id,
+        artifact_id,
+        kind: v2::ArtifactKind::GeneratedFile,
+        schema: v2::ArtifactSchema {
+            id: "healthmd.generated-files".into(),
+            major: 1,
+        },
+        media_type: "text/markdown; charset=utf-8".into(),
+        byte_count: u64::try_from(data.len()).unwrap(),
+        sha256: digest.clone(),
+        logical_checksum_sha256: None,
+        relative_path: Some(NOTE.into()),
+        write_mode: Some(v2::FileWriteMode::MergeMarkdownPreservingPreamble),
+        scoped_note_policy: Some(policy),
+        snapshot_status: None,
+        provider_id: None,
+    };
+    let transfer_id = Uuid::new_v4();
+    let partition = v2::TransferPartition {
+        index: 0,
+        transfer_id,
+        artifact_id,
+        artifact_offset: 0,
+        byte_count: manifest.byte_count,
+        chunk_count: 1,
+        sha256: digest.clone(),
+        previous_sha256: None,
+    };
+    let finalize = v2::Envelope::new(v2::Message::TransferFinalize(v2::TransferFinalize {
+        session_id: session.session_id,
+        job_id: request.job_id,
+        request_fingerprint: session.request_fingerprint.clone(),
+        total_partitions: 1,
+        total_bytes: u64::try_from(data.len()).unwrap(),
+        final_partition_sha256: Some(digest),
+    }));
+    let spool = layout
         .v2_artifact_spools_dir()
         .join(request.job_id.to_string());
-    if refuse {
-        assert!(matches!(result, Err(ClientError::ExportPaused(id)) if id == request.job_id));
-        let held = client.v2_job_record(request.job_id).unwrap();
-        assert_eq!(held.state, JobState::Paused);
-        assert_eq!(held.committed_partitions, 1);
-        assert!(held.response_artifact.is_none());
-        assert!(!destination.join("Daily").exists());
-        let journal: serde_json::Value =
-            serde_json::from_slice(&fs::read(spool.join("receiver-journal.json")).unwrap())
-                .unwrap();
-        let plans = journal["commit_plans"].as_object().unwrap();
-        assert_eq!(plans.len(), 1);
-        let (id, plan) = plans.iter().next().unwrap();
-        assert_eq!(plan["committed"], false);
-        assert_eq!(
-            fs::read(spool.join(format!("commit-{id}.stage"))).unwrap(),
-            rendered.as_bytes()
-        );
-        return;
+    let stage = spool.join(format!("commit-{artifact_id}.stage"));
+    let source = spool.join(format!("artifact-{artifact_id}.bin"));
+    let journal_path = spool.join("receiver-journal.json");
+    let receipt_path = layout
+        .v2_response_spools_dir()
+        .join(request.job_id.to_string())
+        .join("file-receipt.json");
+
+    struct RetainedStage {
+        job: V2JobRecord,
+        journal: Vec<u8>,
+        stage: fs::Metadata,
+        source: fs::Metadata,
     }
-    let receipt = result.unwrap().receipt;
-    assert!(!spool.exists());
-    let value: serde_json::Value =
-        serde_json::from_slice(&fs::read(receipt.path).unwrap()).unwrap();
-    if skipped {
-        assert_eq!(value["files_written"], 0);
-        assert_eq!(value["relative_paths"], json!([]));
-        assert_eq!(value["skipped_relative_paths"], json!([NOTE]));
-        assert!(!destination.join("Daily").exists());
-    } else {
-        assert_eq!(value["files_written"], 1);
-        assert_eq!(value["relative_paths"], json!([NOTE]));
-        assert!(value.get("skipped_relative_paths").is_none());
-        assert_eq!(fs::read(note).unwrap(), rendered.as_bytes());
+    let mut retained: Option<RetainedStage> = None;
+    for refuse in [exercise_refusal, false]
+        .into_iter()
+        .take(1 + usize::from(exercise_refusal))
+    {
+        let client = test_client_with_credentials(&temporary, credentials.clone());
+        let client = if let Some(runner) = runner {
+            client.with_private_android_runner(runner())
+        } else {
+            client
+        };
+        assert_eq!(client.identity.installation_id, owner);
+        let retry = retained.is_some();
+        if let Some(held) = &retained {
+            assert_eq!(client.v2_job_record(request.job_id).unwrap(), held.job);
+            assert_eq!(fs::read(&journal_path).unwrap(), held.journal);
+        }
+        let probe = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let port = probe.local_addr().unwrap().port();
+        drop(probe);
+        let limit = Duration::from_secs(if private { 20 } else { 5 });
+        let export = Box::pin(async {
+            if retry {
+                client
+                    .resume_android(request.job_id, Some(trust.installation_id.0), port, limit)
+                    .await
+            } else {
+                client
+                    .export_android(
+                        request.clone(),
+                        Some(destination.clone()),
+                        Some(trust.installation_id.0),
+                        port,
+                        limit,
+                    )
+                    .await
+            }
+        });
+        let peer = Box::pin(async {
+            let (mut channel, reconnect) =
+                connect_fake_mobile(port, 2, &trust.display_name, None, Some(&trust)).await;
+            let mut capabilities =
+                mobile_capabilities(&reconnect, PeerPlatform::Android, vec![2], None);
+            capabilities.scoped_daily_note_versions = Some(vec![1]);
+            channel
+                .send(&DirectMessage::Hello(Unlabeled::from(capabilities)))
+                .await
+                .unwrap();
+            let cli = receive_cli_hello(&mut channel).await;
+            assert_eq!(cli.installation_id, owner);
+            assert_eq!(cli.scoped_daily_note_versions, Some(vec![1]));
+            let mut source_hello = android_source_hello(&reconnect);
+            source_hello.products.push(v2::ProductCapability {
+                product_id: v2::ProductId::GeneratedFilesV1,
+                artifact_schema: v2::ArtifactSchema {
+                    id: "healthmd.generated-files".into(),
+                    major: 1,
+                },
+                formats: vec![v2::ArtifactFormat::Markdown],
+                providers: vec![],
+                settings_policies: vec![v2::SettingsPolicy::SavedDeviceSettings],
+                supports_resume: true,
+            });
+            channel
+                .send_v2(&v2::Envelope::new(v2::Message::SourceHello(source_hello)))
+                .await
+                .unwrap();
+            let v2::Message::ExportRequest(received) = channel.receive_v2().await.unwrap().message
+            else {
+                panic!("expected export request")
+            };
+            assert_eq!(received, request);
+            open_android_raw_session(&mut channel, &accepted, &session, &manifest).await;
+            offer_android_raw_partition(
+                &mut channel,
+                &session,
+                &partition,
+                if retry {
+                    v2::TransferDispositionKind::AlreadyCommitted
+                } else {
+                    v2::TransferDispositionKind::Needed
+                },
+            )
+            .await;
+            if !retry {
+                send_android_raw_partition_chunks(&mut channel, &session, &partition, &data).await;
+            }
+            channel.send_v2(&finalize).await.unwrap();
+            if refuse {
+                assert!(matches!(
+                    channel.receive_v2_payload().await,
+                    Err(ClientError::Connection(_))
+                ));
+                return;
+            }
+            let v2::Message::TransferFinalAcknowledgement(ack) =
+                channel.receive_v2().await.unwrap().message
+            else {
+                panic!("expected final acknowledgement");
+            };
+            assert!(ack.accepted);
+            if let Some(held) = &retained {
+                assert_unchanged_android_resume_artifact(&stage, rendered.as_bytes(), &held.stage);
+                assert_unchanged_android_resume_artifact(&source, &data, &held.source);
+            }
+            let saved = client.v2_job_record(request.job_id).unwrap();
+            assert_eq!(saved.state, JobState::AwaitingPeerAcknowledgement);
+            let published = saved.response_artifact.unwrap();
+            assert_eq!(ack.response_byte_count, Some(published.byte_count));
+            assert_eq!(
+                ack.response_sha256.as_deref(),
+                Some(published.sha256.as_str())
+            );
+            if private {
+                let installed = (!skipped).then(|| fs::symlink_metadata(&note).unwrap());
+                channel.send_v2(&finalize).await.unwrap();
+                assert_eq!(
+                    channel.receive_v2().await.unwrap().message,
+                    v2::Message::TransferFinalAcknowledgement(ack)
+                );
+                if let Some(installed) = installed {
+                    assert_unchanged_android_resume_artifact(
+                        &note,
+                        rendered.as_bytes(),
+                        &installed,
+                    );
+                } else {
+                    assert!(!destination.join("Daily").exists());
+                }
+            }
+            channel
+                .send_v2(&v2::Envelope::new(v2::Message::CompletionConfirmed(
+                    v2::JobPayload {
+                        job_id: request.job_id,
+                    },
+                )))
+                .await
+                .unwrap();
+        });
+        let journey = Box::pin(async {
+            tokio::time::timeout(limit + Duration::from_secs(5), async {
+                tokio::join!(export, peer)
+            })
+            .await
+            .expect("bounded synthetic scoped-note transfer")
+        });
+        let measured = async {
+            let result = if refuse {
+                SYNTHETIC_CROSSED_SCOPED_STAGE
+                    .scope(Cell::new(true), async {
+                        let result = journey.await;
+                        assert!(!SYNTHETIC_CROSSED_SCOPED_STAGE.with(Cell::get));
+                        result
+                    })
+                    .await
+            } else {
+                journey.await
+            };
+            let compared = private && !skipped && !refuse;
+            assert_eq!(
+                SYNTHETIC_ACCEPTED_SCOPED_STAGES.with(Cell::get),
+                usize::from(compared)
+            );
+            assert_eq!(
+                SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS.with(Cell::get),
+                if compared { 2 } else { 0 }
+            );
+            assert_eq!(
+                SYNTHETIC_GENERATED_COMMIT_COUNTS.with(Cell::get),
+                if compared { (1, 1) } else { (0, 0) }
+            );
+            let inventory_reads = if private {
+                if refuse { 1 } else { 2 }
+            } else {
+                0
+            };
+            assert_eq!(
+                SYNTHETIC_FINALIZATION_INVENTORY_READS.with(Cell::get),
+                inventory_reads
+            );
+            result
+        };
+        let (result, ()) = Box::pin(SYNTHETIC_ACCEPTED_SCOPED_STAGES.scope(
+            Cell::new(0),
+            SYNTHETIC_FINALIZATION_INVENTORY_READS.scope(
+                Cell::new(0),
+                SYNTHETIC_GENERATED_COMMIT_COUNTS.scope(
+                    Cell::new((0, 0)),
+                    SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS.scope(Cell::new(0), measured),
+                ),
+            ),
+        ))
+        .await;
+        if refuse {
+            assert!(matches!(result, Err(ClientError::ExportPaused(id)) if id == request.job_id));
+            let held = client.v2_job_record(request.job_id).unwrap();
+            assert_eq!(held.state, JobState::Paused);
+            assert_eq!(held.committed_partitions, 1);
+            assert_eq!(held.committed_bytes, manifest.byte_count);
+            assert!(held.response_artifact.is_none() && !receipt_path.exists());
+            assert!(!destination.join("Daily").exists());
+            let journal = fs::read(&journal_path).unwrap();
+            let decoded: serde_json::Value = serde_json::from_slice(&journal).unwrap();
+            let plans = decoded["commit_plans"].as_object().unwrap();
+            assert_eq!(plans.len(), 1);
+            let plan = &plans[&artifact_id.to_string()];
+            assert_eq!(plan["committed"], false);
+            assert_eq!(plan["after_sha256"], sha256_hex(rendered.as_bytes()));
+            assert_eq!(fs::read(&stage).unwrap(), rendered.as_bytes());
+            assert_eq!(fs::read(&source).unwrap(), data);
+            retained = Some(RetainedStage {
+                job: held,
+                journal,
+                stage: fs::symlink_metadata(&stage).unwrap(),
+                source: fs::symlink_metadata(&source).unwrap(),
+            });
+            continue;
+        }
+        assert_eq!(
+            client.v2_job_record(request.job_id).unwrap().state,
+            JobState::Completed
+        );
+        let receipt = result.unwrap().receipt;
+        assert!(!spool.exists());
+        let value: serde_json::Value =
+            serde_json::from_slice(&fs::read(receipt.path).unwrap()).unwrap();
+        if skipped {
+            assert_eq!(value["files_written"], 0);
+            assert_eq!(value["relative_paths"], json!([]));
+            assert_eq!(value["skipped_relative_paths"], json!([NOTE]));
+            assert!(!destination.join("Daily").exists());
+        } else {
+            assert_eq!(value["files_written"], 1);
+            assert_eq!(value["relative_paths"], json!([NOTE]));
+            assert!(value.get("skipped_relative_paths").is_none());
+            assert_eq!(fs::read(&note).unwrap(), rendered.as_bytes());
+        }
     }
 }
 
