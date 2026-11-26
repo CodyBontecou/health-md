@@ -86,7 +86,7 @@ export async function buildAgentDataExternalIndex(admitted, rescan, changed) {
   let ignored = 0;
   let invalid = 0;
   for (const file of admitted.files) {
-    const result = file.index ? await file.index() : await indexBuffered(file);
+    const result = file.indexNdjson ? await file.indexNdjson() : await indexBuffered(file);
     if (!result || result.status === 'invalid') invalid++;
     else if (result.status === 'ignored' || artifacts.has(result.artifact.artifact_id)) ignored++;
     else {

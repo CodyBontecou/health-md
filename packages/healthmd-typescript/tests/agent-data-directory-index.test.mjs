@@ -86,7 +86,8 @@ test('directory indexing streams a large NDJSON source with exact line identitie
   const stat = await lstat(root, { bigint: true });
   const scan = await scanAgentDataDirectory(root, stat);
   const [candidate] = scan.files;
-  assert.equal(candidate.read, undefined);
+  assert.equal(typeof candidate.indexNdjson, 'function');
+  candidate.read = async () => { throw Error('directory index must not read the full payload'); };
   assert.ok(candidate.byteCount > 67_108_864n);
   const result = await buildAgentDataDirectoryIndex(root, stat, scan);
   const [artifact] = result.artifacts;

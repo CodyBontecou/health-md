@@ -15,6 +15,8 @@ export interface AgentDataImportSource {
   readonly format: 'json' | 'ndjson';
   /** The owner binds this read to the selected candidate and enforces filesystem policy. */
   read(): Promise<Uint8Array>;
+  /** A bound NDJSON stream can index exact bytes before SQLite asks for a new payload. */
+  indexNdjson?(): Promise<Awaited<ReturnType<typeof deriveAgentDataSourceIndex>> | undefined>;
 }
 
 function observeSource(db: AgentDataSqliteConnection, path: string, id: string, at: string): bigint {
@@ -55,7 +57,8 @@ export async function importAgentDataSqlite(
     const { relativePath, format } = candidate;
     const path = exactScalars.encodeUtf8(relativePath);
     if (!path?.length || path.length > 4096) throw Error('an Agent Data artifact path exceeds the supported bound');
-    return { relativePath, format, read: candidate.read.bind(candidate) };
+    const indexNdjson = format === 'ndjson' ? candidate.indexNdjson?.bind(candidate) : undefined;
+    return { relativePath, format, read: candidate.read.bind(candidate), ...(indexNdjson && { indexNdjson }) };
   }).sort((a, b) => exactScalars.compareStrings(a.relativePath, b.relativePath));
 
   let importId: number | bigint;
@@ -74,13 +77,9 @@ export async function importAgentDataSqlite(
 
   let imported = 0, duplicates = 0, ignored = 0, invalid = 0, supersessions = 0n;
   for (const source of sources) {
-    const bytes = await read(source);
-    if (bytes === undefined) { invalid++; continue; }
-    const index = await deriveAgentDataSourceIndex(
-      source.relativePath, source.format, bytes, async value => identity.sha256(value), yieldToHost,
-    );
+    const index = source.indexNdjson ? await source.indexNdjson() : await indexBuffered(source, identity, yieldToHost);
+    if (index === undefined || index.status === 'invalid') { invalid++; continue; }
     if (index.status === 'ignored') { ignored++; continue; }
-    if (index.status === 'invalid') { invalid++; continue; }
     const id = index.artifact.artifact_id;
     let exists: boolean;
     try {
@@ -90,7 +89,8 @@ export async function importAgentDataSqlite(
     }
     if (!exists) {
       const verified = await read(source);
-      if (verified === undefined || verified.length !== bytes.length || identity.sha256(verified) !== id) throw Error(changed);
+      if (verified === undefined || String(verified.byteLength) !== index.artifact.byte_count_decimal ||
+          identity.sha256(verified) !== id) throw Error(changed);
       try {
         sqliteWriteTransaction(db, () => insertSqliteArtifact(db, index, verified, now(), value => identity.sha256(value)));
       } catch {
@@ -122,4 +122,13 @@ export async function importAgentDataSqlite(
   } catch {
     throw Error(incomplete);
   }
+}
+
+async function indexBuffered(
+  source: AgentDataImportSource, identity: AgentDataSqliteIdentity, yieldToHost: () => Promise<void>,
+) {
+  const bytes = await read(source);
+  if (bytes === undefined) return;
+  return deriveAgentDataSourceIndex(source.relativePath, source.format, bytes,
+    async value => identity.sha256(value), yieldToHost);
 }

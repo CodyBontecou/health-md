@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { lstat, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { importAgentDataSqlite } from '../dist/desktop/internal/agent-data-sqlite-import.js';
 import { migrateAgentDataSqlite } from '../dist/desktop/internal/agent-data-sqlite-schema.js';
+import { scanImportSources } from '../dist/desktop/internal/agent-data-import-filesystem.mjs';
 
 const identity = { newStoreId: () => '00112233445546778899aabbccddeeff',
   sha256: bytes => createHash('sha256').update(bytes).digest('hex') };
@@ -14,6 +18,22 @@ const source = (bytes, relativePath = 'day.json') => ({
   relativePath, format: 'json', read: async () => bytes,
 });
 const parse = JSON.parse;
+const ndjson = wireType => Buffer.from([
+  '{"kind":"header","header":{"schema":"healthmd.raw-snapshot","version":1,"snapshotId":"synthetic"}}',
+  JSON.stringify({ kind: 'record', record: { wireType } }),
+  '{"kind":"manifest","manifest":{"schema":"healthmd.raw-snapshot.manifest","version":1,"status":"COMPLETE","snapshotId":"synthetic","recordCount":1}}',
+].join('\r\n'));
+
+async function ndjsonSource(t) {
+  const root = await mkdtemp(join(await realpath(tmpdir()), 'hm-import-stream-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const path = join(root, 'snapshot.ndjson');
+  const payload = ndjson('synthetic-one');
+  await writeFile(path, payload);
+  const [candidate] = await scanImportSources(root, await lstat(root, { bigint: true }));
+  return { path, payload, candidate };
+}
+
 function fixture() {
   const db = new DatabaseSync(':memory:');
   migrateAgentDataSqlite(db, identity);
@@ -43,6 +63,67 @@ test('SQLite writer preserves payloads, duplicate aliases and the revision on re
   } finally {
     db.close();
   }
+});
+
+test('SQLite import materializes a streamed NDJSON payload once and skips reads for duplicates', async t => {
+  const { payload, candidate } = await ndjsonSource(t);
+  const { db, run, count } = fixture();
+  t.after(() => db.close());
+  const read = candidate.read;
+  let materializations = 0;
+  candidate.read = async () => {
+    materializations++;
+    return read();
+  };
+  const first = await run(candidate);
+  assert.equal(first.imported_artifact_count, 1);
+  assert.equal(materializations, 1);
+  const second = await run(candidate);
+  assert.equal(second.duplicate_artifact_count, 1);
+  assert.equal(second.index_revision, first.index_revision);
+  assert.equal(materializations, 1);
+  assert.equal(count('records'), 1);
+  const row = db.prepare('SELECT payload FROM artifacts WHERE artifact_id = ?').get(identity.sha256(payload));
+  assert.deepEqual(Buffer.from(row.payload), payload);
+});
+
+test('streamed import refuses a same-size replacement between indexing and insertion', async t => {
+  const { path, payload, candidate } = await ndjsonSource(t);
+  const { db, run, count } = fixture();
+  t.after(() => db.close());
+  const replacement = ndjson('synthetic-two');
+  assert.equal(replacement.length, payload.length);
+  const index = candidate.indexNdjson;
+  candidate.indexNdjson = async () => {
+    const indexed = await index();
+    await writeFile(path, replacement);
+    return indexed;
+  };
+  await assert.rejects(run(candidate), { message: 'the export artifact changed during the Agent Data import' });
+  assert.equal(count('artifacts'), 0);
+  assert.equal(count('artifact_sources'), 0);
+  assert.equal(db.prepare('SELECT finished_at FROM imports').get().finished_at, null);
+});
+
+test('streamed import classifies ignored and invalid NDJSON without loading their payloads', async t => {
+  const root = await mkdtemp(join(await realpath(tmpdir()), 'hm-import-rejected-stream-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await writeFile(join(root, 'ignored.ndjson'), ndjson('synthetic').toString().replace('healthmd.raw-snapshot', 'synthetic.foreign'));
+  await writeFile(join(root, 'invalid.ndjson'), Buffer.concat([ndjson('synthetic'), Buffer.from('\n\n')]));
+  const candidates = await scanImportSources(root, await lstat(root, { bigint: true }));
+  let materializations = 0;
+  for (const candidate of candidates) {
+    candidate.read = async () => {
+      materializations++;
+      throw Error('rejected artifact must not be materialized');
+    };
+  }
+  const { db, run } = fixture();
+  t.after(() => db.close());
+  const result = await run(...candidates);
+  assert.equal(result.ignored_file_count, 1);
+  assert.equal(result.invalid_file_count, 1);
+  assert.equal(materializations, 0);
 });
 
 test('changed bytes stop import with no committed artifact and an unfinished audit', async () => {
