@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { replayDirectV1ExportRequestWire, replayDirectV1TransferNegotiation } from '../dist/desktop/internal/direct-cli-hello-replay.mjs';
+import { replayDirectV1ExportRequestWire, replayDirectV1SessionBinding, replayDirectV1TransferNegotiation } from '../dist/desktop/internal/direct-cli-hello-replay.mjs';
 
 const fixturePath = process.env.HEALTHMD_TEST_DIRECT_V3_SWIFT_FIXTURE ??
   new URL('../../../packages/contracts/direct-protocol/v3/fixtures/swift-reference.json', import.meta.url);
@@ -213,4 +213,51 @@ test('protected v1 send returns only exact wire digest and body fingerprint afte
     [wireFrame(swift.request_message_json_base64), close],
     [wireFrame(Buffer.from(' ' + Buffer.from(frame.body, 'base64').toString()).toString('base64')), close],
   ]) assert.deepEqual(replay(input, ...end), { code: 1, verdicts: [] });
+});
+
+const sessionOracle = process.env.HEALTHMD_TEST_DIRECT_V1_SESSION_BINDING_ORACLE;
+const pick = (value, keys) => Object.fromEntries(keys.filter(key => Object.hasOwn(value, key)).map(key => [key, value[key]]));
+function sessionFrame(row) {
+  const input = { ...row.input };
+  input.request = pick(input.request, ['jobID', 'responseMode', 'dateSelection', 'fingerprint', 'rawProfile']);
+  input.session = pick(input.session, ['jobID', 'peerBinding', 'requestFingerprint', 'partitionTargetBytes']);
+  if (input.accepted) {
+    input.accepted = pick(input.accepted, ['jobID', 'peerBinding', 'resolvedDateIdentifiers', 'sourceDeviceName',
+      'sourceTimeZoneIdentifier', 'resolvedCanonicalSelection', 'historyObservation']);
+    if (input.accepted.resolvedCanonicalSelection) {
+      input.accepted.resolvedCanonicalSelection = pick(input.accepted.resolvedCanonicalSelection, ['metricIDs']);
+    }
+    if (input.accepted.historyObservation) {
+      input.accepted.historyObservation = pick(input.accepted.historyObservation, ['operation_id',
+        'source_installation_id', 'destination_installation_id', 'request_binding_sha256', 'time_zone_identifier',
+        'range_semantics', 'metric_ids', 'requested_start', 'requested_end', 'all_available']);
+    }
+  }
+  return { version: 1, role: 'direct_v1_session_binding_compare', input, calendar: row.calendar };
+}
+
+test('sealed session projection reproduces all 88 native verdicts', { skip: !sessionOracle }, () => {
+  const cases = JSON.parse(readFileSync(sessionOracle));
+  assert.equal(cases.length, 88);
+  for (const row of cases) {
+    assert.deepEqual(replayDirectV1SessionBinding(sessionFrame(row)), { verdict: row.expected }, row.name);
+  }
+});
+
+test('protected v1 session returns only a verdict and rejects extra calendar or request fields',
+  { skip: !sessionOracle }, () => {
+  const cases = JSON.parse(readFileSync(sessionOracle));
+  const close = { close: true };
+  const frame = sessionFrame(cases.find(row => row.name === 'raw-bound-history'));
+  assert.deepEqual(replay(frame, close), { code: 0, verdicts: [{ verdict: 'admitted' }] });
+  const crossed = sessionFrame(cases.find(row => row.name === 'file-history-start-day-crossed'));
+  assert.deepEqual(replay(crossed, close), { code: 0, verdicts: [{ verdict: 'invalid_transfer' }] });
+  const missing = sessionFrame(cases.find(row => row.name === 'raw-no-acceptance'));
+  assert.deepEqual(replay(missing, close), { code: 0, verdicts: [{ verdict: 'unexpected_message' }] });
+  for (const [candidate, ...end] of [
+    [frame], [frame, close, {}], [{ ...frame, expected: 'admitted' }, close],
+    [{ ...frame, input: { ...frame.input, request: { ...frame.input.request, destination: '/unused' } } }, close],
+    [{ ...frame, calendar: { ...frame.calendar, ownerDates: { unbound: '2026-01-01' } } }, close],
+    [{ ...frame, calendar: { ...frame.calendar, zone: 'UTC' } }, close],
+  ]) assert.deepEqual(replay(candidate, ...end), { code: 1, verdicts: [] });
 });

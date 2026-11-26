@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
 import { encodeDirectV1ExportRequest } from '../../protocol/direct-v1-export-request.js';
 import { decodePrivateBase64 } from './private-json-frames.mjs';
+import { assessDirectV1TransferSession } from '../../protocol/direct-v1-transfer-session.js';
 import { exactScalars } from '../../encoding/numbers.js';
 import { negotiateDirectV1Transfer } from '../../protocol/direct-v1-transfer-negotiation.js';
 import { prepareDirectCliHello } from '../../protocol/direct-cli-hello.js';
@@ -63,4 +64,67 @@ export async function replayDirectV1ExportRequestWire(frame) {
     body, async bytes => createHash('sha256').update(bytes).digest('hex'), yieldToHost,
   );
   return { fingerprint, wireBytes: envelope.length, wireSha256: createHash('sha256').update(envelope).digest('hex') };
+}
+
+const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+function projection(value, required, optional = []) {
+  return isObject(value) && required.every(key => Object.hasOwn(value, key)) &&
+    Object.keys(value).every(key => required.includes(key) || optional.includes(key));
+}
+const text = value => typeof value === 'string';
+const texts = value => Array.isArray(value) && value.every(text);
+const signedBytes = value => text(value) && exactScalars.parseI64(value)?.toString() === value;
+const uuid = value => text(value) && /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/.test(value) && value.length === 36;
+const digest = value => text(value) && /^[0-9a-f]{64}$/.test(value) && value.length === 64;
+const peerShape = value => hasFields(value, ['sourceInstallationID', 'destinationInstallationID']) &&
+  uuid(value.sourceInstallationID) && uuid(value.destinationInstallationID);
+
+function sessionRequest(value) {
+  return projection(value, ['jobID', 'responseMode', 'dateSelection', 'fingerprint'], ['rawProfile']) &&
+    uuid(value.jobID) && ['raw_json', 'write_files'].includes(value.responseMode) && digest(value.fingerprint) &&
+    (value.rawProfile === undefined || ['canonical_source_records_v1', 'health_data_projection'].includes(value.rawProfile)) &&
+    ((hasFields(value.dateSelection, ['allAvailable']) && hasFields(value.dateSelection.allAvailable, [])) ||
+     (hasFields(value.dateSelection, ['exact']) && hasFields(value.dateSelection.exact, ['start', 'end']) &&
+      text(value.dateSelection.exact.start) && text(value.dateSelection.exact.end)));
+}
+
+function sessionAcceptance(value) {
+  if (value === null) return true;
+  if (!projection(value, ['jobID', 'peerBinding', 'resolvedDateIdentifiers', 'sourceDeviceName', 'sourceTimeZoneIdentifier'],
+    ['resolvedCanonicalSelection', 'historyObservation']) || !uuid(value.jobID) || !peerShape(value.peerBinding) ||
+    !texts(value.resolvedDateIdentifiers) || !text(value.sourceDeviceName) || !text(value.sourceTimeZoneIdentifier)) return false;
+  const selection = value.resolvedCanonicalSelection;
+  if (selection !== undefined && (!hasFields(selection, ['metricIDs']) || !texts(selection.metricIDs))) return false;
+  const history = value.historyObservation;
+  const strings = ['operation_id', 'request_binding_sha256', 'time_zone_identifier', 'range_semantics', 'requested_start', 'requested_end'];
+  const optional = ['source_installation_id', 'destination_installation_id'];
+  return history === undefined ||
+    (projection(history, [...strings, 'metric_ids', 'all_available'], optional) &&
+      strings.every(key => text(history[key])) && optional.every(key => history[key] === undefined || text(history[key])) &&
+      texts(history.metric_ids) && typeof history.all_available === 'boolean');
+}
+
+export function replayDirectV1SessionBinding(frame) {
+  if (!hasFields(frame, ['version', 'role', 'input', 'calendar']) || frame.version !== 1 ||
+      frame.role !== 'direct_v1_session_binding_compare') throw Error('invalid native Direct session frame');
+  const { input, calendar } = frame;
+  if (!hasFields(input, ['mode', 'request', 'accepted', 'session', 'authenticatedPeer', 'historyVersion', 'partitionTargetBytes']) ||
+      !['raw', 'file'].includes(input.mode) || !sessionRequest(input.request) || !sessionAcceptance(input.accepted) ||
+      !peerShape(input.authenticatedPeer) || (input.historyVersion !== null && !i32(input.historyVersion)) ||
+      !signedBytes(input.partitionTargetBytes)) throw Error('invalid native Direct session context');
+  const session = input.session;
+  if (!hasFields(session, ['jobID', 'peerBinding', 'requestFingerprint', 'partitionTargetBytes']) ||
+      !uuid(session.jobID) || !peerShape(session.peerBinding) || !signedBytes(session.partitionTargetBytes) ||
+      !hasFields(session.requestFingerprint, ['version', 'sha256']) || !i32(session.requestFingerprint.version) ||
+      !text(session.requestFingerprint.sha256)) throw Error('invalid native Direct session projection');
+  const history = input.accepted?.historyObservation;
+  if (!hasFields(calendar, ['zone', 'recognized', 'ownerDates']) ||
+      calendar.zone !== (input.accepted?.sourceTimeZoneIdentifier ?? null) || typeof calendar.recognized !== 'boolean' ||
+      !projection(calendar.ownerDates, [], history ? [history.requested_start, history.requested_end] : []) ||
+      !Object.values(calendar.ownerDates).every(value => text(value))) throw Error('invalid native Direct calendar facts');
+  return { verdict: assessDirectV1TransferSession(input, {
+    recognizes: zone => calendar.recognized && zone === calendar.zone,
+    ownerDate: (zone, instant) => zone === calendar.zone && Object.hasOwn(calendar.ownerDates, instant)
+      ? calendar.ownerDates[instant] : undefined,
+  }) };
 }

@@ -220,7 +220,11 @@ async fn replay(frames: Vec<Value>, expected: Value) -> Verdict {
     replay_with(runner, frames, expected).await
 }
 
-async fn replay_with(runner: Option<Arc<Runner>>, frames: Vec<Value>, expected: Value) -> Verdict {
+pub(super) async fn replay_with(
+    runner: Option<Arc<Runner>>,
+    frames: Vec<Value>,
+    expected: Value,
+) -> Verdict {
     let deadline = Instant::now() + Duration::from_secs(30);
     if let Some(runner) = runner {
         match runner

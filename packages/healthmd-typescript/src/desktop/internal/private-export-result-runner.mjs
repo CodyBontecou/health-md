@@ -64,6 +64,7 @@ async function run() {
       case 'direct_cli_hello_compare':
       case 'direct_v1_transfer_negotiation_compare':
       case 'direct_v1_export_request_wire_compare':
+      case 'direct_v1_session_binding_compare':
       case 'direct_v3_query_request_compare':
       case 'direct_v3_query_reply_compare': {
         const context = frame.role === 'direct_v3_query_reply_compare' && frame.version === 2 ? await receive() : undefined;
@@ -71,7 +72,10 @@ async function run() {
         if (Object.keys(close).length !== 1 || close.close !== true || !(await lines.next()).done) {
           throw Error('invalid native Direct control close');
         }
-        if (frame.role === 'direct_v1_export_request_wire_compare') {
+        if (frame.role === 'direct_v1_session_binding_compare') {
+          const { replayDirectV1SessionBinding } = await import('./direct-cli-hello-replay.mjs');
+          await send(replayDirectV1SessionBinding(frame));
+        } else if (frame.role === 'direct_v1_export_request_wire_compare') {
           const { replayDirectV1ExportRequestWire } = await import('./direct-cli-hello-replay.mjs');
           await send(await replayDirectV1ExportRequestWire(frame));
         } else if (frame.role === 'direct_cli_hello_compare' || frame.role === 'direct_v1_transfer_negotiation_compare') {

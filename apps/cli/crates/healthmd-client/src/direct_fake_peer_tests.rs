@@ -2809,15 +2809,20 @@ async fn check_ios_scoped_note_export(
     }
     let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
     let port = listener.local_addr().unwrap().port();
+    let session_timeout = Duration::from_secs(5);
+    #[cfg(any(unix, all(windows, target_arch = "x86_64")))]
+    let session_timeout = if super::v1_session_shadow::SESSION_SHADOW
+        .try_with(|_| ())
+        .is_ok()
+    {
+        Duration::from_secs(35)
+    } else {
+        session_timeout
+    };
     let export = SYNTHETIC_RESUME_LISTENER.scope(std::cell::RefCell::new(Some(listener)), async {
         if launches.is_some() {
             client
-                .resume_files(
-                    job_id,
-                    Some(trust.installation_id.0),
-                    port,
-                    Duration::from_secs(5),
-                )
+                .resume_files(job_id, Some(trust.installation_id.0), port, session_timeout)
                 .await
         } else {
             client
@@ -2825,7 +2830,7 @@ async fn check_ios_scoped_note_export(
                     request.clone(),
                     Some(trust.installation_id.0),
                     port,
-                    Duration::from_secs(5),
+                    session_timeout,
                 )
                 .await
         }
@@ -2929,7 +2934,7 @@ async fn check_ios_scoped_note_export(
             channel.send(&message).await.unwrap();
         }
         assert!(matches!(
-            receive_message(&mut channel, Duration::from_secs(5))
+            receive_message(&mut channel, session_timeout)
                 .await
                 .unwrap(),
             DirectMessage::TransferDisposition(_)

@@ -38,6 +38,8 @@ use crate::{
 
 pub(crate) mod android_transfer;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+mod v1_session_shadow;
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 mod v3_query_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) use v3_query_shadow::observe_export_request;
@@ -2325,6 +2327,20 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         accepted = Some(value);
                     }
                     DirectMessage::TransferSession(Unlabeled { value }) => {
+                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                        v1_session_shadow::compare_before_journal(
+                            v1_session_shadow::ReceiverMode::File,
+                            request,
+                            accepted.as_ref(),
+                            &value,
+                            PeerBinding {
+                                source_installation_id: SwiftUuid(channel.peer_installation_id),
+                                destination_installation_id: self.identity.installation_id,
+                            },
+                            history_observation_version,
+                            partition_target_bytes,
+                        )
+                        .await;
                         let accepted = v1_transfer_acceptance(
                             accepted.as_ref(),
                             &value,
@@ -2499,6 +2515,20 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         accepted = Some(value);
                     }
                     DirectMessage::TransferSession(Unlabeled { value }) => {
+                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                        v1_session_shadow::compare_before_journal(
+                            v1_session_shadow::ReceiverMode::Raw,
+                            request,
+                            accepted.as_ref(),
+                            &value,
+                            PeerBinding {
+                                source_installation_id: SwiftUuid(channel.peer_installation_id),
+                                destination_installation_id: self.identity.installation_id,
+                            },
+                            history_observation_version,
+                            partition_target_bytes,
+                        )
+                        .await;
                         let accepted = v1_transfer_acceptance(
                             accepted.as_ref(),
                             &value,
