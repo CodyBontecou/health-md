@@ -4986,6 +4986,7 @@ async fn android_generated_resume_reconciles_retained_final_acknowledgement() {
         b"old",
         b"fresh",
         b"old\nfresh",
+        false,
     )
     .await;
 }
@@ -5006,6 +5007,21 @@ async fn android_generated_markdown_update_reconciles_retained_final_acknowledge
         BEFORE,
         INCOMING,
         MERGED,
+        false,
+    )
+    .await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires an explicitly pinned offline Node runtime and preview"]
+async fn synthetic_android_generated_resume_replays_interrupted_commit_with_preview() {
+    assert_android_generated_resume_preserves_committed_file(
+        v2::FileWriteMode::Append,
+        b"old",
+        b"fresh",
+        b"old\nfresh",
+        true,
     )
     .await;
 }
@@ -5016,12 +5032,16 @@ async fn assert_android_generated_resume_preserves_committed_file(
     before: &[u8],
     payload: &[u8],
     committed: &[u8],
+    interrupt_install: bool,
 ) {
+    use crate::v2_receiver::SYNTHETIC_GENERATED_FILE_CUT;
     use healthmd_protocol::transfer::sha256_hex;
 
     let temporary = TempDir::new().unwrap();
     let credentials = MemoryCredentials::default();
-    let client = test_client_with_credentials(&temporary, credentials);
+    let client = test_client_with_credentials(&temporary, credentials.clone());
+    #[cfg(unix)]
+    let runner = interrupt_install.then(private_direct_test_runner);
     let now = Utc::now().with_nanosecond(0).unwrap();
     let trust = FakeMobileTrust {
         installation_id: SwiftUuid(Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789ac201)),
@@ -5164,6 +5184,13 @@ async fn assert_android_generated_resume_preserves_committed_file(
             Duration::from_secs(5),
         ),
     );
+    let export = async {
+        if interrupt_install {
+            SYNTHETIC_GENERATED_FILE_CUT.scope(job_id, export).await
+        } else {
+            export.await
+        }
+    };
     let disconnect = async {
         let mut channel =
             android_generated_confirmation_peer(stream, owner_id, &trust, &request).await;
@@ -5185,17 +5212,18 @@ async fn assert_android_generated_resume_preserves_committed_file(
             )))
             .await
             .unwrap();
+        if interrupt_install {
+            assert!(matches!(
+                channel.receive_v2_payload().await,
+                Err(ClientError::Connection(_))
+            ));
+            return None;
+        }
         let v2::Message::TransferFinalAcknowledgement(ack) =
             channel.receive_v2().await.unwrap().message
         else {
             panic!("expected actual generated-file final acknowledgement");
         };
-        assert!(ack.accepted);
-        assert_eq!(ack.job_id, job_id);
-        assert_eq!(ack.session_id, session.session_id);
-        assert_eq!(ack.total_partitions, 1);
-        assert_eq!(ack.total_bytes, payload_bytes);
-        assert_eq!(ack.final_partition_sha256, finalize.final_partition_sha256);
         assert_eq!(
             client.v2_job_record(job_id).unwrap().state,
             JobState::AwaitingPeerAcknowledgement
@@ -5203,7 +5231,7 @@ async fn assert_android_generated_resume_preserves_committed_file(
         assert_eq!(fs::read(&target).unwrap(), committed);
         // ACK reception is the barrier. Do not send CompletionConfirmed.
         drop(channel);
-        ack
+        Some(ack)
     };
     let (result, ack) = tokio::time::timeout(Duration::from_secs(10), async {
         tokio::join!(export, disconnect)
@@ -5211,6 +5239,108 @@ async fn assert_android_generated_resume_preserves_committed_file(
     .await
     .expect("bounded initial generated-file public transfer");
     assert!(matches!(result, Err(ClientError::ExportPaused(id)) if id == job_id));
+    let stage = spool.join(format!("commit-{}.stage", manifest.artifact_id));
+    let journal_path = spool.join("receiver-journal.json");
+    let receipt_path = client
+        .layout
+        .v2_response_spools_dir()
+        .join(job_id.to_string())
+        .join("file-receipt.json");
+    let (ack, client) = if let Some(ack) = ack {
+        (ack, client)
+    } else {
+        let paused = client.v2_job_record(job_id).unwrap();
+        assert_eq!(paused.state, JobState::Paused);
+        assert_eq!(paused.committed_partitions, 1);
+        assert_eq!(paused.committed_bytes, payload_bytes);
+        assert!(paused.response_artifact.is_none() && !receipt_path.exists());
+        assert_eq!(fs::read(&stage).unwrap(), committed);
+        let installed = fs::read(&target).unwrap();
+        assert_eq!(installed, committed);
+        let metadata = fs::symlink_metadata(&target).unwrap();
+        let journal_bytes = fs::read(&journal_path).unwrap();
+        let journal: serde_json::Value = serde_json::from_slice(&journal_bytes).unwrap();
+        let plan = &journal["commit_plans"][manifest.artifact_id.to_string()];
+        assert_eq!(plan["committed"], false);
+        assert_eq!(plan["before_sha256"], sha256_hex(before));
+        assert_eq!(plan["after_sha256"], sha256_hex(committed));
+        #[cfg(unix)]
+        {
+            let deadline = Instant::now() + Duration::from_secs(15);
+            let projected: serde_json::Value = tokio::time::timeout_at(
+                deadline,
+                runner
+                    .as_ref()
+                    .unwrap()
+                    .replay_synthetic_generated_file_projection(
+                        json!({"version": 1, "generatedFileCommit": {
+                            "beforeSha256": plan["before_sha256"],
+                            "afterSha256": plan["after_sha256"],
+                            "currentSha256": sha256_hex(&installed),
+                        }}),
+                        deadline,
+                    ),
+            )
+            .await
+            .unwrap()
+            .unwrap();
+            assert_eq!(projected, json!({"action": "already_installed"}));
+        }
+        assert_eq!(fs::read(&journal_path).unwrap(), journal_bytes);
+        assert_unchanged_android_resume_artifact(&target, committed, &metadata);
+
+        drop(client);
+        let reopened = test_client_with_credentials(&temporary, credentials);
+        assert_eq!(reopened.v2_job_record(job_id).unwrap(), paused);
+        let (listener, stream, port) = bind_synthetic_android_listener().await;
+        let resume = SYNTHETIC_RESUME_LISTENER.scope(
+            std::cell::RefCell::new(Some(listener)),
+            reopened.resume_android(
+                job_id,
+                Some(trust.installation_id.0),
+                port,
+                Duration::from_secs(5),
+            ),
+        );
+        let finalize_retained_partition = async {
+            let mut channel =
+                android_generated_confirmation_peer(stream, owner_id, &trust, &request).await;
+            open_android_raw_session(&mut channel, &accepted, &session, &manifest).await;
+            offer_android_raw_partition(
+                &mut channel,
+                &session,
+                &partition,
+                v2::TransferDispositionKind::AlreadyCommitted,
+            )
+            .await;
+            channel
+                .send_v2(&v2::Envelope::new(v2::Message::TransferFinalize(
+                    finalize.clone(),
+                )))
+                .await
+                .unwrap();
+            let v2::Message::TransferFinalAcknowledgement(ack) =
+                channel.receive_v2().await.unwrap().message
+            else {
+                panic!("expected final acknowledgment after generated-file replay");
+            };
+            ack
+        };
+        let (result, ack) = tokio::time::timeout(Duration::from_secs(10), async {
+            tokio::join!(resume, finalize_retained_partition)
+        })
+        .await
+        .expect("bounded cold generated-file replay");
+        assert!(matches!(result, Err(ClientError::ExportPaused(id)) if id == job_id));
+        assert_unchanged_android_resume_artifact(&target, committed, &metadata);
+        (ack, reopened)
+    };
+    assert!(ack.accepted);
+    assert_eq!(ack.job_id, job_id);
+    assert_eq!(ack.session_id, session.session_id);
+    assert_eq!(ack.total_partitions, 1);
+    assert_eq!(ack.total_bytes, payload_bytes);
+    assert_eq!(ack.final_partition_sha256, finalize.final_partition_sha256);
     let awaiting = client.v2_job_record(job_id).unwrap();
     assert_eq!(awaiting.state, JobState::AwaitingPeerAcknowledgement);
     assert_eq!(awaiting.request, request);
@@ -5226,11 +5356,6 @@ async fn assert_android_generated_resume_preserves_committed_file(
     let descriptor = awaiting.response_artifact.as_ref().unwrap();
     assert_eq!(descriptor.product_id, v2::ProductId::GeneratedFilesV1);
     assert_eq!(descriptor.status, "success");
-    let receipt_path = client
-        .layout
-        .v2_response_spools_dir()
-        .join(job_id.to_string())
-        .join("file-receipt.json");
     assert_eq!(descriptor.path, receipt_path.to_str().unwrap());
     let receipt_bytes = fs::read(&receipt_path).unwrap();
     assert_eq!(
@@ -5263,6 +5388,26 @@ async fn assert_android_generated_resume_preserves_committed_file(
         job_id,
     );
     assert_eq!(receipt_bytes, exact_receipt.as_bytes());
+    #[cfg(unix)]
+    if let Some(runner) = runner {
+        let deadline = Instant::now() + Duration::from_secs(15);
+        let projected: serde_json::Value = tokio::time::timeout_at(
+            deadline,
+            runner.replay_synthetic_generated_file_projection(
+                json!({"version": 1, "generatedFileReceipt": {
+                    "jobId": job_id,
+                    "destinationPath": destination_path,
+                    "writtenPaths": ["daily.md"],
+                    "skippedPaths": [],
+                }}),
+                deadline,
+            ),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        assert_eq!(projected, json!({"receipt": exact_receipt}));
+    }
     let receipt_metadata = fs::symlink_metadata(&receipt_path).unwrap();
     let target_metadata = fs::symlink_metadata(&target).unwrap();
     #[cfg(unix)]
@@ -5277,7 +5422,6 @@ async fn assert_android_generated_resume_preserves_committed_file(
     }
     assert!(spool.join("partition-00000000.bin").is_file());
     assert!(spool.join("receiver-journal.json").is_file());
-    let stage = spool.join(format!("commit-{}.stage", manifest.artifact_id));
     assert!(stage.is_file());
     assert_eq!(fs::read(&stage).unwrap(), committed);
     assert_eq!(
@@ -5285,7 +5429,7 @@ async fn assert_android_generated_resume_preserves_committed_file(
         payload
     );
     let journal: serde_json::Value =
-        serde_json::from_slice(&fs::read(spool.join("receiver-journal.json")).unwrap()).unwrap();
+        serde_json::from_slice(&fs::read(journal_path).unwrap()).unwrap();
     let artifact_id = manifest.artifact_id.to_string();
     assert_eq!(journal["manifests"][&artifact_id], json!(manifest));
     assert_eq!(journal["session"], json!(session));

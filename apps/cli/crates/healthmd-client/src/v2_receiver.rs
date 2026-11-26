@@ -46,6 +46,11 @@ const JOURNAL_VERSION: u16 = 3;
 const MAXIMUM_NDJSON_LINE_BYTES: u64 = 64 * 1_024 * 1_024;
 pub(crate) const MAXIMUM_IN_MEMORY_JSON_BYTES: u64 = 64 * 1_024 * 1_024;
 
+#[cfg(test)]
+tokio::task_local! {
+    pub(crate) static SYNTHETIC_GENERATED_FILE_CUT: Uuid;
+}
+
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 struct CommitPlan {
     artifact_id: Uuid,
@@ -1186,12 +1191,23 @@ impl V2ArtifactReceiver {
                 current.as_deref(),
             ) {
                 GeneratedFileCommitAction::AlreadyInstalled => (),
-                GeneratedFileCommitAction::InstallStage => destination.install_stage(
-                    &plan.relative_path,
-                    &stage,
-                    plan.before_sha256.as_deref(),
-                    &plan.after_sha256,
-                )?,
+                GeneratedFileCommitAction::InstallStage => {
+                    destination.install_stage(
+                        &plan.relative_path,
+                        &stage,
+                        plan.before_sha256.as_deref(),
+                        &plan.after_sha256,
+                    )?;
+                    #[cfg(test)]
+                    if SYNTHETIC_GENERATED_FILE_CUT
+                        .try_with(|job_id| *job_id == journal.request.job_id)
+                        .unwrap_or(false)
+                    {
+                        return Err(ClientError::Connection(
+                            "synthetic disconnect after generated destination install".into(),
+                        ));
+                    }
+                }
                 GeneratedFileCommitAction::DestinationChanged => {
                     return Err(invalid("generated destination changed before commit"));
                 }
