@@ -168,6 +168,9 @@ async function run() {
         if (reply.kind !== 'control' && reply.kind !== 'chunk') throw new Error('invalid native frame kind');
         if (reply.finalizationInventory !== undefined &&
             (reply.finalizationInventory !== true || reply.kind !== 'control')) throw Error('invalid inventory capability');
+        if (reply.generatedCommitInventory !== undefined &&
+            (reply.generatedCommitInventory !== true || reply.finalizationInventory !== true ||
+              reply.destinationAdmission !== true || reply.kind !== 'control')) throw Error('invalid commit inventory capability');
         if (reply.manifestAdmission !== undefined &&
             (reply.manifestAdmission !== true || reply.kind !== 'control')) throw Error('invalid manifest capability');
         if (reply.sessionAdmission !== undefined &&
@@ -177,6 +180,7 @@ async function run() {
         if (reply.destinationAdmission !== undefined &&
             (reply.destinationAdmission !== true || reply.kind !== 'control')) throw Error('invalid destination capability');
         return { kind: reply.kind, bytes: decodeBytes(reply.bytes), finalizationInventory: reply.finalizationInventory,
+          generatedCommitInventory: reply.generatedCommitInventory,
           manifestAdmission: reply.manifestAdmission, sessionAdmission: reply.sessionAdmission, exportAcceptance: reply.exportAcceptance,
           destinationAdmission: reply.destinationAdmission };
       },
@@ -197,13 +201,17 @@ async function run() {
         }
         return disposition;
       },
-      async finalize(bytes, binding) {
+      async finalize(bytes, binding, inventory) {
         await checkDestination('finalize', bytes, binding);
         const reply = await call('finalize', bytes);
-        if (Object.hasOwn(reply, 'generatedFileCommits')) {
+        if (inventory?.requireGeneratedCommits || Object.hasOwn(reply, 'generatedFileCommits')) {
           const { matchesAndroidGeneratedFileCommits } = await import('../../operations/android-generated-file-commit.js');
-          if (binding === undefined ||
-              !matchesAndroidGeneratedFileCommits(reply.generatedFileCommits, reply.publishedFinalization?.skipped)) {
+          const published = reply.publishedFinalization;
+          if (binding === undefined || inventory === undefined ||
+              (inventory.requireGeneratedCommits && !Array.isArray(published?.skippedArtifacts)) ||
+              !matchesAndroidGeneratedFileCommits(
+                reply.generatedFileCommits, published?.skipped, inventory.artifacts, published?.skippedArtifacts,
+              )) {
             throw Error('native generated file commits differ');
           }
         }

@@ -52,41 +52,42 @@ function inventoryItem(value: unknown): value is [string, string, ...unknown[]] 
 }
 
 /** Read only the inventory of the authenticated finalization currently held by native. */
-export async function admitDirectV2FinalizationInventory(
+export async function readAdmittedDirectV2FinalizationArtifacts(
   request: DirectV2Finalize,
   canonicalRequest: Uint8Array,
   readPage: (offset: number) => Promise<unknown>,
   sha256: (bytes: Uint8Array) => Promise<string>,
-): Promise<boolean> {
+): Promise<ReadonlySet<string> | undefined> {
   const requestBody = decodeUtf8(canonicalRequest);
-  if (!requestBody) return false;
+  if (!requestBody) return undefined;
   const partitions: PartitionCount[] = [];
   const manifests: ArtifactCount[] = [];
   let counts: { partitions: number; manifests: number } | undefined;
   for (let offset = 0; ; offset += pageSize) {
     const raw = await readPage(offset);
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
     const page = raw as Record<string, unknown>;
     if (page.offset !== offset || page.job !== request.job || page.session !== request.session ||
-        !inventoryCount(page.partitionCount, maxPartitions) || !inventoryCount(page.manifestCount, maxManifests)) return false;
+        !inventoryCount(page.partitionCount, maxPartitions) || !inventoryCount(page.manifestCount, maxManifests)) return undefined;
     counts ??= { partitions: page.partitionCount, manifests: page.manifestCount };
     if (page.partitionCount !== counts.partitions || page.manifestCount !== counts.manifests ||
         !Array.isArray(page.partitions) || !Array.isArray(page.manifests) ||
         page.partitions.length !== Math.min(pageSize, Math.max(0, counts.partitions - offset)) ||
-        page.manifests.length !== Math.min(pageSize, Math.max(0, counts.manifests - offset))) return false;
+        page.manifests.length !== Math.min(pageSize, Math.max(0, counts.manifests - offset))) return undefined;
     for (const row of page.partitions) {
       if (!inventoryItem(row) || row.length !== 3 || typeof row[2] !== 'string' ||
-          row[2].length !== 64 || !/^[0-9a-f]+$/.test(row[2])) return false;
+          row[2].length !== 64 || !/^[0-9a-f]+$/.test(row[2])) return undefined;
       partitions.push({ artifact: row[0], bytes: row[1], sha256: row[2] });
     }
     for (const row of page.manifests) {
-      if (!inventoryItem(row) || row.length !== 2) return false;
+      if (!inventoryItem(row) || row.length !== 2) return undefined;
       manifests.push({ artifact: row[0], bytes: row[1] });
     }
     if (partitions.length === counts.partitions && manifests.length === counts.manifests) break;
   }
   const journal = { job: request.job, session: request.session, requestBody, partitions, manifests };
-  return (await planDirectV2Finalization(request, journal, sha256)).action === 'admit';
+  if ((await planDirectV2Finalization(request, journal, sha256)).action !== 'admit') return undefined;
+  return new Set(manifests.map(item => item.artifact));
 }
 
 /** Compare a finalization request with the manifest and committed partition inventory. */
@@ -111,7 +112,10 @@ export async function planDirectV2Finalization(
   }
 
   const coverage = new Map<string, bigint>();
+  const manifestIds = new Set(journal.manifests.map(item => item.artifact));
+  if (manifestIds.size !== journal.manifests.length) return refuse('artifact transfer is incomplete');
   for (const part of journal.partitions) {
+    if (!manifestIds.has(part.artifact)) return refuse('artifact transfer is incomplete');
     coverage.set(part.artifact, (coverage.get(part.artifact) ?? 0n) + BigInt(part.bytes));
   }
   if (journal.manifests.some(item => (coverage.get(item.artifact) ?? 0n) !== BigInt(item.bytes))) {

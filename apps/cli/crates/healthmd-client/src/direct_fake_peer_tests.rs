@@ -6095,6 +6095,27 @@ async fn synthetic_private_android_replays_final_ack_and_reconciles_confirmation
 #[cfg(unix)]
 #[tokio::test]
 #[ignore = "requires an explicitly pinned offline Node runtime and preview"]
+async fn synthetic_private_android_withholds_ack_for_crossed_generated_replay_artifact() {
+    use super::android_runner::SYNTHETIC_CROSSED_GENERATED_COMMIT_REPLAY;
+
+    SYNTHETIC_CROSSED_GENERATED_COMMIT_REPLAY
+        .scope(
+            std::cell::Cell::new(true),
+            Box::pin(assert_android_generated_resume_preserves_committed_file(
+                v2::FileWriteMode::Append,
+                b"old",
+                b"fresh",
+                b"old\nfresh",
+                None,
+                Some(private_direct_test_runner()),
+            )),
+        )
+        .await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires an explicitly pinned offline Node runtime and preview"]
 async fn synthetic_android_generated_resume_replays_interrupted_commit_with_preview() {
     GeneratedReplayPreview {
         runner: private_direct_test_runner(),
@@ -6315,6 +6336,7 @@ async fn assert_android_generated_resume_preserves_committed_file(
     preview: Option<&GeneratedReplayPreview>,
     transfer_runner: Option<PrivateAndroidRunner>,
 ) {
+    use super::android_runner::SYNTHETIC_CROSSED_GENERATED_COMMIT_REPLAY;
     use crate::v2_receiver::{
         GeneratedFileCommitAction, SYNTHETIC_GENERATED_FILE_ACTION, SYNTHETIC_GENERATED_FILE_CUT,
     };
@@ -6323,11 +6345,16 @@ async fn assert_android_generated_resume_preserves_committed_file(
     let temporary = TempDir::new().unwrap();
     let credentials = MemoryCredentials::default();
     let client = test_client_with_credentials(&temporary, credentials.clone());
+    let phase_timeout = Duration::from_secs(if transfer_runner.is_some() { 15 } else { 5 });
+    let phase_watchdog = phase_timeout + Duration::from_secs(5);
     let client = match transfer_runner {
         Some(runner) => client.with_private_android_runner(runner),
         None => client,
     };
     let interrupt_install = preview.is_some();
+    let cross_replay = SYNTHETIC_CROSSED_GENERATED_COMMIT_REPLAY
+        .try_with(std::cell::Cell::get)
+        .unwrap_or(false);
     let now = Utc::now().with_nanosecond(0).unwrap();
     let trust = FakeMobileTrust {
         installation_id: SwiftUuid(Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789ac201)),
@@ -6467,7 +6494,7 @@ async fn assert_android_generated_resume_preserves_committed_file(
             Some(destination_path.clone()),
             Some(trust.installation_id.0),
             initial_port,
-            Duration::from_secs(5),
+            phase_timeout,
         ),
     );
     let export = async {
@@ -6535,20 +6562,27 @@ async fn assert_android_generated_resume_preserves_committed_file(
             )))
             .await
             .unwrap();
-        assert_eq!(
-            channel.receive_v2().await.unwrap().message,
-            v2::Message::TransferFinalAcknowledgement(ack.clone())
-        );
+        if cross_replay {
+            assert!(matches!(
+                channel.receive_v2_payload().await,
+                Err(ClientError::Connection(_))
+            ));
+            assert!(!SYNTHETIC_CROSSED_GENERATED_COMMIT_REPLAY.with(std::cell::Cell::get));
+        } else {
+            assert_eq!(
+                channel.receive_v2().await.unwrap().message,
+                v2::Message::TransferFinalAcknowledgement(ack.clone())
+            );
+        }
         assert_unchanged_android_resume_artifact(&target, committed, &installed);
         // ACK reception is the barrier. Do not send CompletionConfirmed.
         drop(channel);
         Some(ack)
     };
-    let (result, ack) = tokio::time::timeout(Duration::from_secs(10), async {
-        tokio::join!(export, disconnect)
-    })
-    .await
-    .expect("bounded initial generated-file public transfer");
+    let (result, ack) =
+        tokio::time::timeout(phase_watchdog, async { tokio::join!(export, disconnect) })
+            .await
+            .expect("bounded initial generated-file public transfer");
     assert!(matches!(result, Err(ClientError::ExportPaused(id)) if id == job_id));
     let stage = spool.join(format!("commit-{}.stage", manifest.artifact_id));
     let journal_path = spool.join("receiver-journal.json");
@@ -6644,12 +6678,7 @@ async fn assert_android_generated_resume_preserves_committed_file(
         let (listener, stream, port) = bind_synthetic_android_listener().await;
         let resume = SYNTHETIC_RESUME_LISTENER.scope(
             std::cell::RefCell::new(Some(listener)),
-            reopened.resume_android(
-                job_id,
-                Some(trust.installation_id.0),
-                port,
-                Duration::from_secs(5),
-            ),
+            reopened.resume_android(job_id, Some(trust.installation_id.0), port, phase_timeout),
         );
         let resume =
             SYNTHETIC_GENERATED_FILE_ACTION.scope((job_id, std::cell::Cell::new(None)), async {
@@ -6682,7 +6711,7 @@ async fn assert_android_generated_resume_preserves_committed_file(
             };
             ack
         };
-        let ((result, decision), ack) = tokio::time::timeout(Duration::from_secs(10), async {
+        let ((result, decision), ack) = tokio::time::timeout(phase_watchdog, async {
             tokio::join!(resume, finalize_retained_partition)
         })
         .await
@@ -6816,7 +6845,7 @@ async fn assert_android_generated_resume_preserves_committed_file(
             job_id,
             Some(trust.installation_id.0),
             resume_port,
-            Duration::from_secs(5),
+            phase_timeout,
         ),
     );
     let confirm = async {
@@ -6834,11 +6863,10 @@ async fn assert_android_generated_resume_preserves_committed_file(
             Err(ClientError::Connection(_))
         ));
     };
-    let (result, ()) = tokio::time::timeout(Duration::from_secs(10), async {
-        tokio::join!(resume, confirm)
-    })
-    .await
-    .expect("bounded public generated-file confirmation-only resume");
+    let (result, ()) =
+        tokio::time::timeout(phase_watchdog, async { tokio::join!(resume, confirm) })
+            .await
+            .expect("bounded public generated-file confirmation-only resume");
     let result = result.unwrap();
     assert_eq!(result.port, resume_port);
     assert_eq!(result.receipt.path, receipt_path);

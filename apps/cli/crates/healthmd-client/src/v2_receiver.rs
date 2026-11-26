@@ -471,13 +471,17 @@ impl V2ArtifactReceiver {
         let artifact = record
             .response_artifact
             .ok_or(ClientError::UnexpectedMessage)?;
-        Ok(json!({
+        let mut published = json!({
             "job": record.request.job_id,
             "session": journal.session.session_id,
             "responseBytes": artifact.byte_count.to_string(),
             "responseSha256": artifact.sha256,
             "skipped": !journal.skipped_notes.is_empty(),
-        }))
+        });
+        if journal.request.product.product_id() == ProductId::GeneratedFilesV1 {
+            published["skippedArtifacts"] = json!(journal.skipped_notes);
+        }
+        Ok(published)
     }
 
     #[must_use]
@@ -5745,6 +5749,10 @@ mod tests {
             assert_eq!(
                 observations,
                 Some(json!({"manifestCount": 1, "skippedCount": 1, "rows": []}))
+            );
+            assert_eq!(
+                reopened.published_finalization(job_id).unwrap()["skippedArtifacts"],
+                json!([artifact_id])
             );
             let receipt = reopened.receipt(job_id).unwrap();
             let payload: Value = serde_json::from_slice(&fs::read(&receipt.path).unwrap()).unwrap();

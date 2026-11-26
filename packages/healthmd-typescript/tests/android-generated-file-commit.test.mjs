@@ -34,14 +34,24 @@ test('matches the complete native set of live commit decisions and skipped notes
     afterSha256: after, currentSha256: before, action: 'install_stage' };
   const replayed = { ...installed, artifact: '00000000-0000-0000-0000-000000000002',
     currentSha256: after, action: 'already_installed' };
+  const skipped = '00000000-0000-0000-0000-000000000003';
+  const foreign = '00000000-0000-0000-0000-000000000004';
+  const admitted = new Set([installed.artifact, replayed.artifact, skipped]);
   const facts = { manifestCount: 3, skippedCount: 1, rows: [installed, replayed] };
-  assert.equal(matchesAndroidGeneratedFileCommits(facts, true), true);
-  assert.equal(matchesAndroidGeneratedFileCommits({ manifestCount: 1, skippedCount: 1, rows: [] }, true), true);
-  assert.equal(matchesAndroidGeneratedFileCommits(facts, false), false);
+  assert.equal(matchesAndroidGeneratedFileCommits(facts, true, admitted, [skipped]), true);
+  assert.equal(matchesAndroidGeneratedFileCommits(facts, true, admitted), true);
+  assert.equal(matchesAndroidGeneratedFileCommits(
+    { manifestCount: 1, skippedCount: 1, rows: [] }, true, new Set([skipped]), [skipped],
+  ), true);
+  assert.equal(matchesAndroidGeneratedFileCommits(facts, false, admitted, [skipped]), false);
+  for (const skipList of [[foreign], [replayed.artifact], [], [skipped, skipped], 'unexpected']) {
+    assert.equal(matchesAndroidGeneratedFileCommits(facts, true, admitted, skipList), false);
+  }
   for (const crossed of [
     { rows: [installed] }, { rows: [installed, installed] }, { manifestCount: 4097 },
+    { rows: [installed, { ...replayed, artifact: foreign }] },
     { rows: [{ ...installed, action: 'already_installed' }, replayed] },
     { rows: [{ ...installed, currentSha256: other }, replayed] },
     { rows: [{ ...installed, relativePath: 'synthetic.md' }, replayed] },
-  ]) assert.equal(matchesAndroidGeneratedFileCommits({ ...facts, ...crossed }, true), false);
+  ]) assert.equal(matchesAndroidGeneratedFileCommits({ ...facts, ...crossed }, true, admitted, [skipped]), false);
 });

@@ -143,6 +143,7 @@ tokio::task_local! {
     pub(super) static SYNTHETIC_CROSSED_EXPORT_PROGRESS: uuid::Uuid;
     pub(super) static SYNTHETIC_DESTINATION_ADMISSION_READS: std::cell::Cell<usize>;
     pub(super) static SYNTHETIC_GENERATED_COMMIT_COUNTS: std::cell::Cell<(usize, usize)>;
+    pub(super) static SYNTHETIC_CROSSED_GENERATED_COMMIT_REPLAY: std::cell::Cell<bool>;
 }
 
 impl PrivateAndroidRunner {
@@ -1502,6 +1503,9 @@ impl RunnerTransfer<'_> {
                 if matches!(&frame, V2SecurePayload::Message(envelope) if matches!(envelope.message, v2::Message::TransferFinalize(_)))
                 {
                     reply["finalizationInventory"] = json!(true);
+                    if self.receiver.generated_destination() {
+                        reply["generatedCommitInventory"] = json!(true);
+                    }
                 }
                 if matches!(&frame, V2SecurePayload::Message(envelope) if matches!(envelope.message, v2::Message::ArtifactManifest(_)))
                 {
@@ -1736,6 +1740,18 @@ impl RunnerTransfer<'_> {
                             "publishedFinalization": published,
                         });
                         if let Some(facts) = write_observation {
+                            #[cfg(test)]
+                            let facts = {
+                                let mut facts = facts;
+                                if facts["rows"][0]["action"] == "already_installed"
+                                    && SYNTHETIC_CROSSED_GENERATED_COMMIT_REPLAY
+                                        .try_with(|cross| cross.replace(false))
+                                        .unwrap_or(false)
+                                {
+                                    facts["rows"][0]["artifact"] = json!(uuid::Uuid::nil());
+                                }
+                                facts
+                            };
                             reply["generatedFileCommits"] = facts;
                         }
                         reply

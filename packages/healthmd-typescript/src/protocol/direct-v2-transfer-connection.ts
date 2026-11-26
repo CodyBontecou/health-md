@@ -4,7 +4,7 @@ import { createDirectV2CompletionReceiver, type DirectV2CompletionPorts } from '
 import { encodeDirectV2ExportRequest } from './direct-v2-export-request.js';
 import { admitDirectV2ExportAcceptance } from './direct-v2-export-acceptance.js';
 import { matchesDirectV2ExportControl, matchesDirectV2TerminalOutcome, type DirectV2TerminalObservation } from './direct-v2-export-control.js';
-import { admitDirectV2FinalizationInventory, type DirectV2Finalize } from './direct-v2-finalization.js';
+import { readAdmittedDirectV2FinalizationArtifacts, type DirectV2Finalize } from './direct-v2-finalization.js';
 import { fields, identifier, label } from './direct-v2-json-shape.js';
 import { createDirectV2PartitionReceiver, type DirectV2PartitionPorts, type DirectV2PartitionReceiver } from './direct-v2-partition-receiver.js';
 import { canonicalizeDirectV2SourceTransferControl } from './direct-v2-transfer-source.js';
@@ -14,6 +14,7 @@ export interface DirectV2AuthenticatedFrame {
   readonly kind: 'control' | 'chunk';
   readonly bytes: Uint8Array;
   readonly finalizationInventory?: true;
+  readonly generatedCommitInventory?: true;
   readonly manifestAdmission?: true;
   readonly sessionAdmission?: true;
   readonly exportAcceptance?: true;
@@ -174,12 +175,18 @@ export async function receiveDirectV2TransferConnection(
         partition.close();
         partition = undefined;
       } else if (kind === 'transfer_finalize' && completion && !partition) {
+        if (frame.generatedCommitInventory && (!frame.finalizationInventory || !destinationBinding)) {
+          throw new DirectV2TransferConnectionUnavailable();
+        }
         const admit = frame.finalizationInventory
-          ? (finalize: DirectV2Finalize) => admitDirectV2FinalizationInventory(
-              finalize, requestBody,
-              offset => ports.readFinalizationInventoryPage?.(offset) ?? Promise.resolve(undefined),
-              payload => ports.sha256(payload),
-            )
+          ? async (finalize: DirectV2Finalize) => {
+              const artifacts = await readAdmittedDirectV2FinalizationArtifacts(
+                finalize, requestBody,
+                offset => ports.readFinalizationInventoryPage?.(offset) ?? Promise.resolve(undefined),
+                payload => ports.sha256(payload),
+              );
+              return artifacts && { artifacts, requireGeneratedCommits: frame.generatedCommitInventory === true };
+            }
           : undefined;
         await ports.send(await completion.finalize(bytes, admit, destinationBinding));
         finalized = true;
