@@ -183,7 +183,33 @@ impl PrivateAndroidRunner {
         binding: Option<&crate::v2_receiver::RawSnapshotBinding>,
         deadline: Instant,
     ) -> Result<String, ClientError> {
-        if bytes.is_empty() || bytes.len() > 64 * 1024 * 1024 {
+        self.compare_synthetic_raw_snapshot_stream(
+            bytes,
+            bytes.len() as u64,
+            format,
+            expected_sha256,
+            binding,
+            deadline,
+        )
+        .await
+    }
+
+    #[cfg(unix)]
+    pub(crate) async fn compare_synthetic_raw_snapshot_stream(
+        &self,
+        mut input: impl tokio::io::AsyncRead + Unpin,
+        byte_count: u64,
+        format: v2::RawSnapshotFormat,
+        expected_sha256: &str,
+        binding: Option<&crate::v2_receiver::RawSnapshotBinding>,
+        deadline: Instant,
+    ) -> Result<String, ClientError> {
+        let limit = if format == v2::RawSnapshotFormat::Ndjson && binding.is_some() {
+            crate::limits::MAXIMUM_JOB_BYTES
+        } else {
+            crate::v2_receiver::MAXIMUM_IN_MEMORY_JSON_BYTES
+        };
+        if byte_count == 0 || byte_count > limit {
             return Err(ClientError::FrameTooLarge);
         }
         let format = match format {
@@ -195,7 +221,7 @@ impl PrivateAndroidRunner {
             .map_err(|_| ClientError::TimedOut)??;
         let reply: Result<Value, ClientError> = timeout_at(deadline, async {
             let mut request =
-                json!({"format":format,"sha256":expected_sha256,"byteCount":bytes.len()});
+                json!({"format":format,"sha256":expected_sha256,"byteCount":byte_count});
             if let Some(binding) = binding {
                 request["binding"] =
                     serde_json::to_value(binding).map_err(|_| ClientError::UnexpectedMessage)?;
@@ -205,8 +231,33 @@ impl PrivateAndroidRunner {
                 json!({"version":1,"rawSnapshot":request}),
             )
             .await?;
-            for chunk in bytes.chunks(65_536) {
-                write_frame(&mut runner.input, json!({"chunk":STANDARD.encode(chunk)})).await?;
+            let mut remaining = byte_count;
+            let mut chunk = vec![0; 65_536];
+            while remaining != 0 {
+                let limit = usize::try_from(remaining)
+                    .unwrap_or(usize::MAX)
+                    .min(chunk.len());
+                let count = input
+                    .read(&mut chunk[..limit])
+                    .await
+                    .map_err(|_| ClientError::UnexpectedMessage)?;
+                if count == 0 {
+                    return Err(ClientError::UnexpectedMessage);
+                }
+                remaining -= count as u64;
+                write_frame(
+                    &mut runner.input,
+                    json!({"chunk":STANDARD.encode(&chunk[..count])}),
+                )
+                .await?;
+            }
+            if input
+                .read(&mut chunk[..1])
+                .await
+                .map_err(|_| ClientError::UnexpectedMessage)?
+                != 0
+            {
+                return Err(ClientError::UnexpectedMessage);
             }
             write_frame(&mut runner.input, json!({"end":true})).await?;
             read_frame(&mut runner.output).await

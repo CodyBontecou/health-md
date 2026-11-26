@@ -87,10 +87,13 @@ async function rawSnapshotBinding(frame) {
 
 async function verifyRawSnapshot(request, receive) {
   const maximumLineOrDocumentBytes = 64 * 1024 * 1024;
-  if (!request || Object.keys(request).length !== (Object.hasOwn(request, 'binding') ? 4 : 3) ||
+  const bound = request && Object.hasOwn(request, 'binding');
+  const maximumSnapshotBytes = bound && request.format === 'NDJSON'
+    ? 64 * 1024 * 1024 * 1024 : maximumLineOrDocumentBytes;
+  if (!request || Object.keys(request).length !== (bound ? 4 : 3) ||
       !['JSON', 'NDJSON'].includes(request.format) ||
       typeof request.sha256 !== 'string' || request.sha256.length !== 64 || !/^[0-9a-f]+$/u.test(request.sha256) ||
-      !Number.isSafeInteger(request.byteCount) || request.byteCount < 1 || request.byteCount > maximumLineOrDocumentBytes) {
+      !Number.isSafeInteger(request.byteCount) || request.byteCount < 1 || request.byteCount > maximumSnapshotBytes) {
     throw new Error('invalid raw verification request');
   }
   async function* chunks() {
@@ -105,7 +108,7 @@ async function verifyRawSnapshot(request, receive) {
       yield chunk;
     }
   }
-  const binding = Object.hasOwn(request, 'binding') ? await rawSnapshotBinding(request.binding) : undefined;
+  const binding = bound ? await rawSnapshotBinding(request.binding) : undefined;
   const hashes = new Map();
   const sha256 = {
     async create() {

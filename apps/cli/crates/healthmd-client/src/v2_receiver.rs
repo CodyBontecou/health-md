@@ -44,7 +44,7 @@ use crate::{
 const LEGACY_JOURNAL_VERSION: u16 = 2;
 const JOURNAL_VERSION: u16 = 3;
 const MAXIMUM_NDJSON_LINE_BYTES: u64 = 64 * 1_024 * 1_024;
-const MAXIMUM_IN_MEMORY_JSON_BYTES: u64 = 64 * 1_024 * 1_024;
+pub(crate) const MAXIMUM_IN_MEMORY_JSON_BYTES: u64 = 64 * 1_024 * 1_024;
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 struct CommitPlan {
@@ -3657,6 +3657,154 @@ mod tests {
                     );
                 }
             }
+        }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore = "requires an explicitly pinned offline Node runtime and preview"]
+    #[allow(clippy::too_many_lines)]
+    async fn synthetic_android_raw_receiver_streams_ndjson_past_the_json_limit() {
+        use crate::{
+            direct::{PrivateAndroidRunner, measure_test_pins},
+            limits::MAXIMUM_JOB_BYTES,
+        };
+        use std::io::BufWriter;
+        use tokio::time::Instant;
+
+        let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+        let package =
+            PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
+        let pins = measure_test_pins(&node, &package).unwrap();
+        let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
+        let temporary = TempDir::new().unwrap();
+        let path = temporary.path().join("synthetic-large.ndjson");
+        let format = RawSnapshotFormat::Ndjson;
+        let mut fixture = raw_snapshot_fixture_with_format(
+            Utc::now(),
+            Uuid::new_v4(),
+            Uuid::new_v4(),
+            Uuid::new_v4(),
+            format,
+        );
+
+        // The wire contains small synthetic issue objects and whitespace. Neither verifier
+        // needs to assemble the entire artifact in memory to compute its exact digest.
+        let mut frames = fixture.snapshot.split(|byte| *byte == b'\n');
+        let header: Value = serde_json::from_slice(frames.next().unwrap()).unwrap();
+        let manifest: Value = serde_json::from_slice(frames.next().unwrap()).unwrap();
+        let issue = json!({
+            "code":"synthetic", "message":"Synthetic notification", "severity":"INFO",
+            "recordType":null, "retryable":false
+        });
+        let mut line = serde_json::to_vec(&json!({"kind":"issue","issue":issue})).unwrap();
+        line.resize(65_535, b' ');
+        line.push(b'\n');
+        let issue_count = 1_025;
+        let mut logical = Sha256::new();
+        update_logical_digest(
+            &mut logical,
+            "header",
+            &normalized_logical_header(&header["header"]).unwrap(),
+        )
+        .unwrap();
+        let mut file = BufWriter::new(File::create(&path).unwrap());
+        writeln!(file, "{header}").unwrap();
+        for _ in 0..issue_count {
+            file.write_all(&line).unwrap();
+            update_logical_digest(&mut logical, "issue", &issue).unwrap();
+        }
+        let logical = encode_hex(&logical.finalize());
+        let mut raw_manifest = manifest["manifest"].as_object().unwrap().clone();
+        raw_manifest.remove("manifestChecksumSha256");
+        raw_manifest.remove("artifactChecksumSha256");
+        raw_manifest.insert("logicalChecksumSha256".into(), json!(logical));
+        raw_manifest.insert("issueCount".into(), json!(issue_count));
+        let checksum = sha256_hex(&canonical_json(&Value::Object(raw_manifest.clone())).unwrap());
+        raw_manifest.insert("manifestChecksumSha256".into(), json!(checksum));
+        raw_manifest.insert("artifactChecksumSha256".into(), Value::Null);
+        writeln!(
+            file,
+            "{}",
+            json!({"kind":"manifest","manifest":raw_manifest})
+        )
+        .unwrap();
+        file.into_inner().unwrap();
+
+        let (byte_count, digest) = inspect_file(&path).unwrap();
+        assert!(byte_count > MAXIMUM_IN_MEMORY_JSON_BYTES);
+        fixture.manifest.byte_count = byte_count;
+        fixture.manifest.sha256 = digest;
+        fixture.manifest.logical_checksum_sha256 = Some(logical.clone());
+        validate_android_snapshot(
+            &path,
+            &fixture.manifest,
+            &fixture.request,
+            &fixture.accepted,
+            None,
+        )
+        .unwrap();
+        let binding = RawSnapshotBinding::from_admission(
+            &fixture.request,
+            &fixture.accepted,
+            &fixture.manifest,
+        )
+        .unwrap();
+        let preview = runner
+            .compare_synthetic_raw_snapshot_stream(
+                tokio::fs::File::open(&path).await.unwrap(),
+                byte_count,
+                format,
+                &fixture.manifest.sha256,
+                Some(&binding),
+                Instant::now() + std::time::Duration::from_secs(180),
+            )
+            .await
+            .unwrap();
+        assert_eq!(preview, logical);
+        println!("Bound NDJSON streamed {byte_count} exact synthetic bytes");
+
+        for (format, context, limit) in [
+            (
+                RawSnapshotFormat::Json,
+                Some(&binding),
+                MAXIMUM_IN_MEMORY_JSON_BYTES,
+            ),
+            (
+                RawSnapshotFormat::Ndjson,
+                None,
+                MAXIMUM_IN_MEMORY_JSON_BYTES,
+            ),
+            (RawSnapshotFormat::Ndjson, Some(&binding), MAXIMUM_JOB_BYTES),
+        ] {
+            assert!(matches!(
+                runner
+                    .compare_synthetic_raw_snapshot_stream(
+                        &b""[..],
+                        limit + 1,
+                        format,
+                        &fixture.manifest.sha256,
+                        context,
+                        Instant::now() + std::time::Duration::from_secs(15),
+                    )
+                    .await,
+                Err(ClientError::FrameTooLarge)
+            ));
+        }
+        for declared in [fixture.snapshot.len() - 1, fixture.snapshot.len() + 1] {
+            assert!(matches!(
+                runner
+                    .compare_synthetic_raw_snapshot_stream(
+                        fixture.snapshot.as_slice(),
+                        declared as u64,
+                        RawSnapshotFormat::Ndjson,
+                        &fixture.manifest.sha256,
+                        Some(&binding),
+                        Instant::now() + std::time::Duration::from_secs(15),
+                    )
+                    .await,
+                Err(ClientError::UnexpectedMessage)
+            ));
         }
     }
 
