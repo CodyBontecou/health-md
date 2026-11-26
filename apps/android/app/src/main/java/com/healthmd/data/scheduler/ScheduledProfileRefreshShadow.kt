@@ -36,7 +36,8 @@ internal object ScheduledProfileRefreshShadow {
         RETRY_DISPOSITION("scheduled-retry-disposition"), RAW_RANGES("scheduled-raw-ranges"),
         RAW_PROVIDER_AGGREGATE("raw-provider-aggregate"), RAW_RANGE_AGGREGATE("raw-range-aggregate"),
         RAW_PROVIDER_SELECTION("raw-provider-selection"), RAW_PREVIEW("raw-preview-summary"),
-        RAW_PREVIEW_BYTES("raw-preview-bytes"), RAW_MANIFEST_STATUS("raw-manifest-status");
+        RAW_PREVIEW_BYTES("raw-preview-bytes"), RAW_MANIFEST_STATUS("raw-manifest-status"),
+        RAW_REPORT_NORMALIZATION("raw-report-normalization");
 
         val comparing = AtomicBoolean()
     }
@@ -373,6 +374,38 @@ internal object ScheduledProfileRefreshShadow {
                 .put(request.scope == RawSnapshotScope.SELECTED_RECORD_TYPES)
                 .put(JSONArray(request.selectedMetricIds.map(metrics::getValue))).put(inventory).put(outcomes)
             frame to JSONArray().put(finalStatus.name)
+        }
+    }
+
+    internal fun observeRawReportNormalization(
+        context: Context,
+        providerStatus: RawSnapshotStatus,
+        request: RawSnapshotRequest,
+        definitions: List<RawProviderTypeDefinition>,
+        supplied: List<RawTypeReport>,
+        normalized: Map<String, RawTypeReport>,
+        effectiveStatus: RawSnapshotStatus,
+        finalStatus: RawSnapshotStatus,
+    ) {
+        submit(context, Phase.RAW_REPORT_NORMALIZATION) {
+            if (definitions.size > 128 || supplied.size > 256 || request.selectedMetricIds.size > 256 ||
+                definitions.sumOf { it.metricIds.size.toLong() } > 1024) return@submit null
+            val types = (definitions.map { it.typeKey } + supplied.map { it.typeKey }).distinct()
+                .withIndex().associate { it.value to it.index }
+            val metrics = (request.selectedMetricIds + definitions.flatMap { it.metricIds })
+                .withIndex().associate { it.value to it.index }
+            if (types.size > 256 || metrics.size > 256) return@submit null
+            val inventory = JSONArray()
+            definitions.forEach { definition -> inventory.put(JSONArray().put(types.getValue(definition.typeKey))
+                .put(JSONArray(definition.metricIds.map(metrics::getValue)))) }
+            fun encode(report: RawTypeReport) = JSONArray().put(types.getValue(report.typeKey)).put(report.status.name)
+            val frame = JSONArray().put("android-raw-report-normalization").put(providerStatus.name)
+                .put(request.scope == RawSnapshotScope.SELECTED_RECORD_TYPES)
+                .put(JSONArray(request.selectedMetricIds.map(metrics::getValue))).put(inventory)
+                .put(JSONArray(supplied.map(::encode)))
+            val expected = JSONArray().put(effectiveStatus.name)
+                .put(JSONArray(definitions.map { encode(normalized.getValue(it.typeKey)) })).put(finalStatus.name)
+            frame to expected
         }
     }
 

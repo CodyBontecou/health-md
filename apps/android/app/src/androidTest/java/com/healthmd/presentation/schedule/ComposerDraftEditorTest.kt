@@ -87,7 +87,7 @@ import java.time.temporal.ChronoUnit
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -739,31 +739,40 @@ class ComposerDraftEditorTest {
             val repository = object : RawHealthRepository {
                 override suspend fun capabilities() = RawProviderCapabilities(available = true)
                 override fun typeDefinitions() = listOf(definition)
-                override fun stream(request: RawSnapshotRequest) = flowOf(
-                    RawExportItem.Status(RawSnapshotStatus.RUNNING),
-                    RawExportItem.Issue(RawIssue("permission_not_granted", "synthetic missing permission", recordType = "steps")),
-                    RawExportItem.TypeReport(RawTypeReport(
+                override fun stream(request: RawSnapshotRequest) = flow {
+                    emit(RawExportItem.Status(RawSnapshotStatus.RUNNING))
+                    emit(RawExportItem.Issue(RawIssue("permission_not_granted", "synthetic missing permission", recordType = "steps")))
+                    val report = RawTypeReport(
                         definition.typeKey, definition.wireType, RawTypeStatus.PERMISSION_NOT_GRANTED,
                         rangeBehavior = definition.rangeBehavior,
-                    )),
-                    RawExportItem.Status(RawSnapshotStatus.COMPLETE),
-                )
+                    )
+                    emit(RawExportItem.TypeReport(report))
+                    if (request.format == RawExportFormat.NDJSON) {
+                        emit(RawExportItem.TypeReport(report.copy(status = RawTypeStatus.EXPORTED)))
+                        emit(RawExportItem.TypeReport(report.copy(typeKey = "synthetic-unknown")))
+                    }
+                    emit(RawExportItem.Status(RawSnapshotStatus.COMPLETE))
+                }
             }
             val orchestrator = RawSnapshotExportOrchestrator(context, repository)
             runBlocking {
-                for ((scope, expected) in listOf(
-                    RawSnapshotScope.SELECTED_RECORD_TYPES to RawSnapshotStatus.PARTIAL,
-                    RawSnapshotScope.ALL_AUTHORIZED_SUPPORTED_DATA to RawSnapshotStatus.COMPLETE,
+                for ((scope, format, expected) in listOf(
+                    Triple(RawSnapshotScope.SELECTED_RECORD_TYPES, RawExportFormat.JSON, RawSnapshotStatus.PARTIAL),
+                    Triple(RawSnapshotScope.ALL_AUTHORIZED_SUPPORTED_DATA, RawExportFormat.JSON, RawSnapshotStatus.COMPLETE),
+                    Triple(RawSnapshotScope.ALL_AUTHORIZED_SUPPORTED_DATA, RawExportFormat.NDJSON, RawSnapshotStatus.PARTIAL),
                 )) {
                     val phase = "raw-manifest-status:"
                     val prior = outcomes(phase).size
+                    val normalization = "raw-report-normalization:"
+                    val priorNormalization = outcomes(normalization).size
                     val captured = orchestrator.export(RawSnapshotRequest(
-                        RawExportFormat.JSON, scope, RawInstant(0, 0), RawInstant(100, 0), selectedMetricIds = setOf("steps"),
+                        format, scope, RawInstant(0, 0), RawInstant(100, 0), selectedMetricIds = setOf("steps"),
                     ))
                     try {
                         assertEquals(expected, captured.manifest.status)
                         assertEquals(RawTypeStatus.PERMISSION_NOT_GRANTED, captured.manifest.typeReports.single().status)
                         awaitMatchAfter(prior, phase)
+                        awaitMatchAfter(priorNormalization, normalization)
                     } finally {
                         File(captured.finalLocation).delete()
                     }

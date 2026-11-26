@@ -59,6 +59,11 @@ assert.equal(createHash('sha256').update(rawManifestFixture).digest('hex'), '788
 const { cases: rawManifestCases } = JSON.parse(rawManifestFixture);
 assert.equal(rawManifestCases.length, 240);
 
+const rawNormalizationFixture = readFileSync(new URL('./fixtures/automation-android-raw-report-normalization-native-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(rawNormalizationFixture).digest('hex'), '3214db03ce0c7942fe2edc4e2e78e834099888ecb3a272801a8a6f8b17380bb6');
+const { cases: rawNormalizationCases } = JSON.parse(rawNormalizationFixture);
+assert.equal(rawNormalizationCases.length, 240);
+
 function compare(request) {
   return JSON.parse(compareAutomationComposerDraft(JSON.stringify(request)));
 }
@@ -274,4 +279,20 @@ test('raw manifest frames reject transient states, duplicate definitions and non
   ]) {
     assert.throws(() => compare(request));
   }
+});
+
+test('raw report normalization matches the native duplicate and missing-report policies', () => {
+  for (const [name, request, expected] of rawNormalizationCases) {
+    assert.deepEqual(compare(request), expected, name);
+  }
+});
+
+test('raw normalization keeps the more severe report and never clears a failed provider terminal status', () => {
+  const tag = 'android-raw-report-normalization';
+  const reports = [[0, 'READ_ERROR'], [0, 'EXPORTED'], [7, 'FEATURE_UNAVAILABLE']];
+  const inventory = [[0, [0]], [1, [1]]];
+  assert.deepEqual(compare([tag, 'FAILED', true, [0], inventory, reports]),
+    ['FAILED', [[0, 'READ_ERROR'], [1, 'NOT_SELECTED']], 'FAILED']);
+  assert.throws(() => compare([tag, 'COMPLETE', true, [0], inventory, Array(257).fill(reports[0])]));
+  assert.throws(() => compare([tag, 'COMPLETE', true, [0], inventory, [[0, 'provider-private-payload']]]));
 });

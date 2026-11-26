@@ -65,6 +65,11 @@ class RawSnapshotExportOrchestrator(
             throw error
         }
         val reports = linkedMapOf<String, RawTypeReport>()
+        val suppliedReports = if (observationContext != null && ScheduledProfileRefreshShadow.isEnabled) {
+            mutableListOf<RawTypeReport>()
+        } else {
+            null
+        }
         val observedIssueCounts = mutableMapOf<String, Long>()
         var providerFinalStatus: RawSnapshotStatus? = null
         var providerContractIncomplete = false
@@ -85,6 +90,7 @@ class RawSnapshotExportOrchestrator(
                             }
                         }
                         is RawExportItem.TypeReport -> {
+                            if (suppliedReports != null && suppliedReports.size <= 256) suppliedReports += item.report
                             val prior = reports[item.report.typeKey]
                             reports[item.report.typeKey] = if (prior == null) item.report else retainHigherSeverity(prior, item.report)
                             if (prior != null) {
@@ -199,6 +205,9 @@ class RawSnapshotExportOrchestrator(
             observationContext?.let { context ->
                 ScheduledProfileRefreshShadow.observeRawManifestStatus(
                     context, effectiveTerminalStatus, request, definitions, reports.values, finalStatus,
+                )
+                if (suppliedReports != null) ScheduledProfileRefreshShadow.observeRawReportNormalization(
+                    context, terminalStatus, request, definitions, suppliedReports, reports, effectiveTerminalStatus, finalStatus,
                 )
             }
             spool.prepare(checkCancellation)
