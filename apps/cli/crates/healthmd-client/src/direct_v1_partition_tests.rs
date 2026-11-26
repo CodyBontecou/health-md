@@ -1,5 +1,6 @@
+use super::v1_partition_projection::{partition_projection, session_projection};
 use super::*;
-use chrono::{SecondsFormat, Timelike as _};
+use chrono::Timelike as _;
 use healthmd_protocol::{
     models::{
         ExportAccepted, FileManifest, FileWriteMode, RawDayManifest, TransferChunk,
@@ -155,25 +156,6 @@ fn prepare(
         Receiver::Raw(receiver)
     };
     (receiver, layout, session)
-}
-
-fn partition_projection(value: &TransferPartition) -> Value {
-    let mut output = serde_json::to_value(value).unwrap();
-    output["index"] = json!(value.index.to_string());
-    output["byteCount"] = json!(value.byte_count.to_string());
-    output["chunkCount"] = json!(value.chunk_count.to_string());
-    if let Some(segment) = &value.item_segment {
-        output["itemSegment"]["offset"] = json!(segment.offset.to_string());
-        output["itemSegment"]["itemByteCount"] = json!(segment.item_byte_count.to_string());
-    }
-    output
-}
-
-fn session_projection(value: &TransferSession) -> Value {
-    let mut output = serde_json::to_value(value).unwrap();
-    output["partitionTargetBytes"] = json!(value.partition_target_bytes.to_string());
-    output["createdAt"] = json!(value.created_at.to_rfc3339_opts(SecondsFormat::Nanos, true));
-    output
 }
 
 fn descriptor(item: &str, total: i64, bytes: i64) -> TransferPartition {

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { replayDirectV1ExportRequestWire, replayDirectV1SessionBinding, replayDirectV1TransferNegotiation } from '../dist/desktop/internal/direct-cli-hello-replay.mjs';
+import { replayDirectV1ExportRequestWire, replayDirectV1PartitionDisposition, replayDirectV1SessionBinding, replayDirectV1TransferNegotiation } from '../dist/desktop/internal/direct-cli-hello-replay.mjs';
 
 const fixturePath = process.env.HEALTHMD_TEST_DIRECT_V3_SWIFT_FIXTURE ??
   new URL('../../../packages/contracts/direct-protocol/v3/fixtures/swift-reference.json', import.meta.url);
@@ -259,5 +259,43 @@ test('protected v1 session returns only a verdict and rejects extra calendar or 
     [{ ...frame, input: { ...frame.input, request: { ...frame.input.request, destination: '/unused' } } }, close],
     [{ ...frame, calendar: { ...frame.calendar, ownerDates: { unbound: '2026-01-01' } } }, close],
     [{ ...frame, calendar: { ...frame.calendar, zone: 'UTC' } }, close],
+  ]) assert.deepEqual(replay(candidate, ...end), { code: 1, verdicts: [] });
+});
+
+const partitionOracle = process.env.HEALTHMD_TEST_DIRECT_V1_PARTITION_ORACLE;
+function partitionFrame(row) {
+  const { session, committedCount, previousSHA256, retained, manifests, integrity } = row.journal;
+  const [manifest] = Object.entries(manifests);
+  return {
+    version: 1, role: 'direct_v1_partition_disposition_compare', mode: row.mode, open: row.open,
+    journal: {
+      session, committedCount, previousSHA256, integrity,
+      retained: retained[Number(row.open.partition.index)] ?? null,
+      manifest: manifest ? { key: manifest[0], ...manifest[1] } : null,
+    },
+  };
+}
+
+test('sealed partition projection matches all 61 native dispositions', { skip: !partitionOracle }, () => {
+  const cases = JSON.parse(readFileSync(partitionOracle));
+  assert.equal(cases.length, 61);
+  for (const row of cases) {
+    assert.deepEqual(replayDirectV1PartitionDisposition(partitionFrame(row)), row.expected, row.name);
+  }
+});
+
+test('protected partition reply contains the disposition only and requires native spool facts', { skip: !partitionOracle }, () => {
+  const cases = JSON.parse(readFileSync(partitionOracle));
+  const close = { close: true };
+  for (const label of ['raw-fresh', 'raw-exact-replay', 'file-retained-short-spool', 'file-changed-committed-descriptor']) {
+    const row = cases.find(row => row.name === label);
+    assert.deepEqual(replay(partitionFrame(row), close), { code: 0, verdicts: [row.expected] });
+  }
+  const frame = partitionFrame(cases.find(row => row.name === 'file-exact-replay'));
+  for (const [candidate, ...end] of [
+    [frame], [frame, close, {}],
+    [{ ...frame, journal: { ...frame.journal, integrity: null } }, close],
+    [{ ...frame, journal: { ...frame.journal, bytes: 'unrequested' } }, close],
+    [{ ...frame, journal: { ...frame.journal, committedCount: 16_385 } }, close],
   ]) assert.deepEqual(replay(candidate, ...end), { code: 1, verdicts: [] });
 });

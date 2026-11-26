@@ -1,3 +1,4 @@
+use super::v1_partition_shadow::{PARTITION_SHADOW, PartitionShadow};
 use super::v1_session_shadow::SESSION_SHADOW;
 use super::*;
 use healthmd_protocol::{models as ios, transfer::request_fingerprint, wire::TransferCapabilities};
@@ -134,6 +135,8 @@ enum SessionControl {
     CrossedPeer,
     CrossedFingerprint,
     MissingAcceptance,
+    PartitionReplay,
+    PartitionReject,
 }
 
 async fn assert_session_shadow(runner: Option<v3_query_shadow::Runner>, available: bool) {
@@ -181,6 +184,83 @@ async fn assert_session_shadow(runner: Option<v3_query_shadow::Runner>, availabl
         Verdict::Unavailable
     };
     assert_eq!(observed, [verdict; 11]);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a sealed private partition bundle and synthetic peers"]
+async fn sealed_native_v1_partition_preserves_fallback() {
+    let bundle = std::path::PathBuf::from(env::var_os("HEALTHMD_WAKE_TEST_BUNDLE").unwrap());
+    let manifest = env::var("HEALTHMD_WAKE_TEST_BUNDLE_PIN").unwrap();
+    let runner = PrivateAndroidRunner::from_installed_bundle(&bundle, &manifest).unwrap();
+    assert_partition_shadow(Some(runner), true).await;
+    let crossed = PrivateAndroidRunner::from_installed_bundle(&bundle, &"0".repeat(64));
+    assert!(matches!(crossed, Err(ClientError::UnexpectedMessage)));
+    assert_partition_shadow(crossed.ok(), false).await;
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[tokio::test]
+#[ignore = "requires the protected Windows slot and synthetic peers"]
+async fn windows_native_v1_partition_preserves_fallback() {
+    let slot =
+        std::path::PathBuf::from(env::var_os("HEALTHMD_TEST_WINDOWS_GENERATED_SLOT").unwrap());
+    let archive = env::var("HEALTHMD_TEST_WINDOWS_GENERATED_ARCHIVE").unwrap();
+    let manifest = env::var("HEALTHMD_TEST_WINDOWS_GENERATED_MANIFEST").unwrap();
+    for (pin, available) in [(manifest, true), ("0".repeat(64), false)] {
+        let runner = PrivateExportResultRunner::from_installed_slot(&slot, &archive, &pin).unwrap();
+        assert_partition_shadow(Some(runner), available).await;
+    }
+}
+
+async fn assert_partition_shadow(runner: Option<v3_query_shadow::Runner>, available: bool) {
+    let observed = PARTITION_SHADOW
+        .scope(
+            PartitionShadow {
+                control: ControlShadow {
+                    runner: runner.map(Arc::new),
+                    verdicts: std::cell::RefCell::new(Vec::new()),
+                },
+                pending: std::cell::RefCell::new(None),
+            },
+            async {
+                let temporary = TempDir::new().unwrap();
+                let client = test_client(&temporary);
+                let trust = pair_fake_ios(&client).await;
+                let destination = temporary.path().join("vault");
+                fs::create_dir(&destination).unwrap();
+                for file in [false, true] {
+                    for control in [
+                        SessionControl::PartitionReplay,
+                        SessionControl::PartitionReject,
+                    ] {
+                        check_session(
+                            &client,
+                            &trust,
+                            &destination,
+                            file,
+                            TransferCapabilities::default(),
+                            Some(48 * 1024 * 1024),
+                            true,
+                            control,
+                        )
+                        .await;
+                    }
+                }
+                assert_eq!(fs::read_dir(destination).unwrap().count(), 0);
+                PARTITION_SHADOW.with(|shadow| {
+                    assert!(shadow.pending.borrow().is_none());
+                    shadow.control.verdicts.take()
+                })
+            },
+        )
+        .await;
+    let verdict = if available {
+        Verdict::Matched
+    } else {
+        Verdict::Unavailable
+    };
+    assert_eq!(observed, [verdict; 10]);
 }
 
 async fn exercise_transfer_exports() {
@@ -282,7 +362,11 @@ async fn check_session(
     };
     let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
     let port = listener.local_addr().unwrap().port();
-    let timeout = Duration::from_secs(30);
+    let partition_control = matches!(
+        control,
+        SessionControl::PartitionReplay | SessionControl::PartitionReject
+    );
+    let timeout = Duration::from_secs(if partition_control { 120 } else { 30 });
     let session_id = SwiftUuid(Uuid::new_v4());
     let export = SYNTHETIC_RESUME_LISTENER.scope(std::cell::RefCell::new(Some(listener)), async {
         let source = Some(trust.installation_id.0);
@@ -385,7 +469,10 @@ async fn check_session(
                 history["requested_end"] = json!("2026-07-23T04:00:00.000000000Z");
                 accepted.history_observation = serde_json::from_value(history).unwrap();
             }
-            SessionControl::Standard | SessionControl::MissingAcceptance => {}
+            SessionControl::Standard
+            | SessionControl::MissingAcceptance
+            | SessionControl::PartitionReplay
+            | SessionControl::PartitionReject => {}
         }
         if control != SessionControl::MissingAcceptance {
             channel
@@ -394,10 +481,22 @@ async fn check_session(
                 .unwrap();
         }
         channel
-            .send(&DirectMessage::TransferSession(Unlabeled::from(session)))
+            .send(&DirectMessage::TransferSession(Unlabeled::from(
+                session.clone(),
+            )))
             .await
             .unwrap();
-        if persists {
+        if partition_control {
+            exercise_partition_peer(
+                &mut channel,
+                &client.layout,
+                session,
+                file_mode,
+                DATE,
+                control,
+            )
+            .await;
+        } else if persists {
             channel.send(&DirectMessage::Ping(Empty {})).await.unwrap();
             assert_eq!(
                 receive_message(&mut channel, timeout).await.unwrap(),
@@ -416,6 +515,7 @@ async fn check_session(
         SessionControl::CrossedPeer
             | SessionControl::CrossedFingerprint
             | SessionControl::CrossedHistoryDay
+            | SessionControl::PartitionReject
     ) {
         assert!(matches!(result, Err(ClientError::InvalidTransfer(_))));
     } else {
@@ -443,5 +543,200 @@ async fn check_session(
             "journal.json"
         });
     assert_eq!(journal.is_file(), persists);
-    assert_eq!(record.committed_bytes, 0);
+    assert_eq!(
+        record.committed_bytes,
+        if control == SessionControl::PartitionReplay {
+            6
+        } else {
+            0
+        }
+    );
+}
+
+#[allow(clippy::too_many_lines)]
+async fn exercise_partition_peer(
+    channel: &mut SecureChannel,
+    layout: &StorageLayout,
+    session: ios::TransferSession,
+    file_mode: bool,
+    date: &str,
+    control: SessionControl,
+) {
+    use healthmd_protocol::transfer::{encode_binary_chunk, sha256_hex};
+
+    let timeout = Duration::from_secs(35);
+    let item_id = if file_mode {
+        Uuid::new_v4().to_string()
+    } else {
+        date.into()
+    };
+    let manifest = if file_mode {
+        DirectMessage::FileManifest(Unlabeled::from(ios::FileManifest {
+            job_id: session.job_id,
+            file_id: SwiftUuid(Uuid::parse_str(&item_id).unwrap()),
+            relative_path: "synthetic.txt".into(),
+            byte_count: 6,
+            sha256: sha256_hex(b"abcdef"),
+            write_mode: ios::FileWriteMode::Overwrite,
+            scoped_note_policy: None,
+        }))
+    } else {
+        DirectMessage::RawDayManifest(Unlabeled::from(ios::RawDayManifest {
+            job_id: session.job_id,
+            date: date.into(),
+            status: "complete".into(),
+            capture_status: Some("complete".into()),
+            sample_count: 0,
+            record_count: 0,
+            query_status_counts: Default::default(),
+            integrity_warning_count: 0,
+            integrity_warning_codes: vec![],
+            partial_failure_count: 0,
+            partial_failure_types: vec![],
+            failure_code: None,
+            health_data_byte_count: 6,
+            health_data_sha256: Some(sha256_hex(b"abcdef")),
+        }))
+    };
+    channel.send(&manifest).await.unwrap();
+    let first = ios::TransferPartition {
+        index: 0,
+        transfer_id: SwiftUuid(Uuid::new_v4()),
+        source_dates: vec![item_id.clone()],
+        byte_count: 3,
+        chunk_count: 1,
+        sha256: sha256_hex(b"abc"),
+        previous_sha256: None,
+        item_segment: Some(ios::TransferItemSegment {
+            item_id,
+            offset: 0,
+            item_byte_count: 6,
+            is_final_segment: false,
+        }),
+    };
+    let first_open = ios::TransferOpen {
+        session: session.clone(),
+        partition: first.clone(),
+    };
+    if control == SessionControl::PartitionReject {
+        let mut crossed = first_open;
+        crossed.partition.source_dates.push("unexpected".into());
+        channel
+            .send(&DirectMessage::TransferOpen(Unlabeled::from(crossed)))
+            .await
+            .unwrap();
+        assert!(matches!(
+            receive_message(channel, timeout).await,
+            Err(ClientError::Connection(_))
+        ));
+        return;
+    }
+    let mut second = first.clone();
+    second.index = 1;
+    second.transfer_id = SwiftUuid(Uuid::new_v4());
+    second.sha256 = sha256_hex(b"def");
+    second.previous_sha256 = Some(first.sha256.clone());
+    second.item_segment.as_mut().unwrap().offset = 3;
+    second.item_segment.as_mut().unwrap().is_final_segment = true;
+
+    for (partition, data) in [(&first, b"abc"), (&second, b"def")] {
+        request_partition_disposition(
+            channel,
+            ios::TransferOpen {
+                session: session.clone(),
+                partition: partition.clone(),
+            },
+            ios::TransferDispositionKind::Needed,
+        )
+        .await;
+        let chunk = ios::TransferChunk {
+            transfer_id: partition.transfer_id,
+            sequence: 1,
+            data: data.to_vec(),
+            sha256: partition.sha256.clone(),
+        };
+        channel
+            .send_binary_transfer_frame(&encode_binary_chunk(&chunk).unwrap())
+            .await
+            .unwrap();
+        assert!(matches!(
+            receive_message(channel, timeout).await.unwrap(),
+            DirectMessage::TransferChunkAcknowledgement(_)
+        ));
+        channel
+            .send(&DirectMessage::TransferPartitionComplete(Unlabeled::from(
+                ios::TransferPartitionComplete {
+                    session_id: session.session_id,
+                    job_id: session.job_id,
+                    partition_index: partition.index,
+                    transfer_id: partition.transfer_id,
+                    partition_sha256: partition.sha256.clone(),
+                },
+            )))
+            .await
+            .unwrap();
+        let DirectMessage::TransferPartitionAcknowledgement(Unlabeled { value }) =
+            receive_message(channel, timeout).await.unwrap()
+        else {
+            panic!("expected partition acknowledgement")
+        };
+        assert!(value.accepted);
+        assert_eq!(value.partition_index, partition.index);
+    }
+    let job = layout
+        .corpus_sessions_dir()
+        .join(session.job_id.0.to_string());
+    let spool = |index| {
+        job.join(format!(
+            "{}{index:08}.bin",
+            if file_mode {
+                "file-partition-"
+            } else {
+                "partition-"
+            }
+        ))
+    };
+    request_partition_disposition(
+        channel,
+        first_open.clone(),
+        ios::TransferDispositionKind::AlreadyCommitted,
+    )
+    .await;
+    assert_eq!(fs::read(spool(0)).unwrap(), b"abc");
+    assert_eq!(fs::read(spool(1)).unwrap(), b"def");
+
+    fs::write(spool(0), b"ABC").unwrap();
+    request_partition_disposition(channel, first_open, ios::TransferDispositionKind::Needed).await;
+    assert!(!spool(0).exists());
+    assert!(!spool(1).exists());
+    let journal = job.join(if file_mode {
+        "file-journal.json"
+    } else {
+        "journal.json"
+    });
+    let value: serde_json::Value = serde_json::from_slice(&fs::read(journal).unwrap()).unwrap();
+    assert!(value["committedPartitions"].as_array().unwrap().is_empty());
+}
+
+async fn request_partition_disposition(
+    channel: &mut SecureChannel,
+    open: ios::TransferOpen,
+    expected: ios::TransferDispositionKind,
+) {
+    let target = open.partition.index;
+    let digest = open.partition.sha256.clone();
+    channel
+        .send(&DirectMessage::TransferOpen(Unlabeled::from(open)))
+        .await
+        .unwrap();
+    let DirectMessage::TransferDisposition(Unlabeled { value }) =
+        receive_message(channel, Duration::from_secs(35))
+            .await
+            .unwrap()
+    else {
+        panic!("expected disposition")
+    };
+    assert_eq!(value.disposition, expected);
+    assert_eq!(value.partition_index, target);
+    assert_eq!(value.partition_sha256, digest);
 }

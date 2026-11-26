@@ -37,6 +37,10 @@ use crate::{
 };
 
 pub(crate) mod android_transfer;
+#[cfg(test)]
+mod v1_partition_projection;
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+pub(crate) mod v1_partition_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 mod v1_session_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
@@ -2363,7 +2367,10 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         jobs.save(&record)?;
                     }
                     DirectMessage::TransferOpen(Unlabeled { value }) => {
-                        let disposition = receiver.disposition(value)?;
+                        let disposition = receiver.disposition(value);
+                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                        v1_partition_shadow::compare_disposition(&disposition).await;
+                        let disposition = disposition?;
                         channel
                             .send(&DirectMessage::TransferDisposition(Unlabeled::from(
                                 disposition,
@@ -2551,7 +2558,10 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         jobs.save(&record)?;
                     }
                     DirectMessage::TransferOpen(Unlabeled { value }) => {
-                        let disposition = receiver.disposition(value)?;
+                        let disposition = receiver.disposition(value);
+                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                        v1_partition_shadow::compare_disposition(&disposition).await;
+                        let disposition = disposition?;
                         channel
                             .send(&DirectMessage::TransferDisposition(Unlabeled::from(
                                 disposition,

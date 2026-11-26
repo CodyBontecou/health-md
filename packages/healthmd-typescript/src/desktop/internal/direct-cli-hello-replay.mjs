@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
 import { encodeDirectV1ExportRequest } from '../../protocol/direct-v1-export-request.js';
 import { decodePrivateBase64 } from './private-json-frames.mjs';
+import { planDirectV1Partition } from '../../protocol/direct-v1-partition.js';
 import { assessDirectV1TransferSession } from '../../protocol/direct-v1-transfer-session.js';
 import { exactScalars } from '../../encoding/numbers.js';
 import { negotiateDirectV1Transfer } from '../../protocol/direct-v1-transfer-negotiation.js';
@@ -127,4 +128,53 @@ export function replayDirectV1SessionBinding(frame) {
     ownerDate: (zone, instant) => zone === calendar.zone && Object.hasOwn(calendar.ownerDates, instant)
       ? calendar.ownerDates[instant] : undefined,
   }) };
+}
+
+function partitionSession(value) {
+  return hasFields(value, ['protocolVersion', 'sessionID', 'jobID', 'requestFingerprint', 'peerBinding', 'partitionTargetBytes', 'createdAt']) &&
+    i32(value.protocolVersion) && uuid(value.sessionID) && uuid(value.jobID) && peerShape(value.peerBinding) &&
+    signedBytes(value.partitionTargetBytes) && text(value.createdAt) &&
+    hasFields(value.requestFingerprint, ['version', 'sha256']) &&
+    i32(value.requestFingerprint.version) && text(value.requestFingerprint.sha256);
+}
+
+function partitionDescriptor(value) {
+  if (!projection(value, ['index', 'transferID', 'sourceDates', 'byteCount', 'chunkCount', 'sha256'], ['previousSHA256', 'itemSegment']) ||
+      !signedBytes(value.index) || !uuid(value.transferID) || !texts(value.sourceDates) || !signedBytes(value.byteCount) ||
+      !signedBytes(value.chunkCount) || !text(value.sha256) ||
+      (value.previousSHA256 !== undefined && !text(value.previousSHA256))) return false;
+  const segment = value.itemSegment;
+  return segment === undefined || (
+    hasFields(segment, ['itemID', 'offset', 'itemByteCount', 'isFinalSegment']) && text(segment.itemID) &&
+    signedBytes(segment.offset) && signedBytes(segment.itemByteCount) && typeof segment.isFinalSegment === 'boolean'
+  );
+}
+
+export function replayDirectV1PartitionDisposition(frame) {
+  if (!hasFields(frame, ['version', 'role', 'mode', 'open', 'journal']) || frame.version !== 1 ||
+      frame.role !== 'direct_v1_partition_disposition_compare' || !['raw', 'file'].includes(frame.mode)) {
+    throw Error('invalid native Direct partition frame');
+  }
+  const { mode, open, journal } = frame;
+  if (!hasFields(open, ['session', 'partition']) || !partitionSession(open.session) || !partitionDescriptor(open.partition) ||
+      !hasFields(journal, ['session', 'committedCount', 'previousSHA256', 'retained', 'manifest', 'integrity']) ||
+      !partitionSession(journal.session) || !Number.isInteger(journal.committedCount) ||
+      journal.committedCount < 0 || journal.committedCount > 16_384 ||
+      (journal.previousSHA256 !== null && !text(journal.previousSHA256)) ||
+      (journal.retained !== null && !partitionDescriptor(journal.retained)) ||
+      ![null, 'verified', 'stale', 'storage_error'].includes(journal.integrity)) throw Error('invalid native Direct partition projection');
+  const manifest = journal.manifest;
+  if (manifest !== null && (!hasFields(manifest, ['key', 'byteCount', 'hasDigest']) || !text(manifest.key) ||
+      !signedBytes(manifest.byteCount) || typeof manifest.hasDigest !== 'boolean')) throw Error('invalid native Direct partition manifest');
+  return planDirectV1Partition(mode, open, {
+    session: journal.session,
+    committedCount: journal.committedCount,
+    previousSHA256: journal.previousSHA256 ?? undefined,
+    manifest: key => manifest?.key === key ? manifest : undefined,
+    retained: index => journal.retained?.index === String(index) ? journal.retained : undefined,
+    verifyRetained: () => {
+      if (journal.integrity === null) throw Error('missing native Direct spool verification');
+      return journal.integrity;
+    },
+  });
 }

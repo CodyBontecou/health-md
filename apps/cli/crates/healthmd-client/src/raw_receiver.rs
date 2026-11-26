@@ -253,6 +253,25 @@ impl RawReceiver {
             .journal
             .as_mut()
             .ok_or_else(|| invalid("raw receiver is not prepared"))?;
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        if crate::direct::v1_partition_shadow::active() {
+            let manifest = open.partition.item_segment.as_ref().and_then(|segment| {
+                journal.manifests.get(&segment.item_id).map(|manifest| {
+                    (
+                        segment.item_id.clone(),
+                        manifest.health_data_byte_count,
+                        manifest.health_data_sha256.is_some(),
+                    )
+                })
+            });
+            crate::direct::v1_partition_shadow::observe_open(
+                "raw",
+                &open,
+                &journal.session,
+                &journal.committed_partitions,
+                manifest,
+            );
+        }
         validate_open(&open, journal)?;
         let descriptor = open.partition;
         let index =
@@ -264,8 +283,10 @@ impl RawReceiver {
             let durable = partition_matches(
                 &partition_path(&self.layout, open.session.job_id.0, descriptor.index)?,
                 &descriptor,
-            )?;
-            if durable {
+            );
+            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            crate::direct::v1_partition_shadow::observe_integrity(&durable);
+            if durable? {
                 return Ok(TransferDisposition {
                     session_id: open.session.session_id,
                     job_id: open.session.job_id,
@@ -287,6 +308,8 @@ impl RawReceiver {
             }
             journal.updated_at = Utc::now();
             save_journal(&self.layout, journal)?;
+            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            crate::direct::v1_partition_shadow::observe_rewind(index);
         }
         if index != journal.committed_partitions.len() {
             return Err(invalid("partition arrived out of order"));

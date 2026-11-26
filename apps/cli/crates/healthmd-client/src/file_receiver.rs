@@ -851,6 +851,24 @@ impl FileReceiver {
             .journal
             .as_mut()
             .ok_or_else(|| invalid("file receiver is not prepared"))?;
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        if crate::direct::v1_partition_shadow::active() {
+            let manifest = open.partition.item_segment.as_ref().and_then(|segment| {
+                Uuid::parse_str(&segment.item_id).ok().and_then(|id| {
+                    journal
+                        .manifests
+                        .get(&SwiftUuid(id))
+                        .map(|manifest| (id.to_string(), manifest.byte_count, true))
+                })
+            });
+            crate::direct::v1_partition_shadow::observe_open(
+                "file",
+                &open,
+                &journal.session,
+                &journal.committed_partitions,
+                manifest,
+            );
+        }
         validate_open(&open, journal)?;
         let descriptor = open.partition;
         let index =
@@ -862,8 +880,10 @@ impl FileReceiver {
             let durable = partition_matches(
                 &partition_path(&self.layout, open.session.job_id.0, descriptor.index)?,
                 &descriptor,
-            )?;
-            if durable {
+            );
+            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            crate::direct::v1_partition_shadow::observe_integrity(&durable);
+            if durable? {
                 return Ok(TransferDisposition {
                     session_id: open.session.session_id,
                     job_id: open.session.job_id,
@@ -885,6 +905,8 @@ impl FileReceiver {
             }
             journal.updated_at = Utc::now();
             save_journal(&self.layout, journal)?;
+            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            crate::direct::v1_partition_shadow::observe_rewind(index);
         }
         if index != journal.committed_partitions.len() {
             return Err(invalid("file partition arrived out of order"));
