@@ -1,6 +1,6 @@
 use super::*;
 use crate::file_receiver::FileReceiptPayload;
-use healthmd_protocol::{encoding::canonical_json, models::TransferFinalize};
+use healthmd_protocol::models::TransferFinalize;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy)]
@@ -181,15 +181,11 @@ impl Fixture {
     }
 
     fn journal_facts(&self) -> Result<Value, ClientError> {
-        let mut journal = if self.file {
-            crate::file_receiver::synthetic_retained_journal(&self.journal)?
+        if self.file {
+            crate::file_receiver::synthetic_retained_journal(&self.journal)
         } else {
-            crate::raw_receiver::synthetic_retained_journal(&self.journal)?
-        };
-        if journal["historySHA256"].is_null() {
-            journal.as_object_mut().unwrap().remove("historySHA256");
+            crate::raw_receiver::synthetic_retained_journal(&self.journal)
         }
-        Ok(journal)
     }
 
     fn receipt_facts(&self) -> Result<Value, ClientError> {
@@ -197,34 +193,13 @@ impl Fixture {
         let receipt: FileReceiptPayload = serde_json::from_slice(&data).map_err(|_| {
             ClientError::InvalidTransfer("synthetic receipt could not decode".into())
         })?;
-        let mut value = json!({
-            "jobID":receipt.job_id,
-            "skippedPathTags":receipt.skipped_relative_paths.iter().map(|path| sha256_hex(path.as_bytes())).collect::<Vec<_>>(),
-        });
-        if let Some(history) = &receipt.history_observation {
-            value["historySHA256"] = json!(sha256_hex(&canonical_json(history).unwrap()));
-        }
-        if let Some(sidecar) = &receipt.history_sidecar {
-            value["sidecar"] = json!({"pathTag":sha256_hex(sidecar.relative_path.as_bytes()),
-                "byteCount":sidecar.byte_count.to_string(),"sha256":sidecar.sha256});
-        }
-        Ok(value)
+        crate::file_receiver::retained_receipt_facts(&receipt)
     }
 
     fn observe(self, name: &str, expected_status: &str, trace: &[&str]) -> Value {
         let before = self.jobs.load(self.id.0).unwrap();
         let mode = if self.file { "file" } else { "raw" };
-        let mut job = json!({"mode":mode,"jobID":self.id,"requestSHA256":retained_request_digest(&before.request)});
-        if let Some(profile) = before.request.raw_profile {
-            job["rawProfile"] = json!(profile);
-        }
-        if let Some(saved) = &before.response_artifact {
-            job["artifact"] =
-                json!({"byteCount":saved.byte_count.to_string(),"sha256":saved.sha256});
-            if let Some(history) = &saved.history_observation_sha256 {
-                job["artifact"]["historySHA256"] = json!(history);
-            }
-        }
+        let job = retained_job_projection(mode, &before);
 
         let verdict = if self.file {
             FileReceiver::new(self.layout.clone(), self.jobs.clone())

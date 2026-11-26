@@ -7,6 +7,7 @@ use healthmd_protocol::transfer::{encode_binary_chunk, sha256_hex};
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Control {
     Full,
+    Observed,
     Empty,
     CrossedFrontier,
     ChangedSpool,
@@ -22,7 +23,11 @@ pub(super) enum Control {
 impl Control {
     fn has_durable_result(self, file: bool) -> bool {
         match self {
-            Self::Full | Self::Empty | Self::PartialOutcome | Self::Unconfirmed => true,
+            Self::Full
+            | Self::Observed
+            | Self::Empty
+            | Self::PartialOutcome
+            | Self::Unconfirmed => true,
             Self::MalformedOutcome => !file,
             _ => false,
         }

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
 import { planDirectV1Finalization, projectDirectV1FinalAcknowledgement } from '../../protocol/direct-v1-finalization.js';
 import { verifyDirectV1Corpus } from '../../protocol/direct-v1-corpus.js';
+import { verifyDirectV1RetainedResult } from '../../protocol/direct-v1-retained-result.js';
 import { encodeDirectV1ExportRequest } from '../../protocol/direct-v1-export-request.js';
 import { decodePrivateBase64 } from './private-json-frames.mjs';
 import { planDirectV1Chunk, planDirectV1PartitionCompletion } from '../../protocol/direct-v1-partition-progress.js';
@@ -366,4 +367,62 @@ export async function replayDirectV1Corpus(frame) {
   });
   if (crossed || position !== frame.facts.length) throw Error('unmatched native Direct corpus facts');
   return result;
+}
+
+function retainedIntegrity(value) {
+  return hasFields(value, ['byteCount', 'sha256']) && signedBytes(value.byteCount) && digest(value.sha256);
+}
+
+function retainedJob(value) {
+  if (!projection(value, ['mode', 'jobID', 'requestSHA256'], ['artifact', 'rawProfile']) ||
+      !['raw', 'file'].includes(value.mode) || !uuid(value.jobID) || !digest(value.requestSHA256) ||
+      (value.rawProfile !== undefined &&
+        (value.mode !== 'raw' || !['canonical_source_records_v1', 'health_data_projection'].includes(value.rawProfile)))) return false;
+  const saved = value.artifact;
+  return saved === undefined || (projection(saved, ['byteCount', 'sha256'], ['historySHA256']) &&
+    signedBytes(saved.byteCount) && digest(saved.sha256) && (saved.historySHA256 === undefined || text(saved.historySHA256)));
+}
+
+function retainedMetadata(value, journal) {
+  const fields = ['jobID', 'skippedPathTags'];
+  if (journal) fields.push('requestSHA256', 'manifestStatuses');
+  if (!projection(value, fields, ['historySHA256', 'sidecar']) || !uuid(value.jobID) ||
+      !Array.isArray(value.skippedPathTags) || value.skippedPathTags.length > 100_000 ||
+      !value.skippedPathTags.every(digest) || (value.historySHA256 !== undefined && !digest(value.historySHA256)) ||
+      (journal && (!digest(value.requestSHA256) || !texts(value.manifestStatuses) || value.manifestStatuses.length > 36_600))) return false;
+  const sidecar = value.sidecar;
+  return sidecar === undefined || (hasFields(sidecar, ['byteCount', 'sha256', 'pathTag']) &&
+    signedBytes(sidecar.byteCount) && text(sidecar.sha256) && digest(sidecar.pathTag));
+}
+
+const retainedOperations = ['inspectArtifact', 'readReceipt', 'readJournal', 'inspectSidecar'];
+
+function retainedFact(fact) {
+  if (!hasFields(fact, ['op', 'result']) || !retainedOperations.includes(fact.op)) return false;
+  const { op, result } = fact;
+  if (hasFields(result, ['status'])) return ['invalid_transfer', 'storage_error'].includes(result.status);
+  if (!hasFields(result, ['status', 'value']) || result.status !== 'read') return false;
+  if (op === 'readReceipt' || op === 'readJournal') return retainedMetadata(result.value, op === 'readJournal');
+  return retainedIntegrity(result.value);
+}
+
+export async function replayDirectV1RetainedResult(frame) {
+  if (!hasFields(frame, ['version', 'role', 'job', 'facts']) || frame.version !== 1 ||
+      frame.role !== 'direct_v1_retained_result_compare' || !retainedJob(frame.job) ||
+      !Array.isArray(frame.facts) || frame.facts.length > retainedOperations.length ||
+      !frame.facts.every(retainedFact)) throw Error('invalid native retained-result frame');
+
+  let position = 0;
+  let crossed = false;
+  const reader = Object.fromEntries(retainedOperations.map(op => [op, async () => {
+    const fact = frame.facts[position++];
+    if (fact?.op !== op) {
+      crossed = true;
+      throw Error('crossed native retained-result fact');
+    }
+    return fact.result;
+  }]));
+  const verdict = await verifyDirectV1RetainedResult(frame.job, reader);
+  if (crossed || position !== frame.facts.length) throw Error('unmatched native retained-result facts');
+  return verdict;
 }

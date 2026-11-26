@@ -44,6 +44,25 @@ pub(crate) fn retained_request_digest(request: &ExportRequest) -> String {
     sha256_hex(&binding)
 }
 
+#[cfg(test)]
+pub(crate) fn retained_job_projection(mode: &str, record: &JobRecord) -> serde_json::Value {
+    use serde_json::json;
+    let mut job = json!({
+        "mode":mode,"jobID":record.request.job_id,
+        "requestSHA256":retained_request_digest(&record.request),
+    });
+    if let Some(profile) = record.request.raw_profile {
+        job["rawProfile"] = json!(profile);
+    }
+    if let Some(saved) = &record.response_artifact {
+        job["artifact"] = json!({"byteCount":saved.byte_count.to_string(),"sha256":saved.sha256});
+        if let Some(history) = &saved.history_observation_sha256 {
+            job["artifact"]["historySHA256"] = json!(history);
+        }
+    }
+    job
+}
+
 pub(crate) mod android_transfer;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_corpus_shadow;
@@ -55,6 +74,8 @@ pub(crate) mod v1_partition_progress_shadow;
 mod v1_partition_projection;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_partition_shadow;
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+pub(crate) mod v1_retained_result_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 mod v1_session_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
@@ -1607,8 +1628,11 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     return Err(ClientError::UnexpectedMessage);
                 }
                 let receiver = RawReceiver::new(self.layout.clone(), jobs);
+                let artifact = receiver.artifact(request.job_id.0);
+                #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                v1_retained_result_shadow::compare_raw(&artifact).await;
                 return Ok(RawExportResult {
-                    artifact: receiver.artifact(request.job_id.0)?,
+                    artifact: artifact?,
                     port,
                 });
             }
@@ -1752,9 +1776,12 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 {
                     return Err(ClientError::UnexpectedMessage);
                 }
+                let receipt =
+                    FileReceiver::new(self.layout.clone(), jobs).receipt(request.job_id.0);
+                #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                v1_retained_result_shadow::compare_file(&receipt).await;
                 return Ok(FileExportResult {
-                    receipt: FileReceiver::new(self.layout.clone(), jobs)
-                        .receipt(request.job_id.0)?,
+                    receipt: receipt?,
                     port,
                 });
             }

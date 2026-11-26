@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { replayDirectV1Corpus, replayDirectV1ExportRequestWire, replayDirectV1Finalization, replayDirectV1PartitionDisposition, replayDirectV1PartitionProgress, replayDirectV1SessionBinding, replayDirectV1TransferNegotiation } from '../dist/desktop/internal/direct-cli-hello-replay.mjs';
+import { replayDirectV1Corpus, replayDirectV1ExportRequestWire, replayDirectV1Finalization, replayDirectV1PartitionDisposition, replayDirectV1PartitionProgress, replayDirectV1RetainedResult, replayDirectV1SessionBinding, replayDirectV1TransferNegotiation } from '../dist/desktop/internal/direct-cli-hello-replay.mjs';
 
 const fixturePath = process.env.HEALTHMD_TEST_DIRECT_V3_SWIFT_FIXTURE ??
   new URL('../../../packages/contracts/direct-protocol/v3/fixtures/swift-reference.json', import.meta.url);
@@ -446,5 +446,40 @@ test('protected corpus rejects crossed, missing or surplus facts on a closed str
     [{ ...frame, facts: [open, first, second, final, final] }, close],
     [{ ...frame, facts: [open, { ...first, path: 'unused' }, second, final] }, close],
     [{ ...frame, facts: [open, { ...first, bytes: 'unused' }, second, final] }, close],
+  ]) assert.deepEqual(replay(candidate, ...end), { code: 1, verdicts: [] });
+});
+
+const retainedResultOracle = process.env.HEALTHMD_TEST_DIRECT_V1_RETAINED_RESULT_ORACLE;
+function retainedResultFrame(row) {
+  return { version: 1, role: 'direct_v1_retained_result_compare', job: row.job, facts: row.facts };
+}
+
+test('sealed retained-result projection matches all native recovery outcomes', { skip: !retainedResultOracle }, async () => {
+  const cases = JSON.parse(readFileSync(retainedResultOracle));
+  assert.equal(cases.length, 40);
+  for (const row of cases) {
+    assert.deepEqual(await replayDirectV1RetainedResult(retainedResultFrame(row)), row.expected, row.name);
+  }
+});
+
+test('protected retained result requires exact ordered native reads on a closed stream', { skip: !retainedResultOracle }, () => {
+  const cases = JSON.parse(readFileSync(retainedResultOracle));
+  const close = { close: true };
+  for (const name of ['raw-other-request-fraction', 'raw-status-partial', 'file-observed', 'file-missing-sidecar-bytes']) {
+    const row = cases.find(candidate => candidate.name === name);
+    assert.deepEqual(replay(retainedResultFrame(row), close), { code: 0, verdicts: [row.expected] });
+  }
+
+  const frame = retainedResultFrame(cases.find(candidate => candidate.name === 'file-observed'));
+  const [artifact, receipt, journal, sidecar] = frame.facts;
+  const missing = retainedResultFrame(cases.find(candidate => candidate.name === 'raw-no-saved-artifact'));
+  for (const [candidate, ...end] of [
+    [frame], [frame, close, {}],
+    [{ ...frame, facts: [artifact, journal, receipt, sidecar] }, close],
+    [{ ...frame, facts: [artifact, receipt, journal] }, close],
+    [{ ...missing, facts: [artifact] }, close],
+    [{ ...frame, job: { ...frame.job, destination: 'unused' } }, close],
+    [{ ...frame, facts: [{ ...artifact, path: 'unused' }, receipt, journal, sidecar] }, close],
+    [{ ...frame, facts: [{ ...artifact, result: { ...artifact.result, bytes: 'unused' } }, receipt, journal, sidecar] }, close],
   ]) assert.deepEqual(replay(candidate, ...end), { code: 1, verdicts: [] });
 });

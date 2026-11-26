@@ -1283,6 +1283,8 @@ impl FileReceiver {
     /// Returns an error when the job/receipt is absent, malformed, changed, or inaccessible.
     pub fn receipt(&self, job_id: Uuid) -> Result<FileExportReceipt, ClientError> {
         let record = self.jobs.load(job_id)?;
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_retained_result_shadow::begin("file", &record);
         let artifact = record
             .response_artifact
             .as_ref()
@@ -1292,18 +1294,44 @@ impl FileReceiver {
             .response_spools_dir()
             .join(job_id.to_string().to_lowercase())
             .join(&artifact.relative_path);
-        let (bytes, digest) = inspect_file(&path)?;
+        let inspected = inspect_file(&path);
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_retained_result_shadow::observe(
+            "inspectArtifact",
+            &inspected,
+            crate::direct::v1_retained_result_shadow::integrity,
+        );
+        let (bytes, digest) = inspected?;
         if bytes != artifact.byte_count || digest != artifact.sha256 {
             return Err(invalid("file receipt digest changed"));
         }
-        let payload: FileReceiptPayload = serde_json::from_slice(&read_bounded(
+        let decoded = read_bounded(
             &path,
             MAXIMUM_DURABLE_JSON_BYTES,
             "file receipt exceeds the durable metadata limit",
-        )?)
-        .map_err(|_| invalid("file receipt is malformed"))?;
-        let journal = load_journal(&self.session_directory(job_id)?.join("file-journal.json"))?;
-        validate_persisted_limits(&journal)?;
+        )
+        .and_then(|data| {
+            serde_json::from_slice(&data).map_err(|_| invalid("file receipt is malformed"))
+        });
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_retained_result_shadow::observe(
+            "readReceipt",
+            &decoded,
+            retained_receipt_facts,
+        );
+        let payload: FileReceiptPayload = decoded?;
+        let loaded = (|| {
+            let journal = load_journal(&self.session_directory(job_id)?.join("file-journal.json"))?;
+            validate_persisted_limits(&journal)?;
+            Ok(journal)
+        })();
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_retained_result_shadow::observe(
+            "readJournal",
+            &loaded,
+            retained_journal_facts,
+        );
+        let journal = loaded?;
         if journal.request != record.request
             || journal.request.job_id.0 != job_id
             || artifact.history_observation_sha256 != history_observation_digest(&journal.accepted)?
@@ -1321,7 +1349,14 @@ impl FileReceiver {
                 .parent()
                 .ok_or_else(|| invalid("receipt directory is missing"))?
                 .join("file-history-receipt.json");
-            let (sidecar_bytes, sidecar_hash) = inspect_file(&private)?;
+            let inspected = inspect_file(&private);
+            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            crate::direct::v1_retained_result_shadow::observe(
+                "inspectSidecar",
+                &inspected,
+                crate::direct::v1_retained_result_shadow::integrity,
+            );
+            let (sidecar_bytes, sidecar_hash) = inspected?;
             if sidecar_bytes != sidecar.byte_count || sidecar_hash != sidecar.sha256 {
                 return Err(invalid("saved history sidecar changed"));
             }
@@ -2656,19 +2691,50 @@ fn load_journal(path: &Path) -> Result<FileJournal, ClientError> {
 pub(crate) fn synthetic_retained_journal(path: &Path) -> Result<serde_json::Value, ClientError> {
     let journal = load_journal(path)?;
     validate_persisted_limits(&journal)?;
+    retained_journal_facts(&journal)
+}
+
+#[cfg(test)]
+fn retained_journal_facts(journal: &FileJournal) -> Result<serde_json::Value, ClientError> {
     let mut result = serde_json::json!({
         "jobID":journal.request.job_id,"requestSHA256":crate::direct::retained_request_digest(&journal.request),
-        "historySHA256":history_observation_digest(&journal.accepted)?,
         "manifestStatuses":[],
-        "skippedPathTags":skipped_note_paths(&journal).iter().map(|path| sha256_hex(path.as_bytes())).collect::<Vec<_>>(),
+        "skippedPathTags":skipped_note_paths(journal).iter().map(|path| sha256_hex(path.as_bytes())).collect::<Vec<_>>(),
     });
-    if let Some(sidecar) = expected_history_sidecar(&journal)? {
-        result["sidecar"] = serde_json::json!({
-            "pathTag":sha256_hex(sidecar.relative_path.as_bytes()),
-            "byteCount":sidecar.byte_count.to_string(),"sha256":sidecar.sha256,
-        });
+    if let Some(history) = history_observation_digest(&journal.accepted)? {
+        result["historySHA256"] = serde_json::json!(history);
+    }
+    if let Some(sidecar) = expected_history_sidecar(journal)? {
+        result["sidecar"] = retained_sidecar_projection(&sidecar);
     }
     Ok(result)
+}
+
+#[cfg(test)]
+pub(crate) fn retained_receipt_facts(
+    receipt: &FileReceiptPayload,
+) -> Result<serde_json::Value, ClientError> {
+    let mut result = serde_json::json!({
+        "jobID":receipt.job_id,
+        "skippedPathTags":receipt.skipped_relative_paths.iter().map(|path| sha256_hex(path.as_bytes())).collect::<Vec<_>>(),
+    });
+    if let Some(history) = &receipt.history_observation {
+        let bytes =
+            canonical_json(history).map_err(|_| invalid("history observation digest failed"))?;
+        result["historySHA256"] = serde_json::json!(sha256_hex(&bytes));
+    }
+    if let Some(sidecar) = &receipt.history_sidecar {
+        result["sidecar"] = retained_sidecar_projection(sidecar);
+    }
+    Ok(result)
+}
+
+#[cfg(test)]
+fn retained_sidecar_projection(sidecar: &HistoryFileSidecar) -> serde_json::Value {
+    serde_json::json!({
+        "pathTag":sha256_hex(sidecar.relative_path.as_bytes()),
+        "byteCount":sidecar.byte_count.to_string(),"sha256":sidecar.sha256,
+    })
 }
 
 fn history_observation_digest(accepted: &ExportAccepted) -> Result<Option<String>, ClientError> {

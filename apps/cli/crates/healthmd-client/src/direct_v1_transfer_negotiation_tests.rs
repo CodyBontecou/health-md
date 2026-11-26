@@ -422,7 +422,7 @@ async fn check_session(
     offered_target: Option<i64>,
     persists: bool,
     control: SessionControl,
-) {
+) -> SwiftUuid {
     const DATE: &str = "2026-07-23";
     let id = SwiftUuid(Uuid::new_v4());
     let request = ExportRequest {
@@ -485,6 +485,7 @@ async fn check_session(
                 .map(|_| ())
         }
     });
+    let observed_result = SessionControl::Finalization(finalization::Control::Observed);
     let peer = async {
         let (mut channel, _) =
             connect_fake_mobile(port, 1, &trust.display_name, None, Some(trust)).await;
@@ -492,7 +493,8 @@ async fn check_session(
         if matches!(
             control,
             SessionControl::BoundHistory | SessionControl::CrossedHistoryDay
-        ) {
+        ) || control == observed_result
+        {
             hello.export_history_observation_versions = Some(vec![1]);
         }
         hello.transfer = offer;
@@ -545,7 +547,9 @@ async fn check_session(
             SessionControl::CrossedFingerprint => {
                 session.request_fingerprint.sha256 = "0".repeat(64)
             }
-            SessionControl::BoundHistory | SessionControl::CrossedHistoryDay => {
+            SessionControl::BoundHistory
+            | SessionControl::CrossedHistoryDay
+            | SessionControl::Finalization(finalization::Control::Observed) => {
                 let fixture: serde_json::Value = serde_json::from_str(include_str!(
                     "../tests/fixtures/export-history-direct-job-v1.json"
                 ))
@@ -631,7 +635,7 @@ async fn check_session(
     let (result, ()) = tokio::join!(export, peer);
     if let SessionControl::Finalization(control) = control {
         finalization::assert_export(&client.layout, destination, id, file_mode, control, result);
-        return;
+        return id;
     }
     if (control.progress_rejection() && control != SessionControl::CompletionMissingSpool)
         || matches!(
@@ -687,6 +691,7 @@ async fn check_session(
             0
         }
     );
+    id
 }
 
 #[allow(clippy::too_many_lines)]
@@ -935,3 +940,6 @@ async fn request_partition_disposition(
 
 #[path = "direct_v1_finalization_peer_tests.rs"]
 mod finalization;
+
+#[path = "direct_v1_retained_result_peer_tests.rs"]
+mod retained_result;

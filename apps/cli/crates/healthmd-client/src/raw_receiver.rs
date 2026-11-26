@@ -640,6 +640,8 @@ impl RawReceiver {
     /// Returns an error when the job/artifact/journal is missing, changed, or corrupt.
     pub fn artifact(&self, job_id: Uuid) -> Result<RawReceiveArtifact, ClientError> {
         let record = self.jobs.load(job_id)?;
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_retained_result_shadow::begin("raw", &record);
         let saved = record
             .response_artifact
             .ok_or_else(|| invalid("job has no raw response artifact"))?;
@@ -652,11 +654,27 @@ impl RawReceiver {
             .response_spools_dir()
             .join(job_id.to_string().to_lowercase())
             .join(&saved.relative_path);
-        let (byte_count, digest) = inspect_file(&path)?;
+        let inspected = inspect_file(&path);
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_retained_result_shadow::observe(
+            "inspectArtifact",
+            &inspected,
+            crate::direct::v1_retained_result_shadow::integrity,
+        );
+        let (byte_count, digest) = inspected?;
         if byte_count != saved.byte_count || digest != saved.sha256 {
             return Err(invalid("saved raw response digest changed"));
         }
-        let journal = load_journal(&self.session_directory(job_id)?.join("journal.json"))?;
+        let loaded = self
+            .session_directory(job_id)
+            .and_then(|directory| load_journal(&directory.join("journal.json")));
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_retained_result_shadow::observe(
+            "readJournal",
+            &loaded,
+            retained_journal_facts,
+        );
+        let journal = loaded?;
         validate_offline_history(&record.request, job_id, Some(&saved), &journal)?;
         Ok(RawReceiveArtifact {
             path,
@@ -2016,14 +2034,21 @@ fn load_journal(path: &Path) -> Result<RawJournal, ClientError> {
 
 #[cfg(test)]
 pub(crate) fn synthetic_retained_journal(path: &Path) -> Result<serde_json::Value, ClientError> {
-    let journal = load_journal(path)?;
-    Ok(serde_json::json!({
+    retained_journal_facts(&load_journal(path)?)
+}
+
+#[cfg(test)]
+fn retained_journal_facts(journal: &RawJournal) -> Result<serde_json::Value, ClientError> {
+    let mut value = serde_json::json!({
         "jobID":journal.request.job_id,
         "requestSHA256":crate::direct::retained_request_digest(&journal.request),
-        "historySHA256":history_observation_digest(&journal.accepted)?,
         "manifestStatuses":journal.manifests.values().map(|manifest| &manifest.status).collect::<Vec<_>>(),
         "skippedPathTags":[],
-    }))
+    });
+    if let Some(history) = history_observation_digest(&journal.accepted)? {
+        value["historySHA256"] = serde_json::json!(history);
+    }
+    Ok(value)
 }
 
 fn validate_offline_history(
