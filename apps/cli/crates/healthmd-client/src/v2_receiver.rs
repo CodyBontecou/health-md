@@ -2546,6 +2546,7 @@ fn storage_error(error: io::Error) -> ClientError {
 #[cfg(test)]
 pub(crate) use tests::{
     raw_snapshot_fixture, raw_snapshot_fixture_with_format, selected_raw_resume_fixture,
+    write_large_raw_resume_fixture,
 };
 
 #[cfg(test)]
@@ -3660,33 +3661,8 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
-    #[tokio::test]
-    #[ignore = "requires an explicitly pinned offline Node runtime and preview"]
-    #[allow(clippy::too_many_lines)]
-    async fn synthetic_android_raw_receiver_streams_ndjson_past_the_json_limit() {
-        use crate::{
-            direct::{PrivateAndroidRunner, measure_test_pins},
-            limits::MAXIMUM_JOB_BYTES,
-        };
+    pub(crate) fn write_large_raw_resume_fixture(path: &Path, fixture: &mut RawSnapshotFixture) {
         use std::io::BufWriter;
-        use tokio::time::Instant;
-
-        let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
-        let package =
-            PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
-        let pins = measure_test_pins(&node, &package).unwrap();
-        let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
-        let temporary = TempDir::new().unwrap();
-        let path = temporary.path().join("synthetic-large.ndjson");
-        let format = RawSnapshotFormat::Ndjson;
-        let mut fixture = raw_snapshot_fixture_with_format(
-            Utc::now(),
-            Uuid::new_v4(),
-            Uuid::new_v4(),
-            Uuid::new_v4(),
-            format,
-        );
 
         // The wire contains small synthetic issue objects and whitespace. Neither verifier
         // needs to assemble the entire artifact in memory to compute its exact digest.
@@ -3708,7 +3684,7 @@ mod tests {
             &normalized_logical_header(&header["header"]).unwrap(),
         )
         .unwrap();
-        let mut file = BufWriter::new(File::create(&path).unwrap());
+        let mut file = BufWriter::new(File::create(path).unwrap());
         writeln!(file, "{header}").unwrap();
         for _ in 0..issue_count {
             file.write_all(&line).unwrap();
@@ -3731,11 +3707,44 @@ mod tests {
         .unwrap();
         file.into_inner().unwrap();
 
-        let (byte_count, digest) = inspect_file(&path).unwrap();
+        let (byte_count, digest) = inspect_file(path).unwrap();
         assert!(byte_count > MAXIMUM_IN_MEMORY_JSON_BYTES);
         fixture.manifest.byte_count = byte_count;
         fixture.manifest.sha256 = digest;
-        fixture.manifest.logical_checksum_sha256 = Some(logical.clone());
+        fixture.manifest.logical_checksum_sha256 = Some(logical);
+        fixture.finalize.total_bytes = byte_count;
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore = "requires an explicitly pinned offline Node runtime and preview"]
+    #[allow(clippy::too_many_lines)]
+    async fn synthetic_android_raw_receiver_streams_ndjson_past_the_json_limit() {
+        use crate::{
+            direct::{PrivateAndroidRunner, measure_test_pins},
+            limits::MAXIMUM_JOB_BYTES,
+        };
+        use tokio::time::Instant;
+
+        let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+        let package =
+            PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
+        let pins = measure_test_pins(&node, &package).unwrap();
+        let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
+        let temporary = TempDir::new().unwrap();
+        let path = temporary.path().join("synthetic-large.ndjson");
+        let format = RawSnapshotFormat::Ndjson;
+        let mut fixture = raw_snapshot_fixture_with_format(
+            Utc::now(),
+            Uuid::new_v4(),
+            Uuid::new_v4(),
+            Uuid::new_v4(),
+            format,
+        );
+
+        write_large_raw_resume_fixture(&path, &mut fixture);
+        let byte_count = fixture.manifest.byte_count;
+        let logical = fixture.manifest.logical_checksum_sha256.clone().unwrap();
         validate_android_snapshot(
             &path,
             &fixture.manifest,

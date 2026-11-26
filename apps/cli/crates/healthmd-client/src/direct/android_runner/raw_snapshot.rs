@@ -4,10 +4,8 @@ use std::{os::unix::fs::MetadataExt as _, time::Duration};
 
 use cap_fs_ext::{FollowSymlinks, OpenOptionsFollowExt as _};
 use cap_std::fs::{Dir, OpenOptions};
-use healthmd_protocol::{
-    transfer::sha256_hex,
-    v2::{self, RawSnapshotFormat},
-};
+use healthmd_protocol::v2::{self, RawSnapshotFormat};
+use sha2::{Digest as _, Sha256};
 use tokio::{sync::mpsc, time::Instant};
 use uuid::Uuid;
 
@@ -15,6 +13,13 @@ use super::{AndroidTransferReceiver, PrivateAndroidRunner, V2ArtifactReceipt};
 
 const SOURCE: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abced);
 const JOB: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcee);
+const LARGE_JOB: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcf2);
+const LARGE_PIN: SnapshotPin = SnapshotPin {
+    filename: "android-raw-snapshot.ndjson",
+    byte_count: 67_175_659,
+    sha256: "967610e49d234b3b6554fbe9332cc4fb5b2b85a8f6e7c1d56e75acfd50db11b3",
+    logical_sha256: "e0ab3cf8de49634f920632e760f71f968e954793081b9aee6d2e23f750baf936",
+};
 const SELECTED_JOB: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcf1);
 const SELECTED_LOGICAL_SHA256: &str =
     "4b3c0bf0835a7e7065d83d60f0b85b16878435ffa06efbd000004adb51e8ada3";
@@ -105,17 +110,28 @@ impl PrivateAndroidRunner {
             let expected_logical_sha256 = pin.logical_sha256;
             let result = async {
                 let sha256 = pin.sha256;
-                let bytes =
-                    tokio::task::spawn_blocking(move || approved_fixture_bytes(&path, &pin))
-                        .await
-                        .ok()??;
+                let count = pin.byte_count;
+                let seconds = if count > crate::v2_receiver::MAXIMUM_IN_MEMORY_JSON_BYTES {
+                    180
+                } else {
+                    15
+                };
+                let deadline = Instant::now() + Duration::from_secs(seconds);
+                let snapshot = tokio::time::timeout_at(
+                    deadline,
+                    tokio::task::spawn_blocking(move || approved_fixture_copy(&path, &pin)),
+                )
+                .await
+                .ok()?
+                .ok()??;
                 preview
-                    .compare_synthetic_raw_snapshot(
-                        &bytes,
+                    .compare_synthetic_raw_snapshot_stream(
+                        tokio::fs::File::from_std(snapshot),
+                        count,
                         format,
                         sha256,
                         Some(&binding),
-                        Instant::now() + Duration::from_secs(15),
+                        deadline,
                     )
                     .await
                     .ok()
@@ -143,17 +159,21 @@ fn synthetic_receipt_pin(
     else {
         return None;
     };
-    let selected = match (request.job_id, scope) {
-        (JOB, v2::RawSnapshotScope::AllAuthorizedSupportedData) => false,
+    let pin = match (request.job_id, scope) {
+        (LARGE_JOB, v2::RawSnapshotScope::AllAuthorizedSupportedData)
+            if *format == RawSnapshotFormat::Ndjson =>
+        {
+            LARGE_PIN
+        }
+        (JOB, v2::RawSnapshotScope::AllAuthorizedSupportedData) => snapshot_pin(*format, false),
         (
             SELECTED_JOB,
             v2::RawSnapshotScope::SelectedRecordTypes {
                 selected_metric_ids,
             },
-        ) if selected_metric_ids.as_slice() == ["steps"] => true,
+        ) if selected_metric_ids.as_slice() == ["steps"] => snapshot_pin(*format, true),
         _ => return None,
     };
-    let pin = snapshot_pin(*format, selected);
     (request.source_installation_id == SOURCE
         && request.destination.is_none()
         && provider_id == "health_connect"
@@ -168,10 +188,11 @@ fn synthetic_receipt_pin(
     .then_some((*format, pin))
 }
 
-fn approved_fixture_bytes(path: &std::path::Path, pin: &SnapshotPin) -> Option<Vec<u8>> {
-    use std::io::Read as _;
+fn approved_fixture_copy(path: &std::path::Path, pin: &SnapshotPin) -> Option<std::fs::File> {
+    use std::io::{Read as _, Seek as _, Write as _};
 
-    let directory = Dir::open_ambient_dir(path.parent()?, cap_std::ambient_authority()).ok()?;
+    let parent = path.parent()?;
+    let directory = Dir::open_ambient_dir(parent, cap_std::ambient_authority()).ok()?;
     let name = path.file_name()?;
     if !directory.symlink_metadata(name).ok()?.is_file() {
         return None;
@@ -183,9 +204,27 @@ fn approved_fixture_bytes(path: &std::path::Path, pin: &SnapshotPin) -> Option<V
     if !metadata.is_file() || metadata.nlink() != 1 || metadata.len() != pin.byte_count {
         return None;
     }
-    let mut bytes = Vec::new();
-    file.take(pin.byte_count + 1).read_to_end(&mut bytes).ok()?;
-    (bytes.len() as u64 == pin.byte_count && sha256_hex(&bytes) == pin.sha256).then_some(bytes)
+    // Feed Node from the same anonymous copy we hash. The durable receipt path can
+    // change after observation begins, so never reopen it for the comparison.
+    let mut snapshot = tempfile::tempfile_in(parent).ok()?;
+    let mut input = file.take(pin.byte_count + 1);
+    let mut buffer = vec![0; 65_536];
+    let mut digest = Sha256::new();
+    let mut count = 0;
+    loop {
+        let read = input.read(&mut buffer).ok()?;
+        if read == 0 {
+            break;
+        }
+        count += read as u64;
+        snapshot.write_all(&buffer[..read]).ok()?;
+        digest.update(&buffer[..read]);
+    }
+    if count != pin.byte_count || format!("{:x}", digest.finalize()) != pin.sha256 {
+        return None;
+    }
+    snapshot.rewind().ok()?;
+    Some(snapshot)
 }
 
 #[cfg(test)]
@@ -247,10 +286,12 @@ mod tests {
             RawSnapshotFormat::Ndjson => RawSnapshotFormat::Json,
         };
         assert!(synthetic_receipt_pin(&other_format, &receipt).is_none());
-        assert_eq!(
-            approved_fixture_bytes(&path, &pin),
-            Some(fixture.snapshot.clone())
-        );
+        let mut copy = approved_fixture_copy(&path, &pin).unwrap();
+        fs::write(&path, []).unwrap();
+        let mut copied = Vec::new();
+        std::io::Read::read_to_end(&mut copy, &mut copied).unwrap();
+        assert_eq!(copied, fixture.snapshot);
+        fs::write(&path, &fixture.snapshot).unwrap();
         let mut wrong = fixture.request.clone();
         let v2::ExportProduct::AndroidProviderNativeSnapshotV1 { scope, .. } = &mut wrong.product
         else {
@@ -274,12 +315,12 @@ mod tests {
 
         let alias = temporary.path().join("alias");
         fs::hard_link(&path, &alias).unwrap();
-        assert!(approved_fixture_bytes(&path, &pin).is_none());
+        assert!(approved_fixture_copy(&path, &pin).is_none());
         fs::remove_file(&path).unwrap();
         symlink(&alias, &path).unwrap();
-        assert!(approved_fixture_bytes(&path, &pin).is_none());
+        assert!(approved_fixture_copy(&path, &pin).is_none());
         fs::remove_file(&path).unwrap();
         fs::write(&path, vec![0; fixture.snapshot.len()]).unwrap();
-        assert!(approved_fixture_bytes(&path, &pin).is_none());
+        assert!(approved_fixture_copy(&path, &pin).is_none());
     }
 }

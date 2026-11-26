@@ -174,7 +174,7 @@ impl PrivateAndroidRunner {
         self.installation.attest(child).await
     }
 
-    #[cfg(unix)]
+    #[cfg(all(unix, test))]
     pub(crate) async fn compare_synthetic_raw_snapshot(
         &self,
         bytes: &[u8],

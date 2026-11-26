@@ -30,6 +30,7 @@ use crate::{
     secure_channel::{SecureChannel, SecurePayload},
     v2_receiver::{
         raw_snapshot_fixture, raw_snapshot_fixture_with_format, selected_raw_resume_fixture,
+        write_large_raw_resume_fixture,
     },
 };
 
@@ -2853,30 +2854,42 @@ async fn offer_android_raw_partition(
     );
 }
 
-async fn send_android_raw_partition_chunk(
+const SYNTHETIC_RAW_CHUNK_BYTES: usize = healthmd_protocol::TRANSFER_FRAME_BYTES;
+
+async fn send_android_raw_partition_chunks(
     channel: &mut SecureChannel,
     session: &v2::TransferSession,
     partition: &v2::TransferPartition,
     bytes: &[u8],
 ) {
-    let chunk = healthmd_protocol::models::TransferChunk {
-        transfer_id: SwiftUuid(partition.transfer_id),
-        sequence: 1,
-        data: bytes.to_vec(),
-        sha256: partition.sha256.clone(),
-    };
-    let frame = healthmd_protocol::transfer::encode_binary_chunk(&chunk).unwrap();
-    channel.send_binary_transfer_frame(&frame).await.unwrap();
+    use healthmd_protocol::transfer::sha256_hex;
+
     assert_eq!(
-        channel.receive_v2().await.unwrap().message,
-        v2::Message::TransferChunkAcknowledgement(v2::TransferChunkAcknowledgement {
-            transfer_id: partition.transfer_id,
-            sequence: 1,
-            accepted: true,
-            sha256: partition.sha256.clone(),
-            message: None,
-        })
+        partition.chunk_count as usize,
+        bytes.len().div_ceil(SYNTHETIC_RAW_CHUNK_BYTES)
     );
+    for (index, bytes) in bytes.chunks(SYNTHETIC_RAW_CHUNK_BYTES).enumerate() {
+        let sequence = u32::try_from(index + 1).unwrap();
+        let digest = sha256_hex(bytes);
+        let chunk = healthmd_protocol::models::TransferChunk {
+            transfer_id: SwiftUuid(partition.transfer_id),
+            sequence: i64::from(sequence),
+            data: bytes.to_vec(),
+            sha256: digest.clone(),
+        };
+        let frame = healthmd_protocol::transfer::encode_binary_chunk(&chunk).unwrap();
+        channel.send_binary_transfer_frame(&frame).await.unwrap();
+        assert_eq!(
+            channel.receive_v2().await.unwrap().message,
+            v2::Message::TransferChunkAcknowledgement(v2::TransferChunkAcknowledgement {
+                transfer_id: partition.transfer_id,
+                sequence,
+                accepted: true,
+                sha256: digest,
+                message: None,
+            })
+        );
+    }
     channel
         .send_v2(&v2::Envelope::new(v2::Message::TransferPartitionComplete(
             v2::TransferPartitionComplete {
@@ -3015,7 +3028,10 @@ fn read_fixed_interrupted_android_raw_job(
         || partition.index != 0
         || partition.artifact_offset != 0
         || partition.byte_count != record.committed_bytes
-        || partition.chunk_count != 1
+        || partition.chunk_count
+            != partition
+                .byte_count
+                .div_ceil(SYNTHETIC_RAW_CHUNK_BYTES as u64)
         || partition.previous_sha256.is_some()
         || partition.transfer_id.is_nil()
     {
@@ -3087,6 +3103,7 @@ impl PausedAndroidRawSeal {
         client: &DirectClient<MemoryCredentials>,
         port: u16,
         planner: Option<&PrivateAndroidRunner>,
+        timeout: Duration,
     ) -> Result<AndroidExportResult, ClientError> {
         self.revalidate(client)?;
         if let Some(planner) = planner {
@@ -3096,7 +3113,7 @@ impl PausedAndroidRawSeal {
                     self.record.request.job_id,
                     Some(self.record.request.source_installation_id),
                     port,
-                    Duration::from_secs(18),
+                    timeout,
                 )
                 .await;
         }
@@ -3117,6 +3134,13 @@ enum InterruptedAndroidJobAction {
     Cancel,
 }
 
+#[derive(Clone, Copy)]
+enum RawResumeFixture {
+    AllAuthorized,
+    Selected,
+    Large,
+}
+
 struct PrivateRawResume {
     planner: PrivateAndroidRunner,
     transfer: PrivateAndroidRunner,
@@ -3133,7 +3157,7 @@ async fn android_raw_resume_transfers_only_uncommitted_partition_after_disconnec
     check_interrupted_android_raw_job(
         InterruptedAndroidJobAction::Resume,
         v2::RawSnapshotFormat::Json,
-        false,
+        RawResumeFixture::AllAuthorized,
         None,
     )
     .await;
@@ -3144,7 +3168,7 @@ async fn android_raw_cancel_purges_interrupted_transfer_only_after_exact_peer_ac
     check_interrupted_android_raw_job(
         InterruptedAndroidJobAction::Cancel,
         v2::RawSnapshotFormat::Json,
-        false,
+        RawResumeFixture::AllAuthorized,
         None,
     )
     .await;
@@ -3153,39 +3177,75 @@ async fn android_raw_cancel_purges_interrupted_transfer_only_after_exact_peer_ac
 #[tokio::test]
 #[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
 async fn synthetic_private_raw_resume_preserves_the_committed_frontier() {
-    check_synthetic_private_raw_resume(v2::RawSnapshotFormat::Json, false, false).await;
+    check_synthetic_private_raw_resume(
+        v2::RawSnapshotFormat::Json,
+        RawResumeFixture::AllAuthorized,
+        false,
+    )
+    .await;
 }
 
 #[tokio::test]
 #[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
 async fn synthetic_private_raw_resume_ndjson_preserves_the_committed_frontier() {
-    check_synthetic_private_raw_resume(v2::RawSnapshotFormat::Ndjson, false, false).await;
+    check_synthetic_private_raw_resume(
+        v2::RawSnapshotFormat::Ndjson,
+        RawResumeFixture::AllAuthorized,
+        false,
+    )
+    .await;
 }
 
 #[cfg(unix)]
 #[tokio::test]
 #[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
 async fn synthetic_private_raw_resume_selected_json_preserves_the_committed_frontier() {
-    check_synthetic_private_raw_resume(v2::RawSnapshotFormat::Json, true, false).await;
+    check_synthetic_private_raw_resume(
+        v2::RawSnapshotFormat::Json,
+        RawResumeFixture::Selected,
+        false,
+    )
+    .await;
 }
 
 #[cfg(unix)]
 #[tokio::test]
 #[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
 async fn synthetic_private_raw_resume_selected_ndjson_preserves_the_committed_frontier() {
-    check_synthetic_private_raw_resume(v2::RawSnapshotFormat::Ndjson, true, false).await;
+    check_synthetic_private_raw_resume(
+        v2::RawSnapshotFormat::Ndjson,
+        RawResumeFixture::Selected,
+        false,
+    )
+    .await;
 }
 
 #[cfg(unix)]
 #[tokio::test]
 #[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
 async fn synthetic_private_raw_resume_with_full_observer_preserves_native_receipt() {
-    check_synthetic_private_raw_resume(v2::RawSnapshotFormat::Ndjson, true, true).await;
+    check_synthetic_private_raw_resume(
+        v2::RawSnapshotFormat::Ndjson,
+        RawResumeFixture::Selected,
+        true,
+    )
+    .await;
+}
+
+#[tokio::test]
+#[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
+async fn synthetic_private_large_raw_resume_streams_only_the_uncommitted_partition() {
+    check_synthetic_private_raw_resume(
+        v2::RawSnapshotFormat::Ndjson,
+        RawResumeFixture::Large,
+        false,
+    )
+    .await;
 }
 
 async fn check_synthetic_private_raw_resume(
     format: v2::RawSnapshotFormat,
-    selected: bool,
+    shape: RawResumeFixture,
     observer_saturated: bool,
 ) {
     #[cfg(not(unix))]
@@ -3217,7 +3277,7 @@ async fn check_synthetic_private_raw_resume(
     check_interrupted_android_raw_job(
         InterruptedAndroidJobAction::Resume,
         format,
-        selected,
+        shape,
         Some(PrivateRawResume {
             planner,
             transfer,
@@ -3233,7 +3293,7 @@ async fn check_synthetic_private_raw_resume(
 async fn check_interrupted_android_raw_job(
     action: InterruptedAndroidJobAction,
     format: v2::RawSnapshotFormat,
-    selected: bool,
+    shape: RawResumeFixture,
     private: Option<PrivateRawResume>,
 ) {
     use healthmd_protocol::transfer::sha256_hex;
@@ -3272,52 +3332,64 @@ async fn check_interrupted_android_raw_job(
         .unwrap();
     client.trust_store.save(&trusted).await.unwrap();
 
-    let (job_id, fixture) = if selected {
-        let id = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcf1);
-        (
-            id,
-            selected_raw_resume_fixture(now, trust.installation_id.0, owner_id.0, id, format),
-        )
+    let large = matches!(shape, RawResumeFixture::Large);
+    let job_id = Uuid::from_u128(match shape {
+        RawResumeFixture::AllAuthorized => 0x01234567_89ab_4cde_8012_3456789abcee,
+        RawResumeFixture::Selected => 0x01234567_89ab_4cde_8012_3456789abcf1,
+        RawResumeFixture::Large => 0x01234567_89ab_4cde_8012_3456789abcf2,
+    });
+    let mut fixture = if matches!(shape, RawResumeFixture::Selected) {
+        selected_raw_resume_fixture(now, trust.installation_id.0, owner_id.0, job_id, format)
     } else {
-        let id = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcee);
-        (
-            id,
-            raw_snapshot_fixture_with_format(now, trust.installation_id.0, owner_id.0, id, format),
-        )
+        raw_snapshot_fixture_with_format(now, trust.installation_id.0, owner_id.0, job_id, format)
     };
+    if large {
+        let source_file = temporary.path().join("pinned-synthetic-source.ndjson");
+        write_large_raw_resume_fixture(&source_file, &mut fixture);
+        fixture.snapshot = fs::read(&source_file).unwrap();
+        fixture.session.partition_target_bytes = 48 * 1024 * 1024;
+    }
     let request = &fixture.request;
     let accepted = &fixture.accepted;
     let session = &fixture.session;
     let manifest = &fixture.manifest;
-    let (byte_count, artifact_pin, first_pin, remaining_pin, filename) = match (format, selected) {
-        (v2::RawSnapshotFormat::Json, false) => (
+    let (byte_count, artifact_pin, first_pin, remaining_pin, filename) = match (format, shape) {
+        (v2::RawSnapshotFormat::Json, RawResumeFixture::AllAuthorized) => (
             1242,
             "549c33f82103a799e92bfdaeac6f25970633994fcc3f3a2cf19b1ff3b2a275e8",
             "46349408f1ba8364d6d9aec06edb5136ebdb2c94d5b07e53b1683c43a7d5e9a1",
             "9e0079d191d5ef5a92da074b3e4931d5e08f727bbc77458ca755367273c61829",
             "android-raw-snapshot.json",
         ),
-        (v2::RawSnapshotFormat::Ndjson, false) => (
+        (v2::RawSnapshotFormat::Ndjson, RawResumeFixture::AllAuthorized) => (
             1256,
             "a4796753e0636c6cc26b49bea30f1d383c4bf7acd35e8eec20c7b6106f628ee4",
             "2fa2ed84bb14f39919abb7782ff09549643c0f9155e34aa123b36d0b108eed4e",
             "552775b8654a5790887313d7a9d95b3a4beaca0f3ae338faeebd306db0b1fa4a",
             "android-raw-snapshot.ndjson",
         ),
-        (v2::RawSnapshotFormat::Json, true) => (
+        (v2::RawSnapshotFormat::Json, RawResumeFixture::Selected) => (
             1924,
             "cef53cf220c8cb3b1a977be2d002031e35ea834688fd4eed097b0a292f0877bc",
             "637af46c832d36ebe07a0dda9403435a320f757a286ffc7815078af014d1a17a",
             "8fb1412e0261e2bd6160092a81a81e9355ace9c766ad58b8140339ccedbb146e",
             "android-raw-snapshot.json",
         ),
-        (v2::RawSnapshotFormat::Ndjson, true) => (
+        (v2::RawSnapshotFormat::Ndjson, RawResumeFixture::Selected) => (
             1966,
             "7da05b4ba20c6152469698d74f61eb15ef5178f02cedd9f4560b0d92bd78b806",
             "bd27ebcb0eaf55fcd275e45f318c6532e59b762588172fcbba4c794d1fdb61ca",
             "850786ef63a9bd3075d65aad3ddc74774e1d00b7a6f5e1f4aa7738475c534262",
             "android-raw-snapshot.ndjson",
         ),
+        (v2::RawSnapshotFormat::Ndjson, RawResumeFixture::Large) => (
+            67_175_659,
+            "967610e49d234b3b6554fbe9332cc4fb5b2b85a8f6e7c1d56e75acfd50db11b3",
+            "309a2927bc4cbfcb3d1c7911be22a960f7b3fca9b33792fb0992dbdc779d80d2",
+            "2bf20f5c9be7320f8539f75f5b2330e5d585a0b80d7a2f71e30b7f3cf26d5d55",
+            "android-raw-snapshot.ndjson",
+        ),
+        (v2::RawSnapshotFormat::Json, RawResumeFixture::Large) => unreachable!(),
     };
     assert_eq!(fixture.snapshot.len() as u64, byte_count);
     assert_eq!(sha256_hex(&fixture.snapshot), artifact_pin);
@@ -3327,12 +3399,16 @@ async fn check_interrupted_android_raw_job(
         .split_at(usize::try_from(frontier).unwrap());
     let first = v2::TransferPartition {
         byte_count: frontier,
+        chunk_count: u64::try_from(first_bytes.len().div_ceil(SYNTHETIC_RAW_CHUNK_BYTES)).unwrap(),
         sha256: first_pin.into(),
         ..fixture.partition
     };
     let remaining = v2::TransferPartition {
         index: 1,
         artifact_offset: frontier,
+        byte_count: byte_count - frontier,
+        chunk_count: u64::try_from(remaining_bytes.len().div_ceil(SYNTHETIC_RAW_CHUNK_BYTES))
+            .unwrap(),
         transfer_id: Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcef),
         sha256: remaining_pin.into(),
         previous_sha256: Some(first.sha256.clone()),
@@ -3368,6 +3444,8 @@ async fn check_interrupted_android_raw_job(
     ));
 
     let (listener, stream, port) = bind_synthetic_android_listener().await;
+    let initial_seconds = if large { 120 } else { 5 };
+    let private_seconds = if large { 180 } else { 18 };
     let initial = SYNTHETIC_RESUME_LISTENER.scope(
         std::cell::RefCell::new(Some(listener)),
         client.export_android(
@@ -3375,14 +3453,14 @@ async fn check_interrupted_android_raw_job(
             None,
             Some(trust.installation_id.0),
             port,
-            Duration::from_secs(5),
+            Duration::from_secs(initial_seconds),
         ),
     );
     let disconnect = async {
         let mut channel = android_raw_export_peer(stream, owner_id, &trust, request).await;
         open_android_raw_session(&mut channel, accepted, session, manifest).await;
         offer_android_raw_partition(&mut channel, session, &first, Needed).await;
-        send_android_raw_partition_chunk(&mut channel, session, &first, first_bytes).await;
+        send_android_raw_partition_chunks(&mut channel, session, &first, first_bytes).await;
         assert_eq!(
             client.v2_job_record(job_id).unwrap().state,
             JobState::Transferring
@@ -3391,11 +3469,12 @@ async fn check_interrupted_android_raw_job(
         assert_eq!(fs::metadata(&pending).unwrap().len(), 0);
         drop(channel);
     };
-    let (initial_result, ()) = tokio::time::timeout(Duration::from_secs(10), async {
-        tokio::join!(initial, disconnect)
-    })
-    .await
-    .expect("bounded initial Android transfer");
+    let (initial_result, ()) =
+        tokio::time::timeout(Duration::from_secs(initial_seconds + 5), async {
+            tokio::join!(initial, disconnect)
+        })
+        .await
+        .expect("bounded initial Android transfer");
     assert!(matches!(initial_result, Err(ClientError::ExportPaused(id)) if id == job_id));
     let paused = client.v2_job_record(job_id).unwrap();
     assert_eq!(paused.request, *request);
@@ -3489,7 +3568,12 @@ async fn check_interrupted_android_raw_job(
     let refused = SYNTHETIC_RESUME_LISTENER
         .scope(
             std::cell::RefCell::new(None),
-            seal.resume(&client, 0, planner.as_ref()),
+            seal.resume(
+                &client,
+                0,
+                planner.as_ref(),
+                Duration::from_secs(private_seconds),
+            ),
         )
         .await;
     assert!(matches!(refused, Err(ClientError::InvalidJob)));
@@ -3508,7 +3592,12 @@ async fn check_interrupted_android_raw_job(
     let (listener, stream, port) = bind_synthetic_android_listener().await;
     let resume = SYNTHETIC_RESUME_LISTENER.scope(
         std::cell::RefCell::new(Some(listener)),
-        seal.resume(&client, port, planner.as_ref()),
+        seal.resume(
+            &client,
+            port,
+            planner.as_ref(),
+            Duration::from_secs(private_seconds),
+        ),
     );
     let finish = async {
         let mut channel = android_raw_export_peer(stream, owner_id, &trust, request).await;
@@ -3522,7 +3611,7 @@ async fn check_interrupted_android_raw_job(
         assert!(!pending.try_exists().unwrap());
         assert_unchanged_android_resume_artifact(&first_path, first_bytes, &metadata);
         offer_android_raw_partition(&mut channel, session, &remaining, Needed).await;
-        send_android_raw_partition_chunk(&mut channel, session, &remaining, remaining_bytes).await;
+        send_android_raw_partition_chunks(&mut channel, session, &remaining, remaining_bytes).await;
         assert_eq!(fs::read(&second_path).unwrap(), remaining_bytes);
         assert_unchanged_android_resume_artifact(&first_path, first_bytes, &metadata);
 
@@ -3575,7 +3664,11 @@ async fn check_interrupted_android_raw_job(
             .unwrap();
         awaiting
     };
-    let resume_limit = if planner.is_some() { 40 } else { 10 };
+    let resume_limit = if planner.is_some() {
+        private_seconds + 22
+    } else {
+        10
+    };
     let (result, awaiting) = tokio::time::timeout(Duration::from_secs(resume_limit), async {
         tokio::join!(resume, finish)
     })
@@ -3613,9 +3706,10 @@ async fn check_interrupted_android_raw_job(
     assert_eq!(fs::read(identity_file).unwrap(), identity_bytes);
     #[cfg(unix)]
     if let Some((mut comparison, expected)) = comparison {
+        let comparison_seconds = if large { 190 } else { 20 };
         // Keep the synthetic response directory owned until the detached observer reads it.
         assert_eq!(
-            tokio::time::timeout(Duration::from_secs(20), comparison.recv())
+            tokio::time::timeout(Duration::from_secs(comparison_seconds), comparison.recv())
                 .await
                 .unwrap(),
             Some(expected)
@@ -4254,7 +4348,7 @@ async fn assert_android_generated_resume_preserves_committed_file(
             v2::TransferDispositionKind::Needed,
         )
         .await;
-        send_android_raw_partition_chunk(&mut channel, &session, &partition, payload).await;
+        send_android_raw_partition_chunks(&mut channel, &session, &partition, payload).await;
         assert_unchanged_android_resume_artifact(&target, before, &target_before);
         channel
             .send_v2(&v2::Envelope::new(v2::Message::TransferFinalize(
