@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
+import { planDirectV2DestinationIdentity, writeDirectV2DestinationIdentity } from '../../operations/direct-v2-destination-identity.js';
 import { planDirectV2ExportBinding } from '../../operations/direct-v2-export-binding.js';
 import { planDirectDurableExportOpen } from '../../operations/direct-durable-export-open.js';
 import { planDirectV1JobAdmission } from '../../operations/direct-v1-job-admission.js';
@@ -527,4 +528,41 @@ export function replayDirectV2ExportBinding(frame) {
     if (!resume && !request && !retained) throw Error('invalid native v2 export binding facts');
     return planDirectV2ExportBinding(input);
   }) };
+}
+
+export async function replayDirectV2DestinationIdentity(frame) {
+  if (!hasFields(frame, ['version', 'role', 'checks']) || frame.version !== 1 ||
+      frame.role !== 'direct_v2_destination_identity_compare' ||
+      !Array.isArray(frame.checks) || frame.checks.length === 0 || frame.checks.length > 64) {
+    throw Error('invalid native v2 destination identity frame');
+  }
+  const actions = [];
+  for (const input of frame.checks) {
+    if (!hasFields(input, ['phase', 'observation']) || !['fresh_manifest', 'retained_manifest', 'finalize'].includes(input.phase)) {
+      throw Error('invalid native v2 destination phase');
+    }
+    const fact = input.observation;
+    const unavailable = hasFields(fact, ['kind']) && ['missing_root', 'root_unavailable', 'missing_binding'].includes(fact.kind);
+    if (!unavailable) {
+      if (!hasFields(fact, ['kind', 'identity', 'expectedSha256']) || fact.kind !== 'opened' ||
+          !text(fact.expectedSha256) || !/^[a-f0-9]{64}$/.test(fact.expectedSha256)) {
+        throw Error('invalid native v2 destination observation');
+      }
+      const value = fact.identity;
+      const unix = hasFields(value, ['platform', 'canonicalPath', 'device', 'inode']) && value.platform === 'unix' &&
+        text(value.device) && text(value.inode);
+      const windows = hasFields(value, ['platform', 'canonicalPath', 'volumeSerialNumber', 'fileIndex']) &&
+        value.platform === 'windows' && text(value.volumeSerialNumber) && text(value.fileIndex);
+      if ((!unix && !windows) || !text(value.canonicalPath) || !value.canonicalPath ||
+          Buffer.byteLength(value.canonicalPath) > 65_536) {
+        throw Error('invalid native v2 destination identity');
+      }
+    }
+    actions.push(await planDirectV2DestinationIdentity(input, async identity => {
+      const hash = createHash('sha256');
+      await writeDirectV2DestinationIdentity(identity, { async write(bytes) { hash.update(bytes); } }, yieldToHost);
+      return hash.digest('hex');
+    }));
+  }
+  return { actions };
 }

@@ -41,6 +41,13 @@ use crate::{
     v2_job::{V2JobStore, V2ResponseArtifact},
 };
 
+#[path = "v2_destination_binding.rs"]
+mod destination_binding;
+use destination_binding::{DestinationUse, open_bound};
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+#[path = "v2_destination_binding_tests.rs"]
+mod destination_identity;
+
 const LEGACY_JOURNAL_VERSION: u16 = 2;
 const JOURNAL_VERSION: u16 = 3;
 const MAXIMUM_NDJSON_LINE_BYTES: u64 = 64 * 1_024 * 1_024;
@@ -553,23 +560,20 @@ impl V2ArtifactReceiver {
                 .write_mode
                 .ok_or_else(|| invalid("generated artifact write mode is missing"))?;
             let record = self.jobs.load(journal.request.job_id)?;
-            let destination_root = record
-                .destination_root
-                .as_ref()
-                .ok_or_else(|| invalid("generated-file destination is missing"))?;
-            let destination = GeneratedDestination::open(Path::new(destination_root))?
-                .with_private_storage_root(&self.layout.root);
-            let binding = journal
-                .request
-                .destination
-                .as_ref()
-                .ok_or_else(|| invalid("generated-file destination binding is missing"))?;
-            if destination.binding_sha256()? != binding.binding_sha256 {
-                return Err(invalid("generated-file destination binding changed"));
-            }
+            let use_at = if journal.commit_plans.contains_key(&manifest.artifact_id) {
+                DestinationUse::RetainedManifest
+            } else {
+                DestinationUse::FreshManifest
+            };
+            let destination = open_bound(
+                record.destination_root.as_deref(),
+                journal.request.destination.as_ref(),
+                &self.layout.root,
+                use_at,
+            )?;
             // A validated durable plan reuses its existing stage. Finalization verifies the
             // stage and destination digests before any installation, including on replay.
-            if !journal.commit_plans.contains_key(&manifest.artifact_id) {
+            if use_at.validate_stage() {
                 destination.validate_stage_admission(
                     relative_path,
                     manifest.byte_count,
@@ -1172,20 +1176,12 @@ impl V2ArtifactReceiver {
             return Err(invalid("generated-file transfer has no artifacts"));
         }
         let record = self.jobs.load(journal.request.job_id)?;
-        let destination_root = record
-            .destination_root
-            .as_ref()
-            .ok_or_else(|| invalid("generated-file destination is missing"))?;
-        let destination = GeneratedDestination::open(Path::new(destination_root))?
-            .with_private_storage_root(&self.layout.root);
-        let binding = journal
-            .request
-            .destination
-            .as_ref()
-            .ok_or_else(|| invalid("generated-file destination binding is missing"))?;
-        if destination.binding_sha256()? != binding.binding_sha256 {
-            return Err(invalid("generated-file destination binding changed"));
-        }
+        let destination = open_bound(
+            record.destination_root.as_deref(),
+            journal.request.destination.as_ref(),
+            &self.layout.root,
+            DestinationUse::Finalize,
+        )?;
 
         let manifests: Vec<_> = journal.manifests.values().cloned().collect();
         for manifest in &manifests {
@@ -4863,9 +4859,9 @@ mod tests {
     }
 
     #[cfg(unix)]
-    use crate::direct::PrivateAndroidRunner as GeneratedFileProjectionRunner;
+    pub(super) use crate::direct::PrivateAndroidRunner as GeneratedFileProjectionRunner;
     #[cfg(all(windows, target_arch = "x86_64"))]
-    use crate::direct::PrivateExportResultRunner as GeneratedFileProjectionRunner;
+    pub(super) use crate::direct::PrivateExportResultRunner as GeneratedFileProjectionRunner;
 
     #[cfg(unix)]
     fn generated_file_projection_runner() -> GeneratedFileProjectionRunner {
@@ -5072,7 +5068,7 @@ mod tests {
     }
 
     #[allow(clippy::too_many_lines)]
-    fn check_generated_file_transfer(
+    pub(super) fn check_generated_file_transfer(
         scoped: bool,
         case: crate::test_support::NoteCase,
     ) -> Option<(PathBuf, Uuid, Vec<u8>)> {
@@ -5246,6 +5242,11 @@ mod tests {
             ));
             assert_eq!(fs::read(&target).unwrap(), oversized);
             fs::write(target, &existing).unwrap();
+        }
+        #[cfg(any(unix, all(windows, target_arch = "x86_64")))]
+        if destination_binding::witness::active() {
+            destination_identity::Refusal::new(&receiver, &destination_path, job_id)
+                .check(|| receiver.store_manifest(manifest.clone()));
         }
         receiver.store_manifest(manifest.clone()).unwrap();
         receiver
@@ -5474,11 +5475,61 @@ mod tests {
                 fs::read(receipt.path).unwrap(),
             ));
         }
-        receiver.finalize(&finalize).unwrap();
+        #[cfg(any(unix, all(windows, target_arch = "x86_64")))]
+        if destination_binding::witness::active() {
+            destination_identity::Refusal::new(&receiver, &destination_path, job_id)
+                .check(|| receiver.finalize(&finalize));
+            receiver
+                .prepare(request.clone(), accepted.clone(), session.clone())
+                .unwrap();
+        }
+        let _acknowledgement = receiver.finalize(&finalize).unwrap();
         assert_eq!(
             fs::read(destination_path.join("daily.md")).unwrap(),
             expected
         );
+        #[cfg(any(unix, all(windows, target_arch = "x86_64")))]
+        if destination_binding::witness::active() {
+            let journal_path = receiver
+                .session_directory(job_id)
+                .unwrap()
+                .join("receiver-journal.json");
+            let saved = load_journal(&journal_path).unwrap();
+            let plan = &saved.commit_plans[&artifact_id];
+            let stage = PathBuf::from(&plan.stage_path);
+            let stage_bytes = fs::read(&stage).unwrap();
+            let receipt = receiver.receipt(job_id).unwrap();
+            destination_identity::Refusal::new(&receiver, &destination_path, job_id)
+                .check(|| receiver.store_manifest(manifest.clone()));
+            receiver.store_manifest(manifest.clone()).unwrap();
+            assert_eq!(
+                load_journal(&journal_path).unwrap().commit_plans,
+                saved.commit_plans
+            );
+            destination_identity::Refusal::new(&receiver, &destination_path, job_id)
+                .check(|| receiver.finalize(&finalize));
+            receiver
+                .prepare(request.clone(), accepted.clone(), session.clone())
+                .unwrap();
+            let action = std::cell::Cell::new(None);
+            let retry = SYNTHETIC_GENERATED_FILE_ACTION.sync_scope((job_id, action), || {
+                let acknowledgement = receiver.finalize(&finalize).unwrap();
+                SYNTHETIC_GENERATED_FILE_ACTION.with(|(_, observed)| {
+                    assert_eq!(
+                        observed.get(),
+                        Some(GeneratedFileCommitAction::AlreadyInstalled)
+                    );
+                });
+                acknowledgement
+            });
+            assert_eq!(retry, _acknowledgement);
+            assert_eq!(receiver.receipt(job_id).unwrap(), receipt);
+            assert_eq!(fs::read(stage).unwrap(), stage_bytes);
+            assert_eq!(
+                fs::read(destination_path.join("daily.md")).unwrap(),
+                expected
+            );
+        }
         if !scoped {
             let path = receiver
                 .session_directory(job_id)

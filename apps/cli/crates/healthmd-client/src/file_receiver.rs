@@ -291,6 +291,22 @@ impl GeneratedDestination {
             .map_err(|_| invalid("destination identity encoding failed"))
     }
 
+    #[cfg(test)]
+    pub(crate) fn binding_identity_facts(&self) -> serde_json::Value {
+        let identity = &self.identity;
+        #[cfg(unix)]
+        return serde_json::json!({
+            "platform":"unix","canonicalPath":identity.canonical_path,
+            "device":identity.device.to_string(),"inode":identity.inode.to_string(),
+        });
+        #[cfg(windows)]
+        return serde_json::json!({
+            "platform":"windows","canonicalPath":identity.canonical_path,
+            "volumeSerialNumber":identity.volume_serial_number.map(|value| value.to_string()),
+            "fileIndex":identity.file_index.map(|value| value.to_string()),
+        });
+    }
+
     /// Build the exact destination output in a private stage without mutating the destination.
     ///
     /// # Errors
