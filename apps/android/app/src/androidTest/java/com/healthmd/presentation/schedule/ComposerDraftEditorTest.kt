@@ -478,16 +478,19 @@ class ComposerDraftEditorTest {
                 try {
                     val entry = ScheduledProfileEntry(
                         profileId = profile.id, isEnabled = true, anchorEpochDay = today.minusDays(2).toEpochDay(),
-                        hour = 8, minute = 0, zoneId = zone.id, lookbackDays = 2,
+                        hour = 8, minute = 0, zoneId = zone.id, lookbackDays = 2, todayRefreshEnabled = true,
                     )
                     val due = checkNotNull(ScheduledProfileOccurrenceMath.dueOccurrence(entry, now.toEpochMilli()))
-                    assertEquals(listOf(today.minusDays(2), today.minusDays(1)), due.exportDates)
+                    assertEquals(listOf(today.minusDays(2), today.minusDays(1), today), due.exportDates)
+                    val refreshSlot = checkNotNull(due.refreshSlotMillis)
                     val phase = "scheduled-residual:"
                     val prior = outcomes(phase).size
                     val groupsPhase = "scheduled-residual-groups:"
                     val priorGroups = outcomes(groupsPhase).size
                     val checkpointPhase = "scheduled-retry-checkpoint:"
                     val priorCheckpoints = outcomes(checkpointPhase).size
+                    val settlementPhase = "scheduled-refresh-settlement:"
+                    val priorSettlements = outcomes(settlementPhase).size
                     val request = OneTimeWorkRequestBuilder<ScheduledProfileExportWorker>()
                         .setInputData(workDataOf(
                             ScheduledProfileExportWorker.INPUT_PROFILE_ID to profile.id,
@@ -508,16 +511,18 @@ class ComposerDraftEditorTest {
                     awaitMatchAfter(prior, phase)
                     awaitMatchAfter(priorGroups, groupsPhase)
                     awaitMatchAfter(priorCheckpoints, checkpointPhase)
+                    awaitMatchAfter(priorSettlements, settlementPhase)
                     val residual = checkNotNull(store.entry(profile.id))
                     assertEquals(due.fireAtMillis, residual.lastSuccessEpochMillis)
+                    assertEquals(null, residual.lastRefreshSuccessEpochMillis)
                     val pending = residual.pendingExports.single()
                     assertEquals(due.exportDates.map { it.toEpochDay() }, pending.ownerEpochDays)
                     assertTrue(!pending.durableOperationId.isNullOrEmpty())
-                    assertEquals(null, pending.refreshSlotMillis)
+                    assertEquals(refreshSlot, pending.refreshSlotMillis)
                     val failed = historyRows().single()
                     assertEquals(ExportFailureReason.NO_FOLDER_SELECTED, failed.failureReason)
                     assertEquals(0, failed.successCount)
-                    assertEquals(2, failed.totalCount)
+                    assertEquals(3, failed.totalCount)
                 } finally {
                     withTimeout(10_000) {
                         scheduler.removeEntry(profile.id)

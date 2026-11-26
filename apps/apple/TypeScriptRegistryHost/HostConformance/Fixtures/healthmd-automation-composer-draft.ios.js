@@ -512,6 +512,33 @@ function compareAndroidRetryCheckpoint(request) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-android-refresh-settlement.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.compareAndroidRefreshSettlement = compareAndroidRefreshSettlement;
+function isNativeCount(value) {
+    return typeof value === 'number' && Number.isInteger(value) && value >= -2147483648 && value <= 2147483647;
+}
+/** Compare whether the native result satisfies the admitted Today Refresh slot. */
+function compareAndroidRefreshSettlement(request) {
+    if (request.length !== 8)
+        return undefined;
+    const [, slot, hasOwnerDay, raw, cancelled, successes, total, unresolved] = request;
+    if ((slot !== null && (typeof slot !== 'number' || !Number.isSafeInteger(slot))) ||
+        typeof hasOwnerDay !== 'boolean' || typeof raw !== 'boolean' || typeof cancelled !== 'boolean' ||
+        !isNativeCount(successes) || !isNativeCount(total) || typeof unresolved !== 'boolean')
+        return undefined;
+    const settled = raw && !cancelled ? total > 0 && successes === total : !unresolved;
+    return JSON.stringify([hasOwnerDay && settled ? slot : null]);
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-apple-due.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -985,6 +1012,7 @@ case "./automation-android-cadence.js": return modules["operations/internal/auto
 case "./automation-android-due.js": return modules["operations/internal/automation-android-due.js"];
 case "./automation-android-residual.js": return modules["operations/internal/automation-android-residual.js"];
 case "./automation-android-retry-checkpoint.js": return modules["operations/internal/automation-android-retry-checkpoint.js"];
+case "./automation-android-refresh-settlement.js": return modules["operations/internal/automation-android-refresh-settlement.js"];
 case "./automation-apple-due.js": return modules["operations/internal/automation-apple-due.js"];
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
 case "./automation-output-choices.js": return modules["operations/internal/automation-output-choices.js"];
@@ -1004,6 +1032,7 @@ const automation_android_cadence_js_1 = require("./automation-android-cadence.js
 const automation_android_due_js_1 = require("./automation-android-due.js");
 const automation_android_residual_js_1 = require("./automation-android-residual.js");
 const automation_android_retry_checkpoint_js_1 = require("./automation-android-retry-checkpoint.js");
+const automation_android_refresh_settlement_js_1 = require("./automation-android-refresh-settlement.js");
 const automation_apple_due_js_1 = require("./automation-apple-due.js");
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
 const automation_output_choices_js_1 = require("./automation-output-choices.js");
@@ -1208,6 +1237,8 @@ function compareAutomationComposerDraft(request) {
         return (0, automation_android_residual_js_1.compareAndroidAutomationResidualGroups)(decoded) ?? reject();
     if (decoded[0] === 'android-scheduled-retry-checkpoint')
         return (0, automation_android_retry_checkpoint_js_1.compareAndroidRetryCheckpoint)(decoded) ?? reject();
+    if (decoded[0] === 'android-scheduled-refresh-settlement')
+        return (0, automation_android_refresh_settlement_js_1.compareAndroidRefreshSettlement)(decoded) ?? reject();
     if (decoded[0] === 'refresh-occurrence')
         return compareRefreshOccurrence(decoded);
     if (decoded[0] === 'schedule-edit')

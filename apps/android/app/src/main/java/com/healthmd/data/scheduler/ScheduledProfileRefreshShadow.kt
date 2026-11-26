@@ -24,7 +24,7 @@ internal object ScheduledProfileRefreshShadow {
     private enum class Phase(val label: String) {
         NEXT("refresh-next"), DUE("refresh-due"), OCCURRENCE("scheduled-due"), CADENCE("scheduled-cadence"),
         RESIDUAL("scheduled-residual"), RESIDUAL_GROUPS("scheduled-residual-groups"),
-        RETRY_CHECKPOINT("scheduled-retry-checkpoint");
+        RETRY_CHECKPOINT("scheduled-retry-checkpoint"), REFRESH_SETTLEMENT("scheduled-refresh-settlement");
 
         val comparing = AtomicBoolean()
     }
@@ -184,6 +184,29 @@ internal object ScheduledProfileRefreshShadow {
                 .put(attemptedId?.let(ranks::getValue) ?: JSONObject.NULL)
                 .put(encode(before.pendingExports)).put(encode(replacements))
             request to JSONArray().put(after.lastSuccessEpochMillis ?: JSONObject.NULL).put(JSONArray(positions))
+        }
+    }
+
+    fun observeRefreshSettlement(
+        context: Context,
+        refreshSlot: Long?,
+        refreshDate: LocalDate?,
+        mode: ExportMode,
+        result: ExportResult,
+        cancelledRemaining: Set<LocalDate>?,
+        settledSlot: Long?,
+    ) {
+        submit(context, Phase.REFRESH_SETTLEMENT) {
+            val unresolved = if (cancelledRemaining == null) {
+                result.failedDateDetails.any { it.date == refreshDate }
+            } else {
+                refreshDate in cancelledRemaining
+            }
+            val request = JSONArray().put("android-scheduled-refresh-settlement")
+                .put(refreshSlot ?: JSONObject.NULL).put(refreshDate != null)
+                .put(mode == ExportMode.RAW_SNAPSHOT).put(result.wasCancelled)
+                .put(result.successCount).put(result.totalCount).put(unresolved)
+            request to JSONArray().put(settledSlot ?: JSONObject.NULL)
         }
     }
 

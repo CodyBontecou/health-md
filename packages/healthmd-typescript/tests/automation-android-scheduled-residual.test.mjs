@@ -19,6 +19,11 @@ assert.equal(createHash('sha256').update(checkpointFixture).digest('hex'), 'e893
 const { cases: checkpointCases } = JSON.parse(checkpointFixture);
 assert.equal(checkpointCases.length, 90);
 
+const refreshFixture = readFileSync(new URL('./fixtures/automation-android-scheduled-refresh-settlement-native-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(refreshFixture).digest('hex'), '91728c5c61df1b7e47c06f02d9f001ba7758d40038784fe51c2fae7bf7cd9cad');
+const { cases: refreshCases } = JSON.parse(refreshFixture);
+assert.equal(refreshCases.length, 160);
+
 function compare(request) {
   return JSON.parse(compareAutomationComposerDraft(JSON.stringify(request)));
 }
@@ -83,4 +88,24 @@ test('checkpoint frames accept bounded numeric ranks and safe integer sort keys'
     assert.throws(() => compare(invalid));
   }
   assert.throws(() => compare([...request, null]));
+});
+
+test('the Today Refresh checkpoint matches the native date and raw provider policies', () => {
+  for (const [name, request, expected] of refreshCases) {
+    assert.deepEqual(compare(request), expected, name);
+  }
+});
+
+test('the Today Refresh settlement frame accepts only bounded slot and outcome facts', () => {
+  const request = ['android-scheduled-refresh-settlement', 10, true, true, false, 2, 2, false];
+  assert.deepEqual(compare(request), [10]);
+  for (const [index, value] of [
+    [1, Number.MAX_SAFE_INTEGER + 1], [2, 0], [3, 'raw'], [4, 'cancelled'],
+    [5, 2147483648], [6, 1.5], [7, []],
+  ]) {
+    const invalid = [...request];
+    invalid[index] = value;
+    assert.throws(() => compare(invalid));
+  }
+  assert.throws(() => compare(request.slice(0, -1)));
 });

@@ -541,10 +541,14 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 )
                 return Result.retry()
             }
-            if (refreshSlotMillis != null && refreshDate != null && refreshDate !in remainingDates) {
+            val settledRefreshSlot = refreshSlotMillis?.takeIf { refreshDate != null && refreshDate !in remainingDates }
+            ScheduledProfileRefreshShadow.observeRefreshSettlement(
+                applicationContext, refreshSlotMillis, refreshDate, settings.exportMode, result, remainingDates, settledRefreshSlot,
+            )
+            if (settledRefreshSlot != null) {
                 // Cancellation preserved exact unresolved dates; today's file already written
                 // before the stop satisfies its slot and must not re-run at the next one.
-                entryStore.recordRefreshSuccess(profileId, refreshSlotMillis, entry.recoveryGeneration)
+                entryStore.recordRefreshSuccess(profileId, settledRefreshSlot, entry.recoveryGeneration)
             }
             if (result.successCount > 0) {
                 recordHistory(
@@ -589,8 +593,12 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
         } else {
             refreshDate !in failedDates
         }
-        if (refreshSlotMillis != null && refreshDate != null && refreshSucceeded) {
-            entryStore.recordRefreshSuccess(profileId, refreshSlotMillis, entry.recoveryGeneration)
+        val settledRefreshSlot = refreshSlotMillis?.takeIf { refreshDate != null && refreshSucceeded }
+        ScheduledProfileRefreshShadow.observeRefreshSettlement(
+            applicationContext, refreshSlotMillis, refreshDate, settings.exportMode, result, null, settledRefreshSlot,
+        )
+        if (settledRefreshSlot != null) {
+            entryStore.recordRefreshSuccess(profileId, settledRefreshSlot, entry.recoveryGeneration)
         }
 
         if (!result.isFullSuccess) {
