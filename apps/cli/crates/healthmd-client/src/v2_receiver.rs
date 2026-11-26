@@ -56,6 +56,28 @@ struct CommitPlan {
     committed: bool,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[cfg_attr(all(unix, test), derive(Deserialize), serde(rename_all = "snake_case"))]
+enum GeneratedFileCommitAction {
+    AlreadyInstalled,
+    InstallStage,
+    DestinationChanged,
+}
+
+fn generated_file_commit_action(
+    before: Option<&str>,
+    after: &str,
+    current: Option<&str>,
+) -> GeneratedFileCommitAction {
+    if current == Some(after) {
+        GeneratedFileCommitAction::AlreadyInstalled
+    } else if current == before {
+        GeneratedFileCommitAction::InstallStage
+    } else {
+        GeneratedFileCommitAction::DestinationChanged
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 struct ReceiverJournal {
     version: u16,
@@ -1158,16 +1180,21 @@ impl V2ArtifactReceiver {
             }
             self.ensure_before_deadline()?;
             let current = destination.current_digest(&plan.relative_path)?;
-            if current.as_deref() != Some(&plan.after_sha256) {
-                if current != plan.before_sha256 {
-                    return Err(invalid("generated destination changed before commit"));
-                }
-                destination.install_stage(
+            match generated_file_commit_action(
+                plan.before_sha256.as_deref(),
+                &plan.after_sha256,
+                current.as_deref(),
+            ) {
+                GeneratedFileCommitAction::AlreadyInstalled => (),
+                GeneratedFileCommitAction::InstallStage => destination.install_stage(
                     &plan.relative_path,
                     &stage,
                     plan.before_sha256.as_deref(),
                     &plan.after_sha256,
-                )?;
+                )?,
+                GeneratedFileCommitAction::DestinationChanged => {
+                    return Err(invalid("generated destination changed before commit"));
+                }
             }
             let mut committed = plan;
             committed.committed = true;
@@ -4630,6 +4657,12 @@ mod tests {
         };
         use tokio::time::{Instant, timeout_at};
 
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Reply {
+            receipt: String,
+        }
+
         let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
         let package =
             PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
@@ -4672,22 +4705,106 @@ mod tests {
             let (destination, job_id, native) =
                 check_generated_file_transfer(scoped, case).unwrap();
             let deadline = Instant::now() + std::time::Duration::from_secs(15);
-            let candidate = timeout_at(
+            let candidate: Reply = timeout_at(
                 deadline,
-                runner.replay_synthetic_generated_file_receipt(
-                    json!({
+                runner.replay_synthetic_generated_file_projection(
+                    json!({"version": 1, "generatedFileReceipt": {
                         "jobId": job_id,
                         "destinationPath": destination,
                         "writtenPaths": written,
                         "skippedPaths": skipped,
-                    }),
+                    }}),
                     deadline,
                 ),
             )
             .await
             .unwrap()
             .unwrap();
-            assert_eq!(candidate.as_bytes(), native, "{label}");
+            assert_eq!(candidate.receipt.as_bytes(), native, "{label}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore = "requires an explicitly pinned offline Node runtime and preview"]
+    async fn synthetic_android_generated_file_commit_replay_matches_native() {
+        use crate::direct::{PrivateAndroidRunner, measure_test_pins};
+        use tokio::time::{Instant, timeout_at};
+
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Reply {
+            action: GeneratedFileCommitAction,
+        }
+
+        let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+        let package =
+            PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
+        let runner = PrivateAndroidRunner::from_installation(
+            &node,
+            &package,
+            measure_test_pins(&node, &package).unwrap(),
+        )
+        .unwrap();
+        let before = sha256_hex(b"original file");
+        let after = sha256_hex(b"durable stage");
+        let other = sha256_hex(b"owner edit");
+        for (before, current, expected) in [
+            (None, None, GeneratedFileCommitAction::InstallStage),
+            (
+                None,
+                Some(after.as_str()),
+                GeneratedFileCommitAction::AlreadyInstalled,
+            ),
+            (
+                None,
+                Some(other.as_str()),
+                GeneratedFileCommitAction::DestinationChanged,
+            ),
+            (
+                Some(before.as_str()),
+                Some(before.as_str()),
+                GeneratedFileCommitAction::InstallStage,
+            ),
+            (
+                Some(before.as_str()),
+                None,
+                GeneratedFileCommitAction::DestinationChanged,
+            ),
+            (
+                Some(before.as_str()),
+                Some(other.as_str()),
+                GeneratedFileCommitAction::DestinationChanged,
+            ),
+            (
+                Some(before.as_str()),
+                Some(after.as_str()),
+                GeneratedFileCommitAction::AlreadyInstalled,
+            ),
+            (
+                Some(after.as_str()),
+                Some(after.as_str()),
+                GeneratedFileCommitAction::AlreadyInstalled,
+            ),
+        ] {
+            let native = generated_file_commit_action(before, &after, current);
+            assert_eq!(native, expected);
+            let deadline = Instant::now() + std::time::Duration::from_secs(15);
+            let candidate: Reply = timeout_at(
+                deadline,
+                runner.replay_synthetic_generated_file_projection(
+                    json!({"version": 1, "generatedFileCommit": {
+                        "beforeSha256": before,
+                        "afterSha256": after,
+                        "currentSha256": current,
+                    }}),
+                    deadline,
+                ),
+            )
+            .await
+            .unwrap()
+            .unwrap();
+            assert_eq!(candidate.action, native);
         }
     }
 
@@ -5151,6 +5268,58 @@ mod tests {
             let mut saved = original.clone();
             saved.commit_plans.get_mut(&artifact_id).unwrap().committed = false;
             save_journal(&receiver.layout, &saved).unwrap();
+            let target = destination_path.join("daily.md");
+            let stage = Path::new(&saved.commit_plans[&artifact_id].stage_path);
+            let stage_bytes = fs::read(stage).unwrap();
+            let original_ack_digest = receiver.receipt(job_id).unwrap().sha256;
+            fs::File::options()
+                .write(true)
+                .open(&target)
+                .unwrap()
+                .set_times(
+                    fs::FileTimes::new()
+                        .set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(60)),
+                )
+                .unwrap();
+            let installed_at = fs::metadata(&target).unwrap().modified().unwrap();
+            let mut cold = V2ArtifactReceiver::new(receiver.layout.clone(), jobs.clone());
+            cold.configure_scoped_daily_notes(version).unwrap();
+            cold.prepare(
+                saved.request.clone(),
+                saved.accepted.clone(),
+                saved.session.clone(),
+            )
+            .unwrap();
+            fs::write(stage, b"changed after stage creation").unwrap();
+            assert!(matches!(
+                cold.finalize(&finalize),
+                Err(ClientError::InvalidTransfer(reason)) if reason == "durable v2 commit stage digest changed"
+            ));
+            assert!(!load_journal(&path).unwrap().commit_plans[&artifact_id].committed);
+            assert_eq!(
+                fs::metadata(&target).unwrap().modified().unwrap(),
+                installed_at
+            );
+            fs::write(stage, stage_bytes).unwrap();
+            cold.prepare(
+                saved.request.clone(),
+                saved.accepted.clone(),
+                saved.session.clone(),
+            )
+            .unwrap();
+            let acknowledgement = cold.finalize(&finalize).unwrap();
+            assert_eq!(
+                acknowledgement.response_sha256.as_deref(),
+                Some(original_ack_digest.as_str())
+            );
+            assert!(load_journal(&path).unwrap().commit_plans[&artifact_id].committed);
+            assert_eq!(
+                fs::metadata(&target).unwrap().modified().unwrap(),
+                installed_at
+            );
+            assert_eq!(fs::read(&target).unwrap(), expected);
+
+            save_journal(&receiver.layout, &saved).unwrap();
             if missing {
                 fs::remove_file(destination_path.join("daily.md")).unwrap();
             } else {
@@ -5170,7 +5339,10 @@ mod tests {
             let payload: Value = serde_json::from_slice(&fs::read(receipt.path).unwrap()).unwrap();
             assert_eq!(payload["files_written"], 1);
             fs::write(destination_path.join("daily.md"), b"changed by owner").unwrap();
-            assert!(reopened.finalize(&finalize).is_err());
+            assert!(matches!(
+                reopened.finalize(&finalize),
+                Err(ClientError::InvalidTransfer(reason)) if reason == "generated destination changed before commit"
+            ));
             assert_eq!(
                 fs::read(destination_path.join("daily.md")).unwrap(),
                 b"changed by owner"

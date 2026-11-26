@@ -122,6 +122,11 @@ async function run() {
       await writeFrame({ receipt: renderAndroidGeneratedFileReceipt(initial.generatedFileReceipt) });
       return;
     }
+    if (Object.hasOwn(initial, 'generatedFileCommit')) {
+      const { planAndroidGeneratedFileCommit } = await import('../../operations/android-generated-file-commit.js');
+      await writeFrame({ action: planAndroidGeneratedFileCommit(initial.generatedFileCommit) });
+      return;
+    }
     const outcome = await receiveDirectV2TransferConnection(decodeBytes(initial.request), {
       yieldToHost: async () => {},
       sha256: async bytes => createHash('sha256').update(bytes).digest('hex'),
