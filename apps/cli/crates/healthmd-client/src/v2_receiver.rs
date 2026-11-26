@@ -90,6 +90,64 @@ pub struct V2ArtifactReceipt {
     pub product_id: ProductId,
 }
 
+#[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct RawSnapshotBinding {
+    provider_id: String,
+    scope: &'static str,
+    selected_metric_ids: Vec<String>,
+    include_exercise_routes: bool,
+    time_zone_id: String,
+    start_date: String,
+    end_date: String,
+    snapshot_status: String,
+    logical_sha256: String,
+}
+
+#[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+impl RawSnapshotBinding {
+    fn from_admission(
+        request: &v2::ExportRequest,
+        accepted: &v2::ExportAccepted,
+        manifest: &ArtifactManifest,
+    ) -> Option<Self> {
+        let v2::ExportProduct::AndroidProviderNativeSnapshotV1 {
+            provider_id,
+            scope,
+            include_exercise_routes,
+            ..
+        } = &request.product
+        else {
+            return None;
+        };
+        if accepted.provider_id.as_ref() != Some(provider_id)
+            || manifest.provider_id.as_ref() != Some(provider_id)
+        {
+            return None;
+        }
+        let (scope, selected_metric_ids) = match scope {
+            v2::RawSnapshotScope::AllAuthorizedSupportedData => {
+                ("ALL_AUTHORIZED_SUPPORTED_DATA", Vec::new())
+            }
+            v2::RawSnapshotScope::SelectedRecordTypes {
+                selected_metric_ids,
+            } => ("SELECTED_RECORD_TYPES", selected_metric_ids.clone()),
+        };
+        Some(Self {
+            provider_id: provider_id.clone(),
+            scope,
+            selected_metric_ids,
+            include_exercise_routes: *include_exercise_routes,
+            time_zone_id: accepted.resolved_range.time_zone_id.clone(),
+            start_date: accepted.resolved_range.start_date.clone(),
+            end_date: accepted.resolved_range.end_date.clone(),
+            snapshot_status: manifest.snapshot_status.clone()?,
+            logical_sha256: manifest.logical_checksum_sha256.clone()?,
+        })
+    }
+}
+
 pub struct V2ArtifactReceiver {
     scoped_daily_note_version: Option<i32>,
     layout: StorageLayout,
@@ -678,6 +736,22 @@ impl V2ArtifactReceiver {
             status: artifact.status,
             product_id: artifact.product_id,
         })
+    }
+
+    #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+    pub(crate) fn raw_snapshot_comparison_binding(
+        &self,
+        receipt: &V2ArtifactReceipt,
+    ) -> Option<RawSnapshotBinding> {
+        let journal = self.journal.as_ref()?;
+        if journal.manifests.len() != 1 {
+            return None;
+        }
+        let manifest = journal.manifests.values().next()?;
+        if manifest.sha256 != receipt.sha256 || manifest.byte_count != receipt.byte_count {
+            return None;
+        }
+        RawSnapshotBinding::from_admission(&journal.request, &journal.accepted, manifest)
     }
 
     fn finalize_raw_snapshot(
@@ -3062,10 +3136,68 @@ mod tests {
             (RawSnapshotFormat::Json, "JSON"),
             (RawSnapshotFormat::Ndjson, "NDJSON"),
         ] {
-            let fixture = fixture(format);
-            document["header"]["request"]["format"] = json!(format_name);
+            let mut fixture = fixture(format);
+            let embedded = &mut document["header"]["request"];
+            embedded["format"] = json!(format_name);
+            if format == RawSnapshotFormat::Ndjson {
+                fixture.accepted.resolved_range = ResolvedRange {
+                    start_date: "2026-03-08".into(),
+                    end_date: "2026-03-08".into(),
+                    time_zone_id: "America/New_York".into(),
+                };
+                fixture.request.date_selection = DateSelection::Exact {
+                    start_date: "2026-03-08".into(),
+                    end_date: "2026-03-08".into(),
+                };
+                embedded["calendarZoneId"] = json!("America/New_York");
+                embedded["startTime"]["epochSecond"] = json!(1772946000);
+                embedded["endTime"]["epochSecond"] = json!("+01773028800");
+            }
+            let identity_error = Some("Android raw snapshot identity does not match its manifest");
             for (key, replacement, error) in [
                 ("/manifest/typeReports/0/recordCount", json!(1), None),
+                ("/header/request/endTime/nano", json!(1), identity_error),
+                (
+                    "/header/request/startTime/nano",
+                    json!(1_000_000_000),
+                    identity_error,
+                ),
+                (
+                    "/header/request/includeExerciseRoutes",
+                    json!(true),
+                    identity_error,
+                ),
+                (
+                    "/header/request/calendarZoneId",
+                    json!("Asia/Kathmandu"),
+                    identity_error,
+                ),
+                (
+                    "/header/capabilities/providerId",
+                    json!("other"),
+                    identity_error,
+                ),
+                (
+                    "/header/request/selectedMetricIds",
+                    json!(["steps"]),
+                    identity_error,
+                ),
+                ("/manifest/status", json!("PARTIAL"), identity_error),
+                (
+                    "/header/request/scope",
+                    json!("SELECTED_RECORD_TYPES"),
+                    identity_error,
+                ),
+                ("artifact.logical", json!("1".repeat(64)), identity_error),
+                (
+                    "/records/0",
+                    json!({
+                        "wireType":"exercise_session", "nativeIdentity":"synthetic", "recordKind":"health_connect_record",
+                        "source":{}, "startTime":null, "endTime":null, "startZoneOffsetSeconds":null,
+                        "endZoneOffsetSeconds":null, "metadata":null, "fields":{"route":null}, "providerPayload":null
+                    }),
+                    Some("Android raw snapshot violates the exercise-route policy"),
+                ),
                 (
                     "/manifest/typeReports/0/recordCount",
                     json!(0),
@@ -3088,9 +3220,15 @@ mod tests {
                 ),
             ] {
                 let mut changed = document.clone();
-                *changed.pointer_mut(key).unwrap() = replacement;
+                if key != "artifact.logical" {
+                    *changed.pointer_mut(key).unwrap() = replacement.clone();
+                }
                 let mut artifact = fixture.manifest.clone();
                 let bytes = encode_raw_metadata_fixture(&mut changed, format, &mut artifact);
+                if key == "artifact.logical" {
+                    artifact.logical_checksum_sha256 =
+                        Some(replacement.as_str().unwrap().to_owned());
+                }
                 fs::write(&path, &bytes).unwrap();
                 let native = validate_android_snapshot(
                     &path,
@@ -3099,11 +3237,18 @@ mod tests {
                     &fixture.accepted,
                     None,
                 );
+                let binding = RawSnapshotBinding::from_admission(
+                    &fixture.request,
+                    &fixture.accepted,
+                    &artifact,
+                )
+                .expect("retained synthetic admission");
                 let preview = runner
                     .compare_synthetic_raw_snapshot(
                         &bytes,
                         format,
                         &artifact.sha256,
+                        Some(&binding),
                         Instant::now() + std::time::Duration::from_secs(15),
                     )
                     .await;
@@ -3143,6 +3288,7 @@ mod tests {
                         &bytes,
                         format,
                         &artifact_sha256,
+                        None,
                         Instant::now() + Duration::from_secs(15),
                     )
                     .await
@@ -3156,6 +3302,7 @@ mod tests {
                         truncated,
                         format,
                         &artifact_sha256,
+                        None,
                         Instant::now() + Duration::from_secs(15),
                     )
                     .await

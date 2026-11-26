@@ -58,6 +58,14 @@ impl<'a> AndroidTransferReceiver<'a> {
         })
     }
 
+    #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+    pub(super) fn raw_snapshot_comparison_binding(
+        &self,
+        receipt: &V2ArtifactReceipt,
+    ) -> Option<crate::v2_receiver::RawSnapshotBinding> {
+        self.receiver.raw_snapshot_comparison_binding(receipt)
+    }
+
     pub(crate) fn pending_cancellation(&self) -> Option<v2::Message> {
         (!self.cancellation_sent && self.jobs.cancellation_requested(self.request.job_id))
             .then_some(v2::Message::Cancel(v2::JobPayload {

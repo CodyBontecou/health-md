@@ -70,9 +70,39 @@ async function runWake(wake, receive) {
   await writeFrame({ outcome: result.kind });
 }
 
+function rawSnapshotBinding(frame) {
+  if (!frame || typeof frame !== 'object' || Object.keys(frame).length !== 9 ||
+      !['ALL_AUTHORIZED_SUPPORTED_DATA', 'SELECTED_RECORD_TYPES'].includes(frame.scope) ||
+      !['COMPLETE', 'PARTIAL'].includes(frame.snapshotStatus) || typeof frame.includeExerciseRoutes !== 'boolean' ||
+      !Array.isArray(frame.selectedMetricIds) ||
+      frame.selectedMetricIds.some(metric => typeof metric !== 'string') ||
+      typeof frame.providerId !== 'string' || typeof frame.timeZoneId !== 'string' ||
+      typeof frame.logicalSha256 !== 'string' || !/^[0-9a-f]{64}$/u.test(frame.logicalSha256) ||
+      typeof frame.startDate !== 'string' || typeof frame.endDate !== 'string') {
+    throw new Error('invalid raw verification binding');
+  }
+  const date = new Intl.DateTimeFormat('en-US-u-ca-iso8601-nu-latn', {
+    timeZone: frame.timeZoneId, year: 'numeric', month: '2-digit', day: '2-digit', era: 'short',
+  });
+  return {
+    ...frame,
+    calendarDateAtSecond(second) {
+      const timestamp = Number(second) * 1000;
+      if (Math.abs(timestamp) > 8_640_000_000_000_000) return undefined;
+      const parts = new Map(date.formatToParts(timestamp).map(part => [part.type, part.value]));
+      const yearOfEra = Number(parts.get('year'));
+      const year = parts.get('era') === 'BC' ? 1 - yearOfEra : yearOfEra;
+      const yearText = year < 0 ? '-' + String(-year).padStart(4, '0')
+        : (year > 9999 ? '+' : '') + String(year).padStart(4, '0');
+      return `${yearText}-${parts.get('month')}-${parts.get('day')}`;
+    },
+  };
+}
+
 async function verifyRawSnapshot(request, receive) {
   const maximumLineOrDocumentBytes = 64 * 1024 * 1024;
-  if (!request || Object.keys(request).length !== 3 || !['JSON', 'NDJSON'].includes(request.format) ||
+  if (!request || Object.keys(request).length !== (Object.hasOwn(request, 'binding') ? 4 : 3) ||
+      !['JSON', 'NDJSON'].includes(request.format) ||
       typeof request.sha256 !== 'string' || request.sha256.length !== 64 || !/^[0-9a-f]+$/u.test(request.sha256) ||
       !Number.isSafeInteger(request.byteCount) || request.byteCount < 1 || request.byteCount > maximumLineOrDocumentBytes) {
     throw new Error('invalid raw verification request');
@@ -89,6 +119,7 @@ async function verifyRawSnapshot(request, receive) {
       yield chunk;
     }
   }
+  const binding = Object.hasOwn(request, 'binding') ? rawSnapshotBinding(request.binding) : undefined;
   const hashes = new Map();
   const sha256 = {
     async create() {
@@ -107,7 +138,7 @@ async function verifyRawSnapshot(request, receive) {
   const verify = request.format === 'JSON' ? verifyAndroidRawSnapshotV1Json : verifyAndroidRawSnapshotV1Ndjson;
   const result = await verify(chunks(), sha256, {
     maximumBytes: maximumLineOrDocumentBytes, async yieldToHost() {},
-  }, request.sha256);
+  }, request.sha256, binding);
   await writeFrame({ rawSnapshot: result });
 }
 

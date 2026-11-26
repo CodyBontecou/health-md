@@ -180,6 +180,7 @@ impl PrivateAndroidRunner {
         bytes: &[u8],
         format: v2::RawSnapshotFormat,
         expected_sha256: &str,
+        binding: Option<&crate::v2_receiver::RawSnapshotBinding>,
         deadline: Instant,
     ) -> Result<String, ClientError> {
         if bytes.is_empty() || bytes.len() > 64 * 1024 * 1024 {
@@ -193,11 +194,15 @@ impl PrivateAndroidRunner {
             .await
             .map_err(|_| ClientError::TimedOut)??;
         let reply: Result<Value, ClientError> = timeout_at(deadline, async {
+            let mut request =
+                json!({"format":format,"sha256":expected_sha256,"byteCount":bytes.len()});
+            if let Some(binding) = binding {
+                request["binding"] =
+                    serde_json::to_value(binding).map_err(|_| ClientError::UnexpectedMessage)?;
+            }
             write_frame(
                 &mut runner.input,
-                json!({"version":1,"rawSnapshot":{
-                    "format":format,"sha256":expected_sha256,"byteCount":bytes.len()
-                }}),
+                json!({"version":1,"rawSnapshot":request}),
             )
             .await?;
             for chunk in bytes.chunks(65_536) {
@@ -600,14 +605,9 @@ impl PrivateAndroidRunner {
         channel: &mut SecureChannel,
         deadline: Instant,
     ) -> Result<V2ArtifactReceipt, ClientError> {
-        let result = timeout_at(deadline, self.run(receiver, request, channel, deadline))
+        timeout_at(deadline, self.run(receiver, request, channel, deadline))
             .await
-            .map_err(|_| ClientError::TimedOut)?;
-        #[cfg(unix)]
-        if let Ok(receipt) = &result {
-            self.observe_synthetic_raw_snapshot(request, receipt);
-        }
-        result
+            .map_err(|_| ClientError::TimedOut)?
     }
 
     async fn run(
@@ -649,6 +649,10 @@ impl PrivateAndroidRunner {
                 RunnerFrame::Finished(finished) => {
                     let result = transfer.finish(finished.outcome)?;
                     runner.finish().await?;
+                    #[cfg(unix)]
+                    if let Ok(receipt) = &result {
+                        self.observe_synthetic_raw_snapshot(request, receipt, &transfer.receiver);
+                    }
                     return result;
                 }
             }
@@ -812,7 +816,8 @@ pub(crate) fn loaded_runtime_libraries(
         }
         reported_path = true;
         if !is_system_library(&path) {
-            let resolved = dunce::canonicalize(&path).map_err(|_| ClientError::UnexpectedMessage)?;
+            let resolved =
+                dunce::canonicalize(&path).map_err(|_| ClientError::UnexpectedMessage)?;
             // A Linux object reported through a writable alias still requires an
             // explicit pin even if that alias currently resolves into the OS tree.
             let trusted = if cfg!(target_os = "linux") {
@@ -1068,13 +1073,13 @@ impl RunnerTransfer<'_> {
     }
 
     fn finish(
-        self,
+        &mut self,
         outcome: Outcome,
     ) -> Result<Result<V2ArtifactReceipt, ClientError>, ClientError> {
         if self.inbound.is_some() || self.expected_send.is_some() {
             return Err(ClientError::UnexpectedMessage);
         }
-        match (self.terminal, outcome) {
+        match (self.terminal.take(), outcome) {
             (Some(result @ Ok(_)), Outcome::Confirmed)
             | (Some(result @ Err(ClientError::Cancelled)), Outcome::Cancelled)
             | (Some(result @ Err(ClientError::ExportRejected(_))), Outcome::Rejected) => Ok(result),

@@ -9,6 +9,20 @@ import type { ShadowSha256Port } from './android-frozen-daily-shadow.types.js';
 type JsonObject = Extract<JsonValue, { kind: 'object' }>;
 type ItemStream = Iterable<Uint8Array> | AsyncIterable<Uint8Array>;
 
+/** Retained authority supplies this context independently of the artifact bytes. */
+export interface AndroidRawSnapshotV1Binding {
+  readonly providerId: string;
+  readonly scope: 'ALL_AUTHORIZED_SUPPORTED_DATA' | 'SELECTED_RECORD_TYPES';
+  readonly selectedMetricIds: readonly string[];
+  readonly includeExerciseRoutes: boolean;
+  readonly timeZoneId: string;
+  readonly startDate: string;
+  readonly endDate: string;
+  readonly snapshotStatus: 'COMPLETE' | 'PARTIAL';
+  readonly logicalSha256: string;
+  calendarDateAtSecond(second: bigint, timeZoneId: string): string | undefined;
+}
+
 export interface AndroidRawSnapshotV1LogicalSource {
   readonly header: Uint8Array;
   readonly records: ItemStream;
@@ -317,25 +331,62 @@ function checkTypeReports(manifest: JsonObject, observed: ReadonlyMap<string, bi
   if (remaining.size !== 0) throw Error('android_raw_snapshot_v1_type_reports');
 }
 
+function snapshotSecond(value: JsonValue | undefined, exclusiveEnd: boolean): bigint | undefined {
+  if (value?.kind !== 'object') return undefined;
+  const epoch = getField(value, 'epochSecond');
+  const nanos = countField(value, 'nano');
+  if (nanos === undefined || nanos >= 2_000_000_000n) return undefined;
+  let second: bigint | undefined;
+  if (epoch?.kind === 'number') second = exactScalars.parseI64(epoch.lexeme);
+  if (epoch?.kind === 'string' && /^[+-]?[0-9]+$/u.test(epoch.value)) {
+    const magnitude = epoch.value.replace(/^[+-]?0*/u, '') || '0';
+    const negative = epoch.value.startsWith('-') && magnitude !== '0';
+    second = exactScalars.parseI64(negative ? '-' + magnitude : magnitude);
+  }
+  if (second === undefined || (nanos >= 1_000_000_000n && (second % 60n + 60n) % 60n !== 59n)) return undefined;
+  // Subtract one nanosecond from the exclusive endpoint before projecting it.
+  return exclusiveEnd && nanos === 0n ? second - 1n : second;
+}
+
+function checkBoundHeader(header: JsonObject, request: JsonObject, binding: AndroidRawSnapshotV1Binding): void {
+  const capabilities = getField(header, 'capabilities');
+  const metrics = getField(request, 'selectedMetricIds');
+  const routes = getField(request, 'includeExerciseRoutes');
+  const start = snapshotSecond(getField(request, 'startTime'), false);
+  const end = snapshotSecond(getField(request, 'endTime'), true);
+  if (capabilities?.kind !== 'object' || stringField(capabilities, 'providerId') !== binding.providerId ||
+      stringField(request, 'scope') !== binding.scope || stringField(request, 'calendarZoneId') !== binding.timeZoneId ||
+      metrics?.kind !== 'array' || metrics.items.length !== binding.selectedMetricIds.length ||
+      metrics.items.some((item, index) => item.kind !== 'string' || item.value !== binding.selectedMetricIds[index]) ||
+      routes?.kind !== 'boolean' || routes.value !== binding.includeExerciseRoutes ||
+      start === undefined || end === undefined ||
+      binding.calendarDateAtSecond(start, binding.timeZoneId) !== binding.startDate ||
+      binding.calendarDateAtSecond(end, binding.timeZoneId) !== binding.endDate) {
+    throw Error('android_raw_snapshot_v1_request_binding');
+  }
+}
+
 /**
  * Verify bounded NDJSON framing and checksums before handing an artifact to a receiver.
  * Provider/schema semantics and durable transfer authorization are separate native gates.
  */
 export async function verifyAndroidRawSnapshotV1Ndjson(chunks: ItemStream, sha256: ShadowSha256Port,
-  options: JsonParseOptions, expectedArtifactSha256?: string): Promise<{ readonly artifactSha256: string; readonly logicalSha256: string }> {
+  options: JsonParseOptions, expectedArtifactSha256?: string,
+  binding?: AndroidRawSnapshotV1Binding): Promise<{ readonly artifactSha256: string; readonly logicalSha256: string }> {
   return verifySnapshot('NDJSON', (artifact, accept) => readNdjsonDocument(chunks, artifact, options, accept),
-    sha256, options, expectedArtifactSha256);
+    sha256, options, expectedArtifactSha256, binding);
 }
 
 /** Verify the bounded whole-document JSON form of the raw snapshot v1 checksum contract. */
 export async function verifyAndroidRawSnapshotV1Json(chunks: ItemStream, sha256: ShadowSha256Port,
-  options: JsonParseOptions, expectedArtifactSha256?: string): Promise<{ readonly artifactSha256: string; readonly logicalSha256: string }> {
+  options: JsonParseOptions, expectedArtifactSha256?: string,
+  binding?: AndroidRawSnapshotV1Binding): Promise<{ readonly artifactSha256: string; readonly logicalSha256: string }> {
   return verifySnapshot('JSON', (artifact, accept) => readJsonDocument(chunks, artifact, options, accept),
-    sha256, options, expectedArtifactSha256);
+    sha256, options, expectedArtifactSha256, binding);
 }
 
 async function verifySnapshot(format: SnapshotFormat, readFrames: ReadFrames, sha256: ShadowSha256Port,
-  options: JsonParseOptions, expectedArtifactSha256: string | undefined) {
+  options: JsonParseOptions, expectedArtifactSha256: string | undefined, binding: AndroidRawSnapshotV1Binding | undefined) {
   if (!Number.isSafeInteger(options.maximumBytes) || options.maximumBytes < 2 || options.maximumBytes > 67_108_864) {
     throw Error('android_raw_snapshot_v1_invalid_limit');
   }
@@ -358,6 +409,7 @@ async function verifySnapshot(format: SnapshotFormat, readFrames: ReadFrames, sh
               request?.kind !== 'object' || stringField(request, 'format') !== format) {
             throw Error('android_raw_snapshot_v1_header');
           }
+          if (binding) checkBoundHeader(value, request, binding);
           await writeLogicalItem('header', logicalHeader(value), logical, options);
         } else if (snapshotId === undefined) {
           throw Error('android_raw_snapshot_v1_ndjson_framing');
@@ -365,6 +417,11 @@ async function verifySnapshot(format: SnapshotFormat, readFrames: ReadFrames, sh
           const wire = stringField(value, 'wireType');
           if (!wire || wire.length > 256 || !validRecordMetadata(value)) {
             throw Error('android_raw_snapshot_v1_record');
+          }
+          const fields = getField(value, 'fields');
+          if (binding?.includeExerciseRoutes === false && wire === 'exercise_session' &&
+              fields?.kind === 'object' && getField(fields, 'route') !== undefined) {
+            throw Error('android_raw_snapshot_v1_route_policy');
           }
           const [, computed] = await digest(sha256, sink => writeRecordPreimage(value, sink, options));
           if (computed !== stringField(value, 'hash')) throw Error('android_raw_snapshot_v1_record_checksum');
@@ -393,6 +450,9 @@ async function verifySnapshot(format: SnapshotFormat, readFrames: ReadFrames, sh
       throw Error('android_raw_snapshot_v1_counts');
     }
     if (stringField(final, 'logicalChecksumSha256') !== logicalSha256) throw Error('android_raw_snapshot_v1_logical_checksum');
+    if (binding && (stringField(final, 'status') !== binding.snapshotStatus || logicalSha256 !== binding.logicalSha256)) {
+      throw Error('android_raw_snapshot_v1_request_binding');
+    }
     checkWireCounts(final, observed);
     checkTypeReports(final, observed);
     const manifest = final;

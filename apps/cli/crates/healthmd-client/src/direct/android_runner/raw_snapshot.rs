@@ -11,7 +11,7 @@ use healthmd_protocol::{
 use tokio::{sync::mpsc, time::Instant};
 use uuid::Uuid;
 
-use super::{PrivateAndroidRunner, V2ArtifactReceipt};
+use super::{AndroidTransferReceiver, PrivateAndroidRunner, V2ArtifactReceipt};
 
 const SOURCE: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abced);
 const JOB: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcee);
@@ -61,6 +61,7 @@ impl PrivateAndroidRunner {
         &self,
         request: &v2::ExportRequest,
         receipt: &V2ArtifactReceipt,
+        receiver: &AndroidTransferReceiver<'_>,
     ) {
         let Some(observer) = &self.raw_snapshot_comparison else {
             return;
@@ -69,6 +70,10 @@ impl PrivateAndroidRunner {
             return;
         };
         let Ok(permit) = observer.clone().try_reserve_owned() else {
+            return;
+        };
+        let Some(binding) = receiver.raw_snapshot_comparison_binding(receipt) else {
+            permit.send(SyntheticRawSnapshotComparison::Unavailable);
             return;
         };
         let path = receipt.path.clone();
@@ -90,6 +95,7 @@ impl PrivateAndroidRunner {
                         &bytes,
                         format,
                         sha256,
+                        Some(&binding),
                         Instant::now() + Duration::from_secs(15),
                     )
                     .await
