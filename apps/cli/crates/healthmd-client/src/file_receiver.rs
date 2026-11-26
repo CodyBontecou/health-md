@@ -1023,7 +1023,10 @@ impl FileReceiver {
         })
     }
 
-    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+    #[cfg(any(
+        all(unix, any(test, feature = "private-android-typescript")),
+        all(test, windows, target_arch = "x86_64")
+    ))]
     fn progress_snapshot(&self) -> Option<serde_json::Value> {
         let journal = self.journal.as_ref()?;
         let pending = self.pending.as_ref()?;
@@ -1044,7 +1047,10 @@ impl FileReceiver {
         &mut self,
         chunk: TransferChunk,
     ) -> Result<TransferChunkAcknowledgement, ClientError> {
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_partition_progress_shadow::observe_chunk(
             "file",
             || self.progress_snapshot(),
@@ -1071,7 +1077,10 @@ impl FileReceiver {
         output.sync_data().map_err(storage_error)?;
         pending.next_sequence += 1;
         pending.received_bytes += count;
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_partition_progress_shadow::observe_append(
             pending.next_sequence,
             pending.received_bytes,
@@ -1095,7 +1104,10 @@ impl FileReceiver {
         &mut self,
         complete: TransferPartitionComplete,
     ) -> Result<TransferPartitionAcknowledgement, ClientError> {
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_partition_progress_shadow::observe_complete(
             "file",
             || self.progress_snapshot(),
@@ -1122,7 +1134,10 @@ impl FileReceiver {
             return Err(invalid("file partition completion mismatch"));
         }
         let inspected = inspect_file(&pending.path);
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_partition_progress_shadow::observe_spool(&inspected);
         let (bytes, digest) = inspected?;
         if bytes != pending.descriptor.byte_count || digest != pending.descriptor.sha256 {

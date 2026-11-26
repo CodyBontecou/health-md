@@ -81,7 +81,10 @@ pub(crate) mod v1_file_receipt_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_finalization_shadow;
 mod v1_job_admission;
-#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+#[cfg(any(
+    all(unix, any(test, feature = "private-android-typescript")),
+    all(test, windows, target_arch = "x86_64")
+))]
 pub(crate) mod v1_partition_progress_shadow;
 #[cfg(any(test, all(unix, feature = "private-android-typescript")))]
 mod v1_partition_projection;
@@ -406,11 +409,18 @@ pub enum RawArtifactPlatform {
 #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
 struct PrivateV1Export {
     runner: PrivateAndroidRunner,
-    wire: Option<fn(bool)>,
-    negotiation: Option<fn(bool)>,
-    session: Option<fn(bool)>,
-    manifest: Option<fn(bool)>,
-    partition: Option<fn(bool)>,
+    reports: PrivateV1ExportReports,
+}
+
+#[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+#[doc(hidden)]
+pub struct PrivateV1ExportReports {
+    pub wire: Option<fn(bool)>,
+    pub negotiation: Option<fn(bool)>,
+    pub session: Option<fn(bool)>,
+    pub manifest: Option<fn(bool)>,
+    pub partition: Option<fn(bool)>,
+    pub progress: Option<fn(bool)>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -1776,20 +1786,9 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
     pub fn with_private_v1_export(
         mut self,
         runner: PrivateAndroidRunner,
-        wire: Option<fn(bool)>,
-        negotiation: Option<fn(bool)>,
-        session: Option<fn(bool)>,
-        manifest: Option<fn(bool)>,
-        partition: Option<fn(bool)>,
+        reports: PrivateV1ExportReports,
     ) -> Self {
-        self.v1_export_preview = Some(PrivateV1Export {
-            runner,
-            wire,
-            negotiation,
-            session,
-            manifest,
-            partition,
-        });
+        self.v1_export_preview = Some(PrivateV1Export { runner, reports });
         self
     }
 
@@ -1804,7 +1803,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         v3_query_shadow::compare_transfer(local, peer, native).await;
         #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
         if let Some(preview) = &self.v1_export_preview
-            && let Some(report_match) = preview.negotiation
+            && let Some(report_match) = preview.reports.negotiation
         {
             let deadline = Instant::now() + timeout.min(Duration::from_secs(15));
             let candidate = preview
@@ -1833,7 +1832,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         binding.compare_before_journal().await;
         #[cfg(unix)]
         if let Some(preview) = &self.v1_export_preview
-            && let Some(report) = preview.session
+            && let Some(report) = preview.reports.session
         {
             return binding
                 .select(
@@ -1892,7 +1891,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
     ) -> Result<(), ClientError> {
         #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
         if let Some(preview) = &self.v1_export_preview
-            && let Some(report_match) = preview.wire
+            && let Some(report_match) = preview.reports.wire
         {
             let deadline = Instant::now() + timeout.min(Duration::from_secs(15));
             return channel
@@ -2638,6 +2637,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 SecurePayload::BinaryTransferFrame(frame) => {
                     let chunk = decode_binary_chunk(&frame)
                         .map_err(|error| ClientError::InvalidTransfer(error.to_string()))?;
+                    #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+                    let acknowledgement = self
+                        .qualify_v1_receiver(
+                            |preview| preview.reports.progress,
+                            deadline,
+                            || receiver.receive_chunk(chunk),
+                            v1_partition_progress_shadow::chunk_comparison,
+                        )
+                        .await;
+                    #[cfg(not(all(unix, any(test, feature = "private-android-typescript"))))]
                     let acknowledgement = receiver.receive_chunk(chunk);
                     #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                     v1_partition_progress_shadow::compare_chunk(&acknowledgement).await;
@@ -2705,7 +2714,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
                         let admission = self
                             .qualify_v1_receiver(
-                                |preview| preview.manifest,
+                                |preview| preview.reports.manifest,
                                 deadline,
                                 || receiver.store_manifest(value),
                                 v1_file_admission_shadow::comparison,
@@ -2730,7 +2739,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
                         let disposition = self
                             .qualify_v1_receiver(
-                                |preview| preview.partition,
+                                |preview| preview.reports.partition,
                                 deadline,
                                 || receiver.disposition(value),
                                 v1_partition_shadow::comparison,
@@ -2748,6 +2757,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                             .await?;
                     }
                     DirectMessage::TransferPartitionComplete(Unlabeled { value }) => {
+                        #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+                        let acknowledgement = self
+                            .qualify_v1_receiver(
+                                |preview| preview.reports.progress,
+                                deadline,
+                                || receiver.commit_partition(value),
+                                v1_partition_progress_shadow::completion_comparison,
+                            )
+                            .await;
+                        #[cfg(not(all(unix, any(test, feature = "private-android-typescript"))))]
                         let acknowledgement = receiver.commit_partition(value);
                         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                         v1_partition_progress_shadow::compare_completion(&acknowledgement).await;
@@ -2861,6 +2880,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 SecurePayload::BinaryTransferFrame(frame) => {
                     let chunk = decode_binary_chunk(&frame)
                         .map_err(|error| ClientError::InvalidTransfer(error.to_string()))?;
+                    #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+                    let acknowledgement = self
+                        .qualify_v1_receiver(
+                            |preview| preview.reports.progress,
+                            deadline,
+                            || receiver.receive_chunk(chunk),
+                            v1_partition_progress_shadow::chunk_comparison,
+                        )
+                        .await;
+                    #[cfg(not(all(unix, any(test, feature = "private-android-typescript"))))]
                     let acknowledgement = receiver.receive_chunk(chunk);
                     #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                     v1_partition_progress_shadow::compare_chunk(&acknowledgement).await;
@@ -2928,7 +2957,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
                         let admission = self
                             .qualify_v1_receiver(
-                                |preview| preview.manifest,
+                                |preview| preview.reports.manifest,
                                 deadline,
                                 || receiver.store_manifest(value),
                                 v1_raw_admission_shadow::comparison,
@@ -2953,7 +2982,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
                         let disposition = self
                             .qualify_v1_receiver(
-                                |preview| preview.partition,
+                                |preview| preview.reports.partition,
                                 deadline,
                                 || receiver.disposition(value),
                                 v1_partition_shadow::comparison,
@@ -2971,6 +3000,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                             .await?;
                     }
                     DirectMessage::TransferPartitionComplete(Unlabeled { value }) => {
+                        #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+                        let acknowledgement = self
+                            .qualify_v1_receiver(
+                                |preview| preview.reports.progress,
+                                deadline,
+                                || receiver.commit_partition(value),
+                                v1_partition_progress_shadow::completion_comparison,
+                            )
+                            .await;
+                        #[cfg(not(all(unix, any(test, feature = "private-android-typescript"))))]
                         let acknowledgement = receiver.commit_partition(value);
                         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                         v1_partition_progress_shadow::compare_completion(&acknowledgement).await;

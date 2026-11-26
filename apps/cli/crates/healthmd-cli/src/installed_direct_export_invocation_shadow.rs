@@ -7,7 +7,9 @@ use std::{fs, os::unix::fs::MetadataExt as _};
 
 use chrono::{NaiveDate, SecondsFormat};
 #[cfg(unix)]
-use healthmd_client::direct::{DirectClient, PrivateAgentDataRunner, PrivateAndroidRunner};
+use healthmd_client::direct::{
+    DirectClient, PrivateAgentDataRunner, PrivateAndroidRunner, PrivateV1ExportReports,
+};
 #[cfg(windows)]
 use healthmd_client::direct::{
     PrivateExportResultRunner, WindowsSettledResultFixture, WindowsSettledResultRole,
@@ -252,8 +254,9 @@ impl ExportComparison {
         let session = cfg!(healthmd_installed_direct_v1_session_binding);
         let manifest = cfg!(healthmd_installed_direct_v1_manifest_admission);
         let partition = cfg!(healthmd_installed_direct_v1_partition_disposition);
+        let progress = cfg!(healthmd_installed_direct_v1_partition_progress);
         if matched
-            && (wire || negotiation || session || manifest || partition)
+            && (wire || negotiation || session || manifest || partition || progress)
             && let Ok(runner) =
                 PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
         {
@@ -262,12 +265,18 @@ impl ExportComparison {
                 |matched| report_v1_selection("transfer negotiation", matched);
             return client.with_private_v1_export(
                 runner,
-                wire.then_some(wire_report),
-                negotiation.then_some(negotiation_report),
-                session.then_some(|matched| report_v1_selection("session binding", matched)),
-                manifest.then_some(|matched| report_v1_selection("manifest admission", matched)),
-                partition
-                    .then_some(|matched| report_v1_selection("partition disposition", matched)),
+                PrivateV1ExportReports {
+                    wire: wire.then_some(wire_report),
+                    negotiation: negotiation.then_some(negotiation_report),
+                    session: session
+                        .then_some(|matched| report_v1_selection("session binding", matched)),
+                    manifest: manifest
+                        .then_some(|matched| report_v1_selection("manifest admission", matched)),
+                    partition: partition
+                        .then_some(|matched| report_v1_selection("partition disposition", matched)),
+                    progress: progress
+                        .then_some(|matched| report_v1_selection("partition progress", matched)),
+                },
             );
         }
         client

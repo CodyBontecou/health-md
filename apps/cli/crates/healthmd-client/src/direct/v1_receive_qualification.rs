@@ -6,6 +6,7 @@ pub(super) struct Observation {
     pub(super) frame: Option<Value>,
     pub(super) decision: Option<&'static str>,
     pub(super) rewind: Option<usize>,
+    pub(super) append: Option<Value>,
 }
 
 impl Observation {
@@ -14,6 +15,7 @@ impl Observation {
             frame,
             decision: None,
             rewind: None,
+            append: None,
         }
     }
 }

@@ -380,7 +380,10 @@ impl RawReceiver {
         })
     }
 
-    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+    #[cfg(any(
+        all(unix, any(test, feature = "private-android-typescript")),
+        all(test, windows, target_arch = "x86_64")
+    ))]
     fn progress_snapshot(&self) -> Option<serde_json::Value> {
         let journal = self.journal.as_ref()?;
         let pending = self.pending.as_ref()?;
@@ -401,7 +404,10 @@ impl RawReceiver {
         &mut self,
         chunk: TransferChunk,
     ) -> Result<TransferChunkAcknowledgement, ClientError> {
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_partition_progress_shadow::observe_chunk(
             "raw",
             || self.progress_snapshot(),
@@ -429,7 +435,10 @@ impl RawReceiver {
         file.sync_data().map_err(storage_error)?;
         pending.next_sequence += 1;
         pending.received_bytes += chunk_bytes;
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_partition_progress_shadow::observe_append(
             pending.next_sequence,
             pending.received_bytes,
@@ -453,7 +462,10 @@ impl RawReceiver {
         &mut self,
         complete: TransferPartitionComplete,
     ) -> Result<TransferPartitionAcknowledgement, ClientError> {
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_partition_progress_shadow::observe_complete(
             "raw",
             || self.progress_snapshot(),
@@ -482,7 +494,10 @@ impl RawReceiver {
             ));
         }
         let inspected = inspect_file(&pending.path);
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_partition_progress_shadow::observe_spool(&inspected);
         let (bytes, digest) = inspected?;
         if bytes != pending.descriptor.byte_count || digest != pending.descriptor.sha256 {

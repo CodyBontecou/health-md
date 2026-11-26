@@ -319,8 +319,7 @@ async fn assert_progress_shadow(runner: Option<v3_query_shadow::Runner>, expecte
                     runner: runner.map(Arc::new),
                     verdicts: std::cell::RefCell::new(Vec::new()),
                 },
-                frame: std::cell::RefCell::new(None),
-                append: std::cell::RefCell::new(None),
+                observation: std::cell::RefCell::new(None),
             },
             async {
                 let temporary = TempDir::new().unwrap();
@@ -348,8 +347,7 @@ async fn assert_progress_shadow(runner: Option<v3_query_shadow::Runner>, expecte
                         )
                         .await;
                         PROGRESS_SHADOW.with(|shadow| {
-                            assert!(shadow.frame.borrow().is_none());
-                            assert!(shadow.append.borrow().is_none());
+                            assert!(shadow.observation.borrow().is_none());
                             assert_eq!(shadow.control.verdicts.take(), vec![expected; comparisons]);
                         });
                     }
