@@ -26,7 +26,7 @@ internal object ScheduledProfileRefreshShadow {
         NEXT("refresh-next"), DUE("refresh-due"), OCCURRENCE("scheduled-due"), CADENCE("scheduled-cadence"),
         RESIDUAL("scheduled-residual"), RESIDUAL_GROUPS("scheduled-residual-groups"),
         RETRY_CHECKPOINT("scheduled-retry-checkpoint"), REFRESH_SETTLEMENT("scheduled-refresh-settlement"),
-        RETRY_DISPOSITION("scheduled-retry-disposition");
+        RETRY_DISPOSITION("scheduled-retry-disposition"), RAW_RANGES("scheduled-raw-ranges");
 
         val comparing = AtomicBoolean()
     }
@@ -234,6 +234,25 @@ internal object ScheduledProfileRefreshShadow {
                 .put(generationMatches).put(driveReauthorization).put(hasCompletedDayWork)
                 .put(mode == ExportMode.RAW_SNAPSHOT).put(attemptCount).put(attemptLimit)
             request to JSONArray().put(outcome)
+        }
+    }
+
+    fun observeRawRanges(
+        context: Context,
+        ownerDates: List<LocalDate>,
+        ranges: List<Pair<LocalDate, LocalDate>>,
+        results: List<ExportResult>,
+    ) {
+        submit(context, Phase.RAW_RANGES) {
+            if (ownerDates.size > 64) return@submit null
+            val request = JSONArray().put("android-scheduled-raw-ranges")
+                .put(JSONArray(ownerDates.map(LocalDate::toEpochDay)))
+                .put(JSONArray(results.map { it.wasCancelled }))
+            val planned = JSONArray()
+            ranges.forEach { (first, last) ->
+                planned.put(JSONArray().put(first.toEpochDay()).put(last.toEpochDay()))
+            }
+            request to JSONArray().put(planned).put(results.size)
         }
     }
 

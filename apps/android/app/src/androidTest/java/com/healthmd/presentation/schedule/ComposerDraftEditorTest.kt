@@ -44,6 +44,7 @@ import com.healthmd.data.scheduler.ScheduledProfileCadenceUnit
 import com.healthmd.data.scheduler.ScheduledProfileEntry
 import com.healthmd.data.scheduler.ScheduledProfileExportWorker
 import com.healthmd.data.scheduler.ScheduledProfileOccurrenceMath
+import com.healthmd.data.scheduler.ScheduledProfilePendingExport
 import com.healthmd.data.scheduler.ScheduledProfileScheduler
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshot
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec
@@ -526,6 +527,81 @@ class ComposerDraftEditorTest {
                     assertEquals(ExportFailureReason.NO_FOLDER_SELECTED, failed.failureReason)
                     assertEquals(0, failed.successCount)
                     assertEquals(3, failed.totalCount)
+                } finally {
+                    withTimeout(10_000) {
+                        scheduler.removeEntry(profile.id)
+                        historyRows().forEach { history.deleteEntry(it.id) }
+                        profiles.delete(profile.id)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test fun scheduledRawRecoveryMatchesHermesAndPreservesGaps() {
+        assumeTrue(BuildConfig.TEST_MODE_AVAILABLE && BuildConfig.COMPOSER_DRAFT_SHADOW && BuildConfig.FLAVOR == "fdroid")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals("com.healthmd.android.e2e", context.packageName)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(TestMode.EXTRA_ENABLED, true)
+            putExtra(TestMode.KEY_HAS_COMPLETED_ONBOARDING, true)
+            putExtra(TestMode.KEY_HEALTH_AUTHORIZED, true)
+        }
+        ActivityScenario.launch<MainActivity>(intent).use {
+            assertTrue(TestMode.isActive && TestMode.healthAuthorized)
+            runBlocking {
+                val services = EntryPointAccessors.fromApplication(context, SharedSetupInstrumentationEntryPoint::class.java)
+                val store = services.scheduledProfileEntryStore()
+                val profiles = services.exportProfileRepository()
+                val history = services.exportHistoryRepository()
+                val scheduler = services.scheduledProfileScheduler()
+                val work = WorkManager.getInstance(context)
+                val now = Instant.now()
+                val zone = syntheticMiddayZone(now)
+                val today = now.atZone(zone).toLocalDate()
+                val dates = listOf(today.minusDays(5), today.minusDays(4), today.minusDays(1))
+                val target = ExportTarget.API_ENDPOINT
+                val settings = ExportSettings(exportMode = ExportMode.RAW_SNAPSHOT, exportTarget = target, scheduledExportTarget = target)
+                val snapshot = AndroidExportSettingsSnapshotCodec.encodeCanonical(
+                    AndroidExportSettingsSnapshot.capture(settings, pin = null, zone = zone),
+                )
+                // The synthetic profile has no endpoint and cannot publish either range.
+                val profile = profiles.add("Synthetic raw range worker ${UUID.randomUUID()}", snapshot, target)
+                suspend fun historyRows() = history.getAllEntries().first().filter { it.profileName == profile.name }
+                try {
+                    val pending = ScheduledProfilePendingExport(
+                        id = UUID.randomUUID().toString(), ownerEpochDays = dates.map(LocalDate::toEpochDay),
+                        fireAtMillis = now.minusSeconds(3600).toEpochMilli(), settingsSnapshotJson = snapshot,
+                        target = target, profileName = profile.name,
+                    )
+                    val entry = ScheduledProfileEntry(
+                        profileId = profile.id, isEnabled = true, anchorEpochDay = dates.first().toEpochDay(),
+                        zoneId = zone.id, pendingExports = listOf(pending),
+                    )
+                    val phase = "scheduled-raw-ranges:"
+                    val prior = outcomes(phase).size
+                    val request = OneTimeWorkRequestBuilder<ScheduledProfileExportWorker>()
+                        .setInputData(workDataOf(
+                            ScheduledProfileExportWorker.INPUT_PROFILE_ID to profile.id,
+                            ScheduledProfileExportWorker.INPUT_RECOVERY_GENERATION to entry.recoveryGeneration,
+                        ))
+                        .build()
+                    val retried = withTimeout(45_000) {
+                        assertTrue(store.upsert(entry))
+                        work.enqueueUniqueWork(
+                            ScheduledProfileScheduler.exportWorkName(profile.id), ExistingWorkPolicy.KEEP, request,
+                        ).await()
+                        work.getWorkInfoByIdFlow(request.id).first {
+                            it != null && (it.state.isFinished ||
+                                (it.runAttemptCount > 0 && it.state == WorkInfo.State.ENQUEUED))
+                        }
+                    }
+                    assertEquals(WorkInfo.State.ENQUEUED, retried?.state)
+                    awaitMatchAfter(prior, phase)
+                    val failed = historyRows().single()
+                    assertEquals(listOf(dates.first(), dates.last()), failed.failedDateDetails.map { it.date })
+                    assertEquals(0, failed.successCount)
+                    assertEquals(dates, store.entry(profile.id)?.pendingExports?.single()?.ownerDates)
                 } finally {
                     withTimeout(10_000) {
                         scheduler.removeEntry(profile.id)

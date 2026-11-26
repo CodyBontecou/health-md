@@ -685,6 +685,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
             results += result
             if (result.wasCancelled) break
         }
+        ScheduledProfileRefreshShadow.observeRawRanges(applicationContext, dates, ranges, results)
         return aggregateRawSnapshotProviderResults(results, target)
     }
 

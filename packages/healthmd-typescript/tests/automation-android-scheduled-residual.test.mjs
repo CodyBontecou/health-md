@@ -29,6 +29,11 @@ assert.equal(createHash('sha256').update(dispositionFixture).digest('hex'), '284
 const { cases: dispositionCases } = JSON.parse(dispositionFixture);
 assert.equal(dispositionCases.length, 256);
 
+const rawRangeFixture = readFileSync(new URL('./fixtures/automation-android-scheduled-raw-ranges-native-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(rawRangeFixture).digest('hex'), 'cc4f7a92bc49dbf53bd2b6b5ddbf73fc80f98cfda3122230377f2d3a5677b03a');
+const { cases: rawRangeCases } = JSON.parse(rawRangeFixture);
+assert.equal(rawRangeCases.length, 80);
+
 function compare(request) {
   return JSON.parse(compareAutomationComposerDraft(JSON.stringify(request)));
 }
@@ -132,4 +137,21 @@ test('retry disposition requires explicit flags and a positive, bounded cap', ()
     assert.throws(() => compare(invalid));
   }
   assert.throws(() => compare(request.slice(0, -1)));
+});
+
+test('raw range plans preserve native gaps, order and the first cancelled range', () => {
+  for (const [name, request, expected] of rawRangeCases) {
+    assert.deepEqual(compare(request), expected, name);
+  }
+});
+
+test('raw range frames reject unbounded dates and excess provider outcomes', () => {
+  const route = 'android-scheduled-raw-ranges';
+  assert.deepEqual(compare([route, [20, 4, 3, 4, 25], [false, true]]), [[[3, 4], [20, 20], [25, 25]], 2]);
+  for (const request of [
+    [route, [3, 4], [false, true]], [route, Array(65).fill(1), []], [route, [1], [1]],
+    [route, [365241780472], []], [route, [-365243219163], []], [route, ['1'], []], [route, null, []],
+  ]) {
+    assert.throws(() => compare(request));
+  }
 });

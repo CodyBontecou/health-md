@@ -544,6 +544,44 @@ function compareAndroidRetryDisposition(request) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-android-raw-ranges.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.compareAndroidScheduledRawRanges = compareAndroidScheduledRawRanges;
+const maximumOwnerDates = 64;
+function isEpochDay(value) {
+    return typeof value === 'number' && Number.isInteger(value) && value >= -365243219162 && value <= 365241780471;
+}
+/** Compare the provider's contiguous range plan and the number of ranges reached. */
+function compareAndroidScheduledRawRanges(request) {
+    if (request.length !== 3)
+        return undefined;
+    const [, ownerDays, cancellationOutcomes] = request;
+    if (!Array.isArray(ownerDays) || ownerDays.length > maximumOwnerDates || !ownerDays.every(isEpochDay) ||
+        !Array.isArray(cancellationOutcomes) || cancellationOutcomes.length > maximumOwnerDates ||
+        !cancellationOutcomes.every(value => typeof value === 'boolean'))
+        return undefined;
+    const ranges = [];
+    for (const day of [...new Set(ownerDays)].sort((left, right) => left - right)) {
+        const previous = ranges[ranges.length - 1];
+        if (previous && day === previous[1] + 1)
+            previous[1] = day;
+        else
+            ranges.push([day, day]);
+    }
+    if (cancellationOutcomes.length > ranges.length)
+        return undefined;
+    const cancelled = cancellationOutcomes.indexOf(true);
+    return JSON.stringify([ranges, cancelled < 0 ? ranges.length : cancelled + 1]);
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-android-refresh-settlement.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -1045,6 +1083,7 @@ case "./automation-android-due.js": return modules["operations/internal/automati
 case "./automation-android-residual.js": return modules["operations/internal/automation-android-residual.js"];
 case "./automation-android-retry-checkpoint.js": return modules["operations/internal/automation-android-retry-checkpoint.js"];
 case "./automation-android-retry-disposition.js": return modules["operations/internal/automation-android-retry-disposition.js"];
+case "./automation-android-raw-ranges.js": return modules["operations/internal/automation-android-raw-ranges.js"];
 case "./automation-android-refresh-settlement.js": return modules["operations/internal/automation-android-refresh-settlement.js"];
 case "./automation-apple-due.js": return modules["operations/internal/automation-apple-due.js"];
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
@@ -1066,6 +1105,7 @@ const automation_android_due_js_1 = require("./automation-android-due.js");
 const automation_android_residual_js_1 = require("./automation-android-residual.js");
 const automation_android_retry_checkpoint_js_1 = require("./automation-android-retry-checkpoint.js");
 const automation_android_retry_disposition_js_1 = require("./automation-android-retry-disposition.js");
+const automation_android_raw_ranges_js_1 = require("./automation-android-raw-ranges.js");
 const automation_android_refresh_settlement_js_1 = require("./automation-android-refresh-settlement.js");
 const automation_apple_due_js_1 = require("./automation-apple-due.js");
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
@@ -1273,6 +1313,8 @@ function compareAutomationComposerDraft(request) {
         return (0, automation_android_retry_checkpoint_js_1.compareAndroidRetryCheckpoint)(decoded) ?? reject();
     if (decoded[0] === 'android-scheduled-retry-disposition')
         return (0, automation_android_retry_disposition_js_1.compareAndroidRetryDisposition)(decoded) ?? reject();
+    if (decoded[0] === 'android-scheduled-raw-ranges')
+        return (0, automation_android_raw_ranges_js_1.compareAndroidScheduledRawRanges)(decoded) ?? reject();
     if (decoded[0] === 'android-scheduled-refresh-settlement')
         return (0, automation_android_refresh_settlement_js_1.compareAndroidRefreshSettlement)(decoded) ?? reject();
     if (decoded[0] === 'refresh-occurrence')
