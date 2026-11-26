@@ -4005,6 +4005,27 @@ async fn direct_resume(
         Some(planner) => client.with_private_legacy_recovery(planner),
         None => client,
     };
+    #[cfg(all(
+        any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(
+                target_os = "macos",
+                target_arch = "x86_64",
+                healthmd_installed_direct_export_invocation_macos_x64_fixture
+            ),
+            all(
+                target_os = "linux",
+                target_env = "gnu",
+                any(target_arch = "aarch64", target_arch = "x86_64"),
+                healthmd_installed_direct_export_invocation_linux_fixture
+            ),
+        ),
+        feature = "private-direct-export-invocation-shadow",
+        healthmd_installed_direct_export_invocation_shadow
+    ))]
+    let client = installed_direct_export_invocation_shadow::prepare_v1_resume(
+        client, &record,
+    );
     if record.request.response_mode == ResponseMode::WriteFiles {
         if options.format == Some(ExtractionFormat::Jsonl) {
             return Err(usage_error(
@@ -4102,27 +4123,6 @@ async fn direct_resume(
                     .into(),
             });
         }
-        #[cfg(all(
-            any(
-                all(target_os = "macos", target_arch = "aarch64"),
-                all(
-                    target_os = "macos",
-                    target_arch = "x86_64",
-                    healthmd_installed_direct_export_invocation_macos_x64_fixture
-                ),
-                all(
-                    target_os = "linux",
-                    target_env = "gnu",
-                    any(target_arch = "aarch64", target_arch = "x86_64"),
-                    healthmd_installed_direct_export_invocation_linux_fixture
-                ),
-            ),
-            feature = "private-direct-export-invocation-shadow",
-            healthmd_installed_direct_export_invocation_shadow
-        ))]
-        let client = installed_direct_export_invocation_shadow::prepare_v1_cached_extraction(
-            client, &record,
-        );
         return extraction_output(
             &client,
             job_id,

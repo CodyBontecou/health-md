@@ -683,7 +683,10 @@ impl RawReceiver {
     /// Returns an error when the job/artifact/journal is missing, changed, or corrupt.
     pub fn artifact(&self, job_id: Uuid) -> Result<RawReceiveArtifact, ClientError> {
         let record = self.jobs.load(job_id)?;
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_retained_result_shadow::begin("raw", &record);
         let saved = record
             .response_artifact
@@ -698,7 +701,10 @@ impl RawReceiver {
             .join(job_id.to_string().to_lowercase())
             .join(&saved.relative_path);
         let inspected = inspect_file(&path);
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_retained_result_shadow::observe(
             "inspectArtifact",
             &inspected,
@@ -711,7 +717,10 @@ impl RawReceiver {
         let loaded = self
             .session_directory(job_id)
             .and_then(|directory| load_journal(&directory.join("journal.json")));
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_retained_result_shadow::observe(
             "readJournal",
             &loaded,
@@ -2202,7 +2211,7 @@ pub(crate) fn synthetic_retained_journal(path: &Path) -> Result<serde_json::Valu
     retained_journal_facts(&load_journal(path)?)
 }
 
-#[cfg(test)]
+#[cfg(any(test, all(unix, feature = "private-android-typescript")))]
 fn retained_journal_facts(journal: &RawJournal) -> Result<serde_json::Value, ClientError> {
     let mut value = serde_json::json!({
         "jobID":journal.request.job_id,

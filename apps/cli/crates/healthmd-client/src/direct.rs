@@ -37,7 +37,7 @@ use crate::{
     v2_receiver::{V2ArtifactReceipt, V2ArtifactReceiver},
 };
 
-#[cfg(test)]
+#[cfg(any(test, all(unix, feature = "private-android-typescript")))]
 pub(crate) fn retained_request_digest(request: &ExportRequest) -> String {
     use healthmd_protocol::{encoding::canonical_json, transfer::sha256_hex};
     // Wire encoding drops fractional seconds. Retained request equality includes them.
@@ -45,7 +45,7 @@ pub(crate) fn retained_request_digest(request: &ExportRequest) -> String {
     sha256_hex(&binding)
 }
 
-#[cfg(test)]
+#[cfg(any(test, all(unix, feature = "private-android-typescript")))]
 pub(crate) fn retained_job_projection(mode: &str, record: &JobRecord) -> serde_json::Value {
     use serde_json::json;
     let mut job = json!({
@@ -131,7 +131,10 @@ use v2_export_binding::{ExportBinding, LocalDestination};
 ))]
 mod v1_terminal_control_shadow;
 use v1_terminal_control::TerminalAction;
-#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+#[cfg(any(
+    all(unix, any(test, feature = "private-android-typescript")),
+    all(test, windows, target_arch = "x86_64")
+))]
 pub(crate) mod v1_retained_result_shadow;
 #[cfg(any(
     all(unix, any(test, feature = "private-android-typescript")),
@@ -438,6 +441,7 @@ pub struct PrivateV1ExportReports {
     pub terminal: Option<fn(bool)>,
     pub artifact: Option<fn(bool)>,
     pub extraction: Option<fn(bool)>,
+    pub retained: Option<fn(bool)>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -2079,6 +2083,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     return Err(ClientError::UnexpectedMessage);
                 }
                 let receiver = RawReceiver::new(self.layout.clone(), jobs);
+                #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+                let artifact = self
+                    .qualify_v1_receiver(
+                        |preview| preview.reports.retained,
+                        Instant::now() + timeout,
+                        || receiver.artifact(request.job_id.0),
+                        v1_retained_result_shadow::raw_comparison,
+                    )
+                    .await;
+                #[cfg(not(all(unix, any(test, feature = "private-android-typescript"))))]
                 let artifact = receiver.artifact(request.job_id.0);
                 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                 v1_retained_result_shadow::compare_raw(&artifact).await;
@@ -2223,8 +2237,18 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 {
                     return Err(ClientError::UnexpectedMessage);
                 }
-                let receipt =
-                    FileReceiver::new(self.layout.clone(), jobs).receipt(request.job_id.0);
+                let receiver = FileReceiver::new(self.layout.clone(), jobs);
+                #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+                let receipt = self
+                    .qualify_v1_receiver(
+                        |preview| preview.reports.retained,
+                        Instant::now() + timeout,
+                        || receiver.receipt(request.job_id.0),
+                        v1_retained_result_shadow::file_comparison,
+                    )
+                    .await;
+                #[cfg(not(all(unix, any(test, feature = "private-android-typescript"))))]
+                let receipt = receiver.receipt(request.job_id.0);
                 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                 v1_retained_result_shadow::compare_file(&receipt).await;
                 return Ok(FileExportResult {

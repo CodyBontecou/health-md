@@ -296,6 +296,7 @@ impl ExportComparison {
                     artifact: artifact
                         .then_some(|matched| report_v1_selection("final artifact", matched)),
                     extraction: extraction.then_some(report_v1_extraction),
+                    retained: None,
                 },
             );
         }
@@ -387,20 +388,28 @@ fn report_v1_extraction(matched: bool) {
 
 #[cfg(unix)]
 #[allow(unexpected_cfgs)]
-pub(super) fn prepare_v1_cached_extraction(
+pub(super) fn prepare_v1_resume(
     client: DirectClient,
     record: &healthmd_client::job::JobRecord,
 ) -> DirectClient {
     use healthmd_client::job::JobState;
     use healthmd_protocol::{models::ResponseMode, wire::RawProfile};
 
-    if !cfg!(healthmd_installed_direct_v1_extraction)
-        || record.state != JobState::Completed
+    let completed = record.state == JobState::Completed && record.response_artifact.is_some();
+    let extraction = cfg!(healthmd_installed_direct_v1_extraction)
+        && completed
+        && record.request.response_mode == ResponseMode::RawJson
+        && record.request.raw_profile == Some(RawProfile::HealthDataProjection)
+        && record.request.canonical_selection.is_some();
+    let artifact = cfg!(healthmd_installed_direct_v1_resume_artifact);
+    let retained = artifact && completed;
+    let reconnect = artifact
+        && matches!(
+            record.state,
+            JobState::Paused | JobState::AwaitingPeerAcknowledgement
+        );
+    if !(extraction || retained || reconnect)
         || record.request.protocol_version != 1
-        || record.request.response_mode != ResponseMode::RawJson
-        || record.request.raw_profile != Some(RawProfile::HealthDataProjection)
-        || record.request.canonical_selection.is_none()
-        || record.response_artifact.is_none()
         || record.peer_binding.as_ref().is_none_or(|binding| {
             Uuid::parse_str(QUALIFICATION_IOS_SOURCE).ok() != Some(binding.source_installation_id.0)
         })
@@ -433,7 +442,15 @@ pub(super) fn prepare_v1_cached_extraction(
         return client.with_private_v1_export(
             runner,
             PrivateV1ExportReports {
-                extraction: Some(report_v1_extraction),
+                extraction: extraction.then_some(report_v1_extraction),
+                retained: retained
+                    .then_some(|matched| report_v1_selection("retained artifact", matched)),
+                finalization: reconnect
+                    .then_some(|matched| report_v1_selection("finalization", matched)),
+                artifact: reconnect
+                    .then_some(|matched| report_v1_selection("final artifact", matched)),
+                terminal: reconnect
+                    .then_some(|matched| report_v1_selection("terminal control", matched)),
                 ..PrivateV1ExportReports::default()
             },
         );

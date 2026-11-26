@@ -1383,7 +1383,10 @@ impl FileReceiver {
     /// Returns an error when the job/receipt is absent, malformed, changed, or inaccessible.
     pub fn receipt(&self, job_id: Uuid) -> Result<FileExportReceipt, ClientError> {
         let record = self.jobs.load(job_id)?;
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_retained_result_shadow::begin("file", &record);
         let artifact = record
             .response_artifact
@@ -1395,7 +1398,10 @@ impl FileReceiver {
             .join(job_id.to_string().to_lowercase())
             .join(&artifact.relative_path);
         let inspected = inspect_file(&path);
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_retained_result_shadow::observe(
             "inspectArtifact",
             &inspected,
@@ -1413,7 +1419,10 @@ impl FileReceiver {
         .and_then(|data| {
             serde_json::from_slice(&data).map_err(|_| invalid("file receipt is malformed"))
         });
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_retained_result_shadow::observe(
             "readReceipt",
             &decoded,
@@ -1425,7 +1434,10 @@ impl FileReceiver {
             validate_persisted_limits(&journal)?;
             Ok(journal)
         })();
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_retained_result_shadow::observe(
             "readJournal",
             &loaded,
@@ -1450,7 +1462,10 @@ impl FileReceiver {
                 .ok_or_else(|| invalid("receipt directory is missing"))?
                 .join("file-history-receipt.json");
             let inspected = inspect_file(&private);
-            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            #[cfg(any(
+                all(unix, any(test, feature = "private-android-typescript")),
+                all(test, windows, target_arch = "x86_64")
+            ))]
             crate::direct::v1_retained_result_shadow::observe(
                 "inspectSidecar",
                 &inspected,
@@ -2971,7 +2986,7 @@ pub(crate) fn synthetic_retained_journal(path: &Path) -> Result<serde_json::Valu
     retained_journal_facts(&journal)
 }
 
-#[cfg(test)]
+#[cfg(any(test, all(unix, feature = "private-android-typescript")))]
 fn retained_journal_facts(journal: &FileJournal) -> Result<serde_json::Value, ClientError> {
     let mut result = serde_json::json!({
         "jobID":journal.request.job_id,"requestSHA256":crate::direct::retained_request_digest(&journal.request),
@@ -2987,7 +3002,7 @@ fn retained_journal_facts(journal: &FileJournal) -> Result<serde_json::Value, Cl
     Ok(result)
 }
 
-#[cfg(test)]
+#[cfg(any(test, all(unix, feature = "private-android-typescript")))]
 pub(crate) fn retained_receipt_facts(
     receipt: &FileReceiptPayload,
 ) -> Result<serde_json::Value, ClientError> {
@@ -3006,7 +3021,7 @@ pub(crate) fn retained_receipt_facts(
     Ok(result)
 }
 
-#[cfg(test)]
+#[cfg(any(test, all(unix, feature = "private-android-typescript")))]
 fn retained_sidecar_projection(sidecar: &HistoryFileSidecar) -> serde_json::Value {
     serde_json::json!({
         "pathTag":sha256_hex(sidecar.relative_path.as_bytes()),
