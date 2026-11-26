@@ -149,17 +149,37 @@ impl RawSnapshotBinding {
 }
 
 #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
-pub(crate) struct RawSnapshotWitness {
-    pub(crate) binding: RawSnapshotBinding,
+pub(crate) struct RawSnapshotCopySource {
     storage_root: PathBuf,
     directory: PathBuf,
-    partitions: Vec<(PathBuf, v2::TransferPartition)>,
+    segments: Vec<RawSnapshotSegment>,
     byte_count: u64,
     sha256: String,
 }
 
 #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
-impl RawSnapshotWitness {
+impl RawSnapshotCopySource {
+    pub(crate) fn published(
+        storage_root: PathBuf,
+        path: PathBuf,
+        byte_count: u64,
+        sha256: String,
+    ) -> Option<Self> {
+        let directory = path.parent()?.to_owned();
+        Some(Self {
+            storage_root,
+            directory,
+            segments: vec![RawSnapshotSegment {
+                path,
+                offset: 0,
+                byte_count,
+                sha256: sha256.clone(),
+            }],
+            byte_count,
+            sha256,
+        })
+    }
+
     /// Use an ordinary quota lease for the optional copy, preserving the materialization
     /// budget reserved for native publication.
     pub(crate) fn copy_to_reserved_file(
@@ -168,18 +188,30 @@ impl RawSnapshotWitness {
         reservation_bytes: u64,
         cancellation: &tokio_util::sync::CancellationToken,
     ) -> Option<(File, StorageReservation)> {
+        self.copy_while(reservation_bytes, |_| Self::active(deadline, cancellation))
+    }
+
+    fn active(
+        deadline: std::time::Instant,
+        cancellation: &tokio_util::sync::CancellationToken,
+    ) -> Option<()> {
+        (!cancellation.is_cancelled()).then_some(())?;
+        ensure_deadline(Some(deadline)).ok()
+    }
+
+    fn copy_while(
+        &self,
+        reservation_bytes: u64,
+        mut active: impl FnMut(u64) -> Option<()>,
+    ) -> Option<(File, StorageReservation)> {
         use cap_fs_ext::{FollowSymlinks, OpenOptionsFollowExt as _};
         use cap_std::fs::{Dir, OpenOptions};
         use std::{io::Seek as _, os::unix::fs::MetadataExt as _};
 
-        let active = || {
-            (!cancellation.is_cancelled()).then_some(())?;
-            ensure_deadline(Some(deadline)).ok()
-        };
-        active()?;
+        active(0)?;
         let lease =
             reserve_private_storage(&self.storage_root, &self.directory, reservation_bytes).ok()?;
-        active()?;
+        active(0)?;
         let directory =
             Dir::open_ambient_dir(&self.directory, cap_std::ambient_authority()).ok()?;
         let mut output = tempfile::tempfile_in(&self.directory).ok()?;
@@ -188,40 +220,36 @@ impl RawSnapshotWitness {
         let mut buffer = vec![0; 65_536];
         let mut digest = Sha256::new();
         let mut total = 0_u64;
-        for (path, partition) in &self.partitions {
-            let name = path.file_name()?;
-            if total != partition.artifact_offset
-                || !directory.symlink_metadata(name).ok()?.is_file()
-            {
+        for segment in &self.segments {
+            let name = segment.path.file_name()?;
+            if total != segment.offset || !directory.symlink_metadata(name).ok()?.is_file() {
                 return None;
             }
             let file = directory.open_with(name, &options).ok()?.into_std();
             let metadata = file.metadata().ok()?;
-            if !metadata.is_file()
-                || metadata.nlink() != 1
-                || metadata.len() != partition.byte_count
+            if !metadata.is_file() || metadata.nlink() != 1 || metadata.len() != segment.byte_count
             {
                 return None;
             }
-            let mut input = file.take(partition.byte_count + 1);
+            let mut input = file.take(segment.byte_count + 1);
             let mut partition_digest = Sha256::new();
             let mut partition_bytes = 0_u64;
             loop {
-                active()?;
+                active(total + partition_bytes)?;
                 let count = input.read(&mut buffer).ok()?;
                 if count == 0 {
                     break;
                 }
                 partition_bytes += count as u64;
-                if partition_bytes > partition.byte_count {
+                if partition_bytes > segment.byte_count {
                     return None;
                 }
                 output.write_all(&buffer[..count]).ok()?;
                 partition_digest.update(&buffer[..count]);
                 digest.update(&buffer[..count]);
             }
-            if partition_bytes != partition.byte_count
-                || encode_hex(&partition_digest.finalize()) != partition.sha256
+            if partition_bytes != segment.byte_count
+                || encode_hex(&partition_digest.finalize()) != segment.sha256
             {
                 return None;
             }
@@ -230,10 +258,18 @@ impl RawSnapshotWitness {
         if total != self.byte_count || encode_hex(&digest.finalize()) != self.sha256 {
             return None;
         }
-        active()?;
+        active(total)?;
         output.rewind().ok()?;
         Some((output, lease))
     }
+}
+
+#[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+struct RawSnapshotSegment {
+    path: PathBuf,
+    offset: u64,
+    byte_count: u64,
+    sha256: String,
 }
 
 pub struct V2ArtifactReceiver {
@@ -827,10 +863,10 @@ impl V2ArtifactReceiver {
     }
 
     #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
-    pub(crate) fn raw_snapshot_comparison_binding(
+    pub(crate) fn raw_snapshot_after_confirmation(
         &self,
         receipt: &V2ArtifactReceipt,
-    ) -> Option<RawSnapshotBinding> {
+    ) -> Option<(RawSnapshotBinding, RawSnapshotCopySource)> {
         let journal = self.journal.as_ref()?;
         if journal.manifests.len() != 1 {
             return None;
@@ -839,7 +875,15 @@ impl V2ArtifactReceiver {
         if manifest.sha256 != receipt.sha256 || manifest.byte_count != receipt.byte_count {
             return None;
         }
-        RawSnapshotBinding::from_admission(&journal.request, &journal.accepted, manifest)
+        let binding =
+            RawSnapshotBinding::from_admission(&journal.request, &journal.accepted, manifest)?;
+        let copy = RawSnapshotCopySource::published(
+            self.layout.root.clone(),
+            receipt.path.clone(),
+            receipt.byte_count,
+            receipt.sha256.clone(),
+        )?;
+        Some((binding, copy))
     }
 
     /// Admit the pinned synthetic snapshot from the durable journal before publication.
@@ -849,7 +893,7 @@ impl V2ArtifactReceiver {
         finalize: &TransferFinalize,
         filename: &str,
         matches_manifest: impl FnOnce(&ArtifactManifest) -> bool,
-    ) -> Option<RawSnapshotWitness> {
+    ) -> Option<(RawSnapshotBinding, RawSnapshotCopySource)> {
         let journal = self.journal.as_ref()?;
         if journal.manifests.len() != 1 {
             return None;
@@ -881,23 +925,30 @@ impl V2ArtifactReceiver {
             .layout
             .v2_artifact_spools_dir()
             .join(journal.request.job_id.to_string());
-        let partitions = journal
+        let segments = journal
             .committed_partitions
             .iter()
             .map(|partition| {
                 let path =
                     partition_path(&self.layout, journal.request.job_id, partition.index).ok()?;
-                Some((path, partition.clone()))
+                Some(RawSnapshotSegment {
+                    path,
+                    offset: partition.artifact_offset,
+                    byte_count: partition.byte_count,
+                    sha256: partition.sha256.clone(),
+                })
             })
             .collect::<Option<Vec<_>>>()?;
-        Some(RawSnapshotWitness {
+        Some((
             binding,
-            storage_root: self.layout.root.clone(),
-            directory,
-            partitions,
-            byte_count: manifest.byte_count,
-            sha256: manifest.sha256.clone(),
-        })
+            RawSnapshotCopySource {
+                storage_root: self.layout.root.clone(),
+                directory,
+                segments,
+                byte_count: manifest.byte_count,
+                sha256: manifest.sha256.clone(),
+            },
+        ))
     }
 
     fn finalize_raw_snapshot(
@@ -2711,6 +2762,86 @@ mod tests {
 
     use super::*;
     use crate::v2_job::V2JobRecord;
+
+    #[cfg(unix)]
+    #[test]
+    fn synthetic_raw_copy_interruption_releases_lease_and_preserves_two_segments() {
+        use std::time::{Duration as StdDuration, Instant};
+        use tokio_util::sync::CancellationToken;
+
+        let temporary = TempDir::new().unwrap();
+        let layout = StorageLayout {
+            root: temporary.path().join("data"),
+        };
+        let _jobs = V2JobStore::new(layout.clone()).unwrap();
+        let directory = layout
+            .v2_artifact_spools_dir()
+            .join(Uuid::new_v4().to_string());
+        fs::create_dir(&directory).unwrap();
+        let first = vec![0x41_u8; 70_000];
+        let second = vec![0x42_u8; 70_000];
+        let expected = [first.as_slice(), second.as_slice()].concat();
+        let source = RawSnapshotCopySource {
+            storage_root: layout.root.clone(),
+            directory: directory.clone(),
+            segments: [first.as_slice(), second.as_slice()]
+                .into_iter()
+                .enumerate()
+                .map(|(index, bytes)| {
+                    let path = directory.join(format!("partition-{index:08}.bin"));
+                    fs::write(&path, bytes).unwrap();
+                    RawSnapshotSegment {
+                        path,
+                        offset: (index * 70_000) as u64,
+                        byte_count: bytes.len() as u64,
+                        sha256: sha256_hex(bytes),
+                    }
+                })
+                .collect(),
+            byte_count: expected.len() as u64,
+            sha256: sha256_hex(&expected),
+        };
+        let reservations = layout.root.join(".storage-reservations");
+        let assert_clean = || {
+            assert_eq!(fs::read_dir(&reservations).unwrap().count(), 0);
+            assert_eq!(fs::read_dir(&directory).unwrap().count(), 2);
+            assert_eq!(fs::read(&source.segments[0].path).unwrap(), first);
+            assert_eq!(fs::read(&source.segments[1].path).unwrap(), second);
+        };
+        for cancel in [true, false] {
+            let token = CancellationToken::new();
+            let mut deadline = Instant::now() + StdDuration::from_secs(5);
+            let mut copied_at_interrupt = None;
+            let result = source.copy_while(source.byte_count, |copied| {
+                if copied > 0 {
+                    assert_eq!(fs::read_dir(&reservations).unwrap().count(), 1);
+                    copied_at_interrupt = Some(copied);
+                    if cancel {
+                        token.cancel();
+                    } else {
+                        deadline = Instant::now();
+                    }
+                }
+                RawSnapshotCopySource::active(deadline, &token)
+            });
+            assert!(result.is_none());
+            assert_eq!(copied_at_interrupt, Some(65_536));
+            assert_clean();
+        }
+        let (mut copy, lease) = source
+            .copy_to_reserved_file(
+                Instant::now() + StdDuration::from_secs(5),
+                source.byte_count,
+                &CancellationToken::new(),
+            )
+            .unwrap();
+        let mut actual = Vec::new();
+        copy.read_to_end(&mut actual).unwrap();
+        assert_eq!(actual, expected);
+        assert_eq!(fs::read_dir(&reservations).unwrap().count(), 1);
+        drop((copy, lease));
+        assert_clean();
+    }
 
     #[test]
     #[allow(clippy::too_many_lines)]

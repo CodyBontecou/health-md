@@ -1,11 +1,8 @@
 //! Read-only comparison for sealed synthetic Android resume fixtures.
 
-use std::{os::unix::fs::MetadataExt as _, time::Duration};
+use std::time::Duration;
 
-use cap_fs_ext::{FollowSymlinks, OpenOptionsFollowExt as _};
-use cap_std::fs::{Dir, OpenOptions};
 use healthmd_protocol::v2::{self, RawSnapshotFormat};
-use sha2::{Digest as _, Sha256};
 use tokio::{sync::mpsc, time::Instant};
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
@@ -13,7 +10,10 @@ use uuid::Uuid;
 use super::{
     AndroidTransferReceiver, PrivateAndroidRunner, V2ArtifactReceipt, until_preview_deadline,
 };
-use crate::direct::android_transfer::CANCELLATION_POLL_INTERVAL;
+use crate::{
+    direct::android_transfer::CANCELLATION_POLL_INTERVAL, limits::StorageReservation,
+    v2_receiver::RawSnapshotCopySource,
+};
 
 const SOURCE: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abced);
 const JOB: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcee);
@@ -156,7 +156,7 @@ impl PrivateAndroidRunner {
         } else {
             "COMPLETE"
         };
-        let Some(witness) =
+        let Some((binding, copy)) =
             receiver.raw_snapshot_before_publication(finalize, pin.filename, |manifest| {
                 manifest.provider_id.as_deref() == Some("health_connect")
                     && manifest.sha256 == pin.sha256
@@ -167,46 +167,18 @@ impl PrivateAndroidRunner {
         else {
             return;
         };
-        let reservation_bytes = pin.byte_count;
-        #[cfg(test)]
-        let reservation_bytes = if self.deny_raw_snapshot_comparison_storage {
-            crate::limits::MAXIMUM_RETAINED_STORAGE_BYTES + 1
-        } else {
-            reservation_bytes
-        };
+        let reservation_bytes = self.raw_comparison_reservation_bytes(pin.byte_count);
         let cancellation = CancellationToken::new();
         let _cancel_on_drop = cancellation.clone().drop_guard();
         let compare = async {
-            let copy_cancellation = cancellation.clone();
-            let mut copy = tokio::task::spawn_blocking(move || {
-                let snapshot = witness.copy_to_reserved_file(
-                    deadline.into_std(),
-                    reservation_bytes,
-                    &copy_cancellation,
-                )?;
-                Some((witness, snapshot))
-            });
-            let copied = until_preview_deadline(deadline, &cancellation, async {
-                (&mut copy)
-                    .await
-                    .map_err(|_| crate::ClientError::UnexpectedMessage)
-            })
-            .await;
-            let (witness, (snapshot, _lease)) = match copied {
-                Ok(copied) => copied?,
-                Err(_) => {
-                    cancellation.cancel();
-                    copy.abort();
-                    let _ = tokio::time::timeout(Duration::from_secs(1), copy).await;
-                    return None;
-                }
-            };
+            let (snapshot, _lease) =
+                copy_snapshot(copy, reservation_bytes, deadline, &cancellation).await?;
             self.compare_raw_snapshot_stream(
                 tokio::fs::File::from_std(snapshot),
                 pin.byte_count,
                 format,
                 pin.sha256,
-                Some(&witness.binding),
+                Some(&binding),
                 deadline,
                 &cancellation,
             )
@@ -239,11 +211,11 @@ impl PrivateAndroidRunner {
         let Ok(permit) = observer.clone().try_reserve_owned() else {
             return;
         };
-        let Some(binding) = receiver.raw_snapshot_comparison_binding(receipt) else {
+        let Some((binding, copy)) = receiver.raw_snapshot_after_confirmation(receipt) else {
             permit.send(SyntheticRawSnapshotComparison::Unavailable);
             return;
         };
-        let path = receipt.path.clone();
+        let reservation_bytes = self.raw_comparison_reservation_bytes(pin.byte_count);
         let preview = Self {
             installation: self.installation.clone(),
             raw_snapshot_comparison: None,
@@ -266,13 +238,10 @@ impl PrivateAndroidRunner {
                     15
                 };
                 let deadline = Instant::now() + Duration::from_secs(seconds);
-                let snapshot = tokio::time::timeout_at(
-                    deadline,
-                    tokio::task::spawn_blocking(move || approved_fixture_copy(&path, &pin)),
-                )
-                .await
-                .ok()?
-                .ok()??;
+                let cancellation = CancellationToken::new();
+                let _cancel_on_drop = cancellation.clone().drop_guard();
+                let (snapshot, _lease) =
+                    copy_snapshot(copy, reservation_bytes, deadline, &cancellation).await?;
                 preview
                     .compare_synthetic_raw_snapshot_stream(
                         tokio::fs::File::from_std(snapshot),
@@ -291,6 +260,13 @@ impl PrivateAndroidRunner {
                 expected_logical_sha256,
             ));
         });
+    }
+    fn raw_comparison_reservation_bytes(&self, byte_count: u64) -> u64 {
+        #[cfg(test)]
+        if self.deny_raw_snapshot_comparison_storage {
+            return crate::limits::MAXIMUM_RETAINED_STORAGE_BYTES + 1;
+        }
+        byte_count
     }
 }
 
@@ -356,43 +332,31 @@ fn synthetic_receipt_pin(
     .then_some((format, pin))
 }
 
-fn approved_fixture_copy(path: &std::path::Path, pin: &SnapshotPin) -> Option<std::fs::File> {
-    use std::io::{Read as _, Seek as _, Write as _};
-
-    let parent = path.parent()?;
-    let directory = Dir::open_ambient_dir(parent, cap_std::ambient_authority()).ok()?;
-    let name = path.file_name()?;
-    if !directory.symlink_metadata(name).ok()?.is_file() {
-        return None;
-    }
-    let mut options = OpenOptions::new();
-    options.read(true).follow(FollowSymlinks::No);
-    let file = directory.open_with(name, &options).ok()?.into_std();
-    let metadata = file.metadata().ok()?;
-    if !metadata.is_file() || metadata.nlink() != 1 || metadata.len() != pin.byte_count {
-        return None;
-    }
-    // Feed Node from the same anonymous copy we hash. The durable receipt path can
-    // change after observation begins, so never reopen it for the comparison.
-    let mut snapshot = tempfile::tempfile_in(parent).ok()?;
-    let mut input = file.take(pin.byte_count + 1);
-    let mut buffer = vec![0; 65_536];
-    let mut digest = Sha256::new();
-    let mut count = 0;
-    loop {
-        let read = input.read(&mut buffer).ok()?;
-        if read == 0 {
-            break;
+async fn copy_snapshot(
+    source: RawSnapshotCopySource,
+    reservation_bytes: u64,
+    deadline: Instant,
+    cancellation: &CancellationToken,
+) -> Option<(std::fs::File, StorageReservation)> {
+    let copy_cancellation = cancellation.clone();
+    let mut copy = tokio::task::spawn_blocking(move || {
+        source.copy_to_reserved_file(deadline.into_std(), reservation_bytes, &copy_cancellation)
+    });
+    match until_preview_deadline(deadline, cancellation, async {
+        (&mut copy)
+            .await
+            .map_err(|_| crate::ClientError::UnexpectedMessage)
+    })
+    .await
+    {
+        Ok(copied) => copied,
+        Err(_) => {
+            cancellation.cancel();
+            copy.abort();
+            let _ = tokio::time::timeout(Duration::from_secs(1), copy).await;
+            None
         }
-        count += read as u64;
-        snapshot.write_all(&buffer[..read]).ok()?;
-        digest.update(&buffer[..read]);
     }
-    if count != pin.byte_count || format!("{:x}", digest.finalize()) != pin.sha256 {
-        return None;
-    }
-    snapshot.rewind().ok()?;
-    Some(snapshot)
 }
 
 #[cfg(test)]
@@ -471,10 +435,24 @@ mod tests {
             RawSnapshotFormat::Ndjson => RawSnapshotFormat::Json,
         };
         assert!(synthetic_receipt_pin(&other_format, &receipt).is_none());
-        let mut copy = approved_fixture_copy(&path, &pin).unwrap();
+        let copy = || {
+            RawSnapshotCopySource::published(
+                temporary.path().to_owned(),
+                path.clone(),
+                pin.byte_count,
+                pin.sha256.into(),
+            )
+            .unwrap()
+            .copy_to_reserved_file(
+                std::time::Instant::now() + Duration::from_secs(5),
+                pin.byte_count,
+                &CancellationToken::new(),
+            )
+        };
+        let (mut held, _lease) = copy().unwrap();
         fs::write(&path, []).unwrap();
         let mut copied = Vec::new();
-        std::io::Read::read_to_end(&mut copy, &mut copied).unwrap();
+        std::io::Read::read_to_end(&mut held, &mut copied).unwrap();
         assert_eq!(copied, fixture.snapshot);
         fs::write(&path, &fixture.snapshot).unwrap();
         let mut wrong = fixture.request.clone();
@@ -500,12 +478,12 @@ mod tests {
 
         let alias = temporary.path().join("alias");
         fs::hard_link(&path, &alias).unwrap();
-        assert!(approved_fixture_copy(&path, &pin).is_none());
+        assert!(copy().is_none());
         fs::remove_file(&path).unwrap();
         symlink(&alias, &path).unwrap();
-        assert!(approved_fixture_copy(&path, &pin).is_none());
+        assert!(copy().is_none());
         fs::remove_file(&path).unwrap();
         fs::write(&path, vec![0; fixture.snapshot.len()]).unwrap();
-        assert!(approved_fixture_copy(&path, &pin).is_none());
+        assert!(copy().is_none());
     }
 }

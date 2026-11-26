@@ -3147,6 +3147,8 @@ enum RawResumeObservation {
     Confirmed,
     ConfirmedSaturated,
     #[cfg(unix)]
+    ConfirmedStorageDenied,
+    #[cfg(unix)]
     BeforePublication,
     #[cfg(unix)]
     BeforePublicationSaturated,
@@ -3297,6 +3299,18 @@ async fn synthetic_private_raw_resume_partial_ndjson_preserves_the_native_partia
         v2::RawSnapshotFormat::Ndjson,
         RawResumeFixture::Partial,
         RawResumeObservation::Confirmed,
+    )
+    .await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
+async fn synthetic_private_raw_resume_confirmed_quota_denial_preserves_partial_receipt() {
+    check_synthetic_private_raw_resume(
+        v2::RawSnapshotFormat::Ndjson,
+        RawResumeFixture::Partial,
+        RawResumeObservation::ConfirmedStorageDenied,
     )
     .await;
 }
@@ -3716,6 +3730,7 @@ async fn check_synthetic_private_raw_resume(
         let storage_denied = matches!(
             observation,
             RawResumeObservation::BeforePublicationStorageDenied
+                | RawResumeObservation::ConfirmedStorageDenied
         );
         let (reaped, reaping) = tokio::sync::mpsc::channel(1);
         let stalled = matches!(
@@ -3743,9 +3758,8 @@ async fn check_synthetic_private_raw_resume(
         if saturated {
             sender.try_send(expected).unwrap();
         }
-        let transfer = if before_publication {
+        let mut transfer = if before_publication {
             let mut transfer = transfer.with_synthetic_raw_prepublication_comparison(sender);
-            transfer.deny_raw_snapshot_comparison_storage = storage_denied;
             transfer.raw_comparison_events = stalled
                 .as_ref()
                 .map(|events| (Arc::clone(&events.ready), reaped));
@@ -3753,6 +3767,7 @@ async fn check_synthetic_private_raw_resume(
         } else {
             transfer.with_synthetic_raw_snapshot_comparison(sender)
         };
+        transfer.deny_raw_snapshot_comparison_storage = storage_denied;
         (
             transfer,
             RawResumeComparison {
@@ -4336,6 +4351,12 @@ async fn check_interrupted_android_raw_job(
             .await
             .unwrap(),
             Some(comparison.expected)
+        );
+        assert_eq!(
+            fs::read_dir(client.layout.root.join(".storage-reservations"))
+                .unwrap()
+                .count(),
+            0
         );
         if comparison.expected == super::SyntheticRawSnapshotComparison::Unavailable {
             assert_eq!(

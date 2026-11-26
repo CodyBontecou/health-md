@@ -59,11 +59,14 @@ impl<'a> AndroidTransferReceiver<'a> {
     }
 
     #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
-    pub(super) fn raw_snapshot_comparison_binding(
+    pub(super) fn raw_snapshot_after_confirmation(
         &self,
         receipt: &V2ArtifactReceipt,
-    ) -> Option<crate::v2_receiver::RawSnapshotBinding> {
-        self.receiver.raw_snapshot_comparison_binding(receipt)
+    ) -> Option<(
+        crate::v2_receiver::RawSnapshotBinding,
+        crate::v2_receiver::RawSnapshotCopySource,
+    )> {
+        self.receiver.raw_snapshot_after_confirmation(receipt)
     }
 
     #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
@@ -72,7 +75,10 @@ impl<'a> AndroidTransferReceiver<'a> {
         finalize: &v2::TransferFinalize,
         filename: &str,
         matches_manifest: impl FnOnce(&v2::ArtifactManifest) -> bool,
-    ) -> Option<crate::v2_receiver::RawSnapshotWitness> {
+    ) -> Option<(
+        crate::v2_receiver::RawSnapshotBinding,
+        crate::v2_receiver::RawSnapshotCopySource,
+    )> {
         if self.final_acknowledged
             || self.cancellation_sent
             || self.pending_cancellation().is_some()
