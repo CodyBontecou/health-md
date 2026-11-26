@@ -122,6 +122,14 @@ async function run() {
       await writeFrame({ receipt: renderAndroidGeneratedFileReceipt(initial.generatedFileReceipt) });
       return;
     }
+    if (Object.hasOwn(initial, 'generatedScopedFrontmatter')) {
+      const { renderScopedNoteFrontmatter } = await import('../../render/scoped-note-frontmatter.js');
+      const rendered = renderScopedNoteFrontmatter(initial.generatedScopedFrontmatter);
+      const stageBytes = Buffer.byteLength(rendered, 'utf8');
+      if (stageBytes > 8 * 1024 ** 2) throw Error('scoped note exceeds merge limit');
+      await writeFrame({ stageBytes, stageSha256: createHash('sha256').update(rendered).digest('hex') });
+      return;
+    }
     if (Object.hasOwn(initial, 'generatedFileStage')) {
       const { writeAndroidGeneratedFileStage } = await import('../../operations/android-generated-file-stage.js');
       async function* chunks() {

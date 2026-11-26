@@ -79,6 +79,48 @@ test('private desktop runner fails closed on a malformed cancellation reply', ()
     ['send', 'cancellationRequested']);
 });
 
+test('private scoped frontmatter accepts only the native output shape and emits a digest', () => {
+  const invalid = [
+    null,
+    { kind: 'plain', existing: '\ud800', generated: '---\n---\n' },
+    { kind: 'plain', existing: '', generated: '---\n---\n', injectSections: true },
+    {
+      kind: 'splice', opening: '---\n', closing: '---\n', suffix: '',
+      lineEnding: '\n', existing: [], incoming: [{ key: 1, lines: ['crossed\nline'] }],
+    },
+  ];
+  for (const generatedScopedFrontmatter of invalid) {
+    const result = run([probe, { version: 1, generatedScopedFrontmatter }].map(line).join(''));
+    assert.equal(result.status, 2);
+    assert.equal(result.stderr, failure);
+    assert.equal(result.stdout.trimEnd().split('\n').length, 1);
+  }
+  const generatedScopedFrontmatter = { kind: 'plain', existing: 'Keep.', generated: '---\nsteps: 42\n---\n' };
+  const expected = '---\nsteps: 42\n---\n\nKeep.';
+  const result = run([probe, { version: 1, generatedScopedFrontmatter }].map(line).join(''));
+  assert.equal(result.status, 0);
+  assert.equal(result.stderr, '');
+  assert.deepEqual(result.stdout.trimEnd().split('\n').slice(1).map(JSON.parse), [
+    { stageBytes: Buffer.byteLength(expected), stageSha256: createHash('sha256').update(expected).digest('hex') },
+  ]);
+});
+
+const scopedOracle = process.env.HEALTHMD_SCOPED_FRONTMATTER_ORACLE;
+test('packed scoped frontmatter matches synthetic native profiles and personal-note preimages',
+  { skip: !scopedOracle }, () => {
+    const cases = JSON.parse(readFileSync(scopedOracle, 'utf8'));
+    assert.equal(cases.length, 35);
+    assert.equal(new Set(cases.map(entry => entry.id)).size, cases.length);
+    for (const { id, request: generatedScopedFrontmatter, expected } of cases) {
+      const result = run([probe, { version: 1, generatedScopedFrontmatter }].map(line).join(''));
+      assert.equal(result.status, 0, id);
+      assert.equal(result.stderr, '', id);
+      assert.deepEqual(result.stdout.trimEnd().split('\n').slice(1).map(JSON.parse), [
+        { stageBytes: Buffer.byteLength(expected), stageSha256: createHash('sha256').update(expected).digest('hex') },
+      ], id);
+    }
+  });
+
 test('private desktop runner verifies exact native files through bounded stdin only', () => {
   for (const format of ['JSON', 'NDJSON']) {
     const fixture = readFileSync(new URL(`./fixtures/android-raw-snapshot-v1-integrity/populated.${format.toLowerCase()}`,

@@ -600,6 +600,154 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    #[ignore = "emits a synthetic native oracle for the private TypeScript frontend"]
+    fn emit_scoped_note_frontmatter_oracle() {
+        use std::{fs::OpenOptions, io::Write as _};
+
+        let mut cases = Vec::new();
+        let date = "2026-03-08";
+        let clock = "America/New_York";
+        for profile in [
+            SemanticProfile::AppleHealthDataV8,
+            SemanticProfile::AppleHealthDataV11,
+            SemanticProfile::AndroidFrozenV4,
+            SemanticProfile::AndroidAnalyticalV5,
+            SemanticProfile::AndroidSleepV6,
+        ] {
+            let patch = match profile {
+                SemanticProfile::AndroidFrozenV4 | SemanticProfile::AndroidAnalyticalV5 => {
+                    let mut record = json!({"date": date, "type": "health-data"});
+                    if profile == SemanticProfile::AndroidAnalyticalV5 {
+                        record["schemaVersion"] = 5.into();
+                        record["schemaProfile"] = "android-analytical-v5".into();
+                    }
+                    prepare_scoped_android_night_note(
+                        profile,
+                        &record.to_string(),
+                        clock,
+                        "---\nsteps: 42\n---\n",
+                        "",
+                        &["steps".into()],
+                        false,
+                    )
+                    .unwrap()
+                }
+                _ => patch(profile)
+                    .split("## Activity")
+                    .next()
+                    .unwrap()
+                    .to_owned(),
+            };
+            let patch = patch.replacen(
+                "steps: 42\n",
+                "\"true\": replacement\nsteps: 40\nsteps: 42\n",
+                1,
+            );
+            let merge = |existing| {
+                merge_scoped_daily_note_for_capture(profile, existing, &patch, date, clock, false)
+            };
+            let generated = merge("").unwrap();
+            for (name, existing) in [
+                ("missing", ""),
+                (
+                    "plain",
+                    "Personal header.\r\n## Journal\nRetain 🌊 without a final line break",
+                ),
+                (
+                    "mixed-terminators",
+                    "--- \r\n# preserve\rnotes: |\n  retain: yaml\r\nsteps: 1\r---\t\n# Journal\r\nkeep",
+                ),
+                (
+                    "duplicates",
+                    "---\nsteps: 1\nnotes: keep\n\"steps\": 2\nother: a\nother: b\n---\n",
+                ),
+                (
+                    "typed-keys",
+                    "---\r\"true\": first\rtrue: second\r---\rbody\r",
+                ),
+                ("no-trailing-terminator", "---\nsteps: 1\n---"),
+                ("empty-envelope", "---\r\n---\r\n"),
+            ] {
+                cases.push(json!({
+                    "id": format!("{}-{name}", profile.public_profile_id()),
+                    "request": frontmatter_oracle_request(existing, &generated),
+                    "expected": merge(existing).unwrap(),
+                }));
+            }
+            for rejected in [
+                "---\nschema: healthmd.health_data\n---\n",
+                "---\nsteps: &old 1\nretained: *old\n---\n",
+            ] {
+                assert!(merge(rejected).is_err());
+            }
+            assert!(
+                merge_scoped_daily_note_for_capture(profile, "", &patch, date, "UTC", false)
+                    .is_err()
+            );
+        }
+        let path = std::env::var_os("HEALTHMD_SCOPED_FRONTMATTER_ORACLE").unwrap();
+        let mut file = OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(path)
+            .unwrap();
+        serde_json::to_writer(&mut file, &cases).unwrap();
+        file.write_all(b"\n").unwrap();
+    }
+
+    fn frontmatter_oracle_request(existing: &str, generated: &str) -> Value {
+        use super::super::preferred_line_ending;
+        use std::collections::HashMap;
+
+        let Some(previous) = frontmatter_document(existing) else {
+            return json!({"kind": "plain", "existing": existing, "generated": generated});
+        };
+        let generated = frontmatter_document(generated).unwrap();
+        let mut keys = HashMap::new();
+        let mut identify = |key| {
+            let next = keys.len();
+            *keys.entry(key).or_insert(next)
+        };
+        let mut previous_segments = Vec::new();
+        let mut at = 0;
+        let with_endings = |lines: &[PhysicalLine]| {
+            let mut output = String::new();
+            append_lines(&mut output, lines);
+            output
+        };
+        for block in property_blocks(&previous.content).unwrap() {
+            if at < block.range.start {
+                previous_segments.push(json!(with_endings(
+                    &previous.content[at..block.range.start]
+                )));
+            }
+            at = block.range.end;
+            previous_segments.push(json!({
+                "key": identify(block.key),
+                "text": with_endings(&previous.content[block.range]),
+            }));
+        }
+        if at < previous.content.len() {
+            previous_segments.push(json!(with_endings(&previous.content[at..])));
+        }
+        let incoming = property_blocks(&generated.content).unwrap().into_iter().map(|block| {
+            json!({
+                "key": identify(block.key),
+                "lines": generated.content[block.range].iter().map(|line| &line.content).collect::<Vec<_>>(),
+            })
+        }).collect::<Vec<_>>();
+        json!({
+            "kind": "splice",
+            "opening": with_endings(std::slice::from_ref(&previous.opening)),
+            "closing": with_endings(std::slice::from_ref(&previous.closing)),
+            "suffix": with_endings(&previous.suffix),
+            "lineEnding": preferred_line_ending(&previous),
+            "existing": previous_segments,
+            "incoming": incoming,
+        })
+    }
+
+    #[test]
     #[allow(clippy::too_many_lines)]
     fn historical_android_capture_keeps_native_bytes_and_explicit_clock_across_toggles() {
         for profile in [
