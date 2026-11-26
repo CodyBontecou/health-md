@@ -3409,39 +3409,45 @@ async fn offer_android_raw_partition(
 
 const SYNTHETIC_RAW_CHUNK_BYTES: usize = healthmd_protocol::TRANSFER_FRAME_BYTES;
 
+async fn write_android_raw_chunk(
+    channel: &mut SecureChannel,
+    transfer_id: Uuid,
+    sequence: u32,
+    bytes: &[u8],
+) -> v2::Message {
+    let sha256 = healthmd_protocol::transfer::sha256_hex(bytes);
+    let chunk = healthmd_protocol::models::TransferChunk {
+        transfer_id: SwiftUuid(transfer_id),
+        sequence: i64::from(sequence),
+        data: bytes.to_vec(),
+        sha256: sha256.clone(),
+    };
+    let frame = healthmd_protocol::transfer::encode_binary_chunk(&chunk).unwrap();
+    channel.send_binary_transfer_frame(&frame).await.unwrap();
+    v2::Message::TransferChunkAcknowledgement(v2::TransferChunkAcknowledgement {
+        transfer_id,
+        sequence,
+        accepted: true,
+        sha256,
+        message: None,
+    })
+}
+
 async fn send_android_raw_partition_through_completion(
     channel: &mut SecureChannel,
     session: &v2::TransferSession,
     partition: &v2::TransferPartition,
     bytes: &[u8],
 ) {
-    use healthmd_protocol::transfer::sha256_hex;
-
     assert_eq!(
         partition.chunk_count as usize,
         bytes.len().div_ceil(SYNTHETIC_RAW_CHUNK_BYTES)
     );
     for (index, bytes) in bytes.chunks(SYNTHETIC_RAW_CHUNK_BYTES).enumerate() {
         let sequence = u32::try_from(index + 1).unwrap();
-        let digest = sha256_hex(bytes);
-        let chunk = healthmd_protocol::models::TransferChunk {
-            transfer_id: SwiftUuid(partition.transfer_id),
-            sequence: i64::from(sequence),
-            data: bytes.to_vec(),
-            sha256: digest.clone(),
-        };
-        let frame = healthmd_protocol::transfer::encode_binary_chunk(&chunk).unwrap();
-        channel.send_binary_transfer_frame(&frame).await.unwrap();
-        assert_eq!(
-            channel.receive_v2().await.unwrap().message,
-            v2::Message::TransferChunkAcknowledgement(v2::TransferChunkAcknowledgement {
-                transfer_id: partition.transfer_id,
-                sequence,
-                accepted: true,
-                sha256: digest,
-                message: None,
-            })
-        );
+        let expected =
+            write_android_raw_chunk(channel, partition.transfer_id, sequence, bytes).await;
+        assert_eq!(channel.receive_v2().await.unwrap().message, expected);
     }
     channel
         .send_v2(&v2::Envelope::new(v2::Message::TransferPartitionComplete(
@@ -4028,8 +4034,8 @@ async fn synthetic_private_raw_cold_finalize_and_ack_replay_preserve_publication
 #[allow(clippy::too_many_lines)]
 async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_first_receipt: bool) {
     use super::android_runner::{
-        SYNTHETIC_CROSSED_FINALIZATION_RECEIPT, SYNTHETIC_CROSSED_PARTITION_COMMIT,
-        SYNTHETIC_CROSSED_PARTITION_OBSERVATION,
+        SYNTHETIC_CROSSED_CHUNK_APPEND, SYNTHETIC_CROSSED_FINALIZATION_RECEIPT,
+        SYNTHETIC_CROSSED_PARTITION_COMMIT, SYNTHETIC_CROSSED_PARTITION_OBSERVATION,
     };
     use healthmd_protocol::transfer::sha256_hex;
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -4119,56 +4125,102 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
     } else {
         client
     };
-    let (listener, stream, port) = bind_synthetic_android_listener().await;
-    let initial = SYNTHETIC_RESUME_LISTENER.scope(
-        std::cell::RefCell::new(Some(listener)),
-        client.export_android(
-            request.clone(),
-            None,
-            Some(trust.installation_id.0),
-            port,
-            Duration::from_secs(15),
-        ),
-    );
-    let initial = async {
-        if cross_first_receipt {
-            SYNTHETIC_CROSSED_PARTITION_COMMIT
-                .scope((job_id, last.index), initial)
-                .await
-        } else {
-            initial.await
-        }
+    let attempts: &[bool] = if cross_first_receipt {
+        &[true, false]
+    } else {
+        &[false]
     };
-    let send_partitions = async {
-        let mut channel = android_raw_export_peer(stream, owner, &trust, request)
-            .await
-            .expect("synthetic Android source must connect");
-        open_android_raw_session(&mut channel, &fixture.accepted, session, &fixture.manifest).await;
-        for (partition, bytes) in [(&first, first_bytes), (&last, last_bytes)] {
-            offer_android_raw_partition(&mut channel, session, partition, Needed).await;
-            if cross_first_receipt && partition.index == last.index {
-                send_android_raw_partition_through_completion(
-                    &mut channel,
-                    session,
-                    partition,
-                    bytes,
-                )
+    for &cross_chunk in attempts {
+        let (listener, stream, port) = bind_synthetic_android_listener().await;
+        let initial =
+            SYNTHETIC_RESUME_LISTENER.scope(std::cell::RefCell::new(Some(listener)), async {
+                let timeout = Duration::from_secs(15);
+                if cross_first_receipt && !cross_chunk {
+                    client
+                        .resume_android(job_id, Some(trust.installation_id.0), port, timeout)
+                        .await
+                } else {
+                    client
+                        .export_android(
+                            request.clone(),
+                            None,
+                            Some(trust.installation_id.0),
+                            port,
+                            timeout,
+                        )
+                        .await
+                }
+            });
+        let initial = async {
+            if cross_chunk {
+                SYNTHETIC_CROSSED_CHUNK_APPEND
+                    .scope(first.transfer_id, initial)
+                    .await
+            } else if cross_first_receipt {
+                SYNTHETIC_CROSSED_PARTITION_COMMIT
+                    .scope((job_id, last.index), initial)
+                    .await
+            } else {
+                initial.await
+            }
+        };
+        let send_partitions = async {
+            let mut channel = android_raw_export_peer(stream, owner, &trust, request)
+                .await
+                .expect("synthetic Android source must connect");
+            open_android_raw_session(&mut channel, &fixture.accepted, session, &fixture.manifest)
                 .await;
+            if cross_chunk {
+                offer_android_raw_partition(&mut channel, session, &first, Needed).await;
+                write_android_raw_chunk(&mut channel, first.transfer_id, 1, first_bytes).await;
                 assert!(matches!(
                     channel.receive_v2().await,
                     Err(ClientError::Connection(_))
                 ));
-            } else {
-                send_android_raw_partition_chunks(&mut channel, session, partition, bytes).await;
+                return;
             }
+            for (partition, bytes) in [(&first, first_bytes), (&last, last_bytes)] {
+                offer_android_raw_partition(&mut channel, session, partition, Needed).await;
+                if cross_first_receipt && partition.index == last.index {
+                    send_android_raw_partition_through_completion(
+                        &mut channel,
+                        session,
+                        partition,
+                        bytes,
+                    )
+                    .await;
+                    assert!(matches!(
+                        channel.receive_v2().await,
+                        Err(ClientError::Connection(_))
+                    ));
+                } else {
+                    send_android_raw_partition_chunks(&mut channel, session, partition, bytes)
+                        .await;
+                }
+            }
+        };
+        let (initial, ()) = tokio::time::timeout(Duration::from_secs(20), async {
+            tokio::join!(initial, send_partitions)
+        })
+        .await
+        .unwrap();
+        assert!(matches!(initial, Err(ClientError::ExportPaused(id)) if id == job_id));
+        if cross_chunk {
+            let paused = client.v2_job_record(job_id).unwrap();
+            assert_eq!(paused.state, JobState::Paused);
+            assert_eq!(
+                (paused.committed_partitions, paused.committed_bytes),
+                (0, 0)
+            );
+            assert!(paused.response_artifact.is_none());
+            assert_eq!(
+                fs::read(spool.join("pending.partition")).unwrap(),
+                first_bytes
+            );
+            assert!(paths.iter().all(|path| !path.try_exists().unwrap()));
+            assert!(!artifact.try_exists().unwrap());
         }
-    };
-    let (initial, ()) = tokio::time::timeout(Duration::from_secs(20), async {
-        tokio::join!(initial, send_partitions)
-    })
-    .await
-    .unwrap();
-    assert!(matches!(initial, Err(ClientError::ExportPaused(id)) if id == job_id));
+    }
     let paused = client.v2_job_record(job_id).unwrap();
     assert_eq!(paused.state, JobState::Paused);
     assert_eq!(paused.committed_partitions, 2);

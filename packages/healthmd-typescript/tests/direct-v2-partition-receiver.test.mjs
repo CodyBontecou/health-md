@@ -58,6 +58,28 @@ test('uses the native replay disposition without appending or replacing a commit
   assert.deepEqual(calls, []);
 });
 
+test('checks native chunk progress before emitting the acknowledgement or advancing the sequence', async () => {
+  const progress = {
+    job: id, session: id, index, transfer: id, accepted: true, sha256: hash,
+    sequence: 1, received: String(data.length), nextSequence: 2,
+  };
+  const exact = given({ async append() { return { chunkAppend: progress }; } });
+  await exact.receiver.open(open);
+  assert.equal(reply(await exact.receiver.chunk(await binary())).payload.sequence, 1);
+  assert.equal(reply(await exact.receiver.complete(complete())).payload.accepted, true);
+
+  for (const change of [
+    { received: '0' }, { nextSequence: 1 }, { sequence: '1' }, { index: '0' },
+    { accepted: false }, { session: otherId }, { sha256: '0'.repeat(64) },
+  ]) {
+    const refused = given({ async append() { return { chunkAppend: { ...progress, ...change } }; } });
+    await refused.receiver.open(open);
+    await assert.rejects(refused.receiver.chunk(await binary()), DirectV2PartitionUnavailable);
+    await assert.rejects(refused.receiver.complete(complete()), DirectV2PartitionUnavailable);
+    assert.deepEqual(refused.calls.map(([name]) => name), ['prepare']);
+  }
+});
+
 test('binds the measured spool and committed frontier before acknowledging completion', async () => {
   const committed = {
     job: id, session: id, index: '0', transfer: id, bytes: String(data.length), sha256: hash,

@@ -2,7 +2,7 @@ import { losslessJson } from '../encoding/json.js';
 import { encodeUtf8 } from '../encoding/utf8.js';
 import { decodeDirectBinaryChunk, maximumDirectBinaryFrameBytes } from './direct-transfer-binary-frame.js';
 import { fields, label, type Fields } from './direct-v2-json-shape.js';
-import { matchesDirectV2PartitionCommit, planDirectV2PartitionAppend, planDirectV2PartitionCompletion, type DirectV2PendingProgress } from './direct-v2-partition-progress.js';
+import { matchesDirectV2ChunkAppend, matchesDirectV2PartitionCommit, planDirectV2PartitionAppend, planDirectV2PartitionCompletion, type DirectV2PendingProgress } from './direct-v2-partition-progress.js';
 import { canonicalizeDirectV2TransferAcknowledgement } from './direct-v2-transfer-acknowledgement.js';
 import { canonicalizeDirectV2SourceTransferControl } from './direct-v2-transfer-source.js';
 
@@ -12,7 +12,7 @@ export interface DirectV2PartitionPorts {
   /** Native authenticates the full descriptor, checks the journal and reserves or reuses the spool. */
   prepare(ownedOpen: Uint8Array): Promise<'needed' | 'already_committed'>;
   /** Native appends the verified frame to the exact prepared partition or rejects. */
-  append(ownedFrame: Uint8Array): Promise<void>;
+  append(ownedFrame: Uint8Array): Promise<void | { readonly chunkAppend: unknown }>;
   /** Resolves only after the native owner verifies the partition digest and durably commits it. */
   commit(ownedCompletion: Uint8Array): Promise<void | { readonly partitionCommit: unknown }>;
 }
@@ -147,9 +147,13 @@ export function createDirectV2PartitionReceiver(ports: DirectV2PartitionPorts): 
         // The deployed Android acknowledgement decoder uses a signed Int.
         if (decision.action !== 'append' || decision.sequence > 0x7fff_ffff) return unavailable();
         requireActive();
-        await ports.append(frame);
+        const appended = await ports.append(frame);
+        if (appended !== undefined && !matchesDirectV2ChunkAppend({
+          job: active.jobId, session: active.sessionId, index: active.index, transfer: active.transferId,
+          sha256: chunk.sha256, sequence: decision.sequence, received: decision.nextBytes,
+        }, appended.chunkAppend)) return unavailable();
         active.received = BigInt(decision.nextBytes);
-        active.nextSequence++;
+        active.nextSequence = decision.sequence + 1;
         return acknowledgement('transfer_chunk_acknowledgement',
           `"transfer_id":"${active.transferId}","sequence":${chunk.sequence},"accepted":true,"sha256":"${chunk.sha256}"`);
       });

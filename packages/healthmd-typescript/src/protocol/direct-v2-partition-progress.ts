@@ -47,6 +47,18 @@ export function planDirectV2PartitionAppend(pending: DirectV2PendingProgress | n
   return { action: 'append' as const, sequence: Number(sequence), nextBytes: received.toString() };
 }
 
+/** Check the native append result before advancing the private receiver's byte and sequence counters. */
+export function matchesDirectV2ChunkAppend(
+  expected: Completion & { readonly sequence: number; readonly received: string },
+  observation: unknown,
+): boolean {
+  if (!observation || typeof observation !== 'object' || Array.isArray(observation)) return false;
+  const facts = observation as Record<string, unknown>;
+  return facts.accepted === true && facts.job === expected.job && facts.session === expected.session &&
+    facts.index === expected.index && facts.transfer === expected.transfer && facts.sha256 === expected.sha256 &&
+    facts.sequence === expected.sequence && facts.nextSequence === expected.sequence + 1 && facts.received === expected.received;
+}
+
 export function planDirectV2PartitionCompletion(
   job: string, session: string, pending: DirectV2PendingProgress | null, message: Completion,
 ) {

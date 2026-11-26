@@ -199,6 +199,25 @@ impl<'a> AndroidTransferReceiver<'a> {
         self.commit(complete, V2ArtifactReceiver::commit_partition_for_runner)
     }
 
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(super) fn append_for_runner(
+        &mut self,
+        frame: &[u8],
+    ) -> Result<(v2::TransferChunkAcknowledgement, serde_json::Value), ClientError> {
+        self.append(frame, V2ArtifactReceiver::append_for_runner)
+    }
+
+    fn append<T>(
+        &mut self,
+        frame: &[u8],
+        persist: impl FnOnce(&mut V2ArtifactReceiver, &[u8]) -> Result<T, ClientError>,
+    ) -> Result<T, ClientError> {
+        if self.final_acknowledged {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        persist(&mut self.receiver, frame)
+    }
+
     fn commit<T>(
         &mut self,
         complete: &v2::TransferPartitionComplete,
@@ -225,14 +244,13 @@ impl<'a> AndroidTransferReceiver<'a> {
         payload: V2SecurePayload,
     ) -> Result<AndroidTransferAction, ClientError> {
         let envelope = match payload {
-            V2SecurePayload::BinaryTransferFrame(frame) if !self.final_acknowledged => {
+            V2SecurePayload::BinaryTransferFrame(frame) => {
                 return Ok(AndroidTransferAction::Reply(
                     v2::Message::TransferChunkAcknowledgement(
-                        self.receiver.receive_binary_frame(&frame)?,
+                        self.append(&frame, V2ArtifactReceiver::receive_binary_frame)?,
                     ),
                 ));
             }
-            V2SecurePayload::BinaryTransferFrame(_) => return Err(ClientError::UnexpectedMessage),
             V2SecurePayload::Message(envelope) => envelope,
         };
         let job_id = self.request.job_id;

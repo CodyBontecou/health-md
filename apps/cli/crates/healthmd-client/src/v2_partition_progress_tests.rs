@@ -190,7 +190,7 @@ fn receiver_faults(generated: bool) {
     let held = pending.with_extension("held");
     fs::rename(&pending, &held).unwrap();
     assert!(matches!(
-        receiver.receive_binary_frame(&frame),
+        receiver.append_for_runner(&frame),
         Err(ClientError::Storage(_))
     ));
     assert_eq!(receiver.pending.as_ref().unwrap().received_bytes, 0);
@@ -201,7 +201,11 @@ fn receiver_faults(generated: bool) {
         receiver.receive_binary_frame(b"bad frame"),
         "Android binary transfer frame is invalid",
     );
-    assert_eq!(receiver.receive_binary_frame(&frame).unwrap().sequence, 1);
+    let (ack, facts) = receiver.append_for_runner(&frame).unwrap();
+    assert_eq!(ack.sequence, 1);
+    assert_eq!(facts["received"], "3");
+    assert_eq!(facts["nextSequence"], 2);
+    assert_eq!(facts["sha256"], ack.sha256);
     assert_eq!(receiver.receive_binary_frame(&extra).unwrap().sequence, 2);
     assert_invalid(
         receiver.commit_partition(&message),

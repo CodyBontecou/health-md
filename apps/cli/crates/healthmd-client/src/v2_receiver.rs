@@ -762,6 +762,29 @@ impl V2ArtifactReceiver {
         })
     }
 
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(crate) fn append_for_runner(
+        &mut self,
+        frame: &[u8],
+    ) -> Result<(TransferChunkAcknowledgement, Value), ClientError> {
+        let ack = self.receive_binary_frame(frame)?;
+        let (Some(journal), Some(pending)) = (&self.journal, &self.pending) else {
+            return Err(ClientError::UnexpectedMessage);
+        };
+        let facts = json!({
+            "job": journal.request.job_id,
+            "session": journal.session.session_id,
+            "index": pending.descriptor.index.to_string(),
+            "transfer": ack.transfer_id,
+            "accepted": ack.accepted,
+            "sha256": ack.sha256,
+            "sequence": ack.sequence,
+            "received": pending.received_bytes.to_string(),
+            "nextSequence": pending.next_sequence,
+        });
+        Ok((ack, facts))
+    }
+
     /// Durably commit a completed pending partition.
     ///
     /// # Errors

@@ -207,7 +207,10 @@ async function run() {
         return (await call('finalizationInventoryPage', cursor)).page;
       },
       async storeManifest(bytes) { await call('storeManifest', bytes); },
-      async append(bytes) { await call('append', bytes); },
+      async append(bytes) {
+        const reply = await call('append', bytes);
+        if (Object.hasOwn(reply, 'chunkAppend')) return { chunkAppend: reply.chunkAppend };
+      },
       async commit(bytes) {
         const reply = await call('commit', bytes);
         if (Object.hasOwn(reply, 'partitionCommit')) return { partitionCommit: reply.partitionCommit };

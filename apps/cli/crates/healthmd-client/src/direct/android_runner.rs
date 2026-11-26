@@ -136,6 +136,7 @@ tokio::task_local! {
     pub(super) static SYNTHETIC_CROSSED_FINALIZATION_RECEIPT: uuid::Uuid;
     pub(super) static SYNTHETIC_CROSSED_PARTITION_OBSERVATION: uuid::Uuid;
     pub(super) static SYNTHETIC_CROSSED_PARTITION_COMMIT: (uuid::Uuid, u64);
+    pub(super) static SYNTHETIC_CROSSED_CHUNK_APPEND: uuid::Uuid;
 }
 
 impl PrivateAndroidRunner {
@@ -1480,13 +1481,13 @@ impl RunnerTransfer<'_> {
                 )
                 .await;
         }
-        let (action, partition_observation) = if matches!(method, Method::Prepare | Method::Commit)
-        {
-            let (message, facts) = self.observe_partition(frame)?;
-            (AndroidTransferAction::Reply(message), Some(facts))
-        } else {
-            (self.receiver.apply(frame)?, None)
-        };
+        let (action, partition_observation) =
+            if matches!(method, Method::Prepare | Method::Append | Method::Commit) {
+                let (message, facts) = self.observe_partition(frame)?;
+                (AndroidTransferAction::Reply(message), Some(facts))
+            } else {
+                (self.receiver.apply(frame)?, None)
+            };
         match action {
             AndroidTransferAction::Continue
                 if method == Method::AdmitSession
@@ -1518,6 +1519,10 @@ impl RunnerTransfer<'_> {
                     v2::Message::TransferPartitionAcknowledgement(_) => json!({
                         "ok": true,
                         "partitionCommit": partition_observation.ok_or(ClientError::UnexpectedMessage)?,
+                    }),
+                    v2::Message::TransferChunkAcknowledgement(_) => json!({
+                        "ok": true,
+                        "chunkAppend": partition_observation.ok_or(ClientError::UnexpectedMessage)?,
                     }),
                     v2::Message::TransferFinalAcknowledgement(_) => {
                         let bytes = encode_v2_plaintext(&v2::Envelope::new(message.clone()))?;
@@ -1551,8 +1556,23 @@ impl RunnerTransfer<'_> {
         &mut self,
         frame: V2SecurePayload,
     ) -> Result<(v2::Message, Value), ClientError> {
-        let V2SecurePayload::Message(envelope) = frame else {
-            return Err(ClientError::UnexpectedMessage);
+        let envelope = match frame {
+            V2SecurePayload::BinaryTransferFrame(frame) => {
+                let (ack, facts) = self.receiver.append_for_runner(&frame)?;
+                #[cfg(test)]
+                let facts = if SYNTHETIC_CROSSED_CHUNK_APPEND
+                    .try_with(|transfer| *transfer == ack.transfer_id)
+                    .unwrap_or(false)
+                {
+                    let mut crossed = facts;
+                    crossed["received"] = json!("0");
+                    crossed
+                } else {
+                    facts
+                };
+                return Ok((v2::Message::TransferChunkAcknowledgement(ack), facts));
+            }
+            V2SecurePayload::Message(envelope) => envelope,
         };
         match envelope.message {
             v2::Message::TransferOpen(open) => {
