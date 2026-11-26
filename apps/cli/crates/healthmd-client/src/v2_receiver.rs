@@ -48,6 +48,13 @@ use destination_binding::{DestinationUse, open_bound};
 #[path = "v2_destination_binding_tests.rs"]
 mod destination_identity;
 
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+#[path = "v2_manifest_admission_tests.rs"]
+mod manifest_admission_tests;
+#[cfg(test)]
+#[path = "v2_manifest_admission_witness.rs"]
+mod manifest_admission_witness;
+
 const LEGACY_JOURNAL_VERSION: u16 = 2;
 const JOURNAL_VERSION: u16 = 3;
 const MAXIMUM_NDJSON_LINE_BYTES: u64 = 64 * 1_024 * 1_024;
@@ -506,51 +513,11 @@ impl V2ArtifactReceiver {
     ///
     /// Returns an error for invalid product metadata, unsafe paths, collisions, or changes.
     pub fn store_manifest(&mut self, manifest: ArtifactManifest) -> Result<(), ClientError> {
-        validate_manifest(&manifest)?;
+        admit_manifest(&manifest, self.journal.as_ref())?;
         let journal = self
             .journal
             .as_mut()
             .ok_or_else(|| invalid("v2 receiver is not prepared"))?;
-        validate_note_manifest(&manifest, journal)?;
-        let maximum_manifests = maximum_manifests(journal.request.product.product_id());
-        if manifest.job_id != journal.request.job_id
-            || !manifest_matches_product(&manifest, journal.request.product.product_id())
-            || !manifest_matches_request(&manifest, journal)
-            || journal
-                .manifests
-                .get(&manifest.artifact_id)
-                .is_some_and(|saved| saved != &manifest)
-            || (!journal.manifests.contains_key(&manifest.artifact_id)
-                && journal.manifests.len() >= maximum_manifests)
-        {
-            return Err(invalid("artifact manifest changed or is incompatible"));
-        }
-        if let Some(relative_path) = &manifest.relative_path {
-            validate_generated_relative_path(relative_path)?;
-            if journal.manifests.values().any(|saved| {
-                saved.artifact_id != manifest.artifact_id
-                    && saved
-                        .relative_path
-                        .as_ref()
-                        .is_some_and(|path| generated_paths_conflict(path, relative_path))
-            }) {
-                return Err(invalid("generated artifact destination collision"));
-            }
-        }
-        let other_bytes = journal
-            .manifests
-            .iter()
-            .filter(|(artifact_id, _)| **artifact_id != manifest.artifact_id)
-            .try_fold(0_u64, |total, (_, saved)| {
-                total
-                    .checked_add(saved.byte_count)
-                    .ok_or_else(|| invalid("artifact manifest byte total overflow"))
-            })?;
-        ensure_job_bytes(
-            other_bytes
-                .checked_add(manifest.byte_count)
-                .ok_or_else(|| invalid("artifact manifest byte total overflow"))?,
-        )?;
         if journal.request.product.product_id() == ProductId::GeneratedFilesV1 {
             let relative_path = manifest
                 .relative_path
@@ -1352,6 +1319,65 @@ impl V2ArtifactReceiver {
         create_private_directory(&path)?;
         Ok(path)
     }
+}
+
+fn admit_manifest(
+    manifest: &ArtifactManifest,
+    journal: Option<&ReceiverJournal>,
+) -> Result<(), ClientError> {
+    let decision = validate_manifest_admission(manifest, journal);
+    #[cfg(test)]
+    manifest_admission_witness::observe(manifest, journal, &decision);
+    decision
+}
+
+fn validate_manifest_admission(
+    manifest: &ArtifactManifest,
+    journal: Option<&ReceiverJournal>,
+) -> Result<(), ClientError> {
+    validate_manifest(manifest)?;
+    let journal = journal.ok_or_else(|| invalid("v2 receiver is not prepared"))?;
+    validate_note_manifest(manifest, journal)?;
+    let maximum_manifests = maximum_manifests(journal.request.product.product_id());
+    if manifest.job_id != journal.request.job_id
+        || !manifest_matches_product(manifest, journal.request.product.product_id())
+        || !manifest_matches_request(manifest, journal)
+        || journal
+            .manifests
+            .get(&manifest.artifact_id)
+            .is_some_and(|saved| saved != manifest)
+        || (!journal.manifests.contains_key(&manifest.artifact_id)
+            && journal.manifests.len() >= maximum_manifests)
+    {
+        return Err(invalid("artifact manifest changed or is incompatible"));
+    }
+    if let Some(relative_path) = &manifest.relative_path {
+        validate_generated_relative_path(relative_path)?;
+        if journal.manifests.values().any(|saved| {
+            saved.artifact_id != manifest.artifact_id
+                && saved
+                    .relative_path
+                    .as_ref()
+                    .is_some_and(|path| generated_paths_conflict(path, relative_path))
+        }) {
+            return Err(invalid("generated artifact destination collision"));
+        }
+    }
+    let other_bytes = journal
+        .manifests
+        .iter()
+        .filter(|(artifact_id, _)| **artifact_id != manifest.artifact_id)
+        .try_fold(0_u64, |total, (_, saved)| {
+            total
+                .checked_add(saved.byte_count)
+                .ok_or_else(|| invalid("artifact manifest byte total overflow"))
+        })?;
+    ensure_job_bytes(
+        other_bytes
+            .checked_add(manifest.byte_count)
+            .ok_or_else(|| invalid("artifact manifest byte total overflow"))?,
+    )?;
+    Ok(())
 }
 
 fn validate_manifest(manifest: &ArtifactManifest) -> Result<(), ClientError> {
@@ -3618,7 +3644,7 @@ mod tests {
     }
 
     #[test]
-    fn android_raw_snapshot_transfer_is_durable_and_validated() {
+    pub(super) fn android_raw_snapshot_transfer_is_durable_and_validated() {
         for format in [RawSnapshotFormat::Json, RawSnapshotFormat::Ndjson] {
             exercise_android_raw_snapshot_transfer(format);
         }
@@ -5249,6 +5275,19 @@ mod tests {
                 .check(|| receiver.store_manifest(manifest.clone()));
         }
         receiver.store_manifest(manifest.clone()).unwrap();
+        if manifest_admission_witness::active() {
+            let journal = receiver
+                .session_directory(job_id)
+                .unwrap()
+                .join("receiver-journal.json");
+            let before = fs::read(&journal).unwrap();
+            let mut collision = manifest.clone();
+            collision.artifact_id = Uuid::new_v4();
+            collision.relative_path = Some("DAILY.MD".into());
+            assert!(matches!(receiver.store_manifest(collision),
+                Err(ClientError::InvalidTransfer(reason)) if reason == "generated artifact destination collision"));
+            assert_eq!(fs::read(journal).unwrap(), before);
+        }
         receiver
             .disposition(TransferOpen {
                 session: session.clone(),

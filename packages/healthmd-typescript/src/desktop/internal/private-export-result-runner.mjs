@@ -78,6 +78,7 @@ async function run() {
       case 'direct_durable_export_open_compare':
       case 'direct_v2_export_binding_compare':
       case 'direct_v2_destination_identity_compare':
+      case 'direct_v2_manifest_admission_compare':
       case 'direct_v1_corpus_compare':
       case 'direct_v1_retained_result_compare':
       case 'direct_v3_query_request_compare':
@@ -93,6 +94,9 @@ async function run() {
         } else if (frame.role === 'direct_v1_corpus_compare') {
           const { replayDirectV1Corpus } = await import('./direct-cli-hello-replay.mjs');
           await send(await replayDirectV1Corpus(frame));
+        } else if (frame.role === 'direct_v2_manifest_admission_compare') {
+          const { replayDirectV2ManifestAdmission } = await import('./direct-v2-manifest-admission-replay.mjs');
+          await send(replayDirectV2ManifestAdmission(frame));
         } else if (frame.role === 'direct_v2_destination_identity_compare') {
           const { replayDirectV2DestinationIdentity } = await import('./direct-cli-hello-replay.mjs');
           await send(await replayDirectV2DestinationIdentity(frame));
