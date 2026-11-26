@@ -224,6 +224,11 @@ impl ExportComparison {
             } else {
                 || eprintln!("healthmd Direct v2 Android raw TypeScript receiver completed")
             };
+            let runner = if generated {
+                runner
+            } else {
+                runner.with_synthetic_raw_prepublication_reporter(crate::report_raw_prepublication)
+            };
             return client.with_private_android_fresh_export(runner, report_completed);
         }
         client.with_native_android_scoped_note_comparison(

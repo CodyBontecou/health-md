@@ -99,8 +99,7 @@ pub struct PrivateAndroidRunner {
     #[cfg(unix)]
     raw_snapshot_comparison: Option<tokio::sync::mpsc::Sender<SyntheticRawSnapshotComparison>>,
     #[cfg(unix)]
-    raw_snapshot_before_publication:
-        Option<tokio::sync::mpsc::Sender<SyntheticRawSnapshotComparison>>,
+    raw_snapshot_before_publication: Option<raw_snapshot::PrepublicationObserver>,
     #[cfg(test)]
     pub(crate) events: Option<TestRunnerEvents>,
     #[cfg(all(unix, test))]

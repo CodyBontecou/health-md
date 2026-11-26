@@ -138,6 +138,32 @@ fn report_scoped_note_comparison(matched: bool) {
     };
     eprintln!("healthmd Direct scoped-note stage shadow: {outcome}");
 }
+
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    unix,
+    any(
+        all(
+            feature = "private-direct-export-invocation-shadow",
+            healthmd_installed_direct_export_invocation_shadow
+        ),
+        all(
+            feature = "private-direct-resume-planner",
+            healthmd_installed_direct_resume_planner
+        )
+    )
+))]
+fn report_raw_prepublication(comparison: healthmd_client::direct::SyntheticRawSnapshotComparison) {
+    use healthmd_client::direct::SyntheticRawSnapshotComparison;
+    let outcome = match comparison {
+        SyntheticRawSnapshotComparison::Matched => "match",
+        SyntheticRawSnapshotComparison::Unavailable => "unavailable or mismatch",
+    };
+    let _ = writeln!(
+        io::stderr().lock(),
+        "healthmd Direct Android raw prepublication shadow: {outcome}"
+    );
+}
 #[allow(unexpected_cfgs)]
 #[cfg(all(
     any(
@@ -3791,6 +3817,14 @@ async fn direct_resume(
                 installed_direct_resume_planner::transfer_completion(&record),
             ) {
                 (Some(runner), Some(report_completed)) => {
+                    let runner = if matches!(
+                        record.request.product,
+                        v2::ExportProduct::AndroidProviderNativeSnapshotV1 { .. }
+                    ) {
+                        runner.with_synthetic_raw_prepublication_reporter(report_raw_prepublication)
+                    } else {
+                        runner
+                    };
                     client
                         .resume_android_with_private_transfer(
                             &runner,

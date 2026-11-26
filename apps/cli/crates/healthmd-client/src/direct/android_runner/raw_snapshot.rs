@@ -37,6 +37,28 @@ struct SnapshotPin {
     logical_sha256: &'static str,
 }
 
+pub(super) enum PrepublicationObserver {
+    Channel(mpsc::Sender<SyntheticRawSnapshotComparison>),
+    Report(fn(SyntheticRawSnapshotComparison)),
+}
+
+impl PrepublicationObserver {
+    fn reserve(&self) -> Option<impl FnOnce(SyntheticRawSnapshotComparison) + '_> {
+        let (permit, report) = match self {
+            Self::Channel(sender) => (Some(sender.try_reserve().ok()?), None),
+            Self::Report(report) => (None, Some(*report)),
+        };
+        Some(move |comparison| {
+            if let Some(permit) = permit {
+                permit.send(comparison);
+            }
+            if let Some(report) = report {
+                report(comparison);
+            }
+        })
+    }
+}
+
 impl From<super::kotlin_direct_raw::Pin> for SnapshotPin {
     fn from(pin: super::kotlin_direct_raw::Pin) -> Self {
         Self {
@@ -123,7 +145,18 @@ impl PrivateAndroidRunner {
         mut self,
         observer: mpsc::Sender<SyntheticRawSnapshotComparison>,
     ) -> Self {
-        self.raw_snapshot_before_publication = Some(observer);
+        self.raw_snapshot_before_publication = Some(PrepublicationObserver::Channel(observer));
+        self
+    }
+
+    /// Report the pinned synthetic comparison synchronously, before native publication.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_synthetic_raw_prepublication_reporter(
+        mut self,
+        report: fn(SyntheticRawSnapshotComparison),
+    ) -> Self {
+        self.raw_snapshot_before_publication = Some(PrepublicationObserver::Report(report));
         self
     }
 
@@ -151,7 +184,7 @@ impl PrivateAndroidRunner {
         }
         let comparison_budget = Duration::from_secs(if large { 90 } else { 8 });
         let deadline = deadline.min(now + comparison_budget);
-        let Ok(permit) = observer.try_reserve() else {
+        let Some(report) = observer.reserve() else {
             return;
         };
         let expected_status = if pin.receipt_status == "partial_success" {
@@ -196,7 +229,7 @@ impl PrivateAndroidRunner {
                 compare.await
             }
         };
-        permit.send(comparison_result(result.as_deref(), pin.logical_sha256));
+        report(comparison_result(result.as_deref(), pin.logical_sha256));
     }
 
     pub(super) fn observe_synthetic_raw_snapshot(
