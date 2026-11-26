@@ -76,7 +76,10 @@ mod v1_export_control_shadow;
     all(test, windows, target_arch = "x86_64")
 ))]
 pub(crate) mod v1_file_admission_shadow;
-#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+#[cfg(any(
+    all(unix, any(test, feature = "private-android-typescript")),
+    all(test, windows, target_arch = "x86_64")
+))]
 pub(crate) mod v1_file_receipt_shadow;
 #[cfg(any(
     all(unix, any(test, feature = "private-android-typescript")),
@@ -101,7 +104,10 @@ pub(crate) mod v1_partition_shadow;
     all(test, windows, target_arch = "x86_64")
 ))]
 pub(crate) mod v1_raw_admission_shadow;
-#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+#[cfg(any(
+    all(unix, any(test, feature = "private-android-typescript")),
+    all(test, windows, target_arch = "x86_64")
+))]
 pub(crate) mod v1_raw_response_shadow;
 #[cfg(any(
     all(unix, any(test, feature = "private-android-typescript")),
@@ -429,6 +435,7 @@ pub struct PrivateV1ExportReports {
     pub progress: Option<fn(bool)>,
     pub finalization: Option<fn(bool)>,
     pub terminal: Option<fn(bool)>,
+    pub artifact: Option<fn(bool)>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -1879,7 +1886,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             preview
                 .runner
                 .compare_v1_receiver(
-                    frame,
+                    std::iter::once(frame),
                     expected,
                     deadline.min(Instant::now() + Duration::from_secs(15)),
                 )
@@ -1888,6 +1895,68 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             false
         };
         report(matched);
+        result
+    }
+
+    #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+    async fn qualify_v1_finalization<T>(
+        &self,
+        deadline: Instant,
+        native: impl FnOnce() -> Result<T, ClientError>,
+        project_finalization: impl FnOnce(
+            serde_json::Value,
+            &Result<T, ClientError>,
+        ) -> Option<(serde_json::Value, serde_json::Value)>,
+        project_artifact: impl FnOnce(
+            v1_receive_qualification::ArtifactObservation,
+            &Result<T, ClientError>,
+        ) -> Option<(Vec<serde_json::Value>, serde_json::Value)>,
+    ) -> Result<T, ClientError> {
+        let Some(preview) = &self.v1_export_preview else {
+            return native();
+        };
+        let reports = &preview.reports;
+        if reports.finalization.is_none() && reports.artifact.is_none() {
+            return native();
+        }
+        let (result, receiver, artifact) = v1_receive_qualification::capture_result(
+            reports.finalization.is_some(),
+            reports.artifact.is_some(),
+            native,
+        );
+        if let Some(report) = reports.finalization {
+            let matched = if let Some((frame, expected)) = receiver
+                .and_then(|entry| entry.frame)
+                .and_then(|frame| project_finalization(frame, &result))
+            {
+                preview
+                    .runner
+                    .compare_v1_receiver(
+                        std::iter::once(frame),
+                        expected,
+                        deadline.min(Instant::now() + Duration::from_secs(15)),
+                    )
+                    .await
+            } else {
+                false
+            };
+            report(matched);
+        }
+        if let Some(report) = reports.artifact {
+            let matched = if let Some((frames, expected)) = project_artifact(artifact, &result) {
+                preview
+                    .runner
+                    .compare_v1_receiver(
+                        frames.into_iter(),
+                        expected,
+                        deadline.min(Instant::now() + Duration::from_secs(15)),
+                    )
+                    .await
+            } else {
+                false
+            };
+            report(matched);
+        }
         result
     }
 
@@ -2813,22 +2882,19 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     DirectMessage::TransferFinalize(Unlabeled { value }) => {
                         #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
                         let receipt = self
-                            .qualify_v1_receiver(
-                                |preview| preview.reports.finalization,
+                            .qualify_v1_finalization(
                                 deadline,
                                 || receiver.finalize(&value),
-                                |observed, native| {
-                                    let frame = observed.frame?;
-                                    match native {
-                                        Ok(result) => Some(v1_finalization_shadow::file(
-                                            frame,
-                                            result,
-                                            &FileReceiver::final_acknowledgement(&value, result),
-                                        )),
-                                        Err(error) => {
-                                            v1_finalization_shadow::rejection(frame, error)
-                                        }
-                                    }
+                                |frame, native| match native {
+                                    Ok(result) => Some(v1_finalization_shadow::file(
+                                        frame,
+                                        result,
+                                        &FileReceiver::final_acknowledgement(&value, result),
+                                    )),
+                                    Err(error) => v1_finalization_shadow::rejection(frame, error),
+                                },
+                                |artifact, result| {
+                                    v1_file_receipt_shadow::comparison(artifact, result, &value)
                                 },
                             )
                             .await;
@@ -3071,23 +3137,18 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     DirectMessage::TransferFinalize(Unlabeled { value }) => {
                         #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
                         let artifact = self
-                            .qualify_v1_receiver(
-                                |preview| preview.reports.finalization,
+                            .qualify_v1_finalization(
                                 deadline,
                                 || receiver.finalize(&value),
-                                |observed, native| {
-                                    let frame = observed.frame?;
-                                    match native {
-                                        Ok(result) => Some(v1_finalization_shadow::raw(
-                                            frame,
-                                            result,
-                                            &RawReceiver::final_acknowledgement(&value, result),
-                                        )),
-                                        Err(error) => {
-                                            v1_finalization_shadow::rejection(frame, error)
-                                        }
-                                    }
+                                |frame, native| match native {
+                                    Ok(result) => Some(v1_finalization_shadow::raw(
+                                        frame,
+                                        result,
+                                        &RawReceiver::final_acknowledgement(&value, result),
+                                    )),
+                                    Err(error) => v1_finalization_shadow::rejection(frame, error),
                                 },
+                                v1_raw_response_shadow::comparison,
                             )
                             .await;
                         #[cfg(not(all(unix, any(test, feature = "private-android-typescript"))))]

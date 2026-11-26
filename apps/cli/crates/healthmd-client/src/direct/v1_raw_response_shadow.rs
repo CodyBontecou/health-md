@@ -6,15 +6,17 @@ use std::{
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 
+use super::v1_receive_qualification::with_artifact;
+#[cfg(test)]
 use super::v3_query_shadow::{ControlShadow, Verdict, replay_with};
-use crate::{
-    ClientError,
-    raw_receiver::{JsonlExtractionArtifact, RawReceiveArtifact, inspect_file},
-};
+#[cfg(test)]
+use crate::raw_receiver::{JsonlExtractionArtifact, inspect_file};
+use crate::{ClientError, raw_receiver::RawReceiveArtifact};
 
 const MAXIMUM_SYNTHETIC_BYTES: usize = 2 * 1024 * 1024;
 const FRAME_BYTES: usize = 64 * 1024;
 
+#[cfg(test)]
 pub(super) struct RawResponseShadow {
     pub(super) control: ControlShadow,
     pub(super) observation: RefCell<Option<Observation>>,
@@ -26,24 +28,35 @@ pub(super) struct Observation {
     supported: bool,
 }
 
+#[cfg(test)]
 tokio::task_local! {
     pub(super) static RAW_RESPONSE_SHADOW: RawResponseShadow;
 }
 
-pub(crate) fn begin(role: &str, project: impl FnOnce() -> Value) {
+fn with_observation(f: impl FnOnce(&RefCell<Option<Observation>>, bool)) {
+    let mut f = Some(f);
+    if with_artifact(|artifact| f.take().unwrap()(&artifact.raw, true)) {
+        return;
+    }
+    #[cfg(test)]
     let _ = RAW_RESPONSE_SHADOW.try_with(|shadow| {
-        let frames = if shadow.control.runner.is_some() {
+        f.take().unwrap()(&shadow.observation, shadow.control.runner.is_some());
+    });
+}
+
+pub(crate) fn begin(role: &str, project: impl FnOnce() -> Value) {
+    with_observation(|observation, enabled| {
+        let frames = if enabled {
             vec![json!({"version":1,"role":role,"input":project()})]
         } else {
             Vec::new()
         };
         assert!(
-            shadow
-                .observation
+            observation
                 .replace(Some(Observation {
                     frames,
                     bytes: 0,
-                    supported: shadow.control.runner.is_some(),
+                    supported: enabled,
                 }))
                 .is_none()
         );
@@ -51,15 +64,14 @@ pub(crate) fn begin(role: &str, project: impl FnOnce() -> Value) {
 }
 
 pub(crate) fn active() -> bool {
-    RAW_RESPONSE_SHADOW
-        .try_with(|shadow| {
-            shadow
-                .observation
-                .borrow()
-                .as_ref()
-                .is_some_and(|observation| observation.supported)
-        })
-        .unwrap_or(false)
+    let mut active = false;
+    with_observation(|observation, _| {
+        active = observation
+            .borrow()
+            .as_ref()
+            .is_some_and(|entry| entry.supported);
+    });
+    active
 }
 
 pub(crate) struct ObservedRead<'a, R> {
@@ -78,8 +90,8 @@ impl<R: Read> Read for ObservedRead<'_, R> {
         let limit = output.len().min(FRAME_BYTES);
         let count = self.inner.read(&mut output[..limit])?;
         if count != 0 {
-            let _ = RAW_RESPONSE_SHADOW.try_with(|shadow| {
-                let mut state = shadow.observation.borrow_mut();
+            with_observation(|observation, _| {
+                let mut state = observation.borrow_mut();
                 if let Some(observation) = state.as_mut().filter(|entry| entry.supported) {
                     observation.bytes += count;
                     if observation.bytes > MAXIMUM_SYNTHETIC_BYTES {
@@ -106,9 +118,8 @@ pub(crate) fn read_failed(date: &str) {
 }
 
 fn terminal(frame: impl FnOnce() -> Value) {
-    let _ = RAW_RESPONSE_SHADOW.try_with(|shadow| {
-        if let Some(observation) = shadow
-            .observation
+    with_observation(|observation, _| {
+        if let Some(observation) = observation
             .borrow_mut()
             .as_mut()
             .filter(|entry| entry.supported)
@@ -118,18 +129,32 @@ fn terminal(frame: impl FnOnce() -> Value) {
     });
 }
 
-pub(super) async fn compare(result: &Result<RawReceiveArtifact, ClientError>) {
-    let expected = match result {
+fn expected(result: &Result<RawReceiveArtifact, ClientError>) -> Option<Value> {
+    match result {
         Ok(artifact) => Some(json!({
             "status":"written","responseStatus":artifact.status,"byteCount":artifact.byte_count.to_string(),"sha256":artifact.sha256,
         })),
         Err(ClientError::InvalidTransfer(_)) => Some(json!({"status":"invalid_transfer"})),
         Err(ClientError::Storage(_)) => Some(json!({"status":"storage_error"})),
         Err(_) => None,
-    };
-    compare_expected(expected).await;
+    }
 }
 
+#[cfg(unix)]
+pub(super) fn comparison(
+    artifact: super::v1_receive_qualification::ArtifactObservation,
+    result: &Result<RawReceiveArtifact, ClientError>,
+) -> Option<(Vec<Value>, Value)> {
+    let observation = artifact.raw.into_inner().filter(|item| item.supported)?;
+    Some((observation.frames, expected(result)?))
+}
+
+#[cfg(test)]
+pub(super) async fn compare(result: &Result<RawReceiveArtifact, ClientError>) {
+    compare_expected(expected(result)).await;
+}
+
+#[cfg(test)]
 pub(super) async fn compare_jsonl(result: &Result<JsonlExtractionArtifact, ClientError>) {
     let expected = match result {
         Ok(artifact) => {
@@ -146,6 +171,7 @@ pub(super) async fn compare_jsonl(result: &Result<JsonlExtractionArtifact, Clien
     compare_expected(expected).await;
 }
 
+#[cfg(test)]
 async fn compare_expected(expected: Option<Value>) {
     let Ok((runner, Some(observation))) = RAW_RESPONSE_SHADOW
         .try_with(|shadow| (shadow.control.runner.clone(), shadow.observation.take()))

@@ -257,6 +257,7 @@ impl ExportComparison {
         let progress = cfg!(healthmd_installed_direct_v1_partition_progress);
         let finalization = cfg!(healthmd_installed_direct_v1_finalization);
         let terminal = cfg!(healthmd_installed_direct_v1_terminal_control);
+        let artifact = cfg!(healthmd_installed_direct_v1_final_artifact);
         if matched
             && (wire
                 || negotiation
@@ -265,7 +266,8 @@ impl ExportComparison {
                 || partition
                 || progress
                 || finalization
-                || terminal)
+                || terminal
+                || artifact)
             && let Ok(runner) =
                 PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
         {
@@ -289,6 +291,8 @@ impl ExportComparison {
                         .then_some(|matched| report_v1_selection("finalization", matched)),
                     terminal: terminal
                         .then_some(|matched| report_v1_selection("terminal control", matched)),
+                    artifact: artifact
+                        .then_some(|matched| report_v1_selection("final artifact", matched)),
                 },
             );
         }

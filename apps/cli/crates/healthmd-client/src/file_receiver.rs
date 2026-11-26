@@ -1314,7 +1314,10 @@ impl FileReceiver {
             commit_file(&self.layout, manifest, &mut journal)?;
         }
         save_journal(&self.layout, &journal)?;
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_file_receipt_shadow::observe(|| file_receipt_projection(&journal));
         let receipt = make_receipt(&self.layout, &journal)?;
         let mut record = self.jobs.load(journal.request.job_id.0)?;
@@ -2741,7 +2744,7 @@ fn install_history_sidecar(
     Ok(Some(descriptor))
 }
 
-#[cfg(test)]
+#[cfg(any(test, all(unix, feature = "private-android-typescript")))]
 fn file_receipt_projection(journal: &FileJournal) -> serde_json::Value {
     let outcome = journal.outcome.as_ref().unwrap();
     let mut value = json!({

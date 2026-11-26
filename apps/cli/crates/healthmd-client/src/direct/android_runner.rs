@@ -314,11 +314,11 @@ impl PrivateAndroidRunner {
     #[cfg(unix)]
     pub(super) async fn compare_v1_receiver(
         &self,
-        frame: Value,
+        frames: impl Iterator<Item = Value>,
         expected: Value,
         deadline: Instant,
     ) -> bool {
-        self.replay_synthetic_offline_frames(std::iter::once(frame), deadline)
+        self.replay_synthetic_offline_frames(frames, deadline)
             .await
             .is_ok_and(|candidate| candidate == expected)
     }

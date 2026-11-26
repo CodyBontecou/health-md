@@ -1690,7 +1690,10 @@ fn copy_day(
                 descriptor.index,
             )?)
             .map_err(storage_error)?;
-            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            #[cfg(any(
+                all(unix, any(test, feature = "private-android-typescript")),
+                all(test, windows, target_arch = "x86_64")
+            ))]
             if crate::direct::v1_raw_response_shadow::active() {
                 let mut observed =
                     crate::direct::v1_raw_response_shadow::ObservedRead::new(&mut input, date);
@@ -1698,13 +1701,19 @@ fn copy_day(
             }
             io::copy(&mut input, output).map_err(storage_error)
         })();
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         if matches!(&copied, Err(ClientError::Storage(_))) {
             crate::direct::v1_raw_response_shadow::read_failed(date);
         }
         copied?;
     }
-    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+    #[cfg(any(
+        all(unix, any(test, feature = "private-android-typescript")),
+        all(test, windows, target_arch = "x86_64")
+    ))]
     crate::direct::v1_raw_response_shadow::end_day(date);
     Ok(())
 }
@@ -1841,7 +1850,7 @@ fn raw_admission_journal_projection(journal: &RawJournal) -> serde_json::Value {
     })
 }
 
-#[cfg(test)]
+#[cfg(any(test, all(unix, feature = "private-android-typescript")))]
 fn raw_response_projection(journal: &RawJournal) -> serde_json::Value {
     let accepted = &journal.accepted;
     let mut input = serde_json::json!({
@@ -1877,7 +1886,10 @@ fn assemble_response(
         .map(|date| journal.manifests.get(date).expect("corpus was validated"))
         .collect();
     let response_status = response_status(journal);
-    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+    #[cfg(any(
+        all(unix, any(test, feature = "private-android-typescript")),
+        all(test, windows, target_arch = "x86_64")
+    ))]
     crate::direct::v1_raw_response_shadow::begin("direct_v1_raw_response_compare", || {
         raw_response_projection(journal)
     });
