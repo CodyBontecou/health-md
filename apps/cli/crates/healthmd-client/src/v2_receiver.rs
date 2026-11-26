@@ -2470,7 +2470,7 @@ fn storage_error(error: io::Error) -> ClientError {
 }
 
 #[cfg(test)]
-pub(crate) use tests::raw_snapshot_fixture;
+pub(crate) use tests::{raw_snapshot_fixture, raw_snapshot_fixture_with_format};
 
 #[cfg(test)]
 mod tests {
@@ -2669,7 +2669,6 @@ mod tests {
         pub(crate) snapshot: Vec<u8>,
     }
 
-    #[allow(clippy::too_many_lines)]
     pub(crate) fn raw_snapshot_fixture(
         now: chrono::DateTime<Utc>,
         source_id: Uuid,
@@ -2686,7 +2685,7 @@ mod tests {
     }
 
     #[allow(clippy::too_many_lines)]
-    fn raw_snapshot_fixture_with_format(
+    pub(crate) fn raw_snapshot_fixture_with_format(
         now: chrono::DateTime<Utc>,
         source_id: Uuid,
         destination_id: Uuid,

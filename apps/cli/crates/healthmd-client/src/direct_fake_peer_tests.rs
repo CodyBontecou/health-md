@@ -28,7 +28,7 @@ use crate::{
     credentials::CredentialStore,
     packet::PacketConnection,
     secure_channel::{SecureChannel, SecurePayload},
-    v2_receiver::raw_snapshot_fixture,
+    v2_receiver::{raw_snapshot_fixture, raw_snapshot_fixture_with_format},
 };
 
 #[path = "direct_fake_peer_wake_tests.rs"]
@@ -1742,6 +1742,7 @@ async fn authenticate_synthetic_android_source(
     stream: TcpStream,
     owner_id: SwiftUuid,
     trust: &FakeMobileTrust,
+    additional_format: Option<v2::ArtifactFormat>,
 ) -> SecureChannel {
     let (mut channel, reconnect) =
         authenticate_fake_mobile(stream, 2, &trust.display_name, None, Some(trust)).await;
@@ -1757,10 +1758,10 @@ async fn authenticate_synthetic_android_source(
         .unwrap();
     let hello = receive_cli_hello(&mut channel).await;
     assert_eq!(hello.installation_id, owner_id);
+    let mut source = android_source_hello(&reconnect);
+    source.products[0].formats.extend(additional_format);
     channel
-        .send_v2(&v2::Envelope::new(v2::Message::SourceHello(
-            android_source_hello(&reconnect),
-        )))
+        .send_v2(&v2::Envelope::new(v2::Message::SourceHello(source)))
         .await
         .unwrap();
     channel
@@ -1772,7 +1773,16 @@ async fn android_raw_export_peer(
     trust: &FakeMobileTrust,
     request: &v2::ExportRequest,
 ) -> SecureChannel {
-    let mut channel = authenticate_synthetic_android_source(stream, owner_id, trust).await;
+    let additional_format = matches!(
+        request.product,
+        v2::ExportProduct::AndroidProviderNativeSnapshotV1 {
+            format: v2::RawSnapshotFormat::Ndjson,
+            ..
+        }
+    )
+    .then_some(v2::ArtifactFormat::Ndjson);
+    let mut channel =
+        authenticate_synthetic_android_source(stream, owner_id, trust, additional_format).await;
     let v2::Message::ExportRequest(received) = channel.receive_v2().await.unwrap().message else {
         panic!("expected the original Android export request");
     };
@@ -2927,12 +2937,14 @@ fn read_paused_raw_file(path: &std::path::Path, maximum: u64) -> Result<Vec<u8>,
 fn read_fixed_interrupted_android_raw_job(
     client: &DirectClient<MemoryCredentials>,
     job_id: Uuid,
+    format: v2::RawSnapshotFormat,
+    committed_bytes: u64,
 ) -> Result<(serde_json::Value, PausedAndroidRawSeal), ClientError> {
     let record = client.v2_job_record(job_id)?;
     let owner = client.identity.installation_id;
     let v2::ExportProduct::AndroidProviderNativeSnapshotV1 {
         provider_id,
-        format,
+        format: retained_format,
         ..
     } = &record.request.product
     else {
@@ -2941,11 +2953,11 @@ fn read_fixed_interrupted_android_raw_job(
     if record.version != 2
         || record.state != JobState::Paused
         || record.committed_partitions != 1
-        || record.committed_bytes != 621
+        || record.committed_bytes != committed_bytes
         || record.response_artifact.is_some()
         || record.failure.is_some()
         || provider_id != "health_connect"
-        || *format != v2::RawSnapshotFormat::Json
+        || *retained_format != format
     {
         return Err(ClientError::InvalidJob);
     }
@@ -2984,6 +2996,10 @@ fn read_fixed_interrupted_android_raw_job(
     {
         return Err(ClientError::InvalidJob);
     }
+    let media_type = match format {
+        v2::RawSnapshotFormat::Json => "application/vnd.healthmd.raw-snapshot+json",
+        v2::RawSnapshotFormat::Ndjson => "application/x-ndjson",
+    };
     if journal.manifests.len() != 1
         || journal.accepted.product_id != record.request.product.product_id()
         || journal.accepted.provider_id.as_deref() != Some(provider_id.as_str())
@@ -2993,7 +3009,7 @@ fn read_fixed_interrupted_android_raw_job(
         || manifest.schema.id != "healthmd.raw-snapshot"
         || manifest.schema.major != 1
         || manifest.provider_id.as_deref() != Some(provider_id.as_str())
-        || manifest.media_type != "application/vnd.healthmd.raw-snapshot+json"
+        || manifest.media_type != media_type
         || partition.index != 0
         || partition.artifact_offset != 0
         || partition.byte_count != record.committed_bytes
@@ -3104,22 +3120,57 @@ struct PrivateRawResume {
     transfer: PrivateAndroidRunner,
     launches: Arc<std::sync::atomic::AtomicUsize>,
     #[cfg(unix)]
-    comparison: Option<tokio::sync::mpsc::Receiver<super::SyntheticRawSnapshotComparison>>,
+    comparison: Option<(
+        tokio::sync::mpsc::Receiver<super::SyntheticRawSnapshotComparison>,
+        super::SyntheticRawSnapshotComparison,
+    )>,
 }
 
 #[tokio::test]
 async fn android_raw_resume_transfers_only_uncommitted_partition_after_disconnect() {
-    check_interrupted_android_raw_job(InterruptedAndroidJobAction::Resume, None).await;
+    check_interrupted_android_raw_job(
+        InterruptedAndroidJobAction::Resume,
+        v2::RawSnapshotFormat::Json,
+        None,
+    )
+    .await;
 }
 
 #[tokio::test]
 async fn android_raw_cancel_purges_interrupted_transfer_only_after_exact_peer_acknowledgement() {
-    check_interrupted_android_raw_job(InterruptedAndroidJobAction::Cancel, None).await;
+    check_interrupted_android_raw_job(
+        InterruptedAndroidJobAction::Cancel,
+        v2::RawSnapshotFormat::Json,
+        None,
+    )
+    .await;
 }
 
 #[tokio::test]
 #[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
 async fn synthetic_private_raw_resume_preserves_the_committed_frontier() {
+    check_synthetic_private_raw_resume(v2::RawSnapshotFormat::Json, false).await;
+}
+
+#[tokio::test]
+#[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
+async fn synthetic_private_raw_resume_ndjson_preserves_the_committed_frontier() {
+    check_synthetic_private_raw_resume(v2::RawSnapshotFormat::Ndjson, false).await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
+async fn synthetic_private_raw_resume_with_full_observer_preserves_native_receipt() {
+    check_synthetic_private_raw_resume(v2::RawSnapshotFormat::Ndjson, true).await;
+}
+
+async fn check_synthetic_private_raw_resume(
+    format: v2::RawSnapshotFormat,
+    observer_saturated: bool,
+) {
+    #[cfg(not(unix))]
+    let _ = observer_saturated;
     let launches = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let pinned_runner = || {
         let mut runner = private_direct_test_runner();
@@ -3135,15 +3186,24 @@ async fn synthetic_private_raw_resume_preserves_the_committed_frontier() {
     #[cfg(unix)]
     let (sender, comparison) = tokio::sync::mpsc::channel(1);
     #[cfg(unix)]
+    let expected = if observer_saturated {
+        let sentinel = super::SyntheticRawSnapshotComparison::Unavailable;
+        sender.try_send(sentinel).unwrap();
+        sentinel
+    } else {
+        super::SyntheticRawSnapshotComparison::Matched
+    };
+    #[cfg(unix)]
     let transfer = transfer.with_synthetic_raw_snapshot_comparison(sender);
     check_interrupted_android_raw_job(
         InterruptedAndroidJobAction::Resume,
+        format,
         Some(PrivateRawResume {
             planner,
             transfer,
             launches,
             #[cfg(unix)]
-            comparison: Some(comparison),
+            comparison: Some((comparison, expected)),
         }),
     )
     .await;
@@ -3152,6 +3212,7 @@ async fn synthetic_private_raw_resume_preserves_the_committed_frontier() {
 #[allow(clippy::too_many_lines)]
 async fn check_interrupted_android_raw_job(
     action: InterruptedAndroidJobAction,
+    format: v2::RawSnapshotFormat,
     private: Option<PrivateRawResume>,
 ) {
     use healthmd_protocol::transfer::sha256_hex;
@@ -3161,7 +3222,9 @@ async fn check_interrupted_android_raw_job(
     #[cfg(unix)]
     let mut private = private;
     #[cfg(unix)]
-    let comparison = private.as_mut().and_then(|fixture| fixture.comparison.take());
+    let comparison = private
+        .as_mut()
+        .and_then(|fixture| fixture.comparison.take());
     let temporary = TempDir::new().unwrap();
     let credentials = MemoryCredentials::default();
     let client = test_client_with_credentials(&temporary, credentials.clone());
@@ -3189,27 +3252,44 @@ async fn check_interrupted_android_raw_job(
     client.trust_store.save(&trusted).await.unwrap();
 
     let job_id = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcee);
-    let fixture = raw_snapshot_fixture(now, trust.installation_id.0, owner_id.0, job_id);
+    let fixture =
+        raw_snapshot_fixture_with_format(now, trust.installation_id.0, owner_id.0, job_id, format);
     let request = &fixture.request;
     let accepted = &fixture.accepted;
     let session = &fixture.session;
     let manifest = &fixture.manifest;
-    assert_eq!(fixture.snapshot.len(), 1242);
-    assert_eq!(
-        sha256_hex(&fixture.snapshot),
-        "549c33f82103a799e92bfdaeac6f25970633994fcc3f3a2cf19b1ff3b2a275e8"
-    );
-    let (first_bytes, remaining_bytes) = fixture.snapshot.split_at(621);
+    let (byte_count, artifact_pin, first_pin, remaining_pin, filename) = match format {
+        v2::RawSnapshotFormat::Json => (
+            1242,
+            "549c33f82103a799e92bfdaeac6f25970633994fcc3f3a2cf19b1ff3b2a275e8",
+            "46349408f1ba8364d6d9aec06edb5136ebdb2c94d5b07e53b1683c43a7d5e9a1",
+            "9e0079d191d5ef5a92da074b3e4931d5e08f727bbc77458ca755367273c61829",
+            "android-raw-snapshot.json",
+        ),
+        v2::RawSnapshotFormat::Ndjson => (
+            1256,
+            "a4796753e0636c6cc26b49bea30f1d383c4bf7acd35e8eec20c7b6106f628ee4",
+            "2fa2ed84bb14f39919abb7782ff09549643c0f9155e34aa123b36d0b108eed4e",
+            "552775b8654a5790887313d7a9d95b3a4beaca0f3ae338faeebd306db0b1fa4a",
+            "android-raw-snapshot.ndjson",
+        ),
+    };
+    assert_eq!(fixture.snapshot.len() as u64, byte_count);
+    assert_eq!(sha256_hex(&fixture.snapshot), artifact_pin);
+    let frontier = byte_count / 2;
+    let (first_bytes, remaining_bytes) = fixture
+        .snapshot
+        .split_at(usize::try_from(frontier).unwrap());
     let first = v2::TransferPartition {
-        byte_count: 621,
-        sha256: "46349408f1ba8364d6d9aec06edb5136ebdb2c94d5b07e53b1683c43a7d5e9a1".into(),
+        byte_count: frontier,
+        sha256: first_pin.into(),
         ..fixture.partition
     };
     let remaining = v2::TransferPartition {
         index: 1,
-        artifact_offset: 621,
+        artifact_offset: frontier,
         transfer_id: Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcef),
-        sha256: "9e0079d191d5ef5a92da074b3e4931d5e08f727bbc77458ca755367273c61829".into(),
+        sha256: remaining_pin.into(),
         previous_sha256: Some(first.sha256.clone()),
         ..first.clone()
     };
@@ -3236,7 +3316,7 @@ async fn check_interrupted_android_raw_job(
         .layout
         .v2_response_spools_dir()
         .join(job_id.to_string())
-        .join("android-raw-snapshot.json");
+        .join(filename);
     assert!(matches!(
         client.v2_job_record(job_id),
         Err(ClientError::JobNotFound)
@@ -3276,7 +3356,7 @@ async fn check_interrupted_android_raw_job(
     assert_eq!(paused.request, *request);
     assert_eq!(paused.state, JobState::Paused);
     assert_eq!(paused.committed_partitions, 1);
-    assert_eq!(paused.committed_bytes, 621);
+    assert_eq!(paused.committed_bytes, frontier);
     assert_eq!(paused.session_id, Some(session.session_id));
     assert_eq!(paused.peer_binding.as_ref(), Some(&session.peer_binding));
     assert!(paused.response_artifact.is_none());
@@ -3320,17 +3400,18 @@ async fn check_interrupted_android_raw_job(
         return;
     }
 
-    let (view, seal) = read_fixed_interrupted_android_raw_job(&client, job_id).unwrap();
+    let (view, seal) =
+        read_fixed_interrupted_android_raw_job(&client, job_id, format, frontier).unwrap();
     assert_eq!(
         view,
         json!({
             "version": 1,
             "stage": "paused",
             "committedPartitions": 1,
-            "committedBytes": "621",
+            "committedBytes": frontier.to_string(),
             "jobRecordVersion": 2,
             "productId": "android_provider_native_snapshot_v1",
-            "format": "json",
+            "format": format,
             "artifactSchema": "healthmd.raw-snapshot",
             "artifactSchemaMajor": 1,
         })
@@ -3356,7 +3437,8 @@ async fn check_interrupted_android_raw_job(
     let changed_bytes = healthmd_protocol::encoding::canonical_json(&changed_journal).unwrap();
     assert_ne!(changed_bytes, before_journal);
     fs::write(&journal_path, &changed_bytes).unwrap();
-    let (changed_view, _) = read_fixed_interrupted_android_raw_job(&client, job_id).unwrap();
+    let (changed_view, _) =
+        read_fixed_interrupted_android_raw_job(&client, job_id, format, frontier).unwrap();
     assert_eq!(changed_view, view);
     // The empty compiled-test listener scope bars any real bind even on a failed admission.
     let refused = SYNTHETIC_RESUME_LISTENER
@@ -3390,7 +3472,7 @@ async fn check_interrupted_android_raw_job(
         let reopened = client.v2_job_record(job_id).unwrap();
         assert_eq!(reopened.state, JobState::Preparing);
         assert_eq!(reopened.committed_partitions, 1);
-        assert_eq!(reopened.committed_bytes, 621);
+        assert_eq!(reopened.committed_bytes, frontier);
         assert!(reopened.response_artifact.is_none());
         assert!(!pending.try_exists().unwrap());
         assert_unchanged_android_resume_artifact(&first_path, first_bytes, &metadata);
@@ -3415,16 +3497,16 @@ async fn check_interrupted_android_raw_job(
                 job_id,
                 accepted: true,
                 total_partitions: 2,
-                total_bytes: 1242,
+                total_bytes: byte_count,
                 final_partition_sha256: Some(remaining.sha256.clone()),
-                response_byte_count: Some(1242),
+                response_byte_count: Some(byte_count),
                 response_sha256: Some(manifest.sha256.clone()),
                 message: Some("Android export validated and committed.".into()),
             })
         );
         let awaiting = client.v2_job_record(job_id).unwrap();
         assert_eq!(awaiting.state, JobState::AwaitingPeerAcknowledgement);
-        assert_eq!(awaiting.committed_bytes, 1242);
+        assert_eq!(awaiting.committed_bytes, byte_count);
         assert_eq!(awaiting.committed_partitions, 2);
         assert_eq!(fs::read(&artifact).unwrap(), fixture.snapshot);
         let recovered: serde_json::Value =
@@ -3456,7 +3538,7 @@ async fn check_interrupted_android_raw_job(
     }
     assert_eq!(result.port, port);
     assert_eq!(result.receipt.path, artifact);
-    assert_eq!(result.receipt.byte_count, 1242);
+    assert_eq!(result.receipt.byte_count, byte_count);
     assert_eq!(result.receipt.sha256, manifest.sha256);
     assert_eq!(result.receipt.status, "success");
     assert_eq!(
@@ -3481,14 +3563,20 @@ async fn check_interrupted_android_raw_job(
     );
     assert_eq!(fs::read(identity_file).unwrap(), identity_bytes);
     #[cfg(unix)]
-    if let Some(mut comparison) = comparison {
+    if let Some((mut comparison, expected)) = comparison {
         // Keep the synthetic response directory owned until the detached observer reads it.
         assert_eq!(
             tokio::time::timeout(Duration::from_secs(20), comparison.recv())
                 .await
                 .unwrap(),
-            Some(super::SyntheticRawSnapshotComparison::Matched)
+            Some(expected)
         );
+        if expected == super::SyntheticRawSnapshotComparison::Unavailable {
+            assert_eq!(
+                comparison.try_recv(),
+                Err(tokio::sync::mpsc::error::TryRecvError::Empty)
+            );
+        }
     }
     let memory = credentials.0.lock().expect("memory credential lock");
     assert_eq!((memory.reads, memory.writes, memory.deletes), (6, 3, 0));
@@ -3512,9 +3600,13 @@ async fn deliver_synthetic_android_cancellation(
         ),
     );
     let peer = async {
-        let mut channel =
-            authenticate_synthetic_android_source(stream, client.identity.installation_id, trust)
-                .await;
+        let mut channel = authenticate_synthetic_android_source(
+            stream,
+            client.identity.installation_id,
+            trust,
+            None,
+        )
+        .await;
         assert_eq!(
             channel.receive_v2().await.unwrap().message,
             v2::Message::Cancel(v2::JobPayload { job_id })
