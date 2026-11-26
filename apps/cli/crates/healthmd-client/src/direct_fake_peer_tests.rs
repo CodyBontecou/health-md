@@ -3384,9 +3384,8 @@ async fn check_android_scoped_note_precommit(
                 client.with_private_android_runner(private_direct_test_runner())
             }
             #[cfg(unix)]
-            ScopedNoteTestRoute::NativeCompared { .. } => {
-                client.with_native_android_scoped_note_comparison(private_direct_test_runner())
-            }
+            ScopedNoteTestRoute::NativeCompared { .. } => client
+                .with_native_android_scoped_note_comparison(private_direct_test_runner(), |_| {}),
         };
         assert_eq!(client.identity.installation_id, owner);
         let retry = retained.is_some();

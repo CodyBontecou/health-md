@@ -966,6 +966,7 @@ struct RunnerIo {
 pub(super) struct NativeScopedNoteComparison<'a> {
     pub(super) runner: &'a PrivateAndroidRunner,
     pub(super) deadline: Instant,
+    pub(super) report_match: fn(bool),
 }
 
 #[cfg(unix)]
@@ -979,11 +980,14 @@ impl crate::v2_receiver::GeneratedCommitComparison for NativeScopedNoteCompariso
         let plan = scoped.plan;
         #[cfg(test)]
         let plan = cross_synthetic_scoped_stage(plan, scoped.inject_sections);
-        let result = self
+        let expected = json!({"stageBytes": scoped.bytes, "stageSha256": facts["afterSha256"]});
+        let matched = self
             .runner
             .compare_scoped_note_plan(scoped.inject_sections, &plan, self.deadline)
-            .await?;
-        if result != json!({"stageBytes": scoped.bytes, "stageSha256": facts["afterSha256"]}) {
+            .await
+            .is_ok_and(|result| result == expected);
+        (self.report_match)(matched);
+        if !matched {
             return Err(ClientError::UnexpectedMessage);
         }
         #[cfg(test)]

@@ -356,7 +356,7 @@ pub struct DirectClient<C = OsCredentialStore> {
     #[cfg(any(test, feature = "private-android-typescript"))]
     android_runner: Option<PrivateAndroidRunner>,
     #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
-    native_scoped_note_runner: Option<PrivateAndroidRunner>,
+    native_scoped_note_runner: Option<(PrivateAndroidRunner, fn(bool))>,
     #[cfg(any(test, feature = "private-android-typescript"))]
     legacy_recovery_runner: Option<PrivateAndroidRunner>,
     #[cfg(all(
@@ -537,14 +537,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
 
     /// Compare scoped-note stage bytes during the native Android transfer.
     /// The observer has a bounded deadline and cannot approve or veto the native write.
+    /// The callback receives whether an attempted comparison matched the native stage.
     #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
     #[doc(hidden)]
     #[must_use]
     pub fn with_native_android_scoped_note_comparison(
         mut self,
         runner: PrivateAndroidRunner,
+        report_match: fn(bool),
     ) -> Self {
-        self.native_scoped_note_runner = Some(runner);
+        self.native_scoped_note_runner = Some((runner, report_match));
         self
     }
 
@@ -2721,7 +2723,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
             let now = Instant::now();
             #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
-            let action = if let Some(runner) = &self.native_scoped_note_runner
+            let action = if let Some((runner, report_match)) = &self.native_scoped_note_runner
                 && let crate::secure_channel::V2SecurePayload::Message(envelope) = &payload
                 && let v2::Message::TransferFinalize(finalize) = &envelope.message
                 && receiver.has_scoped_note_manifest()
@@ -2732,6 +2734,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 let mut comparison = android_runner::NativeScopedNoteComparison {
                     runner,
                     deadline: comparison_deadline,
+                    report_match: *report_match,
                 };
                 let (acknowledgement, _) = receiver
                     .finalize_with_generated_comparison(

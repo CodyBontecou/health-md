@@ -7,7 +7,7 @@ use std::{fs, os::unix::fs::MetadataExt as _};
 
 use chrono::{NaiveDate, SecondsFormat};
 #[cfg(unix)]
-use healthmd_client::direct::PrivateAgentDataRunner;
+use healthmd_client::direct::{DirectClient, PrivateAgentDataRunner, PrivateAndroidRunner};
 #[cfg(windows)]
 use healthmd_client::direct::{
     PrivateExportResultRunner, WindowsSettledResultFixture, WindowsSettledResultRole,
@@ -195,6 +195,24 @@ fn digest(bytes: &[u8]) -> Value {
 }
 
 impl ExportComparison {
+    #[cfg(unix)]
+    pub(super) fn observe_native_scoped_notes(&self, client: DirectClient) -> DirectClient {
+        if self.mode == "generated"
+            && let Ok(runner) =
+                PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
+        {
+            return client.with_native_android_scoped_note_comparison(runner, |matched| {
+                let outcome = if matched {
+                    "match"
+                } else {
+                    "unavailable or mismatch"
+                };
+                eprintln!("healthmd Direct scoped-note stage shadow: {outcome}");
+            });
+        }
+        client
+    }
+
     pub(super) async fn observe_v1(
         mut self,
         request: &ExportRequest,
