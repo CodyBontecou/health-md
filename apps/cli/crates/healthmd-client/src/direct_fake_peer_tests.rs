@@ -498,6 +498,7 @@ impl PairedAndroidPeer {
         (self.trust.installation_id.0, self.owner_id)
     }
 
+    /// Drive a preview export or resume. An absent preview selects the incumbent resume path.
     #[allow(clippy::too_many_arguments)]
     pub(crate) async fn export(
         &self,
@@ -507,10 +508,15 @@ impl PairedAndroidPeer {
         destination: Option<std::path::PathBuf>,
         recovery: Option<&PrivateAndroidRunner>,
         timeout: Duration,
-        runner: PrivateAndroidRunner,
+        runner: Option<PrivateAndroidRunner>,
     ) -> Result<AndroidExportResult, ClientError> {
-        let client = memory_client(layout.clone(), self.credentials.clone())
-            .with_private_android_runner(runner);
+        let client = memory_client(layout.clone(), self.credentials.clone());
+        let incumbent_resume = runner.is_none();
+        let client = if let Some(runner) = runner {
+            client.with_private_android_runner(runner)
+        } else {
+            client
+        };
         let (source, owner) = self.binding();
         assert_eq!(client.identity.installation_id.0, owner);
         let port = listener.local_addr().unwrap().port();
@@ -525,6 +531,10 @@ impl PairedAndroidPeer {
                             port,
                             timeout,
                         )
+                        .await
+                } else if incumbent_resume {
+                    client
+                        .resume_android(request.job_id, Some(source), port, timeout)
                         .await
                 } else {
                     client

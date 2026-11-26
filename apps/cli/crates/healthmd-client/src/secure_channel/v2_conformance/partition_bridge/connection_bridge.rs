@@ -54,6 +54,7 @@ enum Journey {
     CutAfterInstall,
     RefuseScopedCapture,
     Reconnect,
+    ReconnectWithIncumbent,
     ReconnectWithoutConfirmation,
     RetainedPathAlias,
     Cancel,
@@ -69,7 +70,10 @@ impl Journey {
     }
 
     fn replays_partition(self) -> bool {
-        matches!(self, Self::Reconnect | Self::ReconnectWithoutConfirmation)
+        matches!(
+            self,
+            Self::Reconnect | Self::ReconnectWithIncumbent | Self::ReconnectWithoutConfirmation
+        )
     }
 
     fn loses_confirmation(self) -> bool {
@@ -163,6 +167,11 @@ async fn send_source_hellos(
 }
 
 fn runner_installation(node: &Path) -> PrivateAndroidRunner {
+    #[cfg(unix)]
+    if let Some(root) = std::env::var_os("HEALTHMD_SCOPED_STAGE_TEST_BUNDLE") {
+        let pin = std::env::var("HEALTHMD_SCOPED_STAGE_TEST_BUNDLE_PIN").unwrap();
+        return PrivateAndroidRunner::from_installed_bundle(root.as_ref(), &pin).unwrap();
+    }
     let package = std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").map_or_else(
         || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../packages/healthmd-typescript"),
         PathBuf::from,
@@ -396,16 +405,20 @@ async fn drive_connection(
             Some(encode_v2_plaintext(&final_ack).unwrap())
         }
     });
-    let mut runner = runner_installation(node);
     let launches = Arc::new(AtomicUsize::new(0));
-    runner.events = Some(TestRunnerEvents {
-        launches: Arc::clone(&launches),
-        idle_after_chunk,
-        require_partial: journey == Journey::CancelSplit,
+    let candidate = (journey != Journey::ReconnectWithIncumbent).then(|| {
+        let mut runner = runner_installation(node);
+        runner.events = Some(TestRunnerEvents {
+            launches: Arc::clone(&launches),
+            idle_after_chunk,
+            require_partial: journey == Journey::CancelSplit,
+        });
+        runner
     });
     // Includes a fresh digest of the large standalone Node 24 executable.
     let export_timeout = Duration::from_secs(22);
-    let recovery = (journey.replays_partition() || journey == Journey::RetainedPathAlias)
+    let recovery = (journey != Journey::ReconnectWithIncumbent
+        && (journey.replays_partition() || journey == Journey::RetainedPathAlias))
         .then(|| recovery_installation(node));
     let export = paired.export(
         layout,
@@ -414,7 +427,7 @@ async fn drive_connection(
         fixture.destination_root.clone(),
         recovery.as_ref(),
         export_timeout,
-        runner,
+        candidate,
     );
     let result = if journey == Journey::CutAfterInstall {
         SYNTHETIC_GENERATED_FILE_CUT.scope(job_id, export).await
@@ -423,7 +436,10 @@ async fn drive_connection(
     };
     assert_eq!(
         launches.load(Ordering::Relaxed),
-        usize::from(journey != Journey::RefuseCapabilities)
+        usize::from(!matches!(
+            journey,
+            Journey::RefuseCapabilities | Journey::ReconnectWithIncumbent
+        ))
     );
     match journey {
         Journey::Disconnect
@@ -447,7 +463,7 @@ async fn drive_connection(
         Journey::Reject => assert!(
             matches!(result, Err(ClientError::ExportRejected(value)) if value.code == v2::ErrorCode::UnsupportedProvider)
         ),
-        Journey::Confirm | Journey::Reconnect => {
+        Journey::Confirm | Journey::Reconnect | Journey::ReconnectWithIncumbent => {
             assert_eq!(
                 result.unwrap().receipt,
                 V2ArtifactReceiver::new(layout.clone(), jobs.clone())
@@ -857,7 +873,7 @@ async fn synthetic_v2_generated_transfer_reconnect_does_not_append_twice() {
             fixture.destination_root.clone(),
             Some(&recovery),
             Duration::ZERO,
-            runner_installation(&node),
+            Some(runner_installation(&node)),
         )
         .await
         .unwrap();
@@ -1053,6 +1069,18 @@ enum ScopedNoteScenario {
     Missing(bool),
     RefuseProfile,
     RefuseClock,
+    RefuseInstalledPin,
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires an immutable installed preview bundle, trusted manifest pin and a synthetic localhost peer"]
+async fn synthetic_v2_generated_scoped_note_falls_back_after_installed_pin_refusal() {
+    qualify_encrypted_scoped_note(
+        healthmd_core::semantic::SemanticProfile::AndroidSleepV6,
+        ScopedNoteScenario::RefuseInstalledPin,
+    )
+    .await;
 }
 
 #[cfg(unix)]
@@ -1257,27 +1285,44 @@ async fn qualify_encrypted_scoped_note(
     );
     assert_eq!(commit["after_sha256"], sha256_hex(&installed));
     let metadata = fs::metadata(&note).unwrap();
-    let preview = runner_installation(&node)
-        .replay_synthetic_scoped_note_plan(
-            inject_sections,
-            &input,
-            tokio::time::Instant::now() + Duration::from_secs(15),
-        )
-        .await
-        .unwrap();
-    assert_eq!(
-        preview,
-        json!({
-            "stageBytes": installed.len(), "stageSha256": sha256_hex(&installed),
-        })
-    );
+    let reconnect = if matches!(scenario, ScopedNoteScenario::RefuseInstalledPin) {
+        let root = PathBuf::from(std::env::var_os("HEALTHMD_SCOPED_STAGE_TEST_BUNDLE").unwrap());
+        let mut crossed_pin = std::env::var("HEALTHMD_SCOPED_STAGE_TEST_BUNDLE_PIN").unwrap();
+        let replacement = if crossed_pin.starts_with('0') {
+            "1"
+        } else {
+            "0"
+        };
+        crossed_pin.replace_range(..1, replacement);
+        assert!(matches!(
+            PrivateAndroidRunner::from_installed_bundle(&root, &crossed_pin),
+            Err(ClientError::UnexpectedMessage)
+        ));
+        Journey::ReconnectWithIncumbent
+    } else {
+        let preview = runner_installation(&node)
+            .replay_synthetic_scoped_note_plan(
+                inject_sections,
+                &input,
+                tokio::time::Instant::now() + Duration::from_secs(15),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            preview,
+            json!({
+                "stageBytes": installed.len(), "stageSha256": sha256_hex(&installed),
+            })
+        );
+        Journey::Reconnect
+    };
     assert_eq!(
         fs::read(spool.join("receiver-journal.json")).unwrap(),
         *staged
     );
     let ((ack, rebuilt), action) = SYNTHETIC_GENERATED_FILE_ACTION
         .scope((job, std::cell::Cell::new(None)), async {
-            let result = run(Journey::Reconnect).await;
+            let result = run(reconnect).await;
             let action = SYNTHETIC_GENERATED_FILE_ACTION.with(|(_, observed)| observed.get());
             (result, action)
         })
@@ -1321,7 +1366,7 @@ async fn synthetic_v2_private_recovery_refuses_terminal_and_missing_jobs() {
                 None,
                 Some(&recovery),
                 Duration::from_secs(1),
-                runner_installation(&node),
+                Some(runner_installation(&node)),
             )
             .await;
         match state {
@@ -1472,7 +1517,7 @@ async fn synthetic_v2_native_host_refuses_unapproved_child_output() {
             None,
             None,
             Duration::from_secs(22),
-            runner,
+            Some(runner),
         );
         let (result, ()) = tokio::join!(export, peer);
         assert_eq!(launches.load(Ordering::Relaxed), 1);
