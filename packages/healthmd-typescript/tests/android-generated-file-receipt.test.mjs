@@ -19,7 +19,8 @@ test('preserves native UTF-8 path order and the compact receipt bytes with skipp
 test('refuses incomplete result metadata and non-Unicode paths', () => {
   const input = { jobId, destinationPath: 'C:\\synthetic', writtenPaths: ['daily.md'], skippedPaths: [] };
   for (const patch of [{ jobId: 'unknown' }, { destinationPath: '' }, { writtenPaths: [] },
-    { skippedPaths: [1] }, { writtenPaths: ['\ud800.md'] }, { extra: true }]) {
+    { skippedPaths: [1] }, { writtenPaths: ['\ud800.md'] }, { writtenPaths: ['../private.md'] },
+    { skippedPaths: ['DAILY.MD'] }, { extra: true }]) {
     assert.throws(() => renderAndroidGeneratedFileReceipt({ ...input, ...patch }));
   }
 });

@@ -5,6 +5,7 @@ import { encodeDirectV2ExportRequest } from './direct-v2-export-request.js';
 import { fields, label } from './direct-v2-json-shape.js';
 import { createDirectV2PartitionReceiver, type DirectV2PartitionPorts, type DirectV2PartitionReceiver } from './direct-v2-partition-receiver.js';
 import { canonicalizeDirectV2SourceTransferControl } from './direct-v2-transfer-source.js';
+import type { GeneratedFilePaths } from '../operations/internal/generated-file-path.js';
 
 export interface DirectV2AuthenticatedFrame {
   readonly kind: 'control' | 'chunk';
@@ -41,6 +42,7 @@ export async function receiveDirectV2TransferConnection(
   let finalized = false;
   let cancellationSent = false;
   let accepted = false;
+  let generatedPaths: GeneratedFilePaths | undefined;
   const maximumBytes = 2 * 1024 * 1024;
   const yieldToHost = () => ports.yieldToHost();
   try {
@@ -89,6 +91,17 @@ export async function receiveDirectV2TransferConnection(
         completion = await createDirectV2CompletionReceiver(bytes, ports);
         await ports.admitSession(bytes);
       } else if (kind === 'artifact_manifest' && completion && !partition && !finalized) {
+        if (label(payload, 'kind') === 'generated_file') {
+          if (!generatedPaths) {
+            const { GeneratedFilePaths } = await import('../operations/internal/generated-file-path.js');
+            generatedPaths = new GeneratedFilePaths();
+          }
+          const id = label(payload, 'artifact_id');
+          const path = label(payload, 'relative_path');
+          if (!id || path === undefined || !generatedPaths.admit(id, path)) {
+            throw new DirectV2TransferConnectionUnavailable();
+          }
+        }
         await ports.storeManifest(bytes);
       } else if (kind === 'transfer_open' && completion && !partition && !finalized) {
         let replay = false;

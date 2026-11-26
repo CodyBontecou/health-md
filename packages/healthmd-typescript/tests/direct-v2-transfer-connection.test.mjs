@@ -68,6 +68,30 @@ test('dispatches confirmation only after native finalization and acknowledgement
   assert.deepEqual(calls, ['accept', 'admit', 'finalize', 'send', 'confirm']);
 });
 
+test('generated declarations refuse unsafe paths, aliases and changed replays before the native callback', async () => {
+  const second = '22222222-2222-4333-8444-555555555555';
+  const manifest = (artifact_id, relative_path) => control('artifact_manifest', {
+    job_id: id, artifact_id, kind: 'generated_file', schema: { id: 'healthmd.generated-files', major: 1 },
+    media_type: 'text/markdown', byte_count: 1, sha256: 'a'.repeat(64), relative_path, write_mode: 'append',
+  });
+  const first = manifest(id, 'Café.md');
+  const acceptedPaths = given([accepted, session, first, first, manifest(second, 'other.md')]);
+  assert.equal(await acceptedPaths.result, 'disconnected');
+  assert.deepEqual(acceptedPaths.calls, ['accept', 'admit', 'manifest', 'manifest', 'manifest']);
+  for (const [initial, denied] of [
+    [first, manifest(second, 'CAFE\u0301.md')],
+    [manifest(id, 'folder'), manifest(second, 'FOLDER/nested.md')],
+    [manifest(id, 'folder/nested.md'), manifest(second, 'FOLDER')],
+    [first, manifest(id, 'other.md')],
+    [first, manifest(second, '../private.md')],
+    [first, manifest(second, 'COM¹.json')],
+  ]) {
+    const rejected = given([accepted, session, initial, denied]);
+    await assert.rejects(rejected.result, DirectV2TransferConnectionUnavailable);
+    assert.deepEqual(rejected.calls, ['accept', 'admit', 'manifest']);
+  }
+});
+
 test('EOF after a final acknowledgement leaves peer confirmation to the next connection', async () => {
   const { calls, result } = given([accepted, session, finalize]);
   assert.equal(await result, 'disconnected');

@@ -301,6 +301,36 @@ fn main() -> io::Result<()> {
         [mode] if mode == "--digest-scalars" => {
             serde_json::to_writer(&mut output, &scalar_digest())?;
         }
+        [mode] if mode == "--generated-file-paths" => {
+            let mut decompositions = Vec::new();
+            let mut digest = Sha256::new();
+            for scalar in 0_u32..=0x10_ffff {
+                let Some(character) = char::from_u32(scalar) else {
+                    continue;
+                };
+                // The TypeScript port expands the sequential Hangul syllables algorithmically.
+                if !(0xac00..=0xd7a3).contains(&scalar) {
+                    let mut canonical = Vec::new();
+                    decompose_canonical(character, |part| canonical.push(u32::from(part)));
+                    if canonical.as_slice() != [scalar] {
+                        decompositions.push((scalar, canonical));
+                    }
+                }
+                let key: String = std::iter::once(character).nfd().case_fold().nfd().collect();
+                digest.update(scalar.to_be_bytes());
+                digest.update(u64::try_from(key.len()).unwrap().to_be_bytes());
+                digest.update(key.as_bytes());
+            }
+            serde_json::to_writer(
+                &mut output,
+                &serde_json::json!({
+                    "normalization_unicode_version": unicode_normalization::UNICODE_VERSION,
+                    "casefold_unicode_version": unicode_casefold::UNICODE_VERSION,
+                    "canonical_decompositions": decompositions,
+                    "scalar_digest": format!("{:x}", digest.finalize()),
+                }),
+            )?;
+        }
         _ => serde_json::to_writer(
             &mut output,
             &diagnostic("oracle_invalid_mode", "Unicode oracle mode is invalid"),

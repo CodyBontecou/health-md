@@ -141,4 +141,29 @@ mod tests {
         assert!(generated_paths_conflict("daily/2026.md", "DAILY"));
         assert!(!generated_paths_conflict("daily-a.md", "daily-b.md"));
     }
+
+    #[test]
+    fn desktop_path_contract_matches_the_shared_vectors() {
+        #[derive(serde::Deserialize)]
+        struct Cases {
+            accepted: Vec<String>,
+            rejected: Vec<String>,
+            aliases: Vec<(String, String, bool)>,
+        }
+        let cases: Cases = serde_json::from_str(include_str!(
+            "../../../../../packages/healthmd-typescript/tests/fixtures/desktop-generated-file-paths-v1.json"
+        ))
+        .unwrap();
+        for path in cases.accepted {
+            assert!(validate_generated_relative_path(&path).is_ok(), "{path:?}");
+        }
+        for path in cases.rejected {
+            assert!(validate_generated_relative_path(&path).is_err(), "{path:?}");
+        }
+        for (left, right, conflicts) in cases.aliases {
+            assert_eq!(generated_paths_conflict(&left, &right), conflicts);
+        }
+        assert!(validate_generated_relative_path(&"é".repeat(2048)).is_ok());
+        assert!(validate_generated_relative_path(&"é".repeat(2049)).is_err());
+    }
 }

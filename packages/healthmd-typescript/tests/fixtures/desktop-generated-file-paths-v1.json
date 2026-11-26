@@ -1,0 +1,17 @@
+{
+  "accepted": ["2026/07/health.md", "health data/日記.md", ".profile", "COM10.md", "LPT⁴.md", "ＡＵＸ.md", "folder/internal space.md"],
+  "rejected": ["", "/absolute.md", "../private.md", "a/./b", "a//b", "a/", "a\\b", "a:b", "a<b", "a>b", "a\"b", "a|b", "a?b", "a*b", "a\u0000b", "a\u007fb", "a\u0085b", "trailing./x", "trailing /x", "CON", "P/folder/AuX.txt", "NUL.json", "CLOCK$.json", "CONIN$.txt", "CONOUT$.txt", "com0", "com1.log", "COM¹.md", "LPT0.json", "lpt9.log", "LPT³.md"],
+  "aliases": [
+    ["Café.md", "CAFE\u0301.MD", true],
+    ["Straße.md", "STRASSE.MD", true],
+    ["daily", "DAILY/2026-07-31.md", true],
+    ["daily/2026.md", "DAILY", true],
+    ["daily-a.md", "daily-b.md", false],
+    ["daily2/2026.md", "daily", false],
+    ["각.md", "각.md", true],
+    ["a\u0301\u0323.md", "a\u0323\u0301.md", true],
+    ["Ａ.md", "a.md", false],
+    ["Ά.md", "α\u0301.md", true],
+    ["΅.md", " \u0308\u0301.md", false]
+  ]
+}

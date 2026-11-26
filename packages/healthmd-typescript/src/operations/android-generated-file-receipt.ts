@@ -1,4 +1,5 @@
 import { compareStrings } from '../encoding/utf8.js';
+import { GeneratedFilePaths } from './internal/generated-file-path.js';
 
 interface GeneratedFileReceiptInput {
   readonly jobId: string;
@@ -18,10 +19,13 @@ export function renderAndroidGeneratedFileReceipt(input: GeneratedFileReceiptInp
     throw Error('invalid_generated_file_receipt');
   }
   compareStrings(destinationPath, destinationPath);
+  const admitted = new GeneratedFilePaths();
+  let nextId = 0;
   const sortedPaths = (paths: readonly string[]) => {
     for (const path of paths) {
-      if (typeof path !== 'string' || path.length === 0) throw Error('invalid_generated_file_receipt');
-      compareStrings(path, path);
+      if (typeof path !== 'string' || !admitted.admit(String(nextId++), path)) {
+        throw Error('invalid_generated_file_receipt');
+      }
     }
     return [...paths].sort(compareStrings);
   };
