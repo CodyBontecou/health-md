@@ -23,19 +23,19 @@ async fn installed_android_raw_sender_replays_lost_final_acknowledgment() {
 #[tokio::test]
 #[ignore = "requires the signed synthetic Android sender and two installed preview slots"]
 async fn installed_android_raw_sender_replays_lost_final_acknowledgment_after_preview_rollback() {
-    let configuration = std::env::var_os("HEALTHMD_INSTALLED_ANDROID_RAW_ROLLBACK")
-        .expect("explicit preview rollback configuration");
-    let rollback: PreviewRollback =
-        serde_json::from_slice(&fs::read(configuration).unwrap()).unwrap();
-    assert_ne!(
-        rollback.candidate.archive_sha256,
-        rollback.predecessor.archive_sha256
-    );
-    assert_ne!(
-        rollback.candidate.bundle_sha256,
-        rollback.predecessor.bundle_sha256
-    );
-    check_installed_raw_acknowledgment_drop(SyntheticAckDrop::Final, Some(rollback)).await;
+    check_installed_raw_acknowledgment_drop(SyntheticAckDrop::Final, Some(PreviewRollback::read()))
+        .await;
+}
+
+#[tokio::test]
+#[ignore = "requires the signed synthetic Android sender and two installed preview slots"]
+async fn installed_android_raw_sender_reopens_after_lost_partition_acknowledgment_and_preview_rollback()
+ {
+    check_installed_raw_acknowledgment_drop(
+        SyntheticAckDrop::Partition,
+        Some(PreviewRollback::read()),
+    )
+    .await;
 }
 
 #[derive(serde::Deserialize)]
@@ -55,6 +55,21 @@ struct PreviewSlot {
 }
 
 impl PreviewRollback {
+    fn read() -> Self {
+        let path = std::env::var_os("HEALTHMD_INSTALLED_ANDROID_RAW_ROLLBACK")
+            .expect("explicit preview rollback configuration");
+        let rollback: Self = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+        assert_ne!(
+            rollback.candidate.archive_sha256,
+            rollback.predecessor.archive_sha256
+        );
+        assert_ne!(
+            rollback.candidate.bundle_sha256,
+            rollback.predecessor.bundle_sha256
+        );
+        rollback
+    }
+
     fn runner(&self, slot: &PreviewSlot) -> PrivateAndroidRunner {
         assert!(healthmd_protocol::transfer::is_sha256(&slot.archive_sha256));
         assert_eq!(
@@ -124,7 +139,7 @@ async fn check_installed_raw_acknowledgment_drop(
             .with_synthetic_raw_prepublication_comparison(prepublication.clone())
             .with_synthetic_raw_snapshot_comparison(confirmed.clone())
     };
-    let client = if interruption == SyntheticAckDrop::Final {
+    let client = if interruption == SyntheticAckDrop::Final || rollback.is_some() {
         let runner = rollback
             .as_ref()
             .map_or_else(private_direct_test_runner, |rollback| {
@@ -206,6 +221,14 @@ async fn check_installed_raw_acknowledgment_drop(
     } else {
         assert!(paused.response_artifact.is_none());
         assert!(prepublication_events.try_recv().is_err());
+        assert!(
+            !client
+                .layout
+                .v2_response_spools_dir()
+                .join(job.to_string())
+                .exists(),
+            "the unacknowledged partition must precede native publication"
+        );
         None
     };
     mark(&root, "paused", paused.committed_bytes.to_string());
