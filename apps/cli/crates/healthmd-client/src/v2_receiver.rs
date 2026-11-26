@@ -3785,6 +3785,123 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore = "requires an explicitly pinned offline Node runtime and preview"]
+    async fn synthetic_android_raw_receiver_framing_matches_native_validator() {
+        use crate::direct::{PrivateAndroidRunner, measure_test_pins};
+        use tokio::time::Instant;
+
+        let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+        let package =
+            PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
+        let pins = measure_test_pins(&node, &package).unwrap();
+        let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
+        let temporary = TempDir::new().unwrap();
+        let path = temporary.path().join("synthetic-native-framing");
+        let now = Utc::now();
+        let source = Uuid::new_v4();
+        let owner = Uuid::new_v4();
+        let job = Uuid::new_v4();
+        let base = raw_metadata_fixture_document(&raw_snapshot_fixture(now, source, owner, job));
+
+        for (format, format_name) in [
+            (RawSnapshotFormat::Json, "JSON"),
+            (RawSnapshotFormat::Ndjson, "NDJSON"),
+        ] {
+            let fixture = raw_snapshot_fixture_with_format(now, source, owner, job, format);
+            for (label, nested, displaced, accepted) in [
+                ("payload_limit", 126, None, true),
+                ("payload_over_limit", 127, None, false),
+                (
+                    "displaced_scalar",
+                    0,
+                    Some(r#"{"values":[1e999,"\uD800","λ"]}"#),
+                    true,
+                ),
+                ("displaced_syntax", 0, Some(r#"{"values":[0,]}"#), false),
+            ] {
+                let mut document = base.clone();
+                document["header"]["request"]["format"] = json!(format_name);
+                if nested != 0 {
+                    let mut value = Value::Null;
+                    for _ in 0..nested {
+                        value = Value::Array(vec![value]);
+                    }
+                    document["header"]["syntheticDepth"] = value.clone();
+                    document["manifest"]["syntheticDepth"] = value.clone();
+                    document["records"][0]["syntheticDepth"] = value.clone();
+                    document["issues"][0]["syntheticDepth"] = value;
+                }
+                let mut artifact = fixture.manifest.clone();
+                let mut bytes =
+                    encode_raw_metadata_fixture(&mut document, format, &mut artifact, false);
+                if let Some(displaced) = displaced {
+                    bytes = String::from_utf8(bytes)
+                        .unwrap()
+                        .replacen(
+                            r#""header":"#,
+                            &format!(r#""hea\u0064er":{displaced},"header":"#),
+                            1,
+                        )
+                        .into_bytes();
+                }
+                if label == "payload_limit" {
+                    let skipped = format!("{}0{}", "[".repeat(4200), "]".repeat(4200));
+                    bytes = String::from_utf8(bytes)
+                        .unwrap()
+                        .replacen(
+                            r#""header":"#,
+                            &format!(r#""header":{skipped},"header":"#),
+                            1,
+                        )
+                        .into_bytes();
+                }
+                artifact.byte_count = u64::try_from(bytes.len()).unwrap();
+                artifact.sha256 = sha256_hex(&bytes);
+                fs::write(&path, &bytes).unwrap();
+                let native = validate_android_snapshot(
+                    &path,
+                    &artifact,
+                    &fixture.request,
+                    &fixture.accepted,
+                    None,
+                );
+                assert_eq!(
+                    native.is_ok(),
+                    accepted,
+                    "{format_name} {label}: {native:?}"
+                );
+                let binding = RawSnapshotBinding::from_admission(
+                    &fixture.request,
+                    &fixture.accepted,
+                    &artifact,
+                )
+                .unwrap();
+                let candidate = runner
+                    .compare_synthetic_raw_snapshot(
+                        &bytes,
+                        format,
+                        &artifact.sha256,
+                        Some(&binding),
+                        Instant::now() + std::time::Duration::from_secs(45),
+                    )
+                    .await;
+                if accepted {
+                    assert_eq!(
+                        candidate.unwrap_or_else(|error| panic!("{format_name} {label}: {error}")),
+                        artifact.logical_checksum_sha256.unwrap(),
+                    );
+                } else {
+                    assert!(
+                        matches!(candidate, Err(ClientError::UnexpectedMessage)),
+                        "{format_name} {label}: {candidate:?}"
+                    );
+                }
+            }
+        }
+    }
+
     pub(crate) fn write_large_raw_resume_fixture(path: &Path, fixture: &mut RawSnapshotFixture) {
         use std::io::BufWriter;
 

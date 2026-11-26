@@ -4,6 +4,7 @@ import { isChronoCalendarSecond } from '../encoding/chrono-calendar-range.js';
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import { serdeJsonEqual } from '../encoding/serde-json-equality.js';
+import { SerdeRawJson } from '../encoding/serde-raw-json.js';
 import type { ByteSink, JsonParseOptions, JsonValue } from '../encoding/types.js';
 import { compareStrings } from '../encoding/utf8.js';
 import { healthConnectRawSelection } from '../generated/android-raw-selection.js';
@@ -226,11 +227,20 @@ type SnapshotFormat = 'JSON' | 'NDJSON';
 type FrameKind = 'header' | 'record' | 'issue' | 'manifest';
 type ReadFrames = (artifact: ByteSink, accept: (kind: FrameKind, value: JsonObject) => Promise<void>) => Promise<void>;
 
-function hasEnvelopeKeys(object: JsonObject, keys: readonly string[], nativeReceiver: boolean): boolean {
-  if (nativeReceiver) {
-    return hasFields(object, keys) && object.entries.every(entry => keys.includes(entry.key));
+async function readBoundJsonDocument(bytes: Uint8Array, options: JsonParseOptions,
+  accept: Parameters<ReadFrames>[1]): Promise<void> {
+  const root = await new SerdeRawJson(bytes, options).object();
+  const header = root.get('header');
+  const records = root.get('records');
+  const issues = root.get('issues');
+  const manifest = root.get('manifest');
+  if (root.size !== 4 || !header || !records || !issues || !manifest) {
+    throw Error('android_raw_snapshot_v1_json_framing');
   }
-  return object.entries.length === keys.length;
+  await accept('header', await readObject(header, options));
+  await new SerdeRawJson(records, options).array(async record => accept('record', await readObject(record, options)));
+  await new SerdeRawJson(issues, options).array(async issue => accept('issue', await readObject(issue, options)));
+  await accept('manifest', await readObject(manifest, options));
 }
 
 async function readJsonDocument(chunks: ItemStream, artifact: ByteSink, options: JsonParseOptions,
@@ -251,12 +261,14 @@ async function readJsonDocument(chunks: ItemStream, artifact: ByteSink, options:
     buffer.set(chunk, used);
     used = size;
   }
-  const root = await readObject(buffer.subarray(0, used), options);
+  const bytes = buffer.subarray(0, used);
+  if (nativeReceiver) return readBoundJsonDocument(bytes, options, accept);
+  const root = await readObject(bytes, options);
   const header = getField(root, 'header');
   const records = getField(root, 'records');
   const issues = getField(root, 'issues');
   const manifest = getField(root, 'manifest');
-  if (!hasEnvelopeKeys(root, ['header', 'records', 'issues', 'manifest'], nativeReceiver) || header?.kind !== 'object' || records?.kind !== 'array' ||
+  if (root.entries.length !== 4 || header?.kind !== 'object' || records?.kind !== 'array' ||
       issues?.kind !== 'array' || manifest?.kind !== 'object') {
     throw Error('android_raw_snapshot_v1_json_framing');
   }
@@ -272,17 +284,33 @@ async function readJsonDocument(chunks: ItemStream, artifact: ByteSink, options:
   await accept('manifest', manifest);
 }
 
+async function readBoundNdjsonLine(line: Uint8Array, options: JsonParseOptions,
+  accept: Parameters<ReadFrames>[1]): Promise<void> {
+  const envelope = await new SerdeRawJson(line, options).object();
+  const type = envelope.get('kind');
+  if (envelope.size !== 2 || type === undefined) throw Error('android_raw_snapshot_v1_ndjson_framing');
+  const parsed = await losslessJson.parse(type, options);
+  const kind = parsed.ok && parsed.value.kind === 'string' ? parsed.value.value : undefined;
+  if (kind !== 'header' && kind !== 'record' && kind !== 'issue' && kind !== 'manifest') {
+    throw Error('android_raw_snapshot_v1_ndjson_framing');
+  }
+  const payload = envelope.get(kind);
+  if (!payload) throw Error('android_raw_snapshot_v1_ndjson_framing');
+  await accept(kind, await readObject(payload, options));
+}
+
 async function readNdjsonDocument(chunks: ItemStream, artifact: ByteSink, options: JsonParseOptions,
   accept: Parameters<ReadFrames>[1], nativeReceiver: boolean): Promise<void> {
   await readNdjsonLines(chunks, options.maximumBytes, artifact, async line => {
     if (line.length === 0) throw Error('android_raw_snapshot_v1_ndjson_framing');
+    if (nativeReceiver) return readBoundNdjsonLine(line, options, accept);
     const envelope = await readObject(line, options);
     const kind = stringField(envelope, 'kind');
     if (kind !== 'header' && kind !== 'record' && kind !== 'issue' && kind !== 'manifest') {
       throw Error('android_raw_snapshot_v1_ndjson_framing');
     }
     const value = getField(envelope, kind);
-    if (!hasEnvelopeKeys(envelope, ['kind', kind], nativeReceiver) || value?.kind !== 'object') {
+    if (envelope.entries.length !== 2 || value?.kind !== 'object') {
       throw Error('android_raw_snapshot_v1_ndjson_framing');
     }
     await accept(kind, value);
