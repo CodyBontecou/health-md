@@ -11,7 +11,8 @@ use tokio::net::TcpSocket;
 use super::{installed_preview_rollback::PreviewRollback, *};
 use crate::{
     direct::android_runner::{
-        SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS, SYNTHETIC_CROSSED_GENERATED_PRECOMMIT,
+        SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS, SYNTHETIC_ACCEPTED_SCOPED_STAGES,
+        SYNTHETIC_CROSSED_GENERATED_PRECOMMIT, SYNTHETIC_CROSSED_SCOPED_STAGE,
         SYNTHETIC_FINALIZATION_INVENTORY_READS, SYNTHETIC_GENERATED_COMMIT_COUNTS,
     },
     v2_receiver::SYNTHETIC_GENERATED_FILE_CUT,
@@ -20,6 +21,7 @@ use crate::{
 const SOURCE: Uuid = Uuid::from_u128(0xf0000000_0000_4000_8000_000000000001);
 const JOB: Uuid = Uuid::from_u128(0xf0000000_0000_4000_8000_000000000003);
 const MARKDOWN: &str = "health/2026-03-15.md";
+const SCOPED_NOTE: &str = "Daily/2026-03-15.md";
 const ORIGINAL: &[u8] = b"existing synthetic note";
 const SENTINEL: &[u8] = b"synthetic sibling sentinel";
 const OWNER_EDIT: &[u8] = b"synthetic edit by destination owner";
@@ -32,6 +34,7 @@ enum RecoveryScenario {
     PrivateRollback(PreviewRollback),
     PrivatePrecommitRefusal,
     PrivateMissingParentRefusal,
+    PrivateScopedStageRefusal,
 }
 
 #[tokio::test]
@@ -110,6 +113,20 @@ async fn installed_android_generated_sender_leaves_missing_parent_absent_until_r
     .await;
 }
 
+#[tokio::test]
+#[ignore = "requires the pinned signed synthetic Android scoped-note sender and sealed preview"]
+async fn installed_android_scoped_sender_retries_after_stage_refusal() {
+    SYNTHETIC_ACCEPTED_SCOPED_STAGES
+        .scope(Cell::new(0), async {
+            Box::pin(check_installed_generated_recovery(
+                RecoveryScenario::PrivateScopedStageRefusal,
+            ))
+            .await;
+            assert_eq!(SYNTHETIC_ACCEPTED_SCOPED_STAGES.with(Cell::get), 1);
+        })
+        .await;
+}
+
 #[allow(clippy::too_many_lines)]
 async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     let root =
@@ -118,9 +135,28 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     assert!(fs::read_dir(&root).unwrap().next().is_none());
     let code = std::env::var("HEALTHMD_INSTALLED_ANDROID_GENERATED_CODE").unwrap();
     assert!(code.len() == 20 && code.bytes().all(|byte| byte.is_ascii_digit()));
-    let missing_parent = matches!(scenario, RecoveryScenario::PrivateMissingParentRefusal);
+    let scoped = matches!(scenario, RecoveryScenario::PrivateScopedStageRefusal);
+    let missing_parent =
+        scoped || matches!(scenario, RecoveryScenario::PrivateMissingParentRefusal);
     let original_note = (!missing_parent).then_some(ORIGINAL);
-    let expected = generated_files(original_note);
+    let scoped_patch = scoped.then(scoped_note_patch);
+    let expected = if let Some(patch) = &scoped_patch {
+        let policy = healthmd_protocol::notes::ScopedDailyNotePolicy {
+            version: 1,
+            record_profile: "android-frozen-v4".into(),
+            owner_date: "2026-03-15".into(),
+            calendar_timezone: "UTC".into(),
+            create_if_missing: true,
+            inject_sections: true,
+        };
+        let rendered = crate::markdown::merge_personal_note_for_policy("", patch, &policy).unwrap();
+        [(SCOPED_NOTE.into(), rendered.into_bytes())].into()
+    } else {
+        generated_files(original_note)
+    };
+    let bytes = scoped_patch
+        .as_ref()
+        .map_or(378, |patch| patch.len() as u64);
     let rollback = match &scenario {
         RecoveryScenario::PrivateRollback(rollback) => Some(rollback),
         _ => None,
@@ -140,6 +176,7 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
             | RecoveryScenario::PrivateRollback(_)
             | RecoveryScenario::PrivatePrecommitRefusal
             | RecoveryScenario::PrivateMissingParentRefusal
+            | RecoveryScenario::PrivateScopedStageRefusal
     );
     let temporary = TempDir::new_in(&root).unwrap();
     let credentials = MemoryCredentials::default();
@@ -206,7 +243,15 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     );
     let paused = SYNTHETIC_FINALIZATION_INVENTORY_READS
         .scope(Cell::new(0), async {
-            let result = if precommit_refusal {
+            let result = if scoped {
+                SYNTHETIC_CROSSED_SCOPED_STAGE
+                    .scope(Cell::new(true), async {
+                        let result = export.await;
+                        assert!(!SYNTHETIC_CROSSED_SCOPED_STAGE.with(Cell::get));
+                        result
+                    })
+                    .await
+            } else if precommit_refusal {
                 SYNTHETIC_CROSSED_GENERATED_PRECOMMIT
                     .scope(Cell::new(true), async {
                         let result = export.await;
@@ -230,7 +275,7 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     assert_eq!(paused.request, request);
     assert_eq!(
         (paused.committed_partitions, paused.committed_bytes),
-        (4, 378)
+        (expected.len() as u64, bytes)
     );
     assert!(paused.response_artifact.is_none());
     assert!(
@@ -254,6 +299,12 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     assert_eq!(plan["stage_path"], json!(stage));
     let installed_bytes = fs::read(&stage).unwrap();
     assert_eq!(installed_bytes, expected[installed_path]);
+    if let Some(patch) = &scoped_patch {
+        assert_eq!(SYNTHETIC_ACCEPTED_SCOPED_STAGES.with(Cell::get), 0);
+        assert_eq!(installed_path, SCOPED_NOTE);
+        let source = spool.join(format!("artifact-{artifact_id}.bin"));
+        assert_eq!(fs::read(source).unwrap(), patch.as_bytes());
+    }
     assert_eq!(plan["committed"], false);
     assert_eq!(plan["after_sha256"], sha256_hex(&installed_bytes));
     let mut metadata = if precommit_refusal {
@@ -287,10 +338,9 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
         assert_unchanged_android_resume_artifact(&installed, &installed_bytes, metadata);
     }
     if missing_parent {
+        let parent = if scoped { "Daily" } else { "health" };
         assert_eq!(
-            fs::symlink_metadata(vault.join("health"))
-                .unwrap_err()
-                .kind(),
+            fs::symlink_metadata(vault.join(parent)).unwrap_err().kind(),
             std::io::ErrorKind::NotFound
         );
         assert!(plan["before_sha256"].is_null());
@@ -305,7 +355,7 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
         mark(&root, "preview-before", &rollback.candidate.archive_sha256);
     }
     drop(runner);
-    mark(&root, "paused", "378");
+    mark(&root, "paused", &bytes.to_string());
     drop(client);
     wait_for_marker(&root, "continue").await;
     let predecessor_runner = || {
@@ -398,7 +448,11 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
         &root,
         "resume-ready",
         port,
-        drive_transfer.then_some(if precommit_refusal { (4, 0) } else { (3, 1) }),
+        drive_transfer.then_some(if precommit_refusal {
+            (expected.len(), 0)
+        } else {
+            (3, 1)
+        }),
     )
     .await
     .unwrap();
@@ -529,6 +583,27 @@ fn generated_files(original_note: Option<&[u8]>) -> std::collections::BTreeMap<S
             (path.to_owned(), expected)
         })
         .collect()
+}
+
+fn scoped_note_patch() -> String {
+    let fixture = include_bytes!(
+        "../../../../../packages/healthmd-typescript/tests/fixtures/scoped-night-note-native-inputs-v1.json"
+    );
+    assert_eq!(
+        sha256_hex(fixture),
+        "eb59a7d056c928faad080a158cb5148a0104dac57d87014b309a3c421b7d68e5"
+    );
+    let fixture: Value = serde_json::from_slice(fixture).unwrap();
+    let case = fixture["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["case_id"] == "steps-only-sections-true-create-true")
+        .unwrap();
+    let patch = case["actual_patch_utf8"].as_str().unwrap();
+    assert_eq!(patch.len(), 570);
+    assert_eq!(case["actual_patch_sha256"], sha256_hex(patch.as_bytes()));
+    patch.into()
 }
 
 async fn project(runner: &PrivateAndroidRunner, request: Value) -> Value {

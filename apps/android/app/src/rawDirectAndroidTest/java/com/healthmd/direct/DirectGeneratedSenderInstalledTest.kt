@@ -11,6 +11,7 @@ import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.JsonExporter
 import com.healthmd.data.export.MarkdownExporter
 import com.healthmd.data.export.ObsidianBasesExporter
+import com.healthmd.direct.protocol.ScopedDailyNotePolicy
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
@@ -57,7 +58,17 @@ class DirectGeneratedSenderInstalledTest {
         exercise(resume = true, completes = false)
     }
 
-    private suspend fun exercise(resume: Boolean, completes: Boolean) {
+    @Test
+    fun prepareScopedNoteUntilReceiverRefusesStage() = runBlocking {
+        exercise(resume = false, completes = false, scoped = true)
+    }
+
+    @Test
+    fun reopenScopedNoteAndConfirmWithoutRecapture() = runBlocking {
+        exercise(resume = true, completes = true, scoped = true)
+    }
+
+    private suspend fun exercise(resume: Boolean, completes: Boolean, scoped: Boolean = false) {
         val args = InstrumentationRegistry.getArguments()
         assumeTrue("Requires the opted-in synthetic listener", args.getString("healthmdGeneratedSender") == "true")
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -72,7 +83,7 @@ class DirectGeneratedSenderInstalledTest {
         val deps = EntryPointAccessors.fromApplication(context, DirectRawSenderTestDependencies::class.java)
         val trust = deps.trustStore()
         val journal = File(trust.rootDirectory(), "jobs/$JOB_ID/job.json")
-        val before = if (resume) checkJournal(journal, completed = false) else null
+        val before = if (resume) checkJournal(journal, completed = false, scoped = scoped) else null
         if (resume) {
             check(trust.installationId() == SOURCE_ID && trust.load()?.port == port)
         } else {
@@ -82,8 +93,18 @@ class DirectGeneratedSenderInstalledTest {
 
         val data = decodeFixture<HealthData>(args, "healthmdGeneratedCapture",
             "7900943629748b2566700ae694aaac0a8662fcb5855016b96a5a530da0d4dda6")
-        val settings = decodeFixture<ExportSettings>(args, "healthmdGeneratedSettings",
+        val savedSettings = decodeFixture<ExportSettings>(args, "healthmdGeneratedSettings",
             "e0e93a0c9601b908790d5d756aeb628e02b9a1a284d32314a11a13b0053eda01").copy(writeMode = WriteMode.APPEND)
+        val settings = if (scoped) savedSettings.copy(
+            exportFormats = emptySet(),
+            dailyNoteInjection = savedSettings.dailyNoteInjection.copy(
+                enabled = true,
+                folderPath = "Daily",
+                filenamePattern = "{date}",
+                createIfMissing = true,
+                injectMarkdownSections = true,
+            ),
+        ) else savedSettings
         var captures = 0
         val health = object : HealthRepository {
             override suspend fun fetchHealthData(date: LocalDate): HealthData {
@@ -134,7 +155,7 @@ class DirectGeneratedSenderInstalledTest {
                 assertTrue(coordinator.state.value is DirectCliConnectionState.Completed)
             }
             withTimeout(60_000) { coordinator.connectAndServe() }
-            val after = checkJournal(journal, completed = completes)
+            val after = checkJournal(journal, completed = completes, scoped = scoped)
             assertEquals(if (resume) 0 else 1, captures)
             if (!completes) {
                 if (before != null) assertEquals(before, after)
@@ -151,18 +172,23 @@ class DirectGeneratedSenderInstalledTest {
         }
     }
 
-    private fun checkJournal(file: File, completed: Boolean): DirectJobJournal {
+    private fun checkJournal(file: File, completed: Boolean, scoped: Boolean): DirectJobJournal {
         val journal = Json.decodeFromString<DirectJobJournal>(file.readText())
         assertEquals(JOB_ID, journal.transfer.session.jobId)
         assertEquals(SOURCE_ID, journal.transfer.session.peerBinding.sourceInstallationId)
         assertEquals(completed, journal.accounted)
         assertEquals(completed, journal.completed)
-        assertEquals(PINS.keys, journal.transfer.manifests.map { it.relativePath }.toSet())
-        assertEquals(4, journal.transfer.partitions.size)
+        val pins = if (scoped) SCOPED_PINS else PINS
+        assertEquals(pins.keys, journal.transfer.manifests.map { it.relativePath }.toSet())
+        assertEquals(pins.size, journal.transfer.partitions.size)
         for (manifest in journal.transfer.manifests) {
-            val (length, hash) = PINS.getValue(requireNotNull(manifest.relativePath))
+            val (length, hash) = pins.getValue(requireNotNull(manifest.relativePath))
             assertEquals(length, manifest.byteCount)
             assertEquals(hash, manifest.sha256)
+            assertEquals(
+                if (scoped) ScopedDailyNotePolicy(1, "android-frozen-v4", "2026-03-15", "UTC", true, true) else null,
+                manifest.scopedNotePolicy,
+            )
             val partition = journal.transfer.partitions.single { it.artifactId == manifest.artifactId }
             assertEquals(length, partition.byteCount)
             assertEquals(hash, partition.sha256)
@@ -185,6 +211,9 @@ class DirectGeneratedSenderInstalledTest {
     private companion object {
         const val SOURCE_ID = "f0000000-0000-4000-8000-000000000001"
         const val JOB_ID = "f0000000-0000-4000-8000-000000000003"
+        val SCOPED_PINS = mapOf(
+            "Daily/2026-03-15.md" to (570L to "796abed729561ff9568ccd5b0b674836c0268e6b32e9cdb641dcea009408ce93"),
+        )
         val PINS = mapOf(
             "health/2026-03-15.md" to (118L to "c73af937c466f2968fca8af6935105622839fdb6b640cbae18297024738ee031"),
             "health/2026-03-15-bases.md" to (55L to "e0705e23b7e81a6a8104c31415a96b5ff6652d490e759181adb07ceb4a8ba4f8"),
