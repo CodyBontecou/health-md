@@ -198,6 +198,11 @@ impl RawReceiver {
     ///
     /// Returns an error for invalid/unexpected/changed manifests or storage failure.
     pub fn store_manifest(&mut self, manifest: RawDayManifest) -> Result<(), ClientError> {
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_raw_admission_shadow::begin(
+            || raw_admission_manifest_projection(&manifest),
+            || self.journal.as_ref().map(raw_admission_journal_projection),
+        );
         validate_manifest(&manifest)?;
         let journal = self
             .journal
@@ -237,6 +242,8 @@ impl RawReceiver {
                 .checked_add(manifest_bytes)
                 .ok_or_else(|| invalid("raw manifest byte total overflow"))?,
         )?;
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_raw_admission_shadow::observe_store();
         journal.manifests.insert(manifest.date.clone(), manifest);
         journal.updated_at = Utc::now();
         save_journal(&self.layout, journal)
@@ -1752,6 +1759,47 @@ pub(crate) fn synthetic_raw_response_projection(snapshot: serde_json::Value) -> 
 }
 
 #[cfg(test)]
+fn raw_day_projection(manifest: &RawDayManifest) -> serde_json::Value {
+    let mut day = serde_json::json!({
+        "date":manifest.date,"status":manifest.status,
+        "sampleCount":manifest.sample_count.to_string(),"recordCount":manifest.record_count.to_string(),
+        "queryStatusCounts":manifest.query_status_counts.iter().map(|(key,count)| (key.clone(),count.to_string()))
+            .collect::<BTreeMap<_,_>>(),
+        "integrityWarningCount":manifest.integrity_warning_count.to_string(),
+        "integrityWarningCodes":manifest.integrity_warning_codes,
+        "partialFailureCount":manifest.partial_failure_count.to_string(),
+        "partialFailureTypes":manifest.partial_failure_types,
+        "documentByteCount":manifest.health_data_byte_count.to_string(),
+    });
+    if let Some(status) = &manifest.capture_status {
+        day["captureStatus"] = serde_json::json!(status);
+    }
+    if let Some(code) = &manifest.failure_code {
+        day["failureCode"] = serde_json::json!(code);
+    }
+    day
+}
+
+#[cfg(test)]
+fn raw_admission_manifest_projection(manifest: &RawDayManifest) -> serde_json::Value {
+    let mut value = raw_day_projection(manifest);
+    value["jobID"] = serde_json::json!(manifest.job_id);
+    if let Some(digest) = &manifest.health_data_sha256 {
+        value["documentSHA256"] = serde_json::json!(digest);
+    }
+    value
+}
+
+#[cfg(test)]
+fn raw_admission_journal_projection(journal: &RawJournal) -> serde_json::Value {
+    serde_json::json!({
+        "jobID":journal.request.job_id,
+        "dates":journal.accepted.resolved_date_identifiers,
+        "manifests":journal.manifests.values().map(raw_admission_manifest_projection).collect::<Vec<_>>(),
+    })
+}
+
+#[cfg(test)]
 fn raw_response_projection(journal: &RawJournal) -> serde_json::Value {
     let accepted = &journal.accepted;
     let mut input = serde_json::json!({
@@ -1759,27 +1807,8 @@ fn raw_response_projection(journal: &RawJournal) -> serde_json::Value {
         "profile":journal.request.raw_profile.unwrap(),
         "createdAtMillis":journal.request.created_at.to_rfc3339_opts(SecondsFormat::Millis, true),
         "sourceDeviceName":accepted.source_device_name,
-        "days":accepted.resolved_date_identifiers.iter().map(|date| {
-            let manifest = &journal.manifests[date];
-            let mut day = serde_json::json!({
-                "date":manifest.date,"status":manifest.status,
-                "sampleCount":manifest.sample_count.to_string(),"recordCount":manifest.record_count.to_string(),
-                "queryStatusCounts":manifest.query_status_counts.iter().map(|(key,count)| (key.clone(),count.to_string()))
-                    .collect::<BTreeMap<_,_>>(),
-                "integrityWarningCount":manifest.integrity_warning_count.to_string(),
-                "integrityWarningCodes":manifest.integrity_warning_codes,
-                "partialFailureCount":manifest.partial_failure_count.to_string(),
-                "partialFailureTypes":manifest.partial_failure_types,
-                "documentByteCount":manifest.health_data_byte_count.to_string(),
-            });
-            if let Some(status) = &manifest.capture_status {
-                day["captureStatus"] = serde_json::json!(status);
-            }
-            if let Some(code) = &manifest.failure_code {
-                day["failureCode"] = serde_json::json!(code);
-            }
-            day
-        }).collect::<Vec<_>>(),
+        "days":accepted.resolved_date_identifiers.iter()
+            .map(|date| raw_day_projection(&journal.manifests[date])).collect::<Vec<_>>(),
     });
     if let Some(selection) = &accepted.resolved_canonical_selection {
         input["selection"] = serde_json::json!(selection);
@@ -2337,6 +2366,9 @@ mod tests {
 
     use super::*;
     use crate::job::{JobRecord, JobStore};
+
+    #[path = "direct_v1_raw_admission_oracle.rs"]
+    mod raw_admission_oracle;
 
     #[test]
     fn bounded_output_and_peer_metadata_fail_closed() {

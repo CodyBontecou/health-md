@@ -24,6 +24,11 @@ pub(super) enum Control {
     ExtractionPartial,
     RawWide,
     RawPartial,
+    RawManifestDuplicate,
+    RawManifestChanged,
+    RawManifestMissingDigest,
+    RawManifestCaptureCode,
+    RawManifestUnexpectedDate,
 }
 
 impl Control {
@@ -53,7 +58,8 @@ impl Control {
             | Self::ExtractionWide
             | Self::ExtractionPartial
             | Self::RawWide
-            | Self::RawPartial => true,
+            | Self::RawPartial
+            | Self::RawManifestDuplicate => true,
             Self::MalformedOutcome => !file,
             _ => false,
         }
@@ -304,7 +310,7 @@ pub(super) async fn exercise_peer(
             Control::RawPartial | Control::ExtractionPartial => "partial",
             _ => "complete",
         };
-        DirectMessage::RawDayManifest(Unlabeled::from(ios::RawDayManifest {
+        let mut manifest = ios::RawDayManifest {
             job_id: session.job_id,
             date: date.into(),
             status: status.into(),
@@ -323,9 +329,47 @@ pub(super) async fn exercise_peer(
             failure_code: None,
             health_data_byte_count: count,
             health_data_sha256: (!body.is_empty()).then(|| digest.clone()),
-        }))
+        };
+        match control {
+            Control::RawManifestMissingDigest => manifest.health_data_sha256 = None,
+            Control::RawManifestCaptureCode => {
+                manifest.capture_status = Some("Unbound code".into())
+            }
+            Control::RawManifestUnexpectedDate => manifest.date = "2026-07-24".into(),
+            _ => {}
+        }
+        DirectMessage::RawDayManifest(Unlabeled::from(manifest))
     };
     channel.send(&manifest).await.unwrap();
+    if matches!(
+        control,
+        Control::RawManifestDuplicate | Control::RawManifestChanged
+    ) {
+        let DirectMessage::RawDayManifest(Unlabeled { mut value }) = manifest else {
+            unreachable!();
+        };
+        if control == Control::RawManifestChanged {
+            value.record_count += 1;
+        }
+        channel
+            .send(&DirectMessage::RawDayManifest(Unlabeled::from(value)))
+            .await
+            .unwrap();
+    }
+    if matches!(
+        control,
+        Control::RawManifestChanged
+            | Control::RawManifestMissingDigest
+            | Control::RawManifestCaptureCode
+            | Control::RawManifestUnexpectedDate
+    ) {
+        assert!(matches!(
+            receive_message(channel, timeout).await,
+            Err(ClientError::Connection(_))
+        ));
+        return;
+    }
+
     let offset = usize::from(control == Control::GappedCorpus);
     let staged = !body.is_empty() && control != Control::IncompleteCorpus;
     let (staged_count, staged_digest) = if staged {
@@ -700,3 +744,6 @@ async fn compare_file_commit_rows(
 
 #[path = "direct_v1_file_commit_reconnect_tests.rs"]
 mod file_commit_reconnect;
+
+#[path = "direct_v1_raw_admission_peer_tests.rs"]
+mod raw_admission;

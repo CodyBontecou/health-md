@@ -3,6 +3,7 @@ import { setImmediate as yieldToHost } from 'node:timers/promises';
 import { SerdeRawJson } from '../../encoding/serde-raw-json.js';
 import { writeDirectV1ExtractionJson, writeDirectV1ExtractionJsonl } from '../../protocol/direct-v1-extraction.js';
 import { exactScalars } from '../../encoding/numbers.js';
+import { planDirectV1RawAdmission } from '../../protocol/direct-v1-raw-admission.js';
 import { writeDirectV1RawResponse } from '../../protocol/direct-v1-raw-response.js';
 import { decodePrivateBase64 } from './private-json-frames.mjs';
 
@@ -160,4 +161,28 @@ async function replaySpool(input, receive, render) {
   const result = await render(readDay);
   if (crossed) throw Error('unmatched native raw spool stream');
   return result;
+}
+
+function rawAdmissionManifest(value) {
+  const lists = ['integrityWarningCodes', 'partialFailureTypes'];
+  const optional = ['captureStatus', 'failureCode', 'documentSHA256'];
+  return fields(value, ['jobID', 'date', 'status', 'queryStatusCounts', ...counts, ...lists], optional) &&
+    [value.jobID, value.date, value.status].every(text) && counts.every(key => signed(value[key])) &&
+    optional.every(key => value[key] === undefined || text(value[key])) && lists.every(key => texts(value[key])) &&
+    value.queryStatusCounts !== null && typeof value.queryStatusCounts === 'object' &&
+    !Array.isArray(value.queryStatusCounts) && Object.values(value.queryStatusCounts).every(signed);
+}
+
+export function replayDirectV1RawAdmission(frame) {
+  if (!fields(frame, ['version', 'role', 'manifest', 'journal']) || frame.version !== 1 ||
+      frame.role !== 'direct_v1_raw_admission_compare' || !rawAdmissionManifest(frame.manifest)) {
+    throw Error('invalid native raw admission frame');
+  }
+  const journal = frame.journal;
+  if (journal !== null && (!fields(journal, ['jobID', 'dates', 'manifests']) || !text(journal.jobID) ||
+    !texts(journal.dates) || journal.dates.length > 36_600 || !Array.isArray(journal.manifests) ||
+    journal.manifests.length > 36_600 || !journal.manifests.every(rawAdmissionManifest))) {
+    throw Error('invalid native raw admission journal');
+  }
+  return { action: planDirectV1RawAdmission(frame.manifest, journal ?? undefined) };
 }

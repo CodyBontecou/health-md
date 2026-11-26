@@ -79,6 +79,8 @@ mod v1_partition_projection;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_partition_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+pub(crate) mod v1_raw_admission_shadow;
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_raw_response_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_retained_result_shadow;
@@ -2615,7 +2617,10 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         receiver.prepare(request.clone(), accepted.clone(), value)?;
                     }
                     DirectMessage::RawDayManifest(Unlabeled { value }) => {
-                        receiver.store_manifest(value)?;
+                        let admission = receiver.store_manifest(value);
+                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                        v1_raw_admission_shadow::compare(&admission).await;
+                        admission?;
                     }
                     DirectMessage::FileManifest(_) => {
                         return Err(ClientError::UnexpectedMessage);

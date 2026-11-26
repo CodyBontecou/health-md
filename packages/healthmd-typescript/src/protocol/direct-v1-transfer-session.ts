@@ -103,14 +103,15 @@ function historyMatches(
   return history.all_available && start === dates[0] && end === dates.at(-1);
 }
 
+export function isDirectV1SourceDate(value: string, requireCanonical: boolean): boolean {
+  const date = parseAgentDataStoredDate(value);
+  return date !== undefined && encodeUtf8(value)?.length === 10 && (!requireCanonical || date.text === value);
+}
+
 function sourceDates(mode: SessionInput['mode'], dates: readonly string[]): boolean {
-  if (dates.length > maxDatesPerJob) return false;
-  return dates.every((value, index) => {
-    const date = parseAgentDataStoredDate(value);
-    return date !== undefined && encodeUtf8(value)?.length === 10 &&
-      (mode === 'raw' || date.text === value) &&
-      (index === 0 || compareStrings(dates[index - 1]!, value) < 0);
-  });
+  return dates.length <= maxDatesPerJob && dates.every((value, index) =>
+    isDirectV1SourceDate(value, mode === 'file') &&
+    (index === 0 || compareStrings(dates[index - 1]!, value) < 0));
 }
 
 const signedBytes = (value: string) => exactScalars.parseI64(value)?.toString() === value;

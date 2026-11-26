@@ -31,7 +31,7 @@ export const maximumRawOutput = 64n * 1024n ** 3n;
 export const maximumRawDates = 36_600;
 export const rawChunkBytes = 65_536;
 const partialStatuses = new Set(['partial', 'failed', 'cancelled', 'missing']);
-const queryStatuses = ['success', 'failure', 'unsupported', 'skipped', 'cancelled'];
+export const rawQueryStatuses = ['success', 'failure', 'unsupported', 'skipped', 'cancelled'] as const;
 
 export class InvalidRawMetadata extends Error {}
 
@@ -76,7 +76,7 @@ export function copyRawDays(days: readonly RawDay[]): RawDay[] {
 
 export function captureSummary(days: readonly RawDay[]): JsonValue {
   const statuses = new Map<string, bigint>();
-  const queries = new Map(queryStatuses.map(status => [status, 0n]));
+  const queries = new Map<string, bigint>(rawQueryStatuses.map(status => [status, 0n]));
   let retained = 0n;
   let samples = 0n;
   let records = 0n;
