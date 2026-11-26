@@ -5030,16 +5030,11 @@ async fn android_generated_markdown_update_reconciles_retained_final_acknowledge
 #[tokio::test]
 #[ignore = "requires an explicitly pinned offline Node runtime and preview"]
 async fn synthetic_android_generated_resume_replays_interrupted_commit_with_preview() {
-    assert_android_generated_resume_preserves_committed_file(
-        v2::FileWriteMode::Append,
-        b"old",
-        b"fresh",
-        b"old\nfresh",
-        Some(GeneratedReplayPreview {
-            runner: private_direct_test_runner(),
-            available: true,
-        }),
-    )
+    GeneratedReplayPreview {
+        runner: private_direct_test_runner(),
+        available: true,
+    }
+    .assert_encrypted_resume()
     .await;
 }
 
@@ -5053,16 +5048,11 @@ async fn synthetic_android_generated_resume_survives_a_refused_preview() {
     let mut pins = measure_test_pins(&node, &package).unwrap();
     pins.package_sha256 = "0".repeat(64);
     let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
-    assert_android_generated_resume_preserves_committed_file(
-        v2::FileWriteMode::Append,
-        b"old",
-        b"fresh",
-        b"old\nfresh",
-        Some(GeneratedReplayPreview {
-            runner,
-            available: false,
-        }),
-    )
+    GeneratedReplayPreview {
+        runner,
+        available: false,
+    }
+    .assert_encrypted_resume()
     .await;
 }
 
@@ -5077,14 +5067,9 @@ async fn windows_native_generated_resume_compares_recovery_and_preserves_fallbac
     let wrong_manifest = "0".repeat(64);
     for (pin, available) in [(&manifest, true), (&wrong_manifest, false)] {
         let runner = PrivateExportResultRunner::from_installed_slot(&slot, &archive, pin).unwrap();
-        assert_android_generated_resume_preserves_committed_file(
-            v2::FileWriteMode::Append,
-            b"old",
-            b"fresh",
-            b"old\nfresh",
-            Some(GeneratedReplayPreview { runner, available }),
-        )
-        .await;
+        GeneratedReplayPreview { runner, available }
+            .assert_encrypted_resume()
+            .await;
     }
 }
 
@@ -5097,6 +5082,86 @@ struct GeneratedReplayPreview {
 }
 
 impl GeneratedReplayPreview {
+    #[cfg(any(unix, all(windows, target_arch = "x86_64")))]
+    async fn assert_encrypted_resume(&self) {
+        use v2::FileWriteMode::{
+            Append, MergeMarkdown, MergeMarkdownPreservingPreamble, Overwrite,
+        };
+
+        let previous =
+            b"---\nowner: mine\n---\n# Personal\nMy preamble.\n## Sleep\nold\n## Journal\nkeep\n";
+        let incoming = b"---\nsteps: 2\n---\n# Generated\nFresh preamble.\n## Sleep\nnew current section.\n## Activity\nnew recorded section.\n";
+        assert_android_generated_resume_preserves_committed_file(
+            Append,
+            b"old",
+            b"fresh",
+            b"old\nfresh",
+            Some(self),
+        )
+        .await;
+        assert_android_generated_resume_preserves_committed_file(
+            Overwrite,
+            previous,
+            incoming,
+            incoming,
+            Some(self),
+        )
+        .await;
+        for (mode, preamble) in [
+            (MergeMarkdown, "# Generated\nFresh preamble.\n"),
+            (
+                MergeMarkdownPreservingPreamble,
+                "# Personal\nMy preamble.\n",
+            ),
+        ] {
+            let committed = format!(
+                "---\nowner: mine\nsteps: 2\n---\n{preamble}## Sleep\nnew current section.\n## Journal\nkeep\n\n## Activity\nnew recorded section.\n\n"
+            );
+            assert_android_generated_resume_preserves_committed_file(
+                mode,
+                previous,
+                incoming,
+                committed.as_bytes(),
+                Some(self),
+            )
+            .await;
+        }
+    }
+
+    async fn assert_stage_matches(
+        &self,
+        mode: v2::FileWriteMode,
+        before: &[u8],
+        source: &[u8],
+        stage_bytes: usize,
+        stage_sha256: &serde_json::Value,
+    ) {
+        #[cfg(any(unix, all(windows, target_arch = "x86_64")))]
+        let projected = self
+            .runner
+            .replay_synthetic_protected_generated_file_stage(
+                mode,
+                Some(before),
+                source,
+                Instant::now() + Duration::from_secs(30),
+            )
+            .await;
+        #[cfg(not(any(unix, all(windows, target_arch = "x86_64"))))]
+        let projected: Result<serde_json::Value, ClientError> = {
+            let _ = (mode, before, source);
+            Err(ClientError::UnexpectedMessage)
+        };
+        if self.available {
+            assert_eq!(
+                projected.unwrap(),
+                json!({"stageBytes": stage_bytes, "stageSha256": stage_sha256}),
+                "protected stage for {mode:?}"
+            );
+        } else {
+            assert!(matches!(projected, Err(ClientError::UnexpectedMessage)));
+        }
+    }
+
     async fn assert_retained_path_refused(
         &self,
         candidate: &v2::ArtifactManifest,
@@ -5178,7 +5243,7 @@ async fn assert_android_generated_resume_preserves_committed_file(
     before: &[u8],
     payload: &[u8],
     committed: &[u8],
-    preview: Option<GeneratedReplayPreview>,
+    preview: Option<&GeneratedReplayPreview>,
 ) {
     use crate::v2_receiver::{
         GeneratedFileCommitAction, SYNTHETIC_GENERATED_FILE_ACTION, SYNTHETIC_GENERATED_FILE_CUT,
@@ -5401,7 +5466,13 @@ async fn assert_android_generated_resume_preserves_committed_file(
         assert_eq!(paused.committed_partitions, 1);
         assert_eq!(paused.committed_bytes, payload_bytes);
         assert!(paused.response_artifact.is_none() && !receipt_path.exists());
-        assert_eq!(fs::read(&stage).unwrap(), committed);
+        let stage_bytes = fs::read(&stage).unwrap();
+        assert_eq!(stage_bytes, committed);
+        let stage_metadata = fs::symlink_metadata(&stage).unwrap();
+        let source = spool.join(format!("artifact-{}.bin", manifest.artifact_id));
+        let assembled = fs::read(&source).unwrap();
+        assert_eq!(assembled, payload);
+        let source_metadata = fs::symlink_metadata(&source).unwrap();
         let installed = fs::read(&target).unwrap();
         assert_eq!(installed, committed);
         let metadata = fs::symlink_metadata(&target).unwrap();
@@ -5410,10 +5481,20 @@ async fn assert_android_generated_resume_preserves_committed_file(
         let plan = &journal["commit_plans"][manifest.artifact_id.to_string()];
         assert_eq!(plan["committed"], false);
         assert_eq!(plan["before_sha256"], sha256_hex(before));
-        assert_eq!(plan["after_sha256"], sha256_hex(committed));
+        assert_eq!(plan["after_sha256"], sha256_hex(&stage_bytes));
+        let preview = preview.unwrap();
+        preview
+            .assert_stage_matches(
+                write_mode,
+                before,
+                &assembled,
+                stage_bytes.len(),
+                &plan["after_sha256"],
+            )
+            .await;
+        assert_unchanged_android_resume_artifact(&stage, &stage_bytes, &stage_metadata);
+        assert_unchanged_android_resume_artifact(&source, &assembled, &source_metadata);
         let projected = preview
-            .as_ref()
-            .unwrap()
             .project(
                 "generatedFileCommit",
                 "direct_generated_file_commit",
@@ -5441,8 +5522,6 @@ async fn assert_android_generated_resume_preserves_committed_file(
         .unwrap();
         assert_eq!(retained, [(manifest.artifact_id, "daily.md".to_owned())]);
         preview
-            .as_ref()
-            .unwrap()
             .assert_retained_path_refused(&alias, &retained)
             .await;
         assert_eq!(fs::read(&journal_path).unwrap(), journal_bytes);
