@@ -2,13 +2,19 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { verifyAndroidRawSnapshotV1Ndjson } from '@healthmd/typescript-preview/operations/android-raw-snapshot-v1-integrity';
+import {
+  verifyAndroidRawSnapshotV1Json,
+  verifyAndroidRawSnapshotV1Ndjson,
+} from '@healthmd/typescript-preview/operations/android-raw-snapshot-v1-integrity';
 
 const original = readFileSync(new URL('./fixtures/android-raw-snapshot-v1-integrity/populated.ndjson', import.meta.url));
 const text = original.toString('utf8');
 const lines = text.trimEnd().split('\n');
 const artifactSha256 = createHash('sha256').update(original).digest('hex');
 const logicalSha256 = JSON.parse(lines.at(-1)).manifest.logicalChecksumSha256;
+const nativeJson = readFileSync(new URL('./fixtures/android-raw-snapshot-v1-integrity/populated.json', import.meta.url));
+const jsonText = nativeJson.toString('utf8');
+const jsonSha256 = createHash('sha256').update(nativeJson).digest('hex');
 const options = { maximumBytes: 65_536, async yieldToHost() {} };
 
 function hashPort() {
@@ -89,5 +95,53 @@ test('stream failure and cooperative cancellation close all native digests', asy
   await assert.rejects(verifyAndroidRawSnapshotV1Ndjson([original], port, {
     ...options, async yieldToHost() { throw failure; },
   }), error => error === failure);
+  assert.equal(port.open, 0);
+});
+
+test('bounded JSON preserves the native number spellings and matches the NDJSON logical checksum', async () => {
+  const marker = nativeJson.indexOf(Buffer.from('𐀀'));
+  assert.ok(marker > 0);
+  const chunks = [nativeJson.subarray(0, marker + 1), nativeJson.subarray(marker + 1, marker + 3),
+    nativeJson.subarray(marker + 3)];
+  const port = hashPort();
+  assert.deepEqual(await verifyAndroidRawSnapshotV1Json(chunks, port, { ...options, maximumBytes: nativeJson.length }, jsonSha256),
+    { artifactSha256: jsonSha256, logicalSha256 });
+  assert.equal(port.open, 0);
+  await assert.rejects(verifyAndroidRawSnapshotV1Json(chunks, port, { ...options, maximumBytes: nativeJson.length - 1 }),
+    /too_large/);
+  assert.equal(port.open, 0);
+});
+
+test('JSON permits rearranged root keys while binding the digest to the exact document', async () => {
+  const [, header, records, issues, manifest] =
+    /^\{"header":(.*?),"records":(\[.*?\]),"issues":(\[.*?\]),"manifest":(.*)\}$/.exec(jsonText);
+  const reordered = Buffer.from(`{ "manifest":${manifest},"issues":${issues},"records":${records},"header":${header} }\n`);
+  const port = hashPort();
+  const result = await verifyAndroidRawSnapshotV1Json([reordered], port, options);
+  assert.equal(result.logicalSha256, logicalSha256);
+  assert.equal(result.artifactSha256, createHash('sha256').update(reordered).digest('hex'));
+  await assert.rejects(verifyAndroidRawSnapshotV1Json([reordered], port, options, jsonSha256), /artifact_checksum/);
+  assert.equal(port.open, 0);
+});
+
+test('JSON rejects incomplete envelopes, extra or repeated members and crossed checksums', async () => {
+  const mutations = [
+    [jsonText.slice(0, -1), /malformed/],
+    [jsonText + '{}', /malformed/],
+    [jsonText.replace('{"header":', '{"extra":0,"header":'), /json_framing/],
+    [jsonText.replace('{"header":', '{"header":null,"header":'), /json_framing/],
+    [jsonText.replace('"records":[', '"records":[1,'), /json_framing/],
+    [jsonText.replace('"format":"JSON"', '"format":"NDJSON"'), /v1_header/],
+    [jsonText.replace('1.0E-6', '1e-6'), /record_checksum/],
+    [jsonText.replace('"recordCount":2', '"recordCount":3'), /v1_counts/],
+    [jsonText.replace('"duplicateCount":1', '"duplicateCount":2'), /manifest_checksum/],
+  ];
+  const port = hashPort();
+  for (const [mutation, reason] of mutations) {
+    assert.notEqual(mutation, jsonText, reason.source);
+    await assert.rejects(verifyAndroidRawSnapshotV1Json([Buffer.from(mutation)], port, options, jsonSha256), reason);
+    assert.equal(port.open, 0);
+  }
+  await assert.rejects(verifyAndroidRawSnapshotV1Json([original], port, options), /malformed/);
   assert.equal(port.open, 0);
 });

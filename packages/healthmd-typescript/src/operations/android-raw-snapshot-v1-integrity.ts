@@ -185,6 +185,64 @@ async function readNdjsonLines(chunks: ItemStream, limit: number, artifact: Byte
   if (used !== 0) throw Error('android_raw_snapshot_v1_ndjson_framing');
 }
 
+type SnapshotFormat = 'JSON' | 'NDJSON';
+type FrameKind = 'header' | 'record' | 'issue' | 'manifest';
+type ReadFrames = (artifact: ByteSink, accept: (kind: FrameKind, value: JsonObject) => Promise<void>) => Promise<void>;
+
+async function readJsonDocument(chunks: ItemStream, artifact: ByteSink, options: JsonParseOptions,
+  accept: Parameters<ReadFrames>[1]): Promise<void> {
+  let buffer = new Uint8Array(Math.min(4096, options.maximumBytes));
+  let used = 0;
+  for await (const chunk of chunks) {
+    if (chunk.byteLength > 65_536) throw Error('android_raw_snapshot_v1_invalid_chunk');
+    if (chunk.byteLength === 0) continue;
+    const size = used + chunk.byteLength;
+    if (size > options.maximumBytes) throw Error('android_raw_snapshot_v1_too_large');
+    await artifact.write(chunk);
+    if (size > buffer.length) {
+      const grown = new Uint8Array(Math.min(options.maximumBytes, Math.max(size, buffer.length * 2)));
+      grown.set(buffer.subarray(0, used));
+      buffer = grown;
+    }
+    buffer.set(chunk, used);
+    used = size;
+  }
+  const root = await readObject(buffer.subarray(0, used), options);
+  const header = getField(root, 'header');
+  const records = getField(root, 'records');
+  const issues = getField(root, 'issues');
+  const manifest = getField(root, 'manifest');
+  if (root.entries.length !== 4 || header?.kind !== 'object' || records?.kind !== 'array' ||
+      issues?.kind !== 'array' || manifest?.kind !== 'object') {
+    throw Error('android_raw_snapshot_v1_json_framing');
+  }
+  await accept('header', header);
+  for (const record of records.items) {
+    if (record.kind !== 'object') throw Error('android_raw_snapshot_v1_json_framing');
+    await accept('record', record);
+  }
+  for (const issue of issues.items) {
+    if (issue.kind !== 'object') throw Error('android_raw_snapshot_v1_json_framing');
+    await accept('issue', issue);
+  }
+  await accept('manifest', manifest);
+}
+
+async function readNdjsonDocument(chunks: ItemStream, artifact: ByteSink, options: JsonParseOptions,
+  accept: Parameters<ReadFrames>[1]): Promise<void> {
+  await readNdjsonLines(chunks, options.maximumBytes, artifact, async line => {
+    if (line.length === 0) throw Error('android_raw_snapshot_v1_ndjson_framing');
+    const envelope = await readObject(line, options);
+    const kind = stringField(envelope, 'kind');
+    if (kind !== 'header' && kind !== 'record' && kind !== 'issue' && kind !== 'manifest') {
+      throw Error('android_raw_snapshot_v1_ndjson_framing');
+    }
+    const value = getField(envelope, kind);
+    if (envelope.entries.length !== 2 || value?.kind !== 'object') throw Error('android_raw_snapshot_v1_ndjson_framing');
+    await accept(kind, value);
+  });
+}
+
 function checkWireCounts(manifest: JsonObject, observed: Map<string, bigint>): void {
   const counts = getField(manifest, 'typeCounts');
   if (counts?.kind !== 'array' || counts.items.length !== observed.size) throw Error('android_raw_snapshot_v1_type_counts');
@@ -206,6 +264,19 @@ function checkWireCounts(manifest: JsonObject, observed: Map<string, bigint>): v
  */
 export async function verifyAndroidRawSnapshotV1Ndjson(chunks: ItemStream, sha256: ShadowSha256Port,
   options: JsonParseOptions, expectedArtifactSha256?: string): Promise<{ readonly artifactSha256: string; readonly logicalSha256: string }> {
+  return verifySnapshot('NDJSON', (artifact, accept) => readNdjsonDocument(chunks, artifact, options, accept),
+    sha256, options, expectedArtifactSha256);
+}
+
+/** Verify the bounded whole-document JSON form of the raw snapshot v1 checksum contract. */
+export async function verifyAndroidRawSnapshotV1Json(chunks: ItemStream, sha256: ShadowSha256Port,
+  options: JsonParseOptions, expectedArtifactSha256?: string): Promise<{ readonly artifactSha256: string; readonly logicalSha256: string }> {
+  return verifySnapshot('JSON', (artifact, accept) => readJsonDocument(chunks, artifact, options, accept),
+    sha256, options, expectedArtifactSha256);
+}
+
+async function verifySnapshot(format: SnapshotFormat, readFrames: ReadFrames, sha256: ShadowSha256Port,
+  options: JsonParseOptions, expectedArtifactSha256: string | undefined) {
   if (!Number.isSafeInteger(options.maximumBytes) || options.maximumBytes < 2 || options.maximumBytes > 67_108_864) {
     throw Error('android_raw_snapshot_v1_invalid_limit');
   }
@@ -219,17 +290,13 @@ export async function verifyAndroidRawSnapshotV1Ndjson(chunks: ItemStream, sha25
     let issueCount = 0n;
     const observed = new Map<string, bigint>();
     const [, logicalSha256] = await digest(sha256, async logical => {
-      await readNdjsonLines(chunks, options.maximumBytes, artifact, async line => {
-        if (final !== undefined || line.length === 0) throw Error('android_raw_snapshot_v1_ndjson_framing');
-        const envelope = await readObject(line, options);
-        const kind = stringField(envelope, 'kind');
-        const value = kind === undefined ? undefined : getField(envelope, kind);
-        if (envelope.entries.length !== 2 || value?.kind !== 'object') throw Error('android_raw_snapshot_v1_ndjson_framing');
+      await readFrames(artifact, async (kind, value) => {
+        if (final !== undefined) throw Error('android_raw_snapshot_v1_ndjson_framing');
         if (kind === 'header' && snapshotId === undefined) {
           const request = getField(value, 'request');
           snapshotId = stringField(value, 'snapshotId');
           if (!snapshotId || stringField(value, 'schema') !== 'healthmd.raw-snapshot' || countField(value, 'version') !== 1n ||
-              request?.kind !== 'object' || stringField(request, 'format') !== 'NDJSON') {
+              request?.kind !== 'object' || stringField(request, 'format') !== format) {
             throw Error('android_raw_snapshot_v1_header');
           }
           await writeLogicalItem('header', logicalHeader(value), logical, options);
