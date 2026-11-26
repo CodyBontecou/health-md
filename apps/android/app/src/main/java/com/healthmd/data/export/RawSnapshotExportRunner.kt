@@ -300,14 +300,17 @@ class RawSnapshotExportRunner @Inject constructor(
 
     private suspend fun selectedProviderIds(): List<String> {
         val selectedProviderId = settingsRepository.getSelectedHealthProviderId()
-        return if (selectedProviderId == ALL_CONNECTED_PROVIDER_ID) {
+        val connected = if (selectedProviderId == ALL_CONNECTED_PROVIDER_ID) {
             settingsRepository.getConnectedHealthProviderIds()
-                .filterNot { it == ALL_CONNECTED_PROVIDER_ID }
-                .distinct()
-                .sorted()
         } else {
-            listOf(selectedProviderId)
+            null
         }
+        val selected = connected?.filterNot { it == ALL_CONNECTED_PROVIDER_ID }?.distinct()?.sorted()
+            ?: listOf(selectedProviderId)
+        ScheduledProfileRefreshShadow.observeRawProviderSelection(
+            context, selectedProviderId, ALL_CONNECTED_PROVIDER_ID, connected.orEmpty(), selected,
+        )
+        return selected
     }
 
     private fun rawPreviewFailure(

@@ -27,7 +27,8 @@ internal object ScheduledProfileRefreshShadow {
         RESIDUAL("scheduled-residual"), RESIDUAL_GROUPS("scheduled-residual-groups"),
         RETRY_CHECKPOINT("scheduled-retry-checkpoint"), REFRESH_SETTLEMENT("scheduled-refresh-settlement"),
         RETRY_DISPOSITION("scheduled-retry-disposition"), RAW_RANGES("scheduled-raw-ranges"),
-        RAW_PROVIDER_AGGREGATE("raw-provider-aggregate"), RAW_RANGE_AGGREGATE("raw-range-aggregate");
+        RAW_PROVIDER_AGGREGATE("raw-provider-aggregate"), RAW_RANGE_AGGREGATE("raw-range-aggregate"),
+        RAW_PROVIDER_SELECTION("raw-provider-selection");
 
         val comparing = AtomicBoolean()
     }
@@ -279,6 +280,22 @@ internal object ScheduledProfileRefreshShadow {
             val request = JSONArray().put("android-raw-result-aggregate")
                 .put(selectedProviderCount ?: JSONObject.NULL).put(inputs)
             request to summarize(aggregate)
+        }
+    }
+
+    fun observeRawProviderSelection(
+        context: Context,
+        requested: String,
+        allConnected: String,
+        connected: Set<String>,
+        selected: List<String>,
+    ) {
+        submit(context, Phase.RAW_PROVIDER_SELECTION) {
+            if (connected.size > 64) return@submit null
+            val ranks = (connected + requested + allConnected).sorted().withIndex().associate { it.value to it.index }
+            val request = JSONArray().put("android-raw-provider-selection").put(ranks.getValue(requested))
+                .put(ranks.getValue(allConnected)).put(JSONArray(connected.map(ranks::getValue)))
+            request to JSONArray(selected.map(ranks::getValue))
         }
     }
 

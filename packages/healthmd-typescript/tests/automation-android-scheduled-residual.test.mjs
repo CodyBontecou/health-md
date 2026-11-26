@@ -39,6 +39,11 @@ assert.equal(createHash('sha256').update(rawAggregateFixture).digest('hex'), 'b9
 const { cases: rawAggregateCases } = JSON.parse(rawAggregateFixture);
 assert.equal(rawAggregateCases.length, 70);
 
+const rawProviderFixture = readFileSync(new URL('./fixtures/automation-android-raw-provider-selection-native-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(rawProviderFixture).digest('hex'), 'eeacaadc61d3e72ce9f354c4e7220986fd540eecf9f182b54681ebf712e4cc20');
+const { cases: rawProviderCases } = JSON.parse(rawProviderFixture);
+assert.equal(rawProviderCases.length, 100);
+
 function compare(request) {
   return JSON.parse(compareAutomationComposerDraft(JSON.stringify(request)));
 }
@@ -176,6 +181,24 @@ test('raw aggregate frames reject unbounded results and nested failure payloads'
     [route, null, [[0, 1, 1, true, null, [[10, 0, 'private']]]]],
     [route, null, [[0, 1, 1, true, null, [[10, -1]]]]],
     [route, null, Array(2).fill([0, 1, 1, true, null, Array(65).fill([10, 0])])],
+  ]) {
+    assert.throws(() => compare(request));
+  }
+});
+
+test('raw provider selection matches native single-provider and all-connected results', () => {
+  for (const [name, request, expected] of rawProviderCases) {
+    assert.deepEqual(compare(request), expected, name);
+  }
+});
+
+test('raw provider frames accept only bounded numeric identity ranks', () => {
+  const route = 'android-raw-provider-selection';
+  assert.deepEqual(compare([route, 5, 1, [1, 3, 3, 0]]), [5]);
+  assert.deepEqual(compare([route, 1, 1, [1, 3, 3, 0]]), [0, 3]);
+  for (const request of [
+    [route, 'provider-id', 1, []], [route, 1, 66, []], [route, 1, 1, ['provider-id']],
+    [route, 1, 1, [1.5]], [route, 1, 1, Array(65).fill(0)], [route, 1, 1, [], null],
   ]) {
     assert.throws(() => compare(request));
   }

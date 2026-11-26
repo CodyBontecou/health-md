@@ -582,6 +582,8 @@ class ComposerDraftEditorTest {
                     val prior = outcomes(phase).size
                     val aggregatePhase = "raw-range-aggregate:"
                     val priorAggregates = outcomes(aggregatePhase).size
+                    val selectionPhase = "raw-provider-selection:"
+                    val priorSelections = outcomes(selectionPhase).size
                     val request = OneTimeWorkRequestBuilder<ScheduledProfileExportWorker>()
                         .setInputData(workDataOf(
                             ScheduledProfileExportWorker.INPUT_PROFILE_ID to profile.id,
@@ -601,6 +603,7 @@ class ComposerDraftEditorTest {
                     assertEquals(WorkInfo.State.ENQUEUED, retried?.state)
                     awaitMatchAfter(prior, phase)
                     awaitMatchAfter(priorAggregates, aggregatePhase)
+                    awaitMatchAfter(priorSelections, selectionPhase, allowRepeated = true)
                     val failed = historyRows().single()
                     assertEquals(listOf(dates.first(), dates.last()), failed.failedDateDetails.map { it.date })
                     assertEquals(0, failed.successCount)
@@ -986,7 +989,7 @@ class ComposerDraftEditorTest {
         }
     }
 
-    private fun awaitMatchAfter(preceding: Int, prefix: String = "") {
+    private fun awaitMatchAfter(preceding: Int, prefix: String = "", allowRepeated: Boolean = false) {
         val deadline = SystemClock.elapsedRealtime() + 65_000
         var following: List<String>
         do {
@@ -994,7 +997,11 @@ class ComposerDraftEditorTest {
             if (following.isNotEmpty()) break
             SystemClock.sleep(200)
         } while (SystemClock.elapsedRealtime() < deadline)
-        assertEquals(listOf("${prefix}matched"), following)
+        if (allowRepeated) {
+            assertTrue(following.isNotEmpty() && following.all { it == "${prefix}matched" })
+        } else {
+            assertEquals(listOf("${prefix}matched"), following)
+        }
     }
 
     private fun outcomes(prefix: String = ""): List<String> = processLog("ComposerDraftShadow:D").filter { line ->

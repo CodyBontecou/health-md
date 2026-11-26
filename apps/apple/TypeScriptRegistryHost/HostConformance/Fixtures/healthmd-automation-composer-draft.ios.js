@@ -642,6 +642,35 @@ function compareAndroidRawAggregate(request) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-android-raw-providers.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.compareAndroidRawProviderSelection = compareAndroidRawProviderSelection;
+const maximumConnectedProviders = 64;
+function isProviderRank(value) {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= maximumConnectedProviders + 1;
+}
+/** Select raw provider preferences by their native identity and ordering ranks. */
+function compareAndroidRawProviderSelection(request) {
+    if (request.length !== 4)
+        return undefined;
+    const [, requested, allConnected, connected] = request;
+    if (!isProviderRank(requested) || !isProviderRank(allConnected) ||
+        !Array.isArray(connected) || connected.length > maximumConnectedProviders || !connected.every(isProviderRank)) {
+        return undefined;
+    }
+    if (requested !== allConnected)
+        return JSON.stringify([requested]);
+    return JSON.stringify([...new Set(connected)].filter(rank => rank !== allConnected).sort((left, right) => left - right));
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-android-refresh-settlement.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -1145,6 +1174,7 @@ case "./automation-android-retry-checkpoint.js": return modules["operations/inte
 case "./automation-android-retry-disposition.js": return modules["operations/internal/automation-android-retry-disposition.js"];
 case "./automation-android-raw-ranges.js": return modules["operations/internal/automation-android-raw-ranges.js"];
 case "./automation-android-raw-aggregate.js": return modules["operations/internal/automation-android-raw-aggregate.js"];
+case "./automation-android-raw-providers.js": return modules["operations/internal/automation-android-raw-providers.js"];
 case "./automation-android-refresh-settlement.js": return modules["operations/internal/automation-android-refresh-settlement.js"];
 case "./automation-apple-due.js": return modules["operations/internal/automation-apple-due.js"];
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
@@ -1168,6 +1198,7 @@ const automation_android_retry_checkpoint_js_1 = require("./automation-android-r
 const automation_android_retry_disposition_js_1 = require("./automation-android-retry-disposition.js");
 const automation_android_raw_ranges_js_1 = require("./automation-android-raw-ranges.js");
 const automation_android_raw_aggregate_js_1 = require("./automation-android-raw-aggregate.js");
+const automation_android_raw_providers_js_1 = require("./automation-android-raw-providers.js");
 const automation_android_refresh_settlement_js_1 = require("./automation-android-refresh-settlement.js");
 const automation_apple_due_js_1 = require("./automation-apple-due.js");
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
@@ -1379,6 +1410,8 @@ function compareAutomationComposerDraft(request) {
         return (0, automation_android_raw_ranges_js_1.compareAndroidScheduledRawRanges)(decoded) ?? reject();
     if (decoded[0] === 'android-raw-result-aggregate')
         return (0, automation_android_raw_aggregate_js_1.compareAndroidRawAggregate)(decoded) ?? reject();
+    if (decoded[0] === 'android-raw-provider-selection')
+        return (0, automation_android_raw_providers_js_1.compareAndroidRawProviderSelection)(decoded) ?? reject();
     if (decoded[0] === 'android-scheduled-refresh-settlement')
         return (0, automation_android_refresh_settlement_js_1.compareAndroidRefreshSettlement)(decoded) ?? reject();
     if (decoded[0] === 'refresh-occurrence')
