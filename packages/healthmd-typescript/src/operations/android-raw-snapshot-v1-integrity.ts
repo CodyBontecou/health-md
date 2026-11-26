@@ -1,4 +1,5 @@
 import { writeAndroidRawSnapshotV1Json } from '../encoding/android-raw-snapshot-json.js';
+import { decodeBase64UrlNoPad } from '../encoding/base64-url-decode.js';
 import { losslessJson } from '../encoding/json.js';
 import type { ByteSink, JsonParseOptions, JsonValue } from '../encoding/types.js';
 
@@ -66,11 +67,41 @@ export async function writeAndroidRawSnapshotV1LogicalPreimage(source: AndroidRa
   }
 }
 
-/** Writes the checksum input for a finalized Health Connect identity. */
+async function writeProviderPreimage(value: JsonObject, sink: ByteSink, options: JsonParseOptions): Promise<void> {
+  const payload = getField(value, 'providerPayload');
+  if (payload?.kind !== 'object') throw Error('android_raw_snapshot_v1_invalid_provider_payload');
+  const encoded = getField(payload, 'responseBytesBase64');
+  const claim = getField(payload, 'responseSha256');
+  const recordHash = getField(value, 'hash');
+  if (claim?.kind !== 'string' || claim.value.length !== 64 || !/^[0-9a-f]{64}$/u.test(claim.value) ||
+      recordHash?.kind !== 'string' || recordHash.value !== claim.value) {
+    throw Error('android_raw_snapshot_v1_provider_checksum_claim');
+  }
+  if (encoded?.kind !== 'string' || encoded.value.length % 4 !== 0) {
+    throw Error('android_raw_snapshot_v1_invalid_provider_bytes');
+  }
+  // Native producers emit padded standard Base64. Keep the hash sink bounded
+  // and apply the receiver's canonical unused-bit rule to the final quartet.
+  const chunkSize = 32_768;
+  for (let at = 0; at < encoded.value.length; at += chunkSize) {
+    const chunk = encoded.value.slice(at, at + chunkSize);
+    const digits = at + chunk.length === encoded.value.length ? chunk.replace(/={1,2}$/u, '') : chunk;
+    if (/[^A-Za-z0-9+/]/u.test(digits)) throw Error('android_raw_snapshot_v1_invalid_provider_bytes');
+    const bytes = decodeBase64UrlNoPad(digits.replaceAll('+', '-').replaceAll('/', '_'));
+    if (!bytes) throw Error('android_raw_snapshot_v1_invalid_provider_bytes');
+    await options.yieldToHost();
+    await sink.write(bytes);
+  }
+}
+
+/** Writes the checksum input for a finalized Health Connect record or exact provider response. */
 export async function writeAndroidRawSnapshotV1RecordPreimage(record: Uint8Array,
   sink: ByteSink, options: JsonParseOptions): Promise<void> {
   const value = await readObject(record, options);
   const kind = getField(value, 'recordKind');
+  if (kind?.kind === 'string' && kind.value === 'provider_payload') {
+    return writeProviderPreimage(value, sink, options);
+  }
   if (kind?.kind !== 'string' || kind.value !== 'health_connect_record') {
     throw Error('android_raw_snapshot_v1_invalid_record_kind');
   }

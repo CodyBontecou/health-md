@@ -32,7 +32,7 @@ internal class RawSnapshotIntegrityShadow private constructor(private val contex
     }
 
     fun record(record: RawRecord, canonical: String) {
-        if (records.size == 32 || record.recordKind != RawRecordKind.HEALTH_CONNECT_RECORD) {
+        if (records.size == 32) {
             remaining = -1
         } else if (reserve(canonical)) {
             records += canonical

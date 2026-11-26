@@ -100,9 +100,42 @@ test('the preimage operation rejects malformed items, wrong kinds and invalid si
   await assert.rejects(writeAndroidRawSnapshotV1ManifestPreimage(bytes('{}'), sink, { ...options, maximumBytes: 1 }), /too_large/);
   await assert.rejects(writeAndroidRawSnapshotV1ManifestPreimage(bytes('{}'), sink, { ...options, maximumBytes: NaN }), /invalid_limit/);
   await assert.rejects(writeAndroidRawSnapshotV1RecordPreimage(bytes('{"recordKind":"provider_payload"}'), sink, options),
-    /invalid_record_kind/);
+    /invalid_provider_payload/);
   await assert.rejects(writeAndroidRawSnapshotV1LogicalPreimage(source('{"request":{"format":"CSV"}}', [], []), sink, options),
     /invalid_format/);
+});
+
+test('provider checksums use the original response bytes independently of display text and metadata', async () => {
+  const payloads = [Buffer.alloc(0), bytes('{ "fixture" : [1.0E-6] }\n'),
+    Uint8Array.of(0xc3, 0x28, 0xfb, 0xff), Buffer.alloc(49_153, 0xff)];
+  for (const response of payloads) {
+    const digest = sha256(response);
+    const record = { recordKind: 'provider_payload', hash: digest, nativeIdentity: 'synthetic',
+      providerPayload: { responseBytesBase64: Buffer.from(response).toString('base64'), responseSha256: digest,
+        responseText: 'unused-display-field', fetchedAt: { nano: 123 } } };
+    const parts = [];
+    await writeAndroidRawSnapshotV1RecordPreimage(bytes(JSON.stringify(record)), {
+      async write(chunk) { assert.ok(chunk.length > 0 && chunk.length <= 65_536); parts.push(chunk); },
+    }, options);
+    assert.deepEqual(Buffer.concat(parts), Buffer.from(response));
+    if (response.length > 49_152) assert.ok(parts.length > 1);
+  }
+});
+
+test('provider checksum inputs require consistent claims and canonical standard Base64', async () => {
+  const digest = sha256(bytes('a'));
+  const record = (encoded, responseSha256 = digest, hash = digest) => bytes(JSON.stringify({
+    recordKind: 'provider_payload', hash, providerPayload: { responseBytesBase64: encoded, responseSha256 },
+  }));
+  const sink = { async write() { assert.fail('refused fixture wrote bytes'); } };
+  for (const encoded of ['YQ', 'YR==', 'YQ=\n', 'YQ===', '====', '_w==', 'YQ==Zg==']) {
+    await assert.rejects(writeAndroidRawSnapshotV1RecordPreimage(record(encoded), sink, options), /invalid_provider_bytes/);
+  }
+  await assert.rejects(writeAndroidRawSnapshotV1RecordPreimage(record('YQ==', '0'.repeat(64)), sink, options),
+    /provider_checksum_claim/);
+  await assert.rejects(writeAndroidRawSnapshotV1RecordPreimage(record('YQ==', digest + '\n', digest + '\n'), sink, options),
+    /provider_checksum_claim/);
+  assert.notEqual(await checksum(writeAndroidRawSnapshotV1RecordPreimage, record('Yg==')), digest);
 });
 
 test('checksum inputs are bounded by item, yield, and stop consuming after sink failure', async () => {
