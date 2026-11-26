@@ -371,12 +371,7 @@ impl GeneratedDestination {
                 return;
             }
             const MAX_FIXTURE_BYTES: u64 = 128 * 1024;
-            assert!(matches!(
-                mode,
-                healthmd_protocol::v2::FileWriteMode::Append
-                    | healthmd_protocol::v2::FileWriteMode::Overwrite
-            ));
-            let existing = (mode == healthmd_protocol::v2::FileWriteMode::Append
+            let existing = (mode != healthmd_protocol::v2::FileWriteMode::Overwrite
                 && before_sha256.is_some())
             .then(|| {
                 let mut bytes = Vec::new();

@@ -9,6 +9,7 @@ use crate::{
     file_receiver::GeneratedDestination,
     packet::PacketConnection,
     secure_channel::{SecureChannel, SecurePayload},
+    v2_receiver::SYNTHETIC_GENERATED_FILE_CUT,
 };
 use healthmd_protocol::{
     ANDROID_APPLICATION_PROTOCOL_VERSION, MAXIMUM_PACKET_BYTES, TRANSFER_FRAME_BYTES,
@@ -29,7 +30,10 @@ use tokio::{
 };
 
 #[cfg(unix)]
-use crate::file_receiver::{SYNTHETIC_ANDROID_STAGE, SyntheticAndroidStage};
+use crate::{
+    file_receiver::{SYNTHETIC_ANDROID_STAGE, SyntheticAndroidStage},
+    v2_receiver::{GeneratedFileCommitAction, SYNTHETIC_GENERATED_FILE_ACTION},
+};
 
 struct ConnectionFixture {
     request: v2::ExportRequest,
@@ -47,7 +51,9 @@ struct ConnectionFixture {
 enum Journey {
     Confirm,
     Disconnect,
+    CutAfterInstall,
     Reconnect,
+    ReconnectWithoutConfirmation,
     RetainedPathAlias,
     Cancel,
     CancelSplit,
@@ -59,6 +65,14 @@ enum Journey {
 impl Journey {
     fn cancels(self) -> bool {
         matches!(self, Self::Cancel | Self::CancelSplit)
+    }
+
+    fn replays_partition(self) -> bool {
+        matches!(self, Self::Reconnect | Self::ReconnectWithoutConfirmation)
+    }
+
+    fn loses_confirmation(self) -> bool {
+        matches!(self, Self::Disconnect | Self::ReconnectWithoutConfirmation)
     }
 }
 
@@ -297,7 +311,7 @@ async fn drive_connection(
             else {
                 panic!("unexpected disposition");
             };
-            if journey == Journey::Reconnect {
+            if journey.replays_partition() {
                 assert_eq!(
                     disposition.disposition,
                     v2::TransferDispositionKind::AlreadyCommitted
@@ -350,12 +364,19 @@ async fn drive_connection(
             peer.send_v2(&v2::Envelope::new(v2::Message::TransferFinalize(finalize)))
                 .await
                 .unwrap();
+            if journey == Journey::CutAfterInstall {
+                assert!(matches!(
+                    peer.receive_v2().await,
+                    Err(ClientError::Connection(_))
+                ));
+                return None;
+            }
             let final_ack = peer.receive_v2().await.unwrap();
             assert!(matches!(
                 &final_ack.message,
                 v2::Message::TransferFinalAcknowledgement(value) if value.accepted
             ));
-            if journey != Journey::Disconnect {
+            if !journey.loses_confirmation() {
                 peer.send_v2(&v2::Envelope::new(v2::Message::CompletionConfirmed(
                     v2::JobPayload { job_id },
                 )))
@@ -374,25 +395,32 @@ async fn drive_connection(
     });
     // Includes a fresh digest of the large standalone Node 24 executable.
     let export_timeout = Duration::from_secs(22);
-    let recovery = matches!(journey, Journey::Reconnect | Journey::RetainedPathAlias)
+    let recovery = (journey.replays_partition() || journey == Journey::RetainedPathAlias)
         .then(|| recovery_installation(node));
-    let result = paired
-        .export(
-            layout,
-            listener,
-            fixture.request.clone(),
-            fixture.destination_root.clone(),
-            recovery.as_ref(),
-            export_timeout,
-            runner,
-        )
-        .await;
+    let export = paired.export(
+        layout,
+        listener,
+        fixture.request.clone(),
+        fixture.destination_root.clone(),
+        recovery.as_ref(),
+        export_timeout,
+        runner,
+    );
+    let result = if journey == Journey::CutAfterInstall {
+        SYNTHETIC_GENERATED_FILE_CUT.scope(job_id, export).await
+    } else {
+        export.await
+    };
     assert_eq!(
         launches.load(Ordering::Relaxed),
         usize::from(journey != Journey::RefuseCapabilities)
     );
     match journey {
-        Journey::Disconnect | Journey::Stall | Journey::RetainedPathAlias => {
+        Journey::Disconnect
+        | Journey::CutAfterInstall
+        | Journey::ReconnectWithoutConfirmation
+        | Journey::Stall
+        | Journey::RetainedPathAlias => {
             assert!(matches!(result, Err(ClientError::ExportPaused(job)) if job == job_id))
         }
         Journey::RefuseCapabilities => assert!(matches!(
@@ -421,11 +449,13 @@ async fn drive_connection(
     assert_eq!(
         jobs.load(job_id).unwrap().state,
         match journey {
-            Journey::Disconnect | Journey::RetainedPathAlias =>
-                JobState::AwaitingPeerAcknowledgement,
+            Journey::Disconnect
+            | Journey::ReconnectWithoutConfirmation
+            | Journey::RetainedPathAlias => JobState::AwaitingPeerAcknowledgement,
             Journey::Cancel | Journey::CancelSplit => JobState::Cancelled,
             Journey::Reject => JobState::Failed,
-            Journey::Stall | Journey::RefuseCapabilities => JobState::Paused,
+            Journey::CutAfterInstall | Journey::Stall | Journey::RefuseCapabilities =>
+                JobState::Paused,
             _ => JobState::Completed,
         }
     );
@@ -455,7 +485,12 @@ fn synthetic_raw((source, destination): (Uuid, Uuid)) -> (ConnectionFixture, Vec
     )
 }
 
-fn synthetic_generated(target: &Path, binding: (Uuid, Uuid)) -> ConnectionFixture {
+fn synthetic_generated(
+    target: &Path,
+    binding: (Uuid, Uuid),
+    mode: v2::FileWriteMode,
+    bytes: &[u8],
+) -> ConnectionFixture {
     let (mut fixture, _) = synthetic_raw(binding);
     fixture.destination_root = Some(target.to_path_buf());
     let destination = GeneratedDestination::open(target).unwrap();
@@ -476,8 +511,7 @@ fn synthetic_generated(target: &Path, binding: (Uuid, Uuid)) -> ConnectionFixtur
     fixture.accepted.product_id = v2::ProductId::GeneratedFilesV1;
     fixture.accepted.provider_id = None;
     fixture.accepted.settings_snapshot_sha256 = Some("2".repeat(64));
-    let bytes = b"fresh".to_vec();
-    let digest = sha256_hex(&bytes);
+    let digest = sha256_hex(bytes);
     let count = u64::try_from(bytes.len()).unwrap();
     fixture.manifest.kind = v2::ArtifactKind::GeneratedFile;
     fixture.manifest.schema.id = "healthmd.generated-files".into();
@@ -488,7 +522,7 @@ fn synthetic_generated(target: &Path, binding: (Uuid, Uuid)) -> ConnectionFixtur
     fixture.manifest.logical_checksum_sha256 = None;
     fixture.manifest.snapshot_status = None;
     fixture.manifest.relative_path = Some("daily.md".into());
-    fixture.manifest.write_mode = Some(v2::FileWriteMode::Append);
+    fixture.manifest.write_mode = Some(mode);
     fixture.partition.byte_count = count;
     fixture.partition.sha256.clone_from(&digest);
     fixture.complete.partition_sha256.clone_from(&digest);
@@ -499,7 +533,7 @@ fn synthetic_generated(target: &Path, binding: (Uuid, Uuid)) -> ConnectionFixtur
         transfer_id: fixture.partition.transfer_id.to_string(),
         sequence: 1,
         sha256: digest,
-        chunk_bytes: bytes,
+        chunk_bytes: bytes.to_vec(),
     })
     .unwrap();
     fixture
@@ -701,7 +735,12 @@ async fn synthetic_v2_generated_transfer_reconnect_does_not_append_twice() {
     let note = target.join("daily.md");
     fs::write(&note, b"old").unwrap();
     let paired = PairedAndroidPeer::pair(&layout).await;
-    let fixture = synthetic_generated(&target, paired.binding());
+    let fixture = synthetic_generated(
+        &target,
+        paired.binding(),
+        v2::FileWriteMode::Append,
+        b"fresh",
+    );
     let job_id = fixture.request.job_id;
     let first = drive_connection(
         &node,
@@ -819,8 +858,12 @@ async fn synthetic_v2_generated_overwrite_stage_matches_installed_bytes() {
     let note = target.join("daily.md");
     fs::write(&note, b"previous longer contents\r\n").unwrap();
     let paired = PairedAndroidPeer::pair(&layout).await;
-    let mut fixture = synthetic_generated(&target, paired.binding());
-    fixture.manifest.write_mode = Some(v2::FileWriteMode::Overwrite);
+    let fixture = synthetic_generated(
+        &target,
+        paired.binding(),
+        v2::FileWriteMode::Overwrite,
+        b"fresh",
+    );
     let (ack, stage) = observe_generated_stage(
         &layout,
         &fixture,
@@ -833,6 +876,142 @@ async fn synthetic_v2_generated_overwrite_stage_matches_installed_bytes() {
     let stage = stage.expect("encrypted transfer built a native overwrite stage");
     assert!(stage.existing.is_none());
     compare_generated_stage(&node, &fixture, stage, &installed).await;
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "requires a built TypeScript package, pinned Node and a synthetic localhost peer"]
+async fn synthetic_v2_generated_markdown_stages_survive_install_cut_and_reconnect() {
+    use serde_json::{Value, json};
+    use std::os::unix::fs::MetadataExt as _;
+
+    let previous =
+        b"---\nowner: mine\n---\n# Personal\nMy preamble.\n## Sleep\nold\n## Journal\nkeep\n";
+    let incoming = b"---\nsteps: 2\n---\n# Generated\nFresh preamble.\n## Sleep\nnew current section.\n## Activity\nnew recorded section.\n";
+    for (mode, preamble) in [
+        (
+            v2::FileWriteMode::MergeMarkdown,
+            "# Generated\nFresh preamble.\n",
+        ),
+        (
+            v2::FileWriteMode::MergeMarkdownPreservingPreamble,
+            "# Personal\nMy preamble.\n",
+        ),
+    ] {
+        let (node, temporary, layout, jobs) = test_context();
+        let target = temporary.path().join("synthetic-destination");
+        fs::create_dir(&target).unwrap();
+        let note = target.join("daily.md");
+        fs::write(&note, previous).unwrap();
+        let paired = PairedAndroidPeer::pair(&layout).await;
+        let fixture = synthetic_generated(&target, paired.binding(), mode, incoming);
+        let job = fixture.request.job_id;
+        let spool = layout.v2_artifact_spools_dir().join(job.to_string());
+        let receiver = V2ArtifactReceiver::new(layout.clone(), jobs.clone());
+        let (ack, stage) = observe_generated_stage(
+            &layout,
+            &fixture,
+            drive_connection(
+                &node,
+                &layout,
+                &jobs,
+                &fixture,
+                Journey::CutAfterInstall,
+                &paired,
+            ),
+        )
+        .await;
+        assert!(ack.is_none());
+        let paused = jobs.load(job).unwrap();
+        assert_eq!(paused.committed_partitions, 1);
+        assert_eq!(paused.committed_bytes, fixture.manifest.byte_count);
+        assert!(paused.response_artifact.is_none() && receiver.receipt(job).is_err());
+        let installed = fs::read(&note).unwrap();
+        let expected = format!(
+            "---\nowner: mine\nsteps: 2\n---\n{preamble}## Sleep\nnew current section.\n## Journal\nkeep\n\n## Activity\nnew recorded section.\n\n"
+        );
+        assert_eq!(installed, expected.as_bytes());
+        let metadata = fs::metadata(&note).unwrap();
+        let assert_install_unchanged = || {
+            assert_eq!(fs::read(&note).unwrap(), installed);
+            let retained = fs::metadata(&note).unwrap();
+            assert_eq!(
+                (retained.dev(), retained.ino()),
+                (metadata.dev(), metadata.ino())
+            );
+        };
+        let retained_stage = spool.join(format!("commit-{}.stage", fixture.manifest.artifact_id));
+        assert_eq!(fs::read(&retained_stage).unwrap(), installed);
+        let journal_path = spool.join("receiver-journal.json");
+        let journal_bytes = fs::read(&journal_path).unwrap();
+        let journal: Value = serde_json::from_slice(&journal_bytes).unwrap();
+        let plan = &journal["commit_plans"][fixture.manifest.artifact_id.to_string()];
+        assert_eq!(plan["committed"], false);
+        assert_eq!(plan["before_sha256"], sha256_hex(previous));
+        assert_eq!(plan["after_sha256"], sha256_hex(&installed));
+        let stage = stage.expect("encrypted Markdown transfer prepared a stage before install");
+        assert_eq!(stage.existing.as_deref(), Some(previous.as_slice()));
+        compare_generated_stage(&node, &fixture, stage, &installed).await;
+        let projected: Value = runner_installation(&node)
+            .replay_synthetic_generated_file_projection(
+                json!({"version": 1, "generatedFileCommit": {
+                    "beforeSha256": plan["before_sha256"],
+                    "afterSha256": plan["after_sha256"],
+                    "currentSha256": sha256_hex(&installed),
+                }}),
+                tokio::time::Instant::now() + Duration::from_secs(15),
+            )
+            .await
+            .unwrap();
+        assert_eq!(projected, json!({"action": "already_installed"}));
+        assert_eq!(fs::read(&journal_path).unwrap(), journal_bytes);
+        assert_install_unchanged();
+
+        let resume = drive_connection(
+            &node,
+            &layout,
+            &jobs,
+            &fixture,
+            Journey::ReconnectWithoutConfirmation,
+            &paired,
+        );
+        let ((ack, observed_stage), action) = SYNTHETIC_GENERATED_FILE_ACTION
+            .scope((job, std::cell::Cell::new(None)), async {
+                let result = observe_generated_stage(&layout, &fixture, resume).await;
+                let action = SYNTHETIC_GENERATED_FILE_ACTION.with(|(_, action)| action.get());
+                (result, action)
+            })
+            .await;
+        let ack = ack.expect("first reconnect emitted a final acknowledgement");
+        assert!(
+            observed_stage.is_none(),
+            "install recovery rebuilt the retained stage"
+        );
+        assert_eq!(action, Some(GeneratedFileCommitAction::AlreadyInstalled));
+        assert_eq!(fs::read(&retained_stage).unwrap(), installed);
+        assert_install_unchanged();
+        let receipt = receiver.receipt(job).unwrap();
+        let receipt_bytes = fs::read(&receipt.path).unwrap();
+        let receipt_body: Value = serde_json::from_slice(&receipt_bytes).unwrap();
+        assert_eq!(receipt_body["relative_paths"], json!(["daily.md"]));
+        assert_eq!(receipt_body["files_written"], 1);
+
+        let (replayed_ack, observed_stage) = observe_generated_stage(
+            &layout,
+            &fixture,
+            drive_connection(&node, &layout, &jobs, &fixture, Journey::Reconnect, &paired),
+        )
+        .await;
+        assert_eq!(replayed_ack, Some(ack));
+        assert!(
+            observed_stage.is_none(),
+            "confirmation recovery rebuilt the retained stage"
+        );
+        assert_eq!(receiver.receipt(job).unwrap(), receipt);
+        assert_eq!(fs::read(&receipt.path).unwrap(), receipt_bytes);
+        assert_install_unchanged();
+        assert!(!spool.exists());
+    }
 }
 
 #[tokio::test]
