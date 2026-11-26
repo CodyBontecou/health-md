@@ -146,6 +146,8 @@ fn memory_client(
         legacy_recovery_runner: None,
         #[cfg(unix)]
         v1_export_preview: None,
+        #[cfg(unix)]
+        v3_query_preview: None,
         #[cfg(all(windows, target_arch = "x86_64"))]
         windows_kotlin_raw_comparison: None,
         #[cfg(all(windows, target_arch = "x86_64"))]

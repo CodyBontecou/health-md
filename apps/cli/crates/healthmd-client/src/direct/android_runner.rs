@@ -267,7 +267,7 @@ impl PrivateAndroidRunner {
         .await
     }
 
-    #[cfg(all(unix, test))]
+    #[cfg(unix)]
     pub(crate) async fn replay_synthetic_direct_control_frames(
         &self,
         frames: Vec<Value>,

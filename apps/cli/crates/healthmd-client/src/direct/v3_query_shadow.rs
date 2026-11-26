@@ -1,18 +1,21 @@
-use std::{
-    cell::{Cell, RefCell},
-    sync::Arc,
-    time::Duration,
-};
+#[cfg(test)]
+use std::cell::Cell;
+use std::{cell::RefCell, sync::Arc, time::Duration};
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
+#[cfg(test)]
 use healthmd_protocol::{
     MAXIMUM_PACKET_BYTES,
-    encoding::{SwiftUuid, canonical_json},
     models::ExportRequest,
-    transfer::{TransferNegotiation, request_fingerprint, sha256_hex},
+    transfer::{TransferNegotiation, request_fingerprint},
+    wire::{PeerPlatform, TransferCapabilities},
+};
+use healthmd_protocol::{
+    encoding::{SwiftUuid, canonical_json},
+    transfer::sha256_hex,
     wire::{
         DirectMessage, DirectQueryFailure, DirectQueryRequest, DirectQueryResponse,
-        PeerCapabilities, PeerPlatform, TransferCapabilities, Unlabeled,
+        PeerCapabilities, Unlabeled,
     },
 };
 use serde_json::{Value, json};
@@ -36,17 +39,20 @@ pub(super) enum Verdict {
     Unavailable,
 }
 
+#[cfg(test)]
 pub(super) struct Shadow {
     pub(super) runner: Option<Arc<Runner>>,
     pub(super) request_verdict: Cell<Option<Verdict>>,
     pub(super) reply_verdict: Cell<Option<Verdict>>,
 }
 
+#[cfg(test)]
 pub(super) struct ControlShadow {
     pub(super) runner: Option<Arc<Runner>>,
     pub(super) verdicts: RefCell<Vec<Verdict>>,
 }
 
+#[cfg(test)]
 tokio::task_local! {
     pub(super) static REQUEST_SHADOW: Shadow;
     pub(super) static HELLO_SHADOW: ControlShadow;
@@ -54,6 +60,7 @@ tokio::task_local! {
     pub(super) static EXPORT_WIRE_SHADOW: ControlShadow;
 }
 
+#[cfg(test)]
 pub(super) async fn compare_hello(
     local: &PeerCapabilities,
     peer: &PeerCapabilities,
@@ -74,6 +81,7 @@ pub(super) async fn compare_hello(
     HELLO_SHADOW.with(|shadow| shadow.verdicts.borrow_mut().push(verdict));
 }
 
+#[cfg(test)]
 fn hello_frames(
     local: &PeerCapabilities,
     peer: &PeerCapabilities,
@@ -109,6 +117,7 @@ fn hello_frames(
     ))
 }
 
+#[cfg(test)]
 pub(super) async fn compare_transfer(
     local: &TransferCapabilities,
     peer: &TransferCapabilities,
@@ -133,6 +142,7 @@ pub(super) async fn compare_transfer(
     TRANSFER_SHADOW.with(|shadow| shadow.verdicts.borrow_mut().push(verdict));
 }
 
+#[cfg(test)]
 pub(crate) async fn observe_export_request(request: &ExportRequest, plaintext: &[u8]) {
     let Ok(runner) = EXPORT_WIRE_SHADOW.try_with(|shadow| shadow.runner.clone()) else {
         return;
@@ -145,6 +155,7 @@ pub(crate) async fn observe_export_request(request: &ExportRequest, plaintext: &
     EXPORT_WIRE_SHADOW.with(|shadow| shadow.verdicts.borrow_mut().push(verdict));
 }
 
+#[cfg(test)]
 fn export_request_frames(request: &ExportRequest, plaintext: &[u8]) -> Option<(Value, Value)> {
     if plaintext.len() > MAXIMUM_PACKET_BYTES {
         return None;
@@ -157,20 +168,41 @@ fn export_request_frames(request: &ExportRequest, plaintext: &[u8]) -> Option<(V
     ))
 }
 
+#[cfg(unix)]
+#[derive(Clone)]
+pub(super) struct InstalledQuery {
+    pub(super) runner: Arc<Runner>,
+    pub(super) report: fn(&str, bool),
+}
+
+#[cfg(unix)]
+tokio::task_local! {
+    pub(super) static INSTALLED_QUERY: InstalledQuery;
+}
+
+fn active() -> bool {
+    #[cfg(unix)]
+    if INSTALLED_QUERY.try_with(|_| ()).is_ok() {
+        return true;
+    }
+    #[cfg(test)]
+    return REQUEST_SHADOW.try_with(|_| ()).is_ok();
+    #[cfg(not(test))]
+    false
+}
+
 pub(super) fn input(request: &DirectQueryRequest, peer: &PeerCapabilities) -> Option<Value> {
-    REQUEST_SHADOW
-        .try_with(|_| {
-            let query = canonical_json(&request.query).ok()?;
-            Some(json!({
-                "version": 1, "role": "direct_v3_query_request_compare",
-                "requestId": request.request_id,
-                "createdAt": request.created_at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
-                "detailLevel": request.detail_level, "query": STANDARD.encode(query),
-                "peer": {"platform": peer.platform, "protocolVersions": peer.protocol_versions, "query": peer.query},
-            }))
-        })
-        .ok()
-        .flatten()
+    if !active() {
+        return None;
+    }
+    let query = canonical_json(&request.query).ok()?;
+    Some(json!({
+        "version": 1, "role": "direct_v3_query_request_compare",
+        "requestId": request.request_id,
+        "createdAt": request.created_at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+        "detailLevel": request.detail_level, "query": STANDARD.encode(query),
+        "peer": {"platform": peer.platform, "protocolVersions": peer.protocol_versions, "query": peer.query},
+    }))
 }
 
 pub(super) async fn compare(
@@ -191,17 +223,51 @@ pub(super) async fn compare(
         }
         Err(_) => json!({"admitted": false}),
     };
-    let verdict = replay(vec![frame], expected).await;
-    REQUEST_SHADOW.with(|shadow| {
-        assert!(shadow.request_verdict.replace(Some(verdict)).is_none());
-    });
+    let verdict = replay(vec![frame], expected, "query request").await;
+    #[cfg(test)]
+    REQUEST_SHADOW
+        .try_with(|shadow| {
+            assert!(shadow.request_verdict.replace(Some(verdict)).is_none());
+        })
+        .ok();
+    #[cfg(not(test))]
+    let _ = verdict;
 }
 
-async fn replay(frames: Vec<Value>, expected: Value) -> Verdict {
-    let runner = REQUEST_SHADOW.with(|shadow| shadow.runner.clone());
-    replay_with(runner, frames, expected).await
+async fn replay(
+    frames: Vec<Value>,
+    expected: Value,
+    #[allow(unused_variables)] stage: &str,
+) -> Verdict {
+    #[cfg(unix)]
+    if let Ok(installed) = INSTALLED_QUERY.try_with(Clone::clone) {
+        let result = installed
+            .runner
+            .replay_synthetic_direct_control_frames(
+                frames,
+                Instant::now() + Duration::from_secs(15),
+            )
+            .await;
+        let verdict = classify(result, &expected);
+        (installed.report)(stage, verdict == Verdict::Matched);
+        return verdict;
+    }
+    #[cfg(test)]
+    if let Ok(runner) = REQUEST_SHADOW.try_with(|shadow| shadow.runner.clone()) {
+        return replay_with(runner, frames, expected).await;
+    }
+    Verdict::Unavailable
 }
 
+fn classify(result: Result<Value, ClientError>, expected: &Value) -> Verdict {
+    match result {
+        Ok(value) if value == *expected => Verdict::Matched,
+        Ok(_) => Verdict::Mismatch,
+        Err(_) => Verdict::Unavailable,
+    }
+}
+
+#[cfg(test)]
 pub(super) async fn replay_with(
     runner: Option<Arc<Runner>>,
     frames: Vec<Value>,
@@ -209,14 +275,12 @@ pub(super) async fn replay_with(
 ) -> Verdict {
     let deadline = Instant::now() + Duration::from_secs(30);
     if let Some(runner) = runner {
-        match runner
-            .replay_synthetic_direct_control_frames(frames, deadline)
-            .await
-        {
-            Ok(value) if value == expected => Verdict::Matched,
-            Ok(_) => Verdict::Mismatch,
-            Err(_) => Verdict::Unavailable,
-        }
+        classify(
+            runner
+                .replay_synthetic_direct_control_frames(frames, deadline)
+                .await,
+            &expected,
+        )
     } else {
         Verdict::Unavailable
     }
@@ -226,7 +290,7 @@ pub(super) async fn receive(
     channel: &mut SecureChannel,
     remaining: Duration,
 ) -> (Result<DirectMessage, ClientError>, Option<Vec<u8>>) {
-    if REQUEST_SHADOW.try_with(|_| ()).is_err() {
+    if !active() {
         return (super::receive_message(channel, remaining).await, None);
     }
     OBSERVED_V1_PLAINTEXT
@@ -291,8 +355,13 @@ pub(super) async fn compare_reply(
     let context = json!({
         "query": STANDARD.encode(query), "trustedPeer": SwiftUuid(history.trusted_peer), "source": SwiftUuid(history.source),
     });
-    let verdict = replay(vec![frame, context], expected).await;
-    REQUEST_SHADOW.with(|shadow| {
-        assert!(shadow.reply_verdict.replace(Some(verdict)).is_none());
-    });
+    let verdict = replay(vec![frame, context], expected, "query reply").await;
+    #[cfg(test)]
+    REQUEST_SHADOW
+        .try_with(|shadow| {
+            assert!(shadow.reply_verdict.replace(Some(verdict)).is_none());
+        })
+        .ok();
+    #[cfg(not(test))]
+    let _ = verdict;
 }

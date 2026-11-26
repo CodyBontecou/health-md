@@ -11,7 +11,10 @@ use crate::{ClientError, packet::PacketConnection};
 const ENVELOPE_MAGIC: &[u8; 8] = b"HMDSC001";
 const BINARY_FRAME_MAGIC: &[u8; 8] = b"HMDDIRCT";
 
-#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+#[cfg(any(
+    all(unix, any(test, feature = "private-android-typescript")),
+    all(test, windows, target_arch = "x86_64")
+))]
 tokio::task_local! {
     pub(crate) static OBSERVED_V1_PLAINTEXT: std::cell::RefCell<Option<Vec<u8>>>;
 }
@@ -117,7 +120,10 @@ impl SecureChannel {
     /// failed decryption, or TCP failure.
     pub async fn receive(&mut self) -> Result<SecurePayload, ClientError> {
         let plaintext = self.receive_plaintext().await?;
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         let _ = OBSERVED_V1_PLAINTEXT.try_with(|captured| {
             captured.replace(Some(plaintext.clone()));
         });

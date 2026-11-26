@@ -174,10 +174,23 @@ pub async fn query(
     arguments: Value,
     cancellation: CancellationToken,
 ) -> Result<Value, QueryError> {
+    query_with_client_setup(options, operation, arguments, cancellation, std::convert::identity).await
+}
+
+/// Run the shared query with an explicitly configured native client.
+#[doc(hidden)]
+pub async fn query_with_client_setup(
+    options: ServeOptions,
+    operation: &str,
+    arguments: Value,
+    cancellation: CancellationToken,
+    configure: impl FnOnce(healthmd_client::direct::DirectClient) -> healthmd_client::direct::DirectClient,
+) -> Result<Value, QueryError> {
     let invocation = healthmd_operations::query_invocation(operation, &arguments)
         .map_err(|_| QueryError::InvalidArguments)?;
-    let backend = open_direct_query_backend(&options)?;
-    execute_query_invocation(backend, invocation, cancellation).await
+    let backend = direct_backend::DirectIphoneBackend::open_with_client_setup(&options, configure)
+        .map_err(|_| QueryError::DirectInitialization)?;
+    execute_query_invocation(Arc::new(backend), invocation, cancellation).await
 }
 
 pub(crate) fn open_direct_query_backend(

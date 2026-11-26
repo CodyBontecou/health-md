@@ -513,6 +513,34 @@ fn prepare_v1_job(
 }
 
 #[cfg(unix)]
+#[allow(unexpected_cfgs)]
+pub(crate) fn prepare_v3_query(client: DirectClient, source: Option<Uuid>) -> DirectClient {
+    if cfg!(healthmd_installed_direct_v3_query)
+        && let Some(source) = source
+        && admit_store(source, QUALIFICATION_IOS_SOURCE, ADMITTED_IOS_ARGV).is_some()
+        && let Ok(runner) =
+            PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
+    {
+        return client.with_private_v3_query(runner, report_v3_query);
+    }
+    client
+}
+
+#[cfg(unix)]
+fn report_v3_query(stage: &str, matched: bool) {
+    use std::io::Write as _;
+    let outcome = if matched {
+        "match"
+    } else {
+        "unavailable or mismatch"
+    };
+    let _ = writeln!(
+        std::io::stderr().lock(),
+        "healthmd Direct v3 {stage}: {outcome}"
+    );
+}
+
+#[cfg(unix)]
 fn report_v1_selection(operation: &str, matched: bool) {
     use std::io::Write as _;
     let outcome = if matched {

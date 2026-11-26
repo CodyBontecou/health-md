@@ -59,6 +59,13 @@ struct DirectBackendConfiguration {
 
 impl DirectIphoneBackend {
     pub fn open(options: &ServeOptions) -> Result<Self, ServeError> {
+        Self::open_with_client_setup(options, std::convert::identity)
+    }
+
+    pub(super) fn open_with_client_setup(
+        options: &ServeOptions,
+        configure: impl FnOnce(DirectClient) -> DirectClient,
+    ) -> Result<Self, ServeError> {
         // Preserve the order of wake validation and durable state initialization.
         let wake_window = configured_wake_window(options)?;
         let wake_requests = std::env::var("HEALTHMD_NO_WAKE").ok().as_deref() != Some("1");
@@ -67,7 +74,7 @@ impl DirectIphoneBackend {
             options,
             wake_window,
             wake_requests,
-            client,
+            configure(client),
         ))
     }
 }
