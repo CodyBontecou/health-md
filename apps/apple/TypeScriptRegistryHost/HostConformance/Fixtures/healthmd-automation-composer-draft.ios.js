@@ -1,22 +1,6 @@
 globalThis.HealthMdAutomationComposerDraftHost = (() => {
 "use strict";
 const modules = Object.create(null);
-modules["operations/internal/automation-cadence.js"] = (() => {
-const exports = Object.create(null);
-function require(name) { switch (name) {
-
-default: throw new Error("host_unavailable");
-} }
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.anchoredCadenceIndex = anchoredCadenceIndex;
-/** A schedule begins at its anchor even when the current period is earlier. */
-function anchoredCadenceIndex(elapsedPeriods, stride) {
-    return Math.max(0, Math.floor(elapsedPeriods / stride));
-}
-
-return Object.freeze(exports);
-})();
 modules["operations/internal/automation-refresh-occurrence.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -64,6 +48,75 @@ function evaluateAutomationRefresh(schedule, nowMillis, calendar) {
             return undefined;
     }
     return { nextMillis, dueMillis };
+}
+
+return Object.freeze(exports);
+})();
+modules["operations/internal/automation-apple-window.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+case "./automation-refresh-occurrence.js": return modules["operations/internal/automation-refresh-occurrence.js"];
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.compareAppleAutomationWindow = compareAppleAutomationWindow;
+const automation_refresh_occurrence_js_1 = require("./automation-refresh-occurrence.js");
+function isOptionalDay(value) {
+    return value === null || (0, automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp)(value);
+}
+function isDaySequence(value) {
+    return Array.isArray(value) && value.length <= 32 && value.every((day, index) => (0, automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp)(day) && (index === 0 || day > value[index - 1]));
+}
+function selectDays(start, end, days) {
+    if (start === null || end === null || start > end)
+        return '[]';
+    if (days[0] !== start)
+        return undefined;
+    return JSON.stringify(days.filter(day => day <= end));
+}
+/** Select fresh and catch-up windows over Foundation's bounded civil-day sequences. */
+function compareAppleAutomationWindow(request) {
+    if (request[1] === 'today-refresh' && request.length === 3 && (0, automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp)(request[2])) {
+        return JSON.stringify([request[2]]);
+    }
+    if (request[1] === 'completed-day' && request.length === 7) {
+        const [, , oldest, yesterday, fireDay, includeToday, days] = request;
+        if (!isOptionalDay(oldest) || !isOptionalDay(yesterday) || !isOptionalDay(fireDay) ||
+            typeof includeToday !== 'boolean' || !isDaySequence(days))
+            return undefined;
+        return selectDays(oldest, includeToday ? fireDay : yesterday, days);
+    }
+    if (request[1] === 'catch-up' && request.length === 8) {
+        const [, , oldest, newest, covered, after, oldestDays, afterDays] = request;
+        if (!(0, automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp)(oldest) || !(0, automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp)(newest) ||
+            !(0, automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp)(covered) || oldest > newest || !isOptionalDay(after) ||
+            !isDaySequence(oldestDays) || !isDaySequence(afterDays))
+            return undefined;
+        if (covered >= newest) {
+            return after === null && oldestDays.length === 0 && afterDays.length === 0 ? '[]' : undefined;
+        }
+        if (after === null || after <= covered)
+            return undefined;
+        return after > oldest ? selectDays(after, newest, afterDays) : selectDays(oldest, newest, oldestDays);
+    }
+    return undefined;
+}
+
+return Object.freeze(exports);
+})();
+modules["operations/internal/automation-cadence.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.anchoredCadenceIndex = anchoredCadenceIndex;
+/** A schedule begins at its anchor even when the current period is earlier. */
+function anchoredCadenceIndex(elapsedPeriods, stride) {
+    return Math.max(0, Math.floor(elapsedPeriods / stride));
 }
 
 return Object.freeze(exports);
@@ -740,6 +793,7 @@ return Object.freeze(exports);
 modules["operations/internal/automation-composer-draft-host.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
+case "./automation-apple-window.js": return modules["operations/internal/automation-apple-window.js"];
 case "./automation-apple-cadence.js": return modules["operations/internal/automation-apple-cadence.js"];
 case "./automation-android-cadence.js": return modules["operations/internal/automation-android-cadence.js"];
 case "./automation-android-due.js": return modules["operations/internal/automation-android-due.js"];
@@ -755,6 +809,7 @@ default: throw new Error("host_unavailable");
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.compareAutomationComposerDraft = compareAutomationComposerDraft;
+const automation_apple_window_js_1 = require("./automation-apple-window.js");
 const automation_apple_cadence_js_1 = require("./automation-apple-cadence.js");
 const automation_android_cadence_js_1 = require("./automation-android-cadence.js");
 const automation_android_due_js_1 = require("./automation-android-due.js");
@@ -944,6 +999,8 @@ function compareAutomationComposerDraft(request) {
         return compareRange(decoded);
     if (decoded[0] === 'timing')
         return compareTiming(decoded);
+    if (decoded[0] === 'apple-export-window')
+        return (0, automation_apple_window_js_1.compareAppleAutomationWindow)(decoded) ?? reject();
     if (decoded[0] === 'apple-scheduled-cadence')
         return (0, automation_apple_cadence_js_1.compareAppleAutomationCadence)(decoded) ?? reject();
     if (decoded[0] === 'apple-scheduled-due')

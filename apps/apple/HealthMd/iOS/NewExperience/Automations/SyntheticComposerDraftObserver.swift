@@ -17,6 +17,7 @@ enum SyntheticComposerDraftObserver {
         case refreshDue = "refresh-due"
         case scheduledDue = "scheduled-due"
         case scheduledCadence = "scheduled-cadence"
+        case exportWindow = "export-window"
     }
     private static var comparing: Set<Phase> = []
     private static var scheduledComparisons: [Phase: SyntheticRefreshComparisonQueue<ComposerDraftComparison>] = [
@@ -24,6 +25,7 @@ enum SyntheticComposerDraftObserver {
         .refreshDue: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
         .scheduledDue: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
         .scheduledCadence: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
+        .exportWindow: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
     ]
 
     static func observe(
@@ -127,6 +129,38 @@ enum SyntheticComposerDraftObserver {
               let frame = ScheduleDateMath.cadenceComparison(
                   schedule: schedule, now: now, calendar: calendar,
                   observedNext: occurrences.first { $0.kind == .completedDay }?.fireDate
+              ) else { return }
+        enqueueScheduled(request: frame.request, expected: frame.expected, phase: phase)
+    }
+
+    static func observeExportWindow(
+        kind: ScheduledExportKind,
+        schedule: ExportSchedule,
+        fireDate: Date,
+        calendar: Calendar,
+        observed: [Date]
+    ) {
+        let phase = Phase.exportWindow
+        guard enabled, scheduledComparisons[phase]?.hasCapacity == true,
+              let frame = ScheduleDateMath.exportWindowComparison(
+                  kind: kind, schedule: schedule, fireDate: fireDate, calendar: calendar, observed: observed
+              ) else { return }
+        enqueueScheduled(request: frame.request, expected: frame.expected, phase: phase)
+    }
+
+    static func observeCatchUpWindow(
+        oldest: Date,
+        newest: Date,
+        covered: Date,
+        nextAfterCovered: Date?,
+        calendar: Calendar,
+        observed: [Date]
+    ) {
+        let phase = Phase.exportWindow
+        guard enabled, scheduledComparisons[phase]?.hasCapacity == true,
+              let frame = ScheduleDateMath.catchUpWindowComparison(
+                  oldest: oldest, newest: newest, covered: covered, nextAfterCovered: nextAfterCovered,
+                  calendar: calendar, observed: observed
               ) else { return }
         enqueueScheduled(request: frame.request, expected: frame.expected, phase: phase)
     }

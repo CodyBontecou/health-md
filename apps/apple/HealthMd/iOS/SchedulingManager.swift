@@ -2961,6 +2961,12 @@ class SchedulingManager: ObservableObject {
         }
 
         if lastExportedDataDay >= newestDateToExport {
+            #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+            SyntheticComposerDraftObserver.observeCatchUpWindow(
+                oldest: oldestDateToExport, newest: newestDateToExport, covered: lastExportedDataDay,
+                nextAfterCovered: nil, calendar: calendar, observed: []
+            )
+            #endif
             logger.info("Catch-up check: No missed exports")
             return NotificationExportResult(status: .noExportNeeded, timestamp: currentDate)
         }
@@ -2975,6 +2981,12 @@ class SchedulingManager: ObservableObject {
             checkDate = calendar.date(byAdding: .day, value: 1, to: checkDate)!
         }
 
+        #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        SyntheticComposerDraftObserver.observeCatchUpWindow(
+            oldest: oldestDateToExport, newest: newestDateToExport, covered: lastExportedDataDay,
+            nextAfterCovered: dayAfterLastExport, calendar: calendar, observed: missedDates
+        )
+        #endif
         guard !missedDates.isEmpty else {
             logger.info("Catch-up check: No dates to export")
             return NotificationExportResult(status: .noExportNeeded, timestamp: currentDate)

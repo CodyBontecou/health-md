@@ -628,6 +628,75 @@ enum ScheduleDateMath {
     }
 
     #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER
+    static func exportWindowComparison(
+        kind: ScheduledExportKind,
+        schedule: ExportSchedule,
+        fireDate: Date,
+        calendar: Calendar,
+        observed: [Date]
+    ) -> (request: [Any], expected: [Double])? {
+        let fireDay = calendar.startOfDay(for: fireDate)
+        let expected = observed.map(comparisonMilliseconds)
+        if kind == .todayRefresh {
+            return (["apple-export-window", "today-refresh", comparisonMilliseconds(fireDay)], expected)
+        }
+        let lookback = ExportSchedule.clampedLookbackDays(schedule.lookbackDays)
+        let oldest = calendar.date(byAdding: .day, value: -lookback, to: fireDay)
+        let previous = calendar.date(byAdding: .day, value: -1, to: fireDay)
+        let today = calendar.date(byAdding: .day, value: 0, to: fireDay)
+        let latest = [previous, today].compactMap { $0 }.max()
+        guard let days = comparisonDays(from: oldest, through: latest, calendar: calendar) else { return nil }
+        let request: [Any] = ["apple-export-window", "completed-day", comparisonOptionalDay(oldest),
+                              comparisonOptionalDay(previous), comparisonOptionalDay(today), schedule.includeToday, days]
+        return (request, expected)
+    }
+
+    static func catchUpWindowComparison(
+        oldest: Date,
+        newest: Date,
+        covered: Date,
+        nextAfterCovered: Date?,
+        calendar: Calendar,
+        observed: [Date]
+    ) -> (request: [Any], expected: [Double])? {
+        var oldestDays: [Double] = []
+        var nextDays: [Double] = []
+        if covered < newest {
+            guard let first = comparisonDays(from: oldest, through: newest, calendar: calendar) else { return nil }
+            oldestDays = first
+            // The next date can precede the window by years. Only resolve successors inside the window.
+            if let nextAfterCovered, nextAfterCovered > oldest {
+                guard let second = comparisonDays(from: nextAfterCovered, through: newest, calendar: calendar) else { return nil }
+                nextDays = second
+            }
+        }
+        let request: [Any] = ["apple-export-window", "catch-up", comparisonMilliseconds(oldest),
+                              comparisonMilliseconds(newest), comparisonMilliseconds(covered),
+                              comparisonOptionalDay(nextAfterCovered), oldestDays, nextDays]
+        return (request, observed.map(comparisonMilliseconds))
+    }
+
+    private static func comparisonMilliseconds(_ date: Date) -> Double {
+        date.timeIntervalSince1970 * 1000
+    }
+
+    private static func comparisonOptionalDay(_ date: Date?) -> Any {
+        date.map { comparisonMilliseconds($0) as Any } ?? NSNull()
+    }
+
+    private static func comparisonDays(from start: Date?, through end: Date?, calendar: Calendar) -> [Double]? {
+        guard var day = start, let end else { return [] }
+        var days: [Double] = []
+        while day <= end {
+            guard days.count < 32 else { return nil }
+            days.append(comparisonMilliseconds(day))
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            guard next > day else { return nil }
+            day = next
+        }
+        return days
+    }
+
     /// Foundation resolves the requested candidate dates without selecting the winning boundary.
     static func cadenceComparison(
         schedule: ExportSchedule,

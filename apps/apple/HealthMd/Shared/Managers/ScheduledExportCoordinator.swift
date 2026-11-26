@@ -221,14 +221,18 @@ final class ScheduledExportCoordinator {
         // never a schedule that stops admitting occurrences.
         let coverage = target == .apiEndpoint ? (try? ReceiverCoverageSettings.shared.configuration(
             ReceiverCoverageSettings.scope(profile?.profileID))) ?? nil : nil
+        let requestID = makeID()
+        let dates = ScheduleDateMath.exportDates(
+            for: kind, schedule: schedule, fireDate: fireDate, calendar: requestCalendar
+        )
+        #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        SyntheticComposerDraftObserver.observeExportWindow(
+            kind: kind, schedule: schedule, fireDate: fireDate, calendar: requestCalendar, observed: dates
+        )
+        #endif
         return PendingExportRequest(
-            id: makeID(),
-            dates: ScheduleDateMath.exportDates(
-                for: kind,
-                schedule: schedule,
-                fireDate: fireDate,
-                calendar: requestCalendar
-            ),
+            id: requestID,
+            dates: dates,
             source: .scheduled,
             scheduledFireDate: fireDate,
             scheduledKind: kind,
