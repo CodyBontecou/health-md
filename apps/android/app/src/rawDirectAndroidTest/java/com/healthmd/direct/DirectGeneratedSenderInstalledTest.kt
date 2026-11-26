@@ -82,6 +82,16 @@ class DirectGeneratedSenderInstalledTest {
     }
 
     @Test
+    fun pairForInitialAnalyticalScopedNote() = runBlocking {
+        exercise(resume = false, completes = false, scoped = ScopedCase.ANALYTICAL, launch = Launch.PairOnly)
+    }
+
+    @Test
+    fun completeInitialAnalyticalScopedNoteAfterPairing() = runBlocking {
+        exercise(resume = false, completes = true, scoped = ScopedCase.ANALYTICAL, launch = Launch.AlreadyPaired)
+    }
+
+    @Test
     fun prepareWakeDateScopedNoteUntilReceiverRefusesStage() = runBlocking {
         exercise(resume = false, completes = false, scoped = ScopedCase.WAKE_DATE)
     }
@@ -91,7 +101,14 @@ class DirectGeneratedSenderInstalledTest {
         exercise(resume = true, completes = true, scoped = ScopedCase.WAKE_DATE)
     }
 
-    private suspend fun exercise(resume: Boolean, completes: Boolean, scoped: ScopedCase? = null) {
+    private enum class Launch { PairAndServe, PairOnly, AlreadyPaired }
+
+    private suspend fun exercise(
+        resume: Boolean,
+        completes: Boolean,
+        scoped: ScopedCase? = null,
+        launch: Launch = if (resume) Launch.AlreadyPaired else Launch.PairAndServe,
+    ) {
         val args = InstrumentationRegistry.getArguments()
         assumeTrue("Requires the opted-in synthetic listener", args.getString("healthmdGeneratedSender") == "true")
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -109,8 +126,9 @@ class DirectGeneratedSenderInstalledTest {
         val namespace = if (wakeDate) DirectJobNamespace.WAKE_DATE else DirectJobNamespace.HISTORICAL
         val journal = File(trust.rootDirectory(), "${namespace.directoryName}/$JOB_ID/job.json")
         val before = if (resume) checkJournal(journal, completed = false, scoped = scoped) else null
-        if (resume) {
+        if (launch == Launch.AlreadyPaired) {
             check(trust.installationId() == SOURCE_ID && trust.load()?.port == port)
+            if (!resume) check(!journal.exists())
         } else {
             check(!journal.exists() && trust.load() == null)
             Files.write(File(trust.rootDirectory(), "installation-id").toPath(), SOURCE_ID.encodeToByteArray(), CREATE_NEW)
@@ -176,11 +194,16 @@ class DirectGeneratedSenderInstalledTest {
         val originalZone = TimeZone.getDefault()
         TimeZone.setDefault(TimeZone.getTimeZone(captureContext.zoneId))
         try {
-            if (!resume) {
+            if (launch != Launch.AlreadyPaired) {
                 val code = requireNotNull(args.getString("healthmdRawPairingCode"))
                 check(code.length == 20 && code.all { it in '0'..'9' })
                 withTimeout(30_000) { coordinator.pair("127.0.0.1", port, code) }
                 assertTrue(coordinator.state.value is DirectCliConnectionState.Completed)
+                if (launch == Launch.PairOnly) {
+                    check(!journal.exists() && captures == 0)
+                    assertEquals(successCount, prefs.getSuccessfulExportCount())
+                    return
+                }
             }
             withTimeout(60_000) { coordinator.connectAndServe() }
             val after = checkJournal(journal, completed = completes, scoped = scoped)
@@ -193,7 +216,7 @@ class DirectGeneratedSenderInstalledTest {
                 assertEquals(successCount, prefs.getSuccessfulExportCount())
                 assertTrue(coordinator.state.value is DirectCliConnectionState.Failed)
             } else {
-                assertEquals(requireNotNull(before).copy(accounted = true, completed = true), after)
+                if (before != null) assertEquals(before.copy(accounted = true, completed = true), after)
                 assertEquals(successCount + 1, prefs.getSuccessfulExportCount())
                 assertEquals(DirectCliConnectionState.Completed(DirectCliCompletion.ExportCompleted), coordinator.state.value)
             }
