@@ -1,4 +1,5 @@
 import { losslessJson } from '../encoding/json.js';
+import { matchesDirectV2TerminalOutcome, type DirectV2ReceiptBinding, type DirectV2TerminalObservation } from './direct-v2-export-control.js';
 import { fields, label, type Fields } from './direct-v2-json-shape.js';
 import { matchesDirectV2FinalAcknowledgement, projectDirectV2FinalAcknowledgement, type DirectV2Finalize } from './direct-v2-finalization.js';
 import { canonicalizeDirectV2TransferAcknowledgement } from './direct-v2-transfer-acknowledgement.js';
@@ -12,7 +13,7 @@ export interface DirectV2CompletionPorts {
     readonly publishedFinalization: unknown;
   }>;
   /** Native records peer confirmation and retires its own spool. */
-  confirm(ownedConfirmation: Uint8Array): Promise<void>;
+  confirm(ownedConfirmation: Uint8Array): Promise<DirectV2TerminalObservation>;
 }
 
 export class DirectV2CompletionUnavailable extends Error {
@@ -76,10 +77,11 @@ export async function createDirectV2CompletionReceiver(admittedSession: Uint8Arr
   } catch {
     return unavailable();
   }
-  const jobId = label(session, 'job_id');
+  const jobId = label(session, 'job_id') ?? unavailable();
   const sessionId = label(session, 'session_id');
   const fingerprint = label(session, 'request_fingerprint') ?? unavailable();
   let phase: 'awaiting_finalize' | 'awaiting_confirmation' | 'completed' = 'awaiting_finalize';
+  let publishedReceipt: DirectV2ReceiptBinding | undefined;
   let closed = false;
   let busy = false;
 
@@ -118,6 +120,9 @@ export async function createDirectV2CompletionReceiver(admittedSession: Uint8Arr
               !matchesPublishedReceipt(identity, acknowledgement.payload, result.publishedFinalization))) {
           return unavailable();
         }
+        const bytes = numberToken(acknowledgement.payload, 'response_byte_count');
+        const sha256 = label(acknowledgement.payload, 'response_sha256');
+        publishedReceipt = bytes !== undefined && sha256 !== undefined ? { bytes, sha256 } : undefined;
         phase = 'awaiting_confirmation';
         return acknowledgement.bytes;
       });
@@ -127,7 +132,10 @@ export async function createDirectV2CompletionReceiver(admittedSession: Uint8Arr
         if (phase !== 'awaiting_confirmation') return unavailable();
         const confirmation = await control(input, 'completion_confirmed');
         if (closed || label(confirmation.payload, 'job_id') !== jobId) return unavailable();
-        await ports.confirm(confirmation.bytes);
+        const observed = await ports.confirm(confirmation.bytes);
+        if (observed !== undefined && !matchesDirectV2TerminalOutcome('confirmed', jobId, observed.exportTerminal, publishedReceipt)) {
+          return unavailable();
+        }
         phase = 'completed';
       });
     },

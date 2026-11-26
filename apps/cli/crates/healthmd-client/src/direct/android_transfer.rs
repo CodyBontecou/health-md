@@ -62,6 +62,11 @@ pub(crate) struct AndroidTransferReceiver<'a> {
 
 impl<'a> AndroidTransferReceiver<'a> {
     #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(super) fn terminal_record(&self) -> Result<crate::v2_job::V2JobRecord, ClientError> {
+        self.jobs.load(self.request.job_id)
+    }
+
+    #[cfg(any(test, feature = "private-android-typescript"))]
     pub(super) fn generated_path_page(
         &self,
         offset: usize,

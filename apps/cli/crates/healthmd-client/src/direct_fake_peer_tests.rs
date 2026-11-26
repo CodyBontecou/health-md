@@ -4026,8 +4026,16 @@ async fn synthetic_stalled_raw_before_publication_cancel_preserves_native_protoc
 #[tokio::test]
 #[ignore = "requires a sealed TypeScript runner and synthetic localhost peer"]
 async fn synthetic_private_raw_cold_finalize_and_ack_replay_preserve_publication() {
-    check_private_raw_cold_finalize(v2::RawSnapshotFormat::Json, false).await;
-    check_private_raw_cold_finalize(v2::RawSnapshotFormat::Ndjson, true).await;
+    Box::pin(check_private_raw_cold_finalize(
+        v2::RawSnapshotFormat::Json,
+        false,
+    ))
+    .await;
+    Box::pin(check_private_raw_cold_finalize(
+        v2::RawSnapshotFormat::Ndjson,
+        true,
+    ))
+    .await;
 }
 
 #[cfg(unix)]
@@ -4644,7 +4652,112 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
             client.v2_job_record(job_id).unwrap().state,
             JobState::Completed
         );
+
+        Box::pin(check_private_raw_cancellation(
+            &client, now, &trust, owner, format,
+        ))
+        .await;
+        assert_eq!(
+            client.v2_job_record(job_id).unwrap().state,
+            JobState::Completed
+        );
     }
+}
+
+#[cfg(unix)]
+async fn check_private_raw_cancellation(
+    client: &DirectClient<MemoryCredentials>,
+    now: chrono::DateTime<Utc>,
+    trust: &FakeMobileTrust,
+    owner: SwiftUuid,
+    format: v2::RawSnapshotFormat,
+) {
+    let cancelled_id = Uuid::new_v4();
+    let cancelled =
+        partial_raw_resume_fixture(now, trust.installation_id.0, owner.0, cancelled_id, format);
+    let cancellation_store = V2JobStore::new(client.layout.clone()).unwrap();
+    let cancelled_spool = client
+        .layout
+        .v2_artifact_spools_dir()
+        .join(cancelled_id.to_string());
+    let (listener, stream, port) = bind_synthetic_android_listener().await;
+    let export = SYNTHETIC_RESUME_LISTENER.scope(
+        std::cell::RefCell::new(Some(listener)),
+        client.export_android(
+            cancelled.request.clone(),
+            None,
+            Some(trust.installation_id.0),
+            port,
+            Duration::from_secs(15),
+        ),
+    );
+    let peer = async {
+        let mut channel = android_raw_export_peer(stream, owner, trust, &cancelled.request)
+            .await
+            .unwrap();
+        open_android_raw_session(
+            &mut channel,
+            &cancelled.accepted,
+            &cancelled.session,
+            &cancelled.manifest,
+        )
+        .await;
+        offer_android_raw_partition(
+            &mut channel,
+            &cancelled.session,
+            &cancelled.partition,
+            v2::TransferDispositionKind::Needed,
+        )
+        .await;
+        send_android_raw_partition_chunks(
+            &mut channel,
+            &cancelled.session,
+            &cancelled.partition,
+            &cancelled.snapshot,
+        )
+        .await;
+        cancellation_store
+            .request_cancellation(cancelled_id)
+            .unwrap();
+        assert_eq!(
+            channel.receive_v2().await.unwrap().message,
+            v2::Message::Cancel(v2::JobPayload {
+                job_id: cancelled_id
+            }),
+        );
+        assert!(cancellation_store.cancellation_requested(cancelled_id));
+        assert_eq!(
+            fs::read(cancelled_spool.join("partition-00000000.bin")).unwrap(),
+            cancelled.snapshot
+        );
+        assert_eq!(
+            client.v2_job_record(cancelled_id).unwrap().state,
+            JobState::Transferring
+        );
+        channel
+            .send_v2(&v2::Envelope::new(v2::Message::CancelAcknowledged(
+                v2::JobPayload {
+                    job_id: cancelled_id,
+                },
+            )))
+            .await
+            .unwrap();
+    };
+    let (result, ()) = tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(export, peer)
+    })
+    .await
+    .unwrap();
+    assert!(matches!(result, Err(ClientError::Cancelled)));
+    let cancelled_record = client.v2_job_record(cancelled_id).unwrap();
+    assert_eq!(cancelled_record.state, JobState::Cancelled);
+    assert_eq!(cancelled_record.committed_partitions, 1);
+    assert_eq!(
+        cancelled_record.committed_bytes,
+        cancelled.manifest.byte_count
+    );
+    assert!(!cancellation_store.cancellation_requested(cancelled_id));
+    assert!(!cancelled_spool.try_exists().unwrap());
 }
 
 #[cfg(all(windows, target_arch = "x86_64"))]

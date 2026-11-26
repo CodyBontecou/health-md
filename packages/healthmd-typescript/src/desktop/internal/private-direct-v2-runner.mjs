@@ -196,7 +196,10 @@ async function run() {
           : acknowledgement;
       },
       async send(bytes) { await call('send', bytes); },
-      async cancelAcknowledged(bytes) { await call('cancelAcknowledged', bytes); },
+      async cancelAcknowledged(bytes) {
+        const reply = await call('cancelAcknowledged', bytes);
+        if (Object.hasOwn(reply, 'exportTerminal')) return { exportTerminal: reply.exportTerminal };
+      },
       async recordProgress(bytes) {
         const reply = await call('recordProgress', bytes);
         if (Object.hasOwn(reply, 'exportControl')) return { exportControl: reply.exportControl };
@@ -243,7 +246,10 @@ async function run() {
         const reply = await call('commit', bytes);
         if (Object.hasOwn(reply, 'partitionCommit')) return { partitionCommit: reply.partitionCommit };
       },
-      async confirm(bytes) { await call('confirm', bytes); },
+      async confirm(bytes) {
+        const reply = await call('confirm', bytes);
+        if (Object.hasOwn(reply, 'exportTerminal')) return { exportTerminal: reply.exportTerminal };
+      },
     }, initial.awaitingPeerConfirmation);
     await writeFrame({ outcome });
   } finally {

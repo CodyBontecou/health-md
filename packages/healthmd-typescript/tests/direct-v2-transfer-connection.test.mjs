@@ -158,6 +158,51 @@ test('a retained commit can be cancelled by a bound acknowledgement after sendin
   assert.deepEqual(calls, ['send', 'cancel']);
 });
 
+test('requires terminal state, stable counters and the verified receipt before reporting completion', async () => {
+  const receipt = { bytes: '11', sha256: digest };
+  const observation = {
+    job: id, before: ['awaiting_peer_acknowledgement', '0', '0'], after: ['completed', '0', '0'],
+    receiptPreserved: true, outcome: 'confirmed', receipt, verified: receipt,
+  };
+  const reply = exportTerminal => ({ exportTerminal });
+  const confirmWith = exportTerminal => ({ confirm: async () => reply(exportTerminal) });
+  const reopened = given([confirmation], confirmWith(observation), true);
+  assert.equal(await reopened.result, 'confirmed');
+  for (const change of [
+    { verified: { ...receipt, bytes: '12' } }, { after: ['completed', '1', '0'] },
+    { outcome: 'failed' }, { receiptPreserved: false }, { before: ['preparing', '0', '0'] },
+  ]) {
+    const crossed = given([confirmation], confirmWith({ ...observation, ...change }), true);
+    await assert.rejects(crossed.result, DirectV2TransferConnectionUnavailable);
+  }
+
+  const sentAck = control('transfer_final_acknowledgement', {
+    ...identity, accepted: true, total_partitions: 0, total_bytes: 0, response_byte_count: 12, response_sha256: digest,
+  });
+  const changedReceipt = given([accepted, session, finalize, confirmation], {
+    ...confirmWith(observation), finalize: async () => sentAck.bytes,
+  });
+  await assert.rejects(changedReceipt.result, DirectV2TransferConnectionUnavailable);
+});
+
+test('reports a native confirmed cancel without clearing an already published receipt', async () => {
+  const receipt = { bytes: '11', sha256: digest };
+  const observation = {
+    job: id, before: ['awaiting_peer_acknowledgement', '1', '10'], after: ['cancelled', '1', '10'],
+    receiptPreserved: true, outcome: 'cancelled', receipt, verified: null,
+  };
+  const cancelled = given([control('cancel_acknowledged', { job_id: id })], {
+    cancellationRequested: async () => true,
+    cancelAcknowledged: async () => ({ exportTerminal: observation }),
+  }, true);
+  assert.equal(await cancelled.result, 'cancelled');
+  const crossed = given([control('cancel_acknowledged', { job_id: id })], {
+    cancellationRequested: async () => true,
+    cancelAcknowledged: async () => ({ exportTerminal: { ...observation, receiptPreserved: false } }),
+  }, true);
+  await assert.rejects(crossed.result, DirectV2TransferConnectionUnavailable);
+});
+
 test('generated declarations refuse unsafe paths, aliases and changed replays before the native callback', async () => {
   const second = '22222222-2222-4333-8444-555555555555';
   const manifest = (artifact_id, relative_path) => control('artifact_manifest', {

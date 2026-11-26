@@ -3,7 +3,7 @@ import { encodeUtf8 } from '../encoding/utf8.js';
 import { createDirectV2CompletionReceiver, type DirectV2CompletionPorts } from './direct-v2-completion-receiver.js';
 import { encodeDirectV2ExportRequest } from './direct-v2-export-request.js';
 import { admitDirectV2ExportAcceptance } from './direct-v2-export-acceptance.js';
-import { matchesDirectV2ExportControl } from './direct-v2-export-control.js';
+import { matchesDirectV2ExportControl, matchesDirectV2TerminalOutcome, type DirectV2TerminalObservation } from './direct-v2-export-control.js';
 import { admitDirectV2FinalizationInventory, type DirectV2Finalize } from './direct-v2-finalization.js';
 import { fields, identifier, label } from './direct-v2-json-shape.js';
 import { createDirectV2PartitionReceiver, type DirectV2PartitionPorts, type DirectV2PartitionReceiver } from './direct-v2-partition-receiver.js';
@@ -26,7 +26,7 @@ export interface DirectV2TransferConnectionPorts extends DirectV2PartitionPorts,
   receive(): Promise<DirectV2AuthenticatedFrame | { readonly kind: 'idle' } | undefined>;
   send(ownedControl: Uint8Array): Promise<void>;
   cancellationRequested(): Promise<boolean>;
-  cancelAcknowledged(ownedControl: Uint8Array): Promise<void>;
+  cancelAcknowledged(ownedControl: Uint8Array): Promise<DirectV2TerminalObservation>;
   recordProgress(ownedProgress: Uint8Array): Promise<ExportControlObservation>;
   acceptExport(ownedAcceptance: Uint8Array): Promise<void>;
   readExportAcceptance?(ownedAcceptance: Uint8Array): Promise<unknown>;
@@ -53,6 +53,7 @@ export async function receiveDirectV2TransferConnection(
   let completion: Awaited<ReturnType<typeof createDirectV2CompletionReceiver>> | undefined;
   let partition: DirectV2PartitionReceiver | undefined;
   let finalized = awaitingPeerConfirmation;
+  let finalizedHere = false;
   let cancellationSent = false;
   let accepted = false;
   let previousAcceptance: { bytes: Uint8Array; nanos: number } | undefined;
@@ -120,7 +121,10 @@ export async function receiveDirectV2TransferConnection(
           throw new DirectV2TransferConnectionUnavailable();
         }
       } else if (kind === 'cancel_acknowledged' && cancellationSent && label(payload, 'job_id') === admittedJobId) {
-        await ports.cancelAcknowledged(bytes);
+        const observed = await ports.cancelAcknowledged(bytes);
+        if (observed !== undefined && !matchesDirectV2TerminalOutcome('cancelled', admittedJobId, observed.exportTerminal)) {
+          throw new DirectV2TransferConnectionUnavailable();
+        }
         return 'cancelled';
       } else if (kind === 'transfer_session' && accepted && !completion && jobId === admittedJobId) {
         completion = await createDirectV2CompletionReceiver(bytes, ports);
@@ -174,8 +178,16 @@ export async function receiveDirectV2TransferConnection(
           : undefined;
         await ports.send(await completion.finalize(bytes, admit));
         finalized = true;
+        finalizedHere = true;
       } else if (kind === 'completion_confirmed' && finalized && jobId === admittedJobId) {
-        await ports.confirm(bytes);
+        if (finalizedHere && completion) {
+          await completion.confirm(bytes);
+        } else {
+          const observed = await ports.confirm(bytes);
+          if (observed !== undefined && !matchesDirectV2TerminalOutcome('confirmed', admittedJobId, observed.exportTerminal)) {
+            throw new DirectV2TransferConnectionUnavailable();
+          }
+        }
         return 'confirmed';
       } else {
         throw new DirectV2TransferConnectionUnavailable();

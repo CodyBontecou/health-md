@@ -1572,6 +1572,11 @@ impl RunnerTransfer<'_> {
                 )
                 .await;
         }
+        let terminal_before = if matches!(method, Method::Confirm | Method::CancelAcknowledged) {
+            Some(self.receiver.terminal_record()?)
+        } else {
+            None
+        };
         let mut export_control = None;
         let (action, partition_observation) = if matches!(
             method,
@@ -1619,11 +1624,15 @@ impl RunnerTransfer<'_> {
                 None => json!({"ok":true}),
             }),
             AndroidTransferAction::Finished(result) => {
+                let reply = match terminal_before {
+                    Some(before) => self.terminal_reply(&before, &result)?,
+                    None => match export_control {
+                        Some(facts) => json!({"ok": true, "exportControl": facts}),
+                        None => json!({"ok":true}),
+                    },
+                };
                 self.terminal = Some(result);
-                Ok(match export_control {
-                    Some(facts) => json!({"ok": true, "exportControl": facts}),
-                    None => json!({"ok":true}),
-                })
+                Ok(reply)
             }
             AndroidTransferAction::Reply(message) => {
                 let reply = match &message {
@@ -1675,6 +1684,43 @@ impl RunnerTransfer<'_> {
                 Ok(reply)
             }
         }
+    }
+
+    fn terminal_reply(
+        &self,
+        before: &crate::v2_job::V2JobRecord,
+        result: &Result<V2ArtifactReceipt, ClientError>,
+    ) -> Result<Value, ClientError> {
+        let after = self.receiver.terminal_record()?;
+        let receipt = after.response_artifact.as_ref().map(|value| {
+            json!({
+                "bytes": value.byte_count.to_string(),
+                "sha256": value.sha256,
+            })
+        });
+        let verified = result.as_ref().ok().map(|value| {
+            json!({
+                "bytes": value.byte_count.to_string(),
+                "sha256": value.sha256,
+            })
+        });
+        let outcome = match result {
+            Ok(_) => "confirmed",
+            Err(ClientError::Cancelled) => "cancelled",
+            Err(_) => "failed",
+        };
+        Ok(json!({
+            "ok": true,
+            "exportTerminal": {
+                "job": after.request.job_id,
+                "before": [before.state, before.committed_partitions.to_string(), before.committed_bytes.to_string()],
+                "after": [after.state, after.committed_partitions.to_string(), after.committed_bytes.to_string()],
+                "receiptPreserved": before.response_artifact == after.response_artifact,
+                "receipt": receipt,
+                "verified": verified,
+                "outcome": outcome,
+            }
+        }))
     }
 
     fn observe_partition(

@@ -25,6 +25,40 @@ function frontier(value: unknown) {
     ? { state, partitionCount, byteCount } : undefined;
 }
 
+export interface DirectV2ReceiptBinding {
+  readonly bytes: string;
+  readonly sha256: string;
+}
+
+export type DirectV2TerminalObservation = void | { readonly exportTerminal: unknown };
+
+function receipt(value: unknown): DirectV2ReceiptBinding | undefined {
+  const fields = object(value);
+  return fields && typeof fields.bytes === 'string' && count(fields.bytes, maximumBytes) !== undefined &&
+    typeof fields.sha256 === 'string' && fields.sha256.length === 64 && /^[a-f0-9]+$/.test(fields.sha256)
+    ? { bytes: fields.bytes, sha256: fields.sha256 } : undefined;
+}
+
+export function matchesDirectV2TerminalOutcome(
+  outcome: 'confirmed' | 'cancelled', job: string, observation: unknown, expected?: DirectV2ReceiptBinding,
+): boolean {
+  const facts = object(observation);
+  const before = frontier(facts?.before);
+  const after = frontier(facts?.after);
+  if (facts?.job !== job || facts.outcome !== outcome || facts.receiptPreserved !== true ||
+      !before || !after || before.partitionCount !== after.partitionCount || before.byteCount !== after.byteCount) return false;
+  if (outcome === 'cancelled') {
+    return after.state === 'cancelled' && facts.verified === null &&
+      (facts.receipt === null || receipt(facts.receipt) !== undefined);
+  }
+  const saved = receipt(facts.receipt);
+  const verified = receipt(facts.verified);
+  return (before.state === 'awaiting_peer_acknowledgement' || before.state === 'completed') &&
+    after.state === 'completed' && saved !== undefined && verified !== undefined &&
+    saved.bytes === verified.bytes && saved.sha256 === verified.sha256 &&
+    (!expected || (saved.bytes === expected.bytes && saved.sha256 === expected.sha256));
+}
+
 /** Compare the native save after an authenticated progress or rejection frame. */
 export function matchesDirectV2ExportControl(
   kind: 'export_progress' | 'export_rejected', job: string, payload: Fields | undefined, observation: unknown,
