@@ -55,6 +55,12 @@ mod manifest_admission_tests;
 #[path = "v2_manifest_admission_witness.rs"]
 mod manifest_admission_witness;
 
+#[path = "v2_session_binding.rs"]
+mod session_binding;
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+#[path = "v2_session_binding_tests.rs"]
+mod session_binding_tests;
+
 const LEGACY_JOURNAL_VERSION: u16 = 2;
 const JOURNAL_VERSION: u16 = 3;
 const MAXIMUM_NDJSON_LINE_BYTES: u64 = 64 * 1_024 * 1_024;
@@ -433,43 +439,16 @@ impl V2ArtifactReceiver {
         accepted: v2::ExportAccepted,
         session: TransferSession,
     ) -> Result<(), ClientError> {
-        if self.scoped_daily_note_version.is_some()
-            && request.product.product_id() != ProductId::GeneratedFilesV1
-        {
-            return Err(invalid("scoped note negotiation requires generated files"));
-        }
-        let fingerprint = v2::request_fingerprint(&request)
-            .map_err(|_| invalid("v2 request fingerprint failed"))?;
-        if request.job_id != accepted.job_id
-            || request.job_id != session.job_id
-            || request.source_installation_id != accepted.peer_binding.source_installation_id
-            || accepted.peer_binding != session.peer_binding
-            || accepted.product_id != request.product.product_id()
-            || accepted.request_fingerprint != fingerprint
-            || session.request_fingerprint != fingerprint
-            || session.partition_target_bytes < 32 * 1_024 * 1_024
-            || session.partition_target_bytes > 64 * 1_024 * 1_024
-        {
-            return Err(invalid("v2 request, acceptance, and session do not agree"));
-        }
+        let scope = self.scoped_daily_note_version;
+        session_binding::admit_new(scope, &request, &accepted, &session)?;
 
         let directory = self.session_directory(request.job_id)?;
         let path = directory.join("receiver-journal.json");
-        let expected_version =
-            JOURNAL_VERSION + u16::from(self.scoped_daily_note_version.is_some());
         let journal = if path.exists() {
             let mut persisted = load_journal(&path)?;
-            if (persisted.scoped_daily_note_version.is_some()
-                && persisted.scoped_daily_note_version != self.scoped_daily_note_version)
-                || persisted.request != request
-                || persisted.accepted != accepted
-                || persisted.session != session
-            {
-                return Err(invalid("durable v2 transfer session changed"));
-            }
-            validate_persisted_limits(&self.layout, &persisted)?;
             let expected_version =
-                JOURNAL_VERSION + u16::from(persisted.scoped_daily_note_version.is_some());
+                session_binding::admit_reopen(scope, &request, &accepted, &session, &persisted)?;
+            validate_persisted_limits(&self.layout, &persisted)?;
             if persisted.version != expected_version {
                 persisted.version = expected_version;
                 save_journal(&self.layout, &persisted)?;
@@ -477,8 +456,8 @@ impl V2ArtifactReceiver {
             persisted
         } else {
             let created = ReceiverJournal {
-                version: expected_version,
-                scoped_daily_note_version: self.scoped_daily_note_version,
+                version: session_binding::journal_version(scope),
+                scoped_daily_note_version: scope,
                 skipped_notes: BTreeSet::new(),
                 request,
                 accepted,

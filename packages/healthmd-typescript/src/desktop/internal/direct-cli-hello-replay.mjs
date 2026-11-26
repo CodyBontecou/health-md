@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
+import { assessDirectV2SessionBinding } from '../../protocol/direct-v2-session-binding.js';
 import { planDirectV2DestinationIdentity, writeDirectV2DestinationIdentity } from '../../operations/direct-v2-destination-identity.js';
 import { planDirectV2ExportBinding } from '../../operations/direct-v2-export-binding.js';
 import { planDirectDurableExportOpen } from '../../operations/direct-durable-export-open.js';
@@ -563,6 +564,47 @@ export async function replayDirectV2DestinationIdentity(frame) {
       await writeDirectV2DestinationIdentity(identity, { async write(bytes) { hash.update(bytes); } }, yieldToHost);
       return hash.digest('hex');
     }));
+  }
+  return { actions };
+}
+
+export async function replayDirectV2SessionBinding(frame) {
+  if (!hasFields(frame, ['version', 'role', 'checks']) || frame.version !== 1 ||
+      frame.role !== 'direct_v2_session_binding_compare' ||
+      !Array.isArray(frame.checks) || frame.checks.length === 0 || frame.checks.length > 64) {
+    throw Error('invalid native v2 session binding frame');
+  }
+  const id = value => text(value) && value.length === 36 &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
+  const scope = value => value === null || value === 1;
+  const product = value => ['generated_files_v1', 'android_provider_native_snapshot_v1', 'android_daily_records_v1'].includes(value);
+  const body = value => text(value) && value.length > 0 && Buffer.byteLength(value) <= 128 * 1024;
+  const peer = value => hasFields(value, ['source_installation_id', 'destination_installation_id']) &&
+    id(value.source_installation_id) && id(value.destination_installation_id);
+  const exact = value => hasFields(value, ['request', 'accepted', 'session', 'nanos']) &&
+    [value.request, value.accepted, value.session].every(body) &&
+    Array.isArray(value.nanos) && value.nanos.length === 4 &&
+    value.nanos.every(n => Number.isInteger(n) && n >= 0 && n < 2_000_000_000);
+  const actions = [];
+  for (const input of frame.checks) {
+    let valid = false;
+    if (hasFields(input, ['phase', 'scope', 'requestBody', 'job', 'source', 'product', 'accepted', 'session']) &&
+        input.phase === 'initial' && scope(input.scope) && body(input.requestBody) &&
+        id(input.job) && id(input.source) && product(input.product)) {
+      const { accepted, session } = input;
+      valid = hasFields(accepted, ['job', 'product', 'peer', 'fingerprint']) &&
+        id(accepted.job) && product(accepted.product) && peer(accepted.peer) && text(accepted.fingerprint) &&
+        hasFields(session, ['job', 'peer', 'fingerprint', 'targetBytes']) &&
+        id(session.job) && peer(session.peer) && text(session.fingerprint) &&
+        typeof session.targetBytes === 'string' && exactScalars.parseU64(session.targetBytes) !== undefined;
+    } else if (hasFields(input, ['phase', 'scope', 'candidate', 'saved']) &&
+        input.phase === 'reopen' && scope(input.scope) && exact(input.candidate)) {
+      const saved = input.saved;
+      valid = hasFields(saved, ['scope', 'version', 'exact']) && scope(saved.scope) &&
+        Number.isInteger(saved.version) && saved.version >= 0 && saved.version <= 65_535 && exact(saved.exact);
+    }
+    if (!valid) throw Error('invalid native v2 session binding facts');
+    actions.push(await assessDirectV2SessionBinding(input, async bytes => createHash('sha256').update(bytes).digest('hex')));
   }
   return { actions };
 }

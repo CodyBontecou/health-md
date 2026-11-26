@@ -8,7 +8,7 @@ use v2::{ArtifactSchema, DateSelection, ExportProduct, RawSnapshotFormat, Resolv
 
 type Trace = Vec<(Value, Value)>;
 
-fn seed() -> (ArtifactManifest, ReceiverJournal) {
+pub(super) fn seed() -> (ArtifactManifest, ReceiverJournal) {
     let now = Utc::now();
     let job_id = Uuid::from_u128(1);
     let source = Uuid::from_u128(2);
