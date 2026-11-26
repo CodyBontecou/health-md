@@ -29,8 +29,8 @@ use crate::{
     packet::PacketConnection,
     secure_channel::{SecureChannel, SecurePayload},
     v2_receiver::{
-        raw_snapshot_fixture, raw_snapshot_fixture_with_format, selected_raw_resume_fixture,
-        write_large_raw_resume_fixture,
+        partial_raw_resume_fixture, raw_snapshot_fixture, raw_snapshot_fixture_with_format,
+        selected_raw_resume_fixture, write_large_raw_resume_fixture,
     },
 };
 
@@ -3138,6 +3138,7 @@ enum InterruptedAndroidJobAction {
 enum RawResumeFixture {
     AllAuthorized,
     Selected,
+    Partial,
     Large,
 }
 
@@ -3228,6 +3229,43 @@ async fn synthetic_private_raw_resume_with_full_observer_preserves_native_receip
         v2::RawSnapshotFormat::Ndjson,
         RawResumeFixture::Selected,
         true,
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn android_partial_raw_resume_publishes_the_native_partial_receipt() {
+    for format in [v2::RawSnapshotFormat::Json, v2::RawSnapshotFormat::Ndjson] {
+        check_interrupted_android_raw_job(
+            InterruptedAndroidJobAction::Resume,
+            format,
+            RawResumeFixture::Partial,
+            None,
+        )
+        .await;
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
+async fn synthetic_private_raw_resume_partial_json_preserves_the_native_partial_receipt() {
+    check_synthetic_private_raw_resume(
+        v2::RawSnapshotFormat::Json,
+        RawResumeFixture::Partial,
+        false,
+    )
+    .await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
+async fn synthetic_private_raw_resume_partial_ndjson_preserves_the_native_partial_receipt() {
+    check_synthetic_private_raw_resume(
+        v2::RawSnapshotFormat::Ndjson,
+        RawResumeFixture::Partial,
+        false,
     )
     .await;
 }
@@ -3332,17 +3370,26 @@ async fn check_interrupted_android_raw_job(
         .unwrap();
     client.trust_store.save(&trusted).await.unwrap();
 
+    let expected_status = if matches!(shape, RawResumeFixture::Partial) {
+        "partial_success"
+    } else {
+        "success"
+    };
     let large = matches!(shape, RawResumeFixture::Large);
     let job_id = Uuid::from_u128(match shape {
         RawResumeFixture::AllAuthorized => 0x01234567_89ab_4cde_8012_3456789abcee,
         RawResumeFixture::Selected => 0x01234567_89ab_4cde_8012_3456789abcf1,
         RawResumeFixture::Large => 0x01234567_89ab_4cde_8012_3456789abcf2,
+        RawResumeFixture::Partial => 0x01234567_89ab_4cde_8012_3456789abcf3,
     });
-    let mut fixture = if matches!(shape, RawResumeFixture::Selected) {
-        selected_raw_resume_fixture(now, trust.installation_id.0, owner_id.0, job_id, format)
-    } else {
-        raw_snapshot_fixture_with_format(now, trust.installation_id.0, owner_id.0, job_id, format)
+    let build_fixture = match shape {
+        RawResumeFixture::Selected => selected_raw_resume_fixture,
+        RawResumeFixture::Partial => partial_raw_resume_fixture,
+        RawResumeFixture::AllAuthorized | RawResumeFixture::Large => {
+            raw_snapshot_fixture_with_format
+        }
     };
+    let mut fixture = build_fixture(now, trust.installation_id.0, owner_id.0, job_id, format);
     if large {
         let source_file = temporary.path().join("pinned-synthetic-source.ndjson");
         write_large_raw_resume_fixture(&source_file, &mut fixture);
@@ -3380,6 +3427,20 @@ async fn check_interrupted_android_raw_job(
             "7da05b4ba20c6152469698d74f61eb15ef5178f02cedd9f4560b0d92bd78b806",
             "bd27ebcb0eaf55fcd275e45f318c6532e59b762588172fcbba4c794d1fdb61ca",
             "850786ef63a9bd3075d65aad3ddc74774e1d00b7a6f5e1f4aa7738475c534262",
+            "android-raw-snapshot.ndjson",
+        ),
+        (v2::RawSnapshotFormat::Json, RawResumeFixture::Partial) => (
+            2075,
+            "f631100a1c52937566d01d6d151d0f3fd9bf468aab38d2a975164b8b45f9d623",
+            "7c50b6290b57366f6bb9eca689523e799c1abefd42238f5ddfb3e49e05c3ff69",
+            "85dc247ccac44e4bcb642ed2ea2c3593f8b2b99b9e3aa83cd1192cc80ee670b8",
+            "android-raw-snapshot.json",
+        ),
+        (v2::RawSnapshotFormat::Ndjson, RawResumeFixture::Partial) => (
+            2143,
+            "1ce39f9f78e094bed042bf71e9e42549d6b92b50f5c7f8f4464d388acbfae116",
+            "90ad878a33d883f26bbdd8d5ed266798ac2e4a549119d74ac9f640144015dd0b",
+            "5baf9d1400ee7150c6e3be97bf043e1cc3e6a103a4e23f8bb8a6fce80f61a775",
             "android-raw-snapshot.ndjson",
         ),
         (v2::RawSnapshotFormat::Ndjson, RawResumeFixture::Large) => (
@@ -3642,6 +3703,10 @@ async fn check_interrupted_android_raw_job(
         assert_eq!(awaiting.state, JobState::AwaitingPeerAcknowledgement);
         assert_eq!(awaiting.committed_bytes, byte_count);
         assert_eq!(awaiting.committed_partitions, 2);
+        let published = awaiting.response_artifact.as_ref().unwrap();
+        assert_eq!(published.status, expected_status);
+        assert_eq!(published.sha256, manifest.sha256);
+        assert_eq!(published.byte_count, byte_count);
         assert_eq!(fs::read(&artifact).unwrap(), fixture.snapshot);
         let recovered: serde_json::Value =
             serde_json::from_slice(&fs::read(&journal_path).unwrap()).unwrap();
@@ -3682,7 +3747,7 @@ async fn check_interrupted_android_raw_job(
     assert_eq!(result.receipt.path, artifact);
     assert_eq!(result.receipt.byte_count, byte_count);
     assert_eq!(result.receipt.sha256, manifest.sha256);
-    assert_eq!(result.receipt.status, "success");
+    assert_eq!(result.receipt.status, expected_status);
     assert_eq!(
         result.receipt.product_id,
         v2::ProductId::AndroidProviderNativeSnapshotV1

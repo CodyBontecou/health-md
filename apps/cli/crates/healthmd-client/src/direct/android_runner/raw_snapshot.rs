@@ -13,8 +13,10 @@ use super::{AndroidTransferReceiver, PrivateAndroidRunner, V2ArtifactReceipt};
 
 const SOURCE: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abced);
 const JOB: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcee);
+const PARTIAL_JOB: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcf3);
 const LARGE_JOB: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcf2);
 const LARGE_PIN: SnapshotPin = SnapshotPin {
+    receipt_status: "success",
     filename: "android-raw-snapshot.ndjson",
     byte_count: 67_175_659,
     sha256: "967610e49d234b3b6554fbe9332cc4fb5b2b85a8f6e7c1d56e75acfd50db11b3",
@@ -26,6 +28,7 @@ const SELECTED_LOGICAL_SHA256: &str =
 const LOGICAL_SHA256: &str = "1a05869178387b526881d94a265cac93336f804f4dd3ce7b7a88b2c631ad3869";
 
 struct SnapshotPin {
+    receipt_status: &'static str,
     filename: &'static str,
     byte_count: u64,
     sha256: &'static str,
@@ -35,29 +38,55 @@ struct SnapshotPin {
 fn snapshot_pin(format: RawSnapshotFormat, selected: bool) -> SnapshotPin {
     match (format, selected) {
         (RawSnapshotFormat::Json, false) => SnapshotPin {
+            receipt_status: "success",
             filename: "android-raw-snapshot.json",
             byte_count: 1242,
             sha256: "549c33f82103a799e92bfdaeac6f25970633994fcc3f3a2cf19b1ff3b2a275e8",
             logical_sha256: LOGICAL_SHA256,
         },
         (RawSnapshotFormat::Ndjson, false) => SnapshotPin {
+            receipt_status: "success",
             filename: "android-raw-snapshot.ndjson",
             byte_count: 1256,
             sha256: "a4796753e0636c6cc26b49bea30f1d383c4bf7acd35e8eec20c7b6106f628ee4",
             logical_sha256: LOGICAL_SHA256,
         },
         (RawSnapshotFormat::Json, true) => SnapshotPin {
+            receipt_status: "success",
             filename: "android-raw-snapshot.json",
             byte_count: 1924,
             sha256: "cef53cf220c8cb3b1a977be2d002031e35ea834688fd4eed097b0a292f0877bc",
             logical_sha256: SELECTED_LOGICAL_SHA256,
         },
         (RawSnapshotFormat::Ndjson, true) => SnapshotPin {
+            receipt_status: "success",
             filename: "android-raw-snapshot.ndjson",
             byte_count: 1966,
             sha256: "7da05b4ba20c6152469698d74f61eb15ef5178f02cedd9f4560b0d92bd78b806",
             logical_sha256: SELECTED_LOGICAL_SHA256,
         },
+    }
+}
+
+fn partial_pin(format: RawSnapshotFormat) -> SnapshotPin {
+    let (filename, byte_count, sha256) = match format {
+        RawSnapshotFormat::Json => (
+            "android-raw-snapshot.json",
+            2075,
+            "f631100a1c52937566d01d6d151d0f3fd9bf468aab38d2a975164b8b45f9d623",
+        ),
+        RawSnapshotFormat::Ndjson => (
+            "android-raw-snapshot.ndjson",
+            2143,
+            "1ce39f9f78e094bed042bf71e9e42549d6b92b50f5c7f8f4464d388acbfae116",
+        ),
+    };
+    SnapshotPin {
+        receipt_status: "partial_success",
+        filename,
+        byte_count,
+        sha256,
+        logical_sha256: "3aabf731221149a750e51eff580123be2a7de388f831f1715515a94ff475564a",
     }
 }
 
@@ -166,6 +195,7 @@ fn synthetic_receipt_pin(
             LARGE_PIN
         }
         (JOB, v2::RawSnapshotScope::AllAuthorizedSupportedData) => snapshot_pin(*format, false),
+        (PARTIAL_JOB, v2::RawSnapshotScope::AllAuthorizedSupportedData) => partial_pin(*format),
         (
             SELECTED_JOB,
             v2::RawSnapshotScope::SelectedRecordTypes {
@@ -178,7 +208,7 @@ fn synthetic_receipt_pin(
         && request.destination.is_none()
         && provider_id == "health_connect"
         && receipt.product_id == v2::ProductId::AndroidProviderNativeSnapshotV1
-        && receipt.status == "success"
+        && receipt.status == pin.receipt_status
         && receipt.byte_count == pin.byte_count
         && receipt.sha256 == pin.sha256
         && receipt.path.is_absolute()
@@ -230,37 +260,45 @@ fn approved_fixture_copy(path: &std::path::Path, pin: &SnapshotPin) -> Option<st
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::v2_receiver::{raw_snapshot_fixture_with_format, selected_raw_resume_fixture};
+    use crate::v2_receiver::{
+        partial_raw_resume_fixture, raw_snapshot_fixture_with_format, selected_raw_resume_fixture,
+    };
     use std::{fs, os::unix::fs::symlink};
 
     #[test]
     fn synthetic_raw_receipt_pins_identity_path_and_owned_bytes() {
+        let now = chrono::Utc::now();
         for format in [RawSnapshotFormat::Json, RawSnapshotFormat::Ndjson] {
-            check_snapshot_pin(format, false);
-            check_snapshot_pin(format, true);
+            for (expected_pin, fixture) in [
+                (
+                    snapshot_pin(format, false),
+                    raw_snapshot_fixture_with_format(now, SOURCE, Uuid::nil(), JOB, format),
+                ),
+                (
+                    snapshot_pin(format, true),
+                    selected_raw_resume_fixture(now, SOURCE, Uuid::nil(), SELECTED_JOB, format),
+                ),
+                (
+                    partial_pin(format),
+                    partial_raw_resume_fixture(now, SOURCE, Uuid::nil(), PARTIAL_JOB, format),
+                ),
+            ] {
+                check_snapshot_pin(format, expected_pin, fixture);
+            }
         }
     }
 
-    fn check_snapshot_pin(format: RawSnapshotFormat, selected: bool) {
-        let pin = snapshot_pin(format, selected);
-        let now = chrono::Utc::now();
-        let (job, fixture) = if selected {
-            (
-                SELECTED_JOB,
-                selected_raw_resume_fixture(now, SOURCE, Uuid::nil(), SELECTED_JOB, format),
-            )
-        } else {
-            (
-                JOB,
-                raw_snapshot_fixture_with_format(now, SOURCE, Uuid::nil(), JOB, format),
-            )
-        };
+    fn check_snapshot_pin(
+        format: RawSnapshotFormat,
+        pin: SnapshotPin,
+        fixture: crate::v2_receiver::RawSnapshotFixture,
+    ) {
         assert_eq!(
             fixture.manifest.logical_checksum_sha256.as_deref(),
             Some(pin.logical_sha256)
         );
         let temporary = tempfile::TempDir::new().unwrap();
-        let directory = temporary.path().join(job.to_string());
+        let directory = temporary.path().join(fixture.request.job_id.to_string());
         fs::create_dir(&directory).unwrap();
         let path = directory.join(pin.filename);
         fs::write(&path, &fixture.snapshot).unwrap();
@@ -268,13 +306,22 @@ mod tests {
             path: path.clone(),
             byte_count: fixture.manifest.byte_count,
             sha256: fixture.manifest.sha256,
-            status: "success".into(),
+            status: pin.receipt_status.into(),
             product_id: v2::ProductId::AndroidProviderNativeSnapshotV1,
         };
         assert_eq!(
             synthetic_receipt_pin(&fixture.request, &receipt).map(|(format, _)| format),
             Some(format)
         );
+        receipt.status = if pin.receipt_status == "success" {
+            "partial_success"
+        } else {
+            "success"
+        }
+        .into();
+        assert!(synthetic_receipt_pin(&fixture.request, &receipt).is_none());
+        receipt.status = pin.receipt_status.into();
+
         let mut other_format = fixture.request.clone();
         let v2::ExportProduct::AndroidProviderNativeSnapshotV1 { format: other, .. } =
             &mut other_format.product

@@ -2545,8 +2545,8 @@ fn storage_error(error: io::Error) -> ClientError {
 
 #[cfg(test)]
 pub(crate) use tests::{
-    raw_snapshot_fixture, raw_snapshot_fixture_with_format, selected_raw_resume_fixture,
-    write_large_raw_resume_fixture,
+    RawSnapshotFixture, partial_raw_resume_fixture, raw_snapshot_fixture,
+    raw_snapshot_fixture_with_format, selected_raw_resume_fixture, write_large_raw_resume_fixture,
 };
 
 #[cfg(test)]
@@ -2768,7 +2768,14 @@ mod tests {
         job_id: Uuid,
         format: RawSnapshotFormat,
     ) -> RawSnapshotFixture {
-        build_raw_snapshot_fixture(now, source_id, destination_id, job_id, format, false)
+        build_raw_snapshot_fixture(
+            now,
+            source_id,
+            destination_id,
+            job_id,
+            format,
+            RawFixtureShape::AllAuthorized,
+        )
     }
 
     pub(crate) fn selected_raw_resume_fixture(
@@ -2778,7 +2785,37 @@ mod tests {
         job_id: Uuid,
         format: RawSnapshotFormat,
     ) -> RawSnapshotFixture {
-        build_raw_snapshot_fixture(now, source_id, destination_id, job_id, format, true)
+        build_raw_snapshot_fixture(
+            now,
+            source_id,
+            destination_id,
+            job_id,
+            format,
+            RawFixtureShape::Selected,
+        )
+    }
+
+    pub(crate) fn partial_raw_resume_fixture(
+        now: chrono::DateTime<Utc>,
+        source_id: Uuid,
+        destination_id: Uuid,
+        job_id: Uuid,
+        format: RawSnapshotFormat,
+    ) -> RawSnapshotFixture {
+        build_raw_snapshot_fixture(
+            now,
+            source_id,
+            destination_id,
+            job_id,
+            format,
+            RawFixtureShape::Partial,
+        )
+    }
+
+    enum RawFixtureShape {
+        AllAuthorized,
+        Selected,
+        Partial,
     }
 
     #[allow(clippy::too_many_lines)]
@@ -2788,12 +2825,15 @@ mod tests {
         destination_id: Uuid,
         job_id: Uuid,
         format: RawSnapshotFormat,
-        selected: bool,
+        shape: RawFixtureShape,
     ) -> RawSnapshotFixture {
         let (format_name, media_type) = match format {
             RawSnapshotFormat::Json => ("JSON", "application/vnd.healthmd.raw-snapshot+json"),
             RawSnapshotFormat::Ndjson => ("NDJSON", "application/x-ndjson"),
         };
+        let selected = matches!(shape, RawFixtureShape::Selected);
+        let partial = matches!(shape, RawFixtureShape::Partial);
+        let status = if partial { "PARTIAL" } else { "COMPLETE" };
         let snapshot_id = "0123456789abcdef0123456789abcdef";
         let (scope, scope_name, selected_metrics) = if selected {
             (
@@ -2846,9 +2886,10 @@ mod tests {
         )
         .unwrap();
         let mut records = Vec::new();
+        let mut issues = Vec::new();
         let mut type_counts = Vec::new();
         let mut type_reports = Vec::new();
-        if selected {
+        if selected || partial {
             let mut record = json!({
                 "wireType":"steps", "nativeIdentity":"synthetic-resume", "recordKind":"health_connect_record",
                 "source":{}, "startTime":null, "endTime":null, "startZoneOffsetSeconds":null,
@@ -2858,24 +2899,39 @@ mod tests {
             update_logical_digest(&mut logical, "record", &record).unwrap();
             records.push(record);
             type_counts.push(json!({"wireType":"steps","count":1}));
-            for (wire, status, record_count) in
-                [("steps", "exported", 1), ("weight", "not_selected", 0)]
-            {
+            let (weight_status, weight_issues) = if partial {
+                ("read_error", 1)
+            } else {
+                ("not_selected", 0)
+            };
+            for (wire, status, record_count, issue_count) in [
+                ("steps", "exported", 1, 0),
+                ("weight", weight_status, 0, weight_issues),
+            ] {
                 type_reports.push(json!({
                     "typeKey":wire, "wireType":wire, "status":status, "recordCount":record_count,
-                    "issueCount":0, "permission":null, "feature":null, "message":null, "rangeBehavior":"overlap"
+                    "issueCount":issue_count, "permission":null, "feature":null, "message":null, "rangeBehavior":"overlap"
                 }));
             }
+        }
+        if partial {
+            let issue = json!({
+                "code":"synthetic_provider_read_error",
+                "message":"Synthetic weight provider read interrupted",
+                "severity":"ERROR", "recordType":"weight", "retryable":true
+            });
+            update_logical_digest(&mut logical, "issue", &issue).unwrap();
+            issues.push(issue);
         }
         let logical_checksum = encode_hex(&logical.finalize());
         let mut raw_manifest = json!({
             "schema": "healthmd.raw-snapshot.manifest",
             "version": 1,
             "snapshotId": snapshot_id,
-            "status": "COMPLETE",
+            "status": status,
             "completedAt": {"epochSecond": "1784764801", "nano": 0},
             "recordCount": records.len(),
-            "issueCount": 0,
+            "issueCount": issues.len(),
             "duplicateCount": 0,
             "identityCollisionCount": 0,
             "typeCounts": type_counts,
@@ -2890,7 +2946,7 @@ mod tests {
             RawSnapshotFormat::Json => serde_json::to_vec(&json!({
                 "header": header,
                 "records": records,
-                "issues": [],
+                "issues": issues,
                 "manifest": raw_manifest
             }))
             .unwrap(),
@@ -2901,6 +2957,9 @@ mod tests {
                 writeln!(bytes, "{}", json!({"kind":"header","header":header})).unwrap();
                 for record in records {
                     writeln!(bytes, "{}", json!({"kind":"record","record":record})).unwrap();
+                }
+                for issue in issues {
+                    writeln!(bytes, "{}", json!({"kind":"issue","issue":issue})).unwrap();
                 }
                 writeln!(
                     bytes,
@@ -2972,7 +3031,7 @@ mod tests {
             logical_checksum_sha256: Some(logical_checksum),
             relative_path: None,
             write_mode: None,
-            snapshot_status: Some("COMPLETE".into()),
+            snapshot_status: Some(status.into()),
             provider_id: Some("health_connect".into()),
         };
         let transfer_id = Uuid::new_v4();
