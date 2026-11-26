@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { replayDirectV1ExportRequestWire, replayDirectV1PartitionDisposition, replayDirectV1SessionBinding, replayDirectV1TransferNegotiation } from '../dist/desktop/internal/direct-cli-hello-replay.mjs';
+import { replayDirectV1ExportRequestWire, replayDirectV1PartitionDisposition, replayDirectV1PartitionProgress, replayDirectV1SessionBinding, replayDirectV1TransferNegotiation } from '../dist/desktop/internal/direct-cli-hello-replay.mjs';
 
 const fixturePath = process.env.HEALTHMD_TEST_DIRECT_V3_SWIFT_FIXTURE ??
   new URL('../../../packages/contracts/direct-protocol/v3/fixtures/swift-reference.json', import.meta.url);
@@ -297,5 +297,58 @@ test('protected partition reply contains the disposition only and requires nativ
     [{ ...frame, journal: { ...frame.journal, integrity: null } }, close],
     [{ ...frame, journal: { ...frame.journal, bytes: 'unrequested' } }, close],
     [{ ...frame, journal: { ...frame.journal, committedCount: 16_385 } }, close],
+  ]) assert.deepEqual(replay(candidate, ...end), { code: 1, verdicts: [] });
+});
+
+const progressOracle = process.env.HEALTHMD_TEST_DIRECT_V1_PARTITION_PROGRESS_ORACLE;
+function progressFrame(row) {
+  const common = {
+    version: 1, role: 'direct_v1_partition_progress_compare', mode: row.name.split('-')[0],
+    kind: row.kind, pending: row.pending,
+  };
+  if (row.kind === 'append') {
+    const { payloadLength, ...chunk } = row.chunk;
+    return { ...common, chunk: { ...chunk, payload: Buffer.alloc(payloadLength, 97).toString('base64') } };
+  }
+  const spool = row.expected.status === 'storage_error' ? 'storage_error'
+    : row.name.endsWith('-complete') || row.name.endsWith('-zero-byte-commit') || row.name.includes('-changed-spool-')
+      ? row.spool : null;
+  return { ...common, completion: row.completion, spool };
+}
+
+function expectedProgress(row) {
+  if (row.expected.status !== 'append') return row.expected;
+  return { ...row.expected, appendBytes: row.chunk.payloadLength, appendSHA256: row.chunk.sha256 };
+}
+
+test('sealed progress projection matches 52 native cases and refuses both oversized payloads', { skip: !progressOracle }, async () => {
+  const cases = JSON.parse(readFileSync(progressOracle));
+  assert.equal(cases.length, 54);
+  for (const row of cases) {
+    const frame = progressFrame(row);
+    if (row.name.endsWith('-chunk-over-limit')) {
+      await assert.rejects(replayDirectV1PartitionProgress(frame), /invalid native bytes/);
+    } else {
+      assert.deepEqual(await replayDirectV1PartitionProgress(frame), expectedProgress(row), row.name);
+    }
+  }
+});
+
+test('protected partition progress needs a closed stream and coherent spool facts', { skip: !progressOracle }, () => {
+  const cases = JSON.parse(readFileSync(progressOracle));
+  const close = { close: true };
+  for (const name of ['raw-exact-chunk-limit', 'file-extra-empty-chunk', 'raw-complete', 'file-missing-spool']) {
+    const row = cases.find(row => row.name === name);
+    assert.deepEqual(replay(progressFrame(row), close), { code: 0, verdicts: [expectedProgress(row)] });
+  }
+  const frame = progressFrame(cases.find(row => row.name === 'raw-complete'));
+  const chunk = progressFrame(cases.find(row => row.name === 'file-first-chunk'));
+  for (const [candidate, ...end] of [
+    [frame], [frame, close, {}],
+    [{ ...frame, spool: null }, close],
+    [{ ...frame, completion: { ...frame.completion, jobID: '00000000-0000-0000-0000-000000000000' } }, close],
+    [{ ...frame, spool: { ...frame.spool, path: 'unused' } }, close],
+    [{ ...chunk, chunk: { ...chunk.chunk, payload: 'YWJj=' } }, close],
+    [{ ...chunk, pending: { ...chunk.pending, receivedBytes: 0 } }, close],
   ]) assert.deepEqual(replay(candidate, ...end), { code: 1, verdicts: [] });
 });

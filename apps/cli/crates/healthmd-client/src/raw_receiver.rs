@@ -358,6 +358,18 @@ impl RawReceiver {
         })
     }
 
+    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+    fn progress_snapshot(&self) -> Option<serde_json::Value> {
+        let journal = self.journal.as_ref()?;
+        let pending = self.pending.as_ref()?;
+        Some(crate::direct::v1_partition_progress_shadow::pending(
+            &journal.session,
+            &pending.descriptor,
+            pending.next_sequence,
+            pending.received_bytes,
+        ))
+    }
+
     /// Append and fsync one authenticated binary chunk.
     ///
     /// # Errors
@@ -367,6 +379,12 @@ impl RawReceiver {
         &mut self,
         chunk: TransferChunk,
     ) -> Result<TransferChunkAcknowledgement, ClientError> {
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_partition_progress_shadow::observe_chunk(
+            "raw",
+            || self.progress_snapshot(),
+            &chunk,
+        );
         let pending = self
             .pending
             .as_mut()
@@ -389,6 +407,12 @@ impl RawReceiver {
         file.sync_data().map_err(storage_error)?;
         pending.next_sequence += 1;
         pending.received_bytes += chunk_bytes;
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_partition_progress_shadow::observe_append(
+            pending.next_sequence,
+            pending.received_bytes,
+            &chunk.data,
+        );
         Ok(TransferChunkAcknowledgement {
             transfer_id: chunk.transfer_id,
             sequence: chunk.sequence,
@@ -407,6 +431,12 @@ impl RawReceiver {
         &mut self,
         complete: TransferPartitionComplete,
     ) -> Result<TransferPartitionAcknowledgement, ClientError> {
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_partition_progress_shadow::observe_complete(
+            "raw",
+            || self.progress_snapshot(),
+            &complete,
+        );
         let mut journal = self
             .journal
             .take()
@@ -429,7 +459,10 @@ impl RawReceiver {
                 "partition completion does not match received bytes",
             ));
         }
-        let (bytes, digest) = inspect_file(&pending.path)?;
+        let inspected = inspect_file(&pending.path);
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_partition_progress_shadow::observe_spool(&inspected);
+        let (bytes, digest) = inspected?;
         if bytes != pending.descriptor.byte_count || digest != pending.descriptor.sha256 {
             self.journal = Some(journal);
             self.pending = Some(pending);

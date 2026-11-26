@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
 import { encodeDirectV1ExportRequest } from '../../protocol/direct-v1-export-request.js';
 import { decodePrivateBase64 } from './private-json-frames.mjs';
+import { planDirectV1Chunk, planDirectV1PartitionCompletion } from '../../protocol/direct-v1-partition-progress.js';
+import { maximumDirectBinaryPayloadBytes } from '../../protocol/direct-transfer-binary-frame.js';
 import { planDirectV1Partition } from '../../protocol/direct-v1-partition.js';
 import { assessDirectV1TransferSession } from '../../protocol/direct-v1-transfer-session.js';
 import { exactScalars } from '../../encoding/numbers.js';
@@ -177,4 +179,53 @@ export function replayDirectV1PartitionDisposition(frame) {
       return journal.integrity;
     },
   });
+}
+
+function pendingProgress(value) {
+  if (value === null) return true;
+  if (!hasFields(value, ['sessionID', 'jobID', 'partition', 'nextSequence', 'receivedBytes']) ||
+      !uuid(value.sessionID) || !uuid(value.jobID) || !signedBytes(value.nextSequence) || !signedBytes(value.receivedBytes)) return false;
+  const partition = value.partition;
+  return hasFields(partition, ['index', 'transferID', 'sha256', 'byteCount', 'chunkCount']) &&
+    signedBytes(partition.index) && uuid(partition.transferID) && digest(partition.sha256) &&
+    signedBytes(partition.byteCount) && signedBytes(partition.chunkCount);
+}
+
+const hashPayload = bytes => createHash('sha256').update(bytes).digest('hex');
+
+export async function replayDirectV1PartitionProgress(frame) {
+  const common = ['version', 'role', 'mode', 'kind', 'pending'];
+  if (!projection(frame, common, ['chunk', 'completion', 'spool']) || frame.version !== 1 ||
+      frame.role !== 'direct_v1_partition_progress_compare' || !['raw', 'file'].includes(frame.mode) ||
+      !pendingProgress(frame.pending)) throw Error('invalid native Direct partition progress');
+
+  if (frame.kind === 'append' && hasFields(frame, [...common, 'chunk'])) {
+    const chunk = frame.chunk;
+    if (!hasFields(chunk, ['transferID', 'sequence', 'sha256', 'payload']) || !uuid(chunk.transferID) ||
+        !signedBytes(chunk.sequence) || !digest(chunk.sha256)) throw Error('invalid native Direct chunk');
+    const payload = decodePrivateBase64(chunk.payload, maximumDirectBinaryPayloadBytes);
+    const result = await planDirectV1Chunk(frame.pending, { ...chunk, payload }, async bytes => hashPayload(bytes));
+    if (result.status !== 'append') return result;
+    const { bytes, ...receipt } = result;
+    return { ...receipt, appendBytes: bytes.length, appendSHA256: hashPayload(bytes) };
+  }
+  if (frame.kind !== 'complete' || !hasFields(frame, [...common, 'completion', 'spool'])) {
+    throw Error('invalid native Direct partition action');
+  }
+  const { completion, spool } = frame;
+  if (!hasFields(completion, ['sessionID', 'jobID', 'partitionIndex', 'transferID', 'partitionSHA256']) ||
+      !uuid(completion.sessionID) || !uuid(completion.jobID) || !signedBytes(completion.partitionIndex) ||
+      !uuid(completion.transferID) || !text(completion.partitionSHA256) ||
+      (spool !== null && spool !== 'storage_error' &&
+        (!hasFields(spool, ['byteCount', 'sha256']) || !signedBytes(spool.byteCount) || !digest(spool.sha256)))) {
+    throw Error('invalid native Direct completion');
+  }
+  let inspected = false;
+  const result = await planDirectV1PartitionCompletion(frame.pending, completion, async () => {
+    inspected = true;
+    if (spool === null || spool === 'storage_error') throw Error('unavailable native Direct spool facts');
+    return spool;
+  });
+  if (inspected !== (spool !== null)) throw Error('crossed native Direct spool inspection');
+  return result;
 }

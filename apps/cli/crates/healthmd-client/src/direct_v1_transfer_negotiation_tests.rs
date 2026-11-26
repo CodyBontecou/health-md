@@ -1,3 +1,4 @@
+use super::v1_partition_progress_shadow::{PROGRESS_SHADOW, ProgressShadow};
 use super::v1_partition_shadow::{PARTITION_SHADOW, PartitionShadow};
 use super::v1_session_shadow::SESSION_SHADOW;
 use super::*;
@@ -137,6 +138,22 @@ enum SessionControl {
     MissingAcceptance,
     PartitionReplay,
     PartitionReject,
+    ChunkWrongSequence,
+    CompletionExtraChunk,
+    CompletionChangedSpool,
+    CompletionMissingSpool,
+}
+
+impl SessionControl {
+    fn progress_rejection(self) -> bool {
+        matches!(
+            self,
+            Self::ChunkWrongSequence
+                | Self::CompletionExtraChunk
+                | Self::CompletionChangedSpool
+                | Self::CompletionMissingSpool
+        )
+    }
 }
 
 async fn assert_session_shadow(runner: Option<v3_query_shadow::Runner>, available: bool) {
@@ -263,6 +280,85 @@ async fn assert_partition_shadow(runner: Option<v3_query_shadow::Runner>, availa
     assert_eq!(observed, [verdict; 10]);
 }
 
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a sealed private chunk and completion bundle and synthetic peers"]
+async fn sealed_native_v1_partition_progress_preserves_fallback() {
+    let bundle = std::path::PathBuf::from(env::var_os("HEALTHMD_WAKE_TEST_BUNDLE").unwrap());
+    let manifest = env::var("HEALTHMD_WAKE_TEST_BUNDLE_PIN").unwrap();
+    let runner = PrivateAndroidRunner::from_installed_bundle(&bundle, &manifest).unwrap();
+    assert_progress_shadow(Some(runner), Verdict::Matched).await;
+    let crossed = PrivateAndroidRunner::from_installed_bundle(&bundle, &"0".repeat(64));
+    assert!(matches!(crossed, Err(ClientError::UnexpectedMessage)));
+    assert_progress_shadow(crossed.ok(), Verdict::Unavailable).await;
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[tokio::test]
+#[ignore = "requires the protected Windows slot and synthetic peers"]
+async fn windows_native_v1_partition_progress_preserves_fallback() {
+    let slot =
+        std::path::PathBuf::from(env::var_os("HEALTHMD_TEST_WINDOWS_GENERATED_SLOT").unwrap());
+    let archive = env::var("HEALTHMD_TEST_WINDOWS_GENERATED_ARCHIVE").unwrap();
+    let manifest = env::var("HEALTHMD_TEST_WINDOWS_GENERATED_MANIFEST").unwrap();
+    for (pin, expected) in [
+        (manifest, Verdict::Matched),
+        ("0".repeat(64), Verdict::Unavailable),
+    ] {
+        let runner = PrivateExportResultRunner::from_installed_slot(&slot, &archive, &pin).unwrap();
+        assert_progress_shadow(Some(runner), expected).await;
+    }
+}
+
+async fn assert_progress_shadow(runner: Option<v3_query_shadow::Runner>, expected: Verdict) {
+    PROGRESS_SHADOW
+        .scope(
+            ProgressShadow {
+                control: ControlShadow {
+                    runner: runner.map(Arc::new),
+                    verdicts: std::cell::RefCell::new(Vec::new()),
+                },
+                frame: std::cell::RefCell::new(None),
+                append: std::cell::RefCell::new(None),
+            },
+            async {
+                let temporary = TempDir::new().unwrap();
+                let client = test_client(&temporary);
+                let trust = pair_fake_ios(&client).await;
+                let destination = temporary.path().join("vault");
+                fs::create_dir(&destination).unwrap();
+                for file in [false, true] {
+                    for (control, comparisons) in [
+                        (SessionControl::PartitionReplay, 4),
+                        (SessionControl::ChunkWrongSequence, 1),
+                        (SessionControl::CompletionExtraChunk, 3),
+                        (SessionControl::CompletionChangedSpool, 2),
+                        (SessionControl::CompletionMissingSpool, 2),
+                    ] {
+                        check_session(
+                            &client,
+                            &trust,
+                            &destination,
+                            file,
+                            TransferCapabilities::default(),
+                            Some(48 * 1024 * 1024),
+                            true,
+                            control,
+                        )
+                        .await;
+                        PROGRESS_SHADOW.with(|shadow| {
+                            assert!(shadow.frame.borrow().is_none());
+                            assert!(shadow.append.borrow().is_none());
+                            assert_eq!(shadow.control.verdicts.take(), vec![expected; comparisons]);
+                        });
+                    }
+                }
+                assert_eq!(fs::read_dir(destination).unwrap().count(), 0);
+            },
+        )
+        .await;
+}
+
 async fn exercise_transfer_exports() {
     const MIB: i64 = 1024 * 1024;
     let low = TransferCapabilities {
@@ -365,7 +461,7 @@ async fn check_session(
     let partition_control = matches!(
         control,
         SessionControl::PartitionReplay | SessionControl::PartitionReject
-    );
+    ) || control.progress_rejection();
     let timeout = Duration::from_secs(if partition_control { 120 } else { 30 });
     let session_id = SwiftUuid(Uuid::new_v4());
     let export = SYNTHETIC_RESUME_LISTENER.scope(std::cell::RefCell::new(Some(listener)), async {
@@ -472,7 +568,11 @@ async fn check_session(
             SessionControl::Standard
             | SessionControl::MissingAcceptance
             | SessionControl::PartitionReplay
-            | SessionControl::PartitionReject => {}
+            | SessionControl::PartitionReject
+            | SessionControl::ChunkWrongSequence
+            | SessionControl::CompletionExtraChunk
+            | SessionControl::CompletionChangedSpool
+            | SessionControl::CompletionMissingSpool => {}
         }
         if control != SessionControl::MissingAcceptance {
             channel
@@ -510,13 +610,15 @@ async fn check_session(
         }
     };
     let (result, ()) = tokio::join!(export, peer);
-    if matches!(
-        control,
-        SessionControl::CrossedPeer
-            | SessionControl::CrossedFingerprint
-            | SessionControl::CrossedHistoryDay
-            | SessionControl::PartitionReject
-    ) {
+    if (control.progress_rejection() && control != SessionControl::CompletionMissingSpool)
+        || matches!(
+            control,
+            SessionControl::CrossedPeer
+                | SessionControl::CrossedFingerprint
+                | SessionControl::CrossedHistoryDay
+                | SessionControl::PartitionReject
+        )
+    {
         assert!(matches!(result, Err(ClientError::InvalidTransfer(_))));
     } else {
         assert!(matches!(result, Err(ClientError::ExportPaused(job)) if job == id.0));
@@ -543,6 +645,17 @@ async fn check_session(
             "journal.json"
         });
     assert_eq!(journal.is_file(), persists);
+    if control.progress_rejection() {
+        let durable: serde_json::Value =
+            serde_json::from_slice(&fs::read(&journal).unwrap()).unwrap();
+        assert!(
+            durable["committedPartitions"]
+                .as_array()
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(record.committed_partitions, 0);
+    }
     assert_eq!(
         record.committed_bytes,
         if control == SessionControl::PartitionReplay {
@@ -639,6 +752,14 @@ async fn exercise_partition_peer(
     second.item_segment.as_mut().unwrap().offset = 3;
     second.item_segment.as_mut().unwrap().is_final_segment = true;
 
+    let job = layout
+        .corpus_sessions_dir()
+        .join(session.job_id.0.to_string());
+    let pending = job.join(if file_mode {
+        "file-pending.partition"
+    } else {
+        "pending.partition"
+    });
     for (partition, data) in [(&first, b"abc"), (&second, b"def")] {
         request_partition_disposition(
             channel,
@@ -651,7 +772,11 @@ async fn exercise_partition_peer(
         .await;
         let chunk = ios::TransferChunk {
             transfer_id: partition.transfer_id,
-            sequence: 1,
+            sequence: if control == SessionControl::ChunkWrongSequence {
+                2
+            } else {
+                1
+            },
             data: data.to_vec(),
             sha256: partition.sha256.clone(),
         };
@@ -659,10 +784,45 @@ async fn exercise_partition_peer(
             .send_binary_transfer_frame(&encode_binary_chunk(&chunk).unwrap())
             .await
             .unwrap();
-        assert!(matches!(
-            receive_message(channel, timeout).await.unwrap(),
-            DirectMessage::TransferChunkAcknowledgement(_)
-        ));
+        if control == SessionControl::ChunkWrongSequence {
+            assert!(matches!(
+                receive_message(channel, timeout).await,
+                Err(ClientError::Connection(_))
+            ));
+            assert!(fs::read(&pending).unwrap().is_empty());
+            return;
+        }
+        let DirectMessage::TransferChunkAcknowledgement(Unlabeled { value }) =
+            receive_message(channel, timeout).await.unwrap()
+        else {
+            panic!("expected chunk acknowledgement")
+        };
+        assert!(value.accepted);
+        assert_eq!(value.transfer_id, chunk.transfer_id);
+        assert_eq!(value.sequence, chunk.sequence);
+        assert_eq!(value.sha256, chunk.sha256);
+        assert_eq!(fs::read(&pending).unwrap(), data);
+
+        match control {
+            SessionControl::CompletionExtraChunk => {
+                let empty = ios::TransferChunk {
+                    transfer_id: partition.transfer_id,
+                    sequence: 2,
+                    data: vec![],
+                    sha256: sha256_hex(b""),
+                };
+                channel
+                    .send_binary_transfer_frame(&encode_binary_chunk(&empty).unwrap())
+                    .await
+                    .unwrap();
+                assert!(matches!(receive_message(channel, timeout).await.unwrap(),
+                    DirectMessage::TransferChunkAcknowledgement(Unlabeled { value })
+                        if value.accepted && value.sequence == 2 && value.sha256 == empty.sha256));
+            }
+            SessionControl::CompletionChangedSpool => fs::write(&pending, b"ABC").unwrap(),
+            SessionControl::CompletionMissingSpool => fs::remove_file(&pending).unwrap(),
+            _ => {}
+        }
         channel
             .send(&DirectMessage::TransferPartitionComplete(Unlabeled::from(
                 ios::TransferPartitionComplete {
@@ -675,6 +835,13 @@ async fn exercise_partition_peer(
             )))
             .await
             .unwrap();
+        if control.progress_rejection() {
+            assert!(matches!(
+                receive_message(channel, timeout).await,
+                Err(ClientError::Connection(_))
+            ));
+            return;
+        }
         let DirectMessage::TransferPartitionAcknowledgement(Unlabeled { value }) =
             receive_message(channel, timeout).await.unwrap()
         else {
@@ -682,10 +849,12 @@ async fn exercise_partition_peer(
         };
         assert!(value.accepted);
         assert_eq!(value.partition_index, partition.index);
+        assert_eq!(value.job_id, session.job_id);
+        assert_eq!(value.session_id, session.session_id);
+        assert_eq!(value.transfer_id, partition.transfer_id);
+        assert_eq!(value.partition_sha256, partition.sha256);
+        assert!(!pending.exists());
     }
-    let job = layout
-        .corpus_sessions_dir()
-        .join(session.job_id.0.to_string());
     let spool = |index| {
         job.join(format!(
             "{}{index:08}.bin",

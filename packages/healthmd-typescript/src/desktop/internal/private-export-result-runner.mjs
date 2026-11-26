@@ -66,6 +66,7 @@ async function run() {
       case 'direct_v1_export_request_wire_compare':
       case 'direct_v1_session_binding_compare':
       case 'direct_v1_partition_disposition_compare':
+      case 'direct_v1_partition_progress_compare':
       case 'direct_v3_query_request_compare':
       case 'direct_v3_query_reply_compare': {
         const context = frame.role === 'direct_v3_query_reply_compare' && frame.version === 2 ? await receive() : undefined;
@@ -73,7 +74,10 @@ async function run() {
         if (Object.keys(close).length !== 1 || close.close !== true || !(await lines.next()).done) {
           throw Error('invalid native Direct control close');
         }
-        if (frame.role === 'direct_v1_partition_disposition_compare') {
+        if (frame.role === 'direct_v1_partition_progress_compare') {
+          const { replayDirectV1PartitionProgress } = await import('./direct-cli-hello-replay.mjs');
+          await send(await replayDirectV1PartitionProgress(frame));
+        } else if (frame.role === 'direct_v1_partition_disposition_compare') {
           const { replayDirectV1PartitionDisposition } = await import('./direct-cli-hello-replay.mjs');
           await send(replayDirectV1PartitionDisposition(frame));
         } else if (frame.role === 'direct_v1_session_binding_compare') {

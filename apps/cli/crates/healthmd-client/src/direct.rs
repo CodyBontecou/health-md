@@ -37,6 +37,8 @@ use crate::{
 };
 
 pub(crate) mod android_transfer;
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+pub(crate) mod v1_partition_progress_shadow;
 #[cfg(test)]
 mod v1_partition_projection;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
@@ -2292,7 +2294,10 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 SecurePayload::BinaryTransferFrame(frame) => {
                     let chunk = decode_binary_chunk(&frame)
                         .map_err(|error| ClientError::InvalidTransfer(error.to_string()))?;
-                    let acknowledgement = receiver.receive_chunk(chunk)?;
+                    let acknowledgement = receiver.receive_chunk(chunk);
+                    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                    v1_partition_progress_shadow::compare_chunk(&acknowledgement).await;
+                    let acknowledgement = acknowledgement?;
                     channel
                         .send(&DirectMessage::TransferChunkAcknowledgement(
                             Unlabeled::from(acknowledgement),
@@ -2378,7 +2383,10 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                             .await?;
                     }
                     DirectMessage::TransferPartitionComplete(Unlabeled { value }) => {
-                        let acknowledgement = receiver.commit_partition(value)?;
+                        let acknowledgement = receiver.commit_partition(value);
+                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                        v1_partition_progress_shadow::compare_completion(&acknowledgement).await;
+                        let acknowledgement = acknowledgement?;
                         channel
                             .send(&DirectMessage::TransferPartitionAcknowledgement(
                                 Unlabeled::from(acknowledgement),
@@ -2483,7 +2491,10 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 SecurePayload::BinaryTransferFrame(frame) => {
                     let chunk = decode_binary_chunk(&frame)
                         .map_err(|error| ClientError::InvalidTransfer(error.to_string()))?;
-                    let acknowledgement = receiver.receive_chunk(chunk)?;
+                    let acknowledgement = receiver.receive_chunk(chunk);
+                    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                    v1_partition_progress_shadow::compare_chunk(&acknowledgement).await;
+                    let acknowledgement = acknowledgement?;
                     channel
                         .send(&DirectMessage::TransferChunkAcknowledgement(
                             Unlabeled::from(acknowledgement),
@@ -2569,7 +2580,10 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                             .await?;
                     }
                     DirectMessage::TransferPartitionComplete(Unlabeled { value }) => {
-                        let acknowledgement = receiver.commit_partition(value)?;
+                        let acknowledgement = receiver.commit_partition(value);
+                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                        v1_partition_progress_shadow::compare_completion(&acknowledgement).await;
+                        let acknowledgement = acknowledgement?;
                         channel
                             .send(&DirectMessage::TransferPartitionAcknowledgement(
                                 Unlabeled::from(acknowledgement),
