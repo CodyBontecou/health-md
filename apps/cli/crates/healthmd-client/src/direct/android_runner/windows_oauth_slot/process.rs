@@ -188,7 +188,7 @@ impl PrivateExportResultRunner {
     }
 
     #[cfg(test)]
-    pub(crate) async fn replay_synthetic_v3_query_request(
+    pub(crate) async fn replay_synthetic_v3_query_frame(
         &self,
         frame: Value,
         deadline: Instant,

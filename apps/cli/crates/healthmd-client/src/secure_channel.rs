@@ -11,6 +11,11 @@ use crate::{ClientError, packet::PacketConnection};
 const ENVELOPE_MAGIC: &[u8; 8] = b"HMDSC001";
 const BINARY_FRAME_MAGIC: &[u8; 8] = b"HMDDIRCT";
 
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+tokio::task_local! {
+    pub(crate) static OBSERVED_V1_PLAINTEXT: std::cell::RefCell<Option<Vec<u8>>>;
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum SecurePayload {
     Message(Box<DirectMessage>),
@@ -90,6 +95,10 @@ impl SecureChannel {
     /// failed decryption, or TCP failure.
     pub async fn receive(&mut self) -> Result<SecurePayload, ClientError> {
         let plaintext = self.receive_plaintext().await?;
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        let _ = OBSERVED_V1_PLAINTEXT.try_with(|captured| {
+            captured.replace(Some(plaintext.clone()));
+        });
         if plaintext.starts_with(BINARY_FRAME_MAGIC) {
             return Ok(SecurePayload::BinaryTransferFrame(plaintext));
         }
@@ -129,6 +138,14 @@ impl SecureChannel {
     #[cfg(test)]
     pub(crate) async fn receive_plaintext_for_test(&mut self) -> Result<Vec<u8>, ClientError> {
         self.receive_plaintext().await
+    }
+
+    #[cfg(test)]
+    pub(crate) async fn send_plaintext_for_test(
+        &mut self,
+        plaintext: &[u8],
+    ) -> Result<(), ClientError> {
+        self.send_encrypted(plaintext).await
     }
 
     async fn receive_plaintext(&mut self) -> Result<Vec<u8>, ClientError> {

@@ -249,7 +249,7 @@ impl PrivateAndroidRunner {
     }
 
     #[cfg(all(unix, test))]
-    pub(super) async fn replay_synthetic_v3_query_request(
+    pub(super) async fn replay_synthetic_v3_query_frame(
         &self,
         frame: Value,
         deadline: Instant,

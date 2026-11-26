@@ -614,7 +614,19 @@ async fn respond_with_android_status(port: u16, trust: &FakeMobileTrust, app_act
 
 #[tokio::test]
 async fn fake_ios_peer_pairs_shared_v3_then_reconnects_with_v1_for_a_query() {
-    assert_synthetic_v3_query(false).await;
+    assert_synthetic_v3_query(SyntheticV3Reply::Page).await;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SyntheticV3Reply {
+    Page,
+    RequestRefused,
+    Rejection,
+    WrongId,
+    TypedInvalid,
+    WireMalformed,
+    HistoryRejected,
+    Oversized,
 }
 
 #[cfg(unix)]
@@ -649,32 +661,60 @@ async fn assert_v3_query_shadow(runner: Option<v3_query_shadow::Runner>, availab
     use v3_query_shadow::{REQUEST_SHADOW, Shadow, Verdict};
 
     let runner = runner.map(std::sync::Arc::new);
-    for refused in [false, true] {
-        let verdict = REQUEST_SHADOW
+    use SyntheticV3Reply::*;
+    let replies: &[SyntheticV3Reply] = if available {
+        &[
+            Page,
+            RequestRefused,
+            Rejection,
+            WrongId,
+            TypedInvalid,
+            WireMalformed,
+            HistoryRejected,
+            Oversized,
+        ]
+    } else {
+        &[
+            Page,
+            RequestRefused,
+            Rejection,
+            TypedInvalid,
+            HistoryRejected,
+        ]
+    };
+    for &reply in replies {
+        let (request_verdict, reply_verdict) = REQUEST_SHADOW
             .scope(
                 Shadow {
                     runner: runner.clone(),
-                    verdict: std::cell::Cell::new(None),
+                    request_verdict: std::cell::Cell::new(None),
+                    reply_verdict: std::cell::Cell::new(None),
                 },
                 async {
-                    assert_synthetic_v3_query(refused).await;
-                    REQUEST_SHADOW.with(|shadow| shadow.verdict.get())
+                    assert_synthetic_v3_query(reply).await;
+                    REQUEST_SHADOW
+                        .with(|shadow| (shadow.request_verdict.get(), shadow.reply_verdict.get()))
                 },
             )
             .await;
+        let expected = if available {
+            Verdict::Matched
+        } else {
+            Verdict::Unavailable
+        };
+        assert_eq!(request_verdict, Some(expected), "{reply:?}");
         assert_eq!(
-            verdict,
-            Some(if available {
-                Verdict::Matched
-            } else {
-                Verdict::Unavailable
-            })
+            reply_verdict,
+            (reply != RequestRefused).then_some(expected),
+            "{reply:?}"
         );
     }
 }
 
 #[allow(clippy::too_many_lines)]
-async fn assert_synthetic_v3_query(refused: bool) {
+async fn assert_synthetic_v3_query(reply: SyntheticV3Reply) {
+    use SyntheticV3Reply::*;
+
     let temporary = TempDir::new().unwrap();
     let client = test_client(&temporary);
     let (port_sender, port_receiver) = oneshot::channel();
@@ -747,7 +787,7 @@ async fn assert_synthetic_v3_query(refused: bool) {
         let (mut channel, reconnect) =
             connect_fake_mobile(query_port, 1, &trust.display_name, None, Some(&trust)).await;
         let mut query_capabilities = DirectQueryCapabilities::current();
-        query_capabilities.maximum_page_items = if refused { 0 } else { 10 };
+        query_capabilities.maximum_page_items = if reply == RequestRefused { 0 } else { 10 };
         query_capabilities.maximum_page_bytes = 32_768;
         let peer = mobile_capabilities(
             &reconnect,
@@ -761,7 +801,7 @@ async fn assert_synthetic_v3_query(refused: bool) {
             .unwrap();
         let _ = receive_cli_hello(&mut channel).await;
 
-        if refused {
+        if reply == RequestRefused {
             assert!(matches!(
                 channel.receive_plaintext_for_test().await,
                 Err(ClientError::Connection(_))
@@ -815,38 +855,77 @@ async fn assert_synthetic_v3_query(refused: bool) {
             serde_json::to_writer(&mut output, &row).unwrap();
             output.write_all(b"\n").unwrap();
         }
+        channel.send(&DirectMessage::Ping(Empty {})).await.unwrap();
+        let pong: DirectMessage =
+            serde_json::from_slice(&channel.receive_plaintext_for_test().await.unwrap()).unwrap();
+        assert_eq!(pong, DirectMessage::Pong(Empty {}));
+        if reply == WireMalformed {
+            channel
+                .send_plaintext_for_test(br#"{"queryResponse":{"_0":"#)
+                .await
+                .unwrap();
+            return;
+        }
+        if reply == Rejection {
+            channel
+                .send(&DirectMessage::QueryRejected(Unlabeled::from(
+                    healthmd_protocol::wire::DirectQueryFailure {
+                        request_id,
+                        code: "query_unavailable".into(),
+                        message: "Synthetic peer explanation".into(),
+                        retryable: true,
+                    },
+                )))
+                .await
+                .unwrap();
+            return;
+        }
+        let mut response = json!({
+            "schema": "healthmd.query_response", "schema_version": 1, "items": [],
+            "coverage": {"status": "complete_empty", "days_considered": 0, "days_with_values": 0, "missing": []},
+            "sources": [], "evidence": [], "next_cursor": "opaque-next", "limitations": [],
+        });
+        match reply {
+            TypedInvalid => {
+                response["items"] = json!([{"type":"workout","workout":{"details":[]}}])
+            }
+            HistoryRejected => {
+                response["metadata"] = json!({"history_assessment": "invalid synthetic history"})
+            }
+            Oversized => response["metadata"] = json!({"synthetic": "x".repeat(32_768)}),
+            _ => {}
+        }
         channel
             .send(&DirectMessage::QueryResponse(Unlabeled::from(
                 DirectQueryResponse {
-                    request_id,
-                    response: serde_json::json!({
-                        "schema": "healthmd.query_response",
-                        "schema_version": 1,
-                        "items": [],
-                        "coverage": {
-                            "status": "complete_empty",
-                            "days_considered": 0,
-                            "days_with_values": 0,
-                            "missing": []
-                        },
-                        "sources": [],
-                        "evidence": [],
-                        "next_cursor": "opaque-next",
-                        "limitations": []
-                    }),
+                    request_id: if reply == WrongId {
+                        SwiftUuid(Uuid::nil())
+                    } else {
+                        request_id
+                    },
+                    response,
                 },
             )))
             .await
             .unwrap();
     };
     let (result, ()) = tokio::join!(query, peer);
-    if refused {
-        assert!(matches!(result, Err(ClientError::QueryUnsupported)));
-        return;
+    match reply {
+        RequestRefused => assert!(matches!(result, Err(ClientError::QueryUnsupported))),
+        Rejection => assert!(
+            matches!(result, Err(ClientError::QueryRejected { code, message, retryable: true })
+            if code == "query_unavailable" && message == "the iPhone rejected the bounded query")
+        ),
+        Page => {
+            let result = result.unwrap();
+            assert_eq!(result.port, query_port);
+            assert_eq!(result.response["next_cursor"], "opaque-next");
+        }
+        _ => assert!(
+            matches!(result, Err(ClientError::MalformedPacket)),
+            "{reply:?}"
+        ),
     }
-    let result = result.unwrap();
-    assert_eq!(result.port, query_port);
-    assert_eq!(result.response["next_cursor"], "opaque-next");
 }
 
 #[tokio::test]

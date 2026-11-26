@@ -49,3 +49,25 @@ test('protected request replay fails closed on crossed envelopes, base64 and tra
     assert.deepEqual(replay(value, ...end), { code: 1, verdicts: [] });
   }
 });
+
+test('protected reply replay receives exact bytes and emits health-free verdicts', () => {
+  const makeReply = (value, maximumBytes = 262_144) => ({
+    version: 1, role: 'direct_v3_query_reply_compare', requestId: requestID,
+    maximumItems: 250, maximumBytes, wire: Buffer.from(value).toString('base64'),
+  });
+  const input = makeReply(JSON.stringify(fixture.query_response));
+  const body = fixture.query_response.queryResponse._0.response;
+  const bytes = Buffer.byteLength(JSON.stringify(body));
+  assert.deepEqual(replay(input, { close: true }), {
+    code: 0, verdicts: [{ status: 'bounded_page', items: 0, responseBytes: bytes }],
+  });
+  const rejection = makeReply(JSON.stringify(fixture.query_rejected));
+  assert.deepEqual(replay(rejection, { close: true }), {
+    code: 0, verdicts: [{ status: 'rejected', code: 'query_unavailable', retryable: true }],
+  });
+  for (const malformed of [{ ...input, maximumBytes: bytes - 1 }, makeReply('{"queryResponse":')]) {
+    assert.deepEqual(replay(malformed, { close: true }), { code: 0, verdicts: [{ status: 'malformed' }] });
+  }
+  assert.deepEqual(replay(input, { close: true }, {}), { code: 1, verdicts: [] });
+  assert.deepEqual(replay({ ...input, wire: '%%%=' }, { close: true }), { code: 1, verdicts: [] });
+});

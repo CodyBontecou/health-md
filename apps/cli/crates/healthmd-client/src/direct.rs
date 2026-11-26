@@ -1109,9 +1109,37 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             if remaining.is_zero() {
                 return Err(ClientError::TimedOut);
             }
-            match receive_message(&mut connection.channel, remaining).await? {
+            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            let (incoming, wire) =
+                v3_query_shadow::receive(&mut connection.channel, remaining).await;
+            #[cfg(not(all(test, any(unix, all(windows, target_arch = "x86_64")))))]
+            let incoming = receive_message(&mut connection.channel, remaining).await;
+            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            if matches!(incoming, Err(ClientError::MalformedPacket)) {
+                if let Some(wire) = wire {
+                    v3_query_shadow::compare_reply(
+                        wire,
+                        request_id,
+                        max_items,
+                        max_bytes,
+                        v3_query_shadow::malformed(),
+                    )
+                    .await;
+                }
+                return Err(ClientError::MalformedPacket);
+            }
+            match incoming? {
                 DirectMessage::QueryResponse(Unlabeled { value }) => {
-                    validate_query_page(&value, request_id, max_items, max_bytes)?;
+                    let validation = validate_query_page(&value, request_id, max_items, max_bytes);
+                    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                    if let Some(wire) = wire {
+                        let expected = v3_query_shadow::page_verdict(&value, &validation);
+                        v3_query_shadow::compare_reply(
+                            wire, request_id, max_items, max_bytes, expected,
+                        )
+                        .await;
+                    }
+                    validation?;
                     if crate::history::validate_response(
                         &value.response,
                         &history_query,
@@ -1128,7 +1156,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     });
                 }
                 DirectMessage::QueryRejected(Unlabeled { value }) => {
-                    validate_query_rejection(&value, request_id)?;
+                    let validation = validate_query_rejection(&value, request_id);
+                    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                    if let Some(wire) = wire {
+                        let expected = v3_query_shadow::rejection_verdict(&value, &validation);
+                        v3_query_shadow::compare_reply(
+                            wire, request_id, max_items, max_bytes, expected,
+                        )
+                        .await;
+                    }
+                    validation?;
                     return Err(ClientError::QueryRejected {
                         code: value.code,
                         message: "the iPhone rejected the bounded query".into(),

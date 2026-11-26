@@ -1,15 +1,25 @@
-use std::{cell::Cell, sync::Arc, time::Duration};
+use std::{
+    cell::{Cell, RefCell},
+    sync::Arc,
+    time::Duration,
+};
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use healthmd_protocol::{
-    encoding::canonical_json,
+    encoding::{SwiftUuid, canonical_json},
     transfer::sha256_hex,
-    wire::{DirectMessage, DirectQueryRequest, PeerCapabilities, Unlabeled},
+    wire::{
+        DirectMessage, DirectQueryFailure, DirectQueryRequest, DirectQueryResponse,
+        PeerCapabilities, Unlabeled,
+    },
 };
 use serde_json::{Value, json};
 use tokio::time::Instant;
 
-use crate::ClientError;
+use crate::{
+    ClientError,
+    secure_channel::{OBSERVED_V1_PLAINTEXT, SecureChannel},
+};
 
 #[cfg(unix)]
 pub(super) type Runner = super::PrivateAndroidRunner;
@@ -25,7 +35,8 @@ pub(super) enum Verdict {
 
 pub(super) struct Shadow {
     pub(super) runner: Option<Arc<Runner>>,
-    pub(super) verdict: Cell<Option<Verdict>>,
+    pub(super) request_verdict: Cell<Option<Verdict>>,
+    pub(super) reply_verdict: Cell<Option<Verdict>>,
 }
 
 tokio::task_local! {
@@ -66,11 +77,18 @@ pub(super) async fn compare(
         }
         Err(_) => json!({"admitted": false}),
     };
+    let verdict = replay(frame, expected).await;
+    REQUEST_SHADOW.with(|shadow| {
+        assert!(shadow.request_verdict.replace(Some(verdict)).is_none());
+    });
+}
+
+async fn replay(frame: Value, expected: Value) -> Verdict {
     let deadline = Instant::now() + Duration::from_secs(30);
     let runner = REQUEST_SHADOW.with(|shadow| shadow.runner.clone());
-    let verdict = if let Some(runner) = runner {
+    if let Some(runner) = runner {
         match runner
-            .replay_synthetic_v3_query_request(frame, deadline)
+            .replay_synthetic_v3_query_frame(frame, deadline)
             .await
         {
             Ok(value) if value == expected => Verdict::Matched,
@@ -79,8 +97,68 @@ pub(super) async fn compare(
         }
     } else {
         Verdict::Unavailable
-    };
+    }
+}
+
+pub(super) async fn receive(
+    channel: &mut SecureChannel,
+    remaining: Duration,
+) -> (Result<DirectMessage, ClientError>, Option<Vec<u8>>) {
+    if REQUEST_SHADOW.try_with(|_| ()).is_err() {
+        return (super::receive_message(channel, remaining).await, None);
+    }
+    OBSERVED_V1_PLAINTEXT
+        .scope(RefCell::new(None), async {
+            let result = super::receive_message(channel, remaining).await;
+            (result, OBSERVED_V1_PLAINTEXT.with(RefCell::take))
+        })
+        .await
+}
+
+pub(super) fn page_verdict(
+    value: &DirectQueryResponse,
+    validation: &Result<usize, ClientError>,
+) -> Value {
+    validation.as_ref().map_or_else(
+        |_| malformed(),
+        |bytes| {
+            let items = value.response["items"].as_array().map_or(0, Vec::len)
+                + value.response["packet"]["facts"]
+                    .as_array()
+                    .map_or(0, Vec::len);
+            json!({"status":"bounded_page","items":items,"responseBytes":bytes})
+        },
+    )
+}
+
+pub(super) fn rejection_verdict(
+    value: &DirectQueryFailure,
+    validation: &Result<(), ClientError>,
+) -> Value {
+    validation.as_ref().map_or_else(
+        |_| malformed(),
+        |()| json!({"status":"rejected","code":value.code,"retryable":value.retryable}),
+    )
+}
+
+pub(super) fn malformed() -> Value {
+    json!({"status":"malformed"})
+}
+
+pub(super) async fn compare_reply(
+    wire: Vec<u8>,
+    request_id: SwiftUuid,
+    maximum_items: usize,
+    maximum_bytes: usize,
+    expected: Value,
+) {
+    let frame = json!({
+        "version":1,"role":"direct_v3_query_reply_compare",
+        "requestId":request_id,"maximumItems":maximum_items,"maximumBytes":maximum_bytes,
+        "wire":STANDARD.encode(wire)
+    });
+    let verdict = replay(frame, expected).await;
     REQUEST_SHADOW.with(|shadow| {
-        assert!(shadow.verdict.replace(Some(verdict)).is_none());
+        assert!(shadow.reply_verdict.replace(Some(verdict)).is_none());
     });
 }
