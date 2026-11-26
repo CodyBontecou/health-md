@@ -12,6 +12,8 @@ import com.healthmd.data.export.JsonExporter
 import com.healthmd.data.export.MarkdownExporter
 import com.healthmd.data.export.ObsidianBasesExporter
 import com.healthmd.direct.protocol.ScopedDailyNotePolicy
+import com.healthmd.domain.exportengine.AndroidExportProfile
+import com.healthmd.domain.exportengine.ExportEngineMode
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.CompatibilitySchemaProfile
 import com.healthmd.domain.model.ExportSettings
@@ -79,6 +81,16 @@ class DirectGeneratedSenderInstalledTest {
         exercise(resume = true, completes = true, scoped = ScopedCase.ANALYTICAL)
     }
 
+    @Test
+    fun prepareWakeDateScopedNoteUntilReceiverRefusesStage() = runBlocking {
+        exercise(resume = false, completes = false, scoped = ScopedCase.WAKE_DATE)
+    }
+
+    @Test
+    fun reopenWakeDateScopedNoteAndConfirmWithoutRecapture() = runBlocking {
+        exercise(resume = true, completes = true, scoped = ScopedCase.WAKE_DATE)
+    }
+
     private suspend fun exercise(resume: Boolean, completes: Boolean, scoped: ScopedCase? = null) {
         val args = InstrumentationRegistry.getArguments()
         assumeTrue("Requires the opted-in synthetic listener", args.getString("healthmdGeneratedSender") == "true")
@@ -93,7 +105,9 @@ class DirectGeneratedSenderInstalledTest {
         require(port in 1024..65535)
         val deps = EntryPointAccessors.fromApplication(context, DirectRawSenderTestDependencies::class.java)
         val trust = deps.trustStore()
-        val journal = File(trust.rootDirectory(), "jobs/$JOB_ID/job.json")
+        val wakeDate = scoped == ScopedCase.WAKE_DATE
+        val namespace = if (wakeDate) DirectJobNamespace.WAKE_DATE else DirectJobNamespace.HISTORICAL
+        val journal = File(trust.rootDirectory(), "${namespace.directoryName}/$JOB_ID/job.json")
         val before = if (resume) checkJournal(journal, completed = false, scoped = scoped) else null
         if (resume) {
             check(trust.installationId() == SOURCE_ID && trust.load()?.port == port)
@@ -102,11 +116,11 @@ class DirectGeneratedSenderInstalledTest {
             Files.write(File(trust.rootDirectory(), "installation-id").toPath(), SOURCE_ID.encodeToByteArray(), CREATE_NEW)
         }
 
-        val data = decodeFixture<HealthData>(args, "healthmdGeneratedCapture",
+        val data = if (wakeDate) DirectWakeDateScopedFixture.data() else decodeFixture<HealthData>(args, "healthmdGeneratedCapture",
             "7900943629748b2566700ae694aaac0a8662fcb5855016b96a5a530da0d4dda6")
         val savedSettings = decodeFixture<ExportSettings>(args, "healthmdGeneratedSettings",
             "e0e93a0c9601b908790d5d756aeb628e02b9a1a284d32314a11a13b0053eda01").copy(writeMode = WriteMode.APPEND)
-        val settings = if (scoped != null) savedSettings.copy(
+        val settings = if (wakeDate) DirectWakeDateScopedFixture.settings() else if (scoped != null) savedSettings.copy(
             exportFormats = emptySet(),
             formatCustomization = savedSettings.formatCustomization.copy(compatibilitySchemaProfile = scoped.schema),
             dailyNoteInjection = savedSettings.dailyNoteInjection.copy(
@@ -117,6 +131,8 @@ class DirectGeneratedSenderInstalledTest {
                 injectMarkdownSections = true,
             ),
         ) else savedSettings
+        val captureContext = if (wakeDate) DirectWakeDateScopedFixture.context
+            else AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS, scoped?.profile)
         var captures = 0
         val health = object : HealthRepository {
             override suspend fun fetchHealthData(date: LocalDate): HealthData {
@@ -129,8 +145,8 @@ class DirectGeneratedSenderInstalledTest {
                 zoneId: ZoneId,
                 sleepDayAttributionOverride: SleepDayAttributionOverride,
             ): AndroidCaptureContext {
-                check(!resume && zoneId == ZoneId.of("UTC"))
-                return AndroidCaptureContext(zoneId, SleepDayAttribution.NIGHT_BEGINS, scoped?.profile)
+                check(!resume && zoneId == captureContext.zoneId)
+                return captureContext
             }
 
             override suspend fun isAvailable() = true
@@ -158,7 +174,7 @@ class DirectGeneratedSenderInstalledTest {
         )
         val successCount = prefs.getSuccessfulExportCount()
         val originalZone = TimeZone.getDefault()
-        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        TimeZone.setDefault(TimeZone.getTimeZone(captureContext.zoneId))
         try {
             if (!resume) {
                 val code = requireNotNull(args.getString("healthmdRawPairingCode"))
@@ -168,6 +184,9 @@ class DirectGeneratedSenderInstalledTest {
             }
             withTimeout(60_000) { coordinator.connectAndServe() }
             val after = checkJournal(journal, completed = completes, scoped = scoped)
+            if (wakeDate) {
+                assertTrue(!File(trust.rootDirectory(), "${DirectJobNamespace.HISTORICAL.directoryName}/$JOB_ID").exists())
+            }
             assertEquals(if (resume) 0 else 1, captures)
             if (!completes) {
                 if (before != null) assertEquals(before, after)
@@ -190,7 +209,20 @@ class DirectGeneratedSenderInstalledTest {
         assertEquals(SOURCE_ID, journal.transfer.session.peerBinding.sourceInstallationId)
         assertEquals(completed, journal.accounted)
         assertEquals(completed, journal.completed)
-        val pins = if (scoped != null) mapOf(SCOPED_PATH to scoped.patch) else PINS
+        val wakeDate = scoped == ScopedCase.WAKE_DATE
+        val notePath = if (wakeDate) DirectWakeDateScopedFixture.notePath else SCOPED_PATH
+        val pins = when {
+            wakeDate -> mapOf(notePath to ScopedCase.WAKE_DATE.patch,
+                DirectWakeDateScopedFixture.aggregatePath to WAKE_DATE_AGGREGATE_PIN)
+            scoped != null -> mapOf(notePath to scoped.patch)
+            else -> PINS
+        }
+        if (wakeDate) {
+            val engine = requireNotNull(journal.enginePin)
+            assertEquals(AndroidExportProfile.android_sleep_v6, engine.profile)
+            assertEquals(ExportEngineMode.rust, engine.engine)
+            assertEquals(DirectWakeDateScopedFixture.context.zoneId.id, engine.ianaTimeZone)
+        }
         assertEquals(pins.keys, journal.transfer.manifests.map { it.relativePath }.toSet())
         assertEquals(pins.size, journal.transfer.partitions.size)
         for (manifest in journal.transfer.manifests) {
@@ -198,7 +230,11 @@ class DirectGeneratedSenderInstalledTest {
             assertEquals(length, manifest.byteCount)
             assertEquals(hash, manifest.sha256)
             assertEquals(
-                scoped?.let { ScopedDailyNotePolicy(1, it.profile, "2026-03-15", "UTC", true, true) },
+                scoped?.takeIf { manifest.relativePath == notePath }?.let {
+                    val date = if (wakeDate) DirectWakeDateScopedFixture.date.toString() else "2026-03-15"
+                    val zone = if (wakeDate) DirectWakeDateScopedFixture.context.zoneId.id else "UTC"
+                    ScopedDailyNotePolicy(1, it.profile, date, zone, true, true)
+                },
                 manifest.scopedNotePolicy,
             )
             val partition = journal.transfer.partitions.single { it.artifactId == manifest.artifactId }
@@ -225,12 +261,15 @@ class DirectGeneratedSenderInstalledTest {
             570L to "796abed729561ff9568ccd5b0b674836c0268e6b32e9cdb641dcea009408ce93"),
         ANALYTICAL("android-analytical-v5", CompatibilitySchemaProfile.ANDROID_ANALYTICAL_V5,
             666L to "ad1c9ff5dcec9b4840a2ecb4ad7c7bfcc32c13c3a20aa1b492f6f677fc4ae78a"),
+        WAKE_DATE("android-sleep-v6", CompatibilitySchemaProfile.IOS_V4_FROZEN,
+            4555L to "7277ca6d4815a05069e2799f38a38e3820bc3c79aafa54bdfe8d54ecb974bc69"),
     }
 
     private companion object {
         const val SOURCE_ID = "f0000000-0000-4000-8000-000000000001"
         const val JOB_ID = "f0000000-0000-4000-8000-000000000003"
         const val SCOPED_PATH = "Daily/2026-03-15.md"
+        val WAKE_DATE_AGGREGATE_PIN = 2359L to "6b88a5b07f80052f5996897403f7b6298892f39f007e726215d6cf366e33d480"
         val PINS = mapOf(
             "health/2026-03-15.md" to (118L to "c73af937c466f2968fca8af6935105622839fdb6b640cbae18297024738ee031"),
             "health/2026-03-15-bases.md" to (55L to "e0705e23b7e81a6a8104c31415a96b5ff6652d490e759181adb07ceb4a8ba4f8"),

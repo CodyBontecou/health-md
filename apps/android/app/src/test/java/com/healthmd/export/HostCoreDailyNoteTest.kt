@@ -8,6 +8,9 @@ import com.healthmd.data.export.MarkdownExporter
 import com.healthmd.data.export.ObsidianBasesExporter
 import com.healthmd.data.storage.ExportRepositoryImpl
 import com.healthmd.data.storage.FileExportManager
+import com.healthmd.direct.DirectGeneratedFilesProducer
+import com.healthmd.direct.DirectWakeDateScopedFixture
+import com.healthmd.direct.protocol.ScopedDailyNotePolicy
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.CompatibilitySchemaProfile
@@ -66,6 +69,41 @@ class HostCoreDailyNoteTest {
         assumeTrue("Requires a freshly built task-owned host core", !path.isNullOrBlank())
         require(File(requireNotNull(path)).isFile)
         System.setProperty("uniffi.component.healthmd_core_uniffi.libraryOverride", path)
+    }
+
+    @Test fun morningDirectScopedNoteAndAggregateMatchPinnedFixture() = runTest {
+        val fixture = DirectWakeDateScopedFixture
+        val capture = fixture.context
+        val data = fixture.data()
+        val repository = mockk<com.healthmd.domain.repository.HealthRepository>()
+        coEvery { repository.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } returns listOf(data)
+        val selected = fixture.settings().copy(
+            executionSleepCaptureContext = capture,
+            executionSleepCaptureAuthorityIsFrozen = true,
+        )
+        val pin = requireNotNull(ExportEnginePinPlanner().forDirectGeneratedFiles(selected, capture.zoneId))
+        val producer = DirectGeneratedFilesProducer(repository, MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter())
+        val directory = java.nio.file.Files.createTempDirectory("direct-wake-date-scoped-").toFile()
+        try {
+            val files = producer.produce(directory, listOf(fixture.date),
+                selected.copy(executionEnginePin = pin, executionEngineAuthorityIsFrozen = true), capture, scopedNoteVersion = 1)
+                .associateBy { it.relativePath }
+            assertThat(files.keys).containsExactly(fixture.notePath, fixture.aggregatePath)
+            val note = files.getValue(fixture.notePath)
+            assertThat(note.scopedNotePolicy).isEqualTo(
+                ScopedDailyNotePolicy(1, "android-sleep-v6", fixture.date.toString(), capture.zoneId.id, true, true),
+            )
+            val root = com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport.root()
+                .resolve("apps/cli/crates/healthmd-client/tests/fixtures")
+            val expectedNote = root.resolve("android-sleep-v6-scoped-note.md").toFile().readBytes()
+            val expectedAggregate = root.resolve("android-sleep-v6-scoped-aggregate.json").toFile().readBytes()
+            check(note.file.readBytes().contentEquals(expectedNote)) { "Sleep-v6 scoped patch bytes changed" }
+            check(files.getValue(fixture.aggregatePath).file.readBytes().contentEquals(expectedAggregate)) {
+                "Sleep-v6 scoped companion bytes changed"
+            }
+        } finally {
+            check(directory.deleteRecursively())
+        }
     }
 
     @Test fun directNotesCarryFrozenPolicyEvenWhenMissingNotesMustNotBeCreated() = runTest {
@@ -493,13 +531,5 @@ class HostCoreDailyNoteTest {
         metricSelection=MetricSelectionState(enabledMetrics=setOf("steps","sleep_total","sleep_light")),
         executionSleepCaptureContext=context,executionSleepCaptureAuthorityIsFrozen=true)
 
-    private fun source(): HealthData {
-        val start=Instant.parse("2026-03-07T15:00:00Z"); val end=Instant.parse("2026-03-08T17:00:00.500Z")
-        fun exact(value:Instant)=ExactSourceTimestamp.from(value,context.zoneId.rules.getOffset(value))
-        val localStart=start.atZone(context.zoneId).toLocalDateTime(); val localEnd=end.atZone(context.zoneId).toLocalDateTime()
-        return HealthData(date,sleep=SleepData(totalDuration=93600.5.seconds,lightSleep=93600.5.seconds,
-            stages=listOf(SleepStageEntry(localStart,localEnd,"light",exact(start),exact(end))),
-            sessions=listOf(SleepSessionEntry(localStart,localEnd,notes="Synthetic complete session",exactStartTime=exact(start),exactEndTime=exact(end))),
-            sessionStart=localStart,sessionEnd=localEnd),activity=ActivityData(steps=42))
-    }
+    private fun source(): HealthData = DirectWakeDateScopedFixture.data()
 }

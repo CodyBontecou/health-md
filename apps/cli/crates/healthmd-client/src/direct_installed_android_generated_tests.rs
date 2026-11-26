@@ -41,8 +41,15 @@ enum RecoveryScenario {
 enum ScopedFixture {
     Frozen,
     Analytical,
+    WakeDate,
 }
 
+struct ScopedNoteFixture {
+    policy: healthmd_protocol::notes::ScopedDailyNotePolicy,
+    path: &'static str,
+    patch: String,
+    companion: Option<(&'static str, &'static [u8])>,
+}
 #[tokio::test]
 #[ignore = "requires the pinned signed synthetic Android sender and private desktop preview"]
 async fn installed_android_generated_sender_resumes_after_install_before_journal_commit() {
@@ -131,6 +138,12 @@ async fn installed_android_analytical_scoped_sender_retries_after_stage_refusal(
     Box::pin(check_installed_scoped_recovery(ScopedFixture::Analytical)).await;
 }
 
+#[tokio::test]
+#[ignore = "requires the pinned signed synthetic Android sleep-v6 sender and sealed preview"]
+async fn installed_android_wake_date_scoped_sender_retries_after_stage_refusal() {
+    Box::pin(check_installed_scoped_recovery(ScopedFixture::WakeDate)).await;
+}
+
 async fn check_installed_scoped_recovery(fixture: ScopedFixture) {
     SYNTHETIC_ACCEPTED_SCOPED_STAGES
         .scope(Cell::new(0), async {
@@ -160,23 +173,25 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
         scoped || matches!(scenario, RecoveryScenario::PrivateMissingParentRefusal);
     let original_note = (!missing_parent).then_some(ORIGINAL);
     let scoped_patch = scoped_fixture.map(scoped_note_fixture);
-    let expected = if let Some((profile, patch)) = &scoped_patch {
-        let policy = healthmd_protocol::notes::ScopedDailyNotePolicy {
-            version: 1,
-            record_profile: (*profile).into(),
-            owner_date: "2026-03-15".into(),
-            calendar_timezone: "UTC".into(),
-            create_if_missing: true,
-            inject_sections: true,
-        };
-        let rendered = crate::markdown::merge_personal_note_for_policy("", patch, &policy).unwrap();
-        [(SCOPED_NOTE.into(), rendered.into_bytes())].into()
+    let expected = if let Some(fixture) = &scoped_patch {
+        let rendered =
+            crate::markdown::merge_personal_note_for_policy("", &fixture.patch, &fixture.policy)
+                .unwrap();
+        let mut files =
+            std::collections::BTreeMap::from([(fixture.path.into(), rendered.into_bytes())]);
+        if let Some((path, bytes)) = fixture.companion {
+            files.insert(path.into(), bytes.to_vec());
+        }
+        files
     } else {
         generated_files(original_note)
     };
-    let bytes = scoped_patch
+    let bytes = scoped_patch.as_ref().map_or(378, |fixture| {
+        (fixture.patch.len() + fixture.companion.map_or(0, |(_, bytes)| bytes.len())) as u64
+    });
+    let day = scoped_patch
         .as_ref()
-        .map_or(378, |(_, patch)| patch.len() as u64);
+        .map_or("2026-03-15", |fixture| fixture.policy.owner_date.as_str());
     let rollback = match &scenario {
         RecoveryScenario::PrivateRollback(rollback) => Some(rollback),
         _ => None,
@@ -218,8 +233,8 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
         expires_at: now + chrono::Duration::days(7),
         source_installation_id: SOURCE,
         date_selection: v2::DateSelection::Exact {
-            start_date: "2026-03-15".into(),
-            end_date: "2026-03-15".into(),
+            start_date: day.into(),
+            end_date: day.into(),
         },
         product: v2::ExportProduct::GeneratedFilesV1 {
             settings_policy: v2::SettingsPolicy::SavedDeviceSettings,
@@ -311,30 +326,58 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     let journal_bytes = fs::read(&journal_path).unwrap();
     let journal: Value = serde_json::from_slice(&journal_bytes).unwrap();
     let plans = journal["commit_plans"].as_object().unwrap();
-    assert_eq!(plans.len(), 1);
-    let (artifact_id, plan) = plans.iter().next().unwrap();
+    let companion = scoped_patch.as_ref().and_then(|fixture| fixture.companion);
+    let mut retained_companion = None;
+    let (artifact_id, plan) = if let Some((path, bytes)) = companion {
+        let note = scoped_patch.as_ref().unwrap().path;
+        let pending = plans
+            .iter()
+            .find(|(_, plan)| plan["relative_path"] == note)
+            .unwrap();
+        if let Some(committed) = plans.values().find(|plan| plan["relative_path"] == path) {
+            assert_eq!(plans.len(), 2);
+            assert_eq!(committed["committed"], true);
+            assert_eq!(committed["after_sha256"], sha256_hex(bytes));
+            let companion_path = vault.join(path);
+            assert_eq!(fs::read(&companion_path).unwrap(), bytes);
+            retained_companion = Some(fs::symlink_metadata(&companion_path).unwrap());
+        } else {
+            assert_eq!(plans.len(), 1);
+            assert!(!vault.join(path).exists());
+        }
+        pending
+    } else {
+        assert_eq!(plans.len(), 1);
+        plans.iter().next().unwrap()
+    };
     let installed_path = plan["relative_path"].as_str().unwrap();
     let installed = vault.join(installed_path);
     let stage = spool.join(format!("commit-{artifact_id}.stage"));
     assert_eq!(plan["stage_path"], json!(stage));
     let installed_bytes = fs::read(&stage).unwrap();
     assert_eq!(installed_bytes, expected[installed_path]);
-    if let Some((_, patch)) = &scoped_patch {
+    if let Some(fixture) = &scoped_patch {
         assert_eq!(SYNTHETIC_ACCEPTED_SCOPED_STAGES.with(Cell::get), 0);
-        assert_eq!(installed_path, SCOPED_NOTE);
+        assert_eq!(installed_path, fixture.path);
         let source = spool.join(format!("artifact-{artifact_id}.bin"));
-        assert_eq!(fs::read(source).unwrap(), patch.as_bytes());
+        assert_eq!(fs::read(source).unwrap(), fixture.patch.as_bytes());
     }
     assert_eq!(plan["committed"], false);
     assert_eq!(plan["after_sha256"], sha256_hex(&installed_bytes));
-    let mut metadata = if precommit_refusal {
+    let mut metadata = if companion.is_some() {
+        assert!(!installed.exists());
+        assert_eq!(fs::read(vault.join("untouched.txt")).unwrap(), SENTINEL);
+        None
+    } else if precommit_refusal {
         assert_other_destinations_unmodified(vault, &expected, "", original_note);
         None
     } else {
         assert_eq!(fs::read(&installed).unwrap(), installed_bytes);
         Some(fs::symlink_metadata(&installed).unwrap())
     };
-    assert_other_destinations_unmodified(vault, &expected, installed_path, original_note);
+    if companion.is_none() {
+        assert_other_destinations_unmodified(vault, &expected, installed_path, original_note);
+    }
 
     let current = if precommit_refusal {
         plan["before_sha256"].clone()
@@ -365,6 +408,17 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
         );
         assert!(plan["before_sha256"].is_null());
         mark(&root, "missing-parent-preserved", "true");
+    }
+    if companion.is_some() {
+        mark(
+            &root,
+            "companion-installed-before-refusal",
+            if retained_companion.is_some() {
+                "true"
+            } else {
+                "false"
+            },
+        );
     }
 
     if let Some(rollback) = rollback {
@@ -469,7 +523,8 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
         "resume-ready",
         port,
         drive_transfer.then_some(if precommit_refusal {
-            (expected.len(), 0)
+            let retained = usize::from(retained_companion.is_some());
+            (expected.len() - retained, retained)
         } else {
             (3, 1)
         }),
@@ -484,6 +539,9 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     assert!(!spool.exists());
     if let Some(metadata) = &metadata {
         assert_unchanged_android_resume_artifact(&installed, &installed_bytes, metadata);
+    }
+    if let (Some((path, bytes)), Some(metadata)) = (companion, retained_companion) {
+        assert_unchanged_android_resume_artifact(&vault.join(path), bytes, &metadata);
     }
     for (path, bytes) in &expected {
         assert_eq!(&fs::read(vault.join(path)).unwrap(), bytes);
@@ -605,8 +663,8 @@ fn generated_files(original_note: Option<&[u8]>) -> std::collections::BTreeMap<S
         .collect()
 }
 
-fn scoped_note_fixture(fixture: ScopedFixture) -> (&'static str, String) {
-    match fixture {
+fn scoped_note_fixture(fixture: ScopedFixture) -> ScopedNoteFixture {
+    let (profile, patch) = match fixture {
         ScopedFixture::Frozen => ("android-frozen-v4", frozen_scoped_note_patch()),
         ScopedFixture::Analytical => {
             let bytes = include_bytes!("../tests/fixtures/android-analytical-v5-scoped-note.md");
@@ -619,6 +677,48 @@ fn scoped_note_fixture(fixture: ScopedFixture) -> (&'static str, String) {
                 std::str::from_utf8(bytes).unwrap().into(),
             )
         }
+        ScopedFixture::WakeDate => {
+            let bytes = include_bytes!("../tests/fixtures/android-sleep-v6-scoped-note.md");
+            assert_eq!(
+                sha256_hex(bytes),
+                "7277ca6d4815a05069e2799f38a38e3820bc3c79aafa54bdfe8d54ecb974bc69"
+            );
+            (
+                "android-sleep-v6",
+                std::str::from_utf8(bytes).unwrap().into(),
+            )
+        }
+    };
+    let wake_date = matches!(fixture, ScopedFixture::WakeDate);
+    let companion = wake_date.then(|| {
+        let bytes = include_bytes!("../tests/fixtures/android-sleep-v6-scoped-aggregate.json");
+        assert_eq!(
+            sha256_hex(bytes),
+            "6b88a5b07f80052f5996897403f7b6298892f39f007e726215d6cf366e33d480"
+        );
+        ("health/2026-03-08.json", bytes.as_slice())
+    });
+    ScopedNoteFixture {
+        policy: healthmd_protocol::notes::ScopedDailyNotePolicy {
+            version: 1,
+            record_profile: profile.into(),
+            owner_date: if wake_date {
+                "2026-03-08"
+            } else {
+                "2026-03-15"
+            }
+            .into(),
+            calendar_timezone: if wake_date { "America/New_York" } else { "UTC" }.into(),
+            create_if_missing: true,
+            inject_sections: true,
+        },
+        path: if wake_date {
+            "Daily/2026-03-08.md"
+        } else {
+            SCOPED_NOTE
+        },
+        patch,
+        companion,
     }
 }
 
