@@ -226,6 +226,34 @@ impl PrivateAndroidRunner {
         deadline: Instant,
     ) -> Result<Value, ClientError> {
         let frames = synthetic_generated_path_admission_frames(candidate, retained)?;
+        self.replay_synthetic_offline_frames(frames, deadline).await
+    }
+
+    #[cfg(all(unix, test))]
+    pub(crate) async fn replay_synthetic_protected_generated_file_stage(
+        &self,
+        mode: v2::FileWriteMode,
+        existing: Option<&[u8]>,
+        source: &[u8],
+        deadline: Instant,
+    ) -> Result<Value, ClientError> {
+        let input = synthetic_generated_file_stage_input(mode, existing, source)?;
+        let first = json!({"version":1,"role":"direct_generated_file_stage","input":input});
+        self.replay_synthetic_offline_frames(
+            std::iter::once(first).chain(synthetic_generated_file_stage_chunks(
+                mode, existing, source,
+            )),
+            deadline,
+        )
+        .await
+    }
+
+    #[cfg(all(unix, test))]
+    async fn replay_synthetic_offline_frames(
+        &self,
+        frames: impl Iterator<Item = Value>,
+        deadline: Instant,
+    ) -> Result<Value, ClientError> {
         // Test the same offline entry as the protected Windows slot.
         let mut installation = self.installation.clone();
         let path = installation
@@ -310,42 +338,16 @@ impl PrivateAndroidRunner {
         source: &[u8],
         deadline: Instant,
     ) -> Result<Value, ClientError> {
-        let request_mode = if mode == v2::FileWriteMode::MergeMarkdownPreservingPreamble {
-            let previous = std::str::from_utf8(existing.unwrap_or_default())
-                .map_err(|_| ClientError::UnexpectedMessage)?;
-            let incoming =
-                std::str::from_utf8(source).map_err(|_| ClientError::UnexpectedMessage)?;
-            for note in [previous, incoming] {
-                crate::markdown::validate_personal_note_destination(note)
-                    .map_err(|_| ClientError::UnexpectedMessage)?;
-            }
-            if !matches!(
-                healthmd_core::render::merge_scoped_daily_note_if_present(previous, incoming),
-                Ok(None)
-            ) {
-                return Err(ClientError::UnexpectedMessage);
-            }
-            json!("legacy_preserving_preamble")
-        } else {
-            json!(mode)
-        };
+        let input = synthetic_generated_file_stage_input(mode, existing, source)?;
         timeout_at(deadline, async {
             let mut io = self.start(deadline).await?;
             write_frame(
                 &mut io.input,
-                json!({"version": 1, "generatedFileStage": {
-                    "mode": request_mode,
-                    "existingBytes": existing.map(<[u8]>::len),
-                    "sourceBytes": source.len(),
-                }}),
+                json!({"version": 1, "generatedFileStage": input}),
             )
             .await?;
-            let prior = existing.filter(|_| mode != v2::FileWriteMode::Overwrite);
-            for stream in prior.into_iter().chain(std::iter::once(source)) {
-                for chunk in stream.chunks(65_536) {
-                    write_frame(&mut io.input, json!({"chunk": STANDARD.encode(chunk)})).await?;
-                }
-                write_frame(&mut io.input, json!({"end": true})).await?;
+            for frame in synthetic_generated_file_stage_chunks(mode, existing, source) {
+                write_frame(&mut io.input, frame).await?;
             }
             let reply = read_frame(&mut io.output).await?;
             io.finish().await?;
@@ -956,6 +958,53 @@ impl RunnerIo {
         drop(input);
         wait_for_runner_exit(&mut child, &mut output).await
     }
+}
+
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+fn synthetic_generated_file_stage_input(
+    mode: v2::FileWriteMode,
+    existing: Option<&[u8]>,
+    source: &[u8],
+) -> Result<Value, ClientError> {
+    let request_mode = if mode == v2::FileWriteMode::MergeMarkdownPreservingPreamble {
+        let previous = std::str::from_utf8(existing.unwrap_or_default())
+            .map_err(|_| ClientError::UnexpectedMessage)?;
+        let incoming = std::str::from_utf8(source).map_err(|_| ClientError::UnexpectedMessage)?;
+        for note in [previous, incoming] {
+            crate::markdown::validate_personal_note_destination(note)
+                .map_err(|_| ClientError::UnexpectedMessage)?;
+        }
+        if !matches!(
+            healthmd_core::render::merge_scoped_daily_note_if_present(previous, incoming),
+            Ok(None)
+        ) {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        json!("legacy_preserving_preamble")
+    } else {
+        json!(mode)
+    };
+    Ok(
+        json!({"mode":request_mode,"existingBytes":existing.map(<[u8]>::len),"sourceBytes":source.len()}),
+    )
+}
+
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+fn synthetic_generated_file_stage_chunks<'a>(
+    mode: v2::FileWriteMode,
+    existing: Option<&'a [u8]>,
+    source: &'a [u8],
+) -> impl Iterator<Item = Value> + 'a {
+    existing
+        .filter(|_| mode != v2::FileWriteMode::Overwrite)
+        .into_iter()
+        .chain(std::iter::once(source))
+        .flat_map(|stream| {
+            stream
+                .chunks(65_536)
+                .map(|chunk| json!({"chunk": STANDARD.encode(chunk)}))
+                .chain(std::iter::once(json!({"end":true})))
+        })
 }
 
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]

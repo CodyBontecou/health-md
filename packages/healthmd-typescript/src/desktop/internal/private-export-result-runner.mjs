@@ -119,6 +119,19 @@ async function run() {
         await send(verdict);
         return;
       }
+      case 'direct_generated_file_stage': {
+        if (frame.version !== 1 || Object.keys(frame).length !== 3 || !Object.hasOwn(frame, 'input')) {
+          throw Error('invalid generated file stage request');
+        }
+        const { replayGeneratedFileStage } = await import('./generated-file-stage-replay.mjs');
+        const digest = await replayGeneratedFileStage(frame.input, receive);
+        const close = await receive();
+        if (Object.keys(close).length !== 1 || close.close !== true || !(await lines.next()).done) {
+          throw Error('invalid generated file stage close');
+        }
+        await send(digest);
+        return;
+      }
       case 'mcp_export_result_replay':
         await send(await replayExportResult(frame));
         break;

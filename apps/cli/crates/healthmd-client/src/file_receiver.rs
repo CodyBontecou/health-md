@@ -2771,20 +2771,33 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
+    #[cfg(any(unix, all(windows, target_arch = "x86_64")))]
     #[tokio::test]
-    #[ignore = "requires a pinned offline Node runtime and preview"]
+    #[ignore = "requires a pinned offline preview or protected Windows slot"]
     async fn synthetic_android_generated_stage_stream_matches_native() {
-        use crate::direct::{PrivateAndroidRunner, measure_test_pins};
         use healthmd_protocol::v2::FileWriteMode as Mode;
         use serde_json::json;
         use tokio::time::Instant;
 
-        let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
-        let package =
-            PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
-        let pins = measure_test_pins(&node, &package).unwrap();
-        let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
+        #[cfg(unix)]
+        let runner = {
+            use crate::direct::{PrivateAndroidRunner, measure_test_pins};
+            let node =
+                PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+            let package =
+                PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
+            let pins = measure_test_pins(&node, &package).unwrap();
+            PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap()
+        };
+        #[cfg(windows)]
+        let runner = {
+            use crate::direct::PrivateExportResultRunner;
+            let slot =
+                PathBuf::from(std::env::var_os("HEALTHMD_TEST_WINDOWS_GENERATED_SLOT").unwrap());
+            let archive = std::env::var("HEALTHMD_TEST_WINDOWS_GENERATED_ARCHIVE").unwrap();
+            let manifest = std::env::var("HEALTHMD_TEST_WINDOWS_GENERATED_MANIFEST").unwrap();
+            PrivateExportResultRunner::from_installed_slot(&slot, &archive, &manifest).unwrap()
+        };
         let large = vec![0xbd; 65_537];
         let prior = "---\r\nowner: private\r\nnotes: |\r\n  first: line\r\n---\r\n# Journal\r\n## Sleep\r\nold\r\n## Sleep\r\nduplicate\r\n## My notes\r\nkeep 🌺\r\n";
         let incoming = "---\nsteps: 2\nlist: [\n  a,\n  b]\nnotes: >\n  updated\n---\n# Generated\n### Activity\nnew content here\n### Sleep\nfirst\n### Sleep\nlast section wins here\n### Nutrition\nfresh\n";
@@ -2837,11 +2850,11 @@ mod tests {
                 .unwrap();
             let bytes = fs::read(stage).unwrap();
             let actual = runner
-                .replay_synthetic_generated_file_stage(
+                .replay_synthetic_protected_generated_file_stage(
                     mode,
                     existing,
                     source,
-                    Instant::now() + std::time::Duration::from_secs(15),
+                    Instant::now() + std::time::Duration::from_secs(30),
                 )
                 .await
                 .unwrap();
@@ -2876,11 +2889,11 @@ mod tests {
             );
             assert!(matches!(
                 runner
-                    .replay_synthetic_generated_file_stage(
+                    .replay_synthetic_protected_generated_file_stage(
                         fallback,
                         None,
                         source,
-                        Instant::now() + std::time::Duration::from_secs(15),
+                        Instant::now() + std::time::Duration::from_secs(30),
                     )
                     .await,
                 Err(ClientError::UnexpectedMessage)

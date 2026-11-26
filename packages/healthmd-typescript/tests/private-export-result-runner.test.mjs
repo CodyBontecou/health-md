@@ -70,6 +70,35 @@ test('protected path admission sees late retained aliases and refuses malformed 
   }
 });
 
+test('protected generated stage handles empty existing append and requires exact stream closure', () => {
+  const request = { version: 1, role: 'direct_generated_file_stage', input: {
+    mode: 'append', existingBytes: 0, sourceBytes: 2,
+  } };
+  const chunk = { chunk: Buffer.from([0xff, 0]).toString('base64') };
+  const end = { end: true };
+  const close = { close: true };
+  const result = run([{ probe: 1 }, request, end, chunk, end, close]);
+  assert.ifError(result.error);
+  assert.equal(result.status, 0);
+  assert.equal(result.stderr, '');
+  assert.deepEqual(result.stdout.trim().split('\n').slice(1).map(JSON.parse), [{
+    stageBytes: 3, stageSha256: createHash('sha256').update(Buffer.from([10, 0xff, 0])).digest('hex'),
+  }]);
+  for (const frames of [
+    [request, chunk, end, close],
+    [request, end, end, close],
+    [request, end, chunk, end],
+    [request, end, chunk, end, close, close],
+    [{ ...request, input: { ...request.input, mode: 'merge_markdown_preserving_preamble' } }, end, chunk, end, close],
+  ]) {
+    const refused = run([{ probe: 1 }, ...frames]);
+    assert.ifError(refused.error);
+    assert.equal(refused.status, 1);
+    assert.equal(refused.stderr, '');
+    assert.equal(refused.stdout.trim().split('\n').length, 1);
+  }
+});
+
 test('protected offline scoped stage requires a valid close and EOF before returning a digest', () => {
   const generated = '---\r\n---\r\n';
   const existing = 'Personal 🌊 note.';

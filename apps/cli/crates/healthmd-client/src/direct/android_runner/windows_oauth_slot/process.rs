@@ -206,6 +206,28 @@ impl PrivateExportResultRunner {
     }
 
     #[cfg(test)]
+    pub(crate) async fn replay_synthetic_protected_generated_file_stage(
+        &self,
+        mode: v2::FileWriteMode,
+        existing: Option<&[u8]>,
+        source: &[u8],
+        deadline: Instant,
+    ) -> Result<Value, ClientError> {
+        let input = super::super::synthetic_generated_file_stage_input(mode, existing, source)?;
+        let first = json!({"version":1,"role":"direct_generated_file_stage","input":input});
+        let chunks = super::super::synthetic_generated_file_stage_chunks(mode, existing, source)
+            .collect::<Vec<_>>();
+        self.exchange(
+            std::iter::once(first).chain(chunks),
+            true,
+            deadline,
+            Duration::from_secs(25),
+            &CancellationToken::new(),
+        )
+        .await
+    }
+
+    #[cfg(test)]
     pub(crate) async fn replay_synthetic_scoped_note_plan(
         &self,
         inject_sections: bool,
