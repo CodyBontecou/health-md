@@ -1,5 +1,12 @@
 use super::{ClientError, ReceiverJournal, TransferOpen, invalid, validate_open};
 
+#[cfg(any(test, feature = "private-android-typescript"))]
+use crate::v2_receiver::{TransferSession, v2};
+#[cfg(any(test, feature = "private-android-typescript"))]
+use healthmd_protocol::encoding::canonical_json;
+#[cfg(any(test, feature = "private-android-typescript"))]
+use serde_json::{Value, json};
+
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Admission {
     AlreadyCommitted,
@@ -59,12 +66,66 @@ fn decide(
     Ok(Admission::Needed { replacement_index })
 }
 
+#[cfg(any(test, feature = "private-android-typescript"))]
+fn session(value: &TransferSession) -> Value {
+    json!({
+        "body":String::from_utf8(canonical_json(value).expect("typed transfer session serializes"))
+            .expect("canonical JSON is UTF-8"),
+        "nanos":value.created_at.timestamp_subsec_nanos(),
+        "targetBytes":value.partition_target_bytes.to_string(),
+    })
+}
+
+#[cfg(any(test, feature = "private-android-typescript"))]
+fn descriptor(value: &v2::TransferPartition) -> Value {
+    json!({
+        "index":value.index.to_string(),"transfer":value.transfer_id,"artifact":value.artifact_id,
+        "offset":value.artifact_offset.to_string(),"bytes":value.byte_count.to_string(),
+        "chunks":value.chunk_count.to_string(),"sha256":value.sha256,"previous":value.previous_sha256,
+    })
+}
+
+#[cfg(any(test, feature = "private-android-typescript"))]
+pub(super) fn compact_facts(
+    open: &TransferOpen,
+    journal: &ReceiverJournal,
+    pending: bool,
+    spool: &str,
+) -> Value {
+    let offered = &open.partition;
+    let position = usize::try_from(offered.index).expect("admitted partition index fits usize");
+    let mut reused = false;
+    let mut offset = Some(0_u64);
+    for saved in &journal.committed_partitions {
+        reused |= saved.transfer_id == offered.transfer_id && saved.index != offered.index;
+        if saved.artifact_id == offered.artifact_id && saved.index < offered.index {
+            offset = offset.and_then(|total| total.checked_add(saved.byte_count));
+        }
+    }
+    let previous = position
+        .checked_sub(1)
+        .and_then(|index| journal.committed_partitions.get(index))
+        .map(|saved| &saved.sha256);
+    json!({
+        "session": session(&open.session),
+        "partition": descriptor(offered),
+        "pending": pending,
+        "spool": spool,
+        "journal": {
+            "session": session(&journal.session),
+            "manifestBytes": journal.manifests.get(&offered.artifact_id).map(|item| item.byte_count.to_string()),
+            "committedCount": journal.committed_partitions.len(),
+            "transferReused": reused,
+            "previous": previous,
+            "artifactOffset": offset.map(|value| value.to_string()),
+            "retained": journal.committed_partitions.get(position).map(descriptor),
+        }
+    })
+}
+
 #[cfg(test)]
 pub(super) mod witness {
     use super::*;
-    use crate::v2_receiver::{TransferSession, v2};
-    use healthmd_protocol::encoding::canonical_json;
-    use serde_json::{Value, json};
     use std::cell::RefCell;
 
     type Trace = Vec<(Value, Value)>;
@@ -76,22 +137,6 @@ pub(super) mod witness {
         TRACE.sync_scope(RefCell::new(Vec::new()), || {
             work();
             TRACE.with(RefCell::take)
-        })
-    }
-
-    fn session(value: &TransferSession) -> Value {
-        json!({
-            "body":String::from_utf8(canonical_json(value).unwrap()).unwrap(),
-            "nanos":value.created_at.timestamp_subsec_nanos(),
-            "targetBytes":value.partition_target_bytes.to_string(),
-        })
-    }
-
-    fn descriptor(value: &v2::TransferPartition) -> Value {
-        json!({
-            "index":value.index.to_string(),"transfer":value.transfer_id,"artifact":value.artifact_id,
-            "offset":value.artifact_offset.to_string(),"bytes":value.byte_count.to_string(),
-            "chunks":value.chunk_count.to_string(),"sha256":value.sha256,"previous":value.previous_sha256,
         })
     }
 

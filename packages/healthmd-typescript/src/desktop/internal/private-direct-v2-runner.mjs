@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { waitForActiveDirectSource } from '../../operations/direct-wake-window.js';
 import { renderDirectPairingReceipt } from '../../operations/direct-pairing-receipt.js';
 import { planDirectRecovery } from '../../operations/direct-recovery.js';
+import { matchesDirectV2PartitionDisposition } from '../../protocol/direct-v2-partition-admission.js';
 import { receiveDirectV2TransferConnection } from '../../protocol/direct-v2-transfer-connection.js';
 import { decodePrivateBase64, readPrivateJsonFrames } from './private-json-frames.mjs';
 
@@ -167,9 +168,14 @@ async function run() {
         return requested;
       },
       async prepare(bytes) {
-        const { disposition } = await call('prepare', bytes);
+        const reply = await call('prepare', bytes);
+        const { disposition } = reply;
         if (disposition !== 'needed' && disposition !== 'already_committed') {
           throw new Error('invalid native disposition');
+        }
+        if (Object.hasOwn(reply, 'partitionAdmission') &&
+            !matchesDirectV2PartitionDisposition(reply.partitionAdmission, disposition)) {
+          throw new Error('native partition admission differs');
         }
         return disposition;
       },

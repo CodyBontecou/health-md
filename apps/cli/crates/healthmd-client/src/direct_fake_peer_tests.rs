@@ -4018,7 +4018,9 @@ async fn synthetic_private_raw_cold_finalize_and_ack_replay_preserve_publication
 #[cfg(unix)]
 #[allow(clippy::too_many_lines)]
 async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_first_receipt: bool) {
-    use super::android_runner::SYNTHETIC_CROSSED_FINALIZATION_RECEIPT;
+    use super::android_runner::{
+        SYNTHETIC_CROSSED_FINALIZATION_RECEIPT, SYNTHETIC_CROSSED_PARTITION_OBSERVATION,
+    };
     use healthmd_protocol::transfer::sha256_hex;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use tokio::sync::mpsc::error::TryRecvError;
@@ -4164,8 +4166,12 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
     });
 
     let mut published = None;
-    for confirm in [false, true] {
-        let cross_receipt = cross_first_receipt && !confirm;
+    let phases = [(true, false), (false, false), (false, true)];
+    for (cross_partition, confirm) in phases
+        .into_iter()
+        .filter(|(cross, _)| !cross || cross_first_receipt)
+    {
+        let cross_receipt = cross_first_receipt && !cross_partition && !confirm;
         let client = test_client_with_credentials(&temporary, credentials.clone())
             .with_private_android_runner(
                 pinned_runner().with_synthetic_raw_prepublication_comparison(observer.clone()),
@@ -4183,7 +4189,11 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
             ),
         );
         let resume = async {
-            if cross_receipt {
+            if cross_partition {
+                SYNTHETIC_CROSSED_PARTITION_OBSERVATION
+                    .scope(job_id, resume)
+                    .await
+            } else if cross_receipt {
                 SYNTHETIC_CROSSED_FINALIZATION_RECEIPT
                     .scope(job_id, resume)
                     .await
@@ -4197,6 +4207,22 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
                 .expect("synthetic Android source must connect");
             open_android_raw_session(&mut channel, &fixture.accepted, session, &fixture.manifest)
                 .await;
+            if cross_partition {
+                channel
+                    .send_v2(&v2::Envelope::new(v2::Message::TransferOpen(
+                        v2::TransferOpen {
+                            session: session.clone(),
+                            partition: first.clone(),
+                        },
+                    )))
+                    .await
+                    .unwrap();
+                assert!(matches!(
+                    channel.receive_v2().await,
+                    Err(ClientError::Connection(_))
+                ));
+                return;
+            }
             for ((partition, bytes), (path, before)) in [(&first, first_bytes), (&last, last_bytes)]
                 .into_iter()
                 .zip(paths.iter().zip(&partition_metadata))
@@ -4258,6 +4284,23 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
         .await
         .unwrap();
         let durable = client.v2_job_record(job_id).unwrap();
+        if cross_partition {
+            assert!(matches!(result, Err(ClientError::ExportPaused(id)) if id == job_id));
+            assert_eq!(durable.state, JobState::Paused);
+            assert_eq!(durable.committed_partitions, 2);
+            assert_eq!(durable.committed_bytes, fixture.manifest.byte_count);
+            assert!(durable.response_artifact.is_none());
+            assert!(!artifact.try_exists().unwrap());
+            for ((_, bytes), (path, before)) in [(&first, first_bytes), (&last, last_bytes)]
+                .into_iter()
+                .zip(paths.iter().zip(&partition_metadata))
+            {
+                assert_unchanged_android_resume_artifact(path, bytes, before);
+            }
+            assert_eq!(comparison.try_recv(), Err(TryRecvError::Empty));
+            assert_eq!(launches.load(Ordering::Relaxed), 2);
+            continue;
+        }
         let descriptor = durable.response_artifact.as_ref().unwrap();
         assert_eq!(descriptor.status, expected_status);
         assert_eq!(descriptor.sha256, fixture.manifest.sha256);
@@ -4271,12 +4314,18 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
             assert_eq!(durable.state, JobState::Completed);
             assert!(!spool.try_exists().unwrap());
             assert_unchanged_android_resume_artifact(&artifact, &fixture.snapshot, metadata);
-            assert_eq!(launches.load(Ordering::Relaxed), 5);
+            assert_eq!(
+                launches.load(Ordering::Relaxed),
+                5 + 2 * usize::from(cross_first_receipt)
+            );
         } else {
             assert!(matches!(result, Err(ClientError::ExportPaused(id)) if id == job_id));
             assert_eq!(durable.state, JobState::AwaitingPeerAcknowledgement);
             assert_eq!(fs::read(&artifact).unwrap(), fixture.snapshot);
-            assert_eq!(launches.load(Ordering::Relaxed), 3);
+            assert_eq!(
+                launches.load(Ordering::Relaxed),
+                3 + 2 * usize::from(cross_first_receipt)
+            );
             published = Some((
                 durable.response_artifact,
                 fs::symlink_metadata(&artifact).unwrap(),

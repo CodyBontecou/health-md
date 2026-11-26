@@ -134,6 +134,7 @@ pub(crate) struct TestRunnerEvents {
 tokio::task_local! {
     pub(super) static SYNTHETIC_FINALIZATION_INVENTORY_READS: std::cell::Cell<usize>;
     pub(super) static SYNTHETIC_CROSSED_FINALIZATION_RECEIPT: uuid::Uuid;
+    pub(super) static SYNTHETIC_CROSSED_PARTITION_OBSERVATION: uuid::Uuid;
 }
 
 impl PrivateAndroidRunner {
@@ -1478,7 +1479,33 @@ impl RunnerTransfer<'_> {
                 )
                 .await;
         }
-        match self.receiver.apply(frame)? {
+        let (action, partition_admission) = if method == Method::Prepare {
+            let V2SecurePayload::Message(envelope) = frame else {
+                return Err(ClientError::UnexpectedMessage);
+            };
+            let v2::Message::TransferOpen(open) = envelope.message else {
+                return Err(ClientError::UnexpectedMessage);
+            };
+            let (disposition, facts) = self.receiver.prepare_for_runner(open)?;
+            #[cfg(test)]
+            let facts = if SYNTHETIC_CROSSED_PARTITION_OBSERVATION
+                .try_with(|job| *job == request.job_id)
+                .unwrap_or(false)
+            {
+                let mut crossed = facts;
+                crossed["spool"] = json!("stale");
+                crossed
+            } else {
+                facts
+            };
+            (
+                AndroidTransferAction::Reply(v2::Message::TransferDisposition(disposition)),
+                Some(facts),
+            )
+        } else {
+            (self.receiver.apply(frame)?, None)
+        };
+        match action {
             AndroidTransferAction::Continue
                 if method == Method::AdmitSession
                     && request.product.product_id() == v2::ProductId::GeneratedFilesV1 =>
@@ -1500,7 +1527,11 @@ impl RunnerTransfer<'_> {
                                 return Err(ClientError::UnexpectedMessage);
                             }
                         };
-                        json!({"ok":true,"disposition":disposition})
+                        json!({
+                            "ok": true,
+                            "disposition": disposition,
+                            "partitionAdmission": partition_admission.ok_or(ClientError::UnexpectedMessage)?,
+                        })
                     }
                     v2::Message::TransferFinalAcknowledgement(_) => {
                         let bytes = encode_v2_plaintext(&v2::Envelope::new(message.clone()))?;

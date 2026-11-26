@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { planDirectV2PartitionAdmission } from '../dist/protocol/direct-v2-partition-admission.js';
+import { matchesDirectV2PartitionDisposition, planDirectV2PartitionAdmission } from '../dist/protocol/direct-v2-partition-admission.js';
 import { replayDirectV2PartitionAdmission } from '../dist/desktop/internal/direct-cli-hello-replay.mjs';
 
 const session = { body: '{}', nanos: 0, targetBytes: '33554432' };
@@ -26,6 +26,28 @@ test('a changed committed digest is refused before treating a spool as stale', (
   assert.deepEqual(replayDirectV2PartitionAdmission(frame([
     { ...input, partition: { ...partition, sha256: 'b'.repeat(64) }, spool: 'unobserved' },
   ])), { actions: [{ action: 'refuse', reason: 'committed v2 partition changed' }] });
+});
+
+test('compact native facts must agree before acknowledging a fresh, retained or repaired spool', () => {
+  const facts = {
+    ...input, pending: false,
+    journal: {
+      session, manifestBytes: '3', committedCount: 1, retained: partition,
+      transferReused: false, previous: null, artifactOffset: '0',
+    },
+  };
+  assert.equal(matchesDirectV2PartitionDisposition(facts, 'already_committed'), true);
+  assert.equal(matchesDirectV2PartitionDisposition(facts, 'needed'), false);
+  assert.equal(matchesDirectV2PartitionDisposition({ ...facts, spool: 'stale' }, 'needed'), true);
+  assert.equal(matchesDirectV2PartitionDisposition({
+    ...facts, spool: 'unobserved', journal: { ...facts.journal, committedCount: 0, retained: null },
+  }, 'needed'), true);
+  for (const change of [
+    { previous: 'b'.repeat(64) }, { transferReused: true }, { artifactOffset: '1' }, { committedCount: 16_385 },
+    { retained: { ...partition, sha256: 'b'.repeat(64) } },
+  ]) {
+    assert.equal(matchesDirectV2PartitionDisposition({ ...facts, journal: { ...facts.journal, ...change } }, 'already_committed'), false);
+  }
 });
 
 test('the private adapter rejects surplus fields, imprecise counts and missing probes', () => {

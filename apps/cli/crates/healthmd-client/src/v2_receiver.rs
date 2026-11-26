@@ -620,24 +620,45 @@ impl V2ArtifactReceiver {
     ///
     /// Returns an error for invalid, changed, out-of-order, or overlapping partitions.
     pub fn disposition(&mut self, open: TransferOpen) -> Result<TransferDisposition, ClientError> {
-        let admission = partition_admission::admit(
-            &open,
-            self.journal.as_ref(),
-            self.pending.is_some(),
-            |journal| {
+        self.disposition_with_observation(open, |_, _, _, _| {})
+    }
+
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(crate) fn disposition_for_runner(
+        &mut self,
+        open: TransferOpen,
+    ) -> Result<(TransferDisposition, Value), ClientError> {
+        let mut facts = Value::Null;
+        let disposition =
+            self.disposition_with_observation(open, |open, journal, pending, spool| {
+                facts = partition_admission::compact_facts(open, journal, pending, spool);
+            })?;
+        Ok((disposition, facts))
+    }
+
+    fn disposition_with_observation(
+        &mut self,
+        open: TransferOpen,
+        observe: impl FnOnce(&TransferOpen, &ReceiverJournal, bool, &str),
+    ) -> Result<TransferDisposition, ClientError> {
+        let pending = self.pending.is_some();
+        let mut spool = "unobserved";
+        let admission =
+            partition_admission::admit(&open, self.journal.as_ref(), pending, |journal| {
                 let path =
                     partition_path(&self.layout, journal.request.job_id, open.partition.index)?;
                 let matched = partition_matches(&path, &open.partition)?;
+                spool = if matched { "verified" } else { "stale" };
                 if !matched {
                     let _ = fs::remove_file(path);
                 }
                 Ok(matched)
-            },
-        )?;
+            })?;
         let journal = self
             .journal
             .as_ref()
             .ok_or_else(|| invalid("v2 receiver is not prepared"))?;
+        observe(&open, journal, pending, spool);
         let descriptor = open.partition;
         let replacement_index = match admission {
             partition_admission::Admission::AlreadyCommitted => {

@@ -311,10 +311,10 @@ pub(super) fn receiver_controls(generated: bool) {
         0,
         first_bytes,
     );
-    assert_eq!(
-        receiver.disposition(first.clone()).unwrap().disposition,
-        TransferDispositionKind::Needed
-    );
+    let (disposition, facts) = receiver.disposition_for_runner(first.clone()).unwrap();
+    assert_eq!(disposition.disposition, TransferDispositionKind::Needed);
+    assert_eq!(facts["spool"], "unobserved");
+    assert_eq!(facts["journal"]["committedCount"], 0);
     chunk_and_commit(&mut receiver, &first, first_bytes);
 
     let second = offer(
@@ -328,10 +328,14 @@ pub(super) fn receiver_controls(generated: bool) {
         receiver.disposition(second.clone()).unwrap().disposition,
         TransferDispositionKind::Needed
     );
+    let (disposition, facts) = receiver.disposition_for_runner(first.clone()).unwrap();
     assert_eq!(
-        receiver.disposition(first.clone()).unwrap().disposition,
+        disposition.disposition,
         TransferDispositionKind::AlreadyCommitted
     );
+    assert_eq!(facts["spool"], "verified");
+    assert_eq!(facts["pending"], true);
+    assert_eq!(facts["journal"]["retained"], facts["partition"]);
     let path = receiver
         .session_directory(id)
         .unwrap()
@@ -365,10 +369,10 @@ pub(super) fn receiver_controls(generated: bool) {
         if malformed {
             assert_eq!(fs::read(&first_path).unwrap(), b"bad");
         }
-        assert_eq!(
-            receiver.disposition(first.clone()).unwrap().disposition,
-            TransferDispositionKind::Needed
-        );
+        let (disposition, facts) = receiver.disposition_for_runner(first.clone()).unwrap();
+        assert_eq!(disposition.disposition, TransferDispositionKind::Needed);
+        assert_eq!(facts["spool"], "stale");
+        assert_eq!(facts["journal"]["committedCount"], 2);
         assert_eq!(
             receiver.pending.as_ref().unwrap().replacement_index,
             Some(0)

@@ -183,6 +183,14 @@ impl<'a> AndroidTransferReceiver<'a> {
         self.receiver.published_finalization(self.request.job_id)
     }
 
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(super) fn prepare_for_runner(
+        &mut self,
+        open: v2::TransferOpen,
+    ) -> Result<(v2::TransferDisposition, serde_json::Value), ClientError> {
+        self.receiver.disposition_for_runner(open)
+    }
+
     pub(crate) fn record_cancellation_sent(&mut self) {
         self.cancellation_sent = true;
     }
