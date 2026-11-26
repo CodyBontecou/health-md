@@ -636,6 +636,65 @@ enum SyntheticV3Reply {
 
 #[cfg(unix)]
 #[tokio::test]
+#[ignore = "requires an explicitly sealed private hello bundle and synthetic peers"]
+async fn sealed_native_cli_hello_preserves_fallback() {
+    let bundle = std::path::PathBuf::from(env::var_os("HEALTHMD_WAKE_TEST_BUNDLE").unwrap());
+    let manifest = env::var("HEALTHMD_WAKE_TEST_BUNDLE_PIN").unwrap();
+    let runner = PrivateAndroidRunner::from_installed_bundle(&bundle, &manifest).unwrap();
+    assert_cli_hello_shadow(Some(runner), true).await;
+    let crossed = PrivateAndroidRunner::from_installed_bundle(&bundle, &"0".repeat(64));
+    assert!(matches!(crossed, Err(ClientError::UnexpectedMessage)));
+    assert_cli_hello_shadow(crossed.ok(), false).await;
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[tokio::test]
+#[ignore = "requires the protected native Windows slot and synthetic peers"]
+async fn windows_native_cli_hello_preserves_fallback() {
+    let slot =
+        std::path::PathBuf::from(env::var_os("HEALTHMD_TEST_WINDOWS_GENERATED_SLOT").unwrap());
+    let archive = env::var("HEALTHMD_TEST_WINDOWS_GENERATED_ARCHIVE").unwrap();
+    let manifest = env::var("HEALTHMD_TEST_WINDOWS_GENERATED_MANIFEST").unwrap();
+    for (pin, available) in [(manifest, true), ("0".repeat(64), false)] {
+        let runner = PrivateExportResultRunner::from_installed_slot(&slot, &archive, &pin).unwrap();
+        assert_cli_hello_shadow(Some(runner), available).await;
+    }
+}
+
+#[cfg(any(unix, all(windows, target_arch = "x86_64")))]
+async fn assert_cli_hello_shadow(runner: Option<v3_query_shadow::Runner>, available: bool) {
+    use v3_query_shadow::{HELLO_SHADOW, HelloShadow, Verdict};
+
+    let verdicts = HELLO_SHADOW
+        .scope(
+            HelloShadow {
+                runner: runner.map(Arc::new),
+                verdicts: std::cell::RefCell::new(Vec::new()),
+            },
+            async {
+                // Unknown Android, legacy Apple with an incumbent platform, then a
+                // fresh Apple hello and its authenticated Apple reconnect.
+                let android = TempDir::new().unwrap();
+                let (paired, _) = pair_fake_android_with_receipt(&test_client(&android), 2).await;
+                assert_eq!(paired.source, SourceKind::Android);
+                let legacy = TempDir::new().unwrap();
+                let (paired, _) = pair_fake_ios_with_receipt(&test_client(&legacy), 1).await;
+                assert_eq!(paired.source, SourceKind::Ios);
+                assert_synthetic_v3_query(SyntheticV3Reply::HistoryAccepted).await;
+                HELLO_SHADOW.with(|shadow| shadow.verdicts.take())
+            },
+        )
+        .await;
+    let expected = if available {
+        Verdict::Matched
+    } else {
+        Verdict::Unavailable
+    };
+    assert_eq!(verdicts, [expected; 4]);
+}
+
+#[cfg(unix)]
+#[tokio::test]
 #[ignore = "requires an explicitly sealed private query bundle and synthetic peer"]
 async fn sealed_native_v3_query_admission_preserves_fallback() {
     let bundle = std::path::PathBuf::from(env::var_os("HEALTHMD_WAKE_TEST_BUNDLE").unwrap());
@@ -810,17 +869,44 @@ async fn assert_synthetic_v3_query(reply: SyntheticV3Reply) {
         let mut query_capabilities = DirectQueryCapabilities::current();
         query_capabilities.maximum_page_items = if reply == RequestRefused { 0 } else { 10 };
         query_capabilities.maximum_page_bytes = 32_768;
-        let peer = mobile_capabilities(
+        let mut peer = mobile_capabilities(
             &reconnect,
             PeerPlatform::Ios,
             vec![1, 3],
             Some(query_capabilities),
         );
+        let enrolled = reply == HistoryAccepted;
+        if enrolled {
+            peer.export_history_observation_versions = Some(vec![1, 7]);
+            peer.scoped_daily_note_versions = Some(vec![2, 1]);
+            peer.wake = Some(healthmd_protocol::wire::WakeCapabilities { supported: true });
+        }
         channel
             .send(&DirectMessage::Hello(Unlabeled::from(peer.clone())))
             .await
             .unwrap();
-        let _ = receive_cli_hello(&mut channel).await;
+        let hello_wire = channel.receive_plaintext_for_test().await.unwrap();
+        let message: DirectMessage = serde_json::from_slice(&hello_wire).unwrap();
+        assert_eq!(
+            hello_wire,
+            healthmd_protocol::encoding::canonical_json(&message).unwrap()
+        );
+        let DirectMessage::Hello(Unlabeled { value: cli }) = message else {
+            panic!("expected CLI hello");
+        };
+        assert_eq!(cli.export_history_observation_versions, Some(vec![1]));
+        assert_eq!(cli.scoped_daily_note_versions, enrolled.then_some(vec![1]));
+        if enrolled {
+            channel
+                .send(&DirectMessage::WakeEnrollment(Unlabeled::from(
+                    healthmd_protocol::wire::WakeEnrollment {
+                        wake_id: "synthetic-hello-wake".into(),
+                        wake_key: base64::engine::general_purpose::STANDARD.encode([4u8; 32]),
+                    },
+                )))
+                .await
+                .unwrap();
+        }
 
         if reply == RequestRefused {
             assert!(matches!(

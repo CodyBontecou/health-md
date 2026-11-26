@@ -102,3 +102,45 @@ test('protected v3 history uses a separate authenticated binding frame', () => {
     [{ ...binding, query: pack([]) }, { close: true }],
   ]) assert.deepEqual(replay(input, ...frames), { code: 1, verdicts: [] });
 });
+
+const helloOracle = process.env.HEALTHMD_TEST_CLI_HELLO_ORACLE;
+test('protected CLI hello closes before returning the exact native digest and negotiated offers',
+  { skip: !helloOracle }, () => {
+  const projections = JSON.parse(readFileSync(helloOracle));
+  for (const { installationId, trustedPlatform, peer, expected } of projections) {
+    const { protocolVersions, exportHistoryObservationVersions = null, scopedDailyNoteVersions = null, wake = null } = peer;
+    const frame = { version: 1, role: 'direct_cli_hello_compare', installationId, trustedPlatform,
+      peer: { protocolVersions, exportHistoryObservationVersions, scopedDailyNoteVersions, wake } };
+    const { wire, ...offer } = expected;
+    assert.deepEqual(replay(frame, { close: true }), { code: 0, verdicts: [{
+      ...offer, wireBytes: Buffer.byteLength(wire), wireSha256: createHash('sha256').update(wire).digest('hex'),
+    }] });
+  }
+  assert.equal(projections.length, 18);
+});
+
+test('protected CLI hello refuses crossed projection fields, unbounded versions and trailing frames', () => {
+  const frame = {
+    version: 1, role: 'direct_cli_hello_compare', installationId: requestID, trustedPlatform: 'ios',
+    peer: { protocolVersions: [1, 3], exportHistoryObservationVersions: [1],
+      scopedDailyNoteVersions: null, wake: { supported: true } },
+  };
+  const success = replay(frame, { close: true });
+  assert.equal(success.code, 0);
+  assert.deepEqual(Object.keys(success.verdicts[0]).sort(), [
+    'expectsWakeEnrollment', 'historyObservationVersion', 'protocolVersion', 'scopedDailyNoteVersion', 'wireBytes', 'wireSha256',
+  ]);
+  assert.equal(success.verdicts[0].expectsWakeEnrollment, true);
+  assert.equal(success.verdicts[0].historyObservationVersion, 1);
+  assert.equal(success.verdicts[0].protocolVersion, 3);
+  assert.equal(success.verdicts[0].scopedDailyNoteVersion, null);
+  const close = { close: true };
+  for (const [input, ...end] of [
+    [frame], [frame, close, {}], [{ ...frame, version: 2 }, close],
+    [{ ...frame, trustedPlatform: 'ipad' }, close], [{ ...frame, installationId: requestID + '\n' }, close],
+    [{ ...frame, peer: { ...frame.peer, platform: 'ios' } }, close],
+    [{ ...frame, peer: { ...frame.peer, protocolVersions: Array(33).fill(1) } }, close],
+    [{ ...frame, peer: { ...frame.peer, scopedDailyNoteVersions: [2_147_483_648] } }, close],
+    [{ ...frame, peer: { ...frame.peer, wake: { supported: true, key: 'unrequested' } } }, close],
+  ]) assert.deepEqual(replay(input, ...end), { code: 1, verdicts: [] });
+});

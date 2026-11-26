@@ -2991,6 +2991,15 @@ async fn exchange_hello(
         history_observation_version: local.negotiated_export_history_observation_version(&peer),
         scoped_daily_note_version: local.negotiated_scoped_daily_note_version(&peer),
     };
+    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+    v3_query_shadow::compare_hello(
+        &local,
+        &peer,
+        source_platform,
+        extensions,
+        enrollment.is_some(),
+    )
+    .await;
     Ok((peer, enrollment, extensions))
 }
 

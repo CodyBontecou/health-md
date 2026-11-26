@@ -10,7 +10,7 @@ use healthmd_protocol::{
     transfer::sha256_hex,
     wire::{
         DirectMessage, DirectQueryFailure, DirectQueryRequest, DirectQueryResponse,
-        PeerCapabilities, Unlabeled,
+        PeerCapabilities, PeerPlatform, Unlabeled,
     },
 };
 use serde_json::{Value, json};
@@ -40,8 +40,69 @@ pub(super) struct Shadow {
     pub(super) reply_verdict: Cell<Option<Verdict>>,
 }
 
+pub(super) struct HelloShadow {
+    pub(super) runner: Option<Arc<Runner>>,
+    pub(super) verdicts: RefCell<Vec<Verdict>>,
+}
+
 tokio::task_local! {
     pub(super) static REQUEST_SHADOW: Shadow;
+    pub(super) static HELLO_SHADOW: HelloShadow;
+}
+
+pub(super) async fn compare_hello(
+    local: &PeerCapabilities,
+    peer: &PeerCapabilities,
+    trusted_platform: Option<PeerPlatform>,
+    extensions: super::NegotiatedExportExtensions,
+    enrolled: bool,
+) {
+    let Ok(runner) = HELLO_SHADOW.try_with(|shadow| shadow.runner.clone()) else {
+        return;
+    };
+    let verdict = if let Some((frame, expected)) =
+        hello_frames(local, peer, trusted_platform, extensions, enrolled)
+    {
+        replay_with(runner, vec![frame], expected).await
+    } else {
+        Verdict::Unavailable
+    };
+    HELLO_SHADOW.with(|shadow| shadow.verdicts.borrow_mut().push(verdict));
+}
+
+fn hello_frames(
+    local: &PeerCapabilities,
+    peer: &PeerCapabilities,
+    trusted_platform: Option<PeerPlatform>,
+    extensions: super::NegotiatedExportExtensions,
+    enrolled: bool,
+) -> Option<(Value, Value)> {
+    let versions = &peer.protocol_versions;
+    let history = peer.export_history_observation_versions.as_deref();
+    let notes = peer.scoped_daily_note_versions.as_deref();
+    if [Some(versions.as_slice()), history, notes]
+        .into_iter()
+        .flatten()
+        .any(|offered| offered.len() > 32)
+    {
+        return None;
+    }
+    let wire = canonical_json(&DirectMessage::Hello(Unlabeled::from(local.clone()))).ok()?;
+    Some((
+        json!({
+            "version":1, "role":"direct_cli_hello_compare",
+            "installationId":local.installation_id, "trustedPlatform":trusted_platform,
+            "peer":{"protocolVersions":versions, "exportHistoryObservationVersions":history,
+                "scopedDailyNoteVersions":notes, "wake":peer.wake},
+        }),
+        json!({
+            "wireBytes":wire.len(), "wireSha256":sha256_hex(&wire),
+            "protocolVersion":local.negotiated_protocol_version(peer),
+            "historyObservationVersion":extensions.history_observation_version,
+            "scopedDailyNoteVersion":extensions.scoped_daily_note_version,
+            "expectsWakeEnrollment":enrolled,
+        }),
+    ))
 }
 
 pub(super) fn input(request: &DirectQueryRequest, peer: &PeerCapabilities) -> Option<Value> {
@@ -85,11 +146,15 @@ pub(super) async fn compare(
 }
 
 async fn replay(frames: Vec<Value>, expected: Value) -> Verdict {
-    let deadline = Instant::now() + Duration::from_secs(30);
     let runner = REQUEST_SHADOW.with(|shadow| shadow.runner.clone());
+    replay_with(runner, frames, expected).await
+}
+
+async fn replay_with(runner: Option<Arc<Runner>>, frames: Vec<Value>, expected: Value) -> Verdict {
+    let deadline = Instant::now() + Duration::from_secs(30);
     if let Some(runner) = runner {
         match runner
-            .replay_synthetic_v3_query_frames(frames, deadline)
+            .replay_synthetic_direct_control_frames(frames, deadline)
             .await
         {
             Ok(value) if value == expected => Verdict::Matched,
