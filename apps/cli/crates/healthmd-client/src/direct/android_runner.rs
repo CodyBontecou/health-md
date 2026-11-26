@@ -226,19 +226,38 @@ impl PrivateAndroidRunner {
         source: &[u8],
         deadline: Instant,
     ) -> Result<Value, ClientError> {
+        let request_mode = if mode == v2::FileWriteMode::MergeMarkdownPreservingPreamble {
+            let previous = std::str::from_utf8(existing.unwrap_or_default())
+                .map_err(|_| ClientError::UnexpectedMessage)?;
+            let incoming =
+                std::str::from_utf8(source).map_err(|_| ClientError::UnexpectedMessage)?;
+            for note in [previous, incoming] {
+                crate::markdown::validate_personal_note_destination(note)
+                    .map_err(|_| ClientError::UnexpectedMessage)?;
+            }
+            if !matches!(
+                healthmd_core::render::merge_scoped_daily_note_if_present(previous, incoming),
+                Ok(None)
+            ) {
+                return Err(ClientError::UnexpectedMessage);
+            }
+            json!("legacy_preserving_preamble")
+        } else {
+            json!(mode)
+        };
         timeout_at(deadline, async {
             let mut io = self.start(deadline).await?;
             write_frame(
                 &mut io.input,
                 json!({"version": 1, "generatedFileStage": {
-                    "mode": mode,
+                    "mode": request_mode,
                     "existingBytes": existing.map(<[u8]>::len),
                     "sourceBytes": source.len(),
                 }}),
             )
             .await?;
-            let appended = existing.filter(|_| mode == v2::FileWriteMode::Append);
-            for stream in appended.into_iter().chain(std::iter::once(source)) {
+            let prior = existing.filter(|_| mode != v2::FileWriteMode::Overwrite);
+            for stream in prior.into_iter().chain(std::iter::once(source)) {
                 for chunk in stream.chunks(65_536) {
                     write_frame(&mut io.input, json!({"chunk": STANDARD.encode(chunk)})).await?;
                 }

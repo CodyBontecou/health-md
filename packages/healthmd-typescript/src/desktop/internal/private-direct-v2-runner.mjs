@@ -133,10 +133,14 @@ async function run() {
         }
       }
       const digest = createHash('sha256');
+      const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+      const encoder = new TextEncoder();
       const stageBytes = await writeAndroidGeneratedFileStage(initial.generatedFileStage, {
         existing: chunks,
         source: chunks,
         async write(bytes) { digest.update(bytes); },
+        decodeUtf8: bytes => decoder.decode(bytes),
+        encodeUtf8: text => encoder.encode(text),
         async yieldToHost() {},
       });
       await writeFrame({ stageBytes, stageSha256: digest.digest('hex') });

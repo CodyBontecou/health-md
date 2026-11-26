@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { writeAndroidGeneratedFileStage } from '../dist/operations/android-generated-file-stage.js';
 
+const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+const encoder = new TextEncoder();
+
 function streams(current, incoming) {
   const writes = [];
   const opened = [];
@@ -11,6 +14,10 @@ function streams(current, incoming) {
     async *source() { opened.push('source'); yield* incoming; },
     async write(bytes) { writes.push(Buffer.from(bytes)); },
     async yieldToHost() {},
+    decodeUtf8(bytes) {
+      try { return decoder.decode(bytes); } catch { return undefined; }
+    },
+    encodeUtf8(text) { return encoder.encode(text); },
   };
 }
 
@@ -58,4 +65,32 @@ test('stops on native cancellation before writing the next chunk', async () => {
   await assert.rejects(writeAndroidGeneratedFileStage({ mode: 'append', existingBytes: 1, sourceBytes: 1 }, ports), /cancelled/);
   assert.deepEqual(ports.opened, ['existing']);
   assert.equal(Buffer.concat(ports.writes).toString(), 'a');
+});
+
+test('ordinary merge streams missing destinations and rejects malformed UTF-8 only when merging', async () => {
+  const binary = Uint8Array.of(0xff);
+  const missing = streams([], [binary]);
+  assert.equal(await writeAndroidGeneratedFileStage({ mode: 'merge_markdown', existingBytes: null, sourceBytes: 1 }, missing), 1);
+  assert.deepEqual(missing.writes, [Buffer.from(binary)]);
+  const existing = streams([Uint8Array.of(0x23)], [binary]);
+  await assert.rejects(writeAndroidGeneratedFileStage({ mode: 'merge_markdown', existingBytes: 1, sourceBytes: 1 }, existing),
+    /invalid_generated_stage_utf8/);
+  assert.deepEqual(existing.writes, []);
+});
+
+test('admits native Markdown byte bounds before opening input and checks rendered expansion', async () => {
+  const tooLarge = streams([], []);
+  await assert.rejects(writeAndroidGeneratedFileStage({
+    mode: 'merge_markdown', existingBytes: 0, sourceBytes: 64 * 1024 ** 2 + 1,
+  }, tooLarge), /generated_stage_merge_too_large/);
+  assert.deepEqual(tooLarge.opened, []);
+  const expanded = streams([], [Buffer.from('heading')]);
+  await assert.rejects(writeAndroidGeneratedFileStage({ mode: 'merge_markdown', existingBytes: 0, sourceBytes: 7 }, expanded),
+    /generated_stage_too_large/);
+  assert.deepEqual(expanded.writes, []);
+  const empty = streams([], [Buffer.from('heading')]);
+  assert.equal(await writeAndroidGeneratedFileStage({
+    mode: 'legacy_preserving_preamble', existingBytes: 0, sourceBytes: 7,
+  }, empty), 7);
+  assert.equal(Buffer.concat(empty.writes).toString(), 'heading');
 });

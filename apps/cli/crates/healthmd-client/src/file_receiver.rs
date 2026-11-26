@@ -2709,6 +2709,10 @@ mod tests {
         let pins = measure_test_pins(&node, &package).unwrap();
         let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
         let large = vec![0xbd; 65_537];
+        let prior = "---\r\nowner: private\r\nnotes: |\r\n  first: line\r\n---\r\n# Journal\r\n## Sleep\r\nold\r\n## Sleep\r\nduplicate\r\n## My notes\r\nkeep 🌺\r\n";
+        let incoming = "---\nsteps: 2\nlist: [\n  a,\n  b]\nnotes: >\n  updated\n---\n# Generated\n### Activity\nnew content here\n### Sleep\nfirst\n### Sleep\nlast section wins here\n### Nutrition\nfresh\n";
+        let split_utf8 = format!("#{}\u{1f33a}\n## Sleep\nnew\n", "x".repeat(65_534));
+        let fallback = Mode::MergeMarkdownPreservingPreamble;
         for (mode, existing, source) in [
             (Mode::Append, None, &b"fresh"[..]),
             (Mode::Append, Some(&b""[..]), &b"fresh"[..]),
@@ -2720,6 +2724,25 @@ mod tests {
                 &b"\xff\0"[..],
             ),
             (Mode::Overwrite, None, &b""[..]),
+            (Mode::MergeMarkdown, None, &b"\xff\0"[..]),
+            (
+                Mode::MergeMarkdown,
+                Some(prior.as_bytes()),
+                incoming.as_bytes(),
+            ),
+            (
+                Mode::MergeMarkdown,
+                Some(&b"\xc2\x85## Sleep\r\nold"[..]),
+                split_utf8.as_bytes(),
+            ),
+            (fallback, None, &b"# New\n## Sleep\nno extra newline"[..]),
+            (fallback, Some(&b""[..]), &b"# New\n## Sleep\nnew"[..]),
+            (fallback, Some(prior.as_bytes()), incoming.as_bytes()),
+            (
+                fallback,
+                Some(&b"# Personal title\nRetain this larger preamble\n## Sleep\nold"[..]),
+                &b"## Sleep\nx"[..],
+            ),
         ] {
             let root = tempfile::tempdir().unwrap();
             let vault = root.path().join("vault");
@@ -2755,6 +2778,36 @@ mod tests {
             } else {
                 assert!(!target.exists());
             }
+        }
+        for source in [
+            &b"---\nschema: healthmd.health_data\n---\n"[..],
+            &b"---\nhealthmd_injection_kind: invalid\n---\n"[..],
+        ] {
+            let root = tempfile::tempdir().unwrap();
+            let input = root.path().join("synthetic.md");
+            fs::write(&input, source).unwrap();
+            assert!(
+                GeneratedDestination::open(root.path())
+                    .unwrap()
+                    .prepare_android_stage(
+                        "daily.md",
+                        &input,
+                        &root.path().join("native.stage"),
+                        fallback
+                    )
+                    .is_err()
+            );
+            assert!(matches!(
+                runner
+                    .replay_synthetic_generated_file_stage(
+                        fallback,
+                        None,
+                        source,
+                        Instant::now() + std::time::Duration::from_secs(15),
+                    )
+                    .await,
+                Err(ClientError::UnexpectedMessage)
+            ));
         }
     }
 
