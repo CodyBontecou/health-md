@@ -49,6 +49,10 @@ mod private_v1_transfer;
 #[path = "direct_v1_job_admission_tests.rs"]
 mod private_v1_job_admission;
 
+#[cfg(any(unix, all(windows, target_arch = "x86_64")))]
+#[path = "direct_durable_export_open_tests.rs"]
+mod private_durable_export_open;
+
 #[cfg(unix)]
 #[path = "direct_installed_android_raw_tests.rs"]
 mod installed_android_raw;

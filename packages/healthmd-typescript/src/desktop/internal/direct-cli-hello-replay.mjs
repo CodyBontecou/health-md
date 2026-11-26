@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
+import { planDirectDurableExportOpen } from '../../operations/direct-durable-export-open.js';
 import { planDirectV1JobAdmission } from '../../operations/direct-v1-job-admission.js';
 import { planDirectV1TerminalControl } from '../../protocol/direct-v1-terminal-control.js';
 import { planDirectV1ExportControl } from '../../protocol/direct-v1-export-control.js';
@@ -476,4 +477,29 @@ export function replayDirectV1JobAdmission(frame) {
     throw Error('invalid native v1 job admission frame');
   }
   return planDirectV1JobAdmission(frame.input);
+}
+
+export function replayDirectDurableExportOpen(frame) {
+  if (!hasFields(frame, ['version', 'role', 'reads']) || frame.version !== 1 ||
+      frame.role !== 'direct_durable_export_open_compare' ||
+      !Array.isArray(frame.reads) || frame.reads.length === 0 || frame.reads.length > 32) {
+    throw Error('invalid native durable export open frame');
+  }
+  return { actions: frame.reads.map(input => {
+    if (!hasFields(input, ['phase', 'canCreate', 'read']) ||
+        !['probe', 'locked'].includes(input.phase) || typeof input.canCreate !== 'boolean') {
+      throw Error('invalid native durable export open input');
+    }
+    const { read } = input;
+    const body = value => typeof value === 'string' && value.length > 0 && Buffer.byteLength(value) <= 1024 * 1024;
+    const destination = value => value === null || typeof value === 'string' && Buffer.byteLength(value) <= 32_767;
+    const plain = hasFields(read, ['kind']) && ['missing', 'read_failed'].includes(read.kind);
+    const retained = hasFields(read, [
+      'kind', 'completed', 'savedRequest', 'requestedRequest', 'savedDestination', 'requestedDestination',
+    ]) && read.kind === 'retained' && typeof read.completed === 'boolean' &&
+      body(read.savedRequest) && body(read.requestedRequest) &&
+      destination(read.savedDestination) && destination(read.requestedDestination);
+    if (!plain && !retained) throw Error('invalid native durable export read facts');
+    return planDirectDurableExportOpen(input);
+  }) };
 }

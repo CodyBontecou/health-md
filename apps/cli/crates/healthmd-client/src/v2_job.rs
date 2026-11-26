@@ -18,6 +18,7 @@ use uuid::Uuid;
 
 use crate::{
     ClientError,
+    durable_export_open::{self, PinnedRequest, Retained},
     job::{JobExecutionGuard, JobState},
     limits::{
         MAXIMUM_JOB_BYTES, MAXIMUM_JOB_RECORD_BYTES, MAXIMUM_PARTITIONS_PER_JOB,
@@ -161,10 +162,7 @@ pub struct V2JobStore {
     layout: StorageLayout,
 }
 
-pub(crate) enum V2ExportAdmission {
-    Completed,
-    Execute(JobExecutionGuard, Box<V2JobRecord>),
-}
+pub(crate) type V2ExportAdmission = durable_export_open::Admission<V2JobRecord>;
 
 impl V2JobStore {
     /// Open the Android v2 durable job store.
@@ -250,40 +248,29 @@ impl V2JobStore {
         destination_root: Option<&str>,
         create_if_missing: bool,
     ) -> Result<V2ExportAdmission, ClientError> {
-        let verify = |record: &V2JobRecord| {
-            // Compare the exact durable request when the caller carries subsecond timestamps
-            // that the existing v2 wire and disk codec rounds down to whole seconds.
-            let same_request = record.request == *request
-                || canonical_json(&record.request).map_err(|_| ClientError::InvalidJob)?
-                    == canonical_json(request).map_err(|_| ClientError::InvalidJob)?;
-            if !same_request || record.destination_root.as_deref() != destination_root {
-                return Err(ClientError::InvalidTransfer(
-                    "durable Android export request or destination changed".into(),
-                ));
-            }
-            Ok(())
-        };
         let job_id = request.job_id;
-        match self.load(job_id) {
-            Ok(record) => {
-                verify(&record)?;
-                if record.state == JobState::Completed {
-                    return Ok(V2ExportAdmission::Completed);
-                }
-            }
-            Err(ClientError::JobNotFound) if create_if_missing => self.write_record(
-                &V2JobRecord::new(request.clone(), destination_root.map(str::to_owned)),
-                false,
-            )?,
-            Err(error) => return Err(error),
-        }
-        let execution = self.lock_execution(job_id)?;
-        let record = self.load(job_id)?;
-        verify(&record)?;
-        if record.state == JobState::Completed {
-            return Ok(V2ExportAdmission::Completed);
-        }
-        Ok(V2ExportAdmission::Execute(execution, Box::new(record)))
+        durable_export_open::open(
+            PinnedRequest {
+                request,
+                destination: destination_root,
+            },
+            |record: &V2JobRecord| Retained {
+                binding: PinnedRequest {
+                    request: &record.request,
+                    destination: record.destination_root.as_deref(),
+                },
+                state: record.state,
+            },
+            || self.load(job_id),
+            create_if_missing.then_some(|| {
+                self.write_record(
+                    &V2JobRecord::new(request.clone(), destination_root.map(str::to_owned)),
+                    false,
+                )
+            }),
+            || self.lock_execution(job_id),
+            "durable Android export request or destination changed",
+        )
     }
 
     fn lock_execution(&self, job_id: Uuid) -> Result<JobExecutionGuard, ClientError> {

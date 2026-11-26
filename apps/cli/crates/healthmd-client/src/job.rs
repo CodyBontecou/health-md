@@ -19,6 +19,7 @@ use uuid::Uuid;
 
 use crate::{
     ClientError,
+    durable_export_open::{self, PinnedRequest, Retained},
     limits::{
         MAXIMUM_DATES_PER_JOB, MAXIMUM_JOB_BYTES, MAXIMUM_JOB_RECORD_BYTES,
         MAXIMUM_PARTITIONS_PER_JOB, prepare_private_directory, read_bounded, reserve_new_job,
@@ -218,10 +219,7 @@ pub struct JobStore {
     layout: StorageLayout,
 }
 
-pub(crate) enum ExportAdmission {
-    Completed,
-    Execute(JobExecutionGuard, Box<JobRecord>),
-}
+pub(crate) type ExportAdmission = durable_export_open::Admission<JobRecord>;
 
 impl JobStore {
     /// Open the job store and create its private directory hierarchy.
@@ -333,41 +331,30 @@ impl JobStore {
         request: &ExportRequest,
         create_if_missing: bool,
     ) -> Result<ExportAdmission, ClientError> {
-        let verify = |record: &JobRecord| {
-            // The existing v1 wire and record codec serializes request dates to whole seconds.
-            let same_request = record.request == *request
-                || canonical_json(&record.request).map_err(|_| ClientError::InvalidJob)?
-                    == canonical_json(request).map_err(|_| ClientError::InvalidJob)?;
-            if !same_request {
-                let message = if request.response_mode == ResponseMode::WriteFiles {
-                    "durable file export request changed"
-                } else {
-                    "durable export request changed"
-                };
-                return Err(ClientError::InvalidTransfer(message.into()));
-            }
-            Ok(())
-        };
         let job_id = request.job_id.0;
-        match self.load(job_id) {
-            Ok(record) => {
-                verify(&record)?;
-                if record.state == JobState::Completed {
-                    return Ok(ExportAdmission::Completed);
-                }
-            }
-            Err(ClientError::JobNotFound) if create_if_missing => {
-                self.write_record(&JobRecord::new(request.clone()), false)?;
-            }
-            Err(error) => return Err(error),
-        }
-        let execution = self.lock_execution(job_id)?;
-        let record = self.load(job_id)?;
-        verify(&record)?;
-        if record.state == JobState::Completed {
-            return Ok(ExportAdmission::Completed);
-        }
-        Ok(ExportAdmission::Execute(execution, Box::new(record)))
+        let changed = if request.response_mode == ResponseMode::WriteFiles {
+            "durable file export request changed"
+        } else {
+            "durable export request changed"
+        };
+        durable_export_open::open(
+            PinnedRequest {
+                request,
+                destination: None,
+            },
+            |record: &JobRecord| Retained {
+                binding: PinnedRequest {
+                    request: &record.request,
+                    destination: None,
+                },
+                state: record.state,
+            },
+            || self.load(job_id),
+            create_if_missing
+                .then_some(|| self.write_record(&JobRecord::new(request.clone()), false)),
+            || self.lock_execution(job_id),
+            changed,
+        )
     }
 
     fn lock_execution(&self, job_id: Uuid) -> Result<JobExecutionGuard, ClientError> {

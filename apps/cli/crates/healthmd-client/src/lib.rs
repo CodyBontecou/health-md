@@ -4,6 +4,7 @@
 
 pub mod credentials;
 pub mod direct;
+mod durable_export_open;
 pub mod file_receiver;
 mod generated_path;
 pub mod handshake;
