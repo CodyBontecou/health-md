@@ -201,14 +201,10 @@ impl ExportComparison {
             && let Ok(runner) =
                 PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
         {
-            return client.with_native_android_scoped_note_comparison(runner, |matched| {
-                let outcome = if matched {
-                    "match"
-                } else {
-                    "unavailable or mismatch"
-                };
-                eprintln!("healthmd Direct scoped-note stage shadow: {outcome}");
-            });
+            return client.with_native_android_scoped_note_comparison(
+                runner,
+                crate::report_scoped_note_comparison,
+            );
         }
         client
     }

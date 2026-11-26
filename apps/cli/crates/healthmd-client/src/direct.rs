@@ -356,7 +356,7 @@ pub struct DirectClient<C = OsCredentialStore> {
     #[cfg(any(test, feature = "private-android-typescript"))]
     android_runner: Option<PrivateAndroidRunner>,
     #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
-    native_scoped_note_runner: Option<(PrivateAndroidRunner, fn(bool))>,
+    native_scoped_note_runner: Option<(std::sync::Arc<PrivateAndroidRunner>, fn(bool))>,
     #[cfg(any(test, feature = "private-android-typescript"))]
     legacy_recovery_runner: Option<PrivateAndroidRunner>,
     #[cfg(all(
@@ -543,10 +543,10 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
     #[must_use]
     pub fn with_native_android_scoped_note_comparison(
         mut self,
-        runner: PrivateAndroidRunner,
+        runner: impl Into<std::sync::Arc<PrivateAndroidRunner>>,
         report_match: fn(bool),
     ) -> Self {
-        self.native_scoped_note_runner = Some((runner, report_match));
+        self.native_scoped_note_runner = Some((runner.into(), report_match));
         self
     }
 
@@ -2730,7 +2730,8 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 && let Some(native_margin) = deadline.checked_sub(Duration::from_secs(2))
                 && now < native_margin
             {
-                let comparison_deadline = native_margin.min(now + Duration::from_secs(5));
+                // Include sealed runtime verification in the comparison budget.
+                let comparison_deadline = native_margin.min(now + Duration::from_secs(15));
                 let mut comparison = android_runner::NativeScopedNoteComparison {
                     runner,
                     deadline: comparison_deadline,

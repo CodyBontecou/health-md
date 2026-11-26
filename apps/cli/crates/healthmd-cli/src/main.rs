@@ -115,6 +115,29 @@ mod installed_direct_export_invocation_shadow;
     healthmd_installed_direct_resume_planner
 ))]
 mod installed_direct_resume_planner;
+
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    unix,
+    any(
+        all(
+            feature = "private-direct-export-invocation-shadow",
+            healthmd_installed_direct_export_invocation_shadow
+        ),
+        all(
+            feature = "private-direct-resume-planner",
+            healthmd_installed_direct_resume_planner
+        )
+    )
+))]
+fn report_scoped_note_comparison(matched: bool) {
+    let outcome = if matched {
+        "match"
+    } else {
+        "unavailable or mismatch"
+    };
+    eprintln!("healthmd Direct scoped-note stage shadow: {outcome}");
+}
 #[allow(unexpected_cfgs)]
 #[cfg(all(
     any(
@@ -3758,6 +3781,17 @@ async fn direct_resume(
             ))]
             let result = match installed_direct_resume_planner::for_v2(&record) {
                 Some(planner) => {
+                    let planner = std::sync::Arc::new(planner);
+                    let client = if record.state.resume_requires_source()
+                        && matches!(record.request.product, v2::ExportProduct::GeneratedFilesV1 { .. })
+                    {
+                        client.with_native_android_scoped_note_comparison(
+                            planner.clone(),
+                            report_scoped_note_comparison,
+                        )
+                    } else {
+                        client
+                    };
                     client
                         .resume_android_with_private_recovery(&planner, job_id, device, port, timeout)
                         .await
