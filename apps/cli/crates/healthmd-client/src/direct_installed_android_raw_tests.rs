@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use tokio::net::TcpSocket;
 
@@ -11,16 +11,64 @@ use crate::{
 #[tokio::test]
 #[ignore = "requires the exact signed synthetic Android sender and a sealed private runtime"]
 async fn installed_android_raw_sender_reopens_after_lost_partition_acknowledgment() {
-    check_installed_raw_acknowledgment_drop(SyntheticAckDrop::Partition).await;
+    check_installed_raw_acknowledgment_drop(SyntheticAckDrop::Partition, None).await;
 }
 
 #[tokio::test]
 #[ignore = "requires the exact signed synthetic Android sender and a sealed private runtime"]
 async fn installed_android_raw_sender_replays_lost_final_acknowledgment() {
-    check_installed_raw_acknowledgment_drop(SyntheticAckDrop::Final).await;
+    check_installed_raw_acknowledgment_drop(SyntheticAckDrop::Final, None).await;
 }
 
-async fn check_installed_raw_acknowledgment_drop(interruption: SyntheticAckDrop) {
+#[tokio::test]
+#[ignore = "requires the signed synthetic Android sender and two installed preview slots"]
+async fn installed_android_raw_sender_replays_lost_final_acknowledgment_after_preview_rollback() {
+    let configuration = std::env::var_os("HEALTHMD_INSTALLED_ANDROID_RAW_ROLLBACK")
+        .expect("explicit preview rollback configuration");
+    let rollback: PreviewRollback =
+        serde_json::from_slice(&fs::read(configuration).unwrap()).unwrap();
+    assert_ne!(
+        rollback.candidate.archive_sha256,
+        rollback.predecessor.archive_sha256
+    );
+    assert_ne!(
+        rollback.candidate.bundle_sha256,
+        rollback.predecessor.bundle_sha256
+    );
+    check_installed_raw_acknowledgment_drop(SyntheticAckDrop::Final, Some(rollback)).await;
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PreviewRollback {
+    prefix: PathBuf,
+    candidate: PreviewSlot,
+    predecessor: PreviewSlot,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PreviewSlot {
+    archive_sha256: String,
+    bundle: PathBuf,
+    bundle_sha256: String,
+}
+
+impl PreviewRollback {
+    fn runner(&self, slot: &PreviewSlot) -> PrivateAndroidRunner {
+        assert!(healthmd_protocol::transfer::is_sha256(&slot.archive_sha256));
+        assert_eq!(
+            fs::read_link(self.prefix.join("current")).unwrap(),
+            PathBuf::from("versions").join(&slot.archive_sha256),
+        );
+        PrivateAndroidRunner::from_installed_bundle(&slot.bundle, &slot.bundle_sha256).unwrap()
+    }
+}
+
+async fn check_installed_raw_acknowledgment_drop(
+    interruption: SyntheticAckDrop,
+    rollback: Option<PreviewRollback>,
+) {
     use std::os::unix::fs::MetadataExt as _;
 
     let root = std::path::PathBuf::from(
@@ -71,13 +119,24 @@ async fn check_installed_raw_acknowledgment_drop(interruption: SyntheticAckDrop)
 
     let (prepublication, mut prepublication_events) = tokio::sync::mpsc::channel(1);
     let (confirmed, mut confirmed_events) = tokio::sync::mpsc::channel(1);
-    let comparison_runner = || {
-        private_direct_test_runner()
+    let comparison_runner = |runner: PrivateAndroidRunner| {
+        runner
             .with_synthetic_raw_prepublication_comparison(prepublication.clone())
             .with_synthetic_raw_snapshot_comparison(confirmed.clone())
     };
     let client = if interruption == SyntheticAckDrop::Final {
-        client.with_private_android_runner(comparison_runner())
+        let runner = rollback
+            .as_ref()
+            .map_or_else(private_direct_test_runner, |rollback| {
+                let runner = rollback.runner(&rollback.candidate);
+                mark(
+                    &root,
+                    "preview-before",
+                    rollback.candidate.archive_sha256.clone(),
+                );
+                runner
+            });
+        client.with_private_android_runner(comparison_runner(runner))
     } else {
         client
     };
@@ -160,16 +219,31 @@ async fn check_installed_raw_acknowledgment_drop(interruption: SyntheticAckDrop)
     .await
     .expect("first installed process must exit before resuming");
 
+    let predecessor_runner = || {
+        rollback
+            .as_ref()
+            .map_or_else(private_direct_test_runner, |rollback| {
+                rollback.runner(&rollback.predecessor)
+            })
+    };
+    let recovery_runner = predecessor_runner();
     let client = test_client_with_credentials(&temporary, credentials)
-        .with_private_android_runner(comparison_runner());
+        .with_private_android_runner(comparison_runner(predecessor_runner()));
     assert_eq!(client.v2_job_record(job).unwrap(), paused);
     let listener = listen(port);
+    if let Some(rollback) = &rollback {
+        mark(
+            &root,
+            "preview-after",
+            rollback.predecessor.archive_sha256.clone(),
+        );
+    }
     mark(&root, "resume-ready", port.to_string());
     let outcome = SYNTHETIC_RESUME_LISTENER
         .scope(
             std::cell::RefCell::new(Some(listener)),
             client.resume_android_with_private_recovery(
-                &private_direct_test_runner(),
+                &recovery_runner,
                 job,
                 Some(source),
                 port,
