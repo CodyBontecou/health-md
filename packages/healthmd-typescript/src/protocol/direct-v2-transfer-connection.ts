@@ -2,6 +2,7 @@ import { losslessJson } from '../encoding/json.js';
 import { encodeUtf8 } from '../encoding/utf8.js';
 import { createDirectV2CompletionReceiver, type DirectV2CompletionPorts } from './direct-v2-completion-receiver.js';
 import { encodeDirectV2ExportRequest } from './direct-v2-export-request.js';
+import { admitDirectV2ExportAcceptance } from './direct-v2-export-acceptance.js';
 import { admitDirectV2FinalizationInventory, type DirectV2Finalize } from './direct-v2-finalization.js';
 import { fields, identifier, label } from './direct-v2-json-shape.js';
 import { createDirectV2PartitionReceiver, type DirectV2PartitionPorts, type DirectV2PartitionReceiver } from './direct-v2-partition-receiver.js';
@@ -14,6 +15,7 @@ export interface DirectV2AuthenticatedFrame {
   readonly finalizationInventory?: true;
   readonly manifestAdmission?: true;
   readonly sessionAdmission?: true;
+  readonly exportAcceptance?: true;
 }
 
 export interface DirectV2TransferConnectionPorts extends DirectV2PartitionPorts, DirectV2CompletionPorts {
@@ -24,6 +26,7 @@ export interface DirectV2TransferConnectionPorts extends DirectV2PartitionPorts,
   cancelAcknowledged(ownedControl: Uint8Array): Promise<void>;
   recordProgress(ownedProgress: Uint8Array): Promise<void>;
   acceptExport(ownedAcceptance: Uint8Array): Promise<void>;
+  readExportAcceptance?(ownedAcceptance: Uint8Array): Promise<unknown>;
   recordRejection(ownedRejection: Uint8Array): Promise<void>;
   admitSession(ownedSession: Uint8Array, checkAdmission?: true): Promise<true | void>;
   readGeneratedPathPage(offset: number): Promise<unknown>;
@@ -49,6 +52,7 @@ export async function receiveDirectV2TransferConnection(
   let finalized = awaitingPeerConfirmation;
   let cancellationSent = false;
   let accepted = false;
+  let previousAcceptance: { bytes: Uint8Array; nanos: number } | undefined;
   let generatedPaths: GeneratedFilePaths | undefined;
   let generatedPathPages = false;
   const maximumBytes = 2 * 1024 * 1024;
@@ -59,7 +63,8 @@ export async function receiveDirectV2TransferConnection(
     const request = await encodeDirectV2ExportRequest(requestBody, bytes => ports.sha256(bytes), yieldToHost);
     const parsedRequest = await losslessJson.parse(request.envelope, { maximumBytes, yieldToHost });
     const requestPayload = parsedRequest.ok ? fields(parsedRequest.value)?.get('payload') : undefined;
-    const admittedJobId = label(requestPayload && fields(requestPayload), 'job_id');
+    const admittedRequest = requestPayload && fields(requestPayload);
+    const admittedJobId = label(admittedRequest, 'job_id');
     if (!admittedJobId) throw new DirectV2TransferConnectionUnavailable();
     await ports.send(request.envelope);
     for (;;) {
@@ -87,6 +92,17 @@ export async function receiveDirectV2TransferConnection(
         await ports.send(encodeUtf8('{"payload":{},"protocol_version":2,"type":"pong"}')!);
       } else if (kind === 'export_accepted' && jobId === admittedJobId &&
           label(payload, 'request_fingerprint') === request.fingerprint) {
+        if (frame.exportAcceptance) {
+          const facts = await ports.readExportAcceptance?.(bytes);
+          const nanos = admitDirectV2ExportAcceptance(admittedRequest, payload, facts);
+          const previous = previousAcceptance;
+          if (nanos === undefined || (previous &&
+              (previous.nanos !== nanos || previous.bytes.length !== bytes.length ||
+              !bytes.every((byte, index) => byte === previous.bytes[index])))) {
+            throw new DirectV2TransferConnectionUnavailable();
+          }
+          previousAcceptance = { bytes, nanos };
+        }
         await ports.acceptExport(bytes);
         accepted = true;
       } else if (kind === 'export_rejected' && !finalized && (jobId === undefined || jobId === admittedJobId)) {

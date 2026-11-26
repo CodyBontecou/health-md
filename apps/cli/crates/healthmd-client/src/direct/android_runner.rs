@@ -139,6 +139,7 @@ tokio::task_local! {
     pub(super) static SYNTHETIC_CROSSED_CHUNK_APPEND: uuid::Uuid;
     pub(super) static SYNTHETIC_CROSSED_MANIFEST_FACTS: uuid::Uuid;
     pub(super) static SYNTHETIC_CROSSED_SESSION_FACTS: uuid::Uuid;
+    pub(super) static SYNTHETIC_CROSSED_EXPORT_ACCEPTANCE: uuid::Uuid;
 }
 
 impl PrivateAndroidRunner {
@@ -1276,6 +1277,7 @@ enum Method {
     Send,
     Append,
     AcceptExport,
+    ExportAcceptance,
     RecordRejection,
     RecordProgress,
     CancelAcknowledged,
@@ -1430,6 +1432,30 @@ impl RunnerTransfer<'_> {
                 };
                 Ok(json!({"ok": true, "facts": facts}))
             }
+            Method::ExportAcceptance => {
+                let Some(frame @ V2SecurePayload::Message(envelope)) = &self.inbound else {
+                    return Err(ClientError::UnexpectedMessage);
+                };
+                let v2::Message::ExportAccepted(accepted) = &envelope.message else {
+                    return Err(ClientError::UnexpectedMessage);
+                };
+                if self.expected_send.is_some() || frame_bytes(frame)?.1 != bytes {
+                    return Err(ClientError::UnexpectedMessage);
+                }
+                let facts = self.receiver.export_acceptance_facts(accepted);
+                #[cfg(test)]
+                let facts = if SYNTHETIC_CROSSED_EXPORT_ACCEPTANCE
+                    .try_with(|job| *job == accepted.job_id)
+                    .unwrap_or(false)
+                {
+                    let mut crossed = facts;
+                    crossed["destination"] = json!(uuid::Uuid::nil());
+                    crossed
+                } else {
+                    facts
+                };
+                Ok(json!({"ok": true, "facts": facts}))
+            }
             method => self.apply(method, &bytes, runner, request, deadline).await,
         }
     }
@@ -1454,6 +1480,10 @@ impl RunnerTransfer<'_> {
                 if matches!(&frame, V2SecurePayload::Message(envelope) if matches!(envelope.message, v2::Message::TransferSession(_)))
                 {
                     reply["sessionAdmission"] = json!(true);
+                }
+                if matches!(&frame, V2SecurePayload::Message(envelope) if matches!(envelope.message, v2::Message::ExportAccepted(_)))
+                {
+                    reply["exportAcceptance"] = json!(true);
                 }
                 if matches!(&frame, V2SecurePayload::Message(envelope) if matches!(envelope.message, v2::Message::Ping(_)))
                 {

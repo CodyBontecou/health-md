@@ -4034,9 +4034,10 @@ async fn synthetic_private_raw_cold_finalize_and_ack_replay_preserve_publication
 #[allow(clippy::too_many_lines)]
 async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_first_receipt: bool) {
     use super::android_runner::{
-        SYNTHETIC_CROSSED_CHUNK_APPEND, SYNTHETIC_CROSSED_FINALIZATION_RECEIPT,
-        SYNTHETIC_CROSSED_MANIFEST_FACTS, SYNTHETIC_CROSSED_PARTITION_COMMIT,
-        SYNTHETIC_CROSSED_PARTITION_OBSERVATION, SYNTHETIC_CROSSED_SESSION_FACTS,
+        SYNTHETIC_CROSSED_CHUNK_APPEND, SYNTHETIC_CROSSED_EXPORT_ACCEPTANCE,
+        SYNTHETIC_CROSSED_FINALIZATION_RECEIPT, SYNTHETIC_CROSSED_MANIFEST_FACTS,
+        SYNTHETIC_CROSSED_PARTITION_COMMIT, SYNTHETIC_CROSSED_PARTITION_OBSERVATION,
+        SYNTHETIC_CROSSED_SESSION_FACTS,
     };
     use healthmd_protocol::transfer::sha256_hex;
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -4128,12 +4129,14 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
     };
     #[derive(Clone, Copy, PartialEq, Eq)]
     enum Attempt {
+        CrossAcceptance,
         CrossManifest,
         CrossChunk,
         Transfer,
     }
     let attempts: &[Attempt] = if cross_first_receipt {
         &[
+            Attempt::CrossAcceptance,
             Attempt::CrossManifest,
             Attempt::CrossChunk,
             Attempt::Transfer,
@@ -4163,7 +4166,11 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
                 }
             });
         let initial = async {
-            if attempt == Attempt::CrossManifest {
+            if attempt == Attempt::CrossAcceptance {
+                SYNTHETIC_CROSSED_EXPORT_ACCEPTANCE
+                    .scope(job_id, initial)
+                    .await
+            } else if attempt == Attempt::CrossManifest {
                 SYNTHETIC_CROSSED_MANIFEST_FACTS
                     .scope(fixture.manifest.artifact_id, initial)
                     .await
@@ -4183,6 +4190,26 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
             let mut channel = android_raw_export_peer(stream, owner, &trust, request)
                 .await
                 .expect("synthetic Android source must connect");
+            if attempt == Attempt::CrossAcceptance {
+                channel
+                    .send_v2(&v2::Envelope::new(v2::Message::ExportAccepted(
+                        fixture.accepted.clone(),
+                    )))
+                    .await
+                    .unwrap();
+                // A bypass would leave the transfer active and answer this ping.
+                match channel
+                    .send_v2(&v2::Envelope::new(v2::Message::Ping(v2::Empty {})))
+                    .await
+                {
+                    Ok(()) => assert!(matches!(
+                        channel.receive_v2().await,
+                        Err(ClientError::Connection(_))
+                    )),
+                    Err(error) => assert!(matches!(error, ClientError::Connection(_))),
+                }
+                return;
+            }
             open_android_raw_session(&mut channel, &fixture.accepted, session, &fixture.manifest)
                 .await;
             if attempt != Attempt::Transfer {
@@ -4230,6 +4257,12 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
                 (0, 0)
             );
             assert!(paused.response_artifact.is_none());
+            if attempt == Attempt::CrossAcceptance {
+                assert!(paused.session_id.is_none());
+                assert!(!spool.try_exists().unwrap());
+                assert!(!artifact.try_exists().unwrap());
+                continue;
+            }
             let journal: PausedAndroidRawJournal =
                 serde_json::from_slice(&fs::read(spool.join("receiver-journal.json")).unwrap())
                     .unwrap();

@@ -166,8 +166,10 @@ async function run() {
             (reply.manifestAdmission !== true || reply.kind !== 'control')) throw Error('invalid manifest capability');
         if (reply.sessionAdmission !== undefined &&
             (reply.sessionAdmission !== true || reply.kind !== 'control')) throw Error('invalid session capability');
+        if (reply.exportAcceptance !== undefined &&
+            (reply.exportAcceptance !== true || reply.kind !== 'control')) throw Error('invalid acceptance capability');
         return { kind: reply.kind, bytes: decodeBytes(reply.bytes), finalizationInventory: reply.finalizationInventory,
-          manifestAdmission: reply.manifestAdmission, sessionAdmission: reply.sessionAdmission };
+          manifestAdmission: reply.manifestAdmission, sessionAdmission: reply.sessionAdmission, exportAcceptance: reply.exportAcceptance };
       },
       async cancellationRequested() {
         const { requested } = await call('cancellationRequested');
@@ -197,6 +199,7 @@ async function run() {
       async cancelAcknowledged(bytes) { await call('cancelAcknowledged', bytes); },
       async recordProgress(bytes) { await call('recordProgress', bytes); },
       async acceptExport(bytes) { await call('acceptExport', bytes); },
+      async readExportAcceptance(bytes) { return (await call('exportAcceptance', bytes)).facts; },
       async recordRejection(bytes) { await call('recordRejection', bytes); },
       async admitSession(bytes, checkAdmission) {
         if (checkAdmission) {

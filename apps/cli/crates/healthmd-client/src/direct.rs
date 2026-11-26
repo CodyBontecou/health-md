@@ -4229,6 +4229,15 @@ fn validate_source_peer(
     }
 }
 
+fn parse_android_acceptance_dates(
+    range: &v2::ResolvedRange,
+) -> (Option<NaiveDate>, Option<NaiveDate>) {
+    (
+        NaiveDate::parse_from_str(&range.start_date, "%Y-%m-%d").ok(),
+        NaiveDate::parse_from_str(&range.end_date, "%Y-%m-%d").ok(),
+    )
+}
+
 fn android_acceptance_matches(request: &v2::ExportRequest, accepted: &v2::ExportAccepted) -> bool {
     let dates_match = match &request.date_selection {
         v2::DateSelection::Exact {
@@ -4239,9 +4248,8 @@ fn android_acceptance_matches(request: &v2::ExportRequest, accepted: &v2::Export
                 && accepted.resolved_range.end_date == *end_date
         }
         v2::DateSelection::AllAvailable => {
-            let start = NaiveDate::parse_from_str(&accepted.resolved_range.start_date, "%Y-%m-%d");
-            let end = NaiveDate::parse_from_str(&accepted.resolved_range.end_date, "%Y-%m-%d");
-            matches!((start, end), (Ok(start), Ok(end)) if start <= end)
+            let (start, end) = parse_android_acceptance_dates(&accepted.resolved_range);
+            matches!((start, end), (Some(start), Some(end)) if start <= end)
         }
     };
     let product_metadata_matches = match &request.product {

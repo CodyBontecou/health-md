@@ -205,6 +205,24 @@ impl<'a> AndroidTransferReceiver<'a> {
     }
 
     #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(super) fn export_acceptance_facts(
+        &self,
+        accepted: &v2::ExportAccepted,
+    ) -> serde_json::Value {
+        use chrono::Datelike as _;
+
+        let range = &accepted.resolved_range;
+        let (start, end) = super::parse_android_acceptance_dates(range);
+        serde_json::json!({
+            "destination": self.destination,
+            "startDay": start.map(|date| date.num_days_from_ce()),
+            "endDay": end.map(|date| date.num_days_from_ce()),
+            "zoneKnown": range.time_zone_id.parse::<chrono_tz::Tz>().is_ok(),
+            "acceptedAtNanos": accepted.accepted_at.timestamp_subsec_nanos(),
+        })
+    }
+
+    #[cfg(any(test, feature = "private-android-typescript"))]
     pub(super) fn prepare_for_runner(
         &mut self,
         open: v2::TransferOpen,

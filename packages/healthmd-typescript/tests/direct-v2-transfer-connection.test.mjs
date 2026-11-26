@@ -69,6 +69,40 @@ test('dispatches confirmation only after native finalization and acknowledgement
   assert.deepEqual(calls, ['accept', 'admit', 'finalize', 'send', 'confirm']);
 });
 
+test('binds accepted exports before recording them and keeps repeated acceptance exact', async () => {
+  const payload = JSON.parse(accepted.bytes).payload;
+  const bound = (changes = {}) => ({
+    ...control('export_accepted', { ...payload, settings_snapshot_sha256: digest, ...changes }),
+    exportAcceptance: true,
+  });
+  const facts = {
+    destination: id, startDay: 739821, endDay: 739821, zoneKnown: true, acceptedAtNanos: 0,
+  };
+  const valid = given([bound(), bound(), session, finalize, confirmation], {
+    readExportAcceptance: async () => facts,
+  });
+  assert.equal(await valid.result, 'confirmed');
+  assert.deepEqual(valid.calls, ['accept', 'accept', 'admit', 'finalize', 'send', 'confirm']);
+  for (const [frame, observation] of [
+    [bound(), { ...facts, destination: '22222222-2222-4333-8444-555555555555' }],
+    [bound(), { ...facts, startDay: null }],
+    [bound(), { ...facts, endDay: facts.startDay - 1 }],
+    [bound(), { ...facts, zoneKnown: false }],
+    [bound({ provider_id: 'health_connect' }), facts],
+    [bound({ settings_snapshot_sha256: undefined }), facts],
+  ]) {
+    const refused = given([frame], { readExportAcceptance: async () => observation });
+    await assert.rejects(refused.result, DirectV2TransferConnectionUnavailable);
+    assert.deepEqual(refused.calls, []);
+  }
+  let reads = 0;
+  const crossedReplay = given([bound(), bound()], {
+    readExportAcceptance: async () => ({ ...facts, acceptedAtNanos: reads++ }),
+  });
+  await assert.rejects(crossedReplay.result, DirectV2TransferConnectionUnavailable);
+  assert.deepEqual(crossedReplay.calls, ['accept']);
+});
+
 test('replays finalization through native before sending a second acknowledgement', async () => {
   const { calls, result } = given([accepted, session, finalize, finalize, confirmation]);
   assert.equal(await result, 'confirmed');
