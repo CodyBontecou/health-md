@@ -197,10 +197,16 @@ async function run() {
       },
       async send(bytes) { await call('send', bytes); },
       async cancelAcknowledged(bytes) { await call('cancelAcknowledged', bytes); },
-      async recordProgress(bytes) { await call('recordProgress', bytes); },
+      async recordProgress(bytes) {
+        const reply = await call('recordProgress', bytes);
+        if (Object.hasOwn(reply, 'exportControl')) return { exportControl: reply.exportControl };
+      },
       async acceptExport(bytes) { await call('acceptExport', bytes); },
       async readExportAcceptance(bytes) { return (await call('exportAcceptance', bytes)).facts; },
-      async recordRejection(bytes) { await call('recordRejection', bytes); },
+      async recordRejection(bytes) {
+        const reply = await call('recordRejection', bytes);
+        if (Object.hasOwn(reply, 'exportControl')) return { exportControl: reply.exportControl };
+      },
       async admitSession(bytes, checkAdmission) {
         if (checkAdmission) {
           const { admitDirectV2LiveSession } = await import('./direct-v2-session-binding-replay.mjs');

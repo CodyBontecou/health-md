@@ -140,6 +140,7 @@ tokio::task_local! {
     pub(super) static SYNTHETIC_CROSSED_MANIFEST_FACTS: uuid::Uuid;
     pub(super) static SYNTHETIC_CROSSED_SESSION_FACTS: uuid::Uuid;
     pub(super) static SYNTHETIC_CROSSED_EXPORT_ACCEPTANCE: uuid::Uuid;
+    pub(super) static SYNTHETIC_CROSSED_EXPORT_PROGRESS: uuid::Uuid;
 }
 
 impl PrivateAndroidRunner {
@@ -1571,13 +1572,41 @@ impl RunnerTransfer<'_> {
                 )
                 .await;
         }
-        let (action, partition_observation) =
-            if matches!(method, Method::Prepare | Method::Append | Method::Commit) {
-                let (message, facts) = self.observe_partition(frame)?;
-                (AndroidTransferAction::Reply(message), Some(facts))
-            } else {
-                (self.receiver.apply(frame)?, None)
-            };
+        let mut export_control = None;
+        let (action, partition_observation) = if matches!(
+            method,
+            Method::Prepare | Method::Append | Method::Commit
+        ) {
+            let (message, facts) = self.observe_partition(frame)?;
+            (AndroidTransferAction::Reply(message), Some(facts))
+        } else {
+            let action = self.receiver.apply_observing_control(frame, |before, record| {
+                    let (state, partitions, bytes) = before;
+                    let mut facts = json!({
+                        "job": record.request.job_id,
+                        "before": [state, partitions.to_string(), bytes.to_string()],
+                        "after": [record.state, record.committed_partitions.to_string(), record.committed_bytes.to_string()],
+                    });
+                    if method == Method::RecordRejection {
+                        facts["failure"] = json!(record.failure.as_ref().map(|failure| json!({
+                            "job": failure.job_id,
+                            "code": failure.code,
+                            "phase": failure.phase,
+                            "retryable": failure.retryable,
+                            "sanitized": failure.details.is_empty() && failure.public_message == "Android rejected the direct export.",
+                        })));
+                    }
+                    #[cfg(test)]
+                    if method == Method::RecordProgress && SYNTHETIC_CROSSED_EXPORT_PROGRESS
+                        .try_with(|job| *job == record.request.job_id)
+                        .unwrap_or(false)
+                    {
+                        facts["after"][0] = json!("completed");
+                    }
+                    export_control = Some(facts);
+                })?;
+            (action, None)
+        };
         match action {
             AndroidTransferAction::Continue
                 if method == Method::AdmitSession
@@ -1585,10 +1614,16 @@ impl RunnerTransfer<'_> {
             {
                 Ok(json!({"ok":true,"generatedPathPages":true}))
             }
-            AndroidTransferAction::Continue => Ok(json!({"ok":true})),
+            AndroidTransferAction::Continue => Ok(match export_control {
+                Some(facts) => json!({"ok": true, "exportControl": facts}),
+                None => json!({"ok":true}),
+            }),
             AndroidTransferAction::Finished(result) => {
                 self.terminal = Some(result);
-                Ok(json!({"ok":true}))
+                Ok(match export_control {
+                    Some(facts) => json!({"ok": true, "exportControl": facts}),
+                    None => json!({"ok":true}),
+                })
             }
             AndroidTransferAction::Reply(message) => {
                 let reply = match &message {

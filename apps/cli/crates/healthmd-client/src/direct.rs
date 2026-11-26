@@ -4543,10 +4543,31 @@ fn record_android_acceptance(
     Ok(())
 }
 
+// State, durable partition count and displayed byte count.
+type AndroidControlFrontier = (JobState, u64, u64);
+
+fn android_control_frontier(record: &V2JobRecord) -> AndroidControlFrontier {
+    (
+        record.state,
+        record.committed_partitions,
+        record.committed_bytes,
+    )
+}
+
+#[cfg(test)]
 pub(crate) fn record_android_rejection(
     jobs: &V2JobStore,
     job_id: Uuid,
     value: &v2::ExportFailure,
+) -> Result<(), ClientError> {
+    record_android_rejection_observing(jobs, job_id, value, |_, _| {})
+}
+
+fn record_android_rejection_observing(
+    jobs: &V2JobStore,
+    job_id: Uuid,
+    value: &v2::ExportFailure,
+    observe: impl FnOnce(AndroidControlFrontier, &V2JobRecord),
 ) -> Result<(), ClientError> {
     if value.job_id.is_some_and(|rejected| rejected != job_id) {
         return Err(ClientError::UnexpectedMessage);
@@ -4566,6 +4587,7 @@ pub(crate) fn record_android_rejection(
     ) {
         return Err(ClientError::UnexpectedMessage);
     }
+    let before = android_control_frontier(&record);
     record.state = if value.code == v2::ErrorCode::Cancelled {
         JobState::Cancelled
     } else {
@@ -4582,6 +4604,7 @@ pub(crate) fn record_android_rejection(
         details: std::collections::BTreeMap::new(),
     });
     jobs.save(&record)?;
+    observe(before, &record);
     Ok(())
 }
 
@@ -4589,15 +4612,19 @@ fn record_android_progress(
     jobs: &V2JobStore,
     job_id: Uuid,
     value: &v2::ExportProgress,
+    observe: impl FnOnce(AndroidControlFrontier, &V2JobRecord),
 ) -> Result<(), ClientError> {
     if value.job_id != job_id || !valid_android_progress(value) {
         return Err(ClientError::UnexpectedMessage);
     }
     let mut record = jobs.load(job_id)?;
+    let before = android_control_frontier(&record);
     record.updated_at = Utc::now();
     record.message = Some("Android direct export is progressing.".into());
     record.committed_bytes = record.committed_bytes.max(value.committed_bytes);
-    jobs.save(&record)
+    jobs.save(&record)?;
+    observe(before, &record);
+    Ok(())
 }
 
 fn valid_android_progress(value: &v2::ExportProgress) -> bool {

@@ -278,6 +278,39 @@ test('polls again after a native idle read and cancels only after the bound ackn
   assert.deepEqual(calls, ['progress', 'cancel']);
 });
 
+test('checks native progress without advancing partition count and checks sanitized rejection', async () => {
+  const progress = control('export_progress', {
+    job_id: id, phase: 'transferring', total_units: 2, completed_units: 1, committed_bytes: 13, message: 'Synthetic.',
+  });
+  const before = ['transferring', '1', '10'];
+  const after = ['transferring', '1', '13'];
+  const native = (next = after) => async () => ({ exportControl: { job: id, before, after: next } });
+  const valid = given([progress], { recordProgress: native() });
+  assert.equal(await valid.result, 'disconnected');
+  for (const wrong of [['completed', '1', '13'], ['transferring', '2', '13'], ['transferring', '1', '10']]) {
+    await assert.rejects(given([progress], { recordProgress: native(wrong) }).result, DirectV2TransferConnectionUnavailable);
+  }
+
+  for (const code of ['cancelled', 'internal_failure']) {
+    const rejected = control('export_rejected', {
+      job_id: id, code, phase: 'transferring', retryable: true, public_message: 'Synthetic.', details: {},
+    });
+    const failure = { job: id, code, phase: 'transferring', retryable: true, sanitized: true };
+    const rejectedAfter = [code === 'cancelled' ? 'cancelled' : 'failed', '1', '10'];
+    const observation = { job: id, before, after: rejectedAfter, failure };
+    const call = (exportControl) => ({ recordRejection: async () => ({ exportControl }) });
+    assert.equal(await given([rejected], call(observation)).result, code === 'cancelled' ? 'cancelled' : 'rejected');
+    for (const wrong of [
+      { before: ['completed', '1', '10'] },
+      { after: [rejectedAfter[0], '1', '9'] },
+      { failure: { ...failure, sanitized: false } },
+      { failure: { ...failure, retryable: false } },
+    ]) {
+      await assert.rejects(given([rejected], call({ ...observation, ...wrong })).result, DirectV2TransferConnectionUnavailable);
+    }
+  }
+});
+
 test('rejects unsolicited, crossed and malformed progress or cancellation without a durable transition', async () => {
   for (const [frame, requested] of [
     [control('cancel_acknowledged', { job_id: id }), false],

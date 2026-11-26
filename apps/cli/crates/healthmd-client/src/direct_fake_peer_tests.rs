@@ -4035,9 +4035,9 @@ async fn synthetic_private_raw_cold_finalize_and_ack_replay_preserve_publication
 async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_first_receipt: bool) {
     use super::android_runner::{
         SYNTHETIC_CROSSED_CHUNK_APPEND, SYNTHETIC_CROSSED_EXPORT_ACCEPTANCE,
-        SYNTHETIC_CROSSED_FINALIZATION_RECEIPT, SYNTHETIC_CROSSED_MANIFEST_FACTS,
-        SYNTHETIC_CROSSED_PARTITION_COMMIT, SYNTHETIC_CROSSED_PARTITION_OBSERVATION,
-        SYNTHETIC_CROSSED_SESSION_FACTS,
+        SYNTHETIC_CROSSED_EXPORT_PROGRESS, SYNTHETIC_CROSSED_FINALIZATION_RECEIPT,
+        SYNTHETIC_CROSSED_MANIFEST_FACTS, SYNTHETIC_CROSSED_PARTITION_COMMIT,
+        SYNTHETIC_CROSSED_PARTITION_OBSERVATION, SYNTHETIC_CROSSED_SESSION_FACTS,
     };
     use healthmd_protocol::transfer::sha256_hex;
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -4130,6 +4130,7 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
     #[derive(Clone, Copy, PartialEq, Eq)]
     enum Attempt {
         CrossAcceptance,
+        CrossProgress,
         CrossManifest,
         CrossChunk,
         Transfer,
@@ -4137,6 +4138,7 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
     let attempts: &[Attempt] = if cross_first_receipt {
         &[
             Attempt::CrossAcceptance,
+            Attempt::CrossProgress,
             Attempt::CrossManifest,
             Attempt::CrossChunk,
             Attempt::Transfer,
@@ -4165,9 +4167,23 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
                         .await
                 }
             });
+        let progress = |committed_bytes| {
+            v2::Envelope::new(v2::Message::ExportProgress(v2::ExportProgress {
+                job_id,
+                phase: v2::ExportPhase::Transferring,
+                completed_units: 1,
+                total_units: 2,
+                committed_bytes,
+                message: "Synthetic transfer progress.".into(),
+            }))
+        };
         let initial = async {
             if attempt == Attempt::CrossAcceptance {
                 SYNTHETIC_CROSSED_EXPORT_ACCEPTANCE
+                    .scope(job_id, initial)
+                    .await
+            } else if attempt == Attempt::CrossProgress {
+                SYNTHETIC_CROSSED_EXPORT_PROGRESS
                     .scope(job_id, initial)
                     .await
             } else if attempt == Attempt::CrossManifest {
@@ -4190,13 +4206,13 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
             let mut channel = android_raw_export_peer(stream, owner, &trust, request)
                 .await
                 .expect("synthetic Android source must connect");
-            if attempt == Attempt::CrossAcceptance {
-                channel
-                    .send_v2(&v2::Envelope::new(v2::Message::ExportAccepted(
-                        fixture.accepted.clone(),
-                    )))
-                    .await
-                    .unwrap();
+            if matches!(attempt, Attempt::CrossAcceptance | Attempt::CrossProgress) {
+                let frame = if attempt == Attempt::CrossAcceptance {
+                    v2::Envelope::new(v2::Message::ExportAccepted(fixture.accepted.clone()))
+                } else {
+                    progress(0)
+                };
+                channel.send_v2(&frame).await.unwrap();
                 // A bypass would leave the transfer active and answer this ping.
                 match channel
                     .send_v2(&v2::Envelope::new(v2::Message::Ping(v2::Empty {})))
@@ -4240,6 +4256,27 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
                 } else {
                     send_android_raw_partition_chunks(&mut channel, session, partition, bytes)
                         .await;
+                    if cross_first_receipt {
+                        channel
+                            .send_v2(&progress(fixture.manifest.byte_count))
+                            .await
+                            .unwrap();
+                        channel.send_v2(&progress(0)).await.unwrap();
+                        channel
+                            .send_v2(&v2::Envelope::new(v2::Message::Ping(v2::Empty {})))
+                            .await
+                            .unwrap();
+                        assert!(matches!(
+                            channel.receive_v2().await.unwrap().message,
+                            v2::Message::Pong(_)
+                        ));
+                        let record = client.v2_job_record(job_id).unwrap();
+                        assert_eq!(
+                            (record.committed_partitions, record.committed_bytes),
+                            (1, fixture.manifest.byte_count)
+                        );
+                        assert_eq!(record.state, JobState::Transferring);
+                    }
                 }
             }
         };
@@ -4257,7 +4294,7 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
                 (0, 0)
             );
             assert!(paused.response_artifact.is_none());
-            if attempt == Attempt::CrossAcceptance {
+            if matches!(attempt, Attempt::CrossAcceptance | Attempt::CrossProgress) {
                 assert!(paused.session_id.is_none());
                 assert!(!spool.try_exists().unwrap());
                 assert!(!artifact.try_exists().unwrap());
@@ -4545,6 +4582,68 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
                 fs::symlink_metadata(&artifact).unwrap(),
             ));
         }
+    }
+    if cross_first_receipt {
+        let rejected_id = Uuid::new_v4();
+        let rejected_request = v2::ExportRequest {
+            job_id: rejected_id,
+            ..request.clone()
+        };
+        let client = test_client_with_credentials(&temporary, credentials)
+            .with_private_android_runner(private_direct_test_runner());
+        let (listener, stream, port) = bind_synthetic_android_listener().await;
+        let export = SYNTHETIC_RESUME_LISTENER.scope(
+            std::cell::RefCell::new(Some(listener)),
+            client.export_android(
+                rejected_request.clone(),
+                None,
+                Some(trust.installation_id.0),
+                port,
+                Duration::from_secs(15),
+            ),
+        );
+        let refusal = v2::ExportFailure {
+            job_id: Some(rejected_id),
+            code: v2::ErrorCode::InternalFailure,
+            phase: v2::ExportPhase::Reading,
+            retryable: true,
+            public_message: "Synthetic source refusal.".into(),
+            details: std::collections::BTreeMap::from([(
+                "synthetic".into(),
+                vec!["discard".into()],
+            )]),
+        };
+        let peer = async {
+            let mut channel = android_raw_export_peer(stream, owner, &trust, &rejected_request)
+                .await
+                .unwrap();
+            channel
+                .send_v2(&v2::Envelope::new(v2::Message::ExportRejected(
+                    refusal.clone(),
+                )))
+                .await
+                .unwrap();
+        };
+        let (result, ()) = tokio::time::timeout(Duration::from_secs(20), async {
+            tokio::join!(export, peer)
+        })
+        .await
+        .unwrap();
+        assert!(matches!(result, Err(ClientError::ExportRejected(rejection))
+            if rejection.code == refusal.code && rejection.phase == refusal.phase && rejection.retryable));
+        let record = client.v2_job_record(rejected_id).unwrap();
+        assert_eq!(record.state, JobState::Failed);
+        assert!(record.response_artifact.is_none());
+        let expected = v2::ExportFailure {
+            public_message: "Android rejected the direct export.".into(),
+            details: Default::default(),
+            ..refusal
+        };
+        assert_eq!(record.failure, Some(expected));
+        assert_eq!(
+            client.v2_job_record(job_id).unwrap().state,
+            JobState::Completed
+        );
     }
 }
 

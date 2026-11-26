@@ -4,7 +4,10 @@ use healthmd_protocol::v2;
 use tokio::time::{Instant, timeout};
 use uuid::Uuid;
 
-use super::{record_android_acceptance, record_android_progress, record_android_rejection};
+use super::{
+    AndroidControlFrontier, record_android_acceptance, record_android_progress,
+    record_android_rejection_observing,
+};
 use crate::{
     ClientError,
     job::JobState,
@@ -282,6 +285,14 @@ impl<'a> AndroidTransferReceiver<'a> {
         &mut self,
         payload: V2SecurePayload,
     ) -> Result<AndroidTransferAction, ClientError> {
+        self.apply_observing_control(payload, |_, _| {})
+    }
+
+    pub(super) fn apply_observing_control(
+        &mut self,
+        payload: V2SecurePayload,
+        observe: impl FnOnce(AndroidControlFrontier, &crate::v2_job::V2JobRecord),
+    ) -> Result<AndroidTransferAction, ClientError> {
         let envelope = match payload {
             V2SecurePayload::BinaryTransferFrame(frame) => {
                 return Ok(AndroidTransferAction::Reply(
@@ -306,11 +317,11 @@ impl<'a> AndroidTransferReceiver<'a> {
                 AndroidTransferAction::Continue
             }
             v2::Message::ExportProgress(value) => {
-                record_android_progress(self.jobs, job_id, &value)?;
+                record_android_progress(self.jobs, job_id, &value, observe)?;
                 AndroidTransferAction::Continue
             }
             v2::Message::ExportRejected(value) if !self.final_acknowledged => {
-                record_android_rejection(self.jobs, job_id, &value)?;
+                record_android_rejection_observing(self.jobs, job_id, &value, observe)?;
                 let error = if value.code == v2::ErrorCode::Cancelled {
                     ClientError::Cancelled
                 } else {

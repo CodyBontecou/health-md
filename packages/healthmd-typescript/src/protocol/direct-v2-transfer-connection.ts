@@ -3,6 +3,7 @@ import { encodeUtf8 } from '../encoding/utf8.js';
 import { createDirectV2CompletionReceiver, type DirectV2CompletionPorts } from './direct-v2-completion-receiver.js';
 import { encodeDirectV2ExportRequest } from './direct-v2-export-request.js';
 import { admitDirectV2ExportAcceptance } from './direct-v2-export-acceptance.js';
+import { matchesDirectV2ExportControl } from './direct-v2-export-control.js';
 import { admitDirectV2FinalizationInventory, type DirectV2Finalize } from './direct-v2-finalization.js';
 import { fields, identifier, label } from './direct-v2-json-shape.js';
 import { createDirectV2PartitionReceiver, type DirectV2PartitionPorts, type DirectV2PartitionReceiver } from './direct-v2-partition-receiver.js';
@@ -18,16 +19,18 @@ export interface DirectV2AuthenticatedFrame {
   readonly exportAcceptance?: true;
 }
 
+type ExportControlObservation = void | { readonly exportControl: unknown };
+
 export interface DirectV2TransferConnectionPorts extends DirectV2PartitionPorts, DirectV2CompletionPorts {
   /** Native may report idle when it can retry a read without losing bytes. Undefined is transport EOF. */
   receive(): Promise<DirectV2AuthenticatedFrame | { readonly kind: 'idle' } | undefined>;
   send(ownedControl: Uint8Array): Promise<void>;
   cancellationRequested(): Promise<boolean>;
   cancelAcknowledged(ownedControl: Uint8Array): Promise<void>;
-  recordProgress(ownedProgress: Uint8Array): Promise<void>;
+  recordProgress(ownedProgress: Uint8Array): Promise<ExportControlObservation>;
   acceptExport(ownedAcceptance: Uint8Array): Promise<void>;
   readExportAcceptance?(ownedAcceptance: Uint8Array): Promise<unknown>;
-  recordRejection(ownedRejection: Uint8Array): Promise<void>;
+  recordRejection(ownedRejection: Uint8Array): Promise<ExportControlObservation>;
   admitSession(ownedSession: Uint8Array, checkAdmission?: true): Promise<true | void>;
   readGeneratedPathPage(offset: number): Promise<unknown>;
   storeManifest(ownedManifest: Uint8Array, checkAdmission?: true): Promise<void>;
@@ -106,10 +109,16 @@ export async function receiveDirectV2TransferConnection(
         await ports.acceptExport(bytes);
         accepted = true;
       } else if (kind === 'export_rejected' && !finalized && (jobId === undefined || jobId === admittedJobId)) {
-        await ports.recordRejection(bytes);
+        const observed = await ports.recordRejection(bytes);
+        if (observed !== undefined && !matchesDirectV2ExportControl(kind, admittedJobId, payload, observed.exportControl)) {
+          throw new DirectV2TransferConnectionUnavailable();
+        }
         return label(payload, 'code') === 'cancelled' ? 'cancelled' : 'rejected';
       } else if (kind === 'export_progress' && jobId === admittedJobId) {
-        await ports.recordProgress(bytes);
+        const observed = await ports.recordProgress(bytes);
+        if (observed !== undefined && !matchesDirectV2ExportControl(kind, admittedJobId, payload, observed.exportControl)) {
+          throw new DirectV2TransferConnectionUnavailable();
+        }
       } else if (kind === 'cancel_acknowledged' && cancellationSent && label(payload, 'job_id') === admittedJobId) {
         await ports.cancelAcknowledged(bytes);
         return 'cancelled';
