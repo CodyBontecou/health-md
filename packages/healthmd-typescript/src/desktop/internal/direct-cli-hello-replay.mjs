@@ -1,4 +1,7 @@
 import { createHash } from 'node:crypto';
+import { setImmediate as yieldToHost } from 'node:timers/promises';
+import { encodeDirectV1ExportRequest } from '../../protocol/direct-v1-export-request.js';
+import { decodePrivateBase64 } from './private-json-frames.mjs';
 import { exactScalars } from '../../encoding/numbers.js';
 import { negotiateDirectV1Transfer } from '../../protocol/direct-v1-transfer-negotiation.js';
 import { prepareDirectCliHello } from '../../protocol/direct-cli-hello.js';
@@ -48,4 +51,16 @@ export function replayDirectV1TransferNegotiation(frame) {
     throw Error('invalid native Direct transfer offer');
   }
   return { negotiated: negotiateDirectV1Transfer(frame.local, frame.peer) ?? null };
+}
+
+export async function replayDirectV1ExportRequestWire(frame) {
+  if (!hasFields(frame, ['version', 'role', 'body']) || frame.version !== 1 ||
+      frame.role !== 'direct_v1_export_request_wire_compare') {
+    throw Error('invalid native Direct export request');
+  }
+  const body = decodePrivateBase64(frame.body, 2 * 1024 * 1024);
+  const { envelope, fingerprint } = await encodeDirectV1ExportRequest(
+    body, async bytes => createHash('sha256').update(bytes).digest('hex'), yieldToHost,
+  );
+  return { fingerprint, wireBytes: envelope.length, wireSha256: createHash('sha256').update(envelope).digest('hex') };
 }

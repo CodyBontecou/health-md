@@ -1,6 +1,6 @@
 use super::*;
 use healthmd_protocol::{models as ios, transfer::request_fingerprint, wire::TransferCapabilities};
-use v3_query_shadow::{ControlShadow, TRANSFER_SHADOW, Verdict};
+use v3_query_shadow::{ControlShadow, EXPORT_WIRE_SHADOW, TRANSFER_SHADOW, Verdict};
 
 #[cfg(unix)]
 #[tokio::test]
@@ -30,6 +30,75 @@ async fn windows_native_v1_transfer_negotiation_preserves_fallback() {
 }
 
 async fn assert_transfer_shadow(runner: Option<v3_query_shadow::Runner>, available: bool) {
+    let verdicts = TRANSFER_SHADOW
+        .scope(
+            ControlShadow {
+                runner: runner.map(Arc::new),
+                verdicts: std::cell::RefCell::new(Vec::new()),
+            },
+            async {
+                exercise_transfer_exports().await;
+                TRANSFER_SHADOW.with(|shadow| shadow.verdicts.take())
+            },
+        )
+        .await;
+    let expected = if available {
+        Verdict::Matched
+    } else {
+        Verdict::Unavailable
+    };
+    assert_eq!(verdicts, [expected; 7]);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires an explicitly sealed private request wire bundle and synthetic peers"]
+async fn sealed_native_v1_export_request_wire_preserves_fallback() {
+    let bundle = std::path::PathBuf::from(env::var_os("HEALTHMD_WAKE_TEST_BUNDLE").unwrap());
+    let manifest = env::var("HEALTHMD_WAKE_TEST_BUNDLE_PIN").unwrap();
+    let runner = PrivateAndroidRunner::from_installed_bundle(&bundle, &manifest).unwrap();
+    assert_request_wire_shadow(Some(runner), true).await;
+    let crossed = PrivateAndroidRunner::from_installed_bundle(&bundle, &"0".repeat(64));
+    assert!(matches!(crossed, Err(ClientError::UnexpectedMessage)));
+    assert_request_wire_shadow(crossed.ok(), false).await;
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[tokio::test]
+#[ignore = "requires the protected native Windows slot and synthetic peers"]
+async fn windows_native_v1_export_request_wire_preserves_fallback() {
+    let slot =
+        std::path::PathBuf::from(env::var_os("HEALTHMD_TEST_WINDOWS_GENERATED_SLOT").unwrap());
+    let archive = env::var("HEALTHMD_TEST_WINDOWS_GENERATED_ARCHIVE").unwrap();
+    let manifest = env::var("HEALTHMD_TEST_WINDOWS_GENERATED_MANIFEST").unwrap();
+    for (pin, available) in [(manifest, true), ("0".repeat(64), false)] {
+        let runner = PrivateExportResultRunner::from_installed_slot(&slot, &archive, &pin).unwrap();
+        assert_request_wire_shadow(Some(runner), available).await;
+    }
+}
+
+async fn assert_request_wire_shadow(runner: Option<v3_query_shadow::Runner>, available: bool) {
+    let verdicts = EXPORT_WIRE_SHADOW
+        .scope(
+            ControlShadow {
+                runner: runner.map(Arc::new),
+                verdicts: std::cell::RefCell::new(Vec::new()),
+            },
+            async {
+                exercise_transfer_exports().await;
+                EXPORT_WIRE_SHADOW.with(|shadow| shadow.verdicts.take())
+            },
+        )
+        .await;
+    let expected = if available {
+        Verdict::Matched
+    } else {
+        Verdict::Unavailable
+    };
+    assert_eq!(verdicts, [expected; 5]);
+}
+
+async fn exercise_transfer_exports() {
     const MIB: i64 = 1024 * 1024;
     let low = TransferCapabilities {
         maximum_partition_bytes: 40 * MIB,
@@ -52,49 +121,32 @@ async fn assert_transfer_shadow(runner: Option<v3_query_shadow::Runner>, availab
         maximum_partition_bytes: 66 * MIB,
         ..Default::default()
     };
-    let verdicts = TRANSFER_SHADOW
-        .scope(
-            ControlShadow {
-                runner: runner.map(Arc::new),
-                verdicts: std::cell::RefCell::new(Vec::new()),
-            },
-            async {
-                let temporary = TempDir::new().unwrap();
-                let client = test_client(&temporary);
-                let trust = pair_fake_ios(&client).await;
-                let destination = temporary.path().join("vault");
-                fs::create_dir(&destination).unwrap();
-                for (file_mode, offer, offered_target, persists) in [
-                    (false, low.clone(), Some(40 * MIB), true),
-                    (false, low, Some(41 * MIB), false),
-                    (false, wrong_frame, None, false),
-                    (true, high.clone(), Some(56 * MIB), true),
-                    (true, high, Some(55 * MIB), false),
-                    (true, disjoint, None, false),
-                ] {
-                    check_session(
-                        &client,
-                        &trust,
-                        &destination,
-                        file_mode,
-                        offer,
-                        offered_target,
-                        persists,
-                    )
-                    .await;
-                }
-                assert_eq!(fs::read_dir(destination).unwrap().count(), 0);
-                check_ios_scoped_note_export(None).await;
-                TRANSFER_SHADOW.with(|shadow| shadow.verdicts.take())
-            },
+    let temporary = TempDir::new().unwrap();
+    let client = test_client(&temporary);
+    let trust = pair_fake_ios(&client).await;
+    let destination = temporary.path().join("vault");
+    fs::create_dir(&destination).unwrap();
+    for (file_mode, offer, offered_target, persists) in [
+        (false, low.clone(), Some(40 * MIB), true),
+        (false, low, Some(41 * MIB), false),
+        (false, wrong_frame, None, false),
+        (true, high.clone(), Some(56 * MIB), true),
+        (true, high, Some(55 * MIB), false),
+        (true, disjoint, None, false),
+    ] {
+        check_session(
+            &client,
+            &trust,
+            &destination,
+            file_mode,
+            offer,
+            offered_target,
+            persists,
         )
         .await;
-    let expected = if available {
-        Verdict::Matched
-    } else {
-        Verdict::Unavailable
-    };
-    assert_eq!(verdicts, [expected; 7]);
+    }
+    assert_eq!(fs::read_dir(destination).unwrap().count(), 0);
+    check_ios_scoped_note_export(None).await;
 }
 
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
@@ -117,14 +169,25 @@ async fn check_session(
             start: DATE.into(),
             end: DATE.into(),
         }),
-        settings_policy: SettingsPolicy::RequestedDatesOnly,
-        profile_reference: None,
+        settings_policy: if file_mode {
+            SettingsPolicy::Profile
+        } else {
+            SettingsPolicy::RequestedDatesOnly
+        },
+        profile_reference: file_mode.then(|| ios::ProfileReference {
+            profile_id: "22222222-2222-4222-8222-222222222222".into(),
+            name: persists.then(|| "Synthetic β/weekly".into()),
+        }),
         response_mode: if file_mode {
             ResponseMode::WriteFiles
         } else {
             ResponseMode::RawJson
         },
-        raw_profile: (!file_mode).then_some(RawProfile::CanonicalSourceRecordsV1),
+        raw_profile: (!file_mode).then_some(if persists {
+            RawProfile::CanonicalSourceRecordsV1
+        } else {
+            RawProfile::HealthDataProjection
+        }),
         canonical_selection: None,
         destination: file_mode.then(|| ios::ExportDestination {
             root_path: destination.to_str().unwrap().into(),
@@ -158,14 +221,19 @@ async fn check_session(
             .await
             .unwrap();
         let cli = receive_cli_hello(&mut channel).await;
-        let received = receive_message(&mut channel, timeout).await;
+        let received = tokio::time::timeout(timeout, channel.receive_plaintext_for_test())
+            .await
+            .unwrap();
         let Some(partition_target_bytes) = offered_target else {
             assert!(matches!(received, Err(ClientError::Connection(_))));
             return;
         };
         assert_eq!(
             received.unwrap(),
-            DirectMessage::ExportRequest(Unlabeled::from(request.clone()))
+            healthmd_protocol::encoding::canonical_json(&DirectMessage::ExportRequest(
+                Unlabeled::from(request.clone())
+            ),)
+            .unwrap()
         );
         let peer_binding = PeerBinding {
             source_installation_id: trust.installation_id,

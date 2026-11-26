@@ -39,6 +39,8 @@ use crate::{
 pub(crate) mod android_transfer;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 mod v3_query_shadow;
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+pub(crate) use v3_query_shadow::observe_export_request;
 
 use android_transfer::{
     AndroidTransferAction, AndroidTransferReceiver, poll_android_transfer_payload,

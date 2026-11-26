@@ -6,8 +6,10 @@ use std::{
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use healthmd_protocol::{
+    MAXIMUM_PACKET_BYTES,
     encoding::{SwiftUuid, canonical_json},
-    transfer::{TransferNegotiation, sha256_hex},
+    models::ExportRequest,
+    transfer::{TransferNegotiation, request_fingerprint, sha256_hex},
     wire::{
         DirectMessage, DirectQueryFailure, DirectQueryRequest, DirectQueryResponse,
         PeerCapabilities, PeerPlatform, TransferCapabilities, Unlabeled,
@@ -49,6 +51,7 @@ tokio::task_local! {
     pub(super) static REQUEST_SHADOW: Shadow;
     pub(super) static HELLO_SHADOW: ControlShadow;
     pub(super) static TRANSFER_SHADOW: ControlShadow;
+    pub(super) static EXPORT_WIRE_SHADOW: ControlShadow;
 }
 
 pub(super) async fn compare_hello(
@@ -146,6 +149,30 @@ fn transfer_offer(offer: &TransferCapabilities) -> Value {
         "maximumPartitionBytes":offer.maximum_partition_bytes.to_string(),
         "maximumInFlightChunks":offer.maximum_in_flight_chunks,
     })
+}
+
+pub(crate) async fn observe_export_request(request: &ExportRequest, plaintext: &[u8]) {
+    let Ok(runner) = EXPORT_WIRE_SHADOW.try_with(|shadow| shadow.runner.clone()) else {
+        return;
+    };
+    let verdict = if let Some((frame, expected)) = export_request_frames(request, plaintext) {
+        replay_with(runner, vec![frame], expected).await
+    } else {
+        Verdict::Unavailable
+    };
+    EXPORT_WIRE_SHADOW.with(|shadow| shadow.verdicts.borrow_mut().push(verdict));
+}
+
+fn export_request_frames(request: &ExportRequest, plaintext: &[u8]) -> Option<(Value, Value)> {
+    if plaintext.len() > MAXIMUM_PACKET_BYTES {
+        return None;
+    }
+    let body = canonical_json(request).ok()?;
+    let fingerprint = request_fingerprint(request).ok()?;
+    Some((
+        json!({"version":1, "role":"direct_v1_export_request_wire_compare", "body":STANDARD.encode(body)}),
+        json!({"fingerprint":fingerprint.sha256, "wireBytes":plaintext.len(), "wireSha256":sha256_hex(plaintext)}),
+    ))
 }
 
 pub(super) fn input(request: &DirectQueryRequest, peer: &PeerCapabilities) -> Option<Value> {

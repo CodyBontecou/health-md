@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { replayDirectV1TransferNegotiation } from '../dist/desktop/internal/direct-cli-hello-replay.mjs';
+import { replayDirectV1ExportRequestWire, replayDirectV1TransferNegotiation } from '../dist/desktop/internal/direct-cli-hello-replay.mjs';
 
 const fixturePath = process.env.HEALTHMD_TEST_DIRECT_V3_SWIFT_FIXTURE ??
   new URL('../../../packages/contracts/direct-protocol/v3/fixtures/swift-reference.json', import.meta.url);
@@ -178,5 +178,39 @@ test('protected transfer negotiation returns exact decimal text, refuses malform
       { protocolVersions: Array(33).fill(1) }, { binaryFrameVersions: [1, 2147483648] }, { maximumInFlightChunks: 1.5 },
       { destination: 'unrequested' },
     ].map(change => [{ ...frame, peer: { ...offer, ...change } }, close]),
+  ]) assert.deepEqual(replay(input, ...end), { code: 1, verdicts: [] });
+});
+
+const exportWireOracle = process.env.HEALTHMD_TEST_DIRECT_V1_EXPORT_WIRE_ORACLE;
+const exportWireRole = 'direct_v1_export_request_wire_compare';
+const wireFrame = body => ({ version: 1, role: exportWireRole, body });
+const wireDigest = (wire, fingerprint) => ({
+  fingerprint, wireBytes: wire.length, wireSha256: createHash('sha256').update(wire).digest('hex'),
+});
+
+test('the sealed v1 send role matches the exact native request matrix',
+  { skip: !exportWireOracle }, async () => {
+  const cases = JSON.parse(readFileSync(exportWireOracle));
+  assert.equal(cases.length, 32);
+  for (const { body, expected } of cases) {
+    const pending = replayDirectV1ExportRequestWire(wireFrame(body));
+    if (expected === null) await assert.rejects(pending);
+    else assert.deepEqual(await pending, wireDigest(Buffer.from(expected.wire, 'base64'), expected.fingerprint));
+  }
+});
+
+test('protected v1 send returns only exact wire digest and body fingerprint after EOF', () => {
+  const path = process.env.HEALTHMD_TEST_DIRECT_V1_SWIFT_FIXTURE ??
+    new URL('../../../packages/contracts/direct-protocol/v1/fixtures/swift-reference.json', import.meta.url);
+  const swift = JSON.parse(readFileSync(path));
+  const frame = wireFrame(swift.request_json_base64);
+  const expected = wireDigest(Buffer.from(swift.request_message_json_base64, 'base64'), swift.request_fingerprint);
+  const close = { close: true };
+  assert.deepEqual(replay(frame, close), { code: 0, verdicts: [expected] });
+  for (const [input, ...end] of [
+    [frame], [frame, close, {}], [{ ...frame, version: 2 }, close],
+    [{ ...frame, sha256: expected.fingerprint }, close], [wireFrame('%%%='), close],
+    [wireFrame(swift.request_message_json_base64), close],
+    [wireFrame(Buffer.from(' ' + Buffer.from(frame.body, 'base64').toString()).toString('base64')), close],
   ]) assert.deepEqual(replay(input, ...end), { code: 1, verdicts: [] });
 });

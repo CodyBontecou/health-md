@@ -2841,10 +2841,12 @@ async fn check_ios_scoped_note_export(
             .unwrap();
         let cli = receive_cli_hello(&mut channel).await;
         assert_eq!(cli.scoped_daily_note_versions, Some(vec![1]));
-        // The sealed transfer observer verifies the package before Rust sends this request.
+        // The sealed observers verify the package before Rust sends this request.
         let request_timeout = Duration::from_secs(5);
         #[cfg(any(unix, all(windows, target_arch = "x86_64")))]
-        let request_timeout = if v3_query_shadow::TRANSFER_SHADOW.try_with(|_| ()).is_ok() {
+        let request_timeout = if v3_query_shadow::TRANSFER_SHADOW.try_with(|_| ()).is_ok()
+            || v3_query_shadow::EXPORT_WIRE_SHADOW.try_with(|_| ()).is_ok()
+        {
             Duration::from_secs(35)
         } else {
             request_timeout

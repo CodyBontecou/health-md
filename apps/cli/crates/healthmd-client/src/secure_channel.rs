@@ -62,6 +62,10 @@ impl SecureChannel {
     /// Returns an error if JSON encoding, encryption, or TCP writing fails.
     pub async fn send(&mut self, message: &DirectMessage) -> Result<(), ClientError> {
         let plaintext = canonical_json(message).map_err(|_| ClientError::MalformedPacket)?;
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        if let DirectMessage::ExportRequest(Unlabeled { value }) = message {
+            crate::direct::observe_export_request(value, &plaintext).await;
+        }
         self.send_encrypted(&plaintext).await
     }
 
