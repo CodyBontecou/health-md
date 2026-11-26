@@ -157,7 +157,16 @@ async function run() {
       async recordProgress(bytes) { await call('recordProgress', bytes); },
       async acceptExport(bytes) { await call('acceptExport', bytes); },
       async recordRejection(bytes) { await call('recordRejection', bytes); },
-      async admitSession(bytes) { await call('admitSession', bytes); },
+      async admitSession(bytes) {
+        const { generatedPathPages } = await call('admitSession', bytes);
+        if (generatedPathPages !== undefined && generatedPathPages !== true) throw Error('invalid path capability');
+        return generatedPathPages;
+      },
+      async readGeneratedPathPage(offset) {
+        const cursor = Buffer.alloc(4);
+        cursor.writeUInt32BE(offset);
+        return (await call('generatedPathPage', cursor)).paths;
+      },
       async storeManifest(bytes) { await call('storeManifest', bytes); },
       async append(bytes) { await call('append', bytes); },
       async commit(bytes) { await call('commit', bytes); },

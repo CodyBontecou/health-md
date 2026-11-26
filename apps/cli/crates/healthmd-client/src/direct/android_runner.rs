@@ -1055,6 +1055,7 @@ enum Method {
     RecordProgress,
     CancelAcknowledged,
     AdmitSession,
+    GeneratedPathPage,
     StoreManifest,
     Prepare,
     Commit,
@@ -1118,6 +1119,22 @@ impl RunnerTransfer<'_> {
             })),
             Method::Receive => self.receive(channel, deadline).await,
             Method::Send => self.send(&bytes, channel).await,
+            Method::GeneratedPathPage => {
+                let pending_generated_manifest = matches!(
+                    &self.inbound,
+                    Some(V2SecurePayload::Message(envelope))
+                        if matches!(&envelope.message, v2::Message::ArtifactManifest(manifest)
+                            if manifest.job_id == request.job_id
+                                && manifest.kind == v2::ArtifactKind::GeneratedFile)
+                );
+                if self.expected_send.is_some() || !pending_generated_manifest {
+                    return Err(ClientError::UnexpectedMessage);
+                }
+                let offset =
+                    u32::from_be_bytes(bytes.try_into().map_err(|_| ClientError::MalformedPacket)?);
+                let paths = self.receiver.generated_path_page(offset as usize)?;
+                Ok(json!({"ok": true, "paths": paths}))
+            }
             method => self.apply(method, &bytes, runner, request, deadline).await,
         }
     }
@@ -1217,6 +1234,12 @@ impl RunnerTransfer<'_> {
                 .await;
         }
         match self.receiver.apply(frame)? {
+            AndroidTransferAction::Continue
+                if method == Method::AdmitSession
+                    && request.product.product_id() == v2::ProductId::GeneratedFilesV1 =>
+            {
+                Ok(json!({"ok":true,"generatedPathPages":true}))
+            }
             AndroidTransferAction::Continue => Ok(json!({"ok":true})),
             AndroidTransferAction::Finished(result) => {
                 self.terminal = Some(result);

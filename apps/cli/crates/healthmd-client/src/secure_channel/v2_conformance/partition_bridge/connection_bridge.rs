@@ -45,6 +45,7 @@ enum Journey {
     Confirm,
     Disconnect,
     Reconnect,
+    RetainedPathAlias,
     Cancel,
     CancelSplit,
     Reject,
@@ -265,6 +266,22 @@ async fn drive_connection(
                 .await
                 .unwrap();
             }
+            if journey == Journey::RetainedPathAlias {
+                let mut alias = manifest;
+                alias.artifact_id = Uuid::new_v4();
+                alias.relative_path = Some("DAILY.MD".into());
+                for message in [
+                    v2::Message::TransferSession(session),
+                    v2::Message::ArtifactManifest(alias),
+                ] {
+                    peer.send_v2(&v2::Envelope::new(message)).await.unwrap();
+                }
+                assert!(matches!(
+                    peer.receive_v2().await,
+                    Err(ClientError::Connection(_))
+                ));
+                return None;
+            }
             for message in [
                 v2::Message::TransferSession(session),
                 v2::Message::ArtifactManifest(manifest),
@@ -354,7 +371,8 @@ async fn drive_connection(
     });
     // Includes a fresh digest of the large standalone Node 24 executable.
     let export_timeout = Duration::from_secs(22);
-    let recovery = (journey == Journey::Reconnect).then(|| recovery_installation(node));
+    let recovery = matches!(journey, Journey::Reconnect | Journey::RetainedPathAlias)
+        .then(|| recovery_installation(node));
     let result = paired
         .export(
             layout,
@@ -371,7 +389,7 @@ async fn drive_connection(
         usize::from(journey != Journey::RefuseCapabilities)
     );
     match journey {
-        Journey::Disconnect | Journey::Stall => {
+        Journey::Disconnect | Journey::Stall | Journey::RetainedPathAlias => {
             assert!(matches!(result, Err(ClientError::ExportPaused(job)) if job == job_id))
         }
         Journey::RefuseCapabilities => assert!(matches!(
@@ -400,7 +418,8 @@ async fn drive_connection(
     assert_eq!(
         jobs.load(job_id).unwrap().state,
         match journey {
-            Journey::Disconnect => JobState::AwaitingPeerAcknowledgement,
+            Journey::Disconnect | Journey::RetainedPathAlias =>
+                JobState::AwaitingPeerAcknowledgement,
             Journey::Cancel | Journey::CancelSplit => JobState::Cancelled,
             Journey::Reject => JobState::Failed,
             Journey::Stall | Journey::RefuseCapabilities => JobState::Paused,
@@ -672,6 +691,26 @@ async fn synthetic_v2_generated_transfer_reconnect_does_not_append_twice() {
         jobs.load(job_id).unwrap().state,
         JobState::AwaitingPeerAcknowledgement
     );
+    let journal_path = layout
+        .v2_artifact_spools_dir()
+        .join(job_id.to_string())
+        .join("receiver-journal.json");
+    let retained = fs::read(&journal_path).unwrap();
+    assert!(
+        drive_connection(
+            &node,
+            &layout,
+            &jobs,
+            &fixture,
+            Journey::RetainedPathAlias,
+            &paired
+        )
+        .await
+        .is_none()
+    );
+    assert_eq!(fs::read(&journal_path).unwrap(), retained);
+    assert_eq!(fs::read(&note).unwrap(), b"old\nfresh");
+    assert_eq!(read_receipt(), initial_receipt);
     let replay =
         drive_connection(&node, &layout, &jobs, &fixture, Journey::Reconnect, &paired).await;
     assert!(

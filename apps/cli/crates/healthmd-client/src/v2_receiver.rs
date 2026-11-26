@@ -45,6 +45,8 @@ const LEGACY_JOURNAL_VERSION: u16 = 2;
 const JOURNAL_VERSION: u16 = 3;
 const MAXIMUM_NDJSON_LINE_BYTES: u64 = 64 * 1_024 * 1_024;
 pub(crate) const MAXIMUM_IN_MEMORY_JSON_BYTES: u64 = 64 * 1_024 * 1_024;
+#[cfg(any(test, feature = "private-android-typescript"))]
+const GENERATED_PATH_PAGE_SIZE: usize = 32;
 
 #[cfg(test)]
 tokio::task_local! {
@@ -313,6 +315,36 @@ pub struct V2ArtifactReceiver {
 }
 
 impl V2ArtifactReceiver {
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(crate) fn generated_path_page(
+        &self,
+        offset: usize,
+    ) -> Result<Vec<(Uuid, &str)>, ClientError> {
+        let journal = self
+            .journal
+            .as_ref()
+            .ok_or(ClientError::UnexpectedMessage)?;
+        if journal.request.product.product_id() != ProductId::GeneratedFilesV1
+            || offset % GENERATED_PATH_PAGE_SIZE != 0
+            || offset > journal.manifests.len()
+        {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        journal
+            .manifests
+            .values()
+            .skip(offset)
+            .take(GENERATED_PATH_PAGE_SIZE)
+            .map(|manifest| {
+                let path = manifest
+                    .relative_path
+                    .as_deref()
+                    .ok_or(ClientError::UnexpectedMessage)?;
+                Ok((manifest.artifact_id, path))
+            })
+            .collect()
+    }
+
     #[must_use]
     pub const fn new(layout: StorageLayout, jobs: V2JobStore) -> Self {
         Self {

@@ -58,6 +58,14 @@ pub(crate) struct AndroidTransferReceiver<'a> {
 }
 
 impl<'a> AndroidTransferReceiver<'a> {
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(super) fn generated_path_page(
+        &self,
+        offset: usize,
+    ) -> Result<Vec<(Uuid, &str)>, ClientError> {
+        self.receiver.generated_path_page(offset)
+    }
+
     pub(crate) fn new(
         layout: StorageLayout,
         jobs: &'a V2JobStore,

@@ -2,7 +2,7 @@ import { losslessJson } from '../encoding/json.js';
 import { encodeUtf8 } from '../encoding/utf8.js';
 import { createDirectV2CompletionReceiver, type DirectV2CompletionPorts } from './direct-v2-completion-receiver.js';
 import { encodeDirectV2ExportRequest } from './direct-v2-export-request.js';
-import { fields, label } from './direct-v2-json-shape.js';
+import { fields, identifier, label } from './direct-v2-json-shape.js';
 import { createDirectV2PartitionReceiver, type DirectV2PartitionPorts, type DirectV2PartitionReceiver } from './direct-v2-partition-receiver.js';
 import { canonicalizeDirectV2SourceTransferControl } from './direct-v2-transfer-source.js';
 import type { GeneratedFilePaths } from '../operations/internal/generated-file-path.js';
@@ -21,7 +21,8 @@ export interface DirectV2TransferConnectionPorts extends DirectV2PartitionPorts,
   recordProgress(ownedProgress: Uint8Array): Promise<void>;
   acceptExport(ownedAcceptance: Uint8Array): Promise<void>;
   recordRejection(ownedRejection: Uint8Array): Promise<void>;
-  admitSession(ownedSession: Uint8Array): Promise<void>;
+  admitSession(ownedSession: Uint8Array): Promise<true | void>;
+  readGeneratedPathPage(offset: number): Promise<unknown>;
   storeManifest(ownedManifest: Uint8Array): Promise<void>;
 }
 
@@ -43,6 +44,7 @@ export async function receiveDirectV2TransferConnection(
   let cancellationSent = false;
   let accepted = false;
   let generatedPaths: GeneratedFilePaths | undefined;
+  let generatedPathPages = false;
   const maximumBytes = 2 * 1024 * 1024;
   const yieldToHost = () => ports.yieldToHost();
   try {
@@ -89,12 +91,15 @@ export async function receiveDirectV2TransferConnection(
         return 'cancelled';
       } else if (kind === 'transfer_session' && accepted && !completion && jobId === admittedJobId) {
         completion = await createDirectV2CompletionReceiver(bytes, ports);
-        await ports.admitSession(bytes);
+        generatedPathPages = await ports.admitSession(bytes) === true;
       } else if (kind === 'artifact_manifest' && completion && !partition && !finalized) {
         if (label(payload, 'kind') === 'generated_file') {
           if (!generatedPaths) {
             const { GeneratedFilePaths } = await import('../operations/internal/generated-file-path.js');
             generatedPaths = new GeneratedFilePaths();
+            if (generatedPathPages) {
+              await loadRetainedGeneratedPaths(generatedPaths, ports);
+            }
           }
           const id = label(payload, 'artifact_id');
           const path = label(payload, 'relative_path');
@@ -140,5 +145,27 @@ export async function receiveDirectV2TransferConnection(
   } finally {
     partition?.close();
     completion?.close();
+  }
+}
+
+async function loadRetainedGeneratedPaths(paths: GeneratedFilePaths, ports: DirectV2TransferConnectionPorts): Promise<void> {
+  const pageSize = 32;
+  const limit = 4096;
+  const ids = new Set<string>();
+  for (let offset = 0; offset <= limit; offset += pageSize) {
+    const page = await ports.readGeneratedPathPage(offset);
+    if (!Array.isArray(page) || page.length > pageSize || offset + page.length > limit) {
+      throw new DirectV2TransferConnectionUnavailable();
+    }
+    for (const row of page) {
+      if (!Array.isArray(row) || row.length !== 2 ||
+          typeof row[0] !== 'string' || !identifier({ kind: 'string', value: row[0] }) ||
+          typeof row[1] !== 'string' || ids.has(row[0]) || !paths.admit(row[0], row[1])) {
+        throw new DirectV2TransferConnectionUnavailable();
+      }
+      ids.add(row[0]);
+    }
+    if (page.length < pageSize) return;
+    await ports.yieldToHost();
   }
 }

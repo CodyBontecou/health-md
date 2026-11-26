@@ -41,6 +41,7 @@ function given(frames, overrides = {}) {
     yieldToHost: async () => {},
     async receive() { return frames.shift(); },
     admitSession: operation('admit'),
+    async readGeneratedPathPage() { throw Error('unexpected retained path request'); },
     storeManifest: operation('manifest'),
     prepare: operation('prepare'),
     append: operation('append'),
@@ -89,6 +90,42 @@ test('generated declarations refuse unsafe paths, aliases and changed replays be
     const rejected = given([accepted, session, initial, denied]);
     await assert.rejects(rejected.result, DirectV2TransferConnectionUnavailable);
     assert.deepEqual(rejected.calls, ['accept', 'admit', 'manifest']);
+  }
+});
+
+test('reconnect checks a new declaration against all retained generated paths', async () => {
+  const makeId = value => `12345678-1234-4234-8234-${value.toString(16).padStart(12, '0')}`;
+  const original = [makeId(40), 'Café.md'];
+  const offsets = [];
+  const ports = {
+    async admitSession() { return true; },
+    async readGeneratedPathPage(offset) {
+      offsets.push(offset);
+      if (offset === 0) return Array.from({ length: 32 }, (_, i) => [makeId(i), `retained/${i}.md`]);
+      assert.equal(offset, 32);
+      return [original];
+    },
+  };
+  const manifest = (artifact_id, relative_path) => control('artifact_manifest', {
+    job_id: id, artifact_id, kind: 'generated_file', schema: { id: 'healthmd.generated-files', major: 1 },
+    media_type: 'text/markdown', byte_count: 1, sha256: 'a'.repeat(64), relative_path, write_mode: 'append',
+  });
+  const crossed = given([accepted, session, manifest(makeId(41), 'CAFE\u0301.MD')], ports);
+  await assert.rejects(crossed.result, DirectV2TransferConnectionUnavailable);
+  assert.deepEqual(crossed.calls, ['accept']);
+  assert.deepEqual(offsets.splice(0), [0, 32]);
+
+  const replay = given([accepted, session, manifest(...original), manifest(makeId(41), 'new.md')], ports);
+  assert.equal(await replay.result, 'disconnected');
+  assert.deepEqual(replay.calls, ['accept', 'manifest', 'manifest']);
+  assert.deepEqual(offsets.splice(0), [0, 32]);
+
+  for (const paths of [null, [original, original], [[makeId(41), '../bad.md']], Array(33).fill(original)]) {
+    const invalid = given([accepted, session, manifest(...original)], {
+      ...ports, async readGeneratedPathPage() { return paths; },
+    });
+    await assert.rejects(invalid.result, DirectV2TransferConnectionUnavailable);
+    assert.deepEqual(invalid.calls, ['accept']);
   }
 });
 
