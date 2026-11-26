@@ -27,6 +27,7 @@ enum RecoveryScenario {
     Native,
     OwnerEdit,
     PrivateTransfer,
+    PrivateOwnerEdit,
 }
 
 #[tokio::test]
@@ -50,6 +51,16 @@ async fn installed_android_generated_sender_recovers_through_live_typescript_rec
     .await;
 }
 
+#[tokio::test]
+#[ignore = "requires the pinned signed synthetic Android sender and sealed live TypeScript receiver"]
+async fn installed_android_generated_sender_preserves_owner_edit_through_live_typescript_receiver()
+{
+    Box::pin(check_installed_generated_recovery(
+        RecoveryScenario::PrivateOwnerEdit,
+    ))
+    .await;
+}
+
 #[allow(clippy::too_many_lines)]
 async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     let root =
@@ -60,7 +71,10 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     assert!(code.len() == 20 && code.bytes().all(|byte| byte.is_ascii_digit()));
     let expected = generated_files();
     let runner = private_direct_test_runner();
-    let drive_transfer = matches!(scenario, RecoveryScenario::PrivateTransfer);
+    let drive_transfer = matches!(
+        scenario,
+        RecoveryScenario::PrivateTransfer | RecoveryScenario::PrivateOwnerEdit
+    );
     let temporary = TempDir::new_in(&root).unwrap();
     let credentials = MemoryCredentials::default();
     let client = test_client_with_credentials(&temporary, credentials.clone());
@@ -185,10 +199,21 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     mark(&root, "paused", "378");
     drop(client);
     wait_for_marker(&root, "continue").await;
-    let mut reopened = test_client_with_credentials(&temporary, credentials.clone());
+    let reopen = |credentials| {
+        let client = test_client_with_credentials(&temporary, credentials);
+        if drive_transfer {
+            client.with_private_android_runner(private_direct_test_runner())
+        } else {
+            client
+        }
+    };
+    let mut reopened = reopen(credentials.clone());
     assert_eq!(fs::read(reopened.layout.identity_path()).unwrap(), identity);
     assert_eq!(reopened.v2_job_record(JOB).unwrap(), paused);
-    if matches!(scenario, RecoveryScenario::OwnerEdit) {
+    if matches!(
+        scenario,
+        RecoveryScenario::OwnerEdit | RecoveryScenario::PrivateOwnerEdit
+    ) {
         fs::write(&installed, OWNER_EDIT).unwrap();
         let edited_metadata = fs::symlink_metadata(&installed).unwrap();
         let conflict = project(
@@ -201,7 +226,15 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
         .await;
         assert_eq!(conflict, json!({"action": "destination_changed"}));
         assert_eq!(fs::read(&journal_path).unwrap(), journal_bytes);
-        let result = resume_generated(&reopened, &runner, &root, "conflict-ready", port).await;
+        let result = resume_generated(
+            &reopened,
+            &runner,
+            &root,
+            "conflict-ready",
+            port,
+            drive_transfer.then_some((0, 0)),
+        )
+        .await;
         assert!(matches!(
             result,
             Err(ClientError::InvalidTransfer(reason)) if reason == "generated destination changed before commit"
@@ -237,33 +270,20 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
         assert_unchanged_android_resume_artifact(&installed, OWNER_EDIT, &edited_metadata);
         fs::write(&installed, &installed_bytes).unwrap();
         metadata = fs::symlink_metadata(&installed).unwrap();
-        reopened = test_client_with_credentials(&temporary, credentials);
+        reopened = reopen(credentials);
         assert_eq!(fs::read(reopened.layout.identity_path()).unwrap(), identity);
         assert_eq!(reopened.v2_job_record(JOB).unwrap(), retry);
     }
-    if drive_transfer {
-        reopened = reopened.with_private_android_runner(private_direct_test_runner());
-    }
-    let outcome = SYNTHETIC_FINALIZATION_INVENTORY_READS
-        .scope(Cell::new(0), async {
-            SYNTHETIC_GENERATED_COMMIT_COUNTS
-                .scope(Cell::new((0, 0)), async {
-                    let outcome = resume_generated(&reopened, &runner, &root, "resume-ready", port)
-                        .await
-                        .unwrap();
-                    assert_eq!(
-                        SYNTHETIC_FINALIZATION_INVENTORY_READS.with(Cell::get),
-                        usize::from(drive_transfer)
-                    );
-                    assert_eq!(
-                        SYNTHETIC_GENERATED_COMMIT_COUNTS.with(Cell::get),
-                        if drive_transfer { (3, 1) } else { (0, 0) }
-                    );
-                    outcome
-                })
-                .await
-        })
-        .await;
+    let outcome = resume_generated(
+        &reopened,
+        &runner,
+        &root,
+        "resume-ready",
+        port,
+        drive_transfer.then_some((3, 1)),
+    )
+    .await
+    .unwrap();
     assert_eq!(
         reopened.v2_job_record(JOB).unwrap().state,
         JobState::Completed
@@ -311,20 +331,37 @@ async fn resume_generated(
     root: &Path,
     marker: &str,
     port: u16,
+    live_commits: Option<(usize, usize)>,
 ) -> Result<AndroidExportResult, ClientError> {
     let listener = listen(port);
     mark(root, marker, &port.to_string());
-    SYNTHETIC_RESUME_LISTENER
-        .scope(
-            std::cell::RefCell::new(Some(listener)),
-            client.resume_android_with_private_recovery(
-                runner,
-                JOB,
-                Some(SOURCE),
-                port,
-                Duration::from_secs(75),
-            ),
-        )
+    let resume = SYNTHETIC_RESUME_LISTENER.scope(
+        std::cell::RefCell::new(Some(listener)),
+        client.resume_android_with_private_recovery(
+            runner,
+            JOB,
+            Some(SOURCE),
+            port,
+            Duration::from_secs(75),
+        ),
+    );
+    SYNTHETIC_FINALIZATION_INVENTORY_READS
+        .scope(Cell::new(0), async {
+            SYNTHETIC_GENERATED_COMMIT_COUNTS
+                .scope(Cell::new((0, 0)), async {
+                    let result = resume.await;
+                    assert_eq!(
+                        SYNTHETIC_FINALIZATION_INVENTORY_READS.with(Cell::get),
+                        usize::from(live_commits.is_some())
+                    );
+                    assert_eq!(
+                        SYNTHETIC_GENERATED_COMMIT_COUNTS.with(Cell::get),
+                        live_commits.unwrap_or_default()
+                    );
+                    result
+                })
+                .await
+        })
         .await
 }
 
