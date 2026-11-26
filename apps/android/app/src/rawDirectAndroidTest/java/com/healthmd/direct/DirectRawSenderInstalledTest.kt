@@ -31,15 +31,27 @@ import org.junit.runner.RunWith
 class DirectRawSenderInstalledTest {
     @Test
     fun prepareAndSendUntilTheReceiverDropsTheConnection() = runBlocking {
-        exercise(resume = false)
+        exercise(Transfer.Interrupted)
     }
 
     @Test
     fun reopenWithoutRecaptureAndConfirmNativePublication() = runBlocking {
-        exercise(resume = true)
+        exercise(Transfer.Resume)
     }
 
-    private suspend fun exercise(resume: Boolean) {
+    @Test
+    fun pairForInitialRawExport() = runBlocking {
+        exercise(Transfer.PairOnly)
+    }
+
+    @Test
+    fun completeInitialRawExportAfterPairing() = runBlocking {
+        exercise(Transfer.Initial)
+    }
+
+    private enum class Transfer { Interrupted, Resume, PairOnly, Initial }
+
+    private suspend fun exercise(transfer: Transfer) {
         val arguments = InstrumentationRegistry.getArguments()
         assumeTrue("Requires the opted-in synthetic host listener", arguments.getString("healthmdRawSender") == "true")
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -56,17 +68,25 @@ class DirectRawSenderInstalledTest {
         val dependencies = EntryPointAccessors.fromApplication(context, DirectRawSenderTestDependencies::class.java)
         val trust = dependencies.trustStore()
         val journalPath = File(trust.rootDirectory(), "jobs/$JOB_ID/job.json")
+        val resume = transfer == Transfer.Resume
+        val needsPairing = transfer == Transfer.Interrupted || transfer == Transfer.PairOnly
         val before = if (resume) journalPath.readBytes() else null
         val identity = File(trust.rootDirectory(), "installation-id")
-        if (resume) {
-            require(trust.installationId() == SOURCE_ID && trust.load()?.port == port)
-            checkJournal(checkNotNull(before), format, completed = false)
-        } else {
+        if (needsPairing) {
             check(!journalPath.exists() && trust.load() == null)
             Files.write(identity.toPath(), SOURCE_ID.toByteArray(Charsets.US_ASCII), CREATE_NEW)
+        } else {
+            require(trust.installationId() == SOURCE_ID && trust.load()?.port == port)
+            if (before == null) {
+                check(!journalPath.exists())
+            } else {
+                checkJournal(before, format, completed = false)
+            }
         }
+        var captures = 0
         val repository = DirectRawSourceFixture.repository(onCapture = {
-            check(!resume) { "The retained source must reopen without a new capture." }
+            check(transfer == Transfer.Interrupted || transfer == Transfer.Initial)
+            captures++
         })
         val registry = RawHealthRepositoryRegistry.healthConnectOnly(repository)
         val coordinator = DirectCliCoordinator(
@@ -80,11 +100,18 @@ class DirectRawSenderInstalledTest {
         val originalZone = TimeZone.getDefault()
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         try {
-            if (!resume) {
+            if (needsPairing) {
                 val code = requireNotNull(arguments.getString("healthmdRawPairingCode"))
                 require(code.length == 20 && code.all { it in '0'..'9' })
                 withTimeout(30_000) { coordinator.pair("127.0.0.1", port, code) }
                 assertTrue(coordinator.state.value is DirectCliConnectionState.Completed)
+                if (transfer == Transfer.PairOnly) {
+                    check(!journalPath.exists() && captures == 0)
+                    return
+                }
+            }
+            val completes = transfer == Transfer.Resume || transfer == Transfer.Initial
+            if (!completes) {
                 withTimeoutOrNull(35_000) { coordinator.connectAndServe() }
             } else {
                 withTimeout(60_000) { coordinator.connectAndServe() }
@@ -93,7 +120,8 @@ class DirectRawSenderInstalledTest {
                     coordinator.state.value,
                 )
             }
-            val journal = checkJournal(journalPath.readBytes(), format, completed = resume)
+            if (transfer == Transfer.Initial) assertEquals(1, captures)
+            val journal = checkJournal(journalPath.readBytes(), format, completed = completes)
             if (before != null) {
                 val original = checkJournal(before, format, completed = false)
                 assertEquals(original.copy(accounted = true, completed = true), journal)
