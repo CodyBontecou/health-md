@@ -8,7 +8,7 @@ use healthmd_protocol::transfer::sha256_hex;
 use serde_json::Value;
 use tokio::net::TcpSocket;
 
-use super::*;
+use super::{installed_preview_rollback::PreviewRollback, *};
 use crate::{
     direct::android_runner::{
         SYNTHETIC_FINALIZATION_INVENTORY_READS, SYNTHETIC_GENERATED_COMMIT_COUNTS,
@@ -28,6 +28,7 @@ enum RecoveryScenario {
     OwnerEdit,
     PrivateTransfer,
     PrivateOwnerEdit,
+    PrivateRollback(PreviewRollback),
 }
 
 #[tokio::test]
@@ -61,6 +62,17 @@ async fn installed_android_generated_sender_preserves_owner_edit_through_live_ty
     .await;
 }
 
+#[tokio::test]
+#[ignore = "requires the pinned signed synthetic Android sender and two installed preview slots"]
+async fn installed_android_generated_sender_resumes_after_preview_rollback() {
+    Box::pin(check_installed_generated_recovery(
+        RecoveryScenario::PrivateRollback(PreviewRollback::read(
+            "HEALTHMD_INSTALLED_ANDROID_GENERATED_ROLLBACK",
+        )),
+    ))
+    .await;
+}
+
 #[allow(clippy::too_many_lines)]
 async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     let root =
@@ -70,10 +82,21 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     let code = std::env::var("HEALTHMD_INSTALLED_ANDROID_GENERATED_CODE").unwrap();
     assert!(code.len() == 20 && code.bytes().all(|byte| byte.is_ascii_digit()));
     let expected = generated_files();
-    let runner = private_direct_test_runner();
+    let rollback = match &scenario {
+        RecoveryScenario::PrivateRollback(rollback) => Some(rollback),
+        _ => None,
+    };
+    let candidate_runner = || {
+        rollback.map_or_else(private_direct_test_runner, |rollback| {
+            rollback.runner(&rollback.candidate)
+        })
+    };
+    let runner = candidate_runner();
     let drive_transfer = matches!(
         scenario,
-        RecoveryScenario::PrivateTransfer | RecoveryScenario::PrivateOwnerEdit
+        RecoveryScenario::PrivateTransfer
+            | RecoveryScenario::PrivateOwnerEdit
+            | RecoveryScenario::PrivateRollback(_)
     );
     let temporary = TempDir::new_in(&root).unwrap();
     let credentials = MemoryCredentials::default();
@@ -121,7 +144,7 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     assert_eq!(paired.device.platform, Some(PeerPlatform::Android));
 
     let client = if drive_transfer {
-        client.with_private_android_runner(private_direct_test_runner())
+        client.with_private_android_runner(candidate_runner())
     } else {
         client
     };
@@ -196,13 +219,26 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     assert_eq!(fs::read(&journal_path).unwrap(), journal_bytes);
     assert_unchanged_android_resume_artifact(&installed, &installed_bytes, &metadata);
 
+    if let Some(rollback) = rollback {
+        mark(&root, "preview-before", &rollback.candidate.archive_sha256);
+    }
+    drop(runner);
     mark(&root, "paused", "378");
     drop(client);
     wait_for_marker(&root, "continue").await;
+    let predecessor_runner = || {
+        rollback.map_or_else(private_direct_test_runner, |rollback| {
+            rollback.runner(&rollback.predecessor)
+        })
+    };
+    let runner = predecessor_runner();
+    if let Some(rollback) = rollback {
+        mark(&root, "preview-after", &rollback.predecessor.archive_sha256);
+    }
     let reopen = |credentials| {
         let client = test_client_with_credentials(&temporary, credentials);
         if drive_transfer {
-            client.with_private_android_runner(private_direct_test_runner())
+            client.with_private_android_runner(predecessor_runner())
         } else {
             client
         }

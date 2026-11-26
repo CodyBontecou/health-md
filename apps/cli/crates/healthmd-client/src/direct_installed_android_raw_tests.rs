@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use tokio::net::TcpSocket;
 
-use super::*;
+use super::{installed_preview_rollback::PreviewRollback, *};
 use crate::{
     direct::android_transfer::{SYNTHETIC_ACK_DROP, SyntheticAckDrop},
     v2_receiver::V2ArtifactReceiver,
@@ -23,8 +23,13 @@ async fn installed_android_raw_sender_replays_lost_final_acknowledgment() {
 #[tokio::test]
 #[ignore = "requires the signed synthetic Android sender and two installed preview slots"]
 async fn installed_android_raw_sender_replays_lost_final_acknowledgment_after_preview_rollback() {
-    check_installed_raw_acknowledgment_drop(SyntheticAckDrop::Final, Some(PreviewRollback::read()))
-        .await;
+    check_installed_raw_acknowledgment_drop(
+        SyntheticAckDrop::Final,
+        Some(PreviewRollback::read(
+            "HEALTHMD_INSTALLED_ANDROID_RAW_ROLLBACK",
+        )),
+    )
+    .await;
 }
 
 #[tokio::test]
@@ -33,51 +38,11 @@ async fn installed_android_raw_sender_reopens_after_lost_partition_acknowledgmen
  {
     check_installed_raw_acknowledgment_drop(
         SyntheticAckDrop::Partition,
-        Some(PreviewRollback::read()),
+        Some(PreviewRollback::read(
+            "HEALTHMD_INSTALLED_ANDROID_RAW_ROLLBACK",
+        )),
     )
     .await;
-}
-
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct PreviewRollback {
-    prefix: PathBuf,
-    candidate: PreviewSlot,
-    predecessor: PreviewSlot,
-}
-
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct PreviewSlot {
-    archive_sha256: String,
-    bundle: PathBuf,
-    bundle_sha256: String,
-}
-
-impl PreviewRollback {
-    fn read() -> Self {
-        let path = std::env::var_os("HEALTHMD_INSTALLED_ANDROID_RAW_ROLLBACK")
-            .expect("explicit preview rollback configuration");
-        let rollback: Self = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
-        assert_ne!(
-            rollback.candidate.archive_sha256,
-            rollback.predecessor.archive_sha256
-        );
-        assert_ne!(
-            rollback.candidate.bundle_sha256,
-            rollback.predecessor.bundle_sha256
-        );
-        rollback
-    }
-
-    fn runner(&self, slot: &PreviewSlot) -> PrivateAndroidRunner {
-        assert!(healthmd_protocol::transfer::is_sha256(&slot.archive_sha256));
-        assert_eq!(
-            fs::read_link(self.prefix.join("current")).unwrap(),
-            PathBuf::from("versions").join(&slot.archive_sha256),
-        );
-        PrivateAndroidRunner::from_installed_bundle(&slot.bundle, &slot.bundle_sha256).unwrap()
-    }
 }
 
 async fn check_installed_raw_acknowledgment_drop(

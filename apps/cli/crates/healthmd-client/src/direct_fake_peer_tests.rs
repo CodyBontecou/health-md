@@ -58,6 +58,10 @@ mod private_durable_export_open;
 mod private_v2_export_binding;
 
 #[cfg(unix)]
+#[path = "direct_installed_preview_rollback.rs"]
+mod installed_preview_rollback;
+
+#[cfg(unix)]
 #[path = "direct_installed_android_raw_tests.rs"]
 mod installed_android_raw;
 
