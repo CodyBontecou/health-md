@@ -1,6 +1,22 @@
 import { readPrivateJsonFrames } from './private-json-frames.mjs';
 import { replayExportResult } from './export-result-replay.mjs';
 
+const kotlinDirectFixture = new Map([
+  ['JSON', { byteCount: 19_984, sha256: 'c31e5c89c607a572310cde42e0a302a858da513e217306c225353a5b1192a830' }],
+  ['NDJSON', { byteCount: 20_077, sha256: 'c1a620646617af4bd2138064c257ebf07bc7cfc2a1f1eeb0f4e1b50bbd311a66' }],
+]);
+const kotlinDirectBinding = {
+  providerId: 'health_connect',
+  scope: 'SELECTED_RECORD_TYPES',
+  selectedMetricIds: ['steps', 'weight'],
+  includeExerciseRoutes: false,
+  timeZoneId: 'UTC',
+  startDate: '2026-07-01',
+  endDate: '2026-07-01',
+  snapshotStatus: 'PARTIAL',
+  logicalSha256: '3179e6a82aaed32a543e10c08e4f16144499a3bcdd3dc9e8276396a8a269ac47',
+};
+
 async function run() {
   if (process.argv.length !== 2 || process.permission === undefined) throw Error('native permission boundary required');
   const lines = readPrivateJsonFrames(process.stdin, 4 * Math.ceil(2 * 1024 * 1024 / 3) + 4096);
@@ -42,6 +58,18 @@ async function run() {
       case 'mcp_query_result_replay': {
         const { replayQueryResult } = await import('./query-result-replay.mjs');
         await send(await replayQueryResult(frame));
+        break;
+      }
+      case 'direct_kotlin_raw_snapshot_compare': {
+        const pin = kotlinDirectFixture.get(frame.format);
+        if (frame.version !== 1 || Object.keys(frame).length !== 3 || pin === undefined) {
+          throw Error('invalid synthetic raw snapshot request');
+        }
+        const { verifyRawSnapshot } = await import('./raw-snapshot-replay.mjs');
+        const rawSnapshot = await verifyRawSnapshot(
+          { ...pin, format: frame.format, binding: kotlinDirectBinding }, receive,
+        );
+        await send({ rawSnapshot });
         break;
       }
       case 'mcp_export_result_replay':

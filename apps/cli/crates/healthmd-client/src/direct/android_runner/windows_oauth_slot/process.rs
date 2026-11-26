@@ -5,7 +5,9 @@ use std::{
     process::Stdio,
 };
 
-use serde_json::json;
+use base64::{Engine as _, engine::general_purpose::STANDARD};
+use healthmd_protocol::{transfer::sha256_hex, v2::RawSnapshotFormat};
+use serde_json::{Value, json};
 use tokio::{
     io::BufReader,
     process::{Child, ChildStdin, ChildStdout, Command},
@@ -166,6 +168,68 @@ impl PrivateExportResultRunner {
         exchange_timeout: std::time::Duration,
         cancellation: &CancellationToken,
     ) -> Result<serde_json::Value, ClientError> {
+        self.exchange(
+            vec![frame],
+            startup_deadline,
+            exchange_timeout,
+            cancellation,
+        )
+        .await
+    }
+
+    /// Compare only the exact pinned Kotlin Direct capture through the offline installed launcher.
+    pub async fn compare_kotlin_raw_snapshot(
+        &self,
+        format: RawSnapshotFormat,
+        bytes: &[u8],
+        startup_deadline: Instant,
+        exchange_timeout: std::time::Duration,
+        cancellation: &CancellationToken,
+    ) -> Result<(), ClientError> {
+        let (format, length, artifact_sha256) = match format {
+            RawSnapshotFormat::Json => (
+                "JSON",
+                19_984,
+                "c31e5c89c607a572310cde42e0a302a858da513e217306c225353a5b1192a830",
+            ),
+            RawSnapshotFormat::Ndjson => (
+                "NDJSON",
+                20_077,
+                "c1a620646617af4bd2138064c257ebf07bc7cfc2a1f1eeb0f4e1b50bbd311a66",
+            ),
+        };
+        if bytes.len() != length || sha256_hex(bytes) != artifact_sha256 {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        let mut frames =
+            vec![json!({"version":1,"role":"direct_kotlin_raw_snapshot_compare","format":format})];
+        frames.extend(
+            bytes
+                .chunks(65_536)
+                .map(|chunk| json!({"chunk":STANDARD.encode(chunk)})),
+        );
+        frames.push(json!({"end":true}));
+        let reply = self
+            .exchange(frames, startup_deadline, exchange_timeout, cancellation)
+            .await?;
+        let expected = json!({"rawSnapshot":{
+            "artifactSha256":artifact_sha256,
+            "logicalSha256":"3179e6a82aaed32a543e10c08e4f16144499a3bcdd3dc9e8276396a8a269ac47",
+        }});
+        if reply == expected {
+            Ok(())
+        } else {
+            Err(ClientError::UnexpectedMessage)
+        }
+    }
+
+    async fn exchange(
+        &self,
+        frames: Vec<Value>,
+        startup_deadline: Instant,
+        exchange_timeout: std::time::Duration,
+        cancellation: &CancellationToken,
+    ) -> Result<Value, ClientError> {
         let selected = self.0.clone();
         let owned = cancellation.child_token();
         let _cancel_on_drop = owned.clone().drop_guard();
@@ -175,7 +239,9 @@ impl PrivateExportResultRunner {
                 .await?;
             let deadline = Instant::now() + exchange_timeout;
             let result = until_preview_deadline(deadline, &owned, async {
-                write_frame(&mut input, frame).await?;
+                for frame in frames {
+                    write_frame(&mut input, frame).await?;
+                }
                 let received: serde_json::Value = read_frame(&mut output).await?;
                 write_frame(&mut input, json!({"close":true})).await?;
                 drop(input);

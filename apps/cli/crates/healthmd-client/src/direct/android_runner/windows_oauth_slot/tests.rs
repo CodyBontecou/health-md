@@ -253,3 +253,31 @@ fn export_role_binds_its_entry_and_independent_launcher() {
         assert!(parse_manifest(&raw, &sha256_hex(&raw)).is_err());
     }
 }
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[tokio::test]
+#[ignore = "requires the attested raw comparison NTFS slot and native Windows loader"]
+async fn verifies_pinned_kotlin_raw_snapshots_through_the_protected_offline_launcher() {
+    use std::{path::PathBuf, time::Duration};
+
+    use healthmd_protocol::v2::RawSnapshotFormat;
+    use tokio::time::Instant;
+    use tokio_util::sync::CancellationToken;
+
+    let root = PathBuf::from(std::env::var_os("HEALTHMD_TEST_WINDOWS_KOTLIN_RAW_SLOT").unwrap());
+    let archive = std::env::var("HEALTHMD_TEST_WINDOWS_KOTLIN_RAW_ARCHIVE").unwrap();
+    let manifest = std::env::var("HEALTHMD_TEST_WINDOWS_KOTLIN_RAW_MANIFEST").unwrap();
+    let runner =
+        PrivateExportResultRunner::from_installed_slot(&root, &archive, &manifest).unwrap();
+    let cancellation = CancellationToken::new();
+    for (format, exact, crossed) in [
+        (RawSnapshotFormat::Json, include_bytes!("../../../../../../../../packages/healthmd-typescript/tests/fixtures/android-direct-raw-snapshot-v1/partial.json").as_slice(), RawSnapshotFormat::Ndjson),
+        (RawSnapshotFormat::Ndjson, include_bytes!("../../../../../../../../packages/healthmd-typescript/tests/fixtures/android-direct-raw-snapshot-v1/partial.ndjson").as_slice(), RawSnapshotFormat::Json),
+    ] {
+        assert!(matches!(runner.compare_kotlin_raw_snapshot(
+            crossed, exact, Instant::now(), Duration::ZERO, &cancellation,
+        ).await, Err(ClientError::UnexpectedMessage)));
+        runner.compare_kotlin_raw_snapshot(format, exact, Instant::now() + Duration::from_secs(30),
+                                          Duration::from_secs(10), &cancellation).await.unwrap();
+    }
+}

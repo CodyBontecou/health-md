@@ -215,3 +215,43 @@ test('the offline entry refuses unpermissioned launch, crossed role, crossed ope
     assert.equal(result.stdout.trim().split('\n').length, 1);
   }
 });
+
+test('the protected offline entry compares only the two exact Kotlin Direct snapshots', () => {
+  for (const [format, extension, artifactSha256] of [
+    ['JSON', 'json', 'c31e5c89c607a572310cde42e0a302a858da513e217306c225353a5b1192a830'],
+    ['NDJSON', 'ndjson', 'c1a620646617af4bd2138064c257ebf07bc7cfc2a1f1eeb0f4e1b50bbd311a66'],
+  ]) {
+    const bytes = readFileSync(new URL(`./fixtures/android-direct-raw-snapshot-v1/partial.${extension}`, import.meta.url));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), artifactSha256);
+    const request = { version: 1, role: 'direct_kotlin_raw_snapshot_compare', format };
+    const chunks = [{ chunk: bytes.subarray(0, 31).toString('base64') }, { chunk: bytes.subarray(31).toString('base64') }];
+    const compare = payload => run([{ probe: 1 }, ...payload, { close: true }]);
+    const result = compare([request, ...chunks, { end: true }]);
+    assert.ifError(result.error);
+    assert.equal(result.status, 0);
+    assert.equal(result.stderr, '');
+    const [probe, reply, extra] = result.stdout.trim().split('\n').map(JSON.parse);
+    assert.equal(probe.version, 1);
+    assert.deepEqual(reply, { rawSnapshot: {
+      artifactSha256,
+      logicalSha256: '3179e6a82aaed32a543e10c08e4f16144499a3bcdd3dc9e8276396a8a269ac47',
+    } });
+    assert.equal(extra, undefined);
+
+    const changed = Buffer.from(bytes);
+    changed[100] ^= 1;
+    for (const payload of [
+      [{ ...request, sha256: artifactSha256 }, ...chunks, { end: true }],
+      [{ ...request, format: format === 'JSON' ? 'NDJSON' : 'JSON' }, ...chunks, { end: true }],
+      [request, { chunk: changed.toString('base64') }, { end: true }],
+      [request, chunks[0], { end: true }],
+      [request, ...chunks, { chunk: 'AA==' }, { end: true }],
+    ]) {
+      const denial = compare(payload);
+      assert.ifError(denial.error);
+      assert.equal(denial.status, 1);
+      assert.equal(denial.stderr, '');
+      assert.equal(denial.stdout.trim().split('\n').length, 1);
+    }
+  }
+});
