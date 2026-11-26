@@ -82,6 +82,15 @@ fn prepare(
     file_mode: bool,
     manifest_bytes: Option<i64>,
 ) -> (Receiver, StorageLayout, TransferSession) {
+    prepare_dates(temporary, file_mode, manifest_bytes, &[DATE])
+}
+
+fn prepare_dates(
+    temporary: &TempDir,
+    file_mode: bool,
+    manifest_bytes: Option<i64>,
+    dates: &[&str],
+) -> (Receiver, StorageLayout, TransferSession) {
     let fixture: Value = serde_json::from_str(include_str!(
         "../tests/fixtures/export-history-direct-job-v1.json"
     ))
@@ -91,7 +100,7 @@ fn prepare(
     request.created_at = Utc::now().with_nanosecond(0).unwrap();
     accepted.accepted_at = request.created_at;
     accepted.history_observation = None;
-    accepted.resolved_date_identifiers = vec![DATE.into()];
+    accepted.resolved_date_identifiers = dates.iter().map(|&date| date.into()).collect();
     let layout = StorageLayout {
         root: temporary.path().join("state"),
     };
@@ -135,39 +144,40 @@ fn prepare(
             .unwrap();
         if let Some(bytes) = manifest_bytes {
             receiver
-                .store_manifest(RawDayManifest {
-                    job_id: session.job_id,
-                    date: DATE.into(),
-                    status: if bytes == 0 {
-                        "complete_empty"
-                    } else {
-                        "complete"
-                    }
-                    .into(),
-                    capture_status: Some(
-                        if bytes == 0 {
-                            "complete_empty"
-                        } else {
-                            "complete"
-                        }
-                        .into(),
-                    ),
-                    sample_count: 0,
-                    record_count: 0,
-                    query_status_counts: Default::default(),
-                    integrity_warning_count: 0,
-                    integrity_warning_codes: vec![],
-                    partial_failure_count: 0,
-                    partial_failure_types: vec![],
-                    failure_code: None,
-                    health_data_byte_count: bytes,
-                    health_data_sha256: (bytes != 0).then(|| sha256_hex(b"abcdef")),
-                })
+                .store_manifest(raw_manifest(
+                    &session,
+                    bytes,
+                    (bytes != 0).then(|| sha256_hex(b"abcdef")),
+                ))
                 .unwrap();
         }
         Receiver::Raw(receiver)
     };
     (receiver, layout, session)
+}
+
+fn raw_manifest(session: &TransferSession, bytes: i64, digest: Option<String>) -> RawDayManifest {
+    let status = if bytes == 0 {
+        "complete_empty"
+    } else {
+        "complete"
+    };
+    RawDayManifest {
+        job_id: session.job_id,
+        date: DATE.into(),
+        status: status.into(),
+        capture_status: Some(status.into()),
+        sample_count: 0,
+        record_count: 0,
+        query_status_counts: Default::default(),
+        integrity_warning_count: 0,
+        integrity_warning_codes: vec![],
+        partial_failure_count: 0,
+        partial_failure_types: vec![],
+        failure_code: None,
+        health_data_byte_count: bytes,
+        health_data_sha256: digest,
+    }
 }
 
 fn descriptor(item: &str, total: i64, bytes: i64) -> TransferPartition {
@@ -531,3 +541,6 @@ fn synthetic_direct_v1_partition_oracle() {
 
 #[path = "direct_v1_partition_progress_tests.rs"]
 mod progress;
+
+#[path = "direct_v1_finalization_tests.rs"]
+mod finalization;
