@@ -154,7 +154,8 @@ function isDigest(value: string): boolean {
   return value.length === 64 && /^[0-9a-f]+$/u.test(value);
 }
 
-async function* ndjsonLines(chunks: ItemStream, limit: number, artifact: ByteSink): AsyncGenerator<Uint8Array> {
+async function readNdjsonLines(chunks: ItemStream, limit: number, artifact: ByteSink,
+  accept: (line: Uint8Array) => Promise<void>): Promise<void> {
   let buffer = new Uint8Array(Math.min(4096, limit));
   let used = 0;
   for await (const chunk of chunks) {
@@ -176,7 +177,7 @@ async function* ndjsonLines(chunks: ItemStream, limit: number, artifact: ByteSin
       buffer.set(chunk.subarray(at, end), used);
       used = size;
       if (newline < 0) break;
-      yield buffer.subarray(0, used);
+      await accept(buffer.subarray(0, used));
       used = 0;
       at = newline + 1;
     }
@@ -218,7 +219,7 @@ export async function verifyAndroidRawSnapshotV1Ndjson(chunks: ItemStream, sha25
     let issueCount = 0n;
     const observed = new Map<string, bigint>();
     const [, logicalSha256] = await digest(sha256, async logical => {
-      for await (const line of ndjsonLines(chunks, options.maximumBytes, artifact)) {
+      await readNdjsonLines(chunks, options.maximumBytes, artifact, async line => {
         if (final !== undefined || line.length === 0) throw Error('android_raw_snapshot_v1_ndjson_framing');
         const envelope = await readObject(line, options);
         const kind = stringField(envelope, 'kind');
@@ -251,7 +252,7 @@ export async function verifyAndroidRawSnapshotV1Ndjson(chunks: ItemStream, sha25
         } else {
           throw Error('android_raw_snapshot_v1_ndjson_framing');
         }
-      }
+      });
       if (final === undefined) throw Error('android_raw_snapshot_v1_manifest_missing');
     });
     if (final === undefined || stringField(final, 'schema') !== 'healthmd.raw-snapshot.manifest' ||
