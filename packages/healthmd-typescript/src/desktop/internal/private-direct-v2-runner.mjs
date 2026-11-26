@@ -70,7 +70,7 @@ async function runWake(wake, receive) {
   await writeFrame({ outcome: result.kind });
 }
 
-function rawSnapshotBinding(frame) {
+async function rawSnapshotBinding(frame) {
   if (!frame || typeof frame !== 'object' || Object.keys(frame).length !== 9 ||
       !['ALL_AUTHORIZED_SUPPORTED_DATA', 'SELECTED_RECORD_TYPES'].includes(frame.scope) ||
       !['COMPLETE', 'PARTIAL'].includes(frame.snapshotStatus) || typeof frame.includeExerciseRoutes !== 'boolean' ||
@@ -81,22 +81,8 @@ function rawSnapshotBinding(frame) {
       typeof frame.startDate !== 'string' || typeof frame.endDate !== 'string') {
     throw new Error('invalid raw verification binding');
   }
-  const date = new Intl.DateTimeFormat('en-US-u-ca-iso8601-nu-latn', {
-    timeZone: frame.timeZoneId, year: 'numeric', month: '2-digit', day: '2-digit', era: 'short',
-  });
-  return {
-    ...frame,
-    calendarDateAtSecond(second) {
-      const timestamp = Number(second) * 1000;
-      if (Math.abs(timestamp) > 8_640_000_000_000_000) return undefined;
-      const parts = new Map(date.formatToParts(timestamp).map(part => [part.type, part.value]));
-      const yearOfEra = Number(parts.get('year'));
-      const year = parts.get('era') === 'BC' ? 1 - yearOfEra : yearOfEra;
-      const yearText = year < 0 ? '-' + String(-year).padStart(4, '0')
-        : (year > 9999 ? '+' : '') + String(year).padStart(4, '0');
-      return `${yearText}-${parts.get('month')}-${parts.get('day')}`;
-    },
-  };
+  const { desktopCalendarDateAtSecond } = await import('./desktop-calendar-zone.js');
+  return { ...frame, calendarDateAtSecond: desktopCalendarDateAtSecond };
 }
 
 async function verifyRawSnapshot(request, receive) {
@@ -119,7 +105,7 @@ async function verifyRawSnapshot(request, receive) {
       yield chunk;
     }
   }
-  const binding = Object.hasOwn(request, 'binding') ? rawSnapshotBinding(request.binding) : undefined;
+  const binding = Object.hasOwn(request, 'binding') ? await rawSnapshotBinding(request.binding) : undefined;
   const hashes = new Map();
   const sha256 = {
     async create() {

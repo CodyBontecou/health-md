@@ -1,5 +1,6 @@
 import { writeAndroidRawSnapshotV1Json } from '../encoding/android-raw-snapshot-json.js';
 import { decodeBase64UrlNoPad } from '../encoding/base64-url-decode.js';
+import { isChronoCalendarSecond } from '../encoding/chrono-calendar-range.js';
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { ByteSink, JsonParseOptions, JsonValue } from '../encoding/types.js';
@@ -354,7 +355,8 @@ function snapshotSecond(value: JsonValue | undefined, exclusiveEnd: boolean): bi
     const negative = epoch.value.startsWith('-') && magnitude !== '0';
     second = exactScalars.parseI64(negative ? '-' + magnitude : magnitude);
   }
-  if (second === undefined || (nanos >= 1_000_000_000n && (second % 60n + 60n) % 60n !== 59n)) return undefined;
+  if (second === undefined || !isChronoCalendarSecond(second) ||
+      (nanos >= 1_000_000_000n && (second % 60n + 60n) % 60n !== 59n)) return undefined;
   // Subtract one nanosecond from the exclusive endpoint before projecting it.
   return exclusiveEnd && nanos === 0n ? second - 1n : second;
 }

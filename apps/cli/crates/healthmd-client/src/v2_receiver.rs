@@ -3208,26 +3208,34 @@ mod tests {
             |format| raw_snapshot_fixture_with_format(Utc::now(), source, owner, job, format);
         let mut document = raw_metadata_fixture_document(&fixture(RawSnapshotFormat::Json));
 
-        for (format, format_name) in [
-            (RawSnapshotFormat::Json, "JSON"),
-            (RawSnapshotFormat::Ndjson, "NDJSON"),
+        for (format, format_name, future) in [
+            (RawSnapshotFormat::Json, "JSON", false),
+            (RawSnapshotFormat::Ndjson, "NDJSON", false),
+            (RawSnapshotFormat::Ndjson, "NDJSON", true),
         ] {
             let mut fixture = fixture(format);
             let embedded = &mut document["header"]["request"];
             embedded["format"] = json!(format_name);
             if format == RawSnapshotFormat::Ndjson {
+                let (date, start, exclusive_end) = if future {
+                    ("2110-06-30", 4_433_547_600_i64, "+04433634000")
+                } else {
+                    ("2026-03-08", 1_772_946_000_i64, "+01773028800")
+                };
                 fixture.accepted.resolved_range = ResolvedRange {
-                    start_date: "2026-03-08".into(),
-                    end_date: "2026-03-08".into(),
+                    start_date: date.into(),
+                    end_date: date.into(),
                     time_zone_id: "America/New_York".into(),
                 };
                 fixture.request.date_selection = DateSelection::Exact {
-                    start_date: "2026-03-08".into(),
-                    end_date: "2026-03-08".into(),
+                    start_date: date.into(),
+                    end_date: date.into(),
                 };
+                fixture.accepted.request_fingerprint =
+                    v2::request_fingerprint(&fixture.request).unwrap();
                 embedded["calendarZoneId"] = json!("America/New_York");
-                embedded["startTime"]["epochSecond"] = json!(1772946000);
-                embedded["endTime"]["epochSecond"] = json!("+01773028800");
+                embedded["startTime"]["epochSecond"] = json!(start);
+                embedded["endTime"]["epochSecond"] = json!(exclusive_end);
             }
             let identity_error = Some("Android raw snapshot identity does not match its manifest");
             for (key, replacement, error) in [
@@ -3295,6 +3303,9 @@ mod tests {
                     Some("Android raw record metadata has invalid types"),
                 ),
             ] {
+                if future && error.is_some() {
+                    continue;
+                }
                 let mut changed = document.clone();
                 if key != "artifact.logical" {
                     *changed.pointer_mut(key).unwrap() = replacement.clone();
