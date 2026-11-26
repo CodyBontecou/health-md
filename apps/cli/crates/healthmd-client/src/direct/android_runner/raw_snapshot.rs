@@ -8,7 +8,8 @@ use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 use super::{
-    AndroidTransferReceiver, PrivateAndroidRunner, V2ArtifactReceipt, until_preview_deadline,
+    AndroidTransferReceiver, PrivateAndroidRunner, SyntheticRawSnapshotComparison,
+    V2ArtifactReceipt, until_preview_deadline,
 };
 use crate::{
     direct::android_transfer::CANCELLATION_POLL_INTERVAL, limits::StorageReservation,
@@ -18,7 +19,6 @@ use crate::{
 const SOURCE: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abced);
 const JOB: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcee);
 const PARTIAL_JOB: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcf3);
-const KOTLIN_DIRECT_JOB: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcf4);
 const LARGE_JOB: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcf2);
 const LARGE_PIN: SnapshotPin = SnapshotPin {
     receipt_status: "success",
@@ -38,6 +38,18 @@ struct SnapshotPin {
     byte_count: u64,
     sha256: &'static str,
     logical_sha256: &'static str,
+}
+
+impl From<super::kotlin_direct_raw::Pin> for SnapshotPin {
+    fn from(pin: super::kotlin_direct_raw::Pin) -> Self {
+        Self {
+            receipt_status: "partial_success",
+            filename: pin.filename,
+            byte_count: pin.byte_count,
+            sha256: pin.sha256,
+            logical_sha256: super::kotlin_direct_raw::LOGICAL_SHA256,
+        }
+    }
 }
 
 fn snapshot_pin(format: RawSnapshotFormat, selected: bool) -> SnapshotPin {
@@ -93,35 +105,6 @@ fn partial_pin(format: RawSnapshotFormat) -> SnapshotPin {
         sha256,
         logical_sha256: "3aabf731221149a750e51eff580123be2a7de388f831f1715515a94ff475564a",
     }
-}
-
-fn kotlin_direct_pin(format: RawSnapshotFormat) -> SnapshotPin {
-    let (filename, byte_count, sha256) = match format {
-        RawSnapshotFormat::Json => (
-            "android-raw-snapshot.json",
-            19_984,
-            "c31e5c89c607a572310cde42e0a302a858da513e217306c225353a5b1192a830",
-        ),
-        RawSnapshotFormat::Ndjson => (
-            "android-raw-snapshot.ndjson",
-            20_077,
-            "c1a620646617af4bd2138064c257ebf07bc7cfc2a1f1eeb0f4e1b50bbd311a66",
-        ),
-    };
-    SnapshotPin {
-        receipt_status: "partial_success",
-        filename,
-        byte_count,
-        sha256,
-        logical_sha256: "3179e6a82aaed32a543e10c08e4f16144499a3bcdd3dc9e8276396a8a269ac47",
-    }
-}
-
-/// Result of the private comparison of the pinned synthetic raw snapshot.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum SyntheticRawSnapshotComparison {
-    Matched,
-    Unavailable,
 }
 
 impl PrivateAndroidRunner {
@@ -308,6 +291,9 @@ fn comparison_result(observed: Option<&str>, expected: &str) -> SyntheticRawSnap
 }
 
 fn synthetic_request_pin(request: &v2::ExportRequest) -> Option<(RawSnapshotFormat, SnapshotPin)> {
+    if let Some((format, pin)) = super::kotlin_direct_raw::request_pin(request) {
+        return Some((format, pin.into()));
+    }
     let v2::ExportProduct::AndroidProviderNativeSnapshotV1 {
         provider_id,
         format,
@@ -331,17 +317,6 @@ fn synthetic_request_pin(request: &v2::ExportRequest) -> Option<(RawSnapshotForm
                 selected_metric_ids,
             },
         ) if selected_metric_ids.as_slice() == ["steps"] => snapshot_pin(*format, true),
-        (
-            KOTLIN_DIRECT_JOB,
-            v2::RawSnapshotScope::SelectedRecordTypes {
-                selected_metric_ids,
-            },
-        ) if selected_metric_ids.as_slice() == ["steps", "weight"]
-            && matches!(&request.date_selection, v2::DateSelection::Exact { start_date, end_date }
-                if start_date == "2026-07-01" && end_date == "2026-07-01") =>
-        {
-            kotlin_direct_pin(*format)
-        }
         _ => return None,
     };
     (request.source_installation_id == SOURCE
@@ -420,8 +395,14 @@ mod tests {
                     partial_raw_resume_fixture(now, SOURCE, Uuid::nil(), PARTIAL_JOB, format),
                 ),
                 (
-                    kotlin_direct_pin(format),
-                    kotlin_direct_raw_fixture(now, SOURCE, Uuid::nil(), KOTLIN_DIRECT_JOB, format),
+                    super::super::kotlin_direct_raw::pin(format).into(),
+                    kotlin_direct_raw_fixture(
+                        now,
+                        SOURCE,
+                        Uuid::nil(),
+                        super::super::kotlin_direct_raw::JOB,
+                        format,
+                    ),
                 ),
             ] {
                 check_snapshot_pin(format, expected_pin, fixture);
@@ -435,7 +416,7 @@ mod tests {
             chrono::Utc::now(),
             SOURCE,
             Uuid::nil(),
-            KOTLIN_DIRECT_JOB,
+            super::super::kotlin_direct_raw::JOB,
             RawSnapshotFormat::Json,
         );
         assert!(synthetic_request_pin(&fixture.request).is_some());

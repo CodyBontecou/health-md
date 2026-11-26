@@ -118,6 +118,8 @@ fn memory_client(
         trust_store: TrustStore::new(credentials),
         android_runner: None,
         legacy_recovery_runner: None,
+        #[cfg(all(windows, target_arch = "x86_64"))]
+        windows_kotlin_raw_comparison: None,
         loopback_reads: false,
     }
 }
@@ -3721,6 +3723,67 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat) {
     }
 }
 
+#[cfg(all(windows, target_arch = "x86_64"))]
+struct WindowsRawWitness {
+    runner: PrivateExportResultRunner,
+    send: tokio::sync::mpsc::Sender<SyntheticRawSnapshotComparison>,
+    receive:
+        std::cell::RefCell<Option<tokio::sync::mpsc::Receiver<SyntheticRawSnapshotComparison>>>,
+    expected: SyntheticRawSnapshotComparison,
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+tokio::task_local! {
+    static WINDOWS_KOTLIN_RAW_OBSERVER: WindowsRawWitness;
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[tokio::test]
+#[ignore = "requires the exact Windows NTFS slot and protected launcher"]
+async fn windows_native_raw_resume_invokes_the_protected_kotlin_comparison_only_after_confirmation()
+{
+    let root = std::path::PathBuf::from(
+        std::env::var_os("HEALTHMD_TEST_WINDOWS_KOTLIN_RAW_SLOT").unwrap(),
+    );
+    let archive = std::env::var("HEALTHMD_TEST_WINDOWS_KOTLIN_RAW_ARCHIVE").unwrap();
+    let manifest = std::env::var("HEALTHMD_TEST_WINDOWS_KOTLIN_RAW_MANIFEST").unwrap();
+    for (format, valid_slot) in [
+        (v2::RawSnapshotFormat::Json, true),
+        (v2::RawSnapshotFormat::Ndjson, true),
+        (v2::RawSnapshotFormat::Json, false),
+    ] {
+        let wrong = "0".repeat(64);
+        let runner = PrivateExportResultRunner::from_installed_slot(
+            &root,
+            &archive,
+            if valid_slot { &manifest } else { &wrong },
+        )
+        .unwrap();
+        let (send, receive) = tokio::sync::mpsc::channel(1);
+        let expected = if valid_slot {
+            SyntheticRawSnapshotComparison::Matched
+        } else {
+            SyntheticRawSnapshotComparison::Unavailable
+        };
+        WINDOWS_KOTLIN_RAW_OBSERVER
+            .scope(
+                WindowsRawWitness {
+                    runner,
+                    send,
+                    receive: std::cell::RefCell::new(Some(receive)),
+                    expected,
+                },
+                check_interrupted_android_raw_job(
+                    InterruptedAndroidJobAction::Resume,
+                    format,
+                    RawResumeFixture::KotlinDirectPartial,
+                    None,
+                ),
+            )
+            .await;
+    }
+}
+
 async fn check_synthetic_private_raw_resume(
     format: v2::RawSnapshotFormat,
     shape: RawResumeFixture,
@@ -4087,6 +4150,13 @@ async fn check_interrupted_android_raw_job(
 
     drop(client);
     let client = test_client_with_credentials(&temporary, credentials.clone());
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    let client = match WINDOWS_KOTLIN_RAW_OBSERVER
+        .try_with(|witness| (witness.runner.clone(), witness.send.clone()))
+    {
+        Ok((runner, observer)) => client.with_windows_kotlin_raw_comparison(runner, observer),
+        Err(_) => client,
+    };
     let (client, planner, launches) = if let Some(private) = private {
         (
             client.with_private_android_runner(private.transfer),
@@ -4256,6 +4326,9 @@ async fn check_interrupted_android_raw_job(
                 message: Some("Android export validated and committed.".into()),
             })
         );
+        #[cfg(all(windows, target_arch = "x86_64"))]
+        let _ = WINDOWS_KOTLIN_RAW_OBSERVER
+            .try_with(|witness| assert_eq!(witness.send.capacity(), witness.send.max_capacity()));
         let awaiting = client.v2_job_record(job_id).unwrap();
         assert_eq!(awaiting.state, JobState::AwaitingPeerAcknowledgement);
         assert_eq!(awaiting.committed_bytes, byte_count);
@@ -4396,6 +4469,36 @@ async fn check_interrupted_android_raw_job(
         b"preserve unrelated synthetic spool"
     );
     assert_eq!(fs::read(identity_file).unwrap(), identity_bytes);
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    if let Ok((mut events, expected)) = WINDOWS_KOTLIN_RAW_OBSERVER.try_with(|witness| {
+        (
+            witness.receive.borrow_mut().take().unwrap(),
+            witness.expected,
+        )
+    }) {
+        assert_eq!(
+            tokio::time::timeout(Duration::from_secs(45), events.recv())
+                .await
+                .unwrap(),
+            Some(expected),
+        );
+        let cached = client
+            .resume_android(
+                job_id,
+                Some(trust.installation_id.0),
+                0,
+                Duration::from_secs(5),
+            )
+            .await
+            .unwrap();
+        assert_eq!(cached.receipt, result.receipt);
+        WINDOWS_KOTLIN_RAW_OBSERVER
+            .with(|witness| assert_eq!(witness.send.capacity(), witness.send.max_capacity()));
+        assert_eq!(
+            events.try_recv(),
+            Err(tokio::sync::mpsc::error::TryRecvError::Empty)
+        );
+    }
     #[cfg(unix)]
     if let Some(mut comparison) = comparison.filter(|comparison| !comparison.before_publication) {
         let comparison_seconds = if large { 190 } else { 20 };

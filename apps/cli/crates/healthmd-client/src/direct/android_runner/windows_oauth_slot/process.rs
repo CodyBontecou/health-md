@@ -6,7 +6,10 @@ use std::{
 };
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use healthmd_protocol::{transfer::sha256_hex, v2::RawSnapshotFormat};
+use healthmd_protocol::{
+    transfer::sha256_hex,
+    v2::{self, RawSnapshotFormat},
+};
 use serde_json::{Value, json};
 use tokio::{
     io::BufReader,
@@ -16,10 +19,12 @@ use tokio::{
 use tokio_util::sync::CancellationToken;
 use winsafe::co;
 
+use crate::{storage::StorageLayout, v2_receiver::V2ArtifactReceipt};
+
 use super::{
     super::{
-        MAX_REPORTED_LIBRARIES, RunnerStartup, read_frame, until_preview_deadline, verify_blocking,
-        write_frame,
+        MAX_REPORTED_LIBRARIES, RunnerStartup, SyntheticRawSnapshotComparison, kotlin_direct_raw,
+        read_frame, until_preview_deadline, verify_blocking, write_frame,
     },
     ClientError, WindowsInstalledOAuthSlot, is_sha256, loader_path_key,
 };
@@ -186,21 +191,14 @@ impl PrivateExportResultRunner {
         exchange_timeout: std::time::Duration,
         cancellation: &CancellationToken,
     ) -> Result<(), ClientError> {
-        let (format, length, artifact_sha256) = match format {
-            RawSnapshotFormat::Json => (
-                "JSON",
-                19_984,
-                "c31e5c89c607a572310cde42e0a302a858da513e217306c225353a5b1192a830",
-            ),
-            RawSnapshotFormat::Ndjson => (
-                "NDJSON",
-                20_077,
-                "c1a620646617af4bd2138064c257ebf07bc7cfc2a1f1eeb0f4e1b50bbd311a66",
-            ),
-        };
-        if bytes.len() != length || sha256_hex(bytes) != artifact_sha256 {
+        let pin = kotlin_direct_raw::pin(format);
+        if bytes.len() as u64 != pin.byte_count || sha256_hex(bytes) != pin.sha256 {
             return Err(ClientError::UnexpectedMessage);
         }
+        let format = match format {
+            RawSnapshotFormat::Json => "JSON",
+            RawSnapshotFormat::Ndjson => "NDJSON",
+        };
         let mut frames =
             vec![json!({"version":1,"role":"direct_kotlin_raw_snapshot_compare","format":format})];
         frames.extend(
@@ -213,14 +211,68 @@ impl PrivateExportResultRunner {
             .exchange(frames, startup_deadline, exchange_timeout, cancellation)
             .await?;
         let expected = json!({"rawSnapshot":{
-            "artifactSha256":artifact_sha256,
-            "logicalSha256":"3179e6a82aaed32a543e10c08e4f16144499a3bcdd3dc9e8276396a8a269ac47",
+            "artifactSha256":pin.sha256,
+            "logicalSha256":kotlin_direct_raw::LOGICAL_SHA256,
         }});
         if reply == expected {
             Ok(())
         } else {
             Err(ClientError::UnexpectedMessage)
         }
+    }
+
+    pub(in crate::direct) fn observe_kotlin_raw_snapshot(
+        &self,
+        layout: &StorageLayout,
+        request: &v2::ExportRequest,
+        receipt: &V2ArtifactReceipt,
+        observer: &tokio::sync::mpsc::Sender<SyntheticRawSnapshotComparison>,
+    ) {
+        let Some((format, pin)) = kotlin_direct_raw::request_pin(request) else {
+            return;
+        };
+        let directory = layout
+            .v2_response_spools_dir()
+            .join(request.job_id.to_string());
+        let path = directory.join(pin.filename);
+        if !path.is_absolute()
+            || receipt.path != path
+            || receipt.product_id != v2::ProductId::AndroidProviderNativeSnapshotV1
+            || receipt.status != "partial_success"
+            || receipt.byte_count != pin.byte_count
+            || receipt.sha256 != pin.sha256
+        {
+            return;
+        }
+        let Ok(permit) = observer.clone().try_reserve_owned() else {
+            return;
+        };
+        let runner = self.clone();
+        tokio::spawn(async move {
+            let deadline = Instant::now() + std::time::Duration::from_secs(30);
+            let cancellation = CancellationToken::new();
+            let compared = async {
+                let bytes = verify_blocking(deadline, &cancellation, move |budget| {
+                    super::ntfs::copy_pinned_snapshot(&directory, &pin, budget)
+                })
+                .await?;
+                runner
+                    .compare_kotlin_raw_snapshot(
+                        format,
+                        &bytes,
+                        deadline,
+                        std::time::Duration::from_secs(5),
+                        &cancellation,
+                    )
+                    .await
+            }
+            .await;
+            permit.send(if compared.is_ok() {
+                SyntheticRawSnapshotComparison::Matched
+            } else {
+                SyntheticRawSnapshotComparison::Unavailable
+            });
+        });
     }
 
     async fn exchange(

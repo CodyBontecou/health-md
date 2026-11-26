@@ -45,6 +45,19 @@ use android_transfer::{
 #[cfg(any(test, feature = "private-android-typescript"))]
 mod android_runner;
 #[cfg(all(
+    any(unix, all(windows, target_arch = "x86_64")),
+    any(test, feature = "private-android-typescript")
+))]
+#[doc(hidden)]
+pub use android_runner::SyntheticRawSnapshotComparison;
+#[cfg(any(test, feature = "private-android-typescript"))]
+pub use android_runner::{PairingReceiptAddress, PrivateAndroidRunner, PrivateAndroidRunnerPins};
+#[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+#[doc(hidden)]
+pub use android_runner::{
+    PrivateAgentDataProcess, PrivateAgentDataRunner, PrivateOAuthPreviewRunner,
+};
+#[cfg(all(
     windows,
     target_arch = "x86_64",
     any(test, feature = "private-android-typescript")
@@ -53,14 +66,6 @@ mod android_runner;
 pub use android_runner::{
     PrivateExportResultRunner, PrivateOAuthPreviewRunner, WindowsInstalledOAuthSlot,
     WindowsSettledResultFixture, WindowsSettledResultRole,
-};
-#[cfg(any(test, feature = "private-android-typescript"))]
-pub use android_runner::{PairingReceiptAddress, PrivateAndroidRunner, PrivateAndroidRunnerPins};
-#[cfg(all(unix, any(test, feature = "private-android-typescript")))]
-#[doc(hidden)]
-pub use android_runner::{
-    PrivateAgentDataProcess, PrivateAgentDataRunner, PrivateOAuthPreviewRunner,
-    SyntheticRawSnapshotComparison,
 };
 #[cfg(test)]
 pub(crate) use android_runner::{TestRunnerEvents, measure_test_pins};
@@ -285,6 +290,15 @@ pub struct DirectClient<C = OsCredentialStore> {
     android_runner: Option<PrivateAndroidRunner>,
     #[cfg(any(test, feature = "private-android-typescript"))]
     legacy_recovery_runner: Option<PrivateAndroidRunner>,
+    #[cfg(all(
+        windows,
+        target_arch = "x86_64",
+        any(test, feature = "private-android-typescript")
+    ))]
+    windows_kotlin_raw_comparison: Option<(
+        PrivateExportResultRunner,
+        tokio::sync::mpsc::Sender<SyntheticRawSnapshotComparison>,
+    )>,
     #[cfg(any(test, feature = "private-android-typescript"))]
     loopback_reads: bool,
 }
@@ -397,6 +411,12 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             android_runner: None,
             #[cfg(any(test, feature = "private-android-typescript"))]
             legacy_recovery_runner: None,
+            #[cfg(all(
+                windows,
+                target_arch = "x86_64",
+                any(test, feature = "private-android-typescript")
+            ))]
+            windows_kotlin_raw_comparison: None,
             #[cfg(any(test, feature = "private-android-typescript"))]
             loopback_reads: false,
         })
@@ -426,6 +446,23 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
     #[must_use]
     pub fn with_private_android_runner(mut self, runner: PrivateAndroidRunner) -> Self {
         self.android_runner = Some(runner);
+        self
+    }
+
+    /// Observe a confirmed, exact synthetic Android raw receipt through the protected Windows slot.
+    #[cfg(all(
+        windows,
+        target_arch = "x86_64",
+        any(test, feature = "private-android-typescript")
+    ))]
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_windows_kotlin_raw_comparison(
+        mut self,
+        runner: PrivateExportResultRunner,
+        observer: tokio::sync::mpsc::Sender<SyntheticRawSnapshotComparison>,
+    ) -> Self {
+        self.windows_kotlin_raw_comparison = Some((runner, observer));
         self
     }
 
@@ -1286,10 +1323,20 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         .await;
 
         match result {
-            Ok(receipt) => Ok(AndroidExportResult {
-                receipt,
-                port: bound_port,
-            }),
+            Ok(receipt) => {
+                #[cfg(all(
+                    windows,
+                    target_arch = "x86_64",
+                    any(test, feature = "private-android-typescript")
+                ))]
+                if let Some((runner, observer)) = &self.windows_kotlin_raw_comparison {
+                    runner.observe_kotlin_raw_snapshot(&self.layout, &request, &receipt, observer);
+                }
+                Ok(AndroidExportResult {
+                    receipt,
+                    port: bound_port,
+                })
+            }
             Err(error) => {
                 if let Ok(mut paused) = jobs.load(request.job_id) {
                     if !paused.state.is_terminal()

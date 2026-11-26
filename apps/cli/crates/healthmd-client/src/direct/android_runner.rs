@@ -33,11 +33,18 @@ mod linux_loader;
 #[cfg(unix)]
 use bundle::BundleCustody;
 use tokio_util::sync::CancellationToken;
+#[cfg(any(unix, all(windows, target_arch = "x86_64")))]
+mod kotlin_direct_raw;
 mod pairing_receipt;
 #[cfg(unix)]
 mod raw_snapshot;
-#[cfg(unix)]
-pub use raw_snapshot::SyntheticRawSnapshotComparison;
+/// Result of the private comparison of an exact synthetic raw snapshot.
+#[cfg(any(unix, all(windows, target_arch = "x86_64")))]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SyntheticRawSnapshotComparison {
+    Matched,
+    Unavailable,
+}
 mod recovery;
 mod verification;
 use verification::{VerificationBudget, verify_blocking};
