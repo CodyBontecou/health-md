@@ -219,6 +219,51 @@ impl PrivateAndroidRunner {
     }
 
     #[cfg(all(unix, test))]
+    pub(crate) async fn replay_synthetic_scoped_note_plan(
+        &self,
+        inject_sections: bool,
+        plan: &Value,
+        deadline: Instant,
+    ) -> Result<Value, ClientError> {
+        const MAX_PLAN_BYTES: usize = 256 * 1024 * 1024;
+        let plan = serde_json::to_vec(plan).map_err(|_| ClientError::UnexpectedMessage)?;
+        if plan.len() > MAX_PLAN_BYTES {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        let kind = if inject_sections {
+            "sections"
+        } else {
+            "frontmatter"
+        };
+        timeout_at(deadline, async {
+            let RunnerIo {
+                mut child,
+                mut input,
+                mut output,
+            } = self.start(deadline).await?;
+            write_frame(
+                &mut input,
+                json!({"version": 1, "generatedScopedNoteStream": {
+                    "kind": kind,
+                    "byteCount": plan.len(),
+                    "sha256": healthmd_protocol::transfer::sha256_hex(&plan),
+                }}),
+            )
+            .await?;
+            for chunk in plan.chunks(65_536) {
+                write_frame(&mut input, json!({"chunk": STANDARD.encode(chunk)})).await?;
+            }
+            write_frame(&mut input, json!({"end": true})).await?;
+            drop(input);
+            let reply = read_frame(&mut output).await?;
+            wait_for_runner_exit(&mut child, &mut output).await?;
+            Ok(reply)
+        })
+        .await
+        .map_err(|_| ClientError::TimedOut)?
+    }
+
+    #[cfg(all(unix, test))]
     pub(crate) async fn replay_synthetic_generated_file_stage(
         &self,
         mode: v2::FileWriteMode,

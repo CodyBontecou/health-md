@@ -788,6 +788,57 @@ mod tests {
         })
     }
 
+    #[test]
+    #[ignore = "emits maximum-size synthetic plans for private Rust-to-TypeScript framing"]
+    fn emit_maximum_scoped_note_stream_oracle() {
+        use sha2::{Digest as _, Sha256};
+
+        const LIMIT: usize = 8 * 1024 * 1024;
+        let profile = SemanticProfile::AndroidSleepV6;
+        let merge = |existing: &str, patch: &str, sections| {
+            merge_scoped_daily_note_for_capture(
+                profile,
+                existing,
+                patch,
+                SCOPED_ORACLE_DATE,
+                SCOPED_ORACLE_CLOCK,
+                sections,
+            )
+        };
+        let pad = |prefix: &str, suffix: &str| {
+            let available = LIMIT - prefix.len() - suffix.len();
+            format!(
+                "{prefix}{}{suffix}",
+                "🌊".repeat(available / 4) + &"x".repeat(available % 4)
+            )
+        };
+        let envelope = merge("", &scoped_frontmatter_patch(profile), false).unwrap();
+        let existing = pad("---\r\nsteps: |\r\n  ", "\r\n---\r\n# Keep");
+        let merged = merge(&existing, &envelope, false).unwrap();
+        assert_eq!(existing.len(), LIMIT);
+        assert!(merged.len() < 4096 && merged.ends_with("# Keep"));
+        assert!(merge(&(existing.clone() + "x"), &envelope, false).is_err());
+
+        let body_patch = pad(&(envelope.clone() + "## Activity\n"), "");
+        let rendered = merge("", &body_patch, true).unwrap();
+        assert_eq!(body_patch.len(), LIMIT);
+        assert_eq!(rendered.len(), LIMIT);
+        assert!(merge("", &(body_patch.clone() + "x"), true).is_err());
+        let expected = |text: &str| {
+            json!({
+                "stageBytes": text.len(),
+                "stageSha256": format!("{:x}", Sha256::digest(text.as_bytes())),
+            })
+        };
+        write_scoped_oracle(
+            "HEALTHMD_SCOPED_MAXIMUM_ORACLE",
+            &[
+                json!({"injectSections": false, "request": frontmatter_oracle_request(&existing, &envelope), "expected": expected(&merged)}),
+                json!({"injectSections": true, "request": sections_oracle_request("", &body_patch), "expected": expected(&rendered)}),
+            ],
+        );
+    }
+
     fn frontmatter_oracle_request(existing: &str, generated: &str) -> Value {
         use super::super::preferred_line_ending;
         use std::collections::HashMap;

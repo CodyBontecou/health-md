@@ -2691,6 +2691,36 @@ fn storage_error(error: io::Error) -> ClientError {
 mod tests {
     #[cfg(unix)]
     #[tokio::test]
+    #[ignore = "requires a pinned offline Node runtime, preview and native maximum-size oracle"]
+    async fn synthetic_scoped_note_stream_matches_native_at_byte_limit() {
+        use crate::direct::{PrivateAndroidRunner, measure_test_pins};
+        use tokio::time::Instant;
+
+        let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+        let package =
+            PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
+        let oracle = PathBuf::from(std::env::var_os("HEALTHMD_SCOPED_MAXIMUM_ORACLE").unwrap());
+        let pins = measure_test_pins(&node, &package).unwrap();
+        let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
+        let bytes =
+            read_bounded(&oracle, 24 * 1024 * 1024, "synthetic oracle is too large").unwrap();
+        let cases: Vec<serde_json::Value> = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(cases.len(), 2);
+        for case in cases {
+            let result = runner
+                .replay_synthetic_scoped_note_plan(
+                    case["injectSections"].as_bool().unwrap(),
+                    &case["request"],
+                    Instant::now() + std::time::Duration::from_secs(25),
+                )
+                .await
+                .unwrap();
+            assert_eq!(result, case["expected"]);
+        }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
     #[ignore = "requires a pinned offline Node runtime and preview"]
     async fn synthetic_android_generated_stage_stream_matches_native() {
         use crate::direct::{PrivateAndroidRunner, measure_test_pins};

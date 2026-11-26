@@ -123,6 +123,64 @@ test('private section renderer rejects an embedded frontmatter suffix or invalid
   }
 });
 
+function scopedNoteStream(kind, bytes) {
+  const header = { kind, byteCount: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') };
+  const frames = [{ version: 1, generatedScopedNoteStream: header }];
+  for (let offset = 0; offset < bytes.length; offset += 65_536) {
+    frames.push({ chunk: bytes.subarray(offset, offset + 65_536).toString('base64') });
+  }
+  return { header, frames, end: { end: true } };
+}
+
+test('scoped note streaming retains UTF-8 across the 64 KiB chunk boundary', () => {
+  const request = { kind: 'plain', existing: '', generated: '---\n---\n' };
+  const offset = JSON.stringify(request).indexOf('"existing":"') + '"existing":"'.length;
+  request.existing = 'x'.repeat(65_535 - offset) + '🌊';
+  const bytes = Buffer.from(JSON.stringify(request));
+  assert.equal(bytes.indexOf(Buffer.from('🌊')), 65_535);
+  const { frames, end } = scopedNoteStream('frontmatter', bytes);
+  const result = run([probe, ...frames, end].map(line).join(''));
+  const expected = request.generated + '\n' + request.existing;
+  assert.equal(result.status, 0);
+  assert.equal(result.stderr, '');
+  assert.deepEqual(result.stdout.trimEnd().split('\n').slice(1).map(JSON.parse), [
+    { stageBytes: Buffer.byteLength(expected), stageSha256: createHash('sha256').update(expected).digest('hex') },
+  ]);
+});
+
+test('scoped note streaming refuses incomplete, crossed and extra frames before yielding a digest', () => {
+  const bytes = Buffer.from('{"kind":"plain","existing":"","generated":"synthetic"}');
+  const { header, frames: [start, chunk], end } = scopedNoteStream('frontmatter', bytes);
+  const unreadable = scopedNoteStream('frontmatter', Buffer.from([0xff])).frames;
+  const replacement = fields => ({ ...start, generatedScopedNoteStream: { ...header, ...fields } });
+  for (const messages of [
+    [replacement({ kind: 'unknown' }), chunk, end],
+    [replacement({ byteCount: 256 * 1024 ** 2 + 1 })],
+    [replacement({ sha256: '0'.repeat(64) }), chunk, end],
+    [start, { chunk: Buffer.alloc(65_537).toString('base64') }, end],
+    [start, { chunk: bytes.subarray(0, -1).toString('base64') }, end],
+    [start, chunk],
+    [start, end],
+    [start, chunk, end, { chunk: '' }],
+    [...unreadable, end],
+  ]) {
+    const result = run([probe, ...messages].map(line).join(''));
+    assert.equal(result.status, 2);
+    assert.equal(result.stderr, failure);
+    assert.equal(result.stdout.trimEnd().split('\n').length, 1);
+  }
+});
+
+test('scoped note streamed rendering rejects output one byte over the native limit', () => {
+  const generated = '---\n---\n';
+  const request = { kind: 'plain', existing: 'x'.repeat(8 * 1024 ** 2 - generated.length), generated };
+  const { frames, end } = scopedNoteStream('frontmatter', Buffer.from(JSON.stringify(request)));
+  const result = run([probe, ...frames, end].map(line).join(''));
+  assert.equal(result.status, 2);
+  assert.equal(result.stderr, failure);
+  assert.equal(result.stdout.trimEnd().split('\n').length, 1);
+});
+
 for (const [role, oracle, count] of [
   ['generatedScopedFrontmatter', process.env.HEALTHMD_SCOPED_FRONTMATTER_ORACLE, 35],
   ['generatedScopedSections', process.env.HEALTHMD_SCOPED_SECTIONS_ORACLE, 30],
@@ -132,12 +190,17 @@ for (const [role, oracle, count] of [
     assert.equal(cases.length, count);
     assert.equal(new Set(cases.map(entry => entry.id)).size, cases.length);
     for (const { id, request, expected } of cases) {
-      const result = run([probe, { version: 1, [role]: request }].map(line).join(''));
-      assert.equal(result.status, 0, id);
-      assert.equal(result.stderr, '', id);
-      assert.deepEqual(result.stdout.trimEnd().split('\n').slice(1).map(JSON.parse), [
+      const reply = [
         { stageBytes: Buffer.byteLength(expected), stageSha256: createHash('sha256').update(expected).digest('hex') },
-      ], id);
+      ];
+      const kind = role === 'generatedScopedSections' ? 'sections' : 'frontmatter';
+      const { frames, end } = scopedNoteStream(kind, Buffer.from(JSON.stringify(request)));
+      for (const messages of [[{ version: 1, [role]: request }], [...frames, end]]) {
+        const result = run([probe, ...messages].map(line).join(''));
+        assert.equal(result.status, 0, id);
+        assert.equal(result.stderr, '', id);
+        assert.deepEqual(result.stdout.trimEnd().split('\n').slice(1).map(JSON.parse), reply, id);
+      }
     }
   });
 }

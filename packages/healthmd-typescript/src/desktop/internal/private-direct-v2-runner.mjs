@@ -122,11 +122,20 @@ async function run() {
       await writeFrame({ receipt: renderAndroidGeneratedFileReceipt(initial.generatedFileReceipt) });
       return;
     }
-    if (Object.hasOwn(initial, 'generatedScopedFrontmatter') || Object.hasOwn(initial, 'generatedScopedSections')) {
+    if (Object.hasOwn(initial, 'generatedScopedFrontmatter') || Object.hasOwn(initial, 'generatedScopedSections') ||
+        Object.hasOwn(initial, 'generatedScopedNoteStream')) {
       const { renderScopedNoteFrontmatter, renderScopedNoteSections } = await import('../../render/scoped-note-frontmatter.js');
-      const rendered = Object.hasOwn(initial, 'generatedScopedSections')
-        ? renderScopedNoteSections(initial.generatedScopedSections)
-        : renderScopedNoteFrontmatter(initial.generatedScopedFrontmatter);
+      let scoped;
+      if (Object.hasOwn(initial, 'generatedScopedNoteStream')) {
+        const { readScopedNotePlan } = await import('./scoped-note-stream.mjs');
+        scoped = await readScopedNotePlan(initial.generatedScopedNoteStream, receive, frames);
+      } else if (Object.hasOwn(initial, 'generatedScopedSections')) {
+        scoped = { kind: 'sections', plan: initial.generatedScopedSections };
+      } else {
+        scoped = { kind: 'frontmatter', plan: initial.generatedScopedFrontmatter };
+      }
+      const rendered = scoped.kind === 'sections'
+        ? renderScopedNoteSections(scoped.plan) : renderScopedNoteFrontmatter(scoped.plan);
       const stageBytes = Buffer.byteLength(rendered, 'utf8');
       if (stageBytes > 8 * 1024 ** 2) throw Error('scoped note exceeds merge limit');
       await writeFrame({ stageBytes, stageSha256: createHash('sha256').update(rendered).digest('hex') });
