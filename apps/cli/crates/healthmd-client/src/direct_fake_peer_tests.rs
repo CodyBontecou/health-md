@@ -5097,6 +5097,35 @@ struct GeneratedReplayPreview {
 }
 
 impl GeneratedReplayPreview {
+    async fn assert_retained_path_refused(
+        &self,
+        candidate: &v2::ArtifactManifest,
+        retained: &[(Uuid, String)],
+    ) {
+        #[cfg(any(unix, all(windows, target_arch = "x86_64")))]
+        let projected = self
+            .runner
+            .replay_synthetic_generated_path_admission(
+                (
+                    candidate.artifact_id,
+                    candidate.relative_path.as_deref().unwrap(),
+                ),
+                retained,
+                Instant::now() + Duration::from_secs(30),
+            )
+            .await;
+        #[cfg(not(any(unix, all(windows, target_arch = "x86_64"))))]
+        let projected: Result<serde_json::Value, ClientError> = {
+            let _ = (candidate, retained);
+            Err(ClientError::UnexpectedMessage)
+        };
+        if self.available {
+            assert_eq!(projected.unwrap(), json!({"admitted": false}));
+        } else {
+            assert!(matches!(projected, Err(ClientError::UnexpectedMessage)));
+        }
+    }
+
     async fn project(
         &self,
         unix_role: &str,
@@ -5399,8 +5428,41 @@ async fn assert_android_generated_resume_preserves_committed_file(
         assert_unchanged_android_resume_artifact(&target, committed, &metadata);
 
         drop(client);
-        let reopened = test_client_with_credentials(&temporary, credentials);
+        let reopened = test_client_with_credentials(&temporary, credentials.clone());
         assert_eq!(reopened.v2_job_record(job_id).unwrap(), paused);
+        let mut alias = manifest.clone();
+        alias.artifact_id = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789ac206);
+        alias.relative_path = Some("DAILY.MD".into());
+        let retained = crate::v2_receiver::V2ArtifactReceiver::new(
+            reopened.layout.clone(),
+            V2JobStore::new(reopened.layout.clone()).unwrap(),
+        )
+        .retained_generated_path_inventory_for_test(job_id)
+        .unwrap();
+        assert_eq!(retained, [(manifest.artifact_id, "daily.md".to_owned())]);
+        preview
+            .as_ref()
+            .unwrap()
+            .assert_retained_path_refused(&alias, &retained)
+            .await;
+        assert_eq!(fs::read(&journal_path).unwrap(), journal_bytes);
+        assert_android_encrypted_alias_refused(
+            &reopened, &trust, &request, &accepted, &session, &alias,
+        )
+        .await;
+        assert_eq!(fs::read(&journal_path).unwrap(), journal_bytes);
+        assert!(
+            reopened
+                .v2_job_record(job_id)
+                .unwrap()
+                .response_artifact
+                .is_none()
+        );
+        assert!(!receipt_path.exists());
+        assert_unchanged_android_resume_artifact(&target, committed, &metadata);
+        assert_eq!(fs::read(&stage).unwrap(), committed);
+        drop(reopened);
+        let reopened = test_client_with_credentials(&temporary, credentials);
         let (listener, stream, port) = bind_synthetic_android_listener().await;
         let resume = SYNTHETIC_RESUME_LISTENER.scope(
             std::cell::RefCell::new(Some(listener)),
@@ -5628,4 +5690,47 @@ async fn assert_android_generated_resume_preserves_committed_file(
     expected.updated_at = completed.updated_at;
     expected.message = Some("Android confirmed direct export completion.".into());
     assert_eq!(completed, expected);
+}
+
+async fn assert_android_encrypted_alias_refused(
+    client: &DirectClient<MemoryCredentials>,
+    trust: &FakeMobileTrust,
+    request: &v2::ExportRequest,
+    accepted: &v2::ExportAccepted,
+    session: &v2::TransferSession,
+    alias: &v2::ArtifactManifest,
+) {
+    let (listener, stream, port) = bind_synthetic_android_listener().await;
+    let resume = SYNTHETIC_RESUME_LISTENER.scope(
+        std::cell::RefCell::new(Some(listener)),
+        client.resume_android(
+            request.job_id,
+            Some(trust.installation_id.0),
+            port,
+            Duration::from_secs(5),
+        ),
+    );
+    let offer = async {
+        let mut channel = android_generated_confirmation_peer(
+            stream,
+            client.identity.installation_id,
+            trust,
+            request,
+        )
+        .await;
+        open_android_raw_session(&mut channel, accepted, session, alias).await;
+        assert!(matches!(
+            channel.receive_v2_payload().await,
+            Err(ClientError::Connection(_))
+        ));
+    };
+    let (result, ()) = tokio::time::timeout(Duration::from_secs(10), async {
+        tokio::join!(resume, offer)
+    })
+    .await
+    .unwrap();
+    assert!(matches!(
+        result,
+        Err(ClientError::InvalidTransfer(reason)) if reason == "generated artifact destination collision"
+    ));
 }

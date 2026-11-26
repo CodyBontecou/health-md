@@ -315,6 +315,35 @@ pub struct V2ArtifactReceiver {
 }
 
 impl V2ArtifactReceiver {
+    #[cfg(test)]
+    pub(crate) fn retained_generated_path_inventory_for_test(
+        &self,
+        job_id: Uuid,
+    ) -> Result<Vec<(Uuid, String)>, ClientError> {
+        let path = self
+            .layout
+            .v2_artifact_spools_dir()
+            .join(job_id.to_string())
+            .join("receiver-journal.json");
+        let journal = load_journal(&path)?;
+        validate_persisted_limits(&self.layout, &journal)?;
+        if journal.request.job_id != job_id
+            || journal.request.product.product_id() != ProductId::GeneratedFilesV1
+        {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        journal
+            .manifests
+            .into_values()
+            .map(|manifest| {
+                manifest
+                    .relative_path
+                    .map(|path| (manifest.artifact_id, path))
+                    .ok_or(ClientError::UnexpectedMessage)
+            })
+            .collect()
+    }
+
     #[cfg(any(test, feature = "private-android-typescript"))]
     pub(crate) fn generated_path_page(
         &self,

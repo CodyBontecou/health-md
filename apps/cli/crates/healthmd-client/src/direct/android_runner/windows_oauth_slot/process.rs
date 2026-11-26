@@ -194,18 +194,9 @@ impl PrivateExportResultRunner {
         retained: &[(uuid::Uuid, String)],
         deadline: Instant,
     ) -> Result<Value, ClientError> {
-        if retained.len() > 4096 {
-            return Err(ClientError::UnexpectedMessage);
-        }
-        let header = json!({"version":1,"role":"direct_generated_path_admission","input":{
-            "candidate": candidate, "retainedCount": retained.len(),
-        }});
-        let pages = retained
-            .chunks(32)
-            .map(|paths| json!({"paths": paths}))
-            .collect::<Vec<_>>();
+        let frames = super::super::synthetic_generated_path_admission_frames(candidate, retained)?;
         self.exchange(
-            std::iter::once(header).chain(pages),
+            frames,
             true,
             deadline,
             Duration::from_secs(25),

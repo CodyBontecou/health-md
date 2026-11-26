@@ -219,6 +219,45 @@ impl PrivateAndroidRunner {
     }
 
     #[cfg(all(unix, test))]
+    pub(crate) async fn replay_synthetic_generated_path_admission(
+        &self,
+        candidate: (uuid::Uuid, &str),
+        retained: &[(uuid::Uuid, String)],
+        deadline: Instant,
+    ) -> Result<Value, ClientError> {
+        let frames = synthetic_generated_path_admission_frames(candidate, retained)?;
+        // Test the same offline entry as the protected Windows slot.
+        let mut installation = self.installation.clone();
+        let path = installation
+            .dist
+            .join("desktop/internal/private-export-result-runner.mjs");
+        if dunce::canonicalize(&path).ok().as_ref() != Some(&path) || !path.is_file() {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        installation.entry = path;
+        timeout_at(deadline, async {
+            installation
+                .verify_installation(deadline, &CancellationToken::new())
+                .await?;
+            let RunnerIo {
+                mut child,
+                mut input,
+                mut output,
+            } = installation.attest(installation.spawn(false)?).await?;
+            for frame in frames {
+                write_frame(&mut input, frame).await?;
+            }
+            write_frame(&mut input, json!({"close":true})).await?;
+            drop(input);
+            let reply = read_frame(&mut output).await?;
+            wait_for_runner_exit(&mut child, &mut output).await?;
+            Ok(reply)
+        })
+        .await
+        .map_err(|_| ClientError::TimedOut)?
+    }
+
+    #[cfg(all(unix, test))]
     pub(crate) async fn replay_synthetic_scoped_note_plan(
         &self,
         inject_sections: bool,
@@ -917,6 +956,24 @@ impl RunnerIo {
         drop(input);
         wait_for_runner_exit(&mut child, &mut output).await
     }
+}
+
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+fn synthetic_generated_path_admission_frames(
+    candidate: (uuid::Uuid, &str),
+    retained: &[(uuid::Uuid, String)],
+) -> Result<impl Iterator<Item = Value> + Send + 'static, ClientError> {
+    if retained.len() > 4096 {
+        return Err(ClientError::UnexpectedMessage);
+    }
+    let header = json!({"version":1,"role":"direct_generated_path_admission","input":{
+        "candidate": candidate, "retainedCount": retained.len(),
+    }});
+    let pages = retained
+        .chunks(32)
+        .map(|paths| json!({"paths": paths}))
+        .collect::<Vec<_>>();
+    Ok(std::iter::once(header).chain(pages))
 }
 
 async fn wait_for_runner_exit(
