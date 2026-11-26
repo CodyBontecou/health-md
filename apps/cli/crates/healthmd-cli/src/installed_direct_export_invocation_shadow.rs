@@ -197,22 +197,34 @@ fn digest(bytes: &[u8]) -> Value {
 impl ExportComparison {
     #[cfg(unix)]
     #[allow(unexpected_cfgs)]
-    pub(super) async fn prepare_generated_v2(
+    pub(super) async fn prepare_android_v2(
         self,
         client: DirectClient,
         request: &v2::ExportRequest,
         local_today: NaiveDate,
     ) -> DirectClient {
-        let matched = self.observe_v2(request, local_today).await;
+        let generated = self.mode == "generated";
+        let live = self.observe_v2(request, local_today).await
+            && if generated {
+                cfg!(healthmd_installed_direct_export_live_android)
+            } else {
+                cfg!(healthmd_installed_direct_export_live_android_raw)
+            };
+        if !generated && !live {
+            return client;
+        }
         let Ok(runner) =
             PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
         else {
             return client;
         };
-        if cfg!(healthmd_installed_direct_export_live_android) && matched {
-            return client.with_private_android_fresh_generated_transfer(runner, || {
-                eprintln!("healthmd Direct v2 generated-file TypeScript receiver completed");
-            });
+        if live {
+            let report_completed: fn() = if generated {
+                || eprintln!("healthmd Direct v2 generated-file TypeScript receiver completed")
+            } else {
+                || eprintln!("healthmd Direct v2 Android raw TypeScript receiver completed")
+            };
+            return client.with_private_android_fresh_export(runner, report_completed);
         }
         client.with_native_android_scoped_note_comparison(
             runner,

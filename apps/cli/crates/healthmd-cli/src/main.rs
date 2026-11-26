@@ -3351,9 +3351,15 @@ async fn direct_android_export(
             feature = "private-direct-export-invocation-shadow",
             healthmd_installed_direct_export_invocation_shadow
         ))]
-        if let Some(comparison) = comparison {
+        let client = if let Some(comparison) = comparison {
+            #[cfg(unix)]
+            let client = comparison.prepare_android_v2(client, &request, local_today).await;
+            #[cfg(windows)]
             comparison.observe_v2(&request, local_today).await;
-        }
+            client
+        } else {
+            client
+        };
         wait_for_wake_window(&client, Some(source_id), port, options.wake).await?;
         let result = client
             .export_android(request, None, Some(source_id), port, timeout)
@@ -3463,7 +3469,7 @@ async fn direct_android_export(
     ))]
     let client = if let Some(comparison) = comparison {
         #[cfg(unix)]
-        let client = comparison.prepare_generated_v2(client, &request, local_today).await;
+        let client = comparison.prepare_android_v2(client, &request, local_today).await;
         #[cfg(windows)]
         comparison.observe_v2(&request, local_today).await;
         client

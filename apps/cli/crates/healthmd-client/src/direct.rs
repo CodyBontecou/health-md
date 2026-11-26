@@ -336,7 +336,7 @@ enum PrivateAndroidRecovery<'a> {
 #[cfg(any(test, feature = "private-android-typescript"))]
 enum PrivateAndroidReceiver {
     Explicit(PrivateAndroidRunner),
-    FreshGenerated(PrivateAndroidRunner, fn()),
+    FreshExport(PrivateAndroidRunner, fn()),
 }
 
 #[cfg(any(test, feature = "private-android-typescript"))]
@@ -348,11 +348,12 @@ impl PrivateAndroidReceiver {
     ) -> Option<(&PrivateAndroidRunner, Option<fn()>)> {
         match self {
             Self::Explicit(runner) => Some((runner, None)),
-            Self::FreshGenerated(runner, report)
+            Self::FreshExport(runner, report)
                 if create_if_missing
                     && matches!(
                         record.request.product,
                         v2::ExportProduct::GeneratedFilesV1 { .. }
+                            | v2::ExportProduct::AndroidProviderNativeSnapshotV1 { .. }
                     )
                     && *record
                         == V2JobRecord::new(
@@ -362,7 +363,7 @@ impl PrivateAndroidReceiver {
             {
                 Some((runner, Some(*report)))
             }
-            Self::FreshGenerated(..) => None,
+            Self::FreshExport(..) => None,
         }
     }
 }
@@ -579,16 +580,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         self
     }
 
-    /// Qualify only the initial transfer of a fresh native generated-file request.
+    /// Qualify only the initial transfer of a fresh Android raw or generated-file request.
     #[cfg(any(test, feature = "private-android-typescript"))]
     #[doc(hidden)]
     #[must_use]
-    pub fn with_private_android_fresh_generated_transfer(
+    pub fn with_private_android_fresh_export(
         mut self,
         runner: PrivateAndroidRunner,
         report_completed: fn(),
     ) -> Self {
-        self.android_runner = Some(PrivateAndroidReceiver::FreshGenerated(
+        self.android_runner = Some(PrivateAndroidReceiver::FreshExport(
             runner,
             report_completed,
         ));
