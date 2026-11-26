@@ -220,7 +220,7 @@ fn receiver_faults(generated: bool) {
             "rename_refused" => fs::create_dir(&frontier).unwrap(),
             _ => (),
         }
-        let result = receiver.commit_partition(&message);
+        let result = receiver.commit_partition_for_runner(&message);
         match fault {
             "changed_spool" => assert_invalid(result, "v2 partition digest mismatch"),
             "missing_spool" => assert!(matches!(result, Err(ClientError::Storage(_)))),
@@ -229,9 +229,13 @@ fn receiver_faults(generated: bool) {
                 fs::remove_dir(&frontier).unwrap();
             }
             _ => {
-                let ack = result.unwrap();
+                let (ack, facts) = result.unwrap();
                 assert!(ack.accepted);
                 assert_eq!(ack.partition_sha256, message.partition_sha256);
+                assert_eq!(facts["sha256"], message.partition_sha256);
+                assert_eq!(facts["bytes"], "3");
+                assert_eq!(facts["committedPartitions"], "1");
+                assert_eq!(facts["committedBytes"], "3");
                 assert_eq!(fs::read(&frontier).unwrap(), b"abc");
                 let record = receiver.jobs.load(job).unwrap();
                 assert_eq!(

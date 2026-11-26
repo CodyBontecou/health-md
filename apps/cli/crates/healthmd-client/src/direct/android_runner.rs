@@ -135,6 +135,7 @@ tokio::task_local! {
     pub(super) static SYNTHETIC_FINALIZATION_INVENTORY_READS: std::cell::Cell<usize>;
     pub(super) static SYNTHETIC_CROSSED_FINALIZATION_RECEIPT: uuid::Uuid;
     pub(super) static SYNTHETIC_CROSSED_PARTITION_OBSERVATION: uuid::Uuid;
+    pub(super) static SYNTHETIC_CROSSED_PARTITION_COMMIT: (uuid::Uuid, u64);
 }
 
 impl PrivateAndroidRunner {
@@ -1479,29 +1480,10 @@ impl RunnerTransfer<'_> {
                 )
                 .await;
         }
-        let (action, partition_admission) = if method == Method::Prepare {
-            let V2SecurePayload::Message(envelope) = frame else {
-                return Err(ClientError::UnexpectedMessage);
-            };
-            let v2::Message::TransferOpen(open) = envelope.message else {
-                return Err(ClientError::UnexpectedMessage);
-            };
-            let (disposition, facts) = self.receiver.prepare_for_runner(open)?;
-            #[cfg(test)]
-            let facts = if SYNTHETIC_CROSSED_PARTITION_OBSERVATION
-                .try_with(|job| *job == request.job_id)
-                .unwrap_or(false)
-            {
-                let mut crossed = facts;
-                crossed["spool"] = json!("stale");
-                crossed
-            } else {
-                facts
-            };
-            (
-                AndroidTransferAction::Reply(v2::Message::TransferDisposition(disposition)),
-                Some(facts),
-            )
+        let (action, partition_observation) = if matches!(method, Method::Prepare | Method::Commit)
+        {
+            let (message, facts) = self.observe_partition(frame)?;
+            (AndroidTransferAction::Reply(message), Some(facts))
         } else {
             (self.receiver.apply(frame)?, None)
         };
@@ -1530,9 +1512,13 @@ impl RunnerTransfer<'_> {
                         json!({
                             "ok": true,
                             "disposition": disposition,
-                            "partitionAdmission": partition_admission.ok_or(ClientError::UnexpectedMessage)?,
+                            "partitionAdmission": partition_observation.ok_or(ClientError::UnexpectedMessage)?,
                         })
                     }
+                    v2::Message::TransferPartitionAcknowledgement(_) => json!({
+                        "ok": true,
+                        "partitionCommit": partition_observation.ok_or(ClientError::UnexpectedMessage)?,
+                    }),
                     v2::Message::TransferFinalAcknowledgement(_) => {
                         let bytes = encode_v2_plaintext(&v2::Envelope::new(message.clone()))?;
                         let published = self.receiver.published_finalization()?;
@@ -1558,6 +1544,50 @@ impl RunnerTransfer<'_> {
                 self.expected_send = Some(message);
                 Ok(reply)
             }
+        }
+    }
+
+    fn observe_partition(
+        &mut self,
+        frame: V2SecurePayload,
+    ) -> Result<(v2::Message, Value), ClientError> {
+        let V2SecurePayload::Message(envelope) = frame else {
+            return Err(ClientError::UnexpectedMessage);
+        };
+        match envelope.message {
+            v2::Message::TransferOpen(open) => {
+                #[cfg(test)]
+                let job_id = open.session.job_id;
+                let (disposition, facts) = self.receiver.prepare_for_runner(open)?;
+                #[cfg(test)]
+                let facts = if SYNTHETIC_CROSSED_PARTITION_OBSERVATION
+                    .try_with(|job| *job == job_id)
+                    .unwrap_or(false)
+                {
+                    let mut crossed = facts;
+                    crossed["spool"] = json!("stale");
+                    crossed
+                } else {
+                    facts
+                };
+                Ok((v2::Message::TransferDisposition(disposition), facts))
+            }
+            v2::Message::TransferPartitionComplete(complete) => {
+                let (ack, facts) = self.receiver.commit_for_runner(&complete)?;
+                #[cfg(test)]
+                let facts = if SYNTHETIC_CROSSED_PARTITION_COMMIT
+                    .try_with(|pair| *pair == (complete.job_id, complete.partition_index))
+                    .unwrap_or(false)
+                {
+                    let mut crossed = facts;
+                    crossed["sha256"] = json!("0".repeat(64));
+                    crossed
+                } else {
+                    facts
+                };
+                Ok((v2::Message::TransferPartitionAcknowledgement(ack), facts))
+            }
+            _ => Err(ClientError::UnexpectedMessage),
         }
     }
 

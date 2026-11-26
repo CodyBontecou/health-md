@@ -3409,7 +3409,7 @@ async fn offer_android_raw_partition(
 
 const SYNTHETIC_RAW_CHUNK_BYTES: usize = healthmd_protocol::TRANSFER_FRAME_BYTES;
 
-async fn send_android_raw_partition_chunks(
+async fn send_android_raw_partition_through_completion(
     channel: &mut SecureChannel,
     session: &v2::TransferSession,
     partition: &v2::TransferPartition,
@@ -3455,6 +3455,15 @@ async fn send_android_raw_partition_chunks(
         )))
         .await
         .unwrap();
+}
+
+async fn send_android_raw_partition_chunks(
+    channel: &mut SecureChannel,
+    session: &v2::TransferSession,
+    partition: &v2::TransferPartition,
+    bytes: &[u8],
+) {
+    send_android_raw_partition_through_completion(channel, session, partition, bytes).await;
     assert_eq!(
         channel.receive_v2().await.unwrap().message,
         v2::Message::TransferPartitionAcknowledgement(v2::TransferPartitionAcknowledgement {
@@ -4019,7 +4028,8 @@ async fn synthetic_private_raw_cold_finalize_and_ack_replay_preserve_publication
 #[allow(clippy::too_many_lines)]
 async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_first_receipt: bool) {
     use super::android_runner::{
-        SYNTHETIC_CROSSED_FINALIZATION_RECEIPT, SYNTHETIC_CROSSED_PARTITION_OBSERVATION,
+        SYNTHETIC_CROSSED_FINALIZATION_RECEIPT, SYNTHETIC_CROSSED_PARTITION_COMMIT,
+        SYNTHETIC_CROSSED_PARTITION_OBSERVATION,
     };
     use healthmd_protocol::transfer::sha256_hex;
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -4104,6 +4114,11 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
         spool.join("partition-00000001.bin"),
     ];
 
+    let client = if cross_first_receipt {
+        client.with_private_android_runner(private_direct_test_runner())
+    } else {
+        client
+    };
     let (listener, stream, port) = bind_synthetic_android_listener().await;
     let initial = SYNTHETIC_RESUME_LISTENER.scope(
         std::cell::RefCell::new(Some(listener)),
@@ -4112,9 +4127,18 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
             None,
             Some(trust.installation_id.0),
             port,
-            Duration::from_secs(8),
+            Duration::from_secs(15),
         ),
     );
+    let initial = async {
+        if cross_first_receipt {
+            SYNTHETIC_CROSSED_PARTITION_COMMIT
+                .scope((job_id, last.index), initial)
+                .await
+        } else {
+            initial.await
+        }
+    };
     let send_partitions = async {
         let mut channel = android_raw_export_peer(stream, owner, &trust, request)
             .await
@@ -4122,10 +4146,24 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
         open_android_raw_session(&mut channel, &fixture.accepted, session, &fixture.manifest).await;
         for (partition, bytes) in [(&first, first_bytes), (&last, last_bytes)] {
             offer_android_raw_partition(&mut channel, session, partition, Needed).await;
-            send_android_raw_partition_chunks(&mut channel, session, partition, bytes).await;
+            if cross_first_receipt && partition.index == last.index {
+                send_android_raw_partition_through_completion(
+                    &mut channel,
+                    session,
+                    partition,
+                    bytes,
+                )
+                .await;
+                assert!(matches!(
+                    channel.receive_v2().await,
+                    Err(ClientError::Connection(_))
+                ));
+            } else {
+                send_android_raw_partition_chunks(&mut channel, session, partition, bytes).await;
+            }
         }
     };
-    let (initial, ()) = tokio::time::timeout(Duration::from_secs(12), async {
+    let (initial, ()) = tokio::time::timeout(Duration::from_secs(20), async {
         tokio::join!(initial, send_partitions)
     })
     .await
@@ -4137,6 +4175,8 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
     assert_eq!(paused.committed_bytes, fixture.manifest.byte_count);
     assert!(paused.response_artifact.is_none());
     assert!(!artifact.try_exists().unwrap());
+    assert_eq!(fs::read(&paths[0]).unwrap(), first_bytes);
+    assert_eq!(fs::read(&paths[1]).unwrap(), last_bytes);
     let partition_metadata =
         std::array::from_fn::<_, 2, _>(|i| fs::symlink_metadata(&paths[i]).unwrap());
     drop(client);

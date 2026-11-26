@@ -771,6 +771,36 @@ impl V2ArtifactReceiver {
         &mut self,
         complete: &TransferPartitionComplete,
     ) -> Result<TransferPartitionAcknowledgement, ClientError> {
+        self.commit_partition_with_observation(complete, |_, _, _, _| {})
+    }
+
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(crate) fn commit_partition_for_runner(
+        &mut self,
+        complete: &TransferPartitionComplete,
+    ) -> Result<(TransferPartitionAcknowledgement, Value), ClientError> {
+        let mut facts = Value::Null;
+        let ack =
+            self.commit_partition_with_observation(complete, |ack, record, bytes, sha256| {
+                facts = json!({
+                    "job": ack.job_id,
+                    "session": ack.session_id,
+                    "index": ack.partition_index.to_string(),
+                    "transfer": ack.transfer_id,
+                    "bytes": bytes.to_string(),
+                    "sha256": sha256,
+                    "committedPartitions": record.committed_partitions.to_string(),
+                    "committedBytes": record.committed_bytes.to_string(),
+                });
+            })?;
+        Ok((ack, facts))
+    }
+
+    fn commit_partition_with_observation(
+        &mut self,
+        complete: &TransferPartitionComplete,
+        observe: impl FnOnce(&TransferPartitionAcknowledgement, &crate::v2_job::V2JobRecord, u64, &str),
+    ) -> Result<TransferPartitionAcknowledgement, ClientError> {
         let journal = self
             .journal
             .as_mut()
@@ -786,7 +816,8 @@ impl V2ArtifactReceiver {
             .and_then(|file| file.sync_all())
             .map_err(storage_error)
             .and_then(|()| inspect_file(&pending.path));
-        partition_progress::verify_spool(&pending, inspected)?;
+        let (measured_bytes, measured_sha256) =
+            partition_progress::verify_spool(&pending, inspected)?;
         let final_path = partition_path(
             &self.layout,
             journal.request.job_id,
@@ -821,7 +852,7 @@ impl V2ArtifactReceiver {
             .ok_or_else(|| invalid("committed byte count overflow"))?;
         record.message = Some("Receiving Android export artifacts.".into());
         self.jobs.save(&record)?;
-        Ok(TransferPartitionAcknowledgement {
+        let acknowledgement = TransferPartitionAcknowledgement {
             session_id: journal.session.session_id,
             job_id: journal.request.job_id,
             partition_index: pending.descriptor.index,
@@ -829,7 +860,9 @@ impl V2ArtifactReceiver {
             partition_sha256: pending.descriptor.sha256,
             accepted: true,
             message: None,
-        })
+        };
+        observe(&acknowledgement, &record, measured_bytes, &measured_sha256);
+        Ok(acknowledgement)
     }
 
     /// Validate all artifacts and durably commit the product response.

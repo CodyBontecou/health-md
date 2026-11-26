@@ -58,6 +58,29 @@ test('uses the native replay disposition without appending or replacing a commit
   assert.deepEqual(calls, []);
 });
 
+test('binds the measured spool and committed frontier before acknowledging completion', async () => {
+  const committed = {
+    job: id, session: id, index: '0', transfer: id, bytes: String(data.length), sha256: hash,
+    committedPartitions: '1', committedBytes: String(data.length),
+  };
+  const realOpen = Buffer.from(open.toString().replace(index, '0'));
+  const realComplete = Buffer.from(complete().toString().replace(index, '0'));
+  const matched = given({ async commit() { return { partitionCommit: committed }; } });
+  await matched.receiver.open(realOpen);
+  await matched.receiver.chunk(await binary());
+  assert.equal(reply(await matched.receiver.complete(realComplete)).payload.accepted, true);
+
+  for (const change of [
+    { sha256: '0'.repeat(64) }, { transfer: otherId }, { bytes: String(data.length + 1) },
+    { committedPartitions: '0' }, { committedBytes: '0' }, { committedBytes: '68719476737' },
+  ]) {
+    const refused = given({ async commit() { return { partitionCommit: { ...committed, ...change } }; } });
+    await refused.receiver.open(realOpen);
+    await refused.receiver.chunk(await binary());
+    await assert.rejects(refused.receiver.complete(realComplete), DirectV2PartitionUnavailable);
+  }
+});
+
 test('requires a complete multi-chunk partition and refuses bytes beyond its declared length', async () => {
   const first = Buffer.alloc(512 * 1024, 0xab);
   const last = Buffer.from([0xff, 0x00]);

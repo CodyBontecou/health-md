@@ -191,6 +191,31 @@ impl<'a> AndroidTransferReceiver<'a> {
         self.receiver.disposition_for_runner(open)
     }
 
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(super) fn commit_for_runner(
+        &mut self,
+        complete: &v2::TransferPartitionComplete,
+    ) -> Result<(v2::TransferPartitionAcknowledgement, serde_json::Value), ClientError> {
+        self.commit(complete, V2ArtifactReceiver::commit_partition_for_runner)
+    }
+
+    fn commit<T>(
+        &mut self,
+        complete: &v2::TransferPartitionComplete,
+        persist: impl FnOnce(
+            &mut V2ArtifactReceiver,
+            &v2::TransferPartitionComplete,
+        ) -> Result<T, ClientError>,
+    ) -> Result<T, ClientError> {
+        if self.final_acknowledged {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        let result = persist(&mut self.receiver, complete)?;
+        #[cfg(test)]
+        drop_synthetic_ack(self.request.job_id, SyntheticAckDrop::Partition)?;
+        Ok(result)
+    }
+
     pub(crate) fn record_cancellation_sent(&mut self) {
         self.cancellation_sent = true;
     }
@@ -256,10 +281,9 @@ impl<'a> AndroidTransferReceiver<'a> {
             v2::Message::TransferOpen(open) => AndroidTransferAction::Reply(
                 v2::Message::TransferDisposition(self.receiver.disposition(open)?),
             ),
-            v2::Message::TransferPartitionComplete(complete) if !self.final_acknowledged => {
-                let acknowledgement = self.receiver.commit_partition(&complete)?;
-                #[cfg(test)]
-                drop_synthetic_ack(job_id, SyntheticAckDrop::Partition)?;
+            v2::Message::TransferPartitionComplete(complete) => {
+                let acknowledgement =
+                    self.commit(&complete, V2ArtifactReceiver::commit_partition)?;
                 AndroidTransferAction::Reply(v2::Message::TransferPartitionAcknowledgement(
                     acknowledgement,
                 ))

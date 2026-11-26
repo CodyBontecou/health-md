@@ -67,3 +67,19 @@ export function planDirectV2PartitionSpool(
   if (spool.bytes !== pending.bytes || spool.sha256 !== pending.sha256) return refuse('v2 partition digest mismatch');
   return { action: 'publish' as const };
 }
+
+/** Bind the measured spool and the saved frontier to the partition being acknowledged. */
+export function matchesDirectV2PartitionCommit(
+  job: string, session: string, pending: DirectV2PendingProgress, observation: unknown,
+): boolean {
+  if (!observation || typeof observation !== 'object' || Array.isArray(observation)) return false;
+  const facts = observation as Record<string, unknown>;
+  if (facts.job !== job || facts.session !== session || facts.index !== pending.index ||
+      facts.transfer !== pending.transfer || typeof facts.bytes !== 'string' || typeof facts.sha256 !== 'string' ||
+      typeof facts.committedPartitions !== 'string' || typeof facts.committedBytes !== 'string') return false;
+  const count = exactScalars.parseU64(facts.committedPartitions);
+  const bytes = exactScalars.parseU64(facts.committedBytes);
+  return count !== undefined && count <= 16_384n && BigInt(pending.index) < count &&
+    bytes !== undefined && bytes >= BigInt(pending.bytes) && bytes <= 64n * 1024n ** 3n &&
+    planDirectV2PartitionSpool(pending, { bytes: facts.bytes, sha256: facts.sha256 }).action === 'publish';
+}

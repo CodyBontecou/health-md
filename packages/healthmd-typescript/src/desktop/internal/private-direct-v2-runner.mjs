@@ -208,7 +208,10 @@ async function run() {
       },
       async storeManifest(bytes) { await call('storeManifest', bytes); },
       async append(bytes) { await call('append', bytes); },
-      async commit(bytes) { await call('commit', bytes); },
+      async commit(bytes) {
+        const reply = await call('commit', bytes);
+        if (Object.hasOwn(reply, 'partitionCommit')) return { partitionCommit: reply.partitionCommit };
+      },
       async confirm(bytes) { await call('confirm', bytes); },
     }, initial.awaitingPeerConfirmation);
     await writeFrame({ outcome });

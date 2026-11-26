@@ -2,7 +2,7 @@ import { losslessJson } from '../encoding/json.js';
 import { encodeUtf8 } from '../encoding/utf8.js';
 import { decodeDirectBinaryChunk, maximumDirectBinaryFrameBytes } from './direct-transfer-binary-frame.js';
 import { fields, label, type Fields } from './direct-v2-json-shape.js';
-import { planDirectV2PartitionAppend, planDirectV2PartitionCompletion, type DirectV2PendingProgress } from './direct-v2-partition-progress.js';
+import { matchesDirectV2PartitionCommit, planDirectV2PartitionAppend, planDirectV2PartitionCompletion, type DirectV2PendingProgress } from './direct-v2-partition-progress.js';
 import { canonicalizeDirectV2TransferAcknowledgement } from './direct-v2-transfer-acknowledgement.js';
 import { canonicalizeDirectV2SourceTransferControl } from './direct-v2-transfer-source.js';
 
@@ -14,7 +14,7 @@ export interface DirectV2PartitionPorts {
   /** Native appends the verified frame to the exact prepared partition or rejects. */
   append(ownedFrame: Uint8Array): Promise<void>;
   /** Resolves only after the native owner verifies the partition digest and durably commits it. */
-  commit(ownedCompletion: Uint8Array): Promise<void>;
+  commit(ownedCompletion: Uint8Array): Promise<void | { readonly partitionCommit: unknown }>;
 }
 
 export interface DirectV2PartitionReceiver {
@@ -165,7 +165,11 @@ export function createDirectV2PartitionReceiver(ports: DirectV2PartitionPorts): 
         });
         if (decision.action !== 'inspect') return unavailable();
         requireActive();
-        await ports.commit(bytes);
+        const committed = await ports.commit(bytes);
+        if (committed !== undefined &&
+            !matchesDirectV2PartitionCommit(active.jobId, active.sessionId, progress(active), committed.partitionCommit)) {
+          return unavailable();
+        }
         phase = 'done';
         return acknowledgement('transfer_partition_acknowledgement',
           `${identity(active)},"transfer_id":"${active.transferId}","accepted":true`);

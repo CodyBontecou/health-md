@@ -76,17 +76,17 @@ fn check_completion(
 pub(super) fn verify_spool(
     pending: &PendingPartition,
     inspected: Result<(u64, String), ClientError>,
-) -> Result<(), ClientError> {
+) -> Result<(u64, String), ClientError> {
     let matches = inspected.as_ref().is_ok_and(|(bytes, digest)| {
         *bytes == pending.descriptor.byte_count && *digest == pending.descriptor.sha256
     });
     #[cfg(test)]
     witness::observe_spool(pending, &inspected, matches);
-    inspected?;
+    let inspected = inspected?;
     if !matches {
         return Err(invalid("v2 partition digest mismatch"));
     }
-    Ok(())
+    Ok(inspected)
 }
 
 #[cfg(test)]
