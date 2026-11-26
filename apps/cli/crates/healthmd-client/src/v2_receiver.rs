@@ -412,6 +412,44 @@ impl V2ArtifactReceiver {
             .collect()
     }
 
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(crate) fn finalization_inventory_page(&self, offset: usize) -> Result<Value, ClientError> {
+        self.ensure_before_deadline()?;
+        const PAGE_SIZE: usize = 128;
+        let journal = self
+            .journal
+            .as_ref()
+            .ok_or(ClientError::UnexpectedMessage)?;
+        let partition_count = journal.committed_partitions.len();
+        let manifest_count = journal.manifests.len();
+        if offset % PAGE_SIZE != 0 || offset > partition_count.max(manifest_count) {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        let partitions: Vec<_> = journal
+            .committed_partitions
+            .iter()
+            .skip(offset)
+            .take(PAGE_SIZE)
+            .map(|part| (&part.artifact_id, part.byte_count.to_string(), &part.sha256))
+            .collect();
+        let manifests: Vec<_> = journal
+            .manifests
+            .values()
+            .skip(offset)
+            .take(PAGE_SIZE)
+            .map(|item| (&item.artifact_id, item.byte_count.to_string()))
+            .collect();
+        Ok(json!({
+            "job": journal.request.job_id,
+            "session": journal.session.session_id,
+            "offset": offset,
+            "partitionCount": partition_count,
+            "manifestCount": manifest_count,
+            "partitions": partitions,
+            "manifests": manifests,
+        }))
+    }
+
     #[must_use]
     pub const fn new(layout: StorageLayout, jobs: V2JobStore) -> Self {
         Self {

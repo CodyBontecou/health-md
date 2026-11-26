@@ -1,6 +1,6 @@
 import { losslessJson } from '../encoding/json.js';
 import { fields, label, type Fields } from './direct-v2-json-shape.js';
-import { matchesDirectV2FinalAcknowledgement } from './direct-v2-finalization.js';
+import { matchesDirectV2FinalAcknowledgement, type DirectV2Finalize } from './direct-v2-finalization.js';
 import { canonicalizeDirectV2TransferAcknowledgement } from './direct-v2-transfer-acknowledgement.js';
 import { canonicalizeDirectV2SourceTransferControl } from './direct-v2-transfer-source.js';
 
@@ -64,7 +64,7 @@ export async function createDirectV2CompletionReceiver(admittedSession: Uint8Arr
   }
   const jobId = label(session, 'job_id');
   const sessionId = label(session, 'session_id');
-  const fingerprint = label(session, 'request_fingerprint');
+  const fingerprint = label(session, 'request_fingerprint') ?? unavailable();
   let phase: 'awaiting_finalize' | 'awaiting_confirmation' | 'completed' = 'awaiting_finalize';
   let closed = false;
   let busy = false;
@@ -85,17 +85,19 @@ export async function createDirectV2CompletionReceiver(admittedSession: Uint8Arr
   }
 
   return {
-    finalize(input: Uint8Array): Promise<Uint8Array> {
+    finalize(input: Uint8Array, admit?: (request: DirectV2Finalize) => Promise<boolean>): Promise<Uint8Array> {
       return run(async () => {
         if (phase === 'completed') return unavailable();
         const request = await control(input, 'transfer_finalize');
         if (closed || label(request.payload, 'job_id') !== jobId || label(request.payload, 'session_id') !== sessionId ||
             label(request.payload, 'request_fingerprint') !== fingerprint) return unavailable();
+        const identity = finalIdentity(request.payload);
+        if (admit && (!(await admit({ ...identity, fingerprint })) || closed)) return unavailable();
 
         const acknowledgement = await control(await ports.finalize(request.bytes), 'transfer_final_acknowledgement', false);
         const accepted = acknowledgement.payload.get('accepted');
         if (accepted?.kind !== 'boolean' || !accepted.value ||
-            !matchesDirectV2FinalAcknowledgement(finalIdentity(request.payload), finalIdentity(acknowledgement.payload))) {
+            !matchesDirectV2FinalAcknowledgement(identity, finalIdentity(acknowledgement.payload))) {
           return unavailable();
         }
         phase = 'awaiting_confirmation';

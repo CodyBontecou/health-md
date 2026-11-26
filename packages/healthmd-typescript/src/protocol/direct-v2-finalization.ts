@@ -1,4 +1,6 @@
-import { encodeUtf8 } from '../encoding/utf8.js';
+import { exactScalars } from '../encoding/numbers.js';
+import { decodeUtf8, encodeUtf8 } from '../encoding/utf8.js';
+import { identifier } from './direct-v2-json-shape.js';
 
 interface Binding {
   readonly job: string;
@@ -23,6 +25,10 @@ interface Journal extends Binding {
   readonly manifests: readonly ArtifactCount[];
 }
 
+type PartitionCount = Journal['partitions'][number];
+const pageSize = 128;
+const maxPartitions = 16_384;
+const maxManifests = 4096;
 const maxJobBytes = 64n * 1024n ** 3n;
 const maxU64 = (1n << 64n) - 1n;
 const refuse = (reason: string) => ({ action: 'refuse' as const, reason });
@@ -34,6 +40,53 @@ function checkedTotal(items: readonly ArtifactCount[]): bigint | undefined {
     if (total > maxU64) return undefined;
   }
   return total;
+}
+
+function inventoryCount(value: unknown, limit: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= limit;
+}
+
+function inventoryItem(value: unknown): value is [string, string, ...unknown[]] {
+  return Array.isArray(value) && typeof value[0] === 'string' && identifier({ kind: 'string', value: value[0] }) &&
+    typeof value[1] === 'string' && exactScalars.parseU64(value[1]) !== undefined;
+}
+
+/** Read only the inventory of the authenticated finalization currently held by native. */
+export async function admitDirectV2FinalizationInventory(
+  request: DirectV2Finalize,
+  canonicalRequest: Uint8Array,
+  readPage: (offset: number) => Promise<unknown>,
+  sha256: (bytes: Uint8Array) => Promise<string>,
+): Promise<boolean> {
+  const requestBody = decodeUtf8(canonicalRequest);
+  if (!requestBody) return false;
+  const partitions: PartitionCount[] = [];
+  const manifests: ArtifactCount[] = [];
+  let counts: { partitions: number; manifests: number } | undefined;
+  for (let offset = 0; ; offset += pageSize) {
+    const raw = await readPage(offset);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+    const page = raw as Record<string, unknown>;
+    if (page.offset !== offset || page.job !== request.job || page.session !== request.session ||
+        !inventoryCount(page.partitionCount, maxPartitions) || !inventoryCount(page.manifestCount, maxManifests)) return false;
+    counts ??= { partitions: page.partitionCount, manifests: page.manifestCount };
+    if (page.partitionCount !== counts.partitions || page.manifestCount !== counts.manifests ||
+        !Array.isArray(page.partitions) || !Array.isArray(page.manifests) ||
+        page.partitions.length !== Math.min(pageSize, Math.max(0, counts.partitions - offset)) ||
+        page.manifests.length !== Math.min(pageSize, Math.max(0, counts.manifests - offset))) return false;
+    for (const row of page.partitions) {
+      if (!inventoryItem(row) || row.length !== 3 || typeof row[2] !== 'string' ||
+          row[2].length !== 64 || !/^[0-9a-f]+$/.test(row[2])) return false;
+      partitions.push({ artifact: row[0], bytes: row[1], sha256: row[2] });
+    }
+    for (const row of page.manifests) {
+      if (!inventoryItem(row) || row.length !== 2) return false;
+      manifests.push({ artifact: row[0], bytes: row[1] });
+    }
+    if (partitions.length === counts.partitions && manifests.length === counts.manifests) break;
+  }
+  const journal = { job: request.job, session: request.session, requestBody, partitions, manifests };
+  return (await planDirectV2Finalization(request, journal, sha256)).action === 'admit';
 }
 
 /** Compare a finalization request with the manifest and committed partition inventory. */

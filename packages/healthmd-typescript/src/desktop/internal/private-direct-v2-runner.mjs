@@ -157,7 +157,9 @@ async function run() {
         if (reply.eof === true) return undefined;
         if (reply.kind === 'idle') return { kind: 'idle' };
         if (reply.kind !== 'control' && reply.kind !== 'chunk') throw new Error('invalid native frame kind');
-        return { kind: reply.kind, bytes: decodeBytes(reply.bytes) };
+        if (reply.finalizationInventory !== undefined &&
+            (reply.finalizationInventory !== true || reply.kind !== 'control')) throw Error('invalid inventory capability');
+        return { kind: reply.kind, bytes: decodeBytes(reply.bytes), finalizationInventory: reply.finalizationInventory };
       },
       async cancellationRequested() {
         const { requested } = await call('cancellationRequested');
@@ -188,6 +190,11 @@ async function run() {
         const cursor = Buffer.alloc(4);
         cursor.writeUInt32BE(offset);
         return (await call('generatedPathPage', cursor)).paths;
+      },
+      async readFinalizationInventoryPage(offset) {
+        const cursor = Buffer.alloc(4);
+        cursor.writeUInt32BE(offset);
+        return (await call('finalizationInventoryPage', cursor)).page;
       },
       async storeManifest(bytes) { await call('storeManifest', bytes); },
       async append(bytes) { await call('append', bytes); },

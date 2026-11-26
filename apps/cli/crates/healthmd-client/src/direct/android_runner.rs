@@ -130,6 +130,11 @@ pub(crate) struct TestRunnerEvents {
     pub(crate) require_partial: bool,
 }
 
+#[cfg(test)]
+tokio::task_local! {
+    pub(super) static SYNTHETIC_FINALIZATION_INVENTORY_READS: std::cell::Cell<usize>;
+}
+
 impl PrivateAndroidRunner {
     /// Bind an absolute runtime and package path supplied by the embedding host.
     ///
@@ -1273,6 +1278,7 @@ enum Method {
     StoreManifest,
     Prepare,
     Commit,
+    FinalizationInventoryPage,
     Finalize,
     Confirm,
 }
@@ -1349,6 +1355,25 @@ impl RunnerTransfer<'_> {
                 let paths = self.receiver.generated_path_page(offset as usize)?;
                 Ok(json!({"ok": true, "paths": paths}))
             }
+            Method::FinalizationInventoryPage => {
+                let pending_finalize = matches!(
+                    &self.inbound,
+                    Some(V2SecurePayload::Message(envelope))
+                        if matches!(&envelope.message, v2::Message::TransferFinalize(finalize)
+                            if finalize.job_id == request.job_id)
+                );
+                if self.expected_send.is_some() || !pending_finalize {
+                    return Err(ClientError::UnexpectedMessage);
+                }
+                let offset =
+                    u32::from_be_bytes(bytes.try_into().map_err(|_| ClientError::MalformedPacket)?);
+                let page = self.receiver.finalization_inventory_page(offset as usize)?;
+                #[cfg(test)]
+                let _ = SYNTHETIC_FINALIZATION_INVENTORY_READS.try_with(|reads| {
+                    reads.set(reads.get() + 1);
+                });
+                Ok(json!({"ok": true, "page": page}))
+            }
             method => self.apply(method, &bytes, runner, request, deadline).await,
         }
     }
@@ -1361,6 +1386,11 @@ impl RunnerTransfer<'_> {
         match poll_android_transfer_payload(channel, deadline).await {
             Ok(Some(frame)) => {
                 let (kind, bytes) = frame_bytes(&frame)?;
+                let mut reply = json!({"ok":true,"kind":kind,"bytes":STANDARD.encode(bytes)});
+                if matches!(&frame, V2SecurePayload::Message(envelope) if matches!(envelope.message, v2::Message::TransferFinalize(_)))
+                {
+                    reply["finalizationInventory"] = json!(true);
+                }
                 if matches!(&frame, V2SecurePayload::Message(envelope) if matches!(envelope.message, v2::Message::Ping(_)))
                 {
                     let AndroidTransferAction::Reply(message) = self.receiver.apply(frame)? else {
@@ -1370,7 +1400,7 @@ impl RunnerTransfer<'_> {
                 } else {
                     self.inbound = Some(frame);
                 }
-                Ok(json!({"ok":true,"kind":kind,"bytes":STANDARD.encode(bytes)}))
+                Ok(reply)
             }
             Ok(None) => {
                 #[cfg(test)]

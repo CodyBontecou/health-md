@@ -75,6 +75,32 @@ test('replays finalization through native before sending a second acknowledgemen
   assert.deepEqual(calls, ['accept', 'admit', 'finalize', 'send', 'finalize', 'send', 'confirm']);
 });
 
+test('compares the held inventory before every native publication or finalization replay', async () => {
+  const held = { ...finalize, finalizationInventory: true };
+  const inventory = {
+    job: id, session: id, offset: 0, partitionCount: 0, manifestCount: 1,
+    partitions: [], manifests: [[id, '0']],
+  };
+  for (const matches of [true, false]) {
+    const { calls, result } = given([accepted, session, held, held, confirmation], {
+      async readFinalizationInventoryPage(offset) {
+        calls.push('inventory');
+        assert.equal(offset, 0);
+        return matches || calls.filter(call => call === 'inventory').length === 1
+          ? inventory : { ...inventory, manifests: [[id, '1']] };
+      },
+    });
+    const first = ['accept', 'admit', 'inventory', 'finalize', 'send', 'inventory'];
+    if (matches) {
+      assert.equal(await result, 'confirmed');
+      assert.deepEqual(calls, [...first, 'finalize', 'send', 'confirm']);
+    } else {
+      await assert.rejects(result, DirectV2TransferConnectionUnavailable);
+      assert.deepEqual(calls, first);
+    }
+  }
+});
+
 test('reconciles a retained native commit with confirmation only', async () => {
   const resumed = given([confirmation], {}, true);
   assert.equal(await resumed.result, 'confirmed');
