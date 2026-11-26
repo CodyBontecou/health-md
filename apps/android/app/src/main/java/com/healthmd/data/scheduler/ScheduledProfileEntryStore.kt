@@ -274,23 +274,34 @@ class ScheduledProfileEntryStore @Inject constructor(
         attemptedPendingID: String?,
         replacements: List<ScheduledProfilePendingExport>,
         expectedRecoveryGeneration: Long?,
-    ): Boolean = updateIfCurrent(profileId, expectedRecoveryGeneration) { current ->
-        val retained = attemptedPendingID?.let { attemptedID ->
-            current.pendingExports.filterNot { it.id == attemptedID }
-        } ?: current.pendingExports
-        val normalized = (retained + replacements)
-            .filter { it.ownerEpochDays.isNotEmpty() }
-            .distinctBy { it.id }
-            .sortedWith(
-                compareBy<ScheduledProfilePendingExport> { it.fireAtMillis }
-                    .thenBy { it.ownerEpochDays.minOrNull() ?: Long.MAX_VALUE }
-                    .thenBy { it.id },
+    ): Boolean {
+        var observation: Pair<ScheduledProfileEntry, ScheduledProfileEntry>? = null
+        val persisted = updateIfCurrent(profileId, expectedRecoveryGeneration) { current ->
+            val retained = attemptedPendingID?.let { attemptedID ->
+                current.pendingExports.filterNot { it.id == attemptedID }
+            } ?: current.pendingExports
+            val normalized = (retained + replacements)
+                .filter { it.ownerEpochDays.isNotEmpty() }
+                .distinctBy { it.id }
+                .sortedWith(
+                    compareBy<ScheduledProfilePendingExport> { it.fireAtMillis }
+                        .thenBy { it.ownerEpochDays.minOrNull() ?: Long.MAX_VALUE }
+                        .thenBy { it.id },
+                )
+            current.copy(
+                lastSuccessEpochMillis = fireAtMillis?.let { latest(current.lastSuccessEpochMillis, it) }
+                    ?: current.lastSuccessEpochMillis,
+                pendingExports = normalized,
+            ).also { committed ->
+                if (ScheduledProfileRefreshShadow.isEnabled) observation = current to committed
+            }
+        }
+        if (persisted) observation?.let { (before, after) ->
+            ScheduledProfileRefreshShadow.observeRetryCheckpoint(
+                context, before, fireAtMillis, attemptedPendingID, replacements, after,
             )
-        current.copy(
-            lastSuccessEpochMillis = fireAtMillis?.let { latest(current.lastSuccessEpochMillis, it) }
-                ?: current.lastSuccessEpochMillis,
-            pendingExports = normalized,
-        )
+        }
+        return persisted
     }
 
     /** Atomically writes the migrated entry plus a durable completion marker. */

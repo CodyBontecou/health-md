@@ -465,6 +465,53 @@ function compareAndroidAutomationResidual(request) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-android-retry-checkpoint.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.compareAndroidRetryCheckpoint = compareAndroidRetryCheckpoint;
+const maximumGroups = 32;
+function isSafeInteger(value) {
+    return typeof value === 'number' && Number.isSafeInteger(value);
+}
+function isOptionalInteger(value) {
+    return value === null || isSafeInteger(value);
+}
+function isRank(value) {
+    return isSafeInteger(value) && value >= 0 && value <= 2 * maximumGroups;
+}
+function isGroupList(value) {
+    return Array.isArray(value) && value.length <= maximumGroups &&
+        value.every(row => Array.isArray(row) && row.length === 3 &&
+            isRank(row[0]) && isSafeInteger(row[1]) && isOptionalInteger(row[2]));
+}
+/** Select the exact retained and replacement rows for a native retry checkpoint. */
+function compareAndroidRetryCheckpoint(request) {
+    if (request.length !== 6)
+        return undefined;
+    const [, previousFrontier, completed, attempted, pending, replacements] = request;
+    if (!isOptionalInteger(previousFrontier) || !isOptionalInteger(completed) ||
+        (attempted !== null && !isRank(attempted)) || !isGroupList(pending) || !isGroupList(replacements)) {
+        return undefined;
+    }
+    const selected = new Map();
+    [...pending, ...replacements].forEach(([rank, fire, day], index) => {
+        if (day !== null && (index >= pending.length || rank !== attempted) && !selected.has(rank)) {
+            selected.set(rank, { index, fire, day });
+        }
+    });
+    const ordered = [...selected].sort(([leftRank, left], [rightRank, right]) => left.fire - right.fire || left.day - right.day || leftRank - rightRank);
+    const frontier = previousFrontier === null ? completed :
+        completed === null ? previousFrontier : Math.max(previousFrontier, completed);
+    return JSON.stringify([frontier, ordered.map(([, group]) => group.index)]);
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-apple-due.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -937,6 +984,7 @@ case "./automation-apple-cadence.js": return modules["operations/internal/automa
 case "./automation-android-cadence.js": return modules["operations/internal/automation-android-cadence.js"];
 case "./automation-android-due.js": return modules["operations/internal/automation-android-due.js"];
 case "./automation-android-residual.js": return modules["operations/internal/automation-android-residual.js"];
+case "./automation-android-retry-checkpoint.js": return modules["operations/internal/automation-android-retry-checkpoint.js"];
 case "./automation-apple-due.js": return modules["operations/internal/automation-apple-due.js"];
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
 case "./automation-output-choices.js": return modules["operations/internal/automation-output-choices.js"];
@@ -955,6 +1003,7 @@ const automation_apple_cadence_js_1 = require("./automation-apple-cadence.js");
 const automation_android_cadence_js_1 = require("./automation-android-cadence.js");
 const automation_android_due_js_1 = require("./automation-android-due.js");
 const automation_android_residual_js_1 = require("./automation-android-residual.js");
+const automation_android_retry_checkpoint_js_1 = require("./automation-android-retry-checkpoint.js");
 const automation_apple_due_js_1 = require("./automation-apple-due.js");
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
 const automation_output_choices_js_1 = require("./automation-output-choices.js");
@@ -1157,6 +1206,8 @@ function compareAutomationComposerDraft(request) {
         return (0, automation_android_residual_js_1.compareAndroidAutomationResidual)(decoded) ?? reject();
     if (decoded[0] === 'android-scheduled-residual-groups')
         return (0, automation_android_residual_js_1.compareAndroidAutomationResidualGroups)(decoded) ?? reject();
+    if (decoded[0] === 'android-scheduled-retry-checkpoint')
+        return (0, automation_android_retry_checkpoint_js_1.compareAndroidRetryCheckpoint)(decoded) ?? reject();
     if (decoded[0] === 'refresh-occurrence')
         return compareRefreshOccurrence(decoded);
     if (decoded[0] === 'schedule-edit')

@@ -486,6 +486,8 @@ class ComposerDraftEditorTest {
                     val prior = outcomes(phase).size
                     val groupsPhase = "scheduled-residual-groups:"
                     val priorGroups = outcomes(groupsPhase).size
+                    val checkpointPhase = "scheduled-retry-checkpoint:"
+                    val priorCheckpoints = outcomes(checkpointPhase).size
                     val request = OneTimeWorkRequestBuilder<ScheduledProfileExportWorker>()
                         .setInputData(workDataOf(
                             ScheduledProfileExportWorker.INPUT_PROFILE_ID to profile.id,
@@ -505,7 +507,9 @@ class ComposerDraftEditorTest {
                     assertEquals(WorkInfo.State.ENQUEUED, retried?.state)
                     awaitMatchAfter(prior, phase)
                     awaitMatchAfter(priorGroups, groupsPhase)
+                    awaitMatchAfter(priorCheckpoints, checkpointPhase)
                     val residual = checkNotNull(store.entry(profile.id))
+                    assertEquals(due.fireAtMillis, residual.lastSuccessEpochMillis)
                     val pending = residual.pendingExports.single()
                     assertEquals(due.exportDates.map { it.toEpochDay() }, pending.ownerEpochDays)
                     assertTrue(!pending.durableOperationId.isNullOrEmpty())

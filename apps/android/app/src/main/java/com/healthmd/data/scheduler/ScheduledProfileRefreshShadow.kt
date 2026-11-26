@@ -23,12 +23,16 @@ import org.json.JSONObject
 internal object ScheduledProfileRefreshShadow {
     private enum class Phase(val label: String) {
         NEXT("refresh-next"), DUE("refresh-due"), OCCURRENCE("scheduled-due"), CADENCE("scheduled-cadence"),
-        RESIDUAL("scheduled-residual"), RESIDUAL_GROUPS("scheduled-residual-groups");
+        RESIDUAL("scheduled-residual"), RESIDUAL_GROUPS("scheduled-residual-groups"),
+        RETRY_CHECKPOINT("scheduled-retry-checkpoint");
 
         val comparing = AtomicBoolean()
     }
 
     private val scope by lazy { CoroutineScope(Dispatchers.IO) }
+
+    val isEnabled: Boolean
+        get() = BuildConfig.COMPOSER_DRAFT_SHADOW && TestMode.isActive
 
     fun observe(context: Context, entry: ScheduledProfileEntry, nowMillis: Long, observed: RefreshObservation) {
         val phase = when (observed) {
@@ -153,10 +157,38 @@ internal object ScheduledProfileRefreshShadow {
         }
     }
 
+    fun observeRetryCheckpoint(
+        context: Context,
+        before: ScheduledProfileEntry,
+        fireAtMillis: Long?,
+        attemptedId: String?,
+        replacements: List<ScheduledProfilePendingExport>,
+        after: ScheduledProfileEntry,
+    ) {
+        submit(context, Phase.RETRY_CHECKPOINT) {
+            if (before.pendingExports.size > 32 || replacements.size > 32) return@submit null
+            val input = before.pendingExports + replacements
+            // Sorted ranks preserve native ID order without sending any identifier to JavaScript.
+            val ranks = (input.map { it.id } + listOfNotNull(attemptedId)).distinct().sorted()
+                .withIndex().associate { it.value to it.index }
+            fun encode(groups: List<ScheduledProfilePendingExport>): JSONArray = JSONArray().also { rows ->
+                groups.forEach { group ->
+                    rows.put(JSONArray().put(ranks.getValue(group.id)).put(group.fireAtMillis)
+                        .put(group.ownerEpochDays.minOrNull() ?: JSONObject.NULL))
+                }
+            }
+            val positions = after.pendingExports.map { selected -> input.indexOfFirst { it === selected } }
+            check(positions.none { it < 0 })
+            val request = JSONArray().put("android-scheduled-retry-checkpoint")
+                .put(before.lastSuccessEpochMillis ?: JSONObject.NULL).put(fireAtMillis ?: JSONObject.NULL)
+                .put(attemptedId?.let(ranks::getValue) ?: JSONObject.NULL)
+                .put(encode(before.pendingExports)).put(encode(replacements))
+            request to JSONArray().put(after.lastSuccessEpochMillis ?: JSONObject.NULL).put(JSONArray(positions))
+        }
+    }
+
     private fun submit(context: Context, phase: Phase, project: () -> Pair<JSONArray, Any>?) {
-        if (!BuildConfig.COMPOSER_DRAFT_SHADOW || !TestMode.isActive ||
-            !phase.comparing.compareAndSet(false, true)
-        ) return
+        if (!isEnabled || !phase.comparing.compareAndSet(false, true)) return
         scope.launch {
             try {
                 val (request, expected) = project() ?: return@launch

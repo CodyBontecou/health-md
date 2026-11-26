@@ -14,6 +14,11 @@ assert.equal(createHash('sha256').update(groupsFixture).digest('hex'), '5a25bc3a
 const { cases: groupCases } = JSON.parse(groupsFixture);
 assert.equal(groupCases.length, 120);
 
+const checkpointFixture = readFileSync(new URL('./fixtures/automation-android-scheduled-retry-checkpoint-native-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(checkpointFixture).digest('hex'), 'e893a6efe49c4409d0c310b904124dff462702fb7936e6f4150f218c012e8d4e');
+const { cases: checkpointCases } = JSON.parse(checkpointFixture);
+assert.equal(checkpointCases.length, 90);
+
 function compare(request) {
   return JSON.parse(compareAutomationComposerDraft(JSON.stringify(request)));
 }
@@ -57,4 +62,25 @@ test('scheduled recovery frames reject operation strings, duplicate date keys an
     assert.throws(() => compare(invalid));
   }
   assert.throws(() => compare(request.slice(0, -1)));
+});
+
+test('the retry checkpoint matches native row selection and retains the later frontier', () => {
+  for (const [name, request, expected] of checkpointCases) {
+    assert.deepEqual(compare(request), expected, name);
+  }
+});
+
+test('checkpoint frames accept bounded numeric ranks and safe integer sort keys', () => {
+  const request = ['android-scheduled-retry-checkpoint', 100, 80, 1, [[1, 1, 1], [2, 2, 2]], [[1, 1, 9]]];
+  assert.deepEqual(compare(request), [100, [2, 1]]);
+  for (const [index, value] of [
+    [1, '100'], [2, Number.MAX_SAFE_INTEGER + 1], [3, 'private-id'],
+    [4, Array(33).fill([0, 1, 2])], [4, [[65, 9, 9]]], [5, [[1, 2]]],
+    [5, [[0, 10.5, 9]]], [5, [[0, 9, '10']]],
+  ]) {
+    const invalid = [...request];
+    invalid[index] = value;
+    assert.throws(() => compare(invalid));
+  }
+  assert.throws(() => compare([...request, null]));
 });
