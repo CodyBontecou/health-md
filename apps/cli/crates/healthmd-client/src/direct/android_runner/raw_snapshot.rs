@@ -18,6 +18,7 @@ use crate::{
 const SOURCE: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abced);
 const JOB: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcee);
 const PARTIAL_JOB: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcf3);
+const KOTLIN_DIRECT_JOB: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcf4);
 const LARGE_JOB: Uuid = Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789abcf2);
 const LARGE_PIN: SnapshotPin = SnapshotPin {
     receipt_status: "success",
@@ -91,6 +92,28 @@ fn partial_pin(format: RawSnapshotFormat) -> SnapshotPin {
         byte_count,
         sha256,
         logical_sha256: "3aabf731221149a750e51eff580123be2a7de388f831f1715515a94ff475564a",
+    }
+}
+
+fn kotlin_direct_pin(format: RawSnapshotFormat) -> SnapshotPin {
+    let (filename, byte_count, sha256) = match format {
+        RawSnapshotFormat::Json => (
+            "android-raw-snapshot.json",
+            19_984,
+            "c31e5c89c607a572310cde42e0a302a858da513e217306c225353a5b1192a830",
+        ),
+        RawSnapshotFormat::Ndjson => (
+            "android-raw-snapshot.ndjson",
+            20_077,
+            "c1a620646617af4bd2138064c257ebf07bc7cfc2a1f1eeb0f4e1b50bbd311a66",
+        ),
+    };
+    SnapshotPin {
+        receipt_status: "partial_success",
+        filename,
+        byte_count,
+        sha256,
+        logical_sha256: "3179e6a82aaed32a543e10c08e4f16144499a3bcdd3dc9e8276396a8a269ac47",
     }
 }
 
@@ -308,6 +331,17 @@ fn synthetic_request_pin(request: &v2::ExportRequest) -> Option<(RawSnapshotForm
                 selected_metric_ids,
             },
         ) if selected_metric_ids.as_slice() == ["steps"] => snapshot_pin(*format, true),
+        (
+            KOTLIN_DIRECT_JOB,
+            v2::RawSnapshotScope::SelectedRecordTypes {
+                selected_metric_ids,
+            },
+        ) if selected_metric_ids.as_slice() == ["steps", "weight"]
+            && matches!(&request.date_selection, v2::DateSelection::Exact { start_date, end_date }
+                if start_date == "2026-07-01" && end_date == "2026-07-01") =>
+        {
+            kotlin_direct_pin(*format)
+        }
         _ => return None,
     };
     (request.source_installation_id == SOURCE
@@ -363,7 +397,8 @@ async fn copy_snapshot(
 mod tests {
     use super::*;
     use crate::v2_receiver::{
-        partial_raw_resume_fixture, raw_snapshot_fixture_with_format, selected_raw_resume_fixture,
+        kotlin_direct_raw_fixture, partial_raw_resume_fixture, raw_snapshot_fixture_with_format,
+        selected_raw_resume_fixture,
     };
     use std::{fs, os::unix::fs::symlink};
 
@@ -384,10 +419,31 @@ mod tests {
                     partial_pin(format),
                     partial_raw_resume_fixture(now, SOURCE, Uuid::nil(), PARTIAL_JOB, format),
                 ),
+                (
+                    kotlin_direct_pin(format),
+                    kotlin_direct_raw_fixture(now, SOURCE, Uuid::nil(), KOTLIN_DIRECT_JOB, format),
+                ),
             ] {
                 check_snapshot_pin(format, expected_pin, fixture);
             }
         }
+    }
+
+    #[test]
+    fn kotlin_direct_comparison_refuses_a_crossed_request_date() {
+        let mut fixture = kotlin_direct_raw_fixture(
+            chrono::Utc::now(),
+            SOURCE,
+            Uuid::nil(),
+            KOTLIN_DIRECT_JOB,
+            RawSnapshotFormat::Json,
+        );
+        assert!(synthetic_request_pin(&fixture.request).is_some());
+        fixture.request.date_selection = v2::DateSelection::Exact {
+            start_date: "2026-07-01".into(),
+            end_date: "2026-07-02".into(),
+        };
+        assert!(synthetic_request_pin(&fixture.request).is_none());
     }
 
     fn check_snapshot_pin(

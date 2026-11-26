@@ -29,8 +29,9 @@ use crate::{
     packet::PacketConnection,
     secure_channel::{SecureChannel, SecurePayload},
     v2_receiver::{
-        partial_raw_resume_fixture, raw_snapshot_fixture, raw_snapshot_fixture_with_format,
-        selected_raw_resume_fixture, write_large_raw_resume_fixture,
+        kotlin_direct_raw_fixture, partial_raw_resume_fixture, raw_snapshot_fixture,
+        raw_snapshot_fixture_with_format, selected_raw_resume_fixture,
+        write_large_raw_resume_fixture,
     },
 };
 
@@ -3140,6 +3141,7 @@ enum RawResumeFixture {
     AllAuthorized,
     Selected,
     Partial,
+    KotlinDirectPartial,
     Large,
 }
 
@@ -3302,6 +3304,25 @@ async fn synthetic_private_raw_resume_partial_ndjson_preserves_the_native_partia
         RawResumeObservation::Confirmed,
     )
     .await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a pinned TypeScript runner and synthetic localhost peers"]
+async fn synthetic_private_raw_resume_matches_kotlin_direct_captures_in_both_phases() {
+    for format in [v2::RawSnapshotFormat::Json, v2::RawSnapshotFormat::Ndjson] {
+        for observation in [
+            RawResumeObservation::BeforePublication,
+            RawResumeObservation::Confirmed,
+        ] {
+            check_synthetic_private_raw_resume(
+                format,
+                RawResumeFixture::KotlinDirectPartial,
+                observation,
+            )
+            .await;
+        }
+    }
 }
 
 #[cfg(unix)]
@@ -3844,7 +3865,10 @@ async fn check_interrupted_android_raw_job(
         .unwrap();
     client.trust_store.save(&trusted).await.unwrap();
 
-    let expected_status = if matches!(shape, RawResumeFixture::Partial) {
+    let expected_status = if matches!(
+        shape,
+        RawResumeFixture::Partial | RawResumeFixture::KotlinDirectPartial
+    ) {
         "partial_success"
     } else {
         "success"
@@ -3855,10 +3879,12 @@ async fn check_interrupted_android_raw_job(
         RawResumeFixture::Selected => 0x01234567_89ab_4cde_8012_3456789abcf1,
         RawResumeFixture::Large => 0x01234567_89ab_4cde_8012_3456789abcf2,
         RawResumeFixture::Partial => 0x01234567_89ab_4cde_8012_3456789abcf3,
+        RawResumeFixture::KotlinDirectPartial => 0x01234567_89ab_4cde_8012_3456789abcf4,
     });
     let build_fixture = match shape {
         RawResumeFixture::Selected => selected_raw_resume_fixture,
         RawResumeFixture::Partial => partial_raw_resume_fixture,
+        RawResumeFixture::KotlinDirectPartial => kotlin_direct_raw_fixture,
         RawResumeFixture::AllAuthorized | RawResumeFixture::Large => {
             raw_snapshot_fixture_with_format
         }
@@ -3915,6 +3941,20 @@ async fn check_interrupted_android_raw_job(
             "1ce39f9f78e094bed042bf71e9e42549d6b92b50f5c7f8f4464d388acbfae116",
             "90ad878a33d883f26bbdd8d5ed266798ac2e4a549119d74ac9f640144015dd0b",
             "5baf9d1400ee7150c6e3be97bf043e1cc3e6a103a4e23f8bb8a6fce80f61a775",
+            "android-raw-snapshot.ndjson",
+        ),
+        (v2::RawSnapshotFormat::Json, RawResumeFixture::KotlinDirectPartial) => (
+            19_984,
+            "c31e5c89c607a572310cde42e0a302a858da513e217306c225353a5b1192a830",
+            "c0d70c5806fd62e7cad3e94f3822f378932d97c4a9b8fea545a85c75346ee298",
+            "214eef518a437864809591dca2275636497c880a789d585fe90d21c44b8bb82f",
+            "android-raw-snapshot.json",
+        ),
+        (v2::RawSnapshotFormat::Ndjson, RawResumeFixture::KotlinDirectPartial) => (
+            20_077,
+            "c1a620646617af4bd2138064c257ebf07bc7cfc2a1f1eeb0f4e1b50bbd311a66",
+            "26a8c1dc740031d207d07e5caa64fb39d9ff89cf69daa6d749b2dc350408bec2",
+            "a441f52e41fe8a3cb50b5070de274c9e963f1fe07b7c7a0e69d7d2d896eaab32",
             "android-raw-snapshot.ndjson",
         ),
         (v2::RawSnapshotFormat::Ndjson, RawResumeFixture::Large) => (

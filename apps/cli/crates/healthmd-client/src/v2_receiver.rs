@@ -2742,8 +2742,9 @@ fn storage_error(error: io::Error) -> ClientError {
 
 #[cfg(test)]
 pub(crate) use tests::{
-    RawSnapshotFixture, partial_raw_resume_fixture, raw_snapshot_fixture,
-    raw_snapshot_fixture_with_format, selected_raw_resume_fixture, write_large_raw_resume_fixture,
+    RawSnapshotFixture, kotlin_direct_raw_fixture, partial_raw_resume_fixture,
+    raw_snapshot_fixture, raw_snapshot_fixture_with_format, selected_raw_resume_fixture,
+    write_large_raw_resume_fixture,
 };
 
 #[cfg(test)]
@@ -3104,9 +3105,9 @@ mod tests {
         format: RawSnapshotFormat,
         shape: RawFixtureShape,
     ) -> RawSnapshotFixture {
-        let (format_name, media_type) = match format {
-            RawSnapshotFormat::Json => ("JSON", "application/vnd.healthmd.raw-snapshot+json"),
-            RawSnapshotFormat::Ndjson => ("NDJSON", "application/x-ndjson"),
+        let format_name = match format {
+            RawSnapshotFormat::Json => "JSON",
+            RawSnapshotFormat::Ndjson => "NDJSON",
         };
         let selected = matches!(shape, RawFixtureShape::Selected);
         let partial = matches!(shape, RawFixtureShape::Partial);
@@ -3247,6 +3248,61 @@ mod tests {
                 bytes.into_bytes()
             }
         };
+        raw_snapshot_transport_fixture(
+            now,
+            source_id,
+            destination_id,
+            job_id,
+            format,
+            scope,
+            status,
+            logical_checksum,
+            snapshot,
+        )
+    }
+
+    pub(crate) fn kotlin_direct_raw_fixture(
+        now: chrono::DateTime<Utc>,
+        source_id: Uuid,
+        destination_id: Uuid,
+        job_id: Uuid,
+        format: RawSnapshotFormat,
+    ) -> RawSnapshotFixture {
+        let snapshot = match format {
+            RawSnapshotFormat::Json => include_bytes!("../../../../../packages/healthmd-typescript/tests/fixtures/android-direct-raw-snapshot-v1/partial.json").as_slice(),
+            RawSnapshotFormat::Ndjson => include_bytes!("../../../../../packages/healthmd-typescript/tests/fixtures/android-direct-raw-snapshot-v1/partial.ndjson").as_slice(),
+        };
+        raw_snapshot_transport_fixture(
+            now,
+            source_id,
+            destination_id,
+            job_id,
+            format,
+            RawSnapshotScope::SelectedRecordTypes {
+                selected_metric_ids: vec!["steps".into(), "weight".into()],
+            },
+            "PARTIAL",
+            "3179e6a82aaed32a543e10c08e4f16144499a3bcdd3dc9e8276396a8a269ac47".into(),
+            snapshot.to_vec(),
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn raw_snapshot_transport_fixture(
+        now: chrono::DateTime<Utc>,
+        source_id: Uuid,
+        destination_id: Uuid,
+        job_id: Uuid,
+        format: RawSnapshotFormat,
+        scope: RawSnapshotScope,
+        status: &str,
+        logical_checksum: String,
+        snapshot: Vec<u8>,
+    ) -> RawSnapshotFixture {
+        let media_type = match format {
+            RawSnapshotFormat::Json => "application/vnd.healthmd.raw-snapshot+json",
+            RawSnapshotFormat::Ndjson => "application/x-ndjson",
+        };
         let request = v2::ExportRequest {
             job_id,
             created_at: now,
@@ -3363,45 +3419,31 @@ mod tests {
         let fixtures = [
             (
                 RawSnapshotFormat::Json,
-                include_bytes!("../../../../../packages/healthmd-typescript/tests/fixtures/android-direct-raw-snapshot-v1/partial.json").as_slice(),
                 "c31e5c89c607a572310cde42e0a302a858da513e217306c225353a5b1192a830",
             ),
             (
                 RawSnapshotFormat::Ndjson,
-                include_bytes!("../../../../../packages/healthmd-typescript/tests/fixtures/android-direct-raw-snapshot-v1/partial.ndjson").as_slice(),
                 "c1a620646617af4bd2138064c257ebf07bc7cfc2a1f1eeb0f4e1b50bbd311a66",
             ),
         ];
         let directory = TempDir::new().unwrap();
         let artifact_path = directory.path().join("synthetic-direct-snapshot");
-        for (format, bytes, physical_sha) in fixtures {
+        for (format, physical_sha) in fixtures {
             let RawSnapshotFixture {
-                mut request,
+                request,
                 mut accepted,
-                mut manifest,
+                manifest,
+                snapshot,
                 ..
-            } = partial_raw_resume_fixture(
+            } = kotlin_direct_raw_fixture(
                 Utc::now().with_nanosecond(0).unwrap(),
                 Uuid::new_v4(),
                 Uuid::new_v4(),
                 Uuid::new_v4(),
                 format,
             );
-            let ExportProduct::AndroidProviderNativeSnapshotV1 { scope, .. } = &mut request.product
-            else {
-                unreachable!("expected a raw export request");
-            };
-            *scope = RawSnapshotScope::SelectedRecordTypes {
-                selected_metric_ids: vec!["steps".into(), "weight".into()],
-            };
-            accepted.request_fingerprint = v2::request_fingerprint(&request).unwrap();
-            assert_eq!(sha256_hex(bytes), physical_sha);
-            manifest.byte_count = u64::try_from(bytes.len()).unwrap();
-            manifest.sha256 = physical_sha.into();
-            manifest.logical_checksum_sha256 =
-                Some("3179e6a82aaed32a543e10c08e4f16144499a3bcdd3dc9e8276396a8a269ac47".into());
-
-            fs::write(&artifact_path, bytes).unwrap();
+            assert_eq!(sha256_hex(&snapshot), physical_sha);
+            fs::write(&artifact_path, &snapshot).unwrap();
             validate_android_snapshot(&artifact_path, &manifest, &request, &accepted, None)
                 .expect("native Kotlin snapshot must match the retained Direct request");
             accepted.resolved_range.end_date = "2026-07-02".into();
