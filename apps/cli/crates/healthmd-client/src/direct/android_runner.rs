@@ -142,6 +142,7 @@ tokio::task_local! {
     pub(super) static SYNTHETIC_CROSSED_EXPORT_ACCEPTANCE: uuid::Uuid;
     pub(super) static SYNTHETIC_CROSSED_EXPORT_PROGRESS: uuid::Uuid;
     pub(super) static SYNTHETIC_DESTINATION_ADMISSION_READS: std::cell::Cell<usize>;
+    pub(super) static SYNTHETIC_GENERATED_COMMIT_COUNTS: std::cell::Cell<(usize, usize)>;
 }
 
 impl PrivateAndroidRunner {
@@ -1612,12 +1613,35 @@ impl RunnerTransfer<'_> {
             None
         };
         let mut export_control = None;
-        let (action, partition_observation) = if matches!(
+        let (action, write_observation) = if matches!(
             method,
             Method::Prepare | Method::Append | Method::Commit
         ) {
             let (message, facts) = self.observe_partition(frame)?;
             (AndroidTransferAction::Reply(message), Some(facts))
+        } else if method == Method::Finalize {
+            let V2SecurePayload::Message(envelope) = frame else {
+                return Err(ClientError::UnexpectedMessage);
+            };
+            let v2::Message::TransferFinalize(finalize) = envelope.message else {
+                return Err(ClientError::UnexpectedMessage);
+            };
+            let (ack, facts) = self.receiver.finalize_for_runner(&finalize)?;
+            #[cfg(test)]
+            if let Some(rows) = facts.as_ref().and_then(|facts| facts["rows"].as_array()) {
+                let _ = SYNTHETIC_GENERATED_COMMIT_COUNTS.try_with(|counts| {
+                    let (mut installed, mut replayed) = counts.get();
+                    for row in rows {
+                        installed += usize::from(row["action"] == "install_stage");
+                        replayed += usize::from(row["action"] == "already_installed");
+                    }
+                    counts.set((installed, replayed));
+                });
+            }
+            (
+                AndroidTransferAction::Reply(v2::Message::TransferFinalAcknowledgement(ack)),
+                facts,
+            )
         } else {
             let action = self.receiver.apply_observing_control(frame, |before, record| {
                     let (state, partitions, bytes) = before;
@@ -1681,16 +1705,16 @@ impl RunnerTransfer<'_> {
                         json!({
                             "ok": true,
                             "disposition": disposition,
-                            "partitionAdmission": partition_observation.ok_or(ClientError::UnexpectedMessage)?,
+                            "partitionAdmission": write_observation.ok_or(ClientError::UnexpectedMessage)?,
                         })
                     }
                     v2::Message::TransferPartitionAcknowledgement(_) => json!({
                         "ok": true,
-                        "partitionCommit": partition_observation.ok_or(ClientError::UnexpectedMessage)?,
+                        "partitionCommit": write_observation.ok_or(ClientError::UnexpectedMessage)?,
                     }),
                     v2::Message::TransferChunkAcknowledgement(_) => json!({
                         "ok": true,
-                        "chunkAppend": partition_observation.ok_or(ClientError::UnexpectedMessage)?,
+                        "chunkAppend": write_observation.ok_or(ClientError::UnexpectedMessage)?,
                     }),
                     v2::Message::TransferFinalAcknowledgement(_) => {
                         let bytes = encode_v2_plaintext(&v2::Envelope::new(message.clone()))?;
@@ -1706,11 +1730,15 @@ impl RunnerTransfer<'_> {
                         } else {
                             published
                         };
-                        json!({
+                        let mut reply = json!({
                             "ok": true,
                             "acknowledgement": STANDARD.encode(bytes),
                             "publishedFinalization": published,
-                        })
+                        });
+                        if let Some(facts) = write_observation {
+                            reply["generatedFileCommits"] = facts;
+                        }
+                        reply
                     }
                     _ => json!({"ok":true}),
                 };

@@ -260,6 +260,26 @@ impl<'a> AndroidTransferReceiver<'a> {
     }
 
     #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(super) fn finalize_for_runner(
+        &mut self,
+        finalize: &v2::TransferFinalize,
+    ) -> Result<(v2::TransferFinalAcknowledgement, Option<serde_json::Value>), ClientError> {
+        self.finalize(finalize, V2ArtifactReceiver::finalize_for_runner)
+    }
+
+    fn finalize<T>(
+        &mut self,
+        finalize: &v2::TransferFinalize,
+        publish: impl FnOnce(&mut V2ArtifactReceiver, &v2::TransferFinalize) -> Result<T, ClientError>,
+    ) -> Result<T, ClientError> {
+        let result = publish(&mut self.receiver, finalize)?;
+        self.final_acknowledged = true;
+        #[cfg(test)]
+        drop_synthetic_ack(self.request.job_id, SyntheticAckDrop::Final)?;
+        Ok(result)
+    }
+
+    #[cfg(any(test, feature = "private-android-typescript"))]
     pub(super) fn append_for_runner(
         &mut self,
         frame: &[u8],
@@ -375,10 +395,7 @@ impl<'a> AndroidTransferReceiver<'a> {
                 ))
             }
             v2::Message::TransferFinalize(finalize) => {
-                let acknowledgement = self.receiver.finalize(&finalize)?;
-                self.final_acknowledged = true;
-                #[cfg(test)]
-                drop_synthetic_ack(job_id, SyntheticAckDrop::Final)?;
+                let acknowledgement = self.finalize(&finalize, V2ArtifactReceiver::finalize)?;
                 AndroidTransferAction::Reply(v2::Message::TransferFinalAcknowledgement(
                     acknowledgement,
                 ))

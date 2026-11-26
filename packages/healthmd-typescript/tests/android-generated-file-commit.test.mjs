@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { planAndroidGeneratedFileCommit as plan } from '../dist/operations/android-generated-file-commit.js';
+import { matchesAndroidGeneratedFileCommits, planAndroidGeneratedFileCommit as plan } from '../dist/operations/android-generated-file-commit.js';
 
 const before = '1'.repeat(64);
 const after = '2'.repeat(64);
@@ -27,4 +27,21 @@ test('rejects non-native digest observations and unknown inputs', () => {
     { afterSha256: 'A'.repeat(64) }, { afterSha256: after + '\n' }, { committed: true }]) {
     assert.throws(() => plan({ ...input, ...patch }), /invalid_generated_file_commit/);
   }
+});
+
+test('matches the complete native set of live commit decisions and skipped notes', () => {
+  const installed = { artifact: '00000000-0000-0000-0000-000000000001', beforeSha256: before,
+    afterSha256: after, currentSha256: before, action: 'install_stage' };
+  const replayed = { ...installed, artifact: '00000000-0000-0000-0000-000000000002',
+    currentSha256: after, action: 'already_installed' };
+  const facts = { manifestCount: 3, skippedCount: 1, rows: [installed, replayed] };
+  assert.equal(matchesAndroidGeneratedFileCommits(facts, true), true);
+  assert.equal(matchesAndroidGeneratedFileCommits({ manifestCount: 1, skippedCount: 1, rows: [] }, true), true);
+  assert.equal(matchesAndroidGeneratedFileCommits(facts, false), false);
+  for (const crossed of [
+    { rows: [installed] }, { rows: [installed, installed] }, { manifestCount: 4097 },
+    { rows: [{ ...installed, action: 'already_installed' }, replayed] },
+    { rows: [{ ...installed, currentSha256: other }, replayed] },
+    { rows: [{ ...installed, relativePath: 'synthetic.md' }, replayed] },
+  ]) assert.equal(matchesAndroidGeneratedFileCommits({ ...facts, ...crossed }, true), false);
 });

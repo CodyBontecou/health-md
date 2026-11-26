@@ -6055,20 +6055,29 @@ async fn android_generated_markdown_update_reconciles_retained_final_acknowledge
 async fn synthetic_private_android_replays_final_ack_and_reconciles_confirmation_only() {
     use super::android_runner::{
         SYNTHETIC_DESTINATION_ADMISSION_READS, SYNTHETIC_FINALIZATION_INVENTORY_READS,
+        SYNTHETIC_GENERATED_COMMIT_COUNTS,
     };
     SYNTHETIC_FINALIZATION_INVENTORY_READS
         .scope(std::cell::Cell::new(0), async {
             SYNTHETIC_DESTINATION_ADMISSION_READS
                 .scope(std::cell::Cell::new(0), async {
-                    Box::pin(assert_android_generated_resume_preserves_committed_file(
-                        v2::FileWriteMode::Append,
-                        b"old",
-                        b"fresh",
-                        b"old\nfresh",
-                        None,
-                        Some(private_direct_test_runner()),
-                    ))
-                    .await;
+                    SYNTHETIC_GENERATED_COMMIT_COUNTS
+                        .scope(std::cell::Cell::new((0, 0)), async {
+                            Box::pin(assert_android_generated_resume_preserves_committed_file(
+                                v2::FileWriteMode::Append,
+                                b"old",
+                                b"fresh",
+                                b"old\nfresh",
+                                None,
+                                Some(private_direct_test_runner()),
+                            ))
+                            .await;
+                            assert_eq!(
+                                SYNTHETIC_GENERATED_COMMIT_COUNTS.with(std::cell::Cell::get),
+                                (1, 1)
+                            );
+                        })
+                        .await;
                     assert_eq!(
                         SYNTHETIC_DESTINATION_ADMISSION_READS.with(std::cell::Cell::get),
                         4

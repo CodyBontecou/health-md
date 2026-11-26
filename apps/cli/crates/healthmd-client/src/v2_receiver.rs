@@ -103,7 +103,12 @@ struct CommitPlan {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[cfg_attr(test, derive(Deserialize), serde(rename_all = "snake_case"))]
+#[cfg_attr(test, derive(Deserialize))]
+#[cfg_attr(
+    any(test, feature = "private-android-typescript"),
+    derive(Serialize),
+    serde(rename_all = "snake_case")
+)]
 pub(crate) enum GeneratedFileCommitAction {
     AlreadyInstalled,
     InstallStage,
@@ -981,6 +986,44 @@ impl V2ArtifactReceiver {
         &mut self,
         finalize: &TransferFinalize,
     ) -> Result<TransferFinalAcknowledgement, ClientError> {
+        self.finalize_observing(finalize, |_, _, _| {})
+    }
+
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(crate) fn finalize_for_runner(
+        &mut self,
+        finalize: &TransferFinalize,
+    ) -> Result<(TransferFinalAcknowledgement, Option<Value>), ClientError> {
+        let mut rows = Vec::new();
+        let acknowledgement = self.finalize_observing(finalize, |plan, current, action| {
+            rows.push(json!({
+                "artifact": plan.artifact_id,
+                "beforeSha256": plan.before_sha256,
+                "afterSha256": plan.after_sha256,
+                "currentSha256": current,
+                "action": action,
+            }));
+        })?;
+        let journal = self
+            .journal
+            .as_ref()
+            .ok_or(ClientError::UnexpectedMessage)?;
+        let facts =
+            (journal.request.product.product_id() == ProductId::GeneratedFilesV1).then(|| {
+                json!({
+                    "manifestCount": journal.manifests.len(),
+                    "skippedCount": journal.skipped_notes.len(),
+                    "rows": rows,
+                })
+            });
+        Ok((acknowledgement, facts))
+    }
+
+    fn finalize_observing(
+        &mut self,
+        finalize: &TransferFinalize,
+        observe: impl FnMut(&CommitPlan, Option<&str>, GeneratedFileCommitAction),
+    ) -> Result<TransferFinalAcknowledgement, ClientError> {
         self.ensure_before_deadline()?;
         let mut journal = self
             .journal
@@ -991,7 +1034,7 @@ impl V2ArtifactReceiver {
         self.journal = None;
         let receipt = match journal.request.product.product_id() {
             ProductId::AndroidProviderNativeSnapshotV1 => self.finalize_raw_snapshot(&journal)?,
-            ProductId::GeneratedFilesV1 => self.finalize_generated_files(&mut journal)?,
+            ProductId::GeneratedFilesV1 => self.finalize_generated_files(&mut journal, observe)?,
             ProductId::AndroidDailyRecordsV1 => {
                 return Err(invalid(
                     "Android daily-record extraction is not implemented",
@@ -1309,6 +1352,7 @@ impl V2ArtifactReceiver {
     fn finalize_generated_files(
         &self,
         journal: &mut ReceiverJournal,
+        mut observe: impl FnMut(&CommitPlan, Option<&str>, GeneratedFileCommitAction),
     ) -> Result<V2ArtifactReceipt, ClientError> {
         if journal.manifests.is_empty() {
             return Err(invalid("generated-file transfer has no artifacts"));
@@ -1415,6 +1459,7 @@ impl V2ArtifactReceiver {
                     return Err(invalid("generated destination changed before commit"));
                 }
             }
+            observe(&plan, current.as_deref(), action);
             let mut committed = plan;
             committed.committed = true;
             journal.commit_plans.insert(manifest.artifact_id, committed);
@@ -5608,7 +5653,9 @@ mod tests {
         }
         if case == NoteCase::SkipMissing {
             let mut interrupted = receiver.journal.clone().unwrap();
-            receiver.finalize_generated_files(&mut interrupted).unwrap();
+            receiver
+                .finalize_generated_files(&mut interrupted, |_, _, _| {})
+                .unwrap();
             assert!(interrupted.skipped_notes.contains(&artifact_id));
             assert!(interrupted.commit_plans.is_empty());
             assert!(!destination_path.join("daily.md").exists());
@@ -5694,7 +5741,11 @@ mod tests {
             fs::write(&partition, saved_bytes).unwrap();
             assert!(reopened.finalize(&finalize).is_err());
             reopened.prepare(request, accepted, session).unwrap();
-            let acknowledgement = reopened.finalize(&finalize).unwrap();
+            let (acknowledgement, observations) = reopened.finalize_for_runner(&finalize).unwrap();
+            assert_eq!(
+                observations,
+                Some(json!({"manifestCount": 1, "skippedCount": 1, "rows": []}))
+            );
             let receipt = reopened.receipt(job_id).unwrap();
             let payload: Value = serde_json::from_slice(&fs::read(&receipt.path).unwrap()).unwrap();
             assert_eq!(payload["files_written"], 0);

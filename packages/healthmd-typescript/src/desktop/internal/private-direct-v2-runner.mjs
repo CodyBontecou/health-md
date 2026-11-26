@@ -200,6 +200,13 @@ async function run() {
       async finalize(bytes, binding) {
         await checkDestination('finalize', bytes, binding);
         const reply = await call('finalize', bytes);
+        if (Object.hasOwn(reply, 'generatedFileCommits')) {
+          const { matchesAndroidGeneratedFileCommits } = await import('../../operations/android-generated-file-commit.js');
+          if (binding === undefined ||
+              !matchesAndroidGeneratedFileCommits(reply.generatedFileCommits, reply.publishedFinalization?.skipped)) {
+            throw Error('native generated file commits differ');
+          }
+        }
         const acknowledgement = decodeBytes(reply.acknowledgement);
         return Object.hasOwn(reply, 'publishedFinalization')
           ? { acknowledgement, publishedFinalization: reply.publishedFinalization }
