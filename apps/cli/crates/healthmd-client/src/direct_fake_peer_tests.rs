@@ -45,6 +45,10 @@ mod private_legacy_raw;
 #[path = "direct_installed_android_raw_tests.rs"]
 mod installed_android_raw;
 
+#[cfg(unix)]
+#[path = "direct_installed_android_generated_tests.rs"]
+mod installed_android_generated;
+
 #[derive(Clone, Default)]
 struct MemoryCredentials(Arc<Mutex<MemoryCredentialState>>);
 
