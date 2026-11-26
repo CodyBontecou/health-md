@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
+import { planDirectV2PartitionAdmission } from '../../protocol/direct-v2-partition-admission.js';
 import { assessDirectV2SessionBinding } from '../../protocol/direct-v2-session-binding.js';
 import { planDirectV2DestinationIdentity, writeDirectV2DestinationIdentity } from '../../operations/direct-v2-destination-identity.js';
 import { planDirectV2ExportBinding } from '../../operations/direct-v2-export-binding.js';
@@ -607,4 +608,33 @@ export async function replayDirectV2SessionBinding(frame) {
     actions.push(await assessDirectV2SessionBinding(input, async bytes => createHash('sha256').update(bytes).digest('hex')));
   }
   return { actions };
+}
+
+export function replayDirectV2PartitionAdmission(frame) {
+  if (!hasFields(frame, ['version', 'role', 'checks']) || frame.version !== 1 ||
+      frame.role !== 'direct_v2_partition_admission_compare' ||
+      !Array.isArray(frame.checks) || frame.checks.length === 0 || frame.checks.length > 64) {
+    throw Error('invalid native v2 partition admission frame');
+  }
+  const count = value => text(value) && exactScalars.parseU64(value) !== undefined;
+  const id = value => text(value) && value.length === 36 &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
+  const session = value => hasFields(value, ['body', 'nanos', 'targetBytes']) &&
+    text(value.body) && value.body.length > 0 && Buffer.byteLength(value.body) <= 32 * 1024 &&
+    Number.isInteger(value.nanos) && value.nanos >= 0 && value.nanos < 2_000_000_000 && count(value.targetBytes);
+  const partitionFields = ['index', 'transfer', 'artifact', 'offset', 'bytes', 'chunks', 'sha256', 'previous'];
+  const partition = value => hasFields(value, partitionFields) && id(value.transfer) && id(value.artifact) &&
+    [value.index, value.offset, value.bytes, value.chunks].every(count) &&
+    text(value.sha256) && (value.previous === null || text(value.previous));
+  const journal = value => value === null || (hasFields(value, ['session', 'manifestBytes', 'committed']) &&
+    session(value.session) && (value.manifestBytes === null || count(value.manifestBytes)) &&
+    Array.isArray(value.committed) && value.committed.length <= 16_384 && value.committed.every(partition));
+  return { actions: frame.checks.map(input => {
+    if (!hasFields(input, ['session', 'partition', 'journal', 'pending', 'spool']) ||
+        !session(input.session) || !partition(input.partition) || !journal(input.journal) ||
+        typeof input.pending !== 'boolean' || !['unobserved', 'verified', 'stale', 'storage_error'].includes(input.spool)) {
+      throw Error('invalid native v2 partition admission facts');
+    }
+    return planDirectV2PartitionAdmission(input);
+  }) };
 }

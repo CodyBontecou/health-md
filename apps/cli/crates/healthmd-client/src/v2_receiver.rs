@@ -61,6 +61,12 @@ mod session_binding;
 #[path = "v2_session_binding_tests.rs"]
 mod session_binding_tests;
 
+#[path = "v2_partition_admission.rs"]
+mod partition_admission;
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+#[path = "v2_partition_admission_tests.rs"]
+mod partition_admission_tests;
+
 const LEGACY_JOURNAL_VERSION: u16 = 2;
 const JOURNAL_VERSION: u16 = 3;
 const MAXIMUM_NDJSON_LINE_BYTES: u64 = 64 * 1_024 * 1_024;
@@ -539,21 +545,27 @@ impl V2ArtifactReceiver {
     ///
     /// Returns an error for invalid, changed, out-of-order, or overlapping partitions.
     pub fn disposition(&mut self, open: TransferOpen) -> Result<TransferDisposition, ClientError> {
+        let admission = partition_admission::admit(
+            &open,
+            self.journal.as_ref(),
+            self.pending.is_some(),
+            |journal| {
+                let path =
+                    partition_path(&self.layout, journal.request.job_id, open.partition.index)?;
+                let matched = partition_matches(&path, &open.partition)?;
+                if !matched {
+                    let _ = fs::remove_file(path);
+                }
+                Ok(matched)
+            },
+        )?;
         let journal = self
             .journal
-            .as_mut()
+            .as_ref()
             .ok_or_else(|| invalid("v2 receiver is not prepared"))?;
-        validate_open(&open, journal)?;
         let descriptor = open.partition;
-        let index = usize::try_from(descriptor.index)
-            .map_err(|_| invalid("partition index does not fit this platform"))?;
-        let replacement_index = if let Some(existing) = journal.committed_partitions.get(index) {
-            if existing != &descriptor {
-                return Err(invalid("committed v2 partition changed"));
-            }
-            let committed_path =
-                partition_path(&self.layout, journal.request.job_id, descriptor.index)?;
-            if partition_matches(&committed_path, &descriptor)? {
+        let replacement_index = match admission {
+            partition_admission::Admission::AlreadyCommitted => {
                 return Ok(TransferDisposition {
                     session_id: journal.session.session_id,
                     job_id: journal.request.job_id,
@@ -563,16 +575,8 @@ impl V2ArtifactReceiver {
                     message: None,
                 });
             }
-            let _ = fs::remove_file(committed_path);
-            Some(index)
-        } else {
-            None
+            partition_admission::Admission::Needed { replacement_index } => replacement_index,
         };
-        if (replacement_index.is_none() && index != journal.committed_partitions.len())
-            || self.pending.is_some()
-        {
-            return Err(invalid("v2 partitions must be globally contiguous"));
-        }
         if replacement_index.is_none() {
             let final_path =
                 partition_path(&self.layout, journal.request.job_id, descriptor.index)?;
