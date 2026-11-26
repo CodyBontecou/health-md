@@ -67,6 +67,12 @@ mod partition_admission;
 #[path = "v2_partition_admission_tests.rs"]
 mod partition_admission_tests;
 
+#[path = "v2_partition_progress.rs"]
+mod partition_progress;
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+#[path = "v2_partition_progress_tests.rs"]
+mod partition_progress_tests;
+
 const LEGACY_JOURNAL_VERSION: u16 = 2;
 const JOURNAL_VERSION: u16 = 3;
 const MAXIMUM_NDJSON_LINE_BYTES: u64 = 64 * 1_024 * 1_024;
@@ -639,30 +645,14 @@ impl V2ArtifactReceiver {
         &mut self,
         frame: &[u8],
     ) -> Result<TransferChunkAcknowledgement, ClientError> {
-        let chunk = decode_binary_chunk(frame)
-            .map_err(|_| invalid("Android binary transfer frame is invalid"))?;
+        let chunk = decode_binary_chunk(frame).ok();
+        let (sequence, next_bytes) =
+            partition_progress::append(self.pending.as_ref(), chunk.as_ref())?;
+        let chunk = chunk.ok_or_else(|| invalid("Android binary transfer frame is invalid"))?;
         let pending = self
             .pending
             .as_mut()
             .ok_or_else(|| invalid("no v2 partition is open"))?;
-        let sequence = u32::try_from(chunk.sequence)
-            .map_err(|_| invalid("binary chunk sequence is invalid"))?;
-        if chunk.transfer_id.0 != pending.descriptor.transfer_id
-            || sequence != pending.next_sequence
-            || chunk.data.len() > TRANSFER_FRAME_BYTES
-            || sha256_hex(&chunk.data) != chunk.sha256
-        {
-            return Err(invalid("Android binary chunk changed or is out of order"));
-        }
-        let chunk_bytes =
-            u64::try_from(chunk.data.len()).map_err(|_| invalid("binary chunk is too large"))?;
-        let next_bytes = pending
-            .received_bytes
-            .checked_add(chunk_bytes)
-            .ok_or_else(|| invalid("partition byte count overflow"))?;
-        if next_bytes > pending.descriptor.byte_count {
-            return Err(invalid("binary chunk exceeds partition byte count"));
-        }
         let mut output = fs::OpenOptions::new()
             .append(true)
             .open(&pending.path)
@@ -695,33 +685,18 @@ impl V2ArtifactReceiver {
             .journal
             .as_mut()
             .ok_or_else(|| invalid("v2 receiver is not prepared"))?;
-        let pending = self
-            .pending
-            .take()
-            .ok_or_else(|| invalid("no v2 partition is open"))?;
-        if complete.session_id != journal.session.session_id
-            || complete.job_id != journal.request.job_id
-            || complete.partition_index != pending.descriptor.index
-            || complete.transfer_id != pending.descriptor.transfer_id
-            || complete.partition_sha256 != pending.descriptor.sha256
-            || pending.received_bytes != pending.descriptor.byte_count
-            || u64::from(pending.next_sequence - 1) != pending.descriptor.chunk_count
-        {
-            return Err(invalid(
-                "v2 partition completion does not match pending bytes",
-            ));
-        }
+        let pending = self.pending.take();
+        partition_progress::complete(journal, pending.as_ref(), complete)?;
+        let pending = pending.ok_or_else(|| invalid("no v2 partition is open"))?;
         // Flush through a writable handle. Windows rejects FlushFileBuffers on the read-only
         // handle returned by File::open even though reading and hashing the partition succeeds.
-        fs::OpenOptions::new()
+        let inspected = fs::OpenOptions::new()
             .write(true)
             .open(&pending.path)
             .and_then(|file| file.sync_all())
-            .map_err(storage_error)?;
-        let (bytes, digest) = inspect_file(&pending.path)?;
-        if bytes != pending.descriptor.byte_count || digest != pending.descriptor.sha256 {
-            return Err(invalid("v2 partition digest mismatch"));
-        }
+            .map_err(storage_error)
+            .and_then(|()| inspect_file(&pending.path));
+        partition_progress::verify_spool(&pending, inspected)?;
         let final_path = partition_path(
             &self.layout,
             journal.request.job_id,

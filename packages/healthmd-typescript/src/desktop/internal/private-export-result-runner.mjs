@@ -81,6 +81,7 @@ async function run() {
       case 'direct_v2_manifest_admission_compare':
       case 'direct_v2_session_binding_compare':
       case 'direct_v2_partition_admission_compare':
+      case 'direct_v2_partition_progress_compare':
       case 'direct_v1_corpus_compare':
       case 'direct_v1_retained_result_compare':
       case 'direct_v3_query_request_compare':
@@ -96,6 +97,9 @@ async function run() {
         } else if (frame.role === 'direct_v1_corpus_compare') {
           const { replayDirectV1Corpus } = await import('./direct-cli-hello-replay.mjs');
           await send(await replayDirectV1Corpus(frame));
+        } else if (frame.role === 'direct_v2_partition_progress_compare') {
+          const { replayDirectV2PartitionProgress } = await import('./direct-cli-hello-replay.mjs');
+          await send(replayDirectV2PartitionProgress(frame));
         } else if (frame.role === 'direct_v2_partition_admission_compare') {
           const { replayDirectV2PartitionAdmission } = await import('./direct-cli-hello-replay.mjs');
           await send(replayDirectV2PartitionAdmission(frame));

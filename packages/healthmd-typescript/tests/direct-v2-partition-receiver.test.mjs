@@ -122,3 +122,14 @@ test('never acknowledges failed native operations and suppresses a late result o
   await assert.rejects(result, DirectV2PartitionUnavailable);
   assert.deepEqual(calls.map(([name]) => name), ['prepare']);
 });
+
+test('acknowledges an extra empty chunk and refuses completion before native commit', async () => {
+  const { receiver, calls } = given();
+  const empty = new Uint8Array();
+  await receiver.open(open);
+  await receiver.chunk(await binary());
+  const ack = reply(await receiver.chunk(await binary({ sequence: 2, payload: empty, sha256: await sha256(empty) })));
+  assert.equal(ack.payload.sequence, 2);
+  await assert.rejects(receiver.complete(complete()), DirectV2PartitionUnavailable);
+  assert.deepEqual(calls.map(([name]) => name), ['prepare', 'append', 'append']);
+});

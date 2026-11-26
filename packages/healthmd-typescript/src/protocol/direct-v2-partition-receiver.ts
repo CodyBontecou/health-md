@@ -2,6 +2,7 @@ import { losslessJson } from '../encoding/json.js';
 import { encodeUtf8 } from '../encoding/utf8.js';
 import { decodeDirectBinaryChunk, maximumDirectBinaryFrameBytes } from './direct-transfer-binary-frame.js';
 import { fields, label, type Fields } from './direct-v2-json-shape.js';
+import { planDirectV2PartitionAppend, planDirectV2PartitionCompletion, type DirectV2PendingProgress } from './direct-v2-partition-progress.js';
 import { canonicalizeDirectV2TransferAcknowledgement } from './direct-v2-transfer-acknowledgement.js';
 import { canonicalizeDirectV2SourceTransferControl } from './direct-v2-transfer-source.js';
 
@@ -105,6 +106,11 @@ export function createDirectV2PartitionReceiver(ports: DirectV2PartitionPorts): 
   const identity = (p: Partition) =>
     `"session_id":"${p.sessionId}","job_id":"${p.jobId}","partition_index":${p.index},"partition_sha256":"${p.hash}"`;
 
+  const progress = (p: Partition): DirectV2PendingProgress => ({
+    transfer: p.transferId, index: p.index, bytes: p.byteCount.toString(), chunks: p.chunkCount.toString(),
+    sha256: p.hash, received: p.received.toString(), nextSequence: p.nextSequence,
+  });
+
   return {
     open(input) {
       return run(async () => {
@@ -134,12 +140,15 @@ export function createDirectV2PartitionReceiver(ports: DirectV2PartitionPorts): 
         const active = partition;
         const frame = new Uint8Array(input);
         const chunk = await decodeDirectBinaryChunk(frame, bytes => ports.sha256(bytes));
-        const received = active.received + BigInt(chunk.payload.length);
-        if (chunk.transferId !== active.transferId || chunk.sequence !== active.nextSequence || chunk.sequence > 0x7fff_ffff ||
-            received > active.byteCount || BigInt(chunk.sequence) > active.chunkCount) return unavailable();
+        const decision = planDirectV2PartitionAppend(progress(active), {
+          transfer: chunk.transferId, sequence: String(chunk.sequence), bytes: String(chunk.payload.length),
+          sha256: chunk.sha256, measuredSha256: chunk.sha256,
+        });
+        // The deployed Android acknowledgement decoder uses a signed Int.
+        if (decision.action !== 'append' || decision.sequence > 0x7fff_ffff) return unavailable();
         requireActive();
         await ports.append(frame);
-        active.received = received;
+        active.received = BigInt(decision.nextBytes);
         active.nextSequence++;
         return acknowledgement('transfer_chunk_acknowledgement',
           `"transfer_id":"${active.transferId}","sequence":${chunk.sequence},"accepted":true,"sha256":"${chunk.sha256}"`);
@@ -150,10 +159,11 @@ export function createDirectV2PartitionReceiver(ports: DirectV2PartitionPorts): 
         if (phase !== 'receiving' || !partition) return unavailable();
         const active = partition;
         const { bytes, payload } = await control(input, 'transfer_partition_complete');
-        if (textAt(payload, 'session_id') !== active.sessionId || textAt(payload, 'job_id') !== active.jobId ||
-            decimalAt(payload, 'partition_index') !== active.index || textAt(payload, 'transfer_id') !== active.transferId ||
-            textAt(payload, 'partition_sha256') !== active.hash || active.received !== active.byteCount ||
-            BigInt(active.nextSequence - 1) !== active.chunkCount) return unavailable();
+        const decision = planDirectV2PartitionCompletion(active.jobId, active.sessionId, progress(active), {
+          job: textAt(payload, 'job_id'), session: textAt(payload, 'session_id'), index: decimalAt(payload, 'partition_index'),
+          transfer: textAt(payload, 'transfer_id'), sha256: textAt(payload, 'partition_sha256'),
+        });
+        if (decision.action !== 'inspect') return unavailable();
         requireActive();
         await ports.commit(bytes);
         phase = 'done';

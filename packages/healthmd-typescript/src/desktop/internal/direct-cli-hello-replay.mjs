@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
+import { planDirectV2PartitionAppend, planDirectV2PartitionCompletion, planDirectV2PartitionSpool } from '../../protocol/direct-v2-partition-progress.js';
 import { planDirectV2PartitionAdmission } from '../../protocol/direct-v2-partition-admission.js';
 import { assessDirectV2SessionBinding } from '../../protocol/direct-v2-session-binding.js';
 import { planDirectV2DestinationIdentity, writeDirectV2DestinationIdentity } from '../../operations/direct-v2-destination-identity.js';
@@ -636,5 +637,45 @@ export function replayDirectV2PartitionAdmission(frame) {
       throw Error('invalid native v2 partition admission facts');
     }
     return planDirectV2PartitionAdmission(input);
+  }) };
+}
+
+export function replayDirectV2PartitionProgress(frame) {
+  if (!hasFields(frame, ['version', 'role', 'checks']) || frame.version !== 1 ||
+      frame.role !== 'direct_v2_partition_progress_compare' ||
+      !Array.isArray(frame.checks) || frame.checks.length === 0 || frame.checks.length > 64) {
+    throw Error('invalid native v2 partition progress frame');
+  }
+  const count = value => text(value) && exactScalars.parseU64(value) !== undefined;
+  const id = value => text(value) && value.length === 36 &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
+  const pending = value => hasFields(value, ['transfer', 'index', 'bytes', 'chunks', 'sha256', 'received', 'nextSequence']) &&
+    id(value.transfer) && [value.index, value.bytes, value.chunks, value.received].every(count) &&
+    text(value.sha256) && Number.isInteger(value.nextSequence) && value.nextSequence >= 1 && value.nextSequence <= 0xffff_ffff;
+  return { actions: frame.checks.map(input => {
+    const common = ['kind', 'pending'];
+    if (hasFields(input, [...common, 'chunk']) && input.kind === 'append' &&
+        (input.pending === null || pending(input.pending))) {
+      const value = input.chunk;
+      if (value === null || (hasFields(value, ['transfer', 'sequence', 'bytes', 'sha256', 'measuredSha256']) &&
+          id(value.transfer) && text(value.sequence) && exactScalars.parseI64(value.sequence) !== undefined &&
+          count(value.bytes) && text(value.sha256) && text(value.measuredSha256))) {
+        return planDirectV2PartitionAppend(input.pending, value);
+      }
+    }
+    if (hasFields(input, [...common, 'job', 'session', 'completion']) && input.kind === 'complete' &&
+        id(input.job) && id(input.session) && (input.pending === null || pending(input.pending))) {
+      const value = input.completion;
+      if (hasFields(value, ['job', 'session', 'index', 'transfer', 'sha256']) &&
+          id(value.job) && id(value.session) && count(value.index) && id(value.transfer) && text(value.sha256)) {
+        return planDirectV2PartitionCompletion(input.job, input.session, input.pending, value);
+      }
+    }
+    if (hasFields(input, [...common, 'spool']) && input.kind === 'spool' && pending(input.pending) &&
+        (input.spool === 'storage_error' || (hasFields(input.spool, ['bytes', 'sha256']) &&
+          count(input.spool.bytes) && text(input.spool.sha256)))) {
+      return planDirectV2PartitionSpool(input.pending, input.spool);
+    }
+    throw Error('invalid native v2 partition progress facts');
   }) };
 }

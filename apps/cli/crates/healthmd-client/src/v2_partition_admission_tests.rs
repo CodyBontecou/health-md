@@ -10,7 +10,7 @@ use tests::GeneratedFileProjectionRunner;
 
 type Trace = Vec<(Value, Value)>;
 
-fn offer(
+pub(super) fn offer(
     journal: &ReceiverJournal,
     artifact_id: Uuid,
     index: u64,
@@ -222,16 +222,13 @@ fn chunk_and_commit(receiver: &mut V2ArtifactReceiver, open: &TransferOpen, byte
         .unwrap();
 }
 
-fn receiver_controls(generated: bool) {
+pub(super) fn receiver_fixture(generated: bool) -> (TempDir, V2ArtifactReceiver, Uuid) {
     let (mut manifest, mut journal) = manifest_admission_tests::seed();
     let temp = TempDir::new().unwrap();
     let layout = StorageLayout {
         root: temp.path().join("state"),
     };
     let jobs = V2JobStore::new(layout.clone()).unwrap();
-    let id = journal.request.job_id;
-    let first_bytes = b"abc";
-    let second_bytes = b"def";
     manifest.byte_count = 6;
     manifest.scoped_note_policy = None;
     let destination = if generated {
@@ -277,6 +274,22 @@ fn receiver_controls(generated: bool) {
     jobs.save(&V2JobRecord::new(journal.request.clone(), destination))
         .unwrap();
     let mut receiver = V2ArtifactReceiver::new(layout.clone(), jobs.clone());
+    receiver
+        .prepare(journal.request, journal.accepted, journal.session)
+        .unwrap();
+    let artifact = manifest.artifact_id;
+    receiver.store_manifest(manifest).unwrap();
+    (temp, receiver, artifact)
+}
+
+pub(super) fn receiver_controls(generated: bool) {
+    let (_temp, mut receiver, artifact) = receiver_fixture(generated);
+    let layout = receiver.layout.clone();
+    let jobs = receiver.jobs.clone();
+    let journal = receiver.journal.as_ref().unwrap().clone();
+    let id = journal.request.job_id;
+    let first_bytes = b"abc";
+    let second_bytes = b"def";
     let open_receiver = |receiver: &mut V2ArtifactReceiver| {
         receiver
             .prepare(
@@ -286,9 +299,6 @@ fn receiver_controls(generated: bool) {
             )
             .unwrap()
     };
-    open_receiver(&mut receiver);
-    let artifact = manifest.artifact_id;
-    receiver.store_manifest(manifest).unwrap();
     let first = offer(
         receiver.journal.as_ref().unwrap(),
         artifact,
