@@ -404,6 +404,8 @@ pub struct DirectClient<C = OsCredentialStore> {
     native_scoped_note_runner: Option<(std::sync::Arc<PrivateAndroidRunner>, fn(bool))>,
     #[cfg(any(test, feature = "private-android-typescript"))]
     legacy_recovery_runner: Option<PrivateAndroidRunner>,
+    #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+    v1_export_wire_runner: Option<(PrivateAndroidRunner, fn(bool))>,
     #[cfg(all(
         windows,
         target_arch = "x86_64",
@@ -536,6 +538,8 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             native_scoped_note_runner: None,
             #[cfg(any(test, feature = "private-android-typescript"))]
             legacy_recovery_runner: None,
+            #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+            v1_export_wire_runner: None,
             #[cfg(all(
                 windows,
                 target_arch = "x86_64",
@@ -1732,6 +1736,39 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             .await
     }
 
+    /// Select the sealed encoder for an explicitly admitted synthetic v1 export.
+    #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_private_v1_export_wire(
+        mut self,
+        runner: PrivateAndroidRunner,
+        report_match: fn(bool),
+    ) -> Self {
+        self.v1_export_wire_runner = Some((runner, report_match));
+        self
+    }
+
+    async fn send_v1_export_request(
+        &self,
+        channel: &mut SecureChannel,
+        request: &ExportRequest,
+        #[allow(unused_variables)] timeout: Duration,
+    ) -> Result<(), ClientError> {
+        #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+        if let Some((runner, report_match)) = &self.v1_export_wire_runner {
+            let deadline = Instant::now() + timeout.min(Duration::from_secs(15));
+            return channel
+                .send_v1_export_with_preview(request, runner, *report_match, deadline)
+                .await;
+        }
+        channel
+            .send(&DirectMessage::ExportRequest(Unlabeled::from(
+                request.clone(),
+            )))
+            .await
+    }
+
     async fn admit_legacy_connection(
         &self,
         jobs: &JobStore,
@@ -1846,11 +1883,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     "the iPhone cannot negotiate bounded direct transfer".into(),
                 )
             })?;
-            connection
-                .channel
-                .send(&DirectMessage::ExportRequest(Unlabeled::from(
-                    request.clone(),
-                )))
+            self.send_v1_export_request(&mut connection.channel, &request, timeout)
                 .await?;
             self.process_raw_export(
                 &mut connection.channel,
@@ -1994,11 +2027,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     "the iPhone cannot negotiate bounded direct transfer".into(),
                 )
             })?;
-            connection
-                .channel
-                .send(&DirectMessage::ExportRequest(Unlabeled::from(
-                    request.clone(),
-                )))
+            self.send_v1_export_request(&mut connection.channel, &request, timeout)
                 .await?;
             self.process_file_export(
                 &mut connection.channel,

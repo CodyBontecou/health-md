@@ -3235,12 +3235,18 @@ async fn direct_export(
         feature = "private-direct-export-invocation-shadow",
         healthmd_installed_direct_export_invocation_shadow
     ))]
-    if let Some(comparison) = installed_direct_export_invocation_shadow::admit_v1_export(
+    let client = if let Some(comparison) = installed_direct_export_invocation_shadow::admit_v1_export(
         &options,
         selected_source.installation_id.0,
     ) {
+        #[cfg(unix)]
+        let client = comparison.prepare_v1(client, &request, local_today, None).await;
+        #[cfg(windows)]
         comparison.observe_v1(&request, local_today, None).await;
-    }
+        client
+    } else {
+        client
+    };
     wait_for_wake_window(&client, device, port, options.wake).await?;
     let result = client
         .export_raw(request, device, port, Duration::from_secs(options.timeout))
@@ -3592,13 +3598,21 @@ async fn direct_file_export(
         feature = "private-direct-export-invocation-shadow",
         healthmd_installed_direct_export_invocation_shadow
     ))]
-    if let Some(comparison) =
+    let client = if let Some(comparison) =
         installed_direct_export_invocation_shadow::admit_v1_export(&options, source_id)
     {
+        #[cfg(unix)]
+        let client = comparison
+            .prepare_v1(client, &invocation.request, local_today, None)
+            .await;
+        #[cfg(windows)]
         comparison
             .observe_v1(&invocation.request, local_today, None)
             .await;
-    }
+        client
+    } else {
+        client
+    };
     wait_for_wake_window(&client, device, port, options.wake).await?;
     let result = client
         .export_files(invocation.request, device, port, invocation.timeout)
@@ -3678,14 +3692,20 @@ async fn direct_extract(
         feature = "private-direct-export-invocation-shadow",
         healthmd_installed_direct_export_invocation_shadow
     ))]
-    if let Some(comparison) = installed_direct_export_invocation_shadow::admit_v1_extract(
+    let client = if let Some(comparison) = installed_direct_export_invocation_shadow::admit_v1_extract(
         &options,
         selected_source.installation_id.0,
     ) {
+        #[cfg(unix)]
+        let client = comparison.prepare_v1(client, &request, local_today, Some(&pointers)).await;
+        #[cfg(windows)]
         comparison
             .observe_v1(&request, local_today, Some(&pointers))
             .await;
-    }
+        client
+    } else {
+        client
+    };
     wait_for_wake_window(&client, device, port, options.wake).await?;
     let transfer = client
         .export_raw(request, device, port, Duration::from_secs(options.timeout))

@@ -64,6 +64,7 @@ async function run() {
       case 'direct_cli_hello_compare':
       case 'direct_v1_transfer_negotiation_compare':
       case 'direct_v1_export_request_wire_compare':
+      case 'direct_v1_export_request_wire_candidate':
       case 'direct_v1_session_binding_compare':
       case 'direct_v1_partition_disposition_compare':
       case 'direct_v1_partition_progress_compare':
@@ -155,7 +156,8 @@ async function run() {
         } else if (frame.role === 'direct_v1_session_binding_compare') {
           const { replayDirectV1SessionBinding } = await import('./direct-cli-hello-replay.mjs');
           await send(replayDirectV1SessionBinding(frame));
-        } else if (frame.role === 'direct_v1_export_request_wire_compare') {
+        } else if (frame.role === 'direct_v1_export_request_wire_compare' ||
+                   frame.role === 'direct_v1_export_request_wire_candidate') {
           const { replayDirectV1ExportRequestWire } = await import('./direct-cli-hello-replay.mjs');
           await send(await replayDirectV1ExportRequestWire(frame));
         } else if (frame.role === 'direct_cli_hello_compare' || frame.role === 'direct_v1_transfer_negotiation_compare') {

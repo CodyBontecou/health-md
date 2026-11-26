@@ -215,6 +215,18 @@ test('protected v1 send returns only exact wire digest and body fingerprint afte
   ]) assert.deepEqual(replay(input, ...end), { code: 1, verdicts: [] });
 });
 
+test('the private v1 send candidate returns exact Swift envelope bytes after EOF', () => {
+  const path = process.env.HEALTHMD_TEST_DIRECT_V1_SWIFT_FIXTURE ??
+    new URL('../../../packages/contracts/direct-protocol/v1/fixtures/swift-reference.json', import.meta.url);
+  const swift = JSON.parse(readFileSync(path));
+  const frame = { ...wireFrame(swift.request_json_base64), role: 'direct_v1_export_request_wire_candidate' };
+  const close = { close: true };
+  assert.deepEqual(replay(frame, close), { code: 0, verdicts: [{ wire: swift.request_message_json_base64 }] });
+  for (const [input, ...end] of [
+    [frame], [frame, close, {}], [{ ...frame, body: swift.request_message_json_base64 }, close],
+  ]) assert.deepEqual(replay(input, ...end), { code: 1, verdicts: [] });
+});
+
 const sessionOracle = process.env.HEALTHMD_TEST_DIRECT_V1_SESSION_BINDING_ORACLE;
 const pick = (value, keys) => Object.fromEntries(keys.filter(key => Object.hasOwn(value, key)).map(key => [key, value[key]]));
 function sessionFrame(row) {

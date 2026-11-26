@@ -72,13 +72,16 @@ export function replayDirectV1TransferNegotiation(frame) {
 
 export async function replayDirectV1ExportRequestWire(frame) {
   if (!hasFields(frame, ['version', 'role', 'body']) || frame.version !== 1 ||
-      frame.role !== 'direct_v1_export_request_wire_compare') {
+      !['direct_v1_export_request_wire_compare', 'direct_v1_export_request_wire_candidate'].includes(frame.role)) {
     throw Error('invalid native Direct export request');
   }
   const body = decodePrivateBase64(frame.body, 2 * 1024 * 1024);
   const { envelope, fingerprint } = await encodeDirectV1ExportRequest(
     body, async bytes => createHash('sha256').update(bytes).digest('hex'), yieldToHost,
   );
+  if (frame.role === 'direct_v1_export_request_wire_candidate') {
+    return { wire: Buffer.from(envelope).toString('base64') };
+  }
   return { fingerprint, wireBytes: envelope.length, wireSha256: createHash('sha256').update(envelope).digest('hex') };
 }
 

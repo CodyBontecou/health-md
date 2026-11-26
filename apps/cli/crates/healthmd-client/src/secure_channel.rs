@@ -69,6 +69,24 @@ impl SecureChannel {
         self.send_encrypted(&plaintext).await
     }
 
+    #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+    pub(crate) async fn send_v1_export_with_preview(
+        &mut self,
+        request: &healthmd_protocol::models::ExportRequest,
+        runner: &crate::direct::PrivateAndroidRunner,
+        report_match: fn(bool),
+        deadline: tokio::time::Instant,
+    ) -> Result<(), ClientError> {
+        let message = DirectMessage::ExportRequest(Unlabeled::from(request.clone()));
+        let native = canonical_json(&message).map_err(|_| ClientError::MalformedPacket)?;
+        let candidate = runner
+            .v1_export_wire_candidate(request, &native, deadline)
+            .await;
+        report_match(candidate.is_some());
+        self.send_encrypted(candidate.as_deref().unwrap_or(&native))
+            .await
+    }
+
     /// Send a platform-neutral v2 control message in the authenticated channel.
     ///
     /// # Errors

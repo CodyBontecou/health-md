@@ -144,6 +144,8 @@ fn memory_client(
         #[cfg(unix)]
         native_scoped_note_runner: None,
         legacy_recovery_runner: None,
+        #[cfg(unix)]
+        v1_export_wire_runner: None,
         #[cfg(all(windows, target_arch = "x86_64"))]
         windows_kotlin_raw_comparison: None,
         #[cfg(all(windows, target_arch = "x86_64"))]

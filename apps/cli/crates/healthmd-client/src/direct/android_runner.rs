@@ -277,13 +277,42 @@ impl PrivateAndroidRunner {
             .await
     }
 
-    #[cfg(all(unix, test))]
+    #[cfg(unix)]
+    pub(crate) async fn v1_export_wire_candidate(
+        &self,
+        request: &healthmd_protocol::models::ExportRequest,
+        native: &[u8],
+        deadline: Instant,
+    ) -> Option<Vec<u8>> {
+        if native.len() > MAXIMUM_PACKET_BYTES {
+            return None;
+        }
+        let body = canonical_json(request).ok()?;
+        let frame = json!({
+            "version": 1,
+            "role": "direct_v1_export_request_wire_candidate",
+            "body": STANDARD.encode(body),
+        });
+        let response = self
+            .replay_synthetic_offline_frames(std::iter::once(frame), deadline)
+            .await
+            .ok()?;
+        let fields = response.as_object().filter(|fields| fields.len() == 1)?;
+        let wire = fields.get("wire")?.as_str()?;
+        if wire.len() != native.len().div_ceil(3) * 4 {
+            return None;
+        }
+        let decoded = STANDARD.decode(wire).ok()?;
+        (decoded == native).then_some(decoded)
+    }
+
+    #[cfg(unix)]
     async fn replay_synthetic_offline_frames(
         &self,
         frames: impl Iterator<Item = Value>,
         deadline: Instant,
     ) -> Result<Value, ClientError> {
-        // Test the same offline entry as the protected Windows slot.
+        // Use the same bounded offline entry as the protected Windows slot.
         let mut installation = self.installation.clone();
         let path = installation
             .dist

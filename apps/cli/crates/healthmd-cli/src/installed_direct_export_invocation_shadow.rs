@@ -237,12 +237,43 @@ impl ExportComparison {
         )
     }
 
+    #[cfg(unix)]
+    #[allow(unexpected_cfgs)]
+    pub(super) async fn prepare_v1(
+        self,
+        client: DirectClient,
+        request: &ExportRequest,
+        local_today: NaiveDate,
+        projection: Option<&[String]>,
+    ) -> DirectClient {
+        let matched = self.observe_v1(request, local_today, projection).await;
+        if cfg!(healthmd_installed_direct_v1_export_wire)
+            && matched
+            && let Ok(runner) =
+                PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
+        {
+            return client.with_private_v1_export_wire(runner, |matched| {
+                use std::io::Write as _;
+                let outcome = if matched {
+                    "match"
+                } else {
+                    "unavailable or mismatch"
+                };
+                let _ = writeln!(
+                    std::io::stderr().lock(),
+                    "healthmd Direct v1 export wire: {outcome}"
+                );
+            });
+        }
+        client
+    }
+
     pub(super) async fn observe_v1(
         mut self,
         request: &ExportRequest,
         local_today: NaiveDate,
         projection: Option<&[String]>,
-    ) {
+    ) -> bool {
         if let Some(destination) = &request.destination {
             self.input["nativeDestination"] = json!({
                 "rootPath": destination.root_path,
@@ -250,13 +281,13 @@ impl ExportComparison {
             });
         }
         let Ok(request_bytes) = canonical_json(request) else {
-            return;
+            return false;
         };
         let mut expected =
             json!({"request": digest(&request_bytes), "timeoutSeconds": self.timeout_seconds});
         if let Some(pointers) = projection {
             let Ok(bytes) = canonical_json(&pointers) else {
-                return;
+                return false;
             };
             expected["projection"] = digest(&bytes);
         }
@@ -274,6 +305,7 @@ impl ExportComparison {
         #[cfg(windows)]
         self.store
             .report(WindowsSettledResultRole::ExportInvocation, outcome);
+        outcome == "match"
     }
 
     pub(super) async fn observe_v2(
