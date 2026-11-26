@@ -15,11 +15,22 @@ const JOB: Uuid = Uuid::from_u128(0xf0000000_0000_4000_8000_000000000003);
 const MARKDOWN: &str = "health/2026-03-15.md";
 const ORIGINAL: &[u8] = b"existing synthetic note";
 const SENTINEL: &[u8] = b"synthetic sibling sentinel";
+const OWNER_EDIT: &[u8] = b"synthetic edit by destination owner";
 
 #[tokio::test]
 #[ignore = "requires the pinned signed synthetic Android sender and private desktop preview"]
-#[allow(clippy::too_many_lines)]
 async fn installed_android_generated_sender_resumes_after_install_before_journal_commit() {
+    check_installed_generated_recovery(false).await;
+}
+
+#[tokio::test]
+#[ignore = "requires the pinned signed synthetic Android sender and private desktop preview"]
+async fn installed_android_generated_sender_preserves_owner_edit_and_remains_retryable() {
+    check_installed_generated_recovery(true).await;
+}
+
+#[allow(clippy::too_many_lines)]
+async fn check_installed_generated_recovery(owner_edit: bool) {
     let root =
         PathBuf::from(std::env::var_os("HEALTHMD_INSTALLED_ANDROID_GENERATED_ROOT").unwrap());
     assert!(root.is_absolute() && root.canonicalize().unwrap() == root);
@@ -115,23 +126,14 @@ async fn installed_android_generated_sender_resumes_after_install_before_journal
     let installed_path = plan["relative_path"].as_str().unwrap();
     let installed = vault.join(installed_path);
     let installed_bytes = fs::read(&installed).unwrap();
-    let metadata = fs::symlink_metadata(&installed).unwrap();
+    let mut metadata = fs::symlink_metadata(&installed).unwrap();
     assert_eq!(installed_bytes, expected[installed_path]);
     assert_eq!(plan["committed"], false);
     assert_eq!(plan["after_sha256"], sha256_hex(&installed_bytes));
     let stage = spool.join(format!("commit-{artifact_id}.stage"));
     assert_eq!(plan["stage_path"], json!(stage));
     assert_eq!(fs::read(&stage).unwrap(), installed_bytes);
-    for path in expected
-        .keys()
-        .filter(|path| path.as_str() != installed_path)
-    {
-        if path == MARKDOWN {
-            assert_eq!(fs::read(vault.join(path)).unwrap(), ORIGINAL);
-        } else {
-            assert!(!vault.join(path).exists());
-        }
-    }
+    assert_other_destinations_unmodified(vault, &expected, installed_path);
 
     let action = project(
         &runner,
@@ -147,29 +149,64 @@ async fn installed_android_generated_sender_resumes_after_install_before_journal
 
     mark(&root, "paused", "378");
     drop(client);
-    tokio::time::timeout(Duration::from_secs(100), async {
-        while !root.join("continue").is_file() {
-            tokio::time::sleep(Duration::from_millis(100)).await;
-        }
-    })
-    .await
-    .unwrap();
-    let reopened = test_client_with_credentials(&temporary, credentials);
+    wait_for_marker(&root, "continue").await;
+    let mut reopened = test_client_with_credentials(&temporary, credentials.clone());
     assert_eq!(fs::read(reopened.layout.identity_path()).unwrap(), identity);
     assert_eq!(reopened.v2_job_record(JOB).unwrap(), paused);
-    let listener = listen(port);
-    mark(&root, "resume-ready", &port.to_string());
-    let outcome = SYNTHETIC_RESUME_LISTENER
-        .scope(
-            std::cell::RefCell::new(Some(listener)),
-            reopened.resume_android_with_private_recovery(
-                &runner,
-                JOB,
-                Some(SOURCE),
-                port,
-                Duration::from_secs(75),
-            ),
+    if owner_edit {
+        fs::write(&installed, OWNER_EDIT).unwrap();
+        let edited_metadata = fs::symlink_metadata(&installed).unwrap();
+        let conflict = project(
+            &runner,
+            json!({"version": 1, "generatedFileCommit": {
+                "beforeSha256": plan["before_sha256"], "afterSha256": plan["after_sha256"],
+                "currentSha256": sha256_hex(fs::read(&installed).unwrap().as_slice()),
+            }}),
         )
+        .await;
+        assert_eq!(conflict, json!({"action": "destination_changed"}));
+        assert_eq!(fs::read(&journal_path).unwrap(), journal_bytes);
+        let result = resume_generated(&reopened, &runner, &root, "conflict-ready", port).await;
+        assert!(matches!(
+            result,
+            Err(ClientError::InvalidTransfer(reason)) if reason == "generated destination changed before commit"
+        ));
+        assert_unchanged_android_resume_artifact(&installed, OWNER_EDIT, &edited_metadata);
+        assert_other_destinations_unmodified(vault, &expected, installed_path);
+        let retained: Value = serde_json::from_slice(&fs::read(&journal_path).unwrap()).unwrap();
+        assert_eq!(retained["commit_plans"], journal["commit_plans"]);
+        assert_eq!(
+            retained["committed_partitions"],
+            journal["committed_partitions"]
+        );
+        assert_eq!(fs::read(&stage).unwrap(), installed_bytes);
+        let retry = reopened.v2_job_record(JOB).unwrap();
+        assert_eq!(retry.state, JobState::Paused);
+        assert_eq!(
+            (retry.committed_partitions, retry.committed_bytes),
+            (4, 378)
+        );
+        assert!(retry.response_artifact.is_none());
+        assert!(
+            !reopened
+                .layout
+                .v2_response_spools_dir()
+                .join(JOB.to_string())
+                .exists()
+        );
+        mark(&root, "conflict-preserved", "378");
+        drop(reopened);
+        wait_for_marker(&root, "retry").await;
+
+        // Only the synthetic destination owner removes the conflict.
+        assert_unchanged_android_resume_artifact(&installed, OWNER_EDIT, &edited_metadata);
+        fs::write(&installed, &installed_bytes).unwrap();
+        metadata = fs::symlink_metadata(&installed).unwrap();
+        reopened = test_client_with_credentials(&temporary, credentials);
+        assert_eq!(fs::read(reopened.layout.identity_path()).unwrap(), identity);
+        assert_eq!(reopened.v2_job_record(JOB).unwrap(), retry);
+    }
+    let outcome = resume_generated(&reopened, &runner, &root, "resume-ready", port)
         .await
         .unwrap();
     assert_eq!(
@@ -196,6 +233,54 @@ async fn installed_android_generated_sender_resumes_after_install_before_journal
     assert_eq!(fs::read(&outcome.receipt.path).unwrap(), receipt);
     assert_eq!(sha256_hex(receipt), outcome.receipt.sha256);
     mark(&root, "qualified", &outcome.receipt.sha256);
+}
+
+fn assert_other_destinations_unmodified(
+    vault: &Path,
+    expected: &std::collections::BTreeMap<String, Vec<u8>>,
+    installed: &str,
+) {
+    for path in expected.keys().filter(|path| path.as_str() != installed) {
+        if path == MARKDOWN {
+            assert_eq!(fs::read(vault.join(path)).unwrap(), ORIGINAL);
+        } else {
+            assert!(!vault.join(path).exists());
+        }
+    }
+    assert_eq!(fs::read(vault.join("untouched.txt")).unwrap(), SENTINEL);
+}
+
+async fn resume_generated(
+    client: &DirectClient<MemoryCredentials>,
+    runner: &PrivateAndroidRunner,
+    root: &Path,
+    marker: &str,
+    port: u16,
+) -> Result<AndroidExportResult, ClientError> {
+    let listener = listen(port);
+    mark(root, marker, &port.to_string());
+    SYNTHETIC_RESUME_LISTENER
+        .scope(
+            std::cell::RefCell::new(Some(listener)),
+            client.resume_android_with_private_recovery(
+                runner,
+                JOB,
+                Some(SOURCE),
+                port,
+                Duration::from_secs(75),
+            ),
+        )
+        .await
+}
+
+async fn wait_for_marker(root: &Path, marker: &str) {
+    tokio::time::timeout(Duration::from_secs(100), async {
+        while !root.join(marker).is_file() {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    })
+    .await
+    .unwrap();
 }
 
 fn generated_files() -> std::collections::BTreeMap<String, Vec<u8>> {

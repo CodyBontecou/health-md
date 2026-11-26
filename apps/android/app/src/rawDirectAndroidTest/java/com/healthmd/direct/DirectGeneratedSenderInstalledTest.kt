@@ -43,12 +43,21 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DirectGeneratedSenderInstalledTest {
     @Test
-    fun prepareGeneratedFilesUntilReceiverDisconnects() = runBlocking { exercise(resume = false) }
+    fun prepareGeneratedFilesUntilReceiverDisconnects() = runBlocking {
+        exercise(resume = false, completes = false)
+    }
 
     @Test
-    fun reopenGeneratedFilesAndConfirmWithoutRecapture() = runBlocking { exercise(resume = true) }
+    fun reopenGeneratedFilesAndConfirmWithoutRecapture() = runBlocking {
+        exercise(resume = true, completes = true)
+    }
 
-    private suspend fun exercise(resume: Boolean) {
+    @Test
+    fun reopenGeneratedFilesAndRetainJournalAfterDestinationConflict() = runBlocking {
+        exercise(resume = true, completes = false)
+    }
+
+    private suspend fun exercise(resume: Boolean, completes: Boolean) {
         val args = InstrumentationRegistry.getArguments()
         assumeTrue("Requires the opted-in synthetic listener", args.getString("healthmdGeneratedSender") == "true")
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -125,14 +134,14 @@ class DirectGeneratedSenderInstalledTest {
                 assertTrue(coordinator.state.value is DirectCliConnectionState.Completed)
             }
             withTimeout(60_000) { coordinator.connectAndServe() }
-            val after = checkJournal(journal, completed = resume)
-            if (before == null) {
-                assertEquals(1, captures)
+            val after = checkJournal(journal, completed = completes)
+            assertEquals(if (resume) 0 else 1, captures)
+            if (!completes) {
+                if (before != null) assertEquals(before, after)
                 assertEquals(successCount, prefs.getSuccessfulExportCount())
                 assertTrue(coordinator.state.value is DirectCliConnectionState.Failed)
             } else {
-                assertEquals(0, captures)
-                assertEquals(before.copy(accounted = true, completed = true), after)
+                assertEquals(requireNotNull(before).copy(accounted = true, completed = true), after)
                 assertEquals(successCount + 1, prefs.getSuccessfulExportCount())
                 assertEquals(DirectCliConnectionState.Completed(DirectCliCompletion.ExportCompleted), coordinator.state.value)
             }
