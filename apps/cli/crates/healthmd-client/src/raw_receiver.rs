@@ -1701,6 +1701,50 @@ fn response_status(journal: &RawJournal) -> String {
     }
 }
 
+#[cfg(test)]
+pub(crate) fn assemble_synthetic_raw_response(
+    layout: &StorageLayout,
+    snapshot: serde_json::Value,
+) -> (serde_json::Value, Result<RawReceiveArtifact, ClientError>) {
+    let journal: RawJournal = serde_json::from_value(snapshot).unwrap();
+    let accepted = &journal.accepted;
+    let mut input = serde_json::json!({
+        "jobID":journal.request.job_id,
+        "profile":journal.request.raw_profile.unwrap(),
+        "createdAtMillis":journal.request.created_at.to_rfc3339_opts(SecondsFormat::Millis, true),
+        "sourceDeviceName":accepted.source_device_name,
+        "days":accepted.resolved_date_identifiers.iter().map(|date| {
+            let manifest = &journal.manifests[date];
+            let mut day = serde_json::json!({
+                "date":manifest.date,"status":manifest.status,
+                "sampleCount":manifest.sample_count.to_string(),"recordCount":manifest.record_count.to_string(),
+                "queryStatusCounts":manifest.query_status_counts.iter().map(|(key,count)| (key.clone(),count.to_string()))
+                    .collect::<BTreeMap<_,_>>(),
+                "integrityWarningCount":manifest.integrity_warning_count.to_string(),
+                "integrityWarningCodes":manifest.integrity_warning_codes,
+                "partialFailureCount":manifest.partial_failure_count.to_string(),
+                "partialFailureTypes":manifest.partial_failure_types,
+                "documentByteCount":manifest.health_data_byte_count.to_string(),
+            });
+            if let Some(status) = &manifest.capture_status {
+                day["captureStatus"] = serde_json::json!(status);
+            }
+            if let Some(code) = &manifest.failure_code {
+                day["failureCode"] = serde_json::json!(code);
+            }
+            day
+        }).collect::<Vec<_>>(),
+    });
+    if let Some(selection) = &accepted.resolved_canonical_selection {
+        input["selection"] = serde_json::json!(selection);
+    }
+    if let Some(history) = &accepted.history_observation {
+        input["historyObservationJSON"] =
+            serde_json::json!(serde_json::to_string(history).unwrap());
+    }
+    (input, assemble_response(layout, &journal))
+}
+
 #[allow(clippy::too_many_lines)]
 fn assemble_response(
     layout: &StorageLayout,

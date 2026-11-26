@@ -569,3 +569,6 @@ mod corpus;
 
 #[path = "direct_v1_retained_result_tests.rs"]
 mod retained_result;
+
+#[path = "direct_v1_raw_response_tests.rs"]
+mod raw_response;
