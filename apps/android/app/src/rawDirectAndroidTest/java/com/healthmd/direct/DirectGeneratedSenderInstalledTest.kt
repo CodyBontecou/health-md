@@ -1,0 +1,186 @@
+package com.healthmd.direct
+
+import android.content.Context
+import android.os.Bundle
+import android.util.Base64
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.healthmd.BuildConfig
+import com.healthmd.data.export.CsvExporter
+import com.healthmd.data.export.JsonExporter
+import com.healthmd.data.export.MarkdownExporter
+import com.healthmd.data.export.ObsidianBasesExporter
+import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.SleepDayAttributionOverride
+import com.healthmd.domain.model.WriteMode
+import com.healthmd.domain.repository.HealthRepository
+import com.healthmd.domain.repository.SettingsRepository
+import com.healthmd.rawexport.DirectRawSourceFixture
+import com.healthmd.rawexport.RawHealthRepositoryRegistry
+import com.healthmd.testing.TestMode
+import dagger.hilt.android.EntryPointAccessors
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardOpenOption.CREATE_NEW
+import java.security.MessageDigest
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.TimeZone
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Runs the native generated-file coordinator in two separate synthetic app processes. */
+@RunWith(AndroidJUnit4::class)
+class DirectGeneratedSenderInstalledTest {
+    @Test
+    fun prepareGeneratedFilesUntilReceiverDisconnects() = runBlocking { exercise(resume = false) }
+
+    @Test
+    fun reopenGeneratedFilesAndConfirmWithoutRecapture() = runBlocking { exercise(resume = true) }
+
+    private suspend fun exercise(resume: Boolean) {
+        val args = InstrumentationRegistry.getArguments()
+        assumeTrue("Requires the opted-in synthetic listener", args.getString("healthmdGeneratedSender") == "true")
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        check(BuildConfig.TEST_MODE_AVAILABLE && context.packageName.endsWith(".e2e"))
+        TestMode.configure(Bundle().apply {
+            putBoolean(TestMode.EXTRA_ENABLED, true)
+            putBoolean(TestMode.KEY_HEALTH_AUTHORIZED, true)
+        })
+        check(TestMode.isActive)
+        val port = requireNotNull(args.getString("healthmdRawPort")?.toIntOrNull())
+        require(port in 1024..65535)
+        val deps = EntryPointAccessors.fromApplication(context, DirectRawSenderTestDependencies::class.java)
+        val trust = deps.trustStore()
+        val journal = File(trust.rootDirectory(), "jobs/$JOB_ID/job.json")
+        val before = if (resume) checkJournal(journal, completed = false) else null
+        if (resume) {
+            check(trust.installationId() == SOURCE_ID && trust.load()?.port == port)
+        } else {
+            check(!journal.exists() && trust.load() == null)
+            Files.write(File(trust.rootDirectory(), "installation-id").toPath(), SOURCE_ID.encodeToByteArray(), CREATE_NEW)
+        }
+
+        val data = decodeFixture<HealthData>(args, "healthmdGeneratedCapture",
+            "7900943629748b2566700ae694aaac0a8662fcb5855016b96a5a530da0d4dda6")
+        val settings = decodeFixture<ExportSettings>(args, "healthmdGeneratedSettings",
+            "e0e93a0c9601b908790d5d756aeb628e02b9a1a284d32314a11a13b0053eda01").copy(writeMode = WriteMode.APPEND)
+        var captures = 0
+        val health = object : HealthRepository {
+            override suspend fun fetchHealthData(date: LocalDate): HealthData {
+                check(!resume && date == data.date)
+                captures++
+                return data
+            }
+
+            override suspend fun resolveCaptureContext(
+                zoneId: ZoneId,
+                sleepDayAttributionOverride: SleepDayAttributionOverride,
+            ): AndroidCaptureContext {
+                check(!resume && zoneId == ZoneId.of("UTC"))
+                return AndroidCaptureContext(zoneId, SleepDayAttribution.NIGHT_BEGINS)
+            }
+
+            override suspend fun isAvailable() = true
+            override suspend fun hasPermissions() = true
+            override suspend fun hasHistoricalReadPermission() = true
+            override suspend fun hasBackgroundReadPermission() = false
+            override suspend fun getEarliestDataDate() = data.date
+            override fun isBeforeFirstUnlock() = false
+        }
+        val prefs = object : SettingsRepository by deps.settingsRepository() {
+            override suspend fun getExportSettings(): ExportSettings {
+                check(!resume) { "Retained generated output must not reread settings." }
+                return settings
+            }
+        }
+        val registry = RawHealthRepositoryRegistry.healthConnectOnly(
+            DirectRawSourceFixture.repository(onCapture = { error("Unexpected raw capture") }),
+        )
+        val coordinator = DirectCliCoordinator(
+            trust, deps.jobStore(), DirectRawSnapshotProducer(registry),
+            DirectGeneratedFilesProducer(health, MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter()),
+            registry, health, prefs, deps.entitlementRepository(), deps.distributionPolicy(),
+            deps.rawRequestPolicy(), deps.enginePinPlanner(), deps.protocolAuthority(),
+            deps.exportProfileRepository(), deps.snapshotFactory(),
+        )
+        val successCount = prefs.getSuccessfulExportCount()
+        val originalZone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        try {
+            if (!resume) {
+                val code = requireNotNull(args.getString("healthmdRawPairingCode"))
+                check(code.length == 20 && code.all { it in '0'..'9' })
+                withTimeout(30_000) { coordinator.pair("127.0.0.1", port, code) }
+                assertTrue(coordinator.state.value is DirectCliConnectionState.Completed)
+            }
+            withTimeout(60_000) { coordinator.connectAndServe() }
+            val after = checkJournal(journal, completed = resume)
+            if (before == null) {
+                assertEquals(1, captures)
+                assertEquals(successCount, prefs.getSuccessfulExportCount())
+                assertTrue(coordinator.state.value is DirectCliConnectionState.Failed)
+            } else {
+                assertEquals(0, captures)
+                assertEquals(before.copy(accounted = true, completed = true), after)
+                assertEquals(successCount + 1, prefs.getSuccessfulExportCount())
+                assertEquals(DirectCliConnectionState.Completed(DirectCliCompletion.ExportCompleted), coordinator.state.value)
+            }
+        } finally {
+            coordinator.cancelActive()
+            TimeZone.setDefault(originalZone)
+        }
+    }
+
+    private fun checkJournal(file: File, completed: Boolean): DirectJobJournal {
+        val journal = Json.decodeFromString<DirectJobJournal>(file.readText())
+        assertEquals(JOB_ID, journal.transfer.session.jobId)
+        assertEquals(SOURCE_ID, journal.transfer.session.peerBinding.sourceInstallationId)
+        assertEquals(completed, journal.accounted)
+        assertEquals(completed, journal.completed)
+        assertEquals(PINS.keys, journal.transfer.manifests.map { it.relativePath }.toSet())
+        assertEquals(4, journal.transfer.partitions.size)
+        for (manifest in journal.transfer.manifests) {
+            val (length, hash) = PINS.getValue(requireNotNull(manifest.relativePath))
+            assertEquals(length, manifest.byteCount)
+            assertEquals(hash, manifest.sha256)
+            val partition = journal.transfer.partitions.single { it.artifactId == manifest.artifactId }
+            assertEquals(length, partition.byteCount)
+            assertEquals(hash, partition.sha256)
+            val source = File(journal.transfer.artifactPaths.getValue(manifest.artifactId))
+            assertEquals(length, source.length())
+            assertEquals(hash, digest(source.readBytes()))
+        }
+        return journal
+    }
+
+    private inline fun <reified T> decodeFixture(args: Bundle, key: String, pin: String): T {
+        val bytes = Base64.decode(requireNotNull(args.getString(key)), Base64.NO_WRAP)
+        check(digest(bytes) == pin)
+        return Json.decodeFromString(bytes.decodeToString())
+    }
+
+    private fun digest(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+        .digest(bytes).joinToString("") { "%02x".format(it) }
+
+    private companion object {
+        const val SOURCE_ID = "f0000000-0000-4000-8000-000000000001"
+        const val JOB_ID = "f0000000-0000-4000-8000-000000000003"
+        val PINS = mapOf(
+            "health/2026-03-15.md" to (118L to "c73af937c466f2968fca8af6935105622839fdb6b640cbae18297024738ee031"),
+            "health/2026-03-15-bases.md" to (55L to "e0705e23b7e81a6a8104c31415a96b5ff6652d490e759181adb07ceb4a8ba4f8"),
+            "health/2026-03-15.json" to (125L to "c3d3839b4e1f3b95e437cb5858aa0ca14434a74cdd67c9ab7997ef0546eed69d"),
+            "health/2026-03-15.csv" to (80L to "1226deef413fdf6d3b4eb730b2f41717e64924038b0c7c01290a26059ec3d1b7"),
+        )
+    }
+}
