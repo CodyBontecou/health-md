@@ -26,7 +26,8 @@ internal object ScheduledProfileRefreshShadow {
         NEXT("refresh-next"), DUE("refresh-due"), OCCURRENCE("scheduled-due"), CADENCE("scheduled-cadence"),
         RESIDUAL("scheduled-residual"), RESIDUAL_GROUPS("scheduled-residual-groups"),
         RETRY_CHECKPOINT("scheduled-retry-checkpoint"), REFRESH_SETTLEMENT("scheduled-refresh-settlement"),
-        RETRY_DISPOSITION("scheduled-retry-disposition"), RAW_RANGES("scheduled-raw-ranges");
+        RETRY_DISPOSITION("scheduled-retry-disposition"), RAW_RANGES("scheduled-raw-ranges"),
+        RAW_PROVIDER_AGGREGATE("raw-provider-aggregate"), RAW_RANGE_AGGREGATE("raw-range-aggregate");
 
         val comparing = AtomicBoolean()
     }
@@ -253,6 +254,31 @@ internal object ScheduledProfileRefreshShadow {
                 planned.put(JSONArray().put(first.toEpochDay()).put(last.toEpochDay()))
             }
             request to JSONArray().put(planned).put(results.size)
+        }
+    }
+
+    fun observeRawAggregate(
+        context: Context,
+        results: List<ExportResult>,
+        selectedProviderCount: Int?,
+        aggregate: ExportResult,
+    ) {
+        val phase = if (selectedProviderCount == null) Phase.RAW_RANGE_AGGREGATE else Phase.RAW_PROVIDER_AGGREGATE
+        submit(context, phase) {
+            if (results.size > 64 || results.sumOf { it.failedDateDetails.size.toLong() } > 128) return@submit null
+            fun summarize(result: ExportResult): JSONArray {
+                val failures = JSONArray()
+                result.failedDateDetails.forEach { failure ->
+                    failures.put(JSONArray().put(failure.date.toEpochDay()).put(failure.reason.ordinal))
+                }
+                return JSONArray().put(result.successCount).put(result.totalCount).put(result.artifactCount)
+                    .put(result.wasCancelled).put(result.httpStatusCode ?: JSONObject.NULL).put(failures)
+            }
+            val inputs = JSONArray()
+            results.forEach { inputs.put(summarize(it)) }
+            val request = JSONArray().put("android-raw-result-aggregate")
+                .put(selectedProviderCount ?: JSONObject.NULL).put(inputs)
+            request to summarize(aggregate)
         }
     }
 

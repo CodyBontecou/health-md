@@ -34,6 +34,11 @@ assert.equal(createHash('sha256').update(rawRangeFixture).digest('hex'), 'cc4f7a
 const { cases: rawRangeCases } = JSON.parse(rawRangeFixture);
 assert.equal(rawRangeCases.length, 80);
 
+const rawAggregateFixture = readFileSync(new URL('./fixtures/automation-android-raw-result-aggregate-native-v1.json', import.meta.url));
+assert.equal(createHash('sha256').update(rawAggregateFixture).digest('hex'), 'b9bd91dac11ad55d71aa9809b8820f53dd016a4f53b0c91ad2931bad669e1b8f');
+const { cases: rawAggregateCases } = JSON.parse(rawAggregateFixture);
+assert.equal(rawAggregateCases.length, 70);
+
 function compare(request) {
   return JSON.parse(compareAutomationComposerDraft(JSON.stringify(request)));
 }
@@ -151,6 +156,26 @@ test('raw range frames reject unbounded dates and excess provider outcomes', () 
   for (const request of [
     [route, [3, 4], [false, true]], [route, Array(65).fill(1), []], [route, [1], [1]],
     [route, [365241780472], []], [route, [-365243219163], []], [route, ['1'], []], [route, null, []],
+  ]) {
+    assert.throws(() => compare(request));
+  }
+});
+
+test('raw provider and range summaries retain exact native totals, artifacts and ordered failures', () => {
+  for (const [name, request, expected] of rawAggregateCases) {
+    assert.deepEqual(compare(request), expected, name);
+  }
+});
+
+test('raw aggregate frames reject unbounded results and nested failure payloads', () => {
+  const route = 'android-raw-result-aggregate';
+  const row = [0, 1, 1, true, 429, [[10, 0]]];
+  assert.deepEqual(compare([route, 4, [row]]), [0, 4, 1, true, 429, [[10, 0]]]);
+  for (const request of [
+    [route, '1', []], [route, null, Array(65).fill(row)],
+    [route, null, [[0, 1, 1, true, null, [[10, 0, 'private']]]]],
+    [route, null, [[0, 1, 1, true, null, [[10, -1]]]]],
+    [route, null, Array(2).fill([0, 1, 1, true, null, Array(65).fill([10, 0])])],
   ]) {
     assert.throws(() => compare(request));
   }

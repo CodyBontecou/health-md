@@ -580,6 +580,8 @@ class ComposerDraftEditorTest {
                     )
                     val phase = "scheduled-raw-ranges:"
                     val prior = outcomes(phase).size
+                    val aggregatePhase = "raw-range-aggregate:"
+                    val priorAggregates = outcomes(aggregatePhase).size
                     val request = OneTimeWorkRequestBuilder<ScheduledProfileExportWorker>()
                         .setInputData(workDataOf(
                             ScheduledProfileExportWorker.INPUT_PROFILE_ID to profile.id,
@@ -598,6 +600,7 @@ class ComposerDraftEditorTest {
                     }
                     assertEquals(WorkInfo.State.ENQUEUED, retried?.state)
                     awaitMatchAfter(prior, phase)
+                    awaitMatchAfter(priorAggregates, aggregatePhase)
                     val failed = historyRows().single()
                     assertEquals(listOf(dates.first(), dates.last()), failed.failedDateDetails.map { it.date })
                     assertEquals(0, failed.successCount)

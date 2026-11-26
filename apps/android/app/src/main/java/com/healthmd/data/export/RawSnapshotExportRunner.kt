@@ -23,6 +23,7 @@ import com.healthmd.data.drive.GoogleDriveRunResult
 import com.healthmd.data.drive.GoogleDriveSelectionStore
 import com.healthmd.data.drive.serialId
 import com.healthmd.data.drive.toFailureReason
+import com.healthmd.data.scheduler.ScheduledProfileRefreshShadow
 import com.healthmd.rawexport.CompletedRawSnapshot
 import com.healthmd.rawexport.ExportMode
 import com.healthmd.rawexport.NoBackupRawExportStorage
@@ -163,7 +164,9 @@ class RawSnapshotExportRunner @Inject constructor(
                 if (result.wasCancelled) break
             }
             if (providerIds.size == 1) results.single()
-            else aggregateProviderResults(results, target, providerIds.size)
+            else aggregateProviderResults(results, target, providerIds.size).also { aggregate ->
+                ScheduledProfileRefreshShadow.observeRawAggregate(context, results, providerIds.size, aggregate)
+            }
         }
         // One context spans every provider so the ten-prompt budget is run-scoped, not reset per
         // artifact. Scheduled/direct/background callers leave this disabled.

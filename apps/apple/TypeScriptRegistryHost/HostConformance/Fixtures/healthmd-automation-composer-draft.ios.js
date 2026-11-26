@@ -582,6 +582,66 @@ function compareAndroidScheduledRawRanges(request) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-android-raw-aggregate.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.compareAndroidRawAggregate = compareAndroidRawAggregate;
+const maximumResults = 64;
+const maximumFailures = 128;
+function isInt(value) {
+    return typeof value === 'number' && Number.isInteger(value) && value >= -2147483648 && value <= 2147483647;
+}
+function isFailure(value) {
+    if (!Array.isArray(value) || value.length !== 2)
+        return false;
+    const [day, reason] = value;
+    return Number.isInteger(day) && day >= -365243219162 && day <= 365241780471 && isInt(reason) && reason >= 0;
+}
+function isOutcome(value) {
+    if (!Array.isArray(value) || value.length !== 6)
+        return false;
+    const [successes, total, artifacts, cancelled, status, failures] = value;
+    return isInt(successes) && isInt(total) && isInt(artifacts) && typeof cancelled === 'boolean' &&
+        (status === null || isInt(status)) && Array.isArray(failures) &&
+        failures.length <= maximumFailures && failures.every(isFailure);
+}
+/** Combine raw outcomes without losing the selected provider total or ordered failure details. */
+function compareAndroidRawAggregate(request) {
+    if (request.length !== 3)
+        return undefined;
+    const [, selectedProviderCount, outcomes] = request;
+    if ((selectedProviderCount !== null && !isInt(selectedProviderCount)) || !Array.isArray(outcomes) ||
+        outcomes.length > maximumResults || !outcomes.every(isOutcome))
+        return undefined;
+    let successCount = 0;
+    let totalCount = 0;
+    let artifactCount = 0;
+    let wasCancelled = false;
+    let lastStatus = null;
+    const orderedFailures = [];
+    for (const [successes, total, artifacts, cancelled, status, failures] of outcomes) {
+        // Kotlin's Int sums wrap at 32 bits.
+        successCount = (successCount + successes) | 0;
+        totalCount = (totalCount + total) | 0;
+        artifactCount = (artifactCount + artifacts) | 0;
+        wasCancelled ||= cancelled;
+        lastStatus = status ?? lastStatus;
+        if (orderedFailures.length + failures.length > maximumFailures)
+            return undefined;
+        orderedFailures.push(...failures);
+    }
+    return JSON.stringify([
+        successCount, selectedProviderCount ?? totalCount, artifactCount, wasCancelled, lastStatus, orderedFailures,
+    ]);
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-android-refresh-settlement.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -1084,6 +1144,7 @@ case "./automation-android-residual.js": return modules["operations/internal/aut
 case "./automation-android-retry-checkpoint.js": return modules["operations/internal/automation-android-retry-checkpoint.js"];
 case "./automation-android-retry-disposition.js": return modules["operations/internal/automation-android-retry-disposition.js"];
 case "./automation-android-raw-ranges.js": return modules["operations/internal/automation-android-raw-ranges.js"];
+case "./automation-android-raw-aggregate.js": return modules["operations/internal/automation-android-raw-aggregate.js"];
 case "./automation-android-refresh-settlement.js": return modules["operations/internal/automation-android-refresh-settlement.js"];
 case "./automation-apple-due.js": return modules["operations/internal/automation-apple-due.js"];
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
@@ -1106,6 +1167,7 @@ const automation_android_residual_js_1 = require("./automation-android-residual.
 const automation_android_retry_checkpoint_js_1 = require("./automation-android-retry-checkpoint.js");
 const automation_android_retry_disposition_js_1 = require("./automation-android-retry-disposition.js");
 const automation_android_raw_ranges_js_1 = require("./automation-android-raw-ranges.js");
+const automation_android_raw_aggregate_js_1 = require("./automation-android-raw-aggregate.js");
 const automation_android_refresh_settlement_js_1 = require("./automation-android-refresh-settlement.js");
 const automation_apple_due_js_1 = require("./automation-apple-due.js");
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
@@ -1315,6 +1377,8 @@ function compareAutomationComposerDraft(request) {
         return (0, automation_android_retry_disposition_js_1.compareAndroidRetryDisposition)(decoded) ?? reject();
     if (decoded[0] === 'android-scheduled-raw-ranges')
         return (0, automation_android_raw_ranges_js_1.compareAndroidScheduledRawRanges)(decoded) ?? reject();
+    if (decoded[0] === 'android-raw-result-aggregate')
+        return (0, automation_android_raw_aggregate_js_1.compareAndroidRawAggregate)(decoded) ?? reject();
     if (decoded[0] === 'android-scheduled-refresh-settlement')
         return (0, automation_android_refresh_settlement_js_1.compareAndroidRefreshSettlement)(decoded) ?? reject();
     if (decoded[0] === 'refresh-occurrence')
