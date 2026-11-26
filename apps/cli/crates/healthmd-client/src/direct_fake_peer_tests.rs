@@ -4036,7 +4036,7 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
     use super::android_runner::{
         SYNTHETIC_CROSSED_CHUNK_APPEND, SYNTHETIC_CROSSED_FINALIZATION_RECEIPT,
         SYNTHETIC_CROSSED_MANIFEST_FACTS, SYNTHETIC_CROSSED_PARTITION_COMMIT,
-        SYNTHETIC_CROSSED_PARTITION_OBSERVATION,
+        SYNTHETIC_CROSSED_PARTITION_OBSERVATION, SYNTHETIC_CROSSED_SESSION_FACTS,
     };
     use healthmd_protocol::transfer::sha256_hex;
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -4261,6 +4261,66 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
     let partition_metadata =
         std::array::from_fn::<_, 2, _>(|i| fs::symlink_metadata(&paths[i]).unwrap());
     drop(client);
+
+    if cross_first_receipt {
+        let journal_path = spool.join("receiver-journal.json");
+        let saved_journal = fs::read(&journal_path).unwrap();
+        let client = test_client_with_credentials(&temporary, credentials.clone())
+            .with_private_android_runner(private_direct_test_runner());
+        let (listener, stream, port) = bind_synthetic_android_listener().await;
+        let resume = SYNTHETIC_RESUME_LISTENER.scope(
+            std::cell::RefCell::new(Some(listener)),
+            SYNTHETIC_CROSSED_SESSION_FACTS.scope(
+                job_id,
+                client.resume_android(
+                    job_id,
+                    Some(trust.installation_id.0),
+                    port,
+                    Duration::from_secs(15),
+                ),
+            ),
+        );
+        let peer = async {
+            let mut channel = android_raw_export_peer(stream, owner, &trust, request)
+                .await
+                .unwrap();
+            channel
+                .send_v2(&v2::Envelope::new(v2::Message::ExportAccepted(
+                    fixture.accepted.clone(),
+                )))
+                .await
+                .unwrap();
+            channel
+                .send_v2(&v2::Envelope::new(v2::Message::TransferSession(
+                    session.clone(),
+                )))
+                .await
+                .unwrap();
+            assert!(matches!(
+                channel.receive_v2().await,
+                Err(ClientError::Connection(_))
+            ));
+        };
+        let (result, ()) = tokio::time::timeout(Duration::from_secs(20), async {
+            tokio::join!(resume, peer)
+        })
+        .await
+        .unwrap();
+        assert!(matches!(result, Err(ClientError::ExportPaused(id)) if id == job_id));
+        assert_eq!(fs::read(journal_path).unwrap(), saved_journal);
+        assert_eq!(
+            client.v2_job_record(job_id).unwrap().state,
+            JobState::Paused
+        );
+        for ((path, metadata), bytes) in paths
+            .iter()
+            .zip(&partition_metadata)
+            .zip([first_bytes, last_bytes])
+        {
+            assert_unchanged_android_resume_artifact(path, bytes, metadata);
+        }
+        assert!(!artifact.try_exists().unwrap());
+    }
 
     let launches = Arc::new(AtomicUsize::new(0));
     let pinned_runner = || {

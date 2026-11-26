@@ -1,6 +1,10 @@
 use super::{
     ClientError, JOURNAL_VERSION, ProductId, ReceiverJournal, TransferSession, invalid, v2,
 };
+#[cfg(any(test, feature = "private-android-typescript"))]
+use healthmd_protocol::encoding::canonical_json;
+#[cfg(any(test, feature = "private-android-typescript"))]
+use serde_json::{Value, json};
 
 pub(super) fn admit_new(
     scope: Option<i32>,
@@ -80,11 +84,63 @@ pub(super) const fn journal_version(scope: Option<i32>) -> u16 {
     JOURNAL_VERSION + if scope.is_some() { 1 } else { 0 }
 }
 
+#[cfg(any(test, feature = "private-android-typescript"))]
+pub(super) fn initial_facts(
+    scope: Option<i32>,
+    request: &v2::ExportRequest,
+    accepted: &v2::ExportAccepted,
+    session: &TransferSession,
+) -> Value {
+    json!({
+        "phase":"initial","scope":scope,
+        "job":request.job_id,"source":request.source_installation_id,
+        "product":request.product.product_id(),
+        "accepted":{"job":accepted.job_id,"product":accepted.product_id,
+            "peer":accepted.peer_binding,"fingerprint":accepted.request_fingerprint},
+        "session":{"job":session.job_id,"peer":session.peer_binding,
+            "fingerprint":session.request_fingerprint,"targetBytes":session.partition_target_bytes.to_string()},
+    })
+}
+
+#[cfg(any(test, feature = "private-android-typescript"))]
+fn binding_text(
+    value: &impl serde::Serialize,
+    project: impl FnOnce(&[u8]) -> String,
+) -> Result<String, ClientError> {
+    let canonical = canonical_json(value).map_err(|_| ClientError::UnexpectedMessage)?;
+    Ok(project(&canonical))
+}
+
+#[cfg(any(test, feature = "private-android-typescript"))]
+pub(super) fn reopen_facts(
+    scope: Option<i32>,
+    request: &v2::ExportRequest,
+    accepted: &v2::ExportAccepted,
+    session: &TransferSession,
+    saved: &ReceiverJournal,
+    project: impl Fn(&[u8]) -> String,
+) -> Result<Value, ClientError> {
+    let exact = |request: &v2::ExportRequest,
+                 accepted: &v2::ExportAccepted,
+                 session: &TransferSession| {
+        Ok::<_, ClientError>(json!({
+            "request":binding_text(request, &project)?,
+            "accepted":binding_text(accepted, &project)?,
+            "session":binding_text(session, &project)?,
+            "nanos":[request.created_at.timestamp_subsec_nanos(),request.expires_at.timestamp_subsec_nanos(),
+                accepted.accepted_at.timestamp_subsec_nanos(),session.created_at.timestamp_subsec_nanos()],
+        }))
+    };
+    Ok(json!({
+        "phase":"reopen","scope":scope,"candidate":exact(request, accepted, session)?,
+        "saved":{"scope":saved.scoped_daily_note_version,"version":saved.version,
+            "exact":exact(&saved.request,&saved.accepted,&saved.session)?},
+    }))
+}
+
 #[cfg(test)]
 pub(super) mod witness {
     use super::*;
-    use healthmd_protocol::encoding::canonical_json;
-    use serde_json::{Value, json};
     use std::cell::RefCell;
 
     type Trace = Vec<(Value, Value)>;
@@ -99,22 +155,6 @@ pub(super) mod witness {
         })
     }
 
-    fn body(value: &impl serde::Serialize) -> String {
-        String::from_utf8(canonical_json(value).unwrap()).unwrap()
-    }
-
-    fn exact(
-        request: &v2::ExportRequest,
-        accepted: &v2::ExportAccepted,
-        session: &TransferSession,
-    ) -> Value {
-        json!({
-            "request":body(request),"accepted":body(accepted),"session":body(session),
-            "nanos":[request.created_at.timestamp_subsec_nanos(),request.expires_at.timestamp_subsec_nanos(),
-                accepted.accepted_at.timestamp_subsec_nanos(),session.created_at.timestamp_subsec_nanos()],
-        })
-    }
-
     pub(super) fn observe(
         scope: Option<i32>,
         request: &v2::ExportRequest,
@@ -124,23 +164,13 @@ pub(super) mod witness {
         outcome: Result<Option<u16>, &ClientError>,
     ) {
         let _ = TRACE.try_with(|trace| {
-            let candidate = exact(request, accepted, session);
+            let body = |bytes: &[u8]| String::from_utf8(bytes.to_vec()).unwrap();
             let input = if let Some(saved) = saved {
-                json!({
-                    "phase":"reopen","scope":scope,"candidate":candidate,
-                    "saved":{"scope":saved.scoped_daily_note_version,"version":saved.version,
-                        "exact":exact(&saved.request,&saved.accepted,&saved.session)},
-                })
+                reopen_facts(scope, request, accepted, session, saved, body).unwrap()
             } else {
-                json!({
-                    "phase":"initial","scope":scope,"requestBody":candidate["request"],
-                    "job":request.job_id,"source":request.source_installation_id,
-                    "product":request.product.product_id(),
-                    "accepted":{"job":accepted.job_id,"product":accepted.product_id,
-                        "peer":accepted.peer_binding,"fingerprint":accepted.request_fingerprint},
-                    "session":{"job":session.job_id,"peer":session.peer_binding,
-                        "fingerprint":session.request_fingerprint,"targetBytes":session.partition_target_bytes.to_string()},
-                })
+                let mut input = initial_facts(scope, request, accepted, session);
+                input["requestBody"] = json!(binding_text(request, body).unwrap());
+                input
             };
             let expected = match outcome {
                 Ok(None) => json!({"action":"admit"}),

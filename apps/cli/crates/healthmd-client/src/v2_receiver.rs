@@ -509,6 +509,32 @@ impl V2ArtifactReceiver {
         self.deadline = Some(deadline);
     }
 
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(crate) fn session_admission_facts(
+        &self,
+        request: &v2::ExportRequest,
+        accepted: &v2::ExportAccepted,
+        session: &TransferSession,
+    ) -> Result<Value, ClientError> {
+        self.ensure_before_deadline()?;
+        let scope = self.scoped_daily_note_version;
+        let directory = self
+            .layout
+            .v2_artifact_spools_dir()
+            .join(request.job_id.to_string().to_lowercase());
+        let retained = if let Some(saved) = retained_session_for_comparison(&directory)? {
+            Some(session_binding::reopen_facts(
+                scope, request, accepted, session, &saved, sha256_hex,
+            )?)
+        } else {
+            None
+        };
+        Ok(json!({
+            "initial": session_binding::initial_facts(scope, request, accepted, session),
+            "retained": retained,
+        }))
+    }
+
     /// Create or reopen an immutable Android transfer session.
     ///
     /// # Errors
@@ -2868,6 +2894,35 @@ fn raw_exclusive_end_date(value: &Value, zone: &str) -> Option<String> {
     raw_instant(value)
         .and_then(|instant| instant.checked_sub_signed(chrono::Duration::nanoseconds(1)))
         .map(|instant| instant.with_timezone(&zone).date_naive().to_string())
+}
+
+#[cfg(any(test, feature = "private-android-typescript"))]
+fn retained_session_for_comparison(
+    directory: &Path,
+) -> Result<Option<ReceiverJournal>, ClientError> {
+    fn metadata(path: &Path) -> Result<Option<fs::Metadata>, ClientError> {
+        match fs::symlink_metadata(path) {
+            Ok(value) if !crate::limits::unsafe_metadata(&value) => Ok(Some(value)),
+            Ok(_) => Err(invalid("v2 session comparison path is unsafe")),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(storage_error(error)),
+        }
+    }
+
+    let Some(dir) = metadata(directory)? else {
+        return Ok(None);
+    };
+    if !dir.is_dir() {
+        return Err(invalid("v2 session comparison path is unsafe"));
+    }
+    let path = directory.join("receiver-journal.json");
+    let Some(file) = metadata(&path)? else {
+        return Ok(None);
+    };
+    if !file.is_file() {
+        return Err(invalid("v2 session comparison path is unsafe"));
+    }
+    load_journal(&path).map(Some)
 }
 
 fn load_journal(path: &Path) -> Result<ReceiverJournal, ClientError> {

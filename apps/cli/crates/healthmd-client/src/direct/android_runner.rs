@@ -138,6 +138,7 @@ tokio::task_local! {
     pub(super) static SYNTHETIC_CROSSED_PARTITION_COMMIT: (uuid::Uuid, u64);
     pub(super) static SYNTHETIC_CROSSED_CHUNK_APPEND: uuid::Uuid;
     pub(super) static SYNTHETIC_CROSSED_MANIFEST_FACTS: uuid::Uuid;
+    pub(super) static SYNTHETIC_CROSSED_SESSION_FACTS: uuid::Uuid;
 }
 
 impl PrivateAndroidRunner {
@@ -1279,6 +1280,7 @@ enum Method {
     RecordProgress,
     CancelAcknowledged,
     AdmitSession,
+    SessionAdmission,
     GeneratedPathPage,
     StoreManifest,
     ManifestAdmission,
@@ -1404,6 +1406,30 @@ impl RunnerTransfer<'_> {
                 };
                 Ok(json!({"ok": true, "facts": facts}))
             }
+            Method::SessionAdmission => {
+                let Some(frame @ V2SecurePayload::Message(envelope)) = &self.inbound else {
+                    return Err(ClientError::UnexpectedMessage);
+                };
+                let v2::Message::TransferSession(session) = &envelope.message else {
+                    return Err(ClientError::UnexpectedMessage);
+                };
+                if self.expected_send.is_some() || frame_bytes(frame)?.1 != bytes {
+                    return Err(ClientError::UnexpectedMessage);
+                }
+                let facts = self.receiver.session_admission_facts(session)?;
+                #[cfg(test)]
+                let facts = if SYNTHETIC_CROSSED_SESSION_FACTS
+                    .try_with(|id| *id == session.job_id)
+                    .unwrap_or(false)
+                {
+                    let mut crossed = facts;
+                    crossed["retained"]["saved"]["exact"]["nanos"][3] = json!(1);
+                    crossed
+                } else {
+                    facts
+                };
+                Ok(json!({"ok": true, "facts": facts}))
+            }
             method => self.apply(method, &bytes, runner, request, deadline).await,
         }
     }
@@ -1424,6 +1450,10 @@ impl RunnerTransfer<'_> {
                 if matches!(&frame, V2SecurePayload::Message(envelope) if matches!(envelope.message, v2::Message::ArtifactManifest(_)))
                 {
                     reply["manifestAdmission"] = json!(true);
+                }
+                if matches!(&frame, V2SecurePayload::Message(envelope) if matches!(envelope.message, v2::Message::TransferSession(_)))
+                {
+                    reply["sessionAdmission"] = json!(true);
                 }
                 if matches!(&frame, V2SecurePayload::Message(envelope) if matches!(envelope.message, v2::Message::Ping(_)))
                 {

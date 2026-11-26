@@ -192,6 +192,19 @@ impl<'a> AndroidTransferReceiver<'a> {
     }
 
     #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(super) fn session_admission_facts(
+        &self,
+        session: &v2::TransferSession,
+    ) -> Result<serde_json::Value, ClientError> {
+        let accepted = self
+            .accepted
+            .as_ref()
+            .ok_or(ClientError::UnexpectedMessage)?;
+        self.receiver
+            .session_admission_facts(self.request, accepted, session)
+    }
+
+    #[cfg(any(test, feature = "private-android-typescript"))]
     pub(super) fn prepare_for_runner(
         &mut self,
         open: v2::TransferOpen,

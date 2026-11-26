@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { decodeUtf8 } from '../../encoding/utf8.js';
 import { waitForActiveDirectSource } from '../../operations/direct-wake-window.js';
 import { renderDirectPairingReceipt } from '../../operations/direct-pairing-receipt.js';
 import { planDirectRecovery } from '../../operations/direct-recovery.js';
@@ -150,7 +151,8 @@ async function run() {
       await writeFrame({ action: planAndroidGeneratedFileCommit(initial.generatedFileCommit) });
       return;
     }
-    const outcome = await receiveDirectV2TransferConnection(decodeBytes(initial.request), {
+    const requestBytes = decodeBytes(initial.request);
+    const outcome = await receiveDirectV2TransferConnection(requestBytes, {
       yieldToHost: async () => {},
       sha256: async bytes => createHash('sha256').update(bytes).digest('hex'),
       async receive() {
@@ -162,8 +164,10 @@ async function run() {
             (reply.finalizationInventory !== true || reply.kind !== 'control')) throw Error('invalid inventory capability');
         if (reply.manifestAdmission !== undefined &&
             (reply.manifestAdmission !== true || reply.kind !== 'control')) throw Error('invalid manifest capability');
+        if (reply.sessionAdmission !== undefined &&
+            (reply.sessionAdmission !== true || reply.kind !== 'control')) throw Error('invalid session capability');
         return { kind: reply.kind, bytes: decodeBytes(reply.bytes), finalizationInventory: reply.finalizationInventory,
-          manifestAdmission: reply.manifestAdmission };
+          manifestAdmission: reply.manifestAdmission, sessionAdmission: reply.sessionAdmission };
       },
       async cancellationRequested() {
         const { requested } = await call('cancellationRequested');
@@ -194,7 +198,12 @@ async function run() {
       async recordProgress(bytes) { await call('recordProgress', bytes); },
       async acceptExport(bytes) { await call('acceptExport', bytes); },
       async recordRejection(bytes) { await call('recordRejection', bytes); },
-      async admitSession(bytes) {
+      async admitSession(bytes, checkAdmission) {
+        if (checkAdmission) {
+          const { admitDirectV2LiveSession } = await import('./direct-v2-session-binding-replay.mjs');
+          const { facts } = await call('sessionAdmission', bytes);
+          if (!await admitDirectV2LiveSession(facts, decodeUtf8(requestBytes))) throw Error('native session admission differs');
+        }
         const { generatedPathPages } = await call('admitSession', bytes);
         if (generatedPathPages !== undefined && generatedPathPages !== true) throw Error('invalid path capability');
         return generatedPathPages;

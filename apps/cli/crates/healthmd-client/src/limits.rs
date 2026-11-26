@@ -599,7 +599,7 @@ fn valid_job_record_directory(directory: &Path) -> Result<bool, ClientError> {
     }
 }
 
-fn unsafe_metadata(metadata: &fs::Metadata) -> bool {
+pub(crate) fn unsafe_metadata(metadata: &fs::Metadata) -> bool {
     metadata.file_type().is_symlink() || metadata_is_reparse_point(metadata)
 }
 

@@ -209,6 +209,16 @@ fn retained_controls() {
         jobs.save(&record).unwrap();
         let mut receiver = V2ArtifactReceiver::new(layout.clone(), jobs.clone());
         receiver.configure_scoped_daily_notes(scope).unwrap();
+        let fresh = receiver
+            .session_admission_facts(&request, &accepted, &session)
+            .unwrap();
+        assert!(fresh["retained"].is_null());
+        assert!(
+            !layout
+                .v2_artifact_spools_dir()
+                .join(id.to_string())
+                .exists()
+        );
         receiver
             .prepare(request.clone(), accepted.clone(), session.clone())
             .unwrap();
@@ -218,6 +228,29 @@ fn retained_controls() {
         fs::write(&pending, b"synthetic").unwrap();
         let journal_before = fs::read(&journal_path).unwrap();
         let job_before = jobs.load(id).unwrap();
+        let facts = receiver
+            .session_admission_facts(&request, &accepted, &session)
+            .unwrap();
+        assert_eq!(
+            facts["retained"]["candidate"],
+            facts["retained"]["saved"]["exact"]
+        );
+        assert_eq!(
+            facts["retained"]["candidate"]["request"],
+            session.request_fingerprint
+        );
+        #[cfg(unix)]
+        {
+            let held = directory.join("synthetic-retained.json");
+            fs::rename(&journal_path, &held).unwrap();
+            std::os::unix::fs::symlink(&held, &journal_path).unwrap();
+            assert!(matches!(
+                receiver.session_admission_facts(&request, &accepted, &session),
+                Err(ClientError::InvalidTransfer(reason)) if reason == "v2 session comparison path is unsafe"
+            ));
+            fs::remove_file(&journal_path).unwrap();
+            fs::rename(held, &journal_path).unwrap();
+        }
         let mut crossed = V2ArtifactReceiver::new(layout.clone(), jobs.clone());
         crossed.configure_scoped_daily_notes(scope).unwrap();
         let mut changed = session.clone();

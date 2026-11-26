@@ -13,6 +13,7 @@ export interface DirectV2AuthenticatedFrame {
   readonly bytes: Uint8Array;
   readonly finalizationInventory?: true;
   readonly manifestAdmission?: true;
+  readonly sessionAdmission?: true;
 }
 
 export interface DirectV2TransferConnectionPorts extends DirectV2PartitionPorts, DirectV2CompletionPorts {
@@ -24,7 +25,7 @@ export interface DirectV2TransferConnectionPorts extends DirectV2PartitionPorts,
   recordProgress(ownedProgress: Uint8Array): Promise<void>;
   acceptExport(ownedAcceptance: Uint8Array): Promise<void>;
   recordRejection(ownedRejection: Uint8Array): Promise<void>;
-  admitSession(ownedSession: Uint8Array): Promise<true | void>;
+  admitSession(ownedSession: Uint8Array, checkAdmission?: true): Promise<true | void>;
   readGeneratedPathPage(offset: number): Promise<unknown>;
   storeManifest(ownedManifest: Uint8Array, checkAdmission?: true): Promise<void>;
   readFinalizationInventoryPage?(offset: number): Promise<unknown>;
@@ -98,7 +99,7 @@ export async function receiveDirectV2TransferConnection(
         return 'cancelled';
       } else if (kind === 'transfer_session' && accepted && !completion && jobId === admittedJobId) {
         completion = await createDirectV2CompletionReceiver(bytes, ports);
-        generatedPathPages = await ports.admitSession(bytes) === true;
+        generatedPathPages = await ports.admitSession(bytes, frame.sessionAdmission) === true;
       } else if (kind === 'artifact_manifest' && completion && !partition) {
         if (label(payload, 'kind') === 'generated_file') {
           if (!generatedPaths) {
