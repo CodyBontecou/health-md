@@ -326,7 +326,7 @@ impl DirectRecoveryAction {
 #[cfg(any(test, feature = "private-android-typescript"))]
 enum PrivateAndroidRecovery<'a> {
     Planner(&'a PrivateAndroidRunner),
-    GeneratedTransfer {
+    PausedTransfer {
         runner: &'a PrivateAndroidRunner,
         expected: &'a V2JobRecord,
         report_completed: fn(),
@@ -1436,7 +1436,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         };
         #[cfg(any(test, feature = "private-android-typescript"))]
         let (recovery_runner, transfer) = match recovery {
-            Some(PrivateAndroidRecovery::GeneratedTransfer {
+            Some(PrivateAndroidRecovery::PausedTransfer {
                 runner,
                 expected,
                 report_completed,
@@ -1445,12 +1445,13 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 && matches!(
                     record.request.product,
                     v2::ExportProduct::GeneratedFilesV1 { .. }
+                        | v2::ExportProduct::AndroidProviderNativeSnapshotV1 { .. }
                 ) =>
             {
                 (Some(runner), Some((runner, Some(report_completed))))
             }
             // A changed record uses incumbent recovery, including confirmation-only jobs.
-            Some(PrivateAndroidRecovery::GeneratedTransfer { .. }) => (None, None),
+            Some(PrivateAndroidRecovery::PausedTransfer { .. }) => (None, None),
             Some(PrivateAndroidRecovery::Planner(runner)) => (Some(runner), configured_transfer()),
             None => (None, configured_transfer()),
         };
@@ -1643,7 +1644,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         .await
     }
 
-    /// Qualify the private TypeScript receiver against an exact paused generated-file job.
+    /// Qualify the private TypeScript receiver against an exact paused raw or generated-file job.
     /// Rust still owns source authentication, the execution lease and durable writes.
     ///
     /// # Errors
@@ -1651,7 +1652,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
     /// Returns native resume errors or errors reported by the qualified receiver.
     #[cfg(any(test, feature = "private-android-typescript"))]
     #[doc(hidden)]
-    pub async fn resume_android_with_private_generated_transfer(
+    pub async fn resume_android_with_private_transfer(
         &self,
         runner: &PrivateAndroidRunner,
         expected: &V2JobRecord,
@@ -1665,7 +1666,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             device_id,
             port,
             timeout,
-            Some(PrivateAndroidRecovery::GeneratedTransfer {
+            Some(PrivateAndroidRecovery::PausedTransfer {
                 runner,
                 expected,
                 report_completed,

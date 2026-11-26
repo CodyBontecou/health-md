@@ -3,9 +3,12 @@
 use std::{fs, os::unix::fs::MetadataExt as _, path::Path};
 
 use healthmd_client::{
-    direct::PrivateAndroidRunner, job::JobRecord, storage::StorageLayout, v2_job::V2JobRecord,
+    direct::PrivateAndroidRunner,
+    job::{JobRecord, JobState},
+    storage::StorageLayout,
+    v2_job::V2JobRecord,
 };
-use healthmd_protocol::{encoding::canonical_json, transfer::sha256_hex};
+use healthmd_protocol::{encoding::canonical_json, transfer::sha256_hex, v2::ExportProduct};
 use serde::Serialize;
 use uuid::Uuid;
 
@@ -17,6 +20,26 @@ pub(super) fn for_v1(record: &JobRecord) -> Option<PrivateAndroidRunner> {
 
 pub(super) fn for_v2(record: &V2JobRecord) -> Option<PrivateAndroidRunner> {
     admit(2, record.request.job_id, record)
+}
+
+#[allow(unexpected_cfgs)]
+pub(super) fn transfer_completion(record: &V2JobRecord) -> Option<fn()> {
+    if record.state != JobState::Paused {
+        return None;
+    }
+    match record.request.product {
+        ExportProduct::GeneratedFilesV1 { .. }
+            if cfg!(healthmd_installed_direct_resume_live_android) =>
+        {
+            Some(|| eprintln!("healthmd Direct v2 generated-file TypeScript receiver completed"))
+        }
+        ExportProduct::AndroidProviderNativeSnapshotV1 { .. }
+            if cfg!(healthmd_installed_direct_resume_live_android_raw) =>
+        {
+            Some(|| eprintln!("healthmd Direct v2 Android raw TypeScript receiver completed"))
+        }
+        _ => None,
+    }
 }
 
 fn admit(version: u8, job_id: Uuid, record: &impl Serialize) -> Option<PrivateAndroidRunner> {

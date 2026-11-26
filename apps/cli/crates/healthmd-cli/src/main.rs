@@ -3786,27 +3786,23 @@ async fn direct_resume(
                 feature = "private-direct-resume-planner",
                 healthmd_installed_direct_resume_planner
             ))]
-            let result = match installed_direct_resume_planner::for_v2(&record) {
-                Some(runner)
-                    if cfg!(healthmd_installed_direct_resume_live_android)
-                        && record.state == healthmd_client::job::JobState::Paused
-                        && matches!(
-                            record.request.product,
-                            v2::ExportProduct::GeneratedFilesV1 { .. }
-                        ) =>
-                {
+            let result = match (
+                installed_direct_resume_planner::for_v2(&record),
+                installed_direct_resume_planner::transfer_completion(&record),
+            ) {
+                (Some(runner), Some(report_completed)) => {
                     client
-                        .resume_android_with_private_generated_transfer(
+                        .resume_android_with_private_transfer(
                             &runner,
                             &record,
                             device,
                             port,
                             timeout,
-                            || eprintln!("healthmd Direct v2 generated-file TypeScript receiver completed"),
+                            report_completed,
                         )
                         .await
                 }
-                Some(planner) => {
+                (Some(planner), None) => {
                     let planner = std::sync::Arc::new(planner);
                     let client = if record.state.resume_requires_source()
                         && matches!(record.request.product, v2::ExportProduct::GeneratedFilesV1 { .. })
@@ -3822,7 +3818,7 @@ async fn direct_resume(
                         .resume_android_with_private_recovery(&planner, job_id, device, port, timeout)
                         .await
                 }
-                None => client.resume_android(job_id, device, port, timeout).await,
+                (None, _) => client.resume_android(job_id, device, port, timeout).await,
             };
             #[cfg(not(all(
                 target_os = "macos",

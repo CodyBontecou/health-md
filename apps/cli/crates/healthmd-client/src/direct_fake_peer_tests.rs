@@ -3433,7 +3433,7 @@ async fn check_android_scoped_note_precommit(
                 #[cfg(unix)]
                 if let Some((expected, _)) = &private_retry {
                     return client
-                        .resume_android_with_private_generated_transfer(
+                        .resume_android_with_private_transfer(
                             &private_direct_test_runner(),
                             expected,
                             Some(trust.installation_id.0),
