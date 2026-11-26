@@ -49,6 +49,7 @@ pub(crate) const MAXIMUM_IN_MEMORY_JSON_BYTES: u64 = 64 * 1_024 * 1_024;
 #[cfg(test)]
 tokio::task_local! {
     pub(crate) static SYNTHETIC_GENERATED_FILE_CUT: Uuid;
+    pub(crate) static SYNTHETIC_GENERATED_FILE_ACTION: (Uuid, std::cell::Cell<Option<GeneratedFileCommitAction>>);
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -63,7 +64,7 @@ struct CommitPlan {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[cfg_attr(test, derive(Deserialize), serde(rename_all = "snake_case"))]
-enum GeneratedFileCommitAction {
+pub(crate) enum GeneratedFileCommitAction {
     AlreadyInstalled,
     InstallStage,
     DestinationChanged,
@@ -1185,11 +1186,18 @@ impl V2ArtifactReceiver {
             }
             self.ensure_before_deadline()?;
             let current = destination.current_digest(&plan.relative_path)?;
-            match generated_file_commit_action(
+            let action = generated_file_commit_action(
                 plan.before_sha256.as_deref(),
                 &plan.after_sha256,
                 current.as_deref(),
-            ) {
+            );
+            #[cfg(test)]
+            let _ = SYNTHETIC_GENERATED_FILE_ACTION.try_with(|(job, observation)| {
+                if *job == journal.request.job_id {
+                    assert!(observation.replace(Some(action)).is_none());
+                }
+            });
+            match action {
                 GeneratedFileCommitAction::AlreadyInstalled => (),
                 GeneratedFileCommitAction::InstallStage => {
                     destination.install_stage(

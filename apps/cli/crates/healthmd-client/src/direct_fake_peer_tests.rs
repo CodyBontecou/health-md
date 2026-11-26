@@ -4990,7 +4990,7 @@ async fn android_generated_resume_reconciles_retained_final_acknowledgement() {
         b"old",
         b"fresh",
         b"old\nfresh",
-        false,
+        None,
     )
     .await;
 }
@@ -5011,7 +5011,7 @@ async fn android_generated_markdown_update_reconciles_retained_final_acknowledge
         BEFORE,
         INCOMING,
         MERGED,
-        false,
+        None,
     )
     .await;
 }
@@ -5025,9 +5025,112 @@ async fn synthetic_android_generated_resume_replays_interrupted_commit_with_prev
         b"old",
         b"fresh",
         b"old\nfresh",
-        true,
+        Some(GeneratedReplayPreview {
+            runner: private_direct_test_runner(),
+            available: true,
+        }),
     )
     .await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires an explicitly pinned offline Node runtime and preview"]
+async fn synthetic_android_generated_resume_survives_a_refused_preview() {
+    let node = std::path::PathBuf::from(env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+    let package =
+        std::path::PathBuf::from(env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
+    let mut pins = measure_test_pins(&node, &package).unwrap();
+    pins.package_sha256 = "0".repeat(64);
+    let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
+    assert_android_generated_resume_preserves_committed_file(
+        v2::FileWriteMode::Append,
+        b"old",
+        b"fresh",
+        b"old\nfresh",
+        Some(GeneratedReplayPreview {
+            runner,
+            available: false,
+        }),
+    )
+    .await;
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[tokio::test]
+#[ignore = "requires the protected native Windows slot and loader"]
+async fn windows_native_generated_resume_compares_recovery_and_preserves_fallback() {
+    let slot =
+        std::path::PathBuf::from(std::env::var_os("HEALTHMD_TEST_WINDOWS_GENERATED_SLOT").unwrap());
+    let archive = std::env::var("HEALTHMD_TEST_WINDOWS_GENERATED_ARCHIVE").unwrap();
+    let manifest = std::env::var("HEALTHMD_TEST_WINDOWS_GENERATED_MANIFEST").unwrap();
+    let wrong_manifest = "0".repeat(64);
+    for (pin, available) in [(&manifest, true), (&wrong_manifest, false)] {
+        let runner = PrivateExportResultRunner::from_installed_slot(&slot, &archive, pin).unwrap();
+        assert_android_generated_resume_preserves_committed_file(
+            v2::FileWriteMode::Append,
+            b"old",
+            b"fresh",
+            b"old\nfresh",
+            Some(GeneratedReplayPreview { runner, available }),
+        )
+        .await;
+    }
+}
+
+struct GeneratedReplayPreview {
+    #[cfg(unix)]
+    runner: PrivateAndroidRunner,
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    runner: PrivateExportResultRunner,
+    available: bool,
+}
+
+impl GeneratedReplayPreview {
+    async fn project(
+        &self,
+        unix_role: &str,
+        windows_role: &str,
+        input: serde_json::Value,
+    ) -> Option<serde_json::Value> {
+        #[cfg(unix)]
+        let projected = {
+            let _ = windows_role;
+            let deadline = Instant::now() + Duration::from_secs(15);
+            tokio::time::timeout_at(
+                deadline,
+                self.runner.replay_synthetic_generated_file_projection(
+                    json!({"version": 1, (unix_role): input}),
+                    deadline,
+                ),
+            )
+            .await
+            .unwrap()
+        };
+        #[cfg(all(windows, target_arch = "x86_64"))]
+        let projected = {
+            let _ = unix_role;
+            self.runner
+                .replay(
+                    json!({"version": 1, "role": windows_role, "input": input}),
+                    Instant::now() + Duration::from_secs(30),
+                    Duration::from_secs(10),
+                    &CancellationToken::new(),
+                )
+                .await
+        };
+        #[cfg(not(any(unix, all(windows, target_arch = "x86_64"))))]
+        let projected: Result<serde_json::Value, ClientError> = {
+            let _ = (unix_role, windows_role, input);
+            Err(ClientError::UnexpectedMessage)
+        };
+        if self.available {
+            Some(projected.unwrap())
+        } else {
+            assert!(matches!(projected, Err(ClientError::UnexpectedMessage)));
+            None
+        }
+    }
 }
 
 #[allow(clippy::too_many_lines)]
@@ -5036,16 +5139,17 @@ async fn assert_android_generated_resume_preserves_committed_file(
     before: &[u8],
     payload: &[u8],
     committed: &[u8],
-    interrupt_install: bool,
+    preview: Option<GeneratedReplayPreview>,
 ) {
-    use crate::v2_receiver::SYNTHETIC_GENERATED_FILE_CUT;
+    use crate::v2_receiver::{
+        GeneratedFileCommitAction, SYNTHETIC_GENERATED_FILE_ACTION, SYNTHETIC_GENERATED_FILE_CUT,
+    };
     use healthmd_protocol::transfer::sha256_hex;
 
     let temporary = TempDir::new().unwrap();
     let credentials = MemoryCredentials::default();
     let client = test_client_with_credentials(&temporary, credentials.clone());
-    #[cfg(unix)]
-    let runner = interrupt_install.then(private_direct_test_runner);
+    let interrupt_install = preview.is_some();
     let now = Utc::now().with_nanosecond(0).unwrap();
     let trust = FakeMobileTrust {
         installation_id: SwiftUuid(Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789ac201)),
@@ -5268,28 +5372,19 @@ async fn assert_android_generated_resume_preserves_committed_file(
         assert_eq!(plan["committed"], false);
         assert_eq!(plan["before_sha256"], sha256_hex(before));
         assert_eq!(plan["after_sha256"], sha256_hex(committed));
-        #[cfg(unix)]
-        {
-            let deadline = Instant::now() + Duration::from_secs(15);
-            let projected: serde_json::Value = tokio::time::timeout_at(
-                deadline,
-                runner
-                    .as_ref()
-                    .unwrap()
-                    .replay_synthetic_generated_file_projection(
-                        json!({"version": 1, "generatedFileCommit": {
-                            "beforeSha256": plan["before_sha256"],
-                            "afterSha256": plan["after_sha256"],
-                            "currentSha256": sha256_hex(&installed),
-                        }}),
-                        deadline,
-                    ),
-            )
-            .await
+        let projected = preview
+            .as_ref()
             .unwrap()
-            .unwrap();
-            assert_eq!(projected, json!({"action": "already_installed"}));
-        }
+            .project(
+                "generatedFileCommit",
+                "direct_generated_file_commit",
+                json!({
+                    "beforeSha256": plan["before_sha256"],
+                    "afterSha256": plan["after_sha256"],
+                    "currentSha256": sha256_hex(&installed),
+                }),
+            )
+            .await;
         assert_eq!(fs::read(&journal_path).unwrap(), journal_bytes);
         assert_unchanged_android_resume_artifact(&target, committed, &metadata);
 
@@ -5306,6 +5401,13 @@ async fn assert_android_generated_resume_preserves_committed_file(
                 Duration::from_secs(5),
             ),
         );
+        let resume =
+            SYNTHETIC_GENERATED_FILE_ACTION.scope((job_id, std::cell::Cell::new(None)), async {
+                let result = resume.await;
+                let decision =
+                    SYNTHETIC_GENERATED_FILE_ACTION.with(|(_, observation)| observation.get());
+                (result, decision)
+            });
         let finalize_retained_partition = async {
             let mut channel =
                 android_generated_confirmation_peer(stream, owner_id, &trust, &request).await;
@@ -5330,12 +5432,16 @@ async fn assert_android_generated_resume_preserves_committed_file(
             };
             ack
         };
-        let (result, ack) = tokio::time::timeout(Duration::from_secs(10), async {
+        let ((result, decision), ack) = tokio::time::timeout(Duration::from_secs(10), async {
             tokio::join!(resume, finalize_retained_partition)
         })
         .await
         .expect("bounded cold generated-file replay");
         assert!(matches!(result, Err(ClientError::ExportPaused(id)) if id == job_id));
+        assert_eq!(decision, Some(GeneratedFileCommitAction::AlreadyInstalled));
+        if let Some(projected) = projected {
+            assert_eq!(projected, json!({"action": "already_installed"}));
+        }
         assert_unchanged_android_resume_artifact(&target, committed, &metadata);
         (ack, reopened)
     };
@@ -5392,25 +5498,27 @@ async fn assert_android_generated_resume_preserves_committed_file(
         job_id,
     );
     assert_eq!(receipt_bytes, exact_receipt.as_bytes());
-    #[cfg(unix)]
-    if let Some(runner) = runner {
-        let deadline = Instant::now() + Duration::from_secs(15);
-        let projected: serde_json::Value = tokio::time::timeout_at(
-            deadline,
-            runner.replay_synthetic_generated_file_projection(
-                json!({"version": 1, "generatedFileReceipt": {
+    if let Some(preview) = preview
+        && let Some(projected) = preview
+            .project(
+                "generatedFileReceipt",
+                "direct_generated_file_receipt",
+                json!({
                     "jobId": job_id,
                     "destinationPath": destination_path,
                     "writtenPaths": ["daily.md"],
                     "skippedPaths": [],
-                }}),
-                deadline,
-            ),
-        )
-        .await
-        .unwrap()
-        .unwrap();
-        assert_eq!(projected, json!({"receipt": exact_receipt}));
+                }),
+            )
+            .await
+    {
+        #[cfg(unix)]
+        let expected = json!({"receipt": exact_receipt});
+        #[cfg(all(windows, target_arch = "x86_64"))]
+        let expected = json!({"receiptBytes": receipt_bytes.len(), "receiptSha256": sha256_hex(&receipt_bytes)});
+        #[cfg(not(any(unix, all(windows, target_arch = "x86_64"))))]
+        let expected = unreachable!("no generated preview on this target");
+        assert_eq!(projected, expected);
     }
     let receipt_metadata = fs::symlink_metadata(&receipt_path).unwrap();
     let target_metadata = fs::symlink_metadata(&target).unwrap();
