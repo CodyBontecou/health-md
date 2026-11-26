@@ -14,8 +14,8 @@ use healthmd_protocol::{
     v2,
     wire::{
         DirectMessage, DirectQueryCapabilities, DirectQueryDetailLevel, DirectQueryRequest,
-        DirectQueryResponse, PairingRejected, PairingRequest, PeerCapabilities, PeerPlatform,
-        RawProfile, SyncPacket, Unlabeled,
+        DirectQueryResponse, PairingRequest, PeerCapabilities, PeerPlatform, RawProfile,
+        SyncPacket, Unlabeled,
     },
 };
 use secrecy::{ExposeSecret as _, SecretString};
@@ -158,7 +158,7 @@ async fn try_authenticate_fake_mobile(
     display_name: &str,
     pairing_code: Option<&str>,
     saved: Option<&FakeMobileTrust>,
-) -> Result<(SecureChannel, FakeMobileTrust), PairingRejected> {
+) -> Result<(SecureChannel, FakeMobileTrust), ClientError> {
     let installation_id =
         saved.map_or_else(|| SwiftUuid(Uuid::new_v4()), |value| value.installation_id);
     let (private_key, public_key) = crypto::ephemeral_key_pair().unwrap();
@@ -193,11 +193,12 @@ async fn try_authenticate_fake_mobile(
                 trusted_verifier,
             },
         )))
-        .await
-        .unwrap();
-    let response = match packet.receive().await.unwrap() {
+        .await?;
+    let response = match packet.receive().await? {
         SyncPacket::PairingResponse(Unlabeled { value }) => value,
-        SyncPacket::PairingRejected(Unlabeled { value }) => return Err(value),
+        SyncPacket::PairingRejected(Unlabeled { value }) => {
+            return Err(ClientError::Authentication(value.reason));
+        }
         _ => panic!("expected pairing response"),
     };
     assert_eq!(response.protocol_version, protocol_version);
@@ -534,7 +535,7 @@ impl PairedAndroidPeer {
         let mut invalid_trust = self.trust.clone();
         invalid_trust.reconnect_secret[0] ^= 1;
         let stream = TcpStream::connect(address).await.unwrap();
-        let Err(refusal) = try_authenticate_fake_mobile(
+        let Err(ClientError::Authentication(reason)) = try_authenticate_fake_mobile(
             stream,
             2,
             &invalid_trust.display_name,
@@ -545,7 +546,7 @@ impl PairedAndroidPeer {
         else {
             panic!("native listener accepted a wrong reconnect credential");
         };
-        assert_eq!(refusal.reason, "direct authentication failed");
+        assert_eq!(reason, "direct authentication failed");
     }
 }
 
@@ -1746,9 +1747,9 @@ async fn authenticate_synthetic_android_source(
     owner_id: SwiftUuid,
     trust: &FakeMobileTrust,
     additional_format: Option<v2::ArtifactFormat>,
-) -> SecureChannel {
+) -> Result<SecureChannel, ClientError> {
     let (mut channel, reconnect) =
-        authenticate_fake_mobile(stream, 2, &trust.display_name, None, Some(trust)).await;
+        try_authenticate_fake_mobile(stream, 2, &trust.display_name, None, Some(trust)).await?;
     assert_eq!(channel.peer_installation_id, owner_id.0);
     channel
         .send(&DirectMessage::Hello(Unlabeled::from(mobile_capabilities(
@@ -1757,17 +1758,15 @@ async fn authenticate_synthetic_android_source(
             vec![2],
             None,
         ))))
-        .await
-        .unwrap();
+        .await?;
     let hello = receive_cli_hello(&mut channel).await;
     assert_eq!(hello.installation_id, owner_id);
     let mut source = android_source_hello(&reconnect);
     source.products[0].formats.extend(additional_format);
     channel
         .send_v2(&v2::Envelope::new(v2::Message::SourceHello(source)))
-        .await
-        .unwrap();
-    channel
+        .await?;
+    Ok(channel)
 }
 
 async fn android_raw_export_peer(
@@ -1775,7 +1774,7 @@ async fn android_raw_export_peer(
     owner_id: SwiftUuid,
     trust: &FakeMobileTrust,
     request: &v2::ExportRequest,
-) -> SecureChannel {
+) -> Result<SecureChannel, ClientError> {
     let additional_format = matches!(
         request.product,
         v2::ExportProduct::AndroidProviderNativeSnapshotV1 {
@@ -1785,8 +1784,8 @@ async fn android_raw_export_peer(
     )
     .then_some(v2::ArtifactFormat::Ndjson);
     let mut channel =
-        authenticate_synthetic_android_source(stream, owner_id, trust, additional_format).await;
-    let v2::Message::ExportRequest(received) = channel.receive_v2().await.unwrap().message else {
+        authenticate_synthetic_android_source(stream, owner_id, trust, additional_format).await?;
+    let v2::Message::ExportRequest(received) = channel.receive_v2().await?.message else {
         panic!("expected the original Android export request");
     };
     assert_eq!(&received, request);
@@ -1794,7 +1793,7 @@ async fn android_raw_export_peer(
         v2::request_fingerprint(&received).unwrap(),
         v2::request_fingerprint(request).unwrap()
     );
-    channel
+    Ok(channel)
 }
 
 async fn bind_synthetic_android_listener() -> (TcpListener, TcpStream, u16) {
@@ -1825,7 +1824,9 @@ async fn reconcile_retained_android_acknowledgement(
     );
     let peer = async {
         let mut channel =
-            android_raw_export_peer(stream, client.identity.installation_id, trust, request).await;
+            android_raw_export_peer(stream, client.identity.installation_id, trust, request)
+                .await
+                .expect("synthetic Android source must connect");
         if confirm {
             channel
                 .send_v2(&v2::Envelope::new(v2::Message::CompletionConfirmed(
@@ -3541,7 +3542,9 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat) {
         ),
     );
     let send_partitions = async {
-        let mut channel = android_raw_export_peer(stream, owner, &trust, request).await;
+        let mut channel = android_raw_export_peer(stream, owner, &trust, request)
+            .await
+            .expect("synthetic Android source must connect");
         open_android_raw_session(&mut channel, &fixture.accepted, session, &fixture.manifest).await;
         for (partition, bytes) in [(&first, first_bytes), (&last, last_bytes)] {
             offer_android_raw_partition(&mut channel, session, partition, Needed).await;
@@ -3607,7 +3610,9 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat) {
             ),
         );
         let peer = async {
-            let mut channel = android_raw_export_peer(stream, owner, &trust, request).await;
+            let mut channel = android_raw_export_peer(stream, owner, &trust, request)
+                .await
+                .expect("synthetic Android source must connect");
             open_android_raw_session(&mut channel, &fixture.accepted, session, &fixture.manifest)
                 .await;
             for ((partition, bytes), (path, before)) in [(&first, first_bytes), (&last, last_bytes)]
@@ -3987,7 +3992,7 @@ async fn check_interrupted_android_raw_job(
         ),
     );
     let disconnect = async {
-        let mut channel = android_raw_export_peer(stream, owner_id, &trust, request).await;
+        let mut channel = android_raw_export_peer(stream, owner_id, &trust, request).await?;
         open_android_raw_session(&mut channel, accepted, session, manifest).await;
         offer_android_raw_partition(&mut channel, session, &first, Needed).await;
         send_android_raw_partition_chunks(&mut channel, session, &first, first_bytes).await;
@@ -3998,14 +4003,19 @@ async fn check_interrupted_android_raw_job(
         offer_android_raw_partition(&mut channel, session, &remaining, Needed).await;
         assert_eq!(fs::metadata(&pending).unwrap().len(), 0);
         drop(channel);
+        Ok::<(), ClientError>(())
     };
-    let (initial_result, ()) =
+    let (initial_result, source_result) =
         tokio::time::timeout(Duration::from_secs(initial_seconds + 5), async {
             tokio::join!(initial, disconnect)
         })
         .await
         .expect("bounded initial Android transfer");
-    assert!(matches!(initial_result, Err(ClientError::ExportPaused(id)) if id == job_id));
+    assert!(
+        source_result.is_ok()
+            && matches!(initial_result, Err(ClientError::ExportPaused(id)) if id == job_id),
+        "initial synthetic raw transfer: receiver={initial_result:?}, source={source_result:?}"
+    );
     let paused = client.v2_job_record(job_id).unwrap();
     assert_eq!(paused.request, *request);
     assert_eq!(paused.state, JobState::Paused);
@@ -4130,7 +4140,7 @@ async fn check_interrupted_android_raw_job(
         ),
     );
     let finish = async {
-        let mut channel = android_raw_export_peer(stream, owner_id, &trust, request).await;
+        let mut channel = android_raw_export_peer(stream, owner_id, &trust, request).await?;
         open_android_raw_session(&mut channel, accepted, session, manifest).await;
         offer_android_raw_partition(&mut channel, session, &first, AlreadyCommitted).await;
         let reopened = client.v2_job_record(job_id).unwrap();
@@ -4254,7 +4264,7 @@ async fn check_interrupted_android_raw_job(
                 )))
                 .await
                 .unwrap();
-            return awaiting;
+            return Ok(awaiting);
         }
         channel
             .send_v2(&v2::Envelope::new(v2::Message::CompletionConfirmed(
@@ -4262,18 +4272,21 @@ async fn check_interrupted_android_raw_job(
             )))
             .await
             .unwrap();
-        awaiting
+        Ok::<_, ClientError>(awaiting)
     };
     let resume_limit = if planner.is_some() {
         private_seconds + 22
     } else {
         10
     };
-    let (result, awaiting) = tokio::time::timeout(Duration::from_secs(resume_limit), async {
+    let (result, source_result) = tokio::time::timeout(Duration::from_secs(resume_limit), async {
         tokio::join!(resume, finish)
     })
     .await
     .expect("bounded resumed Android transfer");
+    let awaiting = source_result.unwrap_or_else(|error| {
+        panic!("resumed synthetic raw transfer: receiver={result:?}, source={error:?}")
+    });
     #[cfg(unix)]
     if comparison
         .as_ref()
@@ -4393,7 +4406,8 @@ async fn deliver_synthetic_android_cancellation(
             trust,
             None,
         )
-        .await;
+        .await
+        .expect("synthetic Android cancellation source must connect");
         assert_eq!(
             channel.receive_v2().await.unwrap().message,
             v2::Message::Cancel(v2::JobPayload { job_id })
