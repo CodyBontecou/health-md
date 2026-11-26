@@ -278,6 +278,21 @@ impl PrivateAndroidRunner {
     }
 
     #[cfg(unix)]
+    pub(super) async fn v1_negotiation_candidate(
+        &self,
+        local: &healthmd_protocol::wire::TransferCapabilities,
+        peer: &healthmd_protocol::wire::TransferCapabilities,
+        deadline: Instant,
+    ) -> Option<Option<healthmd_protocol::transfer::TransferNegotiation>> {
+        let frame = super::v1_negotiation::frame(local, peer)?;
+        let reply = self
+            .replay_synthetic_offline_frames(std::iter::once(frame), deadline)
+            .await
+            .ok()?;
+        super::v1_negotiation::decode(&reply)
+    }
+
+    #[cfg(unix)]
     pub(crate) async fn v1_export_wire_candidate(
         &self,
         request: &healthmd_protocol::models::ExportRequest,

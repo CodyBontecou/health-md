@@ -9,11 +9,12 @@ use healthmd_protocol::{
         DateSelection, ExportFailure, ExportFailureReason, ExportRequest, JobIdPayload,
         PeerBinding, ResponseMode,
     },
-    transfer::{decode_binary_chunk, negotiate_transfer},
+    transfer::{TransferNegotiation, decode_binary_chunk, negotiate_transfer},
     v2,
     wire::{
         DirectMessage, DirectQueryCapabilities, DirectQueryDetailLevel, DirectQueryRequest, Empty,
-        IphoneStatus, PeerCapabilities, PeerPlatform, StatusRequest, Unlabeled,
+        IphoneStatus, PeerCapabilities, PeerPlatform, StatusRequest, TransferCapabilities,
+        Unlabeled,
     },
 };
 use tokio::{net::TcpListener, time::Instant};
@@ -90,6 +91,11 @@ pub(crate) mod v1_raw_response_shadow;
 use v1_job_admission::{JobAdmission, Operation as JobOperation};
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 mod v1_job_admission_shadow;
+#[cfg(any(
+    all(unix, any(test, feature = "private-android-typescript")),
+    all(test, windows, target_arch = "x86_64")
+))]
+mod v1_negotiation;
 mod v1_terminal_control;
 mod v2_export_binding;
 use v2_export_binding::{ExportBinding, LocalDestination};
@@ -380,6 +386,13 @@ pub enum RawArtifactPlatform {
     Android,
 }
 
+#[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+struct PrivateV1Export {
+    runner: PrivateAndroidRunner,
+    wire: Option<fn(bool)>,
+    negotiation: Option<fn(bool)>,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DurableRawArtifact {
     pub path: std::path::PathBuf,
@@ -405,7 +418,7 @@ pub struct DirectClient<C = OsCredentialStore> {
     #[cfg(any(test, feature = "private-android-typescript"))]
     legacy_recovery_runner: Option<PrivateAndroidRunner>,
     #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
-    v1_export_wire_runner: Option<(PrivateAndroidRunner, fn(bool))>,
+    v1_export_preview: Option<PrivateV1Export>,
     #[cfg(all(
         windows,
         target_arch = "x86_64",
@@ -539,7 +552,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             #[cfg(any(test, feature = "private-android-typescript"))]
             legacy_recovery_runner: None,
             #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
-            v1_export_wire_runner: None,
+            v1_export_preview: None,
             #[cfg(all(
                 windows,
                 target_arch = "x86_64",
@@ -1736,17 +1749,49 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             .await
     }
 
-    /// Select the sealed encoder for an explicitly admitted synthetic v1 export.
+    /// Select the sealed transfer operations for an explicitly admitted synthetic v1 export.
     #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
     #[doc(hidden)]
     #[must_use]
-    pub fn with_private_v1_export_wire(
+    pub fn with_private_v1_export(
         mut self,
         runner: PrivateAndroidRunner,
-        report_match: fn(bool),
+        wire: Option<fn(bool)>,
+        negotiation: Option<fn(bool)>,
     ) -> Self {
-        self.v1_export_wire_runner = Some((runner, report_match));
+        self.v1_export_preview = Some(PrivateV1Export {
+            runner,
+            wire,
+            negotiation,
+        });
         self
+    }
+
+    async fn select_v1_negotiation(
+        &self,
+        local: &TransferCapabilities,
+        peer: &TransferCapabilities,
+        #[allow(unused_variables)] timeout: Duration,
+    ) -> Option<TransferNegotiation> {
+        let native = negotiate_transfer(local, peer);
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        v3_query_shadow::compare_transfer(local, peer, native).await;
+        #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+        if let Some(preview) = &self.v1_export_preview
+            && let Some(report_match) = preview.negotiation
+        {
+            let deadline = Instant::now() + timeout.min(Duration::from_secs(15));
+            let candidate = preview
+                .runner
+                .v1_negotiation_candidate(local, peer, deadline)
+                .await;
+            let matched = candidate == Some(native);
+            report_match(matched);
+            if matched {
+                return candidate.flatten();
+            }
+        }
+        native
     }
 
     async fn send_v1_export_request(
@@ -1756,10 +1801,12 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         #[allow(unused_variables)] timeout: Duration,
     ) -> Result<(), ClientError> {
         #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
-        if let Some((runner, report_match)) = &self.v1_export_wire_runner {
+        if let Some(preview) = &self.v1_export_preview
+            && let Some(report_match) = preview.wire
+        {
             let deadline = Instant::now() + timeout.min(Duration::from_secs(15));
             return channel
-                .send_v1_export_with_preview(request, runner, *report_match, deadline)
+                .send_v1_export_with_preview(request, &preview.runner, report_match, deadline)
                 .await;
         }
         channel
@@ -1875,9 +1922,9 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             .await?;
             validate_iphone_peer(&connection.channel, &peer)?;
             let local = PeerCapabilities::portable_cli(self.identity.installation_id).transfer;
-            let negotiation = negotiate_transfer(&local, &peer.transfer);
-            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
-            v3_query_shadow::compare_transfer(&local, &peer.transfer, negotiation).await;
+            let negotiation = self
+                .select_v1_negotiation(&local, &peer.transfer, timeout)
+                .await;
             let negotiation = negotiation.ok_or_else(|| {
                 ClientError::Authentication(
                     "the iPhone cannot negotiate bounded direct transfer".into(),
@@ -2019,9 +2066,9 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             .await?;
             validate_iphone_peer(&connection.channel, &peer)?;
             let local = PeerCapabilities::portable_cli(self.identity.installation_id).transfer;
-            let negotiation = negotiate_transfer(&local, &peer.transfer);
-            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
-            v3_query_shadow::compare_transfer(&local, &peer.transfer, negotiation).await;
+            let negotiation = self
+                .select_v1_negotiation(&local, &peer.transfer, timeout)
+                .await;
             let negotiation = negotiation.ok_or_else(|| {
                 ClientError::Authentication(
                     "the iPhone cannot negotiate bounded direct transfer".into(),

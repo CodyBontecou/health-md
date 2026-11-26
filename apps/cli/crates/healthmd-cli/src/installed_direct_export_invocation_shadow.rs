@@ -247,23 +247,21 @@ impl ExportComparison {
         projection: Option<&[String]>,
     ) -> DirectClient {
         let matched = self.observe_v1(request, local_today, projection).await;
-        if cfg!(healthmd_installed_direct_v1_export_wire)
-            && matched
+        let wire = cfg!(healthmd_installed_direct_v1_export_wire);
+        let negotiation = cfg!(healthmd_installed_direct_v1_transfer_negotiation);
+        if matched
+            && (wire || negotiation)
             && let Ok(runner) =
                 PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
         {
-            return client.with_private_v1_export_wire(runner, |matched| {
-                use std::io::Write as _;
-                let outcome = if matched {
-                    "match"
-                } else {
-                    "unavailable or mismatch"
-                };
-                let _ = writeln!(
-                    std::io::stderr().lock(),
-                    "healthmd Direct v1 export wire: {outcome}"
-                );
-            });
+            let wire_report: fn(bool) = |matched| report_v1_selection("export wire", matched);
+            let negotiation_report: fn(bool) =
+                |matched| report_v1_selection("transfer negotiation", matched);
+            return client.with_private_v1_export(
+                runner,
+                wire.then_some(wire_report),
+                negotiation.then_some(negotiation_report),
+            );
         }
         client
     }
@@ -344,6 +342,20 @@ impl ExportComparison {
             .report(WindowsSettledResultRole::ExportInvocation, outcome);
         outcome == "match"
     }
+}
+
+#[cfg(unix)]
+fn report_v1_selection(operation: &str, matched: bool) {
+    use std::io::Write as _;
+    let outcome = if matched {
+        "match"
+    } else {
+        "unavailable or mismatch"
+    };
+    let _ = writeln!(
+        std::io::stderr().lock(),
+        "healthmd Direct v1 {operation}: {outcome}"
+    );
 }
 
 #[cfg(unix)]

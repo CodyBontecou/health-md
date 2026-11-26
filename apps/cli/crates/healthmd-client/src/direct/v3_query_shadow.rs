@@ -117,14 +117,7 @@ pub(super) async fn compare_transfer(
     let Ok(runner) = TRANSFER_SHADOW.try_with(|shadow| shadow.runner.clone()) else {
         return;
     };
-    let verdict = if [local, peer]
-        .iter()
-        .all(|offer| offer.protocol_versions.len() <= 32 && offer.binary_frame_versions.len() <= 32)
-    {
-        let frame = json!({
-            "version":1, "role":"direct_v1_transfer_negotiation_compare",
-            "local":transfer_offer(local), "peer":transfer_offer(peer),
-        });
+    let verdict = if let Some(frame) = super::v1_negotiation::frame(local, peer) {
         let result = negotiated.map(|result| {
             json!({
                 "protocolVersion":result.protocol_version,
@@ -138,17 +131,6 @@ pub(super) async fn compare_transfer(
         Verdict::Unavailable
     };
     TRANSFER_SHADOW.with(|shadow| shadow.verdicts.borrow_mut().push(verdict));
-}
-
-fn transfer_offer(offer: &TransferCapabilities) -> Value {
-    json!({
-        "protocolVersions":offer.protocol_versions,
-        "binaryFrameVersions":offer.binary_frame_versions,
-        "minimumPartitionBytes":offer.minimum_partition_bytes.to_string(),
-        "preferredPartitionBytes":offer.preferred_partition_bytes.to_string(),
-        "maximumPartitionBytes":offer.maximum_partition_bytes.to_string(),
-        "maximumInFlightChunks":offer.maximum_in_flight_chunks,
-    })
 }
 
 pub(crate) async fn observe_export_request(request: &ExportRequest, plaintext: &[u8]) {
