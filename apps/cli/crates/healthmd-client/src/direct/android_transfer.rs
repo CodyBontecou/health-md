@@ -17,8 +17,28 @@ use crate::{
 pub(super) const CANCELLATION_POLL_INTERVAL: Duration = Duration::from_millis(250);
 
 #[cfg(test)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum SyntheticAckDrop {
+    Partition,
+    Final,
+}
+
+#[cfg(test)]
 tokio::task_local! {
-    pub(super) static SYNTHETIC_DROP_COMMITTED_PARTITION_ACK: Uuid;
+    pub(super) static SYNTHETIC_ACK_DROP: (Uuid, SyntheticAckDrop);
+}
+
+#[cfg(test)]
+fn drop_synthetic_ack(job_id: Uuid, phase: SyntheticAckDrop) -> Result<(), ClientError> {
+    if SYNTHETIC_ACK_DROP
+        .try_with(|drop| *drop == (job_id, phase))
+        .unwrap_or(false)
+    {
+        return Err(ClientError::Connection(
+            "synthetic acknowledgment drop".into(),
+        ));
+    }
+    Ok(())
 }
 
 pub(crate) enum AndroidTransferAction {
@@ -169,14 +189,7 @@ impl<'a> AndroidTransferReceiver<'a> {
             v2::Message::TransferPartitionComplete(complete) if !self.final_acknowledged => {
                 let acknowledgement = self.receiver.commit_partition(&complete)?;
                 #[cfg(test)]
-                if SYNTHETIC_DROP_COMMITTED_PARTITION_ACK
-                    .try_with(|expected| *expected == job_id)
-                    .unwrap_or(false)
-                {
-                    return Err(ClientError::Connection(
-                        "synthetic partition acknowledgment drop".into(),
-                    ));
-                }
+                drop_synthetic_ack(job_id, SyntheticAckDrop::Partition)?;
                 AndroidTransferAction::Reply(v2::Message::TransferPartitionAcknowledgement(
                     acknowledgement,
                 ))
@@ -184,6 +197,8 @@ impl<'a> AndroidTransferReceiver<'a> {
             v2::Message::TransferFinalize(finalize) => {
                 let acknowledgement = self.receiver.finalize(&finalize)?;
                 self.final_acknowledged = true;
+                #[cfg(test)]
+                drop_synthetic_ack(job_id, SyntheticAckDrop::Final)?;
                 AndroidTransferAction::Reply(v2::Message::TransferFinalAcknowledgement(
                     acknowledgement,
                 ))

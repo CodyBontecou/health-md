@@ -3,10 +3,26 @@ use std::path::Path;
 use tokio::net::TcpSocket;
 
 use super::*;
+use crate::{
+    direct::android_transfer::{SYNTHETIC_ACK_DROP, SyntheticAckDrop},
+    v2_receiver::V2ArtifactReceiver,
+};
 
 #[tokio::test]
 #[ignore = "requires the exact signed synthetic Android sender and a sealed private runtime"]
 async fn installed_android_raw_sender_reopens_after_lost_partition_acknowledgment() {
+    check_installed_raw_acknowledgment_drop(SyntheticAckDrop::Partition).await;
+}
+
+#[tokio::test]
+#[ignore = "requires the exact signed synthetic Android sender and a sealed private runtime"]
+async fn installed_android_raw_sender_replays_lost_final_acknowledgment() {
+    check_installed_raw_acknowledgment_drop(SyntheticAckDrop::Final).await;
+}
+
+async fn check_installed_raw_acknowledgment_drop(interruption: SyntheticAckDrop) {
+    use std::os::unix::fs::MetadataExt as _;
+
     let root = std::path::PathBuf::from(
         std::env::var_os("HEALTHMD_INSTALLED_ANDROID_RAW_ROOT")
             .expect("explicit fixture directory"),
@@ -53,11 +69,23 @@ async fn installed_android_raw_sender_reopens_after_lost_partition_acknowledgmen
     assert_eq!(paired.device.installation_id.0, source);
     assert_eq!(paired.device.platform, Some(PeerPlatform::Android));
 
+    let (prepublication, mut prepublication_events) = tokio::sync::mpsc::channel(1);
+    let (confirmed, mut confirmed_events) = tokio::sync::mpsc::channel(1);
+    let comparison_runner = || {
+        private_direct_test_runner()
+            .with_synthetic_raw_prepublication_comparison(prepublication.clone())
+            .with_synthetic_raw_snapshot_comparison(confirmed.clone())
+    };
+    let client = if interruption == SyntheticAckDrop::Final {
+        client.with_private_android_runner(comparison_runner())
+    } else {
+        client
+    };
     let paused = SYNTHETIC_RESUME_LISTENER
         .scope(
             std::cell::RefCell::new(Some(listen(port))),
-            crate::direct::android_transfer::SYNTHETIC_DROP_COMMITTED_PARTITION_ACK.scope(
-                job,
+            SYNTHETIC_ACK_DROP.scope(
+                (job, interruption),
                 client.export_android(
                     fixture.request.clone(),
                     None,
@@ -73,16 +101,54 @@ async fn installed_android_raw_sender_reopens_after_lost_partition_acknowledgmen
         "{paused:?}"
     );
     let paused = client.v2_job_record(job).unwrap();
-    assert_eq!(paused.state, JobState::Paused);
+    assert_eq!(
+        paused.state,
+        if interruption == SyntheticAckDrop::Partition {
+            JobState::Paused
+        } else {
+            JobState::AwaitingPeerAcknowledgement
+        },
+    );
     assert_eq!(paused.committed_partitions, 1);
     assert_eq!(paused.committed_bytes, fixture.manifest.byte_count);
-    assert!(paused.response_artifact.is_none());
+    assert!(confirmed_events.try_recv().is_err());
     let partition = client
         .layout
         .v2_artifact_spools_dir()
         .join(job.to_string())
         .join("partition-00000000.bin");
     assert_eq!(fs::read(&partition).unwrap(), fixture.snapshot);
+    let publication = if interruption == SyntheticAckDrop::Final {
+        assert_eq!(
+            prepublication_events.try_recv(),
+            Ok(SyntheticRawSnapshotComparison::Matched),
+        );
+        let descriptor = paused
+            .response_artifact
+            .as_ref()
+            .expect("Rust published before final acknowledgment");
+        assert_eq!(descriptor.status, "partial_success");
+        assert_eq!(descriptor.sha256, fixture.manifest.sha256);
+        assert_eq!(descriptor.byte_count, fixture.manifest.byte_count);
+        let published = V2ArtifactReceiver::new(
+            client.layout.clone(),
+            V2JobStore::new(client.layout.clone()).unwrap(),
+        )
+        .receipt(job)
+        .unwrap();
+        assert_eq!(fs::read(&published.path).unwrap(), fixture.snapshot);
+        let metadata = fs::metadata(&published.path).unwrap();
+        Some((
+            published.path,
+            metadata.dev(),
+            metadata.ino(),
+            metadata.modified().unwrap(),
+        ))
+    } else {
+        assert!(paused.response_artifact.is_none());
+        assert!(prepublication_events.try_recv().is_err());
+        None
+    };
     mark(&root, "paused", paused.committed_bytes.to_string());
     drop(client);
 
@@ -94,13 +160,8 @@ async fn installed_android_raw_sender_reopens_after_lost_partition_acknowledgmen
     .await
     .expect("first installed process must exit before resuming");
 
-    let (prepublication, mut prepublication_events) = tokio::sync::mpsc::channel(1);
-    let (confirmed, mut confirmed_events) = tokio::sync::mpsc::channel(1);
-    let client = test_client_with_credentials(&temporary, credentials).with_private_android_runner(
-        private_direct_test_runner()
-            .with_synthetic_raw_prepublication_comparison(prepublication)
-            .with_synthetic_raw_snapshot_comparison(confirmed),
-    );
+    let client = test_client_with_credentials(&temporary, credentials)
+        .with_private_android_runner(comparison_runner());
     assert_eq!(client.v2_job_record(job).unwrap(), paused);
     let listener = listen(port);
     mark(&root, "resume-ready", port.to_string());
@@ -119,21 +180,38 @@ async fn installed_android_raw_sender_reopens_after_lost_partition_acknowledgmen
         .expect("resume the retained Android sender journal");
     assert_eq!(outcome.receipt.status, "partial_success");
     assert_eq!(outcome.receipt.sha256, fixture.manifest.sha256);
-    assert_eq!(fs::read(outcome.receipt.path).unwrap(), fixture.snapshot);
-    assert_eq!(
-        client.v2_job_record(job).unwrap().state,
-        JobState::Completed
-    );
-    for receiver in [&mut prepublication_events, &mut confirmed_events] {
+    assert_eq!(fs::read(&outcome.receipt.path).unwrap(), fixture.snapshot);
+    let completed = client.v2_job_record(job).unwrap();
+    assert_eq!(completed.state, JobState::Completed);
+    if let Some((path, device, inode, modified)) = publication {
+        assert_eq!(path, outcome.receipt.path);
+        let metadata = fs::metadata(path).unwrap();
         assert_eq!(
-            tokio::time::timeout(Duration::from_secs(20), receiver.recv())
-                .await
-                .unwrap(),
-            Some(SyntheticRawSnapshotComparison::Matched),
+            (metadata.dev(), metadata.ino(), metadata.modified().unwrap()),
+            (device, inode, modified)
         );
+        assert_eq!(completed.response_artifact, paused.response_artifact);
+        assert_eq!(
+            prepublication_events.try_recv(),
+            Err(tokio::sync::mpsc::error::TryRecvError::Empty)
+        );
+    } else {
+        assert_comparison(&mut prepublication_events).await;
     }
+    assert_comparison(&mut confirmed_events).await;
     assert!(!partition.exists());
     mark(&root, "qualified", fixture.manifest.sha256);
+}
+
+async fn assert_comparison(
+    receiver: &mut tokio::sync::mpsc::Receiver<SyntheticRawSnapshotComparison>,
+) {
+    assert_eq!(
+        tokio::time::timeout(Duration::from_secs(20), receiver.recv())
+            .await
+            .unwrap(),
+        Some(SyntheticRawSnapshotComparison::Matched),
+    );
 }
 
 fn listen(port: u16) -> TcpListener {
