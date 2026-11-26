@@ -67,6 +67,8 @@ pub(crate) mod android_transfer;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_corpus_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+pub(crate) mod v1_file_admission_shadow;
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_file_receipt_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_finalization_shadow;
@@ -2401,7 +2403,10 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         receiver.prepare(request.clone(), accepted.clone(), value)?;
                     }
                     DirectMessage::FileManifest(Unlabeled { value }) => {
-                        receiver.store_manifest(value)?;
+                        let admission = receiver.store_manifest(value);
+                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                        v1_file_admission_shadow::compare(&admission).await;
+                        admission?;
                     }
                     DirectMessage::RawDayManifest(_) => {
                         return Err(ClientError::UnexpectedMessage);

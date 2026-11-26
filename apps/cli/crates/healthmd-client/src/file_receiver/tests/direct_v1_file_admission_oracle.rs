@@ -1,32 +1,6 @@
 use super::*;
 use serde_json::Value;
 
-fn manifest_value(manifest: &FileManifest) -> Value {
-    let mut value = json!(manifest);
-    value["byteCount"] = json!(manifest.byte_count.to_string());
-    value
-}
-
-fn journal_value(journal: &FileJournal, id: SwiftUuid) -> Value {
-    let mut value = json!({
-        "jobID":journal.request.job_id, "history":journal.accepted.history_observation.is_some(),
-        "acceptedDates":journal.accepted.resolved_date_identifiers, "timeZone":journal.accepted.source_time_zone_identifier,
-        "manifests":journal.manifests.values().map(manifest_value).collect::<Vec<_>>(),
-    });
-    if let DateSelection::Exact(range) = &journal.request.date_selection {
-        value["exactDates"] = json!(range);
-    }
-    if let Some(version) = journal.scoped_daily_note_version {
-        value["scopedNoteVersion"] = json!(version);
-    }
-    if journal.commit_plans.contains_key(&id) {
-        value["retainedDisposition"] = json!("commit_plan");
-    } else if journal.skipped_notes.contains(&id) {
-        value["retainedDisposition"] = json!("frozen_skip");
-    }
-    value
-}
-
 fn opened(matches: bool, stage: Value) -> Value {
     let mut result = json!({"status":"opened","matchesJournal":matches});
     if !stage.is_null() {
@@ -81,8 +55,8 @@ fn probe(
         assert_eq!(receiver.journal, journal, "{name}");
     }
     json!({
-        "name":name,"manifest":manifest_value(&manifest),
-        "journal":journal.as_ref().map(|saved| journal_value(saved, manifest.file_id)),
+        "name":name,"manifest":file_manifest_projection(&manifest),
+        "journal":journal.as_ref().map(|saved| file_admission_journal_projection(saved, manifest.file_id)),
         "destination":destination,"expected":actual,
     })
 }
@@ -306,7 +280,7 @@ fn synthetic_direct_v1_file_admission_oracle() {
                     "invalid_transfer"
                 };
             assert_eq!(actual, expected, "{name}");
-            rows.push(json!({"name":name,"manifest":manifest_value(&candidate),"journal":journal_value(&empty,*id),
+            rows.push(json!({"name":name,"manifest":file_manifest_projection(&candidate),"journal":file_admission_journal_projection(&empty,*id),
                 "destination":inspected(existing),"expected":actual}));
         }
     });

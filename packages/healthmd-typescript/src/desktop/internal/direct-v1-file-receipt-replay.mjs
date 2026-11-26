@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
+import { planDirectV1FileAdmission } from '../../protocol/direct-v1-file-admission.js';
 import { planDirectV1FileCommit } from '../../protocol/direct-v1-file-commit.js';
 import { writeDirectV1FileReceipt } from '../../protocol/direct-v1-file-receipt.js';
 
@@ -63,4 +64,47 @@ export function replayDirectV1FileCommit(frame) {
   const failed = fields(stage, ['status']) && ['storage_error', 'invalid_transfer'].includes(stage.status);
   if (!verified && !failed) throw Error('invalid native stage observation');
   return { action: planDirectV1FileCommit(input) };
+}
+
+function manifestShape(manifest) {
+  if (!fields(manifest, ['jobID', 'fileID', 'relativePath', 'byteCount', 'sha256', 'writeMode'],
+    ['scopedNotePolicy']) ||
+    !['jobID', 'fileID', 'relativePath', 'byteCount', 'sha256', 'writeMode'].every(key => text(manifest[key]))) return false;
+  const note = manifest.scopedNotePolicy;
+  return note === undefined || (fields(note, ['version', 'record_profile', 'owner_date', 'calendar_timezone',
+    'create_if_missing', 'inject_sections']) &&
+    Number.isSafeInteger(note.version) && [note.record_profile, note.owner_date, note.calendar_timezone].every(text) &&
+    typeof note.create_if_missing === 'boolean' && typeof note.inject_sections === 'boolean');
+}
+
+function admissionJournalShape(journal) {
+  return fields(journal, ['jobID', 'history', 'acceptedDates', 'timeZone', 'manifests'],
+    ['exactDates', 'scopedNoteVersion', 'retainedDisposition']) &&
+    text(journal.jobID) && typeof journal.history === 'boolean' && text(journal.timeZone) &&
+    Array.isArray(journal.acceptedDates) && journal.acceptedDates.length <= 36_600 && journal.acceptedDates.every(text) &&
+    Array.isArray(journal.manifests) && journal.manifests.length <= 100_000 && journal.manifests.every(manifestShape) &&
+    (journal.exactDates === undefined || (fields(journal.exactDates, ['start', 'end']) &&
+      text(journal.exactDates.start) && text(journal.exactDates.end))) &&
+    (journal.scopedNoteVersion === undefined || Number.isSafeInteger(journal.scopedNoteVersion)) &&
+    (journal.retainedDisposition === undefined || ['commit_plan', 'frozen_skip'].includes(journal.retainedDisposition));
+}
+
+function destinationShape(destination) {
+  if (fields(destination, ['status']) && ['invalid_transfer', 'storage_error'].includes(destination.status)) return true;
+  if (!fields(destination, ['status', 'matchesJournal'], ['stage']) || destination.status !== 'opened' ||
+    typeof destination.matchesJournal !== 'boolean') return false;
+  const stage = destination.stage;
+  return stage === undefined ||
+    (fields(stage, ['status']) && ['no_parent', 'invalid_transfer', 'storage_error'].includes(stage.status)) ||
+    (fields(stage, ['status', 'existingBytes']) && stage.status === 'inspected' && text(stage.existingBytes));
+}
+
+export function replayDirectV1FileAdmission(frame) {
+  if (!fields(frame, ['version', 'role', 'manifest', 'journal', 'destination']) || frame.version !== 1 ||
+      frame.role !== 'direct_v1_file_admission_compare' || !manifestShape(frame.manifest) ||
+      (frame.journal !== null && !admissionJournalShape(frame.journal)) ||
+      (frame.destination !== null && !destinationShape(frame.destination))) {
+    throw Error('invalid native manifest admission frame');
+  }
+  return { action: planDirectV1FileAdmission(frame.manifest, frame.journal ?? undefined, frame.destination ?? undefined) };
 }

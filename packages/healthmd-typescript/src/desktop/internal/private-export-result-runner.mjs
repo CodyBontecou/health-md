@@ -70,6 +70,7 @@ async function run() {
       case 'direct_v1_finalization_compare':
       case 'direct_v1_file_receipt_compare':
       case 'direct_v1_file_commit_compare':
+      case 'direct_v1_file_admission_compare':
       case 'direct_v1_corpus_compare':
       case 'direct_v1_retained_result_compare':
       case 'direct_v3_query_request_compare':
@@ -85,6 +86,9 @@ async function run() {
         } else if (frame.role === 'direct_v1_corpus_compare') {
           const { replayDirectV1Corpus } = await import('./direct-cli-hello-replay.mjs');
           await send(await replayDirectV1Corpus(frame));
+        } else if (frame.role === 'direct_v1_file_admission_compare') {
+          const { replayDirectV1FileAdmission } = await import('./direct-v1-file-receipt-replay.mjs');
+          await send(replayDirectV1FileAdmission(frame));
         } else if (frame.role === 'direct_v1_file_commit_compare') {
           const { replayDirectV1FileCommit } = await import('./direct-v1-file-receipt-replay.mjs');
           await send(replayDirectV1FileCommit(frame));

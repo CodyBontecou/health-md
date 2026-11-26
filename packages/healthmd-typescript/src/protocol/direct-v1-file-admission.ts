@@ -48,7 +48,7 @@ type DestinationInspection =
   | { readonly status: Failure }
   | { readonly status: 'opened'; readonly matchesJournal: boolean; readonly stage?: StageInspection };
 
-type Admission = 'store' | 'replay' | Failure;
+type Admission = 'store' | 'replay' | 'unobserved' | Failure;
 
 const maximumJobBytes = 64n * 1024n ** 3n;
 const maximumNoteBytes = 8n * 1024n ** 2n;
@@ -89,7 +89,7 @@ function sameManifest(left: FileManifest, right: FileManifest): boolean {
 }
 
 function admitFreshStage(mode: WriteMode, source: bigint, stage: StageInspection | undefined): Admission {
-  if (!stage) return 'invalid_transfer';
+  if (!stage) return 'unobserved';
   if (stage.status === 'no_parent') return 'store';
   if (stage.status !== 'inspected') return stage.status;
   const existing = exactScalars.parseU64(stage.existingBytes);
@@ -105,7 +105,7 @@ function admitFreshStage(mode: WriteMode, source: bigint, stage: StageInspection
 
 /** Decide admission from decoded manifests and bounded native filesystem observations. */
 export function planDirectV1FileAdmission(
-  manifest: FileManifest, journal: FileAdmissionJournal | undefined, destination: DestinationInspection,
+  manifest: FileManifest, journal: FileAdmissionJournal | undefined, destination?: DestinationInspection,
 ): Admission {
   const key = admitGeneratedFilePath(manifest.relativePath);
   const bytes = signedBytes(manifest.byteCount);
@@ -126,6 +126,7 @@ export function planDirectV1FileAdmission(
     }
   }
   if ((!saved && journal.manifests.length >= maximumFiles) || total > maximumJobBytes) return 'invalid_transfer';
+  if (!destination) return 'unobserved';
   if (destination.status !== 'opened') return destination.status;
   if (journal.retainedDisposition !== undefined) {
     return saved && destination.matchesJournal ? 'replay' : 'invalid_transfer';

@@ -121,6 +121,9 @@ impl Exchange {
             connect_fake_mobile(port, 1, &trust.display_name, None, Some(trust)).await;
         let mut hello = mobile_capabilities(trust, PeerPlatform::Ios, vec![1, 3], None);
         hello.transfer.preferred_partition_bytes = self.session.partition_target_bytes;
+        if self.manifest.scoped_note_policy.is_some() {
+            hello.scoped_daily_note_versions = Some(vec![1]);
+        }
         channel
             .send(&DirectMessage::Hello(Unlabeled::from(hello)))
             .await
@@ -423,3 +426,6 @@ async fn windows_native_v1_encrypted_file_commit_reconnect() {
         replay_matrix(Some(runner), expected).await;
     }
 }
+
+#[path = "direct_v1_file_admission_peer_tests.rs"]
+mod file_admission;

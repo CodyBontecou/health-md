@@ -534,14 +534,22 @@ impl GeneratedDestination {
         mode: FileWriteMode,
         append_separator_bytes: u64,
     ) -> Result<(), ClientError> {
-        self.ensure_identity()?;
-        ensure_job_bytes(source_bytes)?;
-        let relative = validate_generated_relative_path(relative_path)?;
-        let root = Dir::open_ambient_dir(&self.root, ambient_authority()).map_err(storage_error)?;
-        let Some((parent, name)) = open_existing_safe_parent(root, &relative)? else {
+        let existing = (|| {
+            self.ensure_identity()?;
+            ensure_job_bytes(source_bytes)?;
+            let relative = validate_generated_relative_path(relative_path)?;
+            let root =
+                Dir::open_ambient_dir(&self.root, ambient_authority()).map_err(storage_error)?;
+            let Some((parent, name)) = open_existing_safe_parent(root, &relative)? else {
+                return Ok(None);
+            };
+            Ok(Some(existing_cap_file_size(&parent, &name)?.unwrap_or(0)))
+        })();
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_file_admission_shadow::observe_stage(&existing);
+        let Some(existing_bytes) = existing? else {
             return Ok(());
         };
-        let existing_bytes = existing_cap_file_size(&parent, &name)?.unwrap_or(0);
         validate_fresh_stage_bytes(source_bytes, existing_bytes, mode, append_separator_bytes)
     }
 
@@ -745,6 +753,15 @@ impl FileReceiver {
     ///
     /// Returns an error for unsafe paths, bad digest/count, changed manifest, or storage failure.
     pub fn store_manifest(&mut self, manifest: FileManifest) -> Result<(), ClientError> {
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_file_admission_shadow::begin(
+            || file_manifest_projection(&manifest),
+            || {
+                self.journal
+                    .as_ref()
+                    .map(|saved| file_admission_journal_projection(saved, manifest.file_id))
+            },
+        );
         validate_generated_relative_path(&manifest.relative_path)?;
         if manifest.byte_count < 0 || !is_sha256(&manifest.sha256) {
             return Err(invalid("file manifest is invalid"));
@@ -794,8 +811,14 @@ impl FileReceiver {
             .destination
             .as_ref()
             .ok_or_else(|| invalid("generated-file destination binding is missing"))?;
-        let destination = GeneratedDestination::open(Path::new(&binding.root_path))?
-            .with_private_storage_root(&self.layout.root);
+        let destination = GeneratedDestination::open(Path::new(&binding.root_path));
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_file_admission_shadow::observe_root(
+            &destination
+                .as_ref()
+                .map(|candidate| candidate.identity == journal.destination_identity),
+        );
+        let destination = destination?.with_private_storage_root(&self.layout.root);
         if journal.commit_plans.contains_key(&manifest.file_id)
             || journal.skipped_notes.contains(&manifest.file_id)
         {
@@ -803,6 +826,8 @@ impl FileReceiver {
                 return Err(invalid("destination root identity changed"));
             }
             // Finalization validates a retained stage against its original and installed digests.
+            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            crate::direct::v1_file_admission_shadow::decision("replay");
             return Ok(());
         }
         destination.validate_stage_admission(
@@ -811,6 +836,8 @@ impl FileReceiver {
             manifest.write_mode,
             2,
         )?;
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_file_admission_shadow::decision("store");
         journal.manifests.insert(manifest.file_id, manifest);
         journal.updated_at = Utc::now();
         save_journal(&self.layout, journal)
@@ -2361,6 +2388,35 @@ fn open_regular_cap_file(directory: &Dir, name: &Path) -> Result<File, ClientErr
         return Err(invalid("destination path is not a regular file"));
     }
     Ok(file)
+}
+
+#[cfg(test)]
+fn file_manifest_projection(manifest: &FileManifest) -> serde_json::Value {
+    let mut value = json!(manifest);
+    value["byteCount"] = json!(manifest.byte_count.to_string());
+    value
+}
+
+#[cfg(test)]
+fn file_admission_journal_projection(journal: &FileJournal, id: SwiftUuid) -> serde_json::Value {
+    let mut value = json!({
+        "jobID":journal.request.job_id, "history":journal.accepted.history_observation.is_some(),
+        "acceptedDates":journal.accepted.resolved_date_identifiers, "timeZone":journal.accepted.source_time_zone_identifier,
+        "manifests":journal.manifests.values().map(file_manifest_projection).collect::<Vec<_>>(),
+    });
+    if let healthmd_protocol::models::DateSelection::Exact(range) = &journal.request.date_selection
+    {
+        value["exactDates"] = json!(range);
+    }
+    if let Some(version) = journal.scoped_daily_note_version {
+        value["scopedNoteVersion"] = json!(version);
+    }
+    if journal.commit_plans.contains_key(&id) {
+        value["retainedDisposition"] = json!("commit_plan");
+    } else if journal.skipped_notes.contains(&id) {
+        value["retainedDisposition"] = json!("frozen_skip");
+    }
+    value
 }
 
 fn validate_fresh_stage_bytes(
