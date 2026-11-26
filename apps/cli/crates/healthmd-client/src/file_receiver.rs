@@ -542,40 +542,7 @@ impl GeneratedDestination {
             return Ok(());
         };
         let existing_bytes = existing_cap_file_size(&parent, &name)?.unwrap_or(0);
-        if mode != FileWriteMode::Overwrite
-            && mode != FileWriteMode::MergeMarkdownPreservingPreamble
-            && existing_bytes > source_bytes
-        {
-            return Err(invalid(
-                "existing destination exceeds bounded stage amplification",
-            ));
-        }
-        if mode == FileWriteMode::MergeMarkdownPreservingPreamble
-            && existing_bytes > u64::try_from(MAXIMUM_MERGE_BYTES).unwrap()
-        {
-            return Err(invalid("Markdown merge exceeds 64 MiB"));
-        }
-        let separator_bytes = if existing_bytes > 0 && mode == FileWriteMode::Append {
-            append_separator_bytes
-        } else {
-            0
-        };
-        let stage_bytes = source_bytes
-            .checked_add(if mode == FileWriteMode::Overwrite {
-                0
-            } else {
-                existing_bytes
-            })
-            .and_then(|bytes| bytes.checked_add(separator_bytes))
-            .and_then(|bytes| {
-                bytes.checked_add(if mode == FileWriteMode::MergeMarkdownPreservingPreamble {
-                    1_024
-                } else {
-                    0
-                })
-            })
-            .ok_or_else(|| invalid("generated stage byte total overflow"))?;
-        ensure_job_bytes(stage_bytes)
+        validate_fresh_stage_bytes(source_bytes, existing_bytes, mode, append_separator_bytes)
     }
 
     /// Read the current exact digest for idempotent commit recovery.
@@ -2394,6 +2361,48 @@ fn open_regular_cap_file(directory: &Dir, name: &Path) -> Result<File, ClientErr
         return Err(invalid("destination path is not a regular file"));
     }
     Ok(file)
+}
+
+fn validate_fresh_stage_bytes(
+    source_bytes: u64,
+    existing_bytes: u64,
+    mode: FileWriteMode,
+    append_separator_bytes: u64,
+) -> Result<(), ClientError> {
+    if mode != FileWriteMode::Overwrite
+        && mode != FileWriteMode::MergeMarkdownPreservingPreamble
+        && existing_bytes > source_bytes
+    {
+        return Err(invalid(
+            "existing destination exceeds bounded stage amplification",
+        ));
+    }
+    if mode == FileWriteMode::MergeMarkdownPreservingPreamble
+        && existing_bytes > u64::try_from(MAXIMUM_MERGE_BYTES).unwrap()
+    {
+        return Err(invalid("Markdown merge exceeds 64 MiB"));
+    }
+    let separator_bytes = if existing_bytes > 0 && mode == FileWriteMode::Append {
+        append_separator_bytes
+    } else {
+        0
+    };
+    let stage_bytes = source_bytes
+        .checked_add(if mode == FileWriteMode::Overwrite {
+            0
+        } else {
+            existing_bytes
+        })
+        .and_then(|bytes| bytes.checked_add(separator_bytes))
+        .and_then(|bytes| {
+            bytes.checked_add(if mode == FileWriteMode::MergeMarkdownPreservingPreamble {
+                1_024
+            } else {
+                0
+            })
+        })
+        .ok_or_else(|| invalid("generated stage byte total overflow"))?;
+    ensure_job_bytes(stage_bytes)
 }
 
 fn existing_cap_file_size(directory: &Dir, name: &Path) -> Result<Option<u64>, ClientError> {
@@ -4320,6 +4329,9 @@ mod tests {
 
     #[path = "direct_v1_file_commit_oracle.rs"]
     pub(super) mod commit_replay_oracle;
+
+    #[path = "direct_v1_file_admission_oracle.rs"]
+    mod file_admission_oracle;
 
     #[test]
     fn source_neutral_destination_adapter_is_idempotent() {
