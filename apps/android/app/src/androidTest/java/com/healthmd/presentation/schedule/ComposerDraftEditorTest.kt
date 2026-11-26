@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
+import android.util.Log
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.TextView
@@ -86,6 +87,7 @@ import com.healthmd.rawexport.isInHalfOpenRange
 import com.healthmd.rawexport.withCanonicalIdentityAndHash
 import com.healthmd.sharedsetup.SharedSetupInstrumentationEntryPoint
 import com.healthmd.testing.TestMode
+import com.healthmd.typescripthost.HealthMdDailyShadowHost
 import dagger.hilt.android.EntryPointAccessors
 import java.io.File
 import java.time.Instant
@@ -103,6 +105,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
+import org.json.JSONObject
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -1068,6 +1071,27 @@ class ComposerDraftEditorTest {
                             assertEquals(artifact.artifactChecksumSha256, file.inputStream().use(RawJson::sha256))
                             awaitMatchAfter(prior, phase)
                             assertEquals(artifact.artifactChecksumSha256, file.inputStream().use(RawJson::sha256))
+                            if (format == RawExportFormat.NDJSON) {
+                                val original = file.readBytes()
+                                val command = "[\"android-raw-verify-ndjson-v1\",\"${artifact.artifactChecksumSha256}\"]"
+                                HealthMdDailyShadowHost.forRawSnapshotIntegrityComparison(context).use { host ->
+                                    fun verify(bytes: ByteArray) = JSONObject(host.execute(command,
+                                        java.util.Base64.getEncoder().encodeToString(bytes)))
+                                    val result = verify(original)
+                                    assertTrue(result.getBoolean("ok"))
+                                    val digests = result.getJSONArray("result")
+                                    assertEquals(artifact.artifactChecksumSha256, digests.getString(0))
+                                    assertEquals(artifact.manifest.logicalChecksumSha256, digests.getString(1))
+                                    assertFalse(verify(original.copyOf(original.size - 1)).getBoolean("ok"))
+                                    if (rows.isNotEmpty()) {
+                                        val text = original.toString(Charsets.UTF_8)
+                                        val damaged = text.replaceFirst(Regex("\"hash\":\"[0-9a-f]{64}\""), "\"hash\":\"${"0".repeat(64)}\"")
+                                        assertTrue(damaged != text)
+                                        assertFalse(verify(damaged.toByteArray()).getBoolean("ok"))
+                                    }
+                                }
+                                Log.d("ComposerDraftShadow", "raw-ndjson-verify:passed")
+                            }
                             logicalDigests += artifact.manifest.logicalChecksumSha256
                             physicalDigests += artifact.artifactChecksumSha256
                         } finally {

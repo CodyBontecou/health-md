@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { verifyAndroidRawSnapshotV1Ndjson } from '@healthmd/typescript-preview/operations/android-raw-snapshot-v1-integrity';
+
+const original = readFileSync(new URL('./fixtures/android-raw-snapshot-v1-integrity/populated.ndjson', import.meta.url));
+const text = original.toString('utf8');
+const lines = text.trimEnd().split('\n');
+const artifactSha256 = createHash('sha256').update(original).digest('hex');
+const logicalSha256 = JSON.parse(lines.at(-1)).manifest.logicalChecksumSha256;
+const options = { maximumBytes: 65_536, async yieldToHost() {} };
+
+function hashPort() {
+  const hashes = new Map();
+  let discarded = 0;
+  return {
+    async create() { const handle = Symbol(); hashes.set(handle, createHash('sha256')); return handle; },
+    async update(handle, bytes) { assert.ok(bytes.length > 0 && bytes.length <= 65_536); hashes.get(handle).update(bytes); },
+    async finish(handle) { const digest = hashes.get(handle).digest('hex'); hashes.delete(handle); return digest; },
+    async discard(handle) { assert.equal(hashes.delete(handle), true); discarded++; },
+    get open() { return hashes.size; },
+    get discarded() { return discarded; },
+  };
+}
+
+test('streamed native NDJSON verifies across UTF-8 and newline boundaries', async () => {
+  const marker = original.indexOf(Buffer.from('𐀀'));
+  assert.ok(marker > 0);
+  async function* read() {
+    let start = 0;
+    for (const end of [marker + 1, marker + 2, marker + 3, marker + 4, original.length - 1, original.length]) {
+      yield original.subarray(start, end);
+      start = end;
+    }
+  }
+  const port = hashPort();
+  const maximumBytes = Math.max(...lines.map(line => Buffer.byteLength(line) + 1));
+  assert.deepEqual(await verifyAndroidRawSnapshotV1Ndjson(read(), port, { ...options, maximumBytes }, artifactSha256),
+    { artifactSha256, logicalSha256 });
+  assert.equal(port.open, 0);
+  await assert.rejects(verifyAndroidRawSnapshotV1Ndjson([original], port, { ...options, maximumBytes: maximumBytes - 1 }),
+    /too_large/);
+  assert.equal(port.open, 0);
+});
+
+test('damaged records, counts, framing and digest claims fail closed', async () => {
+  const mutations = [
+    [text.slice(0, -1), /ndjson_framing/],
+    [lines.slice(0, -1).join('\n') + '\n', /manifest_missing/],
+    [text + '\n', /ndjson_framing/],
+    [[lines[0], lines[3], lines[1], lines[2], ...lines.slice(4)].join('\n') + '\n', /ndjson_framing/],
+    [text.replace(',"kind":"header"}', ',"extra":0,"kind":"header"}'), /ndjson_framing/],
+    [text.replace('"format":"NDJSON"', '"format":"JSON"'), /v1_header/],
+    [text.replace('1.0E-6', '1.0E-5'), /record_checksum/],
+    [text.replace('"issueCount":2', '"issueCount":3'), /v1_counts/],
+    [text.replace('"count":2,"wireType":"steps"', '"count":3,"wireType":"steps"'), /type_counts/],
+    [text.replace('First key, second emitted', 'First key, changed issue'), /logical_checksum/],
+    [text.replace('"duplicateCount":1', '"duplicateCount":2'), /manifest_checksum/],
+    [text.replace('"artifactChecksumSha256":null', `"artifactChecksumSha256":"${'0'.repeat(64)}"`), /artifact_checksum/],
+  ];
+  for (const [mutation, reason] of mutations) {
+    assert.notEqual(mutation, text, reason.source);
+    const port = hashPort();
+    await assert.rejects(verifyAndroidRawSnapshotV1Ndjson([Buffer.from(mutation)], port, options, artifactSha256), reason);
+    assert.equal(port.open, 0);
+  }
+  // CRLF is valid line framing, but differs from the pinned physical bytes.
+  await assert.rejects(verifyAndroidRawSnapshotV1Ndjson([Buffer.from(text.replaceAll('\n', '\r\n'))],
+    hashPort(), options, artifactSha256), /artifact_checksum/);
+});
+
+test('stream failure and cooperative cancellation close all native digests', async () => {
+  const failure = Error('synthetic stop');
+  let closed = false;
+  async function* broken() {
+    try {
+      yield Buffer.from(lines[0] + '\n');
+      throw failure;
+    } finally {
+      closed = true;
+    }
+  }
+  const port = hashPort();
+  await assert.rejects(verifyAndroidRawSnapshotV1Ndjson(broken(), port, options), error => error === failure);
+  assert.equal(closed, true);
+  assert.equal(port.open, 0);
+  assert.equal(port.discarded, 2);
+  await assert.rejects(verifyAndroidRawSnapshotV1Ndjson([original], port, {
+    ...options, async yieldToHost() { throw failure; },
+  }), error => error === failure);
+  assert.equal(port.open, 0);
+});

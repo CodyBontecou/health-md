@@ -1,7 +1,10 @@
 import { writeAndroidRawSnapshotV1Json } from '../encoding/android-raw-snapshot-json.js';
 import { decodeBase64UrlNoPad } from '../encoding/base64-url-decode.js';
 import { losslessJson } from '../encoding/json.js';
+import { exactScalars } from '../encoding/numbers.js';
 import type { ByteSink, JsonParseOptions, JsonValue } from '../encoding/types.js';
+import { compareStrings } from '../encoding/utf8.js';
+import type { ShadowSha256Port } from './android-frozen-daily-shadow.types.js';
 
 type JsonObject = Extract<JsonValue, { kind: 'object' }>;
 type ItemStream = Iterable<Uint8Array> | AsyncIterable<Uint8Array>;
@@ -97,7 +100,10 @@ async function writeProviderPreimage(value: JsonObject, sink: ByteSink, options:
 /** Writes the checksum input for a finalized Health Connect record or exact provider response. */
 export async function writeAndroidRawSnapshotV1RecordPreimage(record: Uint8Array,
   sink: ByteSink, options: JsonParseOptions): Promise<void> {
-  const value = await readObject(record, options);
+  return writeRecordPreimage(await readObject(record, options), sink, options);
+}
+
+async function writeRecordPreimage(value: JsonObject, sink: ByteSink, options: JsonParseOptions): Promise<void> {
   const kind = getField(value, 'recordKind');
   if (kind?.kind === 'string' && kind.value === 'provider_payload') {
     return writeProviderPreimage(value, sink, options);
@@ -112,7 +118,163 @@ export async function writeAndroidRawSnapshotV1RecordPreimage(record: Uint8Array
 /** Writes the canonical manifest with both checksum members omitted. */
 export async function writeAndroidRawSnapshotV1ManifestPreimage(manifest: Uint8Array,
   sink: ByteSink, options: JsonParseOptions): Promise<void> {
-  const value = await readObject(manifest, options);
+  return writeManifestPreimage(await readObject(manifest, options), sink, options);
+}
+
+async function writeManifestPreimage(value: JsonObject, sink: ByteSink, options: JsonParseOptions): Promise<void> {
   const entries = value.entries.filter(entry => entry.key !== 'manifestChecksumSha256' && entry.key !== 'artifactChecksumSha256');
   await writeAndroidRawSnapshotV1Json({ ...value, entries }, sink, options.yieldToHost);
+}
+
+function stringField(value: JsonObject, key: string): string | undefined {
+  const field = getField(value, key);
+  return field?.kind === 'string' ? field.value : undefined;
+}
+
+function countField(value: JsonObject, key: string): bigint | undefined {
+  const field = getField(value, key);
+  return field?.kind === 'number' ? exactScalars.parseU64(field.lexeme) : undefined;
+}
+
+async function digest<T>(port: ShadowSha256Port, operation: (sink: ByteSink) => Promise<T>): Promise<[T, string]> {
+  const handle = await port.create();
+  let finished = false;
+  try {
+    const result = await operation({ write: bytes => port.update(handle, bytes) });
+    const sha256 = await port.finish(handle);
+    finished = true;
+    if (!isDigest(sha256)) throw Error('android_raw_snapshot_v1_invalid_hash_port');
+    return [result, sha256];
+  } finally {
+    if (!finished) await port.discard(handle);
+  }
+}
+
+function isDigest(value: string): boolean {
+  return value.length === 64 && /^[0-9a-f]+$/u.test(value);
+}
+
+async function* ndjsonLines(chunks: ItemStream, limit: number, artifact: ByteSink): AsyncGenerator<Uint8Array> {
+  let buffer = new Uint8Array(Math.min(4096, limit));
+  let used = 0;
+  for await (const chunk of chunks) {
+    if (chunk.byteLength > 65_536) throw Error('android_raw_snapshot_v1_invalid_chunk');
+    if (chunk.byteLength === 0) continue;
+    await artifact.write(chunk);
+    let at = 0;
+    while (at < chunk.length) {
+      const newline = chunk.indexOf(10, at);
+      const end = newline < 0 ? chunk.length : newline;
+      const size = used + end - at;
+      // The receiver's line limit includes the line feed.
+      if (size >= limit) throw Error('android_raw_snapshot_v1_too_large');
+      if (size > buffer.length) {
+        const grown = new Uint8Array(Math.min(limit, Math.max(size, buffer.length * 2)));
+        grown.set(buffer.subarray(0, used));
+        buffer = grown;
+      }
+      buffer.set(chunk.subarray(at, end), used);
+      used = size;
+      if (newline < 0) break;
+      yield buffer.subarray(0, used);
+      used = 0;
+      at = newline + 1;
+    }
+  }
+  if (used !== 0) throw Error('android_raw_snapshot_v1_ndjson_framing');
+}
+
+function checkWireCounts(manifest: JsonObject, observed: Map<string, bigint>): void {
+  const counts = getField(manifest, 'typeCounts');
+  if (counts?.kind !== 'array' || counts.items.length !== observed.size) throw Error('android_raw_snapshot_v1_type_counts');
+  let prior: string | undefined;
+  for (const row of counts.items) {
+    if (row.kind !== 'object') throw Error('android_raw_snapshot_v1_type_counts');
+    const wire = stringField(row, 'wireType');
+    if (wire === undefined || (prior !== undefined && compareStrings(prior, wire) >= 0) ||
+        !observed.has(wire) || countField(row, 'count') !== observed.get(wire)) {
+      throw Error('android_raw_snapshot_v1_type_counts');
+    }
+    prior = wire;
+  }
+}
+
+/**
+ * Verify bounded NDJSON framing and checksums before handing an artifact to a receiver.
+ * Provider/schema semantics and durable transfer authorization are separate native gates.
+ */
+export async function verifyAndroidRawSnapshotV1Ndjson(chunks: ItemStream, sha256: ShadowSha256Port,
+  options: JsonParseOptions, expectedArtifactSha256?: string): Promise<{ readonly artifactSha256: string; readonly logicalSha256: string }> {
+  if (!Number.isSafeInteger(options.maximumBytes) || options.maximumBytes < 2 || options.maximumBytes > 67_108_864) {
+    throw Error('android_raw_snapshot_v1_invalid_limit');
+  }
+  if (expectedArtifactSha256 !== undefined && !isDigest(expectedArtifactSha256)) {
+    throw Error('android_raw_snapshot_v1_artifact_checksum');
+  }
+  const [{ logicalSha256, embedded }, artifactSha256] = await digest(sha256, async artifact => {
+    let snapshotId: string | undefined;
+    let final: JsonObject | undefined;
+    let recordCount = 0n;
+    let issueCount = 0n;
+    const observed = new Map<string, bigint>();
+    const [, logicalSha256] = await digest(sha256, async logical => {
+      for await (const line of ndjsonLines(chunks, options.maximumBytes, artifact)) {
+        if (final !== undefined || line.length === 0) throw Error('android_raw_snapshot_v1_ndjson_framing');
+        const envelope = await readObject(line, options);
+        const kind = stringField(envelope, 'kind');
+        const value = kind === undefined ? undefined : getField(envelope, kind);
+        if (envelope.entries.length !== 2 || value?.kind !== 'object') throw Error('android_raw_snapshot_v1_ndjson_framing');
+        if (kind === 'header' && snapshotId === undefined) {
+          const request = getField(value, 'request');
+          snapshotId = stringField(value, 'snapshotId');
+          if (!snapshotId || stringField(value, 'schema') !== 'healthmd.raw-snapshot' || countField(value, 'version') !== 1n ||
+              request?.kind !== 'object' || stringField(request, 'format') !== 'NDJSON') {
+            throw Error('android_raw_snapshot_v1_header');
+          }
+          await writeLogicalItem('header', logicalHeader(value), logical, options);
+        } else if (snapshotId === undefined) {
+          throw Error('android_raw_snapshot_v1_ndjson_framing');
+        } else if (kind === 'record' && issueCount === 0n) {
+          const wire = stringField(value, 'wireType');
+          if (!wire || wire.length > 256) throw Error('android_raw_snapshot_v1_record');
+          const [, computed] = await digest(sha256, sink => writeRecordPreimage(value, sink, options));
+          if (computed !== stringField(value, 'hash')) throw Error('android_raw_snapshot_v1_record_checksum');
+          if (!observed.has(wire) && observed.size === 4096) throw Error('android_raw_snapshot_v1_type_counts');
+          observed.set(wire, (observed.get(wire) ?? 0n) + 1n);
+          recordCount++;
+          await writeLogicalItem('record', value, logical, options);
+        } else if (kind === 'issue') {
+          issueCount++;
+          await writeLogicalItem('issue', value, logical, options);
+        } else if (kind === 'manifest') {
+          final = value;
+        } else {
+          throw Error('android_raw_snapshot_v1_ndjson_framing');
+        }
+      }
+      if (final === undefined) throw Error('android_raw_snapshot_v1_manifest_missing');
+    });
+    if (final === undefined || stringField(final, 'schema') !== 'healthmd.raw-snapshot.manifest' ||
+        countField(final, 'version') !== 1n || stringField(final, 'snapshotId') !== snapshotId) {
+      throw Error('android_raw_snapshot_v1_manifest');
+    }
+    if (countField(final, 'recordCount') !== recordCount || countField(final, 'issueCount') !== issueCount) {
+      throw Error('android_raw_snapshot_v1_counts');
+    }
+    if (stringField(final, 'logicalChecksumSha256') !== logicalSha256) throw Error('android_raw_snapshot_v1_logical_checksum');
+    checkWireCounts(final, observed);
+    const manifest = final;
+    const [, manifestSha256] = await digest(sha256, sink => writeManifestPreimage(manifest, sink, options));
+    if (manifestSha256 !== stringField(manifest, 'manifestChecksumSha256')) throw Error('android_raw_snapshot_v1_manifest_checksum');
+    const embedded = getField(final, 'artifactChecksumSha256');
+    if (embedded?.kind !== 'null' && (embedded?.kind !== 'string' || !isDigest(embedded.value))) {
+      throw Error('android_raw_snapshot_v1_artifact_checksum');
+    }
+    return { logicalSha256, embedded };
+  });
+  if ((expectedArtifactSha256 !== undefined && artifactSha256 !== expectedArtifactSha256) ||
+      (embedded.kind === 'string' && artifactSha256 !== embedded.value)) {
+    throw Error('android_raw_snapshot_v1_artifact_checksum');
+  }
+  return { artifactSha256, logicalSha256 };
 }

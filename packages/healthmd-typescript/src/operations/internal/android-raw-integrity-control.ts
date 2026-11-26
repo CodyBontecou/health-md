@@ -3,6 +3,7 @@ import { decodeUtf8, encodeUtf8 } from '../../encoding/utf8.js';
 import type { ByteSink } from '../../encoding/types.js';
 import type { ShadowSha256Port } from '../android-frozen-daily-shadow.types.js';
 import {
+  verifyAndroidRawSnapshotV1Ndjson,
   writeAndroidRawSnapshotV1LogicalPreimage,
   writeAndroidRawSnapshotV1ManifestPreimage,
   writeAndroidRawSnapshotV1RecordPreimage,
@@ -56,12 +57,18 @@ export function createAndroidRawIntegrityControl(ports: {
       const refused = () => JSON.stringify({ ok: false, error: {
         stage: 'host', code: 'raw_integrity_comparison_rejected', message: 'raw_integrity_comparison_rejected',
       } });
-      if (running || request !== JSON.stringify([operation]) || chunk.length > 87_384 ||
+      const verifyRequest = /^\["android-raw-verify-ndjson-v1","([0-9a-f]{64})"\]$/u.exec(request);
+      if (running || (!verifyRequest && request !== JSON.stringify([operation])) || chunk.length > 87_384 ||
         !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(chunk)) return refused();
       running = true;
       cancelled = false;
       try {
         const decoded = decodeBase64UrlNoPad(chunk.replace(/=+$/u, '').replaceAll('+', '-').replaceAll('/', '_'));
+        if (verifyRequest && decoded && decoded.length <= maximumBytes) {
+          const result = await verifyAndroidRawSnapshotV1Ndjson([decoded], ports.sha256, options, verifyRequest[1]!);
+          check();
+          return JSON.stringify({ ok: true, result: [result.artifactSha256, result.logicalSha256] });
+        }
         const text = decoded && decoded.length <= maximumBytes ? decodeUtf8(decoded) : undefined;
         if (!text) return refused();
         const frame: unknown = JSON.parse(text);
