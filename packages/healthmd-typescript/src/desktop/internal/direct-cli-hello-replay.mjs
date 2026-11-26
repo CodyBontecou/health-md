@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
+import { planDirectV1ExportControl } from '../../protocol/direct-v1-export-control.js';
 import { planDirectV1Finalization, projectDirectV1FinalAcknowledgement } from '../../protocol/direct-v1-finalization.js';
 import { verifyDirectV1Corpus } from '../../protocol/direct-v1-corpus.js';
 import { verifyDirectV1RetainedResult } from '../../protocol/direct-v1-retained-result.js';
@@ -425,4 +426,25 @@ export async function replayDirectV1RetainedResult(frame) {
   const verdict = await verifyDirectV1RetainedResult(frame.job, reader);
   if (crossed || position !== frame.facts.length) throw Error('unmatched native retained-result facts');
   return verdict;
+}
+
+export function replayDirectV1ExportControl(frame) {
+  if (!hasFields(frame, ['version', 'role', 'jobID', 'event', 'record']) || frame.version !== 1 ||
+      frame.role !== 'direct_v1_export_control_compare' || !uuid(frame.jobID)) {
+    throw Error('invalid native export control frame');
+  }
+  const { event, record } = frame;
+  const counters = ['processedDays', 'committedPartitions', 'committedBytes'];
+  const progress = hasFields(event, ['kind', 'jobID', 'message', 'totalDays', ...counters]) &&
+    event.kind === 'progress' && uuid(event.jobID) && [event.totalDays, ...counters.map(key => event[key])].every(signedBytes);
+  const rejection = hasFields(event, ['kind', 'jobID', 'message', 'reason']) &&
+    event.kind === 'rejection' && (event.jobID === null || uuid(event.jobID)) &&
+    ['unsupported_peer', 'invalid_request', 'healthkit_unavailable', 'healthkit_not_authorized',
+      'protected_data_unavailable', 'export_limit_reached', 'request_in_progress', 'cancelled', 'internal_failure'].includes(event.reason);
+  if ((!progress && !rejection) || !text(event.message) ||
+      (record !== null && (!progress || !hasFields(record, ['totalDays', ...counters]) ||
+        (record.totalDays !== null && !signedBytes(record.totalDays)) || !counters.every(key => signedBytes(record[key]))))) {
+    throw Error('invalid native export control input');
+  }
+  return planDirectV1ExportControl(frame.jobID, event, record ?? undefined);
 }

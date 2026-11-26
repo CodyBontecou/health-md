@@ -29,6 +29,12 @@ pub(super) enum Control {
     RawManifestMissingDigest,
     RawManifestCaptureCode,
     RawManifestUnexpectedDate,
+    ExportProgress,
+    ExportProgressChangedTotal,
+    ExportProgressBadMessage,
+    ExportRejected,
+    ExportCancelled,
+    ExportRejectionBadMessage,
 }
 
 impl Control {
@@ -59,7 +65,8 @@ impl Control {
             | Self::ExtractionPartial
             | Self::RawWide
             | Self::RawPartial
-            | Self::RawManifestDuplicate => true,
+            | Self::RawManifestDuplicate
+            | Self::ExportProgress => true,
             Self::MalformedOutcome => !file,
             _ => false,
         }
@@ -280,6 +287,92 @@ pub(super) async fn exercise_peer(
     control: Control,
 ) {
     let timeout = Duration::from_secs(40);
+    if matches!(
+        control,
+        Control::ExportProgress
+            | Control::ExportProgressChangedTotal
+            | Control::ExportProgressBadMessage
+    ) {
+        channel
+            .send(&DirectMessage::ExportProgress(Unlabeled::from(
+                ios::ExportProgress {
+                    job_id: session.job_id,
+                    processed_days: 1,
+                    total_days: if control == Control::ExportProgressChangedTotal {
+                        2
+                    } else {
+                        1
+                    },
+                    current_date: None,
+                    committed_partitions: 4,
+                    committed_bytes: 512,
+                    message: if control == Control::ExportProgressBadMessage {
+                        "bad\nprogress"
+                    } else {
+                        "synthetic progress"
+                    }
+                    .into(),
+                },
+            )))
+            .await
+            .unwrap();
+        if control != Control::ExportProgress {
+            assert!(matches!(
+                receive_message(channel, timeout).await,
+                Err(ClientError::Connection(_))
+            ));
+            return;
+        }
+        channel.send(&DirectMessage::Ping(Empty {})).await.unwrap();
+        assert_eq!(
+            receive_message(channel, timeout).await.unwrap(),
+            DirectMessage::Pong(Empty {})
+        );
+        let job = JobStore::new(layout.clone())
+            .unwrap()
+            .load(session.job_id.0)
+            .unwrap();
+        assert_eq!(job.state, JobState::Transferring);
+        assert_eq!((job.processed_days, job.total_days), (1, Some(1)));
+        assert_eq!((job.committed_partitions, job.committed_bytes), (0, 0));
+        assert_eq!(
+            job.message.as_deref(),
+            Some("iPhone direct export is progressing.")
+        );
+    }
+    if matches!(
+        control,
+        Control::ExportRejected | Control::ExportCancelled | Control::ExportRejectionBadMessage
+    ) {
+        channel
+            .send(&DirectMessage::ExportRejected(Unlabeled::from(
+                ios::ExportFailure {
+                    job_id: if control == Control::ExportCancelled {
+                        Some(session.job_id)
+                    } else {
+                        None
+                    },
+                    reason: if control == Control::ExportCancelled {
+                        ios::ExportFailureReason::Cancelled
+                    } else {
+                        ios::ExportFailureReason::InternalFailure
+                    },
+                    message: if control == Control::ExportRejectionBadMessage {
+                        "bad\trejection"
+                    } else {
+                        "synthetic diagnostic"
+                    }
+                    .into(),
+                },
+            )))
+            .await
+            .unwrap();
+        assert!(matches!(
+            receive_message(channel, timeout).await,
+            Err(ClientError::Connection(_))
+        ));
+        return;
+    }
     let document_date = if control == Control::CrossedIdentity {
         "2026-07-24"
     } else {
@@ -581,6 +674,30 @@ pub(super) fn assert_export(
     let expected = if control == Control::Unconfirmed {
         assert!(matches!(result, Err(ClientError::ExportPaused(job)) if job == id.0));
         JobState::AwaitingPeerAcknowledgement
+    } else if matches!(control, Control::ExportRejected | Control::ExportCancelled) {
+        assert!(matches!(result, Err(ClientError::InvalidTransfer(_))));
+        assert_eq!(
+            job.message.as_deref(),
+            Some("The iPhone rejected the direct export.")
+        );
+        let failure = job.failure.as_ref().unwrap();
+        assert_eq!(failure.message, "The iPhone rejected the direct export.");
+        if control == Control::ExportCancelled {
+            JobState::Cancelled
+        } else {
+            JobState::Failed
+        }
+    } else if matches!(
+        control,
+        Control::ExportProgressChangedTotal
+            | Control::ExportProgressBadMessage
+            | Control::ExportRejectionBadMessage
+    ) {
+        assert!(matches!(result, Err(ClientError::ExportPaused(job)) if job == id.0));
+        assert!(job.failure.is_none());
+        assert_eq!(job.processed_days, 0);
+        assert_eq!((job.committed_partitions, job.committed_bytes), (0, 0));
+        JobState::Paused
     } else if durable {
         assert!(result.is_ok(), "{file} {control:?}: {result:?}");
         JobState::Completed
@@ -747,3 +864,6 @@ mod file_commit_reconnect;
 
 #[path = "direct_v1_raw_admission_peer_tests.rs"]
 mod raw_admission;
+
+#[path = "direct_v1_export_control_peer_tests.rs"]
+mod export_control;

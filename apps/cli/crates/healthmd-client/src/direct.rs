@@ -66,6 +66,10 @@ pub(crate) fn retained_job_projection(mode: &str, record: &JobRecord) -> serde_j
 pub(crate) mod android_transfer;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_corpus_shadow;
+#[cfg(test)]
+mod v1_export_control_projection;
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+mod v1_export_control_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_file_admission_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
@@ -2414,12 +2418,10 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         return Err(ClientError::UnexpectedMessage);
                     }
                     DirectMessage::ExportProgress(Unlabeled { value }) => {
-                        if value.job_id != request.job_id || !valid_ios_progress(&value) {
-                            return Err(ClientError::UnexpectedMessage);
-                        }
-                        let mut record = jobs.load(request.job_id.0)?;
-                        apply_ios_progress(&mut record, &value)?;
-                        jobs.save(&record)?;
+                        let progress = record_ios_progress(jobs, request.job_id, &value);
+                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                        v1_export_control_shadow::compare(&progress).await;
+                        progress?;
                     }
                     DirectMessage::TransferOpen(Unlabeled { value }) => {
                         let disposition = receiver.disposition(value);
@@ -2472,25 +2474,10 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         return finalized.ok_or(ClientError::UnexpectedMessage);
                     }
                     DirectMessage::ExportRejected(Unlabeled { value }) => {
-                        if value.job_id.is_some_and(|job_id| job_id != request.job_id)
-                            || !is_safe_peer_message(&value.message)
-                        {
-                            return Err(ClientError::UnexpectedMessage);
-                        }
-                        let mut record = jobs.load(request.job_id.0)?;
-                        record.state = if value.reason == ExportFailureReason::Cancelled {
-                            JobState::Cancelled
-                        } else {
-                            JobState::Failed
-                        };
-                        record.updated_at = Utc::now();
-                        record.failure = Some(ExportFailure {
-                            job_id: value.job_id,
-                            reason: value.reason,
-                            message: "The iPhone rejected the direct export.".into(),
-                        });
-                        record.message = Some("The iPhone rejected the direct export.".into());
-                        jobs.save(&record)?;
+                        let rejection = record_ios_rejection(jobs, request.job_id, value);
+                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                        v1_export_control_shadow::compare(&rejection).await;
+                        rejection?;
                         return Err(ClientError::InvalidTransfer(
                             "the iPhone rejected the direct export".into(),
                         ));
@@ -2626,12 +2613,10 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         return Err(ClientError::UnexpectedMessage);
                     }
                     DirectMessage::ExportProgress(Unlabeled { value }) => {
-                        if value.job_id != request.job_id || !valid_ios_progress(&value) {
-                            return Err(ClientError::UnexpectedMessage);
-                        }
-                        let mut record = jobs.load(request.job_id.0)?;
-                        apply_ios_progress(&mut record, &value)?;
-                        jobs.save(&record)?;
+                        let progress = record_ios_progress(jobs, request.job_id, &value);
+                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                        v1_export_control_shadow::compare(&progress).await;
+                        progress?;
                     }
                     DirectMessage::TransferOpen(Unlabeled { value }) => {
                         let disposition = receiver.disposition(value);
@@ -2683,25 +2668,10 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         return finalized.ok_or(ClientError::UnexpectedMessage);
                     }
                     DirectMessage::ExportRejected(Unlabeled { value }) => {
-                        if value.job_id.is_some_and(|job_id| job_id != request.job_id)
-                            || !is_safe_peer_message(&value.message)
-                        {
-                            return Err(ClientError::UnexpectedMessage);
-                        }
-                        let mut record = jobs.load(request.job_id.0)?;
-                        record.state = if value.reason == ExportFailureReason::Cancelled {
-                            JobState::Cancelled
-                        } else {
-                            JobState::Failed
-                        };
-                        record.updated_at = Utc::now();
-                        record.failure = Some(ExportFailure {
-                            job_id: value.job_id,
-                            reason: value.reason,
-                            message: "The iPhone rejected the direct export.".into(),
-                        });
-                        record.message = Some("The iPhone rejected the direct export.".into());
-                        jobs.save(&record)?;
+                        let rejection = record_ios_rejection(jobs, request.job_id, value);
+                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                        v1_export_control_shadow::compare(&rejection).await;
+                        rejection?;
                         return Err(ClientError::InvalidTransfer(
                             "the iPhone rejected the direct export".into(),
                         ));
@@ -4452,6 +4422,75 @@ fn accepted_dates_match(request: &ExportRequest, accepted: &[String]) -> bool {
     current > end
 }
 
+fn check_ios_progress(
+    job_id: SwiftUuid,
+    value: &healthmd_protocol::models::ExportProgress,
+) -> Result<(), ClientError> {
+    if value.job_id != job_id || !valid_ios_progress(value) {
+        return Err(ClientError::UnexpectedMessage);
+    }
+    Ok(())
+}
+
+fn record_ios_progress(
+    jobs: &JobStore,
+    job_id: SwiftUuid,
+    value: &healthmd_protocol::models::ExportProgress,
+) -> Result<(), ClientError> {
+    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+    v1_export_control_shadow::begin(job_id, || v1_export_control_projection::progress(value));
+    check_ios_progress(job_id, value)?;
+    let mut record = jobs.load(job_id.0)?;
+    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+    v1_export_control_shadow::record(&record);
+    apply_ios_progress(&mut record, value)?;
+    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+    v1_export_control_shadow::transition(|| {
+        v1_export_control_projection::updated_progress(&record)
+    });
+    jobs.save(&record)
+}
+
+fn check_ios_rejection(job_id: SwiftUuid, failure: &ExportFailure) -> Result<(), ClientError> {
+    if failure.job_id.is_some_and(|reported| reported != job_id)
+        || !is_safe_peer_message(&failure.message)
+    {
+        return Err(ClientError::UnexpectedMessage);
+    }
+    Ok(())
+}
+
+fn record_ios_rejection(
+    jobs: &JobStore,
+    job_id: SwiftUuid,
+    failure: ExportFailure,
+) -> Result<(), ClientError> {
+    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+    v1_export_control_shadow::begin(job_id, || v1_export_control_projection::rejection(&failure));
+    check_ios_rejection(job_id, &failure)?;
+    let mut record = jobs.load(job_id.0)?;
+    apply_ios_rejection(&mut record, failure);
+    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+    v1_export_control_shadow::transition(|| v1_export_control_projection::rejected(&record));
+    jobs.save(&record)
+}
+
+fn apply_ios_rejection(record: &mut JobRecord, failure: ExportFailure) {
+    record.state = if failure.reason == ExportFailureReason::Cancelled {
+        JobState::Cancelled
+    } else {
+        JobState::Failed
+    };
+    record.updated_at = Utc::now();
+    let message = "The iPhone rejected the direct export.";
+    record.failure = Some(ExportFailure {
+        job_id: failure.job_id,
+        reason: failure.reason,
+        message: message.into(),
+    });
+    record.message = Some(message.into());
+}
+
 fn apply_ios_progress(
     record: &mut JobRecord,
     value: &healthmd_protocol::models::ExportProgress,
@@ -4629,6 +4668,8 @@ mod v1_session_binding_tests;
 
 #[cfg(test)]
 mod tests {
+    #[path = "direct_v1_export_control_oracle.rs"]
+    mod export_control_oracle;
     use super::*;
 
     #[test]
