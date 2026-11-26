@@ -73,6 +73,12 @@ mod partition_progress;
 #[path = "v2_partition_progress_tests.rs"]
 mod partition_progress_tests;
 
+#[path = "v2_finalization.rs"]
+mod finalization;
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+#[path = "v2_finalization_tests.rs"]
+mod finalization_tests;
+
 const LEGACY_JOURNAL_VERSION: u16 = 2;
 const JOURNAL_VERSION: u16 = 3;
 const MAXIMUM_NDJSON_LINE_BYTES: u64 = 64 * 1_024 * 1_024;
@@ -756,7 +762,7 @@ impl V2ArtifactReceiver {
             .journal
             .clone()
             .ok_or_else(|| invalid("v2 receiver is not prepared"))?;
-        validate_finalize(finalize, &journal)?;
+        finalization::admit(finalize, &journal)?;
         // A write-phase failure must not retry an older in-memory snapshot of dispositions.
         self.journal = None;
         let receipt = match journal.request.product.product_id() {
@@ -784,24 +790,7 @@ impl V2ArtifactReceiver {
             status: receipt.status.clone(),
         });
         self.jobs.save(&record)?;
-        Ok(TransferFinalAcknowledgement {
-            session_id: journal.session.session_id,
-            job_id: journal.request.job_id,
-            accepted: true,
-            total_partitions: finalize.total_partitions,
-            total_bytes: finalize.total_bytes,
-            final_partition_sha256: finalize.final_partition_sha256.clone(),
-            response_byte_count: Some(receipt.byte_count),
-            response_sha256: Some(receipt.sha256),
-            message: Some(
-                if journal.skipped_notes.is_empty() {
-                    "Android export validated and committed."
-                } else {
-                    "Android export processed with skipped notes."
-                }
-                .into(),
-            ),
-        })
+        Ok(finalization::acknowledgement(finalize, &journal, &receipt))
     }
 
     /// Mark completion only after Android confirms the final acknowledgement.
@@ -975,7 +964,7 @@ impl V2ArtifactReceiver {
         if manifest.kind != ArtifactKind::RawSnapshot || !matches_manifest(manifest) {
             return None;
         }
-        validate_finalize(finalize, journal).ok()?;
+        finalization::admit(finalize, journal).ok()?;
         let record = self.jobs.load(journal.request.job_id).ok()?;
         let response = self
             .layout
@@ -1663,63 +1652,6 @@ fn validate_open(open: &TransferOpen, journal: &ReceiverJournal) -> Result<(), C
             .is_none_or(|end| end > manifest.byte_count)
     {
         return Err(invalid("v2 partition artifact range is invalid"));
-    }
-    Ok(())
-}
-
-fn validate_finalize(
-    finalize: &TransferFinalize,
-    journal: &ReceiverJournal,
-) -> Result<(), ClientError> {
-    let fingerprint = v2::request_fingerprint(&journal.request)
-        .map_err(|_| invalid("v2 request fingerprint failed"))?;
-    let total_partitions = u64::try_from(journal.committed_partitions.len())
-        .map_err(|_| invalid("too many partitions"))?;
-    let total_bytes = journal
-        .committed_partitions
-        .iter()
-        .try_fold(0_u64, |total, partition| {
-            total.checked_add(partition.byte_count)
-        })
-        .ok_or_else(|| invalid("transfer byte count overflow"))?;
-    let manifest_bytes = journal
-        .manifests
-        .values()
-        .try_fold(0_u64, |total, manifest| {
-            total.checked_add(manifest.byte_count)
-        })
-        .ok_or_else(|| invalid("manifest byte count overflow"))?;
-    ensure_job_bytes(total_bytes)?;
-    ensure_job_bytes(manifest_bytes)?;
-    if finalize.session_id != journal.session.session_id
-        || finalize.job_id != journal.request.job_id
-        || finalize.request_fingerprint != fingerprint
-        || finalize.total_partitions != total_partitions
-        || finalize.total_bytes != total_bytes
-        || total_bytes != manifest_bytes
-        || finalize.final_partition_sha256.as_deref()
-            != journal
-                .committed_partitions
-                .last()
-                .map(|partition| partition.sha256.as_str())
-        || journal.manifests.is_empty()
-    {
-        return Err(invalid(
-            "v2 transfer finalization does not match durable state",
-        ));
-    }
-    for manifest in journal.manifests.values() {
-        let covered = journal
-            .committed_partitions
-            .iter()
-            .filter(|partition| partition.artifact_id == manifest.artifact_id)
-            .try_fold(0_u64, |total, partition| {
-                total.checked_add(partition.byte_count)
-            })
-            .ok_or_else(|| invalid("artifact coverage overflow"))?;
-        if covered != manifest.byte_count {
-            return Err(invalid("artifact transfer is incomplete"));
-        }
     }
     Ok(())
 }

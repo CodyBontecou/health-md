@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
+import { planDirectV2Finalization, projectDirectV2FinalAcknowledgement } from '../../protocol/direct-v2-finalization.js';
 import { planDirectV2PartitionAppend, planDirectV2PartitionCompletion, planDirectV2PartitionSpool } from '../../protocol/direct-v2-partition-progress.js';
 import { planDirectV2PartitionAdmission } from '../../protocol/direct-v2-partition-admission.js';
 import { assessDirectV2SessionBinding } from '../../protocol/direct-v2-session-binding.js';
@@ -678,4 +679,44 @@ export function replayDirectV2PartitionProgress(frame) {
     }
     throw Error('invalid native v2 partition progress facts');
   }) };
+}
+
+export async function replayDirectV2Finalization(frame) {
+  if (!hasFields(frame, ['version', 'role', 'checks']) || frame.version !== 1 ||
+      frame.role !== 'direct_v2_finalization_compare' ||
+      !Array.isArray(frame.checks) || frame.checks.length === 0 || frame.checks.length > 64) {
+    throw Error('invalid native v2 finalization frame');
+  }
+  const count = value => text(value) && exactScalars.parseU64(value) !== undefined;
+  const id = value => text(value) && value.length === 36 &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
+  const finalize = value => hasFields(value, ['job', 'session', 'fingerprint', 'partitions', 'bytes', 'terminalDigest']) &&
+    id(value.job) && id(value.session) && text(value.fingerprint) && count(value.partitions) && count(value.bytes) &&
+    (value.terminalDigest === null || text(value.terminalDigest));
+  const item = value => hasFields(value, ['artifact', 'bytes']) && id(value.artifact) && count(value.bytes);
+  const partition = value => hasFields(value, ['artifact', 'bytes', 'sha256']) &&
+    id(value.artifact) && count(value.bytes) && text(value.sha256);
+  const actions = [];
+  for (const input of frame.checks) {
+    if (hasFields(input, ['kind', 'finalize', 'journal']) && input.kind === 'admission' && finalize(input.finalize)) {
+      const journal = input.journal;
+      if (hasFields(journal, ['job', 'session', 'requestBody', 'partitions', 'manifests']) &&
+          id(journal.job) && id(journal.session) && text(journal.requestBody) &&
+          journal.requestBody.length > 0 && Buffer.byteLength(journal.requestBody) <= 128 * 1024 &&
+          Array.isArray(journal.partitions) && journal.partitions.length <= 16_384 && journal.partitions.every(partition) &&
+          Array.isArray(journal.manifests) && journal.manifests.length <= 4096 && journal.manifests.every(item)) {
+        actions.push(await planDirectV2Finalization(input.finalize, journal, async bytes => createHash('sha256').update(bytes).digest('hex')));
+        continue;
+      }
+    }
+    if (hasFields(input, ['kind', 'finalize', 'job', 'session', 'responseBytes', 'responseSha256', 'skipped']) &&
+        input.kind === 'acknowledgement' && finalize(input.finalize) &&
+        id(input.job) && id(input.session) && count(input.responseBytes) &&
+        digest(input.responseSha256) && typeof input.skipped === 'boolean') {
+      actions.push(projectDirectV2FinalAcknowledgement(input.finalize, input));
+      continue;
+    }
+    throw Error('invalid native v2 finalization facts');
+  }
+  return { actions };
 }

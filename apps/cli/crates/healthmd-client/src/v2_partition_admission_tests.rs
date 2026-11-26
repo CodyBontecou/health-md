@@ -201,7 +201,11 @@ fn matrix() -> Trace {
     })
 }
 
-fn chunk_and_commit(receiver: &mut V2ArtifactReceiver, open: &TransferOpen, bytes: &[u8]) {
+pub(super) fn chunk_and_commit(
+    receiver: &mut V2ArtifactReceiver,
+    open: &TransferOpen,
+    bytes: &[u8],
+) {
     let descriptor = &open.partition;
     let chunk = encode_binary_chunk(&TransferChunk {
         transfer_id: SwiftUuid(descriptor.transfer_id),
@@ -230,6 +234,7 @@ pub(super) fn receiver_fixture(generated: bool) -> (TempDir, V2ArtifactReceiver,
     };
     let jobs = V2JobStore::new(layout.clone()).unwrap();
     manifest.byte_count = 6;
+    manifest.sha256 = sha256_hex(b"abcdef");
     manifest.scoped_note_policy = None;
     let destination = if generated {
         let directory = temp.path().join("vault");

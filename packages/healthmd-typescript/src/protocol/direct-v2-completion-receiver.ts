@@ -1,5 +1,6 @@
 import { losslessJson } from '../encoding/json.js';
 import { fields, label, type Fields } from './direct-v2-json-shape.js';
+import { matchesDirectV2FinalAcknowledgement } from './direct-v2-finalization.js';
 import { canonicalizeDirectV2TransferAcknowledgement } from './direct-v2-transfer-acknowledgement.js';
 import { canonicalizeDirectV2SourceTransferControl } from './direct-v2-transfer-source.js';
 
@@ -26,6 +27,16 @@ function unavailable(): never {
 function numberToken(payload: Fields, key: string): string | undefined {
   const value = payload.get(key);
   return value?.kind === 'number' ? value.lexeme : undefined;
+}
+
+function finalIdentity(payload: Fields) {
+  return {
+    job: label(payload, 'job_id') ?? unavailable(),
+    session: label(payload, 'session_id') ?? unavailable(),
+    partitions: numberToken(payload, 'total_partitions') ?? unavailable(),
+    bytes: numberToken(payload, 'total_bytes') ?? unavailable(),
+    terminalDigest: label(payload, 'final_partition_sha256') ?? null,
+  };
 }
 
 /** Binds an authenticated source session. A reopened receiver must replay finalization before confirming. */
@@ -84,10 +95,7 @@ export async function createDirectV2CompletionReceiver(admittedSession: Uint8Arr
         const acknowledgement = await control(await ports.finalize(request.bytes), 'transfer_final_acknowledgement', false);
         const accepted = acknowledgement.payload.get('accepted');
         if (accepted?.kind !== 'boolean' || !accepted.value ||
-            label(acknowledgement.payload, 'job_id') !== jobId || label(acknowledgement.payload, 'session_id') !== sessionId ||
-            numberToken(acknowledgement.payload, 'total_partitions') !== numberToken(request.payload, 'total_partitions') ||
-            numberToken(acknowledgement.payload, 'total_bytes') !== numberToken(request.payload, 'total_bytes') ||
-            label(acknowledgement.payload, 'final_partition_sha256') !== label(request.payload, 'final_partition_sha256')) {
+            !matchesDirectV2FinalAcknowledgement(finalIdentity(request.payload), finalIdentity(acknowledgement.payload))) {
           return unavailable();
         }
         phase = 'awaiting_confirmation';
