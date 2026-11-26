@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
+import { planDirectV1JobAdmission } from '../../operations/direct-v1-job-admission.js';
 import { planDirectV1TerminalControl } from '../../protocol/direct-v1-terminal-control.js';
 import { planDirectV1ExportControl } from '../../protocol/direct-v1-export-control.js';
 import { planDirectV1Finalization, projectDirectV1FinalAcknowledgement } from '../../protocol/direct-v1-finalization.js';
@@ -463,4 +464,16 @@ export function replayDirectV1TerminalControl(frame) {
     ['finalize', 'completion_confirmed', 'cancel_acknowledged'].includes(message.kind) && uuid(message.jobID);
   if (!plain && !bound) throw Error('invalid native terminal control message');
   return { action: planDirectV1TerminalControl(frame.input) };
+}
+
+export function replayDirectV1JobAdmission(frame) {
+  if (!hasFields(frame, ['version', 'role', 'input']) || frame.version !== 1 ||
+      frame.role !== 'direct_v1_job_admission_compare' ||
+      !hasFields(frame.input, ['operation', 'state', 'cancellationRequested', 'pinnedDevice', 'requestedDevice']) ||
+      !['resume', 'cancel'].includes(frame.input.operation) ||
+      typeof frame.input.cancellationRequested !== 'boolean' ||
+      ![frame.input.pinnedDevice, frame.input.requestedDevice].every(value => value === null || uuid(value))) {
+    throw Error('invalid native v1 job admission frame');
+  }
+  return planDirectV1JobAdmission(frame.input);
 }

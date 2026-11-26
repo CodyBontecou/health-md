@@ -76,6 +76,7 @@ pub(crate) mod v1_file_admission_shadow;
 pub(crate) mod v1_file_receipt_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_finalization_shadow;
+mod v1_job_admission;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_partition_progress_shadow;
 #[cfg(test)]
@@ -86,6 +87,9 @@ pub(crate) mod v1_partition_shadow;
 pub(crate) mod v1_raw_admission_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_raw_response_shadow;
+use v1_job_admission::{JobAdmission, Operation as JobOperation};
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+mod v1_job_admission_shadow;
 mod v1_terminal_control;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 mod v1_terminal_control_shadow;
@@ -1902,29 +1906,23 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         port: u16,
         timeout: Duration,
     ) -> Result<RawExportResult, ClientError> {
+        let (request, selected) = self.admit_v1_resume(job_id, device_id).await?;
+        self.export_raw_for(request, selected, port, timeout, false)
+            .await
+    }
+
+    async fn admit_v1_resume(
+        &self,
+        job_id: Uuid,
+        device_id: Option<Uuid>,
+    ) -> Result<(ExportRequest, Option<Uuid>), ClientError> {
         let jobs = JobStore::new(self.layout.clone())?;
         let record = jobs.load(job_id)?;
-        if matches!(
-            record.state,
-            JobState::Cancelled | JobState::CancellationPending | JobState::Failed
-        ) || jobs.cancellation_requested(job_id)
-        {
-            return Err(ClientError::JobNotResumable(
-                job_id,
-                format!("{:?}", record.state).to_lowercase(),
-            ));
-        }
-        let pinned = record
-            .peer_binding
-            .as_ref()
-            .map(|binding| binding.source_installation_id.0);
-        if let Some(requested) = device_id {
-            if Some(requested) != pinned {
-                return Err(ClientError::DeviceNotPaired(requested));
-            }
-        }
-        self.export_raw_for(record.request, pinned.or(device_id), port, timeout, false)
-            .await
+        let input = v1_job_admission(JobOperation::Resume, &record, device_id, &jobs);
+        let admission = input.plan();
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        v1_job_admission_shadow::compare(input, admission).await;
+        Ok((record.request, input.apply(job_id, admission)?))
     }
 
     /// Read a durable iOS v1 direct job without contacting the source.
@@ -2154,7 +2152,13 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         job_id: Uuid,
         device_id: Option<Uuid>,
     ) -> Result<(), ClientError> {
-        self.prepare_job_cancellation(job_id, device_id).map(|_| ())
+        let jobs = JobStore::new(self.layout.clone())?;
+        let mut record = jobs.load(job_id)?;
+        let input = v1_job_admission(JobOperation::Cancel, &record, device_id, &jobs);
+        if input.apply(job_id, input.plan())?.is_some() {
+            Self::record_job_cancellation(&jobs, &mut record)?;
+        }
+        Ok(())
     }
 
     /// Deliver a durable cancellation request to the job's pinned iPhone.
@@ -2169,9 +2173,16 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         port: u16,
         timeout: Duration,
     ) -> Result<(), ClientError> {
-        let Some((jobs, selected)) = self.prepare_job_cancellation(job_id, device_id)? else {
+        let jobs = JobStore::new(self.layout.clone())?;
+        let mut record = jobs.load(job_id)?;
+        let input = v1_job_admission(JobOperation::Cancel, &record, device_id, &jobs);
+        let admission = input.plan();
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        v1_job_admission_shadow::compare(input, admission).await;
+        let Some(selected) = input.apply(job_id, admission)? else {
             return Ok(());
         };
+        Self::record_job_cancellation(&jobs, &mut record)?;
         let result = async {
             let listener = bind_listener(port).await?;
             let mut connection = self
@@ -2236,38 +2247,12 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         Ok(Some((jobs, selected)))
     }
 
-    fn prepare_job_cancellation(
-        &self,
-        job_id: Uuid,
-        device_id: Option<Uuid>,
-    ) -> Result<Option<(JobStore, Uuid)>, ClientError> {
-        let jobs = JobStore::new(self.layout.clone())?;
-        let mut record = jobs.load(job_id)?;
-        if record.state == JobState::Cancelled {
-            return Ok(None);
-        }
-        if record.state.is_terminal() {
-            return Err(ClientError::JobNotResumable(
-                job_id,
-                format!("{:?}", record.state).to_lowercase(),
-            ));
-        }
-        let selected = record
-            .peer_binding
-            .as_ref()
-            .map(|binding| binding.source_installation_id.0)
-            .ok_or_else(|| ClientError::JobNotResumable(job_id, "unbound".into()))?;
-        if let Some(requested) = device_id {
-            if requested != selected {
-                return Err(ClientError::DeviceNotPaired(requested));
-            }
-        }
-        jobs.request_cancellation(job_id)?;
+    fn record_job_cancellation(jobs: &JobStore, record: &mut JobRecord) -> Result<(), ClientError> {
+        jobs.request_cancellation(record.request.job_id.0)?;
         record.state = JobState::CancellationPending;
         record.updated_at = Utc::now();
         record.message = Some("Cancellation is pending delivery to the paired iPhone.".into());
-        jobs.save(&record)?;
-        Ok(Some((jobs, selected)))
+        jobs.save(record)
     }
 
     /// Resume a durable generated-file job without changing its request or destination.
@@ -2282,28 +2267,8 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         port: u16,
         timeout: Duration,
     ) -> Result<FileExportResult, ClientError> {
-        let jobs = JobStore::new(self.layout.clone())?;
-        let record = jobs.load(job_id)?;
-        if matches!(
-            record.state,
-            JobState::Cancelled | JobState::CancellationPending | JobState::Failed
-        ) || jobs.cancellation_requested(job_id)
-        {
-            return Err(ClientError::JobNotResumable(
-                job_id,
-                format!("{:?}", record.state).to_lowercase(),
-            ));
-        }
-        let pinned = record
-            .peer_binding
-            .as_ref()
-            .map(|binding| binding.source_installation_id.0);
-        if let Some(requested) = device_id {
-            if Some(requested) != pinned {
-                return Err(ClientError::DeviceNotPaired(requested));
-            }
-        }
-        self.export_files_for(record.request, pinned.or(device_id), port, timeout, false)
+        let (request, selected) = self.admit_v1_resume(job_id, device_id).await?;
+        self.export_files_for(request, selected, port, timeout, false)
             .await
     }
 
@@ -4351,6 +4316,25 @@ fn validate_v1_job_time(created_at: chrono::DateTime<Utc>) -> Result<(), ClientE
         return Err(ClientError::JobExpired);
     }
     Ok(())
+}
+
+fn v1_job_admission(
+    operation: JobOperation,
+    record: &JobRecord,
+    requested_device: Option<Uuid>,
+    jobs: &JobStore,
+) -> JobAdmission {
+    JobAdmission {
+        operation,
+        state: record.state,
+        cancellation_requested: operation == JobOperation::Resume
+            && jobs.cancellation_requested(record.request.job_id.0),
+        pinned_device: record
+            .peer_binding
+            .as_ref()
+            .map(|binding| binding.source_installation_id),
+        requested_device: requested_device.map(SwiftUuid),
+    }
 }
 
 fn ensure_job_execution_window(record: &JobRecord, timeout: Duration) -> Result<(), ClientError> {
