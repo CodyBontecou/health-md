@@ -579,15 +579,18 @@ class ComposerDraftEditorTest {
                 val zone = syntheticMiddayZone(now)
                 val today = now.atZone(zone).toLocalDate()
                 val dates = listOf(today.minusDays(5), today.minusDays(4), today.minusDays(1))
-                val target = ExportTarget.API_ENDPOINT
+                val target = ExportTarget.DEVICE_FOLDER
+                val preferences = services.settingsRepository()
+                val previousProvider = preferences.getSelectedHealthProviderId()
                 val settings = ExportSettings(exportMode = ExportMode.RAW_SNAPSHOT, exportTarget = target, scheduledExportTarget = target)
                 val snapshot = AndroidExportSettingsSnapshotCodec.encodeCanonical(
                     AndroidExportSettingsSnapshot.capture(settings, pin = null, zone = zone),
                 )
-                // The synthetic profile has no endpoint and cannot publish either range.
+                // An unregistered synthetic provider cannot read or publish either range.
                 val profile = profiles.add("Synthetic raw range worker ${UUID.randomUUID()}", snapshot, target)
                 suspend fun historyRows() = history.getAllEntries().first().filter { it.profileName == profile.name }
                 try {
+                    preferences.setSelectedHealthProviderId("synthetic-unregistered-provider")
                     val pending = ScheduledProfilePendingExport(
                         id = UUID.randomUUID().toString(), ownerEpochDays = dates.map(LocalDate::toEpochDay),
                         fireAtMillis = now.minusSeconds(3600).toEpochMilli(), settingsSnapshotJson = snapshot,
@@ -624,12 +627,14 @@ class ComposerDraftEditorTest {
                     awaitMatchAfter(priorAggregates, aggregatePhase)
                     awaitMatchAfter(priorSelections, selectionPhase, allowRepeated = true)
                     val failed = historyRows().single()
+                    assertEquals(ExportFailureReason.RAW_UNSUPPORTED_PROVIDER, failed.failureReason)
                     assertEquals(listOf(dates.first(), dates.last()), failed.failedDateDetails.map { it.date })
                     assertEquals(0, failed.successCount)
                     assertEquals(dates, store.entry(profile.id)?.pendingExports?.single()?.ownerDates)
                 } finally {
                     withTimeout(10_000) {
                         scheduler.removeEntry(profile.id)
+                        preferences.setSelectedHealthProviderId(previousProvider)
                         historyRows().forEach { history.deleteEntry(it.id) }
                         profiles.delete(profile.id)
                     }
