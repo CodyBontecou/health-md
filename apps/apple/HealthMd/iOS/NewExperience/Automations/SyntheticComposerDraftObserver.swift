@@ -18,6 +18,8 @@ enum SyntheticComposerDraftObserver {
         case scheduledDue = "scheduled-due"
         case scheduledCadence = "scheduled-cadence"
         case exportWindow = "export-window"
+        case pendingNormalization = "pending-normalization"
+        case pendingSettlement = "pending-settlement"
     }
     private static var comparing: Set<Phase> = []
     private static var scheduledComparisons: [Phase: SyntheticRefreshComparisonQueue<ComposerDraftComparison>] = [
@@ -26,6 +28,8 @@ enum SyntheticComposerDraftObserver {
         .scheduledDue: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
         .scheduledCadence: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
         .exportWindow: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
+        .pendingNormalization: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
+        .pendingSettlement: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
     ]
 
     static func observe(
@@ -161,6 +165,33 @@ enum SyntheticComposerDraftObserver {
               let frame = ScheduleDateMath.catchUpWindowComparison(
                   oldest: oldest, newest: newest, covered: covered, nextAfterCovered: nextAfterCovered,
                   calendar: calendar, observed: observed
+              ) else { return }
+        enqueueScheduled(request: frame.request, expected: frame.expected, phase: phase)
+    }
+
+    static func observePendingNormalization(
+        _ request: PendingExportRequest,
+        rawDates: [Date],
+        calendar: Calendar
+    ) {
+        let phase = Phase.pendingNormalization
+        guard enabled, scheduledComparisons[phase]?.hasCapacity == true,
+              let frame = request.dateNormalizationComparison(rawDates: rawDates, calendar: calendar) else { return }
+        enqueueScheduled(request: frame.request, expected: frame.expected, phase: phase)
+    }
+
+    static func observePendingSettlement(
+        _ request: PendingExportRequest,
+        result: ExportOrchestrator.ExportResult,
+        calendar: Calendar,
+        retained: PendingExportRequest?
+    ) {
+        let phase = Phase.pendingSettlement
+        guard enabled, scheduledComparisons[phase]?.hasCapacity == true,
+              let frame = request.settlementComparison(
+                  completedDates: result.completedDates, terminalRangeFailure: result.hadTerminalRangeFailure,
+                  cancelled: result.wasCancelled, completedCount: result.completedDateCount, total: result.totalCount,
+                  calendar: calendar, retained: retained
               ) else { return }
         enqueueScheduled(request: frame.request, expected: frame.expected, phase: phase)
     }

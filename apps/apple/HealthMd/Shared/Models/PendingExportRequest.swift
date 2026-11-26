@@ -189,6 +189,56 @@ struct PendingExportRequest: Codable, Equatable, Identifiable {
         return try AppleSleepCaptureContext.recovered(sleepCaptureContext)
     }
 
+    #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER
+    func dateNormalizationComparison(
+        rawDates: [Date],
+        rawOriginalDates: [Date]? = nil,
+        calendar: Calendar
+    ) -> (request: [Any], expected: [[Double]])? {
+        let originalDates = rawOriginalDates ?? rawDates
+        guard rawDates.count <= 32, originalDates.count <= 32 else { return nil }
+        var originalCalendar = Calendar(identifier: .gregorian)
+        originalCalendar.timeZone = originalCalendarTimeZoneIdentifier.flatMap(TimeZone.init(identifier:))
+            ?? calendar.timeZone
+        let residual = rawDates.map { Self.comparisonMilliseconds(calendar.startOfDay(for: $0)) }
+        let original = originalDates.map { Self.comparisonMilliseconds(originalCalendar.startOfDay(for: $0)) }
+        return (["apple-pending-dates", "normalize", residual, original],
+                [dates.map(Self.comparisonMilliseconds), originalRequestedDates.map(Self.comparisonMilliseconds)])
+    }
+
+    func settlementComparison(
+        completedDates: [Date]?,
+        terminalRangeFailure: Bool,
+        cancelled: Bool,
+        completedCount: Int,
+        total: Int,
+        calendar: Calendar,
+        retained: PendingExportRequest?
+    ) -> (request: [Any], expected: [Any])? {
+        guard dates.count <= 32, originalRequestedDates.count <= 32,
+              (completedDates?.count ?? 0) <= 32 else { return nil }
+        let ownerDays = dates.map {
+            [Self.comparisonMilliseconds($0), Self.comparisonMilliseconds(calendar.startOfDay(for: $0))]
+        }
+        let resolvedCompleted: Any = completedDates.map { dates in
+            dates.map { Self.comparisonMilliseconds(calendar.startOfDay(for: $0)) }
+        } as Any? ?? NSNull()
+        let original = originalRequestedDates.map(Self.comparisonMilliseconds)
+        let request: [Any] = ["apple-pending-dates", "settle", ownerDays, original, resolvedCompleted,
+                              terminalRangeFailure, cancelled, completedCount, total]
+        let expected: [Any] = [
+            retained == nil ? "clear" : "retain",
+            retained?.dates.map(Self.comparisonMilliseconds) ?? [],
+            retained?.originalRequestedDates.map(Self.comparisonMilliseconds) ?? original,
+        ]
+        return (request, expected)
+    }
+
+    private static func comparisonMilliseconds(_ date: Date) -> Double {
+        date.timeIntervalSince1970 * 1000
+    }
+    #endif
+
     private static func normalizedDates(_ dates: [Date], calendar: Calendar = .current) -> [Date] {
         let startOfDays = dates.map { calendar.startOfDay(for: $0) }
         return Array(Set(startOfDays)).sorted()

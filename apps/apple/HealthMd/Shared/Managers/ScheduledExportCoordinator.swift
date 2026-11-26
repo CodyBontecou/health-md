@@ -87,6 +87,9 @@ final class ScheduledExportCoordinator {
         let requestCalendar = frozenCalendar(for: request.originalCalendarTimeZoneIdentifier)
         if let remainingDates = result.remainingDates(from: request.dates, calendar: requestCalendar) {
             guard !remainingDates.isEmpty else {
+                #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+                SyntheticComposerDraftObserver.observePendingSettlement(request, result: result, calendar: requestCalendar, retained: nil)
+                #endif
                 try pendingExportStore.clearCompletedRequests(ids: [request.id])
                 exportNotificationScheduler.cancelPendingExportNotification(id: request.id)
                 return .clearedAfterSuccess
@@ -96,6 +99,9 @@ final class ScheduledExportCoordinator {
                 attemptedAt: now()
             )
         } else if result.didCompleteAllRequestedDates {
+            #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+            SyntheticComposerDraftObserver.observePendingSettlement(request, result: result, calendar: requestCalendar, retained: nil)
+            #endif
             try pendingExportStore.clearCompletedRequests(ids: [request.id])
             exportNotificationScheduler.cancelPendingExportNotification(id: request.id)
             return .clearedAfterSuccess
@@ -106,6 +112,9 @@ final class ScheduledExportCoordinator {
             retryRequest = request.markingAttempted(at: now())
         }
 
+        #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        SyntheticComposerDraftObserver.observePendingSettlement(request, result: result, calendar: requestCalendar, retained: retryRequest)
+        #endif
         try pendingExportStore.upsert(retryRequest)
 
         if result.primaryFailureReason == .deviceLocked {
@@ -230,7 +239,7 @@ final class ScheduledExportCoordinator {
             kind: kind, schedule: schedule, fireDate: fireDate, calendar: requestCalendar, observed: dates
         )
         #endif
-        return PendingExportRequest(
+        let request = PendingExportRequest(
             id: requestID,
             dates: dates,
             source: .scheduled,
@@ -250,6 +259,10 @@ final class ScheduledExportCoordinator {
             receiverCoverage: coverage,
             calendar: requestCalendar
         )
+        #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        SyntheticComposerDraftObserver.observePendingNormalization(request, rawDates: dates, calendar: requestCalendar)
+        #endif
+        return request
     }
 
     private func frozenCalendar(for timeZoneIdentifier: String?) -> Calendar {

@@ -3011,6 +3011,9 @@ class SchedulingManager: ObservableObject {
             apiDestinationIdentity: target == .apiEndpoint ? apiIdentity(for: nil) : nil,
             calendar: calendar
         )
+        #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        SyntheticComposerDraftObserver.observePendingNormalization(pendingRequest, rawDates: missedDates, calendar: calendar)
+        #endif
         do {
             try pendingExportStore.upsert(pendingRequest)
         } catch {

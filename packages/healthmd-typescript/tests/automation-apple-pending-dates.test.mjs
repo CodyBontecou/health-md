@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { runInNewContext } from 'node:vm';
+
+function text(path) {
+  return readFileSync(new URL(path, import.meta.url), 'utf8');
+}
+
+const fixture = text('./fixtures/automation-apple-pending-dates-native-v1.json');
+assert.equal(createHash('sha256').update(fixture).digest('hex'), 'd134f3a01b8e4dd79ca208e60deaa883beb74761e9455c0e6f80f6e1e7287386');
+const { cases } = JSON.parse(fixture);
+assert.equal(cases.length, 70);
+let callable;
+let completed;
+runInNewContext(text('../../../apps/apple/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-automation-composer-draft.ios.js'), {
+  RN$registerCallableModule(name, create) {
+    assert.equal(name, 'ComposerDraftCallable');
+    callable = create();
+  },
+  __healthmdComposerDraftComplete(token, result) {
+    assert.equal(token, 'synthetic');
+    completed = result;
+  },
+});
+
+function compare(request) {
+  completed = undefined;
+  callable.execute('synthetic', JSON.stringify(request));
+  assert.notEqual(completed, undefined);
+  return completed === null ? null : JSON.parse(completed);
+}
+
+test('the packaged callable matches native pending dates and settlement decisions', () => {
+  for (const [name, zone, request, expected] of cases) {
+    assert.deepEqual(compare(request), expected, `${name} in ${zone}`);
+  }
+});
+
+test('pending dates preserve the original sequence on retry and refuse unrelated frame shapes', () => {
+  const tag = 'apple-pending-dates';
+  const requested = [[130, 100], [230, 200], [130, 100]];
+  const original = [123, 80, 80];
+  const request = [tag, 'settle', requested, original, [100], false, false, 1, 2];
+  assert.deepEqual(compare([tag, 'normalize', [200, 50, 200], [900, 40, 40]]), [[50, 200], [40, 900]]);
+  assert.deepEqual(compare(request), ['retain', [200], original]);
+  assert.deepEqual(compare([tag, 'settle', requested, original, null, false, false, -1, 2]),
+    ['retain', [130, 230, 130], original]);
+  assert.deepEqual(compare([tag, 'settle', requested, original, [100, 200], true, false, 2, 2]),
+    ['retain', [130, 230, 130], original]);
+  assert.deepEqual(compare([tag, 'settle', requested, original, [100, 200], false, true, 2, 2]),
+    ['clear', [], original]);
+
+  for (const [index, value] of [
+    [2, [[130]]], [2, [[130, '100']]], [2, Array(33).fill([130, 100])],
+    [3, [null]], [4, ['100']], [5, 0], [6, 1], [7, 1.1], [8, -1], [8, Number.MAX_SAFE_INTEGER + 1],
+  ]) {
+    const bad = [...request];
+    bad[index] = value;
+    assert.equal(compare(bad), null);
+  }
+  assert.equal(compare([...request, null]), null);
+  assert.equal(compare([tag, 'normalize', Array(33).fill(100), []]), null);
+  assert.deepEqual(compare(request), ['retain', [200], original]);
+});

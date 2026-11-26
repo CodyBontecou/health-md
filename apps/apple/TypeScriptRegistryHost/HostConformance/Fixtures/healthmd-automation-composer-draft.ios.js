@@ -52,6 +52,57 @@ function evaluateAutomationRefresh(schedule, nowMillis, calendar) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-apple-pending.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+case "./automation-refresh-occurrence.js": return modules["operations/internal/automation-refresh-occurrence.js"];
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.compareAppleAutomationPending = compareAppleAutomationPending;
+const automation_refresh_occurrence_js_1 = require("./automation-refresh-occurrence.js");
+function isDays(value) {
+    return Array.isArray(value) && value.length <= 32 && value.every(automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp);
+}
+function isOwnerDay(value) {
+    return Array.isArray(value) && value.length === 2 && value.every(automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp);
+}
+function isCount(value) {
+    return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+function normalize(days) {
+    return [...new Set(days)].sort((left, right) => left - right);
+}
+/** Compare journal dates and retry decisions using Foundation-resolved civil days. */
+function compareAppleAutomationPending(request) {
+    if (request[1] === 'normalize' && request.length === 4) {
+        const [, , residual, original] = request;
+        if (!isDays(residual) || !isDays(original))
+            return undefined;
+        return JSON.stringify([normalize(residual), normalize(original)]);
+    }
+    if (request[1] !== 'settle' || request.length !== 9)
+        return undefined;
+    const [, , requested, original, completed, terminal, cancelled, completedCount, total] = request;
+    if (!Array.isArray(requested) || requested.length > 32 || !requested.every(isOwnerDay) || !isDays(original) ||
+        (completed !== null && !isDays(completed)) || typeof terminal !== 'boolean' ||
+        typeof cancelled !== 'boolean' || !Number.isSafeInteger(completedCount) || !isCount(total))
+        return undefined;
+    if (!terminal && completed !== null) {
+        const complete = new Set(completed);
+        const unresolved = requested.map(([, day]) => day).filter(day => !complete.has(day));
+        return JSON.stringify([unresolved.length === 0 ? 'clear' : 'retain', unresolved, original]);
+    }
+    if (!terminal && !cancelled && total > 0 && completedCount === total) {
+        return JSON.stringify(['clear', [], original]);
+    }
+    // Older aggregate-only receipts cannot identify completed owner days.
+    return JSON.stringify(['retain', requested.map(([saved]) => saved), original]);
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-apple-window.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -793,6 +844,7 @@ return Object.freeze(exports);
 modules["operations/internal/automation-composer-draft-host.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
+case "./automation-apple-pending.js": return modules["operations/internal/automation-apple-pending.js"];
 case "./automation-apple-window.js": return modules["operations/internal/automation-apple-window.js"];
 case "./automation-apple-cadence.js": return modules["operations/internal/automation-apple-cadence.js"];
 case "./automation-android-cadence.js": return modules["operations/internal/automation-android-cadence.js"];
@@ -809,6 +861,7 @@ default: throw new Error("host_unavailable");
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.compareAutomationComposerDraft = compareAutomationComposerDraft;
+const automation_apple_pending_js_1 = require("./automation-apple-pending.js");
 const automation_apple_window_js_1 = require("./automation-apple-window.js");
 const automation_apple_cadence_js_1 = require("./automation-apple-cadence.js");
 const automation_android_cadence_js_1 = require("./automation-android-cadence.js");
@@ -999,6 +1052,8 @@ function compareAutomationComposerDraft(request) {
         return compareRange(decoded);
     if (decoded[0] === 'timing')
         return compareTiming(decoded);
+    if (decoded[0] === 'apple-pending-dates')
+        return (0, automation_apple_pending_js_1.compareAppleAutomationPending)(decoded) ?? reject();
     if (decoded[0] === 'apple-export-window')
         return (0, automation_apple_window_js_1.compareAppleAutomationWindow)(decoded) ?? reject();
     if (decoded[0] === 'apple-scheduled-cadence')

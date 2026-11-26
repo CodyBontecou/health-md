@@ -1,3 +1,4 @@
+import { compareAppleAutomationPending } from './automation-apple-pending.js';
 import { compareAppleAutomationWindow } from './automation-apple-window.js';
 import { compareAppleAutomationCadence } from './automation-apple-cadence.js';
 import { compareAndroidAutomationCadence } from './automation-android-cadence.js';
@@ -169,6 +170,7 @@ export function compareAutomationComposerDraft(request: unknown): string {
   if (decoded[0] === 'output') return compareOutput(decoded);
   if (decoded[0] === 'range' || decoded[0] === 'summary-range') return compareRange(decoded);
   if (decoded[0] === 'timing') return compareTiming(decoded);
+  if (decoded[0] === 'apple-pending-dates') return compareAppleAutomationPending(decoded) ?? reject();
   if (decoded[0] === 'apple-export-window') return compareAppleAutomationWindow(decoded) ?? reject();
   if (decoded[0] === 'apple-scheduled-cadence') return compareAppleAutomationCadence(decoded) ?? reject();
   if (decoded[0] === 'apple-scheduled-due') return compareAppleAutomationDue(decoded) ?? reject();
