@@ -50,6 +50,33 @@ class DirectScopedNightPatchShadowCutTest {
         try { block(p.produce(root, listOf(source.data().date), s, requireNotNull(s.executionSleepCaptureContext), scopedNoteVersion = scoped)) }
         finally { check(root.deleteRecursively()) }
     }
+
+    @Test fun analyticalV5ScopedDirectPatchMatchesPinnedFixture() = runTest {
+        val original = settings(sections = true, create = true)
+        val analytical = original.copy(
+            exportFormats = emptySet(),
+            formatCustomization = original.formatCustomization.copy(
+                compatibilitySchemaProfile = CompatibilitySchemaProfile.ANDROID_ANALYTICAL_V5,
+            ),
+            executionSleepCaptureContext = requireNotNull(original.executionSleepCaptureContext)
+                .copy(exportProfileID = "android-analytical-v5"),
+        )
+        val counts = Counts()
+        staged(producer(counts, observer = null), analytical) { files ->
+            val note = files.single()
+            assertEquals("Daily/2026-03-15.md", note.relativePath)
+            assertEquals(ArtifactFormat.MARKDOWN, note.format)
+            assertEquals(FileWriteMode.MERGE_MARKDOWN_PRESERVING_PREAMBLE, note.writeMode)
+            assertEquals(ScopedDailyNotePolicy(1, "android-analytical-v5", "2026-03-15", "UTC", true, true), note.scopedNotePolicy)
+            val fixture = Files.readAllBytes(TypeScriptDailyShadowTestSupport.root().resolve(
+                "apps/cli/crates/healthmd-client/tests/fixtures/android-analytical-v5-scoped-note.md",
+            ))
+            assertEquals(666, fixture.size)
+            assertEquals("ad1c9ff5dcec9b4840a2ecb4ad7c7bfcc32c13c3a20aa1b492f6f677fc4ae78a", sha256Hex(fixture))
+            assertArrayEquals(fixture, note.file.readBytes())
+        }
+        assertEquals(1, counts.capture)
+    }
     private fun fixtures(): List<JsonObject> {
         val bytes = Files.readAllBytes(TypeScriptDailyShadowTestSupport.root().resolve(
             "packages/healthmd-typescript/tests/fixtures/scoped-night-note-native-inputs-v1.json"))

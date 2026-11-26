@@ -13,6 +13,7 @@ import com.healthmd.data.export.MarkdownExporter
 import com.healthmd.data.export.ObsidianBasesExporter
 import com.healthmd.direct.protocol.ScopedDailyNotePolicy
 import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.CompatibilitySchemaProfile
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
@@ -60,15 +61,25 @@ class DirectGeneratedSenderInstalledTest {
 
     @Test
     fun prepareScopedNoteUntilReceiverRefusesStage() = runBlocking {
-        exercise(resume = false, completes = false, scoped = true)
+        exercise(resume = false, completes = false, scoped = ScopedCase.FROZEN)
     }
 
     @Test
     fun reopenScopedNoteAndConfirmWithoutRecapture() = runBlocking {
-        exercise(resume = true, completes = true, scoped = true)
+        exercise(resume = true, completes = true, scoped = ScopedCase.FROZEN)
     }
 
-    private suspend fun exercise(resume: Boolean, completes: Boolean, scoped: Boolean = false) {
+    @Test
+    fun prepareAnalyticalScopedNoteUntilReceiverRefusesStage() = runBlocking {
+        exercise(resume = false, completes = false, scoped = ScopedCase.ANALYTICAL)
+    }
+
+    @Test
+    fun reopenAnalyticalScopedNoteAndConfirmWithoutRecapture() = runBlocking {
+        exercise(resume = true, completes = true, scoped = ScopedCase.ANALYTICAL)
+    }
+
+    private suspend fun exercise(resume: Boolean, completes: Boolean, scoped: ScopedCase? = null) {
         val args = InstrumentationRegistry.getArguments()
         assumeTrue("Requires the opted-in synthetic listener", args.getString("healthmdGeneratedSender") == "true")
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -95,8 +106,9 @@ class DirectGeneratedSenderInstalledTest {
             "7900943629748b2566700ae694aaac0a8662fcb5855016b96a5a530da0d4dda6")
         val savedSettings = decodeFixture<ExportSettings>(args, "healthmdGeneratedSettings",
             "e0e93a0c9601b908790d5d756aeb628e02b9a1a284d32314a11a13b0053eda01").copy(writeMode = WriteMode.APPEND)
-        val settings = if (scoped) savedSettings.copy(
+        val settings = if (scoped != null) savedSettings.copy(
             exportFormats = emptySet(),
+            formatCustomization = savedSettings.formatCustomization.copy(compatibilitySchemaProfile = scoped.schema),
             dailyNoteInjection = savedSettings.dailyNoteInjection.copy(
                 enabled = true,
                 folderPath = "Daily",
@@ -118,7 +130,7 @@ class DirectGeneratedSenderInstalledTest {
                 sleepDayAttributionOverride: SleepDayAttributionOverride,
             ): AndroidCaptureContext {
                 check(!resume && zoneId == ZoneId.of("UTC"))
-                return AndroidCaptureContext(zoneId, SleepDayAttribution.NIGHT_BEGINS)
+                return AndroidCaptureContext(zoneId, SleepDayAttribution.NIGHT_BEGINS, scoped?.profile)
             }
 
             override suspend fun isAvailable() = true
@@ -172,13 +184,13 @@ class DirectGeneratedSenderInstalledTest {
         }
     }
 
-    private fun checkJournal(file: File, completed: Boolean, scoped: Boolean): DirectJobJournal {
+    private fun checkJournal(file: File, completed: Boolean, scoped: ScopedCase?): DirectJobJournal {
         val journal = Json.decodeFromString<DirectJobJournal>(file.readText())
         assertEquals(JOB_ID, journal.transfer.session.jobId)
         assertEquals(SOURCE_ID, journal.transfer.session.peerBinding.sourceInstallationId)
         assertEquals(completed, journal.accounted)
         assertEquals(completed, journal.completed)
-        val pins = if (scoped) SCOPED_PINS else PINS
+        val pins = if (scoped != null) mapOf(SCOPED_PATH to scoped.patch) else PINS
         assertEquals(pins.keys, journal.transfer.manifests.map { it.relativePath }.toSet())
         assertEquals(pins.size, journal.transfer.partitions.size)
         for (manifest in journal.transfer.manifests) {
@@ -186,7 +198,7 @@ class DirectGeneratedSenderInstalledTest {
             assertEquals(length, manifest.byteCount)
             assertEquals(hash, manifest.sha256)
             assertEquals(
-                if (scoped) ScopedDailyNotePolicy(1, "android-frozen-v4", "2026-03-15", "UTC", true, true) else null,
+                scoped?.let { ScopedDailyNotePolicy(1, it.profile, "2026-03-15", "UTC", true, true) },
                 manifest.scopedNotePolicy,
             )
             val partition = journal.transfer.partitions.single { it.artifactId == manifest.artifactId }
@@ -208,12 +220,17 @@ class DirectGeneratedSenderInstalledTest {
     private fun digest(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
         .digest(bytes).joinToString("") { "%02x".format(it) }
 
+    private enum class ScopedCase(val profile: String, val schema: CompatibilitySchemaProfile, val patch: Pair<Long, String>) {
+        FROZEN("android-frozen-v4", CompatibilitySchemaProfile.IOS_V4_FROZEN,
+            570L to "796abed729561ff9568ccd5b0b674836c0268e6b32e9cdb641dcea009408ce93"),
+        ANALYTICAL("android-analytical-v5", CompatibilitySchemaProfile.ANDROID_ANALYTICAL_V5,
+            666L to "ad1c9ff5dcec9b4840a2ecb4ad7c7bfcc32c13c3a20aa1b492f6f677fc4ae78a"),
+    }
+
     private companion object {
         const val SOURCE_ID = "f0000000-0000-4000-8000-000000000001"
         const val JOB_ID = "f0000000-0000-4000-8000-000000000003"
-        val SCOPED_PINS = mapOf(
-            "Daily/2026-03-15.md" to (570L to "796abed729561ff9568ccd5b0b674836c0268e6b32e9cdb641dcea009408ce93"),
-        )
+        const val SCOPED_PATH = "Daily/2026-03-15.md"
         val PINS = mapOf(
             "health/2026-03-15.md" to (118L to "c73af937c466f2968fca8af6935105622839fdb6b640cbae18297024738ee031"),
             "health/2026-03-15-bases.md" to (55L to "e0705e23b7e81a6a8104c31415a96b5ff6652d490e759181adb07ceb4a8ba4f8"),

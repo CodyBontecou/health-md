@@ -34,7 +34,13 @@ enum RecoveryScenario {
     PrivateRollback(PreviewRollback),
     PrivatePrecommitRefusal,
     PrivateMissingParentRefusal,
-    PrivateScopedStageRefusal,
+    PrivateScopedStageRefusal(ScopedFixture),
+}
+
+#[derive(Clone, Copy)]
+enum ScopedFixture {
+    Frozen,
+    Analytical,
 }
 
 #[tokio::test]
@@ -116,10 +122,20 @@ async fn installed_android_generated_sender_leaves_missing_parent_absent_until_r
 #[tokio::test]
 #[ignore = "requires the pinned signed synthetic Android scoped-note sender and sealed preview"]
 async fn installed_android_scoped_sender_retries_after_stage_refusal() {
+    Box::pin(check_installed_scoped_recovery(ScopedFixture::Frozen)).await;
+}
+
+#[tokio::test]
+#[ignore = "requires the pinned signed synthetic Android analytical-v5 scoped-note sender and sealed preview"]
+async fn installed_android_analytical_scoped_sender_retries_after_stage_refusal() {
+    Box::pin(check_installed_scoped_recovery(ScopedFixture::Analytical)).await;
+}
+
+async fn check_installed_scoped_recovery(fixture: ScopedFixture) {
     SYNTHETIC_ACCEPTED_SCOPED_STAGES
         .scope(Cell::new(0), async {
             Box::pin(check_installed_generated_recovery(
-                RecoveryScenario::PrivateScopedStageRefusal,
+                RecoveryScenario::PrivateScopedStageRefusal(fixture),
             ))
             .await;
             assert_eq!(SYNTHETIC_ACCEPTED_SCOPED_STAGES.with(Cell::get), 1);
@@ -135,15 +151,19 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     assert!(fs::read_dir(&root).unwrap().next().is_none());
     let code = std::env::var("HEALTHMD_INSTALLED_ANDROID_GENERATED_CODE").unwrap();
     assert!(code.len() == 20 && code.bytes().all(|byte| byte.is_ascii_digit()));
-    let scoped = matches!(scenario, RecoveryScenario::PrivateScopedStageRefusal);
+    let scoped_fixture = match scenario {
+        RecoveryScenario::PrivateScopedStageRefusal(fixture) => Some(fixture),
+        _ => None,
+    };
+    let scoped = scoped_fixture.is_some();
     let missing_parent =
         scoped || matches!(scenario, RecoveryScenario::PrivateMissingParentRefusal);
     let original_note = (!missing_parent).then_some(ORIGINAL);
-    let scoped_patch = scoped.then(scoped_note_patch);
-    let expected = if let Some(patch) = &scoped_patch {
+    let scoped_patch = scoped_fixture.map(scoped_note_fixture);
+    let expected = if let Some((profile, patch)) = &scoped_patch {
         let policy = healthmd_protocol::notes::ScopedDailyNotePolicy {
             version: 1,
-            record_profile: "android-frozen-v4".into(),
+            record_profile: (*profile).into(),
             owner_date: "2026-03-15".into(),
             calendar_timezone: "UTC".into(),
             create_if_missing: true,
@@ -156,7 +176,7 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     };
     let bytes = scoped_patch
         .as_ref()
-        .map_or(378, |patch| patch.len() as u64);
+        .map_or(378, |(_, patch)| patch.len() as u64);
     let rollback = match &scenario {
         RecoveryScenario::PrivateRollback(rollback) => Some(rollback),
         _ => None,
@@ -176,7 +196,7 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
             | RecoveryScenario::PrivateRollback(_)
             | RecoveryScenario::PrivatePrecommitRefusal
             | RecoveryScenario::PrivateMissingParentRefusal
-            | RecoveryScenario::PrivateScopedStageRefusal
+            | RecoveryScenario::PrivateScopedStageRefusal(_)
     );
     let temporary = TempDir::new_in(&root).unwrap();
     let credentials = MemoryCredentials::default();
@@ -299,7 +319,7 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     assert_eq!(plan["stage_path"], json!(stage));
     let installed_bytes = fs::read(&stage).unwrap();
     assert_eq!(installed_bytes, expected[installed_path]);
-    if let Some(patch) = &scoped_patch {
+    if let Some((_, patch)) = &scoped_patch {
         assert_eq!(SYNTHETIC_ACCEPTED_SCOPED_STAGES.with(Cell::get), 0);
         assert_eq!(installed_path, SCOPED_NOTE);
         let source = spool.join(format!("artifact-{artifact_id}.bin"));
@@ -585,7 +605,24 @@ fn generated_files(original_note: Option<&[u8]>) -> std::collections::BTreeMap<S
         .collect()
 }
 
-fn scoped_note_patch() -> String {
+fn scoped_note_fixture(fixture: ScopedFixture) -> (&'static str, String) {
+    match fixture {
+        ScopedFixture::Frozen => ("android-frozen-v4", frozen_scoped_note_patch()),
+        ScopedFixture::Analytical => {
+            let bytes = include_bytes!("../tests/fixtures/android-analytical-v5-scoped-note.md");
+            assert_eq!(
+                sha256_hex(bytes),
+                "ad1c9ff5dcec9b4840a2ecb4ad7c7bfcc32c13c3a20aa1b492f6f677fc4ae78a"
+            );
+            (
+                "android-analytical-v5",
+                std::str::from_utf8(bytes).unwrap().into(),
+            )
+        }
+    }
+}
+
+fn frozen_scoped_note_patch() -> String {
     let fixture = include_bytes!(
         "../../../../../packages/healthmd-typescript/tests/fixtures/scoped-night-note-native-inputs-v1.json"
     );
