@@ -647,3 +647,52 @@ async fn assert_file_receipt_shadow(runner: Option<v3_query_shadow::Runner>, exp
         )
         .await;
 }
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a sealed file commit replay bundle"]
+async fn sealed_native_v1_file_commit_preserves_fallback() {
+    let bundle = std::path::PathBuf::from(env::var_os("HEALTHMD_WAKE_TEST_BUNDLE").unwrap());
+    let manifest = env::var("HEALTHMD_WAKE_TEST_BUNDLE_PIN").unwrap();
+    let runner = PrivateAndroidRunner::from_installed_bundle(&bundle, &manifest).unwrap();
+    let sealed = compare_file_commit_rows(Some(runner), Verdict::Matched).await;
+    let crossed = PrivateAndroidRunner::from_installed_bundle(&bundle, &"0".repeat(64));
+    assert!(matches!(crossed, Err(ClientError::UnexpectedMessage)));
+    let native = compare_file_commit_rows(crossed.ok(), Verdict::Unavailable).await;
+    assert_eq!(sealed, native);
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[tokio::test]
+#[ignore = "requires the protected Windows slot"]
+async fn windows_native_v1_file_commit_preserves_fallback() {
+    let slot =
+        std::path::PathBuf::from(env::var_os("HEALTHMD_TEST_WINDOWS_GENERATED_SLOT").unwrap());
+    let archive = env::var("HEALTHMD_TEST_WINDOWS_GENERATED_ARCHIVE").unwrap();
+    let manifest = env::var("HEALTHMD_TEST_WINDOWS_GENERATED_MANIFEST").unwrap();
+    let runner =
+        PrivateExportResultRunner::from_installed_slot(&slot, &archive, &manifest).unwrap();
+    let sealed = compare_file_commit_rows(Some(runner), Verdict::Matched).await;
+    let runner =
+        PrivateExportResultRunner::from_installed_slot(&slot, &archive, &"0".repeat(64)).unwrap();
+    let native = compare_file_commit_rows(Some(runner), Verdict::Unavailable).await;
+    assert_eq!(sealed, native);
+}
+
+async fn compare_file_commit_rows(
+    runner: Option<v3_query_shadow::Runner>,
+    expected: Verdict,
+) -> Vec<serde_json::Value> {
+    let runner = runner.map(Arc::new);
+    let rows = crate::file_receiver::synthetic_retained_file_commit_rows();
+    assert_eq!(rows.len(), 13);
+    for row in &rows {
+        let frame =
+            json!({"version":1,"role":"direct_v1_file_commit_compare","input":row["input"]});
+        let verdict =
+            v3_query_shadow::replay_with(runner.clone(), vec![frame], row["expected"].clone())
+                .await;
+        assert_eq!(verdict, expected, "{}", row["name"]);
+    }
+    rows
+}

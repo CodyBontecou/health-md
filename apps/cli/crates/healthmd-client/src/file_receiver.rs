@@ -1706,6 +1706,50 @@ fn validate_complete_corpus(
     Ok(())
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum RetainedCommitAction {
+    AlreadyCommitted,
+    RecordInstalled,
+    InstallStage,
+}
+
+fn retained_commit_action(
+    plan: &CommitPlan,
+    current: Option<&str>,
+    staged: Result<(i64, String), ClientError>,
+) -> Result<RetainedCommitAction, ClientError> {
+    let (staged_bytes, staged_digest) = staged?;
+    ensure_job_bytes(
+        u64::try_from(staged_bytes).map_err(|_| invalid("staged file byte count is invalid"))?,
+    )?;
+    if staged_digest != plan.after_sha256 {
+        return Err(invalid("durable file commit stage digest changed"));
+    }
+    if current == Some(&plan.after_sha256) {
+        return Ok(if plan.committed {
+            RetainedCommitAction::AlreadyCommitted
+        } else {
+            RetainedCommitAction::RecordInstalled
+        });
+    }
+    if current != plan.before_sha256.as_deref() {
+        return Err(invalid("destination changed during file commit"));
+    }
+    Ok(RetainedCommitAction::InstallStage)
+}
+
+#[cfg(test)]
+tokio::task_local! {
+    static RETAINED_COMMIT_OBSERVATION: std::cell::RefCell<Option<serde_json::Value>>;
+}
+
+#[cfg(test)]
+fn observe_retained_commit(project: impl FnOnce() -> serde_json::Value) {
+    let _ = RETAINED_COMMIT_OBSERVATION.try_with(|observation| {
+        assert!(observation.replace(Some(project())).is_none());
+    });
+}
+
 #[allow(clippy::too_many_lines)]
 fn commit_file(
     layout: &StorageLayout,
@@ -1723,6 +1767,8 @@ fn commit_file(
         return Err(invalid("destination root identity changed"));
     }
     if journal.skipped_notes.contains(&manifest.file_id) {
+        #[cfg(test)]
+        observe_retained_commit(|| json!({"disposition":"frozen_skip"}));
         return Ok(());
     }
     if let Some(policy) = &manifest.scoped_note_policy {
@@ -1783,25 +1829,32 @@ fn commit_file(
             "file-output-{}.stage",
             manifest.file_id.0.to_string().to_lowercase()
         ));
-        let (staged_bytes, staged_digest) = inspect_file(&staged)?;
-        ensure_job_bytes(
-            u64::try_from(staged_bytes)
-                .map_err(|_| invalid("staged file byte count is invalid"))?,
-        )?;
-        if staged_digest != plan.after_sha256 {
-            return Err(invalid("durable file commit stage digest changed"));
-        }
-        if current.as_deref() == Some(&plan.after_sha256) {
-            if !plan.committed {
+        let stage = inspect_file(&staged);
+        #[cfg(test)]
+        observe_retained_commit(|| {
+            let stage = match &stage {
+                Ok((bytes, digest)) => {
+                    json!({"status":"verified","byteCount":bytes.to_string(),"sha256":digest})
+                }
+                Err(ClientError::Storage(_)) => json!({"status":"storage_error"}),
+                Err(_) => json!({"status":"invalid_transfer"}),
+            };
+            json!({
+                "disposition":"retained","beforeSha256":plan.before_sha256,
+                "afterSha256":plan.after_sha256,"currentSha256":current,
+                "committed":plan.committed,"stage":stage,
+            })
+        });
+        match retained_commit_action(&plan, current.as_deref(), stage)? {
+            RetainedCommitAction::AlreadyCommitted => return Ok(()),
+            RetainedCommitAction::RecordInstalled => {
                 let mut committed = plan;
                 committed.committed = true;
                 journal.commit_plans.insert(manifest.file_id, committed);
                 save_journal(layout, journal)?;
+                return Ok(());
             }
-            return Ok(());
-        }
-        if current != plan.before_sha256 {
-            return Err(invalid("destination changed during file commit"));
+            RetainedCommitAction::InstallStage => {}
         }
         install_stage(
             &parent,
@@ -2946,6 +2999,11 @@ fn rustix_storage_error(error: rustix::io::Errno) -> ClientError {
 #[allow(clippy::needless_pass_by_value)]
 fn storage_error(error: io::Error) -> ClientError {
     ClientError::Storage(error.to_string())
+}
+
+#[cfg(test)]
+pub(crate) fn synthetic_retained_file_commit_rows() -> Vec<serde_json::Value> {
+    tests::commit_replay_oracle::rows()
 }
 
 #[cfg(test)]
@@ -4240,6 +4298,9 @@ mod tests {
 
     #[path = "direct_v1_file_receipt_oracle.rs"]
     mod file_receipt_oracle;
+
+    #[path = "direct_v1_file_commit_oracle.rs"]
+    pub(super) mod commit_replay_oracle;
 
     #[test]
     fn source_neutral_destination_adapter_is_idempotent() {

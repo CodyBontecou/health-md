@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
+import { planDirectV1FileCommit } from '../../protocol/direct-v1-file-commit.js';
 import { writeDirectV1FileReceipt } from '../../protocol/direct-v1-file-receipt.js';
 
 function fields(value, required, optional = []) {
@@ -41,4 +42,25 @@ export async function replayDirectV1FileReceipt(frame) {
   const receipt = hashSink();
   const result = await writeDirectV1FileReceipt(input, receipt, hashSink(), yieldToHost);
   return result.status === 'written' ? { ...result, sha256: await receipt.sha256() } : result;
+}
+
+const sha = value => text(value) && /^[0-9a-f]{64}$/.test(value);
+
+export function replayDirectV1FileCommit(frame) {
+  if (!fields(frame, ['version', 'role', 'input']) || frame.version !== 1 ||
+      frame.role !== 'direct_v1_file_commit_compare') throw Error('invalid native file commit frame');
+  const input = frame.input;
+  if (fields(input, ['disposition']) && input.disposition === 'frozen_skip') {
+    return { action: planDirectV1FileCommit(input) };
+  }
+  if (!fields(input, ['disposition', 'beforeSha256', 'afterSha256', 'currentSha256', 'committed', 'stage']) ||
+      input.disposition !== 'retained' || typeof input.committed !== 'boolean' ||
+      !sha(input.afterSha256) || (input.beforeSha256 !== null && !sha(input.beforeSha256)) ||
+      (input.currentSha256 !== null && !sha(input.currentSha256))) throw Error('invalid native commit input');
+  const stage = input.stage;
+  const verified = fields(stage, ['status', 'byteCount', 'sha256']) && stage.status === 'verified' &&
+    text(stage.byteCount) && sha(stage.sha256);
+  const failed = fields(stage, ['status']) && ['storage_error', 'invalid_transfer'].includes(stage.status);
+  if (!verified && !failed) throw Error('invalid native stage observation');
+  return { action: planDirectV1FileCommit(input) };
 }
