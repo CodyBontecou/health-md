@@ -567,6 +567,37 @@ impl V2ArtifactReceiver {
         self.jobs.save(&record)
     }
 
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(crate) fn manifest_admission_facts(
+        &self,
+        manifest: &ArtifactManifest,
+    ) -> Result<Value, ClientError> {
+        self.ensure_before_deadline()?;
+        let journal = self
+            .journal
+            .as_ref()
+            .map(|journal| {
+                let others = journal
+                    .manifests
+                    .iter()
+                    .filter(|(id, _)| **id != manifest.artifact_id);
+                let other_count = others.clone().count();
+                let other_bytes = others
+                    .map(|(_, item)| item.byte_count)
+                    .try_fold(0_u64, u64::checked_add);
+                let mut facts = manifest_journal_facts(journal, manifest)?;
+                facts["otherCount"] = json!(other_count);
+                facts["otherBytes"] = json!(other_bytes.map(|value| value.to_string()));
+                Ok::<_, ClientError>(facts)
+            })
+            .transpose()?;
+        Ok(json!({
+            "candidate": manifest_fields(manifest)?,
+            "journal": journal,
+            "zoneKnown": manifest_zone_known(manifest),
+        }))
+    }
+
     /// Persist one immutable artifact manifest.
     ///
     /// # Errors
@@ -1406,6 +1437,59 @@ impl V2ArtifactReceiver {
         create_private_directory(&path)?;
         Ok(path)
     }
+}
+
+#[cfg(any(test, feature = "private-android-typescript"))]
+fn manifest_fields(manifest: &ArtifactManifest) -> Result<Value, ClientError> {
+    let mut fields = serde_json::to_value(manifest).map_err(|_| ClientError::UnexpectedMessage)?;
+    fields["byte_count"] = json!(manifest.byte_count.to_string());
+    Ok(fields)
+}
+
+#[cfg(any(test, feature = "private-android-typescript"))]
+fn manifest_zone_known(manifest: &ArtifactManifest) -> bool {
+    manifest
+        .scoped_note_policy
+        .as_ref()
+        .is_some_and(|note| note.calendar_timezone.parse::<chrono_tz::Tz>().is_ok())
+}
+
+#[cfg(any(test, feature = "private-android-typescript"))]
+fn manifest_journal_facts(
+    journal: &ReceiverJournal,
+    manifest: &ArtifactManifest,
+) -> Result<Value, ClientError> {
+    let (provider, format) = match &journal.request.product {
+        v2::ExportProduct::AndroidProviderNativeSnapshotV1 {
+            provider_id,
+            format,
+            ..
+        } => (Some(provider_id.as_str()), Some(format)),
+        _ => (None, None),
+    };
+    let exact = match &journal.request.date_selection {
+        v2::DateSelection::Exact {
+            start_date,
+            end_date,
+        } => Some(json!({"start": start_date, "end": end_date})),
+        v2::DateSelection::AllAvailable => None,
+    };
+    let saved = journal
+        .manifests
+        .get(&manifest.artifact_id)
+        .map(manifest_fields)
+        .transpose()?;
+    Ok(json!({
+        "job": journal.request.job_id,
+        "product": journal.request.product.product_id(),
+        "scopeVersion": journal.scoped_daily_note_version,
+        "range": journal.accepted.resolved_range,
+        "exact": exact,
+        "provider": provider,
+        "acceptedProvider": journal.accepted.provider_id,
+        "format": format,
+        "saved": saved,
+    }))
 }
 
 fn admit_manifest(

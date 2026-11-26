@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { planDirectV2ManifestAdmission } from '../dist/protocol/direct-v2-manifest-admission.js';
-import { replayDirectV2ManifestAdmission } from '../dist/desktop/internal/direct-v2-manifest-admission-replay.mjs';
+import { admitDirectV2ManifestAfterPathAdmission, replayDirectV2ManifestAdmission } from '../dist/desktop/internal/direct-v2-manifest-admission-replay.mjs';
 
 const job = '00000000-0000-0000-0000-000000000001';
 const candidate = {
@@ -36,6 +36,20 @@ test('the private adapter rejects crossed, oversized, or malformed facts', () =>
     [{ ...input, candidate: { ...candidate, byte_count: 1 } }],
     [{ ...input, journal: { ...journal, saved: { ...candidate, artifact_id: job } } }],
   ]) assert.throws(() => replayDirectV2ManifestAdmission(frame(checks)));
+});
+
+test('compact facts gate initial manifests and exact replays without widening retained authority', () => {
+  const { others, ...binding } = journal;
+  const compact = { ...binding, otherCount: others.length, otherBytes: '0' };
+  assert.equal(admitDirectV2ManifestAfterPathAdmission({ ...input, journal: compact }), true);
+  assert.equal(admitDirectV2ManifestAfterPathAdmission({ ...input, journal: { ...compact, saved: candidate } }), true);
+  for (const changed of [
+    { otherCount: 4096 }, { otherBytes: '68719476736' }, { otherBytes: null },
+    { otherBytes: '18446744073709551615' }, { otherBytes: 0 }, { scopeVersion: '1' },
+    { saved: { ...candidate, sha256: 'b'.repeat(64) } }, { product: 'android_daily_records_v1' },
+  ]) {
+    assert.equal(admitDirectV2ManifestAfterPathAdmission({ ...input, journal: { ...compact, ...changed } }), false);
+  }
 });
 
 const oracle = process.env.HEALTHMD_TEST_DIRECT_V2_MANIFEST_ADMISSION_ORACLE;

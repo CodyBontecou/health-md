@@ -12,6 +12,7 @@ export interface DirectV2AuthenticatedFrame {
   readonly kind: 'control' | 'chunk';
   readonly bytes: Uint8Array;
   readonly finalizationInventory?: true;
+  readonly manifestAdmission?: true;
 }
 
 export interface DirectV2TransferConnectionPorts extends DirectV2PartitionPorts, DirectV2CompletionPorts {
@@ -25,7 +26,7 @@ export interface DirectV2TransferConnectionPorts extends DirectV2PartitionPorts,
   recordRejection(ownedRejection: Uint8Array): Promise<void>;
   admitSession(ownedSession: Uint8Array): Promise<true | void>;
   readGeneratedPathPage(offset: number): Promise<unknown>;
-  storeManifest(ownedManifest: Uint8Array): Promise<void>;
+  storeManifest(ownedManifest: Uint8Array, checkAdmission?: true): Promise<void>;
   readFinalizationInventoryPage?(offset: number): Promise<unknown>;
 }
 
@@ -113,7 +114,7 @@ export async function receiveDirectV2TransferConnection(
             throw new DirectV2TransferConnectionUnavailable();
           }
         }
-        await ports.storeManifest(bytes);
+        await ports.storeManifest(bytes, frame.manifestAdmission);
       } else if (kind === 'transfer_open' && completion && !partition) {
         let replay = false;
         partition = createDirectV2PartitionReceiver({

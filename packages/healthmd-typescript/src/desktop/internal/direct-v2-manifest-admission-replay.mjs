@@ -1,5 +1,5 @@
 import { exactScalars } from '../../encoding/numbers.js';
-import { planDirectV2ManifestAdmission } from '../../protocol/direct-v2-manifest-admission.js';
+import { planDirectV2ManifestAdmission, planDirectV2ManifestAfterPathAdmission } from '../../protocol/direct-v2-manifest-admission.js';
 
 function shape(value, required, optional = []) {
   return value !== null && typeof value === 'object' && !Array.isArray(value) &&
@@ -29,18 +29,34 @@ function manifest(value) {
     typeof note.create_if_missing === 'boolean' && typeof note.inject_sections === 'boolean');
 }
 
-function journal(value) {
+function journal(value, compact) {
   return value === null || (
-    shape(value, ['job', 'product', 'scopeVersion', 'range', 'exact', 'provider', 'acceptedProvider', 'format', 'saved', 'others']) &&
+    shape(value, ['job', 'product', 'scopeVersion', 'range', 'exact', 'provider', 'acceptedProvider', 'format', 'saved',
+      ...(compact ? ['otherCount', 'otherBytes'] : ['others'])]) &&
     id(value.job) && ['android_provider_native_snapshot_v1', 'generated_files_v1', 'android_daily_records_v1'].includes(value.product) &&
     (value.scopeVersion === null || (Number.isInteger(value.scopeVersion) &&
       value.scopeVersion >= -2_147_483_648 && value.scopeVersion <= 2_147_483_647)) &&
     shape(value.range, ['start_date', 'end_date', 'time_zone_id']) && Object.values(value.range).every(text) &&
     (value.exact === null || (shape(value.exact, ['start', 'end']) && Object.values(value.exact).every(text))) &&
     nullableText(value.provider) && nullableText(value.acceptedProvider) && [null, 'json', 'ndjson'].includes(value.format) &&
-    (value.saved === null || manifest(value.saved)) && Array.isArray(value.others) && value.others.length <= 4096 &&
-    value.others.every(other => shape(other, ['path', 'bytes']) && nullableText(other.path) && count(other.bytes))
+    (value.saved === null || manifest(value.saved)) &&
+    (compact
+      ? Number.isInteger(value.otherCount) && value.otherCount >= 0 && value.otherCount <= 4096 &&
+        (value.otherBytes === null || count(value.otherBytes))
+      : Array.isArray(value.others) && value.others.length <= 4096 &&
+        value.others.every(other => shape(other, ['path', 'bytes']) && nullableText(other.path) && count(other.bytes)))
   );
+}
+
+function valid(input, compact) {
+  return shape(input, ['candidate', 'journal', 'zoneKnown']) &&
+    manifest(input.candidate) && journal(input.journal, compact) && typeof input.zoneKnown === 'boolean' &&
+    (!input.journal?.saved || input.journal.saved.artifact_id === input.candidate.artifact_id);
+}
+
+export function admitDirectV2ManifestAfterPathAdmission(input) {
+  return valid(input, true) &&
+    planDirectV2ManifestAfterPathAdmission(input.candidate, input.journal, input.zoneKnown).action === 'admit';
 }
 
 export function replayDirectV2ManifestAdmission(frame) {
@@ -50,9 +66,7 @@ export function replayDirectV2ManifestAdmission(frame) {
     throw Error('invalid native v2 manifest admission frame');
   }
   return { actions: frame.checks.map(input => {
-    if (!shape(input, ['candidate', 'journal', 'zoneKnown']) ||
-        !manifest(input.candidate) || !journal(input.journal) || typeof input.zoneKnown !== 'boolean' ||
-        (input.journal?.saved && input.journal.saved.artifact_id !== input.candidate.artifact_id)) {
+    if (!valid(input, false)) {
       throw Error('invalid native v2 manifest admission facts');
     }
     return planDirectV2ManifestAdmission(input.candidate, input.journal, input.zoneKnown);

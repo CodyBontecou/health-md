@@ -160,7 +160,10 @@ async function run() {
         if (reply.kind !== 'control' && reply.kind !== 'chunk') throw new Error('invalid native frame kind');
         if (reply.finalizationInventory !== undefined &&
             (reply.finalizationInventory !== true || reply.kind !== 'control')) throw Error('invalid inventory capability');
-        return { kind: reply.kind, bytes: decodeBytes(reply.bytes), finalizationInventory: reply.finalizationInventory };
+        if (reply.manifestAdmission !== undefined &&
+            (reply.manifestAdmission !== true || reply.kind !== 'control')) throw Error('invalid manifest capability');
+        return { kind: reply.kind, bytes: decodeBytes(reply.bytes), finalizationInventory: reply.finalizationInventory,
+          manifestAdmission: reply.manifestAdmission };
       },
       async cancellationRequested() {
         const { requested } = await call('cancellationRequested');
@@ -206,7 +209,14 @@ async function run() {
         cursor.writeUInt32BE(offset);
         return (await call('finalizationInventoryPage', cursor)).page;
       },
-      async storeManifest(bytes) { await call('storeManifest', bytes); },
+      async storeManifest(bytes, checkAdmission) {
+        if (checkAdmission) {
+          const { admitDirectV2ManifestAfterPathAdmission } = await import('./direct-v2-manifest-admission-replay.mjs');
+          const { facts } = await call('manifestAdmission', bytes);
+          if (!admitDirectV2ManifestAfterPathAdmission(facts)) throw Error('native manifest admission differs');
+        }
+        await call('storeManifest', bytes);
+      },
       async append(bytes) {
         const reply = await call('append', bytes);
         if (Object.hasOwn(reply, 'chunkAppend')) return { chunkAppend: reply.chunkAppend };

@@ -33,7 +33,7 @@ interface Manifest {
   readonly scoped_note_policy?: NotePolicy;
 }
 
-interface Journal {
+interface JournalBinding {
   readonly job: string;
   readonly product: Product;
   readonly scopeVersion: number | null;
@@ -43,7 +43,15 @@ interface Journal {
   readonly acceptedProvider: string | null;
   readonly format: 'json' | 'ndjson' | null;
   readonly saved: Manifest | null;
+}
+
+interface Journal extends JournalBinding {
   readonly others: readonly { readonly path: string | null; readonly bytes: string }[];
+}
+
+interface CompactJournal extends JournalBinding {
+  readonly otherCount: number;
+  readonly otherBytes: string | null;
 }
 
 const preamble = 'merge_markdown_preserving_preamble';
@@ -103,7 +111,7 @@ function validateShape(m: Manifest, bytes: bigint, zoneKnown: boolean): string |
   }
 }
 
-function validateNoteAuthority(m: Manifest, journal: Journal): string | undefined {
+function validateNoteAuthority(m: Manifest, journal: JournalBinding): string | undefined {
   const note = m.scoped_note_policy;
   if (!note) {
     return journal.scopeVersion !== null && m.write_mode === preamble ? 'negotiated note manifest has no policy' : undefined;
@@ -116,7 +124,7 @@ function validateNoteAuthority(m: Manifest, journal: Journal): string | undefine
   if (journal.exact && (journal.exact.start !== start || journal.exact.end !== end)) return 'scoped note range does not match request';
 }
 
-function matchesProduct(m: Manifest, j: Journal): boolean {
+function matchesProduct(m: Manifest, j: JournalBinding): boolean {
   switch (j.product) {
     case 'android_provider_native_snapshot_v1':
       return m.kind === 'raw_snapshot' && m.provider_id === j.provider && j.acceptedProvider === j.provider &&
@@ -128,9 +136,9 @@ function matchesProduct(m: Manifest, j: Journal): boolean {
   }
 }
 
-/** Check typed receiver facts before opening a destination or writing the journal. */
-export function planDirectV2ManifestAdmission(
-  candidate: Manifest, journal: Journal | null, zoneKnown: boolean,
+function decide(
+  candidate: Manifest, journal: JournalBinding | null, zoneKnown: boolean, otherCount: number,
+  conflict: (key: string) => boolean, otherBytes: () => bigint | undefined,
 ) {
   const bytes = exactScalars.parseU64(candidate.byte_count);
   if (bytes === undefined) return refuse('artifact manifest is invalid');
@@ -141,24 +149,42 @@ export function planDirectV2ManifestAdmission(
   if (note) return refuse(note);
   const limit = journal.product === 'generated_files_v1' ? 4096 : 1;
   if (candidate.job_id !== journal.job || !matchesProduct(candidate, journal) ||
-      (journal.saved !== null ? !sameManifest(journal.saved, candidate) : journal.others.length >= limit)) {
+      (journal.saved !== null ? !sameManifest(journal.saved, candidate) : otherCount >= limit)) {
     return refuse('artifact manifest changed or is incompatible');
   }
 
   if (candidate.relative_path !== undefined) {
     const key = admitGeneratedFilePath(candidate.relative_path);
     if (key === undefined) return refuse('generated relative path is invalid');
-    if (journal.others.some(({ path }) => path !== null && generatedFilePathKeysConflict(key, generatedFilePathKey(path)))) {
+    if (conflict(key)) {
       return refuse('generated artifact destination collision');
     }
   }
-  let total = bytes;
-  for (const other of journal.others) {
-    const count = exactScalars.parseU64(other.bytes);
-    if (count === undefined) throw Error('invalid native retained byte count');
-    total += count;
-    if (total > u64max) return refuse('artifact manifest byte total overflow');
-  }
-  if (total > maxJobBytes) return refuse('direct transfer exceeds the per-job byte limit');
+  const retainedBytes = otherBytes();
+  if (retainedBytes === undefined || retainedBytes + bytes > u64max) return refuse('artifact manifest byte total overflow');
+  if (retainedBytes + bytes > maxJobBytes) return refuse('direct transfer exceeds the per-job byte limit');
   return { action: 'admit' };
+}
+
+/** Check a complete declaration inventory before opening a destination or writing the journal. */
+export function planDirectV2ManifestAdmission(candidate: Manifest, journal: Journal | null, zoneKnown: boolean) {
+  const others = journal?.others ?? [];
+  return decide(candidate, journal, zoneKnown, others.length,
+    key => others.some(({ path }) => path !== null && generatedFilePathKeysConflict(key, generatedFilePathKey(path))),
+    () => {
+      let total = 0n;
+      for (const other of others) {
+        const count = exactScalars.parseU64(other.bytes);
+        if (count === undefined) throw Error('invalid native retained byte count');
+        total += count;
+        if (total > u64max) return undefined;
+      }
+      return total;
+    });
+}
+
+/** Check compact facts after the connection has run its retained-path collision gate. */
+export function planDirectV2ManifestAfterPathAdmission(candidate: Manifest, journal: CompactJournal | null, zoneKnown: boolean) {
+  return decide(candidate, journal, zoneKnown, journal?.otherCount ?? 0, () => false,
+    () => journal?.otherBytes == null ? undefined : exactScalars.parseU64(journal.otherBytes));
 }

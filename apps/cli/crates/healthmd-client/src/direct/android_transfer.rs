@@ -184,6 +184,14 @@ impl<'a> AndroidTransferReceiver<'a> {
     }
 
     #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(super) fn manifest_admission_facts(
+        &self,
+        manifest: &v2::ArtifactManifest,
+    ) -> Result<serde_json::Value, ClientError> {
+        self.receiver.manifest_admission_facts(manifest)
+    }
+
+    #[cfg(any(test, feature = "private-android-typescript"))]
     pub(super) fn prepare_for_runner(
         &mut self,
         open: v2::TransferOpen,

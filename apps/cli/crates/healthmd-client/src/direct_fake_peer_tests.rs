@@ -4035,7 +4035,8 @@ async fn synthetic_private_raw_cold_finalize_and_ack_replay_preserve_publication
 async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_first_receipt: bool) {
     use super::android_runner::{
         SYNTHETIC_CROSSED_CHUNK_APPEND, SYNTHETIC_CROSSED_FINALIZATION_RECEIPT,
-        SYNTHETIC_CROSSED_PARTITION_COMMIT, SYNTHETIC_CROSSED_PARTITION_OBSERVATION,
+        SYNTHETIC_CROSSED_MANIFEST_FACTS, SYNTHETIC_CROSSED_PARTITION_COMMIT,
+        SYNTHETIC_CROSSED_PARTITION_OBSERVATION,
     };
     use healthmd_protocol::transfer::sha256_hex;
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -4125,17 +4126,27 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
     } else {
         client
     };
-    let attempts: &[bool] = if cross_first_receipt {
-        &[true, false]
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum Attempt {
+        CrossManifest,
+        CrossChunk,
+        Transfer,
+    }
+    let attempts: &[Attempt] = if cross_first_receipt {
+        &[
+            Attempt::CrossManifest,
+            Attempt::CrossChunk,
+            Attempt::Transfer,
+        ]
     } else {
-        &[false]
+        &[Attempt::Transfer]
     };
-    for &cross_chunk in attempts {
+    for (attempt_index, &attempt) in attempts.iter().enumerate() {
         let (listener, stream, port) = bind_synthetic_android_listener().await;
         let initial =
             SYNTHETIC_RESUME_LISTENER.scope(std::cell::RefCell::new(Some(listener)), async {
                 let timeout = Duration::from_secs(15);
-                if cross_first_receipt && !cross_chunk {
+                if attempt_index > 0 {
                     client
                         .resume_android(job_id, Some(trust.installation_id.0), port, timeout)
                         .await
@@ -4152,7 +4163,11 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
                 }
             });
         let initial = async {
-            if cross_chunk {
+            if attempt == Attempt::CrossManifest {
+                SYNTHETIC_CROSSED_MANIFEST_FACTS
+                    .scope(fixture.manifest.artifact_id, initial)
+                    .await
+            } else if attempt == Attempt::CrossChunk {
                 SYNTHETIC_CROSSED_CHUNK_APPEND
                     .scope(first.transfer_id, initial)
                     .await
@@ -4170,9 +4185,11 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
                 .expect("synthetic Android source must connect");
             open_android_raw_session(&mut channel, &fixture.accepted, session, &fixture.manifest)
                 .await;
-            if cross_chunk {
-                offer_android_raw_partition(&mut channel, session, &first, Needed).await;
-                write_android_raw_chunk(&mut channel, first.transfer_id, 1, first_bytes).await;
+            if attempt != Attempt::Transfer {
+                if attempt == Attempt::CrossChunk {
+                    offer_android_raw_partition(&mut channel, session, &first, Needed).await;
+                    write_android_raw_chunk(&mut channel, first.transfer_id, 1, first_bytes).await;
+                }
                 assert!(matches!(
                     channel.receive_v2().await,
                     Err(ClientError::Connection(_))
@@ -4205,7 +4222,7 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
         .await
         .unwrap();
         assert!(matches!(initial, Err(ClientError::ExportPaused(id)) if id == job_id));
-        if cross_chunk {
+        if attempt != Attempt::Transfer {
             let paused = client.v2_job_record(job_id).unwrap();
             assert_eq!(paused.state, JobState::Paused);
             assert_eq!(
@@ -4213,10 +4230,22 @@ async fn check_private_raw_cold_finalize(format: v2::RawSnapshotFormat, cross_fi
                 (0, 0)
             );
             assert!(paused.response_artifact.is_none());
-            assert_eq!(
-                fs::read(spool.join("pending.partition")).unwrap(),
-                first_bytes
-            );
+            let journal: PausedAndroidRawJournal =
+                serde_json::from_slice(&fs::read(spool.join("receiver-journal.json")).unwrap())
+                    .unwrap();
+            if attempt == Attempt::CrossManifest {
+                assert!(journal.manifests.is_empty());
+                assert!(!spool.join("pending.partition").try_exists().unwrap());
+            } else {
+                assert_eq!(
+                    journal.manifests.get(&fixture.manifest.artifact_id),
+                    Some(&fixture.manifest)
+                );
+                assert_eq!(
+                    fs::read(spool.join("pending.partition")).unwrap(),
+                    first_bytes
+                );
+            }
             assert!(paths.iter().all(|path| !path.try_exists().unwrap()));
             assert!(!artifact.try_exists().unwrap());
         }
