@@ -2652,6 +2652,25 @@ fn load_journal(path: &Path) -> Result<FileJournal, ClientError> {
     Ok(journal)
 }
 
+#[cfg(test)]
+pub(crate) fn synthetic_retained_journal(path: &Path) -> Result<serde_json::Value, ClientError> {
+    let journal = load_journal(path)?;
+    validate_persisted_limits(&journal)?;
+    let mut result = serde_json::json!({
+        "jobID":journal.request.job_id,"requestSHA256":crate::direct::retained_request_digest(&journal.request),
+        "historySHA256":history_observation_digest(&journal.accepted)?,
+        "manifestStatuses":[],
+        "skippedPathTags":skipped_note_paths(&journal).iter().map(|path| sha256_hex(path.as_bytes())).collect::<Vec<_>>(),
+    });
+    if let Some(sidecar) = expected_history_sidecar(&journal)? {
+        result["sidecar"] = serde_json::json!({
+            "pathTag":sha256_hex(sidecar.relative_path.as_bytes()),
+            "byteCount":sidecar.byte_count.to_string(),"sha256":sidecar.sha256,
+        });
+    }
+    Ok(result)
+}
+
 fn history_observation_digest(accepted: &ExportAccepted) -> Result<Option<String>, ClientError> {
     accepted
         .history_observation

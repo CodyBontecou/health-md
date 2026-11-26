@@ -91,6 +91,16 @@ fn prepare_dates(
     manifest_bytes: Option<i64>,
     dates: &[&str],
 ) -> (Receiver, StorageLayout, TransferSession) {
+    prepare_job(temporary, file_mode, manifest_bytes, dates, false)
+}
+
+fn prepare_job(
+    temporary: &TempDir,
+    file_mode: bool,
+    manifest_bytes: Option<i64>,
+    dates: &[&str],
+    observed: bool,
+) -> (Receiver, StorageLayout, TransferSession) {
     let fixture: Value = serde_json::from_str(include_str!(
         "../tests/fixtures/export-history-direct-job-v1.json"
     ))
@@ -118,6 +128,15 @@ fn prepare_dates(
     let mut session: TransferSession = serde_json::from_value(fixture["session"].clone()).unwrap();
     session.created_at = request.created_at.with_nanosecond(54).unwrap();
     session.request_fingerprint = request_fingerprint(&request).unwrap();
+    if observed {
+        let mut history = fixture["accepted"]["historyObservation"].clone();
+        history["request_binding_sha256"] = json!(session.request_fingerprint.sha256);
+        history["requested_start"] =
+            json!(format!("{}T04:00:00.000000000Z", dates.first().unwrap()));
+        history["requested_end"] = json!(format!("{}T04:00:00.000000000Z", dates.last().unwrap()));
+        accepted.history_observation = Some(serde_json::from_value(history).unwrap());
+    }
+
     let receiver = if file_mode {
         let mut receiver = FileReceiver::new(layout.clone(), jobs);
         receiver
@@ -547,3 +566,6 @@ mod finalization;
 
 #[path = "direct_v1_corpus_tests.rs"]
 mod corpus;
+
+#[path = "direct_v1_retained_result_tests.rs"]
+mod retained_result;

@@ -36,6 +36,14 @@ use crate::{
     v2_receiver::{V2ArtifactReceipt, V2ArtifactReceiver},
 };
 
+#[cfg(test)]
+pub(crate) fn retained_request_digest(request: &ExportRequest) -> String {
+    use healthmd_protocol::{encoding::canonical_json, transfer::sha256_hex};
+    // Wire encoding drops fractional seconds. Retained request equality includes them.
+    let binding = canonical_json(&(request, request.created_at.timestamp_subsec_nanos())).unwrap();
+    sha256_hex(&binding)
+}
+
 pub(crate) mod android_transfer;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_corpus_shadow;

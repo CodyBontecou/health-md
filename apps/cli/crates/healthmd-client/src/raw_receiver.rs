@@ -2014,6 +2014,18 @@ fn load_journal(path: &Path) -> Result<RawJournal, ClientError> {
     Ok(journal)
 }
 
+#[cfg(test)]
+pub(crate) fn synthetic_retained_journal(path: &Path) -> Result<serde_json::Value, ClientError> {
+    let journal = load_journal(path)?;
+    Ok(serde_json::json!({
+        "jobID":journal.request.job_id,
+        "requestSHA256":crate::direct::retained_request_digest(&journal.request),
+        "historySHA256":history_observation_digest(&journal.accepted)?,
+        "manifestStatuses":journal.manifests.values().map(|manifest| &manifest.status).collect::<Vec<_>>(),
+        "skippedPathTags":[],
+    }))
+}
+
 fn validate_offline_history(
     request: &ExportRequest,
     job_id: Uuid,
