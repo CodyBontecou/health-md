@@ -3529,8 +3529,17 @@ mod tests {
         }
     }
 
-    #[allow(clippy::too_many_lines)]
     fn check_append_commit(observed: bool, scoped: bool, case: NoteCase) {
+        exercise_append_commit(observed, scoped, case, |_, _, _| {});
+    }
+
+    #[allow(clippy::too_many_lines)]
+    fn exercise_append_commit(
+        observed: bool,
+        scoped: bool,
+        case: NoteCase,
+        observe: impl FnOnce(&StorageLayout, &FileJournal, &FileExportReceipt),
+    ) {
         let negotiated = case != NoteCase::Legacy;
         let missing = matches!(
             case,
@@ -3968,9 +3977,12 @@ mod tests {
             }
             reopened.acknowledge_peer_completion(job_id.0).unwrap();
             assert_eq!(
-                FileReceiver::new(layout, jobs).receipt(job_id.0).unwrap(),
+                FileReceiver::new(layout.clone(), jobs)
+                    .receipt(job_id.0)
+                    .unwrap(),
                 receipt
             );
+            observe(&layout, reopened.journal.as_ref().unwrap(), &receipt);
             return;
         }
         let mut invalid_outcome = finalize.clone();
@@ -4094,6 +4106,15 @@ mod tests {
         assert_eq!(wire.get("history_observation").is_some(), observed);
         assert_eq!(wire.get("history_sidecar").is_some(), observed);
 
+        let committed = load_journal(
+            &reopened
+                .session_directory(job_id.0)
+                .unwrap()
+                .join("file-journal.json"),
+        )
+        .unwrap();
+        observe(&reopened.layout, &committed, &receipt);
+
         if observed {
             let path = reopened
                 .session_directory(job_id.0)
@@ -4180,6 +4201,9 @@ mod tests {
             }
         }
     }
+
+    #[path = "direct_v1_file_receipt_oracle.rs"]
+    mod file_receipt_oracle;
 
     #[test]
     fn source_neutral_destination_adapter_is_idempotent() {
