@@ -987,61 +987,63 @@ async fn write_scoped_note_plan(input: &mut ChildStdin, plan: &[u8]) -> Result<(
     write_frame(input, json!({"end": true})).await
 }
 
-async fn compare_generated_commit(
-    io: &mut RunnerIo,
-    facts: Value,
-    scoped: Option<crate::v2_receiver::ScopedStageComparison>,
-) -> Result<(), ClientError> {
-    let mut expected = json!({"artifact": facts["artifact"], "action": facts["action"]});
-    #[cfg(test)]
-    let facts = if SYNTHETIC_CROSSED_GENERATED_PRECOMMIT
-        .try_with(|cross| cross.replace(false))
-        .unwrap_or(false)
-    {
-        let mut crossed = facts;
-        crossed["action"] = json!("already_installed");
-        crossed
-    } else {
-        facts
-    };
-    if let Some(scoped) = scoped {
-        let plan = scoped.plan;
+impl crate::v2_receiver::GeneratedCommitComparison for RunnerIo {
+    async fn compare(
+        &mut self,
+        facts: Value,
+        scoped: Option<crate::v2_receiver::ScopedStageComparison>,
+    ) -> Result<(), ClientError> {
+        let mut expected = json!({"artifact": facts["artifact"], "action": facts["action"]});
         #[cfg(test)]
-        let plan = if SYNTHETIC_CROSSED_SCOPED_STAGE
+        let facts = if SYNTHETIC_CROSSED_GENERATED_PRECOMMIT
             .try_with(|cross| cross.replace(false))
             .unwrap_or(false)
         {
-            assert!(scoped.inject_sections);
-            let mut plan = plan;
-            plan["preamble"] = json!("Synthetic crossed preamble\n");
-            plan
+            let mut crossed = facts;
+            crossed["action"] = json!("already_installed");
+            crossed
         } else {
-            plan
+            facts
         };
-        let (header, plan) = encode_scoped_note_plan(scoped.inject_sections, &plan)?;
-        expected["stageBytes"] = json!(scoped.bytes);
-        expected["stageSha256"] = facts["afterSha256"].clone();
-        write_frame(
-            &mut io.input,
-            json!({"generatedCommitComparison": facts, "scopedNotePlan": header}),
-        )
-        .await?;
-        write_scoped_note_plan(&mut io.input, &plan).await?;
-    } else {
-        write_frame(&mut io.input, json!({"generatedCommitComparison": facts})).await?;
+        if let Some(scoped) = scoped {
+            let plan = scoped.plan;
+            #[cfg(test)]
+            let plan = if SYNTHETIC_CROSSED_SCOPED_STAGE
+                .try_with(|cross| cross.replace(false))
+                .unwrap_or(false)
+            {
+                assert!(scoped.inject_sections);
+                let mut plan = plan;
+                plan["preamble"] = json!("Synthetic crossed preamble\n");
+                plan
+            } else {
+                plan
+            };
+            let (header, plan) = encode_scoped_note_plan(scoped.inject_sections, &plan)?;
+            expected["stageBytes"] = json!(scoped.bytes);
+            expected["stageSha256"] = facts["afterSha256"].clone();
+            write_frame(
+                &mut self.input,
+                json!({"generatedCommitComparison": facts, "scopedNotePlan": header}),
+            )
+            .await?;
+            write_scoped_note_plan(&mut self.input, &plan).await?;
+        } else {
+            write_frame(&mut self.input, json!({"generatedCommitComparison": facts})).await?;
+        }
+        if read_frame::<Value>(&mut self.output).await? != expected {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        #[cfg(test)]
+        let _ = SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS
+            .try_with(|accepted| accepted.set(accepted.get() + 1));
+        #[cfg(test)]
+        if expected.get("stageBytes").is_some() {
+            let _ = SYNTHETIC_ACCEPTED_SCOPED_STAGES
+                .try_with(|accepted| accepted.set(accepted.get() + 1));
+        }
+        Ok(())
     }
-    if read_frame::<Value>(&mut io.output).await? != expected {
-        return Err(ClientError::UnexpectedMessage);
-    }
-    #[cfg(test)]
-    let _ = SYNTHETIC_ACCEPTED_GENERATED_COMPARISONS
-        .try_with(|accepted| accepted.set(accepted.get() + 1));
-    #[cfg(test)]
-    if expected.get("stageBytes").is_some() {
-        let _ =
-            SYNTHETIC_ACCEPTED_SCOPED_STAGES.try_with(|accepted| accepted.set(accepted.get() + 1));
-    }
-    Ok(())
 }
 
 impl RunnerIo {
@@ -1724,11 +1726,7 @@ impl RunnerTransfer<'_> {
             };
             let (ack, facts) = if compare_generated {
                 self.receiver
-                    .finalize_with_generated_comparison(
-                        &finalize,
-                        compare_scoped,
-                        async |facts, scoped| compare_generated_commit(io, facts, scoped).await,
-                    )
+                    .finalize_with_generated_comparison(&finalize, compare_scoped, io)
                     .await?
             } else {
                 self.receiver.finalize_for_runner(&finalize)?

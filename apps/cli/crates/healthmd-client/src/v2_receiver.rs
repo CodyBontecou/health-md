@@ -119,6 +119,16 @@ pub(crate) struct ScopedStageComparison {
 }
 
 #[cfg(any(test, feature = "private-android-typescript"))]
+pub(crate) trait GeneratedCommitComparison: Send {
+    // Finalization runs inside the MCP backend's Send future, including this reply.
+    fn compare(
+        &mut self,
+        facts: Value,
+        scoped: Option<ScopedStageComparison>,
+    ) -> impl std::future::Future<Output = Result<(), ClientError>> + Send;
+}
+
+#[cfg(any(test, feature = "private-android-typescript"))]
 fn generated_commit_facts(
     plan: &CommitPlan,
     current: Option<&str>,
@@ -1061,7 +1071,7 @@ impl V2ArtifactReceiver {
         &mut self,
         finalize: &TransferFinalize,
         compare_scoped: bool,
-        mut compare: impl AsyncFnMut(Value, Option<ScopedStageComparison>) -> Result<(), ClientError>,
+        comparison: &mut impl GeneratedCommitComparison,
     ) -> Result<(TransferFinalAcknowledgement, Option<Value>), ClientError> {
         let mut journal = self.begin_finalization(finalize)?;
         if journal.request.product.product_id() != ProductId::GeneratedFilesV1 {
@@ -1087,7 +1097,7 @@ impl V2ArtifactReceiver {
                 } else {
                     None
                 };
-            compare(facts.clone(), scoped).await?;
+            comparison.compare(facts.clone(), scoped).await?;
             self.ensure_before_deadline()?;
             self.verify_generated_stage(&prepared.stage, &prepared.plan)?;
             if destination.current_digest(&prepared.plan.relative_path)? != prepared.current {
