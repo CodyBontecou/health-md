@@ -75,6 +75,8 @@ mod v1_partition_projection;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_partition_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+pub(crate) mod v1_raw_response_shadow;
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_retained_result_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 mod v1_session_shadow;
@@ -2640,6 +2642,8 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     }
                     DirectMessage::TransferFinalize(Unlabeled { value }) => {
                         let artifact = receiver.finalize(&value);
+                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                        v1_raw_response_shadow::compare(&artifact).await;
                         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                         v1_corpus_shadow::compare_pending().await;
                         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]

@@ -109,6 +109,16 @@ async function run() {
         }
         return;
       }
+      case 'direct_v1_raw_response_compare': {
+        const { replayDirectV1RawResponse } = await import('./direct-v1-raw-response-replay.mjs');
+        const verdict = await replayDirectV1RawResponse(frame, receive);
+        const close = await receive();
+        if (Object.keys(close).length !== 1 || close.close !== true || !(await lines.next()).done) {
+          throw Error('invalid native raw response close');
+        }
+        await send(verdict);
+        return;
+      }
       case 'direct_kotlin_raw_snapshot_compare': {
         const pin = kotlinDirectFixture.get(frame.format);
         if (frame.version !== 1 || Object.keys(frame).length !== 3 || pin === undefined) {

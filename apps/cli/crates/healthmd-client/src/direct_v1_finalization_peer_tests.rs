@@ -18,6 +18,9 @@ pub(super) enum Control {
     IncompleteCorpus,
     GappedCorpus,
     CrossedIdentity,
+    RawProjection,
+    RawWide,
+    RawPartial,
 }
 
 impl Control {
@@ -27,7 +30,10 @@ impl Control {
             | Self::Observed
             | Self::Empty
             | Self::PartialOutcome
-            | Self::Unconfirmed => true,
+            | Self::Unconfirmed
+            | Self::RawProjection
+            | Self::RawWide
+            | Self::RawPartial => true,
             Self::MalformedOutcome => !file,
             _ => false,
         }
@@ -213,17 +219,24 @@ fn leaf(job_id: SwiftUuid) -> String {
     format!("synthetic-{}.txt", job_id.0)
 }
 
-fn synthetic_body(file: bool, date: &str, empty: bool) -> Vec<u8> {
-    if empty {
+fn synthetic_body(file: bool, date: &str, control: Control) -> Vec<u8> {
+    if control == Control::Empty {
         return Vec::new();
     }
     if file {
         return b"synthetic committed bytes\n".to_vec();
     }
-    serde_json::to_vec(&json!({
+    let mut document = json!({
         "schema":"healthmd.health_data", "schema_version":8, "date":date, "raw_capture_status":"complete",
-        "healthkit_record_archive":{"schema":"healthmd.healthkit_records","schema_version":1,"types":[]},
-    })).unwrap()
+    });
+    if control != Control::RawProjection {
+        document["healthkit_record_archive"] =
+            json!({"schema":"healthmd.healthkit_records","schema_version":1,"types":[]});
+    }
+    if control == Control::RawWide {
+        document["synthetic_padding"] = json!("é".repeat(70_000));
+    }
+    serde_json::to_vec_pretty(&document).unwrap()
 }
 
 pub(super) async fn exercise_peer(
@@ -241,7 +254,7 @@ pub(super) async fn exercise_peer(
     } else {
         date
     };
-    let body = synthetic_body(file, document_date, control == Control::Empty);
+    let body = synthetic_body(file, document_date, control);
     let count = i64::try_from(body.len()).unwrap();
     let digest = sha256_hex(&body);
     let file_id = SwiftUuid(Uuid::new_v4());
@@ -261,10 +274,10 @@ pub(super) async fn exercise_peer(
             scoped_note_policy: None,
         }))
     } else {
-        let status = if body.is_empty() {
-            "complete_empty"
-        } else {
-            "complete"
+        let status = match control {
+            Control::Empty => "complete_empty",
+            Control::RawPartial => "partial",
+            _ => "complete",
         };
         DirectMessage::RawDayManifest(Unlabeled::from(ios::RawDayManifest {
             job_id: session.job_id,
@@ -272,7 +285,11 @@ pub(super) async fn exercise_peer(
             status: status.into(),
             capture_status: Some(status.into()),
             sample_count: 0,
-            record_count: 0,
+            record_count: if control == Control::RawPartial {
+                9_007_199_254_740_993
+            } else {
+                0
+            },
             query_status_counts: Default::default(),
             integrity_warning_count: 0,
             integrity_warning_codes: vec![],
@@ -394,6 +411,19 @@ pub(super) async fn exercise_peer(
         assert_eq!(response["success_count"], success);
     } else {
         assert_eq!(response["raw_result"]["schema"], "healthmd.raw_result");
+        if !body.is_empty() {
+            assert!(bytes.windows(body.len()).any(|segment| segment == body));
+        }
+        if control == Control::RawPartial {
+            assert_eq!(response["status"], "partial_success");
+            assert_eq!(
+                response["raw_result"]["capture_summary"]["record_count"],
+                9_007_199_254_740_993_i64
+            );
+        }
+        if control == Control::RawProjection {
+            assert!(response["raw_result"]["canonical_selection"].is_object());
+        }
     }
     if control != Control::Unconfirmed {
         channel

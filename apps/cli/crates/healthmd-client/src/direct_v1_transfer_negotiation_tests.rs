@@ -447,11 +447,15 @@ async fn check_session(
         } else {
             ResponseMode::RawJson
         },
-        raw_profile: (!file_mode).then_some(if persists {
-            RawProfile::CanonicalSourceRecordsV1
-        } else {
-            RawProfile::HealthDataProjection
-        }),
+        raw_profile: (!file_mode).then_some(
+            if persists
+                && control != SessionControl::Finalization(finalization::Control::RawProjection)
+            {
+                RawProfile::CanonicalSourceRecordsV1
+            } else {
+                RawProfile::HealthDataProjection
+            },
+        ),
         canonical_selection: None,
         destination: file_mode.then(|| ios::ExportDestination {
             root_path: destination.to_str().unwrap().into(),
@@ -575,6 +579,16 @@ async fn check_session(
                     });
                 history["requested_end"] = json!("2026-07-23T04:00:00.000000000Z");
                 accepted.history_observation = serde_json::from_value(history).unwrap();
+            }
+            SessionControl::Finalization(finalization::Control::RawProjection) => {
+                let fixture: serde_json::Value = serde_json::from_str(include_str!(
+                    "../tests/fixtures/export-history-direct-job-v1.json"
+                ))
+                .unwrap();
+                let mut selection = fixture["accepted"]["resolvedCanonicalSelection"].clone();
+                selection["detailLevel"] = json!("summary");
+                accepted.resolved_canonical_selection =
+                    Some(serde_json::from_value(selection).unwrap());
             }
             SessionControl::Standard
             | SessionControl::MissingAcceptance
@@ -943,3 +957,6 @@ mod finalization;
 
 #[path = "direct_v1_retained_result_peer_tests.rs"]
 mod retained_result;
+
+#[path = "direct_v1_raw_response_peer_tests.rs"]
+mod raw_response;

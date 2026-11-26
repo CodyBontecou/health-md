@@ -1707,6 +1707,14 @@ pub(crate) fn assemble_synthetic_raw_response(
     snapshot: serde_json::Value,
 ) -> (serde_json::Value, Result<RawReceiveArtifact, ClientError>) {
     let journal: RawJournal = serde_json::from_value(snapshot).unwrap();
+    (
+        raw_response_projection(&journal),
+        assemble_response(layout, &journal),
+    )
+}
+
+#[cfg(test)]
+fn raw_response_projection(journal: &RawJournal) -> serde_json::Value {
     let accepted = &journal.accepted;
     let mut input = serde_json::json!({
         "jobID":journal.request.job_id,
@@ -1742,7 +1750,7 @@ pub(crate) fn assemble_synthetic_raw_response(
         input["historyObservationJSON"] =
             serde_json::json!(serde_json::to_string(history).unwrap());
     }
-    (input, assemble_response(layout, &journal))
+    input
 }
 
 #[allow(clippy::too_many_lines)]
@@ -1760,6 +1768,8 @@ fn assemble_response(
         .map(|date| journal.manifests.get(date).expect("corpus was validated"))
         .collect();
     let response_status = response_status(journal);
+    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+    crate::direct::v1_raw_response_shadow::begin(|| raw_response_projection(journal));
     let directory = layout
         .response_spools_dir()
         .join(journal.request.job_id.0.to_string().to_lowercase());
@@ -1855,14 +1865,31 @@ fn assemble_response(
                     == Some(&manifest.date)
             });
             for descriptor in descriptors {
-                let mut input = File::open(partition_path(
-                    layout,
-                    journal.request.job_id.0,
-                    descriptor.index,
-                )?)
-                .map_err(storage_error)?;
-                io::copy(&mut input, &mut output).map_err(storage_error)?;
+                let copied = (|| {
+                    let mut input = File::open(partition_path(
+                        layout,
+                        journal.request.job_id.0,
+                        descriptor.index,
+                    )?)
+                    .map_err(storage_error)?;
+                    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                    if crate::direct::v1_raw_response_shadow::active() {
+                        let mut observed = crate::direct::v1_raw_response_shadow::ObservedRead::new(
+                            &mut input,
+                            &manifest.date,
+                        );
+                        return io::copy(&mut observed, &mut output).map_err(storage_error);
+                    }
+                    io::copy(&mut input, &mut output).map_err(storage_error)
+                })();
+                #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                if matches!(&copied, Err(ClientError::Storage(_))) {
+                    crate::direct::v1_raw_response_shadow::read_failed(&manifest.date);
+                }
+                copied?;
             }
+            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            crate::direct::v1_raw_response_shadow::end_day(&manifest.date);
             output
                 .write_all(&encoded[position + marker.len()..])
                 .map_err(storage_error)?;

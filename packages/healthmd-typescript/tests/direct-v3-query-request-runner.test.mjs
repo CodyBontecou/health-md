@@ -483,3 +483,58 @@ test('protected retained result requires exact ordered native reads on a closed 
     [{ ...frame, facts: [{ ...artifact, result: { ...artifact.result, bytes: 'unused' } }, receipt, journal, sidecar] }, close],
   ]) assert.deepEqual(replay(candidate, ...end), { code: 1, verdicts: [] });
 });
+
+const rawResponseOracle = process.env.HEALTHMD_TEST_DIRECT_V1_RAW_RESPONSE_ORACLE;
+function rawResponseFrames(row) {
+  const input = { version: 1, role: 'direct_v1_raw_response_compare', input: row.input };
+  const stream = [];
+  for (const day of row.input.days) {
+    const chunks = row.streams[day.date];
+    if (!chunks) continue;
+    for (const chunk of chunks) {
+      if (chunk === null) {
+        stream.push({ date: day.date, failed: true });
+        return [input, ...stream];
+      }
+      stream.push({ date: day.date, chunk });
+    }
+    stream.push({ date: day.date, end: true });
+  }
+  return [input, ...stream];
+}
+
+function rawResponseVerdict(row) {
+  const { output, ...expected } = row.expected;
+  return output === undefined ? expected : {
+    ...expected, sha256: createHash('sha256').update(Buffer.from(output, 'base64')).digest('hex'),
+  };
+}
+
+test('sealed raw response streaming matches native artifact digests and failure order', { skip: !rawResponseOracle }, () => {
+  const cases = JSON.parse(readFileSync(rawResponseOracle));
+  assert.equal(cases.length, 16);
+  for (const row of cases) {
+    assert.deepEqual(replay(...rawResponseFrames(row), { close: true }),
+      { code: 0, verdicts: [rawResponseVerdict(row)] }, row.name);
+  }
+});
+
+test('protected raw response refuses incomplete or crossed spool frames', { skip: !rawResponseOracle }, () => {
+  const cases = JSON.parse(readFileSync(rawResponseOracle));
+  const row = cases.find(candidate => candidate.name === 'canonical-profile-omits-selection');
+  const [frame, first, ...rest] = rawResponseFrames(row);
+  const close = { close: true };
+  for (const candidate of [
+    [frame],
+    [frame, first, ...rest],
+    [frame, { ...first, date: '2026-01-02' }, ...rest, close],
+    [frame, { ...first, chunk: '' }, ...rest, close],
+    [frame, { ...first, chunk: Buffer.alloc(65_537).toString('base64') }, ...rest, close],
+    [frame, { date: first.date, end: true }, close],
+    [frame, first, ...rest.slice(0, -1), close],
+    [frame, first, ...rest, first, close],
+    [frame, first, ...rest, close, {}],
+    [frame, { ...first, path: 'unused' }, ...rest, close],
+    [{ ...frame, input: { ...frame.input, days: [...frame.input.days, ...frame.input.days] } }, close],
+  ]) assert.deepEqual(replay(...candidate), { code: 1, verdicts: [] });
+});
