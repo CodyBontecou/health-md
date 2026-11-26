@@ -1714,6 +1714,11 @@ pub(crate) fn assemble_synthetic_raw_response(
 }
 
 #[cfg(test)]
+pub(crate) fn synthetic_raw_response_projection(snapshot: serde_json::Value) -> serde_json::Value {
+    raw_response_projection(&serde_json::from_value(snapshot).unwrap())
+}
+
+#[cfg(test)]
 fn raw_response_projection(journal: &RawJournal) -> serde_json::Value {
     let accepted = &journal.accepted;
     let mut input = serde_json::json!({

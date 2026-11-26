@@ -4,17 +4,17 @@ use base64::{Engine as _, engine::general_purpose::STANDARD};
 const SECOND_DATE: &str = "2026-01-02";
 const THIRD_DATE: &str = "2026-01-03";
 
-struct Fixture {
+pub(super) struct Fixture {
     _temp: TempDir,
-    layout: StorageLayout,
-    session: TransferSession,
-    directory: std::path::PathBuf,
-    journal: Value,
-    streams: serde_json::Map<String, Value>,
+    pub(super) layout: StorageLayout,
+    pub(super) session: TransferSession,
+    pub(super) directory: std::path::PathBuf,
+    pub(super) journal: Value,
+    pub(super) streams: serde_json::Map<String, Value>,
 }
 
 impl Fixture {
-    fn new(dates: &[&str], observed: bool) -> Self {
+    pub(super) fn new(dates: &[&str], observed: bool) -> Self {
         let temp = TempDir::new().unwrap();
         let (_, layout, session) = prepare_job(&temp, false, None, dates, observed);
         let directory = layout
@@ -36,7 +36,7 @@ impl Fixture {
         fixture
     }
 
-    fn day(&mut self, date: &str, status: &str, document: Option<(&[u8], usize)>) {
+    pub(super) fn day(&mut self, date: &str, status: &str, document: Option<(&[u8], usize)>) {
         let body = document.map_or(&[][..], |(body, _)| body);
         let bytes = i64::try_from(body.len()).unwrap();
         let mut manifest = raw_manifest(

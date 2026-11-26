@@ -572,3 +572,6 @@ mod retained_result;
 
 #[path = "direct_v1_raw_response_tests.rs"]
 mod raw_response;
+
+#[path = "direct_v1_extraction_tests.rs"]
+mod extraction;
