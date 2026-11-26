@@ -333,6 +333,40 @@ enum PrivateAndroidRecovery<'a> {
     },
 }
 
+#[cfg(any(test, feature = "private-android-typescript"))]
+enum PrivateAndroidReceiver {
+    Explicit(PrivateAndroidRunner),
+    FreshGenerated(PrivateAndroidRunner, fn()),
+}
+
+#[cfg(any(test, feature = "private-android-typescript"))]
+impl PrivateAndroidReceiver {
+    fn for_export(
+        &self,
+        record: &V2JobRecord,
+        create_if_missing: bool,
+    ) -> Option<(&PrivateAndroidRunner, Option<fn()>)> {
+        match self {
+            Self::Explicit(runner) => Some((runner, None)),
+            Self::FreshGenerated(runner, report)
+                if create_if_missing
+                    && matches!(
+                        record.request.product,
+                        v2::ExportProduct::GeneratedFilesV1 { .. }
+                    )
+                    && *record
+                        == V2JobRecord::new(
+                            record.request.clone(),
+                            record.destination_root.clone(),
+                        ) =>
+            {
+                Some((runner, Some(*report)))
+            }
+            Self::FreshGenerated(..) => None,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct QueryResult {
     pub response: serde_json::Value,
@@ -364,7 +398,7 @@ pub struct DirectClient<C = OsCredentialStore> {
     display_name: String,
     trust_store: TrustStore<C>,
     #[cfg(any(test, feature = "private-android-typescript"))]
-    android_runner: Option<PrivateAndroidRunner>,
+    android_runner: Option<PrivateAndroidReceiver>,
     #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
     native_scoped_note_runner: Option<(std::sync::Arc<PrivateAndroidRunner>, fn(bool))>,
     #[cfg(any(test, feature = "private-android-typescript"))]
@@ -541,7 +575,23 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
     #[cfg(any(test, feature = "private-android-typescript"))]
     #[must_use]
     pub fn with_private_android_runner(mut self, runner: PrivateAndroidRunner) -> Self {
-        self.android_runner = Some(runner);
+        self.android_runner = Some(PrivateAndroidReceiver::Explicit(runner));
+        self
+    }
+
+    /// Qualify only the initial transfer of a fresh native generated-file request.
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_private_android_fresh_generated_transfer(
+        mut self,
+        runner: PrivateAndroidRunner,
+        report_completed: fn(),
+    ) -> Self {
+        self.android_runner = Some(PrivateAndroidReceiver::FreshGenerated(
+            runner,
+            report_completed,
+        ));
         self
     }
 
@@ -1378,7 +1428,13 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             Ok(())
         };
         #[cfg(any(test, feature = "private-android-typescript"))]
-        let (recovery_runner, transfer_runner, report_completed) = match recovery {
+        let configured_transfer = || {
+            self.android_runner
+                .as_ref()
+                .and_then(|receiver| receiver.for_export(&record, create_if_missing))
+        };
+        #[cfg(any(test, feature = "private-android-typescript"))]
+        let (recovery_runner, transfer) = match recovery {
             Some(PrivateAndroidRecovery::GeneratedTransfer {
                 runner,
                 expected,
@@ -1390,14 +1446,12 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     v2::ExportProduct::GeneratedFilesV1 { .. }
                 ) =>
             {
-                (Some(runner), Some(runner), Some(report_completed))
+                (Some(runner), Some((runner, Some(report_completed))))
             }
             // A changed record uses incumbent recovery, including confirmation-only jobs.
-            Some(PrivateAndroidRecovery::GeneratedTransfer { .. }) => (None, None, None),
-            Some(PrivateAndroidRecovery::Planner(runner)) => {
-                (Some(runner), self.android_runner.as_ref(), None)
-            }
-            None => (None, self.android_runner.as_ref(), None),
+            Some(PrivateAndroidRecovery::GeneratedTransfer { .. }) => (None, None),
+            Some(PrivateAndroidRecovery::Planner(runner)) => (Some(runner), configured_transfer()),
+            None => (None, configured_transfer()),
         };
         ensure_lifetime()?;
         let action = DirectRecoveryAction::for_state(record.state);
@@ -1454,7 +1508,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 .await?;
             admit_android_export_request(&mut connection.channel, selected, &request).await?;
             #[cfg(any(test, feature = "private-android-typescript"))]
-            if let Some(runner) = transfer_runner {
+            if let Some((runner, report_completed)) = transfer {
                 let receiver = AndroidTransferReceiver::new(
                     self.layout.clone(),
                     &jobs,

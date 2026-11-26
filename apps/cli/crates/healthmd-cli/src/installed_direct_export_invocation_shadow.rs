@@ -196,17 +196,28 @@ fn digest(bytes: &[u8]) -> Value {
 
 impl ExportComparison {
     #[cfg(unix)]
-    pub(super) fn observe_native_scoped_notes(&self, client: DirectClient) -> DirectClient {
-        if self.mode == "generated"
-            && let Ok(runner) =
-                PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
-        {
-            return client.with_native_android_scoped_note_comparison(
-                runner,
-                crate::report_scoped_note_comparison,
-            );
+    #[allow(unexpected_cfgs)]
+    pub(super) async fn prepare_generated_v2(
+        self,
+        client: DirectClient,
+        request: &v2::ExportRequest,
+        local_today: NaiveDate,
+    ) -> DirectClient {
+        let matched = self.observe_v2(request, local_today).await;
+        let Ok(runner) =
+            PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
+        else {
+            return client;
+        };
+        if cfg!(healthmd_installed_direct_export_live_android) && matched {
+            return client.with_private_android_fresh_generated_transfer(runner, || {
+                eprintln!("healthmd Direct v2 generated-file TypeScript receiver completed");
+            });
         }
-        client
+        client.with_native_android_scoped_note_comparison(
+            runner,
+            crate::report_scoped_note_comparison,
+        )
     }
 
     pub(super) async fn observe_v1(
@@ -248,7 +259,11 @@ impl ExportComparison {
             .report(WindowsSettledResultRole::ExportInvocation, outcome);
     }
 
-    pub(super) async fn observe_v2(mut self, request: &v2::ExportRequest, local_today: NaiveDate) {
+    pub(super) async fn observe_v2(
+        mut self,
+        request: &v2::ExportRequest,
+        local_today: NaiveDate,
+    ) -> bool {
         if let Some(destination) = &request.destination {
             self.input["nativeDestination"] = json!({
                 "bindingSha256": destination.binding_sha256, "displayName": destination.display_name,
@@ -258,7 +273,7 @@ impl ExportComparison {
         let (Ok(bytes), Ok(request_sha)) =
             (canonical_json(&envelope), v2::request_fingerprint(request))
         else {
-            return;
+            return false;
         };
         let expected = json!({
             "requestSha256": request_sha, "timeoutSeconds": self.timeout_seconds,
@@ -278,6 +293,7 @@ impl ExportComparison {
         #[cfg(windows)]
         self.store
             .report(WindowsSettledResultRole::ExportInvocation, outcome);
+        outcome == "match"
     }
 }
 

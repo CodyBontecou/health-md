@@ -3463,7 +3463,8 @@ async fn direct_android_export(
     ))]
     let client = if let Some(comparison) = comparison {
         #[cfg(unix)]
-        let client = comparison.observe_native_scoped_notes(client);
+        let client = comparison.prepare_generated_v2(client, &request, local_today).await;
+        #[cfg(windows)]
         comparison.observe_v2(&request, local_today).await;
         client
     } else {
