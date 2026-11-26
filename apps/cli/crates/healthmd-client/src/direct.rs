@@ -1111,19 +1111,14 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             }
             match receive_message(&mut connection.channel, remaining).await? {
                 DirectMessage::QueryResponse(Unlabeled { value }) => {
-                    if value.request_id != request_id
-                        || serde_json::to_vec(&value.response)
-                            .map_err(|_| ClientError::MalformedPacket)?
-                            .len()
-                            > max_bytes
-                        || !query_response_is_well_formed_and_bounded(&value.response, max_items)
-                        || crate::history::validate_response(
-                            &value.response,
-                            &history_query,
-                            self.identity.installation_id.0,
-                            selected,
-                        )
-                        .is_err()
+                    validate_query_page(&value, request_id, max_items, max_bytes)?;
+                    if crate::history::validate_response(
+                        &value.response,
+                        &history_query,
+                        self.identity.installation_id.0,
+                        selected,
+                    )
+                    .is_err()
                     {
                         return Err(ClientError::MalformedPacket);
                     }
@@ -1133,13 +1128,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     });
                 }
                 DirectMessage::QueryRejected(Unlabeled { value }) => {
-                    if value.request_id != request_id
-                        || !is_safe_peer_code(&value.code)
-                        || value.message.is_empty()
-                        || value.message.len() > 512
-                    {
-                        return Err(ClientError::MalformedPacket);
-                    }
+                    validate_query_rejection(&value, request_id)?;
                     return Err(ClientError::QueryRejected {
                         code: value.code,
                         message: "the iPhone rejected the bounded query".into(),
@@ -3176,6 +3165,40 @@ fn clamp_query_page(
     ))
 }
 
+fn validate_query_page(
+    value: &healthmd_protocol::wire::DirectQueryResponse,
+    request_id: SwiftUuid,
+    maximum_items: usize,
+    maximum_bytes: usize,
+) -> Result<usize, ClientError> {
+    if value.request_id != request_id {
+        return Err(ClientError::MalformedPacket);
+    }
+    let bytes = serde_json::to_vec(&value.response)
+        .map_err(|_| ClientError::MalformedPacket)?
+        .len();
+    if bytes > maximum_bytes
+        || !query_response_is_well_formed_and_bounded(&value.response, maximum_items)
+    {
+        return Err(ClientError::MalformedPacket);
+    }
+    Ok(bytes)
+}
+
+fn validate_query_rejection(
+    value: &healthmd_protocol::wire::DirectQueryFailure,
+    request_id: SwiftUuid,
+) -> Result<(), ClientError> {
+    if value.request_id != request_id
+        || !is_safe_peer_code(&value.code)
+        || value.message.is_empty()
+        || value.message.len() > 512
+    {
+        return Err(ClientError::MalformedPacket);
+    }
+    Ok(())
+}
+
 fn query_response_is_well_formed_and_bounded(response: &serde_json::Value, maximum: usize) -> bool {
     let Some(object) = response.as_object() else {
         return false;
@@ -4383,6 +4406,50 @@ pub(crate) mod fake_peer_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "compares an explicit synthetic Direct v3 reply corpus"]
+    fn synthetic_direct_v3_query_reply_oracle() {
+        use std::io::Write as _;
+
+        use serde_json::{Value, json};
+
+        let input = std::env::var_os("HEALTHMD_TEST_DIRECT_V3_REPLY_CASES").unwrap();
+        let data: Vec<Value> = serde_json::from_slice(&fs::read(input).unwrap()).unwrap();
+        let mut decisions = Vec::with_capacity(data.len());
+        for row in data {
+            let uuid = SwiftUuid(Uuid::parse_str(row["requestId"].as_str().unwrap()).unwrap());
+            let items = usize::try_from(row["maximumItems"].as_u64().unwrap()).unwrap();
+            let bytes = usize::try_from(row["maximumBytes"].as_u64().unwrap()).unwrap();
+            let verdict = match serde_json::from_str(row["wire"].as_str().unwrap()) {
+                Ok(DirectMessage::QueryResponse(Unlabeled { value })) => validate_query_page(
+                    &value, uuid, items, bytes,
+                )
+                .ok()
+                .map(|response_bytes| {
+                    let response = &value.response;
+                    let count = response["items"].as_array().unwrap().len()
+                        + response["packet"]["facts"].as_array().map_or(0, Vec::len);
+                    json!({"status":"bounded_page","items":count,"responseBytes":response_bytes})
+                }),
+                Ok(DirectMessage::QueryRejected(Unlabeled { value })) => validate_query_rejection(
+                    &value, uuid,
+                )
+                .ok()
+                .map(
+                    |()| json!({"status":"rejected","code":value.code,"retryable":value.retryable}),
+                ),
+                _ => None,
+            };
+            decisions.push(json!({
+                "name":row["name"],"verdict":verdict.unwrap_or_else(|| json!({"status":"malformed"})),
+            }));
+        }
+        let path = std::env::var_os("HEALTHMD_TEST_DIRECT_V3_REPLY_ORACLE").unwrap();
+        let mut output = fs::File::create_new(path).unwrap();
+        serde_json::to_writer(&mut output, &decisions).unwrap();
+        output.write_all(b"\n").unwrap();
+    }
 
     #[test]
     #[ignore = "writes a synthetic wire oracle to an explicitly supplied new path"]
