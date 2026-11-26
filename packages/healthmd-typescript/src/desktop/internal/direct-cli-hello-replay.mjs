@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { setImmediate as yieldToHost } from 'node:timers/promises';
+import { planDirectV1Finalization, projectDirectV1FinalAcknowledgement } from '../../protocol/direct-v1-finalization.js';
 import { encodeDirectV1ExportRequest } from '../../protocol/direct-v1-export-request.js';
 import { decodePrivateBase64 } from './private-json-frames.mjs';
 import { planDirectV1Chunk, planDirectV1PartitionCompletion } from '../../protocol/direct-v1-partition-progress.js';
@@ -228,4 +229,67 @@ export async function replayDirectV1PartitionProgress(frame) {
   });
   if (inspected !== (spool !== null)) throw Error('crossed native Direct spool inspection');
   return result;
+}
+
+function finalizationFingerprint(value) {
+  return hasFields(value, ['version', 'sha256']) && i32(value.version) && text(value.sha256);
+}
+
+function finalizationJournal(value) {
+  if (value === null) return true;
+  const fields = ['mode', 'sessionID', 'jobID', 'requestFingerprint', 'partitionByteCounts'];
+  if (value?.mode === 'file') fields.push('resolvedDates', 'historyPathConflict');
+  return projection(value, fields, ['finalPartitionSHA256']) && ['raw', 'file'].includes(value.mode) &&
+    uuid(value.sessionID) && uuid(value.jobID) && finalizationFingerprint(value.requestFingerprint) &&
+    Array.isArray(value.partitionByteCounts) && value.partitionByteCounts.length <= 16_384 &&
+    value.partitionByteCounts.every(signedBytes) &&
+    (value.finalPartitionSHA256 === undefined || digest(value.finalPartitionSHA256)) &&
+    (value.mode === 'raw' || (texts(value.resolvedDates) && value.resolvedDates.length <= 36_600 &&
+      typeof value.historyPathConflict === 'boolean'));
+}
+
+function finalizationRequest(value) {
+  if (!projection(value, ['sessionID', 'jobID', 'requestFingerprint', 'totalPartitions', 'totalBytes'],
+    ['finalPartitionSHA256', 'outcome']) || !uuid(value.sessionID) || !uuid(value.jobID) ||
+      !finalizationFingerprint(value.requestFingerprint) || !signedBytes(value.totalPartitions) ||
+      !signedBytes(value.totalBytes) || (value.finalPartitionSHA256 !== undefined && !text(value.finalPartitionSHA256))) return false;
+  const outcome = value.outcome;
+  return outcome === undefined || (
+    hasFields(outcome, ['status', 'successCount', 'totalCount', 'failedDateIdentifiers']) && text(outcome.status) &&
+    signedBytes(outcome.successCount) && signedBytes(outcome.totalCount) && texts(outcome.failedDateIdentifiers)
+  );
+}
+
+function finalizationDurable(value) {
+  if (value === null) return true;
+  const fields = ['mode', 'byteCount', 'sha256'];
+  if (value?.mode === 'file') fields.push('skippedNotes');
+  return hasFields(value, fields) && signedBytes(value.byteCount) && digest(value.sha256) &&
+    (value.mode === 'raw' || (value.mode === 'file' && typeof value.skippedNotes === 'boolean'));
+}
+
+export async function replayDirectV1Finalization(frame) {
+  if (!hasFields(frame, ['version', 'role', 'journal', 'request', 'inspection', 'durable']) ||
+      frame.version !== 1 || frame.role !== 'direct_v1_finalization_compare' ||
+      !finalizationJournal(frame.journal) || !finalizationRequest(frame.request) ||
+      ![null, 'verified', 'invalid_transfer', 'storage_error'].includes(frame.inspection) ||
+      !finalizationDurable(frame.durable)) throw Error('invalid native Direct finalization frame');
+
+  let inspected = false;
+  const plan = await planDirectV1Finalization(frame.journal, frame.request, async () => {
+    inspected = true;
+    if (frame.inspection === null) throw Error('missing native Direct corpus inspection');
+    return frame.inspection;
+  });
+  if (inspected !== (frame.inspection !== null)) throw Error('crossed native Direct corpus inspection');
+  if (plan.status === 'assemble_raw' || plan.status === 'commit_files') {
+    if (frame.durable === null) throw Error('missing native Direct durable result');
+    const acknowledgement = projectDirectV1FinalAcknowledgement(plan, frame.durable);
+    if (!acknowledgement) throw Error('crossed native Direct durable result');
+    return plan.status === 'commit_files'
+      ? { status: plan.status, acknowledgement, outcome: plan.outcome }
+      : { status: plan.status, acknowledgement };
+  }
+  if (frame.durable !== null) throw Error('unexpected native Direct durable result');
+  return plan;
 }

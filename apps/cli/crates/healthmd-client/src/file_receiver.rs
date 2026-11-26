@@ -1110,6 +1110,16 @@ impl FileReceiver {
         &mut self,
         finalize: &TransferFinalize,
     ) -> Result<FileExportReceipt, ClientError> {
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_finalization_shadow::observe(finalize, || {
+            self.journal.as_ref().map(|journal| {
+                crate::direct::v1_finalization_shadow::journal(
+                    &journal.session,
+                    &journal.committed_partitions,
+                    Some(&journal.accepted.resolved_date_identifiers),
+                )
+            })
+        });
         let mut journal = self
             .journal
             .take()
@@ -1146,11 +1156,16 @@ impl FileReceiver {
                 .values()
                 .any(|m| generated_paths_conflict(&m.relative_path, HISTORY_SIDECAR_DIRECTORY))
         {
+            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            crate::direct::v1_finalization_shadow::observe_history_conflict();
             return Err(invalid(
                 "generated files conflict with operation history metadata",
             ));
         }
-        validate_complete_corpus(&self.layout, &journal)?;
+        let inspected = validate_complete_corpus(&self.layout, &journal);
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        crate::direct::v1_finalization_shadow::observe_inspection(&inspected);
+        inspected?;
         let resolved_count = i64::try_from(journal.accepted.resolved_date_identifiers.len())
             .map_err(|_| invalid("too many accepted dates"))?;
         let outcome = finalize.outcome.clone().unwrap_or(ExportOutcome {

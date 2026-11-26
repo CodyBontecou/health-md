@@ -38,6 +38,8 @@ use crate::{
 
 pub(crate) mod android_transfer;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+pub(crate) mod v1_finalization_shadow;
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_partition_progress_shadow;
 #[cfg(test)]
 mod v1_partition_projection;
@@ -2394,8 +2396,15 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                             .await?;
                     }
                     DirectMessage::TransferFinalize(Unlabeled { value }) => {
-                        let receipt = receiver.finalize(&value)?;
+                        let receipt = receiver.finalize(&value);
+                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                        if let Err(error) = &receipt {
+                            v1_finalization_shadow::compare_rejection(error).await;
+                        }
+                        let receipt = receipt?;
                         let acknowledgement = FileReceiver::final_acknowledgement(&value, &receipt);
+                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                        v1_finalization_shadow::compare_file(&receipt, &acknowledgement).await;
                         channel
                             .send(&DirectMessage::TransferFinalAcknowledgement(
                                 Unlabeled::from(acknowledgement),
@@ -2591,8 +2600,15 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                             .await?;
                     }
                     DirectMessage::TransferFinalize(Unlabeled { value }) => {
-                        let artifact = receiver.finalize(&value)?;
+                        let artifact = receiver.finalize(&value);
+                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                        if let Err(error) = &artifact {
+                            v1_finalization_shadow::compare_rejection(error).await;
+                        }
+                        let artifact = artifact?;
                         let acknowledgement = RawReceiver::final_acknowledgement(&value, &artifact);
+                        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+                        v1_finalization_shadow::compare_raw(&artifact, &acknowledgement).await;
                         channel
                             .send(&DirectMessage::TransferFinalAcknowledgement(
                                 Unlabeled::from(acknowledgement),

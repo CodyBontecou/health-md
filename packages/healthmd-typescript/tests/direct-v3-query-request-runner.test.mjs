@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { replayDirectV1ExportRequestWire, replayDirectV1PartitionDisposition, replayDirectV1PartitionProgress, replayDirectV1SessionBinding, replayDirectV1TransferNegotiation } from '../dist/desktop/internal/direct-cli-hello-replay.mjs';
+import { replayDirectV1ExportRequestWire, replayDirectV1Finalization, replayDirectV1PartitionDisposition, replayDirectV1PartitionProgress, replayDirectV1SessionBinding, replayDirectV1TransferNegotiation } from '../dist/desktop/internal/direct-cli-hello-replay.mjs';
 
 const fixturePath = process.env.HEALTHMD_TEST_DIRECT_V3_SWIFT_FIXTURE ??
   new URL('../../../packages/contracts/direct-protocol/v3/fixtures/swift-reference.json', import.meta.url);
@@ -350,5 +350,48 @@ test('protected partition progress needs a closed stream and coherent spool fact
     [{ ...frame, spool: { ...frame.spool, path: 'unused' } }, close],
     [{ ...chunk, chunk: { ...chunk.chunk, payload: 'YWJj=' } }, close],
     [{ ...chunk, pending: { ...chunk.pending, receivedBytes: 0 } }, close],
+  ]) assert.deepEqual(replay(candidate, ...end), { code: 1, verdicts: [] });
+});
+
+const finalizationOracle = process.env.HEALTHMD_TEST_DIRECT_V1_FINALIZATION_ORACLE;
+function finalizationFrame(row) {
+  const { journal, request, inspection, durable } = row;
+  return { version: 1, role: 'direct_v1_finalization_compare', journal, request, inspection, durable };
+}
+
+function expectedFinalization(row) {
+  return {
+    status: row.expectedStatus,
+    ...(row.expectedAcknowledgement ? { acknowledgement: row.expectedAcknowledgement } : {}),
+    ...(row.expectedOutcome ? { outcome: row.expectedOutcome } : {}),
+  };
+}
+
+test('sealed finalization projection matches all native raw and file outcomes', { skip: !finalizationOracle }, async () => {
+  const cases = JSON.parse(readFileSync(finalizationOracle));
+  assert.equal(cases.length, 44);
+  for (const row of cases) {
+    assert.deepEqual(await replayDirectV1Finalization(finalizationFrame(row)), expectedFinalization(row), row.name);
+  }
+});
+
+test('protected finalization requires coherent corpus and durable facts on a closed input', { skip: !finalizationOracle }, () => {
+  const cases = JSON.parse(readFileSync(finalizationOracle));
+  const close = { close: true };
+  for (const name of ['raw-empty', 'file-partial-outcome', 'file-missing', 'raw-crossed-tail']) {
+    const row = cases.find(row => row.name === name);
+    assert.deepEqual(replay(finalizationFrame(row), close), { code: 0, verdicts: [expectedFinalization(row)] });
+  }
+  const raw = finalizationFrame(cases.find(row => row.name === 'raw-ready'));
+  const crossed = finalizationFrame(cases.find(row => row.name === 'raw-crossed-tail'));
+  for (const [candidate, ...end] of [
+    [raw], [raw, close, {}],
+    [{ ...raw, durable: null }, close],
+    [{ ...raw, inspection: null }, close],
+    [{ ...crossed, inspection: 'verified' }, close],
+    [{ ...crossed, durable: raw.durable }, close],
+    [{ ...raw, durable: { ...raw.durable, mode: 'file', skippedNotes: false } }, close],
+    [{ ...raw, durable: { ...raw.durable, path: 'unused' } }, close],
+    [{ ...raw, request: { ...raw.request, totalBytes: 0 } }, close],
   ]) assert.deepEqual(replay(candidate, ...end), { code: 1, verdicts: [] });
 });

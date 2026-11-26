@@ -1,0 +1,378 @@
+use super::super::v1_finalization_shadow::{FINALIZATION_SHADOW, FinalizationShadow};
+use super::*;
+
+use healthmd_protocol::transfer::{encode_binary_chunk, sha256_hex};
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Control {
+    Full,
+    Empty,
+    CrossedFrontier,
+    ChangedSpool,
+    MissingSpool,
+    MalformedOutcome,
+    PartialOutcome,
+    Unconfirmed,
+}
+
+impl Control {
+    fn has_durable_result(self, file: bool) -> bool {
+        match self {
+            Self::Full | Self::Empty | Self::PartialOutcome | Self::Unconfirmed => true,
+            Self::MalformedOutcome => !file,
+            _ => false,
+        }
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a sealed private finalization bundle and synthetic peers"]
+async fn sealed_native_v1_finalization_preserves_fallback() {
+    let bundle = std::path::PathBuf::from(env::var_os("HEALTHMD_WAKE_TEST_BUNDLE").unwrap());
+    let manifest = env::var("HEALTHMD_WAKE_TEST_BUNDLE_PIN").unwrap();
+    let runner = PrivateAndroidRunner::from_installed_bundle(&bundle, &manifest).unwrap();
+    assert_finalization_shadow(Some(runner), Verdict::Matched).await;
+    let crossed = PrivateAndroidRunner::from_installed_bundle(&bundle, &"0".repeat(64));
+    assert!(matches!(crossed, Err(ClientError::UnexpectedMessage)));
+    assert_finalization_shadow(crossed.ok(), Verdict::Unavailable).await;
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[tokio::test]
+#[ignore = "requires the protected Windows slot and synthetic peers"]
+async fn windows_native_v1_finalization_preserves_fallback() {
+    let slot =
+        std::path::PathBuf::from(env::var_os("HEALTHMD_TEST_WINDOWS_GENERATED_SLOT").unwrap());
+    let archive = env::var("HEALTHMD_TEST_WINDOWS_GENERATED_ARCHIVE").unwrap();
+    let manifest = env::var("HEALTHMD_TEST_WINDOWS_GENERATED_MANIFEST").unwrap();
+    for (pin, expected) in [
+        (manifest, Verdict::Matched),
+        ("0".repeat(64), Verdict::Unavailable),
+    ] {
+        let runner = PrivateExportResultRunner::from_installed_slot(&slot, &archive, &pin).unwrap();
+        assert_finalization_shadow(Some(runner), expected).await;
+    }
+}
+
+async fn assert_finalization_shadow(runner: Option<v3_query_shadow::Runner>, expected: Verdict) {
+    FINALIZATION_SHADOW
+        .scope(
+            FinalizationShadow {
+                control: ControlShadow {
+                    runner: runner.map(Arc::new),
+                    verdicts: std::cell::RefCell::new(Vec::new()),
+                },
+                frame: std::cell::RefCell::new(None),
+            },
+            async {
+                let temporary = TempDir::new().unwrap();
+                let client = test_client(&temporary);
+                let trust = pair_fake_ios(&client).await;
+                let destination = temporary.path().join("vault");
+                fs::create_dir(&destination).unwrap();
+                for file in [false, true] {
+                    for control in [
+                        Control::Full,
+                        Control::Empty,
+                        Control::CrossedFrontier,
+                        Control::ChangedSpool,
+                        Control::MissingSpool,
+                        Control::MalformedOutcome,
+                        Control::PartialOutcome,
+                        Control::Unconfirmed,
+                    ] {
+                        check_session(
+                            &client,
+                            &trust,
+                            &destination,
+                            file,
+                            TransferCapabilities::default(),
+                            Some(48 * 1024 * 1024),
+                            true,
+                            SessionControl::Finalization(control),
+                        )
+                        .await;
+                        FINALIZATION_SHADOW.with(|shadow| {
+                            assert!(shadow.frame.borrow().is_none());
+                            assert_eq!(
+                                shadow.control.verdicts.take(),
+                                vec![expected],
+                                "file={file} {control:?}"
+                            );
+                        });
+                    }
+                }
+                assert_eq!(fs::read_dir(destination).unwrap().count(), 4);
+            },
+        )
+        .await;
+}
+
+fn leaf(job_id: SwiftUuid) -> String {
+    format!("synthetic-{}.txt", job_id.0)
+}
+
+fn synthetic_body(file: bool, date: &str, empty: bool) -> Vec<u8> {
+    if empty {
+        return Vec::new();
+    }
+    if file {
+        return b"synthetic committed bytes\n".to_vec();
+    }
+    serde_json::to_vec(&json!({
+        "schema":"healthmd.health_data", "schema_version":8, "date":date, "raw_capture_status":"complete",
+        "healthkit_record_archive":{"schema":"healthmd.healthkit_records","schema_version":1,"types":[]},
+    })).unwrap()
+}
+
+pub(super) async fn exercise_peer(
+    channel: &mut SecureChannel,
+    layout: &StorageLayout,
+    destination: &std::path::Path,
+    session: ios::TransferSession,
+    file: bool,
+    date: &str,
+    control: Control,
+) {
+    let timeout = Duration::from_secs(40);
+    let body = synthetic_body(file, date, control == Control::Empty);
+    let count = i64::try_from(body.len()).unwrap();
+    let digest = sha256_hex(&body);
+    let file_id = SwiftUuid(Uuid::new_v4());
+    let item = if file {
+        file_id.0.to_string()
+    } else {
+        date.into()
+    };
+    let manifest = if file {
+        DirectMessage::FileManifest(Unlabeled::from(ios::FileManifest {
+            job_id: session.job_id,
+            file_id,
+            relative_path: leaf(session.job_id),
+            byte_count: count,
+            sha256: digest.clone(),
+            write_mode: ios::FileWriteMode::Overwrite,
+            scoped_note_policy: None,
+        }))
+    } else {
+        let status = if body.is_empty() {
+            "complete_empty"
+        } else {
+            "complete"
+        };
+        DirectMessage::RawDayManifest(Unlabeled::from(ios::RawDayManifest {
+            job_id: session.job_id,
+            date: date.into(),
+            status: status.into(),
+            capture_status: Some(status.into()),
+            sample_count: 0,
+            record_count: 0,
+            query_status_counts: Default::default(),
+            integrity_warning_count: 0,
+            integrity_warning_codes: vec![],
+            partial_failure_count: 0,
+            partial_failure_types: vec![],
+            failure_code: None,
+            health_data_byte_count: count,
+            health_data_sha256: (!body.is_empty()).then(|| digest.clone()),
+        }))
+    };
+    channel.send(&manifest).await.unwrap();
+    if !body.is_empty() {
+        stage_partition(channel, &session, body.clone(), item, &digest).await;
+    }
+    let spool = layout
+        .corpus_sessions_dir()
+        .join(session.job_id.0.to_string())
+        .join(if file {
+            "file-partition-00000000.bin"
+        } else {
+            "partition-00000000.bin"
+        });
+    match control {
+        Control::ChangedSpool => fs::write(spool, vec![0; body.len()]).unwrap(),
+        Control::MissingSpool => fs::remove_file(spool).unwrap(),
+        _ => {}
+    }
+    let finalize = ios::TransferFinalize {
+        session_id: session.session_id,
+        job_id: session.job_id,
+        request_fingerprint: session.request_fingerprint,
+        total_partitions: i64::from(!body.is_empty()),
+        total_bytes: count + i64::from(control == Control::CrossedFrontier),
+        final_partition_sha256: (!body.is_empty()).then_some(digest),
+        outcome: match control {
+            Control::MalformedOutcome => Some(ios::ExportOutcome {
+                status: "failed".into(),
+                success_count: -1,
+                total_count: 1,
+                failed_date_identifiers: vec![],
+            }),
+            Control::PartialOutcome => Some(ios::ExportOutcome {
+                status: "partial_success".into(),
+                success_count: 0,
+                total_count: 1,
+                failed_date_identifiers: vec![date.into()],
+            }),
+            _ => None,
+        },
+    };
+    channel
+        .send(&DirectMessage::TransferFinalize(Unlabeled::from(
+            finalize.clone(),
+        )))
+        .await
+        .unwrap();
+    let reply = receive_message(channel, timeout).await;
+    if !control.has_durable_result(file) {
+        assert!(
+            matches!(reply, Err(ClientError::Connection(_))),
+            "{file} {control:?}"
+        );
+        return;
+    }
+    let DirectMessage::TransferFinalAcknowledgement(Unlabeled { value: ack }) = reply.unwrap()
+    else {
+        panic!("expected native final acknowledgement");
+    };
+    assert!(ack.accepted);
+    assert_eq!(ack.session_id, finalize.session_id);
+    assert_eq!(ack.job_id, finalize.job_id);
+    assert_eq!(ack.total_bytes, finalize.total_bytes);
+    assert_eq!(ack.total_partitions, finalize.total_partitions);
+    assert_eq!(ack.final_partition_sha256, finalize.final_partition_sha256);
+    let job = JobStore::new(layout.clone())
+        .unwrap()
+        .load(session.job_id.0)
+        .unwrap();
+    assert_eq!(job.state, JobState::AwaitingPeerAcknowledgement);
+    let artifact = job.response_artifact.unwrap();
+    let bytes = fs::read(
+        layout
+            .response_spools_dir()
+            .join(session.job_id.0.to_string())
+            .join(artifact.relative_path),
+    )
+    .unwrap();
+    assert_eq!(
+        ack.response_byte_count,
+        Some(i64::try_from(bytes.len()).unwrap())
+    );
+    assert_eq!(
+        ack.response_sha256.as_deref(),
+        Some(sha256_hex(&bytes).as_str())
+    );
+    let response: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    if file {
+        assert_eq!(
+            fs::read(destination.join(leaf(session.job_id))).unwrap(),
+            body
+        );
+        let success = i64::from(control != Control::PartialOutcome);
+        assert_eq!(response["success_count"], success);
+    } else {
+        assert_eq!(response["raw_result"]["schema"], "healthmd.raw_result");
+    }
+    if control != Control::Unconfirmed {
+        channel
+            .send(&DirectMessage::CompletionConfirmed(ios::JobIdPayload {
+                job_id: session.job_id,
+            }))
+            .await
+            .unwrap();
+    }
+}
+
+async fn stage_partition(
+    channel: &mut SecureChannel,
+    session: &ios::TransferSession,
+    body: Vec<u8>,
+    item: String,
+    digest: &str,
+) {
+    let count = i64::try_from(body.len()).unwrap();
+    let transfer_id = SwiftUuid(Uuid::new_v4());
+    let partition = ios::TransferPartition {
+        index: 0,
+        transfer_id,
+        source_dates: vec![item.clone()],
+        byte_count: count,
+        chunk_count: 1,
+        sha256: digest.into(),
+        previous_sha256: None,
+        item_segment: Some(ios::TransferItemSegment {
+            item_id: item,
+            offset: 0,
+            item_byte_count: count,
+            is_final_segment: true,
+        }),
+    };
+    request_partition_disposition(
+        channel,
+        ios::TransferOpen {
+            session: session.clone(),
+            partition,
+        },
+        ios::TransferDispositionKind::Needed,
+    )
+    .await;
+    let chunk = ios::TransferChunk {
+        transfer_id,
+        sequence: 1,
+        data: body,
+        sha256: digest.into(),
+    };
+    channel
+        .send_binary_transfer_frame(&encode_binary_chunk(&chunk).unwrap())
+        .await
+        .unwrap();
+    let timeout = Duration::from_secs(40);
+    assert!(matches!(receive_message(channel, timeout).await.unwrap(),
+        DirectMessage::TransferChunkAcknowledgement(Unlabeled { value }) if value.accepted && value.transfer_id == transfer_id));
+    channel
+        .send(&DirectMessage::TransferPartitionComplete(Unlabeled::from(
+            ios::TransferPartitionComplete {
+                session_id: session.session_id,
+                job_id: session.job_id,
+                partition_index: 0,
+                transfer_id,
+                partition_sha256: digest.into(),
+            },
+        )))
+        .await
+        .unwrap();
+    assert!(matches!(receive_message(channel, timeout).await.unwrap(),
+        DirectMessage::TransferPartitionAcknowledgement(Unlabeled { value }) if value.accepted && value.transfer_id == transfer_id));
+}
+
+pub(super) fn assert_export(
+    layout: &StorageLayout,
+    destination: &std::path::Path,
+    id: SwiftUuid,
+    file: bool,
+    control: Control,
+    result: Result<(), ClientError>,
+) {
+    let job = JobStore::new(layout.clone()).unwrap().load(id.0).unwrap();
+    let durable = control.has_durable_result(file);
+    let expected = if control == Control::Unconfirmed {
+        assert!(matches!(result, Err(ClientError::ExportPaused(job)) if job == id.0));
+        JobState::AwaitingPeerAcknowledgement
+    } else if durable {
+        assert!(result.is_ok(), "{file} {control:?}: {result:?}");
+        JobState::Completed
+    } else {
+        if control == Control::MissingSpool {
+            assert!(matches!(result, Err(ClientError::ExportPaused(job)) if job == id.0));
+        } else {
+            assert!(matches!(result, Err(ClientError::InvalidTransfer(_))));
+        }
+        JobState::Paused
+    };
+    assert_eq!(job.state, expected);
+    assert_eq!(job.response_artifact.is_some(), durable);
+    if file {
+        assert_eq!(destination.join(leaf(id)).exists(), durable);
+    }
+}

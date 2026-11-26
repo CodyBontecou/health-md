@@ -142,6 +142,7 @@ enum SessionControl {
     CompletionExtraChunk,
     CompletionChangedSpool,
     CompletionMissingSpool,
+    Finalization(finalization::Control),
 }
 
 impl SessionControl {
@@ -462,7 +463,13 @@ async fn check_session(
         control,
         SessionControl::PartitionReplay | SessionControl::PartitionReject
     ) || control.progress_rejection();
-    let timeout = Duration::from_secs(if partition_control { 120 } else { 30 });
+    let timeout = Duration::from_secs(
+        if partition_control || matches!(control, SessionControl::Finalization(_)) {
+            120
+        } else {
+            30
+        },
+    );
     let session_id = SwiftUuid(Uuid::new_v4());
     let export = SYNTHETIC_RESUME_LISTENER.scope(std::cell::RefCell::new(Some(listener)), async {
         let source = Some(trust.installation_id.0);
@@ -572,7 +579,8 @@ async fn check_session(
             | SessionControl::ChunkWrongSequence
             | SessionControl::CompletionExtraChunk
             | SessionControl::CompletionChangedSpool
-            | SessionControl::CompletionMissingSpool => {}
+            | SessionControl::CompletionMissingSpool
+            | SessionControl::Finalization(_) => {}
         }
         if control != SessionControl::MissingAcceptance {
             channel
@@ -586,7 +594,18 @@ async fn check_session(
             )))
             .await
             .unwrap();
-        if partition_control {
+        if let SessionControl::Finalization(control) = control {
+            finalization::exercise_peer(
+                &mut channel,
+                &client.layout,
+                destination,
+                session,
+                file_mode,
+                DATE,
+                control,
+            )
+            .await;
+        } else if partition_control {
             exercise_partition_peer(
                 &mut channel,
                 &client.layout,
@@ -610,6 +629,10 @@ async fn check_session(
         }
     };
     let (result, ()) = tokio::join!(export, peer);
+    if let SessionControl::Finalization(control) = control {
+        finalization::assert_export(&client.layout, destination, id, file_mode, control, result);
+        return;
+    }
     if (control.progress_rejection() && control != SessionControl::CompletionMissingSpool)
         || matches!(
             control,
@@ -909,3 +932,6 @@ async fn request_partition_disposition(
     assert_eq!(value.partition_index, target);
     assert_eq!(value.partition_sha256, digest);
 }
+
+#[path = "direct_v1_finalization_peer_tests.rs"]
+mod finalization;
