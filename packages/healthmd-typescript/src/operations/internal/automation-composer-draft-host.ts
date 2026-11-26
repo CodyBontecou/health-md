@@ -3,7 +3,7 @@ import { compareAppleAutomationWindow } from './automation-apple-window.js';
 import { compareAppleAutomationCadence } from './automation-apple-cadence.js';
 import { compareAndroidAutomationCadence } from './automation-android-cadence.js';
 import { compareAndroidAutomationDue } from './automation-android-due.js';
-import { compareAndroidAutomationResidual } from './automation-android-residual.js';
+import { compareAndroidAutomationResidual, compareAndroidAutomationResidualGroups } from './automation-android-residual.js';
 import { compareAppleAutomationDue } from './automation-apple-due.js';
 import {
   applyAutomationComposerDraft,
@@ -178,6 +178,7 @@ export function compareAutomationComposerDraft(request: unknown): string {
   if (decoded[0] === 'android-scheduled-cadence') return compareAndroidAutomationCadence(decoded) ?? reject();
   if (decoded[0] === 'android-scheduled-due') return compareAndroidAutomationDue(decoded) ?? reject();
   if (decoded[0] === 'android-scheduled-residual') return compareAndroidAutomationResidual(decoded) ?? reject();
+  if (decoded[0] === 'android-scheduled-residual-groups') return compareAndroidAutomationResidualGroups(decoded) ?? reject();
   if (decoded[0] === 'refresh-occurrence') return compareRefreshOccurrence(decoded);
   if (decoded[0] === 'schedule-edit') return compareAutomationScheduleDraft(decoded) ?? reject();
   if (decoded.length !== 4) reject();

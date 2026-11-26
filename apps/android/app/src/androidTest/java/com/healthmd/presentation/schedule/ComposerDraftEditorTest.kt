@@ -484,6 +484,8 @@ class ComposerDraftEditorTest {
                     assertEquals(listOf(today.minusDays(2), today.minusDays(1)), due.exportDates)
                     val phase = "scheduled-residual:"
                     val prior = outcomes(phase).size
+                    val groupsPhase = "scheduled-residual-groups:"
+                    val priorGroups = outcomes(groupsPhase).size
                     val request = OneTimeWorkRequestBuilder<ScheduledProfileExportWorker>()
                         .setInputData(workDataOf(
                             ScheduledProfileExportWorker.INPUT_PROFILE_ID to profile.id,
@@ -502,8 +504,12 @@ class ComposerDraftEditorTest {
                     }
                     assertEquals(WorkInfo.State.ENQUEUED, retried?.state)
                     awaitMatchAfter(prior, phase)
+                    awaitMatchAfter(priorGroups, groupsPhase)
                     val residual = checkNotNull(store.entry(profile.id))
-                    assertEquals(due.exportDates.map { it.toEpochDay() }, residual.pendingExports.single().ownerEpochDays)
+                    val pending = residual.pendingExports.single()
+                    assertEquals(due.exportDates.map { it.toEpochDay() }, pending.ownerEpochDays)
+                    assertTrue(!pending.durableOperationId.isNullOrEmpty())
+                    assertEquals(null, pending.refreshSlotMillis)
                     val failed = historyRows().single()
                     assertEquals(ExportFailureReason.NO_FOLDER_SELECTED, failed.failureReason)
                     assertEquals(0, failed.successCount)

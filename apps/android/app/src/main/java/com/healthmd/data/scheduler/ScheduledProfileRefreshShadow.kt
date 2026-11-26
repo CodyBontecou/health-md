@@ -23,7 +23,7 @@ import org.json.JSONObject
 internal object ScheduledProfileRefreshShadow {
     private enum class Phase(val label: String) {
         NEXT("refresh-next"), DUE("refresh-due"), OCCURRENCE("scheduled-due"), CADENCE("scheduled-cadence"),
-        RESIDUAL("scheduled-residual");
+        RESIDUAL("scheduled-residual"), RESIDUAL_GROUPS("scheduled-residual-groups");
 
         val comparing = AtomicBoolean()
     }
@@ -112,6 +112,44 @@ internal object ScheduledProfileRefreshShadow {
                 .put(result.successCount).put(result.totalCount)
             dateLists.forEach { dates -> request.put(JSONArray(dates.map(LocalDate::toEpochDay))) }
             request to JSONArray(remaining.map(LocalDate::toEpochDay))
+        }
+    }
+
+    fun observeResidualGroups(
+        context: Context,
+        remaining: Set<LocalDate>,
+        refreshDate: LocalDate?,
+        result: ExportResult,
+        fallbackOperationId: String?,
+        replacements: List<ScheduledProfilePendingExport>,
+    ) {
+        submit(context, Phase.RESIDUAL_GROUPS) {
+            val retryMaps = listOf(result.retryOperationIds, result.retryFolderOperationIds, result.retryDriveOperationIds)
+            if (remaining.size > 64 || result.freshCaptureRetryDates.size > 64 || retryMaps.any { it.size > 64 }) {
+                return@submit null
+            }
+            // Operation identity stays local. Only frame-local equality labels cross the host boundary.
+            val labels = mutableMapOf<String, Int>()
+            val request = JSONArray().put("android-scheduled-residual-groups")
+                .put(result.exportMode == ExportMode.RAW_SNAPSHOT)
+                .put(refreshDate?.toEpochDay() ?: JSONObject.NULL)
+                .put(JSONArray(remaining.map(LocalDate::toEpochDay)))
+                .put(JSONArray(result.freshCaptureRetryDates.map(LocalDate::toEpochDay)))
+            retryMaps.forEach { retryMap ->
+                request.put(JSONArray().also { entries ->
+                    retryMap.forEach { (date, operationId) ->
+                        entries.put(JSONArray().put(date.toEpochDay()).put(labels.getOrPut(operationId) { labels.size }))
+                    }
+                })
+            }
+            request.put(fallbackOperationId?.let { labels.getOrPut(it) { labels.size } } ?: JSONObject.NULL)
+            val expected = JSONArray()
+            replacements.forEach { replacement ->
+                val label = replacement.durableOperationId?.let(labels::getValue)
+                expected.put(JSONArray().put(label ?: JSONObject.NULL).put(JSONArray(replacement.ownerEpochDays))
+                    .put(replacement.refreshSlotMillis != null))
+            }
+            request to expected
         }
     }
 

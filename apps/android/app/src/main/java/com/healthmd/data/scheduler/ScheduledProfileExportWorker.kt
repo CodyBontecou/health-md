@@ -752,7 +752,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 operationByDate[date] ?: fallbackDurableOperationId
             }
         }
-        return groups.entries.map { (operationID, dates) ->
+        val replacements = groups.entries.map { (operationID, dates) ->
             val stableID = buildString {
                 append("healthmd-profile-cancel-v1\n")
                 append(due.pendingExport?.id ?: operationId(profile.id, due)).append('\n')
@@ -780,6 +780,10 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 refreshSlotMillis = due.refreshSlotMillis?.takeIf { refreshDate in dates },
             )
         }
+        ScheduledProfileRefreshShadow.observeResidualGroups(
+            applicationContext, remainingDates, refreshDate, result, fallbackDurableOperationId, replacements,
+        )
+        return replacements
     }
 
     private suspend fun recordHistory(

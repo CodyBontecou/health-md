@@ -386,11 +386,50 @@ default: throw new Error("host_unavailable");
 } }
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.compareAndroidAutomationResidualGroups = compareAndroidAutomationResidualGroups;
 exports.compareAndroidAutomationResidual = compareAndroidAutomationResidual;
 const maximumDates = 64;
 const maximumCount = 2147483647;
+function isDay(value) {
+    return typeof value === 'number' && Number.isInteger(value) && value >= -365243219162 && value <= 365241780471;
+}
 function isDateList(value) {
-    return Array.isArray(value) && value.length <= maximumDates && value.every(day => Number.isInteger(day) && day >= -365243219162 && day <= 365241780471);
+    return Array.isArray(value) && value.length <= maximumDates && value.every(isDay);
+}
+function isOperationLabel(value) {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 3 * maximumDates;
+}
+function isRetryMap(value) {
+    return Array.isArray(value) && value.length <= maximumDates &&
+        value.every(entry => Array.isArray(entry) && entry.length === 2 && isDay(entry[0]) && isOperationLabel(entry[1])) &&
+        new Set(value.map(([day]) => day)).size === value.length;
+}
+/** Group unresolved dates by the saved operation's frame-local identity. */
+function compareAndroidAutomationResidualGroups(request) {
+    if (request.length !== 9)
+        return undefined;
+    const [, raw, refresh, remaining, fresh, api, folder, drive, fallback] = request;
+    if (typeof raw !== 'boolean' || (refresh !== null && !isDay(refresh)) ||
+        !isDateList(remaining) || new Set(remaining).size !== remaining.length || !isDateList(fresh) ||
+        !isRetryMap(api) || !isRetryMap(folder) || !isRetryMap(drive) ||
+        (fallback !== null && !isOperationLabel(fallback)))
+        return undefined;
+    const operationByDay = new Map([...api, ...folder, ...drive]);
+    const freshDays = new Set(fresh);
+    const groups = new Map();
+    for (const day of [...remaining].sort((left, right) => left - right)) {
+        if (raw && day === refresh)
+            continue;
+        const operation = freshDays.has(day) ? null : operationByDay.get(day) ?? fallback;
+        const days = groups.get(operation);
+        if (days)
+            days.push(day);
+        else
+            groups.set(operation, [day]);
+    }
+    return JSON.stringify([...groups].map(([operation, days]) => [
+        operation, days, refresh !== null && days.includes(refresh),
+    ]));
 }
 function isCount(value) {
     return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= maximumCount;
@@ -1116,6 +1155,8 @@ function compareAutomationComposerDraft(request) {
         return (0, automation_android_due_js_1.compareAndroidAutomationDue)(decoded) ?? reject();
     if (decoded[0] === 'android-scheduled-residual')
         return (0, automation_android_residual_js_1.compareAndroidAutomationResidual)(decoded) ?? reject();
+    if (decoded[0] === 'android-scheduled-residual-groups')
+        return (0, automation_android_residual_js_1.compareAndroidAutomationResidualGroups)(decoded) ?? reject();
     if (decoded[0] === 'refresh-occurrence')
         return compareRefreshOccurrence(decoded);
     if (decoded[0] === 'schedule-edit')
