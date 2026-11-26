@@ -656,7 +656,8 @@ async fn fake_ios_peer_pairs_shared_v3_then_reconnects_with_v1_for_a_query() {
     assert_eq!(paired.source, SourceKind::Ios);
     assert_eq!(paired.device.installation_id, trust.installation_id);
 
-    let request_id = SwiftUuid(Uuid::new_v4());
+    let request_id = SwiftUuid(Uuid::from_u128(0x01234567_89ab_4cde_8012_3456789ac207));
+    let created_at = "2023-11-14T22:13:20Z";
     // Query has no listening callback, so reserve a loopback port and let the fake peer retry
     // briefly while the public query method binds it.
     let probe = tokio::net::TcpListener::bind(("127.0.0.1", 0))
@@ -664,19 +665,20 @@ async fn fake_ios_peer_pairs_shared_v3_then_reconnects_with_v1_for_a_query() {
         .unwrap();
     let query_port = probe.local_addr().unwrap().port();
     drop(probe);
+    let request = DirectQueryRequest {
+        protocol_version: IOS_QUERY_APPLICATION_PROTOCOL_VERSION,
+        request_id,
+        created_at: created_at.parse().unwrap(),
+        detail_level: DirectQueryDetailLevel::Summary,
+        query: serde_json::json!({
+            "schema": "healthmd.query_request",
+            "schema_version": 1,
+            "operation": {"type": "coverage"},
+            "page": {"max_items": 25, "max_bytes": 65536, "cursor": "opaque-input"}
+        }),
+    };
     let query = client.query(
-        DirectQueryRequest {
-            protocol_version: IOS_QUERY_APPLICATION_PROTOCOL_VERSION,
-            request_id,
-            created_at: Utc::now(),
-            detail_level: DirectQueryDetailLevel::Summary,
-            query: serde_json::json!({
-                "schema": "healthmd.query_request",
-                "schema_version": 1,
-                "operation": {"type": "coverage"},
-                "page": {"max_items": 25, "max_bytes": 65536, "cursor": "opaque-input"}
-            }),
-        },
+        request.clone(),
         Some(trust.installation_id.0),
         query_port,
         Duration::from_secs(5),
@@ -687,45 +689,65 @@ async fn fake_ios_peer_pairs_shared_v3_then_reconnects_with_v1_for_a_query() {
         let mut query_capabilities = DirectQueryCapabilities::current();
         query_capabilities.maximum_page_items = 10;
         query_capabilities.maximum_page_bytes = 32_768;
+        let peer = mobile_capabilities(
+            &reconnect,
+            PeerPlatform::Ios,
+            vec![1, 3],
+            Some(query_capabilities),
+        );
         channel
-            .send(&DirectMessage::Hello(Unlabeled::from(mobile_capabilities(
-                &reconnect,
-                PeerPlatform::Ios,
-                vec![1, 3],
-                Some(query_capabilities),
-            ))))
+            .send(&DirectMessage::Hello(Unlabeled::from(peer.clone())))
             .await
             .unwrap();
         let _ = receive_cli_hello(&mut channel).await;
 
-        let SecurePayload::Message(message) = channel.receive().await.unwrap() else {
-            panic!("expected query request");
-        };
-        let DirectMessage::QueryRequest(Unlabeled { value: request }) = *message else {
-            panic!("expected query request");
-        };
-        assert_eq!(request.request_id, request_id);
+        let wire = channel.receive_plaintext_for_test().await.unwrap();
+        let message: DirectMessage = serde_json::from_slice(&wire).unwrap();
         assert_eq!(
-            request
+            wire,
+            healthmd_protocol::encoding::canonical_json(&message).unwrap()
+        );
+        let DirectMessage::QueryRequest(Unlabeled { value: received }) = message else {
+            panic!("expected query request");
+        };
+        assert_eq!(received.request_id, request_id);
+        assert_eq!(
+            received
                 .query
                 .pointer("/page/max_items")
                 .and_then(serde_json::Value::as_u64),
             Some(10)
         );
         assert_eq!(
-            request
+            received
                 .query
                 .pointer("/page/max_bytes")
                 .and_then(serde_json::Value::as_u64),
             Some(32_768)
         );
         assert_eq!(
-            request
+            received
                 .query
                 .pointer("/page/cursor")
                 .and_then(serde_json::Value::as_str),
             Some("opaque-input")
         );
+        if let Some(path) = env::var_os("HEALTHMD_TEST_DIRECT_V3_ENCRYPTED_WIRE") {
+            use std::io::Write as _;
+
+            let row = json!({
+                "name": "authenticated_v1_reconnect_with_v3_query",
+                "requestId": request_id,
+                "createdAt": created_at,
+                "detailLevel": request.detail_level,
+                "query": request.query.to_string(),
+                "peer": {"platform": peer.platform, "protocolVersions": peer.protocol_versions, "query": peer.query},
+                "expected": {"wire": String::from_utf8(wire).unwrap(), "maximumItems":10, "maximumBytes":32_768},
+            });
+            let mut output = fs::File::create_new(path).unwrap();
+            serde_json::to_writer(&mut output, &row).unwrap();
+            output.write_all(b"\n").unwrap();
+        }
         channel
             .send(&DirectMessage::QueryResponse(Unlabeled::from(
                 DirectQueryResponse {

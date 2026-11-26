@@ -126,6 +126,11 @@ impl SecureChannel {
         )?)))
     }
 
+    #[cfg(test)]
+    pub(crate) async fn receive_plaintext_for_test(&mut self) -> Result<Vec<u8>, ClientError> {
+        self.receive_plaintext().await
+    }
+
     async fn receive_plaintext(&mut self) -> Result<Vec<u8>, ClientError> {
         let SyncPacket::Encrypted(Unlabeled { value: frame }) = self.packet.receive().await? else {
             return Err(ClientError::Authentication(

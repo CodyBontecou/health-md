@@ -1083,37 +1083,10 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         .await?;
         let (source, _) = validate_source_peer(&connection.channel, &peer)?;
         self.remember_platform(selected, peer.platform).await?;
-        if source != SourceKind::Ios
-            || !peer
-                .protocol_versions
-                .contains(&IOS_QUERY_APPLICATION_PROTOCOL_VERSION)
-        {
+        if source != SourceKind::Ios {
             return Err(ClientError::QueryUnsupported);
         }
-        let capabilities = peer.query.as_ref().ok_or(ClientError::QueryUnsupported)?;
-        if !capabilities.schema_versions.contains(&1)
-            || !capabilities.detail_levels.contains(&request.detail_level)
-            || capabilities.maximum_page_items <= 0
-            || capabilities.maximum_page_bytes <= 0
-        {
-            return Err(ClientError::QueryUnsupported);
-        }
-        let operation = request
-            .query
-            .pointer("/operation/type")
-            .and_then(serde_json::Value::as_str)
-            .ok_or(ClientError::QueryUnsupported)?;
-        if !capabilities
-            .operations
-            .iter()
-            .any(|value| value == operation)
-            || (operation == "source_record_listing"
-                && (request.detail_level != DirectQueryDetailLevel::Lossless
-                    || !capabilities.supports_evidence_values))
-        {
-            return Err(ClientError::QueryUnsupported);
-        }
-        let (max_items, max_bytes) = clamp_query_page(&mut request.query, capabilities)?;
+        let (max_items, max_bytes) = admit_query_page(&mut request, &peer)?;
 
         let request_id = request.request_id;
         let history_query = request.query.clone();
@@ -3117,6 +3090,42 @@ const fn pairing_protocol_matches_source(version: i32, source: SourceKind) -> bo
     )
 }
 
+fn admit_query_page(
+    request: &mut DirectQueryRequest,
+    peer: &PeerCapabilities,
+) -> Result<(usize, usize), ClientError> {
+    if !peer
+        .protocol_versions
+        .contains(&IOS_QUERY_APPLICATION_PROTOCOL_VERSION)
+    {
+        return Err(ClientError::QueryUnsupported);
+    }
+    let capabilities = peer.query.as_ref().ok_or(ClientError::QueryUnsupported)?;
+    if !capabilities.schema_versions.contains(&1)
+        || !capabilities.detail_levels.contains(&request.detail_level)
+        || capabilities.maximum_page_items <= 0
+        || capabilities.maximum_page_bytes <= 0
+    {
+        return Err(ClientError::QueryUnsupported);
+    }
+    let operation = request
+        .query
+        .pointer("/operation/type")
+        .and_then(serde_json::Value::as_str)
+        .ok_or(ClientError::QueryUnsupported)?;
+    if !capabilities
+        .operations
+        .iter()
+        .any(|value| value == operation)
+        || (operation == "source_record_listing"
+            && (request.detail_level != DirectQueryDetailLevel::Lossless
+                || !capabilities.supports_evidence_values))
+    {
+        return Err(ClientError::QueryUnsupported);
+    }
+    clamp_query_page(&mut request.query, capabilities)
+}
+
 fn clamp_query_page(
     query: &mut serde_json::Value,
     peer: &DirectQueryCapabilities,
@@ -4365,6 +4374,122 @@ pub(crate) mod fake_peer_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "writes a synthetic wire oracle to an explicitly supplied new path"]
+    fn synthetic_direct_v3_query_request_wire_oracle() {
+        use std::io::Write as _;
+
+        use healthmd_protocol::encoding::canonical_json;
+        use serde_json::{Value, json};
+
+        let fixture: Value = serde_json::from_str(include_str!(
+            "../../../../../packages/contracts/direct-protocol/v3/fixtures/swift-reference.json"
+        ))
+        .unwrap();
+        let reference = fixture["query_request"]["queryRequest"]["_0"].clone();
+        let reference_hello = fixture["hello"]["hello"]["_0"].clone();
+        let mut rows = Vec::new();
+        for case in [
+            "swift",
+            "local_caps_and_wide_counts",
+            "peer_caps_with_cursor",
+            "cap_boundary",
+            "metric_series",
+            "derive_packet",
+            "period_comparison",
+            "sleep_session_listing",
+            "workout_listing",
+            "workout_sleep_alignment",
+            "source_records_lossless",
+            "source_records_summary",
+            "source_records_no_evidence",
+            "not_v3",
+            "no_query_capability",
+            "schema_unsupported",
+            "detail_unsupported",
+            "operation_unsupported",
+            "zero_peer_cap",
+            "negative_peer_cap",
+            "zero_requested_items",
+            "missing_requested_bytes",
+            "float_requested_bytes",
+        ] {
+            let mut input = reference.clone();
+            let mut hello = reference_hello.clone();
+            match case {
+                "swift" => {}
+                "local_caps_and_wide_counts" => {
+                    input["query"]["page"]["max_items"] = json!(u64::MAX);
+                    input["query"]["page"]["max_bytes"] = json!(9_007_199_254_740_993_u64);
+                    hello["query"]["maximumPageItems"] = json!(i32::MAX);
+                    hello["query"]["maximumPageBytes"] = json!(i32::MAX);
+                }
+                "peer_caps_with_cursor" => {
+                    input["requestID"] = json!("00000000-0000-4000-8000-abcdef123456");
+                    input["query"]["page"]["cursor"] = json!("opaque/é\n");
+                    hello["query"]["maximumPageItems"] = json!(17);
+                    hello["query"]["maximumPageBytes"] = json!(5_000);
+                }
+                "cap_boundary" => {
+                    hello["query"]["maximumPageItems"] = json!(250);
+                    hello["query"]["maximumPageBytes"] = json!(262_144);
+                }
+                "source_records_lossless"
+                | "source_records_summary"
+                | "source_records_no_evidence" => {
+                    input["query"]["operation"]["type"] = json!("source_record_listing");
+                    if case != "source_records_summary" {
+                        input["detailLevel"] = json!("lossless");
+                    }
+                    if case == "source_records_no_evidence" {
+                        hello["query"]["supportsEvidenceValues"] = json!(false);
+                    }
+                }
+                "not_v3" => hello["protocolVersions"] = json!([1]),
+                "no_query_capability" => hello["query"] = Value::Null,
+                "schema_unsupported" => hello["query"]["schemaVersions"] = json!([2]),
+                "detail_unsupported" => hello["query"]["detailLevels"] = json!(["lossless"]),
+                "operation_unsupported" => hello["query"]["operations"] = json!(["future"]),
+                "zero_peer_cap" => hello["query"]["maximumPageBytes"] = json!(0),
+                "negative_peer_cap" => hello["query"]["maximumPageItems"] = json!(-1),
+                "zero_requested_items" => input["query"]["page"]["max_items"] = json!(0),
+                "missing_requested_bytes" => {
+                    input["query"]["page"]
+                        .as_object_mut()
+                        .unwrap()
+                        .remove("max_bytes");
+                }
+                "float_requested_bytes" => input["query"]["page"]["max_bytes"] = json!(1.0),
+                operation => input["query"]["operation"]["type"] = json!(operation),
+            }
+            let mut request: DirectQueryRequest = serde_json::from_value(input.clone()).unwrap();
+            let peer: PeerCapabilities = serde_json::from_value(hello.clone()).unwrap();
+            let expected = match admit_query_page(&mut request, &peer) {
+                Ok((maximum_items, maximum_bytes)) => {
+                    let wire =
+                        canonical_json(&DirectMessage::QueryRequest(Unlabeled::from(request)))
+                            .unwrap();
+                    if case == "swift" {
+                        assert_eq!(wire, canonical_json(&fixture["query_request"]).unwrap());
+                    }
+                    json!({"maximumItems": maximum_items, "maximumBytes": maximum_bytes,
+                           "wire": String::from_utf8(wire).unwrap()})
+                }
+                Err(ClientError::QueryUnsupported) => Value::Null,
+                Err(error) => panic!("unexpected synthetic query admission: {error}"),
+            };
+            rows.push(json!({
+                "name": case, "requestId": input["requestID"], "createdAt": input["createdAt"],
+                "detailLevel": input["detailLevel"], "query": input["query"].to_string(),
+                "peer": hello, "expected": expected,
+            }));
+        }
+        let path = std::env::var_os("HEALTHMD_TEST_DIRECT_V3_REQUEST_ORACLE").unwrap();
+        let mut output = std::fs::File::create_new(path).unwrap();
+        serde_json::to_writer(&mut output, &rows).unwrap();
+        output.write_all(b"\n").unwrap();
+    }
 
     fn progress_test_record() -> JobRecord {
         JobRecord::new(ExportRequest {
