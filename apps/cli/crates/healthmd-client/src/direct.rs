@@ -60,6 +60,7 @@ pub use android_runner::{PairingReceiptAddress, PrivateAndroidRunner, PrivateAnd
 #[doc(hidden)]
 pub use android_runner::{
     PrivateAgentDataProcess, PrivateAgentDataRunner, PrivateOAuthPreviewRunner,
+    SyntheticRawSnapshotComparison,
 };
 #[cfg(test)]
 pub(crate) use android_runner::{TestRunnerEvents, measure_test_pins};

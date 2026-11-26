@@ -34,6 +34,10 @@ mod linux_loader;
 use bundle::BundleCustody;
 use tokio_util::sync::CancellationToken;
 mod pairing_receipt;
+#[cfg(unix)]
+mod raw_snapshot;
+#[cfg(unix)]
+pub use raw_snapshot::SyntheticRawSnapshotComparison;
 mod recovery;
 mod verification;
 use verification::{VerificationBudget, verify_blocking};
@@ -85,10 +89,13 @@ pub struct PrivateAndroidRunnerPins {
 /// This adapter does not discover Node or a package from the environment or working directory.
 pub struct PrivateAndroidRunner {
     installation: DesktopInstallation,
+    #[cfg(unix)]
+    raw_snapshot_comparison: Option<tokio::sync::mpsc::Sender<SyntheticRawSnapshotComparison>>,
     #[cfg(test)]
     pub(crate) events: Option<TestRunnerEvents>,
 }
 
+#[derive(Clone)]
 struct DesktopInstallation {
     node: PathBuf,
     package: PathBuf,
@@ -124,6 +131,8 @@ impl PrivateAndroidRunner {
                 pins,
                 DIRECT_ENTRY,
             )?,
+            #[cfg(unix)]
+            raw_snapshot_comparison: None,
             #[cfg(test)]
             events: None,
         })
@@ -142,6 +151,7 @@ impl PrivateAndroidRunner {
                 manifest_sha256,
                 DIRECT_ENTRY,
             )?,
+            raw_snapshot_comparison: None,
             #[cfg(test)]
             events: None,
         })
@@ -164,7 +174,7 @@ impl PrivateAndroidRunner {
         self.installation.attest(child).await
     }
 
-    #[cfg(all(test, unix))]
+    #[cfg(unix)]
     pub(crate) async fn compare_synthetic_raw_snapshot(
         &self,
         bytes: &[u8],
@@ -590,9 +600,14 @@ impl PrivateAndroidRunner {
         channel: &mut SecureChannel,
         deadline: Instant,
     ) -> Result<V2ArtifactReceipt, ClientError> {
-        timeout_at(deadline, self.run(receiver, request, channel, deadline))
+        let result = timeout_at(deadline, self.run(receiver, request, channel, deadline))
             .await
-            .map_err(|_| ClientError::TimedOut)?
+            .map_err(|_| ClientError::TimedOut)?;
+        #[cfg(unix)]
+        if let Ok(receipt) = &result {
+            self.observe_synthetic_raw_snapshot(request, receipt);
+        }
+        result
     }
 
     async fn run(

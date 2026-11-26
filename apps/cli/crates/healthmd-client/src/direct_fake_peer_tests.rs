@@ -3103,6 +3103,8 @@ struct PrivateRawResume {
     planner: PrivateAndroidRunner,
     transfer: PrivateAndroidRunner,
     launches: Arc<std::sync::atomic::AtomicUsize>,
+    #[cfg(unix)]
+    comparison: Option<tokio::sync::mpsc::Receiver<super::SyntheticRawSnapshotComparison>>,
 }
 
 #[tokio::test]
@@ -3130,12 +3132,18 @@ async fn synthetic_private_raw_resume_preserves_the_committed_frontier() {
     };
     let planner = pinned_runner();
     let transfer = pinned_runner();
+    #[cfg(unix)]
+    let (sender, comparison) = tokio::sync::mpsc::channel(1);
+    #[cfg(unix)]
+    let transfer = transfer.with_synthetic_raw_snapshot_comparison(sender);
     check_interrupted_android_raw_job(
         InterruptedAndroidJobAction::Resume,
         Some(PrivateRawResume {
             planner,
             transfer,
             launches,
+            #[cfg(unix)]
+            comparison: Some(comparison),
         }),
     )
     .await;
@@ -3150,6 +3158,10 @@ async fn check_interrupted_android_raw_job(
     use std::sync::atomic::Ordering;
     use v2::TransferDispositionKind::{AlreadyCommitted, Needed};
 
+    #[cfg(unix)]
+    let mut private = private;
+    #[cfg(unix)]
+    let comparison = private.as_mut().and_then(|fixture| fixture.comparison.take());
     let temporary = TempDir::new().unwrap();
     let credentials = MemoryCredentials::default();
     let client = test_client_with_credentials(&temporary, credentials.clone());
@@ -3468,6 +3480,16 @@ async fn check_interrupted_android_raw_job(
         b"preserve unrelated synthetic spool"
     );
     assert_eq!(fs::read(identity_file).unwrap(), identity_bytes);
+    #[cfg(unix)]
+    if let Some(mut comparison) = comparison {
+        // Keep the synthetic response directory owned until the detached observer reads it.
+        assert_eq!(
+            tokio::time::timeout(Duration::from_secs(20), comparison.recv())
+                .await
+                .unwrap(),
+            Some(super::SyntheticRawSnapshotComparison::Matched)
+        );
+    }
     let memory = credentials.0.lock().expect("memory credential lock");
     assert_eq!((memory.reads, memory.writes, memory.deletes), (6, 3, 0));
 }
