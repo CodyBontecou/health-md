@@ -9,6 +9,8 @@ interface IncomingProperty {
 }
 
 type LineEnding = '\r\n' | '\r' | '\n';
+type AppendText = (fragment: string) => void;
+const maximumStageBytes = 8 * 1024 ** 2;
 
 export type ScopedNoteFrontmatterInput =
   | { readonly kind: 'plain'; readonly existing: string; readonly generated: string }
@@ -43,9 +45,14 @@ function validLineEnding(value: unknown): value is LineEnding {
  * Render the frontmatter-only splice after the native parser admits the capture and YAML.
  * Keys are request-local IDs for the native parser's equality classes.
  */
-export function renderScopedNoteFrontmatter(input: ScopedNoteFrontmatterInput): string {
+function appendScopedNoteFrontmatter(input: ScopedNoteFrontmatterInput, appendText: AppendText): void {
   if (input?.kind === 'plain' && fieldCount(input, 3) && text(input.generated) && text(input.existing)) {
-    return input.existing === '' ? input.generated : input.generated + '\n' + input.existing;
+    appendText(input.generated);
+    if (input.existing !== '') {
+      appendText('\n');
+      appendText(input.existing);
+    }
+    return;
   }
   if (input?.kind !== 'splice' || !fieldCount(input, 7) ||
       !text(input.opening) || !text(input.closing) || !text(input.suffix) ||
@@ -63,14 +70,17 @@ export function renderScopedNoteFrontmatter(input: ScopedNoteFrontmatterInput): 
     replacements.set(property.key, property.lines);
   }
   const written = new Set<number>();
-  const output = [input.opening];
+  appendText(input.opening);
   const { lineEnding } = input;
   function append(lines: readonly string[]) {
-    output.push(lines.join(lineEnding) + lineEnding);
+    for (const line of lines) {
+      appendText(line);
+      appendText(lineEnding);
+    }
   }
   for (const segment of input.existing) {
     if (text(segment)) {
-      output.push(segment);
+      appendText(segment);
       continue;
     }
     if (!fieldCount(segment, 2) || !key(segment.key) || !text(segment.text)) {
@@ -78,7 +88,7 @@ export function renderScopedNoteFrontmatter(input: ScopedNoteFrontmatterInput): 
     }
     const replacement = replacements.get(segment.key);
     if (!replacement) {
-      output.push(segment.text);
+      appendText(segment.text);
     } else if (!written.has(segment.key)) {
       append(replacement);
       written.add(segment.key);
@@ -87,8 +97,8 @@ export function renderScopedNoteFrontmatter(input: ScopedNoteFrontmatterInput): 
   for (const [id, lines] of replacements) {
     if (!written.has(id)) append(lines);
   }
-  output.push(input.closing, input.suffix);
-  return output.join('');
+  appendText(input.closing);
+  appendText(input.suffix);
 }
 
 interface Section {
@@ -111,7 +121,7 @@ function validSection(section: Section): boolean {
 }
 
 /** Render admitted sections using the native parser's keys and exact physical fragments. */
-export function renderScopedNoteSections(input: ScopedNoteSectionsInput): string {
+function appendScopedNoteSections(input: ScopedNoteSectionsInput, appendText: AppendText): void {
   if (!fieldCount(input, 5) || !text(input.preamble) || !validLineEnding(input.boundaryLineEnding) ||
       !Array.isArray(input.existing) || !Array.isArray(input.incoming) ||
       !(input.frontmatter?.kind === 'plain' && input.frontmatter.existing === '' ||
@@ -123,17 +133,20 @@ export function renderScopedNoteSections(input: ScopedNoteSectionsInput): string
     if (!validSection(section)) throw Error('invalid_scoped_note_sections');
     replacements.set(section.key, section);
   }
-  const output: string[] = [];
   const { boundaryLineEnding } = input;
   let endsWithBreak = true;
-  function append(fragment: string) {
+  function preserve(fragment: string) {
     if (fragment === '') return;
-    if (!endsWithBreak && !/^[\r\n]/u.test(fragment)) output.push(boundaryLineEnding);
-    output.push(fragment);
+    appendText(fragment);
     const last = fragment.charAt(fragment.length - 1);
     endsWithBreak = last === '\n' || last === '\r';
   }
-  append(renderScopedNoteFrontmatter(input.frontmatter));
+  function append(fragment: string) {
+    if (fragment === '') return;
+    if (!endsWithBreak && !/^[\r\n]/u.test(fragment)) appendText(boundaryLineEnding);
+    preserve(fragment);
+  }
+  appendScopedNoteFrontmatter(input.frontmatter, preserve);
   append(input.preamble);
   const used = new Set<number>();
   for (const section of input.existing) {
@@ -148,5 +161,35 @@ export function renderScopedNoteSections(input: ScopedNoteSectionsInput): string
     append(section.heading);
     append(section.body);
   }
-  return output.join('');
+}
+
+export type ScopedNoteRenderPlan =
+  | { readonly kind: 'frontmatter'; readonly plan: ScopedNoteFrontmatterInput }
+  | { readonly kind: 'sections'; readonly plan: ScopedNoteSectionsInput };
+
+export interface ScopedNoteTextSink {
+  utf8ByteLength(fragment: string): number;
+  write(fragment: string): void;
+}
+
+/** Count original UTF-8 bytes before each write. A failed render must discard its sink. */
+export function writeScopedNoteStage(input: ScopedNoteRenderPlan, sink: ScopedNoteTextSink): number {
+  let stageBytes = 0;
+  const append: AppendText = fragment => {
+    if (fragment === '') return;
+    const remaining = maximumStageBytes - stageBytes;
+    if (fragment.length > remaining) throw Error('scoped note exceeds merge limit');
+    const bytes = sink.utf8ByteLength(fragment);
+    if (bytes > remaining) throw Error('scoped note exceeds merge limit');
+    sink.write(fragment);
+    stageBytes += bytes;
+  };
+  if (input.kind === 'sections') {
+    appendScopedNoteSections(input.plan, append);
+  } else if (input.kind === 'frontmatter') {
+    appendScopedNoteFrontmatter(input.plan, append);
+  } else {
+    throw Error('invalid scoped note plan kind');
+  }
+  return stageBytes;
 }

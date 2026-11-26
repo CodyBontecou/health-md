@@ -932,6 +932,13 @@ mod tests {
         assert_eq!(body_patch.len(), LIMIT);
         assert_eq!(rendered.len(), LIMIT);
         assert!(merge("", &(body_patch.clone() + "x"), true).is_err());
+        let repeated = "## Activity\nold\n".repeat(3);
+        let expanding = format!("{envelope}## Activity\n{}", "🌊".repeat(LIMIT / 8));
+        assert!(repeated.len() < LIMIT && expanding.len() < LIMIT);
+        assert!(matches!(
+            merge(&repeated, &expanding, true),
+            Err(RenderError::ArtifactTooLarge)
+        ));
         let expected = |text: &str| {
             json!({
                 "stageBytes": text.len(),
