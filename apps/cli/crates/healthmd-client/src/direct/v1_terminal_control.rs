@@ -1,7 +1,11 @@
 use super::{DirectMessage, SecurePayload, SwiftUuid};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[cfg_attr(test, derive(serde::Serialize), serde(rename_all = "snake_case"))]
+#[cfg_attr(
+    any(test, all(unix, feature = "private-android-typescript")),
+    derive(serde::Serialize, serde::Deserialize),
+    serde(rename_all = "snake_case")
+)]
 pub(super) enum TerminalAction {
     Dispatch,
     Ignore,
@@ -48,7 +52,7 @@ pub(super) fn cancellation_action(message: &DirectMessage, job_id: SwiftUuid) ->
     }
 }
 
-#[cfg(test)]
+#[cfg(any(test, all(unix, feature = "private-android-typescript")))]
 pub(super) fn message_projection(message: &DirectMessage) -> serde_json::Value {
     use serde_json::json;
     match message {

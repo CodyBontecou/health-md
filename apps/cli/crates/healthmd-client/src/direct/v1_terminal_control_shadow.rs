@@ -1,48 +1,64 @@
+#[cfg(test)]
+use super::DirectMessage;
 use super::v1_terminal_control::{TerminalAction, message_projection};
+#[cfg(test)]
 use super::v3_query_shadow::{ControlShadow, Verdict, replay_with};
-use super::{DirectMessage, SecurePayload, SwiftUuid};
+use super::{SecurePayload, SwiftUuid};
 use serde_json::{Value, json};
 
+#[cfg(test)]
 tokio::task_local! {
     pub(super) static TERMINAL_CONTROL_SHADOW: ControlShadow;
 }
 
+pub(super) fn transfer_frame(
+    payload: &SecurePayload,
+    job_id: SwiftUuid,
+    finalized: bool,
+    action: TerminalAction,
+) -> Option<Value> {
+    if !finalized && action == TerminalAction::Dispatch {
+        return None;
+    }
+    let message = match payload {
+        SecurePayload::Message(message) => message_projection(message),
+        SecurePayload::BinaryTransferFrame(_) => json!({"kind":"binary"}),
+    };
+    Some(frame(job_id, Some(finalized), message))
+}
+
+#[cfg(test)]
 pub(super) async fn compare_transfer(
     payload: &SecurePayload,
     job_id: SwiftUuid,
     finalized: bool,
     action: TerminalAction,
 ) {
-    if !finalized && action == TerminalAction::Dispatch {
-        return;
+    if let Some(frame) = transfer_frame(payload, job_id, finalized, action) {
+        compare(frame, action).await;
     }
-    compare(job_id, Some(finalized), action, || match payload {
-        SecurePayload::Message(message) => message_projection(message),
-        SecurePayload::BinaryTransferFrame(_) => json!({"kind":"binary"}),
-    })
-    .await;
 }
 
+#[cfg(test)]
 pub(super) async fn compare_cancel(
     message: &DirectMessage,
     job_id: SwiftUuid,
     action: TerminalAction,
 ) {
-    compare(job_id, None, action, || message_projection(message)).await;
+    compare(frame(job_id, None, message_projection(message)), action).await;
 }
 
-async fn compare(
-    job_id: SwiftUuid,
-    finalized: Option<bool>,
-    action: TerminalAction,
-    message: impl FnOnce() -> Value,
-) {
+fn frame(job_id: SwiftUuid, finalized: Option<bool>, message: Value) -> Value {
+    json!({"version":1,"role":"direct_v1_terminal_control_compare",
+           "input":{"jobID":job_id,"finalized":finalized,"message":message}})
+}
+
+#[cfg(test)]
+async fn compare(frame: Value, action: TerminalAction) {
     let Ok(runner) = TERMINAL_CONTROL_SHADOW.try_with(|shadow| shadow.runner.clone()) else {
         return;
     };
     let verdict = if runner.is_some() {
-        let input = json!({"jobID":job_id,"finalized":finalized,"message":message()});
-        let frame = json!({"version":1,"role":"direct_v1_terminal_control_compare","input":input});
         replay_with(runner, vec![frame], json!({"action":action})).await
     } else {
         Verdict::Unavailable

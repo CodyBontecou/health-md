@@ -293,6 +293,25 @@ impl PrivateAndroidRunner {
     }
 
     #[cfg(unix)]
+    pub(super) async fn v1_terminal_candidate(
+        &self,
+        frame: Value,
+        deadline: Instant,
+    ) -> Option<super::v1_terminal_control::TerminalAction> {
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Reply {
+            action: super::v1_terminal_control::TerminalAction,
+        }
+
+        let response = self
+            .replay_synthetic_offline_frames(std::iter::once(frame), deadline)
+            .await
+            .ok()?;
+        Some(serde_json::from_value::<Reply>(response).ok()?.action)
+    }
+
+    #[cfg(unix)]
     pub(super) async fn compare_v1_receiver(
         &self,
         frame: Value,

@@ -1196,7 +1196,10 @@ impl FileReceiver {
         &mut self,
         finalize: &TransferFinalize,
     ) -> Result<FileExportReceipt, ClientError> {
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_finalization_shadow::observe(finalize, || {
             self.journal.as_ref().map(|journal| {
                 crate::direct::v1_finalization_shadow::journal(
@@ -1242,7 +1245,10 @@ impl FileReceiver {
                 .values()
                 .any(|m| generated_paths_conflict(&m.relative_path, HISTORY_SIDECAR_DIRECTORY))
         {
-            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+            #[cfg(any(
+                all(unix, any(test, feature = "private-android-typescript")),
+                all(test, windows, target_arch = "x86_64")
+            ))]
             crate::direct::v1_finalization_shadow::observe_history_conflict();
             return Err(invalid(
                 "generated files conflict with operation history metadata",
@@ -1265,7 +1271,10 @@ impl FileReceiver {
         let inspected = validate_complete_corpus(&self.layout, &journal);
         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
         crate::direct::v1_corpus_shadow::finish(&inspected, |_| Vec::new());
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_finalization_shadow::observe_inspection(&inspected);
         inspected?;
         let resolved_count = i64::try_from(journal.accepted.resolved_date_identifiers.len())

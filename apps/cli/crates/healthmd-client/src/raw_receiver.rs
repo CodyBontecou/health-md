@@ -557,7 +557,10 @@ impl RawReceiver {
         &mut self,
         finalize: &TransferFinalize,
     ) -> Result<RawReceiveArtifact, ClientError> {
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_finalization_shadow::observe(finalize, || {
             self.journal.as_ref().map(|journal| {
                 crate::direct::v1_finalization_shadow::journal(
@@ -620,7 +623,10 @@ impl RawReceiver {
             &inspected,
             crate::direct::v1_corpus_shadow::source_versions,
         );
-        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        #[cfg(any(
+            all(unix, any(test, feature = "private-android-typescript")),
+            all(test, windows, target_arch = "x86_64")
+        ))]
         crate::direct::v1_finalization_shadow::observe_inspection(&inspected);
         inspected?;
         let artifact = assemble_response(&self.layout, journal)?;

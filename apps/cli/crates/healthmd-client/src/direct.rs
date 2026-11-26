@@ -78,7 +78,10 @@ mod v1_export_control_shadow;
 pub(crate) mod v1_file_admission_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
 pub(crate) mod v1_file_receipt_shadow;
-#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+#[cfg(any(
+    all(unix, any(test, feature = "private-android-typescript")),
+    all(test, windows, target_arch = "x86_64")
+))]
 pub(crate) mod v1_finalization_shadow;
 mod v1_job_admission;
 #[cfg(any(
@@ -116,7 +119,10 @@ mod v1_negotiation;
 mod v1_terminal_control;
 mod v2_export_binding;
 use v2_export_binding::{ExportBinding, LocalDestination};
-#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+#[cfg(any(
+    all(unix, any(test, feature = "private-android-typescript")),
+    all(test, windows, target_arch = "x86_64")
+))]
 mod v1_terminal_control_shadow;
 use v1_terminal_control::TerminalAction;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
@@ -421,6 +427,8 @@ pub struct PrivateV1ExportReports {
     pub manifest: Option<fn(bool)>,
     pub partition: Option<fn(bool)>,
     pub progress: Option<fn(bool)>,
+    pub finalization: Option<fn(bool)>,
+    pub terminal: Option<fn(bool)>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -1883,6 +1891,38 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         result
     }
 
+    async fn select_v1_terminal_action(
+        &self,
+        payload: &SecurePayload,
+        job_id: SwiftUuid,
+        finalized: bool,
+        #[allow(unused_variables)] deadline: Instant,
+    ) -> TerminalAction {
+        let native = v1_terminal_control::transfer_action(payload, job_id, finalized);
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        v1_terminal_control_shadow::compare_transfer(payload, job_id, finalized, native).await;
+        #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+        if let Some(preview) = &self.v1_export_preview
+            && let Some(report) = preview.reports.terminal
+            && let Some(frame) =
+                v1_terminal_control_shadow::transfer_frame(payload, job_id, finalized, native)
+        {
+            let candidate = preview
+                .runner
+                .v1_terminal_candidate(
+                    frame,
+                    deadline.min(Instant::now() + Duration::from_secs(15)),
+                )
+                .await;
+            if let Some(candidate) = candidate.filter(|action| *action == native) {
+                report(true);
+                return candidate;
+            }
+            report(false);
+        }
+        native
+    }
+
     async fn send_v1_export_request(
         &self,
         channel: &mut SecureChannel,
@@ -2618,16 +2658,9 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             let payload = tokio::time::timeout(remaining, channel.receive())
                 .await
                 .map_err(|_| ClientError::TimedOut)??;
-            let action =
-                v1_terminal_control::transfer_action(&payload, request.job_id, finalized.is_some());
-            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
-            v1_terminal_control_shadow::compare_transfer(
-                &payload,
-                request.job_id,
-                finalized.is_some(),
-                action,
-            )
-            .await;
+            let action = self
+                .select_v1_terminal_action(&payload, request.job_id, finalized.is_some(), deadline)
+                .await;
             match action {
                 TerminalAction::UnexpectedMessage => return Err(ClientError::UnexpectedMessage),
                 TerminalAction::Ignore => continue,
@@ -2778,6 +2811,28 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                             .await?;
                     }
                     DirectMessage::TransferFinalize(Unlabeled { value }) => {
+                        #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+                        let receipt = self
+                            .qualify_v1_receiver(
+                                |preview| preview.reports.finalization,
+                                deadline,
+                                || receiver.finalize(&value),
+                                |observed, native| {
+                                    let frame = observed.frame?;
+                                    match native {
+                                        Ok(result) => Some(v1_finalization_shadow::file(
+                                            frame,
+                                            result,
+                                            &FileReceiver::final_acknowledgement(&value, result),
+                                        )),
+                                        Err(error) => {
+                                            v1_finalization_shadow::rejection(frame, error)
+                                        }
+                                    }
+                                },
+                            )
+                            .await;
+                        #[cfg(not(all(unix, any(test, feature = "private-android-typescript"))))]
                         let receipt = receiver.finalize(&value);
                         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                         v1_corpus_shadow::compare_pending().await;
@@ -2861,16 +2916,9 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             let payload = tokio::time::timeout(remaining, channel.receive())
                 .await
                 .map_err(|_| ClientError::TimedOut)??;
-            let action =
-                v1_terminal_control::transfer_action(&payload, request.job_id, finalized.is_some());
-            #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
-            v1_terminal_control_shadow::compare_transfer(
-                &payload,
-                request.job_id,
-                finalized.is_some(),
-                action,
-            )
-            .await;
+            let action = self
+                .select_v1_terminal_action(&payload, request.job_id, finalized.is_some(), deadline)
+                .await;
             match action {
                 TerminalAction::UnexpectedMessage => return Err(ClientError::UnexpectedMessage),
                 TerminalAction::Ignore => continue,
@@ -3021,6 +3069,28 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                             .await?;
                     }
                     DirectMessage::TransferFinalize(Unlabeled { value }) => {
+                        #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+                        let artifact = self
+                            .qualify_v1_receiver(
+                                |preview| preview.reports.finalization,
+                                deadline,
+                                || receiver.finalize(&value),
+                                |observed, native| {
+                                    let frame = observed.frame?;
+                                    match native {
+                                        Ok(result) => Some(v1_finalization_shadow::raw(
+                                            frame,
+                                            result,
+                                            &RawReceiver::final_acknowledgement(&value, result),
+                                        )),
+                                        Err(error) => {
+                                            v1_finalization_shadow::rejection(frame, error)
+                                        }
+                                    }
+                                },
+                            )
+                            .await;
+                        #[cfg(not(all(unix, any(test, feature = "private-android-typescript"))))]
                         let artifact = receiver.finalize(&value);
                         #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
                         v1_raw_response_shadow::compare(&artifact).await;
