@@ -2434,8 +2434,71 @@ async fn android_export_rejection_preserves_reason_and_terminal_state() {
     }
 }
 
+#[test]
+fn synthetic_cli_hello_projection_oracle() {
+    let installation_id =
+        SwiftUuid(Uuid::parse_str("abcdefab-cdef-4abc-8def-abcdefabcdef").unwrap());
+    let offers = [
+        (vec![1], None, None, None),
+        (vec![2], Some(vec![]), Some(vec![2]), Some(false)),
+        (vec![3, 1], Some(vec![2]), Some(vec![1]), Some(true)),
+        (
+            vec![2, 3, 3, 99],
+            Some(vec![99, 1]),
+            Some(vec![99, 1]),
+            None,
+        ),
+        (vec![], Some(vec![1]), Some(vec![]), Some(false)),
+        (vec![4, -1], Some(vec![1]), None, Some(true)),
+    ];
+    let mut cases = Vec::new();
+    for trusted in [None, Some(PeerPlatform::Ios), Some(PeerPlatform::Android)] {
+        for (versions, history, notes, wake) in &offers {
+            let mut peer = PeerCapabilities::portable_cli(installation_id);
+            peer.platform = PeerPlatform::Ios;
+            peer.protocol_versions.clone_from(versions);
+            peer.export_history_observation_versions.clone_from(history);
+            peer.scoped_daily_note_versions.clone_from(notes);
+            peer.wake =
+                wake.map(|supported| healthmd_protocol::wire::WakeCapabilities { supported });
+            let mut local = PeerCapabilities::portable_cli_for_source(installation_id, trusted);
+            if notes.as_ref().is_some_and(|offered| offered.contains(&1)) {
+                local.scoped_daily_note_versions = Some(vec![1]);
+            }
+            let protocol = local.negotiated_protocol_version(&peer);
+            let history = local.negotiated_export_history_observation_version(&peer);
+            let notes = local.negotiated_scoped_daily_note_version(&peer);
+            let wire = healthmd_protocol::encoding::canonical_json(&DirectMessage::Hello(
+                Unlabeled::from(local),
+            ))
+            .unwrap();
+            cases.push(json!({
+                "installationId": installation_id.to_string().to_ascii_lowercase(),
+                "trustedPlatform": trusted,
+                "peer": peer,
+                "expected": {
+                    "wire": String::from_utf8(wire).unwrap(),
+                    "protocolVersion": protocol,
+                    "historyObservationVersion": history,
+                    "scopedDailyNoteVersion": notes,
+                    "expectsWakeEnrollment": *wake == Some(true),
+                },
+            }));
+        }
+    }
+    if let Some(path) = std::env::var_os("HEALTHMD_TEST_CLI_HELLO_ORACLE") {
+        let file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(path)
+            .unwrap();
+        serde_json::to_writer(file, &cases).unwrap();
+    }
+}
+
 #[tokio::test]
 async fn note_hello_offer_is_conditional_for_ios_and_strict_android_peers() {
+    let mut cases = Vec::new();
     for platform in [PeerPlatform::Ios, PeerPlatform::Android] {
         for versions in [
             None,
@@ -2477,10 +2540,21 @@ async fn note_hello_offer_is_conditional_for_ios_and_strict_android_peers() {
                 );
                 capabilities.scoped_daily_note_versions = versions.clone();
                 channel
-                    .send(&DirectMessage::Hello(Unlabeled::from(capabilities)))
+                    .send(&DirectMessage::Hello(Unlabeled::from(capabilities.clone())))
                     .await
                     .unwrap();
-                let cli = receive_cli_hello(&mut channel).await;
+                let wire = channel.receive_plaintext_for_test().await.unwrap();
+                let DirectMessage::Hello(Unlabeled { value: cli }) =
+                    serde_json::from_slice(&wire).unwrap()
+                else {
+                    panic!("expected CLI hello");
+                };
+                cases.push(json!({
+                    "installationId": cli.installation_id,
+                    "trustedPlatform": null,
+                    "peer": capabilities,
+                    "wire": String::from_utf8(wire).unwrap(),
+                }));
                 let expected = versions
                     .as_ref()
                     .is_some_and(|v| v.contains(&1))
@@ -2522,6 +2596,14 @@ async fn note_hello_offer_is_conditional_for_ios_and_strict_android_peers() {
             let (paired, ()) = tokio::join!(pair, peer);
             paired.unwrap();
         }
+    }
+    if let Some(path) = std::env::var_os("HEALTHMD_TEST_CLI_HELLO_ENCRYPTED_ORACLE") {
+        let file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(path)
+            .unwrap();
+        serde_json::to_writer(file, &cases).unwrap();
     }
 }
 

@@ -2,10 +2,9 @@ import { parseAgentDataStoredInstant } from '../domain/agent-data-time.js';
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
+import { directQueryMaximumPageBytes, directQueryMaximumPageItems } from './direct-cli-hello.js';
 
 const controlBytes = 2 * 1_048_576;
-const localItems = 1_000;
-const localBytes = 1_048_576;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const utcSecond = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:[0-6]\dZ$/;
 
@@ -78,8 +77,8 @@ export async function prepareDirectV3QueryRequest(
   const items = count(page?.get('max_items'));
   const bytes = count(page?.get('max_bytes'));
   if (!page || items === undefined || items === 0n || bytes === undefined || bytes === 0n) return;
-  const maximumItems = Math.min(Number(items), maximumPageItems, localItems);
-  const maximumBytes = Math.min(Number(bytes), maximumPageBytes, localBytes);
+  const maximumItems = Math.min(Number(items), maximumPageItems, directQueryMaximumPageItems);
+  const maximumBytes = Math.min(Number(bytes), maximumPageBytes, directQueryMaximumPageBytes);
   page.set('max_items', integer(maximumItems));
   page.set('max_bytes', integer(maximumBytes));
   fields.set('page', record(page));
