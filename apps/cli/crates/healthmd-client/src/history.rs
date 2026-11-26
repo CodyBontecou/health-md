@@ -358,6 +358,30 @@ fn validate_types(value: &Value, metrics: &BTreeSet<String>) -> Result<(), Inval
     Ok(())
 }
 
+#[cfg(test)]
+#[test]
+#[ignore = "compares an explicit synthetic Direct v3 query-history corpus"]
+fn synthetic_direct_v3_history_oracle() {
+    use std::{fs, io::Write as _};
+
+    let input = std::env::var_os("HEALTHMD_TEST_DIRECT_V3_HISTORY_CASES").unwrap();
+    let cases: Vec<Value> = serde_json::from_slice(&fs::read(input).unwrap()).unwrap();
+    let mut verdicts = Vec::with_capacity(cases.len());
+    for row in cases {
+        let response: Value = serde_json::from_str(row["response"].as_str().unwrap()).unwrap();
+        let query: Value = serde_json::from_str(row["query"].as_str().unwrap()).unwrap();
+        let peer = Uuid::parse_str(row["peer"].as_str().unwrap()).unwrap();
+        let source = Uuid::parse_str(row["source"].as_str().unwrap()).unwrap();
+        verdicts.push(serde_json::json!({
+            "name":row["name"],"valid":validate_response(&response, &query, peer, source).is_ok(),
+        }));
+    }
+    let output = std::env::var_os("HEALTHMD_TEST_DIRECT_V3_HISTORY_ORACLE").unwrap();
+    let mut file = fs::File::create_new(output).unwrap();
+    serde_json::to_writer(&mut file, &verdicts).unwrap();
+    file.write_all(b"\n").unwrap();
+}
+
 /// Human disclosure independent of capture/traversal coverage. JSON is unchanged.
 #[must_use]
 pub fn disclosure_message(response: &Value) -> String {
