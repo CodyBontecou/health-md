@@ -3121,10 +3121,12 @@ mod tests {
         artifact: &mut ArtifactManifest,
         issue_first: bool,
     ) -> Vec<u8> {
-        let record = document["records"][0].as_object_mut().unwrap();
-        record.remove("hash");
-        let record_hash = sha256_hex(&canonical_json(&Value::Object(record.clone())).unwrap());
-        record.insert("hash".into(), json!(record_hash));
+        for item in document["records"].as_array_mut().unwrap() {
+            let record = item.as_object_mut().unwrap();
+            record.remove("hash");
+            let record_hash = sha256_hex(&canonical_json(&Value::Object(record.clone())).unwrap());
+            record.insert("hash".into(), json!(record_hash));
+        }
 
         let mut logical = Sha256::new();
         let header = normalized_logical_header(&document["header"]).unwrap();
@@ -3137,7 +3139,9 @@ mod tests {
             [record, issue]
         };
         for (kind, key) in items {
-            update_logical_digest(&mut logical, kind, &document[key][0]).unwrap();
+            for item in document[key].as_array().unwrap() {
+                update_logical_digest(&mut logical, kind, item).unwrap();
+            }
         }
         let logical = encode_hex(&logical.finalize());
         artifact.logical_checksum_sha256 = Some(logical.clone());
@@ -3162,7 +3166,9 @@ mod tests {
                 )
                 .unwrap();
                 for (kind, key) in items {
-                    writeln!(lines, "{}", json!({"kind":kind,(kind):document[key][0]})).unwrap();
+                    for item in document[key].as_array().unwrap() {
+                        writeln!(lines, "{}", json!({"kind":kind,(kind):item})).unwrap();
+                    }
                 }
                 writeln!(
                     lines,
@@ -3655,6 +3661,124 @@ mod tests {
                     assert_eq!(
                         candidate.unwrap_or_else(|error| panic!("{format_name} {case}: {error}")),
                         artifact.logical_checksum_sha256.unwrap(),
+                    );
+                }
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore = "requires an explicitly pinned offline Node runtime and preview"]
+    #[allow(clippy::too_many_lines)]
+    async fn synthetic_android_raw_receiver_identity_matches_native_validator() {
+        use crate::direct::{PrivateAndroidRunner, measure_test_pins};
+        use tokio::time::Instant;
+
+        let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+        let package =
+            PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
+        let pins = measure_test_pins(&node, &package).unwrap();
+        let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
+        let temporary = TempDir::new().unwrap();
+        let path = temporary.path().join("synthetic-native-identity");
+        let now = Utc::now();
+        let source = Uuid::new_v4();
+        let owner = Uuid::new_v4();
+        let job = Uuid::new_v4();
+        let mut base =
+            raw_metadata_fixture_document(&raw_snapshot_fixture(now, source, owner, job));
+        for (format, format_name) in [
+            (RawSnapshotFormat::Json, "JSON"),
+            (RawSnapshotFormat::Ndjson, "NDJSON"),
+        ] {
+            let fixture = raw_snapshot_fixture_with_format(now, source, owner, job, format);
+            base["header"]["request"]["format"] = json!(format_name);
+            for (label, header, final_id, accepted) in [
+                ("null", Value::Null, Value::Null, true),
+                ("empty", json!(""), json!(""), true),
+                (
+                    "signed_zero",
+                    json!({"x":[-0.0, {"y":7.0}]}),
+                    json!({"x":[0.0, {"y":7.0}]}),
+                    true,
+                ),
+                ("integer_vs_float", json!([1]), json!([1.0]), false),
+                ("array_order", json!([1, 2]), json!([2, 1]), false),
+                ("crossed_null", Value::Null, json!(""), false),
+                ("missing_manifest_id", Value::Null, Value::Null, false),
+                ("wire_types", Value::Null, Value::Null, true),
+            ] {
+                let mut document = base.clone();
+                document["header"]["snapshotId"] = header;
+                document["manifest"]["snapshotId"] = final_id;
+                if label == "missing_manifest_id" {
+                    document["manifest"]
+                        .as_object_mut()
+                        .unwrap()
+                        .remove("snapshotId");
+                }
+                if label == "wire_types" {
+                    let record = document["records"][0].clone();
+                    let report = document["manifest"]["typeReports"][0].clone();
+                    let mut records = Vec::new();
+                    let mut counts = Vec::new();
+                    let mut reports = Vec::new();
+                    let wire_names = [String::new(), "w".repeat(257)]
+                        .into_iter()
+                        .chain((0..4095).map(|index| format!("z{index:04}")));
+                    for (index, wire) in wire_names.enumerate() {
+                        let mut item = record.clone();
+                        item["wireType"] = json!(wire);
+                        records.push(item);
+                        counts.push(json!({"wireType":wire,"count":1}));
+                        let mut row = report.clone();
+                        row["typeKey"] = json!(format!("synthetic{index:04}"));
+                        row["wireType"] = json!(wire);
+                        reports.push(row);
+                    }
+                    assert_eq!(records.len(), 4097);
+                    document["manifest"]["recordCount"] = json!(records.len());
+                    document["manifest"]["typeCounts"] = json!(counts);
+                    document["manifest"]["typeReports"] = json!(reports);
+                    document["records"] = json!(records);
+                }
+                let mut artifact = fixture.manifest.clone();
+                let bytes =
+                    encode_raw_metadata_fixture(&mut document, format, &mut artifact, false);
+                fs::write(&path, &bytes).unwrap();
+                let native = validate_android_snapshot(
+                    &path,
+                    &artifact,
+                    &fixture.request,
+                    &fixture.accepted,
+                    None,
+                );
+                let binding = RawSnapshotBinding::from_admission(
+                    &fixture.request,
+                    &fixture.accepted,
+                    &artifact,
+                )
+                .unwrap();
+                let candidate = runner
+                    .compare_synthetic_raw_snapshot(
+                        &bytes,
+                        format,
+                        &artifact.sha256,
+                        Some(&binding),
+                        Instant::now() + std::time::Duration::from_secs(45),
+                    )
+                    .await;
+                assert_eq!(native.is_ok(), accepted, "{format_name} {label}");
+                if accepted {
+                    assert_eq!(
+                        candidate.unwrap_or_else(|error| panic!("{format_name} {label}: {error}")),
+                        artifact.logical_checksum_sha256.unwrap(),
+                    );
+                } else {
+                    assert!(
+                        matches!(candidate, Err(ClientError::UnexpectedMessage)),
+                        "{format_name} {label}: {candidate:?}"
                     );
                 }
             }

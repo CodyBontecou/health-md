@@ -3,6 +3,7 @@ import { decodeBase64UrlNoPad } from '../encoding/base64-url-decode.js';
 import { isChronoCalendarSecond } from '../encoding/chrono-calendar-range.js';
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
+import { serdeJsonEqual } from '../encoding/serde-json-equality.js';
 import type { ByteSink, JsonParseOptions, JsonValue } from '../encoding/types.js';
 import { compareStrings } from '../encoding/utf8.js';
 import { healthConnectRawSelection } from '../generated/android-raw-selection.js';
@@ -422,7 +423,7 @@ async function verifySnapshot(format: SnapshotFormat, readFrames: ReadFrames, sh
     throw Error('android_raw_snapshot_v1_artifact_checksum');
   }
   const [{ logicalSha256, embedded }, artifactSha256] = await digest(sha256, async artifact => {
-    let snapshotId: string | undefined;
+    let snapshotId: JsonValue | undefined;
     let final: JsonObject | undefined;
     let recordCount = 0n;
     let issueCount = 0n;
@@ -432,8 +433,9 @@ async function verifySnapshot(format: SnapshotFormat, readFrames: ReadFrames, sh
         if (final !== undefined) throw Error('android_raw_snapshot_v1_ndjson_framing');
         if (kind === 'header' && snapshotId === undefined) {
           const request = getField(value, 'request');
-          snapshotId = stringField(value, 'snapshotId');
-          if (!snapshotId || stringField(value, 'schema') !== 'healthmd.raw-snapshot' || countField(value, 'version') !== 1n ||
+          snapshotId = getField(value, 'snapshotId');
+          if (snapshotId === undefined || (!nativeReceiver && (snapshotId.kind !== 'string' || !snapshotId.value)) ||
+              stringField(value, 'schema') !== 'healthmd.raw-snapshot' || countField(value, 'version') !== 1n ||
               request?.kind !== 'object' || stringField(request, 'format') !== format) {
             throw Error('android_raw_snapshot_v1_header');
           }
@@ -443,7 +445,8 @@ async function verifySnapshot(format: SnapshotFormat, readFrames: ReadFrames, sh
           throw Error('android_raw_snapshot_v1_ndjson_framing');
         } else if (kind === 'record' && (nativeReceiver || issueCount === 0n)) {
           const wire = stringField(value, 'wireType');
-          if (!wire || wire.length > 256 || !validRecordMetadata(value)) {
+          if (wire === undefined || (!nativeReceiver && (wire.length === 0 || wire.length > 256)) ||
+              !validRecordMetadata(value)) {
             throw Error('android_raw_snapshot_v1_record');
           }
           const fields = getField(value, 'fields');
@@ -453,7 +456,9 @@ async function verifySnapshot(format: SnapshotFormat, readFrames: ReadFrames, sh
           }
           const [, computed] = await digest(sha256, sink => writeRecordPreimage(value, sink, options));
           if (computed !== stringField(value, 'hash')) throw Error('android_raw_snapshot_v1_record_checksum');
-          if (!observed.has(wire) && observed.size === 4096) throw Error('android_raw_snapshot_v1_type_counts');
+          if (!nativeReceiver && !observed.has(wire) && observed.size === 4096) {
+            throw Error('android_raw_snapshot_v1_type_counts');
+          }
           observed.set(wire, (observed.get(wire) ?? 0n) + 1n);
           recordCount++;
           await writeLogicalItem('record', value, logical, options);
@@ -470,8 +475,13 @@ async function verifySnapshot(format: SnapshotFormat, readFrames: ReadFrames, sh
       if (final === undefined) throw Error('android_raw_snapshot_v1_manifest_missing');
     });
     if (final === undefined || stringField(final, 'schema') !== 'healthmd.raw-snapshot.manifest' ||
-        countField(final, 'version') !== 1n || stringField(final, 'snapshotId') !== snapshotId ||
+        countField(final, 'version') !== 1n ||
         !hasFields(final, ['status', 'completedAt', 'duplicateCount', 'identityCollisionCount'])) {
+      throw Error('android_raw_snapshot_v1_manifest');
+    }
+    const manifestId = getField(final, 'snapshotId');
+    if (snapshotId === undefined || manifestId === undefined ||
+        !await serdeJsonEqual(snapshotId, manifestId, options.yieldToHost)) {
       throw Error('android_raw_snapshot_v1_manifest');
     }
     if (countField(final, 'recordCount') !== recordCount || countField(final, 'issueCount') !== issueCount) {
@@ -482,8 +492,10 @@ async function verifySnapshot(format: SnapshotFormat, readFrames: ReadFrames, sh
       throw Error('android_raw_snapshot_v1_request_binding');
     }
     const selectedWireTypes = selectedHealthConnectWireTypes(binding);
-    if (selectedWireTypes && [...observed.keys()].some(wire => !selectedWireTypes.has(wire))) {
-      throw Error('android_raw_snapshot_v1_record_selection');
+    if (selectedWireTypes) {
+      for (const wire of observed.keys()) {
+        if (!selectedWireTypes.has(wire)) throw Error('android_raw_snapshot_v1_record_selection');
+      }
     }
     checkWireCounts(final, observed);
     checkTypeReports(final, observed, selectedWireTypes);
