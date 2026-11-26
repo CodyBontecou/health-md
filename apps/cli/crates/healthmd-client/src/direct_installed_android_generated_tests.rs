@@ -11,7 +11,8 @@ use tokio::net::TcpSocket;
 use super::{installed_preview_rollback::PreviewRollback, *};
 use crate::{
     direct::android_runner::{
-        SYNTHETIC_FINALIZATION_INVENTORY_READS, SYNTHETIC_GENERATED_COMMIT_COUNTS,
+        SYNTHETIC_CROSSED_GENERATED_PRECOMMIT, SYNTHETIC_FINALIZATION_INVENTORY_READS,
+        SYNTHETIC_GENERATED_COMMIT_COUNTS,
     },
     v2_receiver::SYNTHETIC_GENERATED_FILE_CUT,
 };
@@ -29,6 +30,7 @@ enum RecoveryScenario {
     PrivateTransfer,
     PrivateOwnerEdit,
     PrivateRollback(PreviewRollback),
+    PrivatePrecommitRefusal,
 }
 
 #[tokio::test]
@@ -73,6 +75,15 @@ async fn installed_android_generated_sender_resumes_after_preview_rollback() {
     .await;
 }
 
+#[tokio::test]
+#[ignore = "requires the pinned signed synthetic Android sender and sealed live TypeScript receiver"]
+async fn installed_android_generated_sender_retries_after_precommit_refusal() {
+    Box::pin(check_installed_generated_recovery(
+        RecoveryScenario::PrivatePrecommitRefusal,
+    ))
+    .await;
+}
+
 #[allow(clippy::too_many_lines)]
 async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     let root =
@@ -92,11 +103,13 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
         })
     };
     let runner = candidate_runner();
+    let precommit_refusal = matches!(scenario, RecoveryScenario::PrivatePrecommitRefusal);
     let drive_transfer = matches!(
         scenario,
         RecoveryScenario::PrivateTransfer
             | RecoveryScenario::PrivateOwnerEdit
             | RecoveryScenario::PrivateRollback(_)
+            | RecoveryScenario::PrivatePrecommitRefusal
     );
     let temporary = TempDir::new_in(&root).unwrap();
     let credentials = MemoryCredentials::default();
@@ -148,22 +161,29 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     } else {
         client
     };
-    let interrupt = SYNTHETIC_RESUME_LISTENER.scope(
+    let export = SYNTHETIC_RESUME_LISTENER.scope(
         std::cell::RefCell::new(Some(listen(port))),
-        SYNTHETIC_GENERATED_FILE_CUT.scope(
-            JOB,
-            client.export_android(
-                request.clone(),
-                Some(vault.to_owned()),
-                Some(SOURCE),
-                port,
-                Duration::from_secs(60),
-            ),
+        client.export_android(
+            request.clone(),
+            Some(vault.to_owned()),
+            Some(SOURCE),
+            port,
+            Duration::from_secs(60),
         ),
     );
     let paused = SYNTHETIC_FINALIZATION_INVENTORY_READS
         .scope(Cell::new(0), async {
-            let result = interrupt.await;
+            let result = if precommit_refusal {
+                SYNTHETIC_CROSSED_GENERATED_PRECOMMIT
+                    .scope(Cell::new(true), async {
+                        let result = export.await;
+                        assert!(!SYNTHETIC_CROSSED_GENERATED_PRECOMMIT.with(Cell::get));
+                        result
+                    })
+                    .await
+            } else {
+                SYNTHETIC_GENERATED_FILE_CUT.scope(JOB, export).await
+            };
             assert_eq!(
                 SYNTHETIC_FINALIZATION_INVENTORY_READS.with(Cell::get),
                 usize::from(drive_transfer)
@@ -197,27 +217,42 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     let (artifact_id, plan) = plans.iter().next().unwrap();
     let installed_path = plan["relative_path"].as_str().unwrap();
     let installed = vault.join(installed_path);
-    let installed_bytes = fs::read(&installed).unwrap();
-    let mut metadata = fs::symlink_metadata(&installed).unwrap();
+    let stage = spool.join(format!("commit-{artifact_id}.stage"));
+    assert_eq!(plan["stage_path"], json!(stage));
+    let installed_bytes = fs::read(&stage).unwrap();
     assert_eq!(installed_bytes, expected[installed_path]);
     assert_eq!(plan["committed"], false);
     assert_eq!(plan["after_sha256"], sha256_hex(&installed_bytes));
-    let stage = spool.join(format!("commit-{artifact_id}.stage"));
-    assert_eq!(plan["stage_path"], json!(stage));
-    assert_eq!(fs::read(&stage).unwrap(), installed_bytes);
+    let mut metadata = if precommit_refusal {
+        assert_other_destinations_unmodified(vault, &expected, "");
+        None
+    } else {
+        assert_eq!(fs::read(&installed).unwrap(), installed_bytes);
+        Some(fs::symlink_metadata(&installed).unwrap())
+    };
     assert_other_destinations_unmodified(vault, &expected, installed_path);
 
+    let current = if precommit_refusal {
+        plan["before_sha256"].clone()
+    } else {
+        json!(sha256_hex(&installed_bytes))
+    };
     let action = project(
         &runner,
         json!({"version": 1, "generatedFileCommit": {
             "beforeSha256": plan["before_sha256"], "afterSha256": plan["after_sha256"],
-            "currentSha256": sha256_hex(&installed_bytes),
+            "currentSha256": current,
         }}),
     )
     .await;
-    assert_eq!(action, json!({"action": "already_installed"}));
+    assert_eq!(
+        action,
+        json!({"action": if precommit_refusal { "install_stage" } else { "already_installed" }})
+    );
     assert_eq!(fs::read(&journal_path).unwrap(), journal_bytes);
-    assert_unchanged_android_resume_artifact(&installed, &installed_bytes, &metadata);
+    if let Some(metadata) = &metadata {
+        assert_unchanged_android_resume_artifact(&installed, &installed_bytes, metadata);
+    }
 
     if let Some(rollback) = rollback {
         mark(&root, "preview-before", &rollback.candidate.archive_sha256);
@@ -305,7 +340,7 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
         // Only the synthetic destination owner removes the conflict.
         assert_unchanged_android_resume_artifact(&installed, OWNER_EDIT, &edited_metadata);
         fs::write(&installed, &installed_bytes).unwrap();
-        metadata = fs::symlink_metadata(&installed).unwrap();
+        metadata = Some(fs::symlink_metadata(&installed).unwrap());
         reopened = reopen(credentials);
         assert_eq!(fs::read(reopened.layout.identity_path()).unwrap(), identity);
         assert_eq!(reopened.v2_job_record(JOB).unwrap(), retry);
@@ -316,7 +351,7 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
         &root,
         "resume-ready",
         port,
-        drive_transfer.then_some((3, 1)),
+        drive_transfer.then_some(if precommit_refusal { (4, 0) } else { (3, 1) }),
     )
     .await
     .unwrap();
@@ -326,7 +361,9 @@ async fn check_installed_generated_recovery(scenario: RecoveryScenario) {
     );
     assert_eq!(outcome.receipt.status, "success");
     assert!(!spool.exists());
-    assert_unchanged_android_resume_artifact(&installed, &installed_bytes, &metadata);
+    if let Some(metadata) = &metadata {
+        assert_unchanged_android_resume_artifact(&installed, &installed_bytes, metadata);
+    }
     for (path, bytes) in &expected {
         assert_eq!(&fs::read(vault.join(path)).unwrap(), bytes);
     }

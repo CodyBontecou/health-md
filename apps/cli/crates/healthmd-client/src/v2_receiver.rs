@@ -102,6 +102,28 @@ struct CommitPlan {
     committed: bool,
 }
 
+struct PreparedGeneratedCommit {
+    plan: CommitPlan,
+    stage: PathBuf,
+    current: Option<String>,
+    action: GeneratedFileCommitAction,
+}
+
+#[cfg(any(test, feature = "private-android-typescript"))]
+fn generated_commit_facts(
+    plan: &CommitPlan,
+    current: Option<&str>,
+    action: GeneratedFileCommitAction,
+) -> Value {
+    json!({
+        "artifact": plan.artifact_id,
+        "beforeSha256": plan.before_sha256,
+        "afterSha256": plan.after_sha256,
+        "currentSha256": current,
+        "action": action,
+    })
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[cfg_attr(test, derive(Deserialize))]
 #[cfg_attr(
@@ -1000,27 +1022,68 @@ impl V2ArtifactReceiver {
     ) -> Result<(TransferFinalAcknowledgement, Option<Value>), ClientError> {
         let mut rows = Vec::new();
         let acknowledgement = self.finalize_observing(finalize, |plan, current, action| {
-            rows.push(json!({
-                "artifact": plan.artifact_id,
-                "beforeSha256": plan.before_sha256,
-                "afterSha256": plan.after_sha256,
-                "currentSha256": current,
-                "action": action,
-            }));
+            rows.push(generated_commit_facts(plan, current, action));
         })?;
+        Ok((acknowledgement, self.generated_commit_observations(rows)?))
+    }
+
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    fn generated_commit_observations(
+        &self,
+        rows: Vec<Value>,
+    ) -> Result<Option<Value>, ClientError> {
         let journal = self
             .journal
             .as_ref()
             .ok_or(ClientError::UnexpectedMessage)?;
-        let facts =
+        Ok(
             (journal.request.product.product_id() == ProductId::GeneratedFilesV1).then(|| {
                 json!({
                     "manifestCount": journal.manifests.len(),
                     "skippedCount": journal.skipped_notes.len(),
                     "rows": rows,
                 })
-            });
-        Ok((acknowledgement, facts))
+            }),
+        )
+    }
+
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(crate) async fn finalize_with_generated_comparison(
+        &mut self,
+        finalize: &TransferFinalize,
+        mut compare: impl AsyncFnMut(Value) -> Result<(), ClientError>,
+    ) -> Result<(TransferFinalAcknowledgement, Option<Value>), ClientError> {
+        let mut journal = self.begin_finalization(finalize)?;
+        if journal.request.product.product_id() != ProductId::GeneratedFilesV1 {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        let destination = self.generated_finalization_destination(&journal)?;
+        let manifests: Vec<_> = journal.manifests.values().cloned().collect();
+        let mut rows = Vec::new();
+        for manifest in &manifests {
+            let Some(prepared) =
+                self.prepare_generated_commit(&mut journal, &destination, manifest)?
+            else {
+                continue;
+            };
+            let facts = generated_commit_facts(
+                &prepared.plan,
+                prepared.current.as_deref(),
+                prepared.action,
+            );
+            compare(facts.clone()).await?;
+            self.ensure_before_deadline()?;
+            self.verify_generated_stage(&prepared.stage, &prepared.plan)?;
+            if destination.current_digest(&prepared.plan.relative_path)? != prepared.current {
+                return Err(invalid("generated destination changed before commit"));
+            }
+            self.ensure_before_deadline()?;
+            self.commit_generated_file(&mut journal, &destination, prepared, |_, _, _| {})?;
+            rows.push(facts);
+        }
+        let receipt = self.publish_generated_files(&journal, &destination)?;
+        let acknowledgement = self.finish_finalization(finalize, journal, &receipt)?;
+        Ok((acknowledgement, self.generated_commit_observations(rows)?))
     }
 
     fn finalize_observing(
@@ -1028,14 +1091,7 @@ impl V2ArtifactReceiver {
         finalize: &TransferFinalize,
         observe: impl FnMut(&CommitPlan, Option<&str>, GeneratedFileCommitAction),
     ) -> Result<TransferFinalAcknowledgement, ClientError> {
-        self.ensure_before_deadline()?;
-        let mut journal = self
-            .journal
-            .clone()
-            .ok_or_else(|| invalid("v2 receiver is not prepared"))?;
-        finalization::admit(finalize, &journal)?;
-        // A write-phase failure must not retry an older in-memory snapshot of dispositions.
-        self.journal = None;
+        let mut journal = self.begin_finalization(finalize)?;
         let receipt = match journal.request.product.product_id() {
             ProductId::AndroidProviderNativeSnapshotV1 => self.finalize_raw_snapshot(&journal)?,
             ProductId::GeneratedFilesV1 => self.finalize_generated_files(&mut journal, observe)?,
@@ -1045,6 +1101,30 @@ impl V2ArtifactReceiver {
                 ));
             }
         };
+        self.finish_finalization(finalize, journal, &receipt)
+    }
+
+    fn begin_finalization(
+        &mut self,
+        finalize: &TransferFinalize,
+    ) -> Result<ReceiverJournal, ClientError> {
+        self.ensure_before_deadline()?;
+        let journal = self
+            .journal
+            .clone()
+            .ok_or_else(|| invalid("v2 receiver is not prepared"))?;
+        finalization::admit(finalize, &journal)?;
+        // A write-phase failure must not retry an older in-memory snapshot of dispositions.
+        self.journal = None;
+        Ok(journal)
+    }
+
+    fn finish_finalization(
+        &mut self,
+        finalize: &TransferFinalize,
+        mut journal: ReceiverJournal,
+        receipt: &V2ArtifactReceipt,
+    ) -> Result<TransferFinalAcknowledgement, ClientError> {
         journal.updated_at = Utc::now();
         save_journal(&self.layout, &journal)?;
         self.journal = Some(journal.clone());
@@ -1061,7 +1141,7 @@ impl V2ArtifactReceiver {
             status: receipt.status.clone(),
         });
         self.jobs.save(&record)?;
-        Ok(finalization::acknowledgement(finalize, &journal, &receipt))
+        Ok(finalization::acknowledgement(finalize, &journal, receipt))
     }
 
     /// Mark completion only after Android confirms the final acknowledgement.
@@ -1358,121 +1438,177 @@ impl V2ArtifactReceiver {
         journal: &mut ReceiverJournal,
         mut observe: impl FnMut(&CommitPlan, Option<&str>, GeneratedFileCommitAction),
     ) -> Result<V2ArtifactReceipt, ClientError> {
+        let destination = self.generated_finalization_destination(journal)?;
+        let manifests: Vec<_> = journal.manifests.values().cloned().collect();
+        for manifest in &manifests {
+            if let Some(prepared) =
+                self.prepare_generated_commit(journal, &destination, manifest)?
+            {
+                self.commit_generated_file(journal, &destination, prepared, &mut observe)?;
+            }
+        }
+        self.publish_generated_files(journal, &destination)
+    }
+
+    fn generated_finalization_destination(
+        &self,
+        journal: &ReceiverJournal,
+    ) -> Result<GeneratedDestination, ClientError> {
         if journal.manifests.is_empty() {
             return Err(invalid("generated-file transfer has no artifacts"));
         }
         let record = self.jobs.load(journal.request.job_id)?;
-        let destination = open_bound(
+        open_bound(
             record.destination_root.as_deref(),
             journal.request.destination.as_ref(),
             &self.layout.root,
             DestinationUse::Finalize,
-        )?;
+        )
+    }
 
-        let manifests: Vec<_> = journal.manifests.values().cloned().collect();
-        for manifest in &manifests {
-            self.ensure_before_deadline()?;
-            let relative_path = manifest
-                .relative_path
-                .as_ref()
-                .ok_or_else(|| invalid("generated file has no relative path"))?;
-            let mode = manifest
-                .write_mode
-                .ok_or_else(|| invalid("generated file has no write mode"))?;
-            let source = assemble_artifact(&self.layout, journal, manifest, self.deadline)?;
-            if journal.skipped_notes.contains(&manifest.artifact_id) {
-                continue;
-            }
-            let stage = self
-                .session_directory(journal.request.job_id)?
-                .join(format!("commit-{}.stage", manifest.artifact_id));
-            let plan = if let Some(plan) = journal.commit_plans.get(&manifest.artifact_id) {
-                plan.clone()
+    fn prepare_generated_commit(
+        &self,
+        journal: &mut ReceiverJournal,
+        destination: &GeneratedDestination,
+        manifest: &ArtifactManifest,
+    ) -> Result<Option<PreparedGeneratedCommit>, ClientError> {
+        self.ensure_before_deadline()?;
+        let relative_path = manifest
+            .relative_path
+            .as_ref()
+            .ok_or_else(|| invalid("generated file has no relative path"))?;
+        let mode = manifest
+            .write_mode
+            .ok_or_else(|| invalid("generated file has no write mode"))?;
+        let source = assemble_artifact(&self.layout, journal, manifest, self.deadline)?;
+        if journal.skipped_notes.contains(&manifest.artifact_id) {
+            return Ok(None);
+        }
+        let stage = self
+            .session_directory(journal.request.job_id)?
+            .join(format!("commit-{}.stage", manifest.artifact_id));
+        let plan = if let Some(plan) = journal.commit_plans.get(&manifest.artifact_id) {
+            plan.clone()
+        } else {
+            let prepared = if let Some(policy) = &manifest.scoped_note_policy {
+                match destination.prepare_scoped_note_stage(
+                    relative_path,
+                    &source,
+                    &stage,
+                    policy,
+                )? {
+                    GeneratedNoteStage::Ready(prepared) => prepared,
+                    GeneratedNoteStage::SkippedMissing => {
+                        journal.skipped_notes.insert(manifest.artifact_id);
+                        journal.updated_at = Utc::now();
+                        save_journal(&self.layout, journal)?;
+                        return Ok(None);
+                    }
+                }
             } else {
-                let prepared = if let Some(policy) = &manifest.scoped_note_policy {
-                    match destination.prepare_scoped_note_stage(
-                        relative_path,
-                        &source,
-                        &stage,
-                        policy,
-                    )? {
-                        GeneratedNoteStage::Ready(prepared) => prepared,
-                        GeneratedNoteStage::SkippedMissing => {
-                            journal.skipped_notes.insert(manifest.artifact_id);
-                            journal.updated_at = Utc::now();
-                            save_journal(&self.layout, journal)?;
-                            continue;
-                        }
-                    }
-                } else {
-                    destination.prepare_android_stage(relative_path, &source, &stage, mode)?
-                };
-                let plan = CommitPlan {
-                    artifact_id: manifest.artifact_id,
-                    relative_path: relative_path.clone(),
-                    before_sha256: prepared.before_sha256,
-                    after_sha256: prepared.after_sha256,
-                    stage_path: stage.to_string_lossy().into(),
-                    committed: false,
-                };
-                journal
-                    .commit_plans
-                    .insert(manifest.artifact_id, plan.clone());
-                journal.updated_at = Utc::now();
-                save_journal(&self.layout, journal)?;
-                plan
+                destination.prepare_android_stage(relative_path, &source, &stage, mode)?
             };
-            let (stage_bytes, stage_digest) = inspect_file(&stage)?;
-            ensure_job_bytes(stage_bytes)?;
-            if stage_digest != plan.after_sha256 {
-                return Err(invalid("durable v2 commit stage digest changed"));
-            }
-            self.ensure_before_deadline()?;
-            let current = destination.current_digest(&plan.relative_path)?;
-            let action = generated_file_commit_action(
-                plan.before_sha256.as_deref(),
-                &plan.after_sha256,
-                current.as_deref(),
-            );
-            #[cfg(test)]
-            let _ = SYNTHETIC_GENERATED_FILE_ACTION.try_with(|(job, observation)| {
-                if *job == journal.request.job_id {
-                    assert!(observation.replace(Some(action)).is_none());
-                }
-            });
-            match action {
-                GeneratedFileCommitAction::AlreadyInstalled => (),
-                GeneratedFileCommitAction::InstallStage => {
-                    destination.install_stage(
-                        &plan.relative_path,
-                        &stage,
-                        plan.before_sha256.as_deref(),
-                        &plan.after_sha256,
-                    )?;
-                    #[cfg(test)]
-                    if SYNTHETIC_GENERATED_FILE_CUT
-                        .try_with(|job_id| *job_id == journal.request.job_id)
-                        .unwrap_or(false)
-                    {
-                        return Err(ClientError::Connection(
-                            "synthetic disconnect after generated destination install".into(),
-                        ));
-                    }
-                }
-                GeneratedFileCommitAction::DestinationChanged => {
-                    return Err(invalid("generated destination changed before commit"));
-                }
-            }
-            observe(&plan, current.as_deref(), action);
-            let mut committed = plan;
-            committed.committed = true;
-            journal.commit_plans.insert(manifest.artifact_id, committed);
+            let plan = CommitPlan {
+                artifact_id: manifest.artifact_id,
+                relative_path: relative_path.clone(),
+                before_sha256: prepared.before_sha256,
+                after_sha256: prepared.after_sha256,
+                stage_path: stage.to_string_lossy().into(),
+                committed: false,
+            };
+            journal
+                .commit_plans
+                .insert(manifest.artifact_id, plan.clone());
             journal.updated_at = Utc::now();
             save_journal(&self.layout, journal)?;
-        }
+            plan
+        };
+        self.verify_generated_stage(&stage, &plan)?;
+        self.ensure_before_deadline()?;
+        let current = destination.current_digest(&plan.relative_path)?;
+        let action = generated_file_commit_action(
+            plan.before_sha256.as_deref(),
+            &plan.after_sha256,
+            current.as_deref(),
+        );
+        Ok(Some(PreparedGeneratedCommit {
+            plan,
+            stage,
+            current,
+            action,
+        }))
+    }
 
-        let mut paths: Vec<_> = manifests
-            .iter()
+    fn verify_generated_stage(&self, stage: &Path, plan: &CommitPlan) -> Result<(), ClientError> {
+        let (stage_bytes, stage_digest) = inspect_file(stage)?;
+        ensure_job_bytes(stage_bytes)?;
+        if stage_digest != plan.after_sha256 {
+            return Err(invalid("durable v2 commit stage digest changed"));
+        }
+        Ok(())
+    }
+
+    fn commit_generated_file(
+        &self,
+        journal: &mut ReceiverJournal,
+        destination: &GeneratedDestination,
+        prepared: PreparedGeneratedCommit,
+        mut observe: impl FnMut(&CommitPlan, Option<&str>, GeneratedFileCommitAction),
+    ) -> Result<(), ClientError> {
+        let PreparedGeneratedCommit {
+            plan,
+            stage,
+            current,
+            action,
+        } = prepared;
+        #[cfg(test)]
+        let _ = SYNTHETIC_GENERATED_FILE_ACTION.try_with(|(job, observation)| {
+            if *job == journal.request.job_id {
+                assert!(observation.replace(Some(action)).is_none());
+            }
+        });
+        match action {
+            GeneratedFileCommitAction::AlreadyInstalled => (),
+            GeneratedFileCommitAction::InstallStage => {
+                destination.install_stage(
+                    &plan.relative_path,
+                    &stage,
+                    plan.before_sha256.as_deref(),
+                    &plan.after_sha256,
+                )?;
+                #[cfg(test)]
+                if SYNTHETIC_GENERATED_FILE_CUT
+                    .try_with(|job_id| *job_id == journal.request.job_id)
+                    .unwrap_or(false)
+                {
+                    return Err(ClientError::Connection(
+                        "synthetic disconnect after generated destination install".into(),
+                    ));
+                }
+            }
+            GeneratedFileCommitAction::DestinationChanged => {
+                return Err(invalid("generated destination changed before commit"));
+            }
+        }
+        observe(&plan, current.as_deref(), action);
+        let mut committed = plan;
+        committed.committed = true;
+        journal
+            .commit_plans
+            .insert(committed.artifact_id, committed);
+        journal.updated_at = Utc::now();
+        save_journal(&self.layout, journal)?;
+        Ok(())
+    }
+
+    fn publish_generated_files(
+        &self,
+        journal: &ReceiverJournal,
+        destination: &GeneratedDestination,
+    ) -> Result<V2ArtifactReceipt, ClientError> {
+        let mut paths: Vec<_> = journal
+            .manifests
+            .values()
             .filter(|manifest| !journal.skipped_notes.contains(&manifest.artifact_id))
             .filter_map(|manifest| manifest.relative_path.clone())
             .collect();
@@ -1488,8 +1624,9 @@ impl V2ArtifactReceiver {
             "relative_paths": paths,
             "message": "Android export files were committed to the explicit destination."
         });
-        let mut skipped_paths: Vec<_> = manifests
-            .iter()
+        let mut skipped_paths: Vec<_> = journal
+            .manifests
+            .values()
             .filter(|m| journal.skipped_notes.contains(&m.artifact_id))
             .filter_map(|m| m.relative_path.clone())
             .collect();

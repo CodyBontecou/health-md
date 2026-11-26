@@ -267,16 +267,35 @@ impl<'a> AndroidTransferReceiver<'a> {
         self.finalize(finalize, V2ArtifactReceiver::finalize_for_runner)
     }
 
+    #[cfg(any(test, feature = "private-android-typescript"))]
+    pub(super) async fn finalize_with_generated_comparison(
+        &mut self,
+        finalize: &v2::TransferFinalize,
+        compare: impl AsyncFnMut(serde_json::Value) -> Result<(), ClientError>,
+    ) -> Result<(v2::TransferFinalAcknowledgement, Option<serde_json::Value>), ClientError> {
+        let result = self
+            .receiver
+            .finalize_with_generated_comparison(finalize, compare)
+            .await?;
+        self.note_final_acknowledgement()?;
+        Ok(result)
+    }
+
     fn finalize<T>(
         &mut self,
         finalize: &v2::TransferFinalize,
         publish: impl FnOnce(&mut V2ArtifactReceiver, &v2::TransferFinalize) -> Result<T, ClientError>,
     ) -> Result<T, ClientError> {
         let result = publish(&mut self.receiver, finalize)?;
+        self.note_final_acknowledgement()?;
+        Ok(result)
+    }
+
+    fn note_final_acknowledgement(&mut self) -> Result<(), ClientError> {
         self.final_acknowledged = true;
         #[cfg(test)]
         drop_synthetic_ack(self.request.job_id, SyntheticAckDrop::Final)?;
-        Ok(result)
+        Ok(())
     }
 
     #[cfg(any(test, feature = "private-android-typescript"))]

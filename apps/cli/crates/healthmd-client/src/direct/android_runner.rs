@@ -144,6 +144,7 @@ tokio::task_local! {
     pub(super) static SYNTHETIC_DESTINATION_ADMISSION_READS: std::cell::Cell<usize>;
     pub(super) static SYNTHETIC_GENERATED_COMMIT_COUNTS: std::cell::Cell<(usize, usize)>;
     pub(super) static SYNTHETIC_CROSSED_GENERATED_COMMIT_REPLAY: std::cell::Cell<bool>;
+    pub(super) static SYNTHETIC_CROSSED_GENERATED_PRECOMMIT: std::cell::Cell<bool>;
 }
 
 impl PrivateAndroidRunner {
@@ -950,7 +951,7 @@ impl PrivateAndroidRunner {
             match frame {
                 RunnerFrame::Call(call) => {
                     let reply = transfer
-                        .call(call, channel, deadline, self, request)
+                        .call(call, channel, deadline, self, request, &mut runner)
                         .await?;
                     write_frame(&mut runner.input, reply).await?;
                 }
@@ -972,6 +973,26 @@ struct RunnerIo {
     child: Child,
     input: ChildStdin,
     output: BufReader<ChildStdout>,
+}
+
+async fn compare_generated_commit(io: &mut RunnerIo, facts: Value) -> Result<(), ClientError> {
+    let expected = json!({"artifact": facts["artifact"], "action": facts["action"]});
+    #[cfg(test)]
+    let facts = if SYNTHETIC_CROSSED_GENERATED_PRECOMMIT
+        .try_with(|cross| cross.replace(false))
+        .unwrap_or(false)
+    {
+        let mut crossed = facts;
+        crossed["action"] = json!("already_installed");
+        crossed
+    } else {
+        facts
+    };
+    write_frame(&mut io.input, json!({"generatedCommitComparison": facts})).await?;
+    if read_frame::<Value>(&mut io.output).await? != expected {
+        return Err(ClientError::UnexpectedMessage);
+    }
+    Ok(())
 }
 
 impl RunnerIo {
@@ -1295,6 +1316,7 @@ enum Method {
     Commit,
     FinalizationInventoryPage,
     Finalize,
+    FinalizeCompared,
     Confirm,
 }
 
@@ -1333,6 +1355,7 @@ impl RunnerTransfer<'_> {
         deadline: Instant,
         runner: &PrivateAndroidRunner,
         request: &v2::ExportRequest,
+        io: &mut RunnerIo,
     ) -> Result<Value, ClientError> {
         if self.terminal.is_some() || self.disconnected || call.bytes.len() > MAX_ENCODED {
             return Err(ClientError::UnexpectedMessage);
@@ -1485,9 +1508,16 @@ impl RunnerTransfer<'_> {
                 #[cfg(test)]
                 let _ = SYNTHETIC_DESTINATION_ADMISSION_READS
                     .try_with(|reads| reads.set(reads.get() + 1));
-                Ok(json!({"ok": true, "facts": facts}))
+                let mut reply = json!({"ok": true, "facts": facts});
+                if manifest_id.is_none() && self.receiver.generated_destination() {
+                    reply["generatedCommitComparison"] = json!(true);
+                }
+                Ok(reply)
             }
-            method => self.apply(method, &bytes, runner, request, deadline).await,
+            method => {
+                self.apply(method, &bytes, runner, request, deadline, io)
+                    .await
+            }
         }
     }
 
@@ -1591,9 +1621,19 @@ impl RunnerTransfer<'_> {
         runner: &PrivateAndroidRunner,
         request: &v2::ExportRequest,
         deadline: Instant,
+        io: &mut RunnerIo,
     ) -> Result<Value, ClientError> {
         let frame = self.inbound.take().ok_or(ClientError::UnexpectedMessage)?;
-        if method_for(&frame)? != method || frame_bytes(&frame)?.1 != bytes {
+        let compare_generated = method == Method::FinalizeCompared;
+        let method = if compare_generated {
+            Method::Finalize
+        } else {
+            method
+        };
+        if (compare_generated && !self.receiver.generated_destination())
+            || method_for(&frame)? != method
+            || frame_bytes(&frame)?.1 != bytes
+        {
             return Err(ClientError::UnexpectedMessage);
         }
         #[cfg(not(unix))]
@@ -1630,7 +1670,15 @@ impl RunnerTransfer<'_> {
             let v2::Message::TransferFinalize(finalize) = envelope.message else {
                 return Err(ClientError::UnexpectedMessage);
             };
-            let (ack, facts) = self.receiver.finalize_for_runner(&finalize)?;
+            let (ack, facts) = if compare_generated {
+                self.receiver
+                    .finalize_with_generated_comparison(&finalize, async |facts| {
+                        compare_generated_commit(io, facts).await
+                    })
+                    .await?
+            } else {
+                self.receiver.finalize_for_runner(&finalize)?
+            };
             #[cfg(test)]
             if let Some(rows) = facts.as_ref().and_then(|facts| facts["rows"].as_array()) {
                 let _ = SYNTHETIC_GENERATED_COMMIT_COUNTS.try_with(|counts| {

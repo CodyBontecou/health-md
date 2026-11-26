@@ -1,10 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { matchesAndroidGeneratedFileCommits, planAndroidGeneratedFileCommit as plan } from '../dist/operations/android-generated-file-commit.js';
+import { compareAndroidGeneratedFileCommit, matchesAndroidGeneratedFileCommits, planAndroidGeneratedFileCommit as plan } from '../dist/operations/android-generated-file-commit.js';
 
 const before = '1'.repeat(64);
 const after = '2'.repeat(64);
 const other = '3'.repeat(64);
+
+test('compares each admitted artifact before native publication', () => {
+  const artifact = '00000000-0000-0000-0000-000000000001';
+  const facts = { artifact, beforeSha256: before, afterSha256: after, currentSha256: before, action: 'install_stage' };
+  const admitted = new Set([artifact]);
+  const compared = new Set();
+  for (const change of [{ artifact: 'other' }, { action: 'already_installed' }, { relativePath: '/synthetic' }]) {
+    assert.throws(() => compareAndroidGeneratedFileCommit({ ...facts, ...change }, admitted, compared));
+    assert.equal(compared.size, 0);
+  }
+  assert.deepEqual(compareAndroidGeneratedFileCommit(facts, admitted, compared), { artifact, action: 'install_stage' });
+  assert.throws(() => compareAndroidGeneratedFileCommit(facts, admitted, compared));
+});
 
 test('replays an admitted commit without writing an already installed stage', () => {
   for (const [beforeSha256, currentSha256, action] of [

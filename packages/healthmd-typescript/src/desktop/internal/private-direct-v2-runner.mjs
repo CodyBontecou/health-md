@@ -83,18 +83,23 @@ async function run() {
     }
     return next.value;
   };
-  const call = async (method, bytes = new Uint8Array()) => {
+  const call = async (method, bytes = new Uint8Array(), compareGeneratedCommit) => {
     if (bytes.length > maximumBytes) throw new Error('oversized outbound frame');
     await writeFrame({ method, bytes: Buffer.from(bytes).toString('base64') });
-    const reply = await receive();
-    if (reply.ok !== true) throw new Error('native operation refused');
-    return reply;
+    for (;;) {
+      const reply = await receive();
+      if (reply.ok === true) return reply;
+      if (!compareGeneratedCommit || Object.keys(reply).length !== 1 ||
+          !Object.hasOwn(reply, 'generatedCommitComparison')) throw new Error('native operation refused');
+      await writeFrame(compareGeneratedCommit(reply.generatedCommitComparison));
+    }
   };
   const checkDestination = async (operation, bytes, binding) => {
     if (binding === undefined) return;
     const { admitsDirectV2Destination } = await import('../../operations/direct-v2-destination-identity.js');
-    const { facts } = await call('destinationAdmission', bytes);
+    const { facts, generatedCommitComparison } = await call('destinationAdmission', bytes);
     if (!admitsDirectV2Destination(operation, binding, facts)) throw Error('native destination binding differs');
+    return generatedCommitComparison === true;
   };
 
   try {
@@ -202,16 +207,25 @@ async function run() {
         return disposition;
       },
       async finalize(bytes, binding, inventory) {
-        await checkDestination('finalize', bytes, binding);
-        const reply = await call('finalize', bytes);
+        const compare = await checkDestination('finalize', bytes, binding);
+        const compared = new Set();
+        let reply;
+        if (compare) {
+          if (inventory === undefined) throw Error('missing generated inventory');
+          const { compareAndroidGeneratedFileCommit } = await import('../../operations/android-generated-file-commit.js');
+          reply = await call('finalizeCompared', bytes, facts => compareAndroidGeneratedFileCommit(facts, inventory.artifacts, compared));
+        } else {
+          reply = await call('finalize', bytes);
+        }
         if (inventory?.requireGeneratedCommits || Object.hasOwn(reply, 'generatedFileCommits')) {
           const { matchesAndroidGeneratedFileCommits } = await import('../../operations/android-generated-file-commit.js');
           const published = reply.publishedFinalization;
+          const commits = reply.generatedFileCommits;
           if (binding === undefined || inventory === undefined ||
               (inventory.requireGeneratedCommits && !Array.isArray(published?.skippedArtifacts)) ||
               !matchesAndroidGeneratedFileCommits(
-                reply.generatedFileCommits, published?.skipped, inventory.artifacts, published?.skippedArtifacts,
-              )) {
+                commits, published?.skipped, inventory.artifacts, published?.skippedArtifacts,
+              ) || (compare && (commits.rows.length !== compared.size || commits.rows.some(row => !compared.has(row.artifact))))) {
             throw Error('native generated file commits differ');
           }
         }
