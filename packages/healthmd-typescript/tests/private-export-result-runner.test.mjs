@@ -20,6 +20,56 @@ function run(frames, permissions = true, executableEntry = entry) {
   ], { input: frames.map(frame => JSON.stringify(frame) + '\n').join(''), encoding: 'utf8', timeout: 10_000 });
 }
 
+test('protected path admission sees late retained aliases and refuses malformed pages', () => {
+  const id = value => '00000000-0000-0000-0000-' + value.toString(16).padStart(12, '0');
+  const first = { paths: Array.from({ length: 32 }, (_, at) => [id(at + 1), 'folder/' + at + '.md']) };
+  const late = { paths: [[id(33), 'Straße.md']] };
+  const request = candidate => ({ version: 1, role: 'direct_generated_path_admission', input: { candidate, retainedCount: 33 } });
+  const close = { close: true };
+  for (const [candidate, admitted] of [
+    [[id(34), 'STRASSE.MD'], false],
+    [[id(33), 'Straße.md'], true],
+    [[id(33), 'other.md'], false],
+    [[id(34), 'other.md'], true],
+  ]) {
+    const result = run([{ probe: 1 }, request(candidate), first, late, close]);
+    assert.ifError(result.error);
+    assert.equal(result.status, 0);
+    assert.equal(result.stderr, '');
+    assert.deepEqual(result.stdout.trim().split('\n').slice(1).map(JSON.parse), [{ admitted }]);
+  }
+  const header = request([id(34), 'fresh.md']);
+  for (const afterHeader of [
+    [first, close],
+    [first, { paths: [[id(1), 'other.md']] }, close],
+    [first, { paths: [[id(33), 'CON.md']] }, close],
+    [first, late, first, close],
+    [first, late, close, close],
+  ]) {
+    const refused = run([{ probe: 1 }, header, ...afterHeader]);
+    assert.ifError(refused.error);
+    assert.equal(refused.status, 1);
+    assert.equal(refused.stderr, '');
+    assert.equal(refused.stdout.trim().split('\n').length, 1);
+  }
+  const full = Array.from({ length: 128 }, (_, page) => ({
+    paths: Array.from({ length: 32 }, (_, row) => {
+      const number = page * 32 + row + 1;
+      return [id(number), 'folder/' + number + '.md'];
+    }),
+  }));
+  for (const [candidate, admitted] of [
+    [[id(4096), 'folder/4096.md'], true],
+    [[id(4097), 'fresh.md'], false],
+  ]) {
+    const start = { ...header, input: { candidate, retainedCount: 4096 } };
+    const result = run([{ probe: 1 }, start, ...full, close]);
+    assert.ifError(result.error);
+    assert.equal(result.status, 0);
+    assert.deepEqual(result.stdout.trim().split('\n').slice(1).map(JSON.parse), [{ admitted }]);
+  }
+});
+
 test('protected offline scoped stage requires a valid close and EOF before returning a digest', () => {
   const generated = '---\r\n---\r\n';
   const existing = 'Personal 🌊 note.';

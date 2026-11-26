@@ -106,6 +106,19 @@ async function run() {
         await send(scopedNoteStageDigest(scoped));
         return;
       }
+      case 'direct_generated_path_admission': {
+        if (frame.version !== 1 || Object.keys(frame).length !== 3 || !Object.hasOwn(frame, 'input')) {
+          throw Error('invalid generated path admission request');
+        }
+        const { compareGeneratedPathAdmission } = await import('./generated-path-admission.mjs');
+        const verdict = await compareGeneratedPathAdmission(frame.input, receive);
+        const close = await receive();
+        if (Object.keys(close).length !== 1 || close.close !== true || !(await lines.next()).done) {
+          throw Error('invalid generated path admission close');
+        }
+        await send(verdict);
+        return;
+      }
       case 'mcp_export_result_replay':
         await send(await replayExportResult(frame));
         break;

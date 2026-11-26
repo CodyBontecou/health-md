@@ -4894,6 +4894,154 @@ mod tests {
             .unwrap()
     }
 
+    #[cfg(any(unix, all(windows, target_arch = "x86_64")))]
+    #[tokio::test]
+    #[ignore = "emits a synthetic native oracle or qualifies a protected Windows slot"]
+    async fn synthetic_retained_path_admission_matches_reopened_native_journal() {
+        let temporary = TempDir::new().unwrap();
+        let target = temporary.path().join("destination");
+        fs::create_dir(&target).unwrap();
+        let layout = StorageLayout {
+            root: temporary.path().join("data"),
+        };
+        let jobs = V2JobStore::new(layout.clone()).unwrap();
+        let job = Uuid::from_u128(101);
+        let mut fixture = raw_snapshot_fixture(
+            Utc::now().with_nanosecond(0).unwrap(),
+            Uuid::from_u128(102),
+            Uuid::from_u128(103),
+            job,
+        );
+        fixture.request.product = ExportProduct::GeneratedFilesV1 {
+            settings_policy: v2::SettingsPolicy::SavedDeviceSettings,
+            profile_reference: None,
+        };
+        fixture.request.destination = Some(v2::DestinationBinding {
+            binding_sha256: GeneratedDestination::open(&target)
+                .unwrap()
+                .binding_sha256()
+                .unwrap(),
+            display_name: "synthetic".into(),
+        });
+        let fingerprint = v2::request_fingerprint(&fixture.request).unwrap();
+        fixture.session.request_fingerprint.clone_from(&fingerprint);
+        fixture.accepted.request_fingerprint = fingerprint;
+        fixture.accepted.product_id = ProductId::GeneratedFilesV1;
+        fixture.accepted.provider_id = None;
+        fixture.accepted.settings_snapshot_sha256 = Some("2".repeat(64));
+        fixture.manifest.kind = ArtifactKind::GeneratedFile;
+        fixture.manifest.schema.id = "healthmd.generated-files".into();
+        fixture.manifest.media_type = "text/markdown; charset=utf-8".into();
+        fixture.manifest.write_mode = Some(v2::FileWriteMode::Overwrite);
+        fixture.manifest.provider_id = None;
+        fixture.manifest.logical_checksum_sha256 = None;
+        fixture.manifest.snapshot_status = None;
+        jobs.save(&V2JobRecord::new(
+            fixture.request.clone(),
+            Some(target.to_string_lossy().into()),
+        ))
+        .unwrap();
+        let reopen = || {
+            let mut receiver = V2ArtifactReceiver::new(layout.clone(), jobs.clone());
+            receiver
+                .prepare(
+                    fixture.request.clone(),
+                    fixture.accepted.clone(),
+                    fixture.session.clone(),
+                )
+                .unwrap();
+            receiver
+        };
+        let declaration = |id, path: String| {
+            let mut manifest = fixture.manifest.clone();
+            manifest.artifact_id = Uuid::from_u128(id);
+            manifest.relative_path = Some(path);
+            manifest
+        };
+        let mut receiver = reopen();
+        for id in 1..=33 {
+            receiver
+                .store_manifest(declaration(id, format!("fill/{id}.md")))
+                .unwrap();
+        }
+        receiver
+            .store_manifest(declaration(34, "Café.md".into()))
+            .unwrap();
+        receiver
+            .store_manifest(declaration(35, "Archive/leaf.md".into()))
+            .unwrap();
+        drop(receiver);
+        let journal = layout
+            .v2_artifact_spools_dir()
+            .join(job.to_string())
+            .join("receiver-journal.json");
+        #[cfg(all(windows, target_arch = "x86_64"))]
+        let runner = generated_file_projection_runner();
+        #[cfg(unix)]
+        let mut results = Vec::new();
+        for (id, path, admitted) in [
+            (34, "Café.md", true),
+            (34, "Cafe\u{301}.md", false),
+            (99, "CAFE\u{301}.MD", false),
+            (99, "ARCHIVE", false),
+            (99, "CAFE\u{301}.md/new.md", false),
+            (99, "COM¹.md", false),
+            (99, "missing.md:stream", false),
+            (99, "Archive/nearby.md", true),
+        ] {
+            let mut receiver = reopen();
+            let retained: Vec<_> = [0, 32]
+                .into_iter()
+                .flat_map(|offset| {
+                    receiver
+                        .generated_path_page(offset)
+                        .unwrap()
+                        .into_iter()
+                        .map(|(id, path)| (id, path.to_owned()))
+                })
+                .collect();
+            assert_eq!(retained.len(), 35);
+            assert_eq!(retained[33].1, "Café.md");
+            let before = fs::read(&journal).unwrap();
+            #[cfg(all(windows, target_arch = "x86_64"))]
+            {
+                let result = runner
+                    .replay_synthetic_generated_path_admission(
+                        (Uuid::from_u128(id), path),
+                        &retained,
+                        tokio::time::Instant::now() + std::time::Duration::from_secs(30),
+                    )
+                    .await
+                    .unwrap();
+                assert_eq!(result, json!({"admitted": admitted}));
+                assert_eq!(fs::read(&journal).unwrap(), before);
+            }
+            let native = receiver
+                .store_manifest(declaration(id, path.into()))
+                .is_ok();
+            assert_eq!(native, admitted);
+            if !admitted {
+                assert_eq!(fs::read(&journal).unwrap(), before);
+            }
+            assert_eq!(fs::read_dir(&target).unwrap().count(), 0);
+            #[cfg(unix)]
+            results.push(
+                json!({"candidate": [Uuid::from_u128(id).to_string(), path.to_owned()],
+                                "retained": retained, "expected": {"admitted": native}}),
+            );
+        }
+        #[cfg(unix)]
+        {
+            let oracle = PathBuf::from(std::env::var_os("HEALTHMD_GENERATED_PATH_ORACLE").unwrap());
+            let file = fs::OpenOptions::new()
+                .create_new(true)
+                .write(true)
+                .open(oracle)
+                .unwrap();
+            serde_json::to_writer(file, &results).unwrap();
+        }
+    }
+
     #[allow(clippy::too_many_lines)]
     fn check_generated_file_transfer(
         scoped: bool,

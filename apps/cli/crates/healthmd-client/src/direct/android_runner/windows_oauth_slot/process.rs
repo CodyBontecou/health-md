@@ -188,6 +188,33 @@ impl PrivateExportResultRunner {
     }
 
     #[cfg(test)]
+    pub(crate) async fn replay_synthetic_generated_path_admission(
+        &self,
+        candidate: (uuid::Uuid, &str),
+        retained: &[(uuid::Uuid, String)],
+        deadline: Instant,
+    ) -> Result<Value, ClientError> {
+        if retained.len() > 4096 {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        let header = json!({"version":1,"role":"direct_generated_path_admission","input":{
+            "candidate": candidate, "retainedCount": retained.len(),
+        }});
+        let pages = retained
+            .chunks(32)
+            .map(|paths| json!({"paths": paths}))
+            .collect::<Vec<_>>();
+        self.exchange(
+            std::iter::once(header).chain(pages),
+            true,
+            deadline,
+            Duration::from_secs(25),
+            &CancellationToken::new(),
+        )
+        .await
+    }
+
+    #[cfg(test)]
     pub(crate) async fn replay_synthetic_scoped_note_plan(
         &self,
         inject_sections: bool,
