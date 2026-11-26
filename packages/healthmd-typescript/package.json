@@ -27,7 +27,11 @@
     "./operations/agent-data-artifacts-cursor": { "types": "./dist/operations/agent-data-artifacts-cursor.d.ts", "default": "./dist/operations/agent-data-artifacts-cursor.js" },
     "./operations/agent-data-artifacts": { "types": "./dist/operations/agent-data-artifacts.d.ts", "default": "./dist/operations/agent-data-artifacts.js" },
     "./desktop/agent-data-catalog-conformance": { "types": "./dist/desktop/agent-data-catalog-conformance.d.ts", "default": "./dist/desktop/agent-data-catalog-conformance.js" },
-    "./operations/android-frozen-daily-shadow": { "types": "./dist/operations/android-frozen-daily-shadow.d.ts", "default": "./dist/operations/android-frozen-daily-shadow.js" }
+    "./operations/android-frozen-daily-shadow": { "types": "./dist/operations/android-frozen-daily-shadow.d.ts", "default": "./dist/operations/android-frozen-daily-shadow.js" },
+    "./operations/android-raw-snapshot-v1-integrity": {
+      "types": "./dist/operations/android-raw-snapshot-v1-integrity.d.ts",
+      "default": "./dist/operations/android-raw-snapshot-v1-integrity.js"
+    }
   },
   "scripts": {
     "generate": "node scripts/generate.mjs && node scripts/generate-device-order.mjs && node scripts/generate-shared-setup-projection.mjs",
