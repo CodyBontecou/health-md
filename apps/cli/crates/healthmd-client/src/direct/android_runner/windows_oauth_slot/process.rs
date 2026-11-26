@@ -188,6 +188,22 @@ impl PrivateExportResultRunner {
     }
 
     #[cfg(test)]
+    pub(crate) async fn replay_synthetic_v3_query_request(
+        &self,
+        frame: Value,
+        deadline: Instant,
+    ) -> Result<Value, ClientError> {
+        self.exchange(
+            std::iter::once(frame),
+            true,
+            deadline,
+            Duration::from_secs(25),
+            &CancellationToken::new(),
+        )
+        .await
+    }
+
+    #[cfg(test)]
     pub(crate) async fn replay_synthetic_generated_path_admission(
         &self,
         candidate: (uuid::Uuid, &str),

@@ -249,6 +249,16 @@ impl PrivateAndroidRunner {
     }
 
     #[cfg(all(unix, test))]
+    pub(super) async fn replay_synthetic_v3_query_request(
+        &self,
+        frame: Value,
+        deadline: Instant,
+    ) -> Result<Value, ClientError> {
+        self.replay_synthetic_offline_frames(std::iter::once(frame), deadline)
+            .await
+    }
+
+    #[cfg(all(unix, test))]
     async fn replay_synthetic_offline_frames(
         &self,
         frames: impl Iterator<Item = Value>,

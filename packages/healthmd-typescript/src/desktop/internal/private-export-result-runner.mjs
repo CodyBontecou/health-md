@@ -61,6 +61,15 @@ async function run() {
         await send(await replayQueryResult(frame));
         break;
       }
+      case 'direct_v3_query_request_compare': {
+        const close = await receive();
+        if (Object.keys(close).length !== 1 || close.close !== true || !(await lines.next()).done) {
+          throw Error('invalid native v3 request close');
+        }
+        const { replayDirectV3QueryRequest } = await import('./direct-v3-query-request-replay.mjs');
+        await send(await replayDirectV3QueryRequest(frame));
+        return;
+      }
       case 'direct_kotlin_raw_snapshot_compare': {
         const pin = kotlinDirectFixture.get(frame.format);
         if (frame.version !== 1 || Object.keys(frame).length !== 3 || pin === undefined) {

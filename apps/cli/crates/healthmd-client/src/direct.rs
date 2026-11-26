@@ -37,6 +37,8 @@ use crate::{
 };
 
 pub(crate) mod android_transfer;
+#[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+mod v3_query_shadow;
 
 use android_transfer::{
     AndroidTransferAction, AndroidTransferReceiver, poll_android_transfer_payload,
@@ -1086,7 +1088,14 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         if source != SourceKind::Ios {
             return Err(ClientError::QueryUnsupported);
         }
-        let (max_items, max_bytes) = admit_query_page(&mut request, &peer)?;
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        let shadow = v3_query_shadow::input(&request, &peer);
+        let admission = admit_query_page(&mut request, &peer);
+        #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+        if let Some(frame) = shadow {
+            v3_query_shadow::compare(frame, &request, &admission).await;
+        }
+        let (max_items, max_bytes) = admission?;
 
         let request_id = request.request_id;
         let history_query = request.query.clone();

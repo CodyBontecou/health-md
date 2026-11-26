@@ -613,8 +613,68 @@ async fn respond_with_android_status(port: u16, trust: &FakeMobileTrust, app_act
 }
 
 #[tokio::test]
-#[allow(clippy::too_many_lines)]
 async fn fake_ios_peer_pairs_shared_v3_then_reconnects_with_v1_for_a_query() {
+    assert_synthetic_v3_query(false).await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires an explicitly sealed private query bundle and synthetic peer"]
+async fn sealed_native_v3_query_admission_preserves_fallback() {
+    let bundle = std::path::PathBuf::from(env::var_os("HEALTHMD_WAKE_TEST_BUNDLE").unwrap());
+    let manifest = env::var("HEALTHMD_WAKE_TEST_BUNDLE_PIN").unwrap();
+    let runner = PrivateAndroidRunner::from_installed_bundle(&bundle, &manifest).unwrap();
+    assert_v3_query_shadow(Some(runner), true).await;
+    let crossed = PrivateAndroidRunner::from_installed_bundle(&bundle, &"0".repeat(64));
+    assert!(matches!(crossed, Err(ClientError::UnexpectedMessage)));
+    assert_v3_query_shadow(crossed.ok(), false).await;
+}
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[tokio::test]
+#[ignore = "requires the protected native Windows slot and synthetic peer"]
+async fn windows_native_v3_query_admission_preserves_fallback() {
+    let slot =
+        std::path::PathBuf::from(env::var_os("HEALTHMD_TEST_WINDOWS_GENERATED_SLOT").unwrap());
+    let archive = env::var("HEALTHMD_TEST_WINDOWS_GENERATED_ARCHIVE").unwrap();
+    let manifest = env::var("HEALTHMD_TEST_WINDOWS_GENERATED_MANIFEST").unwrap();
+    for (pin, available) in [(manifest, true), ("0".repeat(64), false)] {
+        let runner = PrivateExportResultRunner::from_installed_slot(&slot, &archive, &pin).unwrap();
+        assert_v3_query_shadow(Some(runner), available).await;
+    }
+}
+
+#[cfg(any(unix, all(windows, target_arch = "x86_64")))]
+async fn assert_v3_query_shadow(runner: Option<v3_query_shadow::Runner>, available: bool) {
+    use v3_query_shadow::{REQUEST_SHADOW, Shadow, Verdict};
+
+    let runner = runner.map(std::sync::Arc::new);
+    for refused in [false, true] {
+        let verdict = REQUEST_SHADOW
+            .scope(
+                Shadow {
+                    runner: runner.clone(),
+                    verdict: std::cell::Cell::new(None),
+                },
+                async {
+                    assert_synthetic_v3_query(refused).await;
+                    REQUEST_SHADOW.with(|shadow| shadow.verdict.get())
+                },
+            )
+            .await;
+        assert_eq!(
+            verdict,
+            Some(if available {
+                Verdict::Matched
+            } else {
+                Verdict::Unavailable
+            })
+        );
+    }
+}
+
+#[allow(clippy::too_many_lines)]
+async fn assert_synthetic_v3_query(refused: bool) {
     let temporary = TempDir::new().unwrap();
     let client = test_client(&temporary);
     let (port_sender, port_receiver) = oneshot::channel();
@@ -687,7 +747,7 @@ async fn fake_ios_peer_pairs_shared_v3_then_reconnects_with_v1_for_a_query() {
         let (mut channel, reconnect) =
             connect_fake_mobile(query_port, 1, &trust.display_name, None, Some(&trust)).await;
         let mut query_capabilities = DirectQueryCapabilities::current();
-        query_capabilities.maximum_page_items = 10;
+        query_capabilities.maximum_page_items = if refused { 0 } else { 10 };
         query_capabilities.maximum_page_bytes = 32_768;
         let peer = mobile_capabilities(
             &reconnect,
@@ -701,6 +761,13 @@ async fn fake_ios_peer_pairs_shared_v3_then_reconnects_with_v1_for_a_query() {
             .unwrap();
         let _ = receive_cli_hello(&mut channel).await;
 
+        if refused {
+            assert!(matches!(
+                channel.receive_plaintext_for_test().await,
+                Err(ClientError::Connection(_))
+            ));
+            return;
+        }
         let wire = channel.receive_plaintext_for_test().await.unwrap();
         let message: DirectMessage = serde_json::from_slice(&wire).unwrap();
         assert_eq!(
@@ -773,6 +840,10 @@ async fn fake_ios_peer_pairs_shared_v3_then_reconnects_with_v1_for_a_query() {
             .unwrap();
     };
     let (result, ()) = tokio::join!(query, peer);
+    if refused {
+        assert!(matches!(result, Err(ClientError::QueryUnsupported)));
+        return;
+    }
     let result = result.unwrap();
     assert_eq!(result.port, query_port);
     assert_eq!(result.response["next_cursor"], "opaque-next");
