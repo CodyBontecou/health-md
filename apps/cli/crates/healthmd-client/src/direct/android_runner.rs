@@ -219,6 +219,40 @@ impl PrivateAndroidRunner {
     }
 
     #[cfg(all(unix, test))]
+    pub(crate) async fn replay_synthetic_generated_file_stage(
+        &self,
+        mode: v2::FileWriteMode,
+        existing: Option<&[u8]>,
+        source: &[u8],
+        deadline: Instant,
+    ) -> Result<Value, ClientError> {
+        timeout_at(deadline, async {
+            let mut io = self.start(deadline).await?;
+            write_frame(
+                &mut io.input,
+                json!({"version": 1, "generatedFileStage": {
+                    "mode": mode,
+                    "existingBytes": existing.map(<[u8]>::len),
+                    "sourceBytes": source.len(),
+                }}),
+            )
+            .await?;
+            let appended = existing.filter(|_| mode == v2::FileWriteMode::Append);
+            for stream in appended.into_iter().chain(std::iter::once(source)) {
+                for chunk in stream.chunks(65_536) {
+                    write_frame(&mut io.input, json!({"chunk": STANDARD.encode(chunk)})).await?;
+                }
+                write_frame(&mut io.input, json!({"end": true})).await?;
+            }
+            let reply = read_frame(&mut io.output).await?;
+            io.finish().await?;
+            Ok(reply)
+        })
+        .await
+        .map_err(|_| ClientError::TimedOut)?
+    }
+
+    #[cfg(all(unix, test))]
     pub(crate) async fn compare_synthetic_raw_snapshot(
         &self,
         bytes: &[u8],

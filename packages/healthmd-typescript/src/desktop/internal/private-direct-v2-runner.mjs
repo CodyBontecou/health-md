@@ -122,6 +122,26 @@ async function run() {
       await writeFrame({ receipt: renderAndroidGeneratedFileReceipt(initial.generatedFileReceipt) });
       return;
     }
+    if (Object.hasOwn(initial, 'generatedFileStage')) {
+      const { writeAndroidGeneratedFileStage } = await import('../../operations/android-generated-file-stage.js');
+      async function* chunks() {
+        for (;;) {
+          const frame = await receive();
+          if (Object.keys(frame).length !== 1) throw Error('invalid generated stage frame');
+          if (frame.end === true) return;
+          yield decodePrivateBase64(frame.chunk, 65_536);
+        }
+      }
+      const digest = createHash('sha256');
+      const stageBytes = await writeAndroidGeneratedFileStage(initial.generatedFileStage, {
+        existing: chunks,
+        source: chunks,
+        async write(bytes) { digest.update(bytes); },
+        async yieldToHost() {},
+      });
+      await writeFrame({ stageBytes, stageSha256: digest.digest('hex') });
+      return;
+    }
     if (Object.hasOwn(initial, 'generatedFileCommit')) {
       const { planAndroidGeneratedFileCommit } = await import('../../operations/android-generated-file-commit.js');
       await writeFrame({ action: planAndroidGeneratedFileCommit(initial.generatedFileCommit) });

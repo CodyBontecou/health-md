@@ -2642,6 +2642,70 @@ fn storage_error(error: io::Error) -> ClientError {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore = "requires a pinned offline Node runtime and preview"]
+    async fn synthetic_android_generated_stage_stream_matches_native() {
+        use crate::direct::{PrivateAndroidRunner, measure_test_pins};
+        use healthmd_protocol::v2::FileWriteMode as Mode;
+        use serde_json::json;
+        use tokio::time::Instant;
+
+        let node = PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_NODE").unwrap());
+        let package =
+            PathBuf::from(std::env::var_os("HEALTHMD_PROTOCOL_CONFORMANCE_PACKAGE").unwrap());
+        let pins = measure_test_pins(&node, &package).unwrap();
+        let runner = PrivateAndroidRunner::from_installation(&node, &package, pins).unwrap();
+        let large = vec![0xbd; 65_537];
+        for (mode, existing, source) in [
+            (Mode::Append, None, &b"fresh"[..]),
+            (Mode::Append, Some(&b""[..]), &b"fresh"[..]),
+            (Mode::Append, Some(&b"old\r\n"[..]), &b"fresh!"[..]),
+            (Mode::Append, Some(large.as_slice()), large.as_slice()),
+            (
+                Mode::Overwrite,
+                Some(&b"larger existing content"[..]),
+                &b"\xff\0"[..],
+            ),
+            (Mode::Overwrite, None, &b""[..]),
+        ] {
+            let root = tempfile::tempdir().unwrap();
+            let vault = root.path().join("vault");
+            fs::create_dir(&vault).unwrap();
+            let target = vault.join("daily.md");
+            if let Some(existing) = existing {
+                fs::write(&target, existing).unwrap();
+            }
+            let source_path = root.path().join("source");
+            fs::write(&source_path, source).unwrap();
+            let stage = root.path().join("native.stage");
+            let native = GeneratedDestination::open(&vault)
+                .unwrap()
+                .prepare_android_stage("daily.md", &source_path, &stage, mode)
+                .unwrap();
+            let bytes = fs::read(stage).unwrap();
+            let actual = runner
+                .replay_synthetic_generated_file_stage(
+                    mode,
+                    existing,
+                    source,
+                    Instant::now() + std::time::Duration::from_secs(15),
+                )
+                .await
+                .unwrap();
+            assert_eq!(
+                actual,
+                json!({"stageBytes": bytes.len(), "stageSha256": native.after_sha256})
+            );
+            assert_eq!(fs::read(&source_path).unwrap(), source);
+            if let Some(existing) = existing {
+                assert_eq!(fs::read(&target).unwrap(), existing);
+            } else {
+                assert!(!target.exists());
+            }
+        }
+    }
+
     #[test]
     fn scoped_note_preparation_obeys_host_existence_and_section_policy() {
         for android in [false, true] {
