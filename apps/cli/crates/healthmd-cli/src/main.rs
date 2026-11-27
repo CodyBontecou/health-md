@@ -1930,11 +1930,10 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
             feature = "private-mcp-export-result-shadow",
             healthmd_installed_mcp_query_result_shadow
         )))]
-        let result = if read_only {
-            mcp::serve_read_only(options).await
-        } else {
-            mcp::serve(options).await
-        };
+        let result = mcp::serve_with_client_setup(options, read_only, |client| {
+            configure_direct_query_client(client, cli.device)
+        })
+        .await;
         if let Err(error) = result {
             eprintln!("healthmd: {error}");
             return ExitCode::from(1);
@@ -2532,23 +2531,7 @@ async fn direct_query(
         &operation,
         arguments,
         tokio_util::sync::CancellationToken::new(),
-        |client| {
-            #[allow(unexpected_cfgs)]
-            #[cfg(all(
-                any(
-                    all(target_os = "macos", target_arch = "aarch64"),
-                    all(target_os = "macos", target_arch = "x86_64",
-                        healthmd_installed_direct_export_invocation_macos_x64_fixture),
-                    all(target_os = "linux", target_env = "gnu",
-                        any(target_arch = "aarch64", target_arch = "x86_64"),
-                        healthmd_installed_direct_export_invocation_linux_fixture),
-                ),
-                feature = "private-direct-export-invocation-shadow",
-                healthmd_installed_direct_export_invocation_shadow
-            ))]
-            let client = installed_direct_export_invocation_shadow::prepare_v3_query(client, device);
-            client
-        },
+        |client| configure_direct_query_client(client, device),
     )
     .await
     .map_err(|error| match error {
@@ -2568,6 +2551,24 @@ async fn direct_query(
             message: error.message,
         },
     })
+}
+
+fn configure_direct_query_client(client: DirectClient, _device: Option<Uuid>) -> DirectClient {
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(target_os = "macos", target_arch = "x86_64",
+                healthmd_installed_direct_export_invocation_macos_x64_fixture),
+            all(target_os = "linux", target_env = "gnu",
+                any(target_arch = "aarch64", target_arch = "x86_64"),
+                healthmd_installed_direct_export_invocation_linux_fixture),
+        ),
+        feature = "private-direct-export-invocation-shadow",
+        healthmd_installed_direct_export_invocation_shadow
+    ))]
+    let client = installed_direct_export_invocation_shadow::prepare_v3_query(client, _device);
+    client
 }
 
 async fn direct_devices() -> Result<Value, CommandError> {

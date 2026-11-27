@@ -8,14 +8,14 @@ use healthmd_protocol::{
     MAXIMUM_PACKET_BYTES,
     models::ExportRequest,
     transfer::{TransferNegotiation, request_fingerprint},
-    wire::{PeerPlatform, TransferCapabilities},
+    wire::TransferCapabilities,
 };
 use healthmd_protocol::{
     encoding::{SwiftUuid, canonical_json},
     transfer::sha256_hex,
     wire::{
         DirectMessage, DirectQueryFailure, DirectQueryRequest, DirectQueryResponse,
-        PeerCapabilities, Unlabeled,
+        PeerCapabilities, PeerPlatform, Unlabeled,
     },
 };
 use serde_json::{Value, json};
@@ -60,7 +60,6 @@ tokio::task_local! {
     pub(super) static EXPORT_WIRE_SHADOW: ControlShadow;
 }
 
-#[cfg(test)]
 pub(super) async fn compare_hello(
     local: &PeerCapabilities,
     peer: &PeerCapabilities,
@@ -68,20 +67,35 @@ pub(super) async fn compare_hello(
     extensions: super::NegotiatedExportExtensions,
     enrolled: bool,
 ) {
-    let Ok(runner) = HELLO_SHADOW.try_with(|shadow| shadow.runner.clone()) else {
-        return;
-    };
-    let verdict = if let Some((frame, expected)) =
-        hello_frames(local, peer, trusted_platform, extensions, enrolled)
+    #[cfg(unix)]
+    if let Ok(installed) = INSTALLED_QUERY.try_with(Clone::clone)
+        && installed.compare_hello
     {
-        replay_with(runner, vec![frame], expected).await
-    } else {
-        Verdict::Unavailable
-    };
-    HELLO_SHADOW.with(|shadow| shadow.verdicts.borrow_mut().push(verdict));
+        if let Some((frame, expected)) =
+            hello_frames(local, peer, trusted_platform, extensions, enrolled)
+        {
+            replay(vec![frame], expected, "hello").await;
+        } else {
+            (installed.report)("hello", false);
+        }
+        return;
+    }
+    #[cfg(test)]
+    {
+        let Ok(runner) = HELLO_SHADOW.try_with(|shadow| shadow.runner.clone()) else {
+            return;
+        };
+        let verdict = if let Some((frame, expected)) =
+            hello_frames(local, peer, trusted_platform, extensions, enrolled)
+        {
+            replay_with(runner, vec![frame], expected).await
+        } else {
+            Verdict::Unavailable
+        };
+        HELLO_SHADOW.with(|shadow| shadow.verdicts.borrow_mut().push(verdict));
+    }
 }
 
-#[cfg(test)]
 fn hello_frames(
     local: &PeerCapabilities,
     peer: &PeerCapabilities,
@@ -173,6 +187,7 @@ fn export_request_frames(request: &ExportRequest, plaintext: &[u8]) -> Option<(V
 pub(super) struct InstalledQuery {
     pub(super) runner: Arc<Runner>,
     pub(super) report: fn(&str, bool),
+    pub(super) compare_hello: bool,
 }
 
 #[cfg(unix)]

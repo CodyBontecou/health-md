@@ -1276,10 +1276,12 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         mut self,
         runner: PrivateAndroidRunner,
         report: fn(&str, bool),
+        compare_hello: bool,
     ) -> Self {
         self.v3_query_preview = Some(v3_query_shadow::InstalledQuery {
             runner: std::sync::Arc::new(runner),
             report,
+            compare_hello,
         });
         self
     }
@@ -3902,7 +3904,10 @@ async fn exchange_hello(
         history_observation_version: local.negotiated_export_history_observation_version(&peer),
         scoped_daily_note_version: local.negotiated_scoped_daily_note_version(&peer),
     };
-    #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
+    #[cfg(any(
+        all(unix, any(test, feature = "private-android-typescript")),
+        all(test, windows, target_arch = "x86_64")
+    ))]
     v3_query_shadow::compare_hello(
         &local,
         &peer,

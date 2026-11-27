@@ -521,7 +521,11 @@ pub(crate) fn prepare_v3_query(client: DirectClient, source: Option<Uuid>) -> Di
         && let Ok(runner) =
             PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
     {
-        return client.with_private_v3_query(runner, report_v3_query);
+        return client.with_private_v3_query(
+            runner,
+            report_v3_query,
+            cfg!(healthmd_installed_direct_v3_hello),
+        );
     }
     client
 }

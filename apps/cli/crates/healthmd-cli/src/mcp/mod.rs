@@ -311,7 +311,7 @@ fn stdio_dispatcher(
 ///
 /// Returns [`ServeError`] when native direct-client state cannot be initialized.
 pub async fn serve(options: ServeOptions) -> Result<(), ServeError> {
-    serve_stdio(options, StdioSurface::LocalDirect).await
+    serve_with_client_setup(options, false, std::convert::identity).await
 }
 
 /// Run the native LocalDirect server with an explicitly pinned, post-delivery comparison.
@@ -362,7 +362,7 @@ pub async fn serve_with_query_result_comparison(
 ///
 /// Returns [`ServeError`] when native direct-client state cannot be initialized.
 pub async fn serve_read_only(options: ServeOptions) -> Result<(), ServeError> {
-    serve_stdio(options, StdioSurface::ReadOnly).await
+    serve_with_client_setup(options, true, std::convert::identity).await
 }
 
 /// Compare typed query results after native LocalReadOnly stdio delivery through an installed presenter.
@@ -757,8 +757,19 @@ async fn ingest_data_inner(
     .map_err(|_| DataStoreOpenError::new("the Agent Data ingest could not be completed"))?
 }
 
-async fn serve_stdio(options: ServeOptions, surface: StdioSurface) -> Result<(), ServeError> {
-    let backend = direct_backend::DirectIphoneBackend::open(&options)?;
+/// Serve native Direct stdio with an explicitly configured client.
+#[doc(hidden)]
+pub async fn serve_with_client_setup(
+    options: ServeOptions,
+    read_only: bool,
+    configure: impl FnOnce(healthmd_client::direct::DirectClient) -> healthmd_client::direct::DirectClient,
+) -> Result<(), ServeError> {
+    let surface = if read_only {
+        StdioSurface::ReadOnly
+    } else {
+        StdioSurface::LocalDirect
+    };
+    let backend = direct_backend::DirectIphoneBackend::open_with_client_setup(&options, configure)?;
     let dispatcher = stdio_dispatcher(Arc::new(backend), surface);
     serve_dispatcher(dispatcher, None, None, None, None).await;
     Ok(())
