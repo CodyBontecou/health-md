@@ -83,10 +83,19 @@ class WakeDateV6PreviewShadowTest {
             .resolve("android-v6-wake-date-preview-mixed-rich-sleep-two-day-replay-v1.json").toFile().readBytes()
         assertEquals(660674, fixture.size)
         assertEquals("8343b37197f030c2455ae94d171639699e968dc5dac63e7eceeb1eb4223a0985", sha256Hex(fixture))
-        val sample = Json.parseToJsonElement(fixture.decodeToString()).jsonObject.getValue("cases").jsonArray
-            .map { it.jsonObject }.single { it.getValue("id").jsonPrimitive.content == "detailed-false" }
+        val samples = Json.parseToJsonElement(fixture.decodeToString()).jsonObject.getValue("cases").jsonArray
+            .map { it.jsonObject }.associateBy { it.getValue("id").jsonPrimitive.content }
+        val sample = samples.getValue("detailed-false")
         val rows = sample.getValue("days").jsonArray.map { it.jsonObject }
-        val sources = rows.map { Json.decodeFromJsonElement<HealthData>(it.getValue("frozen_capture")) }.associateBy { it.date }
+        val sources = rows.map { row ->
+            val data = Json.decodeFromJsonElement<HealthData>(row.getValue("frozen_capture"))
+            val facts = row.getValue("capture_facts").jsonObject
+            fun duration(id: String) = facts.getValue("${id}_elapsed_nanoseconds").jsonPrimitive.long.nanoseconds
+            // The snapshot serializer rounds elapsed durations. Replay their exact pinned values.
+            data.copy(sleep = data.sleep.copy(totalDuration = duration("total_sleep"), deepSleep = duration("deep_sleep"),
+                remSleep = duration("rem_sleep"), lightSleep = duration("light_sleep"), awakeTime = duration("awake"),
+                inBedTime = duration("in_bed")))
+        }.associateBy { it.date }
         val requested = sample.getValue("requested_dates").jsonArray.map { LocalDate.parse(it.jsonPrimitive.content) }
         val days = requested.sortedDescending()
         val newest = rows.first()
@@ -94,7 +103,6 @@ class WakeDateV6PreviewShadowTest {
         val saved = ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet(), includeMetadata = false,
             metricSelection = MetricSelectionState(enabledMetrics = newest.getValue("selected_metrics").jsonArray
                 .map { it.jsonPrimitive.content }.toSet()))
-        // Use both immutable captures in summary mode. The detailed preview stays with the incumbent.
         val clock = AndroidCaptureContext(ZoneId.of(newest.getValue("calendar_timezone").jsonPrimitive.content), SleepDayAttribution.MORNING_ENDS)
         val registry = TypeScriptDailyShadowProcessHost().use { host ->
             WakeDateV6PreviewRegistry.decode(host.registry("""{"profile_id":"android_sleep_v6","registry_version":2,"registry_sha256":"$HEALTHMD_SLEEP_REGISTRY_SHA256"}"""))
@@ -107,7 +115,7 @@ class WakeDateV6PreviewShadowTest {
         var candidateCalls = mutableListOf<LocalDate>()
         var progress = mutableListOf<String>()
 
-        suspend fun preview(control: String, limit: Int = 2, detail: Boolean = false): ExportPreview {
+        suspend fun preview(control: String, limit: Int = 2, detail: String? = null, metadata: Boolean = false): ExportPreview {
             reads = mutableListOf()
             nativeCalls = mutableListOf()
             candidateCalls = mutableListOf()
@@ -142,7 +150,9 @@ class WakeDateV6PreviewShadowTest {
                     nativeCalls += data.date
                     native.plan(data, settings)
                 }, folderPreviewPlanCandidate = candidate)
-            val settings = if (detail) saved.copy(detailOverrides = mapOf(ExportDetailGroup.SLEEP.wireId to "detailed")) else saved
+            val settings = if (detail == null) saved else saved.copy(includeMetadata = metadata,
+                formatCustomization = saved.formatCustomization.copy(includeAndroidNativeFields = true),
+                detailOverrides = mapOf(ExportDetailGroup.SLEEP.wireId to detail))
             return ExportOrchestrator(health, repository).previewDates(requested, settings, limit) { current, total, date ->
                 progress += "$current/$total/$date"
             }.also { verify { files wasNot Called } }
@@ -172,9 +182,33 @@ class WakeDateV6PreviewShadowTest {
         assertEquals(days.take(1), reads)
         assertEquals(days.take(1), nativeCalls)
         assertTrue(candidateCalls.isEmpty())
-        assertEquals(8, preview("detailed", detail = true).totalFileCount)
+        assertEquals(8, preview("sessions", detail = "sessions").totalFileCount)
         assertEquals(days, nativeCalls)
         assertTrue(candidateCalls.isEmpty())
+        for (metadata in listOf(false, true)) {
+            val detailed = preview("native", detail = "detailed", metadata = metadata)
+            assertEquals(days, nativeCalls)
+            assertEquals(detailed, preview("selected", detail = "detailed", metadata = metadata))
+            assertEquals(days, reads)
+            assertEquals(days, candidateCalls)
+            assertTrue(nativeCalls.isEmpty())
+            val detailedRows = samples.getValue("detailed-$metadata").getValue("days").jsonArray.map { it.jsonObject }
+            for ((row, day) in detailedRows.zip(detailed.days)) {
+                assertEquals(row.getValue("owner_date").jsonPrimitive.content, day.date.toString())
+                val public = row.getValue("public_plan_utf8").jsonPrimitive.content
+                assertEquals(row.getValue("public_plan_sha256").jsonPrimitive.content, sha256Hex(public.encodeToByteArray()))
+                val items = Json.parseToJsonElement(public).jsonObject.getValue("items").jsonArray.map { it.jsonObject }
+                assertEquals(items.map { it.getValue("relative_path").jsonPrimitive.content }, day.files.map { it.relativePath })
+                for ((item, file) in items.zip(day.files)) {
+                    assertArrayEquals(java.util.Base64.getDecoder().decode(item.getValue("content_base64").jsonPrimitive.content),
+                        file.content.encodeToByteArray())
+                }
+            }
+            assertEquals(detailed, preview("failed-older", detail = "detailed", metadata = metadata))
+            assertEquals(days, candidateCalls)
+            assertEquals(days, nativeCalls)
+            assertEquals(days, reads)
+        }
         val cancelled = runCatching { preview("cancelled-older") }.exceptionOrNull()
         assertTrue(cancelled is CancellationException)
         assertEquals("Pair cancelled", cancelled?.message)

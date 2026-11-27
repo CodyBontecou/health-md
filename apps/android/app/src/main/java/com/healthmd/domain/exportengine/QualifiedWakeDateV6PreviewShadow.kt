@@ -34,6 +34,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 internal object QualifiedWakeDateV6PreviewShadow {
     private val profile = AndroidExportProfile.android_sleep_v6
+    private val pairedSleepDetail = ExportDetailSelection(sleepSessions = true, sleepStages = true, sleepSessionList = true)
     private val savedSettings = ExportSettings(
         exportFormat = ExportFormat.JSON,
         exportFormats = setOf(ExportFormat.JSON),
@@ -219,7 +220,8 @@ internal object QualifiedWakeDateV6PreviewShadow {
         normalizedDates.all { it.year in 1..9998 } &&
         (admitsCapture(saved, captured) || admitsCapture(saved, captured, aggregate = true))
     ) PreviewPair(normalizedDates, orderedWakeDateSummaryFormats(saved.selectedExportFormats),
-        admitsCapture(saved, captured, aggregate = true) && !saved.exportDetailSelection().any) else null
+        admitsCapture(saved, captured, aggregate = true) && saved.exportDetailSelection().let { !it.any || it == pairedSleepDetail }
+    ) else null
 
     suspend fun <T> withFreshOwner(
         datesCount: Int,
@@ -242,11 +244,16 @@ internal object QualifiedWakeDateV6PreviewShadow {
         if (!summary && !aggregate) return block()
         val formats = orderedWakeDateSummaryFormats(saved.selectedExportFormats)
         val detail = saved.exportDetailSelection()
+        val freshAggregateCandidate = aggregate && when {
+            pairCandidate -> !detail.any || (detail == pairedSleepDetail &&
+                NativeTypeScriptV6PreviewPlanner.admitsFrozenPreview(data, saved.metricSelection, detail))
+            else -> singleton && freshSingleton && !detail.any
+        }
         val owner = Owner(data, captured.executionSleepCaptureContext, pair, saved.metricSelection, formats,
             saved.includeMetadata, detail, saved.formatCustomization, saved.groupByCategory,
             formats.associateWith { saved.aggregateRelativePath(data.date, it) }, aggregate,
-            freshPreviewCandidate = if (aggregate) !detail.any && (pairCandidate || (singleton && freshSingleton))
-                else singleton && freshSingleton && NativeTypeScriptV6PreviewPlanner.admitsFrozenPreview(data, saved.metricSelection, detail))
+            freshPreviewCandidate = freshAggregateCandidate || (summary && singleton && freshSingleton &&
+                NativeTypeScriptV6PreviewPlanner.admitsFrozenPreview(data, saved.metricSelection, detail)))
         return withContext(owner) { block() }
     }
 
@@ -401,7 +408,8 @@ internal object QualifiedWakeDateV6PreviewShadow {
         planner: NativeTypeScriptV6PreviewPlanner,
         registryProvider: suspend () -> CoreMetricRegistrySnapshot,
     ): DailyAggregateTypeScriptCandidatePlanner = DailyAggregateTypeScriptCandidatePlanner { request ->
-        check(ownsAggregateFacts(request) && !request.detail.any)
+        val owner = currentCoroutineContext()[Owner]
+        check(owner != null && owner.freshPreviewCandidate && owner.candidateClaimed.get() && ownsAggregateFacts(request))
         val zone = checkNotNull(request.captureContext).zoneId.id
         val registry = registryProvider()
         val (configuration, batches) = withContext(Dispatchers.Default) { dailyAggregateSemanticFrames(request, registry, zone) }
