@@ -31,10 +31,13 @@ class LinuxRehearsalTests(unittest.TestCase):
             slot.mkdir()
             executable = slot / "healthmd"
             executable.write_text(label)
+            companion = slot / "healthmd-mcp"
+            companion.write_text(label)
             sums, bundle = slot / "sha256.sum", slot / "bundle.json"
             sums.write_text(f"{pin}  healthmd-cli-{TARGET}.tar.xz\n")
             bundle.write_text("synthetic bundle")
-            self.packages.append(({"healthmd": executable}, {"healthmd": {"sha256": digest(executable)}}))
+            files = {"healthmd": executable, "healthmd-mcp": companion}
+            self.packages.append((files, {role: {"sha256": digest(path)} for role, path in files.items()}))
             self.release_inputs.append((version, str(sums), str(bundle)))
             self.archive_pins.append(pin)
         self.has_item = False
@@ -51,6 +54,7 @@ class LinuxRehearsalTests(unittest.TestCase):
             patch.object(linux, "KernelCache", return_value=self.cache),
             patch.object(linux, "run", side_effect=self.run_tool),
             patch.object(shared, "run", side_effect=self.run_cli),
+            patch.object(shared, "check_companion"),
         )
         for mock in patches:
             mock.start()

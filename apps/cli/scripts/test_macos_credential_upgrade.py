@@ -24,6 +24,8 @@ class UpgradeRehearsalTests(unittest.TestCase):
         self.trust = None
         self.events = []
         self.refuse_candidate = False
+        self.fail_companion = False
+        self.companion_generations = []
         self.invalid_signature = False
         self.wrong_default = False
         self.cli_path = self.root / "healthmd"
@@ -42,6 +44,7 @@ class UpgradeRehearsalTests(unittest.TestCase):
             patch.object(rehearsal.platform, "machine", return_value="arm64"),
             patch.object(rehearsal, "run", side_effect=self.run_command),
             patch.object(shared, "run", side_effect=self.run_command),
+            patch.object(shared, "check_companion", side_effect=self.check_companion),
         )
         for mock in patches:
             mock.start()
@@ -104,6 +107,17 @@ class UpgradeRehearsalTests(unittest.TestCase):
     def run_rehearsal(self):
         return rehearsal.rehearse("aarch64-apple-darwin", "guest", str(self.keychain), self.root, self.packages, digest)
 
+    def check_companion(self, environment, directory, executable, phase):
+        self.assertEqual(directory, self.root)
+        self.assertEqual(executable, self.root / "healthmd-mcp")
+        self.assertEqual(environment["HEALTHMD_CLI_DATA_DIR"], str(self.root / "state"))
+        generation, role = executable.read_text().split()
+        self.assertEqual(role, "healthmd-mcp")
+        self.assertEqual(self.cli_path.read_text(), f"{generation} healthmd")
+        self.companion_generations.append(generation)
+        if self.fail_companion and phase == "candidate":
+            raise ValueError("candidate MCP companion discovery failed")
+
     def significant_events(self):
         return [event for event in self.events if event != "default-keychain"]
 
@@ -113,6 +127,8 @@ class UpgradeRehearsalTests(unittest.TestCase):
                          "old seeded", "candidate seeded", "old seeded", "delete-generic-password",
                          "find-generic-password", "old empty"])
         self.assertEqual(receipt["stages"], ["initial_old", "seeded_old", "candidate", "restored_old", "cleared_old"])
+        self.assertEqual(self.companion_generations, ["old", "old", "candidate", "old", "old"])
+        self.assertEqual(receipt["mcp_companion_discovery_stages"], receipt["stages"])
         self.assertTrue(receipt["synthetic_item_removed"])
         self.assertIsNone(self.trust)
 
@@ -121,6 +137,23 @@ class UpgradeRehearsalTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "candidate device projection differs"):
             self.run_rehearsal()
         self.assertEqual(self.significant_events()[-2:], ["candidate seeded", "delete-generic-password"])
+        self.assertIsNone(self.trust)
+
+    def test_mcp_companion_failure_cleans_the_created_item(self):
+        self.fail_companion = True
+        with self.assertRaisesRegex(ValueError, "candidate MCP companion discovery failed"):
+            self.run_rehearsal()
+        self.assertEqual(self.companion_generations, ["old", "old", "candidate"])
+        self.assertIsNone(self.trust)
+
+    def test_crossed_mcp_pin_preserves_predecessor_pair_and_cleans(self):
+        files, pins = self.packages[1]
+        pins["healthmd-mcp"]["sha256"] = digest(files["healthmd"])
+        with self.assertRaisesRegex(ValueError, "healthmd-mcp differs from the verified package"):
+            self.run_rehearsal()
+        self.assertEqual(self.cli_path.read_text(), "old healthmd")
+        self.assertEqual((self.root / "healthmd-mcp").read_text(), "old healthmd-mcp")
+        self.assertEqual(self.companion_generations, ["old", "old"])
         self.assertIsNone(self.trust)
 
     def test_signature_failure_precedes_all_keychain_commands(self):

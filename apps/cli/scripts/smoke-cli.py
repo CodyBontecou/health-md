@@ -78,9 +78,13 @@ def requests(hidden: list[str] | None = None) -> list[dict]:
     return result
 
 
-def run_stdio_server(command: list[str], messages: list[dict], env: dict, timeout: float = 30) -> dict:
+def run_stdio_server(
+    command: list[str], messages: list[dict], env: dict, timeout: float = 30, *, cwd: Path | None = None,
+) -> dict:
     """Keep stdin open until responses arrive; bound waiting and clean up on failure."""
-    process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+    process = subprocess.Popen(
+        command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, cwd=cwd,
+    )
     responses, failures = {}, []
     expected_ids = {message["id"] for message in messages}
     stderr = bytearray()

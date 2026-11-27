@@ -520,8 +520,12 @@ python3 apps/cli/scripts/prepare-signed-credential-upgrade.py --target "$target"
 ```
 
 The offline preflight checks the image format and CPU architecture of both executables against
-the selected target and records the exact archive and executable digests. To run the macOS rehearsal,
-sign in to an authorized disposable macOS account on the matching architecture with a dedicated,
+the selected target and records the exact archive and executable digests. The native rehearsal
+switches both executables at stable sibling paths. At each stage, including the empty-credential
+controls, it starts the exact `healthmd-mcp` companion, completes initialization, and checks its
+discovery catalog. The separate `healthmd direct devices` probe exercises credential continuity.
+
+To run the macOS rehearsal, sign in to an authorized disposable account on the matching architecture with a dedicated,
 unlocked default Keychain and an unused Direct CLI credential slot. Add
 `--macos-disposable-account "$disposable_username" "$absolute_default_keychain"` to the same
 command. The rehearsal verifies both packages' Developer ID identities before it accesses the

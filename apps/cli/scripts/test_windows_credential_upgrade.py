@@ -50,6 +50,7 @@ class WindowsRehearsalTests(unittest.TestCase):
             patch.object(windows, "run", side_effect=self.run_signature),
             patch.object(windows, "CredentialManager", return_value=self.store),
             patch.object(shared, "run", side_effect=self.run_cli),
+            patch.object(shared, "check_companion"),
         )
         for mock in patches:
             mock.start()
@@ -104,6 +105,9 @@ class WindowsRehearsalTests(unittest.TestCase):
                          ("old healthmd", True), ("candidate healthmd", True), ("old healthmd", True),
                          "remove", "check empty", ("old healthmd", False)])
         self.assertEqual(result["credential_scope"], "logon_session")
+        self.assertEqual(shared.check_companion.call_count, 5)
+        self.assertTrue(all(call.args[2] == self.root / "healthmd-mcp.exe"
+                            for call in shared.check_companion.call_args_list))
         self.assertEqual(result["authenticode"]["old/healthmd"]["timestamp_thumbprint"], "B" * 40)
 
     def test_unqualified_publisher_fails_before_platform_calls(self):
