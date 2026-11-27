@@ -12,6 +12,7 @@ import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.FolderOrganization
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.SleepData
@@ -203,12 +204,22 @@ class WakeDateV6PreviewShadowTest {
         }
         fetch = { day -> listOf(summaryData.copy(date = day, sleep = summaryData.sleep.copy(
             totalDuration = summaryData.sleep.totalDuration + 1.nanoseconds))) }
+        val configured = withMetadata.copy(groupByCategory = false, folderOrganization = FolderOrganization.BY_YEAR_MONTH,
+            filenameFormat = "Night {date}")
         effects.clear()
-        val exactPair = orchestrator.previewDates(listOf(older, date), withMetadata)
+        val exactPair = orchestrator.previewDates(listOf(older, date), configured)
         assertEquals(2, exactPair.previewedDateCount)
+        assertEquals("health/2026/11/Night ${date}-bases.md", exactPair.days.first().files[1].relativePath)
+        assertFalse(rustRequests.getValue(date).groupByCategory)
         assertEquals(listOf("fetch:$date", "rust:$date", "fetch:$older", "rust:$older",
             "compare:$date", "compare:$older"), effects)
         assertEquals(2, evidence.size)
+        evidence.clear()
+        val configuredCapture = configured.copy(executionSleepCaptureContext = activeClock, executionSleepCaptureAuthorityIsFrozen = true)
+        QualifiedWakeDateV6PreviewShadow.withFreshOwner(1, configured, configuredCapture, summaryData) {
+            repository.previewHealthData(summaryData, configuredCapture.copy(filenameFormat = "Crossed {date}"))
+        }
+        assertTrue(evidence.isEmpty())
         verify(exactly = 0) { manager.writeFileAtRelativePath(any(), any(), any(), any()) }
         verify(exactly = 0) { manager.writeFile(any(), any(), any(), any(), any(), any()) }
     }

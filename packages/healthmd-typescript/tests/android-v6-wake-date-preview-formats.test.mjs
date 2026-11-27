@@ -9,6 +9,7 @@ const bundle = readFileSync(new URL('../dist/daily-shadow-host.js', import.meta.
 const context = createContext({ Uint8Array, ArrayBuffer, DataView }, { codeGeneration: { strings: false, wasm: false } });
 runInContext(bundle, context);
 const control = '{"version":1,"op":"planWakeDateV6SummaryFormats"}';
+const configuredControl = '{"version":1,"op":"planWakeDateV6ConfiguredFormats"}';
 const dispose = '{"version":1,"op":"disposeSession"}';
 const legacy = JSON.parse(readFileSync(new URL('./fixtures/android-v6-wake-date-preview-json-oracle-v1.json', import.meta.url)));
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -28,6 +29,7 @@ const edge = readOracle('format-edge', '56d239732250ce57c7e1dc4f028bacb5b00bca27
 const metadata = readOracle('metadata', '9868a6c9a09cf4addbe19ba8dd0eb73d9e8b2d263f88b2608217fd2b7db55426', 'metadata');
 const zones = readOracle('timezone', '0afc5e339cc729f943c16fc6d3693bd3dbcfeb7ae11f314fe97a8a513650b73f', 'timezone');
 const richSleep = readOracle('rich-sleep', 'a28998f8a376e6eb37dbd7a507f3fa74496d0aa7ad998bdd6923b0dc2adf0d3d', 'rich_sleep');
+const layouts = readOracle('configured-layout', 'fcc99534de4ef5bdea3d77964c264863a13c12d8bcc207711b12f1d8369b3575', 'configured_layout');
 const input = (sample, formats) => ({
   ...legacy.typed_request, schema: 'healthmd.android_v6_wake_date_summary_format_preview', interface_version: 3,
   request_id: sample.request_id, session_id: sample.session_id, owner_date: sample.owner_date,
@@ -52,11 +54,27 @@ function richSleepInput(sample) {
     bedtime: clock('bedtime', 'source_start'), wake_time: clock('wake', 'source_end') };
 }
 
-async function run(request, verify) {
+function configuredInput(sample) {
+  const request = input(sample);
+  for (const key of ['total_sleep', 'light_sleep', 'deep_sleep', 'rem_sleep', 'awake', 'in_bed']) {
+    const seconds = request[key + '_seconds'];
+    delete request[key + '_seconds'];
+    request[key + '_nanoseconds'] = seconds === null ? null : seconds * 1_000_000_000;
+  }
+  const config = sample.output_configuration;
+  return { ...request, interface_version: 7, calendar_timezone: sample.calendar_timezone,
+    include_metadata: sample.include_metadata, bedtime: null, wake_time: null,
+    layout: { directory: config.resolved_directory, basename: config.resolved_basename,
+      group_by_category: config.group_by_category, include_summary: config.markdown_include_summary,
+      section_header_level: config.markdown_section_header_level, bullet: config.markdown_bullet,
+      use_emoji: config.markdown_use_emoji } };
+}
+
+async function run(request, verify, operation = control) {
   const host = createShadowTestPorts();
   try {
     const client = context.HealthMdDailyShadowHost.createControl(host.ports);
-    const result = JSON.parse(await client.execute(control, encode(request)));
+    const result = JSON.parse(await client.execute(operation, encode(request)));
     verify(result);
     assert.equal(await client.execute(dispose, ''), '{"ok":true,"result":null}');
   } finally {
@@ -64,10 +82,10 @@ async function run(request, verify) {
   }
 }
 
-async function assertNativePlans(samples, includeMetadata, exactSleep = false) {
+async function assertNativePlans(samples, includeMetadata, exactSleep = false, configured = false) {
   for (const sample of samples) {
-    const request = exactSleep ? richSleepInput(sample) : input(sample);
-    if (!exactSleep && sample.calendar_timezone) {
+    const request = configured ? configuredInput(sample) : exactSleep ? richSleepInput(sample) : input(sample);
+    if (!configured && !exactSleep && sample.calendar_timezone) {
       Object.assign(request, { interface_version: 5, calendar_timezone: sample.calendar_timezone,
         include_metadata: sample.include_metadata });
     } else if (includeMetadata) {
@@ -92,7 +110,7 @@ async function assertNativePlans(samples, includeMetadata, exactSleep = false) {
       });
       const expected = exactSleep ? sample.rust_aggregate_plan_utf8 : sample.public_plan_utf8;
       assert.equal(JSON.stringify({ ...plan, items }), expected, sample.id);
-    });
+    }, configured ? configuredControl : control);
   }
 }
 
@@ -132,6 +150,49 @@ test('exact rich sleep parsing refuses conflicting clocks and unbounded nanoseco
   ]) {
     await run({ ...request, ...bad }, result => assert.equal(result.error.code, 'host_sequence_invalid'));
   }
+});
+
+test('resolved layout paths and standard Markdown options reproduce exact native plans', async () => {
+  assert.equal(layouts.length, 17);
+  assert.equal(layouts.reduce((count, row) => count + row.preview_files.length, 0), 59);
+  await assertNativePlans(layouts, false, false, true);
+});
+
+test('configured operation bounds its paths and keeps older operation frames closed', async () => {
+  const request = configuredInput(layouts[0]);
+  await run(request, result => assert.equal(result.error.code, 'host_sequence_invalid'));
+  await run(input(main[0]), result => assert.equal(result.error.code, 'host_sequence_invalid'), configuredControl);
+  for (const patch of [
+    { directory: '../escape' }, { directory: 'C:/absolute' }, { directory: '/absolute' },
+    { directory: 'a//b' }, { directory: 'x{unresolved}' }, { basename: 'bad/name' },
+    { directory: 'é'.repeat(2048) }, { bullet: '>', section_header_level: 7 },
+  ]) {
+    await run({ ...request, layout: { ...request.layout, ...patch } },
+      result => assert.equal(result.error.code, 'host_sequence_invalid'), configuredControl);
+  }
+  const directory = '"'.repeat(4080);
+  await run({ ...request, layout: { ...request.layout, directory, basename: 'daily' } }, result => {
+    assert.equal(result.ok, true);
+    assert.equal(result.result.plan.items[1].relative_path, directory + '/daily-bases.md');
+  }, configuredControl);
+});
+
+test('configured layout retains exact rich clocks and durations', async () => {
+  const sample = richSleep.find(row => row.id === 'detailed-true');
+  const layout = { ...configuredInput(layouts[0]).layout, directory: 'Nuit/2026', basename: 'Résumé',
+    group_by_category: false, include_summary: false, bullet: '+' };
+  const request = { ...richSleepInput(sample), interface_version: 7, layout };
+  await run(request, result => {
+    assert.equal(result.ok, true);
+    const { plan, chunksBase64 } = result.result;
+    const old = JSON.parse(sample.rust_aggregate_plan_utf8);
+    assert.deepEqual(plan.items.map(item => item.relative_path), ['Nuit/2026/Résumé.md',
+      'Nuit/2026/Résumé-bases.md', 'Nuit/2026/Résumé.json', 'Nuit/2026/Résumé.csv']);
+    assert.deepEqual(chunksBase64.slice(1), old.items.slice(1).map(item => item.content_base64));
+    const markdown = Buffer.from(chunksBase64[0], 'base64').toString();
+    assert(markdown.includes('## Metrics\n+ **Total Sleep:** 10.00 hours\n+ **Bedtime:** 22:00 time'));
+    assert(!markdown.includes('metrics recorded.'));
+  }, configuredControl);
 });
 
 test('the format host refuses an empty, crossed, unknown, or reordered selection', async () => {

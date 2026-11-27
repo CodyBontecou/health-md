@@ -8,6 +8,7 @@ import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.MarkdownTemplateConfig
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.TimeFormatPreference
 import java.nio.CharBuffer
@@ -40,14 +41,20 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         formats: List<ExportFormat> = listOf(ExportFormat.JSON),
         includeMetadata: Boolean = false,
         timeFormat: TimeFormatPreference = TimeFormatPreference.HOUR_24,
+        layout: WakeDateV6PreviewLayout? = null,
     ): ExportArtifactPlan = runInterruptible(Dispatchers.Default) {
         check(formats.isNotEmpty() && formats == orderedWakeDateSummaryFormats(formats))
-        val jsonOnly = !hasExactWakeDateFacts(data) && context.zoneId.id == LEGACY_WAKE_DATE_ZONE && !includeMetadata &&
+        val jsonOnly = layout == null && !hasExactWakeDateFacts(data) &&
+            context.zoneId.id == LEGACY_WAKE_DATE_ZONE && !includeMetadata &&
             formats == listOf(ExportFormat.JSON)
-        val operation = if (jsonOnly) "planWakeDateV6Preview" else "planWakeDateV6SummaryFormats"
+        val operation = when {
+            layout != null -> "planWakeDateV6ConfiguredFormats"
+            jsonOnly -> "planWakeDateV6Preview"
+            else -> "planWakeDateV6SummaryFormats"
+        }
         val planControl = """{"version":1,"op":"$operation"}"""
-        val maximumResponseBytes = if (jsonOnly) 3072 else 12288
-        val request = typedInput(data, context, ids, readiness, registry, formats, jsonOnly, includeMetadata, timeFormat)
+        val maximumResponseBytes = if (layout != null) 49152 else if (jsonOnly) 3072 else 12288
+        val request = typedInput(data, context, ids, readiness, registry, formats, jsonOnly, includeMetadata, timeFormat, layout)
         val host = factory.create()
         var completed = false
         try {
@@ -65,7 +72,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             }
             val transport = NativeTypeScriptDailyShadowPlanner.Transport(bounded)
             val result = transport.call(operation, chunk = Base64.getEncoder().encodeToString(request))
-            val plan = readPlan(result, ids, data.date, formats, jsonOnly)
+            val plan = readPlan(result, ids, data.date, formats, jsonOnly, layout)
             check(transport.call("disposeSession") === JsonNull) { "Invalid wake-date v6 disposal" }
             completed = true
             plan
@@ -88,6 +95,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         jsonOnly: Boolean,
         includeMetadata: Boolean,
         timeFormat: TimeFormatPreference,
+        layout: WakeDateV6PreviewLayout?,
     ): ByteArray {
         val profile = AndroidExportProfile.android_sleep_v6
         val contract = profile.contractVersions
@@ -106,6 +114,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         val steps = data.activity.steps
         val sleep = data.sleep
         val exactFacts = hasExactWakeDateFacts(data)
+        val useNanoseconds = exactFacts || layout != null
         val clocks = if (exactFacts) WakeDateJsonDocument(context).sleepClocks(data) else null
         val namedTimezone = context.zoneId.id != LEGACY_WAKE_DATE_ZONE
         val legacy = jsonOnly && steps != null && steps > 0 && sleep.totalDuration > Duration.ZERO &&
@@ -118,6 +127,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             put("schema", if (jsonOnly) "healthmd.android_v6_wake_date_summary_json_preview"
                 else "healthmd.android_v6_wake_date_summary_format_preview")
             put("interface_version", when {
+                layout != null -> 7
                 legacy -> 1
                 jsonOnly -> 2
                 exactFacts -> 6
@@ -147,24 +157,33 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             put("request_id", ids.requestId)
             put("session_id", ids.sessionId)
             put("owner_date", data.date.toString())
-            val durationUnit = if (exactFacts) "nanoseconds" else "seconds"
-            put("total_sleep_$durationUnit", sleep.totalDuration.presentAmount(exactFacts))
-            put("light_sleep_$durationUnit", sleep.lightSleep.presentAmount(exactFacts))
+            val durationUnit = if (useNanoseconds) "nanoseconds" else "seconds"
+            put("total_sleep_$durationUnit", sleep.totalDuration.presentAmount(useNanoseconds))
+            put("light_sleep_$durationUnit", sleep.lightSleep.presentAmount(useNanoseconds))
             put("steps", steps)
             if (!legacy) {
-                put("deep_sleep_$durationUnit", sleep.deepSleep.presentAmount(exactFacts))
-                put("rem_sleep_$durationUnit", sleep.remSleep.presentAmount(exactFacts))
-                put("awake_$durationUnit", sleep.awakeTime.presentAmount(exactFacts))
-                put("in_bed_$durationUnit", sleep.inBedTime.presentAmount(exactFacts))
+                put("deep_sleep_$durationUnit", sleep.deepSleep.presentAmount(useNanoseconds))
+                put("rem_sleep_$durationUnit", sleep.remSleep.presentAmount(useNanoseconds))
+                put("awake_$durationUnit", sleep.awakeTime.presentAmount(useNanoseconds))
+                put("in_bed_$durationUnit", sleep.inBedTime.presentAmount(useNanoseconds))
             }
             if (!jsonOnly) put("formats", JsonArray(formats.map { JsonPrimitive(it.renderWireValue()) }))
-            if (exactFacts || namedTimezone || includeMetadata) put("include_metadata", includeMetadata)
-            if (exactFacts) {
+            if (useNanoseconds || namedTimezone || includeMetadata) put("include_metadata", includeMetadata)
+            if (useNanoseconds) {
                 put("bedtime", encodeClock(clocks?.first, context, timeFormat))
                 put("wake_time", encodeClock(clocks?.second, context, timeFormat))
             }
+            if (layout != null) put("layout", buildJsonObject {
+                put("directory", layout.directory)
+                put("basename", layout.basename)
+                put("group_by_category", layout.groupByCategory)
+                put("include_summary", layout.markdown.includeSummary)
+                put("use_emoji", layout.markdown.useEmoji)
+                put("section_header_level", layout.markdown.sectionHeaderLevel)
+                put("bullet", layout.markdown.bulletStyle.symbol)
+            })
         }.toString().encodeToByteArray()
-        check(typed.size <= MAXIMUM_BYTES) { "Wake-date v6 frame exceeds bound" }
+        check(typed.size <= if (layout == null) MAXIMUM_BYTES else 10240) { "Wake-date v6 frame exceeds bound" }
         return typed
     }
 
@@ -192,6 +211,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         date: LocalDate,
         formats: List<ExportFormat>,
         jsonOnly: Boolean,
+        layout: WakeDateV6PreviewLayout?,
     ): ExportArtifactPlan {
         val response = result.closed("plan", if (jsonOnly) "chunkBase64" else "chunksBase64")
         val plan = response.getValue("plan").closed(
@@ -211,7 +231,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         }
         check(items.size == formats.size && chunks.size == formats.size) { "Invalid wake-date v6 artifact count" }
         val artifacts = formats.mapIndexed { index, format ->
-            val path = wakeDateSummaryPreviewPath(date, formats, format)
+            val path = wakeDateSummaryPreviewPath(date, formats, format, layout)
             val media = format.artifactMediaType()
             val item = items[index].closed("artifact_id", "relative_path", "media_type", "write_mode", "byte_count", "sha256")
             check(item.text("relative_path") == path && item.text("media_type") == media &&
@@ -293,7 +313,25 @@ internal fun isRegisteredWakeDateZone(zone: ZoneId): Boolean =
 internal fun orderedWakeDateSummaryFormats(formats: Collection<ExportFormat>): List<ExportFormat> =
     ExportFormat.entries.filter { it in formats }
 
-internal fun wakeDateSummaryPreviewPath(date: LocalDate, formats: List<ExportFormat>, format: ExportFormat): String {
+internal data class WakeDateV6PreviewLayout(
+    val directory: String,
+    val basename: String,
+    val groupByCategory: Boolean,
+    val markdown: MarkdownTemplateConfig,
+)
+
+internal fun wakeDateV6ConfiguredLayout(request: FrozenDailyAggregateExportRequest): WakeDateV6PreviewLayout? {
+    val markdown = request.customization.markdownTemplate
+    if (request.aggregateSubfolder == "health" && request.baseName == request.data.date.toString() &&
+        request.groupByCategory && markdown == MarkdownTemplateConfig()) return null
+    return WakeDateV6PreviewLayout(request.aggregateSubfolder.orEmpty(), request.baseName, request.groupByCategory, markdown)
+}
+
+internal fun wakeDateSummaryPreviewPath(
+    date: LocalDate, formats: List<ExportFormat>, format: ExportFormat, layout: WakeDateV6PreviewLayout? = null,
+): String {
     val basesSuffix = if (format == ExportFormat.OBSIDIAN_BASES && ExportFormat.MARKDOWN in formats) "-bases" else ""
-    return "health/$date$basesSuffix.${format.fileExtension}"
+    val directory = layout?.directory ?: "health"
+    val filename = "${layout?.basename ?: date}$basesSuffix.${format.fileExtension}"
+    return if (directory.isEmpty()) filename else "$directory/$filename"
 }

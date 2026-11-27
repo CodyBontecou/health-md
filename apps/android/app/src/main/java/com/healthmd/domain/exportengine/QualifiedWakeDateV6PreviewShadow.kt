@@ -9,7 +9,10 @@ import com.healthmd.domain.model.ExportDetailGroup
 import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.ExportPreview
 import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.MarkdownTemplateConfig
+import com.healthmd.domain.model.MarkdownTemplateStyle
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.TimeFormatPreference
@@ -39,7 +42,9 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val formats: List<ExportFormat> = emptyList(),
         val includeMetadata: Boolean = false,
         val detail: ExportDetailSelection = ExportDetailSelection.SUMMARY,
-        val timeFormat: TimeFormatPreference = TimeFormatPreference.HOUR_24,
+        val customization: FormatCustomization? = null,
+        val groupByCategory: Boolean = true,
+        val paths: Map<ExportFormat, String> = emptyMap(),
     ) : AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
         companion object Key : CoroutineContext.Key<Owner>
@@ -103,7 +108,8 @@ internal object QualifiedWakeDateV6PreviewShadow {
         ) return block()
         val formats = orderedWakeDateSummaryFormats(saved.selectedExportFormats)
         val owner = Owner(data, captured.executionSleepCaptureContext, pair, saved.metricSelection, formats,
-            saved.includeMetadata, saved.exportDetailSelection(), saved.formatCustomization.timeFormat)
+            saved.includeMetadata, saved.exportDetailSelection(), saved.formatCustomization, saved.groupByCategory,
+            formats.associateWith { saved.aggregateRelativePath(data.date, it) })
         return withContext(owner) { block() }
     }
 
@@ -141,10 +147,9 @@ internal object QualifiedWakeDateV6PreviewShadow {
         owner.data == request.data && owner.clock == request.captureContext &&
             request.profile == profile && request.mode == ExportEngineMode.rust && request.suppliedPin == null &&
             request.formats == owner.formats && request.includeMetadata == owner.includeMetadata &&
-            request.metricSelection == owner.selection &&
-            request.customization == savedSettings.formatCustomization.copy(timeFormat = owner.timeFormat) &&
-            request.detail == owner.detail && request.groupByCategory &&
-            request.formats.all { request.relativePath(it) == wakeDateSummaryPreviewPath(request.data.date, request.formats, it) }
+            request.metricSelection == owner.selection && request.customization == owner.customization &&
+            request.detail == owner.detail && request.groupByCategory == owner.groupByCategory &&
+            request.formats.all { request.relativePath(it) == owner.paths[it] }
 
     private fun admitsCapture(saved: ExportSettings, captured: ExportSettings): Boolean {
         val clock = captured.executionSleepCaptureContext ?: return false
@@ -152,16 +157,22 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val sleepDetailOverride = mapOf(ExportDetailGroup.SLEEP.wireId to
             saved.exportDetailSelection().choice(ExportDetailGroup.SLEEP).wireId)
         val timeFormat = saved.formatCustomization.timeFormat
+        val markdown = saved.formatCustomization.markdownTemplate
         return captured.executionSleepCaptureAuthorityIsFrozen &&
             isRegisteredWakeDateZone(clock.zoneId) && clock.sleepDayAttribution == SleepDayAttribution.MORNING_ENDS &&
             clock.exportProfileID == profile.publicProfileId &&
             saved.selectedExportFormats.isNotEmpty() &&
             (saved.detailOverrides.isEmpty() || saved.detailOverrides == sleepDetailOverride) &&
             (timeFormat == TimeFormatPreference.HOUR_24 || timeFormat == TimeFormatPreference.HOUR_12) &&
-            saved.formatCustomization.copy(timeFormat = savedSettings.formatCustomization.timeFormat) == savedSettings.formatCustomization &&
+            markdown.style == MarkdownTemplateStyle.STANDARD && markdown.sectionHeaderLevel in 1..6 &&
+            saved.formatCustomization.copy(timeFormat = savedSettings.formatCustomization.timeFormat,
+                markdownTemplate = MarkdownTemplateConfig()) == savedSettings.formatCustomization &&
             saved.copy(exportFormat = savedSettings.exportFormat, exportFormats = savedSettings.exportFormats,
                 includeMetadata = savedSettings.includeMetadata, metricSelection = savedSettings.metricSelection,
-                detailOverrides = emptyMap(), formatCustomization = savedSettings.formatCustomization) == savedSettings &&
+                detailOverrides = emptyMap(), formatCustomization = savedSettings.formatCustomization,
+                groupByCategory = savedSettings.groupByCategory, subfolder = savedSettings.subfolder,
+                folderOrganization = savedSettings.folderOrganization, folderStructure = savedSettings.folderStructure,
+                filenameFormat = savedSettings.filenameFormat) == savedSettings &&
             selection.enabledMetrics.isNotEmpty() && summaryMetrics.containsAll(selection.enabledMetrics) &&
             selection.nativeDetailMetricIds.isEmpty() &&
             captured.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false) == saved
@@ -181,6 +192,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
                 request.formats,
                 request.includeMetadata,
                 request.customization.timeFormat,
+                wakeDateV6ConfiguredLayout(request),
             ).also { validatePlanShape(it, request) }
         }, TypeScriptDailyShadowEvidenceSink { })
     }

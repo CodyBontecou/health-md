@@ -8,7 +8,8 @@ import { createAndroidFrozenDailyShadowSession, createAndroidFrozenApiShadowSess
 import { AndroidV5SparseStepsJsonFailure, MAX_ANDROID_V5_SPARSE_STEPS_REQUEST_BYTES,
   planAndroidV5SparseStepsJson } from './android-v5-sparse-steps-json-plan.js';
 import { planAndroidV5SparseStepsJsonCsv } from './android-v5-sparse-steps-json-csv-plan.js';
-import { AndroidV6WakeDatePreviewJsonFailure, planAndroidV6WakeDatePreviewFormats, planAndroidV6WakeDatePreviewJson }
+import { AndroidV6WakeDatePreviewJsonFailure, MAX_ANDROID_V6_CONFIGURED_REQUEST_BYTES,
+  planAndroidV6WakeDatePreviewFormats, planAndroidV6WakeDatePreviewJson }
   from './android-v6-wake-date-preview-json-plan.js';
 import { DAILY_SHADOW_CHUNK_BYTES, DAILY_SHADOW_LIMITS, type AndroidDailyShadowPorts,
   type AndroidFrozenApiShadowSession, type AndroidFrozenAppendShadowSession, type AndroidFrozenDirectUpdateShadowSession,
@@ -22,6 +23,7 @@ export interface DailyShadowControl {
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 const maximumBase64 = 87_384;
 const maximumSparseV5Base64 = Math.ceil(MAX_ANDROID_V5_SPARSE_STEPS_REQUEST_BYTES / 3) * 4;
+const maximumConfiguredV6Base64 = Math.ceil(MAX_ANDROID_V6_CONFIGURED_REQUEST_BYTES / 3) * 4;
 class CallbackFailure extends Error {}
 function fail(code: ConstructorParameters<typeof ShadowHostFailure>[0]): never { throw new ShadowHostFailure(code); }
 function decimal(value: unknown, maximum = Number.MAX_SAFE_INTEGER): number {
@@ -61,6 +63,7 @@ export function decodeShadowChunk(value: string): Uint8Array {
 }
 const keys: Readonly<Record<string, readonly string[]>> = Object.freeze({
   planSparseV5: [], planSparseV5JsonCsv: [], planWakeDateV6Preview: [], planWakeDateV6SummaryFormats: [],
+  planWakeDateV6ConfiguredFormats: [],
   open: ['operation'], beginInput: ['kind', 'ordinalDecimal', 'byteCountDecimal', 'sha256'],
   appendInput: ['upload', 'offsetDecimal'], commitInput: ['upload'], abortInput: ['upload'],
   semanticDescriptor: [], finishPlan: [], artifactDescriptor: ['index'],
@@ -69,10 +72,12 @@ const keys: Readonly<Record<string, readonly string[]>> = Object.freeze({
   cancelSession: [], disposeSession: [],
 });
 type Control = Readonly<Record<string, string | number>>;
-type TypedPlanOperation = 'planSparseV5' | 'planSparseV5JsonCsv' | 'planWakeDateV6Preview' | 'planWakeDateV6SummaryFormats';
+type TypedPlanOperation = 'planSparseV5' | 'planSparseV5JsonCsv' | 'planWakeDateV6Preview' |
+  'planWakeDateV6SummaryFormats' | 'planWakeDateV6ConfiguredFormats';
 function isTypedPlan(operation: unknown): operation is TypedPlanOperation {
   return operation === 'planSparseV5' || operation === 'planSparseV5JsonCsv' ||
-    operation === 'planWakeDateV6Preview' || operation === 'planWakeDateV6SummaryFormats';
+    operation === 'planWakeDateV6Preview' || operation === 'planWakeDateV6SummaryFormats' ||
+    operation === 'planWakeDateV6ConfiguredFormats';
 }
 async function parseControl(text: string): Promise<Control> {
   if (typeof text !== 'string') fail('host_sequence_invalid');
@@ -214,6 +219,7 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
     // A 4096-byte path consisting of quotes expands when framed as JSON. The private
     // descriptor cap allows that complete public path rather than narrowing its grammar.
     const maximum = operation === 'artifactDescriptor' ? 9216
+      : operation === 'planWakeDateV6ConfiguredFormats' ? 49152
       : operation === 'planWakeDateV6SummaryFormats' ? 12288
       : operation === 'planWakeDateV6Preview' ? 3072
       : operation === 'finishPlan' || isTypedPlan(operation) ? 2048 : 98304;
@@ -249,7 +255,8 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
     }
     try {
       requireActive();
-      if (chunkBase64.length > maximumSparseV5Base64) fail('host_limit_exceeded');
+      const configured = operation === 'planWakeDateV6ConfiguredFormats';
+      if (chunkBase64.length > (configured ? maximumConfiguredV6Base64 : maximumSparseV5Base64)) fail('host_limit_exceeded');
       const request = decodeShadowChunk(chunkBase64);
       const sha256: ShadowSha256Port = {
         async create() { requireActive(); return createHash(); },
@@ -267,8 +274,8 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
         const { plan, artifactBytes: [json, csv] } = await planAndroidV5SparseStepsJsonCsv(request, sha256);
         return { plan, chunksBase64: [encodeShadowChunk(json), encodeShadowChunk(csv)] };
       }
-      if (operation === 'planWakeDateV6SummaryFormats') {
-        const { plan, artifactBytes } = await planAndroidV6WakeDatePreviewFormats(request, sha256);
+      if (configured || operation === 'planWakeDateV6SummaryFormats') {
+        const { plan, artifactBytes } = await planAndroidV6WakeDatePreviewFormats(request, sha256, configured);
         return { plan, chunksBase64: artifactBytes.map(encodeShadowChunk) };
       }
       const { plan, artifactBytes } = operation === 'planWakeDateV6Preview'

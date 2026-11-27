@@ -17,6 +17,7 @@ import com.healthmd.direct.protocol.ArtifactFormat
 import com.healthmd.domain.exportengine.*
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.BulletStyle
 import com.healthmd.domain.model.DataTypeSelection
 import com.healthmd.domain.model.ExactSourceIdentity
 import com.healthmd.domain.model.ExactSourceTimestamp
@@ -31,6 +32,7 @@ import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FailedDateDetail
 import com.healthmd.domain.model.FolderOrganization
 import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.MarkdownTemplateConfig
 import com.healthmd.domain.model.SleepData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.SleepSessionEntry
@@ -2726,6 +2728,90 @@ class PlannerHermesBoundaryTest {
         verifyWakeDateV6SummaryScalars(context, core, rust, saved, nativeContext)
         verifyWakeDateV6SummaryFormats(context, core, rust, saved, nativeContext)
         verifyWakeDateV6RichSleep(context, core, rust, saved)
+        verifyWakeDateV6ConfiguredLayouts(context, core, rust, saved, nativeContext)
+    }
+
+    private suspend fun verifyWakeDateV6ConfiguredLayouts(
+        context: Context, core: HealthMdCoreService, rust: HealthMdRustDailyAggregatePlanner,
+        saved: ExportSettings, clock: AndroidCaptureContext,
+    ) {
+        val corpus = readPinnedCorpus(context, "android-v6-wake-date-preview-configured-layout-oracle-v1.json",
+            183238, "fcc99534de4ef5bdea3d77964c264863a13c12d8bcc207711b12f1d8369b3575")
+        assertEquals("healthmd.android_v6_wake_date_preview_configured_layout_oracle", corpus.text("schema"))
+        val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(17, cases.size)
+        val profile = AndroidExportProfile.android_sleep_v6
+        val readiness = core.checkReadiness()
+        val registry = core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        val priorLocale = Locale.getDefault()
+        try {
+            for (sample in cases) {
+                Locale.setDefault(Locale.forLanguageTag(sample.text("locale")))
+                val config = sample.getValue("output_configuration").jsonObject
+                val data = wakeDateScalarData(LocalDate.parse(sample.text("owner_date")), sample.getValue("accepted_facts").jsonObject)
+                val formats = sample.getValue("selected_formats").jsonArray.map { ExportFormat.valueOf(it.jsonPrimitive.content) }
+                val markdown = MarkdownTemplateConfig(sectionHeaderLevel = config.getValue("markdown_section_header_level").jsonPrimitive.int,
+                    bulletStyle = BulletStyle.entries.single { it.symbol == config.text("markdown_bullet") },
+                    includeSummary = config.getValue("markdown_include_summary").jsonPrimitive.boolean,
+                    useEmoji = config.getValue("markdown_use_emoji").jsonPrimitive.boolean)
+                val settings = saved.copy(exportFormat = formats.first(), exportFormats = formats.toSet(),
+                    includeMetadata = sample.getValue("include_metadata").jsonPrimitive.boolean,
+                    groupByCategory = config.getValue("group_by_category").jsonPrimitive.boolean,
+                    subfolder = config.text("subfolder"), folderOrganization = FolderOrganization.valueOf(config.text("folder_organization")),
+                    folderStructure = config.text("folder_template"), filenameFormat = config.text("filename_template"),
+                    formatCustomization = saved.formatCustomization.copy(markdownTemplate = markdown),
+                    metricSelection = com.healthmd.domain.model.MetricSelectionState(enabledMetrics =
+                        sample.getValue("selected_metrics").jsonArray.map { it.jsonPrimitive.content }.toSet()))
+                val captured = settings.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+                val ids = DailyAggregateExportIds(sample.text("request_id"), sample.text("session_id"))
+                val request = FrozenDailyAggregateExportRequest.capture(data, captured, profile, ExportEngineMode.rust, ids)
+                assertEquals(config.text("resolved_directory"), request.aggregateSubfolder)
+                assertEquals(config.text("resolved_basename"), request.baseName)
+                val layout = wakeDateV6ConfiguredLayout(request)
+                assertEquals(sample.text("id").startsWith("flat-"), layout == null)
+                val operation = if (layout == null) "planWakeDateV6SummaryFormats" else "planWakeDateV6ConfiguredFormats"
+                val controls = mutableListOf<String>()
+                val client = NativeTypeScriptV6PreviewPlanner(TypeScriptDailyShadowHostFactory {
+                    val host = factory.create()
+                    object : TypeScriptDailyShadowHostClient by host {
+                        override fun execute(controlJSON: String, chunkBase64: String): String {
+                            val op = Json.parseToJsonElement(controlJSON).jsonObject.text("op")
+                            controls += op
+                            if (op == "planWakeDateV6ConfiguredFormats") {
+                                val frame = Json.parseToJsonElement(Base64.getDecoder().decode(chunkBase64).decodeToString()).jsonObject
+                                assertEquals("7", frame.text("interface_version"))
+                                val payload = frame.getValue("layout").jsonObject
+                                assertEquals(config.text("resolved_directory"), payload.text("directory"))
+                                assertEquals(config.text("resolved_basename"), payload.text("basename"))
+                                assertEquals(config.getValue("group_by_category"), payload.getValue("group_by_category"))
+                                assertEquals(config.getValue("markdown_include_summary"), payload.getValue("include_summary"))
+                                assertEquals(config.text("markdown_bullet"), payload.text("bullet"))
+                                assertEquals(config.getValue("markdown_section_header_level"), payload.getValue("section_header_level"))
+                                assertEquals(config.getValue("markdown_use_emoji"), payload.getValue("use_emoji"))
+                            }
+                            return host.execute(controlJSON, chunkBase64)
+                        }
+                    }
+                })
+                val expected = sample.text("public_plan_utf8")
+                val native = rust.plan(request).plan
+                assertPinnedWakeDatePlan(expected, native)
+                val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+                val observer = checkNotNull(QualifiedWakeDateV6PreviewShadow.observer({ frozen ->
+                    assertSame(request, frozen)
+                    client.plan(frozen.data, clock, ids, readiness, registry, frozen.formats, frozen.includeMetadata,
+                        frozen.customization.timeFormat, wakeDateV6ConfiguredLayout(frozen))
+                }, TypeScriptDailyShadowEvidenceSink(evidence::add)))
+                QualifiedWakeDateV6PreviewShadow.withFreshOwner(1, settings, captured, data) {
+                    observer.observe(request, native)
+                }
+                assertTrue(sample.text("id"), (evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+                assertEquals(listOf(operation, "disposeSession"), controls)
+            }
+        } finally {
+            Locale.setDefault(priorLocale)
+        }
     }
 
     private suspend fun verifyWakeDateV6RichSleep(
@@ -2784,11 +2870,11 @@ class PlannerHermesBoundaryTest {
                 val observer = checkNotNull(QualifiedWakeDateV6PreviewShadow.observer({ frozen ->
                     assertSame(request, frozen)
                     client.plan(frozen.data, clock, ids, readiness, registry, frozen.formats, frozen.includeMetadata, timeFormat)
-                        .also { assertRichSleepPlan(sample.text("rust_aggregate_plan_utf8"), it) }
+                        .also { assertPinnedWakeDatePlan(sample.text("rust_aggregate_plan_utf8"), it) }
                 }, TypeScriptDailyShadowEvidenceSink(evidence::add)))
                 QualifiedWakeDateV6PreviewShadow.withFreshOwner(1, settings, captured, data) {
                     val native = rust.plan(request)
-                    assertRichSleepPlan(sample.text("public_plan_utf8"), native.plan)
+                    assertPinnedWakeDatePlan(sample.text("public_plan_utf8"), native.plan)
                     val semantic = checkNotNull(native.v6BoundSemanticResult)
                     assertEquals(sample.text("semantic_result_utf8"), semantic.decodeToString())
                     QualifiedWakeDateV6PreviewShadow.withNativeComposition(semantic) { observer.observe(request, native.plan) }
@@ -2816,7 +2902,7 @@ class PlannerHermesBoundaryTest {
         }
     }
 
-    private fun assertRichSleepPlan(expected: String, actual: ExportArtifactPlan) {
+    private fun assertPinnedWakeDatePlan(expected: String, actual: ExportArtifactPlan) {
         val plan = Json.parseToJsonElement(expected).jsonObject
         val items = plan.getValue("items").jsonArray
         assertEquals(plan.text("request_id"), actual.requestId)

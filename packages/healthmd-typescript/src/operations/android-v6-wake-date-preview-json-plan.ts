@@ -41,6 +41,8 @@ const timeKeys = ['calendar_timezone', 'timestamp_timezone', 'sleep_day_attribut
   'sleep_owner_day_rule', 'sleep_interval_clipping'] as const;
 const writeMode = 'overwrite';
 const maximumRequestBytes = 2048;
+export const MAX_ANDROID_V6_CONFIGURED_REQUEST_BYTES = 10240;
+const defaultMarkdown = { groupByCategory: true, includeSummary: true, useEmoji: false, headingLevel: 2, bullet: '-' };
 const maximumSleepSeconds = 48 * 3600;
 const nanosPerSecond = 1_000_000_000;
 const nanosPerHour = 3600 * nanosPerSecond;
@@ -96,13 +98,14 @@ function identityBytes(value: string): Uint8Array {
   return bytes;
 }
 
-async function readRequest(input: Uint8Array, withFormats: boolean) {
+async function readRequest(input: Uint8Array, withFormats: boolean, configured = false) {
   if (!(input instanceof Uint8Array)) invalid();
-  if (input.byteLength > maximumRequestBytes) {
+  const maximumBytes = configured ? MAX_ANDROID_V6_CONFIGURED_REQUEST_BYTES : maximumRequestBytes;
+  if (input.byteLength > maximumBytes) {
     throw new AndroidV6WakeDatePreviewJsonFailure('request_too_large');
   }
   const parsed = await losslessJson.parse(new Uint8Array(input), {
-    maximumBytes: maximumRequestBytes,
+    maximumBytes,
     yieldToHost: async () => {},
   });
   if (!parsed.ok || parsed.value.kind !== 'object') invalid();
@@ -115,13 +118,13 @@ async function readRequest(input: Uint8Array, withFormats: boolean) {
   const schema = fields.get('schema');
   if (schema?.kind !== 'string' || schema.value !== (withFormats ? formatsSchema : jsonSchema) ||
       version?.kind !== 'number' ||
-      (withFormats ? !['3', '4', '5', '6'].includes(version.lexeme)
+      (configured ? version.lexeme !== '7' : withFormats ? !['3', '4', '5', '6'].includes(version.lexeme)
         : version.lexeme !== '1' && version.lexeme !== '2')) invalid();
   const legacy = version.lexeme === '1';
-  const exactClocks = version.lexeme === '6';
+  const exactClocks = configured || version.lexeme === '6';
   const namedTimezone = exactClocks || version.lexeme === '5';
   const hasMetadataFlag = namedTimezone || version.lexeme === '4';
-  const shapeSize = exactClocks ? 16 : hasMetadataFlag ? 14 : withFormats ? 13 : legacy ? 8 : 12;
+  const shapeSize = configured ? 17 : exactClocks ? 16 : hasMetadataFlag ? 14 : withFormats ? 13 : legacy ? 8 : 12;
   if (fields.size !== Object.keys(authority).length + 1 + shapeSize) invalid();
   let includeMetadata = false;
   if (hasMetadataFlag) {
@@ -205,7 +208,39 @@ async function readRequest(input: Uint8Array, withFormats: boolean) {
       lastIndex = index;
     }
   }
-  return { requestId, requestIdBytes, sessionId, sessionIdBytes, calendarTimezone, date, durations, clocks, steps, formats, includeMetadata };
+  const layout = configured ? readLayout(fields.get('layout')) : undefined;
+  return { requestId, requestIdBytes, sessionId, sessionIdBytes, calendarTimezone, date, durations, clocks, steps, formats, includeMetadata, layout };
+}
+
+function readLayout(value: JsonValue | undefined) {
+  if (value?.kind !== 'object' || value.entries.length !== 7) invalid();
+  const fields = new Map(value.entries.map(({ key, value }) => [key, value]));
+  if (fields.size !== value.entries.length) invalid();
+  function flag(key: string): boolean {
+    const item = fields.get(key);
+    if (item?.kind !== 'boolean') invalid();
+    return item.value;
+  }
+  function text(key: string): string {
+    const item = fields.get(key);
+    if (item?.kind !== 'string') invalid();
+    return item.value;
+  }
+  const directory = text('directory');
+  const basename = text('basename');
+  const bullet = text('bullet');
+  if (!basename || basename.includes('/') || !['-', '*', '+'].includes(bullet)) invalid();
+  const ordinal = fields.get('section_header_level');
+  if (ordinal?.kind !== 'number' || !/^[1-6]$/u.test(ordinal.lexeme)) invalid();
+  return { directory, basename, bullet, headingLevel: Number(ordinal.lexeme),
+    groupByCategory: flag('group_by_category'), includeSummary: flag('include_summary'), useEmoji: flag('use_emoji') };
+}
+
+function validRelativePath(path: string): boolean {
+  const bytes = encodeUtf8(path);
+  return bytes !== undefined && bytes.length <= 4096 &&
+    !/^[A-Za-z]:/u.test(path) && !/[\\{}\u0000-\u001f\u007f-\u009f]/u.test(path) &&
+    path.split('/').every(segment => segment && segment !== '.' && segment !== '..');
 }
 
 function validSleepInstant(value: string): boolean {
@@ -317,14 +352,19 @@ function renderText(request: PreviewRequest, format: Exclude<PreviewFormat, 'jso
       '', `> Sleep summary facts: \`{${facts}}\``);
   }
   if (format === 'markdown') {
-    lines.push('', `# Health Data — ${date}`, '', `${sleep.length + (steps === null ? 0 : 1)} metrics recorded.`);
-    if (sleep.length) {
-      lines.push('', '## Sleep');
-      for (const field of sleep) {
-        lines.push(`- **${field.label}:** ${field.human} ${field.unit}`);
-      }
+    const { groupByCategory, includeSummary, useEmoji, headingLevel, bullet } = request.layout ?? defaultMarkdown;
+    const heading = '#'.repeat(headingLevel);
+    lines.push('', `# Health Data — ${date}`);
+    if (includeSummary) lines.push('', `${sleep.length + (steps === null ? 0 : 1)} metrics recorded.`);
+    if (!groupByCategory) lines.push('', `${heading} Metrics`);
+    if (sleep.length && groupByCategory) lines.push('', `${heading} ${useEmoji ? '😴 ' : ''}Sleep`);
+    for (const field of sleep) {
+      lines.push(`${bullet} **${field.label}:** ${field.human} ${field.unit}`);
     }
-    if (steps !== null) lines.push('', '## Activity', `- **Steps:** ${steps} count`);
+    if (steps !== null) {
+      if (groupByCategory) lines.push('', `${heading} ${useEmoji ? '🏃 ' : ''}Activity`);
+      lines.push(`${bullet} **Steps:** ${steps} count`);
+    }
   }
   return encodeUtf8(lines.join('\n') + '\n')!;
 }
@@ -362,7 +402,10 @@ async function identify(request: PreviewRequest, format: PreviewFormat, artifact
   sha256Port: ShadowSha256Port): Promise<Artifact> {
   const suffix = format === 'markdown' ? '.md' : format === 'obsidian_bases' ?
     (request.formats.includes('markdown') ? '-bases.md' : '.md') : `.${format}`;
-  const relativePath = `health/${request.date}${suffix}`;
+  const directory = request.layout?.directory ?? 'health';
+  const basename = request.layout?.basename ?? request.date;
+  const relativePath = (directory ? directory + '/' : '') + basename + suffix;
+  if (!validRelativePath(relativePath)) invalid();
   const mediaType = formatMedia[format];
   const sha256 = await hash(sha256Port, [new Uint8Array(artifactBytes)]);
   const fields = [request.requestIdBytes, request.sessionIdBytes,
@@ -394,8 +437,9 @@ function previewPlan<Items extends readonly Artifact[]>(request: PreviewRequest,
 export async function planAndroidV6WakeDatePreviewFormats(
   typedRequest: Uint8Array,
   sha256Port: ShadowSha256Port,
+  configured = false,
 ): Promise<{ readonly plan: Plan<readonly Artifact[]>; readonly artifactBytes: readonly Uint8Array[] }> {
-  const request = await readRequest(typedRequest, true);
+  const request = await readRequest(typedRequest, true, configured);
   const items: Artifact[] = [];
   const artifactBytes: Uint8Array[] = [];
   for (const format of request.formats) {
