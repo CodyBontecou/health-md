@@ -512,10 +512,10 @@ fn prepare_v1_job(
     client
 }
 
-// Hold the selected slot for the whole invocation, including post-flush replay.
+// Hold the selected slot for the whole CLI invocation or MCP stdio session.
 #[allow(unexpected_cfgs)]
 #[cfg(all(unix, healthmd_installed_direct_v3_query_preview_slot))]
-fn query_preview_slot() -> Option<&'static healthmd_client::direct::InstalledPreviewSlot> {
+pub(super) fn query_preview_slot() -> Option<&'static healthmd_client::direct::InstalledPreviewSlot> {
     use healthmd_client::direct::{InstalledPreviewSlot, PrivateAndroidRunnerPins};
     use std::sync::OnceLock;
 

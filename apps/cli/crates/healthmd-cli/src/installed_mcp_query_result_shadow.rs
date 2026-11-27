@@ -31,8 +31,7 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
         #[cfg(not(feature = "private-mcp-encrypted-fixture"))]
         return mcp::serve_with_client_setup(options, read_only, configure).await;
     }
-    let installation =
-        PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST).ok();
+    let installation = query_installation();
     #[cfg(not(feature = "private-mcp-encrypted-fixture"))]
     let Some(installation) = installation else {
         return mcp::serve_with_client_setup(options, read_only, configure).await;
@@ -96,6 +95,17 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
         let _ = log.await;
     }
     result
+}
+
+#[cfg(unix)]
+#[allow(unexpected_cfgs)]
+fn query_installation() -> Option<PrivateAgentDataRunner> {
+    #[cfg(healthmd_installed_direct_v3_query_preview_slot)]
+    return PrivateAgentDataRunner::from_preview_slot(
+        super::installed_direct_export_invocation_shadow::query_preview_slot()?,
+    ).ok();
+    #[cfg(not(healthmd_installed_direct_v3_query_preview_slot))]
+    PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST).ok()
 }
 
 #[cfg(windows)]
@@ -220,9 +230,7 @@ fn fixture_planner() -> (
     if PLAN_WITNESSES.is_empty() {
         return (None, None);
     }
-    let Ok(installation) =
-        PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
-    else {
+    let Some(installation) = query_installation() else {
         return (None, None);
     };
     let (report, mut outcomes) = mpsc::channel(4);
