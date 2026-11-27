@@ -10,6 +10,7 @@ import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.ExportPreview
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
+import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.MarkdownTemplateConfig
 import com.healthmd.domain.model.MarkdownTemplateStyle
@@ -166,7 +167,8 @@ internal object QualifiedWakeDateV6PreviewShadow {
             (timeFormat == TimeFormatPreference.HOUR_24 || timeFormat == TimeFormatPreference.HOUR_12) &&
             markdown.style == MarkdownTemplateStyle.STANDARD && markdown.sectionHeaderLevel in 1..6 &&
             saved.formatCustomization.copy(timeFormat = savedSettings.formatCustomization.timeFormat,
-                markdownTemplate = MarkdownTemplateConfig()) == savedSettings.formatCustomization &&
+                markdownTemplate = MarkdownTemplateConfig(), frontmatterConfig = FrontmatterConfiguration()) ==
+                savedSettings.formatCustomization &&
             saved.copy(exportFormat = savedSettings.exportFormat, exportFormats = savedSettings.exportFormats,
                 includeMetadata = savedSettings.includeMetadata, metricSelection = savedSettings.metricSelection,
                 detailOverrides = emptyMap(), formatCustomization = savedSettings.formatCustomization,

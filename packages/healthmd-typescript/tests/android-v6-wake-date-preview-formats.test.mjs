@@ -30,6 +30,7 @@ const metadata = readOracle('metadata', '9868a6c9a09cf4addbe19ba8dd0eb73d9e8b2d2
 const zones = readOracle('timezone', '0afc5e339cc729f943c16fc6d3693bd3dbcfeb7ae11f314fe97a8a513650b73f', 'timezone');
 const richSleep = readOracle('rich-sleep', 'a28998f8a376e6eb37dbd7a507f3fa74496d0aa7ad998bdd6923b0dc2adf0d3d', 'rich_sleep');
 const layouts = readOracle('configured-layout', 'fcc99534de4ef5bdea3d77964c264863a13c12d8bcc207711b12f1d8369b3575', 'configured_layout');
+const frontmatter = readOracle('configured-frontmatter', 'ff46f65737344de15ec341760dc961c8a6aef3f3e4a8e9a453c5b6c6eb4f773a', 'configured_frontmatter');
 const input = (sample, formats) => ({
   ...legacy.typed_request, schema: 'healthmd.android_v6_wake_date_summary_format_preview', interface_version: 3,
   request_id: sample.request_id, session_id: sample.session_id, owner_date: sample.owner_date,
@@ -46,11 +47,12 @@ function richSleepInput(sample) {
     request[key + '_nanoseconds'] = facts[key + '_elapsed_nanoseconds'] || null;
   }
   function clock(key, source) {
+    if (!facts[key + '_local']) return null;
     const [hours, minutes] = facts[key + '_local'].split('T')[1].split(':').map(Number);
     return { local_minute: hours * 60 + minutes, instant: facts[source].utc_iso, display: facts[key + '_display'] };
   }
   return { ...request, interface_version: 6, calendar_timezone: sample.calendar_timezone,
-    include_metadata: sample.include_metadata, steps: null,
+    include_metadata: sample.include_metadata, steps: facts.steps ?? null,
     bedtime: clock('bedtime', 'source_start'), wake_time: clock('wake', 'source_end') };
 }
 
@@ -70,6 +72,18 @@ function configuredInput(sample) {
       use_emoji: config.markdown_use_emoji } };
 }
 
+function frontmatterInput(sample) {
+  const request = richSleepInput(sample);
+  const saved = sample.frontmatter_configuration;
+  const capture = JSON.parse(sample.render_configuration_utf8);
+  const metricKeys = Object.fromEntries(Object.entries(saved.resolved_metric_keys).map(([key, output]) =>
+    [key, capture.disabled_frontmatter_keys.includes(output) ? null : output]));
+  return { ...request, interface_version: 8, layout: configuredInput(layouts[0]).layout,
+    frontmatter: { date_key: saved.include_date ? saved.date_key : null, type_key: saved.include_type ? saved.type_key : null,
+      type_value: saved.type_value, custom: saved.custom_fields,
+      placeholders: capture.placeholder_frontmatter, metric_keys: metricKeys } };
+}
+
 async function run(request, verify, operation = control) {
   const host = createShadowTestPorts();
   try {
@@ -80,6 +94,21 @@ async function run(request, verify, operation = control) {
   } finally {
     await host.dispose();
   }
+}
+
+function assertPlanEquals(result, expected, id) {
+  assert.equal(result.ok, true, id);
+  const { plan, chunksBase64 } = result.result;
+  assert.equal(chunksBase64.length, plan.items.length);
+  const items = plan.items.map(({ byte_count, sha256, ...item }, index) => {
+    const content_base64 = chunksBase64[index];
+    const bytes = Buffer.from(content_base64, 'base64');
+    assert.equal(bytes.toString('base64'), content_base64);
+    assert.equal(bytes.length, byte_count);
+    assert.equal(digest(bytes), sha256);
+    return { ...item, content_base64, byte_count, sha256 };
+  });
+  assert.equal(JSON.stringify({ ...plan, items }), expected, id);
 }
 
 async function assertNativePlans(samples, includeMetadata, exactSleep = false, configured = false) {
@@ -97,19 +126,8 @@ async function assertNativePlans(samples, includeMetadata, exactSleep = false, c
         assert.equal(result.error.code, 'host_sequence_invalid');
         return;
       }
-      assert.equal(result.ok, true, sample.id);
-      const { plan, chunksBase64 } = result.result;
-      assert.equal(chunksBase64.length, plan.items.length);
-      const items = plan.items.map(({ byte_count, sha256, ...item }, index) => {
-        const content_base64 = chunksBase64[index];
-        const bytes = Buffer.from(content_base64, 'base64');
-        assert.equal(bytes.toString('base64'), content_base64);
-        assert.equal(bytes.length, byte_count);
-        assert.equal(digest(bytes), sha256);
-        return { ...item, content_base64, byte_count, sha256 };
-      });
       const expected = exactSleep ? sample.rust_aggregate_plan_utf8 : sample.public_plan_utf8;
-      assert.equal(JSON.stringify({ ...plan, items }), expected, sample.id);
+      assertPlanEquals(result, expected, sample.id);
     }, configured ? configuredControl : control);
   }
 }
@@ -193,6 +211,31 @@ test('configured layout retains exact rich clocks and durations', async () => {
     assert(markdown.includes('## Metrics\n+ **Total Sleep:** 10.00 hours\n+ **Bedtime:** 22:00 time'));
     assert(!markdown.includes('metrics recorded.'));
   }, configuredControl);
+});
+
+test('configured frontmatter reproduces exact native scalar and rich aggregate artifacts', async () => {
+  assert.equal(frontmatter.length, 17);
+  for (const sample of frontmatter) {
+    const frame = frontmatterInput(sample);
+    frame.layout.basename = sample.owner_date;
+    await run(frame, result => assertPlanEquals(result, sample.rust_aggregate_plan_utf8, sample.id), configuredControl);
+  }
+});
+
+test('configured frontmatter checks reserved keys, duplicate emitted metrics and artifact bounds', async () => {
+  const request = frontmatterInput(frontmatter.find(sample => sample.id === 'baseline-true'));
+  const config = request.frontmatter;
+  for (const changed of [
+    { custom: { schema_profile: 'reserved' } },
+    { placeholders: ['same', 'same'] },
+    { date_key: 'time_context' },
+    { metric_keys: { ...config.metric_keys, steps: 'sleep_total_hours' } },
+  ]) {
+    await run({ ...request, frontmatter: { ...config, ...changed } },
+      result => assert.equal(result.error.code, 'host_sequence_invalid'), configuredControl);
+  }
+  await run({ ...request, frontmatter: { ...config, custom: { oversized: 'a'.repeat(16384) } } },
+    result => assert.equal(result.error.code, 'host_limit_exceeded'), configuredControl);
 });
 
 test('the format host refuses an empty, crossed, unknown, or reordered selection', async () => {

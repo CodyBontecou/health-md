@@ -205,12 +205,14 @@ class WakeDateV6PreviewShadowTest {
         fetch = { day -> listOf(summaryData.copy(date = day, sleep = summaryData.sleep.copy(
             totalDuration = summaryData.sleep.totalDuration + 1.nanoseconds))) }
         val configured = withMetadata.copy(groupByCategory = false, folderOrganization = FolderOrganization.BY_YEAR_MONTH,
-            filenameFormat = "Night {date}")
+            filenameFormat = "Night {date}", formatCustomization = withMetadata.formatCustomization.copy(
+                frontmatterConfig = withMetadata.formatCustomization.frontmatterConfig.copy(includeType = false)))
         effects.clear()
         val exactPair = orchestrator.previewDates(listOf(older, date), configured)
         assertEquals(2, exactPair.previewedDateCount)
         assertEquals("health/2026/11/Night ${date}-bases.md", exactPair.days.first().files[1].relativePath)
         assertFalse(rustRequests.getValue(date).groupByCategory)
+        assertFalse(rustRequests.getValue(date).customization.frontmatterConfig.includeType)
         assertEquals(listOf("fetch:$date", "rust:$date", "fetch:$older", "rust:$older",
             "compare:$date", "compare:$older"), effects)
         assertEquals(2, evidence.size)
@@ -218,6 +220,9 @@ class WakeDateV6PreviewShadowTest {
         val configuredCapture = configured.copy(executionSleepCaptureContext = activeClock, executionSleepCaptureAuthorityIsFrozen = true)
         QualifiedWakeDateV6PreviewShadow.withFreshOwner(1, configured, configuredCapture, summaryData) {
             repository.previewHealthData(summaryData, configuredCapture.copy(filenameFormat = "Crossed {date}"))
+        }
+        QualifiedWakeDateV6PreviewShadow.withFreshOwner(1, configured, configuredCapture, summaryData) {
+            repository.previewHealthData(summaryData, configuredCapture.copy(formatCustomization = withMetadata.formatCustomization))
         }
         assertTrue(evidence.isEmpty())
         verify(exactly = 0) { manager.writeFileAtRelativePath(any(), any(), any(), any()) }

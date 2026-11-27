@@ -219,7 +219,7 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
     // A 4096-byte path consisting of quotes expands when framed as JSON. The private
     // descriptor cap allows that complete public path rather than narrowing its grammar.
     const maximum = operation === 'artifactDescriptor' ? 9216
-      : operation === 'planWakeDateV6ConfiguredFormats' ? 49152
+      : operation === 'planWakeDateV6ConfiguredFormats' ? 98304
       : operation === 'planWakeDateV6SummaryFormats' ? 12288
       : operation === 'planWakeDateV6Preview' ? 3072
       : operation === 'finishPlan' || isTypedPlan(operation) ? 2048 : 98304;

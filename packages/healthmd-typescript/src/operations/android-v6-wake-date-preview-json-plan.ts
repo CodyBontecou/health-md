@@ -2,7 +2,7 @@ import { parseAgentDataStoredDate } from '../domain/agent-data-time.js';
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
-import { encodeUtf8 } from '../encoding/utf8.js';
+import { compareStrings, encodeUtf8 } from '../encoding/utf8.js';
 import { calendarZoneTableIds } from '../generated/calendar-zone-table-ids.js';
 import type { Sha256Handle, ShadowSha256Port } from './android-frozen-daily-shadow.types.js';
 
@@ -41,7 +41,9 @@ const timeKeys = ['calendar_timezone', 'timestamp_timezone', 'sleep_day_attribut
   'sleep_owner_day_rule', 'sleep_interval_clipping'] as const;
 const writeMode = 'overwrite';
 const maximumRequestBytes = 2048;
-export const MAX_ANDROID_V6_CONFIGURED_REQUEST_BYTES = 10240;
+const maximumLayoutRequestBytes = 10240;
+export const MAX_ANDROID_V6_CONFIGURED_REQUEST_BYTES = 32768;
+const maximumFrontmatterArtifactBytes = 16384;
 const defaultMarkdown = { groupByCategory: true, includeSummary: true, useEmoji: false, headingLevel: 2, bullet: '-' };
 const maximumSleepSeconds = 48 * 3600;
 const nanosPerSecond = 1_000_000_000;
@@ -50,6 +52,9 @@ const sleepClockDefinitions = [
   { input: 'bedtime', key: 'sleep_bedtime', output: 'bedtime', label: 'Bedtime' },
   { input: 'wake_time', key: 'sleep_wake', output: 'wakeTime', label: 'Wake Time' },
 ] as const;
+const reservedFrontmatterKeys = new Set(['schema', 'schema_version', 'schema_profile', 'healthmd_schema_profile', 'date',
+  'type', 'raw_capture_status', 'time_context', 'unit_system', 'units', 'sleep_day_attribution',
+  'sleep_owner_day_rule', 'sleep_interval_clipping']);
 const sleepDurations = [
   { input: 'total_sleep_seconds', output: 'totalDuration', unit: 'sleep_total_hours', label: 'Total Sleep', legacy: true },
   { input: 'deep_sleep_seconds', output: 'deepSleep', unit: 'sleep_deep_hours', label: 'Deep Sleep', legacy: false },
@@ -58,6 +63,8 @@ const sleepDurations = [
   { input: 'awake_seconds', output: 'awakeTime', unit: 'sleep_awake_hours', label: 'Awake During Sleep', legacy: false },
   { input: 'in_bed_seconds', output: 'inBedTime', unit: 'sleep_in_bed_hours', label: 'Time in Bed', legacy: false },
 ] as const;
+const frontmatterMetricKeys: readonly string[] = [...sleepDurations.map(item => item.unit),
+  ...sleepClockDefinitions.map(clock => clock.key), 'steps'];
 
 type FailureCode = 'invalid_request' | 'request_too_large' | 'hash_unavailable';
 
@@ -118,13 +125,17 @@ async function readRequest(input: Uint8Array, withFormats: boolean, configured =
   const schema = fields.get('schema');
   if (schema?.kind !== 'string' || schema.value !== (withFormats ? formatsSchema : jsonSchema) ||
       version?.kind !== 'number' ||
-      (configured ? version.lexeme !== '7' : withFormats ? !['3', '4', '5', '6'].includes(version.lexeme)
+      (configured ? version.lexeme !== '7' && version.lexeme !== '8' : withFormats ? !['3', '4', '5', '6'].includes(version.lexeme)
         : version.lexeme !== '1' && version.lexeme !== '2')) invalid();
+  const withFrontmatter = version.lexeme === '8';
+  if (configured && !withFrontmatter && input.byteLength > maximumLayoutRequestBytes) {
+    throw new AndroidV6WakeDatePreviewJsonFailure('request_too_large');
+  }
   const legacy = version.lexeme === '1';
   const exactClocks = configured || version.lexeme === '6';
   const namedTimezone = exactClocks || version.lexeme === '5';
   const hasMetadataFlag = namedTimezone || version.lexeme === '4';
-  const shapeSize = configured ? 17 : exactClocks ? 16 : hasMetadataFlag ? 14 : withFormats ? 13 : legacy ? 8 : 12;
+  const shapeSize = withFrontmatter ? 18 : configured ? 17 : exactClocks ? 16 : hasMetadataFlag ? 14 : withFormats ? 13 : legacy ? 8 : 12;
   if (fields.size !== Object.keys(authority).length + 1 + shapeSize) invalid();
   let includeMetadata = false;
   if (hasMetadataFlag) {
@@ -209,13 +220,26 @@ async function readRequest(input: Uint8Array, withFormats: boolean, configured =
     }
   }
   const layout = configured ? readLayout(fields.get('layout')) : undefined;
-  return { requestId, requestIdBytes, sessionId, sessionIdBytes, calendarTimezone, date, durations, clocks, steps, formats, includeMetadata, layout };
+  const frontmatter = withFrontmatter ? readFrontmatter(fields.get('frontmatter')) : undefined;
+  if (frontmatter) {
+    const selectedKeys: string[] = [...durations.map(item => item.unit), ...clocks.map(clock => clock.key)];
+    if (steps !== null) selectedKeys.push('steps');
+    const present = selectedKeys.map(key => frontmatter.metricKeys.get(key)).filter(key => key !== null);
+    if (new Set(present).size !== present.length) invalid();
+  }
+  return { requestId, requestIdBytes, sessionId, sessionIdBytes, calendarTimezone, date, durations, clocks, steps, formats, includeMetadata, layout, frontmatter };
+}
+
+function objectFields(value: JsonValue | undefined) {
+  if (value?.kind !== 'object') invalid();
+  const fields = new Map(value.entries.map(({ key, value }) => [key, value]));
+  if (fields.size !== value.entries.length) invalid();
+  return fields;
 }
 
 function readLayout(value: JsonValue | undefined) {
-  if (value?.kind !== 'object' || value.entries.length !== 7) invalid();
-  const fields = new Map(value.entries.map(({ key, value }) => [key, value]));
-  if (fields.size !== value.entries.length) invalid();
+  const fields = objectFields(value);
+  if (fields.size !== 7) invalid();
   function flag(key: string): boolean {
     const item = fields.get(key);
     if (item?.kind !== 'boolean') invalid();
@@ -234,6 +258,43 @@ function readLayout(value: JsonValue | undefined) {
   if (ordinal?.kind !== 'number' || !/^[1-6]$/u.test(ordinal.lexeme)) invalid();
   return { directory, basename, bullet, headingLevel: Number(ordinal.lexeme),
     groupByCategory: flag('group_by_category'), includeSummary: flag('include_summary'), useEmoji: flag('use_emoji') };
+}
+
+function readFrontmatter(value: JsonValue | undefined) {
+  const fields = objectFields(value);
+  if (fields.size !== 6) invalid();
+  function nullableKey(value: JsonValue | undefined, header = false): string | null {
+    if (value?.kind === 'null') return null;
+    if (value?.kind !== 'string' || !value.value || value.value.includes('\0')) invalid();
+    const key = value.value;
+    if ((!header || key !== 'date' && key !== 'type') && reservedFrontmatterKeys.has(key)) invalid();
+    if (header) identityBytes(key);
+    return key;
+  }
+  const dateKey = nullableKey(fields.get('date_key'), true);
+  const typeKey = nullableKey(fields.get('type_key'), true);
+  const typeValue = fields.get('type_value');
+  if (typeValue?.kind !== 'string' || typeValue.value.includes('\0')) invalid();
+  const metrics = objectFields(fields.get('metric_keys'));
+  if (metrics.size !== frontmatterMetricKeys.length) invalid();
+  const metricKeys = new Map(frontmatterMetricKeys.map(key => [key, nullableKey(metrics.get(key))]));
+  const custom = objectFields(fields.get('custom'));
+  const placeholders = fields.get('placeholders');
+  if (custom.size > 256 || placeholders?.kind !== 'array' || placeholders.items.length > 256) invalid();
+  const claimed = new Set<string>();
+  function extraKey(item: JsonValue | undefined): string {
+    const name = nullableKey(item);
+    if (name === null || claimed.has(name)) invalid();
+    claimed.add(name);
+    return name;
+  }
+  const customEntries = [...custom].map(([key, item]) => {
+    const name = extraKey({ kind: 'string', value: key });
+    if (item.kind !== 'string' || item.value.includes('\0')) invalid();
+    return [name, item.value] as const;
+  }).sort(([left], [right]) => compareStrings(left, right));
+  return { dateKey, typeKey, typeValue: typeValue.value, metricKeys, customEntries,
+    placeholders: placeholders.items.map(extraKey) };
 }
 
 function validRelativePath(path: string): boolean {
@@ -306,6 +367,8 @@ function canonicalNumber(value: number): string {
 }
 
 function renderText(request: PreviewRequest, format: Exclude<PreviewFormat, 'json'>): Uint8Array {
+  const frontmatter = request.frontmatter;
+  const frontmatterKey = (key: string) => frontmatter ? frontmatter.metricKeys.get(key) ?? null : key;
   const durationField = ({ unit: key, label, minutes, hours }: PreviewRequest['durations'][number]) => ({
     key, label, machineValue: hours, value: canonicalNumber(hours), unit: 'hours', timestamp: '',
     human: (Math.round(minutes * 5 / 3) / 100).toFixed(2),
@@ -337,12 +400,23 @@ function renderText(request: PreviewRequest, format: Exclude<PreviewFormat, 'jso
   }
   if (format === 'obsidian_bases' || request.includeMetadata) {
     lines.push('---', ...publicFields.map(([key, value]) => `${key}: ${value}`), 'time_context:',
-      ...timeContext.map(([key, value]) => `  ${key}: ${value}`), `date: ${date}`, 'type: health-data');
-    for (const field of sleep) lines.push(`${field.key}: ${field.value}`);
-    if (steps !== null) lines.push(`steps: ${steps}`);
+      ...timeContext.map(([key, value]) => `  ${key}: ${value}`));
+    if (!frontmatter) lines.push(`date: ${date}`, 'type: health-data');
+    else {
+      if (frontmatter.dateKey !== null) lines.push(`${frontmatter.dateKey}: ${date}`);
+      if (frontmatter.typeKey !== null) lines.push(`${frontmatter.typeKey}: ${frontmatter.typeValue}`);
+      for (const [key, value] of frontmatter.customEntries) lines.push(`${key}: ${value}`);
+      for (const key of frontmatter.placeholders) lines.push(`${key}: `);
+    }
+    for (const field of sleep) {
+      const key = frontmatterKey(field.key);
+      if (key !== null) lines.push(`${key}: ${field.value}`);
+    }
+    const stepKey = frontmatterKey('steps');
+    if (steps !== null && stepKey !== null) lines.push(`${stepKey}: ${steps}`);
     lines.push('---');
   } else {
-    const facts = sleep.map(({ key, machineValue }) => {
+    const facts = sleep.filter(({ key }) => frontmatterKey(key) !== null).map(({ key, machineValue }) => {
       const bits = exactScalars.binary64Bits(machineValue)!;
       const number = exactScalars.formatSerdeNumber({ representation: 'binary64', bits })!;
       return `"${key}":${number}`;
@@ -444,6 +518,9 @@ export async function planAndroidV6WakeDatePreviewFormats(
   const artifactBytes: Uint8Array[] = [];
   for (const format of request.formats) {
     const bytes = format === 'json' ? renderJson(request) : renderText(request, format);
+    if (request.frontmatter && bytes.length > maximumFrontmatterArtifactBytes) {
+      throw new AndroidV6WakeDatePreviewJsonFailure('request_too_large');
+    }
     items.push(await identify(request, format, bytes, sha256Port));
     artifactBytes.push(bytes);
   }

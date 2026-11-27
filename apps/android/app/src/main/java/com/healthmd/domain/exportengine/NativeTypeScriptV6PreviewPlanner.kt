@@ -7,6 +7,7 @@ import com.healthmd.data.export.WakeDateJsonDocument
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.MarkdownTemplateConfig
 import com.healthmd.domain.model.SleepDayAttribution
@@ -53,7 +54,12 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             else -> "planWakeDateV6SummaryFormats"
         }
         val planControl = """{"version":1,"op":"$operation"}"""
-        val maximumResponseBytes = if (layout != null) 49152 else if (jsonOnly) 3072 else 12288
+        val maximumResponseBytes = when {
+            layout?.frontmatter != null -> 98304
+            layout != null -> 49152
+            jsonOnly -> 3072
+            else -> 12288
+        }
         val request = typedInput(data, context, ids, readiness, registry, formats, jsonOnly, includeMetadata, timeFormat, layout)
         val host = factory.create()
         var completed = false
@@ -127,6 +133,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             put("schema", if (jsonOnly) "healthmd.android_v6_wake_date_summary_json_preview"
                 else "healthmd.android_v6_wake_date_summary_format_preview")
             put("interface_version", when {
+                layout?.frontmatter != null -> 8
                 layout != null -> 7
                 legacy -> 1
                 jsonOnly -> 2
@@ -182,9 +189,34 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
                 put("section_header_level", layout.markdown.sectionHeaderLevel)
                 put("bullet", layout.markdown.bulletStyle.symbol)
             })
+            layout?.frontmatter?.let { put("frontmatter", encodeFrontmatter(it, registry)) }
         }.toString().encodeToByteArray()
-        check(typed.size <= if (layout == null) MAXIMUM_BYTES else 10240) { "Wake-date v6 frame exceeds bound" }
+        val maximumRequestBytes = when {
+            layout?.frontmatter != null -> 32768
+            layout != null -> 10240
+            else -> MAXIMUM_BYTES
+        }
+        check(typed.size <= maximumRequestBytes) { "Wake-date v6 frame exceeds bound" }
         return typed
+    }
+
+    private fun encodeFrontmatter(config: FrontmatterConfiguration, registry: CoreMetricRegistrySnapshot): JsonObject {
+        val disabled = registry.outputs.mapNotNull { output ->
+            output.key.takeIf { config.outputKey(it) == null }
+        }.toSet()
+        return buildJsonObject {
+            put("date_key", config.customDateKey.takeIf { config.includeDate })
+            put("type_key", config.customTypeKey.takeIf { config.includeType })
+            put("type_value", config.customTypeValue)
+            put("custom", buildJsonObject { config.customFields.forEach { (key, value) -> put(key, value) } })
+            put("placeholders", JsonArray(config.placeholderFields.sorted().map(::JsonPrimitive)))
+            put("metric_keys", buildJsonObject {
+                for (key in WAKE_DATE_FRONTMATTER_METRICS) {
+                    val resolved = config.outputKey(key)
+                    put(key, resolved?.takeUnless { it in disabled })
+                }
+            })
+        }
     }
 
     private fun encodeClock(instant: Instant?, context: AndroidCaptureContext, timeFormat: TimeFormatPreference): JsonElement {
@@ -230,6 +262,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             }
         }
         check(items.size == formats.size && chunks.size == formats.size) { "Invalid wake-date v6 artifact count" }
+        val maximumArtifactBytes = if (layout?.frontmatter == null) MAXIMUM_BYTES else 16384
         val artifacts = formats.mapIndexed { index, format ->
             val path = wakeDateSummaryPreviewPath(date, formats, format, layout)
             val media = format.artifactMediaType()
@@ -238,7 +271,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
                 item.text("write_mode") == "overwrite") { "Invalid wake-date v6 artifact metadata" }
             val byteCount = item.count("byte_count")
             val chunk = chunks[index]
-            check(byteCount in 1..MAXIMUM_BYTES && chunk.length == (byteCount + 2) / 3 * 4) {
+            check(byteCount in 1..maximumArtifactBytes && chunk.length == (byteCount + 2) / 3 * 4) {
                 "Invalid wake-date v6 artifact bound"
             }
             val content = Base64.getDecoder().decode(chunk)
@@ -249,7 +282,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
                 ExportArtifactWriteMode.overwrite, content, sha256 = item.text("sha256"))
         }
         val total = plan.count("total_byte_count")
-        check(total in 1..(MAXIMUM_BYTES * formats.size)) { "Invalid wake-date v6 total" }
+        check(total in 1..(maximumArtifactBytes * formats.size)) { "Invalid wake-date v6 total" }
         return ExportArtifactPlan(ExportArtifactPlan.SCHEMA, 2u, ids.requestId, ids.sessionId, profile,
             artifacts, total.toULong())
     }
@@ -298,6 +331,8 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
 }
 
 private const val LEGACY_WAKE_DATE_ZONE = "America/Los_Angeles"
+private val WAKE_DATE_FRONTMATTER_METRICS = listOf("sleep_total_hours", "sleep_deep_hours", "sleep_rem_hours",
+    "sleep_light_hours", "sleep_awake_hours", "sleep_in_bed_hours", "sleep_bedtime", "sleep_wake", "steps")
 
 internal fun hasExactWakeDateFacts(data: HealthData): Boolean =
     data.sleep.sessions.isNotEmpty() || data.sleep.stages.isNotEmpty() ||
@@ -318,13 +353,16 @@ internal data class WakeDateV6PreviewLayout(
     val basename: String,
     val groupByCategory: Boolean,
     val markdown: MarkdownTemplateConfig,
+    val frontmatter: FrontmatterConfiguration?,
 )
 
 internal fun wakeDateV6ConfiguredLayout(request: FrozenDailyAggregateExportRequest): WakeDateV6PreviewLayout? {
     val markdown = request.customization.markdownTemplate
+    val frontmatter = request.customization.frontmatterConfig.takeUnless { it == FrontmatterConfiguration() }
     if (request.aggregateSubfolder == "health" && request.baseName == request.data.date.toString() &&
-        request.groupByCategory && markdown == MarkdownTemplateConfig()) return null
-    return WakeDateV6PreviewLayout(request.aggregateSubfolder.orEmpty(), request.baseName, request.groupByCategory, markdown)
+        request.groupByCategory && markdown == MarkdownTemplateConfig() && frontmatter == null) return null
+    return WakeDateV6PreviewLayout(request.aggregateSubfolder.orEmpty(), request.baseName, request.groupByCategory,
+        markdown, frontmatter)
 }
 
 internal fun wakeDateSummaryPreviewPath(

@@ -18,6 +18,7 @@ import com.healthmd.domain.exportengine.*
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.BulletStyle
+import com.healthmd.domain.model.CustomFrontmatterField
 import com.healthmd.domain.model.DataTypeSelection
 import com.healthmd.domain.model.ExactSourceIdentity
 import com.healthmd.domain.model.ExactSourceTimestamp
@@ -31,6 +32,8 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FailedDateDetail
 import com.healthmd.domain.model.FolderOrganization
+import com.healthmd.domain.model.FrontmatterConfiguration
+import com.healthmd.domain.model.FrontmatterKeyStyle
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.MarkdownTemplateConfig
 import com.healthmd.domain.model.SleepData
@@ -2729,7 +2732,132 @@ class PlannerHermesBoundaryTest {
         verifyWakeDateV6SummaryFormats(context, core, rust, saved, nativeContext)
         verifyWakeDateV6RichSleep(context, core, rust, saved)
         verifyWakeDateV6ConfiguredLayouts(context, core, rust, saved, nativeContext)
+        verifyWakeDateV6ConfiguredFrontmatter(context, core, rust, saved)
     }
+
+    private suspend fun verifyWakeDateV6ConfiguredFrontmatter(
+        context: Context, core: HealthMdCoreService, rust: HealthMdRustDailyAggregatePlanner, saved: ExportSettings,
+    ) {
+        val corpus = readPinnedCorpus(context, "android-v6-wake-date-preview-configured-frontmatter-oracle-v1.json",
+            675776, "ff46f65737344de15ec341760dc961c8a6aef3f3e4a8e9a453c5b6c6eb4f773a")
+        assertEquals("healthmd.android_v6_wake_date_preview_configured_frontmatter_oracle", corpus.text("schema"))
+        val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(17, cases.size)
+        val record = richSleepFixtureRecord(cases.first { it.text("id") == "rich-detailed-true" })
+        val profile = AndroidExportProfile.android_sleep_v6
+        val readiness = core.checkReadiness()
+        val registry = core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        val priorLocale = Locale.getDefault()
+        Locale.setDefault(Locale.US)
+        try {
+            var baselineData: HealthData? = null
+            var baselineClock: AndroidCaptureContext? = null
+            var baselineSettings: ExportSettings? = null
+            for (sample in cases) {
+                val rich = sample.text("shape") == "rich"
+                val facts = sample.getValue("capture_facts").jsonObject
+                val clock = AndroidCaptureContext(ZoneId.of(sample.text("calendar_timezone")), SleepDayAttribution.MORNING_ENDS)
+                val date = LocalDate.parse(sample.text("owner_date"))
+                val data = if (rich) richSleepFixtureData(date, clock.zoneId, facts, record)
+                    else HealthData(date, sleep = fixtureSleepDurations(facts), activity = ActivityData(steps = facts["steps"]?.jsonPrimitive?.intOrNull))
+                val formats = sample.getValue("selected_formats").jsonArray.map { ExportFormat.valueOf(it.jsonPrimitive.content) }
+                val timeFormat = TimeFormatPreference.valueOf(sample.text("time_format"))
+                val config = frontmatterFixtureConfiguration(sample.getValue("frontmatter_configuration").jsonObject)
+                val settings = saved.copy(exportFormat = formats.first(), exportFormats = formats.toSet(),
+                    includeMetadata = sample.getValue("include_metadata").jsonPrimitive.boolean,
+                    detailOverrides = if (rich) mapOf(ExportDetailGroup.SLEEP.wireId to sample.text("detail_mode")) else emptyMap(),
+                    formatCustomization = saved.formatCustomization.copy(timeFormat = timeFormat, frontmatterConfig = config),
+                    metricSelection = com.healthmd.domain.model.MetricSelectionState(enabledMetrics =
+                        sample.getValue("selected_metrics").jsonArray.map { it.jsonPrimitive.content }.toSet()))
+                if (sample.text("id") == "baseline-true") {
+                    baselineData = data
+                    baselineClock = clock
+                    baselineSettings = settings
+                }
+                val captured = settings.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+                val ids = DailyAggregateExportIds(sample.text("request_id"), sample.text("session_id"))
+                val request = FrozenDailyAggregateExportRequest.capture(data, captured, profile, ExportEngineMode.rust, ids)
+                val layout = wakeDateV6ConfiguredLayout(request)
+                assertEquals(sample.text("id").startsWith("baseline-"), layout == null)
+                val operation = if (layout == null) "planWakeDateV6SummaryFormats" else "planWakeDateV6ConfiguredFormats"
+                val seen = mutableListOf<String>()
+                val client = NativeTypeScriptV6PreviewPlanner(TypeScriptDailyShadowHostFactory {
+                    val host = factory.create()
+                    object : TypeScriptDailyShadowHostClient by host {
+                        override fun execute(controlJSON: String, chunkBase64: String): String {
+                            val op = Json.parseToJsonElement(controlJSON).jsonObject.text("op")
+                            seen += op
+                            if (op == "planWakeDateV6ConfiguredFormats") {
+                                val frame = Json.parseToJsonElement(Base64.getDecoder().decode(chunkBase64).decodeToString()).jsonObject
+                                assertEquals("8", frame.text("interface_version"))
+                                val wire = frame.getValue("frontmatter").jsonObject
+                                val nativeConfig = Json.parseToJsonElement(sample.text("render_configuration_utf8")).jsonObject
+                                assertEquals(nativeConfig.getValue("placeholder_frontmatter"), wire.getValue("placeholders"))
+                                assertEquals(nativeConfig.getValue("custom_frontmatter"), wire.getValue("custom"))
+                            }
+                            return host.execute(controlJSON, chunkBase64)
+                        }
+                    }
+                })
+                val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+                val observer = checkNotNull(QualifiedWakeDateV6PreviewShadow.observer({ frozen ->
+                    assertSame(request, frozen)
+                    client.plan(frozen.data, clock, ids, readiness, registry, frozen.formats, frozen.includeMetadata,
+                        timeFormat, layout).also { assertPinnedWakeDatePlan(sample.text("rust_aggregate_plan_utf8"), it) }
+                }, TypeScriptDailyShadowEvidenceSink(evidence::add)))
+                QualifiedWakeDateV6PreviewShadow.withFreshOwner(1, settings, captured, data) {
+                    val native = rust.plan(request)
+                    assertPinnedWakeDatePlan(sample.text("public_plan_utf8"), native.plan)
+                    assertEquals(rich, native.v6BoundSemanticResult != null)
+                    QualifiedWakeDateV6PreviewShadow.withNativeComposition(native.v6BoundSemanticResult) {
+                        observer.observe(request, native.plan)
+                    }
+                }
+                assertTrue(sample.text("id"), (evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+                assertEquals(listOf(operation, "disposeSession"), seen)
+            }
+            val refusalCases = corpus.getValue("refusal_cases").jsonArray
+            val editorCases = corpus.getValue("editor_only_cases").jsonArray
+            assertEquals(6, refusalCases.size)
+            assertEquals(2, editorCases.size)
+            val baseline = checkNotNull(baselineSettings)
+            for (row in refusalCases + editorCases) {
+                val sample = row.jsonObject
+                val config = frontmatterFixtureConfiguration(sample.getValue("frontmatter_configuration").jsonObject)
+                assertEquals(sample.getValue("editor_conflicts").jsonArray.map { it.jsonPrimitive.content }.toSet(), config.conflictingOutputKeys)
+                val settings = baseline.copy(formatCustomization = baseline.formatCustomization.copy(frontmatterConfig = config),
+                    executionSleepCaptureContext = checkNotNull(baselineClock), executionSleepCaptureAuthorityIsFrozen = true)
+                val request = FrozenDailyAggregateExportRequest.capture(checkNotNull(baselineData), settings, profile, ExportEngineMode.rust,
+                    DailyAggregateExportIds("frontmatter-native-control", "frontmatter-native-control-session"))
+                val result = runCatching { rust.plan(request) }
+                if (sample.getValue("native_accepted").jsonPrimitive.boolean) {
+                    assertEquals(sample.getValue("native_output_file_count").jsonPrimitive.int, result.getOrThrow().plan.items.size)
+                } else {
+                    val error = checkNotNull(result.exceptionOrNull())
+                    assertEquals(sample.text("native_failure"), error.javaClass.simpleName)
+                    assertEquals(sample.text("native_failure_message"), error.message)
+                }
+            }
+        } finally {
+            Locale.setDefault(priorLocale)
+        }
+    }
+
+    private fun frontmatterFixtureConfiguration(config: JsonObject) = FrontmatterConfiguration(
+        fields = config.getValue("fields").jsonArray.map { value ->
+            val field = value.jsonObject
+            CustomFrontmatterField(field.text("original_key"), field.text("custom_key"), field.getValue("is_enabled").jsonPrimitive.boolean)
+        },
+        customFields = config.getValue("custom_fields").jsonObject.mapValues { it.value.jsonPrimitive.content },
+        placeholderFields = config.getValue("placeholder_fields").jsonArray.map { it.jsonPrimitive.content },
+        includeDate = config.getValue("include_date").jsonPrimitive.boolean,
+        includeType = config.getValue("include_type").jsonPrimitive.boolean,
+        customDateKey = config.text("date_key"),
+        customTypeKey = config.text("type_key"),
+        customTypeValue = config.text("type_value"),
+        keyStyle = FrontmatterKeyStyle.valueOf(config.text("key_style")),
+    )
 
     private suspend fun verifyWakeDateV6ConfiguredLayouts(
         context: Context, core: HealthMdCoreService, rust: HealthMdRustDailyAggregatePlanner,
@@ -2822,10 +2950,7 @@ class PlannerHermesBoundaryTest {
         assertEquals("healthmd.android_v6_wake_date_preview_rich_sleep_oracle", corpus.text("schema"))
         val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
         val detailed = cases.single { it.text("id") == "detailed-zero-stage" }
-        val record = Json.parseToJsonElement(Base64.getDecoder().decode(
-            Json.parseToJsonElement(detailed.text("public_plan_utf8")).jsonObject.getValue("items").jsonArray
-                .map { it.jsonObject }.single { it.text("relative_path").endsWith(".json") }.text("content_base64")
-        ).decodeToString()).jsonObject.getValue("sleep").jsonObject
+        val record = richSleepFixtureRecord(detailed)
         val profile = AndroidExportProfile.android_sleep_v6
         val readiness = core.checkReadiness()
         val registry = core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
@@ -2912,12 +3037,25 @@ class PlannerHermesBoundaryTest {
         items.zip(actual.items).forEach { (item, output) -> assertArtifact(item.jsonObject, output) }
     }
 
+    private fun richSleepFixtureRecord(sample: JsonObject): JsonObject {
+        val plan = Json.parseToJsonElement(sample.text("public_plan_utf8")).jsonObject
+        val json = plan.getValue("items").jsonArray.map { it.jsonObject }.single { it.text("relative_path").endsWith(".json") }
+        return Json.parseToJsonElement(Base64.getDecoder().decode(json.text("content_base64")).decodeToString())
+            .jsonObject.getValue("sleep").jsonObject
+    }
+
+    private fun fixtureSleepDurations(facts: JsonObject): SleepData {
+        fun duration(id: String) = facts.text("${id}_elapsed_nanoseconds").toLong().nanoseconds
+        return SleepData(totalDuration = duration("total_sleep"), deepSleep = duration("deep_sleep"),
+            lightSleep = duration("light_sleep"), remSleep = duration("rem_sleep"), awakeTime = duration("awake"),
+            inBedTime = duration("in_bed"))
+    }
+
     private fun richSleepFixtureData(date: LocalDate, zone: ZoneId, facts: JsonObject, record: JsonObject): HealthData {
         fun clock(row: JsonObject, key: String) = row.getValue(key).jsonObject.let {
             ExactSourceTimestamp(it.text("epochSecond").toLong(), it.text("nano").toInt(), it["offset"]?.jsonPrimitive?.contentOrNull)
         }
         fun identity(row: JsonObject): ExactSourceIdentity = Json.decodeFromJsonElement(row.getValue("identity"))
-        fun duration(id: String) = facts.text("${id}_elapsed_nanoseconds").toLong().nanoseconds
         val session = record.getValue("sleepSessions").jsonArray.single().jsonObject
         val start = clock(session, "exactStartTime")
         val end = clock(session, "exactEndTime")
@@ -2930,9 +3068,7 @@ class PlannerHermesBoundaryTest {
             SleepStageEntry(open.instant().atZone(zone).toLocalDateTime(), close.instant().atZone(zone).toLocalDateTime(),
                 stage.text("stage"), open, close, identity(stage))
         }
-        return HealthData(date, sleep = SleepData(totalDuration = duration("total_sleep"), deepSleep = duration("deep_sleep"),
-            lightSleep = duration("light_sleep"), remSleep = duration("rem_sleep"), awakeTime = duration("awake"),
-            inBedTime = duration("in_bed"), stages = stages, sessionStart = bedtime, sessionEnd = wake,
+        return HealthData(date, sleep = fixtureSleepDurations(facts).copy(stages = stages, sessionStart = bedtime, sessionEnd = wake,
             sessions = listOf(SleepSessionEntry(bedtime, wake, session.text("title"), session.text("notes"), session.text("source"),
                 session.getValue("metadata").jsonObject.mapValues { it.value.jsonPrimitive.content }, start, end, identity(session)))))
     }
