@@ -80,6 +80,39 @@ function normalize(days) {
 function isFireTime(value) {
     return typeof value === 'number' && Number.isFinite(value);
 }
+function isReferenceDatePair(value) {
+    return Array.isArray(value) && value.length === 2 && isFireTime(value[0]) && isFireTime(value[1]);
+}
+function compareScheduledRetention(request) {
+    const [, , owner, period, boundary, refresh] = request;
+    if (owner === 'unscheduled' || owner === 'invalidProfile') {
+        if (period !== null || boundary !== null || refresh !== null)
+            return undefined;
+        return JSON.stringify([owner === 'unscheduled']);
+    }
+    if (owner !== 'currentProfile' && owner !== 'legacy')
+        return undefined;
+    if (period !== null) {
+        if (!Array.isArray(period) || period.length !== 2 || !isFireTime(period[0]) ||
+            (period[1] !== null && !isFireTime(period[1])))
+            return undefined;
+        if (period[0] !== period[1])
+            return boundary === null && refresh === null ? '[false]' : undefined;
+    }
+    if (boundary !== null) {
+        if (!isReferenceDatePair(boundary))
+            return undefined;
+        if (boundary[0] <= boundary[1])
+            return refresh === null ? '[false]' : undefined;
+    }
+    if (refresh === null)
+        return '[true]';
+    if (refresh === 'unavailable')
+        return '[false]';
+    if (!isReferenceDatePair(refresh))
+        return undefined;
+    return JSON.stringify([refresh[0] >= refresh[1]]);
+}
 function isOccurrenceKind(value) {
     return value === 'completed-day' || value === 'today-refresh';
 }
@@ -90,6 +123,9 @@ function isPendingOccurrence(row) {
 }
 /** Compare journal dates and retry decisions using Foundation-resolved civil days. */
 function compareAppleAutomationPending(request) {
+    if (request[1] === 'retain-scheduled' && request.length === 6) {
+        return compareScheduledRetention(request);
+    }
     if (request[1] === 'fallback-state' && request.length === 5) {
         const [, , scheduled, attempted, timing] = request;
         if (typeof scheduled !== 'boolean' || typeof attempted !== 'boolean')

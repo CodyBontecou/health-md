@@ -437,30 +437,64 @@ class SchedulingManager: ObservableObject {
     /// Retention permits future fallbacks and a disabled schedule's partial checkpoint,
     /// but never an abandoned generation, previous enabled period or historical refresh.
     @MainActor private func shouldRetainScheduledRequest(_ request: PendingExportRequest) -> Bool {
-        guard request.source == .scheduled else { return true }
-        let projection: ExportSchedule
-        if let profileID = request.profileID {
-            guard let entry = scheduledEntryStore.entry(profileID: profileID),
-                  entry.recoveryGeneration == request.recoveryGeneration else { return false }
-            projection = entry.dateMathProjection
-            if entry.isEnabled, let captured = request.scheduleEnabledAt, captured != entry.enabledAt {
-                return false
-            }
-        } else {
-            projection = schedule
-            if schedule.isEnabled, let captured = request.scheduleEnabledAt, captured != schedule.enabledAt {
-                return false
-            }
+        #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        var comparison = SyntheticComposerDraftObserver.PendingRetention()
+        #endif
+        func matchesEnabledPeriod(_ captured: Date, _ enabledAt: Date?) -> Bool {
+            #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+            comparison.enabledPeriod = (captured, enabledAt)
+            #endif
+            return captured == enabledAt
         }
-        if let fireDate = request.scheduledFireDate,
-           let enabledAt = projection.enabledAt, fireDate <= enabledAt { return false }
-        if request.scheduledKind == .todayRefresh {
-            let calendar = pendingExportCalendar(for: request)
-            guard projection.todayRefreshEnabled,
-                  let fireDate = request.scheduledFireDate,
-                  calendar.startOfDay(for: fireDate) >= calendar.startOfDay(for: now()) else { return false }
-        }
-        return true
+        let retained = { () -> Bool in
+            guard request.source == .scheduled else { return true }
+            let projection: ExportSchedule
+            if let profileID = request.profileID {
+                #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+                comparison.owner = .invalidProfile
+                #endif
+                guard let entry = scheduledEntryStore.entry(profileID: profileID),
+                      entry.recoveryGeneration == request.recoveryGeneration else { return false }
+                #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+                comparison.owner = .currentProfile
+                #endif
+                projection = entry.dateMathProjection
+                if entry.isEnabled, let captured = request.scheduleEnabledAt,
+                   !matchesEnabledPeriod(captured, entry.enabledAt) { return false }
+            } else {
+                #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+                comparison.owner = .legacy
+                #endif
+                projection = schedule
+                if schedule.isEnabled, let captured = request.scheduleEnabledAt,
+                   !matchesEnabledPeriod(captured, schedule.enabledAt) { return false }
+            }
+            if let fireDate = request.scheduledFireDate, let enabledAt = projection.enabledAt {
+                #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+                comparison.fireBoundary = (fireDate, enabledAt)
+                #endif
+                if fireDate <= enabledAt { return false }
+            }
+            if request.scheduledKind == .todayRefresh {
+                let calendar = pendingExportCalendar(for: request)
+                #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+                comparison.refresh = .unavailable
+                #endif
+                guard projection.todayRefreshEnabled,
+                      let fireDate = request.scheduledFireDate else { return false }
+                let fireDay = calendar.startOfDay(for: fireDate)
+                let today = calendar.startOfDay(for: now())
+                #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+                comparison.refresh = .days(fireDay, today)
+                #endif
+                guard fireDay >= today else { return false }
+            }
+            return true
+        }()
+        #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        SyntheticComposerDraftObserver.observePendingRetention(comparison, retained: retained)
+        #endif
+        return retained
     }
 
     @MainActor private func canRecordScheduledProgress(_ request: PendingExportRequest) -> Bool {

@@ -23,6 +23,7 @@ enum SyntheticComposerDraftObserver {
         case retainedDisposition = "retained-disposition"
         case existingOccurrence = "existing-occurrence"
         case pendingFallback = "pending-fallback"
+        case pendingRetention = "pending-retention"
     }
     private static var comparing: Set<Phase> = []
     private static var scheduledComparisons: [Phase: SyntheticRefreshComparisonQueue<ComposerDraftComparison>] = [
@@ -36,6 +37,7 @@ enum SyntheticComposerDraftObserver {
         .retainedDisposition: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
         .existingOccurrence: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
         .pendingFallback: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
+        .pendingRetention: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
     ]
 
     static func observe(
@@ -246,6 +248,43 @@ enum SyntheticComposerDraftObserver {
         enqueueScheduled(
             request: ["apple-pending-dates", "fallback-state", scheduled, attempted, timing as Any? ?? NSNull()],
             expected: [state],
+            phase: phase
+        )
+    }
+
+    struct PendingRetention {
+        enum Owner: String {
+            case unscheduled, invalidProfile, currentProfile, legacy
+        }
+
+        enum Refresh {
+            case unavailable
+            case days(Date, Date)
+        }
+
+        var owner: Owner = .unscheduled
+        var enabledPeriod: (Date, Date?)?
+        var fireBoundary: (Date, Date)?
+        var refresh: Refresh?
+    }
+
+    static func observePendingRetention(_ facts: PendingRetention, retained: Bool) {
+        let phase = Phase.pendingRetention
+        guard enabled, scheduledComparisons[phase]?.hasCapacity == true else { return }
+        let period: [Any]? = facts.enabledPeriod.map { captured, enabled in
+            [captured.timeIntervalSinceReferenceDate, enabled?.timeIntervalSinceReferenceDate as Any? ?? NSNull()]
+        }
+        let boundary = facts.fireBoundary.map { [$0.timeIntervalSinceReferenceDate, $1.timeIntervalSinceReferenceDate] }
+        let refresh: Any
+        switch facts.refresh {
+        case nil: refresh = NSNull()
+        case .unavailable: refresh = "unavailable"
+        case let .days(fireDay, today): refresh = [fireDay.timeIntervalSinceReferenceDate, today.timeIntervalSinceReferenceDate]
+        }
+        enqueueScheduled(
+            request: ["apple-pending-dates", "retain-scheduled", facts.owner.rawValue,
+                      period as Any? ?? NSNull(), boundary as Any? ?? NSNull(), refresh],
+            expected: [retained],
             phase: phase
         )
     }

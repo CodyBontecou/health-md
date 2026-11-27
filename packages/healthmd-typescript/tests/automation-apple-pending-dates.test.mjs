@@ -134,3 +134,36 @@ test('pending fallback distinguishes armed and recoverable work at the exact dea
     assert.equal(compare([...tag, ...facts]), null);
   }
 });
+
+test('scheduled retention preserves owner, enable-period and civil-day admission', () => {
+  const tag = ['apple-pending-dates', 'retain-scheduled'];
+  const enabled = 799_999_999.9375;
+  const fire = enabled + 0.00000012;
+  const today = 799_977_600;
+  for (const [facts, retained] of [
+    [['unscheduled', null, null, null], true],
+    [['invalidProfile', null, null, null], false],
+    [['currentProfile', [enabled, null], null, null], false],
+    [['legacy', [fire, enabled], null, null], false],
+    [['currentProfile', [enabled, enabled], [enabled, enabled], null], false],
+    [['currentProfile', [enabled, enabled], [fire, enabled], null], true],
+    [['currentProfile', null, null, null], true],
+    [['legacy', null, null, 'unavailable'], false],
+    [['legacy', null, null, [today - 82_800, today]], false],
+    [['currentProfile', null, [fire, enabled], [today, today]], true],
+    [['currentProfile', null, [fire, enabled], [today + 90_000, today]], true],
+  ]) {
+    assert.deepEqual(compare([...tag, ...facts]), [retained]);
+  }
+  for (const facts of [
+    ['invalidProfile', null, [fire, enabled], null],
+    ['unscheduled', null, null, 'unavailable'],
+    ['legacy', [fire, enabled], null, 'unavailable'],
+    ['legacy', null, [enabled, enabled], [today, today]],
+    ['currentProfile', [null, enabled], null, null],
+    ['currentProfile', null, [fire], null],
+    ['currentProfile', null, null, [today, 'today']],
+  ]) {
+    assert.equal(compare([...tag, ...facts]), null);
+  }
+});
