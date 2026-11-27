@@ -497,7 +497,10 @@ class ExportOrchestrator(
                                 wakeDatePreviewRange?.takeIf { exactCapture },
                                 freshSingleton = freshFolderPreview && exactCapture,
                             ) {
-                                QualifiedAnalyticalV7FolderShadow.withFreshOwner(normalizedDates.size, settings, operationSettings, filteredData) { data ->
+                                QualifiedAnalyticalV7FolderShadow.withFreshOwner(
+                                    normalizedDates.size, settings, operationSettings, filteredData,
+                                    freshPreviewCandidate = dates.size == 1 && freshFolderPreview && exactCapture,
+                                ) { data ->
                                     exportRepository.previewHealthData(data, operationSettings)
                                 }
                             }

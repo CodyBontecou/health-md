@@ -7,6 +7,7 @@ import com.healthmd.domain.model.ExportDetailChoice
 import com.healthmd.domain.model.ExportDetailGroup
 import com.healthmd.domain.model.ExportDetailOverrides
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportPreviewDay
 import com.healthmd.domain.model.ExportPreviewFile
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
@@ -27,6 +28,7 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -119,8 +121,10 @@ internal object QualifiedAnalyticalV7FolderShadow {
         val preview: Preview? = null,
         val operation: AnalyticalV7FolderOperation? = null,
         val paths: Map<ExportFormat, String> = emptyMap(),
+        val canSelectPreview: Boolean = false,
     ) : AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
+        val candidateClaimed = AtomicBoolean(false)
         companion object Key : CoroutineContext.Key<Owner>
     }
 
@@ -132,6 +136,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
         captured: ExportSettings,
         data: HealthData,
         operation: AnalyticalV7FolderOperation = AnalyticalV7FolderOperation.PREVIEW,
+        freshPreviewCandidate: Boolean = false,
         block: suspend (HealthData) -> T,
     ): T {
         if (currentCoroutineContext()[Owner] != null) return withContext(Owner(null, null)) { block(data) }
@@ -163,7 +168,39 @@ internal object QualifiedAnalyticalV7FolderShadow {
         }
         if (paths.values.map(::portableArtifactPathKey).distinct().size != paths.size) return block(data)
         val frozen = data.snapshot()
-        return withContext(Owner(frozen, captured, saved, preview, operation, paths)) { block(frozen) }
+        val canSelectPreview = freshPreviewCandidate && datesCount == 1 &&
+            operation == AnalyticalV7FolderOperation.PREVIEW && saved.writeMode == WriteMode.OVERWRITE &&
+            saved.executionSleepCaptureContext == null && !saved.executionSleepCaptureAuthorityIsFrozen
+        return withContext(Owner(frozen, captured, saved, preview, operation, paths, canSelectPreview)) { block(frozen) }
+    }
+
+    internal suspend fun selectPreview(
+        factory: TypeScriptDailyShadowHostFactory,
+        data: HealthData,
+        settings: ExportSettings,
+    ): ExportPreviewDay? {
+        val context = currentCoroutineContext()
+        context.ensureActive()
+        val owner = context[Owner] ?: return null
+        val preview = owner.preview ?: return null
+        if (!owner.canSelectPreview || owner.data !== data || owner.captured != settings ||
+            !owner.candidateClaimed.compareAndSet(false, true)) return null
+        val formats = owner.paths.keys.toList()
+        val selected = try {
+            val configuration = encodeConfiguration(checkNotNull(owner.saved), data)
+            val capture = Json.encodeToString(HealthData.serializer(), data).encodeToByteArray()
+            val bytes = render(factory, preview, formats, configuration, capture, destination = null, framed = preview == Preview.FOLDER)
+            ExportPreviewDay(data.date, files = formats.zip(bytes).map { (format, content) ->
+                ExportPreviewFile(format, owner.paths.getValue(format), content.size,
+                    content.decodeToString(throwOnInvalidSequence = true))
+            })
+        } catch (error: Throwable) {
+            if (error is CancellationException || error.isFatalExportEngineFailure()) throw error
+            context.ensureActive()
+            return null
+        }
+        context.ensureActive()
+        return selected
     }
 
     suspend fun ownsWrite(data: HealthData, settings: ExportSettings): Boolean {

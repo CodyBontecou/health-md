@@ -726,6 +726,7 @@ class ExportRepositoryImpl(
             )
         }
 
+        folderPreviewPlanCandidate?.selectAnalyticalV7(data, settings)?.let { return it }
         folderPreviewPlanCandidate?.select(data, settings)?.let { selection ->
             val preview = previewPlan(data, selection.plan, selection.formats, settings, folderUri)
             if (preview.failureReason == null) return preview

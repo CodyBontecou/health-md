@@ -1,6 +1,7 @@
 package com.healthmd.domain.exportengine
 
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportPreviewDay
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
 import kotlinx.coroutines.CancellationException
@@ -13,11 +14,15 @@ class FolderPreviewPlanCandidate internal constructor(
     private val ids: DailyAggregateExportIdSource,
     private val wakeDateSummary: DailyAggregateTypeScriptCandidatePlanner? = null,
     private val wakeDateAggregate: DailyAggregateTypeScriptCandidatePlanner? = null,
+    private val analyticalV7: TypeScriptDailyShadowHostFactory? = null,
 ) {
     internal data class Selection(val plan: ExportArtifactPlan, val formats: List<ExportFormat>)
 
     internal fun supportsWakeDateRange(aggregate: Boolean): Boolean =
         if (aggregate) wakeDateAggregate != null else wakeDateSummary != null
+
+    internal suspend fun selectAnalyticalV7(data: HealthData, settings: ExportSettings): ExportPreviewDay? =
+        analyticalV7?.let { QualifiedAnalyticalV7FolderShadow.selectPreview(it, data, settings) }
 
     internal suspend fun select(data: HealthData, settings: ExportSettings, wakeDateOnly: Boolean = false): Selection? {
         val context = currentCoroutineContext()

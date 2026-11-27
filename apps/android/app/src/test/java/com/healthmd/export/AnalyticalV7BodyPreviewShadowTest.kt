@@ -7,10 +7,16 @@ import com.healthmd.data.export.MarkdownExporter
 import com.healthmd.data.export.ObsidianBasesExporter
 import com.healthmd.data.storage.ExportRepositoryImpl
 import com.healthmd.data.storage.FileExportManager
+import com.healthmd.domain.exportengine.DailyAggregateExportIds
+import com.healthmd.domain.exportengine.FolderPreviewPlanCandidate
+import com.healthmd.domain.exportengine.LocalDailyAggregatePlanningResult
 import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow
 import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow.Comparison
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostClient
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostFactory
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowProcessHost
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport
+import com.healthmd.domain.exportengine.sha256Hex
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.DateFormatPreference
 import com.healthmd.domain.model.DataTypeSelection
@@ -34,25 +40,102 @@ import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.rawexport.withInteractiveRouteConsent
 import io.mockk.coEvery
+import io.mockk.Called
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.time.LocalTime
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Base64
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class AnalyticalV7BodyPreviewShadowTest {
+    @Test
+    fun freshOverwritePreviewSelectsPackagedRendererOrFallsBackToKotlin() = runBlocking {
+        assumeTrue("Requires pinned Node", System.getenv("HEALTHMD_NODE_BINARY") != null)
+        val fixtures = mapOf(
+            "body" to "b46c757d1191b177cfaa98cfcfed21e9d79b55d91ebe42e74b071d756fef7be9",
+            "three-group" to "2f1df1664ae85de2da4e63de33149f3e3b0324850d80670125c3ee5c38262c43",
+            "four-format" to "99921d3a2f0ccbb78a5fd84dac1b3e57143b4929360b141f5d959f7e56f0ef27",
+        )
+        for ((name, pin) in fixtures) {
+            val path = TypeScriptDailyShadowTestSupport.root().resolve("packages/healthmd-typescript/tests/fixtures")
+                .resolve("android-v7-$name-native-preview-v1.json")
+            val raw = path.toFile().readBytes()
+            assertEquals(pin, sha256Hex(raw))
+            val corpus = Json.parseToJsonElement(raw.decodeToString()).jsonObject
+            fun JsonObject.wire(key: String) = getValue(key).jsonObject.getValue("utf8").jsonPrimitive.content
+            val data = Json.decodeFromString(HealthData.serializer(), corpus.wire("capture"))
+            val settings = Json.decodeFromString(ExportSettings.serializer(), corpus.wire("settings"))
+            val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+            val formats = settings.selectedExportFormats.sortedBy { it.ordinal }
+            val bodies = if (name == "four-format") {
+                listOf("markdown", "bases", "json", "csv").map { corpus.getValue("previews").jsonObject.wire(it) }
+            } else listOf(corpus.wire("preview_v7"))
+            for (control in listOf("native", "selected", "invalid", "frozen")) {
+                var nativeCalls = 0
+                var hosts = 0
+                val reads = mutableListOf<LocalDate>()
+                val opened = mutableListOf<TypeScriptDailyShadowProcessHost>()
+                val health = mockk<HealthRepository>()
+                coEvery { health.resolveCaptureContext(any(), any()) } returns clock
+                coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
+                    reads += firstArg<List<LocalDate>>().single()
+                    listOf(data)
+                }
+                every { health.isBeforeFirstUnlock() } returns false
+                val files = mockk<FileExportManager>()
+                val preferences = mockk<SettingsRepository>()
+                coEvery { preferences.getExportFolderUri() } returns null
+                val candidate = FolderPreviewPlanCandidate(null, { DailyAggregateExportIds("unused", "unused") },
+                    analyticalV7 = TypeScriptDailyShadowHostFactory {
+                        hosts++
+                        check(nativeCalls == 0)
+                        if (control == "invalid") {
+                            object : TypeScriptDailyShadowHostClient {
+                                override fun execute(controlJSON: String, chunkBase64: String) = """{"ok":true,"result":{}}"""
+                                override fun cancel() = Unit
+                                override fun close() = Unit
+                            }
+                        } else TypeScriptDailyShadowProcessHost(v7Folder = true).also(opened::add)
+                    })
+                val repository = ExportRepositoryImpl(files, MarkdownExporter(), JsonExporter(), CsvExporter(),
+                    ObsidianBasesExporter(), preferences, dailyAggregatePlanner = { _, _ ->
+                        nativeCalls++
+                        LocalDailyAggregatePlanningResult.Legacy
+                    }, folderPreviewPlanCandidate = candidate.takeUnless { control == "native" })
+                val saved = if (control == "frozen") settings.copy(executionSleepCaptureContext = clock,
+                    executionSleepCaptureAuthorityIsFrozen = true) else settings
+                val preview = ExportOrchestrator(health, repository).previewDates(listOf(data.date), saved)
+                val day = preview.days.single()
+                assertEquals(formats, day.files.map { it.format })
+                assertEquals(formats.map { settings.aggregateRelativePath(data.date, it) }, day.files.map { it.relativePath })
+                assertEquals(bodies, day.files.map { it.content })
+                assertEquals(bodies.map { it.encodeToByteArray().size }, day.files.map { it.byteCount })
+                assertTrue(day.sideEffects.isEmpty())
+                assertEquals(listOf(data.date), reads)
+                assertEquals(if (control == "selected") 0 else 1, nativeCalls)
+                assertEquals(if (control in listOf("selected", "invalid")) 1 else 0, hosts)
+                assertTrue(opened.all { it.closeCalls == 1 && it.cancelCalls == 0 && !it.isProcessAlive })
+                verify { files wasNot Called }
+            }
+        }
+    }
+
     @Test fun bodyPreviewKeepsKotlinAuthority() = verifyNativePreview("renderV7BodyPreview")
 
     @Test fun threeGroupPreviewKeepsKotlinAuthority() = verifyNativePreview("renderV7ExpansionPreview")
