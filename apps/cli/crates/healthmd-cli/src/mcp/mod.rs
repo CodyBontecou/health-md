@@ -199,15 +199,15 @@ pub async fn query_invocation_with_client_setup(
     cancellation: CancellationToken,
     configure: impl FnOnce(healthmd_client::direct::DirectClient) -> healthmd_client::direct::DirectClient,
 ) -> Result<Value, QueryError> {
-    let backend = direct_backend::DirectIphoneBackend::open_with_client_setup(&options, configure)
-        .map_err(|_| QueryError::DirectInitialization)?;
-    execute_query_invocation(Arc::new(backend), invocation, cancellation).await
+    let backend = open_direct_query_backend(&options, configure)?;
+    execute_query_invocation(backend, invocation, cancellation).await
 }
 
 pub(crate) fn open_direct_query_backend(
     options: &ServeOptions,
+    configure: impl FnOnce(healthmd_client::direct::DirectClient) -> healthmd_client::direct::DirectClient,
 ) -> Result<Arc<dyn healthmd_operations::HealthDataBackend>, QueryError> {
-    let backend = direct_backend::DirectIphoneBackend::open(options)
+    let backend = direct_backend::DirectIphoneBackend::open_with_client_setup(options, configure)
         .map_err(|_| QueryError::DirectInitialization)?;
     Ok(Arc::new(backend))
 }

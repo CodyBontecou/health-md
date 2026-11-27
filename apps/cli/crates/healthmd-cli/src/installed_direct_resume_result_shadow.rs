@@ -126,6 +126,9 @@ impl Observation {
                 }),
             ),
             CommandOutput::Json(_) => return None,
+            #[allow(unexpected_cfgs)]
+            #[cfg(all(unix, feature = "private-direct-query-shadow", healthmd_installed_direct_v3_query_output))]
+            CommandOutput::ComparedQuery(..) => return None,
         };
         Some(json!({
             "jobId": self.job_id, "outcome": "delivered", "product": self.product,

@@ -1310,6 +1310,9 @@ struct CommandError {
 
 enum CommandOutput {
     Json(Value),
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(unix, feature = "private-direct-query-shadow", healthmd_installed_direct_v3_query_output))]
+    ComparedQuery(Value, Box<QueryOutputObservation>),
     Artifact {
         source: PathBuf,
         output: Option<PathBuf>,
@@ -1319,6 +1322,14 @@ enum CommandOutput {
         receipt: PathBuf,
         output: Option<PathBuf>,
     },
+}
+
+#[allow(unexpected_cfgs)]
+#[cfg(all(unix, feature = "private-direct-query-shadow", healthmd_installed_direct_v3_query_output))]
+struct QueryOutputObservation {
+    runner: healthmd_client::direct::PrivateAgentDataRunner,
+    argv: Vec<String>,
+    capture: healthmd_cli::query_shadow::CapturedQuery,
 }
 
 struct CommandSuccess {
@@ -2059,7 +2070,7 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
     let trust_result = installed_direct_trust_result_shadow::Observation::admit(&cli);
     let mut resume_result = ResumeResultObservation::default();
     let mut cancellation_result = CancellationResultObservation::default();
-    match run(cli, &error_context, &mut resume_result, &mut cancellation_result).await {
+    match run(cli, &error_context, &mut resume_result, &mut cancellation_result, output_mode).await {
         Ok(success) => {
             #[allow(unexpected_cfgs)]
             #[cfg(all(
@@ -2126,7 +2137,7 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
                 (Some(_), CommandOutput::Json(value)) => Some(value.clone()),
                 _ => None,
             };
-            if emit_output(success.output, output_mode).is_err() {
+            if emit_output(success.output, output_mode).await.is_err() {
                 let error = CommandError {
                     code: "output_write_failed",
                     message: "The command result could not be written to stdout or the requested output destination."
@@ -2294,6 +2305,7 @@ async fn run(
     error_context: &guidance::ErrorContext,
     resume_result: &mut ResumeResultObservation,
     cancellation_result: &mut CancellationResultObservation,
+    output_mode: output::OutputMode,
 ) -> Result<CommandSuccess, CommandError> {
     if let Some(value) = incomplete_command_guidance(&cli) {
         return Ok(CommandSuccess::json(value));
@@ -2340,9 +2352,7 @@ async fn run(
             .map(CommandSuccess::json),
         Command::Export(options) => direct_export(options, device, port).await,
         Command::Extract(options) => direct_extract(options, device, port).await,
-        Command::Query(options) => direct_query(options, device, port)
-            .await
-            .map(CommandSuccess::json),
+        Command::Query(options) => direct_query(options, device, port, output_mode).await,
         Command::Resume(options) => direct_resume(options, device, port, resume_result).await,
         Command::Cancel(options) => direct_cancel(options, device, port, error_context, cancellation_result)
             .await
@@ -2502,7 +2512,8 @@ async fn direct_query(
     options: QueryArgs,
     device: Option<Uuid>,
     port: u16,
-) -> Result<Value, CommandError> {
+    _output_mode: output::OutputMode,
+) -> Result<CommandSuccess, CommandError> {
     if options.timeout == 0 || options.timeout > 3_600 {
         return Err(usage_error(
             "query timeout must be between 1 and 3600 seconds",
@@ -2510,10 +2521,10 @@ async fn direct_query(
     }
     validate_wake_timeout(options.wake)?;
     let Some(operation) = options.operation else {
-        return Ok(guidance::query(None));
+        return Ok(CommandSuccess::json(guidance::query(None)));
     };
     let Some(argument_text) = options.arguments else {
-        return Ok(guidance::query(Some(&operation)));
+        return Ok(CommandSuccess::json(guidance::query(Some(&operation))));
     };
     let arguments: Value = serde_json::from_str(&argument_text)
         .map_err(|_| usage_error("--arguments must be one valid JSON object"))?;
@@ -2546,19 +2557,56 @@ async fn direct_query(
     } else {
         invocation
     };
-    mcp::query_invocation_with_client_setup(
-        mcp::ServeOptions {
-            device_id: device,
-            port,
-            timeout_seconds: options.timeout,
-            wake_timeout_seconds: Some(options.wake.wake_timeout),
-        },
-        invocation,
-        cancellation,
-        |client| configure_direct_query_client(client, device),
-    )
-    .await
-    .map_err(|error| match error {
+    let options_for_direct = mcp::ServeOptions {
+        device_id: device,
+        port,
+        timeout_seconds: options.timeout,
+        wake_timeout_seconds: Some(options.wake.wake_timeout),
+    };
+    let configure = |client| configure_direct_query_client(client, device);
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(target_os = "macos", target_arch = "x86_64",
+                healthmd_installed_direct_export_invocation_macos_x64_fixture),
+            all(target_os = "linux", target_env = "gnu",
+                any(target_arch = "aarch64", target_arch = "x86_64"),
+                healthmd_installed_direct_export_invocation_linux_fixture),
+        ),
+        feature = "private-direct-export-invocation-shadow",
+        feature = "private-direct-query-shadow",
+        healthmd_installed_direct_export_invocation_shadow,
+        healthmd_installed_direct_v3_query_output
+    ))]
+    if options.wake.no_wake && options.wake.wake_timeout == 0
+        && let Some((runner, argv)) = installed_direct_export_invocation_shadow::prepare_v3_query_output(device)
+    {
+        let (result, capture) = healthmd_cli::query_shadow::capture_direct_query(
+            &options_for_direct, invocation, cancellation,
+            _output_mode == output::OutputMode::Human, configure,
+        ).await;
+        let value = result.map_err(direct_query_error)?;
+        if let Some(capture) = capture
+            && installed_direct_export_invocation_shadow::admit_v3_query_capture(&capture)
+        {
+            return Ok(CommandSuccess {
+                output: CommandOutput::ComparedQuery(value, Box::new(QueryOutputObservation {
+                    runner, argv, capture,
+                })),
+                exit_code: 0,
+            });
+        }
+        return Ok(CommandSuccess::json(value));
+    }
+    mcp::query_invocation_with_client_setup(options_for_direct, invocation, cancellation, configure)
+        .await
+        .map(CommandSuccess::json)
+        .map_err(direct_query_error)
+}
+
+fn direct_query_error(error: mcp::QueryError) -> CommandError {
+    match error {
         mcp::QueryError::InvalidArguments => usage_error("invalid typed query arguments"),
         mcp::QueryError::DirectInitialization => CommandError {
             code: "direct_initialization_failed",
@@ -2574,7 +2622,7 @@ async fn direct_query(
             code: "healthmd_query_failed",
             message: error.message,
         },
-    })
+    }
 }
 
 fn configure_direct_query_client<C: healthmd_client::credentials::CredentialStore>(
@@ -4572,9 +4620,42 @@ fn write_value_stdout(value: &Value, output_mode: output::OutputMode) -> io::Res
     }
 }
 
-fn emit_output(output: CommandOutput, output_mode: output::OutputMode) -> io::Result<()> {
+async fn emit_output(output: CommandOutput, output_mode: output::OutputMode) -> io::Result<()> {
     match output {
         CommandOutput::Json(value) => write_value_stdout(&value, output_mode),
+        #[allow(unexpected_cfgs)]
+        #[cfg(all(unix, feature = "private-direct-query-shadow", healthmd_installed_direct_v3_query_output))]
+        CommandOutput::ComparedQuery(value, pending) => {
+            use healthmd_cli::query_shadow::{QueryComparison, QueryTerminalPresentation};
+            let columns = std::env::var("COLUMNS").ok();
+            let terminal = io::stdout().is_terminal();
+            let presentation = (output_mode == output::OutputMode::Human).then(|| QueryTerminalPresentation {
+                terminal,
+                color: output::color_enabled(terminal),
+                columns: columns.as_deref(),
+            });
+            let rendered = if let Some(presentation) = presentation {
+                output::render(&value, presentation.color)
+            } else {
+                let mut rendered = serde_json::to_string_pretty(&value).map_err(io::Error::other)?;
+                rendered.push('\n');
+                rendered
+            };
+            write_text_stdout(&rendered)?;
+            let QueryOutputObservation { runner, argv, capture } = *pending;
+            let outcome = capture.compare_output(
+                &runner, &argv, rendered.as_bytes(), presentation,
+                &tokio_util::sync::CancellationToken::new(),
+            ).await;
+            let label = match outcome {
+                QueryComparison::Match => "match",
+                QueryComparison::Mismatch => "mismatch",
+                QueryComparison::Unavailable => "unavailable",
+                QueryComparison::Skipped => return Ok(()),
+            };
+            let _ = writeln!(io::stderr().lock(), "healthmd Direct v3 query output: {label}");
+            Ok(())
+        }
         CommandOutput::JsonlArtifact {
             source,
             receipt,

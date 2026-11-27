@@ -567,6 +567,31 @@ pub(super) async fn select_v3_query_plan(
     candidate.unwrap_or(native)
 }
 
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    unix,
+    feature = "private-direct-query-shadow",
+    healthmd_installed_direct_v3_query_output
+))]
+pub(super) fn prepare_v3_query_output(source: Option<Uuid>) -> Option<(PrivateAgentDataRunner, Vec<String>)> {
+    admit_store(source?, QUALIFICATION_IOS_SOURCE, ADMITTED_IOS_ARGV)?;
+    let argv = std::env::args_os().skip(1)
+        .map(|word| word.into_string().ok())
+        .collect::<Option<Vec<_>>>()?;
+    let runner = PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST).ok()?;
+    Some((runner, argv))
+}
+
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    unix,
+    feature = "private-direct-query-shadow",
+    healthmd_installed_direct_v3_query_output
+))]
+pub(super) fn admit_v3_query_capture(capture: &healthmd_cli::query_shadow::CapturedQuery) -> bool {
+    QUERY_OUTPUT_CAPTURE_PINS.iter().any(|pin| capture.matches_pin(pin))
+}
+
 #[cfg(unix)]
 fn report_v3_query(stage: &str, matched: bool) {
     use std::io::Write as _;

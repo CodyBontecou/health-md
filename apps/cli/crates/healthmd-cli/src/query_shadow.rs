@@ -40,6 +40,37 @@ pub struct HumanQueryPresentation<'a> {
     pub render: &'a (dyn Fn(&Value) -> String + Sync),
 }
 
+/// Terminal settings used for both native delivery and the sealed replay.
+#[derive(Clone, Copy)]
+pub struct QueryTerminalPresentation<'a> {
+    pub terminal: bool,
+    pub color: bool,
+    pub columns: Option<&'a str>,
+}
+
+/// A bounded transcript of pages already handled by native Direct validation.
+pub struct CapturedQuery(Vec<Value>);
+
+impl CapturedQuery {
+    #[must_use]
+    pub fn matches_pin(&self, sha256: &str) -> bool {
+        serde_json::to_vec(&self.0)
+            .is_ok_and(|bytes| healthmd_protocol::transfer::sha256_hex(&bytes) == sha256)
+    }
+
+    /// Compare bytes already delivered by the native CLI.
+    pub async fn compare_output(
+        self,
+        runner: &PrivateAgentDataRunner,
+        argv: &[String],
+        published: &[u8],
+        presentation: Option<QueryTerminalPresentation<'_>>,
+        cancellation: &CancellationToken,
+    ) -> QueryComparison {
+        compare(runner, argv, self.0, published, cancellation, presentation).await
+    }
+}
+
 #[derive(Default)]
 struct Capture {
     pages: Vec<Value>,
@@ -179,7 +210,7 @@ pub async fn execute_direct_query_with_presentation(
     let Ok(invocation) = query_invocation(operation, arguments) else {
         return (Err(QueryError::InvalidArguments), QueryComparison::Skipped);
     };
-    let native = match open_direct_query_backend(options) {
+    let native = match open_direct_query_backend(options, std::convert::identity) {
         Ok(native) => native,
         Err(error) => return (Err(error), QueryComparison::Skipped),
     };
@@ -202,50 +233,75 @@ async fn compare_invocation(
     cancellation: CancellationToken,
     presentation: Option<&HumanQueryPresentation<'_>>,
 ) -> (Result<Value, QueryError>, QueryComparison) {
+    let (outcome, capture) =
+        capture_invocation(native, invocation, cancellation.clone(), presentation.is_some()).await;
+    let (Ok(expected), Some(capture)) = (&outcome, capture) else {
+        return (outcome, QueryComparison::Skipped);
+    };
+    let (expected, terminal) = if let Some(presentation) = presentation {
+        let terminal = QueryTerminalPresentation {
+            terminal: presentation.terminal,
+            color: presentation.color,
+            columns: presentation.columns,
+        };
+        ((presentation.render)(expected).into_bytes(), Some(terminal))
+    } else {
+        let Ok(mut rendered) = serde_json::to_vec_pretty(expected) else {
+            return (outcome, QueryComparison::Unavailable);
+        };
+        rendered.push(b'\n');
+        (rendered, None)
+    };
+    let comparison = capture.compare_output(runner, argv, &expected, terminal, &cancellation).await;
+    (outcome, comparison)
+}
+
+/// Execute a prevalidated plan through the configured native client, recording bounded pages.
+pub async fn capture_direct_query(
+    options: &ServeOptions,
+    invocation: QueryInvocation,
+    cancellation: CancellationToken,
+    human: bool,
+    configure: impl FnOnce(healthmd_client::direct::DirectClient) -> healthmd_client::direct::DirectClient,
+) -> (Result<Value, QueryError>, Option<CapturedQuery>) {
+    let native = match open_direct_query_backend(options, configure) {
+        Ok(native) => native,
+        Err(error) => return (Err(error), None),
+    };
+    capture_invocation(native, invocation, cancellation, human).await
+}
+
+async fn capture_invocation(
+    native: Arc<dyn HealthDataBackend>,
+    invocation: QueryInvocation,
+    cancellation: CancellationToken,
+    human: bool,
+) -> (Result<Value, QueryError>, Option<CapturedQuery>) {
     let observed = Arc::new(ObservedBackend {
         native,
-        capture: Mutex::new(Capture {
-            human: presentation.is_some(),
-            ..Capture::default()
-        }),
+        capture: Mutex::new(Capture { human, ..Capture::default() }),
     });
-    let outcome =
-        execute_query_invocation(observed.clone(), invocation, cancellation.clone()).await;
-    let Ok(ref expected) = outcome else {
-        return (outcome, QueryComparison::Skipped);
-    };
-    let pages = observed.capture.lock().ok().and_then(|mut capture| {
-        (!capture.closed && !capture.pages.is_empty()).then(|| std::mem::take(&mut capture.pages))
-    });
-    let Some(pages) = pages else {
-        return (outcome, QueryComparison::Skipped);
-    };
-    if cancellation.is_cancelled() {
-        return (outcome, QueryComparison::Skipped);
+    let outcome = execute_query_invocation(observed.clone(), invocation, cancellation.clone()).await;
+    if outcome.is_err() || cancellation.is_cancelled() {
+        return (outcome, None);
     }
-    let comparison = compare(runner, argv, pages, expected, &cancellation, presentation).await;
-    (outcome, comparison)
+    let capture = observed.capture.lock().ok().and_then(|mut capture| {
+        (!capture.closed && !capture.pages.is_empty())
+            .then(|| CapturedQuery(std::mem::take(&mut capture.pages)))
+    });
+    (outcome, capture)
 }
 
 async fn compare(
     runner: &PrivateAgentDataRunner,
     argv: &[String],
     pages: Vec<Value>,
-    expected: &Value,
+    expected: &[u8],
     cancellation: &CancellationToken,
-    presentation: Option<&HumanQueryPresentation<'_>>,
+    presentation: Option<QueryTerminalPresentation<'_>>,
 ) -> QueryComparison {
-    let expected = if let Some(presentation) = presentation {
-        (presentation.render)(expected).into_bytes()
-    } else {
-        let Ok(mut rendered) = serde_json::to_vec_pretty(expected) else {
-            return QueryComparison::Unavailable;
-        };
-        rendered.push(b'\n');
-        rendered
-    };
     let receipt = json!({
-        "exit": 0, "stdoutBytes": expected.len(), "stdoutSha256": format!("{:x}", Sha256::digest(&expected)),
+        "exit": 0, "stdoutBytes": expected.len(), "stdoutSha256": format!("{:x}", Sha256::digest(expected)),
         "stderrBytes": 0, "consumed": pages.len(),
     });
     let deadline = Instant::now() + STARTUP_TIMEOUT;
@@ -288,7 +344,7 @@ async fn replay(
     child: &mut PrivateAgentDataProcess,
     argv: &[String],
     pages: Vec<Value>,
-    presentation: Option<&HumanQueryPresentation<'_>>,
+    presentation: Option<QueryTerminalPresentation<'_>>,
 ) -> Result<Value, healthmd_client::ClientError> {
     let mut frame =
         json!({ "version":1, "role":"direct_query_replay", "argv":argv, "pages":pages });
