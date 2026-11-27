@@ -992,6 +992,68 @@ final class AppleLooseDailyExportPlannerTests: XCTestCase {
         XCTAssertNil(harness.fileSystem.onlyFileContent)
     }
 
+#if os(macOS) && DEBUG
+    func testSyntheticVaultV8ComparesOnlyAfterNativePublication() async throws {
+        let settings = makeSimpleSettings()
+        let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        settings.metricSelection.enabledMetrics = ["steps"]
+        settings.metricSelection.enabledCategories = [HealthMetricCategory.activity.rawValue]
+        settings.includeDataDictionary = false
+        settings.exportTimeZoneOverride = utc
+        settings.executionSleepCaptureContext = AppleSleepCaptureContext(timeZone: utc, sleepDayAttribution: .nightBegins)
+        settings.executionSleepCaptureContextIsFrozen = true
+        let core = HealthMdCoreService()
+        let linkedPin = try AppleExportEnginePin(
+            engine: .shadow,
+            calendarTimeZoneIdentifier: "UTC",
+            buildInfo: core.buildInfo(),
+            registrySnapshot: core.metricRegistry(profile: .appleHealthDataV8)
+        )
+        let linkedPinJSON = try JSONEncoder().encode(linkedPin)
+        var savedPinFields = try XCTUnwrap(JSONSerialization.jsonObject(with: linkedPinJSON) as? [String: Any])
+        savedPinFields["core_source_revision"] = "02b782efe7fd177da45d9c1a4d7b7fdc9ddc8233"
+        let savedPin = try JSONDecoder().decode(AppleExportEnginePin.self, from: JSONSerialization.data(withJSONObject: savedPinFields))
+        let snapshot = ExportSettingsSnapshot.from(
+            settings,
+            healthSubfolder: "Health",
+            appleExportEnginePin: savedPin,
+            appleExportEngineAuthorityIsFrozen: true,
+            calendarTimeZoneIdentifier: "UTC"
+        )
+        let steps = ExportFixtures.partialDay.filtered(by: settings.metricSelection)
+        let planner = AppleLooseDailyExportPlanner(identitySource: fixedIdentitySource)
+
+        for failWrite in [false, true] {
+            let events = M6EventRecorder()
+            let harness = makeVaultHarness(
+                planner: planner, label: "v8-publication", events: events, failWriteNumber: failWrite ? 1 : nil
+            )
+            let root = try XCTUnwrap(harness.manager.vaultURL)
+            do {
+                let result = try await AppleV8SyntheticVaultComparison.withScope(
+                    at: root, observe: { events.record($0.rawValue) }
+                ) {
+                    try await harness.manager.exportHealthData(
+                        steps, settings: settings, healthSubfolder: "Health", writeDataDictionary: false,
+                        operationSurface: .localVaultWithoutSideEffects, frozenSettingsSnapshot: snapshot
+                    )
+                }
+                XCTAssertFalse(failWrite)
+                XCTAssertEqual(result.totalGeneratedFileCount, 1)
+                let bytes = Data(try XCTUnwrap(harness.fileSystem.onlyFileContent).utf8)
+                XCTAssertEqual(NativeExportArtifact.sha256(of: bytes),
+                    "6e717f14acf8291a9f02a1ed8d458bd95e2dd6d27d1a36f60707c00be4cc468d")
+            } catch {
+                guard failWrite else { throw error }
+                XCTAssertEqual((error as NSError).domain, "M6RecordingFileSystem")
+                XCTAssertNil(harness.fileSystem.onlyFileContent)
+            }
+            XCTAssertEqual(events.values(), failWrite ? ["write-1"] : ["write-1", "matched"])
+            XCTAssertEqual(harness.fileSystem.writeAttempts, 1)
+        }
+    }
+#endif
+
     private var fixedIdentitySource: AppleExportOperationIdentitySource {
         AppleExportOperationIdentitySource(
             makeRequestID: { "m6-request" },

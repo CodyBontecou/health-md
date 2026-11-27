@@ -620,6 +620,9 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
 #if os(macOS)
         var typeScriptShadowRequest: AppleV8SavedTypeScriptShadow.Request?
 #endif
+#if os(macOS) && DEBUG
+        var syntheticVaultFrames: (configuration: Data, batches: [Data])?
+#endif
 #if os(macOS) && DEBUG && HEALTHMD_APPLE_V7_TYPESCRIPT_SHADOW
         var historicalV7ShadowRequest: AppleV7SavedTypeScriptShadow.Request?
 #endif
@@ -749,6 +752,11 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
                 batches: renderInput.batches
             )
             let completeRustPlan = try CoreArtifactPlanConverter.convert(corePlan, pin: pin)
+#if os(macOS) && DEBUG
+            if AppleV8SyntheticVaultComparison.isCapturing {
+                syntheticVaultFrames = (semanticConfiguration, semanticBatches.map(\.data))
+            }
+#endif
 #if os(macOS)
             if AppleV8SavedTypeScriptShadow.isEnabled,
                let program = AppleV8SavedTypeScriptShadow.program(
@@ -863,6 +871,14 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
 #if os(macOS)
             if let typeScriptShadowRequest, shadowNativePlan == rustPlan {
                 await AppleV8SavedTypeScriptShadow.observe(typeScriptShadowRequest, incumbent: shadowNativePlan)
+            }
+#endif
+#if os(macOS) && DEBUG
+            if let syntheticVaultFrames, shadowNativePlan == rustPlan {
+                AppleV8SyntheticVaultComparison.offer(
+                    surface: surface, configuration: syntheticVaultFrames.configuration, batches: syntheticVaultFrames.batches,
+                    incumbent: shadowNativePlan
+                )
             }
 #endif
 #if os(macOS) && DEBUG && HEALTHMD_APPLE_V7_TYPESCRIPT_SHADOW

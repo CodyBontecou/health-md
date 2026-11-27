@@ -2578,43 +2578,63 @@ final class VaultManager: ObservableObject {
 
         // Resolve and fully materialize a non-legacy plan before opening destination access. The
         // default surface is legacy-only so connected/direct/scheduled callers remain untouched.
-        let planResolution = try await appleLooseDailyPlanner.plan(
-            healthData: healthData,
-            settingsSnapshot: settingsSnapshot,
-            surface: operationSurface
-        )
-
-        guard bookmarkResolver.startAccessing(vaultURL) else {
-            throw ExportError.accessDenied
+        func resolvePlan() async throws -> AppleLooseDailyPlanResolution {
+            try await appleLooseDailyPlanner.plan(
+                healthData: healthData,
+                settingsSnapshot: settingsSnapshot,
+                surface: operationSurface
+            )
         }
-        defer { bookmarkResolver.stopAccessing(vaultURL) }
 
+#if os(macOS) && DEBUG
+        let publication = if operationSurface == .localVaultWithoutSideEffects,
+                             effectiveHealthSubfolder == "Health", !shouldWriteDataDictionary {
+            AppleV8SyntheticVaultComparison.claim(at: vaultURL)
+        } else {
+            nil as AppleV8SyntheticVaultComparison.Publication?
+        }
+        let planResolution = try await AppleV8SyntheticVaultComparison.capture(for: publication, plan: resolvePlan)
+#else
+        let planResolution = try await resolvePlan()
+#endif
         let result: DailyExportWriteResult
-        switch planResolution {
-        case .legacy:
-            result = try await writeHealthDataOutputsOffMain(
-                healthData,
-                date: healthData.date,
-                vaultURL: vaultURL,
-                healthSubfolder: effectiveHealthSubfolder,
-                settings: frozenSettings,
-                shouldWriteDataDictionary: shouldWriteDataDictionary,
-                preparedExport: preparedExport
-            )
-        case .planned(let operation):
-            result = try await writePlannedLooseDailyOutputsOffMain(
-                healthData,
-                date: healthData.date,
-                vaultURL: vaultURL,
-                healthSubfolder: effectiveHealthSubfolder,
-                settings: frozenSettings,
-                shouldWriteDataDictionary: shouldWriteDataDictionary,
-                operation: operation
-            )
+        do {
+            guard bookmarkResolver.startAccessing(vaultURL) else {
+                throw ExportError.accessDenied
+            }
+            defer { bookmarkResolver.stopAccessing(vaultURL) }
+            switch planResolution {
+            case .legacy:
+                result = try await writeHealthDataOutputsOffMain(
+                    healthData,
+                    date: healthData.date,
+                    vaultURL: vaultURL,
+                    healthSubfolder: effectiveHealthSubfolder,
+                    settings: frozenSettings,
+                    shouldWriteDataDictionary: shouldWriteDataDictionary,
+                    preparedExport: preparedExport
+                )
+            case .planned(let operation):
+                result = try await writePlannedLooseDailyOutputsOffMain(
+                    healthData,
+                    date: healthData.date,
+                    vaultURL: vaultURL,
+                    healthSubfolder: effectiveHealthSubfolder,
+                    settings: frozenSettings,
+                    shouldWriteDataDictionary: shouldWriteDataDictionary,
+                    operation: operation
+                )
+            }
+            #if DEBUG
+            dailyExportDidCommitForTesting?()
+            #endif
         }
-        #if DEBUG
-        dailyExportDidCommitForTesting?()
-        #endif
+#if os(macOS) && DEBUG
+        if let publication, case let .planned(operation) = planResolution, operation.authority == .shadow,
+           result.aggregateFileCount == 1, result.totalGeneratedFileCount == 1, result.dailyNoteResult == nil {
+            await publication.comparePublished(operation.selectedPlan)
+        }
+#endif
         return result
     }
 

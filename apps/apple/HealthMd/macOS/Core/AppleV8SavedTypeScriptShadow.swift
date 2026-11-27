@@ -224,6 +224,134 @@ nonisolated enum AppleV8SavedTypeScriptShadow {
     }
 }
 
+#if DEBUG
+/// One synthetic Vault export can compare the exact retained Steps fixture after native publication.
+nonisolated enum AppleV8SyntheticVaultComparison {
+    @TaskLocal private static var scope: Scope?
+    @TaskLocal private static var pending: Publication?
+
+    static var isCapturing: Bool { pending != nil }
+
+    static func withScope(
+        at root: URL,
+        observe: @escaping @Sendable (AppleV8SavedTypeScriptShadow.Outcome) -> Void,
+        isolation: isolated (any Actor)? = #isolation,
+        operation: () async throws -> DailyExportWriteResult
+    ) async rethrows -> DailyExportWriteResult {
+        let admitted = scope == nil ? Scope(root: root, observe: observe) : nil
+        return try await $scope.withValue(admitted, operation: operation)
+    }
+
+    static func claim(at root: URL) -> Publication? {
+        guard let scope, scope.root == root, !Task.isCancelled else { return nil }
+        return scope.unused.withLock { unused in
+            guard unused else { return nil }
+            unused = false
+            return Publication(observe: scope.observe)
+        }
+    }
+
+    static func capture(
+        for publication: Publication?,
+        isolation: isolated (any Actor)? = #isolation,
+        plan: () async throws -> AppleLooseDailyPlanResolution
+    ) async rethrows -> AppleLooseDailyPlanResolution {
+        try await $pending.withValue(publication, operation: plan)
+    }
+
+    static func offer(
+        surface: AppleExportOperationSurface,
+        configuration: Data,
+        batches: [Data],
+        incumbent: NativeExportArtifactPlan
+    ) {
+        guard let pending, surface == .localVaultWithoutSideEffects,
+              incumbent.profile == .appleHealthDataV8, incumbent.requestID == "m6-request",
+              incumbent.sessionID == "m6-session", incumbent.artifacts.count == 1,
+              let artifact = incumbent.artifacts.first, artifact.role == .file,
+              artifact.writeMode == .overwrite, artifact.relativePath == "Health/2026-03-15.json",
+              artifact.mediaType == "application/json", artifact.byteCount == 358,
+              artifact.sha256 == "6e717f14acf8291a9f02a1ed8d458bd95e2dd6d27d1a36f60707c00be4cc468d",
+              batches.count == 1, let batch = batches.first,
+              NativeExportArtifact.sha256(of: configuration) == "d5bb77d468b1654b822039d0343baa4914ada8874e9f1e61eb175be450f47319",
+              NativeExportArtifact.sha256(of: batch) == "7f92577d64da21af8084dc569d4b0d208f9ac5e8fd391fd9f4474dc4bb8baff8"
+        else { return }
+        pending.offer(.init(configuration: configuration, batch: batch, incumbent: incumbent))
+    }
+
+    private final class Scope: Sendable {
+        let root: URL
+        let observe: @Sendable (AppleV8SavedTypeScriptShadow.Outcome) -> Void
+        let unused = OSAllocatedUnfairLock(initialState: true)
+
+        init(root: URL, observe: @escaping @Sendable (AppleV8SavedTypeScriptShadow.Outcome) -> Void) {
+            self.root = root
+            self.observe = observe
+        }
+    }
+
+    fileprivate struct Witness: Sendable {
+        let configuration: Data
+        let batch: Data
+        let incumbent: NativeExportArtifactPlan
+    }
+
+    final class Publication: Sendable {
+        private enum State: Sendable {
+            case awaitingPlan
+            case offered(Witness)
+            case closed
+        }
+
+        private let state = OSAllocatedUnfairLock(initialState: State.awaitingPlan)
+        private let observe: @Sendable (AppleV8SavedTypeScriptShadow.Outcome) -> Void
+
+        fileprivate init(observe: @escaping @Sendable (AppleV8SavedTypeScriptShadow.Outcome) -> Void) {
+            self.observe = observe
+        }
+
+        fileprivate func offer(_ witness: Witness) {
+            state.withLock { state in
+                if case .awaitingPlan = state {
+                    state = .offered(witness)
+                } else {
+                    state = .closed
+                }
+            }
+        }
+
+        func comparePublished(_ incumbent: NativeExportArtifactPlan) async {
+            let witness = state.withLock { state -> Witness? in
+                defer { state = .closed }
+                guard case let .offered(witness) = state, witness.incumbent == incumbent else { return nil }
+                return witness
+            }
+            guard let witness, !Task.isCancelled else { return }
+            let outcome = await Task.detached(priority: .utility) { Self.compare(witness) }.value
+            if !Task.isCancelled { observe(outcome) }
+        }
+
+        private static func compare(_ witness: Witness) -> AppleV8SavedTypeScriptShadow.Outcome {
+            do {
+                let request = try JSONEncoder().encode([
+                    "config": String(decoding: witness.configuration, as: UTF8.self),
+                    "batch": String(decoding: witness.batch, as: UTF8.self),
+                    "requestId": witness.incumbent.requestID,
+                    "folder": "Health",
+                ])
+                let host = try HealthMdAppleV8StepsJSONShadowHost()
+                defer { host.close() }
+                let result = try host.plan(requestJSON: String(decoding: request, as: UTF8.self))
+                let exact = try JSONDecoder().decode(AppleV8SavedTypeScriptShadow.ComparedPlan.self, from: result)
+                return exact.matches(witness.incumbent) ? .matched : .mismatched
+            } catch {
+                return .unavailable
+            }
+        }
+    }
+}
+#endif
+
 #if DEBUG && HEALTHMD_APPLE_V7_TYPESCRIPT_SHADOW
 /// Compare the archived saved v7 UTC Steps singleton while native selection remains authoritative.
 nonisolated enum AppleV7SavedTypeScriptShadow {
