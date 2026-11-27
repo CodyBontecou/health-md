@@ -73,6 +73,7 @@ import kotlinx.serialization.json.intOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -205,7 +206,11 @@ class WakeDateV6PreviewShadowTest {
         val reads = mutableListOf<LocalDate>()
         val nativeCalls = mutableListOf<LocalDate>()
         val offers = mutableListOf<LocalDate>()
-        suspend fun preview(requested: List<LocalDate>, limit: Int = 5, reject: LocalDate? = null, missing: LocalDate? = null): ExportPreview {
+        suspend fun preview(
+            requested: List<LocalDate>, limit: Int = 5, reject: LocalDate? = null, missing: LocalDate? = null,
+            failNative: LocalDate? = null, failCapture: LocalDate? = null,
+            expectedReads: List<LocalDate> = requested.sortedDescending(),
+        ): ExportPreview {
             reads.clear()
             nativeCalls.clear()
             offers.clear()
@@ -215,7 +220,8 @@ class WakeDateV6PreviewShadowTest {
             coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
                 val date = arg<List<LocalDate>>(0).single()
                 reads += date
-                if (date == missing) emptyList() else listOf(captures.getValue(date))
+                check(date != failCapture)
+                if (date == missing) emptyList() else listOfNotNull(captures[date])
             }
             val preferences = mockk<SettingsRepository>()
             coEvery { preferences.getExportFolderUri() } returns null
@@ -223,19 +229,26 @@ class WakeDateV6PreviewShadowTest {
             val repository = ExportRepositoryImpl(files, MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter(), preferences,
                 dailyAggregatePlanner = { data, captured ->
                     nativeCalls += data.date
-                    planner.plan(data, captured)
+                    if (data.date == failNative) LocalDailyAggregatePlanningResult.Failed(ExportEngineMode.rust)
+                    else planner.plan(data, captured)
                 }, folderPreviewPlanCandidate = FolderPreviewPlanCandidate(null,
                     { DailyAggregateExportIds("range-${offers.size}", "range-session-${offers.size}") },
                     wakeDateSummary = { request ->
-                        assertEquals(requested.sortedDescending(), reads)
+                        assertEquals(expectedReads, reads)
                         assertTrue(nativeCalls.isEmpty())
                         offers += request.data.date
                         check(request.data.date != reject)
                         candidate.plan(request)
                     }))
-            return ExportOrchestrator(health, repository).previewDates(requested, settings, limit).also {
+            val progress = mutableListOf<LocalDate>()
+            return ExportOrchestrator(health, repository).previewDates(requested, settings, limit) { current, total, date ->
+                assertEquals(progress.size + 1, current)
+                assertEquals(requested.distinct().size.coerceAtMost(14), total)
+                progress += LocalDate.parse(date)
+            }.also {
+                assertEquals(reads, progress)
                 verify { files wasNot Called }
-                for (day in it.days) {
+                for (day in it.days.filter { day -> day.hasOutput }) {
                     val file = day.files.single()
                     val expected = rows.getValue(day.date)
                     assertEquals("health/${day.date}.json", file.relativePath)
@@ -271,6 +284,54 @@ class WakeDateV6PreviewShadowTest {
             assertEquals(reads, nativeCalls)
             assertTrue(offers.isEmpty())
         }
+        val week = (0L..6L).map { dates.last().plusDays(it) }.reversed()
+        val newestOutput = week.drop(1).take(5)
+        val gap = newestOutput[1]
+        val throughCap = week.take(6)
+        val truncated = preview(week.reversed(), expectedReads = throughCap)
+        assertTrue(truncated.isTruncated)
+        assertEquals(newestOutput, truncated.days.map { it.date })
+        assertEquals(throughCap, reads)
+        assertEquals(newestOutput, offers)
+        assertTrue(nativeCalls.isEmpty())
+
+        val withGap = preview(week, missing = gap)
+        assertFalse(withGap.isTruncated)
+        assertEquals(week.drop(1) - gap, withGap.days.map { it.date })
+        assertEquals(week, reads)
+        assertEquals(week.drop(1) - gap, offers)
+        assertTrue(nativeCalls.isEmpty())
+
+        val refused = preview(week, reject = gap, failNative = gap, expectedReads = throughCap)
+        assertFalse(refused.isTruncated)
+        assertEquals(week.drop(1) - gap, refused.days.filter { it.hasOutput }.map { it.date })
+        assertNotNull(refused.days.single { it.date == gap }.failureReason)
+        assertEquals(newestOutput.take(2), offers)
+        assertEquals(week, reads)
+        assertEquals(week.drop(1), nativeCalls)
+
+        val captureFailure = preview(week, failCapture = gap)
+        assertNotNull(captureFailure.days.single { it.date == gap }.failureReason)
+        assertEquals(week, reads)
+        assertEquals(week.drop(1) - gap, nativeCalls)
+        assertTrue(offers.isEmpty())
+
+        val month = (0L..29L).map { dates.last().plusDays(it) }.reversed()
+        // Use the six available days at the end of the long request, outside the native fetch cap.
+        val capped = preview(month)
+        assertTrue(capped.isTruncated)
+        assertTrue(capped.days.isEmpty())
+        assertEquals(month.take(14), reads)
+        assertTrue(offers.isEmpty())
+        assertTrue(nativeCalls.isEmpty())
+
+        val longScan = month.drop(13)
+        val sparse = preview(longScan, expectedReads = longScan.take(14))
+        assertTrue(sparse.isTruncated)
+        assertEquals(longScan.take(14), reads)
+        assertEquals(newestOutput.take(3), sparse.days.map { it.date })
+        assertEquals(newestOutput.take(3), offers)
+        assertTrue(nativeCalls.isEmpty())
     }
 
     @Test

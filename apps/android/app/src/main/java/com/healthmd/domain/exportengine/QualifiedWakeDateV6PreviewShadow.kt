@@ -171,10 +171,12 @@ internal object QualifiedWakeDateV6PreviewShadow {
         private val formats: List<ExportFormat>,
         val admitsAggregateCandidate: Boolean = false,
         val admitsSummaryCandidate: Boolean = false,
+        val requestedDateCount: Int = dates.size,
     ) {
         private val comparisons = mutableListOf<suspend () -> Unit>()
         private var completed = false
         val dayCount: Int get() = dates.size
+        val isScanWindow: Boolean get() = requestedDateCount > MAX_PREVIEW_RANGE_DAYS
 
         // Existing native shadow receipts cover two-day observations.
         internal fun expects(date: LocalDate): Boolean =
@@ -220,11 +222,15 @@ internal object QualifiedWakeDateV6PreviewShadow {
         maxPreviewDays: Int,
         saved: ExportSettings,
         captured: ExportSettings,
+        maxFetchAttempts: Int = normalizedDates.size,
     ): PreviewRange? {
+        val scanWindow = requestedDateCount > MAX_PREVIEW_RANGE_DAYS && maxPreviewDays in 2..MAX_PREVIEW_RANGE_DAYS
+        val captureDates = normalizedDates.take(maxFetchAttempts)
         if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE ||
-            requestedDateCount !in 2..minOf(maxPreviewDays, MAX_PREVIEW_RANGE_DAYS) ||
-            requestedDateCount != normalizedDates.size || normalizedDates.any { it.year !in 1..9998 } ||
-            !normalizedDates.zipWithNext().all { (newer, older) -> newer.toEpochDay() - older.toEpochDay() == 1L }
+            (!scanWindow && requestedDateCount !in 2..minOf(maxPreviewDays, MAX_PREVIEW_RANGE_DAYS)) ||
+            requestedDateCount != normalizedDates.size || captureDates.size < 2 ||
+            (!scanWindow && captureDates.size != requestedDateCount) || captureDates.any { it.year !in 1..9998 } ||
+            !captureDates.zipWithNext().all { (newer, older) -> newer.toEpochDay() - older.toEpochDay() == 1L }
         ) return null
         val summary = admitsCapture(saved, captured)
         val aggregate = admitsCapture(saved, captured, aggregate = true)
@@ -232,9 +238,10 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val detail = saved.exportDetailSelection()
         val admitsDetail = !detail.any || detail == rangeSleepSessions || detail == rangeSleepDetail
         if (requestedDateCount > 2 && !admitsDetail) return null
-        return PreviewRange(normalizedDates.toList(), orderedWakeDateSummaryFormats(saved.selectedExportFormats),
+        return PreviewRange(captureDates, orderedWakeDateSummaryFormats(saved.selectedExportFormats),
             admitsAggregateCandidate = aggregate && admitsDetail,
-            admitsSummaryCandidate = summary && admitsDetail)
+            admitsSummaryCandidate = summary && admitsDetail,
+            requestedDateCount = requestedDateCount)
     }
 
     suspend fun <T> withFreshOwner(
@@ -249,7 +256,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
     ): T {
         if (currentCoroutineContext()[Owner] != null) return withContext(Owner(null, null)) { block() }
         val singleton = datesCount == 1 && range == null
-        val rangeCandidate = range != null && datesCount == range.dayCount && rangeCandidateIndex != null &&
+        val rangeCandidate = range != null && datesCount == range.requestedDateCount && rangeCandidateIndex != null &&
             range.ownsCandidateDate(rangeCandidateIndex, data.date)
         val pairComparison = datesCount == 2 && rangeCandidateIndex == null && range?.expects(data.date) == true
         if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || (!singleton && !rangeCandidate && !pairComparison)) return block()

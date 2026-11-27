@@ -414,14 +414,49 @@ class ExportOrchestrator(
             QualifiedForegroundTypeScriptShadow.usesDefaultFlatStepFormats(operationSettings)
         val wakeDatePreviewRange = if (freshFolderPreview) {
             QualifiedWakeDateV6PreviewShadow.freshRange(
-                dates.size, normalizedDates, maxPreviewDays, settings, operationSettings,
+                dates.size, normalizedDates, maxPreviewDays, settings, operationSettings, MAX_PREVIEW_FETCH_ATTEMPTS,
             )
         } else null
-        val candidateRange = wakeDatePreviewRange?.takeIf {
+        var candidateRange = wakeDatePreviewRange?.takeIf {
             (it.admitsAggregateCandidate && exportRepository.supportsWakeDateFolderPreviewRange(aggregate = true)) ||
                 (it.admitsSummaryCandidate && exportRepository.supportsWakeDateFolderPreviewRange(aggregate = false))
         }
         val pendingRange = linkedMapOf<LocalDate, PendingWakeDatePreview>()
+
+        suspend fun finishCandidateRange(range: QualifiedWakeDateV6PreviewShadow.PreviewRange) {
+            candidateRange = null
+            if (pendingRange.isEmpty()) return
+            val selected = mutableListOf<ExportPreviewDay>()
+            val complete = if (range.isScanWindow) previewedByDate.values.all {
+                it?.failureReason == null || it.failureReason == ExportFailureReason.NO_HEALTH_DATA
+            } else pendingRange.size == range.dayCount
+            if (complete && pendingRange.values.all { it.exactCapture }) {
+                for ((date, pending) in pendingRange) {
+                    coroutineContext.ensureActive()
+                    val day = previewDayOrFailure(date) {
+                        QualifiedWakeDateV6PreviewShadow.withFreshOwner(
+                            dates.size, settings, operationSettings, pending.data, range,
+                            rangeCandidateIndex = pending.captureIndex,
+                        ) {
+                            exportRepository.selectWakeDateFolderPreviewDay(pending.data, operationSettings)
+                        }
+                    }
+                    if (day == null || !range.admitsCandidate(pending.captureIndex, day)) break
+                    selected += day
+                }
+            }
+            coroutineContext.ensureActive()
+            if (selected.size == pendingRange.size) {
+                for ((date, day) in pendingRange.keys.zip(selected)) previewedByDate[date] = day
+            } else {
+                // Replay the whole selection from the original captures after any candidate refusal.
+                for ((date, pending) in pendingRange) {
+                    coroutineContext.ensureActive()
+                    previewedByDate[date] = previewDayOrFailure(date, pending.incumbent)
+                }
+            }
+            pendingRange.clear()
+        }
 
         // Match iOS: show the most recent days with data, rendering at most five while
         // checking a wider window so an empty today does not make the preview look empty.
@@ -478,43 +513,19 @@ class ExportOrchestrator(
                         if (candidateRange == null) {
                             incumbent()
                         } else {
-                            pendingRange[date] = PendingWakeDatePreview(filteredData, exactCapture, ::incumbent)
+                            pendingRange[date] = PendingWakeDatePreview(filteredData, exactCapture, attemptedDateCount - 1, ::incumbent)
                             null
                         }
                     }
                 }
             }
             previewedByDate[date] = previewDay
-        }
-
-        if (candidateRange != null) {
-            val selected = mutableListOf<ExportPreviewDay>()
-            if (pendingRange.size == candidateRange.dayCount && pendingRange.values.all { it.exactCapture }) {
-                for ((index, entry) in pendingRange.entries.withIndex()) {
-                    val (date, pending) = entry
-                    coroutineContext.ensureActive()
-                    val day = previewDayOrFailure(date) {
-                        QualifiedWakeDateV6PreviewShadow.withFreshOwner(
-                            dates.size, settings, operationSettings, pending.data, candidateRange, rangeCandidateIndex = index,
-                        ) {
-                            exportRepository.selectWakeDateFolderPreviewDay(pending.data, operationSettings)
-                        }
-                    }
-                    if (day == null || !candidateRange.admitsCandidate(index, day)) break
-                    selected += day
-                }
-            }
-            coroutineContext.ensureActive()
-            if (selected.size == candidateRange.dayCount) {
-                for ((date, day) in pendingRange.keys.zip(selected)) previewedByDate[date] = day
-            } else {
-                // Replay the whole selection from the original captures after any candidate refusal.
-                for ((date, pending) in pendingRange) {
-                    coroutineContext.ensureActive()
-                    previewedByDate[date] = previewDayOrFailure(date, pending.incumbent)
-                }
+            val range = candidateRange
+            if (range?.isScanWindow == true && pendingRange.size == maxPreviewDays) {
+                finishCandidateRange(range)
             }
         }
+        candidateRange?.let { finishCandidateRange(it) }
 
         // The iOS pane skips empty dates while looking for useful files. Keep all other
         // failures visible so Android users still get actionable diagnostics.
@@ -533,6 +544,7 @@ class ExportOrchestrator(
     private data class PendingWakeDatePreview(
         val data: HealthData,
         val exactCapture: Boolean,
+        val captureIndex: Int,
         val incumbent: suspend () -> ExportPreviewDay,
     )
 
