@@ -1,12 +1,27 @@
 import Foundation
 
-enum ScheduledExportCompletion: Equatable {
+enum ScheduledExportCompletion: String, Equatable {
     case clearedAfterSuccess
     case preservedPartialSuccess
     case preservedDeviceLocked
     case preservedFailure
     case preservedWithoutAttempt
     case discarded
+
+    static func afterRetaining(
+        deviceLocked: Bool,
+        completedCount: Int,
+        successCount: Int,
+        total: Int
+    ) -> Self {
+        if deviceLocked { return .preservedDeviceLocked }
+        if completedCount > 0 || successCount > 0 { return .preservedPartialSuccess }
+        return total > 0 ? .preservedFailure : .preservedWithoutAttempt
+    }
+
+    var sendsImmediateRetryNotification: Bool {
+        self == .preservedDeviceLocked || self == .preservedPartialSuccess
+    }
 }
 
 enum ScheduledExportPreparationError: Error {
@@ -117,16 +132,14 @@ final class ScheduledExportCoordinator {
         #endif
         try pendingExportStore.upsert(retryRequest)
 
-        if result.primaryFailureReason == .deviceLocked {
-            try await exportNotificationScheduler.sendImmediatePendingExportNotification(for: retryRequest)
-            guard try isRetained(retryRequest) else {
-                try discard(retryRequest)
-                return .discarded
-            }
-            return .preservedDeviceLocked
-        }
-
-        if result.completedDateCount > 0 || result.successCount > 0 {
+        let disposition = ScheduledExportCompletion.afterRetaining(
+            deviceLocked: result.primaryFailureReason == .deviceLocked,
+            completedCount: result.completedDateCount, successCount: result.successCount, total: result.totalCount
+        )
+        #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        SyntheticComposerDraftObserver.observeRetainedDisposition(result, disposition: disposition)
+        #endif
+        if disposition.sendsImmediateRetryNotification {
             // The stable-ID notification carries the reduced request so a tap
             // retries only unresolved dates instead of duplicating completed
             // local/Connected Mac files.
@@ -135,10 +148,9 @@ final class ScheduledExportCoordinator {
                 try discard(retryRequest)
                 return .discarded
             }
-            return .preservedPartialSuccess
         }
 
-        return result.totalCount > 0 ? .preservedFailure : .preservedWithoutAttempt
+        return disposition
     }
 
     /// Profile-scoped context for a scheduled request: the frozen snapshot and

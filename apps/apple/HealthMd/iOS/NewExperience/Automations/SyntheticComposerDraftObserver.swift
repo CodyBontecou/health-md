@@ -20,6 +20,7 @@ enum SyntheticComposerDraftObserver {
         case exportWindow = "export-window"
         case pendingNormalization = "pending-normalization"
         case pendingSettlement = "pending-settlement"
+        case retainedDisposition = "retained-disposition"
     }
     private static var comparing: Set<Phase> = []
     private static var scheduledComparisons: [Phase: SyntheticRefreshComparisonQueue<ComposerDraftComparison>] = [
@@ -30,6 +31,7 @@ enum SyntheticComposerDraftObserver {
         .exportWindow: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
         .pendingNormalization: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
         .pendingSettlement: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
+        .retainedDisposition: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
     ]
 
     static func observe(
@@ -194,6 +196,20 @@ enum SyntheticComposerDraftObserver {
                   calendar: calendar, retained: retained
               ) else { return }
         enqueueScheduled(request: frame.request, expected: frame.expected, phase: phase)
+    }
+
+    static func observeRetainedDisposition(
+        _ result: ExportOrchestrator.ExportResult,
+        disposition: ScheduledExportCompletion
+    ) {
+        let phase = Phase.retainedDisposition
+        guard enabled, scheduledComparisons[phase]?.hasCapacity == true else { return }
+        enqueueScheduled(
+            request: ["apple-pending-dates", "retained-disposition", result.primaryFailureReason == .deviceLocked,
+                      result.completedDateCount, result.successCount, result.totalCount],
+            expected: [disposition.rawValue, disposition.sendsImmediateRetryNotification],
+            phase: phase
+        )
     }
 
     private static func enqueueScheduled(request: [Any], expected: [Any], phase: Phase) {

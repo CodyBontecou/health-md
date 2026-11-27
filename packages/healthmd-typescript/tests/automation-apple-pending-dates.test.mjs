@@ -64,3 +64,25 @@ test('pending dates preserve the original sequence on retry and refuse unrelated
   assert.equal(compare([tag, 'normalize', Array(33).fill(100), []]), null);
   assert.deepEqual(compare(request), ['retain', [200], original]);
 });
+
+test('retained work compares the native notification and completion decision', () => {
+  const tag = ['apple-pending-dates', 'retained-disposition'];
+  const cases = [
+    [[true, 2, 2, 4], ['preservedDeviceLocked', true]],
+    [[true, 0, 0, 0], ['preservedDeviceLocked', true]],
+    [[false, 1, 0, 4], ['preservedPartialSuccess', true]],
+    [[false, 0, 1, 4], ['preservedPartialSuccess', true]],
+    [[false, -1, -1, 4], ['preservedFailure', false]],
+    [[false, 0, 0, 0], ['preservedWithoutAttempt', false]],
+    [[false, 0, 0, -1], ['preservedWithoutAttempt', false]],
+  ];
+  for (const [facts, expected] of cases) {
+    assert.deepEqual(compare([...tag, ...facts]), expected);
+  }
+  for (const facts of [
+    [1, 0, 0, 1], [false, '0', 0, 1], [false, 0, 1.5, 1],
+    [false, 0, 0, Number.MAX_SAFE_INTEGER + 1], [false, 0, 0], [false, 0, 0, 1, true],
+  ]) {
+    assert.equal(compare([...tag, ...facts]), null);
+  }
+});

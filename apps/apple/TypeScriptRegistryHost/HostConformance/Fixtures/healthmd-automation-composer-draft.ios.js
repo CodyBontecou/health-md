@@ -68,14 +68,28 @@ function isDays(value) {
 function isOwnerDay(value) {
     return Array.isArray(value) && value.length === 2 && value.every(automation_refresh_occurrence_js_1.isAutomationRefreshTimestamp);
 }
+function isInteger(value) {
+    return typeof value === 'number' && Number.isSafeInteger(value);
+}
 function isCount(value) {
-    return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+    return isInteger(value) && value >= 0;
 }
 function normalize(days) {
     return [...new Set(days)].sort((left, right) => left - right);
 }
 /** Compare journal dates and retry decisions using Foundation-resolved civil days. */
 function compareAppleAutomationPending(request) {
+    if (request[1] === 'retained-disposition' && request.length === 6) {
+        const [, , deviceLocked, completed, succeeded, total] = request;
+        if (typeof deviceLocked !== 'boolean' || !isInteger(completed) || !isInteger(succeeded) ||
+            !isInteger(total))
+            return undefined;
+        if (deviceLocked)
+            return JSON.stringify(['preservedDeviceLocked', true]);
+        if (completed > 0 || succeeded > 0)
+            return JSON.stringify(['preservedPartialSuccess', true]);
+        return JSON.stringify([total > 0 ? 'preservedFailure' : 'preservedWithoutAttempt', false]);
+    }
     if (request[1] === 'normalize' && request.length === 4) {
         const [, , residual, original] = request;
         if (!isDays(residual) || !isDays(original))

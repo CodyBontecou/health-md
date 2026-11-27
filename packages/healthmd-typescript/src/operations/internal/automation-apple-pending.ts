@@ -10,8 +10,12 @@ function isOwnerDay(value: unknown): value is OwnerDay {
   return Array.isArray(value) && value.length === 2 && value.every(isAutomationRefreshTimestamp);
 }
 
+function isInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value);
+}
+
 function isCount(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+  return isInteger(value) && value >= 0;
 }
 
 function normalize(days: number[]): number[] {
@@ -20,6 +24,14 @@ function normalize(days: number[]): number[] {
 
 /** Compare journal dates and retry decisions using Foundation-resolved civil days. */
 export function compareAppleAutomationPending(request: readonly unknown[]): string | undefined {
+  if (request[1] === 'retained-disposition' && request.length === 6) {
+    const [, , deviceLocked, completed, succeeded, total] = request;
+    if (typeof deviceLocked !== 'boolean' || !isInteger(completed) || !isInteger(succeeded) ||
+        !isInteger(total)) return undefined;
+    if (deviceLocked) return JSON.stringify(['preservedDeviceLocked', true]);
+    if (completed > 0 || succeeded > 0) return JSON.stringify(['preservedPartialSuccess', true]);
+    return JSON.stringify([total > 0 ? 'preservedFailure' : 'preservedWithoutAttempt', false]);
+  }
   if (request[1] === 'normalize' && request.length === 4) {
     const [, , residual, original] = request;
     if (!isDays(residual) || !isDays(original)) return undefined;
