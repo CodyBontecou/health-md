@@ -1,0 +1,26 @@
+{
+  "profile": "synthetic_native_period_comparison_latest",
+  "source": "6a5dd5bf3715c9ea6d0602cacc73120cf9a2b3ad",
+  "native_test": {
+    "path": "apps/apple/HealthMdTests/Query/QueryFoundationTests.swift",
+    "sha256": "b020f23f8b29b411ace07d814f7548c6f7fbd9d6c253f70a3e53581d152f6f57",
+    "selector": "testCountComparisonsRemainExactAndRejectOverflow"
+  },
+  "native_wire": {
+    "request.json": {
+      "bytes": 649,
+      "sha256": "c0d14b5e62ea1b7a76310878025d9a8aab3adf5c5522281d6d25cb988c555d6c"
+    },
+    "response.json": {
+      "bytes": 3244,
+      "sha256": "0ea245b09d8bfdde39af3fab3442885eb765372fd911bd8f69d10f38f1a914c0"
+    }
+  },
+  "arguments_utf8": "{\"aggregations\":[{\"kind\":\"latest\",\"metric_id\":\"steps\"}],\"dates\":{\"range\":{\"end_date\":\"2026-06-02\",\"start_date\":\"2026-06-01\"},\"type\":\"exact\"},\"first\":{\"end_date\":\"2026-06-01\",\"start_date\":\"2026-06-01\"},\"metrics\":{\"metric_ids\":[\"steps\"],\"type\":\"explicit\"},\"page\":{\"max_bytes\":65536,\"max_items\":1},\"second\":{\"end_date\":\"2026-06-02\",\"start_date\":\"2026-06-02\"}}",
+  "query_json_utf8": "{\"dates\":{\"range\":{\"end_date\":\"2026-06-02\",\"start_date\":\"2026-06-01\"},\"type\":\"exact\"},\"metrics\":{\"metric_ids\":[\"steps\"],\"type\":\"explicit\"},\"operation\":{\"aggregations\":[{\"kind\":\"latest\",\"metric_id\":\"steps\"}],\"first\":{\"end_date\":\"2026-06-01\",\"start_date\":\"2026-06-01\"},\"second\":{\"end_date\":\"2026-06-02\",\"start_date\":\"2026-06-02\"},\"type\":\"period_comparison\"},\"page\":{\"max_bytes\":65536,\"max_items\":1},\"schema\":\"healthmd.query_request\",\"schema_version\":1,\"sources\":{\"type\":\"all_available\"}}",
+  "response_json_utf8": "{\"coverage\":{\"available_range\":{\"end_date\":\"2026-06-02\",\"start_date\":\"2026-06-01\"},\"days_considered\":2,\"days_with_values\":2,\"missing\":[],\"requested_range\":{\"end_date\":\"2026-06-02\",\"start_date\":\"2026-06-01\"},\"status\":\"available\"},\"evidence\":[],\"items\":[{\"comparison\":{\"absolute_change\":{\"type\":\"count\",\"value\":1},\"aggregation\":{\"kind\":\"latest\",\"metric_id\":\"steps\"},\"coverage\":{\"available_range\":{\"end_date\":\"2026-06-02\",\"start_date\":\"2026-06-01\"},\"days_considered\":2,\"days_with_values\":2,\"missing\":[],\"requested_range\":{\"end_date\":\"2026-06-02\",\"start_date\":\"2026-06-01\"},\"status\":\"available\"},\"direction\":\"increased\",\"evidence\":[],\"first_range\":{\"end_date\":\"2026-06-01\",\"start_date\":\"2026-06-01\"},\"first_value\":{\"type\":\"count\",\"value\":9007199254740992},\"limitations\":[],\"metric_id\":\"steps\",\"percent_change\":1.1102230246251564e-14,\"second_range\":{\"end_date\":\"2026-06-02\",\"start_date\":\"2026-06-02\"},\"second_value\":{\"type\":\"count\",\"value\":9007199254740993}},\"type\":\"comparison\"}],\"limitations\":[{\"code\":\"history_access_unverified\",\"message\":\"No full-history claim is possible. Omitted boundaries, empty results and completed capture do not establish historical authorization.\"},{\"code\":\"history_assessment_observation\",\"message\":\"History assessment is an observation at capture time, not current permission or full-history certification. Boundaries concern sample ends; earlier starts and owner dates are preserved.\"}],\"metadata\":{\"history_assessment\":{\"assessment_id\":\"00000000-0000-4000-8000-00000000a004\",\"boundary_equality_physically_verified\":false,\"boundary_semantics\":\"sample_end_instant\",\"calendar_identifier\":\"gregorian\",\"capture_completed_at\":\"2026-06-03T09:00:00.125000000Z\",\"capture_id\":\"00000000-0000-4000-8000-00000000a005\",\"dataset_digest\":\"6b659cd35d7fe6baad7677b9dc3f7f585db4cd68697667fb0006efde7bbe9ce4\",\"evidence_method\":\"synthetic_ui_fixture\",\"logical_dates\":{\"range\":{\"end_date\":\"2026-06-02\",\"start_date\":\"2026-06-01\"},\"type\":\"exact\"},\"logical_metrics\":{\"metric_ids\":[\"steps\"],\"type\":\"explicit\"},\"logical_sources\":{\"type\":\"all_available\"},\"observed_at\":\"2026-06-03T08:59:59.875000000Z\",\"platform\":\"apple_healthkit\",\"producer\":\"Health.md\",\"resolved_metric_ids\":[\"steps\"],\"resolved_owner_dates\":{\"count\":2,\"digest\":\"4e101950713db4c8d1c82399832df6d6b061760e48efae73f8757ba6dc7fb0b6\",\"first\":\"2026-06-01\",\"last\":\"2026-06-02\"},\"resolved_provider_ids\":[],\"resolved_source_ids\":[\"apple_health\",\"healthmd_summary\"],\"schema\":\"healthmd.history_assessment\",\"schema_version\":1,\"source_installation_id\":\"00000000-0000-4000-8000-00000000a002\",\"time_zone_identifier\":\"GMT\",\"trusted_peer_installation_id\":\"00000000-0000-4000-8000-00000000a001\",\"types\":[{\"dependency_metric_ids\":[],\"dependency_reasons\":[],\"direct_metric_ids\":[\"steps\"],\"intersection\":\"unknown\",\"outcome\":\"unknown\",\"type_id\":\"HKQuantityTypeIdentifierStepCount\"}]}},\"schema\":\"healthmd.query_response\",\"schema_version\":1,\"sources\":[{\"digest\":\"0f292da25a7604cea54cdfc5c9681c8d38439c32cee44d8fe302fe6f23b3ae7e\",\"schema\":\"healthmd.health_data\",\"schema_version\":7},{\"digest\":\"d011e6cc8ba5791465c045895e4991f3119f0c1d1614855b07e0013a11fc58b5\",\"schema\":\"healthmd.health_data\",\"schema_version\":7}]}",
+  "stdout": {
+    "bytes": 4448,
+    "sha256": "9653330c00d5772ecbd92283f50c2bd511309bcb3fda9d9a8ddbdd6d3877a868"
+  }
+}

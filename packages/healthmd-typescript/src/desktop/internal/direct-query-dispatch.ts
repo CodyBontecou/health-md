@@ -30,6 +30,37 @@ function field(value: JsonValue | undefined, name: string): JsonValue | undefine
 function string(value: JsonValue | undefined): string | undefined {
   return value?.kind === "string" ? value.value : undefined;
 }
+
+function samePeriod(actual: JsonValue | undefined, expected: JsonValue | undefined): boolean {
+  return ["start_date", "end_date"].every(key => {
+    const date = string(field(expected, key));
+    return date !== undefined && string(field(actual, key)) === date;
+  });
+}
+
+/** Bind a native comparison page to the ordered operands and aggregations of its request. */
+function checkPeriodComparisonPage(query: Normalized["query"], page: JsonValue): void {
+  const operation = field(query, "operation");
+  if (string(field(operation, "type")) !== "period_comparison") return;
+  const aggregations = field(operation, "aggregations");
+  const items = field(page, "items");
+  if (aggregations?.kind !== "array" || items?.kind !== "array") throw Error();
+  for (const item of items.items) {
+    const comparison = field(item, "comparison");
+    const metric = string(field(comparison, "metric_id"));
+    const aggregation = field(comparison, "aggregation");
+    const kind = string(field(aggregation, "kind"));
+    if (string(field(item, "type")) !== "comparison" ||
+        !samePeriod(field(comparison, "first_range"), field(operation, "first")) ||
+        !samePeriod(field(comparison, "second_range"), field(operation, "second")) ||
+        metric === undefined || string(field(aggregation, "metric_id")) !== metric ||
+        kind === undefined || !aggregations.items.some(descriptor =>
+          string(field(descriptor, "metric_id")) === metric && string(field(descriptor, "kind")) === kind)) {
+      throw Error();
+    }
+  }
+}
+
 function setCursor(query: Normalized["query"], cursor: string): Normalized["query"] {
   const page = field(query, "page");
   if (page !== undefined && page.kind !== "null" && page.kind !== "object") throw Error();
@@ -120,6 +151,7 @@ export async function runBoundDirectQuery(
         throw new NativeFailure(reply.reason, reply.message);
       }
       const { page, historyDisclosure } = await readNativeQueryPage(raw, encoded, maximumPacketBytes, true);
+      checkPeriodComparisonPage(query, page);
       if (historyDisclosure !== undefined) disclosures.set(page, historyDisclosure);
       return page;
     }, invocation.allPages);
