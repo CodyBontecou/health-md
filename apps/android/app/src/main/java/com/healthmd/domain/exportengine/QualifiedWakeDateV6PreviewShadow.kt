@@ -34,8 +34,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 internal object QualifiedWakeDateV6PreviewShadow {
     private val profile = AndroidExportProfile.android_sleep_v6
-    private val pairedSleepSessions = ExportDetailSelection(sleepSessions = true, sleepSessionList = true)
-    private val pairedSleepDetail = pairedSleepSessions.copy(sleepStages = true)
+    private const val MAX_PREVIEW_RANGE_DAYS = 5
+    private val rangeSleepSessions = ExportDetailSelection(sleepSessions = true, sleepSessionList = true)
+    private val rangeSleepDetail = rangeSleepSessions.copy(sleepStages = true)
     private val savedSettings = ExportSettings(
         exportFormat = ExportFormat.JSON,
         exportFormats = setOf(ExportFormat.JSON),
@@ -56,7 +57,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
     private class Owner(
         val data: HealthData?,
         val clock: AndroidCaptureContext?,
-        val pair: PreviewPair? = null,
+        val range: PreviewRange? = null,
         val selection: MetricSelectionState? = null,
         val formats: List<ExportFormat> = emptyList(),
         val includeMetadata: Boolean = false,
@@ -165,7 +166,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
     internal suspend fun boundAggregateInput(): ExportRenderInput? =
         currentCoroutineContext()[NativeComposition]?.renderInput
 
-    internal class PreviewPair(
+    internal class PreviewRange(
         private val dates: List<LocalDate>,
         private val formats: List<ExportFormat>,
         val admitsAggregateCandidate: Boolean = false,
@@ -173,8 +174,11 @@ internal object QualifiedWakeDateV6PreviewShadow {
     ) {
         private val comparisons = mutableListOf<suspend () -> Unit>()
         private var completed = false
+        val dayCount: Int get() = dates.size
 
-        internal fun expects(date: LocalDate): Boolean = !completed && dates.getOrNull(comparisons.size) == date
+        // Existing native shadow receipts cover two-day observations.
+        internal fun expects(date: LocalDate): Boolean =
+            !completed && dayCount == 2 && dates.getOrNull(comparisons.size) == date
 
         internal fun admitsCandidate(index: Int, day: ExportPreviewDay): Boolean =
             dates.getOrNull(index) == day.date && day.hasOutput && day.failureReason == null &&
@@ -210,58 +214,58 @@ internal object QualifiedWakeDateV6PreviewShadow {
         }
     }
 
-    fun freshPair(
+    fun freshRange(
         requestedDateCount: Int,
         normalizedDates: List<LocalDate>,
         maxPreviewDays: Int,
         saved: ExportSettings,
         captured: ExportSettings,
-    ): PreviewPair? {
-        if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || requestedDateCount != 2 ||
-            normalizedDates.size != 2 || maxPreviewDays < 2 ||
-            normalizedDates[0].toEpochDay() - normalizedDates[1].toEpochDay() != 1L ||
-            normalizedDates.any { it.year !in 1..9998 }
+    ): PreviewRange? {
+        if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE ||
+            requestedDateCount !in 2..minOf(maxPreviewDays, MAX_PREVIEW_RANGE_DAYS) ||
+            requestedDateCount != normalizedDates.size || normalizedDates.any { it.year !in 1..9998 } ||
+            !normalizedDates.zipWithNext().all { (newer, older) -> newer.toEpochDay() - older.toEpochDay() == 1L }
         ) return null
         val summary = admitsCapture(saved, captured)
         val aggregate = admitsCapture(saved, captured, aggregate = true)
         if (!summary && !aggregate) return null
-        val pairedDetail = admitsPairDetail(saved.exportDetailSelection())
-        return PreviewPair(normalizedDates, orderedWakeDateSummaryFormats(saved.selectedExportFormats),
-            admitsAggregateCandidate = aggregate && pairedDetail,
-            admitsSummaryCandidate = summary && pairedDetail)
+        val detail = saved.exportDetailSelection()
+        val admitsDetail = !detail.any || detail == rangeSleepSessions || detail == rangeSleepDetail
+        if (requestedDateCount > 2 && !admitsDetail) return null
+        return PreviewRange(normalizedDates.toList(), orderedWakeDateSummaryFormats(saved.selectedExportFormats),
+            admitsAggregateCandidate = aggregate && admitsDetail,
+            admitsSummaryCandidate = summary && admitsDetail)
     }
-
-    private fun admitsPairDetail(detail: ExportDetailSelection): Boolean =
-        !detail.any || detail == pairedSleepSessions || detail == pairedSleepDetail
 
     suspend fun <T> withFreshOwner(
         datesCount: Int,
         saved: ExportSettings,
         captured: ExportSettings,
         data: HealthData,
-        pair: PreviewPair? = null,
+        range: PreviewRange? = null,
         freshSingleton: Boolean = false,
-        pairCandidateIndex: Int? = null,
+        rangeCandidateIndex: Int? = null,
         block: suspend () -> T,
     ): T {
         if (currentCoroutineContext()[Owner] != null) return withContext(Owner(null, null)) { block() }
-        val singleton = datesCount == 1 && pair == null
-        val pairCandidate = pairCandidateIndex != null && pair?.ownsCandidateDate(pairCandidateIndex, data.date) == true
-        val paired = datesCount == 2 && (pairCandidate || (pairCandidateIndex == null && pair?.expects(data.date) == true))
-        if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || (!singleton && !paired)) return block()
+        val singleton = datesCount == 1 && range == null
+        val rangeCandidate = range != null && datesCount == range.dayCount && rangeCandidateIndex != null &&
+            range.ownsCandidateDate(rangeCandidateIndex, data.date)
+        val pairComparison = datesCount == 2 && rangeCandidateIndex == null && range?.expects(data.date) == true
+        if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || (!singleton && !rangeCandidate && !pairComparison)) return block()
         val summary = admitsCapture(saved, captured) && NativeTypeScriptV6PreviewPlanner.admitsFacts(data)
-        val aggregate = !summary && (paired || freshSingleton) &&
+        val aggregate = !summary && (rangeCandidate || pairComparison || freshSingleton) &&
             admitsCapture(saved, captured, aggregate = true) && admitsAggregateFacts(data)
         if (!summary && !aggregate) return block()
         val formats = orderedWakeDateSummaryFormats(saved.selectedExportFormats)
         val detail = saved.exportDetailSelection()
         val freshAggregateCandidate = aggregate && when {
-            pairCandidate -> !detail.any || NativeTypeScriptV6PreviewPlanner.admitsFrozenPreview(data, saved.metricSelection, detail)
+            rangeCandidate -> !detail.any || NativeTypeScriptV6PreviewPlanner.admitsFrozenPreview(data, saved.metricSelection, detail)
             else -> singleton && freshSingleton && !detail.any
         }
-        val freshSummaryCandidate = summary && ((singleton && freshSingleton) || pairCandidate) &&
+        val freshSummaryCandidate = summary && ((singleton && freshSingleton) || rangeCandidate) &&
             NativeTypeScriptV6PreviewPlanner.admitsFrozenPreview(data, saved.metricSelection, detail)
-        val owner = Owner(data, captured.executionSleepCaptureContext, pair, saved.metricSelection, formats,
+        val owner = Owner(data, captured.executionSleepCaptureContext, range, saved.metricSelection, formats,
             saved.includeMetadata, detail, saved.formatCustomization, saved.groupByCategory,
             formats.associateWith { saved.aggregateRelativePath(data.date, it) }, aggregate,
             freshPreviewCandidate = freshAggregateCandidate || freshSummaryCandidate)
@@ -313,7 +317,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
                 }
                 when {
                     owner.write != null -> owner.write.pending = PublishedComparison(incumbent, compare)
-                    owner.pair != null -> owner.pair.hold(request.data.date, compare)
+                    owner.range != null -> owner.range.hold(request.data.date, compare)
                     else -> comparing.observeAdmitted(request, incumbent)
                 }
             }

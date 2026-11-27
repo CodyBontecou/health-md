@@ -16,7 +16,7 @@ class FolderPreviewPlanCandidate internal constructor(
 ) {
     internal data class Selection(val plan: ExportArtifactPlan, val formats: List<ExportFormat>)
 
-    internal fun supportsWakeDatePair(aggregate: Boolean): Boolean =
+    internal fun supportsWakeDateRange(aggregate: Boolean): Boolean =
         if (aggregate) wakeDateAggregate != null else wakeDateSummary != null
 
     internal suspend fun select(data: HealthData, settings: ExportSettings, wakeDateOnly: Boolean = false): Selection? {

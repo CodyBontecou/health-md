@@ -705,8 +705,8 @@ class ExportRepositoryImpl(
         return previewCapturedHealthData(frozenData, frozenSettings)
     }
 
-    override fun supportsWakeDateFolderPreviewPair(aggregate: Boolean): Boolean =
-        folderPreviewPlanCandidate?.supportsWakeDatePair(aggregate) == true
+    override fun supportsWakeDateFolderPreviewRange(aggregate: Boolean): Boolean =
+        folderPreviewPlanCandidate?.supportsWakeDateRange(aggregate) == true
 
     override suspend fun selectWakeDateFolderPreviewDay(data: HealthData, settings: ExportSettings): ExportPreviewDay? {
         val selection = folderPreviewPlanCandidate?.select(data, settings, wakeDateOnly = true) ?: return null

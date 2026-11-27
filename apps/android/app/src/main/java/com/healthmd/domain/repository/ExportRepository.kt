@@ -47,7 +47,7 @@ interface ExportRepository {
     suspend fun discardDurableScheduledFolderOperation(operationId: String) = Unit
     suspend fun previewHealthData(data: HealthData, settings: ExportSettings): ExportPreviewDay =
         ExportPreviewDay(date = data.date)
-    fun supportsWakeDateFolderPreviewPair(aggregate: Boolean): Boolean = false
+    fun supportsWakeDateFolderPreviewRange(aggregate: Boolean): Boolean = false
     suspend fun selectWakeDateFolderPreviewDay(data: HealthData, settings: ExportSettings): ExportPreviewDay? = null
     suspend fun hasExportFolder(): Boolean
     fun getExportFolderName(): String?

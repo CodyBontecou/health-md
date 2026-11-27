@@ -68,6 +68,8 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.intOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertFalse
@@ -170,6 +172,104 @@ class WakeDateV6PreviewShadowTest {
                 }
                 verify { files wasNot Called }
             }
+        }
+    }
+
+    @Test
+    fun contiguousFolderRangesSelectEveryDayOrReplayTheOriginalNativeCaptures() = runBlocking {
+        assumeTrue("Requires pinned Node and native Rust", System.getenv("HEALTHMD_NODE_BINARY") != null &&
+            System.getenv("HEALTHMD_HOST_CORE_LIBRARY") != null)
+        val fixture = TypeScriptDailyShadowTestSupport.root().resolve("packages/healthmd-typescript/tests/fixtures")
+            .resolve("android-v6-wake-date-preview-scalar-oracle-v1.json").toFile().readBytes()
+        assertEquals(26020, fixture.size)
+        assertEquals("1c75a03d989dbdd358fc51bf1bee5f2a127d5dcbcdd16e865749e0f696720f76", sha256Hex(fixture))
+        val corpus = Json.parseToJsonElement(fixture.decodeToString()).jsonObject
+        val rows = corpus.getValue("cases").jsonArray.take(6).map { it.jsonObject }
+            .associateBy { LocalDate.parse(it.getValue("owner_date").jsonPrimitive.content) }
+        val captures = rows.mapValues { (date, row) ->
+            val facts = row.getValue("source_facts").jsonObject
+            fun elapsed(name: String) = (facts.getValue("${name}_seconds").jsonPrimitive.longOrNull ?: 0L).seconds
+            HealthData(date, sleep = SleepData(totalDuration = elapsed("total_sleep"), deepSleep = elapsed("deep_sleep"),
+                lightSleep = elapsed("light_sleep"), remSleep = elapsed("rem_sleep"), awakeTime = elapsed("awake"),
+                inBedTime = elapsed("in_bed")), activity = ActivityData(steps = facts.getValue("steps").jsonPrimitive.intOrNull))
+        }
+        val metrics = rows.values.first().getValue("selected_metrics").jsonArray
+        assertTrue(rows.values.all { it.getValue("selected_metrics") == metrics })
+        val settings = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON),
+            includeMetadata = false, metricSelection = MetricSelectionState(enabledMetrics = metrics.map { it.jsonPrimitive.content }.toSet()))
+        val clock = AndroidCaptureContext(ZoneId.of(corpus.getValue("calendar_timezone").jsonPrimitive.content), SleepDayAttribution.MORNING_ENDS)
+        val planner = AndroidDailyAggregateExportPlanner(nativePlanner = { error("Expected the v6 Rust planner") })
+        val candidate = QualifiedWakeDateV6PreviewShadow.frozenSummaryCandidate(
+            NativeTypeScriptV6PreviewPlanner { TypeScriptDailyShadowProcessHost() })
+        val dates = captures.keys.sorted().take(5).reversed()
+        val reads = mutableListOf<LocalDate>()
+        val nativeCalls = mutableListOf<LocalDate>()
+        val offers = mutableListOf<LocalDate>()
+        suspend fun preview(requested: List<LocalDate>, limit: Int = 5, reject: LocalDate? = null, missing: LocalDate? = null): ExportPreview {
+            reads.clear()
+            nativeCalls.clear()
+            offers.clear()
+            val health = mockk<HealthRepository>()
+            coEvery { health.resolveCaptureContext(any(), any()) } returns clock
+            every { health.isBeforeFirstUnlock() } returns false
+            coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+                val date = arg<List<LocalDate>>(0).single()
+                reads += date
+                if (date == missing) emptyList() else listOf(captures.getValue(date))
+            }
+            val preferences = mockk<SettingsRepository>()
+            coEvery { preferences.getExportFolderUri() } returns null
+            val files = mockk<FileExportManager>()
+            val repository = ExportRepositoryImpl(files, MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter(), preferences,
+                dailyAggregatePlanner = { data, captured ->
+                    nativeCalls += data.date
+                    planner.plan(data, captured)
+                }, folderPreviewPlanCandidate = FolderPreviewPlanCandidate(null,
+                    { DailyAggregateExportIds("range-${offers.size}", "range-session-${offers.size}") },
+                    wakeDateSummary = { request ->
+                        assertEquals(requested.sortedDescending(), reads)
+                        assertTrue(nativeCalls.isEmpty())
+                        offers += request.data.date
+                        check(request.data.date != reject)
+                        candidate.plan(request)
+                    }))
+            return ExportOrchestrator(health, repository).previewDates(requested, settings, limit).also {
+                verify { files wasNot Called }
+                for (day in it.days) {
+                    val file = day.files.single()
+                    val expected = rows.getValue(day.date)
+                    assertEquals("health/${day.date}.json", file.relativePath)
+                    assertEquals(0, file.previewOmittedByteCount)
+                    assertArrayEquals(expected.getValue("public_body_utf8").jsonPrimitive.content.encodeToByteArray(), file.content.encodeToByteArray())
+                }
+            }
+        }
+
+        for (count in 3..5) {
+            val range = dates.take(count)
+            assertEquals(range, preview(range.reversed()).days.map { it.date })
+            assertEquals(range, offers)
+            assertEquals(range, reads)
+            assertTrue(nativeCalls.isEmpty())
+        }
+        val middle = dates[2]
+        assertEquals(dates, preview(dates, reject = middle).days.map { it.date })
+        assertEquals(dates.take(3), offers)
+        assertEquals(dates, reads)
+        assertEquals(dates, nativeCalls)
+        assertEquals(dates - middle, preview(dates, missing = middle).days.map { it.date })
+        assertEquals(dates, reads)
+        assertEquals(dates - middle, nativeCalls)
+        assertTrue(offers.isEmpty())
+        assertTrue(preview(dates, limit = 4).isTruncated)
+        assertEquals(dates.take(4), reads)
+        assertEquals(reads, nativeCalls)
+        assertTrue(offers.isEmpty())
+        for (outOfScope in listOf(dates + dates.first(), dates - middle, captures.keys.toList())) {
+            preview(outOfScope, limit = 6)
+            assertEquals(outOfScope.distinct().sortedDescending(), reads)
+            assertEquals(reads, nativeCalls)
+            assertTrue(offers.isEmpty())
         }
     }
 
@@ -772,7 +872,7 @@ class WakeDateV6PreviewShadowTest {
     fun pairedPreviewStopsAfterCancellationAndCannotDispatchAgain() = runTest {
         val newest = LocalDate.of(2026, 11, 1)
         val dates = listOf(newest, newest.minusDays(1))
-        val pair = QualifiedWakeDateV6PreviewShadow.PreviewPair(dates, listOf(ExportFormat.JSON))
+        val pair = QualifiedWakeDateV6PreviewShadow.PreviewRange(dates, listOf(ExportFormat.JSON))
         val compared = mutableListOf<LocalDate>()
         pair.hold(dates[0]) {
             compared.add(dates[0])

@@ -2854,7 +2854,7 @@ class PlannerHermesBoundaryTest {
                 wakeDateV6PreviewShadowObserver = observer,
             )
             val limit = sample.getValue("max_preview_days").jsonPrimitive.int
-            val pair = QualifiedWakeDateV6PreviewShadow.freshPair(requestedDates.size, dates, limit, settings, captured)
+            val pair = QualifiedWakeDateV6PreviewShadow.freshRange(requestedDates.size, dates, limit, settings, captured)
             if (limit == 1) assertNull(pair) else assertNotNull(pair)
             val completedDays = mutableMapOf<LocalDate, ExportPreviewDay>()
 
@@ -4104,7 +4104,7 @@ class PlannerHermesBoundaryTest {
             wakeDateV6PreviewShadowObserver = observer,
         )
 
-        val pair = checkNotNull(QualifiedWakeDateV6PreviewShadow.freshPair(2, dates, 2, saved, captured))
+        val pair = checkNotNull(QualifiedWakeDateV6PreviewShadow.freshRange(2, dates, 2, saved, captured))
         val previews = days.mapIndexed { index, data ->
             val selection = QualifiedWakeDateV6PreviewShadow.withFreshOwner(2, saved, captured, data, pair) {
                 planner.plan(data, captured)

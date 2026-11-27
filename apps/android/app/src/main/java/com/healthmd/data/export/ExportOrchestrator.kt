@@ -412,16 +412,16 @@ class ExportOrchestrator(
         val compareFreshFolderPreview = dates.size == 1 && freshFolderPreview &&
             QualifiedForegroundTypeScriptShadow.isQualifiedBuild() && operationSettings.includeMetadata &&
             QualifiedForegroundTypeScriptShadow.usesDefaultFlatStepFormats(operationSettings)
-        val wakeDatePreviewPair = if (freshFolderPreview) {
-            QualifiedWakeDateV6PreviewShadow.freshPair(
+        val wakeDatePreviewRange = if (freshFolderPreview) {
+            QualifiedWakeDateV6PreviewShadow.freshRange(
                 dates.size, normalizedDates, maxPreviewDays, settings, operationSettings,
             )
         } else null
-        val candidatePair = wakeDatePreviewPair?.takeIf {
-            (it.admitsAggregateCandidate && exportRepository.supportsWakeDateFolderPreviewPair(aggregate = true)) ||
-                (it.admitsSummaryCandidate && exportRepository.supportsWakeDateFolderPreviewPair(aggregate = false))
+        val candidateRange = wakeDatePreviewRange?.takeIf {
+            (it.admitsAggregateCandidate && exportRepository.supportsWakeDateFolderPreviewRange(aggregate = true)) ||
+                (it.admitsSummaryCandidate && exportRepository.supportsWakeDateFolderPreviewRange(aggregate = false))
         }
-        val pendingPair = linkedMapOf<LocalDate, PendingWakeDatePreview>()
+        val pendingRange = linkedMapOf<LocalDate, PendingWakeDatePreview>()
 
         // Match iOS: show the most recent days with data, rendering at most five while
         // checking a wider window so an empty today does not make the preview look empty.
@@ -446,7 +446,7 @@ class ExportOrchestrator(
                     )
                     val healthData = captured.firstOrNull() ?: HealthData(date)
                     val filtered = healthData.filtered(effectiveSelection).filtered(settings.metricSelection, captureContext)
-                    val filteredData = if (candidatePair == null) filtered else filtered.immutableWakeDateSource()
+                    val filteredData = if (candidateRange == null) filtered else filtered.immutableWakeDateSource()
                     val exactCapture = captured.singleOrNull()?.date == date
 
                     if (!filteredData.hasAnyData) {
@@ -459,7 +459,7 @@ class ExportOrchestrator(
                         } else {
                             QualifiedWakeDateV6PreviewShadow.withFreshOwner(
                                 dates.size, settings, operationSettings, filteredData,
-                                wakeDatePreviewPair?.takeIf { exactCapture },
+                                wakeDatePreviewRange?.takeIf { exactCapture },
                                 freshSingleton = freshFolderPreview && exactCapture,
                             ) {
                                 QualifiedAnalyticalV7FolderShadow.withFreshOwner(normalizedDates.size, settings, operationSettings, filteredData) { data ->
@@ -475,10 +475,10 @@ class ExportOrchestrator(
                             } else {
                                 nativePreview()
                             }
-                        if (candidatePair == null) {
+                        if (candidateRange == null) {
                             incumbent()
                         } else {
-                            pendingPair[date] = PendingWakeDatePreview(filteredData, exactCapture, ::incumbent)
+                            pendingRange[date] = PendingWakeDatePreview(filteredData, exactCapture, ::incumbent)
                             null
                         }
                     }
@@ -487,29 +487,29 @@ class ExportOrchestrator(
             previewedByDate[date] = previewDay
         }
 
-        if (candidatePair != null) {
+        if (candidateRange != null) {
             val selected = mutableListOf<ExportPreviewDay>()
-            if (pendingPair.size == 2 && pendingPair.values.all { it.exactCapture }) {
-                for ((index, entry) in pendingPair.entries.withIndex()) {
+            if (pendingRange.size == candidateRange.dayCount && pendingRange.values.all { it.exactCapture }) {
+                for ((index, entry) in pendingRange.entries.withIndex()) {
                     val (date, pending) = entry
                     coroutineContext.ensureActive()
                     val day = previewDayOrFailure(date) {
                         QualifiedWakeDateV6PreviewShadow.withFreshOwner(
-                            dates.size, settings, operationSettings, pending.data, candidatePair, pairCandidateIndex = index,
+                            dates.size, settings, operationSettings, pending.data, candidateRange, rangeCandidateIndex = index,
                         ) {
                             exportRepository.selectWakeDateFolderPreviewDay(pending.data, operationSettings)
                         }
                     }
-                    if (day == null || !candidatePair.admitsCandidate(index, day)) break
+                    if (day == null || !candidateRange.admitsCandidate(index, day)) break
                     selected += day
                 }
             }
             coroutineContext.ensureActive()
-            if (selected.size == 2) {
-                for ((date, day) in pendingPair.keys.zip(selected)) previewedByDate[date] = day
+            if (selected.size == candidateRange.dayCount) {
+                for ((date, day) in pendingRange.keys.zip(selected)) previewedByDate[date] = day
             } else {
-                // Both incumbent days use the original capture, even if one candidate rendered successfully.
-                for ((date, pending) in pendingPair) {
+                // Replay the whole selection from the original captures after any candidate refusal.
+                for ((date, pending) in pendingRange) {
                     coroutineContext.ensureActive()
                     previewedByDate[date] = previewDayOrFailure(date, pending.incumbent)
                 }
@@ -526,7 +526,7 @@ class ExportOrchestrator(
             days = days,
             sleepWindow = ExportPreviewSleepWindow.capture(normalizedDates, operationSettings, captureContext),
         )
-        wakeDatePreviewPair?.compareCompleted(preview)
+        wakeDatePreviewRange?.compareCompleted(preview)
         return preview
     }
 
