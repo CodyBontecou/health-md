@@ -1,10 +1,9 @@
-import { losslessJson } from "../../encoding/json.js";
 import type { JsonValue } from "../../encoding/types.js";
 import { executeQueryPages } from "../../operations/internal/query-pages.js";
 import { AgentDataCatalogFailure } from "../../operations/internal/agent-data.js";
 import type { normalizeQueryInvocation } from "../../operations/internal/query-invocation.js";
 import { writeDesktopJson, type DesktopOutput } from "../json.js";
-import { canonical, dataFields, ownedBytes, prettyNativePage, sameBytes } from "./native-query.js";
+import { canonical, dataFields, ownedBytes, prettyNativePage, readNativeQueryPage, sameBytes } from "./native-query.js";
 import { renderDocumentPresentation } from "./document-presentation.js";
 import { writeCliError } from "./structured-presentation.js";
 
@@ -120,21 +119,9 @@ export async function runBoundDirectQuery(
             typeof reply.message !== "string") throw Error();
         throw new NativeFailure(reply.reason, reply.message);
       }
-      const keys = ["schema", "schemaVersion", "queryJsonUtf8", "responseJsonUtf8"];
-      if (raw !== null && typeof raw === "object" && Object.hasOwn(raw, "historyDisclosure")) {
-        keys.push("historyDisclosure");
-      }
-      const reply = dataFields(raw, keys);
-      if (reply.schema !== "healthmd.native_validated_query_page" || reply.schemaVersion !== 1 ||
-          !sameBytes(ownedBytes(reply.queryJsonUtf8, encoded.length), encoded)) throw Error();
-      const response = ownedBytes(reply.responseJsonUtf8, maximumPacketBytes);
-      const parsed = await losslessJson.parse(response, { maximumBytes: response.length, yieldToHost: async () => {} });
-      if (!parsed.ok) throw Error();
-      if (Object.hasOwn(reply, "historyDisclosure")) {
-        if (typeof reply.historyDisclosure !== "string") throw Error();
-        disclosures.set(parsed.value, reply.historyDisclosure);
-      }
-      return parsed.value;
+      const { page, historyDisclosure } = await readNativeQueryPage(raw, encoded, maximumPacketBytes, true);
+      if (historyDisclosure !== undefined) disclosures.set(page, historyDisclosure);
+      return page;
     }, invocation.allPages);
     output.stdout.write(human
       ? renderDocumentPresentation(response, output.presentation, page => disclosures.get(page))

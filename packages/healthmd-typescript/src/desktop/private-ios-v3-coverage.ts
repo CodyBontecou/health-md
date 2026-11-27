@@ -1,7 +1,6 @@
-import { dataFields, ownedBytes, sameBytes, canonical, nativeQueryRequest } from './internal/native-query.js';
+import { bindScopedQueryPage, ownedBytes, canonical, nativeQueryRequest, prettyNativePage } from './internal/native-query.js';
 import { losslessJson } from '../encoding/json.js';
 import type { JsonValue } from '../encoding/types.js';
-import { writeDesktopJson } from './json.js';
 
 /** A qualified native owner supplies this purpose; no path/credential/transport selector exists. */
 export interface NativeValidatedCoverageQueryCapability {
@@ -64,25 +63,6 @@ function emptyCoveragePage(value: JsonValue): void {
   string(coverage.get('status')!, 'complete_empty');
 }
 
-/** Conversion occurs only after admission of this exact 0/1-integer response profile. */
-function desktopValue(value: JsonValue): unknown {
-  switch (value.kind) {
-    case 'null': return null;
-    case 'boolean': return value.value;
-    case 'string': return value.value;
-    case 'number':
-      if (value.lexeme === '0') return 0;
-      if (value.lexeme === '1') return 1;
-      return unavailable();
-    case 'array': return value.items.map(desktopValue);
-    case 'object': {
-      const result: Record<string, unknown> = Object.create(null);
-      for (const entry of value.entries) result[entry.key] = desktopValue(entry.value);
-      return result;
-    }
-  }
-}
-
 /** Private single-page all-available/summary/complete_empty slice; no public CLI routing. */
 export async function executePrivateCoverageQuery(
   argumentsUtf8: Uint8Array, capability: NativeValidatedCoverageQueryCapability,
@@ -90,31 +70,16 @@ export async function executePrivateCoverageQuery(
   try {
     // 8KiB is this private argument profile boundary, not a new public CLI product quota.
     const input = ownedBytes(argumentsUtf8, 8_192);
-    const native = dataFields(capability, ['schema', 'schemaVersion', 'queryValidatedPage']);
-    if (!Object.isFrozen(capability) || native.schema !== 'healthmd.native_validated_coverage_query' ||
-        native.schemaVersion !== 1 || typeof native.queryValidatedPage !== 'function') return unavailable();
+    const readPage = bindScopedQueryPage(capability, 'healthmd.native_validated_coverage_query', 262_144);
     const parsed = await losslessJson.parse(input, { maximumBytes: 8_192, yieldToHost: tick });
     if (!parsed.ok) return unavailable();
     const scope = fields(parsed.value, ['dates', 'metrics']);
     allAvailable(scope.get('dates')!);
     allAvailable(scope.get('metrics')!);
     const request = await canonical(nativeQueryRequest('healthmd_coverage', parsed.value));
-    const raw = await Reflect.apply(native.queryValidatedPage, capability, [ownedBytes(request, 8_192)]);
-    const reply = dataFields(raw, ['schema', 'schemaVersion', 'queryJsonUtf8', 'responseJsonUtf8']);
-    if (reply.schema !== 'healthmd.native_validated_query_page' || reply.schemaVersion !== 1) return unavailable();
-    // Detach both byte views before any parser yield or later external mutation.
-    const boundQuery = ownedBytes(reply.queryJsonUtf8, 8_192);
-    const response = ownedBytes(reply.responseJsonUtf8, 262_144);
-    if (!sameBytes(boundQuery, request)) return unavailable();
-    const page = await losslessJson.parse(response, { maximumBytes: 262_144, yieldToHost: tick });
-    if (!page.ok) return unavailable();
-    emptyCoveragePage(page.value);
-    let stdout = '';
-    writeDesktopJson(desktopValue(page.value), {
-      stdout: { write(value) { stdout += value; } },
-      stderr: { write() { return unavailable(); } },
-    });
-    return Object.freeze({ stdout, stderr: '', exitCode: 0 });
+    const page = await readPage(request);
+    emptyCoveragePage(page);
+    return Object.freeze({ stdout: await prettyNativePage(page), stderr: '', exitCode: 0 });
   } catch {
     return unavailable();
   }

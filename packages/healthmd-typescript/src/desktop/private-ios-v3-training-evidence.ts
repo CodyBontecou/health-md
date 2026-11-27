@@ -1,7 +1,7 @@
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
-import { canonical, dataFields, nativeQueryRequest, ownedBytes, prettyNativePage, sameBytes } from './internal/native-query.js';
+import { canonical, bindScopedQueryPage, nativeQueryRequest, ownedBytes, prettyNativePage, sameBytes } from './internal/native-query.js';
 
 /** The native host authenticates the peer and validates the complete Summary page. */
 export interface NativeValidatedTrainingEvidenceQueryCapability {
@@ -132,22 +132,13 @@ export async function executePrivateTrainingEvidenceQuery(
 ): Promise<Readonly<{ stdout: string; stderr: ''; exitCode: 0 }>> {
   try {
     const input = ownedBytes(argumentsUtf8, maximumQueryBytes);
-    const native = dataFields(capability, ['schema', 'schemaVersion', 'queryValidatedPage']);
-    if (!Object.isFrozen(capability) || native.schema !== 'healthmd.native_validated_training_evidence_query' ||
-        native.schemaVersion !== 1 || typeof native.queryValidatedPage !== 'function') return unavailable();
+    const readPage = bindScopedQueryPage(capability, 'healthmd.native_validated_training_evidence_query', maximumPageBytes);
     const args = await losslessJson.parse(input, { maximumBytes: maximumQueryBytes, yieldToHost: tick });
     if (!args.ok || !sameBytes(await canonical(args.value), admittedArguments)) return unavailable();
     const normalizedQuery = await canonical(nativeQueryRequest('healthmd_training_evidence', args.value));
-    const raw = await Reflect.apply(native.queryValidatedPage, capability, [ownedBytes(normalizedQuery, maximumQueryBytes)]);
-    const reply = dataFields(raw, ['schema', 'schemaVersion', 'queryJsonUtf8', 'responseJsonUtf8']);
-    if (reply.schema !== 'healthmd.native_validated_query_page' || reply.schemaVersion !== 1) return unavailable();
-    const echoed = ownedBytes(reply.queryJsonUtf8, maximumQueryBytes);
-    const response = ownedBytes(reply.responseJsonUtf8, maximumPageBytes);
-    if (!sameBytes(echoed, normalizedQuery)) return unavailable();
-    const parsed = await losslessJson.parse(response, { maximumBytes: maximumPageBytes, yieldToHost: tick });
-    if (!parsed.ok) return unavailable();
-    trainingEvidencePage(parsed.value);
-    return Object.freeze({ stdout: await prettyNativePage(parsed.value), stderr: '', exitCode: 0 });
+    const page = await readPage(normalizedQuery);
+    trainingEvidencePage(page);
+    return Object.freeze({ stdout: await prettyNativePage(page), stderr: '', exitCode: 0 });
   } catch {
     return unavailable();
   }

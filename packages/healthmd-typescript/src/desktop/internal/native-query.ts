@@ -50,6 +50,41 @@ export function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
   return true;
 }
 
+/** Decode a page from the native owner and bind it to the exact request bytes. */
+export async function readNativeQueryPage(
+  raw: unknown, request: Uint8Array, maximumPageBytes: number, allowHistoryDisclosure = false,
+): Promise<{ page: JsonValue; historyDisclosure?: string }> {
+  const keys = ['schema', 'schemaVersion', 'queryJsonUtf8', 'responseJsonUtf8'];
+  if (allowHistoryDisclosure && raw !== null && typeof raw === 'object' && Object.hasOwn(raw, 'historyDisclosure')) {
+    keys.push('historyDisclosure');
+  }
+  const reply = dataFields(raw, keys);
+  if (reply.schema !== 'healthmd.native_validated_query_page' || reply.schemaVersion !== 1 ||
+      !sameBytes(ownedBytes(reply.queryJsonUtf8, request.length), request)) return unavailable();
+
+  const response = ownedBytes(reply.responseJsonUtf8, maximumPageBytes);
+  const parsed = await losslessJson.parse(response, { maximumBytes: maximumPageBytes, yieldToHost: tick });
+  if (!parsed.ok) return unavailable();
+  if (Object.hasOwn(reply, 'historyDisclosure')) {
+    if (typeof reply.historyDisclosure !== 'string') return unavailable();
+    return { page: parsed.value, historyDisclosure: reply.historyDisclosure };
+  }
+  return { page: parsed.value };
+}
+
+/** The single-page scopes use an independently bound native capability and an 8 KiB query limit. */
+export function bindScopedQueryPage(capability: unknown, schema: string, maximumPageBytes: number) {
+  const native = dataFields(capability, ['schema', 'schemaVersion', 'queryValidatedPage']);
+  const queryValidatedPage = native.queryValidatedPage;
+  if (!Object.isFrozen(capability) || native.schema !== schema ||
+      native.schemaVersion !== 1 || typeof queryValidatedPage !== 'function') return unavailable();
+  return async (query: Uint8Array): Promise<JsonValue> => {
+    const raw = await Reflect.apply(queryValidatedPage, capability, [ownedBytes(query, 8192)]);
+    const { page } = await readNativeQueryPage(raw, query, maximumPageBytes);
+    return page;
+  };
+}
+
 export async function canonical(value: JsonValue, yieldToHost = tick): Promise<Uint8Array> {
   const chunks: Uint8Array[] = [];
   let length = 0;

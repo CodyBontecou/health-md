@@ -107,12 +107,14 @@ test('unsupported private inputs and malformed capability never dispatch native 
   assert.equal(calls, 0);
 });
 
-test('Serde duplicate-last-wins arguments normalize to the exact actual native scope', async () => {
+test('Serde duplicate-last-wins values preserve the exact native request and output', async () => {
   let calls = 0;
   const cap = capability(async request => {
     calls += 1;
     assert.deepEqual(request, bytes(entry.query_json_utf8));
-    return frame();
+    const response = entry.response_json_utf8.replace('"days_considered":0',
+      '"days_considered":18446744073709551615,"days_considered":0');
+    return { ...frame(), responseJsonUtf8: bytes(response) };
   });
   const duplicates = '{"dates":{"type":"wrong"},"dates":{"type":"all_available"},"metrics":{"type":"wrong","type":"all_available"}}';
   exact(await executePrivateCoverageQuery(bytes(duplicates), cap));
@@ -125,6 +127,7 @@ test('native boundary faults stay private and never retry or release partial out
   const replies = [
     { ...frame(), schema: 'other' },
     { ...frame(), schemaVersion: 2 },
+    { ...frame(), historyDisclosure: 'Outside the coverage page scope.' },
     { ...frame(), queryJsonUtf8: bytes('{}') },
     { ...frame(), responseJsonUtf8: new Uint8Array(262_145) },
     { ...frame(), responseJsonUtf8: new Uint8Array(new SharedArrayBuffer(8)) },

@@ -1,7 +1,7 @@
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
-import { dataFields, ownedBytes, sameBytes, canonical, nativeQueryRequest, prettyNativePage } from './internal/native-query.js';
+import { bindScopedQueryPage, ownedBytes, canonical, nativeQueryRequest, prettyNativePage } from './internal/native-query.js';
 
 /** Supplied only by an owning native iPhone v3 summary-query host, never argv or a file loader. */
 export interface NativeValidatedMetricSeriesQueryCapability {
@@ -130,22 +130,13 @@ export async function executePrivateMetricSeriesQuery(
 ): Promise<Readonly<{ stdout: string; stderr: ''; exitCode: 0 }>> {
   try {
     const input = ownedBytes(argumentsUtf8, 8_192); // Private profile limit, not a product argv quota.
-    const native = dataFields(capability, ['schema', 'schemaVersion', 'queryValidatedPage']);
-    if (!Object.isFrozen(capability) || native.schema !== 'healthmd.native_validated_metric_series_query' ||
-        native.schemaVersion !== 1 || typeof native.queryValidatedPage !== 'function') return unavailable();
+    const readPage = bindScopedQueryPage(capability, 'healthmd.native_validated_metric_series_query', 262_144);
     const parsed = await losslessJson.parse(input, { maximumBytes: 8_192, yieldToHost: tick });
     if (!parsed.ok) return unavailable();
     const request = await canonical(privateMetricSeriesRequestScope(parsed.value));
-    const raw = await Reflect.apply(native.queryValidatedPage, capability, [ownedBytes(request, 8_192)]);
-    const reply = dataFields(raw, ['schema', 'schemaVersion', 'queryJsonUtf8', 'responseJsonUtf8']);
-    if (reply.schema !== 'healthmd.native_validated_query_page' || reply.schemaVersion !== 1) return unavailable();
-    const echoed = ownedBytes(reply.queryJsonUtf8, 8_192);
-    const response = ownedBytes(reply.responseJsonUtf8, 262_144);
-    if (!sameBytes(echoed, request)) return unavailable();
-    const page = await losslessJson.parse(response, { maximumBytes: 262_144, yieldToHost: tick });
-    if (!page.ok) return unavailable();
-    assertPrivateMetricSeriesPage(page.value);
-    return Object.freeze({ stdout: await prettyNativePage(page.value), stderr: '', exitCode: 0 });
+    const page = await readPage(request);
+    assertPrivateMetricSeriesPage(page);
+    return Object.freeze({ stdout: await prettyNativePage(page), stderr: '', exitCode: 0 });
   } catch {
     return unavailable();
   }

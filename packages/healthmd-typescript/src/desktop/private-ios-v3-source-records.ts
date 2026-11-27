@@ -1,7 +1,7 @@
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
-import { dataFields, ownedBytes, sameBytes, canonical, prettyNativePage } from './internal/native-query.js';
+import { bindScopedQueryPage, ownedBytes, canonical, prettyNativePage } from './internal/native-query.js';
 
 /** Native owns lossless v3 envelope, peer/UUID/history validation and complete page admission. */
 export interface NativeValidatedSourceRecordsQueryCapability {
@@ -159,19 +159,10 @@ export async function executePrivateSourceRecordsQuery(
     const invocation = await normalizeAdvancedQueryInvocation(args.value);
     if (!invocation.ok || invocation.detailLevel !== 'lossless' || invocation.allPages) return unavailable();
     const query = invocation.queryJsonUtf8;
-    const native = dataFields(capability, ['schema', 'schemaVersion', 'queryValidatedPage']);
-    if (!Object.isFrozen(capability) || native.schema !== 'healthmd.native_validated_source_records_query' ||
-        native.schemaVersion !== 1 || typeof native.queryValidatedPage !== 'function') return unavailable();
-    const raw = await Reflect.apply(native.queryValidatedPage, capability, [ownedBytes(query, 8192)]);
-    const reply = dataFields(raw, ['schema', 'schemaVersion', 'queryJsonUtf8', 'responseJsonUtf8']);
-    if (reply.schema !== 'healthmd.native_validated_query_page' || reply.schemaVersion !== 1) return unavailable();
-    const echoed = ownedBytes(reply.queryJsonUtf8, 8192);
-    const response = ownedBytes(reply.responseJsonUtf8, 65536);
-    if (!sameBytes(echoed, query)) return unavailable();
-    const parsed = await losslessJson.parse(response, { maximumBytes: 65536, yieldToHost: tick });
-    if (!parsed.ok) return unavailable();
-    sourceRecordsPage(parsed.value);
-    return Object.freeze({ stdout: await prettyNativePage(parsed.value), stderr: '', exitCode: 0 });
+    const readPage = bindScopedQueryPage(capability, 'healthmd.native_validated_source_records_query', 65536);
+    const page = await readPage(query);
+    sourceRecordsPage(page);
+    return Object.freeze({ stdout: await prettyNativePage(page), stderr: '', exitCode: 0 });
   } catch {
     return unavailable();
   }

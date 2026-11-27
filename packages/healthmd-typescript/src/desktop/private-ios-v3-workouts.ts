@@ -1,7 +1,7 @@
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
-import { dataFields, ownedBytes, sameBytes, canonical, nativeQueryRequest, prettyNativePage } from './internal/native-query.js';
+import { bindScopedQueryPage, ownedBytes, canonical, nativeQueryRequest, prettyNativePage } from './internal/native-query.js';
 
 /** Native owns summary v3 envelope, peer/UUID/history validation and complete page admission. */
 export interface NativeValidatedWorkoutsQueryCapability {
@@ -100,22 +100,13 @@ export async function executePrivateWorkoutsQuery(
 ): Promise<Readonly<{ stdout: string; stderr: ''; exitCode: 0 }>> {
   try {
     const input = ownedBytes(argumentsUtf8, 8192); // Private closed scope, not a public argv limit.
-    const native = dataFields(capability, ['schema', 'schemaVersion', 'queryValidatedPage']);
-    if (!Object.isFrozen(capability) || native.schema !== 'healthmd.native_validated_workouts_query' ||
-        native.schemaVersion !== 1 || typeof native.queryValidatedPage !== 'function') return unavailable();
+    const readPage = bindScopedQueryPage(capability, 'healthmd.native_validated_workouts_query', 65536);
     const args = await losslessJson.parse(input, { maximumBytes: 8192, yieldToHost: tick });
     if (!args.ok) return unavailable();
     const query = await canonical(requestScope(args.value));
-    const raw = await Reflect.apply(native.queryValidatedPage, capability, [ownedBytes(query, 8192)]);
-    const reply = dataFields(raw, ['schema', 'schemaVersion', 'queryJsonUtf8', 'responseJsonUtf8']);
-    if (reply.schema !== 'healthmd.native_validated_query_page' || reply.schemaVersion !== 1) return unavailable();
-    const echoed = ownedBytes(reply.queryJsonUtf8, 8192);
-    const response = ownedBytes(reply.responseJsonUtf8, 65536);
-    if (!sameBytes(echoed, query)) return unavailable();
-    const parsed = await losslessJson.parse(response, { maximumBytes: 65536, yieldToHost: tick });
-    if (!parsed.ok) return unavailable();
-    workoutPage(parsed.value);
-    return Object.freeze({ stdout: await prettyNativePage(parsed.value), stderr: '', exitCode: 0 });
+    const page = await readPage(query);
+    workoutPage(page);
+    return Object.freeze({ stdout: await prettyNativePage(page), stderr: '', exitCode: 0 });
   } catch {
     return unavailable();
   }
