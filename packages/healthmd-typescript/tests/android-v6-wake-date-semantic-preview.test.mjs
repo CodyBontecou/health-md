@@ -186,24 +186,66 @@ test('packaged v6 semantic owner rejects crossed render sessions, dates, and cal
   }
 });
 
-test('matching v6 semantic authority allows exact packaged renderer artifact readout', async () => {
+async function expectExactRender(sample, semantic, chunkSize) {
   await withControl(async control => {
     await open(control, operation);
-    await capture(control, currentSemantic);
-    assert.equal(await upload(control, renderConfiguration, newer.render_configuration_utf8), null);
-    assert.equal(await upload(control, renderBatch, newer.render_batches_utf8[0]), null);
-    const { items, ...header } = JSON.parse(newer.rust_aggregate_plan_utf8);
+    await capture(control, semantic);
+    assert.equal(await upload(control, renderConfiguration, sample.render_configuration_utf8), null);
+    assert.equal(await upload(control, renderBatch, sample.render_batches_utf8[0]), null);
+    assert.equal(digest(sample.rust_aggregate_plan_utf8), sample.rust_aggregate_plan_sha256, sample.id);
+    const { items, ...header } = JSON.parse(sample.rust_aggregate_plan_utf8);
     assert.deepEqual(await success(control, finish), {
       plan: { ...header, items: items.map(({ content_base64, ...item }) => item) },
-    });
+    }, sample.id);
     for (const [index, item] of items.entries()) {
       const bytes = await readAll(control, 'readArtifact', {
         byteCountDecimal: String(item.byte_count),
         sha256: item.sha256,
-      }, { index }, 223);
-      assert.equal(bytes.toString('base64'), item.content_base64);
+      }, { index }, chunkSize);
+      assert.equal(bytes.toString('base64'), item.content_base64, `${sample.id} artifact ${index}`);
     }
   });
+}
+
+test('matching v6 semantic authority allows exact packaged renderer artifact readout', async () => {
+  await expectExactRender(newer, currentSemantic, 223);
+});
+
+test('matching v6 semantic authority renders mixed custom Markdown against exact native plans', async () => {
+  const custom = fixture('android-v6-wake-date-preview-broad-custom-markdown-replay-v1', 710682,
+    '00865405e8015cccfcbf0176c34e18519f54b4efb0d556224fb87e5208080422');
+  const boundary = fixture('android-v6-wake-date-preview-broad-custom-markdown-boundary-replay-v1', 469370,
+    'e4d846485694aa23927a786396a2fa39438acc9efe12a333e454674b9273c86a');
+  assert.deepEqual(custom.cases.map(row => row.id), [
+    'broad-metric-false', 'broad-imperial-true', 'mixed-rich-metric-false', 'mixed-rich-imperial-true',
+    'known-unclosed-without-markdown',
+  ]);
+  const exact = boundary.exact_control;
+  assert.equal(Buffer.byteLength(exact.markdown_template), 65536);
+  assert(Buffer.byteLength(exact.render_configuration_utf8) > 65536);
+  assert.deepEqual(exact.native_planned_raw_stream_chunk_lengths, [65536, 271]);
+  const reference = value => ({ bytes: Buffer.byteLength(value), sha256: digest(value) });
+  for (const row of [...custom.cases, exact]) {
+    await expectExactRender(row, {
+      ...row,
+      semantic_configuration_ref: reference(row.semantic_configuration_utf8),
+      semantic_batch_refs: row.semantic_batches_utf8.map(reference),
+      semantic_result_ref: reference(row.semantic_result_utf8),
+    }, 65536);
+  }
+  assert.equal(boundary.above_control.template_utf8_bytes, 65537);
+  for (const row of [...custom.refusal_cases, boundary.above_control]) {
+    assert.equal(row.native_failure, 'HealthMdRenderServiceException');
+    assert.equal(row.native_failure_message, 'invalid_config');
+    assert.equal(row.native_files, 0);
+    await withControl(async control => {
+      await open(control, 'android_v6_aggregate_preview_shadow');
+      assert.equal(await upload(control, renderConfiguration, row.render_configuration_utf8), null);
+      assert.equal(await upload(control, renderBatch, row.render_batches_utf8[0]), null);
+      await failure(control, finish, 'host_sequence_invalid');
+      await failure(control, command('readArtifact', { index: 0, offsetDecimal: '0', maximumBytes: 1 }), 'host_sequence_invalid');
+    });
+  }
 });
 
 test('same-owner renderer frames cannot change semantic number representations or machine displays', async () => {

@@ -218,8 +218,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
             saved.selectedExportFormats.isNotEmpty() &&
             (saved.detailOverrides.isEmpty() || saved.detailOverrides == sleepDetailOverride) &&
             (timeFormat == TimeFormatPreference.HOUR_24 || timeFormat == TimeFormatPreference.HOUR_12) &&
-            (markdown.style == MarkdownTemplateStyle.STANDARD ||
-                (!aggregate && markdown.style == MarkdownTemplateStyle.CUSTOM)) &&
+            (markdown.style == MarkdownTemplateStyle.STANDARD || markdown.style == MarkdownTemplateStyle.CUSTOM) &&
             markdown.sectionHeaderLevel in 1..6 &&
             comparisonCustomization.copy(timeFormat = savedSettings.formatCustomization.timeFormat,
                 markdownTemplate = MarkdownTemplateConfig(), frontmatterConfig = FrontmatterConfiguration()) ==

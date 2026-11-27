@@ -67,6 +67,8 @@ val fixtures = listOf(
     Triple("android-v6-wake-date-preview-configured-frontmatter-oracle-v1.json", 675776, "ff46f65737344de15ec341760dc961c8a6aef3f3e4a8e9a453c5b6c6eb4f773a"),
     Triple("android-v6-wake-date-preview-custom-markdown-oracle-v1.json", 373468, "8aa6619e7dc3a8f98a6a338d9278ab7f91a71b1347cc10d283bd724b1c5375d9"),
     Triple("android-v6-wake-date-preview-custom-markdown-boundary-oracle-v1.json", 545307, "0b8e9fd89c67876235cad63e6f040a4aaae3d4fb275aba1445ae7251e71ba935"),
+    Triple("android-v6-wake-date-preview-broad-custom-markdown-replay-v1.json", 710682, "00865405e8015cccfcbf0176c34e18519f54b4efb0d556224fb87e5208080422"),
+    Triple("android-v6-wake-date-preview-broad-custom-markdown-boundary-replay-v1.json", 469370, "e4d846485694aa23927a786396a2fa39438acc9efe12a333e454674b9273c86a"),
     Triple("android-v6-wake-date-preview-broad-aggregate-replay-v1.json", 364747, "8d98e3828c8ee5daed1c733f37f55a41e3c684c079106f23d531e25e805701a1"),
     Triple("android-v6-wake-date-preview-mixed-rich-sleep-replay-v1.json", 651018, "0f169ae20db9386cb209695386967eb1f5dbe826b1c1b917ccc9ab614cef5da6"),
     Triple("android-v6-wake-date-preview-mixed-rich-sleep-two-day-replay-v1.json", 660674, "8343b37197f030c2455ae94d171639699e968dc5dac63e7eceeb1eb4223a0985"),

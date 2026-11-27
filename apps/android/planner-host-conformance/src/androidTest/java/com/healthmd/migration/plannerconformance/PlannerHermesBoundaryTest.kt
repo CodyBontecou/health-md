@@ -2962,8 +2962,16 @@ class PlannerHermesBoundaryTest {
 
         suspend fun compareCase(
             sample: JsonObject, freshSingleton: Boolean = true, available: Boolean = true, refuse: Boolean = false,
-            nonSleepDetail: Boolean = false, corruptSemanticDigest: Boolean = false,
+            nonSleepDetail: Boolean = false, corruptSemanticDigest: Boolean = false, customRefusal: Boolean = false,
         ) {
+            val customTemplate = sample["markdown_template"]?.jsonPrimitive
+            val customConfig = customTemplate?.let { Json.parseToJsonElement(sample.text("render_configuration_utf8")).jsonObject }
+            val markdown = customConfig?.getValue("markdown")?.jsonObject?.let { config ->
+                assertEquals(checkNotNull(customTemplate).content, config.text("custom_template"))
+                assertEquals(sample.getValue("template_utf8_bytes").jsonPrimitive.int,
+                    customTemplate.content.encodeToByteArray().size)
+                customMarkdownFixture(JsonObject(config + ("template" to customTemplate)))
+            }
             val detailMode = sample["detail_mode"]?.jsonPrimitive?.content
             val data = if (refuse) missing.copy(body = BodyData(weight = Double.NaN)) else wakeDateAggregateFixtureData(sample)
             assertEquals(LocalDate.parse(sample.text("owner_date")), data.date)
@@ -2973,6 +2981,7 @@ class PlannerHermesBoundaryTest {
                 else sample.getValue("selected_metrics").jsonArray.map { it.jsonPrimitive.content }.toSet()
             val settings = saved.copy(exportFormat = formats.first(), exportFormats = formats.toSet(),
                 includeMetadata = sample.getValue("include_metadata").jsonPrimitive.boolean,
+                groupByCategory = customConfig?.getValue("group_by_category")?.jsonPrimitive?.boolean ?: saved.groupByCategory,
                 metricSelection = com.healthmd.domain.model.MetricSelectionState(enabledMetrics = selected),
                 detailOverrides = buildMap {
                     if (detailMode != null) put(ExportDetailGroup.SLEEP.wireId, detailMode)
@@ -2981,6 +2990,7 @@ class PlannerHermesBoundaryTest {
                 formatCustomization = saved.formatCustomization.copy(
                     unitPreference = UnitPreference.valueOf(sample.text("unit_preference")),
                     includeAndroidNativeFields = sample.getValue("include_android_native_fields").jsonPrimitive.boolean,
+                    markdownTemplate = markdown ?: saved.formatCustomization.markdownTemplate,
                 ))
             val captured = settings.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
             val ids = DailyAggregateExportIds(sample.text("request_id"), sample.text("session_id"))
@@ -3023,7 +3033,9 @@ class PlannerHermesBoundaryTest {
             val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
             val observer = checkNotNull(QualifiedWakeDateV6PreviewShadow.observer({ request ->
                 candidateRequest = request
-                client.planAggregate(checkNotNull(incumbent?.v6BoundRenderInput), request).also { raw = it }
+                val bound = checkNotNull(QualifiedWakeDateV6PreviewShadow.boundAggregateInput())
+                assertSame(incumbent?.v6BoundRenderInput, bound)
+                client.planAggregate(bound, request).also { raw = it }
             }, TypeScriptDailyShadowEvidenceSink(evidence::add)))
             val planner = AndroidDailyAggregateExportPlanner(
                 nativePlanner = DailyAggregateNativePlanBuilder { error("Wake-date preview must use Rust") },
@@ -3045,12 +3057,17 @@ class PlannerHermesBoundaryTest {
             ) {
                 planner.plan(data, captured)
             }
-            if (refuse) {
-                assertTrue(refusal.getValue("native_request_created").jsonPrimitive.boolean)
+            if (refuse || customRefusal) {
+                val expectedFailure = if (customRefusal) sample else refusal
+                if (customRefusal) {
+                    assertEquals(0, sample.getValue("native_files").jsonPrimitive.int)
+                } else {
+                    assertTrue(refusal.getValue("native_request_created").jsonPrimitive.boolean)
+                }
                 assertNotNull(incumbentRequest)
                 val error = checkNotNull(nativeFailure)
-                assertEquals(refusal.text("native_failure"), error.javaClass.simpleName)
-                assertEquals(refusal.text("native_failure_message"), error.message)
+                assertEquals(expectedFailure.text("native_failure"), error.javaClass.simpleName)
+                assertEquals(expectedFailure.text("native_failure_message"), error.message)
                 assertEquals(LocalDailyAggregatePlanningResult.Failed(ExportEngineMode.rust), result)
                 assertNull(incumbent)
             } else {
@@ -3100,7 +3117,24 @@ class PlannerHermesBoundaryTest {
                         val rawPlan = checkNotNull(raw)
                         assertPinnedWakeDatePlan(expectedRawPlan, rawPlan)
                         assertTrue(sample.text("id"), (evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
-                        assertBroadAggregateFrames(frames, input, rawPlan, semanticCases)
+                        if (customConfig == null) {
+                            assertBroadAggregateFrames(frames, input, rawPlan, semanticCases)
+                        } else {
+                            assertBroadAggregateFrames(frames, input, rawPlan, listOf(sample))
+                            val nativeReads = sample["native_planned_raw_stream_chunk_lengths"] as? JsonArray
+                            if (nativeReads != null) {
+                                val configurationStart = frames.indexOfFirst {
+                                    it.control.text("op") == "beginInput" && it.control.text("kind") == "render_configuration"
+                                }
+                                assertTrue(configurationStart >= 0)
+                                val appended = frames.drop(configurationStart + 1)
+                                    .takeWhile { it.control.text("op") == "appendInput" }.map { it.chunk.size }
+                                assertEquals(listOf(65536, input.configurationBytes().size - 65536), appended)
+                                assertEquals(nativeReads.map { it.jsonPrimitive.int },
+                                    frames.filter { it.control.text("op") == "readArtifact" }
+                                        .map { it.control.getValue("maximumBytes").jsonPrimitive.int })
+                            }
+                        }
                     } else {
                         assertEquals(1, cancels)
                         assertEquals("open", frames.single().control.text("op"))
@@ -3127,6 +3161,9 @@ class PlannerHermesBoundaryTest {
             for (sample in cases) compareCase(sample)
             verifyWakeDateV6MixedRichSleep(context, runtimePin) { sample, nonSleepDetail ->
                 compareCase(sample, nonSleepDetail = nonSleepDetail)
+            }
+            verifyWakeDateV6BroadCustomMarkdown(context, runtimePin) { sample, customRefusal ->
+                compareCase(sample, customRefusal = customRefusal)
             }
             compareCase(controlSample, freshSingleton = false)
             compareCase(controlSample, available = false)
@@ -3173,6 +3210,58 @@ class PlannerHermesBoundaryTest {
             compareCase(sample, false)
         }
         compareCase(cases.single { it.text("id") == "summary-true" }, true)
+    }
+
+    private suspend fun verifyWakeDateV6BroadCustomMarkdown(
+        context: Context, runtimePin: ExportEnginePin, compareCase: suspend (JsonObject, Boolean) -> Unit,
+    ) {
+        val corpus = readPinnedCorpus(context, "android-v6-wake-date-preview-broad-custom-markdown-replay-v1.json",
+            710682, "00865405e8015cccfcbf0176c34e18519f54b4efb0d556224fb87e5208080422")
+        val boundary = readPinnedCorpus(context, "android-v6-wake-date-preview-broad-custom-markdown-boundary-replay-v1.json",
+            469370, "e4d846485694aa23927a786396a2fa39438acc9efe12a333e454674b9273c86a")
+        assertEquals("healthmd.android_v6_wake_date_preview_broad_custom_markdown_replay", corpus.text("schema"))
+        assertEquals("healthmd.android_v6_wake_date_preview_broad_custom_markdown_boundary_replay", boundary.text("schema"))
+        for (fixture in listOf(corpus, boundary)) {
+            assertEquals("1", fixture.text("schema_version"))
+            val hostPin = checkNotNull(ExportEnginePinCodec.decodeOrNull(fixture.getValue("pin").toString()))
+            assertEquals(runtimePin, hostPin.copy(coreSourceRevision = runtimePin.coreSourceRevision))
+            assertEquals(runtimePin.registrySha256, fixture.text("registry_sha256"))
+            assertEquals(Locale.getDefault().toLanguageTag(), fixture.text("locale"))
+        }
+        val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("broad-metric-false", "broad-imperial-true", "mixed-rich-metric-false",
+            "mixed-rich-imperial-true", "known-unclosed-without-markdown"), cases.map { it.text("id") })
+        val exact = boundary.getValue("exact_control").jsonObject
+        assertEquals("template-65536-utf8-bytes", exact.text("id"))
+        assertEquals(65536, exact.getValue("template_utf8_bytes").jsonPrimitive.int)
+        assertEquals(2, exact.getValue("native_planned_raw_stream_chunk_lengths").jsonArray.size)
+        assertEquals(20, (cases + exact).sumOf { it.getValue("selected_formats").jsonArray.size })
+        for (sample in cases + exact) {
+            val rich = sample.getValue("rich").jsonPrimitive.boolean
+            assertEquals(if (rich) "detailed" else "summary", sample.text("detail_mode"))
+            assertEquals(!rich, sample.getValue("aggregate_equals_public_plan").jsonPrimitive.boolean)
+            compareCase(sample, false)
+        }
+
+        val baseline = cases.first()
+        val unclosed = corpus.getValue("refusal_cases").jsonArray.single().jsonObject
+        val above = boundary.getValue("above_control").jsonObject
+        assertEquals("known-unclosed", unclosed.text("id"))
+        assertEquals("template-65537-utf8-bytes", above.text("id"))
+        assertEquals(65537, above.getValue("template_utf8_bytes").jsonPrimitive.int)
+        for (refusal in listOf(unclosed, above)) {
+            val config = Json.parseToJsonElement(refusal.text("render_configuration_utf8")).jsonObject
+            val template = config.getValue("markdown").jsonObject.getValue("custom_template")
+            val formats = if (refusal === above) JsonArray(listOf(JsonPrimitive("MARKDOWN")))
+                else baseline.getValue("selected_formats")
+            compareCase(JsonObject(baseline + refusal + mapOf(
+                "markdown_template" to template,
+                "selected_formats" to formats,
+                "include_metadata" to config.getValue("include_metadata"),
+                "request_id" to config.getValue("request_id"),
+                "session_id" to config.getValue("session_id"),
+            )), true)
+        }
     }
 
     private fun wakeDateAggregateFixtureData(sample: JsonObject): HealthData {

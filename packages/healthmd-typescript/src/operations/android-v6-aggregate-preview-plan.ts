@@ -7,7 +7,8 @@ import { calendarZoneTableIds } from '../generated/calendar-zone-table-ids.js';
 import { renderKotlinOrderedJson } from '../render/kotlin-ordered-json.js';
 import { DAILY_SHADOW_LIMITS, type ShadowSha256Port } from './android-frozen-daily-shadow.types.js';
 import {
-  AndroidV6WakeDatePreviewJsonFailure, identifyWakeDateV6PreviewArtifact, wakeDateV6Authority, wakeDateV6FormatOrder,
+  AndroidV6WakeDatePreviewJsonFailure, expandWakeDateV6MarkdownTemplate, identifyWakeDateV6PreviewArtifact,
+  wakeDateV6Authority, wakeDateV6FormatOrder,
   wakeDateV6IdentityBytes, wakeDateV6PreviewPlan, type WakeDateV6PreviewArtifact, type WakeDateV6PreviewFormat,
 } from './android-v6-wake-date-preview-json-plan.js';
 
@@ -123,7 +124,8 @@ function readConfig(fields: Fields) {
   if (!['-', '*', '+'].includes(bullet)) invalid();
   const headingLevel = Number(number(markdown.get('section_header_level')));
   if (!Number.isInteger(headingLevel) || headingLevel < 1 || headingLevel > 6) invalid();
-  expect(markdown, { custom_template: null });
+  const template = markdown.get('custom_template');
+  const customTemplate = template?.kind === 'null' ? null : text(template);
 
   const frontmatter = object(fields.get('frontmatter'));
   const custom = object(fields.get('custom_frontmatter'));
@@ -131,7 +133,7 @@ function readConfig(fields: Fields) {
     requestId, sessionId, requestIdBytes, sessionIdBytes, zone, formats, layout: { basename, directory },
     includeMetadata: flag(fields.get('include_metadata')),
     groupByCategory: flag(fields.get('group_by_category')), bullet, heading: '#'.repeat(headingLevel),
-    includeSummary: flag(markdown.get('include_summary')), useEmoji: flag(markdown.get('use_emoji')),
+    includeSummary: flag(markdown.get('include_summary')), useEmoji: flag(markdown.get('use_emoji')), customTemplate,
     dateKey: flag(frontmatter.get('include_date')) ? text(frontmatter.get('date_key')) : null,
     typeKey: flag(frontmatter.get('include_type')) ? text(frontmatter.get('type_key')) : null,
     typeValue: text(frontmatter.get('type_value')),
@@ -271,7 +273,11 @@ function renderMarkdown(config: Config, day: Day): string {
         ...metrics.map(line => config.bullet + ' ' + line));
     }
   } else lines.push('', config.heading + ' Metrics', ...flatLines.map(line => config.bullet + ' ' + line));
-  return markdownPreamble(config, day) + lines.join('\n') + '\n';
+  const standard = lines.join('\n') + '\n';
+  const body = config.customTemplate === null ? standard : expandWakeDateV6MarkdownTemplate(
+    config.customTemplate, day.date, standard, new Map([...categories].map(([id, group]) => [id, group.lines])),
+  );
+  return markdownPreamble(config, day) + body;
 }
 function render(format: WakeDateV6PreviewFormat, config: Config, day: Day): string {
   switch (format) {

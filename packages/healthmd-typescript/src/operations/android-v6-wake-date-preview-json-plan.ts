@@ -385,7 +385,21 @@ const templateSections = ['sleep', 'activity', 'heart', 'vitals', 'body', 'nutri
   'mobility', 'hearing', 'workouts', 'reproductive_health', 'cycling', 'vitamins', 'minerals',
   'symptoms', 'medications', 'other'] as const;
 
-function expandTemplate(template: string, date: string, standard: string, categories: ReadonlyMap<string, readonly string[]>): string {
+function replaceTemplateToken(input: string, token: string, replacement: string): string {
+  let count = 0;
+  for (let offset = input.indexOf(token); offset !== -1; offset = input.indexOf(token, offset + token.length)) count++;
+  if (count === 0) return input;
+  const growth = ((encodeUtf8(replacement) ?? invalid()).length - token.length) * count;
+  if (growth > 0 && (encodeUtf8(input) ?? invalid()).length + growth > DAILY_SHADOW_LIMITS.artifactBytes) {
+    throw new AndroidV6WakeDatePreviewJsonFailure('request_too_large');
+  }
+  return input.replaceAll(token, () => replacement);
+}
+
+export function expandWakeDateV6MarkdownTemplate(
+  template: string, date: string, standard: string, categories: ReadonlyMap<string, readonly string[]>,
+): string {
+  if ((encodeUtf8(template) ?? invalid()).length > MAX_ANDROID_V6_MARKDOWN_TEMPLATE_BYTES) invalid();
   let rendered = template;
   for (const category of templateSections) {
     const open = `{{#${category}}}`;
@@ -400,11 +414,11 @@ function expandTemplate(template: string, date: string, standard: string, catego
       start = rendered.indexOf(open);
     }
   }
-  rendered = rendered.replaceAll('{{date}}', () => date)
-    .replaceAll('{{summary}}', '').replaceAll('{{metrics}}', () => standard);
-  for (const category of ['activity', 'sleep']) {
-    const lines = categories.get(category);
-    if (lines) rendered = rendered.replaceAll(`{{${category}_metrics}}`, () => lines.map(line => '- ' + line).join('\n'));
+  rendered = replaceTemplateToken(rendered.replaceAll('{{date}}', () => date).replaceAll('{{summary}}', ''), '{{metrics}}', standard);
+  for (const [category, lines] of [...categories].sort(([left], [right]) => compareStrings(left, right))) {
+    const metrics = lines.map(line => ('- ' + line)
+      .replace(/[\u0009-\u000d \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+$/u, '')).join('\n');
+    rendered = replaceTemplateToken(rendered, `{{${category}_metrics}}`, metrics);
   }
   return rendered;
 }
@@ -488,7 +502,7 @@ function renderText(request: PreviewRequest, format: Exclude<PreviewFormat, 'jso
       standard.push(`${bullet} ${metric}`);
     }
     const standardBody = standard.join('\n') + '\n';
-    const body = template === undefined ? standardBody : expandTemplate(template, date, standardBody, categories);
+    const body = template === undefined ? standardBody : expandWakeDateV6MarkdownTemplate(template, date, standardBody, categories);
     return encodeUtf8(lines.join('\n') + '\n\n' + body)!;
   }
   return encodeUtf8(lines.join('\n') + '\n')!;
