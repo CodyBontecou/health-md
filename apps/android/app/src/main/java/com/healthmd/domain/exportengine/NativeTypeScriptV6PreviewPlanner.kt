@@ -85,14 +85,17 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         requireId(ids.requestId)
         requireId(ids.sessionId)
         check(admitsFacts(data)) { "Unsupported wake-date v6 facts" }
-        val steps = checkNotNull(data.activity.steps)
-        val total = data.sleep.totalDuration.inWholeSeconds
-        val light = data.sleep.lightSleep.inWholeSeconds
+        val steps = data.activity.steps
+        val sleep = data.sleep
+        val legacy = steps != null && steps > 0 && sleep.totalDuration > Duration.ZERO &&
+            sleep.lightSleep > Duration.ZERO && sleep.lightSleep <= sleep.totalDuration &&
+            sleep.deepSleep == Duration.ZERO && sleep.remSleep == Duration.ZERO &&
+            sleep.awakeTime == Duration.ZERO && sleep.inBedTime == Duration.ZERO
 
         // Native context owns the zone and date. The remaining literals are the frozen v6 rendering rules.
         val typed = buildJsonObject {
             put("schema", "healthmd.android_v6_wake_date_summary_json_preview")
-            put("interface_version", 1)
+            put("interface_version", if (legacy) 1 else 2)
             put("profile", registry.profileId)
             put("public_schema", registry.publicSchema)
             put("public_profile", registry.publicProfileId)
@@ -115,9 +118,15 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             put("request_id", ids.requestId)
             put("session_id", ids.sessionId)
             put("owner_date", data.date.toString())
-            put("total_sleep_seconds", total)
-            put("light_sleep_seconds", light)
+            put("total_sleep_seconds", sleep.totalDuration.presentSeconds())
+            put("light_sleep_seconds", sleep.lightSleep.presentSeconds())
             put("steps", steps)
+            if (!legacy) {
+                put("deep_sleep_seconds", sleep.deepSleep.presentSeconds())
+                put("rem_sleep_seconds", sleep.remSleep.presentSeconds())
+                put("awake_seconds", sleep.awakeTime.presentSeconds())
+                put("in_bed_seconds", sleep.inBedTime.presentSeconds())
+            }
         }.toString().encodeToByteArray()
         check(typed.size <= MAXIMUM_BYTES) { "Wake-date v6 frame exceeds bound" }
         return typed
@@ -178,13 +187,20 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
 
     companion object {
         fun admitsFacts(data: HealthData): Boolean {
-            val steps = data.activity.steps ?: return false
-            val total = data.sleep.totalDuration
-            val light = data.sleep.lightSleep
-            return steps > 0 && isWholeSeconds(total) && isWholeSeconds(light) && light <= total &&
-                data == HealthData(data.date, sleep = SleepData(totalDuration = total, lightSleep = light),
-                    activity = ActivityData(steps = steps))
+            val steps = data.activity.steps
+            val sleep = data.sleep
+            val durations = listOf(sleep.totalDuration, sleep.deepSleep, sleep.remSleep,
+                sleep.lightSleep, sleep.awakeTime, sleep.inBedTime)
+            return (steps == null || steps >= 0) &&
+                (steps != null || durations.any { it > Duration.ZERO }) &&
+                durations.all { it == Duration.ZERO || isWholeSeconds(it) } &&
+                data == HealthData(data.date, sleep = SleepData(
+                    totalDuration = sleep.totalDuration, deepSleep = sleep.deepSleep, remSleep = sleep.remSleep,
+                    lightSleep = sleep.lightSleep, awakeTime = sleep.awakeTime, inBedTime = sleep.inBedTime,
+                ), activity = ActivityData(steps = steps))
         }
+
+        private fun Duration.presentSeconds(): Long? = if (this == Duration.ZERO) null else inWholeSeconds
 
         private fun isWholeSeconds(duration: Duration): Boolean {
             val seconds = duration.inWholeSeconds

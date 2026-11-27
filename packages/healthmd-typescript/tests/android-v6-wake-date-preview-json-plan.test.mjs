@@ -42,6 +42,21 @@ function serializedPlan(plan, artifactBytes) {
   });
 }
 
+function summaryV2(values) {
+  return {
+    ...golden.typed_request,
+    interface_version: 2,
+    total_sleep_seconds: null,
+    deep_sleep_seconds: null,
+    rem_sleep_seconds: null,
+    light_sleep_seconds: null,
+    awake_seconds: null,
+    in_bed_seconds: null,
+    steps: null,
+    ...values,
+  };
+}
+
 test('matches the exact native preview artifact and complete v2 plan', async () => {
   assert.equal(golden.schema, 'healthmd.migration_android_v6_wake_date_preview_json_oracle');
   assert.equal(golden.native_receipt_sha256, '586f1c25a3946db3b21411f74c49461fe9335ed132b754eb4794e24a3f66c351');
@@ -79,6 +94,24 @@ test('derives duration lexemes, date, Int32 steps and the owned artifact ID', as
     hash.update(length).update(raw);
   }
   assert.equal(item.artifact_id, hash.digest('hex'));
+});
+
+test('refuses empty, incomplete and noncanonical expanded summaries before hashing', async () => {
+  const base = summaryV2({ deep_sleep_seconds: 59 });
+  const { awake_seconds, ...missing } = base;
+  assert.equal(awake_seconds, null);
+  for (const value of [
+    encode(summaryV2()), encode(missing),
+    encode({ ...base, awake_seconds: false }), encode({ ...base, in_bed_seconds: 0 }),
+    encode({ ...base, rem_sleep_seconds: 0.5 }), encode({ ...base, steps: -1 }),
+    encode({ ...base, steps: '0' }), encode({ ...base, steps: 2147483648 }),
+    encode({ ...base, sleep_stages: [] }),
+    Buffer.from(JSON.stringify({ ...base, steps: 0 }).replace('"steps":0', '"steps":-0')),
+  ]) {
+    const port = nodePort();
+    await assert.rejects(planAndroidV6WakeDatePreviewJson(value, port), { code: 'invalid_request' });
+    assert.equal(port.creates, 0);
+  }
 });
 
 test('refuses alternate authority, shape and ambiguous scalar syntax before calling SHA', async () => {

@@ -25,11 +25,14 @@ internal object QualifiedWakeDateV6PreviewShadow {
         includeMetadata = false,
         metricSelection = MetricSelectionState(enabledMetrics = setOf("sleep_total", "sleep_light", "steps")),
     )
+    private val summaryMetrics = savedSettings.metricSelection.enabledMetrics +
+        setOf("sleep_deep", "sleep_rem", "sleep_awake", "sleep_in_bed")
 
     private class Owner(
         val data: HealthData?,
         val clock: AndroidCaptureContext?,
         val pair: PreviewPair? = null,
+        val selection: MetricSelectionState? = null,
     ) : AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
         companion object Key : CoroutineContext.Key<Owner>
@@ -65,7 +68,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
         normalizedDates.size == 2 && maxPreviewDays >= 2 &&
         normalizedDates[0].toEpochDay() - normalizedDates[1].toEpochDay() == 1L &&
         normalizedDates.all { it.year in 1..9998 } &&
-        saved == savedSettings && admitsCapture(captured)
+        admitsCapture(saved, captured)
     ) PreviewPair(normalizedDates) else null
 
     suspend fun <T> withFreshOwner(
@@ -77,10 +80,10 @@ internal object QualifiedWakeDateV6PreviewShadow {
         block: suspend () -> T,
     ): T {
         if (currentCoroutineContext()[Owner] != null) return withContext(Owner(null, null)) { block() }
-        if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || (datesCount != 1 && pair == null) || saved != savedSettings ||
-            !admitsCapture(captured) || !NativeTypeScriptV6PreviewPlanner.admitsFacts(data)
+        if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || (datesCount != 1 && pair == null) ||
+            !admitsCapture(saved, captured) || !NativeTypeScriptV6PreviewPlanner.admitsFacts(data)
         ) return block()
-        return withContext(Owner(data, captured.executionSleepCaptureContext, pair)) { block() }
+        return withContext(Owner(data, captured.executionSleepCaptureContext, pair, saved.metricSelection)) { block() }
     }
 
     fun observer(
@@ -94,7 +97,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
             if (owner.data == request.data && owner.clock == request.captureContext &&
                 request.profile == profile && request.mode == ExportEngineMode.rust && request.suppliedPin == null &&
                 request.formats == listOf(ExportFormat.JSON) && !request.includeMetadata &&
-                request.metricSelection == savedSettings.metricSelection && request.customization == savedSettings.formatCustomization &&
+                request.metricSelection == owner.selection && request.customization == savedSettings.formatCustomization &&
                 request.detail == savedSettings.exportDetailSelection() && request.groupByCategory &&
                 request.relativePath(ExportFormat.JSON) == "health/${request.data.date}.json" &&
                 owner.claimed.compareAndSet(false, true)
@@ -106,12 +109,16 @@ internal object QualifiedWakeDateV6PreviewShadow {
         }
     }
 
-    private fun admitsCapture(settings: ExportSettings): Boolean {
-        val clock = settings.executionSleepCaptureContext ?: return false
-        return settings.executionSleepCaptureAuthorityIsFrozen &&
+    private fun admitsCapture(saved: ExportSettings, captured: ExportSettings): Boolean {
+        val clock = captured.executionSleepCaptureContext ?: return false
+        val selection = saved.metricSelection
+        return captured.executionSleepCaptureAuthorityIsFrozen &&
             clock.zoneId.id == "America/Los_Angeles" && clock.sleepDayAttribution == SleepDayAttribution.MORNING_ENDS &&
             clock.exportProfileID == profile.publicProfileId &&
-            settings.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false) == savedSettings
+            saved.copy(metricSelection = savedSettings.metricSelection) == savedSettings &&
+            selection.enabledMetrics.isNotEmpty() && summaryMetrics.containsAll(selection.enabledMetrics) &&
+            selection.nativeDetailMetricIds.isEmpty() &&
+            captured.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false) == saved
     }
 
     fun productionObserver(context: Context): DailyAggregateTypeScriptShadowObserver? {

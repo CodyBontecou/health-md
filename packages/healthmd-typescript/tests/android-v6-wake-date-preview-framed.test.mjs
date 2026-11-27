@@ -13,9 +13,10 @@ const chunk = input => Buffer.from(JSON.stringify(input)).toString('base64');
 const digest = value => createHash('sha256').update(value).digest('hex');
 const okDispose = '{"ok":true,"result":null}';
 
+const context = createContext({ Uint8Array, ArrayBuffer, DataView }, { codeGeneration: { strings: false, wasm: false } });
+runInContext(bundle, context);
+
 function instance(ports) {
-  const context = createContext({ Uint8Array, ArrayBuffer, DataView }, { codeGeneration: { strings: false, wasm: false } });
-  runInContext(bundle, context);
   return context.HealthMdDailyShadowHost.createControl(ports);
 }
 
@@ -46,6 +47,36 @@ test('the bundled v6 controller matches the actual byte-exact native preview and
     assert.equal(JSON.parse(await client.execute(control, input)).error.code, 'host_disposed');
   } finally {
     await host.dispose();
+  }
+});
+
+test('the packaged v6 host preserves every native summary scalar and its absence', async () => {
+  const fixture = readFileSync(new URL('./fixtures/android-v6-wake-date-preview-scalar-oracle-v1.json', import.meta.url));
+  assert.equal(digest(fixture), '1c75a03d989dbdd358fc51bf1bee5f2a127d5dcbcdd16e865749e0f696720f76');
+  const { cases } = JSON.parse(fixture);
+  assert.equal(cases.length, 8);
+  for (const sample of cases) {
+    const host = createShadowTestPorts();
+    try {
+      const client = instance(host.ports);
+      const input = chunk({
+        ...oracle.typed_request, interface_version: 2,
+        owner_date: sample.owner_date, request_id: sample.request_id, session_id: sample.session_id,
+        ...(sample.accepted_facts ?? sample.source_facts),
+      });
+      const reply = JSON.parse(await client.execute(control, input));
+      if (sample.public_plan_utf8 === null) {
+        assert.equal(sample.preview_day_omitted, true);
+        assert.equal(reply.error.code, 'host_sequence_invalid');
+      } else {
+        assert.equal(planBytes(reply), sample.public_plan_utf8, sample.id);
+        assert.equal(Buffer.from(reply.result.chunkBase64, 'base64').toString(),
+          sample.public_body_utf8, sample.id);
+      }
+      assert.equal(await client.execute(dispose, ''), okDispose);
+    } finally {
+      await host.dispose();
+    }
   }
 });
 

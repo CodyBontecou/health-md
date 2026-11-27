@@ -2714,6 +2714,87 @@ class PlannerHermesBoundaryTest {
             assertEquals("host_disposed", error.code)
         }
         verifyWakeDateV6PreviewPair(context, core, rust, saved, fresh)
+        verifyWakeDateV6SummaryScalars(context, core, rust, saved, nativeContext)
+    }
+
+    private suspend fun verifyWakeDateV6SummaryScalars(
+        context: Context,
+        core: HealthMdCoreService,
+        rust: HealthMdRustDailyAggregatePlanner,
+        saved: ExportSettings,
+        clock: AndroidCaptureContext,
+    ) {
+        val corpus = readPinnedCorpus(context, "android-v6-wake-date-preview-scalar-oracle-v1.json",
+            26020, "1c75a03d989dbdd358fc51bf1bee5f2a127d5dcbcdd16e865749e0f696720f76")
+        assertEquals("healthmd.android_v6_wake_date_preview_scalar_oracle", corpus.text("schema"))
+        val profile = AndroidExportProfile.android_sleep_v6
+        val registry = core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(8, cases.size)
+        for (case in cases) {
+            val date = LocalDate.parse(case.text("owner_date"))
+            val rawPlan = case.getValue("public_plan_utf8").jsonPrimitive.contentOrNull
+            if (rawPlan == null) {
+                assertEquals("all-omitted", case.text("id"))
+                assertFalse(NativeTypeScriptV6PreviewPlanner.admitsFacts(HealthData(date)))
+                continue
+            }
+            val facts = case.getValue("accepted_facts").jsonObject
+            fun seconds(key: String) = (facts.getValue(key).jsonPrimitive.longOrNull ?: 0).seconds
+            val data = HealthData(date, sleep = SleepData(
+                totalDuration = seconds("total_sleep_seconds"), deepSleep = seconds("deep_sleep_seconds"),
+                remSleep = seconds("rem_sleep_seconds"), lightSleep = seconds("light_sleep_seconds"),
+                awakeTime = seconds("awake_seconds"), inBedTime = seconds("in_bed_seconds"),
+            ), activity = ActivityData(steps = facts.getValue("steps").jsonPrimitive.intOrNull))
+            val settings = saved.copy(metricSelection = com.healthmd.domain.model.MetricSelectionState(
+                enabledMetrics = case.getValue("selected_metrics").jsonArray.map { it.jsonPrimitive.content }.toSet(),
+            ))
+            val captured = settings.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+            val ids = DailyAggregateExportIds(case.text("request_id"), case.text("session_id"))
+            val request = FrozenDailyAggregateExportRequest.capture(data, captured, profile, ExportEngineMode.rust, ids)
+            val incumbent = rust.plan(request).plan
+            val archived = Json.parseToJsonElement(rawPlan).jsonObject
+            assertArtifact(archived.getValue("items").jsonArray.single().jsonObject, incumbent.items.single())
+            assertEquals(case.text("public_body_utf8"), incumbent.items.single().content.decodeToString())
+
+            val controls = mutableListOf<String>()
+            var closed = 0
+            val client = NativeTypeScriptV6PreviewPlanner(TypeScriptDailyShadowHostFactory {
+                val host = factory.create()
+                object : TypeScriptDailyShadowHostClient by host {
+                    override fun execute(controlJSON: String, chunkBase64: String): String {
+                        val op = Json.parseToJsonElement(controlJSON).jsonObject.text("op")
+                        controls += op
+                        if (op == "planWakeDateV6Preview") {
+                            val frame = Json.parseToJsonElement(Base64.getDecoder().decode(chunkBase64).decodeToString()).jsonObject
+                            assertEquals("2", frame.text("interface_version"))
+                            assertEquals(date.toString(), frame.text("owner_date"))
+                            assertEquals(ids.requestId, frame.text("request_id"))
+                            assertEquals(ids.sessionId, frame.text("session_id"))
+                            for ((key, value) in facts) assertEquals(value, frame.getValue(key))
+                        }
+                        return host.execute(controlJSON, chunkBase64)
+                    }
+
+                    override fun close() {
+                        host.close()
+                        closed++
+                    }
+                }
+            })
+            val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            val observer = checkNotNull(QualifiedWakeDateV6PreviewShadow.observer({ frozen ->
+                assertSame(request, frozen)
+                client.plan(frozen.data, clock, frozen.ids, core.checkReadiness(), registry)
+            }, TypeScriptDailyShadowEvidenceSink(evidence::add)))
+            QualifiedWakeDateV6PreviewShadow.withFreshOwner(1, settings, captured, data) {
+                observer.observe(request, incumbent)
+            }
+            assertTrue((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+            assertEquals(listOf("planWakeDateV6Preview", "disposeSession"), controls)
+            assertEquals(1, closed)
+        }
     }
 
     private suspend fun verifyWakeDateV6PreviewPair(

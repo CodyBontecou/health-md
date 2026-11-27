@@ -128,6 +128,27 @@ class WakeDateV6PreviewShadowTest {
         fetch = { day -> listOf(source.copy(date = day, sleep = source.sleep.copy(sessionStart = day.atStartOfDay()))) }
         assertEquals("native preview", orchestrator.previewDates(listOf(date), saved).days.single().files.single().content)
         assertEquals(0, evidence.size)
+
+        val summary = saved.copy(metricSelection = MetricSelectionState(enabledMetrics =
+            setOf("sleep_total", "sleep_deep", "sleep_rem", "sleep_light", "sleep_awake", "sleep_in_bed")))
+        val summaryData = HealthData(date, sleep = SleepData(
+            totalDuration = 7.hours, deepSleep = 1.hours, remSleep = 2.hours, lightSleep = 4.hours,
+            awakeTime = 1.hours, inBedTime = 8.hours,
+        ))
+        fetch = { listOf(summaryData.copy(date = it)) }
+        assertEquals("native preview", orchestrator.previewDates(listOf(date), summary).days.single().files.single().content)
+        assertEquals(summaryData, rustRequests.getValue(date).data)
+        assertEquals(summary.metricSelection, rustRequests.getValue(date).metricSelection)
+        assertFalse((evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+        evidence.clear()
+
+        val withDetail = summary.copy(metricSelection = summary.metricSelection.withNativeDetail("sleep_total", true))
+        assertEquals("native preview", orchestrator.previewDates(listOf(date), withDetail).days.single().files.single().content)
+        val crossed = captured.copy(metricSelection = summary.metricSelection)
+        QualifiedWakeDateV6PreviewShadow.withFreshOwner(1, saved, crossed, summaryData) {
+            assertEquals("native preview", repository.previewHealthData(summaryData, crossed).files.single().content)
+        }
+        assertEquals(0, evidence.size)
         verify(exactly = 0) { manager.writeFileAtRelativePath(any(), any(), any(), any()) }
         verify(exactly = 0) { manager.writeFile(any(), any(), any(), any(), any(), any()) }
     }

@@ -6,7 +6,6 @@ import type { Sha256Handle, ShadowSha256Port } from './android-frozen-daily-shad
 
 const authority = {
   schema: 'healthmd.android_v6_wake_date_summary_json_preview',
-  interface_version: 1,
   profile: 'android_sleep_v6',
   public_schema: 'healthmd.health_data',
   public_profile: 'android-sleep-v6',
@@ -32,6 +31,14 @@ const mediaType = 'application/json';
 const writeMode = 'overwrite';
 const maximumRequestBytes = 2048;
 const maximumSleepSeconds = 48 * 3600;
+const sleepDurations = [
+  { input: 'total_sleep_seconds', output: 'totalDuration', unit: 'sleep_total_hours', legacy: true },
+  { input: 'deep_sleep_seconds', output: 'deepSleep', unit: 'sleep_deep_hours', legacy: false },
+  { input: 'rem_sleep_seconds', output: 'remSleep', unit: 'sleep_rem_hours', legacy: false },
+  { input: 'light_sleep_seconds', output: 'lightSleep', unit: 'sleep_light_hours', legacy: true },
+  { input: 'awake_seconds', output: 'awakeTime', unit: 'sleep_awake_hours', legacy: false },
+  { input: 'in_bed_seconds', output: 'inBedTime', unit: 'sleep_in_bed_hours', legacy: false },
+] as const;
 
 type FailureCode = 'invalid_request' | 'request_too_large' | 'hash_unavailable';
 
@@ -87,7 +94,10 @@ async function readRequest(input: Uint8Array) {
     if (fields.has(key)) invalid();
     fields.set(key, value);
   }
-  if (fields.size !== Object.keys(authority).length + 6) invalid();
+  const version = fields.get('interface_version');
+  if (version?.kind !== 'number' || (version.lexeme !== '1' && version.lexeme !== '2')) invalid();
+  const legacy = version.lexeme === '1';
+  if (fields.size !== Object.keys(authority).length + (legacy ? 7 : 11)) invalid();
   for (const [key, expected] of Object.entries(authority)) {
     const actual = fields.get(key);
     if (typeof expected === 'number' ? actual?.kind !== 'number' || actual.lexeme !== String(expected)
@@ -98,12 +108,15 @@ async function readRequest(input: Uint8Array) {
     if (field?.kind !== 'string') invalid();
     return field.value;
   }
-  function positiveInteger(key: string, maximum: number): number {
+  function integer(key: string, maximum: number, allowZero = false): number {
     const field = fields.get(key);
-    if (field?.kind !== 'number' || !/^[1-9][0-9]{0,9}$/u.test(field.lexeme)) invalid();
+    if (field?.kind !== 'number' || !/^(?:0|[1-9][0-9]{0,9})$/u.test(field.lexeme)) invalid();
     const value = Number(field.lexeme);
-    if (value > maximum) invalid();
+    if (value > maximum || (!allowZero && value === 0)) invalid();
     return value;
+  }
+  function summaryValue(key: string, maximum: number, allowZero = false): number | null {
+    return !legacy && fields.get(key)?.kind === 'null' ? null : integer(key, maximum, allowZero);
   }
 
   const requestId = text('request_id');
@@ -113,11 +126,16 @@ async function readRequest(input: Uint8Array) {
   const date = text('owner_date');
   if (!/^\d{4}-\d{2}-\d{2}$/u.test(date) || date.startsWith('0000-') || date.startsWith('9999-') ||
       parseAgentDataStoredDate(date)?.text !== date) invalid();
-  const total = positiveInteger('total_sleep_seconds', maximumSleepSeconds);
-  const light = positiveInteger('light_sleep_seconds', maximumSleepSeconds);
-  if (light > total) invalid();
-  const steps = positiveInteger('steps', 2147483647);
-  return { requestId, requestIdBytes, sessionId, sessionIdBytes, date, total, light, steps };
+  if (legacy && integer('light_sleep_seconds', maximumSleepSeconds) >
+      integer('total_sleep_seconds', maximumSleepSeconds)) invalid();
+  const durations = sleepDurations.flatMap(duration => {
+    if (legacy && !duration.legacy) return [];
+    const seconds = summaryValue(duration.input, maximumSleepSeconds);
+    return seconds === null ? [] : [{ ...duration, seconds }];
+  });
+  const steps = summaryValue('steps', 2147483647, !legacy);
+  if (!durations.length && steps === null) invalid();
+  return { requestId, requestIdBytes, sessionId, sessionIdBytes, date, durations, steps };
 }
 
 function formatDuration(seconds: number): string {
@@ -129,21 +147,19 @@ function formatDuration(seconds: number): string {
 }
 
 function render(request: Awaited<ReturnType<typeof readRequest>>): Uint8Array {
-  // This closed projection preserves Android's public insertion order, four spaces,
-  // Double lexemes for whole seconds, integer steps, and no trailing newline.
+  // Native v6 orders duration fields by presentation and unit keys lexically.
+  const sleep = request.durations.flatMap(({ output, seconds }) => [
+    `        "${output}": ${seconds}.0`,
+    `        "${output}Formatted": "${formatDuration(seconds)}"`,
+  ]);
+  const sleepGroup = sleep.length ? `    "sleep": {\n${sleep.join(',\n')}\n    },\n` : '';
+  const activityGroup = request.steps === null ? '' : `    "activity": {\n        "steps": ${request.steps}\n    },\n`;
+  const units = request.durations.map(({ unit }) => `        "${unit}": "hours"`);
+  if (request.steps !== null) units.push('        "steps": "steps"');
   const body = `{
     "date": "${request.date}",
     "type": "health-data",
-    "sleep": {
-        "totalDuration": ${request.total}.0,
-        "totalDurationFormatted": "${formatDuration(request.total)}",
-        "lightSleep": ${request.light}.0,
-        "lightSleepFormatted": "${formatDuration(request.light)}"
-    },
-    "activity": {
-        "steps": ${request.steps}
-    },
-    "schema": "${authority.public_schema}",
+${sleepGroup}${activityGroup}    "schema": "${authority.public_schema}",
     "schema_version": ${authority.public_schema_version},
     "schema_profile": "${authority.public_profile}",
     "time_context": {
@@ -155,9 +171,7 @@ function render(request: Awaited<ReturnType<typeof readRequest>>): Uint8Array {
     },
     "unit_system": "${authority.unit_system}",
     "units": {
-        "sleep_light_hours": "hours",
-        "sleep_total_hours": "hours",
-        "steps": "steps"
+${units.sort().join(',\n')}
     }
 }`;
   return encodeUtf8(body)!;
