@@ -10,6 +10,8 @@ import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.MarkdownTemplateConfig
+import com.healthmd.domain.model.MarkdownTemplateStyle
+import com.healthmd.typescripthost.DailyShadowMemoryStore
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.TimeFormatPreference
 import java.nio.CharBuffer
@@ -45,6 +47,10 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         layout: WakeDateV6PreviewLayout? = null,
     ): ExportArtifactPlan = runInterruptible(Dispatchers.Default) {
         check(formats.isNotEmpty() && formats == orderedWakeDateSummaryFormats(formats))
+        // Native ignores custom template syntax when Markdown is absent. Do not stage unused bytes.
+        val template = layout?.markdown?.takeIf { it.style == MarkdownTemplateStyle.CUSTOM && ExportFormat.MARKDOWN in formats }
+            ?.customTemplate?.encodeToByteArray(throwOnInvalidSequence = true)
+        check(template == null || template.size <= 65536) { "Wake-date v6 template exceeds bound" }
         val jsonOnly = layout == null && !hasExactWakeDateFacts(data) &&
             context.zoneId.id == LEGACY_WAKE_DATE_ZONE && !includeMetadata &&
             formats == listOf(ExportFormat.JSON)
@@ -55,12 +61,12 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         }
         val planControl = """{"version":1,"op":"$operation"}"""
         val maximumResponseBytes = when {
-            layout?.frontmatter != null -> 98304
+            layout?.frontmatter != null || template != null -> 98304
             layout != null -> 49152
             jsonOnly -> 3072
             else -> 12288
         }
-        val request = typedInput(data, context, ids, readiness, registry, formats, jsonOnly, includeMetadata, timeFormat, layout)
+        val request = typedInput(data, context, ids, readiness, registry, formats, jsonOnly, includeMetadata, timeFormat, layout, template)
         val host = factory.create()
         var completed = false
         try {
@@ -77,8 +83,13 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
                 }
             }
             val transport = NativeTypeScriptDailyShadowPlanner.Transport(bounded)
+            if (template != null) {
+                check(transport.call("stageWakeDateV6MarkdownTemplate", chunk = Base64.getEncoder().encodeToString(template)) === JsonNull) {
+                    "Invalid wake-date v6 template staging response"
+                }
+            }
             val result = transport.call(operation, chunk = Base64.getEncoder().encodeToString(request))
-            val plan = readPlan(result, ids, data.date, formats, jsonOnly, layout)
+            val plan = readPlan(result, ids, data.date, formats, jsonOnly, layout, transport.takeIf { template != null })
             check(transport.call("disposeSession") === JsonNull) { "Invalid wake-date v6 disposal" }
             completed = true
             plan
@@ -102,6 +113,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         includeMetadata: Boolean,
         timeFormat: TimeFormatPreference,
         layout: WakeDateV6PreviewLayout?,
+        template: ByteArray?,
     ): ByteArray {
         val profile = AndroidExportProfile.android_sleep_v6
         val contract = profile.contractVersions
@@ -133,6 +145,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             put("schema", if (jsonOnly) "healthmd.android_v6_wake_date_summary_json_preview"
                 else "healthmd.android_v6_wake_date_summary_format_preview")
             put("interface_version", when {
+                template != null -> 9
                 layout?.frontmatter != null -> 8
                 layout != null -> 7
                 legacy -> 1
@@ -189,10 +202,16 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
                 put("section_header_level", layout.markdown.sectionHeaderLevel)
                 put("bullet", layout.markdown.bulletStyle.symbol)
             })
-            layout?.frontmatter?.let { put("frontmatter", encodeFrontmatter(it, registry)) }
+            val frontmatter = layout?.frontmatter
+            if (frontmatter != null) put("frontmatter", encodeFrontmatter(frontmatter, registry))
+            else if (template != null) put("frontmatter", JsonNull)
+            if (template != null) {
+                put("markdown_template_bytes", template.size)
+                put("markdown_template_sha256", sha256Hex(template))
+            }
         }.toString().encodeToByteArray()
         val maximumRequestBytes = when {
-            layout?.frontmatter != null -> 32768
+            layout?.frontmatter != null || template != null -> 32768
             layout != null -> 10240
             else -> MAXIMUM_BYTES
         }
@@ -244,8 +263,10 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         formats: List<ExportFormat>,
         jsonOnly: Boolean,
         layout: WakeDateV6PreviewLayout?,
+        artifactTransport: NativeTypeScriptDailyShadowPlanner.Transport?,
     ): ExportArtifactPlan {
-        val response = result.closed("plan", if (jsonOnly) "chunkBase64" else "chunksBase64")
+        val response = if (artifactTransport != null) result.closed("plan")
+            else result.closed("plan", if (jsonOnly) "chunkBase64" else "chunksBase64")
         val plan = response.getValue("plan").closed(
             "schema", "artifact_plan_version", "request_id", "session_id", "profile", "items", "total_byte_count",
         )
@@ -254,15 +275,19 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             plan.text("request_id") == ids.requestId && plan.text("session_id") == ids.sessionId &&
             plan.text("profile") == profile.name) { "Invalid wake-date v6 plan identity" }
         val items = plan.getValue("items") as? JsonArray ?: error("Invalid wake-date v6 items")
-        val chunks = if (jsonOnly) listOf(response.text("chunkBase64")) else {
+        val chunks = if (artifactTransport != null) null else if (jsonOnly) listOf(response.text("chunkBase64")) else {
             val data = response.getValue("chunksBase64") as? JsonArray ?: error("Invalid wake-date v6 chunks")
             data.map {
                 check(it is JsonPrimitive && it.isString) { "Invalid wake-date v6 chunk" }
                 it.content
             }
         }
-        check(items.size == formats.size && chunks.size == formats.size) { "Invalid wake-date v6 artifact count" }
-        val maximumArtifactBytes = if (layout?.frontmatter == null) MAXIMUM_BYTES else 16384
+        check(items.size == formats.size && (chunks == null || chunks.size == formats.size)) { "Invalid wake-date v6 artifact count" }
+        val maximumArtifactBytes = when {
+            artifactTransport != null -> DailyShadowMemoryStore.MAX_ARTIFACT_BYTES.toInt()
+            layout?.frontmatter != null -> 16384
+            else -> MAXIMUM_BYTES
+        }
         val artifacts = formats.mapIndexed { index, format ->
             val path = wakeDateSummaryPreviewPath(date, formats, format, layout)
             val media = format.artifactMediaType()
@@ -270,16 +295,21 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             check(item.text("relative_path") == path && item.text("media_type") == media &&
                 item.text("write_mode") == "overwrite") { "Invalid wake-date v6 artifact metadata" }
             val byteCount = item.count("byte_count")
-            val chunk = chunks[index]
-            check(byteCount in 1..maximumArtifactBytes && chunk.length == (byteCount + 2) / 3 * 4) {
-                "Invalid wake-date v6 artifact bound"
-            }
-            val content = Base64.getDecoder().decode(chunk)
-            check(content.size == byteCount && Base64.getEncoder().encodeToString(content) == chunk) {
-                "Invalid wake-date v6 artifact encoding"
+            val sha256 = item.text("sha256")
+            check(byteCount in 1..maximumArtifactBytes) { "Invalid wake-date v6 artifact bound" }
+            val content = if (artifactTransport != null) {
+                artifactTransport.read(NativeTypeScriptDailyShadowPlanner.Companion.Descriptor(byteCount, sha256), index)
+            } else {
+                val chunk = checkNotNull(chunks)[index]
+                check(chunk.length == (byteCount + 2) / 3 * 4) { "Invalid wake-date v6 artifact bound" }
+                Base64.getDecoder().decode(chunk).also {
+                    check(it.size == byteCount && Base64.getEncoder().encodeToString(it) == chunk) {
+                        "Invalid wake-date v6 artifact encoding"
+                    }
+                }
             }
             ExportArtifactPlanItem(item.text("artifact_id"), path, media,
-                ExportArtifactWriteMode.overwrite, content, sha256 = item.text("sha256"))
+                ExportArtifactWriteMode.overwrite, content, sha256 = sha256)
         }
         val total = plan.count("total_byte_count")
         check(total in 1..(maximumArtifactBytes * formats.size)) { "Invalid wake-date v6 total" }

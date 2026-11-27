@@ -63,7 +63,7 @@ export function decodeShadowChunk(value: string): Uint8Array {
 }
 const keys: Readonly<Record<string, readonly string[]>> = Object.freeze({
   planSparseV5: [], planSparseV5JsonCsv: [], planWakeDateV6Preview: [], planWakeDateV6SummaryFormats: [],
-  planWakeDateV6ConfiguredFormats: [],
+  planWakeDateV6ConfiguredFormats: [], stageWakeDateV6MarkdownTemplate: [],
   open: ['operation'], beginInput: ['kind', 'ordinalDecimal', 'byteCountDecimal', 'sha256'],
   appendInput: ['upload', 'offsetDecimal'], commitInput: ['upload'], abortInput: ['upload'],
   semanticDescriptor: [], finishPlan: [], artifactDescriptor: ['index'],
@@ -147,6 +147,8 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
   let upload: Upload | undefined;
   let noteMode = false;
   let noteStorage: SpoolHandle | undefined, noteDescriptor: ByteDescriptor | undefined;
+  let wakeDateTemplate: Uint8Array | undefined;
+  let wakeDateArtifacts: readonly Uint8Array[] | undefined;
   let busy = false, disposed = false, cancelled = false;
   const hashes = new Set<Sha256Handle>();
   async function callback<T>(action: () => Promise<T>): Promise<T> {
@@ -169,7 +171,8 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
     }
   }
   async function cleanup(): Promise<boolean> {
-    disposed = true; upload = undefined; let released = true;
+    disposed = true; upload = undefined; wakeDateTemplate = undefined; wakeDateArtifacts = undefined;
+    let released = true;
     if (session) { try { await session.dispose(); session = undefined; } catch { released = false; } }
     if (noteStorage !== undefined) {
       try { await callback(() => ports.spool.drop(noteStorage!)); noteStorage = undefined; } catch { released = false; }
@@ -250,12 +253,15 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
     if (phase !== 'new') fail('host_sequence_invalid');
     // This control opens no reusable session. A dispatched request consumes the instance.
     phase = 'finished';
+    const template = wakeDateTemplate;
+    wakeDateTemplate = undefined;
     function requireActive() {
       if (cancelled) fail('host_cancelled');
     }
     try {
       requireActive();
       const configured = operation === 'planWakeDateV6ConfiguredFormats';
+      if (template !== undefined && !configured) fail('host_sequence_invalid');
       if (chunkBase64.length > (configured ? maximumConfiguredV6Base64 : maximumSparseV5Base64)) fail('host_limit_exceeded');
       const request = decodeShadowChunk(chunkBase64);
       const sha256: ShadowSha256Port = {
@@ -275,7 +281,11 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
         return { plan, chunksBase64: [encodeShadowChunk(json), encodeShadowChunk(csv)] };
       }
       if (configured || operation === 'planWakeDateV6SummaryFormats') {
-        const { plan, artifactBytes } = await planAndroidV6WakeDatePreviewFormats(request, sha256, configured);
+        const { plan, artifactBytes } = await planAndroidV6WakeDatePreviewFormats(request, sha256, configured, template);
+        if (template !== undefined) {
+          wakeDateArtifacts = artifactBytes;
+          return { plan };
+        }
         return { plan, chunksBase64: artifactBytes.map(encodeShadowChunk) };
       }
       const { plan, artifactBytes } = operation === 'planWakeDateV6Preview'
@@ -296,7 +306,21 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
       if (!await cleanup()) fail('host_unavailable'); return null;
     }
     if (disposed) fail('host_disposed');
+    if (op === 'stageWakeDateV6MarkdownTemplate') {
+      if (cancelled) fail('host_cancelled');
+      if (phase !== 'new' || wakeDateTemplate !== undefined) fail('host_sequence_invalid');
+      wakeDateTemplate = decodeShadowChunk(chunkBase64);
+      return null;
+    }
     if (isTypedPlan(op)) return planTypedPreview(chunkBase64, op);
+    if (op === 'readArtifact' && wakeDateArtifacts) {
+      if (cancelled) { await cleanup(); fail('host_cancelled'); }
+      const bytes = wakeDateArtifacts[control.index as number];
+      const maximum = control.maximumBytes as number;
+      if (!bytes || maximum < 1 || maximum > DAILY_SHADOW_CHUNK_BYTES) fail('host_sequence_invalid');
+      const offset = decimal(control.offsetDecimal, bytes.length);
+      return { offsetDecimal: control.offsetDecimal, chunkBase64: encodeShadowChunk(bytes.subarray(offset, offset + maximum)) };
+    }
     if (op === 'open') {
       const create = control.operation === 'android_frozen_v4_daily_overwrite_shadow' ? createAndroidFrozenDailyShadowSession
         : control.operation === 'android_frozen_v4_daily_append_shadow' ? createAndroidFrozenDailyAppendShadowSession
@@ -304,7 +328,7 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
         : control.operation === 'android_frozen_v4_weight_entry_overwrite_shadow' ? createAndroidFrozenWeightEntryShadowSession
         : control.operation === 'android_frozen_v4_api_v1_shadow' ? createAndroidFrozenApiShadowSession : undefined;
       const openNote = control.operation === 'android_frozen_v4_scoped_night_note_shadow';
-      if (phase !== 'new' || (!create && !openNote)) fail('host_sequence_invalid');
+      if (phase !== 'new' || wakeDateTemplate !== undefined || (!create && !openNote)) fail('host_sequence_invalid');
       noteMode = openNote;
       session = create?.(ports); if (cancelled) session?.cancel(); phase = 'open';
       return { interfaceVersion: 1 };
@@ -394,7 +418,8 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
         const control = await parseControl(controlJSON);
         if (typeof chunkBase64 !== 'string') fail('host_sequence_invalid');
         if (chunkBase64.length > maximumBase64) fail('host_limit_exceeded');
-        if (control.op !== 'appendInput' && !isTypedPlan(control.op) && chunkBase64 !== '') fail('host_sequence_invalid');
+        if (control.op !== 'appendInput' && control.op !== 'stageWakeDateV6MarkdownTemplate' &&
+            !isTypedPlan(control.op) && chunkBase64 !== '') fail('host_sequence_invalid');
         if (busy) fail('host_busy');
         busy = true; acquired = true;
         const result = await dispatch(control, chunkBase64);

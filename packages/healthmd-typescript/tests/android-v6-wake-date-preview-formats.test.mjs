@@ -10,6 +10,7 @@ const context = createContext({ Uint8Array, ArrayBuffer, DataView }, { codeGener
 runInContext(bundle, context);
 const control = '{"version":1,"op":"planWakeDateV6SummaryFormats"}';
 const configuredControl = '{"version":1,"op":"planWakeDateV6ConfiguredFormats"}';
+const stageTemplate = '{"version":1,"op":"stageWakeDateV6MarkdownTemplate"}';
 const dispose = '{"version":1,"op":"disposeSession"}';
 const legacy = JSON.parse(readFileSync(new URL('./fixtures/android-v6-wake-date-preview-json-oracle-v1.json', import.meta.url)));
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -31,6 +32,11 @@ const zones = readOracle('timezone', '0afc5e339cc729f943c16fc6d3693bd3dbcfeb7ae1
 const richSleep = readOracle('rich-sleep', 'a28998f8a376e6eb37dbd7a507f3fa74496d0aa7ad998bdd6923b0dc2adf0d3d', 'rich_sleep');
 const layouts = readOracle('configured-layout', 'fcc99534de4ef5bdea3d77964c264863a13c12d8bcc207711b12f1d8369b3575', 'configured_layout');
 const frontmatter = readOracle('configured-frontmatter', 'ff46f65737344de15ec341760dc961c8a6aef3f3e4a8e9a453c5b6c6eb4f773a', 'configured_frontmatter');
+const templates = readOracle('custom-markdown', '8aa6619e7dc3a8f98a6a338d9278ab7f91a71b1347cc10d283bd724b1c5375d9', 'custom_markdown');
+const boundaryBytes = readFileSync(new URL('./fixtures/android-v6-wake-date-preview-custom-markdown-boundary-oracle-v1.json', import.meta.url));
+assert.equal(digest(boundaryBytes), '0b8e9fd89c67876235cad63e6f040a4aaae3d4fb275aba1445ae7251e71ba935');
+const templateBoundary = JSON.parse(boundaryBytes);
+assert.equal(templateBoundary.schema, 'healthmd.android_v6_wake_date_preview_custom_markdown_boundary_oracle');
 const input = (sample, formats) => ({
   ...legacy.typed_request, schema: 'healthmd.android_v6_wake_date_summary_format_preview', interface_version: 3,
   request_id: sample.request_id, session_id: sample.session_id, owner_date: sample.owner_date,
@@ -82,6 +88,21 @@ function frontmatterInput(sample) {
     frontmatter: { date_key: saved.include_date ? saved.date_key : null, type_key: saved.include_type ? saved.type_key : null,
       type_value: saved.type_value, custom: saved.custom_fields,
       placeholders: capture.placeholder_frontmatter, metric_keys: metricKeys } };
+}
+
+function templateInput(sample) {
+  const request = frontmatterInput(sample);
+  const config = sample.markdown_configuration;
+  request.layout = { ...request.layout, basename: sample.owner_date, group_by_category: config.group_by_category,
+    include_summary: config.include_summary, section_header_level: config.section_header_level,
+    use_emoji: config.use_emoji, bullet: config.bullet };
+  const bytes = Buffer.from(config.template, 'utf8');
+  assert.equal(bytes.length, config.template_utf8_bytes);
+  if (request.formats.includes('markdown')) {
+    Object.assign(request, { interface_version: 9, markdown_template_bytes: bytes.length,
+      markdown_template_sha256: digest(bytes) });
+  }
+  return { request, bytes };
 }
 
 async function run(request, verify, operation = control) {
@@ -245,6 +266,82 @@ test('reserved metric aliases are checked only when the day emits the metric', a
   frame.layout.basename = sample.owner_date;
   frame.frontmatter.metric_keys.sleep_bedtime = 'schema_profile';
   await run(frame, result => assertPlanEquals(result, sample.rust_aggregate_plan_utf8, sample.id), configuredControl);
+});
+
+test('custom Markdown matches native nesting, literals, and raw artifacts up to the native template limit', async () => {
+  assert.equal(templates.length, 9);
+  assert.equal(templates.reduce((sum, row) => sum + row.preview_files.length, 0), 32);
+  for (const sample of [...templates, templateBoundary.exact_control]) {
+    const { request, bytes } = templateInput(sample);
+    if (request.interface_version !== 9) {
+      await run(request, result => assertPlanEquals(result, sample.rust_aggregate_plan_utf8, sample.id), configuredControl);
+      continue;
+    }
+    const host = createShadowTestPorts();
+    try {
+      const client = context.HealthMdDailyShadowHost.createControl(host.ports);
+      assert.equal(await client.execute(stageTemplate, bytes.toString('base64')), '{"ok":true,"result":null}');
+      const answer = JSON.parse(await client.execute(configuredControl, encode(request)));
+      assert.equal(answer.ok, true, `${sample.id}: ${answer.error?.code ?? 'success'}`);
+      const { plan } = answer.result;
+      const chunksBase64 = [];
+      for (const [index, item] of plan.items.entries()) {
+        const parts = [];
+        for (let offset = 0; offset < item.byte_count;) {
+          const maximumBytes = Math.min(item.byte_count - offset, 65536);
+          const command = JSON.stringify({ version: 1, op: 'readArtifact', index, offsetDecimal: String(offset), maximumBytes });
+          const response = JSON.parse(await client.execute(command, ''));
+          assert.equal(response.ok, true);
+          assert.equal(response.result.offsetDecimal, String(offset));
+          const part = Buffer.from(response.result.chunkBase64, 'base64');
+          assert.equal(part.length, maximumBytes);
+          parts.push(part);
+          offset += part.length;
+        }
+        if (sample.id === 'utf8-64k-exact') assert.equal(parts.length, 2);
+        chunksBase64.push(Buffer.concat(parts).toString('base64'));
+      }
+      assertPlanEquals({ ok: true, result: { plan, chunksBase64 } }, sample.rust_aggregate_plan_utf8, sample.id);
+      assert.equal(await client.execute(dispose, ''), '{"ok":true,"result":null}');
+    } finally {
+      await host.dispose();
+    }
+  }
+});
+
+test('custom template staging refuses crossed frames, bad UTF-8 and oversized input', async () => {
+  const sample = templates[0];
+  const { request, bytes } = templateInput(sample);
+  await run(request, result => assert.equal(result.error.code, 'host_sequence_invalid'), configuredControl);
+  const cases = [
+    [bytes, { ...request, markdown_template_sha256: '0'.repeat(64) }, 'host_sequence_invalid'],
+    [bytes, { ...request, markdown_template_bytes: bytes.length + 1 }, 'host_sequence_invalid'],
+    [Buffer.from([0x80]), { ...request, markdown_template_bytes: 1,
+      markdown_template_sha256: digest(Buffer.from([0x80])) }, 'host_sequence_invalid'],
+    [Buffer.from('{{#sleep}}open'), { ...request, markdown_template_bytes: 14,
+      markdown_template_sha256: digest(Buffer.from('{{#sleep}}open')) }, 'host_sequence_invalid'],
+  ];
+  for (const [staged, typed, code] of cases) {
+    const host = createShadowTestPorts();
+    try {
+      const client = context.HealthMdDailyShadowHost.createControl(host.ports);
+      assert.equal(JSON.parse(await client.execute(stageTemplate, staged.toString('base64'))).ok, true);
+      assert.equal(JSON.parse(await client.execute(stageTemplate, staged.toString('base64'))).error.code, 'host_sequence_invalid');
+      assert.equal(JSON.parse(await client.execute(configuredControl, encode(typed))).error.code, code);
+      assert.equal(await client.execute(dispose, ''), '{"ok":true,"result":null}');
+    } finally {
+      await host.dispose();
+    }
+  }
+  const host = createShadowTestPorts();
+  try {
+    const client = context.HealthMdDailyShadowHost.createControl(host.ports);
+    const above = Buffer.from(templateBoundary.above_control.markdown_configuration.template);
+    assert.equal(above.length, 65537);
+    assert.equal(JSON.parse(await client.execute(stageTemplate, above.toString('base64'))).error.code, 'host_limit_exceeded');
+  } finally {
+    await host.dispose();
+  }
 });
 
 test('the format host refuses an empty, crossed, unknown, or reordered selection', async () => {

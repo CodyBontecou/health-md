@@ -14,6 +14,7 @@ import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FolderOrganization
 import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.MarkdownTemplateStyle
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.SleepData
 import com.healthmd.domain.model.SleepDayAttribution
@@ -206,13 +207,16 @@ class WakeDateV6PreviewShadowTest {
             totalDuration = summaryData.sleep.totalDuration + 1.nanoseconds))) }
         val configured = withMetadata.copy(groupByCategory = false, folderOrganization = FolderOrganization.BY_YEAR_MONTH,
             filenameFormat = "Night {date}", formatCustomization = withMetadata.formatCustomization.copy(
-                frontmatterConfig = withMetadata.formatCustomization.frontmatterConfig.copy(includeType = false)))
+                frontmatterConfig = withMetadata.formatCustomization.frontmatterConfig.copy(includeType = false),
+                markdownTemplate = withMetadata.formatCustomization.markdownTemplate.copy(
+                    style = MarkdownTemplateStyle.CUSTOM, customTemplate = "Night {{date}}\r\n{{sleep_metrics}}")))
         effects.clear()
         val exactPair = orchestrator.previewDates(listOf(older, date), configured)
         assertEquals(2, exactPair.previewedDateCount)
         assertEquals("health/2026/11/Night ${date}-bases.md", exactPair.days.first().files[1].relativePath)
         assertFalse(rustRequests.getValue(date).groupByCategory)
         assertFalse(rustRequests.getValue(date).customization.frontmatterConfig.includeType)
+        assertEquals("Night {{date}}\r\n{{sleep_metrics}}", rustRequests.getValue(date).customization.markdownTemplate.customTemplate)
         assertEquals(listOf("fetch:$date", "rust:$date", "fetch:$older", "rust:$older",
             "compare:$date", "compare:$older"), effects)
         assertEquals(2, evidence.size)

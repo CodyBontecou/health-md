@@ -2,7 +2,8 @@ import { parseAgentDataStoredDate } from '../domain/agent-data-time.js';
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
-import { compareStrings, encodeUtf8 } from '../encoding/utf8.js';
+import { compareStrings, decodeUtf8, encodeUtf8 } from '../encoding/utf8.js';
+import { DAILY_SHADOW_CHUNK_BYTES, DAILY_SHADOW_LIMITS } from './android-frozen-daily-shadow.types.js';
 import { calendarZoneTableIds } from '../generated/calendar-zone-table-ids.js';
 import type { Sha256Handle, ShadowSha256Port } from './android-frozen-daily-shadow.types.js';
 
@@ -44,6 +45,7 @@ const maximumRequestBytes = 2048;
 const maximumLayoutRequestBytes = 10240;
 export const MAX_ANDROID_V6_CONFIGURED_REQUEST_BYTES = 32768;
 const maximumFrontmatterArtifactBytes = 16384;
+export const MAX_ANDROID_V6_MARKDOWN_TEMPLATE_BYTES = 65536;
 const defaultMarkdown = { groupByCategory: true, includeSummary: true, useEmoji: false, headingLevel: 2, bullet: '-' };
 const maximumSleepSeconds = 48 * 3600;
 const nanosPerSecond = 1_000_000_000;
@@ -125,9 +127,10 @@ async function readRequest(input: Uint8Array, withFormats: boolean, configured =
   const schema = fields.get('schema');
   if (schema?.kind !== 'string' || schema.value !== (withFormats ? formatsSchema : jsonSchema) ||
       version?.kind !== 'number' ||
-      (configured ? version.lexeme !== '7' && version.lexeme !== '8' : withFormats ? !['3', '4', '5', '6'].includes(version.lexeme)
+      (configured ? !['7', '8', '9'].includes(version.lexeme) : withFormats ? !['3', '4', '5', '6'].includes(version.lexeme)
         : version.lexeme !== '1' && version.lexeme !== '2')) invalid();
-  const withFrontmatter = version.lexeme === '8';
+  const customMarkdown = version.lexeme === '9';
+  const withFrontmatter = version.lexeme === '8' || customMarkdown;
   if (configured && !withFrontmatter && input.byteLength > maximumLayoutRequestBytes) {
     throw new AndroidV6WakeDatePreviewJsonFailure('request_too_large');
   }
@@ -135,7 +138,8 @@ async function readRequest(input: Uint8Array, withFormats: boolean, configured =
   const exactClocks = configured || version.lexeme === '6';
   const namedTimezone = exactClocks || version.lexeme === '5';
   const hasMetadataFlag = namedTimezone || version.lexeme === '4';
-  const shapeSize = withFrontmatter ? 18 : configured ? 17 : exactClocks ? 16 : hasMetadataFlag ? 14 : withFormats ? 13 : legacy ? 8 : 12;
+  const shapeSize = customMarkdown ? 20 : withFrontmatter ? 18 : configured ? 17 : exactClocks ? 16
+    : hasMetadataFlag ? 14 : withFormats ? 13 : legacy ? 8 : 12;
   if (fields.size !== Object.keys(authority).length + 1 + shapeSize) invalid();
   let includeMetadata = false;
   if (hasMetadataFlag) {
@@ -220,14 +224,23 @@ async function readRequest(input: Uint8Array, withFormats: boolean, configured =
     }
   }
   const layout = configured ? readLayout(fields.get('layout')) : undefined;
-  const frontmatter = withFrontmatter ? readFrontmatter(fields.get('frontmatter')) : undefined;
+  const rawFrontmatter = fields.get('frontmatter');
+  const frontmatter = withFrontmatter && (!customMarkdown || rawFrontmatter?.kind !== 'null')
+    ? readFrontmatter(rawFrontmatter) : undefined;
+  let template: { bytes: number; sha256: string } | undefined;
+  if (customMarkdown) {
+    const digest = fields.get('markdown_template_sha256');
+    if (!formats.includes('markdown') || digest?.kind !== 'string' || !/^[0-9a-f]{64}$/u.test(digest.value)) invalid();
+    template = { bytes: integer('markdown_template_bytes', MAX_ANDROID_V6_MARKDOWN_TEMPLATE_BYTES, true), sha256: digest.value };
+  }
   if (frontmatter) {
     const selectedKeys: string[] = [...durations.map(item => item.unit), ...clocks.map(clock => clock.key)];
     if (steps !== null) selectedKeys.push('steps');
     const present = selectedKeys.map(key => frontmatter.metricKeys.get(key)).filter(key => typeof key === 'string');
     if (present.some(key => reservedFrontmatterKeys.has(key)) || new Set(present).size !== present.length) invalid();
   }
-  return { requestId, requestIdBytes, sessionId, sessionIdBytes, calendarTimezone, date, durations, clocks, steps, formats, includeMetadata, layout, frontmatter };
+  return { requestId, requestIdBytes, sessionId, sessionIdBytes, calendarTimezone, date, durations, clocks, steps, formats,
+    includeMetadata, layout, frontmatter, template };
 }
 
 function objectFields(value: JsonValue | undefined) {
@@ -368,7 +381,35 @@ function canonicalNumber(value: number): string {
   return Number.isInteger(value) ? `${value}.0` : String(value);
 }
 
-function renderText(request: PreviewRequest, format: Exclude<PreviewFormat, 'json'>): Uint8Array {
+const templateSections = ['sleep', 'activity', 'heart', 'vitals', 'body', 'nutrition', 'mindfulness',
+  'mobility', 'hearing', 'workouts', 'reproductive_health', 'cycling', 'vitamins', 'minerals',
+  'symptoms', 'medications', 'other'] as const;
+
+function expandTemplate(template: string, date: string, standard: string, categories: ReadonlyMap<string, readonly string[]>): string {
+  let rendered = template;
+  for (const category of templateSections) {
+    const open = `{{#${category}}}`;
+    const close = `{{/${category}}}`;
+    let start = rendered.indexOf(open);
+    while (start !== -1) {
+      const content = start + open.length;
+      const end = rendered.indexOf(close, content);
+      if (end === -1) invalid();
+      rendered = rendered.slice(0, start) + (categories.has(category) ? rendered.slice(content, end) : '') +
+        rendered.slice(end + close.length);
+      start = rendered.indexOf(open);
+    }
+  }
+  rendered = rendered.replaceAll('{{date}}', () => date)
+    .replaceAll('{{summary}}', '').replaceAll('{{metrics}}', () => standard);
+  for (const category of ['activity', 'sleep']) {
+    const lines = categories.get(category);
+    if (lines) rendered = rendered.replaceAll(`{{${category}_metrics}}`, () => lines.map(line => '- ' + line).join('\n'));
+  }
+  return rendered;
+}
+
+function renderText(request: PreviewRequest, format: Exclude<PreviewFormat, 'json'>, template?: string): Uint8Array {
   const frontmatter = request.frontmatter;
   const frontmatterKey = (key: string) => frontmatter ? frontmatter.metricKeys.get(key) ?? null : key;
   const durationField = ({ unit: key, label, minutes, hours }: PreviewRequest['durations'][number]) => ({
@@ -430,17 +471,25 @@ function renderText(request: PreviewRequest, format: Exclude<PreviewFormat, 'jso
   if (format === 'markdown') {
     const { groupByCategory, includeSummary, useEmoji, headingLevel, bullet } = request.layout ?? defaultMarkdown;
     const heading = '#'.repeat(headingLevel);
-    lines.push('', `# Health Data — ${date}`);
-    if (includeSummary) lines.push('', `${sleep.length + (steps === null ? 0 : 1)} metrics recorded.`);
-    if (!groupByCategory) lines.push('', `${heading} Metrics`);
-    if (sleep.length && groupByCategory) lines.push('', `${heading} ${useEmoji ? '😴 ' : ''}Sleep`);
-    for (const field of sleep) {
-      lines.push(`${bullet} **${field.label}:** ${field.human} ${field.unit}`);
+    const standard = [`# Health Data — ${date}`];
+    const categories = new Map<string, readonly string[]>();
+    const sleepMetrics = sleep.map(field => `**${field.label}:** ${field.human} ${field.unit}`);
+    if (includeSummary) standard.push('', `${sleep.length + (steps === null ? 0 : 1)} metrics recorded.`);
+    if (!groupByCategory) standard.push('', `${heading} Metrics`);
+    if (sleep.length) {
+      categories.set('sleep', sleepMetrics);
+      if (groupByCategory) standard.push('', `${heading} ${useEmoji ? '😴 ' : ''}Sleep`);
     }
+    for (const metric of sleepMetrics) standard.push(`${bullet} ${metric}`);
     if (steps !== null) {
-      if (groupByCategory) lines.push('', `${heading} ${useEmoji ? '🏃 ' : ''}Activity`);
-      lines.push(`${bullet} **Steps:** ${steps} count`);
+      const metric = `**Steps:** ${steps} count`;
+      categories.set('activity', [metric]);
+      if (groupByCategory) standard.push('', `${heading} ${useEmoji ? '🏃 ' : ''}Activity`);
+      standard.push(`${bullet} ${metric}`);
     }
+    const standardBody = standard.join('\n') + '\n';
+    const body = template === undefined ? standardBody : expandTemplate(template, date, standardBody, categories);
+    return encodeUtf8(lines.join('\n') + '\n\n' + body)!;
   }
   return encodeUtf8(lines.join('\n') + '\n')!;
 }
@@ -449,7 +498,11 @@ async function hash(port: ShadowSha256Port, chunks: readonly Uint8Array[]): Prom
   let handle: Sha256Handle | undefined;
   try {
     handle = await port.create();
-    for (const chunk of chunks) await port.update(handle, chunk);
+    for (const chunk of chunks) {
+      for (let offset = 0; offset < chunk.length; offset += DAILY_SHADOW_CHUNK_BYTES) {
+        await port.update(handle, chunk.subarray(offset, offset + DAILY_SHADOW_CHUNK_BYTES));
+      }
+    }
     const digest = await port.finish(handle);
     handle = undefined;
     if (typeof digest === 'string' && digest.length === 64 && /^[0-9a-f]{64}$/u.test(digest)) return digest;
@@ -514,13 +567,22 @@ export async function planAndroidV6WakeDatePreviewFormats(
   typedRequest: Uint8Array,
   sha256Port: ShadowSha256Port,
   configured = false,
+  templateBytes?: Uint8Array,
 ): Promise<{ readonly plan: Plan<readonly Artifact[]>; readonly artifactBytes: readonly Uint8Array[] }> {
   const request = await readRequest(typedRequest, true, configured);
+  let template: string | undefined;
+  if (request.template) {
+    if (!templateBytes || templateBytes.length !== request.template.bytes ||
+        await hash(sha256Port, [templateBytes]) !== request.template.sha256) invalid();
+    template = decodeUtf8(templateBytes);
+    if (template === undefined) invalid();
+  } else if (templateBytes !== undefined) invalid();
   const items: Artifact[] = [];
   const artifactBytes: Uint8Array[] = [];
   for (const format of request.formats) {
-    const bytes = format === 'json' ? renderJson(request) : renderText(request, format);
-    if (request.frontmatter && bytes.length > maximumFrontmatterArtifactBytes) {
+    const bytes = format === 'json' ? renderJson(request) : renderText(request, format, template);
+    const limit = request.template ? DAILY_SHADOW_LIMITS.artifactBytes : maximumFrontmatterArtifactBytes;
+    if ((request.template || request.frontmatter) && bytes.length > limit) {
       throw new AndroidV6WakeDatePreviewJsonFailure('request_too_large');
     }
     items.push(await identify(request, format, bytes, sha256Port));
