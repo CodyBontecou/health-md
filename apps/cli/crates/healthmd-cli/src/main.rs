@@ -2604,6 +2604,10 @@ async fn direct_query(
         }
         let fixture = installed_direct_export_invocation_shadow::prepare_windows_query_output(device)
             .ok_or_else(|| usage_error("synthetic Windows Direct query fixture refused"))?;
+        #[allow(unexpected_cfgs)]
+        #[cfg(all(feature = "private-direct-query-planner", healthmd_installed_direct_v3_query_plan))]
+        let invocation = fixture.select_query_plan(invocation, &operation, &arguments, &cancellation)
+            .await;
         let (result, capture) = healthmd_cli::query_shadow::capture_synthetic_direct_query(
             &options_for_direct, invocation, cancellation, _output_mode == output::OutputMode::Human,
             fixture.client,

@@ -601,7 +601,6 @@ pub(super) async fn select_v3_query_plan(
     arguments: &Value,
     cancellation: &tokio_util::sync::CancellationToken,
 ) -> healthmd_operations::QueryInvocation {
-    use healthmd_mcp::application::DirectQueryPlanner as _;
     use std::io::Write as _;
 
     if source.and_then(|source| admit_store(source, QUALIFICATION_IOS_SOURCE, ADMITTED_IOS_ARGV)).is_none()
@@ -611,14 +610,34 @@ pub(super) async fn select_v3_query_plan(
     let Ok(installation) = query_replay_runner() else {
         return native;
     };
-    let (report, mut outcomes) = tokio::sync::mpsc::channel(1);
-    let planner = crate::mcp::FrozenQueryPlanner::new(installation, QUERY_PLAN_WITNESSES, report);
-    let candidate = planner.plan(operation, arguments, cancellation).await;
-    if let Ok(used) = outcomes.try_recv() {
+    let (candidate, outcome) =
+        replay_v3_query_plan(installation, operation, arguments, cancellation).await;
+    if let Some(used) = outcome {
         let status = if used { "used" } else { "native fallback" };
         let _ = writeln!(std::io::stderr().lock(), "healthmd Direct v3 query plan: {status}");
     }
     candidate.unwrap_or(native)
+}
+
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    any(unix, all(windows, feature = "private-mcp-encrypted-fixture",
+        feature = "private-direct-query-shadow", healthmd_installed_direct_v3_query_output)),
+    feature = "private-direct-query-planner",
+    healthmd_installed_direct_v3_query_plan
+))]
+async fn replay_v3_query_plan(
+    installation: healthmd_cli::mcp_export_shadow::ExportResultInstallation,
+    operation: &str,
+    arguments: &Value,
+    cancellation: &tokio_util::sync::CancellationToken,
+) -> (Option<healthmd_operations::QueryInvocation>, Option<bool>) {
+    use healthmd_mcp::application::DirectQueryPlanner as _;
+
+    let (report, mut outcomes) = tokio::sync::mpsc::channel(1);
+    let planner = crate::mcp::FrozenQueryPlanner::new(installation, QUERY_PLAN_WITNESSES, report);
+    let candidate = planner.plan(operation, arguments, cancellation).await;
+    (candidate, outcomes.try_recv().ok())
 }
 
 #[allow(unexpected_cfgs)]
@@ -653,6 +672,34 @@ pub(super) struct WindowsQueryFixture {
     pub(super) installation: PrivateExportResultRunner,
     pub(super) store: WindowsSettledResultFixture,
     pub(super) argv: Vec<String>,
+}
+
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    windows, feature = "private-mcp-encrypted-fixture", feature = "private-direct-query-shadow",
+    feature = "private-direct-query-planner",
+    healthmd_installed_direct_v3_query_output,
+    healthmd_installed_direct_v3_query_plan
+))]
+impl WindowsQueryFixture {
+    pub(super) async fn select_query_plan(
+        &self,
+        native: healthmd_operations::QueryInvocation,
+        operation: &str,
+        arguments: &Value,
+        cancellation: &tokio_util::sync::CancellationToken,
+    ) -> healthmd_operations::QueryInvocation {
+        let (candidate, outcome) =
+            replay_v3_query_plan(self.installation.clone(), operation, arguments, cancellation)
+                .await;
+        if let Some(used) = outcome {
+            self.store.report(
+                WindowsSettledResultRole::DirectQueryPlan,
+                if used { "match" } else { "unavailable" },
+            );
+        }
+        candidate.unwrap_or(native)
+    }
 }
 
 #[allow(unexpected_cfgs)]
