@@ -39,17 +39,20 @@ class WakeDateV6PreviewShadowTest {
         val date = LocalDate.of(2026, 11, 1)
         val profile = AndroidExportProfile.android_sleep_v6
         val clock = AndroidCaptureContext(ZoneId.of("America/Los_Angeles"), SleepDayAttribution.MORNING_ENDS)
+        var activeClock = clock
         val saved = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON),
             includeMetadata = false, metricSelection = MetricSelectionState(enabledMetrics = setOf("sleep_total", "sleep_light", "steps")))
         val captured = saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
-        val pin = ExportEnginePin.create(ExportEngineMode.rust, profile, clock.zoneId.id, testReadiness(),
+        fun pinFor(context: AndroidCaptureContext) = ExportEnginePin.create(
+            ExportEngineMode.rust, profile, context.zoneId.id, testReadiness(),
             testRegistry(profile, HEALTHMD_SLEEP_REGISTRY_SHA256).copy(registryVersion = profile.contractVersions.registry))
+        val pin = pinFor(clock)
         val source = HealthData(date, sleep = SleepData(totalDuration = 7.hours, lightSleep = 2.hours),
             activity = ActivityData(steps = 345))
         var fetch: (LocalDate) -> List<HealthData> = { listOf(source.copy(date = it)) }
         val effects = mutableListOf<String>()
         val health = mockk<HealthRepository>()
-        coEvery { health.resolveCaptureContext(any(), any()) } returns clock
+        coEvery { health.resolveCaptureContext(any(), any()) } answers { activeClock }
         coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
             val day = firstArg<List<LocalDate>>().single()
             effects += "fetch:$day"
@@ -64,7 +67,7 @@ class WakeDateV6PreviewShadowTest {
         val observer = checkNotNull(QualifiedWakeDateV6PreviewShadow.observer({ request ->
             assertSame(rustRequests[request.data.date], request)
             assertNull(request.suppliedPin)
-            assertEquals(clock, request.captureContext)
+            assertEquals(activeClock, request.captureContext)
             effects += "compare:${request.data.date}"
             plan(request, "candidate bytes")
         }, TypeScriptDailyShadowEvidenceSink(evidence::add)))
@@ -76,7 +79,7 @@ class WakeDateV6PreviewShadowTest {
             rustPlanner = DailyAggregateRustPlanner { request ->
                 rustRequests[request.data.date] = request
                 effects += "rust:${request.data.date}"
-                DailyAggregateRustPlan(pin, plan(request, "native preview"))
+                DailyAggregateRustPlan(pinFor(checkNotNull(request.captureContext)), plan(request, "native preview"))
             },
             idSource = DailyAggregateExportIdSource { DailyAggregateExportIds(TEST_REQUEST_ID, TEST_SESSION_ID) },
             wakeDateV6PreviewShadowObserver = observer,
@@ -181,6 +184,21 @@ class WakeDateV6PreviewShadowTest {
             repository.previewHealthData(summaryData, metadataCapture.copy(includeMetadata = false))
         }
         assertTrue(evidence.isEmpty())
+        activeClock = clock.copy(zoneId = ZoneId.of("Asia/Kathmandu"))
+        val otherZone = orchestrator.previewDates(listOf(date, older), withMetadata)
+        assertEquals(listOf(date, older), otherZone.days.map { it.date })
+        assertEquals(activeClock, rustRequests.getValue(date).captureContext)
+        assertEquals(activeClock, rustRequests.getValue(older).captureContext)
+        assertEquals(2, evidence.size)
+        evidence.clear()
+        val otherZoneCapture = metadataCapture.copy(executionSleepCaptureContext = activeClock)
+        QualifiedWakeDateV6PreviewShadow.withFreshOwner(1, withMetadata, otherZoneCapture, summaryData) {
+            repository.previewHealthData(summaryData, metadataCapture)
+        }
+        assertTrue(evidence.isEmpty())
+        for (offset in listOf("Z", "+05:45", "UTC+05:45")) {
+            assertFalse(isRegisteredWakeDateZone(ZoneId.of(offset)))
+        }
         verify(exactly = 0) { manager.writeFileAtRelativePath(any(), any(), any(), any()) }
         verify(exactly = 0) { manager.writeFile(any(), any(), any(), any(), any(), any()) }
     }

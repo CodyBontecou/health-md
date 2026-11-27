@@ -116,7 +116,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val clock = captured.executionSleepCaptureContext ?: return false
         val selection = saved.metricSelection
         return captured.executionSleepCaptureAuthorityIsFrozen &&
-            clock.zoneId.id == "America/Los_Angeles" && clock.sleepDayAttribution == SleepDayAttribution.MORNING_ENDS &&
+            isRegisteredWakeDateZone(clock.zoneId) && clock.sleepDayAttribution == SleepDayAttribution.MORNING_ENDS &&
             clock.exportProfileID == profile.publicProfileId &&
             saved.selectedExportFormats.isNotEmpty() &&
             saved.copy(exportFormat = savedSettings.exportFormat, exportFormats = savedSettings.exportFormats,

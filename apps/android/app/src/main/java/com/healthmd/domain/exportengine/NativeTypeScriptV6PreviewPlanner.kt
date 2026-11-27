@@ -13,6 +13,7 @@ import java.nio.CharBuffer
 import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Base64
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -38,7 +39,8 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         includeMetadata: Boolean = false,
     ): ExportArtifactPlan = runInterruptible(Dispatchers.Default) {
         check(formats.isNotEmpty() && formats == orderedWakeDateSummaryFormats(formats))
-        val jsonOnly = !includeMetadata && formats == listOf(ExportFormat.JSON)
+        val jsonOnly = context.zoneId.id == LEGACY_WAKE_DATE_ZONE && !includeMetadata &&
+            formats == listOf(ExportFormat.JSON)
         val operation = if (jsonOnly) "planWakeDateV6Preview" else "planWakeDateV6SummaryFormats"
         val planControl = """{"version":1,"op":"$operation"}"""
         val maximumResponseBytes = if (jsonOnly) 3072 else 12288
@@ -92,13 +94,14 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             registry.publicSchema == "healthmd.health_data" && registry.publicSchemaVersion == profile.publicSchemaVersion &&
             registry.registryVersion == contract.registry && registry.registrySha256 == HEALTHMD_SLEEP_REGISTRY_SHA256 &&
             registry.profileRevision == 1u) { "Incompatible wake-date v6 registry" }
-        check(context.zoneId.id == "America/Los_Angeles" && context.sleepDayAttribution == SleepDayAttribution.MORNING_ENDS &&
+        check(isRegisteredWakeDateZone(context.zoneId) && context.sleepDayAttribution == SleepDayAttribution.MORNING_ENDS &&
             context.exportProfileID == profile.publicProfileId && data.date.year in 1..9998) { "Invalid wake-date v6 clock" }
         requireId(ids.requestId)
         requireId(ids.sessionId)
         check(admitsFacts(data)) { "Unsupported wake-date v6 facts" }
         val steps = data.activity.steps
         val sleep = data.sleep
+        val namedTimezone = context.zoneId.id != LEGACY_WAKE_DATE_ZONE
         val legacy = jsonOnly && steps != null && steps > 0 && sleep.totalDuration > Duration.ZERO &&
             sleep.lightSleep > Duration.ZERO && sleep.lightSleep <= sleep.totalDuration &&
             sleep.deepSleep == Duration.ZERO && sleep.remSleep == Duration.ZERO &&
@@ -111,6 +114,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             put("interface_version", when {
                 legacy -> 1
                 jsonOnly -> 2
+                namedTimezone -> 5
                 includeMetadata -> 4
                 else -> 3
             })
@@ -146,7 +150,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
                 put("in_bed_seconds", sleep.inBedTime.presentSeconds())
             }
             if (!jsonOnly) put("formats", JsonArray(formats.map { JsonPrimitive(it.renderWireValue()) }))
-            if (includeMetadata) put("include_metadata", true)
+            if (namedTimezone || includeMetadata) put("include_metadata", includeMetadata)
         }.toString().encodeToByteArray()
         check(typed.size <= MAXIMUM_BYTES) { "Wake-date v6 frame exceeds bound" }
         return typed
@@ -253,6 +257,11 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         private const val MAXIMUM_BYTES = 2048
     }
 }
+
+private const val LEGACY_WAKE_DATE_ZONE = "America/Los_Angeles"
+
+internal fun isRegisteredWakeDateZone(zone: ZoneId): Boolean =
+    zone.id.length <= 64 && zone.id in ZoneId.getAvailableZoneIds()
 
 internal fun orderedWakeDateSummaryFormats(formats: Collection<ExportFormat>): List<ExportFormat> =
     ExportFormat.entries.filter { it in formats }

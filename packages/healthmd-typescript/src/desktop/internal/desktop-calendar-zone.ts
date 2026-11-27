@@ -1,5 +1,6 @@
 import { isChronoCalendarSecond } from '../../encoding/chrono-calendar-range.js';
-import { calendarOffsetTables, calendarZoneTableIds } from '../../generated/desktop-calendar-zones.js';
+import { calendarZoneTableIds } from '../../generated/calendar-zone-table-ids.js';
+import { calendarOffsetTables } from '../../generated/desktop-calendar-zones.js';
 
 const zoneTables = new Map(calendarZoneTableIds);
 

@@ -3,6 +3,7 @@ import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
 import { encodeUtf8 } from '../encoding/utf8.js';
+import { calendarZoneTableIds } from '../generated/calendar-zone-table-ids.js';
 import type { Sha256Handle, ShadowSha256Port } from './android-frozen-daily-shadow.types.js';
 
 const authority = {
@@ -19,7 +20,6 @@ const authority = {
   registry_sha256: '709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78',
   profile_revision: 1,
   render_profile_revision: 2,
-  calendar_timezone: 'America/Los_Angeles',
   timestamp_timezone: 'UTC',
   sleep_day_attribution: 'morning_ends',
   sleep_owner_day_rule: 'session_end_date',
@@ -27,6 +27,8 @@ const authority = {
   unit_system: 'metric',
 } as const;
 
+const legacyCalendarTimezone = 'America/Los_Angeles';
+const calendarZoneNames = new Set(calendarZoneTableIds.map(([name]) => name));
 const jsonSchema = 'healthmd.android_v6_wake_date_summary_json_preview';
 const formatsSchema = 'healthmd.android_v6_wake_date_summary_format_preview';
 const formatOrder = ['markdown', 'obsidian_bases', 'json', 'csv'] as const;
@@ -107,14 +109,17 @@ async function readRequest(input: Uint8Array, withFormats: boolean) {
   const schema = fields.get('schema');
   if (schema?.kind !== 'string' || schema.value !== (withFormats ? formatsSchema : jsonSchema) ||
       version?.kind !== 'number' ||
-      (withFormats ? version.lexeme !== '3' && version.lexeme !== '4'
+      (withFormats ? version.lexeme !== '3' && version.lexeme !== '4' && version.lexeme !== '5'
         : version.lexeme !== '1' && version.lexeme !== '2')) invalid();
   const legacy = version.lexeme === '1';
-  const includeMetadata = version.lexeme === '4';
-  if (fields.size !== Object.keys(authority).length + (includeMetadata ? 14 : withFormats ? 13 : legacy ? 8 : 12)) invalid();
-  if (includeMetadata) {
-    const metadata = fields.get('include_metadata');
-    if (metadata?.kind !== 'boolean' || metadata.value !== true) invalid();
+  const namedTimezone = version.lexeme === '5';
+  const hasMetadataFlag = namedTimezone || version.lexeme === '4';
+  if (fields.size !== Object.keys(authority).length + 1 + (hasMetadataFlag ? 14 : withFormats ? 13 : legacy ? 8 : 12)) invalid();
+  let includeMetadata = false;
+  if (hasMetadataFlag) {
+    const flag = fields.get('include_metadata');
+    if (flag?.kind !== 'boolean' || (!namedTimezone && !flag.value)) invalid();
+    includeMetadata = flag.value;
   }
   for (const [key, expected] of Object.entries(authority)) {
     const actual = fields.get(key);
@@ -141,6 +146,8 @@ async function readRequest(input: Uint8Array, withFormats: boolean) {
   const sessionId = text('session_id');
   const requestIdBytes = identityBytes(requestId);
   const sessionIdBytes = identityBytes(sessionId);
+  const calendarTimezone = text('calendar_timezone');
+  if (namedTimezone ? !calendarZoneNames.has(calendarTimezone) : calendarTimezone !== legacyCalendarTimezone) invalid();
   const date = text('owner_date');
   if (!/^\d{4}-\d{2}-\d{2}$/u.test(date) || date.startsWith('0000-') || date.startsWith('9999-') ||
       parseAgentDataStoredDate(date)?.text !== date) invalid();
@@ -166,7 +173,7 @@ async function readRequest(input: Uint8Array, withFormats: boolean) {
       lastIndex = index;
     }
   }
-  return { requestId, requestIdBytes, sessionId, sessionIdBytes, date, durations, steps, formats, includeMetadata };
+  return { requestId, requestIdBytes, sessionId, sessionIdBytes, calendarTimezone, date, durations, steps, formats, includeMetadata };
 }
 
 type PreviewRequest = Awaited<ReturnType<typeof readRequest>>;
@@ -196,7 +203,7 @@ ${sleepGroup}${activityGroup}    "schema": "${authority.public_schema}",
     "schema_version": ${authority.public_schema_version},
     "schema_profile": "${authority.public_profile}",
     "time_context": {
-        "calendar_timezone": "${authority.calendar_timezone}",
+        "calendar_timezone": "${request.calendarTimezone}",
         "timestamp_timezone": "${authority.timestamp_timezone}",
         "sleep_day_attribution": "${authority.sleep_day_attribution}",
         "sleep_owner_day_rule": "${authority.sleep_owner_day_rule}",
@@ -223,16 +230,17 @@ function canonicalHours(seconds: number): string {
 function renderText(request: PreviewRequest, format: Exclude<PreviewFormat, 'json'>): Uint8Array {
   const sleep = request.durations.map(({ unit: key, label, seconds }) =>
     ({ key, label, seconds, value: canonicalHours(seconds) }));
-  const { date, steps } = request;
+  const { calendarTimezone, date, steps } = request;
   const publicFields = [
     ['schema', authority.public_schema], ['schema_version', String(authority.public_schema_version)],
     ['schema_profile', authority.public_profile],
   ];
+  const timeContext = timeKeys.map(key => [key, key === 'calendar_timezone' ? calendarTimezone : authority[key]]);
   const lines: string[] = [];
   if (format === 'csv') {
     lines.push('Date,Category,Metric,Value,Unit,Timestamp');
     for (const [key, value] of [...publicFields, ['unit_system', authority.unit_system],
-      ...timeKeys.map(key => [`time_context.${key}`, authority[key]])]) {
+      ...timeContext.map(([key, value]) => [`time_context.${key}`, value])]) {
       lines.push(`${date},Metadata,${key},${value},,`);
     }
     for (const field of sleep) lines.push(`${date},Sleep,${field.label},${field.value},hours,`);
@@ -241,7 +249,7 @@ function renderText(request: PreviewRequest, format: Exclude<PreviewFormat, 'jso
   }
   if (format === 'obsidian_bases' || request.includeMetadata) {
     lines.push('---', ...publicFields.map(([key, value]) => `${key}: ${value}`), 'time_context:',
-      ...timeKeys.map(key => `  ${key}: ${authority[key]}`), `date: ${date}`, 'type: health-data');
+      ...timeContext.map(([key, value]) => `  ${key}: ${value}`), `date: ${date}`, 'type: health-data');
     for (const field of sleep) lines.push(`${field.key}: ${field.value}`);
     if (steps !== null) lines.push(`steps: ${steps}`);
     lines.push('---');
@@ -252,7 +260,7 @@ function renderText(request: PreviewRequest, format: Exclude<PreviewFormat, 'jso
       return `"${key}":${number}`;
     }).sort().join(',');
     lines.push('> Health.md sleep attribution: `morning_ends` (Morning ends); whole sessions by wake-up date.',
-      '> Profile: `android-sleep-v6`; calendar timezone: `America/Los_Angeles`; timestamp timezone: `UTC`; owner rule: `session_end_date`; clipping: `none`.',
+      `> Profile: \`android-sleep-v6\`; calendar timezone: \`${calendarTimezone}\`; timestamp timezone: \`UTC\`; owner rule: \`session_end_date\`; clipping: \`none\`.`,
       '', `> Sleep summary facts: \`{${facts}}\``);
   }
   if (format === 'markdown') {

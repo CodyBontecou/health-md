@@ -26,6 +26,7 @@ function readOracle(name, pin, kind = 'format') {
 const main = readOracle('format', '36392ed2006a2137f44adc99cf5d54fff16ffc72c0f7ffc52d3143f40eccfefc');
 const edge = readOracle('format-edge', '56d239732250ce57c7e1dc4f028bacb5b00bca2724c3addb0fbcb5c7c6858daa');
 const metadata = readOracle('metadata', '9868a6c9a09cf4addbe19ba8dd0eb73d9e8b2d263f88b2608217fd2b7db55426', 'metadata');
+const zones = readOracle('timezone', '0afc5e339cc729f943c16fc6d3693bd3dbcfeb7ae11f314fe97a8a513650b73f', 'timezone');
 const input = (sample, formats) => ({
   ...legacy.typed_request, schema: 'healthmd.android_v6_wake_date_summary_format_preview', interface_version: 3,
   request_id: sample.request_id, session_id: sample.session_id, owner_date: sample.owner_date,
@@ -49,7 +50,12 @@ async function run(request, verify) {
 async function assertNativePlans(samples, includeMetadata) {
   for (const sample of samples) {
     const request = input(sample);
-    if (includeMetadata) Object.assign(request, { interface_version: 4, include_metadata: true });
+    if (sample.calendar_timezone) {
+      Object.assign(request, { interface_version: 5, calendar_timezone: sample.calendar_timezone,
+        include_metadata: sample.include_metadata });
+    } else if (includeMetadata) {
+      Object.assign(request, { interface_version: 4, include_metadata: true });
+    }
     await run(request, result => {
       if (sample.public_plan_utf8 === null) {
         assert.equal(sample.preview_day_omitted, true);
@@ -83,6 +89,13 @@ test('metadata-enabled selections reproduce the exact native plan and frontmatte
   await assertNativePlans(metadata, true);
 });
 
+test('named timezone plans match native bytes for both metadata flags and retain the native owner date', async () => {
+  assert.equal(zones.length, 36);
+  assert.equal(new Set(zones.map(sample => sample.calendar_timezone)).size, 6);
+  assert(zones.every(sample => typeof sample.include_metadata === 'boolean'));
+  await assertNativePlans(zones, false);
+});
+
 test('the format host refuses an empty, crossed, unknown, or reordered selection', async () => {
   for (const formats of [[], ['json', 'json'], ['pdf'], ['csv', 'json'], 'json']) {
     await run(input(main[0], formats), result => assert.equal(result.error.code, 'host_sequence_invalid'));
@@ -101,4 +114,17 @@ test('the format host binds the metadata flag to a closed versioned request', as
   ]) {
     await run(request, result => assert.equal(result.error.code, 'host_sequence_invalid'));
   }
+});
+
+test('the format host accepts exact named zones and refuses offsets, invalid aliases, and crossed legacy frames', async () => {
+  const request = { ...input(main[0]), interface_version: 5, include_metadata: false };
+  for (const calendar_timezone of ['Z', '+05:45', 'UTC+05:45', 'GMT+05:45', 'UTC+0545', 'utc',
+    'America/new_york', 'Mars/Olympus', 'UTC\nextra:value', 'Europe/London,UTC']) {
+    await run({ ...request, calendar_timezone }, result => assert.equal(result.error.code, 'host_sequence_invalid'));
+  }
+  await run({ ...input(main[0]), calendar_timezone: 'Asia/Kathmandu' },
+    result => assert.equal(result.error.code, 'host_sequence_invalid'));
+  await run({ ...request, calendar_timezone: 'Asia/Kathmandu', include_metadata: undefined },
+    result => assert.equal(result.error.code, 'host_sequence_invalid'));
+  await run({ ...request, calendar_timezone: 'Etc/GMT+5' }, result => assert.equal(result.ok, true));
 });

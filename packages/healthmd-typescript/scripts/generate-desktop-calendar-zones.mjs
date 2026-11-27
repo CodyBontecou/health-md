@@ -8,9 +8,11 @@ if (!['--write', '--check'].includes(mode) || !crate || extra.length !== 0) {
 }
 
 const lock = readFileSync(new URL('../../../apps/cli/Cargo.lock', import.meta.url), 'utf8');
+const mobileLock = readFileSync(new URL('../../healthmd-core-rust/Cargo.lock', import.meta.url), 'utf8');
+const lockedZoneVersion = /^name = "chrono-tz"\nversion = "0\.10\.4"$/mu;
 if (!/^name = "chrono"\nversion = "0\.4\.45"$/mu.test(lock) ||
-    !/^name = "chrono-tz"\nversion = "0\.10\.4"$/mu.test(lock)) {
-  throw Error('The CLI calendar dependency changed. Review the projection and regenerate its data.');
+    !lockedZoneVersion.test(lock) || !lockedZoneVersion.test(mobileLock)) {
+  throw Error('A Rust calendar dependency changed. Review the projection and regenerate its data.');
 }
 const source = readFileSync(join(crate, 'src/prebuilt/timezones.rs'));
 const digest = createHash('sha256').update(source).digest('hex');
@@ -27,7 +29,9 @@ const tableIds = new Map();
 const zones = new Map();
 for (const [, id, rest, standard, daylight] of spans) {
   const name = names.get(id);
-  if (!name || zones.has(name)) throw Error('Unrecognized or duplicate locked zone');
+  if (!name || name.length > 64 || !/^[A-Za-z][A-Za-z0-9_+\/-]*$/u.test(name) || zones.has(name)) {
+    throw Error('Unrecognized or duplicate locked zone');
+  }
   const table = [Number(standard) + Number(daylight)];
   let previous = -Infinity;
   for (const row of rest.trim().split('\n').filter(Boolean)) {
@@ -50,15 +54,19 @@ for (const [, id, rest, standard, daylight] of spans) {
   }
   zones.set(name, tableId);
 }
-const output = new URL('../src/generated/desktop-calendar-zones.ts', import.meta.url);
-const generated = '// Mechanical projection of IANA tzdb 2025b offsets in chrono-tz 0.10.4.\n'
+const header = '// Mechanical projection of IANA tzdb 2025b in chrono-tz 0.10.4.\n'
   + '// Source SHA-256: ' + digest + '\n'
-  + '// Regenerate with scripts/generate-desktop-calendar-zones.mjs.\n'
-  + 'export const calendarOffsetTables: readonly (readonly number[])[] = [\n'
-  + tables.map(table => '  ' + table + ',\n').join('')
-  + '];\nexport const calendarZoneTableIds: readonly (readonly [string, number])[] = [\n'
-  + [...zones.keys()].sort().map(name => '  ' + JSON.stringify([name, zones.get(name)]) + ',\n').join('')
-  + '];\n';
-if (mode === '--write') writeFileSync(output, generated);
-else if (readFileSync(output, 'utf8') !== generated) throw Error('Locked desktop timezone data drift');
+  + '// Regenerate with scripts/generate-desktop-calendar-zones.mjs.\n';
+const outputs = {
+  'desktop-calendar-zones.ts': 'export const calendarOffsetTables: readonly (readonly number[])[] = [\n'
+    + tables.map(table => '  ' + table + ',\n').join('') + '];\n',
+  'calendar-zone-table-ids.ts': 'export const calendarZoneTableIds: readonly (readonly [string, number])[] = [\n'
+    + [...zones.keys()].sort().map(name => '  ' + JSON.stringify([name, zones.get(name)]) + ',\n').join('') + '];\n',
+};
+for (const [file, body] of Object.entries(outputs)) {
+  const output = new URL('../src/generated/' + file, import.meta.url);
+  const generated = header + body;
+  if (mode === '--write') writeFileSync(output, generated);
+  else if (readFileSync(output, 'utf8') !== generated) throw Error('Locked timezone data drift: ' + file);
+}
 console.log(`${zones.size} zone names use ${tables.length} distinct offset timelines`);

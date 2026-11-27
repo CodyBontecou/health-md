@@ -2743,14 +2743,29 @@ class PlannerHermesBoundaryTest {
         assertEquals("healthmd.android_v6_wake_date_preview_metadata_oracle", metadataOracle.text("schema"))
         assertEquals(JsonPrimitive(true), metadataOracle.getValue("include_metadata"))
         val metadataCases = metadataOracle.getValue("cases").jsonArray
+        val timezoneOracle = readPinnedCorpus(context, "android-v6-wake-date-preview-timezone-oracle-v1.json",
+            251118, "0afc5e339cc729f943c16fc6d3693bd3dbcfeb7ae11f314fe97a8a513650b73f")
+        assertEquals("healthmd.android_v6_wake_date_preview_timezone_oracle", timezoneOracle.text("schema"))
+        val timezoneCases = timezoneOracle.getValue("cases").jsonArray
+        val offsetProbes = timezoneOracle.getValue("offset_probes").jsonArray
+        assertEquals(4, offsetProbes.size)
+        for (probe in offsetProbes) {
+            val expression = probe.jsonObject
+            val zone = ZoneId.of(expression.text("input"))
+            assertEquals(expression.text("java_zone_id"), zone.id)
+            assertTrue(zone.rules.isFixedOffset)
+            assertFalse(isRegisteredWakeDateZone(zone))
+        }
         assertEquals(36, formatCases.size)
         assertEquals(1, edgeCases.size)
         assertEquals(37, metadataCases.size)
+        assertEquals(36, timezoneCases.size)
         val profile = AndroidExportProfile.android_sleep_v6
         val factory = nativeTypeScriptDailyShadowHostFactory(context)
         val readiness = core.checkReadiness()
         val registry = core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
-        val fixtures = (formatCases + edgeCases).map { it to false } + metadataCases.map { it to true }
+        val fixtures = (formatCases + edgeCases).map { it to false } + metadataCases.map { it to true } +
+            timezoneCases.map { it to (it.jsonObject.getValue("include_metadata") == JsonPrimitive(true)) }
         for ((row, includeMetadata) in fixtures) {
             val sample = row.jsonObject
             val date = LocalDate.parse(sample.text("owner_date"))
@@ -2768,16 +2783,21 @@ class PlannerHermesBoundaryTest {
                 metricSelection = com.healthmd.domain.model.MetricSelectionState(
                     enabledMetrics = sample.getValue("selected_metrics").jsonArray.map { it.jsonPrimitive.content }.toSet(),
                 ))
-            val captured = settings.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+            val capturedClock = sample["calendar_timezone"]?.let { clock.copy(zoneId = ZoneId.of(it.jsonPrimitive.content)) } ?: clock
+            assertTrue(isRegisteredWakeDateZone(capturedClock.zoneId))
+            val namedTimezone = capturedClock.zoneId != clock.zoneId
+            val captured = settings.copy(executionSleepCaptureContext = capturedClock, executionSleepCaptureAuthorityIsFrozen = true)
             val ids = DailyAggregateExportIds(sample.text("request_id"), sample.text("session_id"))
             val request = FrozenDailyAggregateExportRequest.capture(data, captured, profile, ExportEngineMode.rust, ids)
-            val incumbent = rust.plan(request).plan
+            val native = rust.plan(request)
+            assertEquals(capturedClock.zoneId.id, native.pin.ianaTimeZone)
+            val incumbent = native.plan
             val expected = Json.parseToJsonElement(rawPlan).jsonObject
             val items = expected.getValue("items").jsonArray
             assertEquals(expected.text("total_byte_count").toULong(), incumbent.totalByteCount)
             assertEquals(formats.size, incumbent.items.size)
             items.zip(incumbent.items).forEach { (item, actual) -> assertArtifact(item.jsonObject, actual) }
-            val operation = if (!includeMetadata && formats == listOf(ExportFormat.JSON))
+            val operation = if (!namedTimezone && !includeMetadata && formats == listOf(ExportFormat.JSON))
                 "planWakeDateV6Preview" else "planWakeDateV6SummaryFormats"
             val controls = mutableListOf<String>()
             var closed = 0
@@ -2789,8 +2809,11 @@ class PlannerHermesBoundaryTest {
                         controls += op
                         if (op == "planWakeDateV6SummaryFormats") {
                             val frame = Json.parseToJsonElement(Base64.getDecoder().decode(chunkBase64).decodeToString()).jsonObject
-                            assertEquals(if (includeMetadata) "4" else "3", frame.text("interface_version"))
-                            assertEquals(if (includeMetadata) JsonPrimitive(true) else null, frame["include_metadata"])
+                            val version = if (namedTimezone) "5" else if (includeMetadata) "4" else "3"
+                            assertEquals(version, frame.text("interface_version"))
+                            assertEquals(capturedClock.zoneId.id, frame.text("calendar_timezone"))
+                            assertEquals(if (namedTimezone || includeMetadata) JsonPrimitive(includeMetadata)
+                                else null, frame["include_metadata"])
                             assertEquals(formats.map { it.renderWireValue() },
                                 frame.getValue("formats").jsonArray.map { it.jsonPrimitive.content })
                             for ((key, value) in facts) assertEquals(value, frame.getValue(key))
@@ -2807,7 +2830,8 @@ class PlannerHermesBoundaryTest {
             val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
             val observer = checkNotNull(QualifiedWakeDateV6PreviewShadow.observer({ frozen ->
                 assertSame(request, frozen)
-                client.plan(frozen.data, clock, frozen.ids, readiness, registry, frozen.formats, frozen.includeMetadata)
+                client.plan(frozen.data, checkNotNull(frozen.captureContext), frozen.ids, readiness, registry,
+                    frozen.formats, frozen.includeMetadata)
             }, TypeScriptDailyShadowEvidenceSink(evidence::add)))
             QualifiedWakeDateV6PreviewShadow.withFreshOwner(1, settings, captured, data) {
                 observer.observe(request, incumbent)
