@@ -140,9 +140,17 @@ def qualify(args: argparse.Namespace) -> dict:
     require(bool(INSTALLER["DIGEST"].fullmatch(args.schema_sha256)), "expected an exact lowercase schema SHA-256")
     native = PACKAGER["read_windows_executable"](args.target, args.windows_launcher, args.windows_launcher_sha256)
     dispatcher = PACKAGER["read_windows_executable"](args.target, args.windows_dispatcher, args.windows_dispatcher_sha256)
+    oauth = PACKAGER["read_windows_executable"](
+        args.target, args.windows_oauth_launcher, args.windows_oauth_launcher_sha256,
+    )
+    export = PACKAGER["read_windows_executable"](
+        args.target, args.windows_export_launcher, args.windows_export_launcher_sha256,
+    )
     require(not windows or native is not None, "Windows qualification requires the exact native launcher")
     source = PACKAGER["bounded_input"](args.archive, 128 * INSTALLER["MIB"], args.sha256)
-    manifest_bytes, manifest, contents = INSTALLER["checked_archive"](source, args.target, native, dispatcher)
+    manifest_bytes, manifest, contents = INSTALLER["checked_archive"](
+        source, args.target, native, dispatcher, oauth, export,
+    )
     role_paths = PACKAGER["executable_paths"](args.target, native is not None)
     runtime = INSTALLER["runtime_path"](args.target)
     observations = {}
@@ -204,6 +212,10 @@ def main() -> None:
     parser.add_argument("--windows-launcher-sha256")
     parser.add_argument("--windows-dispatcher", type=Path)
     parser.add_argument("--windows-dispatcher-sha256")
+    parser.add_argument("--windows-oauth-launcher", type=Path)
+    parser.add_argument("--windows-oauth-launcher-sha256")
+    parser.add_argument("--windows-export-launcher", type=Path)
+    parser.add_argument("--windows-export-launcher-sha256")
     parser.add_argument("--windows-console", action="store_true")
     args = parser.parse_args()
     try:

@@ -5,12 +5,14 @@ from hashlib import sha256
 import importlib.util
 from argparse import Namespace
 from concurrent.futures import ThreadPoolExecutor
-from io import BytesIO
+from contextlib import redirect_stderr
+from io import BytesIO, StringIO
 import json
 import os
 from pathlib import Path
 import stat
 import struct
+import sys
 import tarfile
 from tempfile import TemporaryDirectory
 import unittest
@@ -27,6 +29,11 @@ upgrade_spec = importlib.util.spec_from_file_location(
 )
 upgrade = importlib.util.module_from_spec(upgrade_spec)
 upgrade_spec.loader.exec_module(upgrade)
+launcher_spec = importlib.util.spec_from_file_location(
+    "preview_launcher_qualification", SCRIPT.with_name("qualify-typescript-preview-launchers.py")
+)
+launcher_qualification = importlib.util.module_from_spec(launcher_spec)
+launcher_spec.loader.exec_module(launcher_qualification)
 agent_data_spec = importlib.util.spec_from_file_location(
     "preview_agent_data", SCRIPT.with_name("launch-typescript-preview-agent-data.py")
 )
@@ -291,6 +298,65 @@ class PreviewVerifyTests(unittest.TestCase):
         self.assertEqual(report["archive_sha256"], self.args.sha256)
         self.assertEqual(report["target"], self.target)
         self.assertEqual(report["members"], 8)
+
+    def test_launcher_qualification_requires_exact_pins_for_both_protected_helpers(self):
+        args = self.args
+        root = args.archive.parent
+        with ZipFile(args.node_archive) as node:
+            image = node.read("node-v26.13.0-win-x64/node.exe")
+        binaries = {}
+        pins = {}
+        for role in ("launcher", "dispatcher", "oauth-launcher", "export-launcher"):
+            data = image + role.encode()
+            path = root / f"{role}.exe"
+            path.write_bytes(data)
+            binaries[role] = data
+            pins[role] = [f"--windows-{role}", str(path), f"--windows-{role}-sha256", sha256(data).hexdigest()]
+        preview = root / "helpers.tgz"
+        with tarfile.open(args.preview_archive) as original, tarfile.open(preview, "w:gz") as package:
+            for member in original:
+                package.addfile(member, original.extractfile(member))
+            for entry in (module.WINDOWS_OAUTH_ENTRY, module.WINDOWS_EXPORT_ENTRY):
+                member = tarfile.TarInfo(f"package/{entry}")
+                package.addfile(member)
+        archive = root / "helpers.zip"
+        module.PACKAGER["package"](
+            self.target, args.node_archive, preview, sha256(preview.read_bytes()).hexdigest(),
+            archive, *binaries.values(),
+        )
+        command = ["qualify-typescript-preview-launchers.py", str(archive),
+                   "--target", self.target, "--sha256", sha256(archive.read_bytes()).hexdigest(),
+                   "--schema-sha256", "0" * 64, *pins["launcher"], *pins["dispatcher"]]
+
+        class AdmittedBundle(Exception):
+            pass
+
+        with (patch.object(launcher_qualification.platform, "system", return_value="Windows"),
+              patch.object(launcher_qualification.platform, "machine", return_value="AMD64"),
+              patch.dict(launcher_qualification.PACKAGER["RUNTIMES"], module.PACKAGER["RUNTIMES"]),
+              patch.object(launcher_qualification, "isolated_environment", return_value={}),
+              patch.object(launcher_qualification, "write_bundle", side_effect=AdmittedBundle) as write,
+              patch.object(launcher_qualification.subprocess, "run") as run):
+            for role, other in (("oauth-launcher", "export-launcher"), ("export-launcher", "oauth-launcher")):
+                crossed = [pins[role][0], pins[other][1], pins[role][2], pins[other][3]]
+                for flags, error in (
+                    (pins[other], "unexpected preview archive entry"),
+                    ([*pins[other], *crossed], "pinned Windows"),
+                ):
+                    with patch.object(sys, "argv", [*command, *flags]), redirect_stderr(StringIO()) as stderr:
+                        with self.assertRaises(SystemExit) as exit_status:
+                            launcher_qualification.main()
+                    self.assertEqual(exit_status.exception.code, 1)
+                    self.assertIn(error, stderr.getvalue())
+                    write.assert_not_called()
+            with patch.object(sys, "argv", [*command, *pins["oauth-launcher"], *pins["export-launcher"]]):
+                with self.assertRaises(AdmittedBundle):
+                    launcher_qualification.main()
+            write.assert_called_once()
+            files = write.call_args.args[1]
+            self.assertEqual(files[module.WINDOWS_OAUTH_LAUNCHER], (0o755, binaries["oauth-launcher"]))
+            self.assertEqual(files[module.WINDOWS_EXPORT_LAUNCHER], (0o755, binaries["export-launcher"]))
+            run.assert_not_called()
 
     def test_upgrade_checker_requires_an_independent_windows_manifest_pin(self):
         with ZipFile(self.args.archive) as archive:

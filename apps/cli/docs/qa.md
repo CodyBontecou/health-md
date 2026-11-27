@@ -288,7 +288,11 @@ python3 apps/cli/scripts/qualify-typescript-preview-launchers.py "$candidate_arc
   --target "$target" --sha256 "$candidate_sha256" --schema-sha256 "$schema_sha256"
 ```
 
-For Windows, also pass the pinned launcher and dispatcher inputs used to assemble the archive.
+For Windows, pass the pinned launcher and dispatcher inputs used to assemble the archive.
+When the archive includes a protected helper, also pass its exact executable and digest using
+`--windows-oauth-launcher` and `--windows-oauth-launcher-sha256` for OAuth or
+`--windows-export-launcher` and `--windows-export-launcher-sha256` for export replay.
+The launcher probe verifies these helpers as archive members and exercises the two public preview launchers.
 When a dispatcher is present, the probe exercises both unchanged command paths over a synthetic
 slot switch, an invalid selector, and rollback. Run with `--windows-console` in
 an attached test console to exercise Ctrl-Break in the probe's own process group. The check
