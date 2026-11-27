@@ -57,6 +57,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -64,6 +65,104 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class AnalyticalV7BodyPreviewShadowTest {
+    @Test
+    fun appendAndUpdateSelectOnlyWithConfirmedDestinationAndReuseReadsOnFallback() = runBlocking {
+        assumeTrue("Requires pinned Node", System.getenv("HEALTHMD_NODE_BINARY") != null)
+        val fixtures = TypeScriptDailyShadowTestSupport.root().resolve("packages/healthmd-typescript/tests/fixtures")
+        fun read(name: String, pin: String): JsonObject {
+            val raw = fixtures.resolve(name).toFile().readBytes()
+            assertEquals(pin, sha256Hex(raw))
+            return Json.parseToJsonElement(raw.decodeToString()).jsonObject
+        }
+        fun JsonObject.wire(key: String) = getValue(key).jsonObject.getValue("utf8").jsonPrimitive.content
+        val capture = read("android-v7-four-format-native-preview-v1.json", "99921d3a2f0ccbb78a5fd84dac1b3e57143b4929360b141f5d959f7e56f0ef27")
+        val oracle = read("android-v7-existing-folder-modes-native-v1.json", "72cb822d09ba11faaa2c1e99d9a81f67ed7fe91567eaf845d3a83fb9af7ff297")
+        val data = Json.decodeFromString(HealthData.serializer(), capture.wire("capture"))
+        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val keys = listOf("markdown", "bases", "json", "csv")
+        val folder = "content://synthetic.v7-destination/tree/root"
+        for (mode in listOf(WriteMode.APPEND, WriteMode.UPDATE)) {
+            val row = oracle.getValue("cases").jsonObject.getValue(mode.name.lowercase()).jsonObject
+            val settings = Json.decodeFromString(ExportSettings.serializer(), row.wire("settings"))
+            val formats = settings.selectedExportFormats.sortedBy { it.ordinal }
+            val paths = formats.map { settings.aggregateRelativePath(data.date, it) }
+            val present = paths.zip(keys.map { oracle.getValue("destination").jsonObject.wire(it) }).toMap()
+            for (scenario in listOf("present", "mixed", "unreadable") + if (mode == WriteMode.APPEND) listOf("appeared") else emptyList()) {
+                val values = present.toMutableMap<String, String?>()
+                val refused = scenario in setOf("unreadable", "appeared")
+                if (scenario == "mixed") {
+                    values[paths[2]] = null
+                    values[paths[3]] = ""
+                }
+                if (refused) values[paths.first()] = null
+                var nativePreview: com.healthmd.domain.model.ExportPreview? = null
+                for (control in if (refused) listOf("native", "selected") else listOf("native", "selected", "invalid")) {
+                    val reads = mutableListOf<String>()
+                    val rechecks = mutableListOf<String>()
+                    var renderCalls = 0
+                    var hosts = 0
+                    val manager = mockk<FileExportManager>()
+                    every { manager.readPreviewFile(folder, any()) } answers {
+                        check(control != "native")
+                        val path = secondArg<String>()
+                        reads += path
+                        val value = values.getValue(path)
+                        FileExportManager.PreviewFileRead(value, missing = value == null && scenario != "unreadable")
+                    }
+                    every { manager.readFileAtRelativePath(folder, any()) } answers {
+                        check(control == "native")
+                        val path = secondArg<String>()
+                        reads += path
+                        values.getValue(path)
+                    }
+                    every { manager.fileExistsAtRelativePath(folder, any()) } answers {
+                        val path = secondArg<String>()
+                        rechecks += path
+                        refused && path == paths.first()
+                    }
+                    val prefs = mockk<SettingsRepository>()
+                    coEvery { prefs.getExportFolderUri() } returns folder
+                    val health = mockk<HealthRepository>()
+                    coEvery { health.resolveCaptureContext(any(), any()) } returns clock
+                    coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } returns listOf(data)
+                    every { health.isBeforeFirstUnlock() } returns false
+                    val candidate = FolderPreviewPlanCandidate(null, { DailyAggregateExportIds("unused", "unused") },
+                        analyticalV7 = TypeScriptDailyShadowHostFactory {
+                            hosts++
+                            assertEquals(paths, reads)
+                            assertEquals(0, renderCalls)
+                            if (control == "invalid") {
+                                object : TypeScriptDailyShadowHostClient {
+                                    override fun execute(controlJSON: String, chunkBase64: String) = """{"ok":true,"result":{}}"""
+                                    override fun cancel() = Unit
+                                    override fun close() = Unit
+                                }
+                            } else TypeScriptDailyShadowProcessHost(v7Folder = true)
+                        })
+                    val repository = ExportRepositoryImpl(manager, MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter(),
+                        prefs, dailyAggregatePlanner = { _, _ ->
+                            renderCalls++
+                            LocalDailyAggregatePlanningResult.Legacy
+                        }, folderPreviewPlanCandidate = candidate.takeUnless { control == "native" })
+                    val preview = ExportOrchestrator(health, repository).previewDates(listOf(data.date), settings)
+                    assertEquals(paths, reads)
+                    assertEquals(if (mode == WriteMode.APPEND) values.filterValues { it == null }.keys.toList() else emptyList<String>(), rechecks)
+                    assertEquals(if (control == "native" || refused) 0 else 1, hosts)
+                    assertEquals(if (control == "selected" && !refused) 0 else 1, renderCalls)
+                    val files = preview.days.single().files
+                    assertEquals(paths, files.map { it.relativePath })
+                    if (scenario == "present") for ((key, file) in keys.zip(files)) {
+                        val output = row.getValue("outputs").jsonObject.getValue(key).jsonObject
+                        assertEquals(output.getValue("bytes").jsonPrimitive.int, file.byteCount)
+                        assertEquals(output.getValue("sha256").jsonPrimitive.content, sha256Hex(file.content.encodeToByteArray()))
+                    }
+                    if (control == "native") nativePreview = preview else assertEquals(nativePreview, preview)
+                    verify(exactly = 0) { manager.writeFile(any(), any(), any(), any(), any(), any()) }
+                }
+            }
+        }
+    }
+
     @Test
     fun freshOverwritePreviewSelectsPackagedRendererOrFallsBackToKotlin() = runBlocking {
         assumeTrue("Requires pinned Node", System.getenv("HEALTHMD_NODE_BINARY") != null)

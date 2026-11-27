@@ -169,7 +169,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
         if (paths.values.map(::portableArtifactPathKey).distinct().size != paths.size) return block(data)
         val frozen = data.snapshot()
         val canSelectPreview = freshPreviewCandidate && datesCount == 1 &&
-            operation == AnalyticalV7FolderOperation.PREVIEW && saved.writeMode == WriteMode.OVERWRITE &&
+            operation == AnalyticalV7FolderOperation.PREVIEW &&
             saved.executionSleepCaptureContext == null && !saved.executionSleepCaptureAuthorityIsFrozen
         return withContext(Owner(frozen, captured, saved, preview, operation, paths, canSelectPreview)) { block(frozen) }
     }
@@ -178,6 +178,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
         factory: TypeScriptDailyShadowHostFactory,
         data: HealthData,
         settings: ExportSettings,
+        readDestination: (List<String>) -> Map<String, String?>?,
     ): ExportPreviewDay? {
         val context = currentCoroutineContext()
         context.ensureActive()
@@ -187,9 +188,22 @@ internal object QualifiedAnalyticalV7FolderShadow {
             !owner.candidateClaimed.compareAndSet(false, true)) return null
         val formats = owner.paths.keys.toList()
         val selected = try {
+            val destination = if (settings.writeMode == WriteMode.OVERWRITE) null else {
+                val paths = owner.paths.values.toList()
+                val observed = readDestination(paths) ?: return null
+                check(observed.keys == paths.toSet())
+                owner.paths.mapValues { (_, path) ->
+                    observed.getValue(path)?.let { content ->
+                        require(content.length <= MAXIMUM_FOLDER_FILE_BYTES)
+                        content.encodeToByteArray(throwOnInvalidSequence = true).also {
+                            require(it.size <= MAXIMUM_FOLDER_FILE_BYTES)
+                        }
+                    }
+                }
+            }
             val configuration = encodeConfiguration(checkNotNull(owner.saved), data)
             val capture = Json.encodeToString(HealthData.serializer(), data).encodeToByteArray()
-            val bytes = render(factory, preview, formats, configuration, capture, destination = null, framed = preview == Preview.FOLDER)
+            val bytes = render(factory, preview, formats, configuration, capture, destination, framed = preview == Preview.FOLDER)
             ExportPreviewDay(data.date, files = formats.zip(bytes).map { (format, content) ->
                 ExportPreviewFile(format, owner.paths.getValue(format), content.size,
                     content.decodeToString(throwOnInvalidSequence = true))

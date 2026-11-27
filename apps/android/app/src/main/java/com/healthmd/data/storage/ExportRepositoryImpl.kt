@@ -726,7 +726,12 @@ class ExportRepositoryImpl(
             )
         }
 
-        folderPreviewPlanCandidate?.selectAnalyticalV7(data, settings)?.let { return it }
+        var destinationReads = emptyMap<String, PreviewBaseline>()
+        folderPreviewPlanCandidate?.selectAnalyticalV7(data, settings) { paths ->
+            destinationReads = paths.associateWith { readPreviewBaseline(folderUri, it, settings.writeMode) }
+            destinationReads.takeIf { reads -> reads.values.all { it.confirmed } }
+                ?.mapValues { (_, read) -> read.content }
+        }?.let { return it }
         folderPreviewPlanCandidate?.select(data, settings)?.let { selection ->
             val preview = previewPlan(data, selection.plan, selection.formats, settings, folderUri)
             if (preview.failureReason == null) return preview
@@ -738,7 +743,7 @@ class ExportRepositoryImpl(
             return planningFailurePreview(data)
         }
         return when (selection) {
-            LocalDailyAggregatePlanningResult.Legacy -> previewLegacy(folderUri, data, settings)
+            LocalDailyAggregatePlanningResult.Legacy -> previewLegacy(folderUri, data, settings, destinationReads)
             is LocalDailyAggregatePlanningResult.Failed -> planningFailurePreview(data)
             is LocalDailyAggregatePlanningResult.Planned ->
                 previewPlan(data, selection.plan, selection.formats, settings, folderUri)
@@ -1117,6 +1122,7 @@ class ExportRepositoryImpl(
         folderUri: String?,
         data: HealthData,
         settings: ExportSettings,
+        destinationReads: Map<String, PreviewBaseline>,
     ): ExportPreviewDay {
         val compareV7 = analyticalV7FolderObserver != null && QualifiedAnalyticalV7FolderShadow.ownsDestinationPreview(data, settings)
         val compareV5 = v5DestinationObserver != null && QualifiedForegroundV5BoundShadow.ownsDestination(data, settings, preview = true)
@@ -1130,6 +1136,7 @@ class ExportRepositoryImpl(
                 newContent = planned.content,
                 settings = settings,
                 onBaseline = baseline?.let { captured -> { existing -> captured[planned.format] = existing } },
+                previewBaseline = destinationReads[planned.relativePath],
             )
             ExportPreviewFile(
                 format = planned.format,
@@ -1451,6 +1458,18 @@ class ExportRepositoryImpl(
         listOfNotNull(subfolder?.trim('/').takeUnless { it.isNullOrBlank() }, fileName)
             .joinToString("/")
 
+    private data class PreviewBaseline(val content: String?, val exists: Boolean, val confirmed: Boolean)
+
+    private fun readPreviewBaseline(folderUri: String?, relativePath: String, mode: SettingsWriteMode): PreviewBaseline {
+        if (folderUri == null) return PreviewBaseline(null, exists = false, confirmed = true)
+        val read = fileExportManager.readPreviewFile(folderUri, relativePath)
+        val exists = read.content != null || (mode == SettingsWriteMode.APPEND &&
+            fileExportManager.fileExistsAtRelativePath(folderUri, relativePath))
+        // An Append lookup can find a file that appeared after the initial read.
+        val confirmed = read.content != null || (read.missing && !exists)
+        return PreviewBaseline(read.content, exists, confirmed)
+    }
+
     private fun contentAfterWriteMode(
         folderUri: String?,
         relativePath: String,
@@ -1458,20 +1477,18 @@ class ExportRepositoryImpl(
         newContent: String,
         settings: ExportSettings,
         onBaseline: ((String?) -> Unit)? = null,
+        previewBaseline: PreviewBaseline? = null,
     ): String {
-        val read = if (onBaseline != null && folderUri != null) fileExportManager.readPreviewFile(folderUri, relativePath) else null
-        val existing = if (read != null) read.content
+        val captured = previewBaseline ?: onBaseline?.let { readPreviewBaseline(folderUri, relativePath, settings.writeMode) }
+        val existing = if (captured != null) captured.content
         else if (folderUri != null && settings.writeMode != SettingsWriteMode.OVERWRITE)
             fileExportManager.readFileAtRelativePath(folderUri, relativePath)
         else null
-        val existingFileExists = existing != null ||
+        val existingFileExists = captured?.exists ?: (existing != null ||
             (folderUri != null && settings.writeMode == SettingsWriteMode.APPEND &&
-                fileExportManager.fileExistsAtRelativePath(folderUri, relativePath))
+                fileExportManager.fileExistsAtRelativePath(folderUri, relativePath)))
 
-        // Preserve the incumbent Append recheck if the file appears after the first lookup.
-        if (existing != null || folderUri == null || read?.missing == true && !existingFileExists) {
-            onBaseline?.invoke(existing)
-        }
+        if (captured?.confirmed == true) onBaseline?.invoke(existing)
         return when {
             settings.writeMode == SettingsWriteMode.APPEND && existing != null -> existing + "\n" + newContent
             settings.writeMode == SettingsWriteMode.APPEND && existingFileExists -> "\n" + newContent

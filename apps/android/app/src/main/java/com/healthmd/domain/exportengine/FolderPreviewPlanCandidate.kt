@@ -21,8 +21,13 @@ class FolderPreviewPlanCandidate internal constructor(
     internal fun supportsWakeDateRange(aggregate: Boolean): Boolean =
         if (aggregate) wakeDateAggregate != null else wakeDateSummary != null
 
-    internal suspend fun selectAnalyticalV7(data: HealthData, settings: ExportSettings): ExportPreviewDay? =
-        analyticalV7?.let { QualifiedAnalyticalV7FolderShadow.selectPreview(it, data, settings) }
+    internal suspend fun selectAnalyticalV7(
+        data: HealthData,
+        settings: ExportSettings,
+        readDestination: (List<String>) -> Map<String, String?>?,
+    ): ExportPreviewDay? = analyticalV7?.let {
+        QualifiedAnalyticalV7FolderShadow.selectPreview(it, data, settings, readDestination)
+    }
 
     internal suspend fun select(data: HealthData, settings: ExportSettings, wakeDateOnly: Boolean = false): Selection? {
         val context = currentCoroutineContext()
