@@ -512,6 +512,38 @@ fn prepare_v1_job(
     client
 }
 
+// Resolve preview admission once per CLI invocation. An installer activation
+// between planning and delivery must not change the scope of that invocation.
+#[cfg(unix)]
+#[allow(unexpected_cfgs)]
+fn query_preview_admitted() -> bool {
+    #[cfg(healthmd_installed_direct_v3_query_preview_slot)]
+    {
+        static ADMITTED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *ADMITTED.get_or_init(|| {
+            let prefix = Path::new(QUERY_PREVIEW_PREFIX);
+            let relative = Path::new("versions").join(QUERY_PREVIEW_ARCHIVE_SHA256);
+            let selector = prefix.join("current");
+            let selected = || fs::read_link(&selector).is_ok_and(|target| target == relative);
+            if !prefix.canonicalize().is_ok_and(|path| path == prefix) || !selected() {
+                return false;
+            }
+            let slot = prefix.join(&relative);
+            if !slot.canonicalize().is_ok_and(|path| path == slot) {
+                return false;
+            }
+            let manifest = slot.join("manifest.json");
+            manifest.symlink_metadata().is_ok_and(|metadata| {
+                metadata.is_file() && metadata.nlink() == 1 && metadata.len() <= 2 * 1024 * 1024
+            }) && fs::read(manifest).is_ok_and(|bytes| {
+                sha256_hex(&bytes) == QUERY_PREVIEW_MANIFEST_SHA256
+            }) && selected()
+        })
+    }
+    #[cfg(not(healthmd_installed_direct_v3_query_preview_slot))]
+    true
+}
+
 #[cfg(unix)]
 #[allow(unexpected_cfgs)]
 pub(crate) fn prepare_v3_query<C: healthmd_client::credentials::CredentialStore>(
@@ -521,6 +553,7 @@ pub(crate) fn prepare_v3_query<C: healthmd_client::credentials::CredentialStore>
     if cfg!(healthmd_installed_direct_v3_query)
         && let Some(source) = source
         && admit_store(source, QUALIFICATION_IOS_SOURCE, ADMITTED_IOS_ARGV).is_some()
+        && query_preview_admitted()
         && let Ok(runner) =
             PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
     {
@@ -549,7 +582,9 @@ pub(super) async fn select_v3_query_plan(
     use healthmd_mcp::application::DirectQueryPlanner as _;
     use std::io::Write as _;
 
-    if source.and_then(|source| admit_store(source, QUALIFICATION_IOS_SOURCE, ADMITTED_IOS_ARGV)).is_none() {
+    if source.and_then(|source| admit_store(source, QUALIFICATION_IOS_SOURCE, ADMITTED_IOS_ARGV)).is_none()
+        || !query_preview_admitted()
+    {
         return native;
     }
     let Ok(installation) =
@@ -575,6 +610,9 @@ pub(super) async fn select_v3_query_plan(
 ))]
 pub(super) fn prepare_v3_query_output(source: Option<Uuid>) -> Option<(PrivateAgentDataRunner, Vec<String>)> {
     admit_store(source?, QUALIFICATION_IOS_SOURCE, ADMITTED_IOS_ARGV)?;
+    if !query_preview_admitted() {
+        return None;
+    }
     let argv = std::env::args_os().skip(1)
         .map(|word| word.into_string().ok())
         .collect::<Option<Vec<_>>>()?;
