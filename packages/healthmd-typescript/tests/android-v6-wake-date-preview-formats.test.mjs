@@ -229,6 +229,7 @@ test('configured frontmatter checks reserved keys, duplicate emitted metrics and
     { custom: { schema_profile: 'reserved' } },
     { placeholders: ['same', 'same'] },
     { date_key: 'time_context' },
+    { metric_keys: { ...config.metric_keys, steps: 'schema_profile' } },
     { metric_keys: { ...config.metric_keys, steps: 'sleep_total_hours' } },
   ]) {
     await run({ ...request, frontmatter: { ...config, ...changed } },
@@ -236,6 +237,14 @@ test('configured frontmatter checks reserved keys, duplicate emitted metrics and
   }
   await run({ ...request, frontmatter: { ...config, custom: { oversized: 'a'.repeat(16384) } } },
     result => assert.equal(result.error.code, 'host_limit_exceeded'), configuredControl);
+});
+
+test('reserved metric aliases are checked only when the day emits the metric', async () => {
+  const sample = frontmatter.find(row => row.id === 'baseline-true');
+  const frame = frontmatterInput(sample);
+  frame.layout.basename = sample.owner_date;
+  frame.frontmatter.metric_keys.sleep_bedtime = 'schema_profile';
+  await run(frame, result => assertPlanEquals(result, sample.rust_aggregate_plan_utf8, sample.id), configuredControl);
 });
 
 test('the format host refuses an empty, crossed, unknown, or reordered selection', async () => {

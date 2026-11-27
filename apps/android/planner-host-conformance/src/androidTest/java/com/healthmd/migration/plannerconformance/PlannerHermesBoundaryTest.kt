@@ -2754,7 +2754,9 @@ class PlannerHermesBoundaryTest {
             var baselineData: HealthData? = null
             var baselineClock: AndroidCaptureContext? = null
             var baselineSettings: ExportSettings? = null
-            for (sample in cases) {
+            val absentAliasWitness = cases.single { it.text("id") == "baseline-true" }
+            val inputs = cases.map { it to false } + (absentAliasWitness to true)
+            for ((sample, absentAlias) in inputs) {
                 val rich = sample.text("shape") == "rich"
                 val facts = sample.getValue("capture_facts").jsonObject
                 val clock = AndroidCaptureContext(ZoneId.of(sample.text("calendar_timezone")), SleepDayAttribution.MORNING_ENDS)
@@ -2763,14 +2765,17 @@ class PlannerHermesBoundaryTest {
                     else HealthData(date, sleep = fixtureSleepDurations(facts), activity = ActivityData(steps = facts["steps"]?.jsonPrimitive?.intOrNull))
                 val formats = sample.getValue("selected_formats").jsonArray.map { ExportFormat.valueOf(it.jsonPrimitive.content) }
                 val timeFormat = TimeFormatPreference.valueOf(sample.text("time_format"))
-                val config = frontmatterFixtureConfiguration(sample.getValue("frontmatter_configuration").jsonObject)
+                val originalConfig = frontmatterFixtureConfiguration(sample.getValue("frontmatter_configuration").jsonObject)
+                val config = if (!absentAlias) originalConfig else originalConfig.copy(fields = originalConfig.fields.map { field ->
+                    if (field.originalKey == "sleep_bedtime") field.copy(customKey = "schema_profile") else field
+                })
                 val settings = saved.copy(exportFormat = formats.first(), exportFormats = formats.toSet(),
                     includeMetadata = sample.getValue("include_metadata").jsonPrimitive.boolean,
                     detailOverrides = if (rich) mapOf(ExportDetailGroup.SLEEP.wireId to sample.text("detail_mode")) else emptyMap(),
                     formatCustomization = saved.formatCustomization.copy(timeFormat = timeFormat, frontmatterConfig = config),
                     metricSelection = com.healthmd.domain.model.MetricSelectionState(enabledMetrics =
                         sample.getValue("selected_metrics").jsonArray.map { it.jsonPrimitive.content }.toSet()))
-                if (sample.text("id") == "baseline-true") {
+                if (!absentAlias && sample.text("id") == "baseline-true") {
                     baselineData = data
                     baselineClock = clock
                     baselineSettings = settings
@@ -2779,7 +2784,7 @@ class PlannerHermesBoundaryTest {
                 val ids = DailyAggregateExportIds(sample.text("request_id"), sample.text("session_id"))
                 val request = FrozenDailyAggregateExportRequest.capture(data, captured, profile, ExportEngineMode.rust, ids)
                 val layout = wakeDateV6ConfiguredLayout(request)
-                assertEquals(sample.text("id").startsWith("baseline-"), layout == null)
+                assertEquals(!absentAlias && sample.text("id").startsWith("baseline-"), layout == null)
                 val operation = if (layout == null) "planWakeDateV6SummaryFormats" else "planWakeDateV6ConfiguredFormats"
                 val seen = mutableListOf<String>()
                 val client = NativeTypeScriptV6PreviewPlanner(TypeScriptDailyShadowHostFactory {
@@ -2792,6 +2797,10 @@ class PlannerHermesBoundaryTest {
                                 val frame = Json.parseToJsonElement(Base64.getDecoder().decode(chunkBase64).decodeToString()).jsonObject
                                 assertEquals("8", frame.text("interface_version"))
                                 val wire = frame.getValue("frontmatter").jsonObject
+                                if (absentAlias) {
+                                    assertEquals("schema_profile", wire.getValue("metric_keys").jsonObject.text("sleep_bedtime"))
+                                    assertEquals(JsonNull, frame.getValue("bedtime"))
+                                }
                                 val nativeConfig = Json.parseToJsonElement(sample.text("render_configuration_utf8")).jsonObject
                                 assertEquals(nativeConfig.getValue("placeholder_frontmatter"), wire.getValue("placeholders"))
                                 assertEquals(nativeConfig.getValue("custom_frontmatter"), wire.getValue("custom"))

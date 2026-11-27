@@ -224,8 +224,8 @@ async function readRequest(input: Uint8Array, withFormats: boolean, configured =
   if (frontmatter) {
     const selectedKeys: string[] = [...durations.map(item => item.unit), ...clocks.map(clock => clock.key)];
     if (steps !== null) selectedKeys.push('steps');
-    const present = selectedKeys.map(key => frontmatter.metricKeys.get(key)).filter(key => key !== null);
-    if (new Set(present).size !== present.length) invalid();
+    const present = selectedKeys.map(key => frontmatter.metricKeys.get(key)).filter(key => typeof key === 'string');
+    if (present.some(key => reservedFrontmatterKeys.has(key)) || new Set(present).size !== present.length) invalid();
   }
   return { requestId, requestIdBytes, sessionId, sessionIdBytes, calendarTimezone, date, durations, clocks, steps, formats, includeMetadata, layout, frontmatter };
 }
@@ -267,8 +267,10 @@ function readFrontmatter(value: JsonValue | undefined) {
     if (value?.kind === 'null') return null;
     if (value?.kind !== 'string' || !value.value || value.value.includes('\0')) invalid();
     const key = value.value;
-    if ((!header || key !== 'date' && key !== 'type') && reservedFrontmatterKeys.has(key)) invalid();
-    if (header) identityBytes(key);
+    if (header) {
+      if (key !== 'date' && key !== 'type' && reservedFrontmatterKeys.has(key)) invalid();
+      identityBytes(key);
+    }
     return key;
   }
   const dateKey = nullableKey(fields.get('date_key'), true);
@@ -284,7 +286,7 @@ function readFrontmatter(value: JsonValue | undefined) {
   const claimed = new Set<string>();
   function extraKey(item: JsonValue | undefined): string {
     const name = nullableKey(item);
-    if (name === null || claimed.has(name)) invalid();
+    if (name === null || reservedFrontmatterKeys.has(name) || claimed.has(name)) invalid();
     claimed.add(name);
     return name;
   }
