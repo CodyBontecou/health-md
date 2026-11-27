@@ -14,7 +14,7 @@ publish = ["crates-io"]
 
 [features]
 default = []
-private-direct-query-shadow = ["healthmd-client/private-android-typescript"]
+private-direct-query-shadow = ["private-mcp-export-result-shadow"]
 private-direct-v1-status-shadow = ["healthmd-client/private-android-typescript"]
 private-direct-v2-status-shadow = ["healthmd-client/private-android-typescript"]
 private-direct-source-status-shadow = ["healthmd-client/private-android-typescript", "dep:secrecy"]

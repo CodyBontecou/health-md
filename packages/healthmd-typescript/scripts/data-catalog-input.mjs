@@ -11,11 +11,11 @@ const additionalOwnerPins = {
   "apps/cli/crates/healthmd-operations/src/lib.rs": "e0133c01d1efeb818e0d5b94bfc70958b70d942983a40aaf27a6b6a17eb73191",
   "apps/cli/crates/healthmd-mcp/src/catalog.rs": "ffd8ca6b18a2fef82d617d3b60d5d8efa4b14f61bbc7ff4ff2d7a76390f72d19",
   "apps/cli/crates/healthmd-mcp/src/lib.rs": "27d6f02c69b86bc86500b01b568dd2669530ae8311890b47bc220d76d95e0430",
-  "apps/cli/crates/healthmd-cli/src/main.rs": "e653d1ed795c21336216004cec64b4c0c8829c514e0731989dac3055f0afbd57",
+  "apps/cli/crates/healthmd-cli/src/main.rs": "b5e3b377d32f0075adcedb2fa25dcf64daa3fb7891a2a3b1eb9213944bd5659d",
   "apps/cli/crates/healthmd-cli/src/offline_schema_shadow.rs": "e4380872609c346f8061340fe0aba849c7a3e8aa750825ebe4a7f6e44283ee2a",
   "apps/cli/crates/healthmd-cli/src/installed_offline_schema_shadow.rs": "4ba49546d88d2157edfae99072e95d07b1d46fa2e8c1a52eb175bbdb37edd556",
-  "apps/cli/crates/healthmd-cli/src/lib.rs": "f157d3190b4848a8806ba5335b9d0c7ac381a5858d4f17f2659643244eac420e",
-  "apps/cli/crates/healthmd-cli/src/mcp/mod.rs": "2f0fa650e47f42d95bdc0cceff5e2237ae06dc9934ee5c66f770ff5495c908dd",
+  "apps/cli/crates/healthmd-cli/src/lib.rs": "b4d19f4f2b5c0573f3fdade12e7a918dd8e522ff06e9e19e666f2d719918e6da",
+  "apps/cli/crates/healthmd-cli/src/mcp/mod.rs": "9df9df93aaa2701416c4572c0ca14cd7b0599c4921977295f3247816f5caeffb",
   "apps/cli/crates/healthmd-cli/src/guidance.rs": "43f1cb58c1b0aef62e9075232d8cf59eb31ad988e63c1ef5f06a333a219509f9",
   "apps/cli/Cargo.toml": "a88aefd81fb8543a51a25cbfb5fb3e027522f2629f73bb70a3b876b3f7dd4b15",
   "apps/cli/Cargo.lock": "104bfcb3bc5dabfe303aaef81b6d94c8e5289e938bb7fd5ba2371ef10007dda8",
@@ -23,7 +23,7 @@ const additionalOwnerPins = {
   "apps/cli/crates/healthmd-operations/Cargo.toml": "174e82e56036f8b36497121e413117fd931d3b236265ca39506802e41a8bdf04",
   "apps/cli/crates/healthmd-mcp/Cargo.toml": "1b9407688c4f3005bf05b91e5955d26afd10d74ec2c1662d2bc23fe2128d7a2e",
   "apps/cli/crates/healthmd-client/Cargo.toml": "a7371960b3f51948836abbdad9af8a0b92804225431ecb6095cb15bdbccfe32d",
-  "apps/cli/crates/healthmd-cli/Cargo.toml": "f7fa52cda68df2b280d2c88732d21875596ea2700811f2f73296ef1260fb6b71",
+  "apps/cli/crates/healthmd-cli/Cargo.toml": "8b9e25717f634c9a40df4cd7cefb4cda8ff3bfa23032d417285e109a86d8e0b6",
   "packages/healthmd-core-rust/crates/healthmd-core/Cargo.toml": "2ee140e20c3f5fa8ef03804d05998d369807ca487c11ca11656a532d939ff623",
   "packages/healthmd-core-rust/crates/healthmd-protocol/Cargo.toml": "14c8e442a1ef89c68b8c8c9694db9ec16ac93cc4d288c57a9a0d647fc700177f"
 };

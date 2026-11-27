@@ -41,7 +41,8 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
         StorageLayout {
             root: Path::new(QUALIFICATION_STORE_ROOT).to_owned(),
         },
-        SyntheticTrust::new()?,
+        healthmd_cli::synthetic_query_trust::SyntheticTrust::new(QUALIFICATION_TRUST)
+            .map_err(|_| ServeError)?,
     )
     .map_err(|_| ServeError)?;
     let (report, mut outcomes) = mpsc::channel(1);
@@ -304,77 +305,6 @@ fn admit(read_only: bool) -> bool {
 #[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
 pub(super) fn fixture_invocation_allowed() -> bool {
     admit(false) || admit(true)
-}
-
-#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
-struct SyntheticTrust {
-    pinned: healthmd_client::trust::TrustState,
-    current: std::sync::Mutex<secrecy::SecretString>,
-}
-
-#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
-impl SyntheticTrust {
-    fn new() -> Result<Self, ServeError> {
-        let pinned = serde_json::from_str(QUALIFICATION_TRUST).map_err(|_| ServeError)?;
-        Ok(Self {
-            pinned,
-            current: std::sync::Mutex::new(secrecy::SecretString::from(
-                QUALIFICATION_TRUST.to_owned(),
-            )),
-        })
-    }
-}
-
-#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
-fn synthetic_trust_error() -> healthmd_client::ClientError {
-    healthmd_client::ClientError::CredentialStore(
-        "Synthetic trust changed outside the pinned peer".into(),
-    )
-}
-
-#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
-#[async_trait::async_trait]
-impl healthmd_client::credentials::CredentialStore for SyntheticTrust {
-    async fn get(
-        &self,
-        account: &str,
-    ) -> Result<Option<secrecy::SecretString>, healthmd_client::ClientError> {
-        if account != "trust-state-v1" {
-            return Ok(None);
-        }
-        Ok(Some(
-            self.current
-                .lock()
-                .map_err(|_| synthetic_trust_error())?
-                .clone(),
-        ))
-    }
-
-    async fn set(
-        &self,
-        account: &str,
-        value: secrecy::SecretString,
-    ) -> Result<(), healthmd_client::ClientError> {
-        use secrecy::ExposeSecret as _;
-
-        let mut candidate: healthmd_client::trust::TrustState =
-            serde_json::from_str(value.expose_secret()).map_err(|_| synthetic_trust_error())?;
-        // Native reconnect persists its observation time before acknowledging the peer.
-        for peer in &mut candidate.trusted_clients {
-            if let Some(pinned) = self.pinned.client(peer.installation_id.0) {
-                peer.last_connected_at = pinned.last_connected_at;
-            }
-        }
-        if account != "trust-state-v1" || candidate != self.pinned {
-            return Err(synthetic_trust_error());
-        }
-        *self.current.lock().map_err(|_| synthetic_trust_error())? = value;
-        Ok(())
-    }
-
-    async fn delete(&self, _: &str) -> Result<(), healthmd_client::ClientError> {
-        Err(synthetic_trust_error())
-    }
 }
 
 #[cfg(unix)]

@@ -1311,7 +1311,11 @@ struct CommandError {
 enum CommandOutput {
     Json(Value),
     #[allow(unexpected_cfgs)]
-    #[cfg(all(unix, feature = "private-direct-query-shadow", healthmd_installed_direct_v3_query_output))]
+    #[cfg(all(
+    any(unix, all(windows, target_arch = "x86_64", feature = "private-mcp-encrypted-fixture")),
+    feature = "private-direct-query-shadow",
+    healthmd_installed_direct_v3_query_output
+))]
     ComparedQuery(Value, Box<QueryOutputObservation>),
     Artifact {
         source: PathBuf,
@@ -1325,9 +1329,15 @@ enum CommandOutput {
 }
 
 #[allow(unexpected_cfgs)]
-#[cfg(all(unix, feature = "private-direct-query-shadow", healthmd_installed_direct_v3_query_output))]
+#[cfg(all(
+    any(unix, all(windows, target_arch = "x86_64", feature = "private-mcp-encrypted-fixture")),
+    feature = "private-direct-query-shadow",
+    healthmd_installed_direct_v3_query_output
+))]
 struct QueryOutputObservation {
-    runner: healthmd_client::direct::PrivateAgentDataRunner,
+    runner: healthmd_cli::mcp_export_shadow::ExportResultInstallation,
+    #[cfg(windows)]
+    store: healthmd_client::direct::WindowsSettledResultFixture,
     argv: Vec<String>,
     capture: healthmd_cli::query_shadow::CapturedQuery,
 }
@@ -1399,6 +1409,20 @@ fn offline_query_catalog_shadow_eligible(
 }
 
 fn main() -> ExitCode {
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        windows, target_arch = "x86_64",
+        feature = "private-direct-export-invocation-shadow",
+        feature = "private-direct-query-shadow",
+        feature = "private-mcp-encrypted-fixture",
+        healthmd_installed_direct_export_invocation_shadow,
+        healthmd_installed_direct_export_invocation_windows_fixture,
+        healthmd_installed_direct_v3_query_output
+    ))]
+    if !installed_direct_export_invocation_shadow::windows_query_output_allowed() {
+        eprintln!("healthmd: synthetic Windows Direct query fixture refused");
+        return ExitCode::from(1);
+    }
     #[allow(unexpected_cfgs)]
     #[cfg(all(
         windows,
@@ -2564,6 +2588,31 @@ async fn direct_query(
         timeout_seconds: options.timeout,
         wake_timeout_seconds: Some(options.wake.wake_timeout),
     };
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        windows, target_arch = "x86_64",
+        feature = "private-direct-export-invocation-shadow",
+        feature = "private-direct-query-shadow",
+        feature = "private-mcp-encrypted-fixture",
+        healthmd_installed_direct_export_invocation_shadow,
+        healthmd_installed_direct_export_invocation_windows_fixture,
+        healthmd_installed_direct_v3_query_output
+    ))]
+    if cfg!(windows) {
+        if !options.wake.no_wake || options.wake.wake_timeout != 0 {
+            return Err(usage_error("synthetic Windows Direct query requires wake disabled"));
+        }
+        let fixture = installed_direct_export_invocation_shadow::prepare_windows_query_output(device)
+            .ok_or_else(|| usage_error("synthetic Windows Direct query fixture refused"))?;
+        let (result, capture) = healthmd_cli::query_shadow::capture_synthetic_direct_query(
+            &options_for_direct, invocation, cancellation, _output_mode == output::OutputMode::Human,
+            fixture.client,
+        ).await;
+        let capture = capture.filter(installed_direct_export_invocation_shadow::admit_v3_query_capture);
+        return finish_query_capture(result, capture, _error_context, |capture| QueryOutputObservation {
+            runner: fixture.installation, argv: fixture.argv, store: fixture.store, capture,
+        });
+    }
     let configure = |client| configure_direct_query_client(client, device);
     #[allow(unexpected_cfgs)]
     #[cfg(all(
@@ -2587,26 +2636,40 @@ async fn direct_query(
             &options_for_direct, invocation, cancellation,
             _output_mode == output::OutputMode::Human, configure,
         ).await;
-        if let Some(capture) =
-            capture.filter(installed_direct_export_invocation_shadow::admit_v3_query_capture)
-        {
-            let (value, exit_code) = match result {
-                Ok(value) => (value, 0),
-                Err(error) => (guidance::command_error(&direct_query_error(error), _error_context), 1),
-            };
-            return Ok(CommandSuccess {
-                output: CommandOutput::ComparedQuery(value, Box::new(QueryOutputObservation {
-                    runner, argv, capture,
-                })),
-                exit_code,
-            });
-        }
-        return result.map(CommandSuccess::json).map_err(direct_query_error);
+        let capture = capture.filter(installed_direct_export_invocation_shadow::admit_v3_query_capture);
+        return finish_query_capture(result, capture, _error_context, |capture| QueryOutputObservation {
+            runner, argv, capture,
+        });
     }
     mcp::query_invocation_with_client_setup(options_for_direct, invocation, cancellation, configure)
         .await
         .map(CommandSuccess::json)
         .map_err(direct_query_error)
+}
+
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    any(unix, all(windows, target_arch = "x86_64", feature = "private-mcp-encrypted-fixture")),
+    feature = "private-direct-query-shadow",
+    healthmd_installed_direct_v3_query_output
+))]
+fn finish_query_capture(
+    result: Result<Value, mcp::QueryError>,
+    capture: Option<healthmd_cli::query_shadow::CapturedQuery>,
+    context: &guidance::ErrorContext,
+    observe: impl FnOnce(healthmd_cli::query_shadow::CapturedQuery) -> QueryOutputObservation,
+) -> Result<CommandSuccess, CommandError> {
+    let Some(capture) = capture else {
+        return result.map(CommandSuccess::json).map_err(direct_query_error);
+    };
+    let (value, exit_code) = match result {
+        Ok(value) => (value, 0),
+        Err(error) => (guidance::command_error(&direct_query_error(error), context), 1),
+    };
+    Ok(CommandSuccess {
+        output: CommandOutput::ComparedQuery(value, Box::new(observe(capture))),
+        exit_code,
+    })
 }
 
 fn direct_query_error(error: mcp::QueryError) -> CommandError {
@@ -4632,7 +4695,11 @@ async fn emit_output(
     match output {
         CommandOutput::Json(value) => write_value_stdout(&value, output_mode),
         #[allow(unexpected_cfgs)]
-        #[cfg(all(unix, feature = "private-direct-query-shadow", healthmd_installed_direct_v3_query_output))]
+        #[cfg(all(
+    any(unix, all(windows, target_arch = "x86_64", feature = "private-mcp-encrypted-fixture")),
+    feature = "private-direct-query-shadow",
+    healthmd_installed_direct_v3_query_output
+))]
         CommandOutput::ComparedQuery(value, pending) => {
             use healthmd_cli::query_shadow::{PublishedQueryOutput, QueryComparison, QueryTerminalPresentation};
             let columns = std::env::var("COLUMNS").ok();
@@ -4650,7 +4717,9 @@ async fn emit_output(
                 rendered
             };
             write_text_stdout(&rendered)?;
-            let QueryOutputObservation { runner, argv, capture } = *pending;
+            let QueryOutputObservation {
+                runner, argv, capture, #[cfg(windows)] store,
+            } = *pending;
             let published = PublishedQueryOutput { bytes: rendered.as_bytes(), exit: _exit_code, presentation };
             let outcome = capture.compare_output(
                 &runner, &argv, published, &tokio_util::sync::CancellationToken::new(),
@@ -4661,7 +4730,10 @@ async fn emit_output(
                 QueryComparison::Unavailable => "unavailable",
                 QueryComparison::Skipped => return Ok(()),
             };
+            #[cfg(unix)]
             let _ = writeln!(io::stderr().lock(), "healthmd Direct v3 query output: {label}");
+            #[cfg(windows)]
+            store.report(healthmd_client::direct::WindowsSettledResultRole::DirectQueryOutput, label);
             Ok(())
         }
         CommandOutput::JsonlArtifact {

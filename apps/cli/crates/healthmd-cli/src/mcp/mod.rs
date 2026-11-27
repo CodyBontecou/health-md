@@ -212,6 +212,17 @@ pub(crate) fn open_direct_query_backend(
     Ok(Arc::new(backend))
 }
 
+#[cfg(all(windows, target_arch = "x86_64", feature = "private-direct-query-shadow", feature = "private-mcp-encrypted-fixture"))]
+pub(crate) fn open_synthetic_direct_query_backend(
+    options: &ServeOptions,
+    client: healthmd_client::direct::DirectClient<crate::synthetic_query_trust::SyntheticTrust>,
+) -> Result<Arc<dyn healthmd_operations::HealthDataBackend>, QueryError> {
+    let backend = direct_backend::DirectIphoneBackend::with_synthetic_client(
+        options, client.with_loopback_reads(),
+    ).map_err(|_| QueryError::DirectInitialization)?;
+    Ok(Arc::new(backend))
+}
+
 /// Execute the CLI query adapter against an injected transport-neutral backend.
 ///
 /// This is also the parity seam used to prove that CLI and MCP normalize and execute identical

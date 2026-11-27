@@ -637,8 +637,53 @@ pub(super) fn prepare_v3_query_output(source: Option<Uuid>) -> Option<(PrivateAg
 }
 
 #[allow(unexpected_cfgs)]
+#[cfg(all(windows, feature = "private-mcp-encrypted-fixture", feature = "private-direct-query-shadow",
+    healthmd_installed_direct_v3_query_output))]
+pub(super) fn windows_query_output_allowed() -> bool {
+    ADMITTED_IOS_ARGV.iter().any(|expected| {
+        std::env::args_os().skip(1).eq(expected.iter().copied())
+    }) && qualification_store().is_some()
+}
+
+#[allow(unexpected_cfgs)]
+#[cfg(all(windows, feature = "private-mcp-encrypted-fixture", feature = "private-direct-query-shadow",
+    healthmd_installed_direct_v3_query_output))]
+pub(super) struct WindowsQueryFixture {
+    pub(super) client: healthmd_client::direct::DirectClient<healthmd_cli::synthetic_query_trust::SyntheticTrust>,
+    pub(super) installation: PrivateExportResultRunner,
+    pub(super) store: WindowsSettledResultFixture,
+    pub(super) argv: Vec<String>,
+}
+
+#[allow(unexpected_cfgs)]
+#[cfg(all(windows, feature = "private-mcp-encrypted-fixture", feature = "private-direct-query-shadow",
+    healthmd_installed_direct_v3_query_output))]
+pub(super) fn prepare_windows_query_output(source: Option<Uuid>) -> Option<WindowsQueryFixture> {
+    use healthmd_cli::synthetic_query_trust::SyntheticTrust;
+    use healthmd_client::direct::DirectClient;
+
+    let source = source?;
+    let store = admit_store(source, QUALIFICATION_IOS_SOURCE, ADMITTED_IOS_ARGV)?;
+    let trust = SyntheticTrust::new(QUERY_FIXTURE_TRUST).ok()?;
+    if !trust.admits_only(source) {
+        return None;
+    }
+    let client = DirectClient::with_credentials(
+        StorageLayout { root: Path::new(QUALIFICATION_STORE_ROOT).to_owned() },
+        trust,
+    ).ok()?;
+    let installation = PrivateExportResultRunner::from_installed_slot(
+        Path::new(BUNDLE_ROOT), ARCHIVE_DIGEST, MANIFEST_DIGEST,
+    ).ok()?;
+    let argv = std::env::args_os().skip(1)
+        .map(|word| word.into_string().ok())
+        .collect::<Option<Vec<_>>>()?;
+    Some(WindowsQueryFixture { client, installation, store, argv })
+}
+
+#[allow(unexpected_cfgs)]
 #[cfg(all(
-    unix,
+    any(unix, all(windows, target_arch = "x86_64", feature = "private-mcp-encrypted-fixture")),
     feature = "private-direct-query-shadow",
     healthmd_installed_direct_v3_query_output
 ))]

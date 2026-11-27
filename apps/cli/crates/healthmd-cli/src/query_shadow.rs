@@ -2,27 +2,23 @@
 
 use std::{
     sync::{Arc, Mutex},
-    time::Duration,
 };
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use healthmd_client::ClientError;
-use healthmd_client::direct::{PrivateAgentDataProcess, PrivateAgentDataRunner};
+use crate::mcp_export_shadow::{ExportResultInstallation, replay};
 use healthmd_operations::{
     BackendCapabilities, BackendError, CallContext, HealthDataBackend, QueryDetailLevel,
     QueryInvocation, QueryPageRequest, query_invocation,
 };
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
-use tokio::time::{Instant, timeout_at};
 use tokio_util::sync::CancellationToken;
 
 use crate::mcp::{QueryError, ServeOptions, execute_query_invocation, open_direct_query_backend};
 
 const CAPTURE_BYTES: usize = healthmd_protocol::MAXIMUM_PACKET_BYTES;
 const CAPTURE_PAGES: usize = 64;
-const STARTUP_TIMEOUT: Duration = Duration::from_secs(20);
-const REPLAY_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum QueryComparison {
@@ -68,7 +64,7 @@ impl CapturedQuery {
     /// Compare bytes already delivered by the native CLI.
     pub async fn compare_output(
         self,
-        runner: &PrivateAgentDataRunner,
+        runner: &ExportResultInstallation,
         argv: &[String],
         published: PublishedQueryOutput<'_>,
         cancellation: &CancellationToken,
@@ -169,7 +165,7 @@ impl HealthDataBackend for ObservedBackend {
 /// The owner supplies the exact argv and a sealed runner. The preview cannot request native I/O.
 pub async fn execute_with_query_comparison(
     native: Arc<dyn HealthDataBackend>,
-    runner: &PrivateAgentDataRunner,
+    runner: &ExportResultInstallation,
     argv: &[String],
     operation: &str,
     arguments: &Value,
@@ -185,7 +181,7 @@ pub async fn execute_with_query_comparison(
 /// The caller admits the exact argv and supplies the sealed preview explicitly.
 pub async fn execute_direct_query_with_comparison(
     options: &ServeOptions,
-    runner: &PrivateAgentDataRunner,
+    runner: &ExportResultInstallation,
     argv: &[String],
     operation: &str,
     arguments: &Value,
@@ -206,7 +202,7 @@ pub async fn execute_direct_query_with_comparison(
 /// Compare native JSON by default, or use the caller's native human presentation.
 pub async fn execute_direct_query_with_presentation(
     options: &ServeOptions,
-    runner: &PrivateAgentDataRunner,
+    runner: &ExportResultInstallation,
     argv: &[String],
     operation: &str,
     arguments: &Value,
@@ -233,7 +229,7 @@ pub async fn execute_direct_query_with_presentation(
 
 async fn compare_invocation(
     native: Arc<dyn HealthDataBackend>,
-    runner: &PrivateAgentDataRunner,
+    runner: &ExportResultInstallation,
     argv: &[String],
     invocation: QueryInvocation,
     cancellation: CancellationToken,
@@ -278,6 +274,22 @@ pub async fn capture_direct_query(
     capture_invocation(native, invocation, cancellation, human).await
 }
 
+/// Record pages using an admitted synthetic Direct client with loopback-only reads.
+#[cfg(all(windows, target_arch = "x86_64", feature = "private-mcp-encrypted-fixture"))]
+pub async fn capture_synthetic_direct_query(
+    options: &ServeOptions,
+    invocation: QueryInvocation,
+    cancellation: CancellationToken,
+    human: bool,
+    client: healthmd_client::direct::DirectClient<crate::synthetic_query_trust::SyntheticTrust>,
+) -> (Result<Value, QueryError>, Option<CapturedQuery>) {
+    let native = match crate::mcp::open_synthetic_direct_query_backend(options, client) {
+        Ok(native) => native,
+        Err(error) => return (Err(error), None),
+    };
+    capture_invocation(native, invocation, cancellation, human).await
+}
+
 async fn capture_invocation(
     native: Arc<dyn HealthDataBackend>,
     invocation: QueryInvocation,
@@ -302,7 +314,7 @@ async fn capture_invocation(
 }
 
 async fn compare(
-    runner: &PrivateAgentDataRunner,
+    runner: &ExportResultInstallation,
     argv: &[String],
     pages: Vec<Value>,
     published: PublishedQueryOutput<'_>,
@@ -313,51 +325,9 @@ async fn compare(
         "stdoutSha256": format!("{:x}", Sha256::digest(published.bytes)),
         "stderrBytes": 0, "consumed": pages.len(),
     });
-    let deadline = Instant::now() + STARTUP_TIMEOUT;
-    let mut child = match runner.start_cancellable(deadline, cancellation).await {
-        Ok(child) => child,
-        Err(ClientError::WaitCancelled) => return QueryComparison::Skipped,
-        Err(_) => return QueryComparison::Unavailable,
-    };
-    let deadline = Instant::now() + REPLAY_TIMEOUT;
-    let observed = tokio::select! {
-        biased;
-        () = cancellation.cancelled() => None,
-        result = timeout_at(deadline, replay(&mut child, argv, pages, published.presentation)) => result.ok().and_then(Result::ok),
-    };
-    let Some(observed) = observed else {
-        if child.terminate().await.is_err() {
-            return QueryComparison::Unavailable;
-        }
-        return if cancellation.is_cancelled() {
-            QueryComparison::Skipped
-        } else {
-            QueryComparison::Unavailable
-        };
-    };
-    match child.close_cancellable(deadline, cancellation).await {
-        Ok(()) => {}
-        Err(ClientError::WaitCancelled) => return QueryComparison::Skipped,
-        Err(_) => return QueryComparison::Unavailable,
-    }
-    if cancellation.is_cancelled() {
-        QueryComparison::Skipped
-    } else if observed == receipt {
-        QueryComparison::Match
-    } else {
-        QueryComparison::Mismatch
-    }
-}
-
-async fn replay(
-    child: &mut PrivateAgentDataProcess,
-    argv: &[String],
-    pages: Vec<Value>,
-    presentation: Option<QueryTerminalPresentation<'_>>,
-) -> Result<Value, healthmd_client::ClientError> {
     let mut frame =
         json!({ "version":1, "role":"direct_query_replay", "argv":argv, "pages":pages });
-    if let Some(presentation) = presentation {
+    if let Some(presentation) = published.presentation {
         frame["version"] = json!(2);
         frame["presentation"] = json!({
             "terminal": presentation.terminal,
@@ -365,6 +335,11 @@ async fn replay(
             "columns": presentation.columns,
         });
     }
-    child.send(frame).await?;
-    child.receive().await
+    match replay(runner, frame, cancellation).await {
+        _ if cancellation.is_cancelled() => QueryComparison::Skipped,
+        Ok(observed) if observed == receipt => QueryComparison::Match,
+        Ok(_) => QueryComparison::Mismatch,
+        Err(ClientError::WaitCancelled) => QueryComparison::Skipped,
+        Err(_) => QueryComparison::Unavailable,
+    }
 }
