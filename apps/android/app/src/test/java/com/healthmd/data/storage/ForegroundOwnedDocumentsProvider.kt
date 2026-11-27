@@ -16,6 +16,7 @@ import com.healthmd.domain.model.FolderOrganization
 import java.io.File
 import java.io.FileNotFoundException
 import java.nio.file.Files
+import java.time.LocalDate
 import org.robolectric.Robolectric
 import org.robolectric.android.controller.ContentProviderController
 import org.robolectric.annotation.Implementation
@@ -56,6 +57,8 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
     val events = mutableListOf<String>()
     val outputModes = mutableListOf<String>()
     val outputDocumentIds = mutableListOf<String>()
+    val outputAttempts = mutableListOf<String>()
+    private var refusedOutputId: String? = null
 
     override fun onCreate(): Boolean = true
 
@@ -71,6 +74,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         editScopedNoteDuringAggregate: Boolean = false,
         folderOrganization: FolderOrganization = FolderOrganization.FLAT,
         journalAlternateFourFormats: Boolean = false,
+        fourFormatDate: LocalDate? = null,
     ) {
         check(!seeded)
         require(!editScopedNoteDuringAggregate || scopedNote != null)
@@ -93,8 +97,9 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         }
         this.isoWeek = isoWeek
         this.folderOrganization = folderOrganization
-        val day = if (march8) "2026-03-08" else "2026-03-15"
-        if (march8) outputs[TARGET_ID] = Output("$day.json", "application/json", target)
+        require(fourFormatDate == null || (fourFormats && !march8))
+        val day = fourFormatDate?.toString() ?: if (march8) "2026-03-08" else "2026-03-15"
+        if (march8 || fourFormatDate != null) outputs[TARGET_ID] = Output("$day.json", "application/json", target)
         if (fourFormats) {
             outputs[MARKDOWN_ID] = Output("$day.md", "text/markdown", File(directory, "markdown.bin"))
             outputs[BASES_ID] = Output("$day-bases.md", "text/markdown", File(directory, "bases.bin"))
@@ -180,6 +185,10 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         outputPath(id, output) to output.file.readBytes()
     }
 
+    fun refuseWritesAt(path: String) {
+        refusedOutputId = outputIdsByPath().getValue(path)
+    }
+
     private fun outputPath(id: String, output: Output): String =
         "${if (id == SCOPED_NOTE_ID) "Daily" else outputFolderPath}/${output.name}"
 
@@ -251,6 +260,8 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         val flags = when {
             mode == "r" -> ParcelFileDescriptor.MODE_READ_ONLY
             mode == "wt" && documentId in outputs -> {
+                outputAttempts += documentId
+                if (documentId == refusedOutputId) throw FileNotFoundException("Synthetic write unavailable")
                 outputModes += mode
                 outputDocumentIds += documentId
                 ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_TRUNCATE
@@ -363,6 +374,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
             editScopedNoteDuringAggregate: Boolean = false,
             folderOrganization: FolderOrganization = FolderOrganization.FLAT,
             journalAlternateFourFormats: Boolean = false,
+            fourFormatDate: LocalDate? = null,
         ): ContentProviderController<ForegroundOwnedDocumentsProvider> =
             Robolectric.buildContentProvider(ForegroundOwnedDocumentsProvider::class.java).create(ProviderInfo().apply {
                 val app = ApplicationProvider.getApplicationContext<Context>()
@@ -377,7 +389,7 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
             }).also {
                 it.get().seed(fourFormats, secondDay, isoWeek, march8, journalNames, journalPairDate,
                     julyThreeDayPair, scopedNote, editScopedNoteDuringAggregate, folderOrganization,
-                    journalAlternateFourFormats)
+                    journalAlternateFourFormats, fourFormatDate)
             }
     }
 }

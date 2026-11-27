@@ -279,6 +279,16 @@ class ExportOrchestrator(
                     continue
                 }
 
+                suspend fun exportToNativeFolder(data: HealthData): Boolean {
+                    if (interactiveLocal && freshCapture && totalDays == 1 && capturedCount == 1 &&
+                        healthDataByDate.containsKey(date)
+                    ) {
+                        return QualifiedWakeDateV6PreviewShadow.withFreshFolderWriteOwner(settings, operationSettings, data) {
+                            exportRepository.exportHealthData(data, operationSettings)
+                        }
+                    }
+                    return exportRepository.exportHealthData(data, operationSettings)
+                }
                 val success = if (durableFolderOperationId == null) {
                     suspend fun exportDay(): Boolean = QualifiedAnalyticalV7FolderShadow.withFreshOwner(
                         totalDays, settings, operationSettings, filteredData, AnalyticalV7FolderOperation.WRITE,
@@ -288,14 +298,14 @@ class ExportOrchestrator(
                                 date,
                                 freshSingleDay = totalDays == 1 && freshCapture,
                             ) {
-                                exportRepository.exportHealthData(data, operationSettings)
+                                exportToNativeFolder(data)
                             }
                         } else if (compareFreshStepRange) {
                             QualifiedForegroundTypeScriptShadow.withStepRangeDay(date) {
-                                exportRepository.exportHealthData(data, operationSettings)
+                                exportToNativeFolder(data)
                             }
                         } else {
-                            exportRepository.exportHealthData(data, operationSettings)
+                            exportToNativeFolder(data)
                         }
                     }
                     if (compareFreshV5Singleton || compareFreshV5Range) {

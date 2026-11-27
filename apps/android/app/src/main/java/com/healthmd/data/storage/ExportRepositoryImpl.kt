@@ -15,6 +15,7 @@ import com.healthmd.domain.exportengine.AnalyticalV7FolderObserver
 import com.healthmd.domain.exportengine.AnalyticalV7FolderOperation
 import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow
 import com.healthmd.domain.exportengine.QualifiedForegroundV5BoundShadow
+import com.healthmd.domain.exportengine.QualifiedWakeDateV6PreviewShadow
 import com.healthmd.domain.exportengine.V5DestinationFile
 import com.healthmd.domain.exportengine.V5DestinationObserver
 import com.healthmd.domain.exportengine.V5DestinationObservation
@@ -146,7 +147,14 @@ class ExportRepositoryImpl(
     private suspend fun exportCapturedHealthData(data: HealthData, settings: ExportSettings): Boolean {
         val folderUri = settingsRepository.getExportFolderUri() ?: return false
         if (settings.selectedExportFormats.isEmpty()) return false
+        return QualifiedWakeDateV6PreviewShadow.withResolvedFolderWrite(folderUri, data) { compareAfterWrite ->
+            planAndCommitCapturedHealthData(folderUri, data, settings, compareAfterWrite)
+        }
+    }
 
+    private suspend fun planAndCommitCapturedHealthData(
+        folderUri: String, data: HealthData, settings: ExportSettings, compareAfterWrite: Boolean,
+    ): Boolean {
         val selection = try {
             dailyAggregatePlanner.plan(data, settings)
         } catch (error: Throwable) {
@@ -157,8 +165,12 @@ class ExportRepositoryImpl(
             LocalDailyAggregatePlanningResult.Legacy ->
                 exportLegacy(folderUri, data, settings)
             is LocalDailyAggregatePlanningResult.Failed -> false
-            is LocalDailyAggregatePlanningResult.Planned ->
-                commitPlanAndIndividualEntries(folderUri, data, settings, selection.plan)
+            is LocalDailyAggregatePlanningResult.Planned -> {
+                if (compareAfterWrite) coroutineContext.ensureActive()
+                val published = commitPlanAndIndividualEntries(folderUri, data, settings, selection.plan)
+                if (published && compareAfterWrite) QualifiedWakeDateV6PreviewShadow.comparePublishedFolderWrite(selection.plan)
+                published
+            }
         }
     }
 

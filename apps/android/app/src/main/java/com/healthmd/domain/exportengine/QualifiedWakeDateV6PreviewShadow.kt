@@ -18,13 +18,16 @@ import com.healthmd.domain.model.MarkdownTemplateStyle
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.TimeFormatPreference
+import com.healthmd.rawexport.allowsInteractiveRouteConsent
 import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal object QualifiedWakeDateV6PreviewShadow {
     private val profile = AndroidExportProfile.android_sleep_v6
@@ -57,9 +60,75 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val groupByCategory: Boolean = true,
         val paths: Map<ExportFormat, String> = emptyMap(),
         val aggregate: Boolean = false,
+        val write: FolderWrite? = null,
     ) : AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
         companion object Key : CoroutineContext.Key<Owner>
+    }
+
+    private class FolderWriteConsent(val folderUri: String?) : AbstractCoroutineContextElement(Key) {
+        val claimed = AtomicBoolean(false)
+        companion object Key : CoroutineContext.Key<FolderWriteConsent>
+    }
+
+    private class FolderWrite(val folderUri: String) {
+        var pending: PublishedComparison? = null
+    }
+
+    private class PublishedComparison(val plan: ExportArtifactPlan, val compare: suspend () -> Unit)
+
+    /** The instrumentation caller owns this synthetic tree. Ordinary exports have no write consent. */
+    suspend fun <T> withSyntheticFolderWriteComparison(folderUri: String, block: suspend () -> T): T {
+        if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE) return block()
+        val admitted = folderUri.takeIf { it.isNotBlank() && currentCoroutineContext()[FolderWriteConsent] == null }
+        return withContext(FolderWriteConsent(admitted)) { block() }
+    }
+
+    suspend fun <T> withFreshFolderWriteOwner(
+        saved: ExportSettings,
+        captured: ExportSettings,
+        data: HealthData,
+        block: suspend () -> T,
+    ): T {
+        val context = currentCoroutineContext()
+        val consent = context[FolderWriteConsent] ?: return block()
+        val folderUri = consent.folderUri ?: return block()
+        if (context[Owner] != null) return withContext(Owner(null, null)) { block() }
+        if (!context.allowsInteractiveRouteConsent() ||
+            !AndroidDailyAggregateExportPlanner.supportsNonLegacy(saved) ||
+            saved.executionEnginePin != null || saved.executionEngineAuthorityIsFrozen ||
+            saved.executionProviderCaptureAuthority != null || saved.executionProviderCaptureAuthorityIsFrozen ||
+            saved.selectedExportFormats.size != 4 || !admitsCapture(saved, captured, aggregate = true) ||
+            !admitsAggregateFacts(data) || !consent.claimed.compareAndSet(false, true)
+        ) return block()
+        val formats = orderedWakeDateSummaryFormats(saved.selectedExportFormats)
+        val owner = Owner(data, captured.executionSleepCaptureContext, selection = saved.metricSelection, formats = formats,
+            includeMetadata = saved.includeMetadata, detail = saved.exportDetailSelection(),
+            customization = saved.formatCustomization, groupByCategory = saved.groupByCategory,
+            paths = formats.associateWith { saved.aggregateRelativePath(data.date, it) },
+            aggregate = true, write = FolderWrite(folderUri))
+        return withContext(owner) { block() }
+    }
+
+    suspend fun <T> withResolvedFolderWrite(folderUri: String, data: HealthData, block: suspend (Boolean) -> T): T {
+        val owner = currentCoroutineContext()[Owner] ?: return block(false)
+        return if (owner.write?.folderUri == folderUri && owner.data === data) block(true)
+            else withContext(Owner(null, null)) { block(false) }
+    }
+
+    suspend fun comparePublishedFolderWrite(plan: ExportArtifactPlan) {
+        val context = currentCoroutineContext()
+        val write = context[Owner]?.write ?: return
+        val comparison = write.pending ?: return
+        write.pending = null
+        if (comparison.plan !== plan || !context.isActive) return
+        try {
+            withTimeoutOrNull(5_000) {
+                withContext(Owner(null, null)) { comparison.compare() }
+            }
+        } catch (error: Throwable) {
+            if (error.isFatalExportEngineFailure()) throw error
+        }
     }
 
     private class NativeComposition(
@@ -180,13 +249,15 @@ internal object QualifiedWakeDateV6PreviewShadow {
                 else composition?.renderInput == null && (composition != null) == hasExactWakeDateFacts(request.data)
             if (matches(owner, request) && compositionMatches &&
                 owner.claimed.compareAndSet(false, true)) {
-                val pair = owner.pair
-                if (pair == null) comparing.observeAdmitted(request, incumbent) else {
-                    pair.hold(request.data.date) {
-                        withNativeComposition(composition?.semanticResult, composition?.renderInput) {
-                            comparing.observeAdmitted(request, incumbent)
-                        }
+                val compare: suspend () -> Unit = {
+                    withNativeComposition(composition?.semanticResult, composition?.renderInput) {
+                        comparing.observeAdmitted(request, incumbent)
                     }
+                }
+                when {
+                    owner.write != null -> owner.write.pending = PublishedComparison(incumbent, compare)
+                    owner.pair != null -> owner.pair.hold(request.data.date, compare)
+                    else -> comparing.observeAdmitted(request, incumbent)
                 }
             }
         }
@@ -262,7 +333,10 @@ internal object QualifiedWakeDateV6PreviewShadow {
             vitals.skinTemperatureDeltas.isEmpty()
     }
 
-    fun productionObserver(context: Context): DailyAggregateTypeScriptShadowObserver? {
+    fun productionObserver(
+        context: Context,
+        evidence: TypeScriptDailyShadowEvidenceSink = TypeScriptDailyShadowEvidenceSink { },
+    ): DailyAggregateTypeScriptShadowObserver? {
         if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE) return null
         val planner = NativeTypeScriptV6PreviewPlanner(nativeTypeScriptDailyShadowHostFactory(context))
         val core = HealthMdCoreService()
@@ -280,6 +354,6 @@ internal object QualifiedWakeDateV6PreviewShadow {
                 request.customization.timeFormat,
                 wakeDateV6ConfiguredLayout(request),
             ).also { validatePlanShape(it, request) }
-        }, TypeScriptDailyShadowEvidenceSink { })
+        }, evidence)
     }
 }
