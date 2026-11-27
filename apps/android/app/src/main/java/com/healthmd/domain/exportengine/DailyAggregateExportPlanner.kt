@@ -849,14 +849,14 @@ private fun CompatibilitySchemaProfile.toExportProfile(): AndroidExportProfile =
     CompatibilitySchemaProfile.ANDROID_ANALYTICAL_V5 -> AndroidExportProfile.android_analytical_v5
 }
 
-private fun ExportFormat.renderWireValue(): String = when (this) {
+internal fun ExportFormat.renderWireValue(): String = when (this) {
     ExportFormat.MARKDOWN -> "markdown"
     ExportFormat.OBSIDIAN_BASES -> "obsidian_bases"
     ExportFormat.JSON -> "json"
     ExportFormat.CSV -> "csv"
 }
 
-private fun ExportFormat.artifactMediaType(): String = when (this) {
+internal fun ExportFormat.artifactMediaType(): String = when (this) {
     ExportFormat.MARKDOWN,
     ExportFormat.OBSIDIAN_BASES -> "text/markdown; charset=utf-8"
     ExportFormat.JSON -> "application/json"

@@ -5,12 +5,14 @@ import com.healthmd.core.HEALTHMD_SLEEP_REGISTRY_SHA256
 import com.healthmd.core.HealthMdCoreReadiness
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepData
 import com.healthmd.domain.model.SleepDayAttribution
 import java.nio.CharBuffer
 import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
+import java.time.LocalDate
 import java.util.Base64
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -32,17 +34,23 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         ids: DailyAggregateExportIds,
         readiness: HealthMdCoreReadiness,
         registry: CoreMetricRegistrySnapshot,
+        formats: List<ExportFormat> = listOf(ExportFormat.JSON),
     ): ExportArtifactPlan = runInterruptible(Dispatchers.Default) {
-        val request = typedInput(data, context, ids, readiness, registry)
+        check(formats.isNotEmpty() && formats == formats.distinct().sortedBy(ExportFormat::ordinal))
+        val jsonOnly = formats == listOf(ExportFormat.JSON)
+        val operation = if (jsonOnly) "planWakeDateV6Preview" else "planWakeDateV6SummaryFormats"
+        val planControl = """{"version":1,"op":"$operation"}"""
+        val maximumResponseBytes = if (jsonOnly) 3072 else 12288
+        val request = typedInput(data, context, ids, readiness, registry, formats, jsonOnly)
         val host = factory.create()
         var completed = false
         try {
             val bounded = object : TypeScriptDailyShadowHostClient by host {
                 override fun execute(controlJSON: String, chunkBase64: String): String {
                     val response = host.execute(controlJSON, chunkBase64)
-                    if (controlJSON == PLAN_CONTROL) {
-                        check(response.length <= MAXIMUM_RESPONSE_BYTES &&
-                            response.encodeToByteArray().size <= MAXIMUM_RESPONSE_BYTES) {
+                    if (controlJSON == planControl) {
+                        check(response.length <= maximumResponseBytes &&
+                            response.encodeToByteArray().size <= maximumResponseBytes) {
                             "Wake-date v6 response exceeds bound"
                         }
                     }
@@ -50,8 +58,8 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
                 }
             }
             val transport = NativeTypeScriptDailyShadowPlanner.Transport(bounded)
-            val result = transport.call("planWakeDateV6Preview", chunk = Base64.getEncoder().encodeToString(request))
-            val plan = readPlan(result, ids, "health/${data.date}.json")
+            val result = transport.call(operation, chunk = Base64.getEncoder().encodeToString(request))
+            val plan = readPlan(result, ids, data.date, formats, jsonOnly)
             check(transport.call("disposeSession") === JsonNull) { "Invalid wake-date v6 disposal" }
             completed = true
             plan
@@ -70,6 +78,8 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         ids: DailyAggregateExportIds,
         readiness: HealthMdCoreReadiness,
         registry: CoreMetricRegistrySnapshot,
+        formats: List<ExportFormat>,
+        jsonOnly: Boolean,
     ): ByteArray {
         val profile = AndroidExportProfile.android_sleep_v6
         val contract = profile.contractVersions
@@ -87,15 +97,16 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         check(admitsFacts(data)) { "Unsupported wake-date v6 facts" }
         val steps = data.activity.steps
         val sleep = data.sleep
-        val legacy = steps != null && steps > 0 && sleep.totalDuration > Duration.ZERO &&
+        val legacy = jsonOnly && steps != null && steps > 0 && sleep.totalDuration > Duration.ZERO &&
             sleep.lightSleep > Duration.ZERO && sleep.lightSleep <= sleep.totalDuration &&
             sleep.deepSleep == Duration.ZERO && sleep.remSleep == Duration.ZERO &&
             sleep.awakeTime == Duration.ZERO && sleep.inBedTime == Duration.ZERO
 
         // Native context owns the zone and date. The remaining literals are the frozen v6 rendering rules.
         val typed = buildJsonObject {
-            put("schema", "healthmd.android_v6_wake_date_summary_json_preview")
-            put("interface_version", if (legacy) 1 else 2)
+            put("schema", if (jsonOnly) "healthmd.android_v6_wake_date_summary_json_preview"
+                else "healthmd.android_v6_wake_date_summary_format_preview")
+            put("interface_version", if (legacy) 1 else if (jsonOnly) 2 else 3)
             put("profile", registry.profileId)
             put("public_schema", registry.publicSchema)
             put("public_profile", registry.publicProfileId)
@@ -127,6 +138,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
                 put("awake_seconds", sleep.awakeTime.presentSeconds())
                 put("in_bed_seconds", sleep.inBedTime.presentSeconds())
             }
+            if (!jsonOnly) put("formats", JsonArray(formats.map { JsonPrimitive(it.renderWireValue()) }))
         }.toString().encodeToByteArray()
         check(typed.size <= MAXIMUM_BYTES) { "Wake-date v6 frame exceeds bound" }
         return typed
@@ -140,8 +152,14 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         check(encoder.encode(CharBuffer.wrap(value)).remaining() <= 128) { "Wake-date v6 identity exceeds bound" }
     }
 
-    private fun readPlan(result: JsonElement, ids: DailyAggregateExportIds, path: String): ExportArtifactPlan {
-        val response = result.closed("plan", "chunkBase64")
+    private fun readPlan(
+        result: JsonElement,
+        ids: DailyAggregateExportIds,
+        date: LocalDate,
+        formats: List<ExportFormat>,
+        jsonOnly: Boolean,
+    ): ExportArtifactPlan {
+        val response = result.closed("plan", if (jsonOnly) "chunkBase64" else "chunksBase64")
         val plan = response.getValue("plan").closed(
             "schema", "artifact_plan_version", "request_id", "session_id", "profile", "items", "total_byte_count",
         )
@@ -150,20 +168,36 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             plan.text("request_id") == ids.requestId && plan.text("session_id") == ids.sessionId &&
             plan.text("profile") == profile.name) { "Invalid wake-date v6 plan identity" }
         val items = plan.getValue("items") as? JsonArray ?: error("Invalid wake-date v6 items")
-        val item = items.single().closed("artifact_id", "relative_path", "media_type", "write_mode", "byte_count", "sha256")
-        check(item.text("relative_path") == path && item.text("media_type") == "application/json" &&
-            item.text("write_mode") == "overwrite") { "Invalid wake-date v6 artifact metadata" }
-        val byteCount = item.count("byte_count")
-        val chunk = response.text("chunkBase64")
-        check(byteCount in 1..MAXIMUM_BYTES && byteCount == plan.count("total_byte_count") &&
-            chunk.length == (byteCount + 2) / 3 * 4) { "Invalid wake-date v6 artifact bound" }
-        val content = Base64.getDecoder().decode(chunk)
-        check(content.size == byteCount && Base64.getEncoder().encodeToString(content) == chunk) {
-            "Invalid wake-date v6 artifact encoding"
+        val chunks = if (jsonOnly) listOf(response.text("chunkBase64")) else {
+            val data = response.getValue("chunksBase64") as? JsonArray ?: error("Invalid wake-date v6 chunks")
+            data.map {
+                check(it is JsonPrimitive && it.isString) { "Invalid wake-date v6 chunk" }
+                it.content
+            }
         }
+        check(items.size == formats.size && chunks.size == formats.size) { "Invalid wake-date v6 artifact count" }
+        val artifacts = formats.mapIndexed { index, format ->
+            val path = wakeDateSummaryPreviewPath(date, formats, format)
+            val media = format.artifactMediaType()
+            val item = items[index].closed("artifact_id", "relative_path", "media_type", "write_mode", "byte_count", "sha256")
+            check(item.text("relative_path") == path && item.text("media_type") == media &&
+                item.text("write_mode") == "overwrite") { "Invalid wake-date v6 artifact metadata" }
+            val byteCount = item.count("byte_count")
+            val chunk = chunks[index]
+            check(byteCount in 1..MAXIMUM_BYTES && chunk.length == (byteCount + 2) / 3 * 4) {
+                "Invalid wake-date v6 artifact bound"
+            }
+            val content = Base64.getDecoder().decode(chunk)
+            check(content.size == byteCount && Base64.getEncoder().encodeToString(content) == chunk) {
+                "Invalid wake-date v6 artifact encoding"
+            }
+            ExportArtifactPlanItem(item.text("artifact_id"), path, media,
+                ExportArtifactWriteMode.overwrite, content, sha256 = item.text("sha256"))
+        }
+        val total = plan.count("total_byte_count")
+        check(total in 1..(MAXIMUM_BYTES * formats.size)) { "Invalid wake-date v6 total" }
         return ExportArtifactPlan(ExportArtifactPlan.SCHEMA, 2u, ids.requestId, ids.sessionId, profile,
-            listOf(ExportArtifactPlanItem(item.text("artifact_id"), path, "application/json",
-                ExportArtifactWriteMode.overwrite, content, sha256 = item.text("sha256"))), byteCount.toULong())
+            artifacts, total.toULong())
     }
 
     private fun JsonElement.closed(vararg keys: String): JsonObject {
@@ -209,7 +243,10 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
 
 
         private const val MAXIMUM_BYTES = 2048
-        private const val MAXIMUM_RESPONSE_BYTES = 3072
-        private const val PLAN_CONTROL = """{"version":1,"op":"planWakeDateV6Preview"}"""
     }
+}
+
+internal fun wakeDateSummaryPreviewPath(date: LocalDate, formats: List<ExportFormat>, format: ExportFormat): String {
+    val basesSuffix = if (format == ExportFormat.OBSIDIAN_BASES && ExportFormat.MARKDOWN in formats) "-bases" else ""
+    return "health/$date$basesSuffix.${format.fileExtension}"
 }

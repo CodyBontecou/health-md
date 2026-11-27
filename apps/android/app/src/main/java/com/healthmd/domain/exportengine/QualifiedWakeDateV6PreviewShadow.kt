@@ -33,12 +33,13 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val clock: AndroidCaptureContext?,
         val pair: PreviewPair? = null,
         val selection: MetricSelectionState? = null,
+        val formats: List<ExportFormat> = emptyList(),
     ) : AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
         companion object Key : CoroutineContext.Key<Owner>
     }
 
-    internal class PreviewPair(private val dates: List<LocalDate>) {
+    internal class PreviewPair(private val dates: List<LocalDate>, private val formats: List<ExportFormat>) {
         private val comparisons = mutableListOf<suspend () -> Unit>()
 
         internal fun hold(date: LocalDate, compare: suspend () -> Unit) {
@@ -48,9 +49,8 @@ internal object QualifiedWakeDateV6PreviewShadow {
         suspend fun compareCompleted(preview: ExportPreview) {
             if (comparisons.size != dates.size || preview.isTruncated ||
                 preview.days.map { it.date } != dates || preview.days.any { day ->
-                    val file = day.files.singleOrNull()
                     day.failureReason != null || day.sideEffects.isNotEmpty() ||
-                        file == null || file.format != ExportFormat.JSON || file.previewOmittedByteCount != 0
+                        day.files.map { it.format } != formats || day.files.any { it.previewOmittedByteCount != 0 }
                 }
             ) return
             // Preserve the existing nested-owner refusal while running the deferred host calls.
@@ -69,7 +69,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
         normalizedDates[0].toEpochDay() - normalizedDates[1].toEpochDay() == 1L &&
         normalizedDates.all { it.year in 1..9998 } &&
         admitsCapture(saved, captured)
-    ) PreviewPair(normalizedDates) else null
+    ) PreviewPair(normalizedDates, saved.selectedExportFormats.sortedBy(ExportFormat::ordinal)) else null
 
     suspend fun <T> withFreshOwner(
         datesCount: Int,
@@ -83,7 +83,8 @@ internal object QualifiedWakeDateV6PreviewShadow {
         if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || (datesCount != 1 && pair == null) ||
             !admitsCapture(saved, captured) || !NativeTypeScriptV6PreviewPlanner.admitsFacts(data)
         ) return block()
-        return withContext(Owner(data, captured.executionSleepCaptureContext, pair, saved.metricSelection)) { block() }
+        val formats = saved.selectedExportFormats.sortedBy(ExportFormat::ordinal)
+        return withContext(Owner(data, captured.executionSleepCaptureContext, pair, saved.metricSelection, formats)) { block() }
     }
 
     fun observer(
@@ -96,10 +97,10 @@ internal object QualifiedWakeDateV6PreviewShadow {
             val owner = currentCoroutineContext()[Owner] ?: return@DailyAggregateTypeScriptShadowObserver
             if (owner.data == request.data && owner.clock == request.captureContext &&
                 request.profile == profile && request.mode == ExportEngineMode.rust && request.suppliedPin == null &&
-                request.formats == listOf(ExportFormat.JSON) && !request.includeMetadata &&
+                request.formats == owner.formats && !request.includeMetadata &&
                 request.metricSelection == owner.selection && request.customization == savedSettings.formatCustomization &&
                 request.detail == savedSettings.exportDetailSelection() && request.groupByCategory &&
-                request.relativePath(ExportFormat.JSON) == "health/${request.data.date}.json" &&
+                request.formats.all { request.relativePath(it) == wakeDateSummaryPreviewPath(request.data.date, request.formats, it) } &&
                 owner.claimed.compareAndSet(false, true)
             ) {
                 val pair = owner.pair
@@ -115,7 +116,9 @@ internal object QualifiedWakeDateV6PreviewShadow {
         return captured.executionSleepCaptureAuthorityIsFrozen &&
             clock.zoneId.id == "America/Los_Angeles" && clock.sleepDayAttribution == SleepDayAttribution.MORNING_ENDS &&
             clock.exportProfileID == profile.publicProfileId &&
-            saved.copy(metricSelection = savedSettings.metricSelection) == savedSettings &&
+            saved.selectedExportFormats.isNotEmpty() &&
+            saved.copy(exportFormat = savedSettings.exportFormat, exportFormats = savedSettings.exportFormats,
+                metricSelection = savedSettings.metricSelection) == savedSettings &&
             selection.enabledMetrics.isNotEmpty() && summaryMetrics.containsAll(selection.enabledMetrics) &&
             selection.nativeDetailMetricIds.isEmpty() &&
             captured.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false) == saved
@@ -132,6 +135,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
                 request.ids,
                 core.checkReadiness(),
                 core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry),
+                request.formats,
             ).also { validatePlanShape(it, request) }
         }, TypeScriptDailyShadowEvidenceSink { })
     }

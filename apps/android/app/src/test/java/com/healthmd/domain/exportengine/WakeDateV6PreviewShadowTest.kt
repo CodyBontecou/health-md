@@ -149,6 +149,27 @@ class WakeDateV6PreviewShadowTest {
             assertEquals("native preview", repository.previewHealthData(summaryData, crossed).files.single().content)
         }
         assertEquals(0, evidence.size)
+
+        val formats = ExportFormat.entries.toList()
+        val allFormats = summary.copy(exportFormat = ExportFormat.MARKDOWN, exportFormats = formats.toSet())
+        effects.clear()
+        val formattedPair = orchestrator.previewDates(listOf(older, date), allFormats)
+        assertEquals(listOf(date, older), formattedPair.days.map { it.date })
+        for (day in formattedPair.days) {
+            assertEquals(formats, day.files.map { it.format })
+            assertEquals("health/${day.date}-bases.md", day.files[1].relativePath)
+        }
+        assertEquals(listOf("fetch:$date", "rust:$date", "fetch:$older", "rust:$older",
+            "compare:$date", "compare:$older"), effects)
+        assertEquals(2, evidence.size)
+        evidence.clear()
+        val bases = allFormats.copy(exportFormat = ExportFormat.OBSIDIAN_BASES,
+            exportFormats = setOf(ExportFormat.OBSIDIAN_BASES))
+        assertEquals("health/$date.md", orchestrator.previewDates(listOf(date), bases).days.single().files.single().relativePath)
+        assertEquals(1, evidence.size)
+        evidence.clear()
+        orchestrator.previewDates(listOf(date), allFormats.copy(includeMetadata = true))
+        assertTrue(evidence.isEmpty())
         verify(exactly = 0) { manager.writeFileAtRelativePath(any(), any(), any(), any()) }
         verify(exactly = 0) { manager.writeFile(any(), any(), any(), any(), any(), any()) }
     }
@@ -156,7 +177,7 @@ class WakeDateV6PreviewShadowTest {
     private fun plan(request: FrozenDailyAggregateExportRequest, content: String) =
         ExportArtifactPlan(ExportArtifactPlan.SCHEMA, request.profile.contractVersions.artifactPlan,
             request.ids.requestId, request.ids.sessionId, request.profile,
-            listOf(testArtifact(path = request.relativePath(ExportFormat.JSON), mediaType = "application/json",
+            request.formats.map { format -> testArtifact(path = request.relativePath(format), mediaType = format.artifactMediaType(),
                 requestId = request.ids.requestId, sessionId = request.ids.sessionId, profile = request.profile,
-                content = content.encodeToByteArray())))
+                content = content.encodeToByteArray()) })
 }

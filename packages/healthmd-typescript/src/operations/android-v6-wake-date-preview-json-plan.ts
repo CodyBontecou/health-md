@@ -1,11 +1,11 @@
 import { parseAgentDataStoredDate } from '../domain/agent-data-time.js';
 import { losslessJson } from '../encoding/json.js';
+import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
 import { encodeUtf8 } from '../encoding/utf8.js';
 import type { Sha256Handle, ShadowSha256Port } from './android-frozen-daily-shadow.types.js';
 
 const authority = {
-  schema: 'healthmd.android_v6_wake_date_summary_json_preview',
   profile: 'android_sleep_v6',
   public_schema: 'healthmd.health_data',
   public_profile: 'android-sleep-v6',
@@ -27,17 +27,26 @@ const authority = {
   unit_system: 'metric',
 } as const;
 
-const mediaType = 'application/json';
+const jsonSchema = 'healthmd.android_v6_wake_date_summary_json_preview';
+const formatsSchema = 'healthmd.android_v6_wake_date_summary_format_preview';
+const formatOrder = ['markdown', 'obsidian_bases', 'json', 'csv'] as const;
+type PreviewFormat = typeof formatOrder[number];
+const formatMedia = {
+  markdown: 'text/markdown; charset=utf-8', obsidian_bases: 'text/markdown; charset=utf-8',
+  json: 'application/json', csv: 'text/csv; charset=utf-8',
+} as const;
+const timeKeys = ['calendar_timezone', 'timestamp_timezone', 'sleep_day_attribution',
+  'sleep_owner_day_rule', 'sleep_interval_clipping'] as const;
 const writeMode = 'overwrite';
 const maximumRequestBytes = 2048;
 const maximumSleepSeconds = 48 * 3600;
 const sleepDurations = [
-  { input: 'total_sleep_seconds', output: 'totalDuration', unit: 'sleep_total_hours', legacy: true },
-  { input: 'deep_sleep_seconds', output: 'deepSleep', unit: 'sleep_deep_hours', legacy: false },
-  { input: 'rem_sleep_seconds', output: 'remSleep', unit: 'sleep_rem_hours', legacy: false },
-  { input: 'light_sleep_seconds', output: 'lightSleep', unit: 'sleep_light_hours', legacy: true },
-  { input: 'awake_seconds', output: 'awakeTime', unit: 'sleep_awake_hours', legacy: false },
-  { input: 'in_bed_seconds', output: 'inBedTime', unit: 'sleep_in_bed_hours', legacy: false },
+  { input: 'total_sleep_seconds', output: 'totalDuration', unit: 'sleep_total_hours', label: 'Total Sleep', legacy: true },
+  { input: 'deep_sleep_seconds', output: 'deepSleep', unit: 'sleep_deep_hours', label: 'Deep Sleep', legacy: false },
+  { input: 'rem_sleep_seconds', output: 'remSleep', unit: 'sleep_rem_hours', label: 'REM Sleep', legacy: false },
+  { input: 'light_sleep_seconds', output: 'lightSleep', unit: 'sleep_light_hours', label: 'Light Sleep', legacy: true },
+  { input: 'awake_seconds', output: 'awakeTime', unit: 'sleep_awake_hours', label: 'Awake During Sleep', legacy: false },
+  { input: 'in_bed_seconds', output: 'inBedTime', unit: 'sleep_in_bed_hours', label: 'Time in Bed', legacy: false },
 ] as const;
 
 type FailureCode = 'invalid_request' | 'request_too_large' | 'hash_unavailable';
@@ -52,19 +61,19 @@ export class AndroidV6WakeDatePreviewJsonFailure extends Error {
 interface Artifact {
   readonly artifact_id: string;
   readonly relative_path: string;
-  readonly media_type: typeof mediaType;
+  readonly media_type: typeof formatMedia[PreviewFormat];
   readonly write_mode: typeof writeMode;
   readonly byte_count: number;
   readonly sha256: string;
 }
 
-interface Plan {
+interface Plan<Items extends readonly Artifact[]> {
   readonly schema: 'healthmd.artifact_plan';
   readonly artifact_plan_version: 2;
   readonly request_id: string;
   readonly session_id: string;
   readonly profile: typeof authority.profile;
-  readonly items: readonly [Artifact];
+  readonly items: Items;
   readonly total_byte_count: number;
 }
 
@@ -79,7 +88,7 @@ function identityBytes(value: string): Uint8Array {
   return bytes;
 }
 
-async function readRequest(input: Uint8Array) {
+async function readRequest(input: Uint8Array, withFormats: boolean) {
   if (!(input instanceof Uint8Array)) invalid();
   if (input.byteLength > maximumRequestBytes) {
     throw new AndroidV6WakeDatePreviewJsonFailure('request_too_large');
@@ -95,9 +104,12 @@ async function readRequest(input: Uint8Array) {
     fields.set(key, value);
   }
   const version = fields.get('interface_version');
-  if (version?.kind !== 'number' || (version.lexeme !== '1' && version.lexeme !== '2')) invalid();
+  const schema = fields.get('schema');
+  if (schema?.kind !== 'string' || schema.value !== (withFormats ? formatsSchema : jsonSchema) ||
+      version?.kind !== 'number' ||
+      (withFormats ? version.lexeme !== '3' : version.lexeme !== '1' && version.lexeme !== '2')) invalid();
   const legacy = version.lexeme === '1';
-  if (fields.size !== Object.keys(authority).length + (legacy ? 7 : 11)) invalid();
+  if (fields.size !== Object.keys(authority).length + (withFormats ? 13 : legacy ? 8 : 12)) invalid();
   for (const [key, expected] of Object.entries(authority)) {
     const actual = fields.get(key);
     if (typeof expected === 'number' ? actual?.kind !== 'number' || actual.lexeme !== String(expected)
@@ -135,8 +147,23 @@ async function readRequest(input: Uint8Array) {
   });
   const steps = summaryValue('steps', 2147483647, !legacy);
   if (!durations.length && steps === null) invalid();
-  return { requestId, requestIdBytes, sessionId, sessionIdBytes, date, durations, steps };
+  const formats: PreviewFormat[] = [];
+  if (withFormats) {
+    const selection = fields.get('formats');
+    if (selection?.kind !== 'array' || !selection.items.length || selection.items.length > formatOrder.length) invalid();
+    let lastIndex = -1;
+    for (const entry of selection.items) {
+      if (entry.kind !== 'string') invalid();
+      const index = formatOrder.findIndex(format => format === entry.value);
+      if (index <= lastIndex) invalid();
+      formats.push(formatOrder[index]!);
+      lastIndex = index;
+    }
+  }
+  return { requestId, requestIdBytes, sessionId, sessionIdBytes, date, durations, steps, formats };
 }
+
+type PreviewRequest = Awaited<ReturnType<typeof readRequest>>;
 
 function formatDuration(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
@@ -146,7 +173,7 @@ function formatDuration(seconds: number): string {
   return `${minutes}m`;
 }
 
-function render(request: Awaited<ReturnType<typeof readRequest>>): Uint8Array {
+function renderJson(request: PreviewRequest): Uint8Array {
   // Native v6 orders duration fields by presentation and unit keys lexically.
   const sleep = request.durations.flatMap(({ output, seconds }) => [
     `        "${output}": ${seconds}.0`,
@@ -177,6 +204,61 @@ ${units.sort().join(',\n')}
   return encodeUtf8(body)!;
 }
 
+function canonicalHours(seconds: number): string {
+  const hours = seconds / 3600;
+  // Android prints binary64 values using Java's decimal and exponent notation.
+  if (hours < 0.001) {
+    const [digits, exponent] = hours.toExponential().split('e') as [string, string];
+    return `${digits.includes('.') ? digits : digits + '.0'}E${Number(exponent)}`;
+  }
+  return Number.isInteger(hours) ? `${hours}.0` : String(hours);
+}
+
+function renderText(request: PreviewRequest, format: Exclude<PreviewFormat, 'json'>): Uint8Array {
+  const sleep = request.durations.map(({ unit: key, label, seconds }) =>
+    ({ key, label, seconds, value: canonicalHours(seconds) }));
+  const { date, steps } = request;
+  const publicFields = [
+    ['schema', authority.public_schema], ['schema_version', String(authority.public_schema_version)],
+    ['schema_profile', authority.public_profile],
+  ];
+  const lines: string[] = [];
+  if (format === 'csv') {
+    lines.push('Date,Category,Metric,Value,Unit,Timestamp');
+    for (const [key, value] of [...publicFields, ['unit_system', authority.unit_system],
+      ...timeKeys.map(key => [`time_context.${key}`, authority[key]])]) {
+      lines.push(`${date},Metadata,${key},${value},,`);
+    }
+    for (const field of sleep) lines.push(`${date},Sleep,${field.label},${field.value},hours,`);
+    if (steps !== null) lines.push(`${date},Activity,Steps,${steps},steps,`);
+  } else if (format === 'obsidian_bases') {
+    lines.push('---', ...publicFields.map(([key, value]) => `${key}: ${value}`), 'time_context:',
+      ...timeKeys.map(key => `  ${key}: ${authority[key]}`), `date: ${date}`, 'type: health-data');
+    for (const field of sleep) lines.push(`${field.key}: ${field.value}`);
+    if (steps !== null) lines.push(`steps: ${steps}`);
+    lines.push('---');
+  } else {
+    const facts = sleep.map(({ key, seconds }) => {
+      const bits = exactScalars.binary64Bits(seconds / 3600)!;
+      const number = exactScalars.formatSerdeNumber({ representation: 'binary64', bits })!;
+      return `"${key}":${number}`;
+    }).sort().join(',');
+    lines.push('> Health.md sleep attribution: `morning_ends` (Morning ends); whole sessions by wake-up date.',
+      '> Profile: `android-sleep-v6`; calendar timezone: `America/Los_Angeles`; timestamp timezone: `UTC`; owner rule: `session_end_date`; clipping: `none`.',
+      '', `> Sleep summary facts: \`{${facts}}\``, '', `# Health Data — ${date}`, '',
+      `${sleep.length + (steps === null ? 0 : 1)} metrics recorded.`);
+    if (sleep.length) {
+      lines.push('', '## Sleep');
+      for (const field of sleep) {
+        const hours = Math.round(Math.floor(field.seconds / 60) * 5 / 3) / 100;
+        lines.push(`- **${field.label}:** ${hours.toFixed(2)} hours`);
+      }
+    }
+    if (steps !== null) lines.push('', '## Activity', `- **Steps:** ${steps} count`);
+  }
+  return encodeUtf8(lines.join('\n') + '\n')!;
+}
+
 async function hash(port: ShadowSha256Port, chunks: readonly Uint8Array[]): Promise<string> {
   let handle: Sha256Handle | undefined;
   try {
@@ -199,10 +281,19 @@ async function hash(port: ShadowSha256Port, chunks: readonly Uint8Array[]): Prom
 export async function planAndroidV6WakeDatePreviewJson(
   typedRequest: Uint8Array,
   sha256Port: ShadowSha256Port,
-): Promise<{ readonly plan: Plan; readonly artifactBytes: Uint8Array }> {
-  const request = await readRequest(typedRequest);
-  const artifactBytes = render(request);
-  const relativePath = `health/${request.date}.json`;
+): Promise<{ readonly plan: Plan<readonly [Artifact]>; readonly artifactBytes: Uint8Array }> {
+  const request = await readRequest(typedRequest, false);
+  const artifactBytes = renderJson(request);
+  const item = await identify(request, 'json', artifactBytes, sha256Port);
+  return { plan: previewPlan(request, [item] as const), artifactBytes };
+}
+
+async function identify(request: PreviewRequest, format: PreviewFormat, artifactBytes: Uint8Array,
+  sha256Port: ShadowSha256Port): Promise<Artifact> {
+  const suffix = format === 'markdown' ? '.md' : format === 'obsidian_bases' ?
+    (request.formats.includes('markdown') ? '-bases.md' : '.md') : `.${format}`;
+  const relativePath = `health/${request.date}${suffix}`;
+  const mediaType = formatMedia[format];
   const sha256 = await hash(sha256Port, [new Uint8Array(artifactBytes)]);
   const fields = [request.requestIdBytes, request.sessionIdBytes,
     ...[authority.profile, relativePath, mediaType, writeMode, sha256].map(value => encodeUtf8(value)!)];
@@ -214,23 +305,33 @@ export async function planAndroidV6WakeDatePreviewJson(
     preimage.push(length, field);
   }
   const artifactId = await hash(sha256Port, preimage);
+  return { artifact_id: artifactId, relative_path: relativePath, media_type: mediaType,
+    write_mode: writeMode, byte_count: artifactBytes.length, sha256 };
+}
+
+function previewPlan<Items extends readonly Artifact[]>(request: PreviewRequest, items: Items): Plan<Items> {
   return {
-    plan: {
       schema: 'healthmd.artifact_plan',
       artifact_plan_version: authority.artifact_plan_version,
       request_id: request.requestId,
       session_id: request.sessionId,
       profile: authority.profile,
-      items: [{
-        artifact_id: artifactId,
-        relative_path: relativePath,
-        media_type: mediaType,
-        write_mode: writeMode,
-        byte_count: artifactBytes.length,
-        sha256,
-      }],
-      total_byte_count: artifactBytes.length,
-    },
-    artifactBytes,
+      items,
+      total_byte_count: items.reduce((bytes, item) => bytes + item.byte_count, 0),
   };
+}
+
+export async function planAndroidV6WakeDatePreviewFormats(
+  typedRequest: Uint8Array,
+  sha256Port: ShadowSha256Port,
+): Promise<{ readonly plan: Plan<readonly Artifact[]>; readonly artifactBytes: readonly Uint8Array[] }> {
+  const request = await readRequest(typedRequest, true);
+  const items: Artifact[] = [];
+  const artifactBytes: Uint8Array[] = [];
+  for (const format of request.formats) {
+    const bytes = format === 'json' ? renderJson(request) : renderText(request, format);
+    items.push(await identify(request, format, bytes, sha256Port));
+    artifactBytes.push(bytes);
+  }
+  return { plan: previewPlan(request, items), artifactBytes };
 }

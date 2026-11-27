@@ -8,7 +8,7 @@ import { createAndroidFrozenDailyShadowSession, createAndroidFrozenApiShadowSess
 import { AndroidV5SparseStepsJsonFailure, MAX_ANDROID_V5_SPARSE_STEPS_REQUEST_BYTES,
   planAndroidV5SparseStepsJson } from './android-v5-sparse-steps-json-plan.js';
 import { planAndroidV5SparseStepsJsonCsv } from './android-v5-sparse-steps-json-csv-plan.js';
-import { AndroidV6WakeDatePreviewJsonFailure, planAndroidV6WakeDatePreviewJson }
+import { AndroidV6WakeDatePreviewJsonFailure, planAndroidV6WakeDatePreviewFormats, planAndroidV6WakeDatePreviewJson }
   from './android-v6-wake-date-preview-json-plan.js';
 import { DAILY_SHADOW_CHUNK_BYTES, DAILY_SHADOW_LIMITS, type AndroidDailyShadowPorts,
   type AndroidFrozenApiShadowSession, type AndroidFrozenAppendShadowSession, type AndroidFrozenDirectUpdateShadowSession,
@@ -60,7 +60,7 @@ export function decodeShadowChunk(value: string): Uint8Array {
   return result;
 }
 const keys: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  planSparseV5: [], planSparseV5JsonCsv: [], planWakeDateV6Preview: [],
+  planSparseV5: [], planSparseV5JsonCsv: [], planWakeDateV6Preview: [], planWakeDateV6SummaryFormats: [],
   open: ['operation'], beginInput: ['kind', 'ordinalDecimal', 'byteCountDecimal', 'sha256'],
   appendInput: ['upload', 'offsetDecimal'], commitInput: ['upload'], abortInput: ['upload'],
   semanticDescriptor: [], finishPlan: [], artifactDescriptor: ['index'],
@@ -69,9 +69,10 @@ const keys: Readonly<Record<string, readonly string[]>> = Object.freeze({
   cancelSession: [], disposeSession: [],
 });
 type Control = Readonly<Record<string, string | number>>;
-type TypedPlanOperation = 'planSparseV5' | 'planSparseV5JsonCsv' | 'planWakeDateV6Preview';
+type TypedPlanOperation = 'planSparseV5' | 'planSparseV5JsonCsv' | 'planWakeDateV6Preview' | 'planWakeDateV6SummaryFormats';
 function isTypedPlan(operation: unknown): operation is TypedPlanOperation {
-  return operation === 'planSparseV5' || operation === 'planSparseV5JsonCsv' || operation === 'planWakeDateV6Preview';
+  return operation === 'planSparseV5' || operation === 'planSparseV5JsonCsv' ||
+    operation === 'planWakeDateV6Preview' || operation === 'planWakeDateV6SummaryFormats';
 }
 async function parseControl(text: string): Promise<Control> {
   if (typeof text !== 'string') fail('host_sequence_invalid');
@@ -213,6 +214,7 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
     // A 4096-byte path consisting of quotes expands when framed as JSON. The private
     // descriptor cap allows that complete public path rather than narrowing its grammar.
     const maximum = operation === 'artifactDescriptor' ? 9216
+      : operation === 'planWakeDateV6SummaryFormats' ? 12288
       : operation === 'planWakeDateV6Preview' ? 3072
       : operation === 'finishPlan' || isTypedPlan(operation) ? 2048 : 98304;
     if (text.length > maximum || (exactScalars.encodeUtf8(text)?.length ?? maximum + 1) > maximum) {
@@ -264,6 +266,10 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
       if (operation === 'planSparseV5JsonCsv') {
         const { plan, artifactBytes: [json, csv] } = await planAndroidV5SparseStepsJsonCsv(request, sha256);
         return { plan, chunksBase64: [encodeShadowChunk(json), encodeShadowChunk(csv)] };
+      }
+      if (operation === 'planWakeDateV6SummaryFormats') {
+        const { plan, artifactBytes } = await planAndroidV6WakeDatePreviewFormats(request, sha256);
+        return { plan, chunksBase64: artifactBytes.map(encodeShadowChunk) };
       }
       const { plan, artifactBytes } = operation === 'planWakeDateV6Preview'
         ? await planAndroidV6WakeDatePreviewJson(request, sha256)
