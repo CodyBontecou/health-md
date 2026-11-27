@@ -226,7 +226,8 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val owner = Owner(data, captured.executionSleepCaptureContext, pair, saved.metricSelection, formats,
             saved.includeMetadata, saved.exportDetailSelection(), saved.formatCustomization, saved.groupByCategory,
             formats.associateWith { saved.aggregateRelativePath(data.date, it) }, aggregate,
-            freshPreviewCandidate = singleton && freshSingleton && summary && !hasExactWakeDateFacts(data))
+            freshPreviewCandidate = singleton && freshSingleton && summary &&
+                NativeTypeScriptV6PreviewPlanner.admitsFrozenSummary(data, saved.metricSelection))
         return withContext(owner) { block() }
     }
 

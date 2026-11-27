@@ -12,6 +12,8 @@ import com.healthmd.data.storage.FileExportManager
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.CustomFrontmatterField
+import com.healthmd.domain.model.ExactSourceTimestamp
+import com.healthmd.domain.model.ExportDetailGroup
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportPreview
 import com.healthmd.domain.model.ExportPreviewDay
@@ -24,6 +26,8 @@ import com.healthmd.domain.model.MarkdownTemplateStyle
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.SleepData
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.SleepSessionEntry
+import com.healthmd.domain.model.TimeFormatPreference
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.domain.registry.WakeDateSummaryUnits
@@ -35,6 +39,7 @@ import io.mockk.verify
 import java.io.File
 import java.nio.file.Files
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.Locale
 import kotlin.time.Duration.Companion.hours
@@ -46,6 +51,12 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -55,6 +66,93 @@ import org.junit.Test
 import org.junit.Assume.assumeTrue
 
 class WakeDateV6PreviewShadowTest {
+    @Test
+    fun frozenExactSleepSummarySelectsOnlyTheAdmittedSourceOwner() = runBlocking {
+        assumeTrue("Requires pinned Node", System.getenv("HEALTHMD_NODE_BINARY") != null)
+        val fixture = generateSequence(File(".").canonicalFile) { it.parentFile }
+            .map { it.resolve("packages/healthmd-typescript/tests/fixtures/android-v6-wake-date-preview-rich-sleep-oracle-v1.json") }
+            .first { it.isFile }.readBytes()
+        assertEquals(297136, fixture.size)
+        assertEquals("a28998f8a376e6eb37dbd7a507f3fa74496d0aa7ad998bdd6923b0dc2adf0d3d", sha256Hex(fixture))
+        val samples = Json.parseToJsonElement(fixture.decodeToString()).jsonObject.getValue("cases").jsonArray
+            .map { it.jsonObject }.filter { it.getValue("detail_mode").jsonPrimitive.content == "summary" }
+        assertEquals(4, samples.size)
+        var opened = 0
+        val renderer = QualifiedWakeDateV6PreviewShadow.frozenSummaryCandidate(
+            NativeTypeScriptV6PreviewPlanner { opened++; TypeScriptDailyShadowProcessHost() },
+        )
+        val priorLocale = Locale.getDefault()
+        Locale.setDefault(Locale.US)
+        try {
+            for ((index, sample) in samples.withIndex()) {
+                fun text(key: String) = sample.getValue(key).jsonPrimitive.content
+                val clock = AndroidCaptureContext(ZoneId.of(text("calendar_timezone")), SleepDayAttribution.MORNING_ENDS)
+                val facts = sample.getValue("capture_facts").jsonObject
+                fun duration(name: String) = facts.getValue("${name}_elapsed_nanoseconds").jsonPrimitive.long.nanoseconds
+                fun exact(name: String): ExactSourceTimestamp {
+                    val source = facts.getValue(name).jsonObject
+                    return ExactSourceTimestamp(source.getValue("epoch_second").jsonPrimitive.long,
+                        source.getValue("nano").jsonPrimitive.content.toInt(), source.getValue("offset").jsonPrimitive.content)
+                }
+                val start = LocalDateTime.parse(facts.getValue("bedtime_local").jsonPrimitive.content)
+                val end = LocalDateTime.parse(facts.getValue("wake_local").jsonPrimitive.content)
+                val session = SleepSessionEntry(start, end, exactStartTime = exact("source_start"), exactEndTime = exact("source_end"))
+                val data = HealthData(LocalDate.parse(text("owner_date")), sleep = SleepData(
+                    totalDuration = duration("total_sleep"), lightSleep = duration("light_sleep"), inBedTime = duration("in_bed"),
+                    sessionStart = start, sessionEnd = end, sessions = listOf(session),
+                ))
+                val formats = sample.getValue("selected_formats").jsonArray.map { ExportFormat.valueOf(it.jsonPrimitive.content) }
+                val metrics = sample.getValue("selected_metrics").jsonArray.map { it.jsonPrimitive.content }.toSet()
+                val default = ExportSettings()
+                val saved = default.copy(exportFormat = formats.first(), exportFormats = formats.toSet(),
+                    includeMetadata = sample.getValue("include_metadata").jsonPrimitive.boolean,
+                    metricSelection = MetricSelectionState(enabledMetrics = metrics),
+                    formatCustomization = default.formatCustomization.copy(timeFormat = TimeFormatPreference.valueOf(text("time_format"))))
+                val ids = DailyAggregateExportIdSource { DailyAggregateExportIds(text("request_id"), text("session_id")) }
+                var rendererFailure: Exception? = null
+                val candidate = FolderPreviewPlanCandidate(renderer = null, ids = ids, wakeDateSummary = { request ->
+                    try {
+                        renderer.plan(request)
+                    } catch (error: Exception) {
+                        rendererFailure = error
+                        throw error
+                    }
+                })
+                suspend fun select(capture: HealthData = data, settings: ExportSettings = saved) =
+                    settings.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true).let { frozen ->
+                        QualifiedWakeDateV6PreviewShadow.withFreshOwner(1, settings, frozen, capture, freshSingleton = true) {
+                            candidate.select(capture, frozen)
+                        }
+                    }
+
+                val openedBefore = opened
+                val plan = select()?.plan ?: throw AssertionError("${text("id")} was not selected", rendererFailure)
+                val expected = sample.getValue("preview_files").jsonArray.map { item ->
+                    val file = item.jsonObject
+                    file.getValue("relative_path").jsonPrimitive.content to file.getValue("content_utf8").jsonPrimitive.content
+                }
+                assertEquals(text("id"), expected, plan.items.map { it.relativePath to it.content.decodeToString() })
+                assertEquals(openedBefore + 1, opened)
+                if (index == 0) {
+                    val parents = saved.copy(metricSelection = MetricSelectionState(enabledMetrics = metrics -
+                        setOf("sleep_bedtime", "sleep_wake")))
+                    val parentPlan = checkNotNull(select(settings = parents)).plan
+                    assertEquals(expected, parentPlan.items.map { it.relativePath to it.content.decodeToString() })
+                    assertEquals(openedBefore + 2, opened)
+                }
+                val openedAfter = opened
+                assertNull(select(data.copy(date = data.date.plusDays(1))))
+                assertNull(select(data.copy(sleep = data.sleep.copy(sessions = listOf(session.copy(exactEndTime = null))))))
+                assertNull(select(settings = saved.copy(detailOverrides = mapOf(ExportDetailGroup.SLEEP.wireId to "sessions"))))
+                assertNull(select(settings = saved.copy(metricSelection = MetricSelectionState(enabledMetrics = metrics -
+                    setOf("sleep_total", "sleep_in_bed")))))
+                assertEquals(openedAfter, opened)
+            }
+        } finally {
+            Locale.setDefault(priorLocale)
+        }
+    }
+
     @Test
     fun freshScalarFolderPreviewCanSelectTypeScriptWithoutPlanningRust() = runBlocking {
         val hostLibrary = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")

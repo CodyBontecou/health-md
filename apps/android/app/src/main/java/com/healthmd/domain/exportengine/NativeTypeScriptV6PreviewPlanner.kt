@@ -11,6 +11,7 @@ import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.MarkdownTemplateConfig
 import com.healthmd.domain.model.MarkdownTemplateStyle
+import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.registry.WakeDateSummaryUnits
 import com.healthmd.typescripthost.DailyShadowMemoryStore
 import com.healthmd.domain.model.SleepDayAttribution
@@ -67,7 +68,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         layout: WakeDateV6PreviewLayout?,
     ): ExportArtifactPlan {
         check(request.profile == AndroidExportProfile.android_sleep_v6 && request.suppliedPin == null)
-        check(!request.detail.any && !hasExactWakeDateFacts(request.data))
+        check(!request.detail.any && admitsFrozenSummary(request.data, request.metricSelection))
         check(WakeDateSummaryUnits.registrySha256 == HEALTHMD_SLEEP_REGISTRY_SHA256)
         return renderSummary(request.data, checkNotNull(request.captureContext), request.ids,
             request.formats, request.includeMetadata, request.customization.timeFormat, layout, WakeDateSummaryUnits.byOutputKey.keys)
@@ -423,6 +424,16 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         private const val CORE_API_VERSION = 4u
         private const val PROFILE_REVISION = 1u
         private const val RENDER_PROFILE_REVISION = 2u
+
+        fun admitsFrozenSummary(data: HealthData, selection: MetricSelectionState): Boolean {
+            if (!hasExactWakeDateFacts(data)) return true
+            val sleep = data.sleep
+            // The frozen registry binds both clocks to Sleep Total and In Bed. Exact source
+            // records and stage-only projections still require native composition.
+            return sleep.sessions.size == 1 && sleep.stages.isEmpty() &&
+                sleep.sessionStart != null && sleep.sessionEnd != null &&
+                (selection.isEnabled("sleep_total") || selection.isEnabled("sleep_in_bed"))
+        }
 
         fun admitsFacts(data: HealthData): Boolean {
             val steps = data.activity.steps
