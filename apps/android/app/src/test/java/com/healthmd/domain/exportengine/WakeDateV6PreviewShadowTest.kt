@@ -202,7 +202,11 @@ class WakeDateV6PreviewShadowTest {
                     val config = frontmatter.copy(fields = listOf(CustomFrontmatterField("sleep_total_hours", alias, true),
                         CustomFrontmatterField(alias, alias, false)))
                     val request = configuredSettings.copy(formatCustomization = configuredSettings.formatCustomization.copy(frontmatterConfig = config))
+                    val nativeBeforeAlias = nativePlans
+                    val hostsBeforeAlias = hosts
                     val candidatePreview = preview(injected, request)
+                    assertEquals(nativeBeforeAlias, nativePlans)
+                    assertEquals(hostsBeforeAlias + 1, hosts)
                     assertEquals(preview(repository(null), request), candidatePreview)
                     val basesFile = candidatePreview.days.single().files.single { it.format == ExportFormat.OBSIDIAN_BASES }
                     assertEquals(alias != "height_m", basesFile.content.lineSequence().any { it.startsWith("$alias:") })
