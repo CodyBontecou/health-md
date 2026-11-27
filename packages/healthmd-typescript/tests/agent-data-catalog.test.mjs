@@ -94,6 +94,22 @@ test('Value duplicate-last-wins grants preserve typed integer distinction and cl
   await assert.rejects(openAgentDataCatalog(port('{"bad":"\\ud800"}')), e => e.message === 'the Agent Data grant is not valid JSON');
 });
 
+test('an all-available selector must contain only its tag before the catalog loads its index', async () => {
+  const full = JSON.parse(cases.full.grant_utf8);
+  for (const [selector, payload] of [
+    ['metrics', { metric_ids: ['synthetic-metric'] }],
+    ['sources', { source_ids: ['synthetic-source'] }],
+    ['dates', { start_date: '2026-01-01' }],
+    ['times', { start_inclusive: '2026-01-01T00:00:00Z' }],
+  ]) {
+    assert.deepEqual(full[selector], { type: 'all_available' });
+    const p = port(JSON.stringify({ ...full, [selector]: { ...full[selector], ...payload } }));
+    await assert.rejects(openAgentDataCatalog(p),
+      e => e.code === 'open' && e.message === 'the Agent Data grant is invalid');
+    assert.deepEqual(p.calls, { grant: 1, snapshot: 0 });
+  }
+});
+
 test('native malformed/accessor/failure responses and exceptions remain health-free', async () => {
   const secret = 'synthetic-never-echo';
   for (const raw of [null, { status: 'failure', reason: secret }, { status: 'success', grantJson: cases.full.grant_utf8, secret }, { status: 'success', get grantJson() { throw Error(secret); } }]) {

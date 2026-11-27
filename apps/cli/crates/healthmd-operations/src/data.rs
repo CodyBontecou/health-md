@@ -36,6 +36,9 @@ impl AgentDataGrant {
     ///
     /// Returns a health-free stable reason when the value is not Agent Data Grant v1.
     pub fn from_value(value: Value) -> Result<Self, &'static str> {
+        if all_available_selectors_have_payload(&value) {
+            return Err("invalid agent data grant");
+        }
         let grant: Self = serde_json::from_value(value).map_err(|_| "invalid agent data grant")?;
         grant.validate()?;
         Ok(grant)
@@ -281,10 +284,7 @@ impl AgentDataQueryRequest {
         if value.get("operation").is_some_and(|operation| {
             tagged_unit_has_payload(operation, &["catalog", "artifacts"])
                 || (operation.get("type").and_then(Value::as_str) == Some("records")
-                    && ["metrics", "sources", "dates", "times"]
-                        .iter()
-                        .filter_map(|key| operation.get(key))
-                        .any(|selector| tagged_unit_has_payload(selector, &["all_available"])))
+                    && all_available_selectors_have_payload(operation))
         }) {
             return Err("invalid agent data query");
         }
@@ -335,6 +335,13 @@ impl AgentDataQueryRequest {
             AgentDataOperation::ArtifactRead { .. } => "artifact_read",
         }
     }
+}
+
+fn all_available_selectors_have_payload(value: &Value) -> bool {
+    ["metrics", "sources", "dates", "times"]
+        .into_iter()
+        .filter_map(|key| value.get(key))
+        .any(|selector| tagged_unit_has_payload(selector, &["all_available"]))
 }
 
 fn tagged_unit_has_payload(value: &Value, tags: &[&str]) -> bool {
@@ -552,6 +559,39 @@ mod tests {
         }))
         .unwrap();
         assert!(grant.allows_full_artifacts());
+    }
+
+    #[test]
+    fn grant_rejects_extra_fields_on_all_available_selectors() {
+        let unrestricted = json!({
+            "schema": AGENT_DATA_GRANT_SCHEMA,
+            "schema_version": 1,
+            "metrics": {"type": "all_available"},
+            "sources": {"type": "all_available"},
+            "dates": {"type": "all_available"},
+            "times": {"type": "all_available"},
+            "detail_levels": ["common", "lossless"],
+            "bulk_download": true
+        });
+        assert!(
+            AgentDataGrant::from_value(unrestricted.clone())
+                .unwrap()
+                .allows_full_artifacts()
+        );
+        for (selector, field, value) in [
+            ("metrics", "metric_ids", json!(["synthetic-metric"])),
+            ("sources", "source_ids", json!(["synthetic-source"])),
+            ("dates", "start_date", json!("2026-01-01")),
+            ("times", "start_inclusive", json!("2026-01-01T00:00:00Z")),
+        ] {
+            let mut malformed = unrestricted.clone();
+            malformed[selector][field] = value;
+            assert_eq!(
+                AgentDataGrant::from_value(malformed).map(|grant| grant.allows_full_artifacts()),
+                Err("invalid agent data grant"),
+                "{selector}"
+            );
+        }
     }
 
     #[test]

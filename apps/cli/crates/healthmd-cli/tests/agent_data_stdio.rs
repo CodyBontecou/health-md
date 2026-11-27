@@ -1984,6 +1984,40 @@ fn unsupported_and_malformed_corpus_files_are_never_queryable() {
 }
 
 #[test]
+fn serve_data_refuses_extra_selector_fields_before_reading_a_backing() {
+    let corpus = Corpus::build();
+    let grant_path = corpus.grant_bulk();
+    let mut malformed: Value =
+        serde_json::from_slice(&std::fs::read(&grant_path).unwrap()).unwrap();
+    malformed["metrics"]["metric_ids"] = json!(["synthetic-metric"]);
+    write_json(&grant_path, &malformed);
+
+    for endpoint in corpus.endpoints(&grant_path) {
+        let output = Command::new(env!("CARGO_BIN_EXE_healthmd"))
+            .args(endpoint.argv())
+            .envs(endpoint.environment())
+            .stdin(Stdio::null())
+            .output()
+            .expect("healthmd should launch");
+        let backing = endpoint.expected_source_kind();
+        assert!(!output.status.success(), "{backing}");
+        assert!(output.stdout.is_empty(), "{backing}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("the Agent Data grant is invalid"),
+            "{backing}"
+        );
+        match &endpoint.backing {
+            StoreBacking::Directory { index, .. } => assert!(!index.exists()),
+            StoreBacking::ObjectStore { double, index } => {
+                assert!(!index.exists());
+                assert!(double.requests().is_empty());
+            }
+            StoreBacking::Database { .. } => {}
+        }
+    }
+}
+
+#[test]
 fn serve_data_rejects_a_grant_inside_the_store_backing() {
     let corpus = Corpus::build();
     for endpoint in corpus.endpoints(&corpus.grant_bulk()) {
