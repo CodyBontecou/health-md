@@ -172,7 +172,7 @@ pub use android_runner::{PairingReceiptAddress, PrivateAndroidRunner, PrivateAnd
 #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
 #[doc(hidden)]
 pub use android_runner::{
-    PrivateAgentDataProcess, PrivateAgentDataRunner, PrivateOAuthPreviewRunner,
+    InstalledPreviewSlot, PrivateAgentDataProcess, PrivateAgentDataRunner, PrivateOAuthPreviewRunner,
 };
 #[cfg(all(
     windows,

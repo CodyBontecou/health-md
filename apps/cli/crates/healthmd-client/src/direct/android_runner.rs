@@ -32,6 +32,10 @@ mod bundle;
 mod linux_loader;
 #[cfg(unix)]
 use bundle::BundleCustody;
+#[cfg(unix)]
+mod preview_slot;
+#[cfg(unix)]
+pub use preview_slot::InstalledPreviewSlot;
 use tokio_util::sync::CancellationToken;
 #[cfg(any(unix, all(windows, target_arch = "x86_64")))]
 mod kotlin_direct_raw;
@@ -120,6 +124,8 @@ struct DesktopInstallation {
     pins: PrivateAndroidRunnerPins,
     #[cfg(unix)]
     bundle: Option<BundleCustody>,
+    #[cfg(unix)]
+    preview_slot: Option<InstalledPreviewSlot>,
 }
 
 #[cfg(test)]
@@ -160,24 +166,8 @@ impl PrivateAndroidRunner {
         package: &Path,
         pins: PrivateAndroidRunnerPins,
     ) -> Result<Self, ClientError> {
-        Ok(Self {
-            installation: DesktopInstallation::from_installation(
-                node,
-                package,
-                pins,
-                DIRECT_ENTRY,
-            )?,
-            #[cfg(unix)]
-            raw_snapshot_comparison: None,
-            #[cfg(unix)]
-            raw_snapshot_before_publication: None,
-            #[cfg(test)]
-            events: None,
-            #[cfg(all(unix, test))]
-            deny_raw_snapshot_comparison_storage: false,
-            #[cfg(all(unix, test))]
-            raw_comparison_events: None,
-        })
+        DesktopInstallation::from_installation(node, package, pins, DIRECT_ENTRY)
+            .map(Self::with_installation)
     }
 
     /// Open a sealed private Unix bundle using a trusted manifest digest.
@@ -187,12 +177,24 @@ impl PrivateAndroidRunner {
     /// Fails for changed manifests, invalid layout or writable install paths.
     #[cfg(unix)]
     pub fn from_installed_bundle(root: &Path, manifest_sha256: &str) -> Result<Self, ClientError> {
-        Ok(Self {
-            installation: DesktopInstallation::from_installed_bundle(
-                root,
-                manifest_sha256,
-                DIRECT_ENTRY,
-            )?,
+        DesktopInstallation::from_installed_bundle(root, manifest_sha256, DIRECT_ENTRY)
+            .map(Self::with_installation)
+    }
+
+    /// Use the fixed Direct entry point in a retained installer slot.
+    ///
+    /// # Errors
+    ///
+    /// Rejects a changed slot or missing entry point.
+    #[cfg(unix)]
+    pub fn from_preview_slot(slot: &InstalledPreviewSlot) -> Result<Self, ClientError> {
+        DesktopInstallation::from_preview_slot(slot, DIRECT_ENTRY).map(Self::with_installation)
+    }
+
+    fn with_installation(installation: DesktopInstallation) -> Self {
+        Self {
+            installation,
+            #[cfg(unix)]
             raw_snapshot_comparison: None,
             #[cfg(unix)]
             raw_snapshot_before_publication: None,
@@ -202,7 +204,7 @@ impl PrivateAndroidRunner {
             deny_raw_snapshot_comparison_storage: false,
             #[cfg(all(unix, test))]
             raw_comparison_events: None,
-        })
+        }
     }
 
     async fn start(&self, deadline: Instant) -> Result<RunnerIo, ClientError> {
@@ -681,6 +683,8 @@ impl DesktopInstallation {
             pins,
             #[cfg(unix)]
             bundle: None,
+            #[cfg(unix)]
+            preview_slot: None,
         })
     }
 
@@ -708,6 +712,19 @@ impl DesktopInstallation {
         Ok(runner)
     }
 
+    #[cfg(unix)]
+    fn from_preview_slot(slot: &InstalledPreviewSlot, entry: &str) -> Result<Self, ClientError> {
+        slot.verify()?;
+        let node = slot.node();
+        let preview = slot.preview();
+        let mut runner = Self::from_installation(&node, &preview, slot.pins.clone(), entry)?;
+        if runner.node != node || runner.package != preview {
+            return Err(ClientError::UnexpectedMessage);
+        }
+        runner.preview_slot = Some(slot.clone());
+        Ok(runner)
+    }
+
     async fn verify_installation(
         &self,
         deadline: Instant,
@@ -718,13 +735,23 @@ impl DesktopInstallation {
         let pins = self.pins.clone();
         #[cfg(unix)]
         let bundle = self.bundle.clone();
+        #[cfg(unix)]
+        let slot = self.preview_slot.clone();
         verify_blocking(deadline, cancellation, move |budget| {
             #[cfg(unix)]
             if let Some(bundle) = bundle {
                 bundle.verify_with_budget(budget)?;
             }
             // Check all content pins before the child receives any request bytes.
-            let measured = measure_installation(&node, &package, budget)?;
+            #[cfg(unix)]
+            if let Some(slot) = &slot {
+                slot.verify()?;
+            }
+            let measured = measure_installation(
+                &node, &package, budget,
+                #[cfg(unix)]
+                slot.is_some(),
+            )?;
             if measured.runtime_sha256 != pins.runtime_sha256
                 || measured.package_sha256 != pins.package_sha256
             {
@@ -744,6 +771,10 @@ impl DesktopInstallation {
     }
 
     fn spawn(&self, network: bool) -> Result<Child, ClientError> {
+        #[cfg(unix)]
+        if let Some(slot) = &self.preview_slot {
+            slot.check_location()?;
+        }
         let mut command = Command::new(&self.node);
         command
             .kill_on_drop(true)
@@ -805,6 +836,15 @@ impl PrivateAgentDataRunner {
     pub fn from_installed_bundle(root: &Path, manifest_sha256: &str) -> Result<Self, ClientError> {
         DesktopInstallation::from_installed_bundle(root, manifest_sha256, AGENT_DATA_ENTRY)
             .map(Self)
+    }
+
+    /// Use the fixed replay entry point in a retained installer slot.
+    ///
+    /// # Errors
+    ///
+    /// Rejects a changed slot or missing entry point.
+    pub fn from_preview_slot(slot: &InstalledPreviewSlot) -> Result<Self, ClientError> {
+        DesktopInstallation::from_preview_slot(slot, AGENT_DATA_ENTRY).map(Self)
     }
 
     /// Starts the fixed entry point and authenticates the runtime before any store data is sent.
@@ -1273,7 +1313,12 @@ fn measure_installation(
     node: &Path,
     package: &Path,
     budget: &VerificationBudget,
+    #[cfg(unix)] require_slot_modes: bool,
 ) -> Result<PrivateAndroidRunnerPins, ClientError> {
+    #[cfg(unix)]
+    if require_slot_modes {
+        preview_slot::check_payload_mode(node, false)?;
+    }
     let (_, runtime) = bounded_digest(node, MAX_RUNTIME_BYTES, budget)?;
     let mut files = vec!["package.json".to_owned()];
     let mut directories = vec!["dist".to_owned()];
@@ -1281,6 +1326,10 @@ fn measure_installation(
     while let Some(directory) = directories.pop() {
         budget.check()?;
         let absolute = package.join(&directory);
+        #[cfg(unix)]
+        if require_slot_modes {
+            preview_slot::check_payload_mode(&absolute, true)?;
+        }
         if !fs::symlink_metadata(&absolute)
             .map_err(|_| ClientError::UnexpectedMessage)?
             .is_dir()
@@ -1319,7 +1368,12 @@ fn measure_installation(
     aggregate.update(b"healthmd-private-android-runner-package-v1\0");
     let mut remaining = MAX_PACKAGE_BYTES;
     for path in files {
-        let (length, digest) = bounded_digest(&package.join(&path), remaining, budget)?;
+        let member = package.join(&path);
+        #[cfg(unix)]
+        if require_slot_modes {
+            preview_slot::check_payload_mode(&member, false)?;
+        }
+        let (length, digest) = bounded_digest(&member, remaining, budget)?;
         remaining -= length;
         aggregate.update((path.len() as u64).to_be_bytes());
         aggregate.update(path.as_bytes());
@@ -1429,7 +1483,11 @@ pub(crate) fn measure_test_pins(
         return Err(ClientError::UnexpectedMessage);
     }
     let budget = VerificationBudget::unlimited();
-    let mut pins = measure_installation(&node, package, &budget)?;
+    let mut pins = measure_installation(
+        &node, package, &budget,
+        #[cfg(unix)]
+        false,
+    )?;
     let mut remaining = MAX_RUNTIME_LIBRARY_BYTES;
     for path in loaded_runtime_libraries(
         &node,

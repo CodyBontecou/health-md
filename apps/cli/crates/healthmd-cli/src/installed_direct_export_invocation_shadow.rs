@@ -512,36 +512,60 @@ fn prepare_v1_job(
     client
 }
 
-// Resolve preview admission once per CLI invocation. An installer activation
-// between planning and delivery must not change the scope of that invocation.
+// Hold the selected slot for the whole invocation, including post-flush replay.
+#[allow(unexpected_cfgs)]
+#[cfg(all(unix, healthmd_installed_direct_v3_query_preview_slot))]
+fn query_preview_slot() -> Option<&'static healthmd_client::direct::InstalledPreviewSlot> {
+    use healthmd_client::direct::{InstalledPreviewSlot, PrivateAndroidRunnerPins};
+    use std::sync::OnceLock;
+
+    static SLOT: OnceLock<Option<InstalledPreviewSlot>> = OnceLock::new();
+    SLOT.get_or_init(|| {
+        let prefix = Path::new(QUERY_PREVIEW_PREFIX);
+        let relative = Path::new("versions").join(QUERY_PREVIEW_ARCHIVE_SHA256);
+        let selector = prefix.join("current");
+        let selected = || fs::read_link(&selector).is_ok_and(|target| target == relative);
+        if !prefix.canonicalize().is_ok_and(|path| path == prefix) || !selected() {
+            return None;
+        }
+        let pins = PrivateAndroidRunnerPins {
+            runtime_sha256: QUERY_PREVIEW_RUNTIME_SHA256.into(),
+            package_sha256: QUERY_PREVIEW_PACKAGE_SHA256.into(),
+            runtime_libraries: Default::default(),
+        };
+        let slot = InstalledPreviewSlot::open(
+            &prefix.join(&relative),
+            QUERY_PREVIEW_ARCHIVE_SHA256,
+            QUERY_PREVIEW_MANIFEST_SHA256,
+            pins,
+        ).ok()?;
+        selected().then_some(slot)
+    }).as_ref()
+}
+
 #[cfg(unix)]
 #[allow(unexpected_cfgs)]
-fn query_preview_admitted() -> bool {
+fn query_transport_runner() -> Result<PrivateAndroidRunner, healthmd_client::ClientError> {
     #[cfg(healthmd_installed_direct_v3_query_preview_slot)]
-    {
-        static ADMITTED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        *ADMITTED.get_or_init(|| {
-            let prefix = Path::new(QUERY_PREVIEW_PREFIX);
-            let relative = Path::new("versions").join(QUERY_PREVIEW_ARCHIVE_SHA256);
-            let selector = prefix.join("current");
-            let selected = || fs::read_link(&selector).is_ok_and(|target| target == relative);
-            if !prefix.canonicalize().is_ok_and(|path| path == prefix) || !selected() {
-                return false;
-            }
-            let slot = prefix.join(&relative);
-            if !slot.canonicalize().is_ok_and(|path| path == slot) {
-                return false;
-            }
-            let manifest = slot.join("manifest.json");
-            manifest.symlink_metadata().is_ok_and(|metadata| {
-                metadata.is_file() && metadata.nlink() == 1 && metadata.len() <= 2 * 1024 * 1024
-            }) && fs::read(manifest).is_ok_and(|bytes| {
-                sha256_hex(&bytes) == QUERY_PREVIEW_MANIFEST_SHA256
-            }) && selected()
-        })
-    }
+    return PrivateAndroidRunner::from_preview_slot(
+        query_preview_slot().ok_or(healthmd_client::ClientError::UnexpectedMessage)?,
+    );
     #[cfg(not(healthmd_installed_direct_v3_query_preview_slot))]
-    true
+    PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
+}
+
+#[allow(unexpected_cfgs)]
+#[cfg(all(unix, any(
+    all(feature = "private-direct-query-planner", healthmd_installed_direct_v3_query_plan),
+    all(feature = "private-direct-query-shadow", healthmd_installed_direct_v3_query_output)
+)))]
+fn query_replay_runner() -> Result<PrivateAgentDataRunner, healthmd_client::ClientError> {
+    #[cfg(healthmd_installed_direct_v3_query_preview_slot)]
+    return PrivateAgentDataRunner::from_preview_slot(
+        query_preview_slot().ok_or(healthmd_client::ClientError::UnexpectedMessage)?,
+    );
+    #[cfg(not(healthmd_installed_direct_v3_query_preview_slot))]
+    PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
 }
 
 #[cfg(unix)]
@@ -553,9 +577,7 @@ pub(crate) fn prepare_v3_query<C: healthmd_client::credentials::CredentialStore>
     if cfg!(healthmd_installed_direct_v3_query)
         && let Some(source) = source
         && admit_store(source, QUALIFICATION_IOS_SOURCE, ADMITTED_IOS_ARGV).is_some()
-        && query_preview_admitted()
-        && let Ok(runner) =
-            PrivateAndroidRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
+        && let Ok(runner) = query_transport_runner()
     {
         return client.with_private_v3_query(
             runner,
@@ -583,13 +605,10 @@ pub(super) async fn select_v3_query_plan(
     use std::io::Write as _;
 
     if source.and_then(|source| admit_store(source, QUALIFICATION_IOS_SOURCE, ADMITTED_IOS_ARGV)).is_none()
-        || !query_preview_admitted()
     {
         return native;
     }
-    let Ok(installation) =
-        PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
-    else {
+    let Ok(installation) = query_replay_runner() else {
         return native;
     };
     let (report, mut outcomes) = tokio::sync::mpsc::channel(1);
@@ -610,13 +629,10 @@ pub(super) async fn select_v3_query_plan(
 ))]
 pub(super) fn prepare_v3_query_output(source: Option<Uuid>) -> Option<(PrivateAgentDataRunner, Vec<String>)> {
     admit_store(source?, QUALIFICATION_IOS_SOURCE, ADMITTED_IOS_ARGV)?;
-    if !query_preview_admitted() {
-        return None;
-    }
     let argv = std::env::args_os().skip(1)
         .map(|word| word.into_string().ok())
         .collect::<Option<Vec<_>>>()?;
-    let runner = PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST).ok()?;
+    let runner = query_replay_runner().ok()?;
     Some((runner, argv))
 }
 
