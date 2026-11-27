@@ -157,7 +157,7 @@ pub(crate) async fn replay(
 }
 
 #[cfg(all(windows, target_arch = "x86_64"))]
-async fn replay(
+pub(crate) async fn replay(
     installation: &ExportResultInstallation,
     frame: Value,
     cancellation: &CancellationToken,

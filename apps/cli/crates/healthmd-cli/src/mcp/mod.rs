@@ -4,9 +4,9 @@ mod data_object;
 pub mod data_snapshot;
 mod data_sqlite;
 mod direct_backend;
-#[cfg(all(unix, feature = "private-direct-query-planner"))]
+#[cfg(all(any(unix, all(windows, target_arch = "x86_64")), feature = "private-direct-query-planner"))]
 mod frozen_query_planner;
-#[cfg(all(unix, feature = "private-direct-query-planner"))]
+#[cfg(all(any(unix, all(windows, target_arch = "x86_64")), feature = "private-direct-query-planner"))]
 #[doc(hidden)]
 pub use frozen_query_planner::{FrozenQueryPlan, FrozenQueryPlanner};
 mod ingest;
@@ -311,6 +311,27 @@ fn stdio_dispatcher(
     ))
 }
 
+#[cfg(any(
+    all(unix, feature = "private-mcp-encrypted-fixture"),
+    all(windows, target_arch = "x86_64", feature = "private-direct-query-planner")
+))]
+fn stdio_query_fixture_dispatcher(
+    backend: Arc<dyn healthmd_operations::HealthDataBackend>,
+    surface: StdioSurface,
+    planner: Option<FrozenQueryPlanner>,
+) -> Arc<healthmd_mcp::JsonRpcSession> {
+    let planner = planner.map(|planner| {
+        Arc::new(planner) as Arc<dyn healthmd_mcp::application::DirectQueryPlanner>
+    });
+    let application = Arc::new(
+        healthmd_mcp::HealthMdApplication::new(backend, surface.profile())
+            .with_direct_query_planner(planner),
+    );
+    Arc::new(healthmd_mcp::JsonRpcSession::new(
+        application.session(surface.caller()),
+    ))
+}
+
 /// Serve the fixed Health.md MCP surface over newline-delimited JSON-RPC stdio.
 ///
 /// The normal entry point is `healthmd mcp serve`, which deliberately uses the same installed,
@@ -463,12 +484,7 @@ pub async fn serve_with_encrypted_query_fixture<C: healthmd_client::credentials:
     options.wake_timeout_seconds = Some(0);
     let backend = direct_backend::DirectIphoneBackend::with_synthetic_client(&options, client.with_loopback_reads())?;
     let surface = if read_only { StdioSurface::ReadOnly } else { StdioSurface::LocalDirect };
-    let application = Arc::new(healthmd_mcp::HealthMdApplication::new(
-        Arc::new(backend), surface.profile(),
-    ).with_direct_query_planner(
-        planner.map(|planner| Arc::new(planner) as Arc<dyn healthmd_mcp::application::DirectQueryPlanner>),
-    ));
-    let dispatcher = Arc::new(healthmd_mcp::JsonRpcSession::new(application.session(surface.caller())));
+    let dispatcher = stdio_query_fixture_dispatcher(Arc::new(backend), surface, planner);
     if let Some(installation) = installation {
         serve_query_comparison(dispatcher, installation, Some(witnesses), report).await;
     } else {
@@ -486,6 +502,7 @@ pub async fn serve_with_windows_query_fixture<C: healthmd_client::credentials::C
     read_only: bool,
     client: healthmd_client::direct::DirectClient<C>,
     installation: crate::mcp_export_shadow::ExportResultInstallation,
+    #[cfg(feature = "private-direct-query-planner")] planner: Option<FrozenQueryPlanner>,
     witnesses: &'static [FrozenQueryResult],
     frames: &'static [&'static [u8]],
     report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
@@ -495,6 +512,9 @@ pub async fn serve_with_windows_query_fixture<C: healthmd_client::credentials::C
         &options, client.with_loopback_reads(),
     )?;
     let surface = if read_only { StdioSurface::ReadOnly } else { StdioSurface::LocalDirect };
+    #[cfg(feature = "private-direct-query-planner")]
+    let dispatcher = stdio_query_fixture_dispatcher(Arc::new(backend), surface, planner);
+    #[cfg(not(feature = "private-direct-query-planner"))]
     let dispatcher = stdio_dispatcher(Arc::new(backend), surface);
     crate::mcp_export_shadow::observe_stdio(
         installation, StdioResultKind::Query, Some(witnesses), report,

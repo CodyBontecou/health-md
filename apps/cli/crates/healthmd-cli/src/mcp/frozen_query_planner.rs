@@ -1,5 +1,4 @@
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use healthmd_client::direct::PrivateAgentDataRunner;
 use healthmd_mcp::application::DirectQueryPlanner;
 use healthmd_operations::{QueryDetailLevel, QueryInvocation};
 use healthmd_protocol::transfer::sha256_hex;
@@ -7,6 +6,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::sync::{Semaphore, mpsc};
 use tokio_util::sync::CancellationToken;
+
+use crate::mcp_export_shadow::ExportResultInstallation;
 
 const MAX_BYTES: usize = 2 * 1024 * 1024;
 
@@ -18,7 +19,7 @@ pub struct FrozenQueryPlan {
 }
 
 pub struct FrozenQueryPlanner {
-    installation: PrivateAgentDataRunner,
+    installation: ExportResultInstallation,
     witnesses: &'static [FrozenQueryPlan],
     report: mpsc::Sender<bool>,
     active_plan: Semaphore,
@@ -26,7 +27,7 @@ pub struct FrozenQueryPlanner {
 
 impl FrozenQueryPlanner {
     pub fn new(
-        installation: PrivateAgentDataRunner,
+        installation: ExportResultInstallation,
         witnesses: &'static [FrozenQueryPlan],
         report: mpsc::Sender<bool>,
     ) -> Self {

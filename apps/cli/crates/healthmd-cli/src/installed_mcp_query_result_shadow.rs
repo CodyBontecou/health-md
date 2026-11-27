@@ -118,6 +118,24 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
         NoCredentials,
     )
     .map_err(|_| ServeError)?;
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        feature = "private-direct-query-planner",
+        healthmd_installed_mcp_query_plan_fixture
+    ))]
+    let (planner, mut plan_outcomes) = {
+        let (report, outcomes) = mpsc::channel(1);
+        let planner = (!PLAN_WITNESSES.is_empty()).then(|| {
+            mcp::FrozenQueryPlanner::new(installation.clone(), PLAN_WITNESSES, report)
+        });
+        (planner, outcomes)
+    };
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        feature = "private-direct-query-planner",
+        not(healthmd_installed_mcp_query_plan_fixture)
+    ))]
+    let planner = None;
     let (report, mut outcomes) = mpsc::channel(1);
     let log = async {
         while let Some(outcome) = outcomes.recv().await {
@@ -127,17 +145,33 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
             }
         }
     };
-    let (result, ()) = tokio::join!(
+    let log_plan = async {
+        #[allow(unexpected_cfgs)]
+        #[cfg(all(
+            feature = "private-direct-query-planner",
+            healthmd_installed_mcp_query_plan_fixture
+        ))]
+        while let Some(used) = plan_outcomes.recv().await {
+            fixture.report(
+                WindowsSettledResultRole::McpQueryPlan,
+                if used { "match" } else { "unavailable" },
+            );
+        }
+    };
+    let (result, (), ()) = tokio::join!(
         mcp::serve_with_windows_query_fixture(
             options,
             read_only,
             client,
             installation,
+            #[cfg(feature = "private-direct-query-planner")]
+            planner,
             WITNESSES,
             ADMITTED_FRAMES,
             report,
         ),
         log,
+        log_plan,
     );
     result
 }
