@@ -110,14 +110,16 @@ internal data class ComposerDraftComparison(val request: String, val expected: S
             noteUpdate: String,
             noteLeave: String,
             nativeOutput: List<String?>,
+            summary: Boolean = false,
         ): ComposerDraftComparison? {
-            if (formats.isEmpty()) return null
+            if (!summary && formats.isEmpty()) return null
             val rows = formats.map { format ->
                 val label = formatLabels[format] ?: return null
                 JsonArray(listOf(JsonPrimitive(format.name.lowercase()), JsonPrimitive(label)))
             }
             val request = JsonArray(listOf(
-                JsonPrimitive("output"), JsonPrimitive(metricCount), JsonPrimitive(availableMetricCount), JsonArray(rows),
+                JsonPrimitive(if (summary) "summary-output" else "output"),
+                JsonPrimitive(metricCount), JsonPrimitive(availableMetricCount), JsonArray(rows),
                 JsonPrimitive(noteEnabled), JsonPrimitive(metrics), JsonPrimitive(noteUpdate), JsonPrimitive(noteLeave),
             )).toString()
             val expected = JsonArray(nativeOutput.map { it?.let(::JsonPrimitive) ?: JsonNull }).toString()

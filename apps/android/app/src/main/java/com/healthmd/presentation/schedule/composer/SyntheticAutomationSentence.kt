@@ -42,14 +42,17 @@ internal fun automationSentenceSurfaceFrame(
     actionLabels: Map<ComposerToken, String>,
     direction: String,
 ): String? {
-    val summarySchedule = values.summarySchedule?.let { schedule ->
+    val summary = values.summaryComparisons?.let { comparisons ->
         if (actionLabels.isNotEmpty()) return null
-        val range = schedule.range ?: return null
-        val timing = schedule.timing ?: return null
+        val range = comparisons.range ?: return null
+        val timing = comparisons.timing ?: return null
+        if (comparisons.requiresFormattedOutput && comparisons.output == null) return null
         try {
-            JsonArray(listOf(range.request, range.expected, timing.request, timing.expected).map {
+            val schedule = JsonArray(listOf(range.request, range.expected, timing.request, timing.expected).map {
                 Json.parseToJsonElement(it) as? JsonArray ?: return null
             })
+            val output = comparisons.output?.let { Json.parseToJsonElement(it.request) as? JsonArray ?: return null }
+            schedule to output
         } catch (_: SerializationException) {
             return null
         }
@@ -69,7 +72,11 @@ internal fun automationSentenceSurfaceFrame(
             }
             JsonArray(parts.map(::JsonPrimitive))
         }))
-        if (summarySchedule != null) put("summarySchedule", summarySchedule)
+        if (summary != null) {
+            val (schedule, output) = summary
+            put("summarySchedule", schedule)
+            if (output != null) put("summaryOutput", output)
+        }
     }.toString().takeIf { it.encodeToByteArray().size <= 16_384 }
 }
 
