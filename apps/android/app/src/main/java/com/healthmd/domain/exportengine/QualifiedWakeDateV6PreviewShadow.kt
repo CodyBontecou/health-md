@@ -227,7 +227,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
             saved.includeMetadata, saved.exportDetailSelection(), saved.formatCustomization, saved.groupByCategory,
             formats.associateWith { saved.aggregateRelativePath(data.date, it) }, aggregate,
             freshPreviewCandidate = singleton && freshSingleton && summary &&
-                NativeTypeScriptV6PreviewPlanner.admitsFrozenSummary(data, saved.metricSelection))
+                NativeTypeScriptV6PreviewPlanner.admitsFrozenPreview(data, saved.metricSelection, saved.exportDetailSelection()))
         return withContext(owner) { block() }
     }
 
@@ -238,7 +238,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
         ids: DailyAggregateExportIdSource,
     ): FrozenDailyAggregateExportRequest? {
         val owner = currentCoroutineContext()[Owner] ?: return null
-        if (!owner.freshPreviewCandidate || owner.data !== data || owner.detail.any) return null
+        if (!owner.freshPreviewCandidate || owner.data !== data) return null
         val saved = settings.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
         if (!admitsCapture(saved, settings) || !NativeTypeScriptV6PreviewPlanner.admitsFacts(data)) return null
         val request = FrozenDailyAggregateExportRequest.capture(data, settings, profile, ExportEngineMode.rust, ids.next())
@@ -368,7 +368,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
     internal fun frozenSummaryCandidate(
         planner: NativeTypeScriptV6PreviewPlanner,
     ): DailyAggregateTypeScriptCandidatePlanner = DailyAggregateTypeScriptCandidatePlanner { request ->
-        planner.planFrozenSummary(request, wakeDateV6ConfiguredLayout(request))
+        planner.planFrozenPreview(request, wakeDateV6ConfiguredLayout(request))
     }
 
     private fun summaryCandidate(

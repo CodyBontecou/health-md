@@ -7,12 +7,14 @@ import com.healthmd.data.export.WakeDateJsonDocument
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.MarkdownTemplateConfig
 import com.healthmd.domain.model.MarkdownTemplateStyle
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.registry.WakeDateSummaryUnits
+import com.healthmd.domain.semantic.HealthMdSemanticInputAdapter
 import com.healthmd.typescripthost.DailyShadowMemoryStore
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.TimeFormatPreference
@@ -63,15 +65,16 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
     }
 
     /** The packaged renderer validates the frozen wire contract for this read-only preview. */
-    suspend fun planFrozenSummary(
+    suspend fun planFrozenPreview(
         request: FrozenDailyAggregateExportRequest,
         layout: WakeDateV6PreviewLayout?,
     ): ExportArtifactPlan {
         check(request.profile == AndroidExportProfile.android_sleep_v6 && request.suppliedPin == null)
-        check(!request.detail.any && admitsFrozenSummary(request.data, request.metricSelection))
+        check(admitsFrozenPreview(request.data, request.metricSelection, request.detail))
         check(WakeDateSummaryUnits.registrySha256 == HEALTHMD_SLEEP_REGISTRY_SHA256)
-        return renderSummary(request.data, checkNotNull(request.captureContext), request.ids,
+        val plan = renderSummary(request.data, checkNotNull(request.captureContext), request.ids,
             request.formats, request.includeMetadata, request.customization.timeFormat, layout, WakeDateSummaryUnits.byOutputKey.keys)
+        return if (request.detail.any) AndroidWakeDateSourceProjection.composeSleepPreview(request, plan) else plan
     }
 
     private suspend fun renderSummary(
@@ -425,14 +428,18 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         private const val PROFILE_REVISION = 1u
         private const val RENDER_PROFILE_REVISION = 2u
 
-        fun admitsFrozenSummary(data: HealthData, selection: MetricSelectionState): Boolean {
-            if (!hasExactWakeDateFacts(data)) return true
+        fun admitsFrozenPreview(data: HealthData, selection: MetricSelectionState, detail: ExportDetailSelection): Boolean {
+            if (!hasExactWakeDateFacts(data)) return !detail.any
             val sleep = data.sleep
-            // The frozen registry binds both clocks to Sleep Total and In Bed. Exact source
-            // records and stage-only projections still require native composition.
-            return sleep.sessions.size == 1 && sleep.stages.isEmpty() &&
-                sleep.sessionStart != null && sleep.sessionEnd != null &&
-                (selection.isEnabled("sleep_total") || selection.isEnabled("sleep_in_bed"))
+            // The frozen registry binds both clocks to Sleep Total and In Bed.
+            if (sleep.sessions.size != 1 || sleep.sessionStart == null || sleep.sessionEnd == null ||
+                !(selection.isEnabled("sleep_total") || selection.isEnabled("sleep_in_bed"))) return false
+            if (!detail.any) return sleep.stages.isEmpty()
+            if (!detail.sleepSessions || detail.copy(sleepSessions = false, sleepStages = false, sleepSessionList = false) !=
+                ExportDetailSelection.SUMMARY || (!detail.sleepStages && sleep.stages.isNotEmpty()) ||
+                sleep.stages.size > MAXIMUM_PREVIEW_SLEEP_STAGES) return false
+            val identities = HealthMdSemanticInputAdapter.sleepStageSourceIdentities(sleep.stages, distinguishChildren = true)
+            return identities.size == identities.toSet().size
         }
 
         fun admitsFacts(data: HealthData): Boolean {
@@ -455,6 +462,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
 
 
         private const val MAXIMUM_BYTES = 2048
+        private const val MAXIMUM_PREVIEW_SLEEP_STAGES = 4096
     }
 }
 

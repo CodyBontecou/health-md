@@ -12,6 +12,7 @@ import com.healthmd.data.storage.FileExportManager
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.CustomFrontmatterField
+import com.healthmd.domain.model.ExactSourceIdentity
 import com.healthmd.domain.model.ExactSourceTimestamp
 import com.healthmd.domain.model.ExportDetailGroup
 import com.healthmd.domain.model.ExportFormat
@@ -27,6 +28,7 @@ import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.SleepData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.SleepSessionEntry
+import com.healthmd.domain.model.SleepStageEntry
 import com.healthmd.domain.model.TimeFormatPreference
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
@@ -53,6 +55,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -67,16 +71,20 @@ import org.junit.Assume.assumeTrue
 
 class WakeDateV6PreviewShadowTest {
     @Test
-    fun frozenExactSleepSummarySelectsOnlyTheAdmittedSourceOwner() = runBlocking {
+    fun frozenExactSleepPreviewSelectsOnlyTheAdmittedSourceOwner() = runBlocking {
         assumeTrue("Requires pinned Node", System.getenv("HEALTHMD_NODE_BINARY") != null)
         val fixture = generateSequence(File(".").canonicalFile) { it.parentFile }
             .map { it.resolve("packages/healthmd-typescript/tests/fixtures/android-v6-wake-date-preview-rich-sleep-oracle-v1.json") }
             .first { it.isFile }.readBytes()
         assertEquals(297136, fixture.size)
         assertEquals("a28998f8a376e6eb37dbd7a507f3fa74496d0aa7ad998bdd6923b0dc2adf0d3d", sha256Hex(fixture))
-        val samples = Json.parseToJsonElement(fixture.decodeToString()).jsonObject.getValue("cases").jsonArray
-            .map { it.jsonObject }.filter { it.getValue("detail_mode").jsonPrimitive.content == "summary" }
-        assertEquals(4, samples.size)
+        val samples = Json.parseToJsonElement(fixture.decodeToString()).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(9, samples.size)
+        val sourceSample = samples.single { it.getValue("id").jsonPrimitive.content == "detailed-zero-stage" }
+        val sourceFile = sourceSample.getValue("preview_files").jsonArray.map { it.jsonObject }
+            .single { it.getValue("relative_path").jsonPrimitive.content.endsWith(".json") }
+        val source = Json.parseToJsonElement(sourceFile.getValue("content_utf8").jsonPrimitive.content).jsonObject.getValue("sleep").jsonObject
+        val sourceSession = source.getValue("sleepSessions").jsonArray.single().jsonObject
         var opened = 0
         val renderer = QualifiedWakeDateV6PreviewShadow.frozenSummaryCandidate(
             NativeTypeScriptV6PreviewPlanner { opened++; TypeScriptDailyShadowProcessHost() },
@@ -96,10 +104,25 @@ class WakeDateV6PreviewShadowTest {
                 }
                 val start = LocalDateTime.parse(facts.getValue("bedtime_local").jsonPrimitive.content)
                 val end = LocalDateTime.parse(facts.getValue("wake_local").jsonPrimitive.content)
-                val session = SleepSessionEntry(start, end, exactStartTime = exact("source_start"), exactEndTime = exact("source_end"))
+                val session = SleepSessionEntry(start, end, sourceSession["title"]?.jsonPrimitive?.contentOrNull,
+                    sourceSession["notes"]?.jsonPrimitive?.contentOrNull, sourceSession["source"]?.jsonPrimitive?.contentOrNull,
+                    sourceSession.getValue("metadata").jsonObject.mapValues { it.value.jsonPrimitive.content },
+                    exact("source_start"), exact("source_end"), Json.decodeFromJsonElement<ExactSourceIdentity>(sourceSession.getValue("identity")))
+                val stages = source.getValue("sleepStages").jsonArray.take(facts.getValue("captured_stage_count").jsonPrimitive.content.toInt())
+                    .map { record ->
+                        val row = record.jsonObject
+                        fun timestamp(key: String) = row.getValue(key).jsonObject.let { value ->
+                            ExactSourceTimestamp(value.getValue("epochSecond").jsonPrimitive.long,
+                                value.getValue("nano").jsonPrimitive.content.toInt(), value["offset"]?.jsonPrimitive?.contentOrNull)
+                        }
+                        val open = timestamp("exactStartTime")
+                        val close = timestamp("exactEndTime")
+                        SleepStageEntry(open.instant().atZone(clock.zoneId).toLocalDateTime(), close.instant().atZone(clock.zoneId).toLocalDateTime(),
+                            row.getValue("stage").jsonPrimitive.content, open, close, Json.decodeFromJsonElement<ExactSourceIdentity>(row.getValue("identity")))
+                    }
                 val data = HealthData(LocalDate.parse(text("owner_date")), sleep = SleepData(
                     totalDuration = duration("total_sleep"), lightSleep = duration("light_sleep"), inBedTime = duration("in_bed"),
-                    sessionStart = start, sessionEnd = end, sessions = listOf(session),
+                    sessionStart = start, sessionEnd = end, sessions = listOf(session), stages = stages,
                 ))
                 val formats = sample.getValue("selected_formats").jsonArray.map { ExportFormat.valueOf(it.jsonPrimitive.content) }
                 val metrics = sample.getValue("selected_metrics").jsonArray.map { it.jsonPrimitive.content }.toSet()
@@ -107,6 +130,7 @@ class WakeDateV6PreviewShadowTest {
                 val saved = default.copy(exportFormat = formats.first(), exportFormats = formats.toSet(),
                     includeMetadata = sample.getValue("include_metadata").jsonPrimitive.boolean,
                     metricSelection = MetricSelectionState(enabledMetrics = metrics),
+                    detailOverrides = mapOf(ExportDetailGroup.SLEEP.wireId to text("detail_mode")),
                     formatCustomization = default.formatCustomization.copy(timeFormat = TimeFormatPreference.valueOf(text("time_format"))))
                 val ids = DailyAggregateExportIdSource { DailyAggregateExportIds(text("request_id"), text("session_id")) }
                 var rendererFailure: Exception? = null
@@ -143,9 +167,11 @@ class WakeDateV6PreviewShadowTest {
                 val openedAfter = opened
                 assertNull(select(data.copy(date = data.date.plusDays(1))))
                 assertNull(select(data.copy(sleep = data.sleep.copy(sessions = listOf(session.copy(exactEndTime = null))))))
-                assertNull(select(settings = saved.copy(detailOverrides = mapOf(ExportDetailGroup.SLEEP.wireId to "sessions"))))
+                assertNull(select(settings = saved.copy(detailOverrides = saved.detailOverrides +
+                    (ExportDetailGroup.ACTIVITY.wireId to "detailed"))))
                 assertNull(select(settings = saved.copy(metricSelection = MetricSelectionState(enabledMetrics = metrics -
                     setOf("sleep_total", "sleep_in_bed")))))
+                if (stages.isNotEmpty()) assertNull(select(data.copy(sleep = data.sleep.copy(stages = stages + stages.first()))))
                 assertEquals(openedAfter, opened)
             }
         } finally {

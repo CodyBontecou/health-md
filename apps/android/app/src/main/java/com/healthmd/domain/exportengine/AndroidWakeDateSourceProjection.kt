@@ -7,6 +7,7 @@ import com.healthmd.domain.render.HealthMdRenderInputAdapter
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.*
 import kotlin.coroutines.coroutineContext
+import kotlin.time.Duration
 
 /** Typed captured source details remain native; shared-core summaries retain separate authority. */
 internal object AndroidWakeDateSourceProjection {
@@ -26,13 +27,36 @@ internal object AndroidWakeDateSourceProjection {
         compatibilityProvenance = null,
     )
 
-    suspend fun compose(request: FrozenDailyAggregateExportRequest, plan: ExportArtifactPlan, semanticResult: ByteArray): ExportArtifactPlan {
+    suspend fun compose(request: FrozenDailyAggregateExportRequest, plan: ExportArtifactPlan, semanticResult: ByteArray): ExportArtifactPlan =
+        compose(request, plan) { selectedOutputKeys(semanticResult) }
+
+    /** Source records stay in the Android adapter when the synthetic preview uses TypeScript. */
+    suspend fun composeSleepPreview(request: FrozenDailyAggregateExportRequest, plan: ExportArtifactPlan): ExportArtifactPlan {
+        validatePlanShape(plan, request)
+        val sleep = request.data.sleep
+        val selection = request.metricSelection
+        val keys = buildList {
+            fun addMetric(id: String, value: Duration) {
+                if (value > Duration.ZERO && selection.isEnabled(id)) add("${id}_hours")
+            }
+            addMetric("sleep_total", sleep.totalDuration)
+            addMetric("sleep_in_bed", sleep.inBedTime)
+            addMetric("sleep_deep", sleep.deepSleep)
+            addMetric("sleep_rem", sleep.remSleep)
+            addMetric("sleep_light", sleep.lightSleep)
+            addMetric("sleep_awake", sleep.awakeTime)
+        }
+        return compose(request, plan) { keys }
+    }
+
+    private suspend fun compose(request: FrozenDailyAggregateExportRequest, plan: ExportArtifactPlan,
+        selectedKeys: () -> List<String>): ExportArtifactPlan {
         coroutineContext.ensureActive()
         require(plan.profile == request.profile)
         val context = requireNotNull(request.captureContext)
         require(request.profile == AndroidExportProfile.android_sleep_v6 && context.sleepDayAttribution == SleepDayAttribution.MORNING_ENDS)
         val (root, details) = nativeParts(request.data, request.metricSelection, request.customization,
-            request.detail, context, semanticResult) ?: return plan
+            request.detail, context, selectedKeys) ?: return plan
         val selected = request.data.filtered(request.metricSelection, context)
         val aliases = if (request.customization.includeLegacyAndroidAliases) {
             val canonicalKeys = HealthDataFields.extractForWakeDate(selected, request.customization.unitConverter,
@@ -123,12 +147,12 @@ internal object AndroidWakeDateSourceProjection {
         val (root, _) = nativeParts(data, settings.metricSelection, settings.formatCustomization.copy(
             unitPreference = UnitPreference.METRIC, includeLegacyAndroidAliases = false,
             includeAndroidNativeFields = true),
-            settings.exportDetailSelection(), context, semanticResult) ?: return aggregate
+            settings.exportDetailSelection(), context) { selectedOutputKeys(semanticResult) } ?: return aggregate
         return composeJson(aggregate, root)
     }
 
     private fun nativeParts(data: HealthData, selection: MetricSelectionState, customization: FormatCustomization,
-        detail: ExportDetailSelection, context: AndroidCaptureContext, semanticResult: ByteArray): Pair<JsonObject, JsonObject>? {
+        detail: ExportDetailSelection, context: AndroidCaptureContext, selectedKeys: () -> List<String>): Pair<JsonObject, JsonObject>? {
         val selected = data.filtered(selection, context)
         val source = HealthData(date = selected.date, sleep = selected.sleep, workouts = selected.workouts,
             plannedWorkouts = selected.plannedWorkouts, medicalResources = selected.medicalResources,
@@ -150,8 +174,7 @@ internal object AndroidWakeDateSourceProjection {
             source.plannedWorkouts.isEmpty() && !source.medicalResources.hasData &&
             source.compatibilityProvenance == null && !customization.includeLegacyAndroidAliases) return null
         val root = Json.parseToJsonElement(JsonExporter().export(source, customization, captureContext = context, detail = detail)).jsonObject
-        val keys = Json.parseToJsonElement(semanticResult.decodeToString()).jsonObject.getValue("selected_output_keys").jsonArray
-            .map { it.jsonPrimitive.content }
+        val keys = selectedKeys()
         require(keys.distinct().size == keys.size)
         // Source authority follows the frozen metric selection. Hiding summary frontmatter
         // changes presentation without revoking the selected native records.
@@ -170,6 +193,10 @@ internal object AndroidWakeDateSourceProjection {
         ).reduce(HealthMdRenderInputAdapter::mergeDetails)
         return root to details
     }
+
+    private fun selectedOutputKeys(semanticResult: ByteArray): List<String> =
+        Json.parseToJsonElement(semanticResult.decodeToString()).jsonObject.getValue("selected_output_keys").jsonArray
+            .map { it.jsonPrimitive.content }
 
     private fun composeJson(aggregate: JsonObject, root: JsonObject): JsonObject {
         val sourceArrays = listOf("heart" to "heartRateSamples", "heart" to "hrvSamples", "vitals" to "bloodOxygenSamples",

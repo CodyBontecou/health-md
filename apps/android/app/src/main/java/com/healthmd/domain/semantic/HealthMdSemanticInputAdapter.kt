@@ -9,6 +9,7 @@ import com.healthmd.domain.model.ExactSourceIdentity
 import com.healthmd.domain.model.ExactSourceTimestamp
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.HealthDataFields
+import com.healthmd.domain.model.SleepStageEntry
 import com.healthmd.domain.model.HEALTHMD_CORE_REGISTRY_SHA256
 import com.healthmd.domain.exportengine.ExportEnginePin
 import com.healthmd.domain.model.MetricSelectionState
@@ -287,12 +288,7 @@ object HealthMdSemanticInputAdapter {
                         listOf("bp_systolic", "bp_diastolic"),
                     )
                 }
-                val stageIdentities = day.sleep.stages.map { stage ->
-                    stableSourceIdentity(stage.identity, "${stage.exactStartTime}:${stage.exactEndTime}:${stage.stage}")
-                }
-                val sharedStageIdentities = if (profile == Profile.SLEEP_V6) {
-                    stageIdentities.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
-                } else emptySet()
+                val stageIdentities = sleepStageSourceIdentities(day.sleep.stages, profile == Profile.SLEEP_V6)
                 day.sleep.stages.forEachIndexed { index, stage ->
                     val selection = when (stage.stage.lowercase()) {
                         "deep" -> "sleep_deep"
@@ -307,14 +303,7 @@ object HealthMdSemanticInputAdapter {
                         "awake", "wake" -> "sleep_awake"
                         else -> "sleep_total"
                     }
-                    val sourceIdentity = stageIdentities[index]
-                    val childIdentity = stage.identity?.takeIf { it.isSynthetic && it.nativeId == null }?.syntheticId
-                    // Health Connect copies the parent client ID onto each synthetic stage.
-                    // Use the exact child ID only when that inherited identity collides.
-                    val extensionIdentity = if (sourceIdentity in sharedStageIdentities && childIdentity != null) {
-                        "$sourceIdentity\u001f$childIdentity"
-                    } else sourceIdentity
-                    addExtension("android.health_connect_sleep_stage", index, extensionIdentity, listOf(selection))
+                    addExtension("android.health_connect_sleep_stage", index, stageIdentities[index], listOf(selection))
                 }
                 day.workouts.forEachIndexed { index, workout ->
                     addExtension("android.workout_detail", index, workout.id, listOf("workouts"))
@@ -352,6 +341,19 @@ object HealthMdSemanticInputAdapter {
             },
         )
         return EncodedBatch(bytes, ordinal, retainedTokens, extensionLocations)
+    }
+
+    internal fun sleepStageSourceIdentities(stages: List<SleepStageEntry>, distinguishChildren: Boolean): List<String> {
+        val identities = stages.map { stage ->
+            stableSourceIdentity(stage.identity, "${stage.exactStartTime}:${stage.exactEndTime}:${stage.stage}")
+        }
+        if (!distinguishChildren) return identities
+        val shared = identities.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+        // Health Connect copies the parent client ID onto each synthetic stage.
+        return identities.mapIndexed { index, identity ->
+            val child = stages[index].identity?.takeIf { it.isSynthetic && it.nativeId == null }?.syntheticId
+            if (identity in shared && child != null) "$identity\u001f$child" else identity
+        }
     }
 
     private fun stableSourceIdentity(identity: ExactSourceIdentity?, fallback: String): String =
