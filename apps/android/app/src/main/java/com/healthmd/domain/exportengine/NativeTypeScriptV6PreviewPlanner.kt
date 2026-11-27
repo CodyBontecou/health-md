@@ -11,6 +11,7 @@ import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.MarkdownTemplateConfig
 import com.healthmd.domain.model.MarkdownTemplateStyle
+import com.healthmd.domain.registry.WakeDateSummaryUnits
 import com.healthmd.typescripthost.DailyShadowMemoryStore
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.TimeFormatPreference
@@ -56,7 +57,8 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             registry.publicSchema == PUBLIC_SCHEMA && registry.publicSchemaVersion == profile.publicSchemaVersion &&
             registry.registryVersion == profile.contractVersions.registry && registry.registrySha256 == HEALTHMD_SLEEP_REGISTRY_SHA256 &&
             registry.profileRevision == PROFILE_REVISION) { "Incompatible wake-date v6 registry" }
-        return renderSummary(data, context, ids, formats, includeMetadata, timeFormat, layout, registry)
+        val outputKeys = if (layout?.frontmatter != null) registry.outputs.map { it.key } else emptyList()
+        return renderSummary(data, context, ids, formats, includeMetadata, timeFormat, layout, outputKeys)
     }
 
     /** The packaged renderer validates the frozen wire contract for this read-only preview. */
@@ -65,9 +67,10 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         layout: WakeDateV6PreviewLayout?,
     ): ExportArtifactPlan {
         check(request.profile == AndroidExportProfile.android_sleep_v6 && request.suppliedPin == null)
-        check(!request.detail.any && !hasExactWakeDateFacts(request.data) && layout?.frontmatter == null)
+        check(!request.detail.any && !hasExactWakeDateFacts(request.data))
+        check(WakeDateSummaryUnits.registrySha256 == HEALTHMD_SLEEP_REGISTRY_SHA256)
         return renderSummary(request.data, checkNotNull(request.captureContext), request.ids,
-            request.formats, request.includeMetadata, request.customization.timeFormat, layout, registry = null)
+            request.formats, request.includeMetadata, request.customization.timeFormat, layout, WakeDateSummaryUnits.byOutputKey.keys)
     }
 
     private suspend fun renderSummary(
@@ -78,7 +81,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         includeMetadata: Boolean,
         timeFormat: TimeFormatPreference,
         layout: WakeDateV6PreviewLayout?,
-        registry: CoreMetricRegistrySnapshot?,
+        outputKeys: Collection<String>,
     ): ExportArtifactPlan = runInterruptible(Dispatchers.Default) {
         check(formats.isNotEmpty() && formats == orderedWakeDateSummaryFormats(formats))
         // Native ignores custom template syntax when Markdown is absent. Do not stage unused bytes.
@@ -100,7 +103,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             jsonOnly -> 3072
             else -> 12288
         }
-        val request = typedInput(data, context, ids, registry, formats, jsonOnly, includeMetadata, timeFormat, layout, template)
+        val request = typedInput(data, context, ids, outputKeys, formats, jsonOnly, includeMetadata, timeFormat, layout, template)
         val host = factory.create()
         var completed = false
         try {
@@ -196,7 +199,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         data: HealthData,
         context: AndroidCaptureContext,
         ids: DailyAggregateExportIds,
-        registry: CoreMetricRegistrySnapshot?,
+        outputKeys: Collection<String>,
         formats: List<ExportFormat>,
         jsonOnly: Boolean,
         includeMetadata: Boolean,
@@ -285,7 +288,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
                 put("bullet", layout.markdown.bulletStyle.symbol)
             })
             val frontmatter = layout?.frontmatter
-            if (frontmatter != null) put("frontmatter", encodeFrontmatter(frontmatter, checkNotNull(registry)))
+            if (frontmatter != null) put("frontmatter", encodeFrontmatter(frontmatter, outputKeys))
             else if (template != null) put("frontmatter", JsonNull)
             if (template != null) {
                 put("markdown_template_bytes", template.size)
@@ -301,10 +304,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         return typed
     }
 
-    private fun encodeFrontmatter(config: FrontmatterConfiguration, registry: CoreMetricRegistrySnapshot): JsonObject {
-        val disabled = registry.outputs.mapNotNull { output ->
-            output.key.takeIf { config.outputKey(it) == null }
-        }.toSet()
+    private fun encodeFrontmatter(config: FrontmatterConfiguration, outputKeys: Collection<String>): JsonObject {
         return buildJsonObject {
             put("date_key", config.customDateKey.takeIf { config.includeDate })
             put("type_key", config.customTypeKey.takeIf { config.includeType })
@@ -314,7 +314,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             put("metric_keys", buildJsonObject {
                 for (key in WAKE_DATE_FRONTMATTER_METRICS) {
                     val resolved = config.outputKey(key)
-                    put(key, resolved?.takeUnless { it in disabled })
+                    put(key, resolved?.takeUnless { it in outputKeys && config.outputKey(it) == null })
                 }
             })
         }

@@ -241,10 +241,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val saved = settings.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
         if (!admitsCapture(saved, settings) || !NativeTypeScriptV6PreviewPlanner.admitsFacts(data)) return null
         val request = FrozenDailyAggregateExportRequest.capture(data, settings, profile, ExportEngineMode.rust, ids.next())
-        return request.takeIf {
-            matches(owner, it) && wakeDateV6ConfiguredLayout(it)?.frontmatter == null &&
-                owner.candidateClaimed.compareAndSet(false, true)
-        }
+        return request.takeIf { matches(owner, it) && owner.candidateClaimed.compareAndSet(false, true) }
     }
 
     fun observer(

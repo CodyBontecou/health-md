@@ -1,6 +1,7 @@
 package com.healthmd.domain.exportengine
 
 import com.healthmd.core.HEALTHMD_SLEEP_REGISTRY_SHA256
+import com.healthmd.core.HealthMdCoreService
 import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.ExportOrchestrator
 import com.healthmd.data.export.JsonExporter
@@ -10,12 +11,14 @@ import com.healthmd.data.storage.ExportRepositoryImpl
 import com.healthmd.data.storage.FileExportManager
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.CustomFrontmatterField
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportPreview
 import com.healthmd.domain.model.ExportPreviewDay
 import com.healthmd.domain.model.ExportPreviewFile
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FolderOrganization
+import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.MarkdownTemplateStyle
 import com.healthmd.domain.model.MetricSelectionState
@@ -23,6 +26,7 @@ import com.healthmd.domain.model.SleepData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
+import com.healthmd.domain.registry.WakeDateSummaryUnits
 import io.mockk.Called
 import io.mockk.coEvery
 import io.mockk.every
@@ -32,6 +36,7 @@ import java.io.File
 import java.nio.file.Files
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
@@ -72,18 +77,20 @@ class WakeDateV6PreviewShadowTest {
     private suspend fun verifyScalarPreview(hostLibrary: String, compareNative: Boolean) {
         val libraryProperty = "uniffi.component.healthmd_core_uniffi.libraryOverride"
         val previousLibrary = System.getProperty(libraryProperty)
+        val previousLocale = Locale.getDefault()
         System.setProperty(libraryProperty, hostLibrary)
+        Locale.setDefault(Locale.US)
         try {
             val date = LocalDate.of(2026, 11, 1)
-            val clock = AndroidCaptureContext(ZoneId.of("America/Los_Angeles"), SleepDayAttribution.MORNING_ENDS)
-            val data = HealthData(date, sleep = SleepData(totalDuration = 29_700.seconds, lightSleep = 15_300.seconds),
+            var clock = AndroidCaptureContext(ZoneId.of("America/Los_Angeles"), SleepDayAttribution.MORNING_ENDS)
+            var data = HealthData(date, sleep = SleepData(totalDuration = 29_700.seconds, lightSleep = 15_300.seconds),
                 activity = ActivityData(steps = 1234))
             val settings = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON),
                 includeMetadata = false, metricSelection = MetricSelectionState(enabledMetrics = setOf("sleep_total", "sleep_light", "steps")))
             val settingsRepository = mockk<SettingsRepository>()
             coEvery { settingsRepository.getExportFolderUri() } returns null
             val health = mockk<HealthRepository>()
-            coEvery { health.resolveCaptureContext(any(), any()) } returns clock
+            coEvery { health.resolveCaptureContext(any(), any()) } answers { clock }
             every { health.isBeforeFirstUnlock() } returns false
             var captures = 0
             coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
@@ -122,8 +129,8 @@ class WakeDateV6PreviewShadowTest {
                 manager, markdown, json, csv, bases, settingsRepository,
                 dailyAggregatePlanner = counted, folderPreviewPlanCandidate = selection,
             )
-            suspend fun preview(repository: ExportRepositoryImpl) =
-                ExportOrchestrator(health, repository).previewDates(listOf(date), settings)
+            suspend fun preview(repository: ExportRepositoryImpl, requested: ExportSettings = settings) =
+                ExportOrchestrator(health, repository).previewDates(listOf(date), requested)
 
             val injected = repository(candidate)
             val selected = preview(injected)
@@ -136,36 +143,74 @@ class WakeDateV6PreviewShadowTest {
             assertEquals(1, offers)
             assertEquals(1, hosts)
             verify { manager wasNot Called }
-            if (!compareNative) return
+            if (compareNative) {
+                val baseline = preview(repository(null))
+                assertEquals(baseline, selected)
+                assertEquals(1, nativePlans)
+                unavailable = true
+                assertEquals(baseline, preview(injected))
+                assertEquals(2, nativePlans)
+                assertEquals(2, offers)
+                assertEquals(1, hosts)
 
-            val baseline = preview(repository(null))
-            assertEquals(baseline, selected)
-            assertEquals(1, nativePlans)
-            unavailable = true
-            assertEquals(baseline, preview(injected))
-            assertEquals(2, nativePlans)
-            assertEquals(2, offers)
-            assertEquals(1, hosts)
+                unavailable = false
+                val pair = ExportOrchestrator(health, injected).previewDates(listOf(date.minusDays(1), date), settings)
+                assertEquals(2, pair.previewedDateCount)
+                assertEquals(4, nativePlans)
+                assertEquals(2, offers)
+                assertEquals(5, captures)
+                assertFalse(injected.exportHealthData(data, settings))
+                assertEquals(2, offers)
+                assertEquals(1, hosts)
+            }
 
-            unavailable = false
-            val pair = ExportOrchestrator(health, injected).previewDates(listOf(date.minusDays(1), date), settings)
-            assertEquals(2, pair.previewedDateCount)
-            assertEquals(4, nativePlans)
-            assertEquals(2, offers)
-            assertEquals(5, captures)
-
-            val customFrontmatter = settings.copy(formatCustomization = settings.formatCustomization.copy(
-                frontmatterConfig = settings.formatCustomization.frontmatterConfig.copy(customDateKey = "day"),
-            ))
-            val configured = ExportOrchestrator(health, injected).previewDates(listOf(date), customFrontmatter)
-            assertEquals(1, configured.days.single().files.size)
-            assertEquals(5, nativePlans)
-            assertEquals(2, offers)
-            assertFalse(injected.exportHealthData(data, settings))
-            assertEquals(2, offers)
-            assertEquals(1, hosts)
+            // Frozen `rename-disable-header-false` native preview from the v6 frontmatter corpus.
+            clock = AndroidCaptureContext(ZoneId.of("America/New_York"), SleepDayAttribution.MORNING_ENDS)
+            data = HealthData(date, sleep = SleepData(totalDuration = 29_757.seconds, deepSleep = 59.seconds,
+                remSleep = 3_721.seconds, lightSleep = 17_399.seconds, awakeTime = 3_661.seconds, inBedTime = 32_359.seconds),
+                activity = ActivityData(steps = 456))
+            val frontmatter = FrontmatterConfiguration(
+                fields = listOf(CustomFrontmatterField("sleep_total_hours", "rest_total", true),
+                    CustomFrontmatterField("sleep_light_hours", "sleep_light_hours", false)),
+                customDateKey = "journal_date", customTypeKey = "journal_type", customTypeValue = "sleep-log",
+            )
+            val configuredSettings = settings.copy(exportFormat = ExportFormat.MARKDOWN,
+                exportFormats = setOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV),
+                metricSelection = MetricSelectionState(enabledMetrics = settings.metricSelection.enabledMetrics +
+                    setOf("sleep_awake", "sleep_deep", "sleep_in_bed", "sleep_rem")),
+                formatCustomization = settings.formatCustomization.copy(frontmatterConfig = frontmatter))
+            val nativeBefore = nativePlans
+            val offeredBefore = offers
+            val configured = preview(injected, configuredSettings)
+            assertEquals(mapOf(
+                "health/2026-11-01.md" to (741 to "4db241cb4c6c8123fa114e056d51e7e2ef8123aeece051b723a53b15d9189398"),
+                "health/2026-11-01-bases.md" to (516 to "3a36d76c8cb3ad44679ef45dab3cd67f47e72aa65ecbd681718efc62d8c86e05"),
+                "health/2026-11-01.json" to (1204 to "ed6e1e311872682bdbdcc54713f8771468367f7ca4203002e267d61081c350e3"),
+                "health/2026-11-01.csv" to (929 to "1a1ba89d7ebe41fc7f546e1a6bb0325ab9c1ba62b5b0500af4718151d348262e"),
+            ), configured.days.single().files.associate { file ->
+                file.relativePath to (file.byteCount to sha256Hex(file.content.encodeToByteArray()))
+            })
+            assertEquals(nativeBefore, nativePlans)
+            assertEquals(offeredBefore + 1, offers)
+            assertEquals(2, hosts)
+            if (compareNative) {
+                val profile = AndroidExportProfile.android_sleep_v6
+                val registry = HealthMdCoreService().getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+                assertEquals(registry.outputs.map { it.key }.toSet(), WakeDateSummaryUnits.byOutputKey.keys)
+                assertEquals(configured, preview(repository(null), configuredSettings))
+                for (alias in listOf("height_m", "custom_sleep_total")) {
+                    val config = frontmatter.copy(fields = listOf(CustomFrontmatterField("sleep_total_hours", alias, true),
+                        CustomFrontmatterField(alias, alias, false)))
+                    val request = configuredSettings.copy(formatCustomization = configuredSettings.formatCustomization.copy(frontmatterConfig = config))
+                    val candidatePreview = preview(injected, request)
+                    assertEquals(preview(repository(null), request), candidatePreview)
+                    val basesFile = candidatePreview.days.single().files.single { it.format == ExportFormat.OBSIDIAN_BASES }
+                    assertEquals(alias != "height_m", basesFile.content.lineSequence().any { it.startsWith("$alias:") })
+                }
+            }
             verify { manager wasNot Called }
         } finally {
+            Locale.setDefault(previousLocale)
             if (previousLibrary == null) System.clearProperty(libraryProperty)
             else System.setProperty(libraryProperty, previousLibrary)
         }
