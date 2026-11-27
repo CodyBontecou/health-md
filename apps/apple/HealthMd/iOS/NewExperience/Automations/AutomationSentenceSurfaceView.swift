@@ -71,7 +71,7 @@ enum AutomationSentenceSurfaceFrame {
                 expected.append(["choice", token.rawValue, value])
             }
         }
-        let data: [String: Any] = [
+        var data: [String: Any] = [
             "template": sentence.template,
             "values": Dictionary(uniqueKeysWithValues: sentence.values.map { ($0.key.rawValue, $0.value) }),
             "emphasis": Dictionary(uniqueKeysWithValues: sentence.emphasis.map { ($0.key.rawValue, $0.value) }),
@@ -79,6 +79,13 @@ enum AutomationSentenceSurfaceFrame {
             "expected": expected,
             "direction": direction,
         ]
+        #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER
+        if !editable, let comparison = sentence.outputComparison,
+           let output = try? JSONSerialization.jsonObject(with: Data(comparison.request.utf8)) as? [Any],
+           output.first as? String == "summary-output" {
+            data["summaryOutput"] = output
+        }
+        #endif
         guard let bytes = try? JSONSerialization.data(withJSONObject: data, options: [.sortedKeys]),
               bytes.count <= 16_384 else { return nil }
         return String(decoding: bytes, as: UTF8.self)

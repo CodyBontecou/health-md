@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { verifyAutomationSummaryValues } from '../dist/operations/internal/automation-output-choices.js';
 import { projectAutomationScheduleControls } from '../dist/operations/internal/automation-schedule-controls.js';
 import {
   applyAutomationComposerDraft,
@@ -137,6 +138,45 @@ test('closed composer output compares the selected formats and caller-localized 
   formatted[4] = false;
   assert.deepEqual(JSON.parse(host.execute(JSON.stringify(formatted))),
     ['٢ مقاييس', 'Markdown + Bases / Obsidian + CSV', 'ノートを変更しない']);
+});
+
+test('closed detail summary output preserves native omissions and localized labels', () => {
+  const host = loadComposerHost();
+  const markdownBases = [['markdown', 'Markdown'], ['obsidian_bases', 'Bases']];
+  const allFormats = [['csv', 'CSV'], ['json', 'JSON'], ...markdownBases];
+  const metrics = '٢ مقاييس';
+  const noteUpdate = 'ノートを更新';
+  const noteLeave = 'ノートを変更しない';
+  for (const [selected, available, formats, note, expected] of [
+    [100, 100, markdownBases, false, [null, null, null]],
+    [2, 100, markdownBases, true, [metrics, null, noteUpdate]],
+    [100, 100, [['csv', 'CSV']], false, [null, 'CSV', null]],
+    [2, 100, allFormats, true, [metrics, 'Markdown + Bases + JSON + CSV', noteUpdate]],
+    [0, 100, [], false, [metrics, null, null]],
+  ]) {
+    const request = ['summary-output', selected, available, formats, note, metrics, noteUpdate, noteLeave];
+    assert.equal(host.execute(JSON.stringify(request)), JSON.stringify(expected));
+  }
+  for (const formats of [[['raw', 'Raw snapshot']], [['csv', 'CSV'], ['csv', 'CSV']], [['csv', 3]]]) {
+    assert.throws(() => host.execute(JSON.stringify(
+      ['summary-output', 2, 100, formats, false, metrics, noteUpdate, noteLeave],
+    )), /automation_composer_draft_request_rejected/);
+  }
+});
+
+test('mounted detail summary adopts only a projection that agrees with all three native output tokens', () => {
+  const frame = ['summary-output', 2, 100, [['csv', 'CSV']], true, '2 metrics', 'Update note', 'Leave note'];
+  const native = { when: 'Every day', where: 'Synthetic folder', metrics: '2 metrics', formats: 'CSV', note: 'Update note' };
+  assert.deepEqual(verifyAutomationSummaryValues(frame, native), native);
+  assert.equal(verifyAutomationSummaryValues(frame, { ...native, formats: 'JSON' }), undefined);
+  assert.equal(verifyAutomationSummaryValues(frame, { ...native, note: undefined }), undefined);
+  assert.equal(verifyAutomationSummaryValues(['output', ...frame.slice(1)], native), undefined);
+
+  const notes = ['summary-output', 100, 100, [['markdown', 'Markdown'], ['obsidian_bases', 'Bases']],
+    false, 'All metrics', 'Update note', 'Leave note'];
+  const nativeNotes = { when: native.when, where: native.where };
+  assert.deepEqual(verifyAutomationSummaryValues(notes, nativeNotes), nativeNotes);
+  assert.equal(verifyAutomationSummaryValues(notes, { ...nativeNotes, formats: 'Markdown' }), undefined);
 });
 
 test('closed composer range uses the native schedule without choosing summary-only today', () => {

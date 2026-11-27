@@ -219,6 +219,50 @@ final class AutomationSentenceTests: XCTestCase {
         XCTAssertEqual(result.listValues[.range], "The last 3 days")
     }
 
+    func testDetailSummaryOutputFramesKeepNativeOmissionsAndLocalizedNames() throws {
+        let cases: [(Set<ExportFormat>, Int, Bool)] = [
+            ([.markdown, .obsidianBases], 225, false),
+            ([.markdown, .obsidianBases], 142, true),
+            ([.csv], 225, false),
+            ([.markdown, .obsidianBases, .json, .csv], 142, true),
+            ([], 0, false),
+        ]
+        for (formats, count, note) in cases {
+            let details = settings(formats: formats, metricCount: count, note: note)
+            let native = sentence(details, entry: dailyEntry, destination: "example.invalid/private", style: .summary)
+            let ordered = ExportProfileCardSummary.sortedFormats(formats)
+            let comparison = try XCTUnwrap(ComposerDraftComparison.projectOutput(
+                metricCount: count, availableMetricCount: 225, formats: ordered,
+                formatLabels: ordered.map { $0 == .obsidianBases ? "Bases" : $0.localizedDisplayName },
+                noteEnabled: note, metrics: "\(count) metrics",
+                noteUpdate: "update my daily note", noteLeave: "leave daily notes alone",
+                values: native.values, summary: true
+            ))
+            let request = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(comparison.request.utf8)) as? [Any])
+            XCTAssertEqual(request.count, 8)
+            XCTAssertEqual(request[0] as? String, "summary-output")
+            XCTAssertFalse(comparison.request.contains("example.invalid"))
+            let response = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(comparison.expected.utf8)) as? [Any])
+            XCTAssertEqual(response.count, 3)
+            for (index, token) in [AutomationSentence.Token.metrics, .formats, .note].enumerated() {
+                XCTAssertEqual(response[index] as? String, native.values[token])
+            }
+            #if DEBUG && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+            var observed = native
+            observed.outputComparison = comparison
+            let readOnly = try XCTUnwrap(AutomationSentenceSurfaceFrame.encode(observed, direction: "ltr", editable: false))
+            let readOnlyBody = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(readOnly.utf8)) as? [String: Any])
+            let output = try XCTUnwrap(readOnlyBody["summaryOutput"] as? [Any])
+            XCTAssertEqual(output.count, 8)
+            XCTAssertEqual(output[0] as? String, "summary-output")
+            XCTAssertEqual(readOnlyBody["actions"] as? [String: String], [:])
+            let editable = try XCTUnwrap(AutomationSentenceSurfaceFrame.encode(observed, direction: "ltr"))
+            let editableBody = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(editable.utf8)) as? [String: Any])
+            XCTAssertNil(editableBody["summaryOutput"])
+            #endif
+        }
+    }
+
     // MARK: - Drafts
 
     func testComposerDraftUnstagesAChoiceToggledBack() {

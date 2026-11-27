@@ -237,14 +237,12 @@ struct AutomationSentence: Equatable {
             observed.timingComparison = ComposerDraftComparison.projectTiming(
                 entry: entry, summary: style == .summary, native: when
             )
-            if style == .composer {
-                observed.outputComparison = ComposerDraftComparison.projectOutput(
-                    metricCount: metricCount, availableMetricCount: availableMetricCount, formats: sortedFormats,
-                    formatLabels: formatLabels, noteEnabled: noteEnabled, metrics: metrics,
-                    noteUpdate: String(localized: "update my daily note"),
-                    noteLeave: String(localized: "leave daily notes alone"), values: values
-                )
-            }
+            observed.outputComparison = ComposerDraftComparison.projectOutput(
+                metricCount: metricCount, availableMetricCount: availableMetricCount, formats: sortedFormats,
+                formatLabels: formatLabels, noteEnabled: noteEnabled, metrics: metrics,
+                noteUpdate: String(localized: "update my daily note"),
+                noteLeave: String(localized: "leave daily notes alone"), values: values, summary: style == .summary
+            )
             return observed
         }
         #endif

@@ -1623,6 +1623,8 @@ default: throw new Error("host_unavailable");
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.isAutomationOutputFormat = isAutomationOutputFormat;
 exports.projectAutomationOutputChoices = projectAutomationOutputChoices;
+exports.projectAutomationOutputFrame = projectAutomationOutputFrame;
+exports.verifyAutomationSummaryValues = verifyAutomationSummaryValues;
 const formatOrder = ['markdown', 'obsidian_bases', 'json', 'csv'];
 function isAutomationOutputFormat(value) {
     return formatOrder.some(format => format === value);
@@ -1659,6 +1661,43 @@ function projectAutomationOutputChoices(input) {
     else if (composer)
         choices.note = labels.noteLeave;
     return choices;
+}
+function projectAutomationOutputFrame(frame) {
+    if (!Array.isArray(frame) || frame.length !== 8)
+        return undefined;
+    const [operation, selectedMetrics, availableMetrics, rows, dailyNoteEnabled, metrics, noteUpdate, noteLeave] = frame;
+    const style = operation === 'summary-output' ? 'summary' : operation === 'output' ? 'composer' : undefined;
+    if (!style || typeof selectedMetrics !== 'number' || typeof availableMetrics !== 'number'
+        || typeof dailyNoteEnabled !== 'boolean' || typeof metrics !== 'string' || typeof noteUpdate !== 'string'
+        || typeof noteLeave !== 'string' || !Array.isArray(rows) || rows.length > formatOrder.length)
+        return undefined;
+    const formats = [];
+    const labels = {};
+    for (const row of rows) {
+        if (!Array.isArray(row) || row.length !== 2)
+            return undefined;
+        const [format, label] = row;
+        if (!isAutomationOutputFormat(format) || typeof label !== 'string' || formats.includes(format))
+            return undefined;
+        formats.push(format);
+        labels[format] = label;
+    }
+    return projectAutomationOutputChoices({ mode: 'formatted', style, selectedMetrics, availableMetrics,
+        formats, dailyNoteEnabled, labels: { metrics, formats: labels, noteUpdate, noteLeave } });
+}
+function verifyAutomationSummaryValues(frame, nativeValues) {
+    if (!Array.isArray(frame) || frame[0] !== 'summary-output')
+        return undefined;
+    const projected = projectAutomationOutputFrame(frame);
+    if (!projected)
+        return undefined;
+    const values = { ...nativeValues };
+    for (const token of ['metrics', 'formats', 'note']) {
+        if (values[token] !== projected[token])
+            return undefined;
+        delete values[token];
+    }
+    return { ...values, ...projected };
 }
 
 return Object.freeze(exports);
@@ -2087,26 +2126,7 @@ function compareApplication(decoded) {
     return JSON.stringify([[...result.fields].sort(([a], [b]) => a - b), [result.note.enabled, result.note.only ?? null]]);
 }
 function compareOutput(decoded) {
-    if (decoded.length !== 8)
-        reject();
-    const [, selectedMetrics, availableMetrics, rows, dailyNoteEnabled, metrics, noteUpdate, noteLeave] = decoded;
-    if (!isMetricKey(selectedMetrics) || !isMetricKey(availableMetrics) || typeof dailyNoteEnabled !== 'boolean' ||
-        typeof metrics !== 'string' || typeof noteUpdate !== 'string' || typeof noteLeave !== 'string' ||
-        !Array.isArray(rows) || rows.length > 4)
-        reject();
-    const formats = [];
-    const labels = {};
-    for (const row of rows) {
-        if (!Array.isArray(row) || row.length !== 2)
-            reject();
-        const [format, label] = row;
-        if (!(0, automation_output_choices_js_1.isAutomationOutputFormat)(format) || typeof label !== 'string' || formats.includes(format))
-            reject();
-        formats.push(format);
-        labels[format] = label;
-    }
-    const result = (0, automation_output_choices_js_1.projectAutomationOutputChoices)({ mode: 'formatted', style: 'composer', selectedMetrics,
-        availableMetrics, formats, dailyNoteEnabled, labels: { metrics, formats: labels, noteUpdate, noteLeave } });
+    const result = (0, automation_output_choices_js_1.projectAutomationOutputFrame)(decoded);
     if (!result)
         reject();
     return JSON.stringify([result.metrics ?? null, result.formats ?? null, result.note ?? null]);
@@ -2211,7 +2231,7 @@ function compareAutomationComposerDraft(request) {
         reject();
     if (decoded[0] === 'apply')
         return compareApplication(decoded);
-    if (decoded[0] === 'output')
+    if (decoded[0] === 'output' || decoded[0] === 'summary-output')
         return compareOutput(decoded);
     if (decoded[0] === 'range' || decoded[0] === 'summary-range')
         return compareRange(decoded);

@@ -10,6 +10,7 @@ enum SyntheticComposerDraftObserver {
     private static let log = Logger(subsystem: "com.healthmd", category: "ComposerDraftShadow")
     enum Phase: String {
         case toggle, preview, save, output, range, timing
+        case summaryOutput = "summary-output"
         case summaryRange = "summary-range"
         case summaryTiming = "summary-timing"
         case scheduleEdit = "schedule-edit"
@@ -72,9 +73,10 @@ enum SyntheticComposerDraftObserver {
         compare(comparison, phase: phase)
     }
 
-    static func observeOutput(_ comparison: ComposerDraftComparison?) {
-        guard enabled, !comparing.contains(.output), let comparison else { return }
-        compare(comparison, phase: .output)
+    static func observeOutput(_ comparison: ComposerDraftComparison?, summary: Bool = false) {
+        let phase: Phase = summary ? .summaryOutput : .output
+        guard enabled, !comparing.contains(phase), let comparison else { return }
+        compare(comparison, phase: phase)
     }
 
     static func observeRange(_ comparison: ComposerDraftComparison?) {

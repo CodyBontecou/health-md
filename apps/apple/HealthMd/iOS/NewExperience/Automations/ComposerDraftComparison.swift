@@ -66,9 +66,10 @@ struct ComposerDraftComparison: Equatable {
         metrics: String,
         noteUpdate: String,
         noteLeave: String,
-        values: [AutomationSentence.Token: String]
+        values: [AutomationSentence.Token: String],
+        summary: Bool = false
     ) -> Self? {
-        guard !formats.isEmpty, formats.count == formatLabels.count else { return nil }
+        guard (summary || !formats.isEmpty), formats.count == formatLabels.count else { return nil }
         let rows = zip(formats, formatLabels).map { format, label -> [String] in
             let id: String = switch format {
             case .markdown: "markdown"
@@ -81,7 +82,7 @@ struct ComposerDraftComparison: Equatable {
         let expected: [Any] = [AutomationSentence.Token.metrics, .formats, .note].map {
             values[$0].map { $0 as Any } ?? NSNull()
         }
-        return encode(["output", metricCount, availableMetricCount, rows, noteEnabled,
+        return encode([summary ? "summary-output" : "output", metricCount, availableMetricCount, rows, noteEnabled,
                        metrics, noteUpdate, noteLeave], expected)
     }
 

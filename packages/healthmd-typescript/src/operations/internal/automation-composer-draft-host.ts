@@ -24,8 +24,7 @@ import {
   toggleAutomationComposerNote,
 } from './automation-composer-draft.js';
 import type { AutomationComposerDraft } from './automation-composer-draft.js';
-import { isAutomationOutputFormat, projectAutomationOutputChoices } from './automation-output-choices.js';
-import type { AutomationOutputFormat } from './automation-output-choices.js';
+import { projectAutomationOutputFrame } from './automation-output-choices.js';
 import { projectAutomationRange } from './automation-range-presentation.js';
 import type { AutomationRangeSchedule } from './automation-range-presentation.js';
 import { evaluateAutomationRefresh, isAutomationRefreshTimestamp } from './automation-refresh-occurrence.js';
@@ -80,22 +79,7 @@ function compareApplication(decoded: readonly unknown[]): string {
 }
 
 function compareOutput(decoded: readonly unknown[]): string {
-  if (decoded.length !== 8) reject();
-  const [, selectedMetrics, availableMetrics, rows, dailyNoteEnabled, metrics, noteUpdate, noteLeave] = decoded;
-  if (!isMetricKey(selectedMetrics) || !isMetricKey(availableMetrics) || typeof dailyNoteEnabled !== 'boolean' ||
-      typeof metrics !== 'string' || typeof noteUpdate !== 'string' || typeof noteLeave !== 'string' ||
-      !Array.isArray(rows) || rows.length > 4) reject();
-  const formats: AutomationOutputFormat[] = [];
-  const labels: Partial<Record<AutomationOutputFormat, string>> = {};
-  for (const row of rows) {
-    if (!Array.isArray(row) || row.length !== 2) reject();
-    const [format, label] = row;
-    if (!isAutomationOutputFormat(format) || typeof label !== 'string' || formats.includes(format)) reject();
-    formats.push(format);
-    labels[format] = label;
-  }
-  const result = projectAutomationOutputChoices({ mode: 'formatted', style: 'composer', selectedMetrics,
-    availableMetrics, formats, dailyNoteEnabled, labels: { metrics, formats: labels, noteUpdate, noteLeave } });
+  const result = projectAutomationOutputFrame(decoded);
   if (!result) reject();
   return JSON.stringify([result.metrics ?? null, result.formats ?? null, result.note ?? null]);
 }
@@ -180,7 +164,7 @@ export function compareAutomationComposerDraft(request: unknown): string {
   }
   if (!Array.isArray(decoded)) reject();
   if (decoded[0] === 'apply') return compareApplication(decoded);
-  if (decoded[0] === 'output') return compareOutput(decoded);
+  if (decoded[0] === 'output' || decoded[0] === 'summary-output') return compareOutput(decoded);
   if (decoded[0] === 'range' || decoded[0] === 'summary-range') return compareRange(decoded);
   if (decoded[0] === 'timing') return compareTiming(decoded);
   if (decoded[0] === 'apple-pending-dates') return compareAppleAutomationPending(decoded) ?? reject();

@@ -111,6 +111,8 @@ default: throw new Error("host_unavailable");
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.isAutomationOutputFormat = isAutomationOutputFormat;
 exports.projectAutomationOutputChoices = projectAutomationOutputChoices;
+exports.projectAutomationOutputFrame = projectAutomationOutputFrame;
+exports.verifyAutomationSummaryValues = verifyAutomationSummaryValues;
 const formatOrder = ['markdown', 'obsidian_bases', 'json', 'csv'];
 function isAutomationOutputFormat(value) {
     return formatOrder.some(format => format === value);
@@ -147,6 +149,43 @@ function projectAutomationOutputChoices(input) {
     else if (composer)
         choices.note = labels.noteLeave;
     return choices;
+}
+function projectAutomationOutputFrame(frame) {
+    if (!Array.isArray(frame) || frame.length !== 8)
+        return undefined;
+    const [operation, selectedMetrics, availableMetrics, rows, dailyNoteEnabled, metrics, noteUpdate, noteLeave] = frame;
+    const style = operation === 'summary-output' ? 'summary' : operation === 'output' ? 'composer' : undefined;
+    if (!style || typeof selectedMetrics !== 'number' || typeof availableMetrics !== 'number'
+        || typeof dailyNoteEnabled !== 'boolean' || typeof metrics !== 'string' || typeof noteUpdate !== 'string'
+        || typeof noteLeave !== 'string' || !Array.isArray(rows) || rows.length > formatOrder.length)
+        return undefined;
+    const formats = [];
+    const labels = {};
+    for (const row of rows) {
+        if (!Array.isArray(row) || row.length !== 2)
+            return undefined;
+        const [format, label] = row;
+        if (!isAutomationOutputFormat(format) || typeof label !== 'string' || formats.includes(format))
+            return undefined;
+        formats.push(format);
+        labels[format] = label;
+    }
+    return projectAutomationOutputChoices({ mode: 'formatted', style, selectedMetrics, availableMetrics,
+        formats, dailyNoteEnabled, labels: { metrics, formats: labels, noteUpdate, noteLeave } });
+}
+function verifyAutomationSummaryValues(frame, nativeValues) {
+    if (!Array.isArray(frame) || frame[0] !== 'summary-output')
+        return undefined;
+    const projected = projectAutomationOutputFrame(frame);
+    if (!projected)
+        return undefined;
+    const values = { ...nativeValues };
+    for (const token of ['metrics', 'formats', 'note']) {
+        if (values[token] !== projected[token])
+            return undefined;
+        delete values[token];
+    }
+    return { ...values, ...projected };
 }
 
 return Object.freeze(exports);

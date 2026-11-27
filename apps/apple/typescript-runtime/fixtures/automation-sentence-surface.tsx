@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { AppRegistry, NativeModules, Platform, PlatformColor } from 'react-native';
 import { AutomationScheduleControls } from '../../../../packages/healthmd-typescript/mobile/AutomationScheduleControls';
 import { projectAutomationScheduleControls, type AutomationScheduleControl } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-schedule-controls';
+import { verifyAutomationSummaryValues } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-output-choices';
 import { AutomationSentence } from '../../../../packages/healthmd-typescript/mobile/AutomationSentence';
 import {
   projectAutomationSentence,
@@ -15,6 +16,7 @@ type Input = {
   readonly expected: readonly (readonly string[])[];
   readonly actions: Record<AutomationSentenceToken, string>;
   readonly direction: 'ltr' | 'rtl';
+  readonly summaryOutput?: unknown;
 };
 type Props = { readonly revision: string; readonly frame: string };
 type Bridge = {
@@ -56,7 +58,14 @@ function project(frame: string) {
       return controls ? { kind: 'schedule' as const, controls } : undefined;
     }
     const input = parsed as Input;
-    const segments = projectAutomationSentence(input.template, input.values, input.emphasis);
+    let values = input.values;
+    if (input.summaryOutput !== undefined) {
+      if (Object.keys(input.actions).length !== 0) return undefined;
+      const verified = verifyAutomationSummaryValues(input.summaryOutput, values);
+      if (!verified) return undefined;
+      values = verified;
+    }
+    const segments = projectAutomationSentence(input.template, values, input.emphasis);
     const normalized = segments?.map(segment => segment.kind === 'text'
       ? [segment.kind, segment.text] : [segment.kind, segment.token, segment.text]);
     if (normalized === undefined || JSON.stringify(normalized) !== JSON.stringify(input.expected)) return undefined;

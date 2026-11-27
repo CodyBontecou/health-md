@@ -861,6 +861,9 @@ struct AutomationDetailScreen: View {
             .padding(.bottom, GlassMetrics.scrollBottomInset)
         }
         #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        .task(id: sentence.outputComparison) {
+            SyntheticComposerDraftObserver.observeOutput(sentence.outputComparison, summary: true)
+        }
         .task(id: sentence.rangeComparison) {
             SyntheticComposerDraftObserver.observeSummaryRange(sentence.rangeComparison)
         }
