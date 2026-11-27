@@ -34,6 +34,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val pair: PreviewPair? = null,
         val selection: MetricSelectionState? = null,
         val formats: List<ExportFormat> = emptyList(),
+        val includeMetadata: Boolean = false,
     ) : AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
         companion object Key : CoroutineContext.Key<Owner>
@@ -84,7 +85,8 @@ internal object QualifiedWakeDateV6PreviewShadow {
             !admitsCapture(saved, captured) || !NativeTypeScriptV6PreviewPlanner.admitsFacts(data)
         ) return block()
         val formats = orderedWakeDateSummaryFormats(saved.selectedExportFormats)
-        return withContext(Owner(data, captured.executionSleepCaptureContext, pair, saved.metricSelection, formats)) { block() }
+        val owner = Owner(data, captured.executionSleepCaptureContext, pair, saved.metricSelection, formats, saved.includeMetadata)
+        return withContext(owner) { block() }
     }
 
     fun observer(
@@ -97,7 +99,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
             val owner = currentCoroutineContext()[Owner] ?: return@DailyAggregateTypeScriptShadowObserver
             if (owner.data == request.data && owner.clock == request.captureContext &&
                 request.profile == profile && request.mode == ExportEngineMode.rust && request.suppliedPin == null &&
-                request.formats == owner.formats && !request.includeMetadata &&
+                request.formats == owner.formats && request.includeMetadata == owner.includeMetadata &&
                 request.metricSelection == owner.selection && request.customization == savedSettings.formatCustomization &&
                 request.detail == savedSettings.exportDetailSelection() && request.groupByCategory &&
                 request.formats.all { request.relativePath(it) == wakeDateSummaryPreviewPath(request.data.date, request.formats, it) } &&
@@ -118,7 +120,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
             clock.exportProfileID == profile.publicProfileId &&
             saved.selectedExportFormats.isNotEmpty() &&
             saved.copy(exportFormat = savedSettings.exportFormat, exportFormats = savedSettings.exportFormats,
-                metricSelection = savedSettings.metricSelection) == savedSettings &&
+                includeMetadata = savedSettings.includeMetadata, metricSelection = savedSettings.metricSelection) == savedSettings &&
             selection.enabledMetrics.isNotEmpty() && summaryMetrics.containsAll(selection.enabledMetrics) &&
             selection.nativeDetailMetricIds.isEmpty() &&
             captured.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false) == saved
@@ -136,6 +138,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
                 core.checkReadiness(),
                 core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry),
                 request.formats,
+                request.includeMetadata,
             ).also { validatePlanShape(it, request) }
         }, TypeScriptDailyShadowEvidenceSink { })
     }

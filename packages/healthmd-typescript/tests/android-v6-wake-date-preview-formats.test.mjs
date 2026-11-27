@@ -13,16 +13,19 @@ const dispose = '{"version":1,"op":"disposeSession"}';
 const legacy = JSON.parse(readFileSync(new URL('./fixtures/android-v6-wake-date-preview-json-oracle-v1.json', import.meta.url)));
 const digest = value => createHash('sha256').update(value).digest('hex');
 
-function readOracle(name, pin) {
+function readOracle(name, pin, kind = 'format') {
   const raw = readFileSync(new URL(`./fixtures/android-v6-wake-date-preview-${name}-oracle-v1.json`, import.meta.url));
   assert.equal(digest(raw), pin);
   const oracle = JSON.parse(raw);
-  assert.equal(oracle.schema, 'healthmd.android_v6_wake_date_preview_format_oracle');
+  assert.equal(oracle.schema, `healthmd.android_v6_wake_date_preview_${kind}_oracle`);
+  assert.equal(oracle.schema_version, 1);
+  if (kind === 'metadata') assert.equal(oracle.include_metadata, true);
   return oracle.cases;
 }
 
 const main = readOracle('format', '36392ed2006a2137f44adc99cf5d54fff16ffc72c0f7ffc52d3143f40eccfefc');
 const edge = readOracle('format-edge', '56d239732250ce57c7e1dc4f028bacb5b00bca2724c3addb0fbcb5c7c6858daa');
+const metadata = readOracle('metadata', '9868a6c9a09cf4addbe19ba8dd0eb73d9e8b2d263f88b2608217fd2b7db55426', 'metadata');
 const input = (sample, formats) => ({
   ...legacy.typed_request, schema: 'healthmd.android_v6_wake_date_summary_format_preview', interface_version: 3,
   request_id: sample.request_id, session_id: sample.session_id, owner_date: sample.owner_date,
@@ -43,11 +46,11 @@ async function run(request, verify) {
   }
 }
 
-test('all 15 format selections and the numeric edges reproduce the native plan bytes', async () => {
-  assert.equal(main.length, 36);
-  assert.equal(edge.length, 1);
-  for (const sample of [...main, ...edge]) {
-    await run(input(sample), result => {
+async function assertNativePlans(samples, includeMetadata) {
+  for (const sample of samples) {
+    const request = input(sample);
+    if (includeMetadata) Object.assign(request, { interface_version: 4, include_metadata: true });
+    await run(request, result => {
       if (sample.public_plan_utf8 === null) {
         assert.equal(sample.preview_day_omitted, true);
         assert.equal(result.error.code, 'host_sequence_invalid');
@@ -67,6 +70,17 @@ test('all 15 format selections and the numeric edges reproduce the native plan b
       assert.equal(JSON.stringify({ ...plan, items }), sample.public_plan_utf8, sample.id);
     });
   }
+}
+
+test('all 15 format selections and the numeric edges reproduce the native plan bytes', async () => {
+  assert.equal(main.length, 36);
+  assert.equal(edge.length, 1);
+  await assertNativePlans([...main, ...edge], false);
+});
+
+test('metadata-enabled selections reproduce the exact native plan and frontmatter bytes', async () => {
+  assert.equal(metadata.length, 37);
+  await assertNativePlans(metadata, true);
 });
 
 test('the format host refuses an empty, crossed, unknown, or reordered selection', async () => {
@@ -75,4 +89,16 @@ test('the format host refuses an empty, crossed, unknown, or reordered selection
   }
   await run({ ...input(main[0]), interface_version: 2 },
     result => assert.equal(result.error.code, 'host_sequence_invalid'));
+});
+
+test('the format host binds the metadata flag to a closed versioned request', async () => {
+  const retained = input(main[0]);
+  for (const request of [
+    { ...retained, include_metadata: true },
+    { ...retained, interface_version: 4 },
+    { ...retained, interface_version: 4, include_metadata: false },
+    { ...retained, interface_version: 4, include_metadata: 'true' },
+  ]) {
+    await run(request, result => assert.equal(result.error.code, 'host_sequence_invalid'));
+  }
 });

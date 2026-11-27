@@ -107,9 +107,15 @@ async function readRequest(input: Uint8Array, withFormats: boolean) {
   const schema = fields.get('schema');
   if (schema?.kind !== 'string' || schema.value !== (withFormats ? formatsSchema : jsonSchema) ||
       version?.kind !== 'number' ||
-      (withFormats ? version.lexeme !== '3' : version.lexeme !== '1' && version.lexeme !== '2')) invalid();
+      (withFormats ? version.lexeme !== '3' && version.lexeme !== '4'
+        : version.lexeme !== '1' && version.lexeme !== '2')) invalid();
   const legacy = version.lexeme === '1';
-  if (fields.size !== Object.keys(authority).length + (withFormats ? 13 : legacy ? 8 : 12)) invalid();
+  const includeMetadata = version.lexeme === '4';
+  if (fields.size !== Object.keys(authority).length + (includeMetadata ? 14 : withFormats ? 13 : legacy ? 8 : 12)) invalid();
+  if (includeMetadata) {
+    const metadata = fields.get('include_metadata');
+    if (metadata?.kind !== 'boolean' || metadata.value !== true) invalid();
+  }
   for (const [key, expected] of Object.entries(authority)) {
     const actual = fields.get(key);
     if (typeof expected === 'number' ? actual?.kind !== 'number' || actual.lexeme !== String(expected)
@@ -160,7 +166,7 @@ async function readRequest(input: Uint8Array, withFormats: boolean) {
       lastIndex = index;
     }
   }
-  return { requestId, requestIdBytes, sessionId, sessionIdBytes, date, durations, steps, formats };
+  return { requestId, requestIdBytes, sessionId, sessionIdBytes, date, durations, steps, formats, includeMetadata };
 }
 
 type PreviewRequest = Awaited<ReturnType<typeof readRequest>>;
@@ -231,7 +237,9 @@ function renderText(request: PreviewRequest, format: Exclude<PreviewFormat, 'jso
     }
     for (const field of sleep) lines.push(`${date},Sleep,${field.label},${field.value},hours,`);
     if (steps !== null) lines.push(`${date},Activity,Steps,${steps},steps,`);
-  } else if (format === 'obsidian_bases') {
+    return encodeUtf8(lines.join('\n') + '\n')!;
+  }
+  if (format === 'obsidian_bases' || request.includeMetadata) {
     lines.push('---', ...publicFields.map(([key, value]) => `${key}: ${value}`), 'time_context:',
       ...timeKeys.map(key => `  ${key}: ${authority[key]}`), `date: ${date}`, 'type: health-data');
     for (const field of sleep) lines.push(`${field.key}: ${field.value}`);
@@ -245,8 +253,10 @@ function renderText(request: PreviewRequest, format: Exclude<PreviewFormat, 'jso
     }).sort().join(',');
     lines.push('> Health.md sleep attribution: `morning_ends` (Morning ends); whole sessions by wake-up date.',
       '> Profile: `android-sleep-v6`; calendar timezone: `America/Los_Angeles`; timestamp timezone: `UTC`; owner rule: `session_end_date`; clipping: `none`.',
-      '', `> Sleep summary facts: \`{${facts}}\``, '', `# Health Data — ${date}`, '',
-      `${sleep.length + (steps === null ? 0 : 1)} metrics recorded.`);
+      '', `> Sleep summary facts: \`{${facts}}\``);
+  }
+  if (format === 'markdown') {
+    lines.push('', `# Health Data — ${date}`, '', `${sleep.length + (steps === null ? 0 : 1)} metrics recorded.`);
     if (sleep.length) {
       lines.push('', '## Sleep');
       for (const field of sleep) {

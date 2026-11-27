@@ -35,13 +35,14 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         readiness: HealthMdCoreReadiness,
         registry: CoreMetricRegistrySnapshot,
         formats: List<ExportFormat> = listOf(ExportFormat.JSON),
+        includeMetadata: Boolean = false,
     ): ExportArtifactPlan = runInterruptible(Dispatchers.Default) {
         check(formats.isNotEmpty() && formats == orderedWakeDateSummaryFormats(formats))
-        val jsonOnly = formats == listOf(ExportFormat.JSON)
+        val jsonOnly = !includeMetadata && formats == listOf(ExportFormat.JSON)
         val operation = if (jsonOnly) "planWakeDateV6Preview" else "planWakeDateV6SummaryFormats"
         val planControl = """{"version":1,"op":"$operation"}"""
         val maximumResponseBytes = if (jsonOnly) 3072 else 12288
-        val request = typedInput(data, context, ids, readiness, registry, formats, jsonOnly)
+        val request = typedInput(data, context, ids, readiness, registry, formats, jsonOnly, includeMetadata)
         val host = factory.create()
         var completed = false
         try {
@@ -80,6 +81,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         registry: CoreMetricRegistrySnapshot,
         formats: List<ExportFormat>,
         jsonOnly: Boolean,
+        includeMetadata: Boolean,
     ): ByteArray {
         val profile = AndroidExportProfile.android_sleep_v6
         val contract = profile.contractVersions
@@ -106,7 +108,12 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         val typed = buildJsonObject {
             put("schema", if (jsonOnly) "healthmd.android_v6_wake_date_summary_json_preview"
                 else "healthmd.android_v6_wake_date_summary_format_preview")
-            put("interface_version", if (legacy) 1 else if (jsonOnly) 2 else 3)
+            put("interface_version", when {
+                legacy -> 1
+                jsonOnly -> 2
+                includeMetadata -> 4
+                else -> 3
+            })
             put("profile", registry.profileId)
             put("public_schema", registry.publicSchema)
             put("public_profile", registry.publicProfileId)
@@ -139,6 +146,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
                 put("in_bed_seconds", sleep.inBedTime.presentSeconds())
             }
             if (!jsonOnly) put("formats", JsonArray(formats.map { JsonPrimitive(it.renderWireValue()) }))
+            if (includeMetadata) put("include_metadata", true)
         }.toString().encodeToByteArray()
         check(typed.size <= MAXIMUM_BYTES) { "Wake-date v6 frame exceeds bound" }
         return typed

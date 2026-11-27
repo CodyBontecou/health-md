@@ -2738,13 +2738,20 @@ class PlannerHermesBoundaryTest {
             208449, "36392ed2006a2137f44adc99cf5d54fff16ffc72c0f7ffc52d3143f40eccfefc").getValue("cases").jsonArray
         val edgeCases = readPinnedCorpus(context, "android-v6-wake-date-preview-format-edge-oracle-v1.json",
             12335, "56d239732250ce57c7e1dc4f028bacb5b00bca2724c3addb0fbcb5c7c6858daa").getValue("cases").jsonArray
+        val metadataOracle = readPinnedCorpus(context, "android-v6-wake-date-preview-metadata-oracle-v1.json",
+            222344, "9868a6c9a09cf4addbe19ba8dd0eb73d9e8b2d263f88b2608217fd2b7db55426")
+        assertEquals("healthmd.android_v6_wake_date_preview_metadata_oracle", metadataOracle.text("schema"))
+        assertEquals(JsonPrimitive(true), metadataOracle.getValue("include_metadata"))
+        val metadataCases = metadataOracle.getValue("cases").jsonArray
         assertEquals(36, formatCases.size)
         assertEquals(1, edgeCases.size)
+        assertEquals(37, metadataCases.size)
         val profile = AndroidExportProfile.android_sleep_v6
         val factory = nativeTypeScriptDailyShadowHostFactory(context)
         val readiness = core.checkReadiness()
         val registry = core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
-        for (row in formatCases + edgeCases) {
+        val fixtures = (formatCases + edgeCases).map { it to false } + metadataCases.map { it to true }
+        for ((row, includeMetadata) in fixtures) {
             val sample = row.jsonObject
             val date = LocalDate.parse(sample.text("owner_date"))
             val rawPlan = sample.getValue("public_plan_utf8").jsonPrimitive.contentOrNull
@@ -2757,6 +2764,7 @@ class PlannerHermesBoundaryTest {
             val data = wakeDateScalarData(date, facts)
             val formats = sample.getValue("selected_formats").jsonArray.map { ExportFormat.valueOf(it.jsonPrimitive.content) }
             val settings = saved.copy(exportFormat = formats.first(), exportFormats = formats.toSet(),
+                includeMetadata = includeMetadata,
                 metricSelection = com.healthmd.domain.model.MetricSelectionState(
                     enabledMetrics = sample.getValue("selected_metrics").jsonArray.map { it.jsonPrimitive.content }.toSet(),
                 ))
@@ -2769,7 +2777,8 @@ class PlannerHermesBoundaryTest {
             assertEquals(expected.text("total_byte_count").toULong(), incumbent.totalByteCount)
             assertEquals(formats.size, incumbent.items.size)
             items.zip(incumbent.items).forEach { (item, actual) -> assertArtifact(item.jsonObject, actual) }
-            val operation = if (formats == listOf(ExportFormat.JSON)) "planWakeDateV6Preview" else "planWakeDateV6SummaryFormats"
+            val operation = if (!includeMetadata && formats == listOf(ExportFormat.JSON))
+                "planWakeDateV6Preview" else "planWakeDateV6SummaryFormats"
             val controls = mutableListOf<String>()
             var closed = 0
             val client = NativeTypeScriptV6PreviewPlanner(TypeScriptDailyShadowHostFactory {
@@ -2780,7 +2789,8 @@ class PlannerHermesBoundaryTest {
                         controls += op
                         if (op == "planWakeDateV6SummaryFormats") {
                             val frame = Json.parseToJsonElement(Base64.getDecoder().decode(chunkBase64).decodeToString()).jsonObject
-                            assertEquals("3", frame.text("interface_version"))
+                            assertEquals(if (includeMetadata) "4" else "3", frame.text("interface_version"))
+                            assertEquals(if (includeMetadata) JsonPrimitive(true) else null, frame["include_metadata"])
                             assertEquals(formats.map { it.renderWireValue() },
                                 frame.getValue("formats").jsonArray.map { it.jsonPrimitive.content })
                             for ((key, value) in facts) assertEquals(value, frame.getValue(key))
@@ -2797,7 +2807,7 @@ class PlannerHermesBoundaryTest {
             val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
             val observer = checkNotNull(QualifiedWakeDateV6PreviewShadow.observer({ frozen ->
                 assertSame(request, frozen)
-                client.plan(frozen.data, clock, frozen.ids, readiness, registry, frozen.formats)
+                client.plan(frozen.data, clock, frozen.ids, readiness, registry, frozen.formats, frozen.includeMetadata)
             }, TypeScriptDailyShadowEvidenceSink(evidence::add)))
             QualifiedWakeDateV6PreviewShadow.withFreshOwner(1, settings, captured, data) {
                 observer.observe(request, incumbent)

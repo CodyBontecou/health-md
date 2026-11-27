@@ -168,7 +168,18 @@ class WakeDateV6PreviewShadowTest {
         assertEquals("health/$date.md", orchestrator.previewDates(listOf(date), bases).days.single().files.single().relativePath)
         assertEquals(1, evidence.size)
         evidence.clear()
-        orchestrator.previewDates(listOf(date), allFormats.copy(includeMetadata = true))
+        val withMetadata = allFormats.copy(includeMetadata = true)
+        val metadataPair = orchestrator.previewDates(listOf(date, older), withMetadata)
+        assertEquals(2, metadataPair.previewedDateCount)
+        assertEquals(formats, metadataPair.days.first().files.map { it.format })
+        assertTrue(rustRequests.getValue(date).includeMetadata)
+        assertTrue(rustRequests.getValue(older).includeMetadata)
+        assertEquals(2, evidence.size)
+        evidence.clear()
+        val metadataCapture = withMetadata.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+        QualifiedWakeDateV6PreviewShadow.withFreshOwner(1, withMetadata, metadataCapture, summaryData) {
+            repository.previewHealthData(summaryData, metadataCapture.copy(includeMetadata = false))
+        }
         assertTrue(evidence.isEmpty())
         verify(exactly = 0) { manager.writeFileAtRelativePath(any(), any(), any(), any()) }
         verify(exactly = 0) { manager.writeFile(any(), any(), any(), any(), any(), any()) }
