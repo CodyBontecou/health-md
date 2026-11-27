@@ -10,6 +10,7 @@ import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportDetailGroup
 import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.ExportPreview
+import com.healthmd.domain.model.ExportPreviewDay
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.FrontmatterConfiguration
@@ -162,11 +163,23 @@ internal object QualifiedWakeDateV6PreviewShadow {
     internal suspend fun boundAggregateInput(): ExportRenderInput? =
         currentCoroutineContext()[NativeComposition]?.renderInput
 
-    internal class PreviewPair(private val dates: List<LocalDate>, private val formats: List<ExportFormat>) {
+    internal class PreviewPair(
+        private val dates: List<LocalDate>,
+        private val formats: List<ExportFormat>,
+        val admitsAggregateCandidate: Boolean = false,
+    ) {
         private val comparisons = mutableListOf<suspend () -> Unit>()
         private var completed = false
 
         internal fun expects(date: LocalDate): Boolean = !completed && dates.getOrNull(comparisons.size) == date
+
+        internal fun admitsCandidate(index: Int, day: ExportPreviewDay): Boolean =
+            dates.getOrNull(index) == day.date && day.hasOutput && day.failureReason == null &&
+                day.requestedDates == listOf(day.date) && day.sideEffects.isEmpty() &&
+                day.files.map { it.format } == formats && day.files.all { it.previewOmittedByteCount == 0 }
+
+        internal fun ownsCandidateDate(index: Int, date: LocalDate): Boolean =
+            !completed && admitsAggregateCandidate && dates.getOrNull(index) == date
 
         internal fun hold(date: LocalDate, compare: suspend () -> Unit) {
             if (expects(date)) comparisons.add(compare)
@@ -205,7 +218,8 @@ internal object QualifiedWakeDateV6PreviewShadow {
         normalizedDates[0].toEpochDay() - normalizedDates[1].toEpochDay() == 1L &&
         normalizedDates.all { it.year in 1..9998 } &&
         (admitsCapture(saved, captured) || admitsCapture(saved, captured, aggregate = true))
-    ) PreviewPair(normalizedDates, orderedWakeDateSummaryFormats(saved.selectedExportFormats)) else null
+    ) PreviewPair(normalizedDates, orderedWakeDateSummaryFormats(saved.selectedExportFormats),
+        admitsCapture(saved, captured, aggregate = true) && !saved.exportDetailSelection().any) else null
 
     suspend fun <T> withFreshOwner(
         datesCount: Int,
@@ -214,11 +228,13 @@ internal object QualifiedWakeDateV6PreviewShadow {
         data: HealthData,
         pair: PreviewPair? = null,
         freshSingleton: Boolean = false,
+        pairCandidateIndex: Int? = null,
         block: suspend () -> T,
     ): T {
         if (currentCoroutineContext()[Owner] != null) return withContext(Owner(null, null)) { block() }
         val singleton = datesCount == 1 && pair == null
-        val paired = datesCount == 2 && pair?.expects(data.date) == true
+        val pairCandidate = pairCandidateIndex != null && pair?.ownsCandidateDate(pairCandidateIndex, data.date) == true
+        val paired = datesCount == 2 && (pairCandidate || (pairCandidateIndex == null && pair?.expects(data.date) == true))
         if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || (!singleton && !paired)) return block()
         val summary = admitsCapture(saved, captured) && NativeTypeScriptV6PreviewPlanner.admitsFacts(data)
         val aggregate = !summary && (paired || freshSingleton) &&
@@ -229,8 +245,8 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val owner = Owner(data, captured.executionSleepCaptureContext, pair, saved.metricSelection, formats,
             saved.includeMetadata, detail, saved.formatCustomization, saved.groupByCategory,
             formats.associateWith { saved.aggregateRelativePath(data.date, it) }, aggregate,
-            freshPreviewCandidate = singleton && freshSingleton &&
-                if (aggregate) !detail.any else NativeTypeScriptV6PreviewPlanner.admitsFrozenPreview(data, saved.metricSelection, detail))
+            freshPreviewCandidate = if (aggregate) !detail.any && (pairCandidate || (singleton && freshSingleton))
+                else singleton && freshSingleton && NativeTypeScriptV6PreviewPlanner.admitsFrozenPreview(data, saved.metricSelection, detail))
         return withContext(owner) { block() }
     }
 

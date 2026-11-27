@@ -76,6 +76,113 @@ import org.junit.Assume.assumeTrue
 
 class WakeDateV6PreviewShadowTest {
     @Test
+    fun mixedFolderPairSelectsBothDaysOrReplaysTheSameCaptureNatively() = runBlocking {
+        assumeTrue("Requires pinned Node and native Rust", System.getenv("HEALTHMD_NODE_BINARY") != null &&
+            System.getenv("HEALTHMD_HOST_CORE_LIBRARY") != null)
+        val fixture = TypeScriptDailyShadowTestSupport.root().resolve("packages/healthmd-typescript/tests/fixtures")
+            .resolve("android-v6-wake-date-preview-mixed-rich-sleep-two-day-replay-v1.json").toFile().readBytes()
+        assertEquals(660674, fixture.size)
+        assertEquals("8343b37197f030c2455ae94d171639699e968dc5dac63e7eceeb1eb4223a0985", sha256Hex(fixture))
+        val sample = Json.parseToJsonElement(fixture.decodeToString()).jsonObject.getValue("cases").jsonArray
+            .map { it.jsonObject }.single { it.getValue("id").jsonPrimitive.content == "detailed-false" }
+        val rows = sample.getValue("days").jsonArray.map { it.jsonObject }
+        val sources = rows.map { Json.decodeFromJsonElement<HealthData>(it.getValue("frozen_capture")) }.associateBy { it.date }
+        val requested = sample.getValue("requested_dates").jsonArray.map { LocalDate.parse(it.jsonPrimitive.content) }
+        val days = requested.sortedDescending()
+        val newest = rows.first()
+        val formats = newest.getValue("selected_formats").jsonArray.map { ExportFormat.valueOf(it.jsonPrimitive.content) }
+        val saved = ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet(), includeMetadata = false,
+            metricSelection = MetricSelectionState(enabledMetrics = newest.getValue("selected_metrics").jsonArray
+                .map { it.jsonPrimitive.content }.toSet()))
+        // Use both immutable captures in summary mode. The detailed preview stays with the incumbent.
+        val clock = AndroidCaptureContext(ZoneId.of(newest.getValue("calendar_timezone").jsonPrimitive.content), SleepDayAttribution.MORNING_ENDS)
+        val registry = TypeScriptDailyShadowProcessHost().use { host ->
+            WakeDateV6PreviewRegistry.decode(host.registry("""{"profile_id":"android_sleep_v6","registry_version":2,"registry_sha256":"$HEALTHMD_SLEEP_REGISTRY_SHA256"}"""))
+        }
+        val aggregate = QualifiedWakeDateV6PreviewShadow.frozenAggregateCandidate(
+            NativeTypeScriptV6PreviewPlanner { TypeScriptDailyShadowProcessHost() }) { registry }
+        val native = AndroidDailyAggregateExportPlanner(nativePlanner = { error("Expected the v6 Rust planner") })
+        var reads = mutableListOf<LocalDate>()
+        var nativeCalls = mutableListOf<LocalDate>()
+        var candidateCalls = mutableListOf<LocalDate>()
+        var progress = mutableListOf<String>()
+
+        suspend fun preview(control: String, limit: Int = 2, detail: Boolean = false): ExportPreview {
+            reads = mutableListOf()
+            nativeCalls = mutableListOf()
+            candidateCalls = mutableListOf()
+            progress = mutableListOf()
+            val health = mockk<HealthRepository>()
+            coEvery { health.resolveCaptureContext(any(), any()) } returns clock
+            every { health.isBeforeFirstUnlock() } returns false
+            coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+                val date = arg<List<LocalDate>>(0).single()
+                reads += date
+                assertEquals(clock.zoneId, arg<ZoneId>(3))
+                if (date == days.last() && control == "missing-older") emptyList()
+                else listOf(sources.getValue(date))
+            }
+            val preferences = mockk<SettingsRepository>()
+            coEvery { preferences.getExportFolderUri() } returns null
+            val files = mockk<FileExportManager>()
+            val candidate = if (control == "native") null else FolderPreviewPlanCandidate(null,
+                { DailyAggregateExportIds("pair-request-${candidateCalls.size}", "pair-session-${candidateCalls.size}") },
+                wakeDateAggregate = { request ->
+                    assertEquals(days, reads)
+                    assertTrue(nativeCalls.isEmpty())
+                    val date = request.data.date
+                    candidateCalls += date
+                    check(control != "failed-newer" || date != days.first())
+                    check(control != "failed-older" || date != days.last())
+                    if (control == "cancelled-older" && date == days.last()) throw CancellationException("Pair cancelled")
+                    aggregate.plan(request)
+                })
+            val repository = ExportRepositoryImpl(files, MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter(), preferences,
+                dailyAggregatePlanner = { data, settings ->
+                    nativeCalls += data.date
+                    native.plan(data, settings)
+                }, folderPreviewPlanCandidate = candidate)
+            val settings = if (detail) saved.copy(detailOverrides = mapOf(ExportDetailGroup.SLEEP.wireId to "detailed")) else saved
+            return ExportOrchestrator(health, repository).previewDates(requested, settings, limit) { current, total, date ->
+                progress += "$current/$total/$date"
+            }.also { verify { files wasNot Called } }
+        }
+
+        val expected = preview("native")
+        assertEquals(days, nativeCalls)
+        assertEquals(days, expected.days.map { it.date })
+        assertEquals(8, expected.totalFileCount)
+        assertFalse(expected.isTruncated)
+        assertEquals(expected, preview("selected"))
+        assertEquals(days, candidateCalls)
+        assertTrue(nativeCalls.isEmpty())
+        assertEquals(days, reads)
+        assertEquals(listOf("1/2/${days.first()}", "2/2/${days.last()}"), progress)
+        for ((control, attempted) in listOf("failed-newer" to days.take(1), "failed-older" to days)) {
+            assertEquals(expected, preview(control))
+            assertEquals(attempted, candidateCalls)
+            assertEquals(days, nativeCalls)
+            assertEquals(days, reads)
+        }
+        assertEquals(expected.days.take(1), preview("missing-older").days)
+        assertEquals(days, reads)
+        assertEquals(days.take(1), nativeCalls)
+        assertTrue(candidateCalls.isEmpty())
+        assertTrue(preview("truncated", limit = 1).isTruncated)
+        assertEquals(days.take(1), reads)
+        assertEquals(days.take(1), nativeCalls)
+        assertTrue(candidateCalls.isEmpty())
+        assertEquals(8, preview("detailed", detail = true).totalFileCount)
+        assertEquals(days, nativeCalls)
+        assertTrue(candidateCalls.isEmpty())
+        val cancelled = runCatching { preview("cancelled-older") }.exceptionOrNull()
+        assertTrue(cancelled is CancellationException)
+        assertEquals("Pair cancelled", cancelled?.message)
+        assertEquals(days, candidateCalls)
+        assertTrue(nativeCalls.isEmpty())
+    }
+
+    @Test
     fun mixedAggregateUsesVerifiedTypeScriptSemanticsToPrepareTheNativeRenderFrames() = runBlocking {
         assumeTrue("Requires pinned Node", System.getenv("HEALTHMD_NODE_BINARY") != null)
         val root = TypeScriptDailyShadowTestSupport.root().resolve("packages/healthmd-typescript/tests/fixtures")

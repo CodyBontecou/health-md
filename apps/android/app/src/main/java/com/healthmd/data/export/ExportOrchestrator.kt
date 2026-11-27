@@ -11,6 +11,7 @@ import com.healthmd.domain.exportengine.QualifiedForegroundV5BoundShadow
 import com.healthmd.domain.exportengine.QualifiedForegroundTypeScriptShadow
 import com.healthmd.domain.exportengine.QualifiedWakeDateV6PreviewShadow
 import com.healthmd.domain.exportengine.V5ShadowRenderDecimalCompatibility
+import com.healthmd.domain.exportengine.immutableWakeDateSource
 import com.healthmd.domain.repository.DurableScheduledFolderOperationStart
 import com.healthmd.domain.repository.ExportRepository
 import com.healthmd.domain.repository.HealthRepository
@@ -393,7 +394,7 @@ class ExportOrchestrator(
     ): ExportPreview {
         val normalizedDates = dates.distinct().sortedDescending()
         val previewCandidates = normalizedDates.take(MAX_PREVIEW_FETCH_ATTEMPTS)
-        val days = mutableListOf<ExportPreviewDay>()
+        val previewedByDate = linkedMapOf<LocalDate, ExportPreviewDay?>()
         var attemptedDateCount = 0
         val (operationRepository, captureContext) = try {
             val context = resolveOperationCaptureContext(settings)
@@ -416,11 +417,15 @@ class ExportOrchestrator(
                 dates.size, normalizedDates, maxPreviewDays, settings, operationSettings,
             )
         } else null
+        val candidatePair = wakeDatePreviewPair?.takeIf {
+            it.admitsAggregateCandidate && exportRepository.supportsWakeDateFolderPreviewPair
+        }
+        val pendingPair = linkedMapOf<LocalDate, PendingWakeDatePreview>()
 
         // Match iOS: show the most recent days with data, rendering at most five while
         // checking a wider window so an empty today does not make the preview look empty.
         for (date in previewCandidates) {
-            if (days.count { it.hasOutput } >= maxPreviewDays) break
+            if (previewedByDate.values.count { it?.hasOutput == true } >= maxPreviewDays) break
             coroutineContext.ensureActive()
             attemptedDateCount++
             onProgress?.invoke(attemptedDateCount, previewCandidates.size, date.toString())
@@ -428,7 +433,7 @@ class ExportOrchestrator(
             val previewDay = if (operationRepository.isBeforeFirstUnlock()) {
                 ExportPreviewDay(date = date, failureReason = ExportFailureReason.DEVICE_LOCKED)
             } else {
-                try {
+                previewDayOrFailure(date) {
                     val effectiveSelection = settings.effectiveDataTypeSelection()
                     val captured = operationRepository.fetchHealthDataRange(
                         dates = listOf(date),
@@ -439,7 +444,9 @@ class ExportOrchestrator(
                         sleepDayAttributionOverride = captureContext.explicitSleepDayAttributionOverride,
                     )
                     val healthData = captured.firstOrNull() ?: HealthData(date)
-                    val filteredData = healthData.filtered(effectiveSelection).filtered(settings.metricSelection, captureContext)
+                    val filtered = healthData.filtered(effectiveSelection).filtered(settings.metricSelection, captureContext)
+                    val filteredData = if (candidatePair == null) filtered else filtered.immutableWakeDateSource()
+                    val exactCapture = captured.singleOrNull()?.date == date
 
                     if (!filteredData.hasAnyData) {
                         ExportPreviewDay(date = date, failureReason = ExportFailureReason.NO_HEALTH_DATA)
@@ -451,43 +458,66 @@ class ExportOrchestrator(
                         } else {
                             QualifiedWakeDateV6PreviewShadow.withFreshOwner(
                                 dates.size, settings, operationSettings, filteredData,
-                                wakeDatePreviewPair?.takeIf { captured.singleOrNull()?.date == date },
-                                freshSingleton = freshFolderPreview && captured.singleOrNull()?.date == date,
+                                wakeDatePreviewPair?.takeIf { exactCapture },
+                                freshSingleton = freshFolderPreview && exactCapture,
                             ) {
                                 QualifiedAnalyticalV7FolderShadow.withFreshOwner(normalizedDates.size, settings, operationSettings, filteredData) { data ->
                                     exportRepository.previewHealthData(data, operationSettings)
                                 }
                             }
                         }
-                        if (freshFolderPreview && captured.singleOrNull()?.date == date) {
-                            QualifiedForegroundV5BoundShadow.withPreviewOwner(filteredData, settings) {
-                                QualifiedForegroundSparseV5Shadow.withPreviewOwner(filteredData, settings, ::nativePreview)
+                        suspend fun incumbent(): ExportPreviewDay =
+                            if (freshFolderPreview && exactCapture) {
+                                QualifiedForegroundV5BoundShadow.withPreviewOwner(filteredData, settings) {
+                                    QualifiedForegroundSparseV5Shadow.withPreviewOwner(filteredData, settings, ::nativePreview)
+                                }
+                            } else {
+                                nativePreview()
                             }
+                        if (candidatePair == null) {
+                            incumbent()
                         } else {
-                            nativePreview()
+                            pendingPair[date] = PendingWakeDatePreview(filteredData, exactCapture, ::incumbent)
+                            null
                         }
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: SecurityException) {
-                    ExportPreviewDay(date = date, failureReason = classifySecurityException(e), warning = e.message)
-                } catch (e: Exception) {
-                    val reason = if (e.isHealthConnectRateLimit() || e.isLikelyHealthConnectRateLimit()) {
-                        ExportFailureReason.RATE_LIMITED
-                    } else {
-                        classifyException(e)
-                    }
-                    ExportPreviewDay(date = date, failureReason = reason, warning = e.message)
                 }
             }
+            previewedByDate[date] = previewDay
+        }
 
-            // The iOS pane skips empty dates while looking for useful files. Keep all other
-            // failures visible so Android users still get actionable diagnostics.
-            if (previewDay.failureReason != ExportFailureReason.NO_HEALTH_DATA) {
-                days.add(previewDay)
+        if (candidatePair != null) {
+            val selected = mutableListOf<ExportPreviewDay>()
+            if (pendingPair.size == 2 && pendingPair.values.all { it.exactCapture }) {
+                for ((index, entry) in pendingPair.entries.withIndex()) {
+                    val (date, pending) = entry
+                    coroutineContext.ensureActive()
+                    val day = previewDayOrFailure(date) {
+                        QualifiedWakeDateV6PreviewShadow.withFreshOwner(
+                            dates.size, settings, operationSettings, pending.data, candidatePair, pairCandidateIndex = index,
+                        ) {
+                            exportRepository.selectWakeDateFolderPreviewDay(pending.data, operationSettings)
+                        }
+                    }
+                    if (day == null || !candidatePair.admitsCandidate(index, day)) break
+                    selected += day
+                }
+            }
+            coroutineContext.ensureActive()
+            if (selected.size == 2) {
+                for ((date, day) in pendingPair.keys.zip(selected)) previewedByDate[date] = day
+            } else {
+                // Both incumbent days use the original capture, even if one candidate rendered successfully.
+                for ((date, pending) in pendingPair) {
+                    coroutineContext.ensureActive()
+                    previewedByDate[date] = previewDayOrFailure(date, pending.incumbent)
+                }
             }
         }
 
+        // The iOS pane skips empty dates while looking for useful files. Keep all other
+        // failures visible so Android users still get actionable diagnostics.
+        val days = previewedByDate.values.filterNotNull().filter { it.failureReason != ExportFailureReason.NO_HEALTH_DATA }
         val preview = ExportPreview(
             requestedDateCount = normalizedDates.size,
             previewedDateCount = days.count { it.hasOutput },
@@ -497,6 +527,27 @@ class ExportOrchestrator(
         )
         wakeDatePreviewPair?.compareCompleted(preview)
         return preview
+    }
+
+    private data class PendingWakeDatePreview(
+        val data: HealthData,
+        val exactCapture: Boolean,
+        val incumbent: suspend () -> ExportPreviewDay,
+    )
+
+    private suspend fun previewDayOrFailure(date: LocalDate, block: suspend () -> ExportPreviewDay?): ExportPreviewDay? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: SecurityException) {
+        ExportPreviewDay(date = date, failureReason = classifySecurityException(e), warning = e.message)
+    } catch (e: Exception) {
+        val reason = if (e.isHealthConnectRateLimit() || e.isLikelyHealthConnectRateLimit()) {
+            ExportFailureReason.RATE_LIMITED
+        } else {
+            classifyException(e)
+        }
+        ExportPreviewDay(date = date, failureReason = reason, warning = e.message)
     }
 
     private fun ExportSettings.withCaptureAuthority(context: AndroidCaptureContext): ExportSettings = copy(

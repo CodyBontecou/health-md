@@ -705,6 +705,14 @@ class ExportRepositoryImpl(
         return previewCapturedHealthData(frozenData, frozenSettings)
     }
 
+    override val supportsWakeDateFolderPreviewPair: Boolean
+        get() = folderPreviewPlanCandidate?.supportsWakeDatePair == true
+
+    override suspend fun selectWakeDateFolderPreviewDay(data: HealthData, settings: ExportSettings): ExportPreviewDay? {
+        val selection = folderPreviewPlanCandidate?.select(data, settings, aggregateOnly = true) ?: return null
+        return previewPlan(data, selection.plan, selection.formats, settings, settingsRepository.getExportFolderUri())
+    }
+
     private suspend fun previewCapturedHealthData(data: HealthData, settings: ExportSettings): ExportPreviewDay {
         // Match iOS preview behavior: a destination is required to write an export, but not
         // to inspect the files Health.md would generate. Without a folder, write-mode previews
