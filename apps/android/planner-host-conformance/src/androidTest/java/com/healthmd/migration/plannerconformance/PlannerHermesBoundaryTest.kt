@@ -15,6 +15,7 @@ import com.healthmd.direct.DirectLocalWriteShadowArtifact
 import com.healthmd.direct.QualifiedDirectLocalWriteTypeScriptShadow
 import com.healthmd.direct.protocol.ArtifactFormat
 import com.healthmd.domain.exportengine.*
+import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.DataTypeSelection
 import com.healthmd.domain.model.ExportFailureReason
@@ -27,6 +28,7 @@ import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FailedDateDetail
 import com.healthmd.domain.model.FolderOrganization
 import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.SleepData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.WorkoutRouteAccess
 import com.healthmd.domain.model.WorkoutType
@@ -39,6 +41,7 @@ import java.time.ZoneId
 import java.util.Base64
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
@@ -2725,13 +2728,25 @@ class PlannerHermesBoundaryTest {
         assertEquals("healthmd.android_v6_wake_date_preview_two_day_oracle", corpus.text("schema"))
         assertEquals("1", corpus.text("schema_version"))
         val rows = corpus.getValue("days").jsonArray.map { it.jsonObject }
-        val days = rows.map { Json.decodeFromString(HealthData.serializer(), it.text("post_capture_utf8")) }
+        val frames = rows.map { row -> row.getValue("frames").jsonArray.map { it.jsonObject } }
+        assertEquals(listOf(2, 2), frames.map { it.size })
+        val days = rows.zip(frames).map { (row, dayFrames) ->
+            val postCapture = row.text("post_capture_utf8")
+            assertArrayEquals(postCapture.encodeToByteArray(), Base64.getDecoder().decode(dayFrames.first().text("chunk_base64")))
+            val typed = Json.parseToJsonElement(postCapture).jsonObject
+            HealthData(
+                date = LocalDate.parse(typed.text("owner_date")),
+                sleep = SleepData(
+                    totalDuration = typed.getValue("total_sleep_seconds").jsonPrimitive.long.seconds,
+                    lightSleep = typed.getValue("light_sleep_seconds").jsonPrimitive.long.seconds,
+                ),
+                activity = ActivityData(steps = typed.getValue("steps").jsonPrimitive.int),
+            )
+        }
         val dates = days.map { it.date }
         assertEquals(listOf(LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 1)), dates)
         assertEquals(dates.map(LocalDate::toString), rows.map { it.text("owner_date") })
         val expected = rows.map { Json.parseToJsonElement(it.text("public_plan_utf8")).jsonObject }
-        val frames = rows.map { row -> row.getValue("frames").jsonArray.map { it.jsonObject } }
-        assertEquals(listOf(2, 2), frames.map { it.size })
         val profile = AndroidExportProfile.android_sleep_v6
         val clock = checkNotNull(captured.executionSleepCaptureContext)
         val factory = nativeTypeScriptDailyShadowHostFactory(context)
