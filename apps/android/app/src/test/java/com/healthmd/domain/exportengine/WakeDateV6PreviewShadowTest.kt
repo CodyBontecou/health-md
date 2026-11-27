@@ -33,6 +33,8 @@ import com.healthmd.domain.model.TimeFormatPreference
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.domain.registry.WakeDateSummaryUnits
+import com.healthmd.domain.render.HealthMdRenderInputAdapter
+import com.healthmd.domain.semantic.HealthMdSemanticInputAdapter
 import io.mockk.Called
 import io.mockk.coEvery
 import io.mockk.every
@@ -54,6 +56,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -62,6 +66,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -70,6 +75,108 @@ import org.junit.Test
 import org.junit.Assume.assumeTrue
 
 class WakeDateV6PreviewShadowTest {
+    @Test
+    fun mixedAggregateUsesVerifiedTypeScriptSemanticsToPrepareTheNativeRenderFrames() = runBlocking {
+        assumeTrue("Requires pinned Node", System.getenv("HEALTHMD_NODE_BINARY") != null)
+        val root = TypeScriptDailyShadowTestSupport.root().resolve("packages/healthmd-typescript/tests/fixtures")
+        fun samples(name: String, sha: String) = root.resolve(name + ".json").toFile().readBytes().let { bytes ->
+            assertEquals(sha, sha256Hex(bytes))
+            Json.parseToJsonElement(bytes.decodeToString()).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
+        }
+        val captures = samples("android-v6-wake-date-preview-broad-aggregate-replay-v1",
+            "8d98e3828c8ee5daed1c733f37f55a41e3c684c079106f23d531e25e805701a1")
+        val semantics = samples("android-v6-wake-date-preview-semantic-replay-v1",
+            "c459c5336dd7211447e88a4c9978ba161e5c32952ba801f104b40d5f36d31208")
+        val profile = AndroidExportProfile.android_sleep_v6
+        val registry = TypeScriptDailyShadowProcessHost().use { host ->
+            TypeScriptDailyShadowTestSupport.registry(host, profileId = profile.name, version = "2",
+                registrySha256 = HEALTHMD_SLEEP_REGISTRY_SHA256)
+        }
+        val priorLocale = Locale.getDefault()
+        Locale.setDefault(Locale.US)
+        try {
+            for (name in listOf("activity-only", "mixed-metadata-off")) {
+                val row = captures.single { it.getValue("id").jsonPrimitive.content == name }
+                fun text(key: String) = row.getValue(key).jsonPrimitive.content
+                val wire = semantics.single { it.getValue("id").jsonPrimitive.content == "broad-aggregate/$name" }
+                assertEquals(text("session_id"), wire.getValue("session_id").jsonPrimitive.content)
+                val data = Json.decodeFromJsonElement<HealthData>(row.getValue("frozen_capture"))
+                val clock = AndroidCaptureContext(ZoneId.of(text("calendar_timezone")), SleepDayAttribution.MORNING_ENDS)
+                val formats = row.getValue("selected_formats").jsonArray.map { ExportFormat.valueOf(it.jsonPrimitive.content) }
+                val defaults = ExportSettings()
+                val settings = defaults.copy(exportFormat = formats.first(), exportFormats = formats.toSet(),
+                    includeMetadata = row.getValue("include_metadata").jsonPrimitive.boolean,
+                    metricSelection = MetricSelectionState(enabledMetrics = row.getValue("selected_metrics").jsonArray.map { it.jsonPrimitive.content }.toSet()),
+                    formatCustomization = defaults.formatCustomization.copy(
+                        includeAndroidNativeFields = row.getValue("include_android_native_fields").jsonPrimitive.boolean),
+                    executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+                val request = FrozenDailyAggregateExportRequest.capture(data, settings, profile, ExportEngineMode.rust,
+                    DailyAggregateExportIds(text("request_id"), text("session_id")))
+                val semanticProfile = HealthMdSemanticInputAdapter.Profile.SLEEP_V6
+                val configuration = HealthMdSemanticInputAdapter.sessionConfiguration(request.ids.sessionId, semanticProfile,
+                    request.metricSelection, registry, clock.zoneId.id, retainPlatformExtensions = false, captureContext = clock)
+                val batch = HealthMdSemanticInputAdapter.boundedBatches(sessionId = request.ids.sessionId, profile = semanticProfile,
+                    healthData = listOf(request.data), registry = registry, converter = request.customization.unitConverter,
+                    calendarTimeZone = clock.zoneId.id, timeFormat = request.customization.timeFormat, includeLegacyAndroidAliases = false,
+                    includeAndroidNativeFields = request.customization.includeAndroidNativeFields, captureContext = clock).single().bytes
+                assertEquals(wire.getValue("semantic_configuration_utf8").jsonPrimitive.content, configuration.decodeToString())
+                assertEquals(wire.getValue("semantic_batches_utf8").jsonArray.single().jsonPrimitive.content, batch.decodeToString())
+
+                val planner = NativeTypeScriptV6PreviewPlanner { TypeScriptDailyShadowProcessHost() }
+                var prepared = 0
+                val plan = planner.planCapturedAggregate(request, CapturedSemanticInput(configuration, batch)) { semantic ->
+                    prepared++
+                    assertEquals(wire.getValue("semantic_result_utf8").jsonPrimitive.content, semantic.decodeToString())
+                    val frames = HealthMdRenderInputAdapter.encode(semantic, registry, clock.zoneId.id,
+                        HealthMdRenderInputAdapter.Options(requestId = request.ids.requestId, formats = request.formats.map(ExportFormat::renderWireValue),
+                            includeMetadata = request.includeMetadata, composeSleepRecordsNatively = true, composeWorkoutRecordsNatively = true,
+                            useEmoji = request.customization.markdownTemplate.useEmoji, includeSummary = request.customization.markdownTemplate.includeSummary,
+                            baseDirectory = request.aggregateSubfolder.orEmpty(), filenameTemplate = request.baseName),
+                        presentationByOwnerDate = mapOf(data.date.toString() to AndroidWakeDateSourceProjection.aggregate(request.data)),
+                        presentationCustomization = request.customization, captureContext = clock)
+                    assertEquals(text("render_configuration_utf8"), frames.configuration.decodeToString())
+                    assertEquals(row.getValue("render_batches_utf8").jsonArray.single().jsonPrimitive.content, frames.batches.single().decodeToString())
+                    frames
+                }
+                assertEquals(1, prepared)
+                val native = Json.parseToJsonElement(text("rust_aggregate_plan_utf8")).jsonObject.getValue("items").jsonArray
+                assertTrue(row.getValue("aggregate_equals_public_plan").jsonPrimitive.boolean)
+                assertEquals(native.size, plan.items.size)
+                native.zip(plan.items).forEach { (expected, item) ->
+                    val reference = expected.jsonObject
+                    assertEquals(reference.getValue("artifact_id").jsonPrimitive.content, item.artifactId)
+                    assertArrayEquals(java.util.Base64.getDecoder().decode(reference.getValue("content_base64").jsonPrimitive.content), item.content)
+                }
+                if (name == "activity-only") {
+                    val corrupt = NativeTypeScriptV6PreviewPlanner {
+                        val host = TypeScriptDailyShadowProcessHost()
+                        object : TypeScriptDailyShadowHostClient by host {
+                            override fun execute(controlJSON: String, chunkBase64: String): String {
+                                val raw = host.execute(controlJSON, chunkBase64)
+                                val op = Json.parseToJsonElement(controlJSON).jsonObject.getValue("op").jsonPrimitive.content
+                                if (op != "readSemanticResult") return raw
+                                val envelope = Json.parseToJsonElement(raw).jsonObject
+                                val result = envelope.getValue("result").jsonObject
+                                val bytes = java.util.Base64.getDecoder().decode(result.getValue("chunkBase64").jsonPrimitive.content)
+                                bytes[0] = 0
+                                return JsonObject(envelope + ("result" to JsonObject(result + ("chunkBase64" to
+                                    JsonPrimitive(java.util.Base64.getEncoder().encodeToString(bytes)))))).toString()
+                            }
+                        }
+                    }
+                    val failure = runCatching {
+                        corrupt.planCapturedAggregate(request, CapturedSemanticInput(configuration, batch)) {
+                            throw AssertionError("Unverified semantic bytes reached the render adapter")
+                        }
+                    }.exceptionOrNull()
+                    assertEquals(TypeScriptDailyShadowFailureReason.INVALID_RESPONSE, (failure as? TypeScriptDailyShadowException)?.reason)
+                }
+            }
+        } finally {
+            Locale.setDefault(priorLocale)
+        }
+    }
+
     @Test
     fun frozenExactSleepPreviewSelectsOnlyTheAdmittedSourceOwner() = runBlocking {
         assumeTrue("Requires pinned Node", System.getenv("HEALTHMD_NODE_BINARY") != null)

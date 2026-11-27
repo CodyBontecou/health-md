@@ -158,8 +158,11 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
   let wakeDateTemplate: Uint8Array | undefined;
   let wakeDateAggregate = false;
   let wakeDateSemantic = false;
+  let wakeDateCandidate = false;
   let aggregateSemanticConfiguration: Uint8Array | undefined;
   let aggregateSemanticBinding: WakeDateV6SemanticBinding | undefined;
+  let candidateSemantic: Uint8Array | undefined;
+  let candidateReadOffset = 0;
   let aggregateConfiguration: Uint8Array | undefined;
   let aggregateBatch: Uint8Array | undefined;
   let wakeDateArtifacts: readonly Uint8Array[] | undefined;
@@ -184,10 +187,16 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
       await callback(() => ports.sha256.discard(current.hash)); hashes.delete(current.hash);
     }
   }
+  function clearCandidateSemantic(): void {
+    candidateSemantic?.fill(0);
+    candidateSemantic = undefined;
+    candidateReadOffset = 0;
+  }
   async function cleanup(): Promise<boolean> {
     disposed = true; upload = undefined; wakeDateTemplate = undefined; wakeDateArtifacts = undefined;
     aggregateConfiguration = undefined; aggregateBatch = undefined;
     aggregateSemanticConfiguration = undefined; aggregateSemanticBinding = undefined;
+    clearCandidateSemantic();
     let released = true;
     if (session) { try { await session.dispose(); session = undefined; } catch { released = false; } }
     if (noteStorage !== undefined) {
@@ -259,7 +268,8 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
       if (wakeDateSemantic) {
         if (kind === 'semantic_configuration' && phase === 'open') return 0;
         if (kind === 'semantic_batch' && phase === 'semantic' && aggregateSemanticConfiguration) return 0;
-        if (kind === 'render_configuration' && phase === 'semantic' && aggregateSemanticBinding) return 0;
+        if (kind === 'render_configuration' && phase === 'semantic' && aggregateSemanticBinding &&
+            (!wakeDateCandidate || candidateReadOffset === candidateSemantic?.length)) return 0;
       } else if (kind === 'render_configuration' && phase === 'open') return 0;
       if (kind === 'render_batch' && phase === 'render' && aggregateBatch === undefined) return 0;
       fail('host_sequence_invalid');
@@ -355,11 +365,14 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
           sessionId?.kind !== 'string' || owner?.kind !== 'string' || calendar?.kind !== 'string' || values?.kind !== 'array') fail('host_output_invalid');
       const hash = await previewSha256.create();
       let length = 0;
+      const candidateBytes = wakeDateCandidate ? new Uint8Array(65_536) : undefined;
       try {
         await losslessJson.writeCanonical(result, {
           async write(chunk) {
+            const offset = length;
             length += chunk.length;
             if (length > 65_536) fail('host_limit_exceeded');
+            candidateBytes?.set(chunk, offset);
             await previewSha256.update(hash, chunk);
           },
         }, yieldPreview);
@@ -368,8 +381,10 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
         aggregateSemanticBinding = {
           sessionId: sessionId.value, ownerDate: owner.value, calendarTimezone: calendar.value, values: values.items,
         };
+        candidateSemantic = candidateBytes?.subarray(0, length);
         return { byteCountDecimal: String(length), sha256 };
       } finally {
+        if (!candidateSemantic) candidateBytes?.fill(0);
         if (hashes.has(hash)) await previewSha256.discard(hash);
       }
     } catch (error) {
@@ -437,16 +452,18 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
         : control.operation === 'android_frozen_v4_weight_entry_overwrite_shadow' ? createAndroidFrozenWeightEntryShadowSession
         : control.operation === 'android_frozen_v4_api_v1_shadow' ? createAndroidFrozenApiShadowSession : undefined;
       const openNote = control.operation === 'android_frozen_v4_scoped_night_note_shadow';
-      const openSemantic = control.operation === 'android_v6_aggregate_semantic_preview_shadow';
+      const openCandidate = control.operation === 'android_v6_aggregate_preview_candidate';
+      const openSemantic = openCandidate || control.operation === 'android_v6_aggregate_semantic_preview_shadow';
       const openAggregate = openSemantic || control.operation === 'android_v6_aggregate_preview_shadow';
       if (phase !== 'new' || wakeDateTemplate !== undefined || (!create && !openNote && !openAggregate)) fail('host_sequence_invalid');
       noteMode = openNote;
       wakeDateAggregate = openAggregate;
       wakeDateSemantic = openSemantic;
+      wakeDateCandidate = openCandidate;
       session = create?.(ports); if (cancelled) session?.cancel(); phase = 'open';
       return { interfaceVersion: 1 };
     }
-    if (op === 'cancelSession') { cancelled = true; session?.cancel(); return null; }
+    if (op === 'cancelSession') { cancelled = true; clearCandidateSemantic(); session?.cancel(); return null; }
     if (wakeDateAggregate && cancelled) { await cleanup(); fail('host_cancelled'); }
     if (!session && !noteMode && !wakeDateAggregate) fail('host_sequence_invalid');
     if (op === 'beginInput') {
@@ -492,6 +509,7 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
         if (current.kind === 'semantic_batch') return finishWakeDateV6SemanticBatch(current.bytes);
         if (current.kind === 'render_configuration') {
           aggregateConfiguration = current.bytes; phase = 'render';
+          clearCandidateSemantic();
         } else {
           aggregateBatch = current.bytes;
         }
@@ -512,6 +530,15 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
     }
     if (upload) fail('host_sequence_invalid');
     if (wakeDateAggregate) {
+      if (op === 'readSemanticResult' && wakeDateCandidate && phase === 'semantic' && candidateSemantic) {
+        const maximum = control.maximumBytes as number;
+        const offset = decimal(control.offsetDecimal, candidateSemantic.length);
+        if (maximum < 1 || maximum > DAILY_SHADOW_CHUNK_BYTES || offset !== candidateReadOffset ||
+            offset === candidateSemantic.length) fail('host_sequence_invalid');
+        const chunk = candidateSemantic.subarray(offset, offset + maximum);
+        candidateReadOffset += chunk.length;
+        return { offsetDecimal: control.offsetDecimal, chunkBase64: encodeShadowChunk(chunk) };
+      }
       if (op !== 'finishWakeDateV6Aggregate') fail('host_sequence_invalid');
       return finishWakeDateV6Aggregate();
     }
@@ -555,7 +582,8 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
         if (busy) fail('host_busy');
         busy = true; acquired = true;
         const result = await dispatch(control, chunkBase64);
-        if ((isTypedPlan(control.op) || control.op === 'renderWakeDateV6ExistingNote') && cancelled) {
+        if ((isTypedPlan(control.op) || control.op === 'renderWakeDateV6ExistingNote' ||
+            (wakeDateCandidate && control.op === 'readSemanticResult')) && cancelled) {
           await cleanup(); fail('host_cancelled');
         }
         return success(result, control.op!);
@@ -567,6 +595,6 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
         return envelope(error);
       } finally { if (acquired) busy = false; }
     },
-    cancel() { if (!disposed) { cancelled = true; session?.cancel(); } },
+    cancel() { if (!disposed) { cancelled = true; clearCandidateSemantic(); session?.cancel(); } },
   };
 }

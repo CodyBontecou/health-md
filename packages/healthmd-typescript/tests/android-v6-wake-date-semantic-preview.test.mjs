@@ -7,6 +7,7 @@ import { append, begin, command, dispose, failure, open, readAll, success, uploa
 import { createShadowTestPorts } from './helpers/shadow-ports.mjs';
 
 const operation = 'android_v6_aggregate_semantic_preview_shadow';
+const candidateOperation = 'android_v6_aggregate_preview_candidate';
 const finish = command('finishWakeDateV6Aggregate');
 const semanticConfiguration = 'semantic_configuration';
 const semanticBatch = 'semantic_batch';
@@ -60,10 +61,12 @@ async function capture(control, row) {
   expectReference(row.semantic_batches_utf8[0], row.semantic_batch_refs[0], row.id);
   expectReference(row.semantic_result_utf8, row.semantic_result_ref, row.id);
   assert.equal(await upload(control, semanticConfiguration, row.semantic_configuration_utf8, 0, 257), null);
-  assert.deepEqual(await upload(control, semanticBatch, row.semantic_batches_utf8[0], 0, 2047), {
+  const descriptor = await upload(control, semanticBatch, row.semantic_batches_utf8[0], 0, 2047);
+  assert.deepEqual(descriptor, {
     byteCountDecimal: String(row.semantic_result_ref.bytes),
     sha256: row.semantic_result_ref.sha256,
   }, row.id);
+  return descriptor;
 }
 
 // Edit only the targeted tokens in the exact Kotlin frame. A general JSON
@@ -161,6 +164,59 @@ test('packaged v6 semantic owner enforces setup, upload order, and descriptor-on
     await failure(control, command('readSemanticResult', { offsetDecimal: '0', maximumBytes: 1 }), 'host_sequence_invalid');
     await failure(control, input(renderBatch), 'host_sequence_invalid');
     await failure(control, finish, 'host_sequence_invalid');
+  });
+});
+
+test('isolated v6 candidate hands exact semantic bytes to the render adapter once', async () => {
+  for (const row of [newer, older]) {
+    await withControl(async control => {
+      const read = (offset, maximumBytes = 257) => command('readSemanticResult', { offsetDecimal: String(offset), maximumBytes });
+      const render = Buffer.from(row.render_configuration_utf8);
+      const beginRender = command('beginInput', { kind: renderConfiguration, ordinalDecimal: '0',
+        byteCountDecimal: String(render.length), sha256: digest(render) });
+      await open(control, candidateOperation);
+      await failure(control, read(0), 'host_sequence_invalid');
+      const native = semanticFor(row);
+      const descriptor = await capture(control, native);
+      await failure(control, read(1), 'host_sequence_invalid');
+      await failure(control, read(0, 65537), 'host_sequence_invalid');
+      await failure(control, beginRender, 'host_sequence_invalid');
+      const chunks = [];
+      const length = Number(descriptor.byteCountDecimal);
+      for (let offset = 0; offset < length;) {
+        const response = await success(control, read(offset));
+        assert.equal(response.offsetDecimal, String(offset));
+        const chunk = Buffer.from(response.chunkBase64, 'base64');
+        assert.equal(chunk.length, Math.min(257, length - offset));
+        chunks.push(chunk);
+        offset += chunk.length;
+      }
+      const bytes = Buffer.concat(chunks);
+      assert.deepEqual(bytes, Buffer.from(native.semantic_result_utf8));
+      assert.equal(digest(bytes), descriptor.sha256);
+      await failure(control, read(0), 'host_sequence_invalid');
+      await failure(control, read(length), 'host_sequence_invalid');
+      assert.equal(await upload(control, renderConfiguration, render), null);
+      await failure(control, read(0), 'host_sequence_invalid');
+      assert.equal(await upload(control, renderBatch, row.render_batches_utf8[0]), null);
+      const { items, ...header } = JSON.parse(row.rust_aggregate_plan_utf8);
+      assert.deepEqual(await success(control, finish), {
+        plan: { ...header, items: items.map(({ content_base64, ...item }) => item) },
+      });
+      for (const [index, item] of items.entries()) {
+        const artifact = await readAll(control, 'readArtifact', { byteCountDecimal: String(item.byte_count), sha256: item.sha256 }, { index });
+        assert.equal(artifact.toString('base64'), item.content_base64);
+      }
+    });
+  }
+});
+
+test('isolated v6 candidate drops its unread semantic bytes on cancellation', async () => {
+  await withControl(async control => {
+    await open(control, candidateOperation);
+    await capture(control, currentSemantic);
+    assert.equal(await success(control, command('cancelSession')), null);
+    await failure(control, command('readSemanticResult', { offsetDecimal: '0', maximumBytes: 1 }), 'host_cancelled');
   });
 });
 

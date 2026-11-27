@@ -14,6 +14,7 @@ import com.healthmd.domain.model.MarkdownTemplateConfig
 import com.healthmd.domain.model.MarkdownTemplateStyle
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.registry.WakeDateSummaryUnits
+import com.healthmd.domain.render.HealthMdRenderInputAdapter
 import com.healthmd.domain.semantic.HealthMdSemanticInputAdapter
 import com.healthmd.typescripthost.DailyShadowMemoryStore
 import com.healthmd.domain.model.SleepDayAttribution
@@ -166,22 +167,66 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         }
         val operation = if (semanticCapture == null) "android_v6_aggregate_preview_shadow"
             else "android_v6_aggregate_semantic_preview_shadow"
+        renderAggregate(request, operation) { transport ->
+            if (semanticConfiguration != null) {
+                val descriptor = uploadAggregateSemantic(transport, semanticConfiguration, checkNotNull(semanticBatch))
+                val expected = checkNotNull(nativeSemantic)
+                if (descriptor.count != expected.size || descriptor.sha256 != sha256Hex(expected)) {
+                    throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.INVALID_RESPONSE)
+                }
+            }
+            HealthMdRenderInputAdapter.EncodedInput(configuration, listOf(batch))
+        }
+    }
+
+    /** The candidate's render adapter receives only the same session's verified semantic bytes. */
+    suspend fun planCapturedAggregate(
+        request: FrozenDailyAggregateExportRequest,
+        capture: CapturedSemanticInput,
+        prepareRender: (ByteArray) -> HealthMdRenderInputAdapter.EncodedInput,
+    ): ExportArtifactPlan {
+        check(request.profile == AndroidExportProfile.android_sleep_v6 && request.suppliedPin == null && request.captureContext != null)
+        val (plan, semantic) = runInterruptible(Dispatchers.Default) {
+            val configuration = capture.configurationBytes()
+            val batch = capture.batchBytes()
+            check(configuration.size in 1..WAKE_DATE_V6_AGGREGATE_SEMANTIC_CONFIGURATION_BYTES &&
+                batch.size in 1..WAKE_DATE_V6_AGGREGATE_SEMANTIC_BYTES) { "Wake-date v6 semantic input exceeds bound" }
+            lateinit var result: ByteArray
+            val plan = renderAggregate(request, "android_v6_aggregate_preview_candidate") { transport ->
+                result = transport.read(uploadAggregateSemantic(transport, configuration, batch))
+                prepareRender(result.copyOf())
+            }
+            plan to result
+        }
+        return AndroidWakeDateSourceProjection.compose(request, plan, semantic).also { validatePlanShape(it, request) }
+    }
+
+    private fun uploadAggregateSemantic(transport: NativeTypeScriptDailyShadowPlanner.Transport,
+        configuration: ByteArray, batch: ByteArray): NativeTypeScriptDailyShadowPlanner.Companion.Descriptor {
+        check(transport.upload("semantic_configuration", 0, configuration) === JsonNull)
+        val descriptor = transport.upload("semantic_batch", 0, batch).closed("byteCountDecimal", "sha256")
+        val count = descriptor.text("byteCountDecimal").toIntOrNull()
+        val sha = descriptor.text("sha256")
+        if (count == null || count !in 1..WAKE_DATE_V6_AGGREGATE_SEMANTIC_BYTES ||
+            descriptor.text("byteCountDecimal") != count.toString() || !Regex("[a-f0-9]{64}").matches(sha)) {
+            throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.INVALID_RESPONSE)
+        }
+        return NativeTypeScriptDailyShadowPlanner.Companion.Descriptor(count, sha)
+    }
+
+    private fun renderAggregate(request: FrozenDailyAggregateExportRequest, operation: String,
+        prepare: (NativeTypeScriptDailyShadowPlanner.Transport) -> HealthMdRenderInputAdapter.EncodedInput): ExportArtifactPlan {
+        check(request.formats.isNotEmpty() && request.formats == orderedWakeDateSummaryFormats(request.formats))
         val host = factory.create()
         var completed = false
         try {
             val transport = NativeTypeScriptDailyShadowPlanner.Transport(host)
             val opened = transport.call("open", "operation" to JsonPrimitive(operation))
             check(opened.closed("interfaceVersion").count("interfaceVersion") == 1)
-            if (semanticConfiguration != null) {
-                check(transport.upload("semantic_configuration", 0, semanticConfiguration) === JsonNull)
-                val descriptor = transport.upload("semantic_batch", 0, checkNotNull(semanticBatch))
-                    .closed("byteCountDecimal", "sha256")
-                val expected = checkNotNull(nativeSemantic)
-                if (descriptor.text("byteCountDecimal") != expected.size.toString() ||
-                    descriptor.text("sha256") != sha256Hex(expected)
-                ) throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.INVALID_RESPONSE)
-            }
-            check(transport.upload("render_configuration", 0, configuration) === JsonNull)
+            val frames = prepare(transport)
+            val batch = frames.batches.single()
+            check(frames.configuration.size in 1..262_144 && batch.size in 1..65_536) { "Wake-date v6 aggregate exceeds bound" }
+            check(transport.upload("render_configuration", 0, frames.configuration) === JsonNull)
             check(transport.upload("render_batch", 0, batch) === JsonNull)
             val result = transport.call("finishWakeDateV6Aggregate")
             val plan = readPlan(result, request.ids, request.data.date, request.formats,
@@ -189,7 +234,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             validatePlanShape(plan, request)
             check(transport.call("disposeSession") === JsonNull)
             completed = true
-            plan
+            return plan
         } finally {
             try {
                 if (!completed) host.cancel()

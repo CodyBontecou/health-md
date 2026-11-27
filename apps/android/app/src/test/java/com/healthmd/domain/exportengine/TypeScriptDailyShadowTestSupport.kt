@@ -59,14 +59,15 @@ internal object TypeScriptDailyShadowTestSupport {
         }.also { assertEquals(2, it.size) }
     }
 
-    fun registry(host: TypeScriptDailyShadowProcessHost, root: Path = root()): CoreMetricRegistrySnapshot {
+    fun registry(host: TypeScriptDailyShadowProcessHost, root: Path = root(), profileId: String = "android_frozen_v4",
+        version: String = "1", registrySha256: String = HEALTHMD_CORE_REGISTRY_SHA256): CoreMetricRegistrySnapshot {
         val bytes = Files.readAllBytes(root.resolve("packages/healthmd-typescript/tests/fixtures/registry-oracle-v1.json"))
         assertEquals("9192bf9a36229894d14b479e51af9e6e89b31a37e3b53db5003c91ee0049e217", sha256Hex(bytes))
         val fixture = Json.parseToJsonElement(strictUtf8(bytes)).jsonObject
         val matching = fixture.getValue("cases").jsonArray.map { it.jsonObject }.single { item ->
             val request = Json.parseToJsonElement(item.string("request_utf8")).jsonObject
-            request.string("profile_id") == "android_frozen_v4" && request.string("registry_version") == "1" &&
-                request.string("registry_sha256") == HEALTHMD_CORE_REGISTRY_SHA256
+            request.string("profile_id") == profileId && request.string("registry_version") == version &&
+                request.string("registry_sha256") == registrySha256
         }
         val raw = host.registry(matching.string("request_utf8"))
         val responseBytes = raw.encodeToByteArray()
