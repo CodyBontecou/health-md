@@ -30,3 +30,20 @@ test('all native query families normalize to the pinned Rust invocation bytes', 
     assert.equal(sha256(packet), item.sha256, item.operation);
   }
 });
+
+test('Agent Data query normalization refuses extra fields on all-available selectors', async () => {
+  const defaults = { detail_level: 'common', metrics: { type: 'all_available' } };
+  for (const [selector, extra] of [
+    ['metrics', { metric_ids: ['synthetic-metric'] }],
+    ['sources', { source_ids: ['synthetic-source'] }],
+    ['dates', { start_date: '2026-01-01' }],
+    ['times', { start_inclusive: '2026-01-01T00:00:00Z' }],
+  ]) {
+    const args = { ...defaults, [selector]: { type: 'all_available', ...extra } };
+    const bytes = Buffer.from(JSON.stringify(args));
+    const parsed = await losslessJson.parse(bytes, { maximumBytes: bytes.length, yieldToHost: async () => {} });
+    assert.ok(parsed.ok, selector);
+    assert.deepEqual(normalizeQueryInvocation('healthmd_data_records', parsed.value),
+      { ok: false, message: 'invalid agent data query' }, selector);
+  }
+});

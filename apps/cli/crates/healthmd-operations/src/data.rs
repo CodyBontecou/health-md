@@ -276,6 +276,18 @@ impl AgentDataQueryRequest {
     ///
     /// Returns a health-free stable reason when the query is invalid.
     pub fn from_value(value: Value) -> Result<Self, &'static str> {
+        // Serde ignores payload fields on internally tagged unit variants, even
+        // though the query contract closes those objects.
+        if value.get("operation").is_some_and(|operation| {
+            tagged_unit_has_payload(operation, &["catalog", "artifacts"])
+                || (operation.get("type").and_then(Value::as_str) == Some("records")
+                    && ["metrics", "sources", "dates", "times"]
+                        .iter()
+                        .filter_map(|key| operation.get(key))
+                        .any(|selector| tagged_unit_has_payload(selector, &["all_available"])))
+        }) {
+            return Err("invalid agent data query");
+        }
         let request: Self =
             serde_json::from_value(value).map_err(|_| "invalid agent data query")?;
         request.validate()?;
@@ -323,6 +335,16 @@ impl AgentDataQueryRequest {
             AgentDataOperation::ArtifactRead { .. } => "artifact_read",
         }
     }
+}
+
+fn tagged_unit_has_payload(value: &Value, tags: &[&str]) -> bool {
+    value.as_object().is_some_and(|object| {
+        object.len() > 1
+            && object
+                .get("type")
+                .and_then(Value::as_str)
+                .is_some_and(|tag| tags.contains(&tag))
+    })
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -539,5 +561,43 @@ mod tests {
         let query = AgentDataQueryRequest::from_value(serde_json::from_str(QUERY_FIXTURE).unwrap())
             .unwrap();
         assert_eq!(query.operation_name(), "records");
+    }
+
+    #[test]
+    fn agent_data_queries_refuse_payloads_on_unit_variants() {
+        let fixture: Value = serde_json::from_str(QUERY_FIXTURE).unwrap();
+        for (selector, key, payload) in [
+            ("metrics", "metric_ids", json!(["synthetic-metric"])),
+            ("sources", "source_ids", json!(["synthetic-source"])),
+            ("dates", "start_date", json!("2026-01-01")),
+            ("times", "start_inclusive", json!("2026-01-01T00:00:00Z")),
+        ] {
+            let mut query = fixture.clone();
+            query["operation"][selector] = json!({"type": "all_available"});
+            assert!(
+                AgentDataQueryRequest::from_value(query.clone()).is_ok(),
+                "{selector}"
+            );
+            query["operation"][selector][key] = payload;
+            assert_eq!(
+                AgentDataQueryRequest::from_value(query),
+                Err("invalid agent data query"),
+                "{selector}"
+            );
+        }
+        for operation in ["catalog", "artifacts"] {
+            let mut query = fixture.clone();
+            query["operation"] = json!({"type": operation});
+            assert!(
+                AgentDataQueryRequest::from_value(query.clone()).is_ok(),
+                "{operation}"
+            );
+            query["operation"]["sources"] = json!({"type": "all_available"});
+            assert_eq!(
+                AgentDataQueryRequest::from_value(query),
+                Err("invalid agent data query"),
+                "{operation}"
+            );
+        }
     }
 }
