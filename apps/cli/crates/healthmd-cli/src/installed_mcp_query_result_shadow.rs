@@ -110,15 +110,37 @@ fn query_installation() -> Option<PrivateAgentDataRunner> {
 }
 
 #[cfg(windows)]
+#[allow(unexpected_cfgs)]
 pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), ServeError> {
     let (fixture, installation) = windows_fixture(read_only).ok_or(ServeError)?;
-    let client = healthmd_client::direct::DirectClient::with_credentials(
-        StorageLayout {
-            root: Path::new(QUALIFICATION_STORE_ROOT).to_owned(),
-        },
-        NoCredentials,
-    )
-    .map_err(|_| ServeError)?;
+    let fixture = std::sync::Arc::new(std::sync::Mutex::new(fixture));
+    let layout = StorageLayout {
+        root: Path::new(QUALIFICATION_STORE_ROOT).to_owned(),
+    };
+    #[cfg(all(feature = "private-mcp-encrypted-fixture", healthmd_installed_mcp_query_encrypted_windows_fixture))]
+    let client = {
+        use healthmd_cli::synthetic_query_trust::SyntheticTrust;
+
+        let expected = uuid::Uuid::parse_str(QUALIFICATION_QUERY_SOURCE).map_err(|_| ServeError)?;
+        if options.device_id != Some(expected) || options.port != QUALIFICATION_QUERY_PORT {
+            return Err(ServeError);
+        }
+        let trust = SyntheticTrust::new(QUALIFICATION_TRUST).map_err(|_| ServeError)?;
+        if !trust.admits_only(expected) {
+            return Err(ServeError);
+        }
+        healthmd_client::direct::DirectClient::with_credentials(layout, trust)
+            .map_err(|_| ServeError)?
+    };
+    #[cfg(not(all(feature = "private-mcp-encrypted-fixture", healthmd_installed_mcp_query_encrypted_windows_fixture)))]
+    let client = healthmd_client::direct::DirectClient::with_credentials(layout, NoCredentials)
+        .map_err(|_| ServeError)?;
+    #[cfg(all(
+        feature = "private-mcp-encrypted-fixture",
+        healthmd_installed_mcp_query_encrypted_windows_fixture,
+        healthmd_installed_mcp_query_wire_fixture
+    ))]
+    let client = client.with_private_windows_v3_query(installation.clone(), fixture.clone());
     #[allow(unexpected_cfgs)]
     #[cfg(all(
         feature = "private-direct-query-planner",
@@ -140,7 +162,9 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
     let (report, mut outcomes) = mpsc::channel(1);
     let log = async {
         while let Some(outcome) = outcomes.recv().await {
-            if let Some(status) = comparison_status(outcome) {
+            if let Some(status) = comparison_status(outcome)
+                && let Ok(fixture) = fixture.lock()
+            {
                 // The fixture reports one result per process outside the MCP streams.
                 fixture.report(WindowsSettledResultRole::McpQuery, status);
             }
@@ -153,10 +177,12 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
             healthmd_installed_mcp_query_plan_fixture
         ))]
         while let Some(used) = plan_outcomes.recv().await {
-            fixture.report(
-                WindowsSettledResultRole::McpQueryPlan,
-                if used { "match" } else { "unavailable" },
-            );
+            if let Ok(fixture) = fixture.lock() {
+                fixture.report(
+                    WindowsSettledResultRole::McpQueryPlan,
+                    if used { "match" } else { "unavailable" },
+                );
+            }
         }
     };
     let (result, (), ()) = tokio::join!(
@@ -182,10 +208,24 @@ pub(super) fn fixture_invocation_allowed() -> bool {
     windows_fixture(false).is_some() || windows_fixture(true).is_some()
 }
 
-#[cfg(windows)]
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    windows,
+    not(all(
+        feature = "private-mcp-encrypted-fixture",
+        healthmd_installed_mcp_query_encrypted_windows_fixture
+    ))
+))]
 struct NoCredentials;
 
-#[cfg(windows)]
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    windows,
+    not(all(
+        feature = "private-mcp-encrypted-fixture",
+        healthmd_installed_mcp_query_encrypted_windows_fixture
+    ))
+))]
 #[async_trait::async_trait]
 impl healthmd_client::credentials::CredentialStore for NoCredentials {
     async fn get(
@@ -208,7 +248,14 @@ impl healthmd_client::credentials::CredentialStore for NoCredentials {
     }
 }
 
-#[cfg(windows)]
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    windows,
+    not(all(
+        feature = "private-mcp-encrypted-fixture",
+        healthmd_installed_mcp_query_encrypted_windows_fixture
+    ))
+))]
 fn no_credentials() -> healthmd_client::ClientError {
     healthmd_client::ClientError::CredentialStore(
         "Synthetic Windows MCP fixture denies credential access".into(),
