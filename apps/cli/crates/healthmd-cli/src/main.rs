@@ -2553,7 +2553,10 @@ async fn direct_query(
     })
 }
 
-fn configure_direct_query_client(client: DirectClient, _device: Option<Uuid>) -> DirectClient {
+fn configure_direct_query_client<C: healthmd_client::credentials::CredentialStore>(
+    client: DirectClient<C>,
+    _device: Option<Uuid>,
+) -> DirectClient<C> {
     #[allow(unexpected_cfgs)]
     #[cfg(all(
         any(

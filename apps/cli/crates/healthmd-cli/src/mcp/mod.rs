@@ -349,7 +349,9 @@ pub async fn serve_with_query_result_comparison(
     installation: crate::mcp_export_shadow::ExportResultInstallation,
     report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
 ) -> Result<(), ServeError> {
-    serve_stdio_with_query_result_comparison(options, StdioSurface::LocalDirect, installation, None, report).await
+    serve_stdio_with_query_result_comparison(
+        options, StdioSurface::LocalDirect, installation, None, report, std::convert::identity,
+    ).await
 }
 
 /// Serve the 13-tool read-only Health.md MCP surface over local newline-delimited JSON-RPC stdio.
@@ -377,7 +379,9 @@ pub async fn serve_read_only_with_query_result_comparison(
     installation: crate::mcp_export_shadow::ExportResultInstallation,
     report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
 ) -> Result<(), ServeError> {
-    serve_stdio_with_query_result_comparison(options, StdioSurface::ReadOnly, installation, None, report).await
+    serve_stdio_with_query_result_comparison(
+        options, StdioSurface::ReadOnly, installation, None, report, std::convert::identity,
+    ).await
 }
 
 /// An exact synthetic request and native reply admitted to an installed comparison.
@@ -397,9 +401,12 @@ pub async fn serve_with_frozen_query_result_comparisons(
     installation: crate::mcp_export_shadow::ExportResultInstallation,
     witnesses: &'static [FrozenQueryResult],
     report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
+    configure: impl FnOnce(healthmd_client::direct::DirectClient) -> healthmd_client::direct::DirectClient,
 ) -> Result<(), ServeError> {
     let surface = if read_only { StdioSurface::ReadOnly } else { StdioSurface::LocalDirect };
-    serve_stdio_with_query_result_comparison(options, surface, installation, Some(witnesses), report).await
+    serve_stdio_with_query_result_comparison(
+        options, surface, installation, Some(witnesses), report, configure,
+    ).await
 }
 
 #[cfg(all(any(unix, all(windows, target_arch = "x86_64")), feature = "private-mcp-export-result-shadow"))]
@@ -409,8 +416,9 @@ async fn serve_stdio_with_query_result_comparison(
     installation: crate::mcp_export_shadow::ExportResultInstallation,
     witnesses: Option<&'static [FrozenQueryResult]>,
     report: mpsc::Sender<crate::mcp_export_shadow::ResultComparison>,
+    configure: impl FnOnce(healthmd_client::direct::DirectClient) -> healthmd_client::direct::DirectClient,
 ) -> Result<(), ServeError> {
-    let backend = direct_backend::DirectIphoneBackend::open(&options)?;
+    let backend = direct_backend::DirectIphoneBackend::open_with_client_setup(&options, configure)?;
     let dispatcher = stdio_dispatcher(Arc::new(backend), surface);
     serve_query_comparison(dispatcher, installation, witnesses, report).await;
     Ok(())

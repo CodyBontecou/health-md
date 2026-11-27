@@ -514,7 +514,10 @@ fn prepare_v1_job(
 
 #[cfg(unix)]
 #[allow(unexpected_cfgs)]
-pub(crate) fn prepare_v3_query(client: DirectClient, source: Option<Uuid>) -> DirectClient {
+pub(crate) fn prepare_v3_query<C: healthmd_client::credentials::CredentialStore>(
+    client: DirectClient<C>,
+    source: Option<Uuid>,
+) -> DirectClient<C> {
     if cfg!(healthmd_installed_direct_v3_query)
         && let Some(source) = source
         && admit_store(source, QUALIFICATION_IOS_SOURCE, ADMITTED_IOS_ARGV).is_some()

@@ -23,25 +23,19 @@ include!(env!("HEALTHMD_INSTALLED_MCP_QUERY_RESULT_SHADOW_CONFIG"));
 
 #[cfg(unix)]
 pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), ServeError> {
+    let source = options.device_id;
+    let configure = |client| super::configure_direct_query_client(client, source);
     if !admit(read_only) {
         #[cfg(feature = "private-mcp-encrypted-fixture")]
         return Err(ServeError);
         #[cfg(not(feature = "private-mcp-encrypted-fixture"))]
-        return if read_only {
-            mcp::serve_read_only(options).await
-        } else {
-            mcp::serve(options).await
-        };
+        return mcp::serve_with_client_setup(options, read_only, configure).await;
     }
     let installation =
         PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST).ok();
     #[cfg(not(feature = "private-mcp-encrypted-fixture"))]
     let Some(installation) = installation else {
-        return if read_only {
-            mcp::serve_read_only(options).await
-        } else {
-            mcp::serve(options).await
-        };
+        return mcp::serve_with_client_setup(options, read_only, configure).await;
     };
     #[cfg(feature = "private-mcp-encrypted-fixture")]
     let client = healthmd_client::direct::DirectClient::with_credentials(
@@ -78,13 +72,14 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
         installation,
         WITNESSES,
         report,
+        configure,
     )
     .await;
     #[cfg(feature = "private-mcp-encrypted-fixture")]
     let result = mcp::serve_with_encrypted_query_fixture(
         options,
         read_only,
-        client,
+        configure(client),
         installation,
         planner,
         WITNESSES,
