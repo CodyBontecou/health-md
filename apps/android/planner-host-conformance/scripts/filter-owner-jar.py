@@ -86,9 +86,17 @@ def main():
                 selected[name] = (data, owner)
             elif name.startswith('META-INF/') and name.endswith('.kotlin_module'):
                 selected[name] = (z.read(name), 'unchanged-kotlin-module-metadata')
-        # Kotlin's inlined sortedBy comparators name the stdlib Comparisons.kt
-        # as SourceFile. Bind each reviewed exact entry to its app-owned method.
-        for name, enclosing in policy['inline_comparators'].items():
+        # Inlined helpers can name the Kotlin standard library as SourceFile.
+        # Bind every reviewed entry to its app method, source and interface.
+        helpers = [
+            (name, enclosing, 'Comparisons.kt', 'java/util/Comparator')
+            for name, enclosing in policy['inline_comparators'].items()
+        ]
+        helpers.extend(
+            (name, enclosing, enclosing['source'], enclosing['interface'])
+            for name, enclosing in policy.get('inline_helpers', {}).items()
+        )
+        for name, enclosing, expected_source, expected_interface in helpers:
             owner_class = enclosing['class']
             method = enclosing['method']
             assert name not in selected and name.startswith(owner_class + '$'), name
@@ -96,9 +104,9 @@ def main():
             assert owner in found, name
             data = z.read(name)
             source, actual_method, actual_name, interfaces = class_metadata(data)
-            assert source == 'Comparisons.kt' and actual_name + b'.class' == name.encode(), name
+            assert source == expected_source and actual_name + b'.class' == name.encode(), name
             assert actual_method == (owner_class.encode(), method.encode()), name
-            assert interfaces == [b'java/util/Comparator'], name
+            assert interfaces == [expected_interface.encode()], name
             selected[name] = (data, owner)
     assert found == {row['path'] for row in owners}, 'missing reviewed owner classes'
     assert 'com/healthmd/domain/exportengine/NativeTypeScriptDailyShadowPlanner.class' in selected
@@ -116,6 +124,7 @@ def main():
         'output_sha256': hashlib.sha256(a.output.read_bytes()).hexdigest(),
         'owners_sha256': hashlib.sha256(a.owners.read_bytes()).hexdigest(),
         'inline_comparators': policy['inline_comparators'],
+        'inline_helpers': policy.get('inline_helpers', {}),
         'classes': {n: {'sha256': hashlib.sha256(data).hexdigest(), 'owner': owner} for n, (data, owner) in sorted(selected.items())},
         'class_bytes_modified': False,
     }, indent=2) + '\n')

@@ -482,6 +482,14 @@
       "sha256": "7b70562b5dbf577a10d098fc244351f42028f16ea667424e58103c70d0a8bccd"
     }
   ],
+  "inline_helpers": {
+    "com/healthmd/domain/exportengine/AndroidWakeDateSourceProjection$legacyCsvAliasRows$$inlined$groupingBy$1.class": {
+      "class": "com/healthmd/domain/exportengine/AndroidWakeDateSourceProjection",
+      "method": "legacyCsvAliasRows",
+      "source": "_Sequences.kt",
+      "interface": "kotlin/collections/Grouping"
+    }
+  },
   "inline_comparators": {
     "com/healthmd/domain/exportengine/ExportProfileOverlapDetector$overlappingProfileNames$$inlined$sortedBy$1.class": {
       "class": "com/healthmd/domain/exportengine/ExportProfileOverlapDetector",
