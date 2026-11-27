@@ -21,6 +21,7 @@ import com.healthmd.domain.model.UnitPreference
 import com.healthmd.domain.model.WriteMode
 import com.healthmd.rawexport.allowsInteractiveRouteConsent
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Base64
@@ -130,6 +131,10 @@ internal object QualifiedAnalyticalV7FolderShadow {
 
     enum class Comparison { MATCH, MISMATCH, FAILED }
 
+    fun admitsPreviewDates(requestedCount: Int, dates: List<LocalDate>, limit: Int): Boolean =
+        requestedCount in 1..minOf(MAXIMUM_FRESH_DAYS, limit) && requestedCount == dates.size &&
+            dates.zipWithNext().all { (newer, older) -> newer.toEpochDay() - older.toEpochDay() == 1L }
+
     suspend fun <T> withFreshOwner(
         datesCount: Int,
         saved: ExportSettings,
@@ -168,8 +173,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
         }
         if (paths.values.map(::portableArtifactPathKey).distinct().size != paths.size) return block(data)
         val frozen = data.snapshot()
-        val canSelectPreview = freshPreviewCandidate && datesCount == 1 &&
-            operation == AnalyticalV7FolderOperation.PREVIEW &&
+        val canSelectPreview = freshPreviewCandidate && operation == AnalyticalV7FolderOperation.PREVIEW &&
             saved.executionSleepCaptureContext == null && !saved.executionSleepCaptureAuthorityIsFrozen
         return withContext(Owner(frozen, captured, saved, preview, operation, paths, canSelectPreview)) { block(frozen) }
     }

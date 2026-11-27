@@ -8,10 +8,16 @@ import com.healthmd.data.export.ObsidianBasesExporter
 import com.healthmd.data.storage.ExportRepositoryImpl
 import com.healthmd.data.storage.FileExportManager
 import com.healthmd.domain.exportengine.AnalyticalV7FolderObserver
+import com.healthmd.domain.exportengine.DailyAggregateExportIds
+import com.healthmd.domain.exportengine.FolderPreviewPlanCandidate
+import com.healthmd.domain.exportengine.LocalDailyAggregatePlanningResult
 import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow
 import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow.Comparison
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostClient
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostFactory
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowProcessHost
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport
+import com.healthmd.domain.exportengine.sha256Hex
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.DataTypeSelection
@@ -28,9 +34,11 @@ import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.rawexport.withInteractiveRouteConsent
+import io.mockk.Called
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Base64
@@ -39,16 +47,94 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class AnalyticalV7FolderRangeShadowTest {
+    @Test fun selectsFreshRangeDaysIndependentlyAgainstTheFrozenNativeFiles() = runBlocking {
+        assumeTrue("Requires pinned Node", System.getenv("HEALTHMD_NODE_BINARY") != null)
+        val fixture = TypeScriptDailyShadowTestSupport.root().resolve("packages/healthmd-typescript/tests/fixtures")
+            .resolve("android-v7-native-three-day-folder-v1.json").toFile().readBytes()
+        assertEquals(7009, fixture.size)
+        assertEquals("14b4fb5afba6483635617a10d2345f39ff3b5118ed80d1e287a3b4470a960149", sha256Hex(fixture))
+        val corpus = Json.parseToJsonElement(fixture.decodeToString()).jsonObject
+        val days = Json.parseToJsonElement(corpus.getValue("matrix").jsonObject.getValue("utf8").jsonPrimitive.content)
+            .jsonArray.map { it.jsonObject }.associateBy { LocalDate.parse(it.getValue("date").jsonPrimitive.content) }
+        val settings = Json.decodeFromString(ExportSettings.serializer(), days.values.first().getValue("settings").jsonPrimitive.content)
+        val captures = days.mapValues { (_, row) ->
+            val capture = corpus.getValue("captures").jsonObject.getValue(row.getValue("captureFile").jsonPrimitive.content).jsonObject
+            Json.decodeFromString(HealthData.serializer(), capture.getValue("utf8").jsonPrimitive.content)
+        }
+        val newest = days.keys.first()
+        val oldest = days.keys.last()
+        val requested = listOf(newest, newest.minusDays(1), oldest)
+        val outputs = listOf(newest, oldest)
+        for (control in listOf("native", "selected", "second-refused", "duplicate", "clipped")) {
+            val reads = mutableListOf<LocalDate>()
+            val native = mutableListOf<LocalDate>()
+            var hosts = 0
+            val settingsRepository = mockk<SettingsRepository>()
+            coEvery { settingsRepository.getExportFolderUri() } returns null
+            val manager = mockk<FileExportManager>()
+            val health = mockk<HealthRepository>()
+            val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+            coEvery { health.resolveCaptureContext(any(), any()) } returns clock
+            coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
+                val date = firstArg<List<LocalDate>>().single()
+                reads += date
+                listOf(captures[date] ?: HealthData(date))
+            }
+            every { health.isBeforeFirstUnlock() } returns false
+            val candidate = FolderPreviewPlanCandidate(null, { DailyAggregateExportIds("unused", "unused") },
+                analyticalV7 = TypeScriptDailyShadowHostFactory {
+                    hosts++
+                    check(control != "second-refused" || hosts == 1)
+                    TypeScriptDailyShadowProcessHost(v7Folder = true)
+                })
+            val repo = ExportRepositoryImpl(manager, MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter(),
+                settingsRepository, folderPreviewPlanCandidate = candidate.takeUnless { control == "native" },
+                dailyAggregatePlanner = { data, _ ->
+                    native += data.date
+                    LocalDailyAggregatePlanningResult.Legacy
+                })
+            val input = requested.reversed().let { if (control == "duplicate") it + oldest else it }
+            val preview = ExportOrchestrator(health, repo).previewDates(input, settings, if (control == "clipped") 1 else 3)
+            val expectedOutputs = if (control == "clipped") outputs.take(1) else outputs
+            assertEquals(expectedOutputs, preview.days.map { it.date })
+            assertEquals(if (control == "clipped") requested.take(1) else requested, reads)
+            assertEquals(control == "clipped", preview.isTruncated)
+            assertEquals(if (control in setOf("selected", "second-refused")) 2 else 0, hosts)
+            assertEquals(when (control) {
+                "selected" -> emptyList()
+                "second-refused" -> listOf(oldest)
+                else -> expectedOutputs
+            }, native)
+            for (day in preview.days) {
+                val expected = days.getValue(day.date).getValue("artifacts").jsonArray.map { it.jsonObject }
+                assertEquals(expected.map { it.getValue("relativePath").jsonPrimitive.content }, day.files.map { it.relativePath })
+                for ((item, file) in expected.zip(day.files)) {
+                    assertEquals(item.getValue("format").jsonPrimitive.content, file.format.name)
+                    assertEquals(item.getValue("byteCount").jsonPrimitive.int, file.byteCount)
+                    assertEquals(item.getValue("sha256").jsonPrimitive.content, sha256Hex(file.content.encodeToByteArray()))
+                }
+                assertTrue(day.sideEffects.isEmpty())
+            }
+            verify { manager wasNot Called }
+        }
+    }
+
     @Test fun nativeRangeRetainsPreviewAndPublicationOrder() = runTest {
         val range = Range()
         val native = range.nativePreview()

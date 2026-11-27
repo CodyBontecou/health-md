@@ -409,6 +409,8 @@ class ExportOrchestrator(
         val operationSettings = settings.withCaptureAuthority(captureContext)
         val freshFolderPreview = settings.exportTarget == ExportTarget.DEVICE_FOLDER &&
             settings.executionSleepCaptureContext == null && !settings.executionSleepCaptureAuthorityIsFrozen
+        val selectAnalyticalV7 = freshFolderPreview &&
+            QualifiedAnalyticalV7FolderShadow.admitsPreviewDates(dates.size, normalizedDates, maxPreviewDays)
         val compareFreshFolderPreview = dates.size == 1 && freshFolderPreview &&
             QualifiedForegroundTypeScriptShadow.isQualifiedBuild() && operationSettings.includeMetadata &&
             QualifiedForegroundTypeScriptShadow.usesDefaultFlatStepFormats(operationSettings)
@@ -499,7 +501,7 @@ class ExportOrchestrator(
                             ) {
                                 QualifiedAnalyticalV7FolderShadow.withFreshOwner(
                                     normalizedDates.size, settings, operationSettings, filteredData,
-                                    freshPreviewCandidate = dates.size == 1 && freshFolderPreview && exactCapture,
+                                    freshPreviewCandidate = selectAnalyticalV7 && exactCapture,
                                 ) { data ->
                                     exportRepository.previewHealthData(data, operationSettings)
                                 }
