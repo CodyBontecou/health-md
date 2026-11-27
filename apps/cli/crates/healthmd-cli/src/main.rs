@@ -2137,7 +2137,7 @@ async fn async_main(cli: Cli, output_mode: output::OutputMode) -> ExitCode {
                 (Some(_), CommandOutput::Json(value)) => Some(value.clone()),
                 _ => None,
             };
-            if emit_output(success.output, output_mode).await.is_err() {
+            if emit_output(success.output, output_mode, success.exit_code).await.is_err() {
                 let error = CommandError {
                     code: "output_write_failed",
                     message: "The command result could not be written to stdout or the requested output destination."
@@ -2352,7 +2352,7 @@ async fn run(
             .map(CommandSuccess::json),
         Command::Export(options) => direct_export(options, device, port).await,
         Command::Extract(options) => direct_extract(options, device, port).await,
-        Command::Query(options) => direct_query(options, device, port, output_mode).await,
+        Command::Query(options) => direct_query(options, device, port, output_mode, error_context).await,
         Command::Resume(options) => direct_resume(options, device, port, resume_result).await,
         Command::Cancel(options) => direct_cancel(options, device, port, error_context, cancellation_result)
             .await
@@ -2513,6 +2513,7 @@ async fn direct_query(
     device: Option<Uuid>,
     port: u16,
     _output_mode: output::OutputMode,
+    _error_context: &guidance::ErrorContext,
 ) -> Result<CommandSuccess, CommandError> {
     if options.timeout == 0 || options.timeout > 3_600 {
         return Err(usage_error(
@@ -2586,18 +2587,21 @@ async fn direct_query(
             &options_for_direct, invocation, cancellation,
             _output_mode == output::OutputMode::Human, configure,
         ).await;
-        let value = result.map_err(direct_query_error)?;
-        if let Some(capture) = capture
-            && installed_direct_export_invocation_shadow::admit_v3_query_capture(&capture)
+        if let Some(capture) =
+            capture.filter(installed_direct_export_invocation_shadow::admit_v3_query_capture)
         {
+            let (value, exit_code) = match result {
+                Ok(value) => (value, 0),
+                Err(error) => (guidance::command_error(&direct_query_error(error), _error_context), 1),
+            };
             return Ok(CommandSuccess {
                 output: CommandOutput::ComparedQuery(value, Box::new(QueryOutputObservation {
                     runner, argv, capture,
                 })),
-                exit_code: 0,
+                exit_code,
             });
         }
-        return Ok(CommandSuccess::json(value));
+        return result.map(CommandSuccess::json).map_err(direct_query_error);
     }
     mcp::query_invocation_with_client_setup(options_for_direct, invocation, cancellation, configure)
         .await
@@ -4620,13 +4624,17 @@ fn write_value_stdout(value: &Value, output_mode: output::OutputMode) -> io::Res
     }
 }
 
-async fn emit_output(output: CommandOutput, output_mode: output::OutputMode) -> io::Result<()> {
+async fn emit_output(
+    output: CommandOutput,
+    output_mode: output::OutputMode,
+    _exit_code: u8,
+) -> io::Result<()> {
     match output {
         CommandOutput::Json(value) => write_value_stdout(&value, output_mode),
         #[allow(unexpected_cfgs)]
         #[cfg(all(unix, feature = "private-direct-query-shadow", healthmd_installed_direct_v3_query_output))]
         CommandOutput::ComparedQuery(value, pending) => {
-            use healthmd_cli::query_shadow::{QueryComparison, QueryTerminalPresentation};
+            use healthmd_cli::query_shadow::{PublishedQueryOutput, QueryComparison, QueryTerminalPresentation};
             let columns = std::env::var("COLUMNS").ok();
             let terminal = io::stdout().is_terminal();
             let presentation = (output_mode == output::OutputMode::Human).then(|| QueryTerminalPresentation {
@@ -4643,9 +4651,9 @@ async fn emit_output(output: CommandOutput, output_mode: output::OutputMode) -> 
             };
             write_text_stdout(&rendered)?;
             let QueryOutputObservation { runner, argv, capture } = *pending;
+            let published = PublishedQueryOutput { bytes: rendered.as_bytes(), exit: _exit_code, presentation };
             let outcome = capture.compare_output(
-                &runner, &argv, rendered.as_bytes(), presentation,
-                &tokio_util::sync::CancellationToken::new(),
+                &runner, &argv, published, &tokio_util::sync::CancellationToken::new(),
             ).await;
             let label = match outcome {
                 QueryComparison::Match => "match",

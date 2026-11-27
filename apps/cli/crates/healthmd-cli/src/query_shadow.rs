@@ -48,6 +48,13 @@ pub struct QueryTerminalPresentation<'a> {
     pub columns: Option<&'a str>,
 }
 
+/// The native output and status already delivered by the CLI.
+pub struct PublishedQueryOutput<'a> {
+    pub bytes: &'a [u8],
+    pub exit: u8,
+    pub presentation: Option<QueryTerminalPresentation<'a>>,
+}
+
 /// A bounded transcript of pages already handled by native Direct validation.
 pub struct CapturedQuery(Vec<Value>);
 
@@ -63,11 +70,10 @@ impl CapturedQuery {
         self,
         runner: &PrivateAgentDataRunner,
         argv: &[String],
-        published: &[u8],
-        presentation: Option<QueryTerminalPresentation<'_>>,
+        published: PublishedQueryOutput<'_>,
         cancellation: &CancellationToken,
     ) -> QueryComparison {
-        compare(runner, argv, self.0, published, cancellation, presentation).await
+        compare(runner, argv, self.0, published, cancellation).await
     }
 }
 
@@ -252,7 +258,8 @@ async fn compare_invocation(
         rendered.push(b'\n');
         (rendered, None)
     };
-    let comparison = capture.compare_output(runner, argv, &expected, terminal, &cancellation).await;
+    let published = PublishedQueryOutput { bytes: &expected, exit: 0, presentation: terminal };
+    let comparison = capture.compare_output(runner, argv, published, &cancellation).await;
     (outcome, comparison)
 }
 
@@ -282,7 +289,9 @@ async fn capture_invocation(
         capture: Mutex::new(Capture { human, ..Capture::default() }),
     });
     let outcome = execute_query_invocation(observed.clone(), invocation, cancellation.clone()).await;
-    if outcome.is_err() || cancellation.is_cancelled() {
+    // A traversal-level failure can have a complete validated transcript. Backend failures
+    // already close the capture in query_page, and incomplete captures remain ineligible.
+    if cancellation.is_cancelled() {
         return (outcome, None);
     }
     let capture = observed.capture.lock().ok().and_then(|mut capture| {
@@ -296,12 +305,12 @@ async fn compare(
     runner: &PrivateAgentDataRunner,
     argv: &[String],
     pages: Vec<Value>,
-    expected: &[u8],
+    published: PublishedQueryOutput<'_>,
     cancellation: &CancellationToken,
-    presentation: Option<QueryTerminalPresentation<'_>>,
 ) -> QueryComparison {
     let receipt = json!({
-        "exit": 0, "stdoutBytes": expected.len(), "stdoutSha256": format!("{:x}", Sha256::digest(expected)),
+        "exit": published.exit, "stdoutBytes": published.bytes.len(),
+        "stdoutSha256": format!("{:x}", Sha256::digest(published.bytes)),
         "stderrBytes": 0, "consumed": pages.len(),
     });
     let deadline = Instant::now() + STARTUP_TIMEOUT;
@@ -314,7 +323,7 @@ async fn compare(
     let observed = tokio::select! {
         biased;
         () = cancellation.cancelled() => None,
-        result = timeout_at(deadline, replay(&mut child, argv, pages, presentation)) => result.ok().and_then(Result::ok),
+        result = timeout_at(deadline, replay(&mut child, argv, pages, published.presentation)) => result.ok().and_then(Result::ok),
     };
     let Some(observed) = observed else {
         if child.terminate().await.is_err() {
