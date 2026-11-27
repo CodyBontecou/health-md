@@ -165,7 +165,6 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
             if let Some(status) = comparison_status(outcome)
                 && let Ok(fixture) = fixture.lock()
             {
-                // The fixture reports one result per process outside the MCP streams.
                 fixture.report(WindowsSettledResultRole::McpQuery, status);
             }
         }

@@ -9,6 +9,7 @@ use winsafe::{HFILE, co, guard::CloseHandleGuard, prelude::kernel_Hfile as _};
 
 use super::{
     super::verification::{VERIFY_CHUNK_BYTES, VerificationBudget},
+    result_reports::ResultReportSequence,
     *,
 };
 
@@ -160,25 +161,8 @@ impl WindowsInstalledOAuthSlot {
 #[doc(hidden)]
 pub struct WindowsSettledResultFixture {
     reports: PathBuf,
-    query_comparisons: std::sync::atomic::AtomicUsize,
+    sequence: ResultReportSequence,
     _handles: Vec<Held>,
-}
-
-#[doc(hidden)]
-pub enum WindowsSettledResultRole {
-    Trust,
-    Resume,
-    Cancellation,
-    McpQuery,
-    McpQueryPlan,
-    DirectQueryOutput,
-    DirectQueryHello,
-    DirectQueryRequest,
-    DirectQueryReply,
-    DirectQueryPlan,
-    ExportInvocation,
-    JobStatus,
-    SourceStatus,
 }
 
 impl WindowsSettledResultFixture {
@@ -200,7 +184,7 @@ impl WindowsSettledResultFixture {
         handles.extend(report_handles);
         Ok(Self {
             reports,
-            query_comparisons: std::sync::atomic::AtomicUsize::new(0),
+            sequence: ResultReportSequence::default(),
             _handles: handles,
         })
     }
@@ -210,36 +194,7 @@ impl WindowsSettledResultFixture {
         if !matches!(verdict, "match" | "mismatch" | "skipped" | "unavailable") {
             return;
         }
-        let indexed = matches!(
-            role,
-            WindowsSettledResultRole::DirectQueryHello
-                | WindowsSettledResultRole::DirectQueryRequest
-                | WindowsSettledResultRole::DirectQueryReply
-        );
-        let role = match role {
-            WindowsSettledResultRole::Trust => "trust",
-            WindowsSettledResultRole::Resume => "resume",
-            WindowsSettledResultRole::Cancellation => "cancel",
-            WindowsSettledResultRole::McpQuery => "mcp-query",
-            WindowsSettledResultRole::McpQueryPlan => "mcp-query-plan",
-            WindowsSettledResultRole::DirectQueryHello => "direct-query-hello",
-            WindowsSettledResultRole::DirectQueryRequest => "direct-query-request",
-            WindowsSettledResultRole::DirectQueryReply => "direct-query-reply",
-            WindowsSettledResultRole::DirectQueryOutput => "direct-query-output",
-            WindowsSettledResultRole::DirectQueryPlan => "direct-query-plan",
-            WindowsSettledResultRole::ExportInvocation => "export-invocation",
-            WindowsSettledResultRole::JobStatus => "job-status",
-            WindowsSettledResultRole::SourceStatus => "source-status",
-        };
-        let pid = std::process::id();
-        let filename = if indexed {
-            let ordinal = self
-                .query_comparisons
-                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            format!("{role}-{pid}-{ordinal}.txt")
-        } else {
-            format!("{role}-{pid}.txt")
-        };
+        let filename = self.sequence.filename(role, std::process::id());
         let path = self.reports.join(filename);
         if let Ok(mut file) = fs::OpenOptions::new()
             .write(true)
