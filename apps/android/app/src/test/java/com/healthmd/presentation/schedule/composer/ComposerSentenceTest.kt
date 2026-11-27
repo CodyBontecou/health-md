@@ -7,10 +7,13 @@ import com.healthmd.data.scheduler.ScheduledProfileEntry
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.RawSnapshotSettings
+import com.healthmd.presentation.schedule.ComposerDraftComparison
 import com.healthmd.rawexport.ExportMode
 import com.healthmd.rawexport.RawExportFormat
 import java.io.File
 import java.time.LocalDate
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Test
 
@@ -37,6 +40,31 @@ class ComposerSentenceTest {
             ComposerSegment.Token(ComposerToken.WHERE, "Vault"),
             ComposerSegment.Text("."),
         ).inOrder()
+    }
+
+    @Test
+    fun mountedSummaryFramesCarryBothNativeScheduleDecisions() {
+        val range = ComposerDraftComparison.projectRange(
+            lookbackDays = 7, todayRefreshEnabled = true, scheduleEnabled = true,
+            displayedDays = 1, summary = true, displayedToday = true,
+        )
+        val timing = ComposerDraftComparison(
+            """["timing","summary","android",[7,1,true,60,null,"day",1]]""",
+            """["refresh",false,"none","hour",1]""",
+        )
+        val summary = ComposerValues(values + (ComposerToken.RANGE to "today"), emptyMap(), AutomationSummarySchedule(range, timing))
+        val template = "{when}, write {range}."
+        val mount = automationSentenceSurfaceFrame(template, summary, emptyMap(), "ltr")!!
+        val body = Json.parseToJsonElement(mount).jsonObject
+        assertThat(body.getValue("actions").toString()).isEqualTo("{}")
+        assertThat(body.getValue("summarySchedule").toString()).isEqualTo(
+            """[["summary-range","android",7,true,true],["today",1],["timing","summary","android",[7,1,true,60,null,"day",1]],["refresh",false,"none","hour",1]]""",
+        )
+        assertThat(automationSentenceSurfaceFrame(template, summary, mapOf(ComposerToken.WHEN to "When"), "ltr")).isNull()
+        val partial = summary.copy(summarySchedule = AutomationSummarySchedule(range, null))
+        assertThat(automationSentenceSurfaceFrame(template, partial, emptyMap(), "ltr")).isNull()
+        val plain = automationSentenceSurfaceFrame(template, summary.copy(summarySchedule = null), emptyMap(), "ltr")!!
+        assertThat(Json.parseToJsonElement(plain).jsonObject.containsKey("summarySchedule")).isFalse()
     }
 
     @Test

@@ -29,7 +29,16 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 
 /** Token values of an automation's sentence, and the part of a value that is the choice. */
-internal data class ComposerValues(val values: Map<ComposerToken, String>, val emphasis: Map<ComposerToken, String>)
+internal data class ComposerValues(
+    val values: Map<ComposerToken, String>,
+    val emphasis: Map<ComposerToken, String>,
+    val summarySchedule: AutomationSummarySchedule? = null,
+)
+
+internal data class AutomationSummarySchedule(
+    val range: ComposerDraftComparison?,
+    val timing: ComposerDraftComparison?,
+)
 
 /**
  * The sentence's values in the user's language, time format and calendar (iOS
@@ -46,6 +55,7 @@ internal fun automationSentenceValues(
     onOutputComparison: ((ComposerDraftComparison) -> Unit)? = null,
     onRangeComparison: ((ComposerDraftComparison) -> Unit)? = null,
     onTimingComparison: ((ComposerDraftComparison) -> Unit)? = null,
+    captureSummarySchedule: Boolean = false,
 ): ComposerValues {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
@@ -99,22 +109,25 @@ internal fun automationSentenceValues(
             }
         }
     }
-    if (onTimingComparison != null) {
+    val timing = if (onTimingComparison != null || captureSummarySchedule) {
         val emphasizesClock = emphasis?.let { it in whenText } == true
-        val comparison = timingComparison(entry, summary, refreshes, whenKind, period, emphasizesClock)
-        if (comparison != null) LaunchedEffect(comparison) { onTimingComparison(comparison) }
-    }
+        timingComparison(entry, summary, refreshes, whenKind, period, emphasizesClock)
+    } else null
+    if (timing != null && onTimingComparison != null) LaunchedEffect(timing) { onTimingComparison(timing) }
     val days = ComposerSentence.rangeDays(entry)
     val range = when {
         refreshes -> stringResource(R.string.automation_range_today)
         days > 1 -> pluralStringResource(R.plurals.composer_range_last_days, days, days)
         else -> stringResource(R.string.composer_range_yesterday)
     }
-    if (onRangeComparison != null && !summary) {
-        val comparison = ComposerDraftComparison.projectRange(
-            entry?.lookbackDays, entry?.todayRefreshEnabled == true, entry?.isEnabled == true, days,
+    val rangeComparison = if (onRangeComparison != null || captureSummarySchedule) {
+        ComposerDraftComparison.projectRange(
+            entry?.lookbackDays, entry?.todayRefreshEnabled == true, entry?.isEnabled == true,
+            displayedDays = if (refreshes) 1 else days, summary = summary, displayedToday = refreshes,
         )
-        if (comparison != null) LaunchedEffect(comparison) { onRangeComparison(comparison) }
+    } else null
+    if (rangeComparison != null && onRangeComparison != null) {
+        LaunchedEffect(rangeComparison) { onRangeComparison(rangeComparison) }
     }
     val metricCount = settings.metricSelection.enabledCount
     val metrics = pluralStringResource(R.plurals.composer_metrics, metricCount, metricCount)
@@ -152,7 +165,8 @@ internal fun automationSentenceValues(
         )
         if (comparison != null) LaunchedEffect(comparison) { onOutputComparison(comparison) }
     }
-    return ComposerValues(values, emphasis = emphasis?.let { mapOf(ComposerToken.WHEN to it) } ?: emptyMap())
+    return ComposerValues(values, emphasis = emphasis?.let { mapOf(ComposerToken.WHEN to it) } ?: emptyMap(),
+        summarySchedule = if (captureSummarySchedule) AutomationSummarySchedule(rangeComparison, timing) else null)
 }
 
 private fun timingComparison(
@@ -207,18 +221,13 @@ internal fun automationSummarySentence(
     sends: Boolean,
     onRangeComparison: ((ComposerDraftComparison) -> Unit)? = null,
     onTimingComparison: ((ComposerDraftComparison) -> Unit)? = null,
+    captureSummarySchedule: Boolean = false,
 ): AutomationSummarySentence {
-    val values = automationSentenceValues(settings, entry, destination, summary = true, onTimingComparison = onTimingComparison)
+    val values = automationSentenceValues(settings, entry, destination, summary = true,
+        onRangeComparison = onRangeComparison, onTimingComparison = onTimingComparison,
+        captureSummarySchedule = captureSummarySchedule)
     val today = values.values[ComposerToken.RANGE] == stringResource(R.string.automation_range_today)
     val multiDay = !today && ComposerSentence.isMultiDay(entry)
-    if (onRangeComparison != null) {
-        val comparison = ComposerDraftComparison.projectRange(
-            entry?.lookbackDays, entry?.todayRefreshEnabled == true, entry?.isEnabled == true,
-            displayedDays = if (multiDay) ComposerSentence.rangeDays(entry) else 1,
-            summary = true, displayedToday = today,
-        )
-        if (comparison != null) LaunchedEffect(comparison) { onRangeComparison(comparison) }
-    }
     val template = stringResource(
         when {
             sends && multiDay -> R.string.automation_summary_send_multi

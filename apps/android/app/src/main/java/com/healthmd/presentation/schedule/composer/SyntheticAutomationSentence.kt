@@ -26,8 +26,52 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.healthmd.BuildConfig
 import com.healthmd.testing.TestMode
 import com.healthmd.typescripthost.HealthMdAutomationSentenceSurface
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+internal fun syntheticAutomationSentenceEnabled(): Boolean = BuildConfig.AUTOMATION_SENTENCE_SURFACE && TestMode.isActive
+
+internal fun automationSentenceSurfaceFrame(
+    template: String,
+    values: ComposerValues,
+    actionLabels: Map<ComposerToken, String>,
+    direction: String,
+): String? {
+    val summarySchedule = values.summarySchedule?.let { schedule ->
+        if (actionLabels.isNotEmpty()) return null
+        val range = schedule.range ?: return null
+        val timing = schedule.timing ?: return null
+        try {
+            JsonArray(listOf(range.request, range.expected, timing.request, timing.expected).map {
+                Json.parseToJsonElement(it) as? JsonArray ?: return null
+            })
+        } catch (_: SerializationException) {
+            return null
+        }
+    }
+    fun labels(items: Map<ComposerToken, String>) = JsonObject(items.mapKeys { it.key.key }.mapValues { JsonPrimitive(it.value) })
+    val segments = ComposerSentence.summarySegments(template, values.values, values.emphasis)
+    return buildJsonObject {
+        put("template", template)
+        put("values", labels(values.values))
+        put("emphasis", labels(values.emphasis))
+        put("actions", labels(actionLabels))
+        put("direction", direction)
+        put("expected", JsonArray(segments.map { segment ->
+            val parts = when (segment) {
+                is ComposerSegment.Text -> listOf("text", segment.text)
+                is ComposerSegment.Token -> listOf("choice", segment.token.key, segment.value)
+            }
+            JsonArray(parts.map(::JsonPrimitive))
+        }))
+        if (summarySchedule != null) put("summarySchedule", summarySchedule)
+    }.toString().takeIf { it.encodeToByteArray().size <= 16_384 }
+}
 
 @Composable
 internal fun SyntheticAutomationSentence(
@@ -37,26 +81,13 @@ internal fun SyntheticAutomationSentence(
     onToken: ((ComposerToken) -> Unit)? = null,
     native: @Composable () -> Unit,
 ) {
-    if (!BuildConfig.AUTOMATION_SENTENCE_SURFACE || !TestMode.isActive) {
+    if (!syntheticAutomationSentenceEnabled()) {
         native()
         return
     }
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) "rtl" else "ltr"
     val frame = remember(template, values, actionLabels, direction) {
-        val segments = ComposerSentence.summarySegments(template, values.values, values.emphasis)
-        JSONObject().apply {
-            put("template", template)
-            put("values", JSONObject(values.values.mapKeys { it.key.key }))
-            put("emphasis", JSONObject(values.emphasis.mapKeys { it.key.key }))
-            put("actions", JSONObject(actionLabels.mapKeys { it.key.key }))
-            put("direction", direction)
-            put("expected", JSONArray(segments.map { segment ->
-                when (segment) {
-                    is ComposerSegment.Text -> JSONArray(listOf("text", segment.text))
-                    is ComposerSegment.Token -> JSONArray(listOf("choice", segment.token.key, segment.value))
-                }
-            }))
-        }.toString().takeIf { it.encodeToByteArray().size <= 16_384 }
+        automationSentenceSurfaceFrame(template, values, actionLabels, direction)
     }
     SyntheticAutomationSurface(
         frame, onChoice = { key ->
@@ -74,7 +105,7 @@ internal fun SyntheticAutomationSurface(
     native: @Composable (mounted: Boolean) -> Unit,
 ) {
     val activity = LocalContext.current.sentenceActivity()
-    if (!BuildConfig.AUTOMATION_SENTENCE_SURFACE || !TestMode.isActive || activity == null || frame == null) {
+    if (!syntheticAutomationSentenceEnabled() || activity == null || frame == null) {
         native(false)
         return
     }

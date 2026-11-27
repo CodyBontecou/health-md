@@ -67,6 +67,7 @@ import com.healthmd.presentation.export.ExportProfilesViewModel
 import com.healthmd.presentation.i18n.localizedDisplayName
 import com.healthmd.presentation.schedule.composer.SyntheticAutomationSentence
 import com.healthmd.presentation.schedule.composer.automationSummarySentence
+import com.healthmd.presentation.schedule.composer.syntheticAutomationSentenceEnabled
 import com.healthmd.presentation.settings.SettingsGroupHeading
 import com.healthmd.presentation.settings.groupRowShape
 import com.healthmd.presentation.settings.settingsTextFieldColors
@@ -227,6 +228,7 @@ private fun AutomationDetailContent(
                 sends = profile.target != ExportTarget.DEVICE_FOLDER,
                 onRangeComparison = onRangeComparison,
                 onTimingComparison = onTimingComparison,
+                captureSummarySchedule = syntheticAutomationSentenceEnabled(),
             )
             SyntheticAutomationSentence(sentence.template, sentence.values) {
                 Text(
