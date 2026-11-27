@@ -36,7 +36,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         registry: CoreMetricRegistrySnapshot,
         formats: List<ExportFormat> = listOf(ExportFormat.JSON),
     ): ExportArtifactPlan = runInterruptible(Dispatchers.Default) {
-        check(formats.isNotEmpty() && formats == formats.distinct().sortedBy(ExportFormat::ordinal))
+        check(formats.isNotEmpty() && formats == orderedWakeDateSummaryFormats(formats))
         val jsonOnly = formats == listOf(ExportFormat.JSON)
         val operation = if (jsonOnly) "planWakeDateV6Preview" else "planWakeDateV6SummaryFormats"
         val planControl = """{"version":1,"op":"$operation"}"""
@@ -245,6 +245,9 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         private const val MAXIMUM_BYTES = 2048
     }
 }
+
+internal fun orderedWakeDateSummaryFormats(formats: Collection<ExportFormat>): List<ExportFormat> =
+    ExportFormat.entries.filter { it in formats }
 
 internal fun wakeDateSummaryPreviewPath(date: LocalDate, formats: List<ExportFormat>, format: ExportFormat): String {
     val basesSuffix = if (format == ExportFormat.OBSIDIAN_BASES && ExportFormat.MARKDOWN in formats) "-bases" else ""

@@ -69,7 +69,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
         normalizedDates[0].toEpochDay() - normalizedDates[1].toEpochDay() == 1L &&
         normalizedDates.all { it.year in 1..9998 } &&
         admitsCapture(saved, captured)
-    ) PreviewPair(normalizedDates, saved.selectedExportFormats.sortedBy(ExportFormat::ordinal)) else null
+    ) PreviewPair(normalizedDates, orderedWakeDateSummaryFormats(saved.selectedExportFormats)) else null
 
     suspend fun <T> withFreshOwner(
         datesCount: Int,
@@ -83,7 +83,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
         if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || (datesCount != 1 && pair == null) ||
             !admitsCapture(saved, captured) || !NativeTypeScriptV6PreviewPlanner.admitsFacts(data)
         ) return block()
-        val formats = saved.selectedExportFormats.sortedBy(ExportFormat::ordinal)
+        val formats = orderedWakeDateSummaryFormats(saved.selectedExportFormats)
         return withContext(Owner(data, captured.executionSleepCaptureContext, pair, saved.metricSelection, formats)) { block() }
     }
 
