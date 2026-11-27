@@ -5,6 +5,7 @@ import type { JsonValue } from '../encoding/types.js';
 import { createAndroidWakeDateV6SdkSemanticSession, SemanticFailure } from '../domain/android-frozen-sdk.js';
 import { RenderFailure } from '../render/android-frozen-v4.js';
 import { prepareAndroidFrozenNightNotePatch, type AndroidFrozenNightNoteInput } from '../render/android-frozen-scoped-note.js';
+import { renderAndroidV6ExistingNote } from '../render/android-v6-existing-note.js';
 import { createAndroidFrozenDailyShadowSession, createAndroidFrozenApiShadowSession, createAndroidFrozenDailyAppendShadowSession, createAndroidFrozenDailyDirectUpdateShadowSession, createAndroidFrozenWeightEntryShadowSession, ShadowHostFailure } from './android-frozen-daily-shadow.js';
 import { AndroidV5SparseStepsJsonFailure, MAX_ANDROID_V5_SPARSE_STEPS_REQUEST_BYTES,
   planAndroidV5SparseStepsJson } from './android-v5-sparse-steps-json-plan.js';
@@ -65,6 +66,7 @@ export function decodeShadowChunk(value: string): Uint8Array {
 const keys: Readonly<Record<string, readonly string[]>> = Object.freeze({
   planSparseV5: [], planSparseV5JsonCsv: [], planWakeDateV6Preview: [], planWakeDateV6SummaryFormats: [],
   planWakeDateV6ConfiguredFormats: [], stageWakeDateV6MarkdownTemplate: [], finishWakeDateV6Aggregate: [],
+  renderWakeDateV6ExistingNote: [],
   open: ['operation'], beginInput: ['kind', 'ordinalDecimal', 'byteCountDecimal', 'sha256'],
   appendInput: ['upload', 'offsetDecimal'], commitInput: ['upload'], abortInput: ['upload'],
   semanticDescriptor: [], finishPlan: [], artifactDescriptor: ['index'],
@@ -403,6 +405,22 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
       wakeDateTemplate = decodeShadowChunk(chunkBase64);
       return null;
     }
+    if (op === 'renderWakeDateV6ExistingNote') {
+      checkPreviewCancellation();
+      if (phase !== 'new' || wakeDateTemplate !== undefined) fail('host_sequence_invalid');
+      const request = decodeShadowChunk(chunkBase64);
+      phase = 'finished';
+      let note: Uint8Array;
+      try { note = renderAndroidV6ExistingNote(request); }
+      catch { fail('host_scope_unsupported'); }
+      try {
+        const hash = await previewSha256.create();
+        await previewSha256.update(hash, note);
+        return { byteCountDecimal: String(note.length), sha256: await previewSha256.finish(hash) };
+      } catch (error) {
+        return previewFailure(error);
+      }
+    }
     if (isTypedPlan(op)) return planTypedPreview(chunkBase64, op);
     if (op === 'readArtifact' && wakeDateArtifacts) {
       if (cancelled) { await cleanup(); fail('host_cancelled'); }
@@ -532,11 +550,14 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
         if (typeof chunkBase64 !== 'string') fail('host_sequence_invalid');
         if (chunkBase64.length > maximumBase64) fail('host_limit_exceeded');
         if (control.op !== 'appendInput' && control.op !== 'stageWakeDateV6MarkdownTemplate' &&
+            control.op !== 'renderWakeDateV6ExistingNote' &&
             !isTypedPlan(control.op) && chunkBase64 !== '') fail('host_sequence_invalid');
         if (busy) fail('host_busy');
         busy = true; acquired = true;
         const result = await dispatch(control, chunkBase64);
-        if (isTypedPlan(control.op) && cancelled) { await cleanup(); fail('host_cancelled'); }
+        if ((isTypedPlan(control.op) || control.op === 'renderWakeDateV6ExistingNote') && cancelled) {
+          await cleanup(); fail('host_cancelled');
+        }
         return success(result, control.op!);
       } catch (error) {
         if (!(error instanceof SemanticFailure || error instanceof RenderFailure || error instanceof ShadowHostFailure) ||

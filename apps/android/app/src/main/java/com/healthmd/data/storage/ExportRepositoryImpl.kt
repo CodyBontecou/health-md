@@ -5,6 +5,7 @@ import com.healthmd.data.export.DailyNoteInjector
 import com.healthmd.data.export.ForegroundScopedNightNoteShadow
 import com.healthmd.data.export.ScopedNightPatchInput
 import com.healthmd.data.export.PreparedWakeDateDailyNote
+import com.healthmd.data.export.QualifiedWakeDateV6NoteShadow
 import com.healthmd.data.export.IndividualEntryExporter
 import com.healthmd.data.export.InjectionResult
 import com.healthmd.data.export.JsonExporter
@@ -811,7 +812,17 @@ class ExportRepositoryImpl(
             else if (!commitPlanAndIndividualEntries(folderUri, frozenData, frozenSettings, output.aggregate.plan, output.note.relativePath)) false
             else if (output.result == InjectionResult.SKIPPED) true
             else if (settingsRepository.getExportFolderUri() != folderUri) false
-            else commitScopedNote(folderUri, output.note.relativePath, output.original, output.content)
+            else {
+                val committed = commitScopedNote(folderUri, output.note.relativePath, output.original, output.content)
+                if (committed && output.result == InjectionResult.UPDATED &&
+                    output.original is FileExportManager.DurableFileInspection.Found && output.content != null &&
+                    settings.exportTarget == ExportTarget.DEVICE_FOLDER && settings.writeMode == SettingsWriteMode.OVERWRITE &&
+                    settings.executionEnginePin == null && !settings.executionEngineAuthorityIsFrozen
+                ) {
+                    QualifiedWakeDateV6NoteShadow.comparePublished(folderUri, output.note, output.original.content, output.content)
+                }
+                committed
+            }
         }
     } catch (error: Throwable) {
         rethrowCancellationOrFatal(error)

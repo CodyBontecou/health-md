@@ -22,12 +22,16 @@ import io.mockk.every
 import io.mockk.coEvery
 import com.healthmd.data.export.InjectionResult
 import com.healthmd.data.export.PreparedWakeDateDailyNote
+import com.healthmd.data.export.QualifiedWakeDateV6NoteShadow
 import com.healthmd.domain.exportengine.DailyAggregateExportIds
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshot
 import com.healthmd.domain.exportengine.ExportEnginePinPlanner
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.exportengine.DailyAggregateRustPlanner
 import com.healthmd.domain.exportengine.HealthMdRustDailyAggregatePlanner
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostClient
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowProcessHost
+import com.healthmd.domain.exportengine.sha256Hex
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.CustomFrontmatterField
@@ -44,11 +48,13 @@ import com.healthmd.domain.model.SleepData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.SleepSessionEntry
 import com.healthmd.domain.model.SleepStageEntry
+import com.healthmd.rawexport.withInteractiveRouteConsent
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.double
@@ -206,7 +212,7 @@ class HostCoreDailyNoteTest {
             val prepared = PreparedWakeDateDailyNote.prepare(source(),settings,DailyAggregateExportIds("note-$sections","note-session-$sections"),planner=planner)
             assertThat(prepared.ownerDate).isEqualTo(date)
             assertThat(prepared.relativePath).isEqualTo("Daily/2026-03-08.md")
-            val personal = "---\r\nschema: personal.journal\r\ndate: 1999-01-01\r\nsleep_deep_hours: 9 # history\r\nnotes: |\r\n  Keep my: multiline text\r\n---\r\nMy introduction.\r\n## Journal\r\nKeep this section.\r\n"
+            val personal = retainedV6PersonalNote
             val (result,content) = DailyNoteInjector().injectPrepared(personal,prepared)
             assertThat(result).isEqualTo(InjectionResult.UPDATED)
             val note = requireNotNull(content)
@@ -237,6 +243,8 @@ class HostCoreDailyNoteTest {
             assertThat(newNote).contains("# 2026-03-08")
             System.getenv("HEALTHMD_ANDROID_DAILY_NOTE_FIXTURE_DIR")?.let { directory ->
                 File(directory).mkdirs()
+                File(directory,"android-$sections-existing.md").writeText(personal)
+                File(directory,"android-$sections-patch.md").writeText(prepared.patch)
                 File(directory,"android-$sections.md").writeText(note)
                 File(directory,"android-$sections.json").writeText(recordText)
             }
@@ -294,6 +302,64 @@ class HostCoreDailyNoteTest {
             assertThat(repository.exportHealthData(source(), settings)).isTrue()
             assertThat(destination.writes[effect.relativePath]).isEqualTo(effect.content)
             assertThat(destination.writes[preview.files.single().relativePath]).isEqualTo(preview.files.single().content)
+        }
+    }
+
+    @Test fun retainedV6NoteComparesAfterOneBoundNativeOverwrite() = runBlocking {
+        assumeTrue("Requires the packaged TypeScript bundle and pinned Node", System.getenv("HEALTHMD_NODE_BINARY") != null)
+        val settings = repositorySettings(false).copy(formatCustomization = FormatCustomization(
+            frontmatterConfig = FrontmatterConfiguration(
+                fields = listOf(CustomFrontmatterField("steps", "My steps", false)),
+                customFields = mapOf("My steps" to "wrong custom value"),
+            ),
+            markdownTemplate = MarkdownTemplateConfig(style = MarkdownTemplateStyle.COMPACT),
+        ))
+        val notePath = "Daily/2026-03-08.md"
+        val digest = "7e4e046b7fe19f18a71d6564c8071ad3565d30a7c9d514408b3fc64129cdc922"
+        val comparing = setOf("matched", "mismatched", "unavailable")
+        for (scenario in comparing + listOf("wrong-tree", "ordinary", "late-edit", "write-failed")) {
+            val destination = NoteDestination(retainedV6PersonalNote)
+            val repository = destination.repository()
+            if (scenario == "late-edit") destination.afterAggregate = { destination.note = "Synthetic concurrent edit" }
+            if (scenario == "write-failed") destination.noteWriteSuccess = false
+            val observed = mutableListOf<QualifiedWakeDateV6NoteShadow.Outcome>()
+            var hosts = 0
+            val exported = withInteractiveRouteConsent {
+                if (scenario == "ordinary") repository.exportHealthData(source(), settings)
+                else QualifiedWakeDateV6NoteShadow.withSyntheticComparison(
+                    folderUri = if (scenario == "wrong-tree") "content://another-tree" else requireNotNull(destination.folder),
+                    factory = {
+                        hosts++
+                        assertThat(destination.noteWriteAttempts).isEqualTo(1)
+                        assertThat(sha256Hex(requireNotNull(destination.writes[notePath]).encodeToByteArray())).isEqualTo(digest)
+                        if (scenario == "unavailable") error("synthetic host unavailable")
+                        val client = TypeScriptDailyShadowProcessHost()
+                        if (scenario != "mismatched") client else object : TypeScriptDailyShadowHostClient by client {
+                            override fun execute(controlJSON: String, chunkBase64: String): String {
+                                val response = client.execute(controlJSON, chunkBase64)
+                                return if (controlJSON.contains("renderWakeDateV6ExistingNote"))
+                                    response.replace(digest, "0".repeat(64)) else response
+                            }
+                        }
+                    },
+                    evidence = observed::add,
+                ) { repository.exportHealthData(source(), settings) }
+            }
+            assertThat(exported).isEqualTo(scenario !in setOf("late-edit", "write-failed"))
+            assertThat(hosts).isEqualTo(if (scenario in comparing) 1 else 0)
+            assertThat(destination.noteWriteAttempts).isEqualTo(if (scenario == "late-edit") 0 else 1)
+            when (scenario) {
+                "late-edit" -> assertThat(destination.note).isEqualTo("Synthetic concurrent edit")
+                "write-failed" -> assertThat(destination.note).isEqualTo(retainedV6PersonalNote)
+                else -> assertThat(sha256Hex(requireNotNull(destination.note).encodeToByteArray())).isEqualTo(digest)
+            }
+            val expected = when (scenario) {
+                "matched" -> listOf(QualifiedWakeDateV6NoteShadow.Outcome.MATCHED)
+                "mismatched" -> listOf(QualifiedWakeDateV6NoteShadow.Outcome.MISMATCHED)
+                "unavailable" -> listOf(QualifiedWakeDateV6NoteShadow.Outcome.UNAVAILABLE)
+                else -> emptyList()
+            }
+            assertThat(observed).containsExactlyElementsIn(expected)
         }
     }
 
@@ -490,6 +556,8 @@ class HostCoreDailyNoteTest {
         var lookupCount = 0
         var afterAggregate: (() -> Unit)? = null
         var aggregateSuccess = true
+        var noteWriteSuccess = true
+        var noteWriteAttempts = 0
         var inspectionOverride: FileExportManager.DurableFileInspection? = null
         val writes = linkedMapOf<String,String>()
         val writeModes = linkedMapOf<String, FileExportManager.WriteMode>()
@@ -516,7 +584,13 @@ class HostCoreDailyNoteTest {
                 FileExportManager.DurableBoundFile("note")
             }
             every { manager.overwriteDurableBoundFile(any(),any(),any(),any()) } answers {
-                val content = arg<ByteArray>(3).decodeToString(); writes[arg(1)] = content; note = content; true
+                noteWriteAttempts++
+                if (!noteWriteSuccess) false else {
+                    val content = arg<ByteArray>(3).decodeToString()
+                    writes[arg(1)] = content
+                    note = content
+                    true
+                }
             }
         }
         fun repository(): ExportRepositoryImpl {
@@ -532,4 +606,7 @@ class HostCoreDailyNoteTest {
         executionSleepCaptureContext=context,executionSleepCaptureAuthorityIsFrozen=true)
 
     private fun source(): HealthData = DirectWakeDateScopedFixture.data()
+
+    private val retainedV6PersonalNote = "---\r\nschema: personal.journal\r\ndate: 1999-01-01\r\nsleep_deep_hours: 9 # history\r\n" +
+        "notes: |\r\n  Keep my: multiline text\r\n---\r\nMy introduction.\r\n## Journal\r\nKeep this section.\r\n"
 }
