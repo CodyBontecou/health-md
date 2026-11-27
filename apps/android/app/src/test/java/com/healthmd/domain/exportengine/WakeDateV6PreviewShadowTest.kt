@@ -45,6 +45,7 @@ import java.nio.file.Files
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.util.Base64
 import java.util.Locale
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.nanoseconds
@@ -61,6 +62,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -75,6 +77,101 @@ import org.junit.Test
 import org.junit.Assume.assumeTrue
 
 class WakeDateV6PreviewShadowTest {
+    @Test
+    fun sparseWakeDateFolderPairSelectsBothFrozenDaysOrFallsBackTogether() = runBlocking {
+        assumeTrue("Requires pinned Node and native Rust", System.getenv("HEALTHMD_NODE_BINARY") != null &&
+            System.getenv("HEALTHMD_HOST_CORE_LIBRARY") != null)
+        val fixture = TypeScriptDailyShadowTestSupport.root().resolve("packages/healthmd-typescript/tests/fixtures")
+            .resolve("android-v6-wake-date-preview-two-day-oracle-v1.json").toFile().readBytes()
+        assertEquals(12068, fixture.size)
+        assertEquals("32126305fa4a7ef5ad4b10b6e2638c6c67e0c2af639a882e7835a164f5423198", sha256Hex(fixture))
+        val rows = Json.parseToJsonElement(fixture.decodeToString()).jsonObject.getValue("days").jsonArray.map { it.jsonObject }
+        val captures = rows.map { row ->
+            val capture = Json.parseToJsonElement(row.getValue("post_capture_utf8").jsonPrimitive.content).jsonObject
+            HealthData(LocalDate.parse(row.getValue("owner_date").jsonPrimitive.content),
+                sleep = SleepData(totalDuration = capture.getValue("total_sleep_seconds").jsonPrimitive.long.seconds,
+                    lightSleep = capture.getValue("light_sleep_seconds").jsonPrimitive.long.seconds),
+                activity = ActivityData(steps = capture.getValue("steps").jsonPrimitive.int))
+        }.associateBy { it.date }
+        val dates = captures.keys.toList()
+        val expected = rows.map { Json.parseToJsonElement(it.getValue("public_plan_utf8").jsonPrimitive.content).jsonObject }
+        val frames = rows.map { it.getValue("frames").jsonArray.map { frame -> frame.jsonObject } }
+        val settings = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON),
+            includeMetadata = false, metricSelection = MetricSelectionState(enabledMetrics = setOf("sleep_total", "sleep_light", "steps")))
+        val clock = AndroidCaptureContext(ZoneId.of("America/Los_Angeles"), SleepDayAttribution.MORNING_ENDS)
+        val native = AndroidDailyAggregateExportPlanner(nativePlanner = { error("Expected the v6 Rust planner") })
+        for (useCandidate in listOf(false, true)) {
+            for (refuseOlder in if (useCandidate) listOf(false, true) else listOf(false)) {
+                val reads = mutableListOf<LocalDate>()
+                val nativeCalls = mutableListOf<LocalDate>()
+                val candidateCalls = mutableListOf<LocalDate>()
+                var exchanges = 0
+                val health = mockk<HealthRepository>()
+                coEvery { health.resolveCaptureContext(any(), any()) } returns clock
+                every { health.isBeforeFirstUnlock() } returns false
+                coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } coAnswers {
+                    val date = arg<List<LocalDate>>(0).single()
+                    reads += date
+                    listOf(captures.getValue(date))
+                }
+                val preferences = mockk<SettingsRepository>()
+                coEvery { preferences.getExportFolderUri() } returns null
+                val files = mockk<FileExportManager>()
+                val summary = QualifiedWakeDateV6PreviewShadow.frozenSummaryCandidate(NativeTypeScriptV6PreviewPlanner {
+                    val transcript = frames[candidateCalls.lastIndex]
+                    val host = TypeScriptDailyShadowProcessHost()
+                    var index = 0
+                    object : TypeScriptDailyShadowHostClient by host {
+                        override fun execute(controlJSON: String, chunkBase64: String): String {
+                            val frame = transcript[index++]
+                            assertEquals(frame.getValue("control_utf8").jsonPrimitive.content, controlJSON)
+                            assertEquals(frame.getValue("chunk_base64").jsonPrimitive.content, chunkBase64)
+                            return host.execute(controlJSON, chunkBase64).also {
+                                assertEquals(frame.getValue("response_utf8").jsonPrimitive.content, it)
+                                exchanges++
+                            }
+                        }
+                    }
+                })
+                val candidate = if (!useCandidate) null else FolderPreviewPlanCandidate(
+                    renderer = { throw AssertionError("Unexpected historical candidate") },
+                    ids = {
+                        val plan = expected[candidateCalls.size]
+                        DailyAggregateExportIds(plan.getValue("request_id").jsonPrimitive.content,
+                            plan.getValue("session_id").jsonPrimitive.content)
+                    },
+                    wakeDateSummary = { request ->
+                        assertEquals(dates, reads)
+                        assertTrue(nativeCalls.isEmpty())
+                        candidateCalls += request.data.date
+                        check(!refuseOlder || request.data.date != dates.last())
+                        summary.plan(request)
+                    })
+                val repository = ExportRepositoryImpl(files, MarkdownExporter(), JsonExporter(), CsvExporter(),
+                    ObsidianBasesExporter(), preferences, dailyAggregatePlanner = { data, captured ->
+                        nativeCalls += data.date
+                        native.plan(data, captured)
+                    }, folderPreviewPlanCandidate = candidate)
+                val preview = ExportOrchestrator(health, repository).previewDates(dates.reversed(), settings, 2)
+                assertEquals(dates, reads)
+                assertEquals(if (useCandidate) dates else emptyList<LocalDate>(), candidateCalls)
+                assertEquals(if (useCandidate && !refuseOlder) emptyList<LocalDate>() else dates, nativeCalls)
+                assertEquals(if (!useCandidate) 0 else if (refuseOlder) 2 else 4, exchanges)
+                assertFalse(preview.isTruncated)
+                assertEquals(dates, preview.days.map { it.date })
+                for ((plan, day) in expected.zip(preview.days)) {
+                    val item = plan.getValue("items").jsonArray.single().jsonObject
+                    val file = day.files.single()
+                    assertEquals(ExportFormat.JSON, file.format)
+                    assertEquals(item.getValue("relative_path").jsonPrimitive.content, file.relativePath)
+                    assertArrayEquals(Base64.getDecoder().decode(item.getValue("content_base64").jsonPrimitive.content),
+                        file.content.encodeToByteArray())
+                }
+                verify { files wasNot Called }
+            }
+        }
+    }
+
     @Test
     fun mixedFolderPairSelectsBothDaysOrReplaysTheSameCaptureNatively() = runBlocking {
         assumeTrue("Requires pinned Node and native Rust", System.getenv("HEALTHMD_NODE_BINARY") != null &&
@@ -565,7 +662,7 @@ class WakeDateV6PreviewShadowTest {
                 assertEquals(1, hosts)
 
                 unavailable = false
-                val pair = ExportOrchestrator(health, injected).previewDates(listOf(date.minusDays(1), date), settings)
+                val pair = ExportOrchestrator(health, injected).previewDates(listOf(date.minusDays(2), date), settings)
                 assertEquals(2, pair.previewedDateCount)
                 assertEquals(4, nativePlans)
                 assertEquals(2, offers)

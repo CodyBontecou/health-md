@@ -16,9 +16,10 @@ class FolderPreviewPlanCandidate internal constructor(
 ) {
     internal data class Selection(val plan: ExportArtifactPlan, val formats: List<ExportFormat>)
 
-    internal val supportsWakeDatePair: Boolean get() = wakeDateAggregate != null
+    internal fun supportsWakeDatePair(aggregate: Boolean): Boolean =
+        if (aggregate) wakeDateAggregate != null else wakeDateSummary != null
 
-    internal suspend fun select(data: HealthData, settings: ExportSettings, aggregateOnly: Boolean = false): Selection? {
+    internal suspend fun select(data: HealthData, settings: ExportSettings, wakeDateOnly: Boolean = false): Selection? {
         val context = currentCoroutineContext()
         context.ensureActive()
         val result = try {
@@ -31,7 +32,6 @@ class FolderPreviewPlanCandidate internal constructor(
                 request = mixedRequest
                 plan = wakeDateAggregate.plan(request)
             } else {
-                if (aggregateOnly) return null
                 val summaryRequest = wakeDateSummary?.let {
                     QualifiedWakeDateV6PreviewShadow.claimPreviewCandidate(data, settings, ids)
                 }
@@ -39,6 +39,7 @@ class FolderPreviewPlanCandidate internal constructor(
                     request = summaryRequest
                     plan = wakeDateSummary.plan(request)
                 } else {
+                    if (wakeDateOnly) return null
                     val historical = renderer ?: return null
                     if (!QualifiedForegroundTypeScriptShadow.admitsStepPreviewCandidate(data, settings)) return null
                     // The unpinned request preserves the historical renderer handshake.

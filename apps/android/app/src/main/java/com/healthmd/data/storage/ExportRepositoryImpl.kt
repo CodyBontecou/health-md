@@ -705,11 +705,11 @@ class ExportRepositoryImpl(
         return previewCapturedHealthData(frozenData, frozenSettings)
     }
 
-    override val supportsWakeDateFolderPreviewPair: Boolean
-        get() = folderPreviewPlanCandidate?.supportsWakeDatePair == true
+    override fun supportsWakeDateFolderPreviewPair(aggregate: Boolean): Boolean =
+        folderPreviewPlanCandidate?.supportsWakeDatePair(aggregate) == true
 
     override suspend fun selectWakeDateFolderPreviewDay(data: HealthData, settings: ExportSettings): ExportPreviewDay? {
-        val selection = folderPreviewPlanCandidate?.select(data, settings, aggregateOnly = true) ?: return null
+        val selection = folderPreviewPlanCandidate?.select(data, settings, wakeDateOnly = true) ?: return null
         return previewPlan(data, selection.plan, selection.formats, settings, settingsRepository.getExportFolderUri())
     }
 

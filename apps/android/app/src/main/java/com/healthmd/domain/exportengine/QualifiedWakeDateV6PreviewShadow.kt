@@ -168,6 +168,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
         private val dates: List<LocalDate>,
         private val formats: List<ExportFormat>,
         val admitsAggregateCandidate: Boolean = false,
+        val admitsSummaryCandidate: Boolean = false,
     ) {
         private val comparisons = mutableListOf<suspend () -> Unit>()
         private var completed = false
@@ -180,7 +181,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
                 day.files.map { it.format } == formats && day.files.all { it.previewOmittedByteCount == 0 }
 
         internal fun ownsCandidateDate(index: Int, date: LocalDate): Boolean =
-            !completed && admitsAggregateCandidate && dates.getOrNull(index) == date
+            !completed && (admitsAggregateCandidate || admitsSummaryCandidate) && dates.getOrNull(index) == date
 
         internal fun hold(date: LocalDate, compare: suspend () -> Unit) {
             if (expects(date)) comparisons.add(compare)
@@ -214,14 +215,20 @@ internal object QualifiedWakeDateV6PreviewShadow {
         maxPreviewDays: Int,
         saved: ExportSettings,
         captured: ExportSettings,
-    ): PreviewPair? = if (BuildConfig.EXPORT_ENGINE_DEBUGGABLE && requestedDateCount == 2 &&
-        normalizedDates.size == 2 && maxPreviewDays >= 2 &&
-        normalizedDates[0].toEpochDay() - normalizedDates[1].toEpochDay() == 1L &&
-        normalizedDates.all { it.year in 1..9998 } &&
-        (admitsCapture(saved, captured) || admitsCapture(saved, captured, aggregate = true))
-    ) PreviewPair(normalizedDates, orderedWakeDateSummaryFormats(saved.selectedExportFormats),
-        admitsCapture(saved, captured, aggregate = true) && saved.exportDetailSelection().let { !it.any || it == pairedSleepDetail }
-    ) else null
+    ): PreviewPair? {
+        if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || requestedDateCount != 2 ||
+            normalizedDates.size != 2 || maxPreviewDays < 2 ||
+            normalizedDates[0].toEpochDay() - normalizedDates[1].toEpochDay() != 1L ||
+            normalizedDates.any { it.year !in 1..9998 }
+        ) return null
+        val summary = admitsCapture(saved, captured)
+        val aggregate = admitsCapture(saved, captured, aggregate = true)
+        if (!summary && !aggregate) return null
+        val detail = saved.exportDetailSelection()
+        return PreviewPair(normalizedDates, orderedWakeDateSummaryFormats(saved.selectedExportFormats),
+            admitsAggregateCandidate = aggregate && (!detail.any || detail == pairedSleepDetail),
+            admitsSummaryCandidate = summary && !detail.any)
+    }
 
     suspend fun <T> withFreshOwner(
         datesCount: Int,
@@ -249,11 +256,13 @@ internal object QualifiedWakeDateV6PreviewShadow {
                 NativeTypeScriptV6PreviewPlanner.admitsFrozenPreview(data, saved.metricSelection, detail))
             else -> singleton && freshSingleton && !detail.any
         }
+        val freshSummaryCandidate = summary &&
+            ((singleton && freshSingleton) || (pairCandidate && !hasExactWakeDateFacts(data))) &&
+            NativeTypeScriptV6PreviewPlanner.admitsFrozenPreview(data, saved.metricSelection, detail)
         val owner = Owner(data, captured.executionSleepCaptureContext, pair, saved.metricSelection, formats,
             saved.includeMetadata, detail, saved.formatCustomization, saved.groupByCategory,
             formats.associateWith { saved.aggregateRelativePath(data.date, it) }, aggregate,
-            freshPreviewCandidate = freshAggregateCandidate || (summary && singleton && freshSingleton &&
-                NativeTypeScriptV6PreviewPlanner.admitsFrozenPreview(data, saved.metricSelection, detail)))
+            freshPreviewCandidate = freshAggregateCandidate || freshSummaryCandidate)
         return withContext(owner) { block() }
     }
 

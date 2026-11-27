@@ -418,7 +418,8 @@ class ExportOrchestrator(
             )
         } else null
         val candidatePair = wakeDatePreviewPair?.takeIf {
-            it.admitsAggregateCandidate && exportRepository.supportsWakeDateFolderPreviewPair
+            (it.admitsAggregateCandidate && exportRepository.supportsWakeDateFolderPreviewPair(aggregate = true)) ||
+                (it.admitsSummaryCandidate && exportRepository.supportsWakeDateFolderPreviewPair(aggregate = false))
         }
         val pendingPair = linkedMapOf<LocalDate, PendingWakeDatePreview>()
 
