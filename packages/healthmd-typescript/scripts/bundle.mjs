@@ -1,4 +1,13 @@
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+
+// The generated Shared Setup case-fold table ships in dist on every desktop target.
+const notices = new URL('../dist/licenses/', import.meta.url);
+mkdirSync(notices, { recursive: true });
+copyFileSync(
+  new URL('../../contracts/shared-setup/v2/UNICODE-LICENSE.txt', import.meta.url),
+  new URL('UNICODE-LICENSE.md', notices),
+);
+
 // A single self-contained host artifact, with no eval/import/network/Metro at runtime.
 const data = readFileSync(new URL('../dist/generated/registry.js', import.meta.url), 'utf8').replace('export const inventories', 'const inventories');
 const operation = readFileSync(new URL('../dist/domain/registry.js', import.meta.url), 'utf8')
