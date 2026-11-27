@@ -2737,11 +2737,11 @@ class PlannerHermesBoundaryTest {
         verifyWakeDateV6ConfiguredLayouts(context, core, rust, saved, nativeContext)
         verifyWakeDateV6ConfiguredFrontmatter(context, core, rust, saved)
         verifyWakeDateV6CustomMarkdown(context, core, rust, saved)
-        verifyWakeDateV6BroadAggregate(context, rust, saved)
+        verifyWakeDateV6BroadAggregate(context, core, rust, saved)
     }
 
     private suspend fun verifyWakeDateV6BroadAggregate(
-        context: Context, rust: HealthMdRustDailyAggregatePlanner, saved: ExportSettings,
+        context: Context, core: HealthMdCoreService, rust: HealthMdRustDailyAggregatePlanner, saved: ExportSettings,
     ) {
         val corpus = readPinnedCorpus(context, "android-v6-wake-date-preview-broad-aggregate-replay-v1.json",
             364747, "8d98e3828c8ee5daed1c733f37f55a41e3c684c079106f23d531e25e805701a1")
@@ -2753,6 +2753,10 @@ class PlannerHermesBoundaryTest {
         val pin = checkNotNull(ExportEnginePinCodec.decodeOrNull(corpus.getValue("pin").toString()))
         assertEquals(profile, pin.profile)
         assertEquals(corpus.text("registry_sha256"), pin.registrySha256)
+        val readiness = core.checkReadiness()
+        assertTrue(readiness.isReady)
+        // The signed APK and the host capture have independent native build revisions.
+        val runtimePin = pin.copy(coreSourceRevision = readiness.buildInfo.coreSourceRevision)
         val factory = nativeTypeScriptDailyShadowHostFactory(context)
         val controlSample = cases.single { it.text("id") == "body-only-explicit-bmi" }
         val refusal = corpus.getValue("refusal_cases").jsonArray.single().jsonObject
@@ -2849,7 +2853,7 @@ class PlannerHermesBoundaryTest {
                 val selectedResult = result as LocalDailyAggregatePlanningResult.Planned
                 assertEquals(ExportEngineMode.rust, selectedResult.mode)
                 assertEquals(formats, selectedResult.formats)
-                assertEquals(pin, native.pin)
+                assertEquals(runtimePin, native.pin)
                 assertFalse(native.recoveredPresentationMismatch)
                 assertSame(native.plan, selectedResult.plan)
                 val expectedPlan = sample.text("rust_aggregate_plan_utf8")
