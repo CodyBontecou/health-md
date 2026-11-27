@@ -5,6 +5,7 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { verifyAutomationSummaryValues } from '../dist/operations/internal/automation-output-choices.js';
 import { projectAutomationScheduleControls } from '../dist/operations/internal/automation-schedule-controls.js';
+import { matchesAutomationSummarySchedule } from '../dist/operations/internal/automation-schedule-presentation-frame.js';
 import {
   applyAutomationComposerDraft,
   isAutomationComposerDraftEmpty,
@@ -239,6 +240,22 @@ test('closed timing comparison matches the frozen native cadence, pause and emph
     ['summary', 'android', [12, 1, true, null, null, 'month', 2.5]],
   ]) assert.throws(() => host.execute(JSON.stringify(['timing', ...input])), /automation_composer_draft_request_rejected/);
   assert.equal(host.execute('["timing","summary","android",null]'), '["manual",false,"none",null,null]');
+});
+
+test('read-only automation summary verifies the range and timing together', () => {
+  const range = ['summary-range', 'apple', 7, true, false];
+  const nativeRange = ['today', 1];
+  const timing = ['timing', 'summary', 'apple', [19, 1, false, 360, 'daily', null, null]];
+  const nativeTiming = ['refresh', true, 'paused', 'hour', 6];
+  assert.equal(matchesAutomationSummarySchedule([range, nativeRange, timing, nativeTiming]), true);
+  for (const frame of [
+    [range, ['rolling', 7], timing, nativeTiming],
+    [range, nativeRange, timing, ['refresh', false, 'refresh-interval', 'hour', 6]],
+    [range, nativeRange, timing, ['refresh', true, 'paused', 'hour', '6']],
+    [range, nativeRange, timing],
+    [['range', ...range.slice(1)], nativeRange, timing, nativeTiming],
+    [range, nativeRange, ['timing', 'composer', ...timing.slice(2)], nativeTiming],
+  ]) assert.equal(matchesAutomationSummarySchedule(frame), false);
 });
 
 test('closed schedule editor preserves the native repeat, anchor and stepper decisions', () => {

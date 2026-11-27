@@ -85,6 +85,17 @@ enum AutomationSentenceSurfaceFrame {
            output.first as? String == "summary-output" {
             data["summaryOutput"] = output
         }
+        if !editable, sentence.rangeComparison != nil || sentence.timingComparison != nil {
+            func decode(_ text: String) -> [Any]? {
+                try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [Any]
+            }
+            guard let range = sentence.rangeComparison, let timing = sentence.timingComparison,
+                  let rangeRequest = decode(range.request), rangeRequest.first as? String == "summary-range",
+                  let timingRequest = decode(timing.request), timingRequest.first as? String == "timing",
+                  timingRequest.count == 4, timingRequest[1] as? String == "summary",
+                  let rangeExpected = decode(range.expected), let timingExpected = decode(timing.expected) else { return nil }
+            data["summarySchedule"] = [rangeRequest, rangeExpected, timingRequest, timingExpected]
+        }
         #endif
         guard let bytes = try? JSONSerialization.data(withJSONObject: data, options: [.sortedKeys]),
               bytes.count <= 16_384 else { return nil }

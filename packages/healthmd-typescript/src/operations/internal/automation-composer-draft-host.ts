@@ -25,12 +25,9 @@ import {
 } from './automation-composer-draft.js';
 import type { AutomationComposerDraft } from './automation-composer-draft.js';
 import { projectAutomationOutputFrame } from './automation-output-choices.js';
-import { projectAutomationRange } from './automation-range-presentation.js';
-import type { AutomationRangeSchedule } from './automation-range-presentation.js';
 import { evaluateAutomationRefresh, isAutomationRefreshTimestamp } from './automation-refresh-occurrence.js';
 import { compareAutomationScheduleDraft } from './automation-schedule-draft.js';
-import { isAutomationTimingUnit, projectAutomationTiming } from './automation-timing-presentation.js';
-import type { AutomationTimingSchedule } from './automation-timing-presentation.js';
+import { projectAutomationRangeFrame, projectAutomationTimingFrame } from './automation-schedule-presentation-frame.js';
 
 const maximumRequestLength = 32 * 1024;
 const maximumStagedFields = 512;
@@ -84,49 +81,6 @@ function compareOutput(decoded: readonly unknown[]): string {
   return JSON.stringify([result.metrics ?? null, result.formats ?? null, result.note ?? null]);
 }
 
-function compareRange(decoded: readonly unknown[]): string {
-  if (decoded.length !== 5) reject();
-  const [, platform, lookbackDays, todayRefreshEnabled, platformOption] = decoded;
-  if ((platform !== 'apple' && platform !== 'android') ||
-      typeof todayRefreshEnabled !== 'boolean' || typeof platformOption !== 'boolean') reject();
-  if (lookbackDays === null && (todayRefreshEnabled || platformOption)) reject();
-  if (lookbackDays !== null && (typeof lookbackDays !== 'number' || !Number.isSafeInteger(lookbackDays))) reject();
-  const schedule: AutomationRangeSchedule | null = lookbackDays === null ? null : platform === 'apple'
-    ? { platform, lookbackDays, todayRefreshEnabled, includeToday: platformOption }
-    : { platform, lookbackDays, todayRefreshEnabled, isEnabled: platformOption };
-  const result = projectAutomationRange(decoded[0] === 'summary-range' ? 'summary' : 'composer', schedule);
-  if (!result) reject();
-  return JSON.stringify([result.kind, result.dayCount]);
-}
-
-function compareTiming(decoded: readonly unknown[]): string {
-  if (decoded.length !== 4) reject();
-  const [, style, platform, frame] = decoded;
-  if ((style !== 'summary' && style !== 'composer') || (platform !== 'apple' && platform !== 'android')) reject();
-  let schedule: AutomationTimingSchedule | null = null;
-  if (frame !== null) {
-    if (!Array.isArray(frame) || frame.length !== 7) reject();
-    const [hour, weekday, isEnabled, refreshMinutes, kind, unit, count] = frame;
-    if (typeof hour !== 'number' || typeof weekday !== 'number' || typeof isEnabled !== 'boolean' ||
-        (refreshMinutes !== null && typeof refreshMinutes !== 'number')) reject();
-    const settings = { hour, weekday, isEnabled, refreshMinutes };
-    if (platform === 'apple' && (kind === 'daily' || kind === 'weekly')) {
-      if (unit !== null || count !== null) reject();
-      schedule = { ...settings, platform, cadence: { kind } };
-    } else {
-      if (!isAutomationTimingUnit(unit) || typeof count !== 'number') reject();
-      if (platform === 'apple' && kind === 'custom') schedule = { ...settings, platform, cadence: { kind, unit, count } };
-      else if (platform === 'android' && kind === null) schedule = { ...settings, platform, cadence: { unit, count } };
-      else reject();
-    }
-  }
-  const result = projectAutomationTiming(style, schedule);
-  if (!result) reject();
-  const detail = 'period' in result ? result.period : 'weekday' in result ? result.weekday :
-    'unit' in result ? result.unit : null;
-  return JSON.stringify([result.kind, result.paused, result.emphasis, detail, 'count' in result ? result.count : null]);
-}
-
 function compareRefreshOccurrence(decoded: readonly unknown[]): string {
   if (decoded.length !== 4) reject();
   const [, input, today, tomorrow] = decoded;
@@ -165,8 +119,11 @@ export function compareAutomationComposerDraft(request: unknown): string {
   if (!Array.isArray(decoded)) reject();
   if (decoded[0] === 'apply') return compareApplication(decoded);
   if (decoded[0] === 'output' || decoded[0] === 'summary-output') return compareOutput(decoded);
-  if (decoded[0] === 'range' || decoded[0] === 'summary-range') return compareRange(decoded);
-  if (decoded[0] === 'timing') return compareTiming(decoded);
+  if (decoded[0] === 'range' || decoded[0] === 'summary-range' || decoded[0] === 'timing') {
+    const result = decoded[0] === 'timing' ? projectAutomationTimingFrame(decoded) : projectAutomationRangeFrame(decoded);
+    if (!result) reject();
+    return JSON.stringify(result);
+  }
   if (decoded[0] === 'apple-pending-dates') return compareAppleAutomationPending(decoded) ?? reject();
   if (decoded[0] === 'apple-export-window') return compareAppleAutomationWindow(decoded) ?? reject();
   if (decoded[0] === 'apple-scheduled-cadence') return compareAppleAutomationCadence(decoded) ?? reject();

@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { AppRegistry, NativeModules, Platform, PlatformColor } from 'react-native';
 import { AutomationScheduleControls } from '../../../../packages/healthmd-typescript/mobile/AutomationScheduleControls';
 import { projectAutomationScheduleControls, type AutomationScheduleControl } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-schedule-controls';
+import { matchesAutomationSummarySchedule } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-schedule-presentation-frame';
 import { verifyAutomationSummaryValues } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-output-choices';
 import { AutomationSentence } from '../../../../packages/healthmd-typescript/mobile/AutomationSentence';
 import {
@@ -17,6 +18,7 @@ type Input = {
   readonly actions: Record<AutomationSentenceToken, string>;
   readonly direction: 'ltr' | 'rtl';
   readonly summaryOutput?: unknown;
+  readonly summarySchedule?: unknown;
 };
 type Props = { readonly revision: string; readonly frame: string };
 type Bridge = {
@@ -58,6 +60,8 @@ function project(frame: string) {
       return controls ? { kind: 'schedule' as const, controls } : undefined;
     }
     const input = parsed as Input;
+    if (input.summarySchedule !== undefined &&
+        (Object.keys(input.actions).length !== 0 || !matchesAutomationSummarySchedule(input.summarySchedule))) return undefined;
     let values = input.values;
     if (input.summaryOutput !== undefined) {
       if (Object.keys(input.actions).length !== 0) return undefined;

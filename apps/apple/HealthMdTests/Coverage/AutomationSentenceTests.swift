@@ -51,6 +51,31 @@ final class AutomationSentenceTests: XCTestCase {
     }
     #endif
 
+    #if DEBUG && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+    func testReadOnlyMountedFrameRequiresBothScheduleComparisons() throws {
+        var observed = AutomationSentence(values: values, template: "{when}, write {range}.")
+        observed.rangeComparison = ComposerDraftComparison.projectRange(
+            entry: nil, displayedDays: 1, summary: true, displayedToday: false
+        )
+        XCTAssertNil(AutomationSentenceSurfaceFrame.encode(observed, direction: "ltr", editable: false))
+        observed.timingComparison = ComposerDraftComparison.projectTiming(
+            entry: nil, summary: true, native: .make(nil, style: .summary, locale: locale, calendar: calendar)
+        )
+        let readOnly = try XCTUnwrap(AutomationSentenceSurfaceFrame.encode(observed, direction: "ltr", editable: false))
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(readOnly.utf8)) as? [String: Any])
+        let schedule = try XCTUnwrap(body["summarySchedule"] as? [[Any]])
+        XCTAssertEqual(schedule.count, 4)
+        XCTAssertEqual(schedule[0].first as? String, "summary-range")
+        XCTAssertEqual(schedule[1].first as? String, "yesterday")
+        XCTAssertEqual(schedule[2].prefix(3).compactMap { $0 as? String }, ["timing", "summary", "apple"])
+        XCTAssertEqual(schedule[3].first as? String, "manual")
+        XCTAssertEqual(body["actions"] as? [String: String], [:])
+        let editable = try XCTUnwrap(AutomationSentenceSurfaceFrame.encode(observed, direction: "ltr"))
+        let editableBody = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(editable.utf8)) as? [String: Any])
+        XCTAssertNil(editableBody["summarySchedule"])
+    }
+    #endif
+
     /// A long endpoint URL has no spaces to wrap at; it must wrap inside the offered width
     /// rather than widen the sentence (which pushed whole automation screens off-screen).
     func testLongURLTokenStaysWithinOfferedWidth() {

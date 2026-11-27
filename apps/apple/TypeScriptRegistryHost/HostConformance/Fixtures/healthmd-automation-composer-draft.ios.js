@@ -1702,38 +1702,6 @@ function verifyAutomationSummaryValues(frame, nativeValues) {
 
 return Object.freeze(exports);
 })();
-modules["operations/internal/automation-range-presentation.js"] = (() => {
-const exports = Object.create(null);
-function require(name) { switch (name) {
-
-default: throw new Error("host_unavailable");
-} }
-"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.projectAutomationRange = projectAutomationRange;
-/** Projects the range label and template choice. The native host supplies localized copy. */
-function projectAutomationRange(style, schedule) {
-    if (style !== 'composer' && style !== 'summary')
-        return undefined;
-    if (schedule === null)
-        return { kind: 'yesterday', dayCount: 1 };
-    if (!Number.isSafeInteger(schedule.lookbackDays) || typeof schedule.todayRefreshEnabled !== 'boolean' ||
-        (schedule.platform === 'apple' ? typeof schedule.includeToday !== 'boolean' :
-            schedule.platform !== 'android' || typeof schedule.isEnabled !== 'boolean'))
-        return undefined;
-    // A paused Apple summary retains the Today Refresh range. Android's uses the saved lookback.
-    const today = style === 'summary' && schedule.todayRefreshEnabled &&
-        (schedule.platform === 'apple' || schedule.isEnabled);
-    if (today)
-        return { kind: 'today', dayCount: 1 };
-    const days = schedule.lookbackDays + (schedule.platform === 'apple' && schedule.includeToday ? 1 : 0);
-    if (!Number.isSafeInteger(days))
-        return undefined;
-    return days > 1 ? { kind: 'rolling', dayCount: days } : { kind: 'yesterday', dayCount: 1 };
-}
-
-return Object.freeze(exports);
-})();
 modules["operations/internal/automation-sentence.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -2019,6 +1987,128 @@ function compareAutomationScheduleDraft(request) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-range-presentation.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.projectAutomationRange = projectAutomationRange;
+/** Projects the range label and template choice. The native host supplies localized copy. */
+function projectAutomationRange(style, schedule) {
+    if (style !== 'composer' && style !== 'summary')
+        return undefined;
+    if (schedule === null)
+        return { kind: 'yesterday', dayCount: 1 };
+    if (!Number.isSafeInteger(schedule.lookbackDays) || typeof schedule.todayRefreshEnabled !== 'boolean' ||
+        (schedule.platform === 'apple' ? typeof schedule.includeToday !== 'boolean' :
+            schedule.platform !== 'android' || typeof schedule.isEnabled !== 'boolean'))
+        return undefined;
+    // A paused Apple summary retains the Today Refresh range. Android's uses the saved lookback.
+    const today = style === 'summary' && schedule.todayRefreshEnabled &&
+        (schedule.platform === 'apple' || schedule.isEnabled);
+    if (today)
+        return { kind: 'today', dayCount: 1 };
+    const days = schedule.lookbackDays + (schedule.platform === 'apple' && schedule.includeToday ? 1 : 0);
+    if (!Number.isSafeInteger(days))
+        return undefined;
+    return days > 1 ? { kind: 'rolling', dayCount: days } : { kind: 'yesterday', dayCount: 1 };
+}
+
+return Object.freeze(exports);
+})();
+modules["operations/internal/automation-schedule-presentation-frame.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+case "./automation-range-presentation.js": return modules["operations/internal/automation-range-presentation.js"];
+case "./automation-timing-presentation.js": return modules["operations/internal/automation-timing-presentation.js"];
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.projectAutomationRangeFrame = projectAutomationRangeFrame;
+exports.projectAutomationTimingFrame = projectAutomationTimingFrame;
+exports.matchesAutomationSummarySchedule = matchesAutomationSummarySchedule;
+const automation_range_presentation_js_1 = require("./automation-range-presentation.js");
+const automation_timing_presentation_js_1 = require("./automation-timing-presentation.js");
+function projectAutomationRangeFrame(decoded) {
+    if (decoded.length !== 5 || (decoded[0] !== 'range' && decoded[0] !== 'summary-range'))
+        return undefined;
+    const [, platform, lookbackDays, todayRefreshEnabled, platformOption] = decoded;
+    if ((platform !== 'apple' && platform !== 'android') ||
+        typeof todayRefreshEnabled !== 'boolean' || typeof platformOption !== 'boolean')
+        return undefined;
+    if (lookbackDays === null && (todayRefreshEnabled || platformOption))
+        return undefined;
+    if (lookbackDays !== null && (typeof lookbackDays !== 'number' || !Number.isSafeInteger(lookbackDays)))
+        return undefined;
+    const schedule = lookbackDays === null ? null : platform === 'apple'
+        ? { platform, lookbackDays, todayRefreshEnabled, includeToday: platformOption }
+        : { platform, lookbackDays, todayRefreshEnabled, isEnabled: platformOption };
+    const result = (0, automation_range_presentation_js_1.projectAutomationRange)(decoded[0] === 'summary-range' ? 'summary' : 'composer', schedule);
+    if (!result)
+        return undefined;
+    return [result.kind, result.dayCount];
+}
+function projectAutomationTimingFrame(decoded) {
+    if (decoded.length !== 4 || decoded[0] !== 'timing')
+        return undefined;
+    const [, style, platform, frame] = decoded;
+    if ((style !== 'summary' && style !== 'composer') || (platform !== 'apple' && platform !== 'android'))
+        return undefined;
+    let schedule = null;
+    if (frame !== null) {
+        if (!Array.isArray(frame) || frame.length !== 7)
+            return undefined;
+        const [hour, weekday, isEnabled, refreshMinutes, kind, unit, count] = frame;
+        if (typeof hour !== 'number' || typeof weekday !== 'number' || typeof isEnabled !== 'boolean' ||
+            (refreshMinutes !== null && typeof refreshMinutes !== 'number'))
+            return undefined;
+        const settings = { hour, weekday, isEnabled, refreshMinutes };
+        if (platform === 'apple' && (kind === 'daily' || kind === 'weekly')) {
+            if (unit !== null || count !== null)
+                return undefined;
+            schedule = { ...settings, platform, cadence: { kind } };
+        }
+        else {
+            if (!(0, automation_timing_presentation_js_1.isAutomationTimingUnit)(unit) || typeof count !== 'number')
+                return undefined;
+            if (platform === 'apple' && kind === 'custom')
+                schedule = { ...settings, platform, cadence: { kind, unit, count } };
+            else if (platform === 'android' && kind === null)
+                schedule = { ...settings, platform, cadence: { unit, count } };
+            else
+                return undefined;
+        }
+    }
+    const result = (0, automation_timing_presentation_js_1.projectAutomationTiming)(style, schedule);
+    if (!result)
+        return undefined;
+    const detail = 'period' in result ? result.period : 'weekday' in result ? result.weekday :
+        'unit' in result ? result.unit : null;
+    return [result.kind, result.paused, result.emphasis, detail, 'count' in result ? result.count : null];
+}
+/** Compares both scheduling choices before the read-only native sentence can be mounted. */
+function matchesAutomationSummarySchedule(frame) {
+    if (!Array.isArray(frame) || frame.length !== 4)
+        return false;
+    const [range, nativeRange, timing, nativeTiming] = frame;
+    if (!Array.isArray(range) || range[0] !== 'summary-range' ||
+        !Array.isArray(timing) || timing[1] !== 'summary' ||
+        !Array.isArray(nativeRange) || !Array.isArray(nativeTiming))
+        return false;
+    const projectedRange = projectAutomationRangeFrame(range);
+    const projectedTiming = projectAutomationTimingFrame(timing);
+    return projectedRange !== undefined && projectedRange.length === nativeRange.length &&
+        projectedRange.every((value, index) => value === nativeRange[index]) &&
+        projectedTiming !== undefined && projectedTiming.length === nativeTiming.length &&
+        projectedTiming.every((value, index) => value === nativeTiming[index]);
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-composer-draft-host.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -2043,10 +2133,9 @@ case "./automation-android-refresh-settlement.js": return modules["operations/in
 case "./automation-apple-due.js": return modules["operations/internal/automation-apple-due.js"];
 case "./automation-composer-draft.js": return modules["operations/internal/automation-composer-draft.js"];
 case "./automation-output-choices.js": return modules["operations/internal/automation-output-choices.js"];
-case "./automation-range-presentation.js": return modules["operations/internal/automation-range-presentation.js"];
 case "./automation-refresh-occurrence.js": return modules["operations/internal/automation-refresh-occurrence.js"];
 case "./automation-schedule-draft.js": return modules["operations/internal/automation-schedule-draft.js"];
-case "./automation-timing-presentation.js": return modules["operations/internal/automation-timing-presentation.js"];
+case "./automation-schedule-presentation-frame.js": return modules["operations/internal/automation-schedule-presentation-frame.js"];
 default: throw new Error("host_unavailable");
 } }
 "use strict";
@@ -2073,10 +2162,9 @@ const automation_android_refresh_settlement_js_1 = require("./automation-android
 const automation_apple_due_js_1 = require("./automation-apple-due.js");
 const automation_composer_draft_js_1 = require("./automation-composer-draft.js");
 const automation_output_choices_js_1 = require("./automation-output-choices.js");
-const automation_range_presentation_js_1 = require("./automation-range-presentation.js");
 const automation_refresh_occurrence_js_1 = require("./automation-refresh-occurrence.js");
 const automation_schedule_draft_js_1 = require("./automation-schedule-draft.js");
-const automation_timing_presentation_js_1 = require("./automation-timing-presentation.js");
+const automation_schedule_presentation_frame_js_1 = require("./automation-schedule-presentation-frame.js");
 const maximumRequestLength = 32 * 1024;
 const maximumStagedFields = 512;
 function reject() {
@@ -2131,63 +2219,6 @@ function compareOutput(decoded) {
         reject();
     return JSON.stringify([result.metrics ?? null, result.formats ?? null, result.note ?? null]);
 }
-function compareRange(decoded) {
-    if (decoded.length !== 5)
-        reject();
-    const [, platform, lookbackDays, todayRefreshEnabled, platformOption] = decoded;
-    if ((platform !== 'apple' && platform !== 'android') ||
-        typeof todayRefreshEnabled !== 'boolean' || typeof platformOption !== 'boolean')
-        reject();
-    if (lookbackDays === null && (todayRefreshEnabled || platformOption))
-        reject();
-    if (lookbackDays !== null && (typeof lookbackDays !== 'number' || !Number.isSafeInteger(lookbackDays)))
-        reject();
-    const schedule = lookbackDays === null ? null : platform === 'apple'
-        ? { platform, lookbackDays, todayRefreshEnabled, includeToday: platformOption }
-        : { platform, lookbackDays, todayRefreshEnabled, isEnabled: platformOption };
-    const result = (0, automation_range_presentation_js_1.projectAutomationRange)(decoded[0] === 'summary-range' ? 'summary' : 'composer', schedule);
-    if (!result)
-        reject();
-    return JSON.stringify([result.kind, result.dayCount]);
-}
-function compareTiming(decoded) {
-    if (decoded.length !== 4)
-        reject();
-    const [, style, platform, frame] = decoded;
-    if ((style !== 'summary' && style !== 'composer') || (platform !== 'apple' && platform !== 'android'))
-        reject();
-    let schedule = null;
-    if (frame !== null) {
-        if (!Array.isArray(frame) || frame.length !== 7)
-            reject();
-        const [hour, weekday, isEnabled, refreshMinutes, kind, unit, count] = frame;
-        if (typeof hour !== 'number' || typeof weekday !== 'number' || typeof isEnabled !== 'boolean' ||
-            (refreshMinutes !== null && typeof refreshMinutes !== 'number'))
-            reject();
-        const settings = { hour, weekday, isEnabled, refreshMinutes };
-        if (platform === 'apple' && (kind === 'daily' || kind === 'weekly')) {
-            if (unit !== null || count !== null)
-                reject();
-            schedule = { ...settings, platform, cadence: { kind } };
-        }
-        else {
-            if (!(0, automation_timing_presentation_js_1.isAutomationTimingUnit)(unit) || typeof count !== 'number')
-                reject();
-            if (platform === 'apple' && kind === 'custom')
-                schedule = { ...settings, platform, cadence: { kind, unit, count } };
-            else if (platform === 'android' && kind === null)
-                schedule = { ...settings, platform, cadence: { unit, count } };
-            else
-                reject();
-        }
-    }
-    const result = (0, automation_timing_presentation_js_1.projectAutomationTiming)(style, schedule);
-    if (!result)
-        reject();
-    const detail = 'period' in result ? result.period : 'weekday' in result ? result.weekday :
-        'unit' in result ? result.unit : null;
-    return JSON.stringify([result.kind, result.paused, result.emphasis, detail, 'count' in result ? result.count : null]);
-}
 function compareRefreshOccurrence(decoded) {
     if (decoded.length !== 4)
         reject();
@@ -2233,10 +2264,12 @@ function compareAutomationComposerDraft(request) {
         return compareApplication(decoded);
     if (decoded[0] === 'output' || decoded[0] === 'summary-output')
         return compareOutput(decoded);
-    if (decoded[0] === 'range' || decoded[0] === 'summary-range')
-        return compareRange(decoded);
-    if (decoded[0] === 'timing')
-        return compareTiming(decoded);
+    if (decoded[0] === 'range' || decoded[0] === 'summary-range' || decoded[0] === 'timing') {
+        const result = decoded[0] === 'timing' ? (0, automation_schedule_presentation_frame_js_1.projectAutomationTimingFrame)(decoded) : (0, automation_schedule_presentation_frame_js_1.projectAutomationRangeFrame)(decoded);
+        if (!result)
+            reject();
+        return JSON.stringify(result);
+    }
     if (decoded[0] === 'apple-pending-dates')
         return (0, automation_apple_pending_js_1.compareAppleAutomationPending)(decoded) ?? reject();
     if (decoded[0] === 'apple-export-window')
