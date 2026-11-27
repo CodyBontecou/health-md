@@ -440,6 +440,7 @@ class ExportOrchestrator(
                             QualifiedWakeDateV6PreviewShadow.withFreshOwner(
                                 dates.size, settings, operationSettings, filteredData,
                                 wakeDatePreviewPair?.takeIf { captured.singleOrNull()?.date == date },
+                                freshSingleton = freshFolderPreview && captured.singleOrNull()?.date == date,
                             ) {
                                 QualifiedAnalyticalV7FolderShadow.withFreshOwner(normalizedDates.size, settings, operationSettings, filteredData) { data ->
                                     exportRepository.previewHealthData(data, operationSettings)

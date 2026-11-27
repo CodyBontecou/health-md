@@ -86,7 +86,7 @@ interface Artifact {
   readonly sha256: string;
 }
 
-interface Plan<Items extends readonly Artifact[]> {
+export interface WakeDateV6PreviewPlan<Items extends readonly Artifact[]> {
   readonly schema: 'healthmd.artifact_plan';
   readonly artifact_plan_version: 2;
   readonly request_id: string;
@@ -520,19 +520,24 @@ async function hash(port: ShadowSha256Port, chunks: readonly Uint8Array[]): Prom
 export async function planAndroidV6WakeDatePreviewJson(
   typedRequest: Uint8Array,
   sha256Port: ShadowSha256Port,
-): Promise<{ readonly plan: Plan<readonly [Artifact]>; readonly artifactBytes: Uint8Array }> {
+): Promise<{ readonly plan: WakeDateV6PreviewPlan<readonly [Artifact]>; readonly artifactBytes: Uint8Array }> {
   const request = await readRequest(typedRequest, false);
   const artifactBytes = renderJson(request);
   const item = await identify(request, 'json', artifactBytes, sha256Port);
   return { plan: previewPlan(request, [item] as const), artifactBytes };
 }
 
-async function identify(request: PreviewRequest, format: PreviewFormat, artifactBytes: Uint8Array,
-  sha256Port: ShadowSha256Port): Promise<Artifact> {
+async function identify(
+  request: Pick<PreviewRequest, 'requestIdBytes' | 'sessionIdBytes' | 'formats' | 'date'>,
+  format: PreviewFormat,
+  artifactBytes: Uint8Array,
+  sha256Port: ShadowSha256Port,
+  layout?: { directory: string; basename: string },
+): Promise<Artifact> {
   const suffix = format === 'markdown' ? '.md' : format === 'obsidian_bases' ?
     (request.formats.includes('markdown') ? '-bases.md' : '.md') : `.${format}`;
-  const directory = request.layout?.directory ?? 'health';
-  const basename = request.layout?.basename ?? request.date;
+  const directory = layout?.directory ?? 'health';
+  const basename = layout?.basename ?? request.date;
   const relativePath = (directory ? directory + '/' : '') + basename + suffix;
   if (!validRelativePath(relativePath)) invalid();
   const mediaType = formatMedia[format];
@@ -551,7 +556,9 @@ async function identify(request: PreviewRequest, format: PreviewFormat, artifact
     write_mode: writeMode, byte_count: artifactBytes.length, sha256 };
 }
 
-function previewPlan<Items extends readonly Artifact[]>(request: PreviewRequest, items: Items): Plan<Items> {
+function previewPlan<Items extends readonly Artifact[]>(
+  request: Pick<PreviewRequest, 'requestId' | 'sessionId'>, items: Items,
+): WakeDateV6PreviewPlan<Items> {
   return {
       schema: 'healthmd.artifact_plan',
       artifact_plan_version: authority.artifact_plan_version,
@@ -568,7 +575,7 @@ export async function planAndroidV6WakeDatePreviewFormats(
   sha256Port: ShadowSha256Port,
   configured = false,
   templateBytes?: Uint8Array,
-): Promise<{ readonly plan: Plan<readonly Artifact[]>; readonly artifactBytes: readonly Uint8Array[] }> {
+): Promise<{ readonly plan: WakeDateV6PreviewPlan<readonly Artifact[]>; readonly artifactBytes: readonly Uint8Array[] }> {
   const request = await readRequest(typedRequest, true, configured);
   let template: string | undefined;
   if (request.template) {
@@ -585,8 +592,18 @@ export async function planAndroidV6WakeDatePreviewFormats(
     if ((request.template || request.frontmatter) && bytes.length > limit) {
       throw new AndroidV6WakeDatePreviewJsonFailure('request_too_large');
     }
-    items.push(await identify(request, format, bytes, sha256Port));
+    items.push(await identify(request, format, bytes, sha256Port, request.layout));
     artifactBytes.push(bytes);
   }
   return { plan: previewPlan(request, items), artifactBytes };
 }
+
+export {
+  authority as wakeDateV6Authority,
+  formatOrder as wakeDateV6FormatOrder,
+  identityBytes as wakeDateV6IdentityBytes,
+  identify as identifyWakeDateV6PreviewArtifact,
+  previewPlan as wakeDateV6PreviewPlan,
+  type Artifact as WakeDateV6PreviewArtifact,
+  type PreviewFormat as WakeDateV6PreviewFormat,
+};

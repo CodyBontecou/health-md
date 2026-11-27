@@ -357,6 +357,7 @@ data class DailyAggregateRustPlan(
     internal val recoveredPresentationMismatch: Boolean = false,
     internal val v5BoundComparisonInput: ExportRenderInput? = null,
     internal val v6BoundSemanticResult: ByteArray? = null,
+    internal val v6BoundRenderInput: ExportRenderInput? = null,
 )
 
 /** Concrete Rust work is behind this boundary so JVM orchestration tests need no native library. */
@@ -519,6 +520,10 @@ class HealthMdRustDailyAggregatePlanner(
                 throw replay
             }
         }
+        val boundAggregateV6 = composeNativeSources && !recoveredPresentationMismatch &&
+            renderInput.configuration.size in 1..262_144 &&
+            renderInput.batches.singleOrNull()?.size?.let { it in 1..65_536 } == true &&
+            QualifiedWakeDateV6PreviewShadow.ownsAggregateFacts(request)
         DailyAggregateRustPlan(
             pin = pin,
             recoveredPresentationMismatch = recoveredPresentationMismatch,
@@ -527,7 +532,8 @@ class HealthMdRustDailyAggregatePlanner(
                 !recoveredPresentationMismatch && boundOwner
             },
             v6BoundSemanticResult = if (composeNativeSources && !recoveredPresentationMismatch &&
-                QualifiedWakeDateV6PreviewShadow.ownsExactFacts(request)) semanticResult else null,
+                (boundAggregateV6 || QualifiedWakeDateV6PreviewShadow.ownsExactFacts(request))) semanticResult else null,
+            v6BoundRenderInput = input.takeIf { boundAggregateV6 },
         )
     }
 }
@@ -697,7 +703,9 @@ class AndroidDailyAggregateExportPlanner(
             ExportEngineMode.legacy -> LocalDailyAggregatePlanningResult.Legacy
             ExportEngineMode.rust -> {
                 wakeDateV6PreviewShadowObserver?.let { observer ->
-                    QualifiedWakeDateV6PreviewShadow.withNativeComposition(rust.v6BoundSemanticResult) {
+                    QualifiedWakeDateV6PreviewShadow.withNativeComposition(
+                        rust.v6BoundSemanticResult, rust.v6BoundRenderInput,
+                    ) {
                         observeSafely(observer, request, rust.plan)
                     }
                 }

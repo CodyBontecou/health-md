@@ -1,3 +1,4 @@
+import { MAX_ANDROID_V6_AGGREGATE_BATCH_BYTES, planAndroidV6AggregatePreview } from './android-v6-aggregate-preview-plan.js';
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
@@ -63,7 +64,7 @@ export function decodeShadowChunk(value: string): Uint8Array {
 }
 const keys: Readonly<Record<string, readonly string[]>> = Object.freeze({
   planSparseV5: [], planSparseV5JsonCsv: [], planWakeDateV6Preview: [], planWakeDateV6SummaryFormats: [],
-  planWakeDateV6ConfiguredFormats: [], stageWakeDateV6MarkdownTemplate: [],
+  planWakeDateV6ConfiguredFormats: [], stageWakeDateV6MarkdownTemplate: [], finishWakeDateV6Aggregate: [],
   open: ['operation'], beginInput: ['kind', 'ordinalDecimal', 'byteCountDecimal', 'sha256'],
   appendInput: ['upload', 'offsetDecimal'], commitInput: ['upload'], abortInput: ['upload'],
   semanticDescriptor: [], finishPlan: [], artifactDescriptor: ['index'],
@@ -148,6 +149,9 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
   let noteMode = false;
   let noteStorage: SpoolHandle | undefined, noteDescriptor: ByteDescriptor | undefined;
   let wakeDateTemplate: Uint8Array | undefined;
+  let wakeDateAggregate = false;
+  let aggregateConfiguration: Uint8Array | undefined;
+  let aggregateBatch: Uint8Array | undefined;
   let wakeDateArtifacts: readonly Uint8Array[] | undefined;
   let busy = false, disposed = false, cancelled = false;
   const hashes = new Set<Sha256Handle>();
@@ -172,6 +176,7 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
   }
   async function cleanup(): Promise<boolean> {
     disposed = true; upload = undefined; wakeDateTemplate = undefined; wakeDateArtifacts = undefined;
+    aggregateConfiguration = undefined; aggregateBatch = undefined;
     let released = true;
     if (session) { try { await session.dispose(); session = undefined; } catch { released = false; } }
     if (noteStorage !== undefined) {
@@ -239,6 +244,11 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
     return JSON.stringify({ ok: false, error: { stage: 'host', code: 'host_unavailable', message: 'shadow host is unavailable' } });
   }
   function expectedOrdinal(kind: InputKind): number {
+    if (wakeDateAggregate) {
+      if (kind === 'render_configuration' && phase === 'open') return 0;
+      if (kind === 'render_batch' && phase === 'render' && aggregateBatch === undefined) return 0;
+      fail('host_sequence_invalid');
+    }
     if (noteMode) {
       if (kind === 'scoped_note_input' && phase === 'open') return 0;
       fail('host_sequence_invalid');
@@ -255,27 +265,13 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
     phase = 'finished';
     const template = wakeDateTemplate;
     wakeDateTemplate = undefined;
-    function requireActive() {
-      if (cancelled) fail('host_cancelled');
-    }
     try {
-      requireActive();
+      checkPreviewCancellation();
       const configured = operation === 'planWakeDateV6ConfiguredFormats';
       if (template !== undefined && !configured) fail('host_sequence_invalid');
       if (chunkBase64.length > (configured ? maximumConfiguredV6Base64 : maximumSparseV5Base64)) fail('host_limit_exceeded');
       const request = decodeShadowChunk(chunkBase64);
-      const sha256: ShadowSha256Port = {
-        async create() { requireActive(); return createHash(); },
-        async update(handle, bytes) {
-          requireActive();
-          await callback(() => ports.sha256.update(handle, bytes));
-        },
-        async finish(handle) { requireActive(); return finishHash(handle); },
-        async discard(handle) {
-          await callback(() => ports.sha256.discard(handle));
-          hashes.delete(handle);
-        },
-      };
+      const sha256 = previewSha256;
       if (operation === 'planSparseV5JsonCsv') {
         const { plan, artifactBytes: [json, csv] } = await planAndroidV5SparseStepsJsonCsv(request, sha256);
         return { plan, chunksBase64: [encodeShadowChunk(json), encodeShadowChunk(csv)] };
@@ -293,11 +289,48 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
         : await planAndroidV5SparseStepsJson(request, sha256);
       return { plan, chunkBase64: encodeShadowChunk(artifactBytes) };
     } catch (error) {
-      if (cancelled) { await cleanup(); fail('host_cancelled'); }
-      if (!(error instanceof AndroidV5SparseStepsJsonFailure) && !(error instanceof AndroidV6WakeDatePreviewJsonFailure)) throw error;
-      if (error.code === 'invalid_request') fail('host_sequence_invalid');
-      if (error.code === 'request_too_large') fail('host_limit_exceeded');
-      fail('host_unavailable');
+      return previewFailure(error);
+    }
+  }
+  function checkPreviewCancellation(): void {
+    if (cancelled) fail('host_cancelled');
+  }
+  const previewSha256: ShadowSha256Port = {
+    async create() { checkPreviewCancellation(); return createHash(); },
+    async update(handle, bytes) {
+      checkPreviewCancellation();
+      await callback(() => ports.sha256.update(handle, bytes));
+    },
+    async finish(handle) { checkPreviewCancellation(); return finishHash(handle); },
+    async discard(handle) {
+      await callback(() => ports.sha256.discard(handle));
+      hashes.delete(handle);
+    },
+  };
+  async function previewFailure(error: unknown): Promise<never> {
+    if (cancelled) { await cleanup(); fail('host_cancelled'); }
+    if (!(error instanceof AndroidV5SparseStepsJsonFailure) && !(error instanceof AndroidV6WakeDatePreviewJsonFailure)) throw error;
+    if (error.code === 'invalid_request') fail('host_sequence_invalid');
+    if (error.code === 'request_too_large') fail('host_limit_exceeded');
+    fail('host_unavailable');
+  }
+  async function finishWakeDateV6Aggregate() {
+    if (phase !== 'render' || !aggregateConfiguration || !aggregateBatch) fail('host_sequence_invalid');
+    const configuration = aggregateConfiguration, batch = aggregateBatch;
+    aggregateConfiguration = undefined; aggregateBatch = undefined;
+    phase = 'finished';
+    try {
+      checkPreviewCancellation();
+      const { plan, artifactBytes } = await planAndroidV6AggregatePreview(configuration, batch, previewSha256, async () => {
+        checkPreviewCancellation();
+        await callback(() => ports.yieldToHost());
+        checkPreviewCancellation();
+      });
+      checkPreviewCancellation();
+      wakeDateArtifacts = artifactBytes;
+      return { plan };
+    } catch (error) {
+      return previewFailure(error);
     }
   }
   async function dispatch(control: Control, chunkBase64: string): Promise<unknown> {
@@ -328,20 +361,24 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
         : control.operation === 'android_frozen_v4_weight_entry_overwrite_shadow' ? createAndroidFrozenWeightEntryShadowSession
         : control.operation === 'android_frozen_v4_api_v1_shadow' ? createAndroidFrozenApiShadowSession : undefined;
       const openNote = control.operation === 'android_frozen_v4_scoped_night_note_shadow';
-      if (phase !== 'new' || wakeDateTemplate !== undefined || (!create && !openNote)) fail('host_sequence_invalid');
+      const openAggregate = control.operation === 'android_v6_aggregate_preview_shadow';
+      if (phase !== 'new' || wakeDateTemplate !== undefined || (!create && !openNote && !openAggregate)) fail('host_sequence_invalid');
       noteMode = openNote;
+      wakeDateAggregate = openAggregate;
       session = create?.(ports); if (cancelled) session?.cancel(); phase = 'open';
       return { interfaceVersion: 1 };
     }
     if (op === 'cancelSession') { cancelled = true; session?.cancel(); return null; }
-    if (!session && !noteMode) fail('host_sequence_invalid');
+    if (wakeDateAggregate && cancelled) { await cleanup(); fail('host_cancelled'); }
+    if (!session && !noteMode && !wakeDateAggregate) fail('host_sequence_invalid');
     if (op === 'beginInput') {
       if (upload || !Object.hasOwn(inputLimits, control.kind as string)) fail('host_sequence_invalid');
       const kind = control.kind as InputKind;
       if (decimal(control.ordinalDecimal, 0xffff_ffff) !== expectedOrdinal(kind)) fail('host_sequence_invalid');
       if (noteMode) checkNoteCancellation();
       const size = decimal(control.byteCountDecimal);
-      if (size > inputLimits[kind]) fail('host_limit_exceeded');
+      if (size > (wakeDateAggregate && kind === 'render_batch' ? MAX_ANDROID_V6_AGGREGATE_BATCH_BYTES : inputLimits[kind])) fail('host_limit_exceeded');
+      if (wakeDateAggregate && size === 0) fail('host_sequence_invalid');
       if (typeof control.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(control.sha256)) fail('host_sequence_invalid');
       const nonce = await createHash();
       const identity = exactScalars.encodeUtf8('healthmd.shadow_upload.v1\0' + nonce)!;
@@ -370,6 +407,14 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
       if (current.kind === 'scoped_note_input') {
         await prepareNote(current.bytes); return null;
       }
+      if (wakeDateAggregate) {
+        if (current.kind === 'render_configuration') {
+          aggregateConfiguration = current.bytes; phase = 'render';
+        } else {
+          aggregateBatch = current.bytes;
+        }
+        return null;
+      }
       if (!session) fail('host_sequence_invalid');
       if (current.kind === 'semantic_configuration') {
         await session.acceptSemanticConfiguration(current.bytes); phase = 'semantic'; return null;
@@ -384,6 +429,10 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
       const result = await session.processRenderBatch(current.bytes); renderNext = result.nextBatchIndex; return result;
     }
     if (upload) fail('host_sequence_invalid');
+    if (wakeDateAggregate) {
+      if (op !== 'finishWakeDateV6Aggregate') fail('host_sequence_invalid');
+      return finishWakeDateV6Aggregate();
+    }
     if (noteMode) {
       if (!noteDescriptor || noteStorage === undefined) fail('host_sequence_invalid');
       if (op === 'notePatchDescriptor') return noteDescriptor;

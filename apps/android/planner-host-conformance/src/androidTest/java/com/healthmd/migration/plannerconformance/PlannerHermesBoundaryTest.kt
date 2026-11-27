@@ -17,6 +17,7 @@ import com.healthmd.direct.protocol.ArtifactFormat
 import com.healthmd.domain.exportengine.*
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.BodyData
 import com.healthmd.domain.model.BulletStyle
 import com.healthmd.domain.model.CustomFrontmatterField
 import com.healthmd.domain.model.DataTypeSelection
@@ -42,6 +43,7 @@ import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.SleepSessionEntry
 import com.healthmd.domain.model.SleepStageEntry
 import com.healthmd.domain.model.TimeFormatPreference
+import com.healthmd.domain.model.UnitPreference
 import com.healthmd.domain.model.WorkoutRouteAccess
 import com.healthmd.domain.model.WorkoutType
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
@@ -2735,6 +2737,219 @@ class PlannerHermesBoundaryTest {
         verifyWakeDateV6ConfiguredLayouts(context, core, rust, saved, nativeContext)
         verifyWakeDateV6ConfiguredFrontmatter(context, core, rust, saved)
         verifyWakeDateV6CustomMarkdown(context, core, rust, saved)
+        verifyWakeDateV6BroadAggregate(context, rust, saved)
+    }
+
+    private suspend fun verifyWakeDateV6BroadAggregate(
+        context: Context, rust: HealthMdRustDailyAggregatePlanner, saved: ExportSettings,
+    ) {
+        val corpus = readPinnedCorpus(context, "android-v6-wake-date-preview-broad-aggregate-replay-v1.json",
+            364747, "8d98e3828c8ee5daed1c733f37f55a41e3c684c079106f23d531e25e805701a1")
+        assertEquals("healthmd.android_v6_wake_date_preview_broad_aggregate_replay", corpus.text("schema"))
+        assertEquals("1", corpus.text("schema_version"))
+        val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        assertEquals(13, cases.size)
+        val profile = AndroidExportProfile.android_sleep_v6
+        val pin = checkNotNull(ExportEnginePinCodec.decodeOrNull(corpus.getValue("pin").toString()))
+        assertEquals(profile, pin.profile)
+        assertEquals(corpus.text("registry_sha256"), pin.registrySha256)
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        val controlSample = cases.single { it.text("id") == "body-only-explicit-bmi" }
+        val refusal = corpus.getValue("refusal_cases").jsonArray.single().jsonObject
+        assertEquals("nonfinite-weight", refusal.text("id"))
+        val omitted = corpus.getValue("omitted_cases").jsonArray.single().jsonObject
+        assertEquals("all-omitted", omitted.text("id"))
+        val missing = HealthData(LocalDate.parse(controlSample.text("owner_date")))
+        assertFalse(missing.hasAnyData)
+        assertFalse(omitted.getValue("native_request_created").jsonPrimitive.boolean)
+        assertTrue(omitted.getValue("preview_day_omitted").jsonPrimitive.boolean)
+
+        suspend fun compareCase(
+            sample: JsonObject, freshSingleton: Boolean = true, available: Boolean = true, refuse: Boolean = false,
+        ) {
+            val data = if (refuse) missing.copy(body = BodyData(weight = Double.NaN))
+                else Json.decodeFromJsonElement(HealthData.serializer(), sample.getValue("frozen_capture"))
+            assertEquals(LocalDate.parse(sample.text("owner_date")), data.date)
+            val clock = AndroidCaptureContext(ZoneId.of(sample.text("calendar_timezone")), SleepDayAttribution.MORNING_ENDS)
+            val formats = sample.getValue("selected_formats").jsonArray.map { ExportFormat.valueOf(it.jsonPrimitive.content) }
+            val selected = if (refuse) setOf("weight")
+                else sample.getValue("selected_metrics").jsonArray.map { it.jsonPrimitive.content }.toSet()
+            val settings = saved.copy(exportFormat = formats.first(), exportFormats = formats.toSet(),
+                includeMetadata = sample.getValue("include_metadata").jsonPrimitive.boolean,
+                metricSelection = com.healthmd.domain.model.MetricSelectionState(enabledMetrics = selected),
+                formatCustomization = saved.formatCustomization.copy(
+                    unitPreference = UnitPreference.valueOf(sample.text("unit_preference")),
+                    includeAndroidNativeFields = sample.getValue("include_android_native_fields").jsonPrimitive.boolean,
+                ))
+            val captured = settings.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+            val ids = DailyAggregateExportIds(sample.text("request_id"), sample.text("session_id"))
+            val frames = mutableListOf<BroadAggregateFrame>()
+            var hosts = 0
+            var closes = 0
+            var cancels = 0
+            val client = NativeTypeScriptV6PreviewPlanner(TypeScriptDailyShadowHostFactory {
+                hosts++
+                val host = if (available) factory.create() else null
+                object : TypeScriptDailyShadowHostClient {
+                    override fun execute(controlJSON: String, chunkBase64: String): String {
+                        val control = Json.parseToJsonElement(controlJSON).jsonObject
+                        frames += BroadAggregateFrame(control, Base64.getDecoder().decode(chunkBase64))
+                        return checkNotNull(host) { "Synthetic host unavailable" }.execute(controlJSON, chunkBase64)
+                    }
+                    override fun cancel() {
+                        cancels++
+                        host?.cancel()
+                    }
+                    override fun close() {
+                        closes++
+                        host?.close()
+                    }
+                }
+            })
+            var incumbentRequest: FrozenDailyAggregateExportRequest? = null
+            var incumbent: DailyAggregateRustPlan? = null
+            var nativeFailure: Exception? = null
+            var candidateRequest: FrozenDailyAggregateExportRequest? = null
+            var raw: ExportArtifactPlan? = null
+            val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            val observer = checkNotNull(QualifiedWakeDateV6PreviewShadow.observer({ request ->
+                candidateRequest = request
+                client.planAggregate(checkNotNull(incumbent?.v6BoundRenderInput), request).also { raw = it }
+            }, TypeScriptDailyShadowEvidenceSink(evidence::add)))
+            val planner = AndroidDailyAggregateExportPlanner(
+                nativePlanner = DailyAggregateNativePlanBuilder { error("Wake-date preview must use Rust") },
+                policyResolver = ProfileScopedLocalExportEnginePolicyResolver(),
+                rustPlanner = DailyAggregateRustPlanner { request ->
+                    incumbentRequest = request
+                    try {
+                        rust.plan(request).also { incumbent = it }
+                    } catch (error: Exception) {
+                        nativeFailure = error
+                        throw error
+                    }
+                },
+                idSource = DailyAggregateExportIdSource { ids },
+                wakeDateV6PreviewShadowObserver = observer,
+            )
+            val result = QualifiedWakeDateV6PreviewShadow.withFreshOwner(
+                1, settings, captured, data, freshSingleton = freshSingleton,
+            ) {
+                planner.plan(data, captured)
+            }
+            if (refuse) {
+                assertTrue(refusal.getValue("native_request_created").jsonPrimitive.boolean)
+                assertNotNull(incumbentRequest)
+                val error = checkNotNull(nativeFailure)
+                assertEquals(refusal.text("native_failure"), error.javaClass.simpleName)
+                assertEquals(refusal.text("native_failure_message"), error.message)
+                assertEquals(LocalDailyAggregatePlanningResult.Failed(ExportEngineMode.rust), result)
+                assertNull(incumbent)
+            } else {
+                val native = checkNotNull(incumbent)
+                val selectedResult = result as LocalDailyAggregatePlanningResult.Planned
+                assertEquals(ExportEngineMode.rust, selectedResult.mode)
+                assertEquals(formats, selectedResult.formats)
+                assertEquals(pin, native.pin)
+                assertFalse(native.recoveredPresentationMismatch)
+                assertSame(native.plan, selectedResult.plan)
+                val expectedPlan = sample.text("rust_aggregate_plan_utf8")
+                assertTrue(sample.getValue("aggregate_equals_public_plan").jsonPrimitive.boolean)
+                val expectedSha = sha256(expectedPlan.encodeToByteArray())
+                assertEquals(sample.text("rust_aggregate_plan_sha256"), expectedSha)
+                assertEquals(sample.text("public_plan_sha256"), expectedSha)
+                assertPinnedWakeDatePlan(expectedPlan, selectedResult.plan)
+                if (freshSingleton) {
+                    assertSame(incumbentRequest, candidateRequest)
+                    val input = checkNotNull(native.v6BoundRenderInput)
+                    assertArrayEquals(sample.text("render_configuration_utf8").encodeToByteArray(), input.configurationBytes())
+                    assertArrayEquals(sample.getValue("render_batches_utf8").jsonArray.single().jsonPrimitive.content.encodeToByteArray(),
+                        input.renderBatches().single())
+                    assertArrayEquals(input.semanticResultBytes(), native.v6BoundSemanticResult)
+                    assertEquals(1, hosts)
+                    assertEquals(1, closes)
+                    if (available) {
+                        assertEquals(0, cancels)
+                        val rawPlan = checkNotNull(raw)
+                        assertPinnedWakeDatePlan(expectedPlan, rawPlan)
+                        assertTrue(sample.text("id"), (evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+                        assertBroadAggregateFrames(frames, input, rawPlan)
+                    } else {
+                        assertEquals(1, cancels)
+                        assertEquals("open", frames.single().control.text("op"))
+                        assertEquals(TypeScriptDailyShadowEvidence.Failed(profile, TypeScriptDailyShadowFailureReason.HOST_UNAVAILABLE),
+                            evidence.single())
+                        assertNull(raw)
+                    }
+                    return
+                }
+                assertNull(native.v6BoundRenderInput)
+                assertNull(native.v6BoundSemanticResult)
+            }
+            assertNull(candidateRequest)
+            assertTrue(evidence.isEmpty())
+            assertTrue(frames.isEmpty())
+            assertEquals(0, hosts)
+            assertEquals(0, closes)
+            assertEquals(0, cancels)
+        }
+
+        val priorLocale = Locale.getDefault()
+        Locale.setDefault(Locale.forLanguageTag(corpus.text("locale")))
+        try {
+            for (sample in cases) compareCase(sample)
+            compareCase(controlSample, freshSingleton = false)
+            compareCase(controlSample, available = false)
+            compareCase(controlSample, refuse = true)
+        } finally {
+            Locale.setDefault(priorLocale)
+        }
+    }
+
+    private data class BroadAggregateFrame(val control: JsonObject, val chunk: ByteArray)
+
+    private fun assertBroadAggregateFrames(
+        frames: List<BroadAggregateFrame>, input: ExportRenderInput, plan: ExportArtifactPlan,
+    ) {
+        val calls = frames.iterator()
+        fun next(op: String): BroadAggregateFrame = calls.next().also { frame ->
+            assertEquals("1", frame.control.text("version"))
+            assertEquals(op, frame.control.text("op"))
+            if (op != "appendInput") assertEquals(0, frame.chunk.size)
+        }
+        assertEquals("android_v6_aggregate_preview_shadow", next("open").control.text("operation"))
+        val uploads = listOf("render_configuration" to input.configurationBytes(), "render_batch" to input.renderBatches().single())
+        for ((kind, bytes) in uploads) {
+            val begin = next("beginInput").control
+            assertEquals(kind, begin.text("kind"))
+            assertEquals("0", begin.text("ordinalDecimal"))
+            assertEquals(bytes.size.toString(), begin.text("byteCountDecimal"))
+            assertEquals(sha256(bytes), begin.text("sha256"))
+            var offset = 0
+            var upload: String? = null
+            while (offset < bytes.size) {
+                val append = next("appendInput")
+                val handle = append.control.text("upload")
+                if (upload == null) upload = handle
+                assertEquals(upload, handle)
+                assertEquals(offset.toString(), append.control.text("offsetDecimal"))
+                val end = minOf(offset + 65536, bytes.size)
+                assertArrayEquals(bytes.copyOfRange(offset, end), append.chunk)
+                offset = end
+            }
+            assertEquals(checkNotNull(upload), next("commitInput").control.text("upload"))
+        }
+        next("finishWakeDateV6Aggregate")
+        plan.items.forEachIndexed { index, item ->
+            val size = item.byteCount.toInt()
+            for (offset in 0 until size step 65536) {
+                val read = next("readArtifact").control
+                assertEquals(index, read.getValue("index").jsonPrimitive.int)
+                assertEquals(offset.toString(), read.text("offsetDecimal"))
+                assertEquals(minOf(size - offset, 65536), read.getValue("maximumBytes").jsonPrimitive.int)
+            }
+        }
+        next("disposeSession")
+        assertFalse(calls.hasNext())
     }
 
     private suspend fun verifyWakeDateV6CustomMarkdown(

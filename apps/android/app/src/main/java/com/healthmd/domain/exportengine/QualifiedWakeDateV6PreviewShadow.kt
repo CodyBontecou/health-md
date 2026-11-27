@@ -3,6 +3,7 @@ package com.healthmd.domain.exportengine
 import android.content.Context
 import com.healthmd.BuildConfig
 import com.healthmd.core.HealthMdCoreService
+import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportDetailGroup
@@ -34,6 +35,14 @@ internal object QualifiedWakeDateV6PreviewShadow {
     )
     private val summaryMetrics = savedSettings.metricSelection.enabledMetrics +
         setOf("sleep_deep", "sleep_rem", "sleep_awake", "sleep_in_bed", "sleep_bedtime", "sleep_wake")
+    private val aggregateMetrics = summaryMetrics + setOf(
+        "active_calories", "total_calories", "basal_calories", "exercise_minutes", "flights_climbed",
+        "distance", "cycling_distance", "elevation_gained", "wheelchair_pushes", "swimming_distance", "swimming_strokes",
+        "weight", "height", "bmi", "body_fat", "lean_mass", "body_water_mass", "bone_mass",
+        "resting_hr", "avg_hr", "walking_hr", "min_hr", "max_hr", "hrv", "respiratory_rate",
+        "blood_oxygen", "body_temp", "bp_systolic", "bp_diastolic", "blood_glucose", "basal_body_temp", "skin_temperature",
+    )
+
 
     private class Owner(
         val data: HealthData?,
@@ -46,21 +55,34 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val customization: FormatCustomization? = null,
         val groupByCategory: Boolean = true,
         val paths: Map<ExportFormat, String> = emptyMap(),
+        val aggregate: Boolean = false,
     ) : AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
         companion object Key : CoroutineContext.Key<Owner>
     }
 
-    private class NativeComposition(val semanticResult: ByteArray) : AbstractCoroutineContextElement(Key) {
+    private class NativeComposition(
+        val semanticResult: ByteArray,
+        val renderInput: ExportRenderInput?,
+    ) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<NativeComposition>
     }
 
-    internal suspend fun <T> withNativeComposition(semanticResult: ByteArray?, block: suspend () -> T): T =
-        if (semanticResult == null) block() else withContext(NativeComposition(semanticResult)) { block() }
+    internal suspend fun <T> withNativeComposition(
+        semanticResult: ByteArray?,
+        renderInput: ExportRenderInput? = null,
+        block: suspend () -> T,
+    ): T = if (semanticResult == null) block()
+        else withContext(NativeComposition(semanticResult, renderInput)) { block() }
 
     internal suspend fun ownsExactFacts(request: FrozenDailyAggregateExportRequest): Boolean {
         val owner = currentCoroutineContext()[Owner] ?: return false
-        return matches(owner, request) && hasExactWakeDateFacts(request.data)
+        return !owner.aggregate && matches(owner, request) && hasExactWakeDateFacts(request.data)
+    }
+
+    internal suspend fun ownsAggregateFacts(request: FrozenDailyAggregateExportRequest): Boolean {
+        val owner = currentCoroutineContext()[Owner] ?: return false
+        return owner.aggregate && matches(owner, request) && !request.includeGranularData
     }
 
     internal class PreviewPair(private val dates: List<LocalDate>, private val formats: List<ExportFormat>) {
@@ -101,16 +123,19 @@ internal object QualifiedWakeDateV6PreviewShadow {
         captured: ExportSettings,
         data: HealthData,
         pair: PreviewPair? = null,
+        freshSingleton: Boolean = false,
         block: suspend () -> T,
     ): T {
         if (currentCoroutineContext()[Owner] != null) return withContext(Owner(null, null)) { block() }
-        if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || (datesCount != 1 && pair == null) ||
-            !admitsCapture(saved, captured) || !NativeTypeScriptV6PreviewPlanner.admitsFacts(data)
-        ) return block()
+        if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || (datesCount != 1 && pair == null)) return block()
+        val summary = admitsCapture(saved, captured) && NativeTypeScriptV6PreviewPlanner.admitsFacts(data)
+        val aggregate = !summary && freshSingleton && datesCount == 1 && pair == null &&
+            admitsCapture(saved, captured, aggregate = true) && admitsAggregateFacts(data)
+        if (!summary && !aggregate) return block()
         val formats = orderedWakeDateSummaryFormats(saved.selectedExportFormats)
         val owner = Owner(data, captured.executionSleepCaptureContext, pair, saved.metricSelection, formats,
             saved.includeMetadata, saved.exportDetailSelection(), saved.formatCustomization, saved.groupByCategory,
-            formats.associateWith { saved.aggregateRelativePath(data.date, it) })
+            formats.associateWith { saved.aggregateRelativePath(data.date, it) }, aggregate)
         return withContext(owner) { block() }
     }
 
@@ -132,7 +157,9 @@ internal object QualifiedWakeDateV6PreviewShadow {
         return DailyAggregateTypeScriptShadowObserver { request, incumbent ->
             val owner = currentCoroutineContext()[Owner] ?: return@DailyAggregateTypeScriptShadowObserver
             val composition = currentCoroutineContext()[NativeComposition]
-            if (matches(owner, request) && (composition != null) == hasExactWakeDateFacts(request.data) &&
+            val compositionMatches = if (owner.aggregate) composition?.renderInput != null && !request.includeGranularData
+                else composition?.renderInput == null && (composition != null) == hasExactWakeDateFacts(request.data)
+            if (matches(owner, request) && compositionMatches &&
                 owner.claimed.compareAndSet(false, true)) {
                 val pair = owner.pair
                 if (pair == null) comparing.observeAdmitted(request, incumbent) else {
@@ -152,12 +179,17 @@ internal object QualifiedWakeDateV6PreviewShadow {
             request.detail == owner.detail && request.groupByCategory == owner.groupByCategory &&
             request.formats.all { request.relativePath(it) == owner.paths[it] }
 
-    private fun admitsCapture(saved: ExportSettings, captured: ExportSettings): Boolean {
+    private fun admitsCapture(saved: ExportSettings, captured: ExportSettings, aggregate: Boolean = false): Boolean {
         val clock = captured.executionSleepCaptureContext ?: return false
         val selection = saved.metricSelection
         val sleepDetailOverride = mapOf(ExportDetailGroup.SLEEP.wireId to
             saved.exportDetailSelection().choice(ExportDetailGroup.SLEEP).wireId)
-        val timeFormat = saved.formatCustomization.timeFormat
+        val customization = saved.formatCustomization
+        val comparisonCustomization = if (aggregate) customization.copy(
+            unitPreference = savedSettings.formatCustomization.unitPreference,
+            includeAndroidNativeFields = savedSettings.formatCustomization.includeAndroidNativeFields,
+        ) else customization
+        val timeFormat = customization.timeFormat
         val markdown = saved.formatCustomization.markdownTemplate
         return captured.executionSleepCaptureAuthorityIsFrozen &&
             isRegisteredWakeDateZone(clock.zoneId) && clock.sleepDayAttribution == SleepDayAttribution.MORNING_ENDS &&
@@ -165,9 +197,10 @@ internal object QualifiedWakeDateV6PreviewShadow {
             saved.selectedExportFormats.isNotEmpty() &&
             (saved.detailOverrides.isEmpty() || saved.detailOverrides == sleepDetailOverride) &&
             (timeFormat == TimeFormatPreference.HOUR_24 || timeFormat == TimeFormatPreference.HOUR_12) &&
-            (markdown.style == MarkdownTemplateStyle.STANDARD || markdown.style == MarkdownTemplateStyle.CUSTOM) &&
+            (markdown.style == MarkdownTemplateStyle.STANDARD ||
+                (!aggregate && markdown.style == MarkdownTemplateStyle.CUSTOM)) &&
             markdown.sectionHeaderLevel in 1..6 &&
-            saved.formatCustomization.copy(timeFormat = savedSettings.formatCustomization.timeFormat,
+            comparisonCustomization.copy(timeFormat = savedSettings.formatCustomization.timeFormat,
                 markdownTemplate = MarkdownTemplateConfig(), frontmatterConfig = FrontmatterConfiguration()) ==
                 savedSettings.formatCustomization &&
             saved.copy(exportFormat = savedSettings.exportFormat, exportFormats = savedSettings.exportFormats,
@@ -176,9 +209,35 @@ internal object QualifiedWakeDateV6PreviewShadow {
                 groupByCategory = savedSettings.groupByCategory, subfolder = savedSettings.subfolder,
                 folderOrganization = savedSettings.folderOrganization, folderStructure = savedSettings.folderStructure,
                 filenameFormat = savedSettings.filenameFormat) == savedSettings &&
-            selection.enabledMetrics.isNotEmpty() && summaryMetrics.containsAll(selection.enabledMetrics) &&
+            (if (aggregate) {
+                saved.exportDetailSelection() == ExportDetailSelection.SUMMARY &&
+                    aggregateMetrics.containsAll(selection.enabledMetrics) &&
+                    selection.enabledMetrics.any { it !in summaryMetrics }
+            } else selection.enabledMetrics.isNotEmpty() && summaryMetrics.containsAll(selection.enabledMetrics)) &&
             selection.nativeDetailMetricIds.isEmpty() &&
             captured.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false) == saved
+    }
+
+    private fun admitsAggregateFacts(data: HealthData): Boolean {
+        val activity = data.activity
+        val heart = data.heart
+        val vitals = data.vitals
+        val sleep = data.sleep
+        return data.hasAnyData && data == HealthData(
+            data.date, sleep = sleep, activity = activity, body = data.body, heart = heart, vitals = vitals,
+        ) && sleep.sessions.isEmpty() && sleep.stages.isEmpty() &&
+            sleep.sessionStart == null && sleep.sessionEnd == null &&
+            !data.body.hasDetailExpansion && !activity.hasDetailExpansion && activity.stepSamples.isEmpty() &&
+            activity.activityIntensityEntries.isEmpty() && activity.copy(
+                steps = null, activeCalories = null, totalCalories = null, basalEnergyBurned = null,
+                exerciseMinutes = null, flightsClimbed = null, walkingRunningDistance = null,
+                cyclingDistance = null, elevationGained = null, wheelchairPushes = null,
+                swimmingDistance = null, swimmingStrokes = null,
+            ) == ActivityData() && heart.samples.isEmpty() && heart.hrvSamples.isEmpty() &&
+            vitals.bloodOxygenSamples.isEmpty() && vitals.bloodPressureSamples.isEmpty() &&
+            vitals.bloodGlucoseSamples.isEmpty() && vitals.respiratoryRateSamples.isEmpty() &&
+            vitals.bodyTemperatureSamples.isEmpty() && vitals.basalBodyTemperatureSamples.isEmpty() &&
+            vitals.skinTemperatureDeltas.isEmpty()
     }
 
     fun productionObserver(context: Context): DailyAggregateTypeScriptShadowObserver? {
@@ -186,7 +245,9 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val planner = NativeTypeScriptV6PreviewPlanner(nativeTypeScriptDailyShadowHostFactory(context))
         val core = HealthMdCoreService()
         return observer({ request ->
-            planner.plan(
+            val renderInput = currentCoroutineContext()[NativeComposition]?.renderInput
+            if (renderInput != null) planner.planAggregate(renderInput, request)
+            else planner.plan(
                 request.data,
                 checkNotNull(request.captureContext),
                 request.ids,

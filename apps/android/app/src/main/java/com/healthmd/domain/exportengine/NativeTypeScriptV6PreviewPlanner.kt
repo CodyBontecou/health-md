@@ -102,6 +102,41 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         }
     }
 
+    suspend fun planAggregate(
+        input: ExportRenderInput,
+        request: FrozenDailyAggregateExportRequest,
+    ): ExportArtifactPlan = runInterruptible(Dispatchers.Default) {
+        check(input.pin.profile == AndroidExportProfile.android_sleep_v6 &&
+            input.requestId == request.ids.requestId && input.sessionId == request.ids.sessionId &&
+            input.batchCount == 1 && request.formats.isNotEmpty() &&
+            request.formats == orderedWakeDateSummaryFormats(request.formats))
+        val configuration = input.configurationBytes()
+        val batch = input.renderBatches().single()
+        check(configuration.size in 1..262_144 && batch.size in 1..65_536) { "Wake-date v6 aggregate exceeds bound" }
+        val host = factory.create()
+        var completed = false
+        try {
+            val transport = NativeTypeScriptDailyShadowPlanner.Transport(host)
+            val opened = transport.call("open", "operation" to JsonPrimitive("android_v6_aggregate_preview_shadow"))
+            check(opened.closed("interfaceVersion").count("interfaceVersion") == 1)
+            check(transport.upload("render_configuration", 0, configuration) === JsonNull)
+            check(transport.upload("render_batch", 0, batch) === JsonNull)
+            val result = transport.call("finishWakeDateV6Aggregate")
+            val plan = readPlan(result, request.ids, request.data.date, request.formats,
+                jsonOnly = false, layout = wakeDateV6ConfiguredLayout(request), artifactTransport = transport)
+            validatePlanShape(plan, request)
+            check(transport.call("disposeSession") === JsonNull)
+            completed = true
+            plan
+        } finally {
+            try {
+                if (!completed) host.cancel()
+            } finally {
+                host.close()
+            }
+        }
+    }
+
     private fun typedInput(
         data: HealthData,
         context: AndroidCaptureContext,
