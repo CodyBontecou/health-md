@@ -395,9 +395,13 @@ def require_active_slot(current: str | None, expected: str | None) -> None:
 def activate(prefix: Path, identity: str, *, manifest_sha256: str, if_current_sha256: str | None = None) -> str:
     require_active_slot(active_slot(prefix), if_current_sha256)
     manifest = verify_slot(prefix / "versions" / identity, identity, manifest_sha256=manifest_sha256)
+    # An interrupted publication can leave an exact slot or prefix visible before its parent was flushed.
+    sync_directory(prefix / "versions")
+    sync_directory(prefix.parent)
     with TemporaryDirectory(dir=prefix, prefix=".select-") as directory:
         selector = Path(directory) / "current"
         selector.symlink_to(f"versions/{identity}")
+        sync_directory(selector.parent)
         os.replace(selector, prefix / "current")
     sync_directory(prefix)
     return manifest["version"]
@@ -413,7 +417,7 @@ def install(prefix: Path, archive: Path, identity: str, *, if_current_sha256: st
     if not os.path.lexists(prefix):
         require_active_slot(None, if_current_sha256)
         with TemporaryDirectory(dir=prefix.parent, prefix=".preview-install-") as directory:
-            root = Path(directory) / "root"
+            root = Path(directory)
             slot = root / "versions" / identity
             slot.mkdir(mode=0o700, parents=True)
             write_slot(slot, identity, raw, files)
@@ -432,8 +436,7 @@ def install(prefix: Path, archive: Path, identity: str, *, if_current_sha256: st
     path = prefix / "versions" / identity
     if not os.path.lexists(path):
         with TemporaryDirectory(dir=prefix / "versions", prefix=".slot-") as directory:
-            staged = Path(directory) / "root"
-            staged.mkdir(mode=0o700)
+            staged = Path(directory)
             write_slot(staged, identity, raw, files)
             verify_slot(staged, identity, manifest_sha256=manifest_sha256)
             publish(staged, path)

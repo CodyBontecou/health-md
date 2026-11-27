@@ -90,28 +90,36 @@ def interrupt_child() -> None:
     phase, marker = sys.argv[1:3]
     del sys.argv[1:3]
     installer = runpy.run_path(str(INSTALLER))["main"]
-    if sys.platform == "win32":
-        sys.path.insert(0, str(INSTALLER.parent))
-        from windows_preview_install import InstalledPreview
-
-        activate_slot = InstalledPreview.activate
-    else:
-        activate_slot = installer.__globals__["activate"]
 
     def stop():
         Path(marker).touch(exist_ok=False)
         Event().wait(60)
         raise RuntimeError("qualification parent did not terminate the installer")
 
-    def activate(*args, **kwargs):
-        if phase == "after-selection":
-            activate_slot(*args, **kwargs)
-        stop()
-
     if sys.platform == "win32":
+        sys.path.insert(0, str(INSTALLER.parent))
+        from windows_preview_install import InstalledPreview
+
+        activate_slot = InstalledPreview.activate
+
+        def activate(*args, **kwargs):
+            if phase == "after-selection":
+                activate_slot(*args, **kwargs)
+            stop()
+
         InstalledPreview.activate = activate
     else:
-        installer.__globals__["activate"] = activate
+        prefix = Path(sys.argv[sys.argv.index("--prefix") + 1])
+        stop_before_sync = {"before-prefix-flush": prefix.parent, "before-slot-flush": prefix / "versions",
+                            "after-selection-before-flush": prefix}[phase]
+        sync_directory = installer.__globals__["sync_directory"]
+
+        def sync(path):
+            if path == stop_before_sync:
+                stop()
+            sync_directory(path)
+
+        installer.__globals__["sync_directory"] = sync
     installer()
 
 
@@ -223,14 +231,23 @@ def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = 
             require(all(info.st_ino for info in stats), "cannot identify installed role paths")
             return [(info.st_dev, info.st_ino) for info in stats]
 
-        check_mutation(install(old), old)
+        if interruptions and not windows:
+            terminate_at("before-prefix-flush", install_arguments(old), scratch, environment)
+            check_launch(old)
+            require(not any(scratch.glob(".preview-install-*")), "first installation left a published staging directory")
+            initial_links = role_identities()
+            check_mutation(install(old, current=old), old)
+            require(role_identities() == initial_links, "retry replaced the interrupted first installation")
+        else:
+            check_mutation(install(old), old)
         check_launch(old)
         links = role_identities()
         wrong_archive = install(candidate, old["archive"])
         require(wrong_archive.returncode == 1 and not wrong_archive.stdout, "wrong archive pin succeeded")
         check_launch(old)
         if interruptions:
-            terminate_at("before-selection", install_arguments(candidate, current=old), scratch, environment)
+            phase = "before-selection" if windows else "before-slot-flush"
+            terminate_at(phase, install_arguments(candidate, current=old), scratch, environment)
             staged = prefix / "versions" / candidate["archive"]
             require(sha256((staged / "manifest.json").read_bytes()).hexdigest() == candidate["manifest"],
                     "interrupted install did not retain the published candidate manifest")
@@ -274,7 +291,8 @@ def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = 
         for path, value in original.items():
             overwrite(path, value)
         if interruptions:
-            terminate_at("after-selection", activate_arguments(old, candidate), scratch, environment)
+            phase = "after-selection" if windows else "after-selection-before-flush"
+            terminate_at(phase, activate_arguments(old, candidate), scratch, environment)
             check_launch(old)
             check_stale(activate(old, candidate))
             check_mutation(activate(old, old), old)
@@ -296,6 +314,10 @@ def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = 
             "before_install_selection": "incumbent_launched",
             "after_rollback_selection_before_receipt": "rollback_launched",
         }
+        if not windows:
+            result["posix_durability"] = {"first_prefix_rename_before_flush": "retry_preserved_role_paths",
+                                          "slot_rename_before_flush": "incumbent_launched",
+                                          "rollback_rename_before_flush": "rollback_launched"}
     return result
 
 
@@ -310,7 +332,7 @@ def main() -> None:
     parser.add_argument("--windows-dispatcher", nargs=2, metavar=("PATH", "SHA256"))
     parser.add_argument("--catalog", type=Path, required=True, help="Frozen incumbent Agent Data catalog stdout")
     parser.add_argument("--interruptions", action="store_true",
-                        help="Terminate installer children before candidate selection and after rollback selection")
+                        help="Terminate installer children during publication and selection, then verify guarded retry")
     args = parser.parse_args()
     try:
         require(sys.platform in ("darwin", "linux", "win32"), "qualification requires macOS, GNU/Linux or Windows")

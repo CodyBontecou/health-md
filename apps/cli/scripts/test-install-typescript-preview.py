@@ -197,6 +197,43 @@ class PreviewInstallTests(unittest.TestCase):
         self.assertEqual(os.listdir(self.prefix / "versions"), [self.old_id])
         self.assertEqual(module.install(self.prefix, self.new, self.new_id), "0.0.2")
 
+    def test_retry_flushes_an_exact_but_unconfirmed_first_prefix(self):
+        sync = module.sync_directory
+
+        def interrupt_at_parent(path):
+            if path == self.prefix.parent:
+                raise OSError("fixture prefix flush interruption")
+            sync(path)
+
+        with patch.object(module, "sync_directory", side_effect=interrupt_at_parent):
+            with self.assertRaisesRegex(OSError, "prefix flush interruption"):
+                module.install(self.prefix, self.old, self.old_id)
+            links = {role: (self.prefix / "bin" / role).lstat().st_ino for role in module.ROLES}
+            with self.assertRaisesRegex(OSError, "prefix flush interruption"):
+                module.install(self.prefix, self.old, self.old_id, if_current_sha256=self.old_id)
+        self.assertEqual(module.install(self.prefix, self.old, self.old_id, if_current_sha256=self.old_id), "0.0.1")
+        self.assertEqual({role: (self.prefix / "bin" / role).lstat().st_ino for role in module.ROLES}, links)
+
+    def test_retry_flushes_a_renamed_candidate_slot_before_switching(self):
+        module.install(self.prefix, self.old, self.old_id)
+        versions = self.prefix / "versions"
+        sync = module.sync_directory
+
+        def interrupt_at_versions(path):
+            if path == versions:
+                self.assertEqual(module.active_slot(self.prefix), self.old_id)
+                raise OSError("fixture slot flush interruption")
+            sync(path)
+
+        with patch.object(module, "sync_directory", side_effect=interrupt_at_versions):
+            for _ in range(2):
+                with self.assertRaisesRegex(OSError, "slot flush interruption"):
+                    module.install(self.prefix, self.new, self.new_id, if_current_sha256=self.old_id)
+                self.assertEqual(module.active_slot(self.prefix), self.old_id)
+                self.assertTrue((versions / self.new_id / "manifest.json").is_file())
+        self.assertEqual(module.install(self.prefix, self.new, self.new_id, if_current_sha256=self.old_id), "0.0.2")
+        self.assertEqual(module.active_slot(self.prefix), self.new_id)
+
     def test_corrupt_staged_bytes_never_publish_and_retry_succeeds(self):
         write = module.write_file
 
