@@ -9,7 +9,9 @@ import {
   AndroidV5RichJsonSingletonFailure, defaultAndroidV5Presentation, planAndroidV5BoundedRichSelection,
   type AndroidV5NativeSizedRichJsonCsvBinding, type AndroidV5RichJsonSingletonPorts, type RichUnits,
 } from './android-v5-rich-json-singleton-plan.js';
-import { computeAndroidV5SemanticResultWithLength } from './android-v5-rich-semantic-result.js';
+import {
+  computeAndroidV5PreviewSemanticResult, computeAndroidV5SemanticResultWithLength,
+} from './android-v5-rich-semantic-result.js';
 
 const chunkSize = 65_536;
 const calendarTimeZones = new Set(shadowDomainPolicy.accepted_time_zone_labels);
@@ -18,8 +20,10 @@ const zonedDescriptorFields = [...descriptorFields, 'calendarTimeZone'];
 const presentationDescriptorFields = [...zonedDescriptorFields, 'presentation'];
 const command = (op: string, index?: number) => JSON.stringify({ version: 1, op, index });
 export const beginV5BoundedCapture = command('acceptBoundV5SizedPart', 0);
+export const beginV5PreviewCapture = command('acceptV5PreviewSemanticPart', 0);
 const dispose = command('disposeSession');
 const finish = command('planBoundV5Sized');
+const producePreview = command('produceV5PreviewSemantic');
 const success = (result: unknown) => JSON.stringify({ ok: true, result });
 const failure = (stage: 'host' | 'render', code: string) =>
   JSON.stringify({ ok: false, error: { stage, code, message: code } });
@@ -106,16 +110,84 @@ function joined(chunks: readonly Uint8Array[]): Uint8Array {
 export async function matchesV5CaptureDigest(
   ports: AndroidV5RichJsonSingletonPorts, frames: readonly Uint8Array[], expected: string,
 ) {
+  return await captureDigest(ports, frames) === expected;
+}
+
+async function captureDigest(ports: AndroidV5RichJsonSingletonPorts, frames: readonly Uint8Array[]) {
   const handle = await ports.sha256.create();
   let finished = false;
   try {
     for (const frame of frames) await ports.sha256.update(handle, frame);
     const digest = await ports.sha256.finish(handle);
     finished = true;
-    return digest === expected;
+    return digest;
   } finally {
     if (!finished) await ports.sha256.discard(handle);
   }
+}
+
+export function createV5PreviewSemanticControl(ports: AndroidV5RichJsonSingletonPorts): DailyShadowControl {
+  let state: 'receiving' | 'reducing' | 'sealed' | 'disposed' = 'receiving';
+  let descriptor: { zone: string; configuration: SourceFrame; batch: SourceFrame } | undefined;
+  const chunks: Uint8Array[] = [];
+  let cancelled = false;
+
+  return {
+    async execute(control, body) {
+      if (control === dispose && body === '' && state !== 'reducing' && state !== 'disposed') {
+        state = 'disposed';
+        descriptor = undefined;
+        chunks.length = 0;
+        return success(null);
+      }
+      if (state !== 'receiving') return invalid();
+      if (!descriptor) {
+        if (control !== beginV5PreviewCapture) return invalid();
+        const frame = decodeBoundedV5ComparisonFrame(body, 512);
+        const text = frame && decodeUtf8(frame);
+        if (text === undefined) return invalid();
+        let value: unknown;
+        try { value = JSON.parse(text); } catch { return invalid(); }
+        if (JSON.stringify(value) !== text || !record(value, ['zone', 'configuration', 'batch']) ||
+            typeof value.zone !== 'string' || !calendarTimeZones.has(value.zone) ||
+            !sourceFrame(value.configuration, 4_096) || !sourceFrame(value.batch, 2 * chunkSize)) return invalid();
+        descriptor = { zone: value.zone, configuration: value.configuration, batch: value.batch };
+        return success({ nextPart: 1 });
+      }
+      const lengths = [descriptor.configuration.byteLength, ...parts(descriptor.batch.byteLength)];
+      const index = chunks.length;
+      if (index < lengths.length && control === command('acceptV5PreviewSemanticPart', index + 1)) {
+        const frame = decodeV5ComparisonFrame(body, [lengths[index]!]);
+        if (!frame) return invalid();
+        chunks.push(frame);
+        return success({ nextPart: index + 2 });
+      }
+      if (index !== lengths.length || control !== producePreview || body !== '') return invalid();
+      state = 'reducing';
+      try {
+        const source = chunks[0]!;
+        const raw = chunks.slice(1);
+        if (!await matchesV5CaptureDigest(ports, [source], descriptor.configuration.sha256) ||
+            !await matchesV5CaptureDigest(ports, raw, descriptor.batch.sha256)) return invalid();
+        const result = await computeAndroidV5PreviewSemanticResult(
+          semanticConfigurationForReducer(source, descriptor.zone), joined(raw),
+          { isCancelled: () => cancelled }, ports.yieldToHost,
+        );
+        if (!result || cancelled) return failure('host', 'host_cancelled');
+        const sha256 = await captureDigest(ports, [result]);
+        if (cancelled) return failure('host', 'host_cancelled');
+        return success({ byteLength: result.byteLength, sha256, contentBase64: encodeV5ComparisonFrame(result) });
+      } catch (error) {
+        if (error instanceof SemanticFailure) return failure('render', error.code);
+        throw error;
+      } finally {
+        state = 'sealed';
+        descriptor = undefined;
+        chunks.length = 0;
+      }
+    },
+    cancel() { if (state === 'reducing') cancelled = true; },
+  };
 }
 
 export function createV5BoundedCapturedShadowControl(ports: AndroidV5RichJsonSingletonPorts): DailyShadowControl {

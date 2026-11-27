@@ -10,6 +10,7 @@ import com.healthmd.domain.model.TimeFormatPreference
 import com.healthmd.domain.model.UnitPreference
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
 import java.util.Base64
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.json.JsonArray
@@ -113,6 +114,55 @@ internal fun nativeTypeScriptV5BoundHostFactory(
             override fun close() = host.close()
         }
     }
+
+/** Read one canonical result from the packaged v5 capture host before preparing render frames. */
+internal suspend fun readV5PreviewSemantics(
+    factory: TypeScriptDailyShadowHostFactory,
+    capture: V5CapturedSemanticInput,
+    zone: ZoneId,
+): ByteArray = runInterruptible(Dispatchers.Default) {
+    val configuration = capture.configurationBytes()
+    val batch = capture.batchBytes()
+    require(configuration.size in 1..4_096 && batch.size in 1..131_072)
+    fun identity(bytes: ByteArray) = buildJsonObject {
+        put("byteLength", bytes.size)
+        put("sha256", sha256Hex(bytes))
+    }
+    val descriptor = buildJsonObject {
+        put("zone", zone.id)
+        put("configuration", identity(configuration))
+        put("batch", identity(batch))
+    }.toString().encodeToByteArray()
+    val frames = listOf(descriptor, configuration, batch.copyOfRange(0, minOf(batch.size, 65_536))) +
+        if (batch.size > 65_536) listOf(batch.copyOfRange(65_536, batch.size)) else emptyList()
+    val host = factory.create()
+    var complete = false
+    try {
+        val transport = NativeTypeScriptDailyShadowPlanner.Transport(host)
+        val encoder = Base64.getEncoder()
+        frames.forEachIndexed { index, frame ->
+            val result = transport.call("acceptV5PreviewSemanticPart", "index" to JsonPrimitive(index),
+                chunk = encoder.encodeToString(frame))
+            check(result == buildJsonObject { put("nextPart", index + 1) })
+        }
+        val result = transport.call("produceV5PreviewSemantic") as? JsonObject
+        check(result != null && result.keys == setOf("byteLength", "sha256", "contentBase64"))
+        val length = result.getValue("byteLength") as? JsonPrimitive
+        val count = length?.content?.toIntOrNull()
+        check(length != null && !length.isString && count != null && count in 1..65_536 && length.content == count.toString())
+        val sha = result.getValue("sha256") as? JsonPrimitive
+        val body = result.getValue("contentBase64") as? JsonPrimitive
+        check(sha?.isString == true && body?.isString == true && body.content.length == (count + 2) / 3 * 4)
+        val bytes = Base64.getDecoder().decode(body.content)
+        check(bytes.size == count && encoder.encodeToString(bytes) == body.content && sha256Hex(bytes) == sha.content)
+        check(transport.call("disposeSession") === JsonNull)
+        complete = true
+        bytes
+    } finally {
+        if (!complete) try { host.cancel() } catch (_: Exception) { /* Preserve the original failure. */ }
+        try { host.close() } catch (_: Exception) { /* Host teardown is terminal. */ }
+    }
+}
 
 /** The native renderer supplies its exact complete snapshots. This transport has no writer. */
 internal class NativeTypeScriptV5BoundPlanner(

@@ -2,7 +2,8 @@ import { decodeUtf8 } from '../encoding/utf8.js';
 import { SemanticFailure } from '../domain/android-frozen-sdk.js';
 import type { DailyShadowControl } from './daily-shadow-control.js';
 import {
-  beginV5BoundedCapture, createV5BoundedCapturedShadowControl, matchesV5CaptureDigest,
+  beginV5BoundedCapture, beginV5PreviewCapture, createV5BoundedCapturedShadowControl,
+  createV5PreviewSemanticControl, matchesV5CaptureDigest,
 } from './android-v5-bounded-captured-shadow-control.js';
 import { computeAndroidV5RichSemanticResult } from './android-v5-rich-semantic-result.js';
 import type { AndroidV5RichJsonSingletonPorts } from './android-v5-rich-json-singleton-plan.js';
@@ -34,8 +35,9 @@ export function createV5CapturedShadowControl(ports: AndroidV5RichJsonSingletonP
   let selected: DailyShadowControl | undefined;
   return {
     execute(control, body) {
-      selected ??= control === beginV5BoundedCapture
-        ? createV5BoundedCapturedShadowControl(ports) : createV5MeasuredCapturedShadowControl(ports);
+      selected ??= control === beginV5BoundedCapture ? createV5BoundedCapturedShadowControl(ports)
+        : control === beginV5PreviewCapture ? createV5PreviewSemanticControl(ports)
+        : createV5MeasuredCapturedShadowControl(ports);
       return selected.execute(control, body);
     },
     cancel() { selected?.cancel(); },

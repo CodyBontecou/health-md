@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { computeAndroidV5RichSemanticResult } from '../dist/operations/android-v5-rich-semantic-result.js';
+import { createV5CapturedShadowControl } from '../dist/operations/android-v5-captured-shadow-control.js';
 import { planAndroidV5NativeSizedRichJsonCsv } from '../dist/operations/android-v5-rich-json-singleton-plan.js';
 import { createShadowTestPorts } from './helpers/shadow-ports.mjs';
 
@@ -31,6 +32,57 @@ const cases = inputs.cases.map(input => {
   return { configuration, batch, native };
 });
 assert.equal(cases.length, 2);
+
+const previewPart = 'acceptV5PreviewSemanticPart';
+async function command(host, op, fields = {}, bytes = Buffer.alloc(0)) {
+  return JSON.parse(await host.execute(JSON.stringify({ version: 1, op, ...fields }), bytes.toString('base64')));
+}
+
+async function uploadPreview(host, { configuration, batch }, identity = digest(batch)) {
+  const descriptor = Buffer.from(JSON.stringify({
+    zone: 'UTC',
+    configuration: { byteLength: configuration.length, sha256: digest(configuration) },
+    batch: { byteLength: batch.length, sha256: identity },
+  }));
+  const frames = [descriptor, configuration, batch.subarray(0, 65_536), batch.subarray(65_536)];
+  for (const [index, bytes] of frames.entries()) {
+    assert.deepEqual(await command(host, previewPart, { index }, bytes),
+      { ok: true, result: { nextPart: index + 1 } });
+  }
+}
+
+test('preview transport publishes one canonical result from each frozen capture', async () => {
+  for (const entry of cases) {
+    const host = createV5CapturedShadowControl(createShadowTestPorts().ports);
+    await uploadPreview(host, entry);
+    const expected = Buffer.from(entry.native.frames_utf8.semanticResult);
+    assert.deepEqual(await command(host, 'produceV5PreviewSemantic'), { ok: true, result: {
+      byteLength: expected.length, sha256: digest(expected), contentBase64: expected.toString('base64'),
+    } });
+    const replay = await command(host, 'produceV5PreviewSemantic');
+    assert.equal(replay.error.code, 'invalid_request');
+    assert.deepEqual(await command(host, 'disposeSession'), { ok: true, result: null });
+    assert.equal((await command(host, 'disposeSession')).error.code, 'invalid_request');
+  }
+});
+
+test('preview transport refuses crossed and cancelled captures without publishing bytes', async () => {
+  const crossed = createV5CapturedShadowControl(createShadowTestPorts().ports);
+  await uploadPreview(crossed, cases[0], digest(cases[1].batch));
+  assert.deepEqual(await command(crossed, 'produceV5PreviewSemantic'), { ok: false, error: {
+    stage: 'render', code: 'invalid_request', message: 'invalid_request',
+  } });
+  assert.deepEqual(await command(crossed, 'disposeSession'), { ok: true, result: null });
+  const cancel = createV5CapturedShadowControl({
+    ...createShadowTestPorts().ports,
+    async yieldToHost() { cancel.cancel(); },
+  });
+  await uploadPreview(cancel, cases[0]);
+  assert.deepEqual(await command(cancel, 'produceV5PreviewSemantic'), { ok: false, error: {
+    stage: 'host', code: 'host_cancelled', message: 'host_cancelled',
+  } });
+  assert.deepEqual(await command(cancel, 'disposeSession'), { ok: true, result: null });
+});
 
 test('TypeScript independently produces both canonical Rust results and feeds the existing ordered renderer', async () => {
   for (const { configuration, batch, native } of cases) {

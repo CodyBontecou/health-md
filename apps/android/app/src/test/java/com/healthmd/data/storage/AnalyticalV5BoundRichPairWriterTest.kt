@@ -31,9 +31,13 @@ import com.healthmd.domain.exportengine.RustExportEngine
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowEvidence
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowEvidenceSink
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostClient
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostFactory
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowProcessHost
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport
 import com.healthmd.domain.exportengine.V5BoundComparison
+import com.healthmd.domain.exportengine.V5CapturedSemanticInput
+import com.healthmd.domain.exportengine.readV5PreviewSemantics
+import com.healthmd.domain.exportengine.sha256Hex
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.BodyData
 import com.healthmd.domain.model.BulletStyle
@@ -68,6 +72,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Base64
 import java.util.Locale
 import java.util.TimeZone
@@ -96,6 +101,49 @@ import org.robolectric.annotation.Config
 @Config(manifest = Config.NONE, application = Application::class, sdk = [35],
     shadows = [ForegroundDocumentsResolverShadow::class])
 class AnalyticalV5BoundRichPairWriterTest {
+    @Test fun readsCanonicalPreviewSemanticsThroughTheCapturedHost() = runBlocking {
+        assumeTrue("Requires pinned Node", System.getenv("HEALTHMD_NODE_BINARY") != null)
+        val fixtures = TypeScriptDailyShadowTestSupport.root().resolve("packages/healthmd-typescript/tests/fixtures")
+        fun read(name: String, pin: String) = Files.readAllBytes(fixtures.resolve(name)).let { bytes ->
+            assertEquals(pin, sha256Hex(bytes))
+            Json.parseToJsonElement(bytes.decodeToString()).jsonObject
+        }
+        val inputs = read("android-v5-rich-native-semantic-input-v1.json",
+            "c004cc7780d81e7ee604d09f7536c0a1275090f9f87a031fbc2eb5d41844c66c").getValue("cases").jsonArray
+        assertEquals(2, inputs.size)
+        for (input in inputs) {
+            val row = input.jsonObject
+            fun text(key: String) = row.getValue(key).jsonPrimitive.content
+            val config = text("configurationUtf8").encodeToByteArray()
+            val batch = text("batchUtf8").encodeToByteArray()
+            assertEquals(text("configurationSha256"), sha256Hex(config))
+            assertEquals(text("batchSha256"), sha256Hex(batch))
+            val expected = read(text("nativePairFixture"), text("nativePairSha256")).getValue("cases").jsonObject
+                .getValue("first").jsonObject.getValue("frames_utf8").jsonObject.getValue("semanticResult")
+                .jsonPrimitive.content.encodeToByteArray()
+            for (crossedDigest in listOf(false, true)) {
+                val host = TypeScriptDailyShadowProcessHost(captured = true)
+                val factory = TypeScriptDailyShadowHostFactory {
+                    object : TypeScriptDailyShadowHostClient by host {
+                        override fun execute(controlJSON: String, chunkBase64: String): String {
+                            val reply = host.execute(controlJSON, chunkBase64)
+                            if (!crossedDigest || !controlJSON.contains("produceV5PreviewSemantic")) return reply
+                            return reply.replace(sha256Hex(expected), "0".repeat(64))
+                        }
+                    }
+                }
+                val result = runCatching {
+                    readV5PreviewSemantics(factory, V5CapturedSemanticInput(config, batch), ZoneId.of("UTC"))
+                }
+                if (crossedDigest) assertTrue(result.exceptionOrNull() is IllegalStateException)
+                else assertArrayEquals(expected, result.getOrThrow())
+                assertEquals(if (crossedDigest) 1 else 0, host.cancelCalls)
+                assertEquals(1, host.closeCalls)
+                assertFalse(host.isProcessAlive)
+            }
+        }
+    }
+
     private enum class Case { MARKED, UNMARKED, PINNED, CROSSED_INPUT, CROSSED_CAPTURE }
 
     private enum class Owner(

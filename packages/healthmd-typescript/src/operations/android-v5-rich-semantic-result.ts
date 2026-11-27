@@ -31,10 +31,25 @@ export async function computeAndroidV5SemanticResultWithLength(
   configuration: Uint8Array, batch: Uint8Array, resultLength: number,
   cancellation: CancellationProbe, yieldToHost: () => Promise<void>,
 ): Promise<Uint8Array | null> {
-  if (cancellation.isCancelled()) return null;
   if (!Number.isSafeInteger(resultLength) || resultLength < 1 || resultLength > 65_536) {
+    if (cancellation.isCancelled()) return null;
     throw new SemanticFailure('host_scope_unsupported');
   }
+  return reduceAndroidV5Semantic(configuration, batch, cancellation, yieldToHost, resultLength, resultLength);
+}
+
+/** Produce one complete bounded result without requiring an incumbent result length. */
+export function computeAndroidV5PreviewSemanticResult(
+  configuration: Uint8Array, batch: Uint8Array, cancellation: CancellationProbe, yieldToHost: () => Promise<void>,
+): Promise<Uint8Array | null> {
+  return reduceAndroidV5Semantic(configuration, batch, cancellation, yieldToHost, 65_536);
+}
+
+async function reduceAndroidV5Semantic(
+  configuration: Uint8Array, batch: Uint8Array, cancellation: CancellationProbe, yieldToHost: () => Promise<void>,
+  capacity: number, expectedLength?: number,
+): Promise<Uint8Array | null> {
+  if (cancellation.isCancelled()) return null;
   // The parser yields. Retain both snapshots before giving control to the host.
   const ownedBatch = new Uint8Array(batch);
   const session = await createAndroidAnalyticalV5SdkSemanticSession(configuration, {
@@ -49,7 +64,7 @@ export async function computeAndroidV5SemanticResultWithLength(
     throw new SemanticFailure('host_scope_unsupported');
   }
 
-  const result = new Uint8Array(resultLength);
+  const result = new Uint8Array(capacity);
   let position = 0;
   // The canonical writer has no cancel return value. Throw locally to stop it
   // without exposing the partially written buffer.
@@ -74,6 +89,6 @@ export async function computeAndroidV5SemanticResultWithLength(
     if (error === cancelled) return null;
     throw error;
   }
-  if (position !== result.length) throw new SemanticFailure('host_scope_unsupported');
-  return result;
+  if (expectedLength !== undefined && position !== expectedLength) throw new SemanticFailure('host_scope_unsupported');
+  return position === result.length ? result : result.slice(0, position);
 }
