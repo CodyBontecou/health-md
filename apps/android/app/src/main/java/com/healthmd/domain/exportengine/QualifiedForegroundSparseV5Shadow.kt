@@ -5,29 +5,51 @@ import com.healthmd.core.HealthMdCoreService
 import com.healthmd.domain.model.ExportPreviewDay
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.rawexport.allowsInteractiveRouteConsent
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
 
-/** A compare-only scope for a single fresh foreground capture. */
+/** Owns the bounded sparse steps routes for a fresh foreground capture. */
 internal object QualifiedForegroundSparseV5Shadow {
-    private class Owner(val data: HealthData, val settings: ExportSettings) : AbstractCoroutineContextElement(Key) {
+    private class Owner(
+        val data: HealthData, val settings: ExportSettings, val previewCandidate: Boolean,
+    ) : AbstractCoroutineContextElement(Key) {
+        val candidateClaimed = AtomicBoolean(false)
         companion object Key : CoroutineContext.Key<Owner>
     }
 
     suspend fun <T> withFreshOwner(data: HealthData, settings: ExportSettings, block: suspend () -> T): T {
         if (!currentCoroutineContext().allowsInteractiveRouteConsent()) return block()
-        return withOwner(data, settings, block)
+        return withOwner(data, settings, previewCandidate = false, block = block)
     }
 
-    suspend fun withPreviewOwner(data: HealthData, settings: ExportSettings, block: suspend () -> ExportPreviewDay): ExportPreviewDay =
-        withOwner(data, settings, block)
+    suspend fun withPreviewOwner(
+        data: HealthData, settings: ExportSettings, previewCandidate: Boolean, block: suspend () -> ExportPreviewDay,
+    ): ExportPreviewDay = withOwner(data, settings, previewCandidate, block)
 
-    private suspend fun <T> withOwner(data: HealthData, settings: ExportSettings, block: suspend () -> T): T {
+    private suspend fun <T> withOwner(
+        data: HealthData, settings: ExportSettings, previewCandidate: Boolean, block: suspend () -> T,
+    ): T {
         if (!NativeTypeScriptSparseV5FramedPlanner.acceptsCapture(data, settings)) return block()
-        return withContext(Owner(data, settings)) { block() }
+        return withContext(Owner(data, settings, previewCandidate && currentCoroutineContext()[Owner] == null)) { block() }
+    }
+
+    internal suspend fun claimPreview(
+        data: HealthData, captured: ExportSettings, ids: DailyAggregateExportIdSource,
+    ): Pair<FrozenDailyAggregateExportRequest, ExportSettings>? {
+        val owner = currentCoroutineContext()[Owner] ?: return null
+        val clock = captured.executionSleepCaptureContext ?: return null
+        if (!owner.previewCandidate || owner.data !== data || clock.zoneId.id != "UTC" ||
+            clock.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
+            clock.exportProfileID !in setOf(null, AndroidExportProfile.android_analytical_v5.publicProfileId) ||
+            captured != owner.settings.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true) ||
+            !owner.candidateClaimed.compareAndSet(false, true)) return null
+        return FrozenDailyAggregateExportRequest.capture(data, captured, AndroidExportProfile.android_analytical_v5,
+            ExportEngineMode.shadow, ids.next()) to owner.settings
     }
 
     fun productionObserver(context: Context): DailyAggregateTypeScriptShadowObserver? = observer { request, settings ->

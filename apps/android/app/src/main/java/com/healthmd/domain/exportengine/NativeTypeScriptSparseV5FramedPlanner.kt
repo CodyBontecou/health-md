@@ -29,13 +29,13 @@ internal class NativeTypeScriptSparseV5FramedPlanner(
         request: FrozenDailyAggregateExportRequest,
         savedSettings: ExportSettings,
         registry: CoreMetricRegistrySnapshot,
-    ): ExportArtifactPlan = planScoped(request, savedSettings, registry, Scope.JSON)
+    ): ExportArtifactPlan = planScoped(request, savedSettings, Scope.JSON, registry)
 
     internal suspend fun planJsonCsv(
         request: FrozenDailyAggregateExportRequest,
         savedSettings: ExportSettings,
         registry: CoreMetricRegistrySnapshot,
-    ): ExportArtifactPlan = planScoped(request, savedSettings, registry, Scope.JSON_CSV)
+    ): ExportArtifactPlan = planScoped(request, savedSettings, Scope.JSON_CSV, registry)
 
     internal suspend fun planForeground(
         request: FrozenDailyAggregateExportRequest,
@@ -44,6 +44,13 @@ internal class NativeTypeScriptSparseV5FramedPlanner(
     ): ExportArtifactPlan =
         if (acceptsJsonCsvSettings(savedSettings)) planJsonCsv(request, savedSettings, registry)
         else plan(request, savedSettings, registry)
+
+    /** Sparse steps use the artifact envelope's fixed registry pin and do not consume registry rows. */
+    internal suspend fun planFrozenForeground(
+        request: FrozenDailyAggregateExportRequest,
+        savedSettings: ExportSettings,
+    ): ExportArtifactPlan = planScoped(request, savedSettings,
+        if (acceptsJsonCsvSettings(savedSettings)) Scope.JSON_CSV else Scope.JSON, registry = null)
 
     private enum class Scope(val operation: String, val schema: String, val formats: List<ExportFormat>) {
         JSON("planSparseV5", "healthmd.android_v5_sparse_steps_json_shadow", listOf(ExportFormat.JSON)),
@@ -54,10 +61,11 @@ internal class NativeTypeScriptSparseV5FramedPlanner(
     private suspend fun planScoped(
         request: FrozenDailyAggregateExportRequest,
         savedSettings: ExportSettings,
-        registry: CoreMetricRegistrySnapshot,
         scope: Scope,
+        registry: CoreMetricRegistrySnapshot?,
     ): ExportArtifactPlan = runInterruptible(dispatcher) {
-        val accepted = admit(request, savedSettings, registry, scope)
+        registry?.let(::validateRegistry)
+        val accepted = admit(request, savedSettings, scope)
         var client: TypeScriptDailyShadowHostClient? = null
         var completed = false
         try {
@@ -97,9 +105,13 @@ internal class NativeTypeScriptSparseV5FramedPlanner(
 
     private data class Accepted(val bytes: ByteArray, val requestId: String, val sessionId: String, val date: String, val steps: String)
 
-    private fun admit(
-        request: FrozenDailyAggregateExportRequest, saved: ExportSettings, registry: CoreMetricRegistrySnapshot, scope: Scope,
-    ): Accepted {
+    private fun validateRegistry(registry: CoreMetricRegistrySnapshot) {
+        if (registry.profileId != "android_analytical_v5" || registry.publicProfileId != "android-analytical-v5" ||
+            registry.publicSchema != "healthmd.health_data" || registry.publicSchemaVersion != 5u ||
+            registry.registryVersion != 1u || registry.registrySha256 != REGISTRY || registry.profileRevision != 1u) unsupported()
+    }
+
+    private fun admit(request: FrozenDailyAggregateExportRequest, saved: ExportSettings, scope: Scope): Accepted {
         val clock = request.captureContext
         val settingsAccepted = if (scope == Scope.JSON) acceptsSettings(saved) else acceptsJsonCsvSettings(saved)
         if (!settingsAccepted ||
@@ -110,10 +122,7 @@ internal class NativeTypeScriptSparseV5FramedPlanner(
             request.formats != scope.formats || request.includeGranularData ||
             request.detail != saved.exportDetailSelection() || request.metricSelection != saved.metricSelection ||
             request.customization != saved.formatCustomization || request.includeMetadata != saved.includeMetadata ||
-            request.groupByCategory != saved.groupByCategory ||
-            registry.profileId != "android_analytical_v5" || registry.publicProfileId != "android-analytical-v5" ||
-            registry.publicSchema != "healthmd.health_data" || registry.publicSchemaVersion != 5u ||
-            registry.registryVersion != 1u || registry.registrySha256 != REGISTRY || registry.profileRevision != 1u) unsupported()
+            request.groupByCategory != saved.groupByCategory) unsupported()
         val date = request.data.date.toString()
         if (date.length != 10 || request.data.date.year !in 1..9998) unsupported()
         // Int? is the owning Kotlin scalar, never parsed from raw JSON or promoted from Double.

@@ -510,7 +510,8 @@ class ExportOrchestrator(
                         suspend fun incumbent(): ExportPreviewDay =
                             if (freshFolderPreview && exactCapture) {
                                 QualifiedForegroundV5BoundShadow.withPreviewOwner(filteredData, settings) {
-                                    QualifiedForegroundSparseV5Shadow.withPreviewOwner(filteredData, settings, ::nativePreview)
+                                    QualifiedForegroundSparseV5Shadow.withPreviewOwner(filteredData, settings,
+                                        previewCandidate = dates.size == 1, block = ::nativePreview)
                                 }
                             } else {
                                 nativePreview()

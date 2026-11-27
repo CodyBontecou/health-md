@@ -154,7 +154,7 @@
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/FolderPreviewPlanCandidate.kt",
       "package": "com.healthmd.domain.exportengine",
-      "sha256": "203c23e33924972ea50e784d2028d4432fa959b05a0ab19b71e2e3e809931638"
+      "sha256": "3d234f8997a2a5b1b518913f2d9667e6c22112b7547e69c47bf4be672042f84d"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/NativeTypeScriptApiShadowPlanner.kt",
@@ -184,7 +184,7 @@
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/NativeTypeScriptSparseV5FramedPlanner.kt",
       "package": "com.healthmd.domain.exportengine",
-      "sha256": "f399b25e0b24a04ec1ce2efee9a80788289717869b765e879d4f3927a33bf93d"
+      "sha256": "ebb6fc6fbb3ff0d6ad09081fc36e3b63466f2aff2120a11a1be301e936c14bd9"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/NativeWeightEntryShadow.kt",
@@ -194,7 +194,7 @@
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/NativeTypeScriptSparseV5FramedPlanner.kt",
       "package": "com.healthmd.domain.exportengine",
-      "sha256": "f399b25e0b24a04ec1ce2efee9a80788289717869b765e879d4f3927a33bf93d"
+      "sha256": "ebb6fc6fbb3ff0d6ad09081fc36e3b63466f2aff2120a11a1be301e936c14bd9"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/NativeTypeScriptV5BoundPlanner.kt",
@@ -220,6 +220,11 @@
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedForegroundTypeScriptShadow.kt",
       "package": "com.healthmd.domain.exportengine",
       "sha256": "e45a51aab9043486a1f138748be273a478c7767f4fa53125383ecbadde864c3b"
+    },
+    {
+      "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedForegroundSparseV5Shadow.kt",
+      "package": "com.healthmd.domain.exportengine",
+      "sha256": "0418c0928713f812ad5122aaf24355601df74fc985056b80566061f9ab3c5d64"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedForegroundV5BoundShadow.kt",

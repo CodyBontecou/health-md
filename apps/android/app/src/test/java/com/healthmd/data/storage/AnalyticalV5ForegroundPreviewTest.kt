@@ -15,12 +15,17 @@ import com.healthmd.data.health.HealthRepositoryImpl
 import com.healthmd.data.settings.SettingsRepositoryImpl
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.AndroidExportProfile
+import com.healthmd.domain.exportengine.DailyAggregateExportIds
 import com.healthmd.domain.exportengine.ExportRenderInput
+import com.healthmd.domain.exportengine.FolderPreviewPlanCandidate
 import com.healthmd.domain.exportengine.HealthMdRustDailyAggregatePlanner
+import com.healthmd.domain.exportengine.LocalDailyAggregatePlanningResult
 import com.healthmd.domain.exportengine.NativeTypeScriptSparseV5FramedPlanner
 import com.healthmd.domain.exportengine.NativeTypeScriptV5BoundPlanner
 import com.healthmd.domain.exportengine.QualifiedForegroundSparseV5Shadow
 import com.healthmd.domain.exportengine.QualifiedForegroundV5BoundShadow
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostClient
+import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostFactory
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowEvidence
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowEvidenceSink
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowProcessHost
@@ -28,23 +33,29 @@ import com.healthmd.domain.exportengine.TypeScriptDailyShadowTestSupport
 import com.healthmd.domain.exportengine.V5BoundComparison
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.UnitPreference
+import com.healthmd.domain.repository.HealthRepository
+import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.export.ExportSignatureFixtures
 import com.healthmd.rawexport.allowsInteractiveRouteConsent
+import io.mockk.Called
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
+import java.util.Base64
 import java.util.TimeZone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +67,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -74,6 +86,93 @@ import org.robolectric.annotation.Config
     shadows = [ForegroundDocumentsResolverShadow::class])
 class AnalyticalV5ForegroundPreviewTest {
     private enum class Fault { NONE, RECOVERED, DUPLICATE, FOREIGN, CROSSED }
+
+    @Test fun selectsFrozenSparseStepsPreviewAndPreservesKotlinFallback() = runBlocking {
+        assumeTrue("Requires the explicit v5 shadow build and pinned Node",
+            NativeTypeScriptSparseV5FramedPlanner.isEnabled() && System.getenv("HEALTHMD_NODE_BINARY") != null)
+        for (pair in listOf(false, true)) {
+            val suffix = if (pair) "json-csv" else "json"
+            val pin = if (pair) "2753f4ecfe1198cff9dc3ea4feb5bf8bdbe6a5d5c79a4ffe275ed457163de850"
+            else "af7a8ef6331fb059b91f4a5f33726c64dd1fd69c35a51e0e8b96e0a6643ac5bc"
+            val fixture = Files.readAllBytes(TypeScriptDailyShadowTestSupport.root().resolve(
+                "packages/healthmd-typescript/tests/fixtures/android-v5-sparse-steps-$suffix-plan-oracle-v1.json"))
+            assertEquals(pin, sha(fixture))
+            val oracle = Json.parseToJsonElement(fixture.decodeToString()).jsonObject
+            val typed = oracle.getValue("typed_request_utf8").jsonPrimitive.content
+            val request = Json.parseToJsonElement(typed).jsonObject
+            val artifacts = if (pair) oracle.getValue("ordered_artifacts").jsonArray else {
+                Json.parseToJsonElement(oracle.getValue("expected_plan_utf8").jsonPrimitive.content).jsonObject
+                    .getValue("items").jsonArray
+            }
+            val date = LocalDate.parse(request.getValue("owner_date").jsonPrimitive.content)
+            val data = HealthData(date, activity = ActivityData(steps = request.getValue("steps_decimal").jsonPrimitive.content.toInt()))
+            val formats = if (pair) listOf(ExportFormat.JSON, ExportFormat.CSV) else listOf(ExportFormat.JSON)
+            val settings = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = formats.toSet(),
+                formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = UnitPreference.IMPERIAL))
+            val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+            for (control in listOf("native", "selected", "invalid", "frozen", "duplicate")) {
+                var reads = 0
+                var native = 0
+                var hosts = 0
+                val requests = mutableListOf<String>()
+                val health = mockk<HealthRepository>()
+                coEvery { health.resolveCaptureContext(any(), any()) } returns clock
+                coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
+                    reads++
+                    listOf(data)
+                }
+                every { health.isBeforeFirstUnlock() } returns false
+                val manager = mockk<FileExportManager>()
+                val prefs = mockk<SettingsRepository>()
+                coEvery { prefs.getExportFolderUri() } returns null
+                val planner = NativeTypeScriptSparseV5FramedPlanner(TypeScriptDailyShadowHostFactory {
+                    hosts++
+                    assertEquals(0, native)
+                    if (control == "invalid") {
+                        object : TypeScriptDailyShadowHostClient {
+                            override fun execute(controlJSON: String, chunkBase64: String) = """{"ok":true,"result":{}}"""
+                            override fun cancel() = Unit
+                            override fun close() = Unit
+                        }
+                    } else {
+                        val host = TypeScriptDailyShadowProcessHost()
+                        object : TypeScriptDailyShadowHostClient by host {
+                            override fun execute(controlJSON: String, chunkBase64: String): String {
+                                requests += Base64.getDecoder().decode(chunkBase64).decodeToString()
+                                return host.execute(controlJSON, chunkBase64)
+                            }
+                        }
+                    }
+                })
+                val candidate = FolderPreviewPlanCandidate(null, {
+                    DailyAggregateExportIds(request.getValue("request_id").jsonPrimitive.content,
+                        request.getValue("session_id").jsonPrimitive.content)
+                }, sparseV5 = planner)
+                val repo = ExportRepositoryImpl(manager, MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter(),
+                    prefs, folderPreviewPlanCandidate = candidate.takeUnless { control == "native" },
+                    dailyAggregatePlanner = { _, _ ->
+                        native++
+                        LocalDailyAggregatePlanningResult.Legacy
+                    })
+                val requested = if (control == "duplicate") listOf(date, date) else listOf(date)
+                val saved = if (control == "frozen") settings.copy(executionSleepCaptureContext = clock,
+                    executionSleepCaptureAuthorityIsFrozen = true) else settings
+                val day = ExportOrchestrator(health, repo).previewDates(requested, saved).days.single()
+                assertEquals(formats, day.files.map { it.format })
+                assertTrue(day.sideEffects.isEmpty())
+                for ((file, expected) in day.files.zip(artifacts.map { it.jsonObject })) {
+                    assertEquals(expected.getValue("relative_path").jsonPrimitive.content, file.relativePath)
+                    assertEquals(expected.getValue("byte_count").jsonPrimitive.int, file.byteCount)
+                    assertEquals(expected.getValue("sha256").jsonPrimitive.content, sha(file.content.encodeToByteArray()))
+                }
+                assertEquals(1, reads)
+                assertEquals(if (control == "selected") 0 else 1, native)
+                assertEquals(if (control in setOf("selected", "invalid")) 1 else 0, hosts)
+                assertEquals(if (control == "selected") listOf(typed, "") else emptyList<String>(), requests)
+                verify { manager wasNot Called }
+            }
+        }
+    }
 
     @Test fun comparesSparseAndRichPreviewsWithoutWriting() = withFixtures { rich, plans, sparsePlans ->
         val first = rich.first()

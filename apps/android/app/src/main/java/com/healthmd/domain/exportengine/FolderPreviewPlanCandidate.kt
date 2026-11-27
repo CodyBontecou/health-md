@@ -15,6 +15,7 @@ class FolderPreviewPlanCandidate internal constructor(
     private val wakeDateSummary: DailyAggregateTypeScriptCandidatePlanner? = null,
     private val wakeDateAggregate: DailyAggregateTypeScriptCandidatePlanner? = null,
     private val analyticalV7: TypeScriptDailyShadowHostFactory? = null,
+    private val sparseV5: NativeTypeScriptSparseV5FramedPlanner? = null,
 ) {
     internal data class Selection(val plan: ExportArtifactPlan, val formats: List<ExportFormat>)
 
@@ -33,6 +34,16 @@ class FolderPreviewPlanCandidate internal constructor(
         val context = currentCoroutineContext()
         context.ensureActive()
         val result = try {
+            if (!wakeDateOnly && sparseV5 != null) {
+                val claim = QualifiedForegroundSparseV5Shadow.claimPreview(data, settings, ids)
+                if (claim != null) {
+                    val (request, saved) = claim
+                    val plan = sparseV5.planFrozenForeground(request, saved)
+                    validatePlanShape(plan, request)
+                    context.ensureActive()
+                    return Selection(plan, request.formats)
+                }
+            }
             val mixedRequest = wakeDateAggregate?.let {
                 QualifiedWakeDateV6PreviewShadow.claimPreviewCandidate(data, settings, ids, aggregate = true)
             }
