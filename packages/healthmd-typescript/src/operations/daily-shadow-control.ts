@@ -1,8 +1,8 @@
-import { MAX_ANDROID_V6_AGGREGATE_BATCH_BYTES, planAndroidV6AggregatePreview } from './android-v6-aggregate-preview-plan.js';
+import { MAX_ANDROID_V6_AGGREGATE_BATCH_BYTES, planAndroidV6AggregatePreview, type WakeDateV6SemanticBinding } from './android-v6-aggregate-preview-plan.js';
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
-import { SemanticFailure } from '../domain/android-frozen-sdk.js';
+import { createAndroidWakeDateV6SdkSemanticSession, SemanticFailure } from '../domain/android-frozen-sdk.js';
 import { RenderFailure } from '../render/android-frozen-v4.js';
 import { prepareAndroidFrozenNightNotePatch, type AndroidFrozenNightNoteInput } from '../render/android-frozen-scoped-note.js';
 import { createAndroidFrozenDailyShadowSession, createAndroidFrozenApiShadowSession, createAndroidFrozenDailyAppendShadowSession, createAndroidFrozenDailyDirectUpdateShadowSession, createAndroidFrozenWeightEntryShadowSession, ShadowHostFailure } from './android-frozen-daily-shadow.js';
@@ -117,6 +117,11 @@ const inputLimits = Object.freeze({
   scoped_note_input: 262_144,
 });
 type InputKind = keyof typeof inputLimits;
+const aggregateInputLimits: Partial<Record<InputKind, number>> = {
+  semantic_configuration: 4096,
+  semantic_batch: 65_536,
+  render_batch: MAX_ANDROID_V6_AGGREGATE_BATCH_BYTES,
+};
 interface Upload { readonly id: string; readonly kind: InputKind; readonly bytes: Uint8Array; readonly digest: string; readonly hash: Sha256Handle; accepted: number }
 
 async function parseNoteInput(bytes: Uint8Array, yieldToHost: () => Promise<void>): Promise<AndroidFrozenNightNoteInput> {
@@ -150,6 +155,9 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
   let noteStorage: SpoolHandle | undefined, noteDescriptor: ByteDescriptor | undefined;
   let wakeDateTemplate: Uint8Array | undefined;
   let wakeDateAggregate = false;
+  let wakeDateSemantic = false;
+  let aggregateSemanticConfiguration: Uint8Array | undefined;
+  let aggregateSemanticBinding: WakeDateV6SemanticBinding | undefined;
   let aggregateConfiguration: Uint8Array | undefined;
   let aggregateBatch: Uint8Array | undefined;
   let wakeDateArtifacts: readonly Uint8Array[] | undefined;
@@ -177,6 +185,7 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
   async function cleanup(): Promise<boolean> {
     disposed = true; upload = undefined; wakeDateTemplate = undefined; wakeDateArtifacts = undefined;
     aggregateConfiguration = undefined; aggregateBatch = undefined;
+    aggregateSemanticConfiguration = undefined; aggregateSemanticBinding = undefined;
     let released = true;
     if (session) { try { await session.dispose(); session = undefined; } catch { released = false; } }
     if (noteStorage !== undefined) {
@@ -245,7 +254,11 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
   }
   function expectedOrdinal(kind: InputKind): number {
     if (wakeDateAggregate) {
-      if (kind === 'render_configuration' && phase === 'open') return 0;
+      if (wakeDateSemantic) {
+        if (kind === 'semantic_configuration' && phase === 'open') return 0;
+        if (kind === 'semantic_batch' && phase === 'semantic' && aggregateSemanticConfiguration) return 0;
+        if (kind === 'render_configuration' && phase === 'semantic' && aggregateSemanticBinding) return 0;
+      } else if (kind === 'render_configuration' && phase === 'open') return 0;
       if (kind === 'render_batch' && phase === 'render' && aggregateBatch === undefined) return 0;
       fail('host_sequence_invalid');
     }
@@ -314,18 +327,59 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
     if (error.code === 'request_too_large') fail('host_limit_exceeded');
     fail('host_unavailable');
   }
+  async function yieldPreview(): Promise<void> {
+    checkPreviewCancellation();
+    await callback(() => ports.yieldToHost());
+    checkPreviewCancellation();
+  }
+  async function finishWakeDateV6SemanticBatch(batch: Uint8Array): Promise<ByteDescriptor> {
+    const configuration = aggregateSemanticConfiguration ?? fail('host_sequence_invalid');
+    aggregateSemanticConfiguration = undefined;
+    try {
+      const session = await createAndroidWakeDateV6SdkSemanticSession(configuration,
+        { json: losslessJson, scalars: exactScalars, yieldToHost: yieldPreview });
+      const result = await session.processBatch(batch, { isCancelled: () => cancelled });
+      checkPreviewCancellation();
+      const field = (object: JsonValue | undefined, key: string) =>
+        object?.kind === 'object' ? object.entries.find(entry => entry.key === key)?.value : undefined;
+      const sessionId = field(result, 'session_id');
+      const state = field(result, 'state');
+      const days = field(result, 'days');
+      const owner = field(days?.kind === 'array' && days.items.length === 1 ? days.items[0] : undefined, 'owner_date');
+      const calendar = field(field(result, 'sleep_capture_context'), 'calendar_timezone');
+      if (state?.kind !== 'string' || state.value !== 'completed' ||
+          sessionId?.kind !== 'string' || owner?.kind !== 'string' || calendar?.kind !== 'string') fail('host_output_invalid');
+      const hash = await previewSha256.create();
+      let length = 0;
+      try {
+        await losslessJson.writeCanonical(result, {
+          async write(chunk) {
+            length += chunk.length;
+            if (length > 65_536) fail('host_limit_exceeded');
+            await previewSha256.update(hash, chunk);
+          },
+        }, yieldPreview);
+        const sha256 = await previewSha256.finish(hash);
+        checkPreviewCancellation();
+        aggregateSemanticBinding = { sessionId: sessionId.value, ownerDate: owner.value, calendarTimezone: calendar.value };
+        return { byteCountDecimal: String(length), sha256 };
+      } finally {
+        if (hashes.has(hash)) await previewSha256.discard(hash);
+      }
+    } catch (error) {
+      if (cancelled) { await cleanup(); fail('host_cancelled'); }
+      throw error;
+    }
+  }
   async function finishWakeDateV6Aggregate() {
     if (phase !== 'render' || !aggregateConfiguration || !aggregateBatch) fail('host_sequence_invalid');
     const configuration = aggregateConfiguration, batch = aggregateBatch;
-    aggregateConfiguration = undefined; aggregateBatch = undefined;
+    const binding = aggregateSemanticBinding;
+    aggregateConfiguration = undefined; aggregateBatch = undefined; aggregateSemanticBinding = undefined;
     phase = 'finished';
     try {
       checkPreviewCancellation();
-      const { plan, artifactBytes } = await planAndroidV6AggregatePreview(configuration, batch, previewSha256, async () => {
-        checkPreviewCancellation();
-        await callback(() => ports.yieldToHost());
-        checkPreviewCancellation();
-      });
+      const { plan, artifactBytes } = await planAndroidV6AggregatePreview(configuration, batch, previewSha256, yieldPreview, binding);
       checkPreviewCancellation();
       wakeDateArtifacts = artifactBytes;
       return { plan };
@@ -361,10 +415,12 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
         : control.operation === 'android_frozen_v4_weight_entry_overwrite_shadow' ? createAndroidFrozenWeightEntryShadowSession
         : control.operation === 'android_frozen_v4_api_v1_shadow' ? createAndroidFrozenApiShadowSession : undefined;
       const openNote = control.operation === 'android_frozen_v4_scoped_night_note_shadow';
-      const openAggregate = control.operation === 'android_v6_aggregate_preview_shadow';
+      const openSemantic = control.operation === 'android_v6_aggregate_semantic_preview_shadow';
+      const openAggregate = openSemantic || control.operation === 'android_v6_aggregate_preview_shadow';
       if (phase !== 'new' || wakeDateTemplate !== undefined || (!create && !openNote && !openAggregate)) fail('host_sequence_invalid');
       noteMode = openNote;
       wakeDateAggregate = openAggregate;
+      wakeDateSemantic = openSemantic;
       session = create?.(ports); if (cancelled) session?.cancel(); phase = 'open';
       return { interfaceVersion: 1 };
     }
@@ -377,7 +433,7 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
       if (decimal(control.ordinalDecimal, 0xffff_ffff) !== expectedOrdinal(kind)) fail('host_sequence_invalid');
       if (noteMode) checkNoteCancellation();
       const size = decimal(control.byteCountDecimal);
-      if (size > (wakeDateAggregate && kind === 'render_batch' ? MAX_ANDROID_V6_AGGREGATE_BATCH_BYTES : inputLimits[kind])) fail('host_limit_exceeded');
+      if (size > (wakeDateAggregate ? aggregateInputLimits[kind] ?? inputLimits[kind] : inputLimits[kind])) fail('host_limit_exceeded');
       if (wakeDateAggregate && size === 0) fail('host_sequence_invalid');
       if (typeof control.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(control.sha256)) fail('host_sequence_invalid');
       const nonce = await createHash();
@@ -408,6 +464,10 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
         await prepareNote(current.bytes); return null;
       }
       if (wakeDateAggregate) {
+        if (current.kind === 'semantic_configuration') {
+          aggregateSemanticConfiguration = current.bytes; phase = 'semantic'; return null;
+        }
+        if (current.kind === 'semantic_batch') return finishWakeDateV6SemanticBatch(current.bytes);
         if (current.kind === 'render_configuration') {
           aggregateConfiguration = current.bytes; phase = 'render';
         } else {

@@ -14,6 +14,7 @@ class ExportRenderInput(
     semanticResultBytes: ByteArray,
     renderBatches: List<ByteArray>,
     internal val v5CapturedSemanticInput: V5CapturedSemanticInput? = null,
+    internal val v6CapturedSemanticInput: CapturedSemanticInput? = null,
 ) {
     private val storedConfiguration = configurationBytes.copyOf()
     private val storedSemanticResult = semanticResultBytes.copyOf()
@@ -51,6 +52,9 @@ class V5CapturedSemanticInput internal constructor(configuration: ByteArray, bat
     internal fun configurationBytes() = storedConfiguration.copyOf()
     internal fun batchBytes() = storedBatch.copyOf()
 }
+
+/** Shared defensive storage for exact captured semantic frames. */
+typealias CapturedSemanticInput = V5CapturedSemanticInput
 
 /** A pure planning engine. Implementations must not write destinations or perform HTTP requests. */
 fun interface ExportPlanEngine {

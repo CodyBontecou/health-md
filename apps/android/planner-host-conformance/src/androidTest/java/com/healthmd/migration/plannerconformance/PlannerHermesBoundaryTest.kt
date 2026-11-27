@@ -2760,6 +2760,7 @@ class PlannerHermesBoundaryTest {
         assertEquals(ExportEngineMode.rust, runtimePin.engine)
         assertEquals(corpus.text("registry_sha256"), runtimePin.registrySha256)
         val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        val semanticCases = readWakeDateV6SemanticCases(context)
 
         suspend fun replay(sample: JsonObject, crossed: Boolean = false) {
             val days = sample.getValue("days").jsonArray.map { it.jsonObject }
@@ -2835,7 +2836,7 @@ class PlannerHermesBoundaryTest {
                 val expected = row.text("rust_aggregate_plan_utf8")
                 assertEquals(row.text("rust_aggregate_plan_sha256"), sha256(expected.encodeToByteArray()))
                 assertPinnedWakeDatePlan(expected, raw)
-                assertBroadAggregateFrames(frames, input, raw)
+                assertBroadAggregateFrames(frames, input, raw, semanticCases)
                 raw
             }, TypeScriptDailyShadowEvidenceSink(evidence::add)))
 
@@ -2948,6 +2949,7 @@ class PlannerHermesBoundaryTest {
         // The signed APK and the host capture have independent native build revisions.
         val runtimePin = pin.copy(coreSourceRevision = readiness.buildInfo.coreSourceRevision)
         val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        val semanticCases = readWakeDateV6SemanticCases(context)
         val controlSample = cases.single { it.text("id") == "body-only-explicit-bmi" }
         val refusal = corpus.getValue("refusal_cases").jsonArray.single().jsonObject
         assertEquals("nonfinite-weight", refusal.text("id"))
@@ -2960,7 +2962,7 @@ class PlannerHermesBoundaryTest {
 
         suspend fun compareCase(
             sample: JsonObject, freshSingleton: Boolean = true, available: Boolean = true, refuse: Boolean = false,
-            nonSleepDetail: Boolean = false,
+            nonSleepDetail: Boolean = false, corruptSemanticDigest: Boolean = false,
         ) {
             val detailMode = sample["detail_mode"]?.jsonPrimitive?.content
             val data = if (refuse) missing.copy(body = BodyData(weight = Double.NaN)) else wakeDateAggregateFixtureData(sample)
@@ -2993,7 +2995,15 @@ class PlannerHermesBoundaryTest {
                     override fun execute(controlJSON: String, chunkBase64: String): String {
                         val control = Json.parseToJsonElement(controlJSON).jsonObject
                         frames += BroadAggregateFrame(control, Base64.getDecoder().decode(chunkBase64))
-                        return checkNotNull(host) { "Synthetic host unavailable" }.execute(controlJSON, chunkBase64)
+                        val reply = checkNotNull(host) { "Synthetic host unavailable" }.execute(controlJSON, chunkBase64)
+                        if (corruptSemanticDigest && control.text("op") == "commitInput") {
+                            val result = Json.parseToJsonElement(reply).jsonObject["result"] as? JsonObject
+                            if (result != null && "sha256" in result) {
+                                val crossed = JsonObject(result.toMutableMap().apply { put("sha256", JsonPrimitive("0".repeat(64))) })
+                                return buildJsonObject { put("ok", true); put("result", crossed) }.toString()
+                            }
+                        }
+                        return reply
                     }
                     override fun cancel() {
                         cancels++
@@ -3077,12 +3087,20 @@ class PlannerHermesBoundaryTest {
                     assertArrayEquals(input.semanticResultBytes(), native.v6BoundSemanticResult)
                     assertEquals(1, hosts)
                     assertEquals(1, closes)
-                    if (available) {
+                    if (corruptSemanticDigest) {
+                        assertEquals(1, cancels)
+                        assertEquals(listOf("semantic_configuration", "semantic_batch"),
+                            frames.filter { it.control.text("op") == "beginInput" }.map { it.control.text("kind") })
+                        assertEquals("commitInput", frames.last().control.text("op"))
+                        assertEquals(TypeScriptDailyShadowEvidence.Failed(profile, TypeScriptDailyShadowFailureReason.INVALID_RESPONSE),
+                            evidence.single())
+                        assertNull(raw)
+                    } else if (available) {
                         assertEquals(0, cancels)
                         val rawPlan = checkNotNull(raw)
                         assertPinnedWakeDatePlan(expectedRawPlan, rawPlan)
                         assertTrue(sample.text("id"), (evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
-                        assertBroadAggregateFrames(frames, input, rawPlan)
+                        assertBroadAggregateFrames(frames, input, rawPlan, semanticCases)
                     } else {
                         assertEquals(1, cancels)
                         assertEquals("open", frames.single().control.text("op"))
@@ -3112,6 +3130,7 @@ class PlannerHermesBoundaryTest {
             }
             compareCase(controlSample, freshSingleton = false)
             compareCase(controlSample, available = false)
+            compareCase(controlSample, corruptSemanticDigest = true)
             compareCase(controlSample, refuse = true)
         } finally {
             Locale.setDefault(priorLocale)
@@ -3164,10 +3183,19 @@ class PlannerHermesBoundaryTest {
             sessionStart = sleep.sessionStart, sessionEnd = sleep.sessionEnd))
     }
 
+    private fun readWakeDateV6SemanticCases(context: Context): List<JsonObject> {
+        val corpus = readPinnedCorpus(context, "android-v6-wake-date-preview-semantic-replay-v1.json",
+            1086029, "c459c5336dd7211447e88a4c9978ba161e5c32952ba801f104b40d5f36d31208")
+        assertEquals("healthmd.android_v6_wake_date_preview_semantic_replay", corpus.text("schema"))
+        assertEquals("1", corpus.text("schema_version"))
+        return corpus.getValue("cases").jsonArray.map { it.jsonObject }.also { assertEquals(27, it.size) }
+    }
+
     private data class BroadAggregateFrame(val control: JsonObject, val chunk: ByteArray)
 
     private fun assertBroadAggregateFrames(
         frames: List<BroadAggregateFrame>, input: ExportRenderInput, plan: ExportArtifactPlan,
+        semanticCases: List<JsonObject>,
     ) {
         val calls = frames.iterator()
         fun next(op: String): BroadAggregateFrame = calls.next().also { frame ->
@@ -3175,8 +3203,22 @@ class PlannerHermesBoundaryTest {
             assertEquals(op, frame.control.text("op"))
             if (op != "appendInput") assertEquals(0, frame.chunk.size)
         }
-        assertEquals("android_v6_aggregate_preview_shadow", next("open").control.text("operation"))
-        val uploads = listOf("render_configuration" to input.configurationBytes(), "render_batch" to input.renderBatches().single())
+        assertEquals("android_v6_aggregate_semantic_preview_shadow", next("open").control.text("operation"))
+        val captured = checkNotNull(input.v6CapturedSemanticInput)
+        val config = captured.configurationBytes()
+        val batch = captured.batchBytes()
+        val matching = semanticCases.filter {
+            it.text("session_id") == input.sessionId &&
+                it.text("semantic_configuration_utf8") == config.decodeToString() &&
+                it.getValue("semantic_batches_utf8").jsonArray.single().jsonPrimitive.content == batch.decodeToString()
+        }
+        assertTrue("Missing pinned semantic capture", matching.isNotEmpty())
+        val semanticResult = input.semanticResultBytes()
+        for (sample in matching) {
+            assertArrayEquals(sample.text("semantic_result_utf8").encodeToByteArray(), semanticResult)
+        }
+        val uploads = listOf("semantic_configuration" to config, "semantic_batch" to batch,
+            "render_configuration" to input.configurationBytes(), "render_batch" to input.renderBatches().single())
         for ((kind, bytes) in uploads) {
             val begin = next("beginInput").control
             assertEquals(kind, begin.text("kind"))

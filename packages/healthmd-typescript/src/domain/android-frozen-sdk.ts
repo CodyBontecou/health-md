@@ -301,7 +301,7 @@ function profileIndex(config: Config): ProfileIndex {
     outputs
   };
 }
-type SdkProfile = 'android_frozen_v4' | 'android_analytical_v5' | 'apple_health_data_v8';
+type SdkProfile = 'android_frozen_v4' | 'android_analytical_v5' | 'android_sleep_v6' | 'apple_health_data_v8';
 
 function validateConfig(config: Config, deps: AndroidFrozenSdkDependencies, profile: SdkProfile): ProfileIndex {
   const successor = ['apple_health_data_v11', 'android_sleep_v6'].includes(config.profile);
@@ -327,6 +327,9 @@ function validateConfig(config: Config, deps: AndroidFrozenSdkDependencies, prof
   if (profile === 'android_analytical_v5' &&
       (config.zone !== 'UTC' || config.revision !== 1 || config.disabled.length !== 0 ||
         config.retainExtensions || config.periods.length !== 0)) fail('host_scope_unsupported');
+  if (profile === 'android_sleep_v6' &&
+      (config.hash !== '709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78' ||
+        config.registryVersion !== 2 || config.retainExtensions)) fail('host_scope_unsupported');
   if (profile === 'apple_health_data_v8' &&
       (config.zone !== 'UTC' || config.revision !== 1 || config.selected.length !== 1 ||
         config.selected[0] !== 'steps' || config.disabled.length !== 0 ||
@@ -798,12 +801,14 @@ interface DailyValue {
   value: Value;
   sources: string[];
 }
-function result(config: Config, s: State, state: 'processing' | 'completed' | 'cancelled', days: JsonValue[], extensions: JsonValue[]): JsonValue {
+function result(config: Config, s: State, index: ProfileIndex, state: 'processing' | 'completed' | 'cancelled',
+  days: JsonValue[], extensions: JsonValue[]): JsonValue {
+  const wakeDate = config.profile === 'android_sleep_v6';
   return object({
     schema: string('healthmd.semantic_result'),
-    semantic_input_version: numeric(1),
-    canonical_model_version: numeric(1),
-    core_api_version: numeric(shadowDomainPolicy.semantic_result_core_api_version),
+    semantic_input_version: numeric(config.version),
+    canonical_model_version: numeric(config.model),
+    core_api_version: numeric(wakeDate ? 4 : shadowDomainPolicy.semantic_result_core_api_version),
     registry_sha256: string(config.hash),
     profile_revision: numeric(config.revision),
     session_id: string(config.session),
@@ -814,14 +819,26 @@ function result(config: Config, s: State, state: 'processing' | 'completed' | 'c
     records_filtered: numeric(s.filtered),
     days: array(days),
     rollups: array([]),
-    retained_extensions: array(extensions)
+    retained_extensions: array(extensions),
+    ...(wakeDate ? {
+      sleep_capture_context: object({
+        calendar_timezone: string(config.zone),
+        schema_profile: string('android-sleep-v6'),
+        sleep_day_attribution: string('morning_ends'),
+        sleep_interval_clipping: string('none'),
+        sleep_owner_day_rule: string('session_end_date'),
+      }),
+      selected_output_keys: array([...index.outputs].filter(([key, output]) =>
+        !config.disabled.includes(key) && [...output.ids].some(id => config.selected.includes(id)))
+        .map(([key]) => key).sort().map(string)),
+    } : {}),
   });
 }
-function cancelled(config: Config, s: State): JsonValue {
+function cancelled(config: Config, s: State, index: ProfileIndex): JsonValue {
   s.records = [];
   s.ids.clear();
   s.terminal = true;
-  return result(config, s, 'cancelled', [], []);
+  return result(config, s, index, 'cancelled', [], []);
 }
 function dailyValueAst(v: DailyValue): JsonValue {
   return object({
@@ -956,6 +973,11 @@ export function createAndroidAnalyticalV5SdkSemanticSession(configBytes: Uint8Ar
   return createSdkSemanticSession(configBytes, deps, 'android_analytical_v5');
 }
 
+/** Internal candidate for one bounded Android wake-date v6 SDK capture batch. */
+export function createAndroidWakeDateV6SdkSemanticSession(configBytes: Uint8Array, deps: AndroidFrozenSdkDependencies): Promise<AndroidFrozenSdkSemanticSession> {
+  return createSdkSemanticSession(configBytes, deps, 'android_sleep_v6');
+}
+
 /** Internal candidate for a single historical Apple UTC steps aggregate. */
 export function createAppleV8StepsSemanticSession(configBytes: Uint8Array, deps: AndroidFrozenSdkDependencies): Promise<AndroidFrozenSdkSemanticSession> {
   return createSdkSemanticSession(configBytes, deps, 'apple_health_data_v8');
@@ -987,7 +1009,7 @@ async function createSdkSemanticSession(configBytes: Uint8Array, deps: AndroidFr
     const s = cloneState(state);
     if (s.terminal) fail('semantic_session_terminal');
     if (cancellation.isCancelled()) {
-      const value = cancelled(config, s);
+      const value = cancelled(config, s, index);
       state = s;
       return value;
     }
@@ -1000,9 +1022,14 @@ async function createSdkSemanticSession(configBytes: Uint8Array, deps: AndroidFr
       if (error instanceof ShapeFailure) fail('invalid_semantic_batch');
       throw error;
     }
-    if (batch.schema !== 'healthmd.semantic_input' || batch.version !== 1 || batch.session !== config.session) fail('invalid_semantic_batch');
+    if (batch.schema !== 'healthmd.semantic_input' || batch.version !== config.version || batch.session !== config.session) fail('invalid_semantic_batch');
     if (batch.index !== s.next) fail('semantic_sequence_invalid');
     if (profile === 'apple_health_data_v8') validateAppleV8StepsBatch(batch, deps);
+    if (profile === 'android_sleep_v6' &&
+        (batch.index !== 0 || !batch.final || batch.dates.length !== 1 || batch.records.some(record =>
+          record.aggregation !== 'pass_through' || (record.kind !== 'sdk_aggregate' && record.kind !== 'extension_ref')))) {
+      fail('host_scope_unsupported');
+    }
     if (batch.dates.length > L.semantic_session_owner_dates) fail('semantic_limit_exceeded');
     const declared = new Set<string>();
     let previous = s.lastDeclared;
@@ -1020,7 +1047,7 @@ async function createSdkSemanticSession(configBytes: Uint8Array, deps: AndroidFr
       if (recordIndex % 64 === 0) {
         await deps.yieldToHost();
         if (cancellation.isCancelled()) {
-          const value = cancelled(config, s);
+          const value = cancelled(config, s, index);
           state = s;
           return value;
         }
@@ -1038,30 +1065,30 @@ async function createSdkSemanticSession(configBytes: Uint8Array, deps: AndroidFr
     s.bytes += originalByteLength;
     s.next = Math.min(s.next + 1, 0xffff_ffff);
     if (!batch.final) {
-      const value = result(config, s, 'processing', [], []);
+      const value = result(config, s, index, 'processing', [], []);
       state = s;
       return value;
     }
     await deps.yieldToHost();
     if (cancellation.isCancelled()) {
-      const value = cancelled(config, s);
+      const value = cancelled(config, s, index);
       state = s;
       return value;
     }
     const days = await reduce(config, s, index, deps, cancellation);
     if (days === null) {
-      const value = cancelled(config, s);
+      const value = cancelled(config, s, index);
       state = s;
       return value;
     }
     await deps.yieldToHost();
     if (cancellation.isCancelled()) {
-      const value = cancelled(config, s);
+      const value = cancelled(config, s, index);
       state = s;
       return value;
     }
     s.terminal = true;
-    const value = result(config, s, 'completed', days, retainedExtensions(config, s, deps));
+    const value = result(config, s, index, 'completed', days, retainedExtensions(config, s, deps));
     state = s;
     return value;
   };

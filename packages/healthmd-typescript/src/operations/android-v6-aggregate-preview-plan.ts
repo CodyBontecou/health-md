@@ -242,12 +242,21 @@ function render(format: WakeDateV6PreviewFormat, config: Config, day: Day): stri
   }
 }
 
+export interface WakeDateV6SemanticBinding {
+  readonly sessionId: string;
+  readonly ownerDate: string;
+  readonly calendarTimezone: string;
+}
+
 /** Render a single scoped native-owned v6 day. The caller retains semantic and publication authority. */
 export async function planAndroidV6AggregatePreview(
   configuration: Uint8Array, batch: Uint8Array, sha256: ShadowSha256Port, yieldToHost: () => Promise<void>,
+  semantic?: WakeDateV6SemanticBinding,
 ) {
   const config = readConfig(await parseFrame(configuration, DAILY_SHADOW_LIMITS.renderConfigurationBytes, yieldToHost));
   const day = readDay(await parseFrame(batch, MAX_ANDROID_V6_AGGREGATE_BATCH_BYTES, yieldToHost), config);
+  if (semantic && (semantic.sessionId !== config.sessionId ||
+      semantic.ownerDate !== day.date || semantic.calendarTimezone !== config.zone)) invalid();
   const artifactBytes: Uint8Array[] = [];
   const items: WakeDateV6PreviewArtifact[] = [];
   let total = 0;

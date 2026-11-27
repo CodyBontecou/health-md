@@ -491,6 +491,14 @@ class HealthMdRustDailyAggregatePlanner(
         val capturedSemantic = if (boundOwner && semanticConfiguration.size in 1..4_096 &&
             semanticBatch != null && semanticBatch.size in 1..131_072 && semanticResult.size in 1..65_536
         ) V5CapturedSemanticInput(semanticConfiguration, semanticBatch) else null
+        val capturedV6Semantic = if (composeNativeSources &&
+            semanticConfiguration.size in 1..WAKE_DATE_V6_AGGREGATE_SEMANTIC_CONFIGURATION_BYTES &&
+            semanticBatch != null && semanticBatch.size in 1..WAKE_DATE_V6_AGGREGATE_SEMANTIC_BYTES &&
+            semanticResult.size in 1..WAKE_DATE_V6_AGGREGATE_SEMANTIC_BYTES &&
+            renderInput.configuration.size in 1..262_144 &&
+            renderInput.batches.singleOrNull()?.size?.let { it in 1..65_536 } == true &&
+            QualifiedWakeDateV6PreviewShadow.ownsAggregateFacts(request)
+        ) CapturedSemanticInput(semanticConfiguration, semanticBatch) else null
         val input = ExportRenderInput(
             pin = pin,
             requestId = request.ids.requestId,
@@ -499,6 +507,7 @@ class HealthMdRustDailyAggregatePlanner(
             semanticResultBytes = semanticResult,
             renderBatches = renderInput.batches,
             v5CapturedSemanticInput = capturedSemantic,
+            v6CapturedSemanticInput = capturedV6Semantic,
         )
         var recoveredPresentationMismatch = false
         val aggregatePlan = try {
@@ -520,10 +529,7 @@ class HealthMdRustDailyAggregatePlanner(
                 throw replay
             }
         }
-        val boundAggregateV6 = composeNativeSources && !recoveredPresentationMismatch &&
-            renderInput.configuration.size in 1..262_144 &&
-            renderInput.batches.singleOrNull()?.size?.let { it in 1..65_536 } == true &&
-            QualifiedWakeDateV6PreviewShadow.ownsAggregateFacts(request)
+        val boundAggregateV6 = capturedV6Semantic != null && !recoveredPresentationMismatch
         DailyAggregateRustPlan(
             pin = pin,
             recoveredPresentationMismatch = recoveredPresentationMismatch,

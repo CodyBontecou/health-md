@@ -113,12 +113,33 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         val configuration = input.configurationBytes()
         val batch = input.renderBatches().single()
         check(configuration.size in 1..262_144 && batch.size in 1..65_536) { "Wake-date v6 aggregate exceeds bound" }
+        val semanticCapture = input.v6CapturedSemanticInput
+        val semanticConfiguration = semanticCapture?.configurationBytes()
+        val semanticBatch = semanticCapture?.batchBytes()
+        val nativeSemantic = semanticCapture?.let { input.semanticResultBytes() }
+        if (semanticConfiguration != null) {
+            check(semanticConfiguration.size in 1..WAKE_DATE_V6_AGGREGATE_SEMANTIC_CONFIGURATION_BYTES &&
+                checkNotNull(semanticBatch).size in 1..WAKE_DATE_V6_AGGREGATE_SEMANTIC_BYTES &&
+                checkNotNull(nativeSemantic).size in 1..WAKE_DATE_V6_AGGREGATE_SEMANTIC_BYTES
+            ) { "Wake-date v6 semantic input exceeds bound" }
+        }
+        val operation = if (semanticCapture == null) "android_v6_aggregate_preview_shadow"
+            else "android_v6_aggregate_semantic_preview_shadow"
         val host = factory.create()
         var completed = false
         try {
             val transport = NativeTypeScriptDailyShadowPlanner.Transport(host)
-            val opened = transport.call("open", "operation" to JsonPrimitive("android_v6_aggregate_preview_shadow"))
+            val opened = transport.call("open", "operation" to JsonPrimitive(operation))
             check(opened.closed("interfaceVersion").count("interfaceVersion") == 1)
+            if (semanticConfiguration != null) {
+                check(transport.upload("semantic_configuration", 0, semanticConfiguration) === JsonNull)
+                val descriptor = transport.upload("semantic_batch", 0, checkNotNull(semanticBatch))
+                    .closed("byteCountDecimal", "sha256")
+                val expected = checkNotNull(nativeSemantic)
+                if (descriptor.text("byteCountDecimal") != expected.size.toString() ||
+                    descriptor.text("sha256") != sha256Hex(expected)
+                ) throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.INVALID_RESPONSE)
+            }
             check(transport.upload("render_configuration", 0, configuration) === JsonNull)
             check(transport.upload("render_batch", 0, batch) === JsonNull)
             val result = transport.call("finishWakeDateV6Aggregate")
@@ -395,6 +416,8 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
     }
 }
 
+internal const val WAKE_DATE_V6_AGGREGATE_SEMANTIC_CONFIGURATION_BYTES = 4_096
+internal const val WAKE_DATE_V6_AGGREGATE_SEMANTIC_BYTES = 65_536
 private const val LEGACY_WAKE_DATE_ZONE = "America/Los_Angeles"
 private val WAKE_DATE_FRONTMATTER_METRICS = listOf("sleep_total_hours", "sleep_deep_hours", "sleep_rem_hours",
     "sleep_light_hours", "sleep_awake_hours", "sleep_in_bed_hours", "sleep_bedtime", "sleep_wake", "steps")

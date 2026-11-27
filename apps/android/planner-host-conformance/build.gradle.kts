@@ -70,6 +70,7 @@ val fixtures = listOf(
     Triple("android-v6-wake-date-preview-broad-aggregate-replay-v1.json", 364747, "8d98e3828c8ee5daed1c733f37f55a41e3c684c079106f23d531e25e805701a1"),
     Triple("android-v6-wake-date-preview-mixed-rich-sleep-replay-v1.json", 651018, "0f169ae20db9386cb209695386967eb1f5dbe826b1c1b917ccc9ab614cef5da6"),
     Triple("android-v6-wake-date-preview-mixed-rich-sleep-two-day-replay-v1.json", 660674, "8343b37197f030c2455ae94d171639699e968dc5dac63e7eceeb1eb4223a0985"),
+    Triple("android-v6-wake-date-preview-semantic-replay-v1.json", 1086029, "c459c5336dd7211447e88a4c9978ba161e5c32952ba801f104b40d5f36d31208"),
     Triple("android-frozen-foreground-grouped-granular-metadata-off-host-frames-v1.json", 147361, "9b40316557d261faf29dd0ba366c11f3821fcc736d3a9cc7b15642f610658ea5"),
     Triple("android-frozen-foreground-grouped-granular-format-mask-host-frames-v1.json", 446666, "537889020e57d90b7cb5aec973d57325692f6f995f9b9d94e898ffa4d0d8f53e"),
     Triple("android-frozen-foreground-grouped-granular-json-host-frames-v1.json", 118690, "56ef5fab3d78a13bd97b854d1b541cf9accb3265e4c9ed35a1f091c10c38acd8"),
