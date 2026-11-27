@@ -1,6 +1,7 @@
 package com.healthmd.domain.exportengine
 
 import com.healthmd.core.HEALTHMD_SLEEP_REGISTRY_SHA256
+import com.healthmd.core.HealthMdCoreService
 import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.ExportOrchestrator
 import com.healthmd.data.export.JsonExporter
@@ -23,18 +24,22 @@ import com.healthmd.domain.model.SleepData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
+import io.mockk.Called
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -42,8 +47,102 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.Assume.assumeTrue
 
 class WakeDateV6PreviewShadowTest {
+    @Test
+    fun freshScalarFolderPreviewCanSelectTypeScriptWithoutPlanningRust() = runBlocking {
+        val hostLibrary = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
+        assumeTrue("Requires pinned native library and Node",
+            hostLibrary != null && File(hostLibrary).isFile && System.getenv("HEALTHMD_NODE_BINARY") != null)
+        val libraryProperty = "uniffi.component.healthmd_core_uniffi.libraryOverride"
+        val previousLibrary = System.getProperty(libraryProperty)
+        System.setProperty(libraryProperty, requireNotNull(hostLibrary))
+        try {
+            val date = LocalDate.of(2026, 11, 1)
+            val clock = AndroidCaptureContext(ZoneId.of("America/Los_Angeles"), SleepDayAttribution.MORNING_ENDS)
+            val data = HealthData(date, sleep = SleepData(totalDuration = 29_700.seconds, lightSleep = 15_300.seconds),
+                activity = ActivityData(steps = 1234))
+            val settings = ExportSettings(exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON),
+                includeMetadata = false, metricSelection = MetricSelectionState(enabledMetrics = setOf("sleep_total", "sleep_light", "steps")))
+            val settingsRepository = mockk<SettingsRepository>()
+            coEvery { settingsRepository.getExportFolderUri() } returns null
+            val health = mockk<HealthRepository>()
+            coEvery { health.resolveCaptureContext(any(), any()) } returns clock
+            every { health.isBeforeFirstUnlock() } returns false
+            var captures = 0
+            coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
+                captures++
+                listOf(data.copy(date = firstArg<List<LocalDate>>().single()))
+            }
+            val ids = DailyAggregateExportIdSource { DailyAggregateExportIds("successor-owner-preview", "successor-owner-session") }
+            val markdown = MarkdownExporter()
+            val json = JsonExporter()
+            val csv = CsvExporter()
+            val bases = ObsidianBasesExporter()
+            val incumbent = AndroidDailyAggregateExportPlanner(
+                ProductionDailyAggregateNativePlanBuilder(markdown, json, csv, bases), idSource = ids,
+            )
+            var nativePlans = 0
+            val counted = LocalDailyAggregateExportPlanner { facts, captured ->
+                nativePlans++
+                incumbent.plan(facts, captured)
+            }
+            val core = HealthMdCoreService()
+            val manager = mockk<FileExportManager>()
+            var offers = 0
+            var hosts = 0
+            var unavailable = false
+            val portable = QualifiedWakeDateV6PreviewShadow.summaryCandidate(
+                NativeTypeScriptV6PreviewPlanner { hosts++; TypeScriptDailyShadowProcessHost() }, core,
+            )
+            val candidate = FolderPreviewPlanCandidate(renderer = null, ids = ids, wakeDateSummary = { request ->
+                offers++
+                assertEquals(AndroidExportProfile.android_sleep_v6, request.profile)
+                assertNull(request.suppliedPin)
+                if (unavailable) error("synthetic host unavailable")
+                portable.plan(request)
+            })
+            fun repository(selection: FolderPreviewPlanCandidate?) = ExportRepositoryImpl(
+                manager, markdown, json, csv, bases, settingsRepository,
+                dailyAggregatePlanner = counted, folderPreviewPlanCandidate = selection,
+            )
+            suspend fun preview(repository: ExportRepositoryImpl) =
+                ExportOrchestrator(health, repository).previewDates(listOf(date), settings)
+
+            val baseline = preview(repository(null))
+            val expected = baseline.days.single().files.single()
+            assertEquals("health/2026-11-01.json", expected.relativePath)
+            val bytes = expected.content.encodeToByteArray()
+            assertEquals(791, bytes.size)
+            assertEquals("4b70f25b2eac20885c94f555c69509c40bae107d8a8a7a3570364676c85c53c5", sha256Hex(bytes))
+            val injected = repository(candidate)
+            assertEquals(baseline, preview(injected))
+            assertEquals(1, nativePlans)
+            assertEquals(1, offers)
+            assertEquals(1, hosts)
+            unavailable = true
+            assertEquals(baseline, preview(injected))
+            assertEquals(2, nativePlans)
+            assertEquals(2, offers)
+            assertEquals(1, hosts)
+
+            unavailable = false
+            val pair = ExportOrchestrator(health, injected).previewDates(listOf(date.minusDays(1), date), settings)
+            assertEquals(2, pair.previewedDateCount)
+            assertEquals(4, nativePlans)
+            assertEquals(2, offers)
+            assertEquals(5, captures)
+            assertFalse(injected.exportHealthData(data, settings))
+            assertEquals(2, offers)
+            assertEquals(1, hosts)
+            verify { manager wasNot Called }
+        } finally {
+            if (previousLibrary == null) System.clearProperty(libraryProperty)
+            else System.setProperty(libraryProperty, previousLibrary)
+        }
+    }
+
     @Test
     fun pairedPreviewStopsAfterCancellationAndCannotDispatchAgain() = runTest {
         val newest = LocalDate.of(2026, 11, 1)

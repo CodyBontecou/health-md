@@ -8,21 +8,33 @@ import kotlinx.coroutines.ensureActive
 
 /** Explicit in-process preview injection. The shipping repository does not configure it. */
 class FolderPreviewPlanCandidate internal constructor(
-    private val renderer: DailyAggregateTypeScriptCandidatePlanner,
+    private val renderer: DailyAggregateTypeScriptCandidatePlanner?,
     private val ids: DailyAggregateExportIdSource,
+    private val wakeDateSummary: DailyAggregateTypeScriptCandidatePlanner? = null,
 ) {
     internal data class Selection(val plan: ExportArtifactPlan, val formats: List<ExportFormat>)
 
     internal suspend fun select(data: HealthData, settings: ExportSettings): Selection? {
         val context = currentCoroutineContext()
         context.ensureActive()
-        if (!QualifiedForegroundTypeScriptShadow.admitsStepPreviewCandidate(data, settings)) return null
         val result = try {
-            // This unpinned input uses the existing renderer handshake, not an export engine decision.
-            val request = FrozenDailyAggregateExportRequest.capture(data, settings,
-                AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, ids.next())
-                .forFreshForegroundShadow()
-            val plan = renderer.plan(request)
+            val wakeDateRequest = wakeDateSummary?.let {
+                QualifiedWakeDateV6PreviewShadow.claimPreviewCandidate(data, settings, ids)
+            }
+            val request: FrozenDailyAggregateExportRequest
+            val plan: ExportArtifactPlan
+            if (wakeDateRequest != null) {
+                request = wakeDateRequest
+                plan = wakeDateSummary.plan(request)
+            } else {
+                val historical = renderer ?: return null
+                if (!QualifiedForegroundTypeScriptShadow.admitsStepPreviewCandidate(data, settings)) return null
+                // The unpinned request preserves the historical renderer handshake.
+                request = FrozenDailyAggregateExportRequest.capture(data, settings,
+                    AndroidExportProfile.android_frozen_v4, ExportEngineMode.shadow, ids.next())
+                    .forFreshForegroundShadow()
+                plan = historical.plan(request)
+            }
             validatePlanShape(plan, request)
             Selection(plan, request.formats)
         } catch (error: Throwable) {

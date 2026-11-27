@@ -61,8 +61,10 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val paths: Map<ExportFormat, String> = emptyMap(),
         val aggregate: Boolean = false,
         val write: FolderWrite? = null,
+        val freshPreviewCandidate: Boolean = false,
     ) : AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
+        val candidateClaimed = AtomicBoolean(false)
         companion object Key : CoroutineContext.Key<Owner>
     }
 
@@ -223,8 +225,23 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val formats = orderedWakeDateSummaryFormats(saved.selectedExportFormats)
         val owner = Owner(data, captured.executionSleepCaptureContext, pair, saved.metricSelection, formats,
             saved.includeMetadata, saved.exportDetailSelection(), saved.formatCustomization, saved.groupByCategory,
-            formats.associateWith { saved.aggregateRelativePath(data.date, it) }, aggregate)
+            formats.associateWith { saved.aggregateRelativePath(data.date, it) }, aggregate,
+            freshPreviewCandidate = singleton && freshSingleton && summary && !hasExactWakeDateFacts(data))
         return withContext(owner) { block() }
+    }
+
+    /** Read-only candidate admission is separate from the native shadow observer claim. */
+    internal suspend fun claimPreviewCandidate(
+        data: HealthData,
+        settings: ExportSettings,
+        ids: DailyAggregateExportIdSource,
+    ): FrozenDailyAggregateExportRequest? {
+        val owner = currentCoroutineContext()[Owner] ?: return null
+        if (!owner.freshPreviewCandidate || owner.data !== data || owner.detail.any) return null
+        val saved = settings.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
+        if (!admitsCapture(saved, settings) || !NativeTypeScriptV6PreviewPlanner.admitsFacts(data)) return null
+        val request = FrozenDailyAggregateExportRequest.capture(data, settings, profile, ExportEngineMode.rust, ids.next())
+        return request.takeIf { matches(owner, it) && owner.candidateClaimed.compareAndSet(false, true) }
     }
 
     fun observer(
@@ -339,21 +356,28 @@ internal object QualifiedWakeDateV6PreviewShadow {
     ): DailyAggregateTypeScriptShadowObserver? {
         if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE) return null
         val planner = NativeTypeScriptV6PreviewPlanner(nativeTypeScriptDailyShadowHostFactory(context))
-        val core = HealthMdCoreService()
+        val summary = summaryCandidate(planner, HealthMdCoreService())
         return observer({ request ->
             val renderInput = boundAggregateInput()
             if (renderInput != null) planner.planAggregate(renderInput, request)
-            else planner.plan(
-                request.data,
-                checkNotNull(request.captureContext),
-                request.ids,
-                core.checkReadiness(),
-                core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry),
-                request.formats,
-                request.includeMetadata,
-                request.customization.timeFormat,
-                wakeDateV6ConfiguredLayout(request),
-            ).also { validatePlanShape(it, request) }
+            else summary.plan(request).also { validatePlanShape(it, request) }
         }, evidence)
+    }
+
+    internal fun summaryCandidate(
+        planner: NativeTypeScriptV6PreviewPlanner,
+        core: HealthMdCoreService,
+    ): DailyAggregateTypeScriptCandidatePlanner = DailyAggregateTypeScriptCandidatePlanner { request ->
+        planner.plan(
+            request.data,
+            checkNotNull(request.captureContext),
+            request.ids,
+            core.checkReadiness(),
+            core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry),
+            request.formats,
+            request.includeMetadata,
+            request.customization.timeFormat,
+            wakeDateV6ConfiguredLayout(request),
+        )
     }
 }
