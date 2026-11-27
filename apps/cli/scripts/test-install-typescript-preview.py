@@ -197,6 +197,24 @@ class PreviewInstallTests(unittest.TestCase):
         self.assertEqual(os.listdir(self.prefix / "versions"), [self.old_id])
         self.assertEqual(module.install(self.prefix, self.new, self.new_id), "0.0.2")
 
+    def test_upgrade_staging_stays_outside_the_retained_inventory(self):
+        module.install(self.prefix, self.old, self.old_id)
+        versions = self.prefix / "versions"
+        partial = self.prefix / ".slot-interrupted"
+        partial.mkdir()
+        (partial / "manifest.json").write_bytes(b"interrupted manifest")
+        write = module.write_slot
+
+        def check_staging(path, *args):
+            self.assertEqual(path.parent, self.prefix)
+            self.assertEqual(os.listdir(versions), [self.old_id])
+            write(path, *args)
+
+        with patch.object(module, "write_slot", side_effect=check_staging):
+            self.assertEqual(module.install(self.prefix, self.new, self.new_id, if_current_sha256=self.old_id), "0.0.2")
+        self.assertEqual({path.name for path in versions.iterdir()}, {self.old_id, self.new_id})
+        self.assertEqual((partial / "manifest.json").read_bytes(), b"interrupted manifest")
+
     def test_retry_flushes_an_exact_but_unconfirmed_first_prefix(self):
         sync = module.sync_directory
 

@@ -338,11 +338,12 @@ with Python 3.11 or later and the frozen Agent Data catalog stdout. It allocates
 prefix, checks both installed roles, and verifies that only one of two concurrent
 installs can advance the same active archive. It also checks that an obsolete
 rollback request leaves the newer archive selected.
-With `--interruptions` on macOS and GNU/Linux, it terminates the installer between rename
-and directory sync during the first install, candidate slot publication, and rollback
-selection. It checks both launchers after each termination and retries against the observed
-active digest. On Windows the process stops occur before candidate selection and after
-rollback selection.
+With `--interruptions` on macOS and GNU/Linux, it terminates the installer during first-install
+and upgrade staging, then checks the rename-to-sync boundary during first installation,
+candidate slot publication, and rollback. Partial staging stays outside the retained slot
+inventory. The rehearsal checks both launchers whenever an active slot exists and retries
+against the observed active digest. On Windows the process stops occur before candidate
+selection and after rollback selection.
 
 ```bash
 python3 apps/cli/scripts/qualify-typescript-preview-upgrade.py \

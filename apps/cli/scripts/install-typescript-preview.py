@@ -435,7 +435,8 @@ def install(prefix: Path, archive: Path, identity: str, *, if_current_sha256: st
     require_active_slot(active_slot(prefix), if_current_sha256)
     path = prefix / "versions" / identity
     if not os.path.lexists(path):
-        with TemporaryDirectory(dir=prefix / "versions", prefix=".slot-") as directory:
+        # A terminated writer can leave this directory behind. Keep it outside the retained slots.
+        with TemporaryDirectory(dir=prefix, prefix=".slot-") as directory:
             staged = Path(directory)
             write_slot(staged, identity, raw, files)
             verify_slot(staged, identity, manifest_sha256=manifest_sha256)

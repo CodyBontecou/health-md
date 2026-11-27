@@ -108,6 +108,15 @@ def interrupt_child() -> None:
             stop()
 
         InstalledPreview.activate = activate
+    elif phase in ("during-first-slot-write", "during-upgrade-slot-write"):
+        write_file = installer.__globals__["write_file"]
+
+        def write(path, data, mode):
+            write_file(path, data, mode)
+            if path.name == "manifest.json":
+                stop()
+
+        installer.__globals__["write_file"] = write
     else:
         prefix = Path(sys.argv[sys.argv.index("--prefix") + 1])
         stop_before_sync = {"before-prefix-flush": prefix.parent, "before-slot-flush": prefix / "versions",
@@ -232,9 +241,14 @@ def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = 
             return [(info.st_dev, info.st_ino) for info in stats]
 
         if interruptions and not windows:
+            terminate_at("during-first-slot-write", install_arguments(old), scratch, environment)
+            require(not os.path.lexists(prefix), "interrupted staging published the first prefix")
+            partial_prefixes = set(scratch.glob(".preview-install-*"))
+            require(len(partial_prefixes) == 1, "first install did not leave the interrupted staging directory")
             terminate_at("before-prefix-flush", install_arguments(old), scratch, environment)
             check_launch(old)
-            require(not any(scratch.glob(".preview-install-*")), "first installation left a published staging directory")
+            require(set(scratch.glob(".preview-install-*")) == partial_prefixes,
+                    "publication changed the existing partial staging directory")
             initial_links = role_identities()
             check_mutation(install(old, current=old), old)
             require(role_identities() == initial_links, "retry replaced the interrupted first installation")
@@ -245,6 +259,13 @@ def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = 
         wrong_archive = install(candidate, old["archive"])
         require(wrong_archive.returncode == 1 and not wrong_archive.stdout, "wrong archive pin succeeded")
         check_launch(old)
+        if interruptions and not windows:
+            terminate_at("during-upgrade-slot-write", install_arguments(candidate, current=old), scratch, environment)
+            check_launch(old)
+            require({path.name for path in (prefix / "versions").iterdir()} == {old["archive"]},
+                    "interrupted staging entered the retained slot inventory")
+            partial_slots = set(prefix.glob(".slot-*"))
+            require(len(partial_slots) == 1, "upgrade did not leave the interrupted staging directory")
         if interruptions:
             phase = "before-selection" if windows else "before-slot-flush"
             terminate_at(phase, install_arguments(candidate, current=old), scratch, environment)
@@ -302,6 +323,9 @@ def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = 
         require(role_identities() == links, "installed role paths changed")
         require({path.name for path in (prefix / "versions").iterdir()} == {old["archive"], candidate["archive"]},
                 "installer did not retain both exact slots")
+        if interruptions and not windows:
+            require(set(prefix.glob(".slot-*")) == partial_slots,
+                    "retry changed the earlier partial staging directory")
 
     result = {"target": target, "archives": {name: {key: pin[key] for key in ("archive", "manifest")}
                                           for name, pin in (("old", old), ("candidate", candidate))},
@@ -315,6 +339,8 @@ def rehearse(old: dict, candidate: dict, catalog: bytes, windows: dict | None = 
             "after_rollback_selection_before_receipt": "rollback_launched",
         }
         if not windows:
+            result["posix_staging"] = {"first_install": "prefix_unpublished", "upgrade": "incumbent_launched",
+                                       "retry": "published_exact_slot"}
             result["posix_durability"] = {"first_prefix_rename_before_flush": "retry_preserved_role_paths",
                                           "slot_rename_before_flush": "incumbent_launched",
                                           "rollback_rename_before_flush": "rollback_launched"}
