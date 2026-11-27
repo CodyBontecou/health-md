@@ -533,6 +533,40 @@ pub(crate) fn prepare_v3_query<C: healthmd_client::credentials::CredentialStore>
     client
 }
 
+#[allow(unexpected_cfgs)]
+#[cfg(all(
+    unix,
+    feature = "private-direct-query-planner",
+    healthmd_installed_direct_v3_query_plan
+))]
+pub(super) async fn select_v3_query_plan(
+    native: healthmd_operations::QueryInvocation,
+    source: Option<Uuid>,
+    operation: &str,
+    arguments: &Value,
+    cancellation: &tokio_util::sync::CancellationToken,
+) -> healthmd_operations::QueryInvocation {
+    use healthmd_mcp::application::DirectQueryPlanner as _;
+    use std::io::Write as _;
+
+    if source.and_then(|source| admit_store(source, QUALIFICATION_IOS_SOURCE, ADMITTED_IOS_ARGV)).is_none() {
+        return native;
+    }
+    let Ok(installation) =
+        PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
+    else {
+        return native;
+    };
+    let (report, mut outcomes) = tokio::sync::mpsc::channel(1);
+    let planner = crate::mcp::FrozenQueryPlanner::new(installation, QUERY_PLAN_WITNESSES, report);
+    let candidate = planner.plan(operation, arguments, cancellation).await;
+    if let Ok(used) = outcomes.try_recv() {
+        let status = if used { "used" } else { "native fallback" };
+        let _ = writeln!(std::io::stderr().lock(), "healthmd Direct v3 query plan: {status}");
+    }
+    candidate.unwrap_or(native)
+}
+
 #[cfg(unix)]
 fn report_v3_query(stage: &str, matched: bool) {
     use std::io::Write as _;

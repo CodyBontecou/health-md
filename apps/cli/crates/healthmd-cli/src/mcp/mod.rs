@@ -4,9 +4,9 @@ mod data_object;
 pub mod data_snapshot;
 mod data_sqlite;
 mod direct_backend;
-#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
+#[cfg(all(unix, feature = "private-direct-query-planner"))]
 mod frozen_query_planner;
-#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
+#[cfg(all(unix, feature = "private-direct-query-planner"))]
 #[doc(hidden)]
 pub use frozen_query_planner::{FrozenQueryPlan, FrozenQueryPlanner};
 mod ingest;
@@ -188,6 +188,17 @@ pub async fn query_with_client_setup(
 ) -> Result<Value, QueryError> {
     let invocation = healthmd_operations::query_invocation(operation, &arguments)
         .map_err(|_| QueryError::InvalidArguments)?;
+    query_invocation_with_client_setup(options, invocation, cancellation, configure).await
+}
+
+/// Execute an admitted query plan through the native Direct client.
+#[doc(hidden)]
+pub async fn query_invocation_with_client_setup(
+    options: ServeOptions,
+    invocation: healthmd_operations::QueryInvocation,
+    cancellation: CancellationToken,
+    configure: impl FnOnce(healthmd_client::direct::DirectClient) -> healthmd_client::direct::DirectClient,
+) -> Result<Value, QueryError> {
     let backend = direct_backend::DirectIphoneBackend::open_with_client_setup(&options, configure)
         .map_err(|_| QueryError::DirectInitialization)?;
     execute_query_invocation(Arc::new(backend), invocation, cancellation).await

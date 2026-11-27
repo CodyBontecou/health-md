@@ -2520,17 +2520,41 @@ async fn direct_query(
     if !arguments.is_object() {
         return Err(usage_error("--arguments must be one valid JSON object"));
     }
-    healthmd_operations::query_invocation(&operation, &arguments).map_err(usage_error)?;
-    mcp::query_with_client_setup(
+    let invocation = healthmd_operations::query_invocation(&operation, &arguments)
+        .map_err(usage_error)?;
+    let cancellation = tokio_util::sync::CancellationToken::new();
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(target_os = "macos", target_arch = "x86_64",
+                healthmd_installed_direct_export_invocation_macos_x64_fixture),
+            all(target_os = "linux", target_env = "gnu",
+                any(target_arch = "aarch64", target_arch = "x86_64"),
+                healthmd_installed_direct_export_invocation_linux_fixture),
+        ),
+        feature = "private-direct-export-invocation-shadow",
+        feature = "private-direct-query-planner",
+        healthmd_installed_direct_export_invocation_shadow,
+        healthmd_installed_direct_v3_query_plan
+    ))]
+    let invocation = if options.wake.no_wake && options.wake.wake_timeout == 0 {
+        installed_direct_export_invocation_shadow::select_v3_query_plan(
+            invocation, device, &operation, &arguments, &cancellation,
+        )
+        .await
+    } else {
+        invocation
+    };
+    mcp::query_invocation_with_client_setup(
         mcp::ServeOptions {
             device_id: device,
             port,
             timeout_seconds: options.timeout,
             wake_timeout_seconds: Some(options.wake.wake_timeout),
         },
-        &operation,
-        arguments,
-        tokio_util::sync::CancellationToken::new(),
+        invocation,
+        cancellation,
         |client| configure_direct_query_client(client, device),
     )
     .await
