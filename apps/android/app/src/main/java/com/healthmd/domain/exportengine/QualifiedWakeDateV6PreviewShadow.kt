@@ -1,6 +1,7 @@
 package com.healthmd.domain.exportengine
 
 import android.content.Context
+import com.healthmd.core.CoreMetricRegistrySnapshot
 import com.healthmd.BuildConfig
 import com.healthmd.core.HealthMdCoreService
 import com.healthmd.domain.model.ActivityData
@@ -24,6 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
@@ -223,11 +225,12 @@ internal object QualifiedWakeDateV6PreviewShadow {
             admitsCapture(saved, captured, aggregate = true) && admitsAggregateFacts(data)
         if (!summary && !aggregate) return block()
         val formats = orderedWakeDateSummaryFormats(saved.selectedExportFormats)
+        val detail = saved.exportDetailSelection()
         val owner = Owner(data, captured.executionSleepCaptureContext, pair, saved.metricSelection, formats,
-            saved.includeMetadata, saved.exportDetailSelection(), saved.formatCustomization, saved.groupByCategory,
+            saved.includeMetadata, detail, saved.formatCustomization, saved.groupByCategory,
             formats.associateWith { saved.aggregateRelativePath(data.date, it) }, aggregate,
-            freshPreviewCandidate = singleton && freshSingleton && summary &&
-                NativeTypeScriptV6PreviewPlanner.admitsFrozenPreview(data, saved.metricSelection, saved.exportDetailSelection()))
+            freshPreviewCandidate = singleton && freshSingleton &&
+                if (aggregate) !detail.any else NativeTypeScriptV6PreviewPlanner.admitsFrozenPreview(data, saved.metricSelection, detail))
         return withContext(owner) { block() }
     }
 
@@ -236,11 +239,13 @@ internal object QualifiedWakeDateV6PreviewShadow {
         data: HealthData,
         settings: ExportSettings,
         ids: DailyAggregateExportIdSource,
+        aggregate: Boolean = false,
     ): FrozenDailyAggregateExportRequest? {
         val owner = currentCoroutineContext()[Owner] ?: return null
-        if (!owner.freshPreviewCandidate || owner.data !== data) return null
+        if (!owner.freshPreviewCandidate || owner.data !== data || owner.aggregate != aggregate) return null
         val saved = settings.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
-        if (!admitsCapture(saved, settings) || !NativeTypeScriptV6PreviewPlanner.admitsFacts(data)) return null
+        if (!admitsCapture(saved, settings, aggregate) ||
+            !(if (aggregate) admitsAggregateFacts(data) else NativeTypeScriptV6PreviewPlanner.admitsFacts(data))) return null
         val request = FrozenDailyAggregateExportRequest.capture(data, settings, profile, ExportEngineMode.rust, ids.next())
         return request.takeIf { matches(owner, it) && owner.candidateClaimed.compareAndSet(false, true) }
     }
@@ -369,6 +374,24 @@ internal object QualifiedWakeDateV6PreviewShadow {
         planner: NativeTypeScriptV6PreviewPlanner,
     ): DailyAggregateTypeScriptCandidatePlanner = DailyAggregateTypeScriptCandidatePlanner { request ->
         planner.planFrozenPreview(request, wakeDateV6ConfiguredLayout(request))
+    }
+
+    internal fun frozenAggregateCandidate(context: Context): DailyAggregateTypeScriptCandidatePlanner =
+        frozenAggregateCandidate(NativeTypeScriptV6PreviewPlanner(nativeTypeScriptDailyShadowHostFactory(context))) {
+            WakeDateV6PreviewRegistry.read(context)
+        }
+
+    internal fun frozenAggregateCandidate(
+        planner: NativeTypeScriptV6PreviewPlanner,
+        registryProvider: suspend () -> CoreMetricRegistrySnapshot,
+    ): DailyAggregateTypeScriptCandidatePlanner = DailyAggregateTypeScriptCandidatePlanner { request ->
+        check(ownsAggregateFacts(request) && !request.detail.any)
+        val zone = checkNotNull(request.captureContext).zoneId.id
+        val registry = registryProvider()
+        val (configuration, batches) = withContext(Dispatchers.Default) { dailyAggregateSemanticFrames(request, registry, zone) }
+        planner.planCapturedAggregate(request, CapturedSemanticInput(configuration, batches.single())) { semantic ->
+            dailyAggregateRenderFrames(request, registry, zone, semantic, renderProfileRevision = 2u)
+        }
     }
 
     private fun summaryCandidate(

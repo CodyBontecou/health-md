@@ -89,8 +89,9 @@ class WakeDateV6PreviewShadowTest {
             "c459c5336dd7211447e88a4c9978ba161e5c32952ba801f104b40d5f36d31208")
         val profile = AndroidExportProfile.android_sleep_v6
         val registry = TypeScriptDailyShadowProcessHost().use { host ->
-            TypeScriptDailyShadowTestSupport.registry(host, profileId = profile.name, version = "2",
-                registrySha256 = HEALTHMD_SLEEP_REGISTRY_SHA256)
+            val raw = host.registry("""{"profile_id":"android_sleep_v6","registry_version":2,"registry_sha256":"$HEALTHMD_SLEEP_REGISTRY_SHA256"}""")
+            assertTrue(runCatching { WakeDateV6PreviewRegistry.decode(raw.replace("android_sleep_v6", "android_sleep_v7")) }.isFailure)
+            WakeDateV6PreviewRegistry.decode(raw)
         }
         val priorLocale = Locale.getDefault()
         Locale.setDefault(Locale.US)
@@ -147,6 +148,44 @@ class WakeDateV6PreviewShadowTest {
                     assertEquals(reference.getValue("artifact_id").jsonPrimitive.content, item.artifactId)
                     assertArrayEquals(java.util.Base64.getDecoder().decode(reference.getValue("content_base64").jsonPrimitive.content), item.content)
                 }
+
+                val health = mockk<HealthRepository>()
+                coEvery { health.resolveCaptureContext(any(), any()) } returns clock
+                every { health.isBeforeFirstUnlock() } returns false
+                coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } returns listOf(data)
+                val saved = settings.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
+                val settingsRepository = mockk<SettingsRepository>()
+                coEvery { settingsRepository.getExportFolderUri() } returns null
+                var nativePlans = 0
+                val incumbent = LocalDailyAggregateExportPlanner { _, _ ->
+                    nativePlans++
+                    LocalDailyAggregatePlanningResult.Planned(ExportEngineMode.rust, plan, formats)
+                }
+                var registryReads = 0
+                var registryAvailable = true
+                val aggregate = QualifiedWakeDateV6PreviewShadow.frozenAggregateCandidate(planner) {
+                    registryReads++
+                    check(registryAvailable)
+                    registry
+                }
+                val candidate = FolderPreviewPlanCandidate(null, { request.ids }, wakeDateAggregate = aggregate)
+                val files = mockk<FileExportManager>()
+                val repository = ExportRepositoryImpl(files, MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter(), settingsRepository,
+                    dailyAggregatePlanner = incumbent, folderPreviewPlanCandidate = candidate)
+                val orchestrator = ExportOrchestrator(health, repository)
+                val actual = orchestrator.previewDates(listOf(data.date), saved)
+                assertEquals(plan.items.associate { it.relativePath to it.content.decodeToString() },
+                    actual.days.single().files.associate { it.relativePath to it.content })
+                assertEquals(0, nativePlans)
+                assertEquals(1, registryReads)
+                registryAvailable = false
+                assertEquals(actual, orchestrator.previewDates(listOf(data.date), saved))
+                assertEquals(1, nativePlans)
+                assertEquals(2, registryReads)
+                assertEquals(actual.days.single(), repository.previewHealthData(data, settings))
+                assertEquals(2, nativePlans)
+                assertEquals(2, registryReads)
+                verify { files wasNot Called }
                 if (name == "activity-only") {
                     val corrupt = NativeTypeScriptV6PreviewPlanner {
                         val host = TypeScriptDailyShadowProcessHost()

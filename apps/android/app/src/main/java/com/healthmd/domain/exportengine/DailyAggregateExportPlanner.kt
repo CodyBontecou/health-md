@@ -1,5 +1,6 @@
 package com.healthmd.domain.exportengine
 
+import com.healthmd.core.CoreMetricRegistrySnapshot
 import com.healthmd.core.HealthMdCoreService
 import com.healthmd.core.HealthMdRenderErrorCode
 import com.healthmd.core.HealthMdRenderServiceException
@@ -395,97 +396,14 @@ class HealthMdRustDailyAggregatePlanner(
             readiness = readiness,
             registry = registry,
         )
-        val semanticProfile = when (request.profile) {
-            AndroidExportProfile.android_frozen_v4 -> HealthMdSemanticInputAdapter.Profile.FROZEN_V4
-            AndroidExportProfile.android_analytical_v5 -> HealthMdSemanticInputAdapter.Profile.ANALYTICAL_V5
-            AndroidExportProfile.android_sleep_v6 -> HealthMdSemanticInputAdapter.Profile.SLEEP_V6
-        }
-        val semanticConfiguration = HealthMdSemanticInputAdapter.sessionConfiguration(
-            sessionId = request.ids.sessionId,
-            profile = semanticProfile,
-            selection = request.metricSelection,
-            registry = registry,
-            calendarTimeZone = timeZone,
-            retainPlatformExtensions = false,
-            captureContext = request.captureContext,
-        )
-        val semanticBatches = HealthMdSemanticInputAdapter.boundedBatches(
-            sessionId = request.ids.sessionId,
-            profile = semanticProfile,
-            healthData = listOf(request.data),
-            registry = registry,
-            converter = request.customization.unitConverter,
-            calendarTimeZone = timeZone,
-            timeFormat = request.customization.timeFormat,
-            // Aliases decorate native presentation; successor semantic IDs remain canonical.
-            includeLegacyAndroidAliases = request.profile != AndroidExportProfile.android_sleep_v6 &&
-                request.customization.includeLegacyAndroidAliases,
-            includeAndroidNativeFields = request.customization.includeAndroidNativeFields,
-            captureContext = request.captureContext,
-        ).map { it.bytes }
+        val (semanticConfiguration, semanticBatches) = dailyAggregateSemanticFrames(request, registry, timeZone)
         val semanticResult = HealthMdSemanticSessionRunner.process(
             configurationBytes = semanticConfiguration,
             batches = semanticBatches,
             service = coreService,
         )
         val composeNativeSources = request.profile == AndroidExportProfile.android_sleep_v6
-        val presentationData = if (composeNativeSources) AndroidWakeDateSourceProjection.aggregate(request.data) else request.data
-        val markdown = request.customization.markdownTemplate
-        val renderInput = HealthMdRenderInputAdapter.encode(
-            semanticResult = semanticResult,
-            registry = registry,
-            calendarTimeZone = timeZone,
-            options = HealthMdRenderInputAdapter.Options(
-                requestId = request.ids.requestId,
-                composeSleepRecordsNatively = composeNativeSources,
-                composeWorkoutRecordsNatively = composeNativeSources,
-                formats = request.formats.map(ExportFormat::renderWireValue),
-                renderProfileRevision = pin.renderProfileRevision,
-                unitSystem = when (request.customization.unitPreference) {
-                    UnitPreference.METRIC -> "metric"
-                    UnitPreference.IMPERIAL -> "imperial"
-                },
-                includeMetadata = request.includeMetadata,
-                groupByCategory = request.groupByCategory,
-                includePlatformExtensions = false,
-                includeGranularData = request.includeGranularData,
-                detail = request.detail,
-                rawCaptureStatus = "not_requested",
-                writeMode = "overwrite",
-                useEmoji = markdown.useEmoji,
-                sectionHeaderLevel = markdown.sectionHeaderLevel,
-                bullet = markdown.bulletStyle.symbol,
-                includeSummary = markdown.includeSummary,
-                customTemplate = markdown.customTemplate.takeIf {
-                    markdown.style == MarkdownTemplateStyle.CUSTOM
-                },
-                includeDate = request.customization.frontmatterConfig.includeDate,
-                dateKey = request.customization.frontmatterConfig.customDateKey,
-                includeType = request.customization.frontmatterConfig.includeType,
-                typeKey = request.customization.frontmatterConfig.customTypeKey,
-                typeValue = request.customization.frontmatterConfig.customTypeValue,
-                customFrontmatter = request.customization.frontmatterConfig.customFields,
-                placeholderFrontmatter = request.customization.frontmatterConfig.placeholderFields,
-                disabledFrontmatterKeys = if (request.profile == AndroidExportProfile.android_sleep_v6) {
-                    registry.outputs.mapNotNull { output ->
-                        output.key.takeIf { request.customization.frontmatterConfig.outputKey(it) == null }
-                    }
-                } else emptyList(),
-                baseDirectory = request.aggregateSubfolder.orEmpty(),
-                filenameTemplate = request.baseName,
-                folderTemplate = "",
-                markdownFolder = "",
-                basesFolder = "",
-                jsonFolder = "",
-                csvFolder = "",
-                rollupDirectory = "rollups",
-                basesSuffix = "-bases",
-                api = null,
-            ),
-            presentationByOwnerDate = mapOf(request.data.date.toString() to presentationData),
-            presentationCustomization = request.customization,
-            captureContext = request.captureContext,
-        )
+        val renderInput = dailyAggregateRenderFrames(request, registry, timeZone, semanticResult, pin.renderProfileRevision)
         val boundOwner = QualifiedForegroundV5BoundShadow.owns(request)
         val semanticBatch = semanticBatches.singleOrNull()
         val capturedSemantic = if (boundOwner && semanticConfiguration.size in 1..4_096 &&
@@ -542,6 +460,110 @@ class HealthMdRustDailyAggregatePlanner(
             v6BoundRenderInput = input.takeIf { boundAggregateV6 },
         )
     }
+}
+
+/** Coarse native capture frames shared by the incumbent and the isolated TypeScript planner. */
+internal fun dailyAggregateSemanticFrames(
+    request: FrozenDailyAggregateExportRequest,
+    registry: CoreMetricRegistrySnapshot,
+    timeZone: String,
+): Pair<ByteArray, List<ByteArray>> {
+    val semanticProfile = when (request.profile) {
+        AndroidExportProfile.android_frozen_v4 -> HealthMdSemanticInputAdapter.Profile.FROZEN_V4
+        AndroidExportProfile.android_analytical_v5 -> HealthMdSemanticInputAdapter.Profile.ANALYTICAL_V5
+        AndroidExportProfile.android_sleep_v6 -> HealthMdSemanticInputAdapter.Profile.SLEEP_V6
+    }
+    val semanticConfiguration = HealthMdSemanticInputAdapter.sessionConfiguration(
+        sessionId = request.ids.sessionId,
+        profile = semanticProfile,
+        selection = request.metricSelection,
+        registry = registry,
+        calendarTimeZone = timeZone,
+        retainPlatformExtensions = false,
+        captureContext = request.captureContext,
+    )
+    val semanticBatches = HealthMdSemanticInputAdapter.boundedBatches(
+        sessionId = request.ids.sessionId,
+        profile = semanticProfile,
+        healthData = listOf(request.data),
+        registry = registry,
+        converter = request.customization.unitConverter,
+        calendarTimeZone = timeZone,
+        timeFormat = request.customization.timeFormat,
+        // Aliases decorate native presentation; successor semantic IDs remain canonical.
+        includeLegacyAndroidAliases = request.profile != AndroidExportProfile.android_sleep_v6 &&
+            request.customization.includeLegacyAndroidAliases,
+        includeAndroidNativeFields = request.customization.includeAndroidNativeFields,
+        captureContext = request.captureContext,
+    ).map { it.bytes }
+    return semanticConfiguration to semanticBatches
+}
+
+internal fun dailyAggregateRenderFrames(
+    request: FrozenDailyAggregateExportRequest,
+    registry: CoreMetricRegistrySnapshot,
+    timeZone: String,
+    semanticResult: ByteArray,
+    renderProfileRevision: UInt,
+): HealthMdRenderInputAdapter.EncodedInput {
+    val composeNativeSources = request.profile == AndroidExportProfile.android_sleep_v6
+    val presentationData = if (composeNativeSources) AndroidWakeDateSourceProjection.aggregate(request.data) else request.data
+    val markdown = request.customization.markdownTemplate
+    return HealthMdRenderInputAdapter.encode(
+        semanticResult = semanticResult,
+        registry = registry,
+        calendarTimeZone = timeZone,
+        options = HealthMdRenderInputAdapter.Options(
+            requestId = request.ids.requestId,
+            composeSleepRecordsNatively = composeNativeSources,
+            composeWorkoutRecordsNatively = composeNativeSources,
+            formats = request.formats.map(ExportFormat::renderWireValue),
+            renderProfileRevision = renderProfileRevision,
+            unitSystem = when (request.customization.unitPreference) {
+                UnitPreference.METRIC -> "metric"
+                UnitPreference.IMPERIAL -> "imperial"
+            },
+            includeMetadata = request.includeMetadata,
+            groupByCategory = request.groupByCategory,
+            includePlatformExtensions = false,
+            includeGranularData = request.includeGranularData,
+            detail = request.detail,
+            rawCaptureStatus = "not_requested",
+            writeMode = "overwrite",
+            useEmoji = markdown.useEmoji,
+            sectionHeaderLevel = markdown.sectionHeaderLevel,
+            bullet = markdown.bulletStyle.symbol,
+            includeSummary = markdown.includeSummary,
+            customTemplate = markdown.customTemplate.takeIf {
+                markdown.style == MarkdownTemplateStyle.CUSTOM
+            },
+            includeDate = request.customization.frontmatterConfig.includeDate,
+            dateKey = request.customization.frontmatterConfig.customDateKey,
+            includeType = request.customization.frontmatterConfig.includeType,
+            typeKey = request.customization.frontmatterConfig.customTypeKey,
+            typeValue = request.customization.frontmatterConfig.customTypeValue,
+            customFrontmatter = request.customization.frontmatterConfig.customFields,
+            placeholderFrontmatter = request.customization.frontmatterConfig.placeholderFields,
+            disabledFrontmatterKeys = if (request.profile == AndroidExportProfile.android_sleep_v6) {
+                registry.outputs.mapNotNull { output ->
+                    output.key.takeIf { request.customization.frontmatterConfig.outputKey(it) == null }
+                }
+            } else emptyList(),
+            baseDirectory = request.aggregateSubfolder.orEmpty(),
+            filenameTemplate = request.baseName,
+            folderTemplate = "",
+            markdownFolder = "",
+            basesFolder = "",
+            jsonFolder = "",
+            csvFolder = "",
+            rollupDirectory = "rollups",
+            basesSuffix = "-bases",
+            api = null,
+        ),
+        presentationByOwnerDate = mapOf(request.data.date.toString() to presentationData),
+        presentationCustomization = request.customization,
+        captureContext = request.captureContext,
+    )
 }
 
 sealed interface LocalDailyAggregatePlanningResult {
