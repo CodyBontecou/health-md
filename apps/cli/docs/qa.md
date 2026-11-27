@@ -515,7 +515,8 @@ python3 apps/cli/scripts/prepare-signed-credential-upgrade.py --target "$target"
   --candidate "$candidate_archive" "$candidate_sha256"
 ```
 
-The offline receipt records the exact archive and executable digests. To run the macOS rehearsal,
+The offline preflight checks the image format and CPU architecture of both executables against
+the selected target and records the exact archive and executable digests. To run the macOS rehearsal,
 sign in to an authorized disposable macOS account on the matching architecture with a dedicated,
 unlocked default Keychain and an unused Direct CLI credential slot. Add
 `--macos-disposable-account "$disposable_username" "$absolute_default_keychain"` to the same

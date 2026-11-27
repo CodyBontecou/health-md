@@ -11,8 +11,8 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import runpy
 import stat
-import struct
 import tarfile
 from tempfile import NamedTemporaryFile
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile, ZipInfo
@@ -37,6 +37,7 @@ MIB = 1024 * 1024
 PREVIEW_FILE_TYPES = frozenset((".js", ".mjs", ".ts", ".json", ".md"))
 PORTABLE_COMPONENT = re.compile(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*")
 RESERVED = re.compile(r"(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)", re.IGNORECASE)
+matches_image = runpy.run_path(str(Path(__file__).with_name("desktop_executable.py")))["matches_image"]
 
 
 def bounded_input(path: Path, size: int, expected: str) -> bytes:
@@ -63,22 +64,7 @@ def executable_paths(target: str, native_windows: bool = False) -> dict[str, str
 
 
 def check_image(data: bytes, platform: str) -> None:
-    arm = platform.endswith("arm64")
-    if platform.startswith("darwin-"):
-        expected_cpu = 0x0100000C if arm else 0x01000007
-        valid = len(data) >= 32 and struct.unpack_from("<II", data) == (0xFEEDFACF, expected_cpu)
-        valid = valid and struct.unpack_from("<I", data, 12)[0] == 2
-    elif platform.startswith("linux-"):
-        expected_machine = 183 if arm else 62
-        valid = len(data) >= 64 and data[:7] == b"\x7fELF\x02\x01\x01"
-        valid = valid and struct.unpack_from("<H", data, 16)[0] in (2, 3)
-        valid = valid and struct.unpack_from("<H", data, 18)[0] == expected_machine
-    else:
-        offset = struct.unpack_from("<I", data, 60)[0] if len(data) >= 64 else 0
-        valid = data.startswith(b"MZ") and 64 <= offset <= len(data) - 26
-        valid = valid and data[offset:offset + 6] == b"PE\0\0\x64\x86"
-        valid = valid and data[offset + 24:offset + 26] == b"\x0b\x02"
-    if not valid:
+    if not matches_image(BytesIO(data), platform):
         raise ValueError(f"Node runtime image does not match {platform}")
 
 

@@ -12,6 +12,8 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from desktop_executable import TARGET_PLATFORMS, matches_image
+
 
 SAFE_EXTRACT = Path(__file__).with_name("safe-extract-release.py").resolve()
 TARGETS = {
@@ -81,6 +83,9 @@ def inspect_archive(pin: list[str], target: str, label: str, scratch: Path) -> t
         size = executable.stat().st_size
         if not size or (not suffix and (executable.stat().st_mode & 0o111) == 0):
             raise ValueError(f"{label} archive has an invalid {name}")
+        with executable.open("rb") as stream:
+            if not matches_image(stream, TARGET_PLATFORMS[target]):
+                raise ValueError(f"{label} archive {name} image does not match {target}")
         parents.add(executable.parent)
         paths[role] = executable
         executables[role] = {"bytes": size, "sha256": digest(executable)}
