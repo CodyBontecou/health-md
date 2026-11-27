@@ -25,12 +25,15 @@ const semantics = fixture('android-v6-wake-date-preview-semantic-replay-v1', 108
   'c459c5336dd7211447e88a4c9978ba161e5c32952ba801f104b40d5f36d31208');
 assert.equal(semantics.schema, 'healthmd.android_v6_wake_date_preview_semantic_replay');
 assert.equal(semantics.schema_version, 1);
-const pair = fixture('android-v6-wake-date-preview-mixed-rich-sleep-two-day-replay-v1', 660674,
-  '8343b37197f030c2455ae94d171639699e968dc5dac63e7eceeb1eb4223a0985').cases.find(row => row.id === 'detailed-true');
+const pairs = fixture('android-v6-wake-date-preview-mixed-rich-sleep-two-day-replay-v1', 660674,
+  '8343b37197f030c2455ae94d171639699e968dc5dac63e7eceeb1eb4223a0985').cases;
+const pair = pairs.find(row => row.id === 'detailed-true');
 const [newer, older] = pair.days;
-const currentSemantic = semantics.cases.find(row => row.session_id === newer.session_id);
-assert(currentSemantic);
+const semanticFor = sample => semantics.cases.find(row => row.session_id === sample.session_id);
+const currentSemantic = semanticFor(newer);
 assert.notEqual(newer.owner_date, older.owner_date);
+const zero = fixture('android-v6-wake-date-preview-broad-aggregate-replay-v1', 364747,
+  '8d98e3828c8ee5daed1c733f37f55a41e3c684c079106f23d531e25e805701a1').cases.find(row => row.id === 'zero-and-absent');
 
 const bundle = readFileSync(new URL('../dist/daily-shadow-host.js', import.meta.url), 'utf8');
 const context = createContext({ Uint8Array, ArrayBuffer, DataView }, { codeGeneration: { strings: false, wasm: false } });
@@ -61,6 +64,52 @@ async function capture(control, row) {
     byteCountDecimal: String(row.semantic_result_ref.bytes),
     sha256: row.semantic_result_ref.sha256,
   }, row.id);
+}
+
+// Edit only the targeted tokens in the exact Kotlin frame. A general JSON
+// parse/serialize round trip would also rewrite signed zero and numeric lexemes.
+function editMetrics(frame, edit) {
+  const marker = '"metrics":[';
+  const arrayStart = frame.indexOf(marker);
+  assert.notEqual(arrayStart, -1);
+  const start = arrayStart + marker.length;
+  const end = frame.indexOf('],"extensions":', start);
+  assert.notEqual(end, -1);
+  const metrics = frame.slice(start, end).split(/,(?=\{"output_key":)/u);
+  assert.equal(metrics.length, JSON.parse(frame).days[0].metrics.length);
+  return frame.slice(0, start) + edit(metrics).join(',') + frame.slice(end);
+}
+
+function editMetric(frame, key, rewrite) {
+  return editMetrics(frame, metrics => {
+    const marker = `{"output_key":"${key}",`;
+    const index = metrics.findIndex(metric => metric.startsWith(marker));
+    assert.notEqual(index, -1, key);
+    const updated = rewrite(metrics[index]);
+    assert.notEqual(updated, metrics[index], key);
+    metrics[index] = updated;
+    return metrics;
+  });
+}
+
+function changeNumber(frame, key, before, after) {
+  return editMetric(frame, key, metric => {
+    assert(metric.includes(`"public_value":${before},`));
+    assert(metric.includes(`"display_value":"${before}",`));
+    return metric.replace(`"public_value":${before},`, `"public_value":${after},`)
+      .replace(`"display_value":"${before}",`, `"display_value":"${after}",`);
+  });
+}
+
+async function rejectRenderFrame(sample, frame) {
+  await withControl(async control => {
+    await open(control, operation);
+    await capture(control, semanticFor(sample));
+    assert.equal(await upload(control, renderConfiguration, sample.render_configuration_utf8), null);
+    assert.equal(await upload(control, renderBatch, frame), null);
+    await failure(control, finish, 'host_sequence_invalid');
+    await failure(control, command('readArtifact', { index: 0, offsetDecimal: '0', maximumBytes: 1 }), 'host_sequence_invalid');
+  });
 }
 
 test('packaged v6 semantic owner matches all exact native result descriptors', async () => {
@@ -155,4 +204,48 @@ test('matching v6 semantic authority allows exact packaged renderer artifact rea
       assert.equal(bytes.toString('base64'), item.content_base64);
     }
   });
+});
+
+test('same-owner renderer frames cannot change semantic number representations or machine displays', async () => {
+  await rejectRenderFrame(zero, changeNumber(zero.render_batches_utf8[0], 'skin_temperature_delta', '-0.0', '0.0'));
+  await rejectRenderFrame(newer, changeNumber(newer.render_batches_utf8[0], 'steps', '456', '456.0'));
+  await rejectRenderFrame(newer, editMetric(newer.render_batches_utf8[0], 'walking_running_km',
+    metric => metric.replace('"display_value":"1.234125",', '"display_value":"1.234126",')));
+});
+
+test('same-owner renderer frames cannot omit or reorder the completed semantic metrics', async () => {
+  const frame = newer.render_batches_utf8[0];
+  const missingKey = JSON.parse(frame).days[0].metrics[0].output_key;
+  // Keep native ordinals and the retained document's declared keys internally
+  // consistent so the negative case reaches semantic authority validation.
+  const ordinals = metrics => metrics.map((metric, ordinal) =>
+    metric.replace(/"ordinal":[0-9]+\}$/u, `"ordinal":${ordinal}}`));
+  const absent = editMetrics(frame, metrics => ordinals(metrics.slice(1)))
+    .replace(/"semantic_output_keys":(\[[^\]]*\])/u, (_, keys) =>
+      `"semantic_output_keys":${JSON.stringify(JSON.parse(keys).filter(key => key !== missingKey))}`);
+  const reordered = editMetrics(frame, ([first, second, ...rest]) => ordinals([second, first, ...rest]));
+  await rejectRenderFrame(newer, absent);
+  await rejectRenderFrame(newer, reordered);
+});
+
+test('successor render-only mode rounds an adjacent machine-summary token without accepting crossed semantic bits', async () => {
+  const sample = pairs.find(row => row.id === 'detailed-false').days[0];
+  // The old non-round-trip decimal parser collapses this token onto the
+  // captured 10.00024005487 instead of the adjacent IEEE-754 value.
+  const adjacent = '10.000240054870001';
+  const canonicalAdjacent = '10.000240054870002';
+  const batch = changeNumber(sample.render_batches_utf8[0], 'sleep_total_hours', '10.00024005487', adjacent);
+  await withControl(async control => {
+    await open(control, 'android_v6_aggregate_preview_shadow');
+    assert.equal(await upload(control, renderConfiguration, sample.render_configuration_utf8), null);
+    assert.equal(await upload(control, renderBatch, batch), null);
+    const { plan } = await success(control, finish);
+    const markdown = plan.items[0];
+    const content = await readAll(control, 'readArtifact', {
+      byteCountDecimal: String(markdown.byte_count), sha256: markdown.sha256,
+    }, { index: 0 });
+    const facts = content.toString().split('\n').find(line => line.startsWith('> Sleep summary facts:'));
+    assert(facts?.includes(`"sleep_total_hours":${canonicalAdjacent},`));
+  });
+  await rejectRenderFrame(sample, batch);
 });

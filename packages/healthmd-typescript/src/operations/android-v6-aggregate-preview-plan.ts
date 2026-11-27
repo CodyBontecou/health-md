@@ -1,7 +1,7 @@
 import { parseAgentDataStoredDate } from '../domain/agent-data-time.js';
 import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
-import type { JsonValue } from '../encoding/types.js';
+import type { ExactNumber, JsonValue } from '../encoding/types.js';
 import { compareStrings, encodeUtf8 } from '../encoding/utf8.js';
 import { calendarZoneTableIds } from '../generated/calendar-zone-table-ids.js';
 import { renderKotlinOrderedJson } from '../render/kotlin-ordered-json.js';
@@ -50,6 +50,34 @@ function number(value: JsonValue | undefined): string {
   const canonical = exact && exactScalars.formatSerdeNumber(exact);
   return canonical ?? invalid();
 }
+function publicNumber(token: string): ExactNumber {
+  // Successor render v2 reparses decimal, exponent and negative-zero tokens as f64.
+  if (/[.eE]/u.test(token) || token === '-0') {
+    const bits = exactScalars.binary64Bits(Number(token));
+    return bits === undefined ? invalid() : { representation: 'binary64', bits };
+  }
+  return exactScalars.parseSerdeNumber(token) ?? invalid();
+}
+
+function semanticNumber(source: JsonValue | undefined, key: string, presented: ExactNumber): ExactNumber {
+  const field = object(source);
+  expect(field, { output_key: key });
+  const value = object(field.get('value'));
+  expect(value, { value_type: 'number' });
+  const number = object(value.get('number'));
+  const representation = text(number.get('representation'));
+  if (representation === 'binary64') {
+    const bits = text(number.get('bits'));
+    if (presented.representation !== 'binary64' || bits !== presented.bits) invalid();
+    return { representation, bits };
+  }
+  if (representation !== 'signed_integer' && representation !== 'unsigned_integer') invalid();
+  const decimal = text(number.get('decimal'));
+  const integer = representation === 'signed_integer' ? exactScalars.parseI64(decimal) : exactScalars.parseU64(decimal);
+  if (integer === undefined || presented.representation === 'binary64' || presented.decimal !== decimal) invalid();
+  return { representation, decimal };
+}
+
 function expect(fields: Fields, expected: Record<string, Literal>): void {
   for (const [key, literal] of Object.entries(expected)) {
     const value = fields.get(key);
@@ -115,7 +143,7 @@ function readConfig(fields: Fields) {
 }
 type Config = ReturnType<typeof readConfig>;
 
-function readDay(batch: Fields, config: Config) {
+function readDay(batch: Fields, config: Config, semantic?: WakeDateV6SemanticBinding) {
   expect(batch, { schema: 'healthmd.render_input', render_input_version: wakeDateV6Authority.render_input_version,
     session_id: config.sessionId, batch_index: 0, final_batch: true });
   const days = array(batch.get('days'));
@@ -130,7 +158,9 @@ function readDay(batch: Fields, config: Config) {
   if (parseAgentDataStoredDate(date)?.text !== date) invalid();
   const title = text(day.get('title'));
   const seenKeys = new Set<string>();
-  const metrics = array(day.get('metrics')).map((value, index) => {
+  const renderMetrics = array(day.get('metrics'));
+  if (semantic && semantic.values.length !== renderMetrics.length) invalid();
+  const metrics = renderMetrics.map((value, index) => {
     const metric = object(value);
     expect(metric, { ordinal: index });
     const key = text(metric.get('output_key'));
@@ -139,17 +169,27 @@ function readDay(batch: Fields, config: Config) {
     seenKeys.add(key);
     const fieldPath = array(metric.get('json_path')).map(text);
     if (fieldPath.length !== 2 || fieldPath[0] !== category || fieldPath[1] !== key) invalid();
-    const display = text(metric.get('display_value'));
+    const nativeDisplay = text(metric.get('display_value'));
+    const publicValue = metric.get('public_value');
+    if (publicValue?.kind !== 'number') invalid();
+    const presented = publicNumber(publicValue.lexeme);
+    const projected = semantic ? semanticNumber(semantic.values[index], key, presented) : presented;
+    const canonical = exactScalars.formatSerdeNumber(projected) ?? invalid();
+    const timestamp = metric.get('timestamp');
+    const instant = timestamp?.kind === 'null' ? '' : text(timestamp);
+    const clock = (key === 'sleep_bedtime' || key === 'sleep_wake') && instant !== '';
+    // Kotlin preserves its original Double.toString spelling in CSV and frontmatter.
+    if (semantic && !clock && nativeDisplay !== publicValue.lexeme) invalid();
+    const display = semantic && !clock && projected.representation !== 'binary64' ? canonical : nativeDisplay;
     const unit = text(metric.get('unit'));
     const presentation = metric.get('human_presentation');
     const human = presentation === undefined ? null : object(presentation);
-    const timestamp = metric.get('timestamp');
     return {
       key, category, display, unit, categoryLabel: text(metric.get('category_label')), label: text(metric.get('label')),
-      frontmatterKey: text(metric.get('frontmatter_key')), value: number(metric.get('public_value')),
+      frontmatterKey: text(metric.get('frontmatter_key')), value: canonical,
       humanValue: human === null ? display : text(human.get('display_value')),
       humanUnit: human === null ? unit : text(human.get('unit')),
-      timestamp: timestamp?.kind === 'null' ? '' : text(timestamp),
+      timestamp: instant,
     };
   });
 
@@ -246,6 +286,7 @@ export interface WakeDateV6SemanticBinding {
   readonly sessionId: string;
   readonly ownerDate: string;
   readonly calendarTimezone: string;
+  readonly values: readonly JsonValue[];
 }
 
 /** Render a single scoped native-owned v6 day. The caller retains semantic and publication authority. */
@@ -254,7 +295,7 @@ export async function planAndroidV6AggregatePreview(
   semantic?: WakeDateV6SemanticBinding,
 ) {
   const config = readConfig(await parseFrame(configuration, DAILY_SHADOW_LIMITS.renderConfigurationBytes, yieldToHost));
-  const day = readDay(await parseFrame(batch, MAX_ANDROID_V6_AGGREGATE_BATCH_BYTES, yieldToHost), config);
+  const day = readDay(await parseFrame(batch, MAX_ANDROID_V6_AGGREGATE_BATCH_BYTES, yieldToHost), config, semantic);
   if (semantic && (semantic.sessionId !== config.sessionId ||
       semantic.ownerDate !== day.date || semantic.calendarTimezone !== config.zone)) invalid();
   const artifactBytes: Uint8Array[] = [];

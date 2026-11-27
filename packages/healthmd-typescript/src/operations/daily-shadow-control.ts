@@ -345,10 +345,12 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
       const sessionId = field(result, 'session_id');
       const state = field(result, 'state');
       const days = field(result, 'days');
-      const owner = field(days?.kind === 'array' && days.items.length === 1 ? days.items[0] : undefined, 'owner_date');
+      const day = days?.kind === 'array' && days.items.length === 1 ? days.items[0] : undefined;
+      const owner = field(day, 'owner_date');
+      const values = field(day, 'values');
       const calendar = field(field(result, 'sleep_capture_context'), 'calendar_timezone');
       if (state?.kind !== 'string' || state.value !== 'completed' ||
-          sessionId?.kind !== 'string' || owner?.kind !== 'string' || calendar?.kind !== 'string') fail('host_output_invalid');
+          sessionId?.kind !== 'string' || owner?.kind !== 'string' || calendar?.kind !== 'string' || values?.kind !== 'array') fail('host_output_invalid');
       const hash = await previewSha256.create();
       let length = 0;
       try {
@@ -361,7 +363,9 @@ export function createDailyShadowControl(ports: AndroidDailyShadowPorts): DailyS
         }, yieldPreview);
         const sha256 = await previewSha256.finish(hash);
         checkPreviewCancellation();
-        aggregateSemanticBinding = { sessionId: sessionId.value, ownerDate: owner.value, calendarTimezone: calendar.value };
+        aggregateSemanticBinding = {
+          sessionId: sessionId.value, ownerDate: owner.value, calendarTimezone: calendar.value, values: values.items,
+        };
         return { byteCountDecimal: String(length), sha256 };
       } finally {
         if (hashes.has(hash)) await previewSha256.discard(hash);
