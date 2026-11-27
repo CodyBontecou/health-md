@@ -22,6 +22,7 @@ enum SyntheticComposerDraftObserver {
         case pendingSettlement = "pending-settlement"
         case retainedDisposition = "retained-disposition"
         case existingOccurrence = "existing-occurrence"
+        case pendingFallback = "pending-fallback"
     }
     private static var comparing: Set<Phase> = []
     private static var scheduledComparisons: [Phase: SyntheticRefreshComparisonQueue<ComposerDraftComparison>] = [
@@ -34,6 +35,7 @@ enum SyntheticComposerDraftObserver {
         .pendingSettlement: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
         .retainedDisposition: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
         .existingOccurrence: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
+        .pendingFallback: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
     ]
 
     static func observe(
@@ -234,6 +236,16 @@ enum SyntheticComposerDraftObserver {
             request: ["apple-pending-dates", "existing-occurrence", fireDate.timeIntervalSinceReferenceDate,
                       kind.rawValue, recoveryGeneration, rows],
             expected: [existingIndex as Any? ?? NSNull()],
+            phase: phase
+        )
+    }
+
+    static func observePendingFallbackState(scheduled: Bool, attempted: Bool, timing: [Double]?, state: String) {
+        let phase = Phase.pendingFallback
+        guard enabled, scheduledComparisons[phase]?.hasCapacity == true else { return }
+        enqueueScheduled(
+            request: ["apple-pending-dates", "fallback-state", scheduled, attempted, timing as Any? ?? NSNull()],
+            expected: [state],
             phase: phase
         )
     }

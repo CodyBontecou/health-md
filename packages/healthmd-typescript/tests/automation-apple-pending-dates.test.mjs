@@ -113,3 +113,24 @@ test('scheduled occurrence lookup preserves exact fire times, profile scope and 
   }
   assert.equal(compare([...key, Array(33).fill(correct)]), null);
 });
+
+test('pending fallback distinguishes armed and recoverable work at the exact deadline', () => {
+  const tag = ['apple-pending-dates', 'fallback-state'];
+  const seconds = 800_000_000.1875;
+  const delay = 60.125;
+  const deadline = seconds + delay;
+  assert.deepEqual(compare([...tag, false, false, null]), ['ignored']);
+  assert.deepEqual(compare([...tag, false, true, null]), ['ignored']);
+  assert.deepEqual(compare([...tag, true, true, null]), ['recovery']);
+  assert.deepEqual(compare([...tag, true, false, null]), ['ignored']);
+  assert.deepEqual(compare([...tag, true, false, [seconds, delay, deadline - 0.00000012]]), ['armed']);
+  assert.deepEqual(compare([...tag, true, false, [seconds, delay, deadline]]), ['recovery']);
+  assert.deepEqual(compare([...tag, true, false, [seconds, delay, deadline + 0.00000012]]), ['recovery']);
+  for (const facts of [
+    [true, 1, null], [false, false, [seconds, delay, deadline]], [true, true, [seconds, delay, deadline]],
+    [true, false, [seconds, delay]], [true, false, [seconds, '60', deadline]],
+    [true, false, [Number.MAX_VALUE, Number.MAX_VALUE, deadline]],
+  ]) {
+    assert.equal(compare([...tag, ...facts]), null);
+  }
+});

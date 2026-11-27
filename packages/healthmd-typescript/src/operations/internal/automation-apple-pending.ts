@@ -42,6 +42,17 @@ function isPendingOccurrence(row: unknown): row is PendingOccurrence {
 
 /** Compare journal dates and retry decisions using Foundation-resolved civil days. */
 export function compareAppleAutomationPending(request: readonly unknown[]): string | undefined {
+  if (request[1] === 'fallback-state' && request.length === 5) {
+    const [, , scheduled, attempted, timing] = request;
+    if (typeof scheduled !== 'boolean' || typeof attempted !== 'boolean') return undefined;
+    if (timing === null) return JSON.stringify([scheduled && attempted ? 'recovery' : 'ignored']);
+    if (!scheduled || attempted || !Array.isArray(timing) || timing.length !== 3 ||
+        !timing.every(isFireTime)) return undefined;
+    const [fire, delay, now] = timing as [number, number, number];
+    const deadline = fire + delay;
+    if (!Number.isFinite(deadline)) return undefined;
+    return JSON.stringify([deadline > now ? 'armed' : 'recovery']);
+  }
   if (request[1] === 'existing-occurrence' && request.length === 6) {
     const [, , fire, kind, generation, rows] = request;
     if (!isFireTime(fire) || !isOccurrenceKind(kind) || !isInteger(generation) ||

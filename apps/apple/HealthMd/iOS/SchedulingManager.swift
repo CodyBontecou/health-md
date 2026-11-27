@@ -358,13 +358,50 @@ class SchedulingManager: ObservableObject {
     }
 
     @MainActor private func isPendingRecovery(_ request: PendingExportRequest) -> Bool {
-        guard request.source == .scheduled else { return false }
-        if request.attemptedAt != nil { return true }
-        // Pre-marker retries are recoverable after their fallback window. A merely
-        // armed future occurrence is not an error/recovery action in the UI.
-        return request.scheduledFireDate.map {
-            $0.addingTimeInterval(exportNotificationScheduler.fallbackDelay) <= now()
-        } ?? false
+        pendingFallbackState(request, fallbackDelay: exportNotificationScheduler.fallbackDelay) == .recovery
+    }
+
+    private enum PendingFallbackState: String {
+        case ignored, armed, recovery
+    }
+
+    @MainActor private func pendingFallbackState(
+        _ request: PendingExportRequest,
+        fallbackDelay: @autoclosure () -> TimeInterval
+    ) -> PendingFallbackState {
+        let scheduled = request.source == .scheduled
+        let attempted = request.attemptedAt != nil
+        let state: PendingFallbackState
+        #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        var timing: [Double]?
+        #endif
+        if !scheduled {
+            state = .ignored
+        } else if attempted {
+            state = .recovery
+        } else if let fire = request.scheduledFireDate {
+            let delay = fallbackDelay()
+            let deadline = fire.addingTimeInterval(delay)
+            let sampledNow = now()
+            if deadline > sampledNow {
+                state = .armed
+            } else if deadline <= sampledNow {
+                state = .recovery
+            } else {
+                state = .ignored
+            }
+            #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+            timing = [fire.timeIntervalSinceReferenceDate, delay, sampledNow.timeIntervalSinceReferenceDate]
+            #endif
+        } else {
+            state = .ignored
+        }
+        #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        SyntheticComposerDraftObserver.observePendingFallbackState(
+            scheduled: scheduled, attempted: attempted, timing: timing, state: state.rawValue
+        )
+        #endif
+        return state
     }
 
     /// Data days still unresolved by a profile's pending recovery, oldest first, for display.
@@ -4081,17 +4118,9 @@ class SchedulingManager: ObservableObject {
         // it was preserved. The fallback-window check only classifies
         // pre-marker requests persisted by older builds.
         let fallbackWindow = exportNotificationScheduler.fallbackDelay
-        cancelScheduledPendingExportFallbackNotifications(matching: { request in
-            guard request.attemptedAt == nil,
-                  let fireDate = request.scheduledFireDate else { return false }
-            return fireDate.addingTimeInterval(fallbackWindow) > now()
-        })
-    }
-
-    @MainActor private func cancelScheduledPendingExportFallbackNotifications(matching shouldCancel: (PendingExportRequest) -> Bool) {
         do {
             let scheduledRequestIDs = Set(try pendingExportStore.loadAll()
-                .filter { $0.source == .scheduled && shouldCancel($0) }
+                .filter { pendingFallbackState($0, fallbackDelay: fallbackWindow) == .armed }
                 .map(\.id))
             guard !scheduledRequestIDs.isEmpty else { return }
 
