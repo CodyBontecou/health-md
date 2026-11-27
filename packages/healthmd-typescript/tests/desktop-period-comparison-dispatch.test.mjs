@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -7,6 +8,7 @@ import { pathToFileURL } from "node:url";
 
 const dist = process.env.HEALTHMD_PERIOD_DISPATCH_TEST_DIST ?? new URL("../dist/", import.meta.url).pathname;
 const { runDesktopCli } = await import(pathToFileURL(resolve(dist, "desktop/host.js")));
+const { runClosedDesktopCli } = await import(pathToFileURL(resolve(dist, "desktop/closed-host.js")));
 const fixtureBytes = readFileSync(new URL("./fixtures/private-ios-v3-period-comparison-native-v1.json", import.meta.url));
 const digest = value => createHash("sha256").update(value).digest("hex");
 assert.equal(digest(fixtureBytes), "f5a2fa2ba23413e00b2b3db7a0a10f6a62c29bfdb46ca184a45bba2b293b73be");
@@ -36,33 +38,58 @@ function page(sample = first) {
     queryJsonUtf8: bytes(sample.query_json_utf8), responseJsonUtf8: bytes(sample.response_json_utf8),
   });
 }
-async function invoke(arguments_, capabilities = {}, isTTY = false) {
+async function invoke(arguments_, capabilities = {}, isTTY = false, host = runDesktopCli) {
   let stdout = "";
   let stderr = "";
   const output = {
     stdout: { isTTY, write(value) { stdout += value; } },
     stderr: { write(value) { stderr += value; } },
   };
-  const exit = await runDesktopCli(arguments_, output, capabilities);
+  const exit = await host(arguments_, output, capabilities);
   return { exit, stdout, stderr };
 }
 
 test("exact non-TTY command dispatches once and reproduces the ordinary native transcript", async () => {
-  for (const sample of fixture.cases) {
-    let calls = 0;
-    const capability = port(async function (query) {
-      calls += 1;
-      assert.equal(this, capability);
-      assert.deepEqual(query, bytes(sample.query_json_utf8));
-      assert.equal(query.length, 482);
-      return page(sample);
-    });
-    const result = await invoke(argv(sample), { periodComparison: capability });
-    assert.equal(calls, 1);
-    assert.deepEqual(result, { exit: sample.exit, stdout: sample.stdout_utf8, stderr: sample.stderr_utf8 });
-    assert.equal(Buffer.byteLength(result.stdout), 4530);
-    assert.equal(digest(result.stdout), "556a84d6dced8db9c83fd0b2e15167808f58fa3a604899db491e840feb6d4808");
+  for (const host of [runDesktopCli, runClosedDesktopCli]) {
+    for (const sample of fixture.cases) {
+      let calls = 0;
+      const capability = port(async function (query) {
+        calls += 1;
+        assert.equal(this, capability);
+        assert.deepEqual(query, bytes(sample.query_json_utf8));
+        assert.equal(query.length, 482);
+        return page(sample);
+      });
+      const result = await invoke(argv(sample), { periodComparison: capability }, false, host);
+      assert.equal(calls, 1);
+      assert.deepEqual(result, { exit: sample.exit, stdout: sample.stdout_utf8, stderr: sample.stderr_utf8 });
+      assert.equal(Buffer.byteLength(result.stdout), 4530);
+      assert.equal(digest(result.stdout), "556a84d6dced8db9c83fd0b2e15167808f58fa3a604899db491e840feb6d4808");
+    }
   }
+});
+
+test("an unbound preview never loads the private period comparison executor", () => {
+  const host = pathToFileURL(resolve(dist, "desktop/host.js")).href;
+  const child = spawnSync(process.execPath, ["--input-type=module", "--eval", `
+    import { registerHooks } from 'node:module';
+    import assert from 'node:assert/strict';
+    let resolutions = 0;
+    registerHooks({
+      resolve(specifier, context, nextResolve) {
+        if (specifier.endsWith('/private-ios-v3-period-comparison.js')) resolutions += 1;
+        return nextResolve(specifier, context);
+      },
+    });
+    const { runDesktopCli } = await import(${JSON.stringify(host)});
+    const output = { stdout: { write() {} }, stderr: { write() {} } };
+    assert.equal(await runDesktopCli(['--help'], output), 0);
+    assert.equal(await runDesktopCli(${JSON.stringify(argv())}, output), 2);
+    assert.equal(resolutions, 0);
+  `], { encoding: "utf8", timeout: 10_000 });
+  assert.ifError(child.error);
+  assert.equal(child.status, 0, child.stderr);
+  assert.equal(child.stderr, "");
 });
 
 test("missing or inherited capability preserves the ordinary packaged fallback", async () => {

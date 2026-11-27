@@ -6,6 +6,10 @@ export type { DesktopCapabilities } from "./internal/desktop-cli-router.js";
 // Ordinary preview keeps private query modules lazy. Only the admitted exact
 // capability branch invokes these source-owned callbacks; no authority is added.
 const executors: DesktopQueryExecutors = Object.freeze<DesktopQueryExecutors>({
+  async periodComparison(argumentsUtf8, capability) {
+    const { executePrivatePeriodComparisonQuery } = await import("./private-ios-v3-period-comparison.js");
+    return executePrivatePeriodComparisonQuery(argumentsUtf8, capability);
+  },
   async sleepSessions(argumentsUtf8, capability) {
     const { executePrivateSleepSessionsQuery } = await import("./private-ios-v3-sleep-sessions.js");
     return executePrivateSleepSessionsQuery(argumentsUtf8, capability);

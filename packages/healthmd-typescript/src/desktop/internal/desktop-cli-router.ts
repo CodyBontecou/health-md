@@ -34,10 +34,6 @@ import {
 import {
   replayBoundTerminalV1Cancellation, terminalV1CancelJobId, type NativeTerminalV1CancelReplay,
 } from "../legacy-v1-cancel-conformance.js";
-import {
-  executePrivatePeriodComparisonQuery, type NativeValidatedPeriodComparisonQueryCapability,
-} from "../private-ios-v3-period-comparison.js";
-
 import type { NativeAgentDataStdioCapability } from "./agent-data-stdio.js";
 import type { NativeHostedDuplicateDirectoryImport } from "../private-agent-data-duplicate-directory-import.js";
 import {
@@ -47,6 +43,7 @@ import {
 import type { NativeAgentDataIngestReplayCapability } from "./agent-data-ingest.js";
 
 import type { NativeValidatedSleepSessionsQueryCapability } from "../private-ios-v3-sleep-sessions.js";
+import type { NativeValidatedPeriodComparisonQueryCapability } from "../private-ios-v3-period-comparison.js";
 import type { NativeValidatedWorkoutsQueryCapability } from "../private-ios-v3-workouts.js";
 import type { NativeValidatedTrainingAlignmentQueryCapability } from "../private-ios-v3-training-alignment.js";
 import type { NativeValidatedTrainingEvidenceQueryCapability } from "../private-ios-v3-training-evidence.js";
@@ -56,6 +53,7 @@ import type { NativeValidatedMetricSeriesQueryCapability } from "../private-ios-
 
 /** Private source-selected pure executor composition; never a caller/native capability. */
 export interface DesktopQueryExecutors {
+  readonly periodComparison: (argumentsUtf8: Uint8Array, capability: NativeValidatedPeriodComparisonQueryCapability) => Promise<BoundQueryResult>;
   readonly sleepSessions: (argumentsUtf8: Uint8Array, capability: NativeValidatedSleepSessionsQueryCapability) => Promise<BoundQueryResult>;
   readonly workouts: (argumentsUtf8: Uint8Array, capability: NativeValidatedWorkoutsQueryCapability) => Promise<BoundQueryResult>;
   readonly trainingAlignment: (argumentsUtf8: Uint8Array, capability: NativeValidatedTrainingAlignmentQueryCapability) => Promise<BoundQueryResult>;
@@ -113,24 +111,6 @@ const comparisonArgv = [
   }),
   "--timeout", "5", "--wake-timeout", "0", "--no-wake",
 ] as const;
-
-async function runBoundPeriodComparison(
-  capabilities: DesktopCapabilities, output: DesktopOutput, argumentsUtf8: Uint8Array,
-): Promise<0 | 1 | undefined> {
-  let result: Awaited<ReturnType<typeof executePrivatePeriodComparisonQuery>>;
-  try {
-    const binding = Object.getOwnPropertyDescriptor(capabilities, "periodComparison");
-    if (binding === undefined) return undefined;
-    if (!Object.hasOwn(binding, "value")) throw new Error();
-    if (binding.value === undefined) return undefined;
-    result = await executePrivatePeriodComparisonQuery(argumentsUtf8, binding.value);
-  } catch {
-    output.stderr.write("healthmd: private native period comparison query unavailable\n");
-    return 1;
-  }
-  output.stdout.write(result.stdout);
-  return result.exitCode;
-}
 
 // Exact ordinary native argv captured twice; no general parser or new transport authority.
 const sleepSessionsArgv = [
@@ -212,7 +192,7 @@ const trainingAlignmentArgv = [
 
 type BoundQueryResult = Readonly<{ stdout: string; stderr: ''; exitCode: 0 | 1 }>;
 
-async function runBoundNativeQuery<Key extends "coverage" | "sleepSessions" | "workouts" | "metricSeries" | "trainingEvidence" | "trainingAlignment">(
+async function runBoundNativeQuery<Key extends "coverage" | "periodComparison" | "sleepSessions" | "workouts" | "metricSeries" | "trainingEvidence" | "trainingAlignment">(
   capabilities: DesktopCapabilities, output: DesktopOutput, argumentsUtf8: Uint8Array,
   key: Key,
   execute: (argumentsUtf8: Uint8Array, capability: NonNullable<DesktopCapabilities[Key]>) => Promise<BoundQueryResult>,
@@ -436,7 +416,8 @@ export async function runDesktopCliCore(
   if (query !== undefined) return query;
   if (!isTerminal && arguments_.length === comparisonArgv.length &&
       comparisonArgv.every((argument, index) => arguments_[index] === argument)) {
-    const code = await runBoundPeriodComparison(capabilities, output, encodeUtf8(comparisonArgv[8])!);
+    const code = await runBoundNativeQuery(capabilities, output, encodeUtf8(comparisonArgv[8])!, "periodComparison",
+      executors.periodComparison, "healthmd: private native period comparison query unavailable\n");
     if (code !== undefined) return code;
   }
   if (!isTerminal && arguments_.length === sleepSessionsArgv.length &&
