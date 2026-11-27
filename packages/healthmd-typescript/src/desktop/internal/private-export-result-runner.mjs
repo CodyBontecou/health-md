@@ -56,6 +56,18 @@ async function run() {
         await send(await compareDirectExportInvocation(frame));
         break;
       }
+      case 'mcp_query_plan_replay':
+      case 'direct_query_replay': {
+        const replay = frame.role === 'direct_query_replay'
+          ? (await import('./direct-query-replay.mjs')).replayDirectQuery
+          : (await import('./query-plan-replay.mjs')).replayQueryPlan;
+        await send(await replay(frame));
+        const close = await receive();
+        if (Object.keys(close).length !== 1 || close.close !== true || !(await lines.next()).done) {
+          throw Error('invalid native query close');
+        }
+        return;
+      }
       case 'mcp_query_result_replay': {
         const { replayQueryResult } = await import('./query-result-replay.mjs');
         await send(await replayQueryResult(frame));

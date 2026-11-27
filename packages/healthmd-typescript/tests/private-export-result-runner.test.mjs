@@ -311,6 +311,41 @@ for (const [name, executableEntry] of [['offline Windows launcher', entry], ['Un
   });
 }
 
+test('the installed query entries replay a frozen native coverage result', () => {
+  const bytes = readFileSync(new URL('./fixtures/private-ios-v3-coverage-native-v1.json', import.meta.url));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),
+    '67d0c6588aa6327ea1c16c5a83e9e19c37f61bb6934beb5c2a1717440d26bf79');
+  const native = JSON.parse(bytes).cases[0];
+  const argv = ['--json', '--port', '0', '--device', '00000000-0000-4000-8000-000000000002',
+    'query', 'healthmd_coverage', '--arguments', native.arguments_utf8, '--timeout', '5',
+    '--wake-timeout', '0', '--no-wake'];
+  const page = {
+    query: Buffer.from(native.query_json_utf8).toString('base64'),
+    response: Buffer.from(native.response_json_utf8).toString('base64'),
+    detail: 'summary',
+  };
+  const frame = { version: 1, role: 'direct_query_replay', argv, pages: [page] };
+  for (const executableEntry of [entry, unixEntry]) {
+    const result = run([{ probe: 1 }, frame, { close: true }], true, executableEntry);
+    assert.ifError(result.error);
+    assert.equal(result.status, 0);
+    assert.equal(result.stderr, '');
+    const [probe, reply, extra] = result.stdout.trim().split('\n').map(JSON.parse);
+    assert.equal(probe.version, 1);
+    assert.equal(extra, undefined);
+    assert.deepEqual(reply, {
+      exit: native.exit, stdoutBytes: native.stdout_length, stdoutSha256: native.stdout_sha256,
+      stderrBytes: 0, consumed: 1,
+    });
+  }
+  for (const frames of [[{ ...frame, pages: Array(65).fill(page) }, { close: true }],
+    [frame], [frame, { close: true }, frame]]) {
+    const result = run([{ probe: 1 }, ...frames]);
+    assert.ifError(result.error);
+    assert.equal(result.status, 1);
+  }
+});
+
 test('the offline entry refuses unpermissioned launch, crossed role, crossed operation and extra fields', () => {
   const unpermissioned = run([], false);
   assert.ifError(unpermissioned.error);
