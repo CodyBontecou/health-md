@@ -11,6 +11,9 @@ import com.healthmd.data.storage.FileExportManager
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportPreview
+import com.healthmd.domain.model.ExportPreviewDay
+import com.healthmd.domain.model.ExportPreviewFile
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FolderOrganization
 import com.healthmd.domain.model.HealthData
@@ -28,6 +31,10 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.nanoseconds
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,6 +44,29 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WakeDateV6PreviewShadowTest {
+    @Test
+    fun pairedPreviewStopsAfterCancellationAndCannotDispatchAgain() = runTest {
+        val newest = LocalDate.of(2026, 11, 1)
+        val dates = listOf(newest, newest.minusDays(1))
+        val pair = QualifiedWakeDateV6PreviewShadow.PreviewPair(dates, listOf(ExportFormat.JSON))
+        val compared = mutableListOf<LocalDate>()
+        pair.hold(dates[0]) {
+            compared.add(dates[0])
+            currentCoroutineContext().cancel()
+        }
+        pair.hold(dates[1]) { compared.add(dates[1]) }
+        assertTrue(compared.isEmpty())
+
+        val days = dates.map { date ->
+            ExportPreviewDay(date, files = listOf(ExportPreviewFile(ExportFormat.JSON, "$date.json", 2, "{}")))
+        }
+        val completed = ExportPreview(2, 2, isTruncated = false, days = days)
+        val attempt = async { pair.compareCompleted(completed) }
+        assertTrue(runCatching { attempt.await() }.exceptionOrNull() is CancellationException)
+        pair.compareCompleted(completed)
+        assertEquals(listOf(newest), compared)
+    }
+
     @Test
     fun freshSparsePreviewsCompareOnlyCompleteNativeOwnersAndReturnNativeBytes() = runTest {
         val date = LocalDate.of(2026, 11, 1)

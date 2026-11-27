@@ -401,9 +401,11 @@ class ExportOrchestrator(
         val compareFreshFolderPreview = dates.size == 1 && freshFolderPreview &&
             QualifiedForegroundTypeScriptShadow.isQualifiedBuild() && operationSettings.includeMetadata &&
             QualifiedForegroundTypeScriptShadow.usesDefaultFlatStepFormats(operationSettings)
-        val wakeDatePreviewPair = QualifiedWakeDateV6PreviewShadow.freshPair(
-            dates.size, normalizedDates, maxPreviewDays, settings, operationSettings,
-        )
+        val wakeDatePreviewPair = if (freshFolderPreview) {
+            QualifiedWakeDateV6PreviewShadow.freshPair(
+                dates.size, normalizedDates, maxPreviewDays, settings, operationSettings,
+            )
+        } else null
 
         // Match iOS: show the most recent days with data, rendering at most five while
         // checking a wider window so an empty today does not make the preview look empty.

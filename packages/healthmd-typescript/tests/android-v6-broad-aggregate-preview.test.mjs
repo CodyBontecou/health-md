@@ -95,6 +95,38 @@ test('packaged aggregate renderer matches mixed metrics and exact wake-date Slee
   assert.equal(count, 28);
 });
 
+test('packaged aggregate renderer keeps the two native owner days separate', async () => {
+  const raw = readFileSync(new URL('./fixtures/android-v6-wake-date-preview-mixed-rich-sleep-two-day-replay-v1.json', import.meta.url));
+  assert.equal(raw.length, 660674);
+  assert.equal(digest(raw), '8343b37197f030c2455ae94d171639699e968dc5dac63e7eceeb1eb4223a0985');
+  const pair = JSON.parse(raw);
+  assert.equal(pair.schema, 'healthmd.android_v6_wake_date_preview_mixed_rich_sleep_two_day_replay');
+  assert.equal(pair.schema_version, 1);
+  assert.equal(pair.registry_sha256, fixture.registry_sha256);
+  assert.deepEqual(pair.cases.map(row => row.id), ['detailed-false', 'detailed-true']);
+  let count = 0;
+  for (const sample of pair.cases) {
+    const [newest, older] = sample.days;
+    assert.equal(sample.days.length, 2);
+    assert.deepEqual(sample.attempted_dates, [newest.owner_date, older.owner_date]);
+    assert.deepEqual(sample.requested_dates, [older.owner_date, newest.owner_date]);
+    assert.notEqual(newest.request_id, older.request_id);
+    assert.notEqual(newest.session_id, older.session_id);
+    for (const row of sample.days) {
+      assert.equal(digest(row.public_plan_utf8), row.public_plan_sha256, row.id);
+      assert.equal(row.aggregate_equals_public_plan, false, row.id);
+      count += await assertExactAggregateReplay(row);
+    }
+    await withControl(async control => {
+      await open(control, operation);
+      await load(control, { ...newest, render_batches_utf8: older.render_batches_utf8 });
+      await failure(control, finish, 'host_sequence_invalid');
+      await failure(control, read, 'host_sequence_invalid');
+    });
+  }
+  assert.equal(count, 16);
+});
+
 test('packaged aggregate renderer closes upload, plan, and artifact-read sequencing', async () => {
   const row = fixture.cases[0];
   const config = Buffer.from(row.render_configuration_utf8);

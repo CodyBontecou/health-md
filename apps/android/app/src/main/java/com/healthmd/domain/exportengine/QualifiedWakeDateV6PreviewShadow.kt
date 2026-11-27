@@ -23,6 +23,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 internal object QualifiedWakeDateV6PreviewShadow {
@@ -85,22 +86,38 @@ internal object QualifiedWakeDateV6PreviewShadow {
         return owner.aggregate && matches(owner, request) && !request.includeGranularData
     }
 
+    internal suspend fun boundAggregateInput(): ExportRenderInput? =
+        currentCoroutineContext()[NativeComposition]?.renderInput
+
     internal class PreviewPair(private val dates: List<LocalDate>, private val formats: List<ExportFormat>) {
         private val comparisons = mutableListOf<suspend () -> Unit>()
+        private var completed = false
+
+        internal fun expects(date: LocalDate): Boolean = !completed && dates.getOrNull(comparisons.size) == date
 
         internal fun hold(date: LocalDate, compare: suspend () -> Unit) {
-            if (dates.getOrNull(comparisons.size) == date) comparisons.add(compare)
+            if (expects(date)) comparisons.add(compare)
         }
 
         suspend fun compareCompleted(preview: ExportPreview) {
-            if (comparisons.size != dates.size || preview.isTruncated ||
+            if (completed) return
+            completed = true
+            val ready = comparisons.toList()
+            comparisons.clear()
+            if (ready.size != dates.size || preview.isTruncated || preview.isRangeArtifact ||
+                preview.requestedDateCount != dates.size || preview.previewedDateCount != dates.size ||
                 preview.days.map { it.date } != dates || preview.days.any { day ->
-                    day.failureReason != null || day.sideEffects.isNotEmpty() ||
+                    day.failureReason != null || day.requestedDates != listOf(day.date) || day.sideEffects.isNotEmpty() ||
                         day.files.map { it.format } != formats || day.files.any { it.previewOmittedByteCount != 0 }
                 }
             ) return
-            // Preserve the existing nested-owner refusal while running the deferred host calls.
-            withContext(Owner(null, null)) { comparisons.forEach { it() } }
+            // Preserve the nested-owner refusal while running each deferred comparison.
+            withContext(Owner(null, null)) {
+                for (compare in ready) {
+                    currentCoroutineContext().ensureActive()
+                    compare()
+                }
+            }
         }
     }
 
@@ -114,7 +131,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
         normalizedDates.size == 2 && maxPreviewDays >= 2 &&
         normalizedDates[0].toEpochDay() - normalizedDates[1].toEpochDay() == 1L &&
         normalizedDates.all { it.year in 1..9998 } &&
-        admitsCapture(saved, captured)
+        (admitsCapture(saved, captured) || admitsCapture(saved, captured, aggregate = true))
     ) PreviewPair(normalizedDates, orderedWakeDateSummaryFormats(saved.selectedExportFormats)) else null
 
     suspend fun <T> withFreshOwner(
@@ -127,9 +144,11 @@ internal object QualifiedWakeDateV6PreviewShadow {
         block: suspend () -> T,
     ): T {
         if (currentCoroutineContext()[Owner] != null) return withContext(Owner(null, null)) { block() }
-        if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || (datesCount != 1 && pair == null)) return block()
+        val singleton = datesCount == 1 && pair == null
+        val paired = datesCount == 2 && pair?.expects(data.date) == true
+        if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || (!singleton && !paired)) return block()
         val summary = admitsCapture(saved, captured) && NativeTypeScriptV6PreviewPlanner.admitsFacts(data)
-        val aggregate = !summary && freshSingleton && datesCount == 1 && pair == null &&
+        val aggregate = !summary && (paired || freshSingleton) &&
             admitsCapture(saved, captured, aggregate = true) && admitsAggregateFacts(data)
         if (!summary && !aggregate) return block()
         val formats = orderedWakeDateSummaryFormats(saved.selectedExportFormats)
@@ -164,7 +183,9 @@ internal object QualifiedWakeDateV6PreviewShadow {
                 val pair = owner.pair
                 if (pair == null) comparing.observeAdmitted(request, incumbent) else {
                     pair.hold(request.data.date) {
-                        withNativeComposition(composition?.semanticResult) { comparing.observeAdmitted(request, incumbent) }
+                        withNativeComposition(composition?.semanticResult, composition?.renderInput) {
+                            comparing.observeAdmitted(request, incumbent)
+                        }
                     }
                 }
             }
@@ -247,7 +268,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val planner = NativeTypeScriptV6PreviewPlanner(nativeTypeScriptDailyShadowHostFactory(context))
         val core = HealthMdCoreService()
         return observer({ request ->
-            val renderInput = currentCoroutineContext()[NativeComposition]?.renderInput
+            val renderInput = boundAggregateInput()
             if (renderInput != null) planner.planAggregate(renderInput, request)
             else planner.plan(
                 request.data,

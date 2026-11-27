@@ -2738,6 +2738,196 @@ class PlannerHermesBoundaryTest {
         verifyWakeDateV6ConfiguredFrontmatter(context, core, rust, saved)
         verifyWakeDateV6CustomMarkdown(context, core, rust, saved)
         verifyWakeDateV6BroadAggregate(context, core, rust, saved)
+        verifyWakeDateV6MixedRichSleepPair(context, core, rust, saved)
+    }
+
+    private suspend fun verifyWakeDateV6MixedRichSleepPair(
+        context: Context, core: HealthMdCoreService, rust: HealthMdRustDailyAggregatePlanner, saved: ExportSettings,
+    ) {
+        val corpus = readPinnedCorpus(context, "android-v6-wake-date-preview-mixed-rich-sleep-two-day-replay-v1.json",
+            660674, "8343b37197f030c2455ae94d171639699e968dc5dac63e7eceeb1eb4223a0985")
+        assertEquals("healthmd.android_v6_wake_date_preview_mixed_rich_sleep_two_day_replay", corpus.text("schema"))
+        assertEquals("1", corpus.text("schema_version"))
+        val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        val controls = corpus.getValue("controls").jsonArray.map { it.jsonObject }
+        assertEquals(listOf("detailed-false", "detailed-true"), cases.map { it.text("id") })
+        assertEquals(setOf("missing-older", "failing-older", "truncated"), controls.map { it.text("id") }.toSet())
+        val hostPin = checkNotNull(ExportEnginePinCodec.decodeOrNull(corpus.getValue("pin").toString()))
+        val readiness = core.checkReadiness()
+        assertTrue(readiness.isReady)
+        val runtimePin = hostPin.copy(coreSourceRevision = readiness.buildInfo.coreSourceRevision)
+        assertEquals(AndroidExportProfile.android_sleep_v6, runtimePin.profile)
+        assertEquals(ExportEngineMode.rust, runtimePin.engine)
+        assertEquals(corpus.text("registry_sha256"), runtimePin.registrySha256)
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+
+        suspend fun replay(sample: JsonObject, crossed: Boolean = false) {
+            val days = sample.getValue("days").jsonArray.map { it.jsonObject }
+            val requestedDates = sample.getValue("requested_dates").jsonArray.map { LocalDate.parse(it.jsonPrimitive.content) }
+            val dates = requestedDates.sortedDescending()
+            assertEquals(listOf(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 10, 31)), dates)
+            assertEquals(dates.reversed(), requestedDates)
+            val rowsByDate = days.associateBy { LocalDate.parse(it.text("owner_date")) }
+            assertEquals(dates.take(days.size), rowsByDate.keys.toList())
+            val newest = days.first()
+            val clock = AndroidCaptureContext(ZoneId.of(newest.text("calendar_timezone")), SleepDayAttribution.MORNING_ENDS)
+            val formats = newest.getValue("selected_formats").jsonArray.map { ExportFormat.valueOf(it.jsonPrimitive.content) }
+            assertEquals(ExportFormat.entries, formats)
+            val selection = newest.getValue("selected_metrics").jsonArray.map { it.jsonPrimitive.content }.toSet()
+            val metadata = sample.getValue("include_metadata").jsonPrimitive.boolean
+            val settings = saved.copy(exportFormat = formats.first(), exportFormats = formats.toSet(), includeMetadata = metadata,
+                detailOverrides = mapOf(ExportDetailGroup.SLEEP.wireId to sample.text("detail_mode")),
+                formatCustomization = saved.formatCustomization.copy(includeAndroidNativeFields = true),
+                metricSelection = com.healthmd.domain.model.MetricSelectionState(enabledMetrics = selection))
+            val captured = settings.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+            assertEquals(runtimePin.ianaTimeZone, clock.zoneId.id)
+            assertEquals("detailed", sample.text("detail_mode"))
+            assertEquals(days.size, days.map { it.text("request_id") }.toSet().size)
+            assertEquals(days.size, days.map { it.text("session_id") }.toSet().size)
+            assertTrue(days.all { it.getValue("include_metadata").jsonPrimitive.boolean == metadata })
+            assertTrue(days.all { row ->
+                row.getValue("include_android_native_fields").jsonPrimitive.boolean && row.text("unit_preference") == "METRIC"
+            })
+            val expectComparison = days.size == dates.size && !crossed
+            val nativeRequests = mutableMapOf<LocalDate, FrozenDailyAggregateExportRequest>()
+            val nativeResults = mutableMapOf<LocalDate, DailyAggregateRustPlan>()
+            val candidateDates = mutableListOf<LocalDate>()
+            val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            var hosts = 0
+            var closes = 0
+            var cancels = 0
+            val observer = checkNotNull(QualifiedWakeDateV6PreviewShadow.observer({ request ->
+                assertTrue(expectComparison)
+                assertEquals(2, nativeResults.size)
+                val date = request.data.date
+                assertEquals(dates[candidateDates.size], date)
+                candidateDates += date
+                assertSame(nativeRequests.getValue(date), request)
+                val native = nativeResults.getValue(date)
+                val row = rowsByDate.getValue(date)
+                val input = checkNotNull(QualifiedWakeDateV6PreviewShadow.boundAggregateInput())
+                assertSame(native.v6BoundRenderInput, input)
+                assertArrayEquals(native.v6BoundSemanticResult, input.semanticResultBytes())
+                assertArrayEquals(row.text("render_configuration_utf8").encodeToByteArray(), input.configurationBytes())
+                assertArrayEquals(row.getValue("render_batches_utf8").jsonArray.single().jsonPrimitive.content.encodeToByteArray(),
+                    input.renderBatches().single())
+                val frames = mutableListOf<BroadAggregateFrame>()
+                val client = NativeTypeScriptV6PreviewPlanner(TypeScriptDailyShadowHostFactory {
+                    hosts++
+                    val host = factory.create()
+                    object : TypeScriptDailyShadowHostClient by host {
+                        override fun execute(controlJSON: String, chunkBase64: String): String {
+                            frames += BroadAggregateFrame(Json.parseToJsonElement(controlJSON).jsonObject,
+                                Base64.getDecoder().decode(chunkBase64))
+                            return host.execute(controlJSON, chunkBase64)
+                        }
+                        override fun cancel() {
+                            cancels++
+                            host.cancel()
+                        }
+                        override fun close() {
+                            closes++
+                            host.close()
+                        }
+                    }
+                })
+                val raw = client.planAggregate(input, request)
+                val expected = row.text("rust_aggregate_plan_utf8")
+                assertEquals(row.text("rust_aggregate_plan_sha256"), sha256(expected.encodeToByteArray()))
+                assertPinnedWakeDatePlan(expected, raw)
+                assertBroadAggregateFrames(frames, input, raw)
+                raw
+            }, TypeScriptDailyShadowEvidenceSink(evidence::add)))
+
+            var activeRow = newest
+            val planner = AndroidDailyAggregateExportPlanner(
+                nativePlanner = DailyAggregateNativePlanBuilder { error("Wake-date pair must use Rust") },
+                policyResolver = ProfileScopedLocalExportEnginePolicyResolver(),
+                rustPlanner = DailyAggregateRustPlanner { request ->
+                    nativeRequests[request.data.date] = request
+                    rust.plan(request).also { nativeResults[request.data.date] = it }
+                },
+                idSource = DailyAggregateExportIdSource {
+                    DailyAggregateExportIds(activeRow.text("request_id"), activeRow.text("session_id"))
+                },
+                wakeDateV6PreviewShadowObserver = observer,
+            )
+            val limit = sample.getValue("max_preview_days").jsonPrimitive.int
+            val pair = QualifiedWakeDateV6PreviewShadow.freshPair(requestedDates.size, dates, limit, settings, captured)
+            if (limit == 1) assertNull(pair) else assertNotNull(pair)
+            val completedDays = mutableMapOf<LocalDate, ExportPreviewDay>()
+
+            suspend fun planDay(date: LocalDate) {
+                activeRow = rowsByDate.getValue(date)
+                val data = wakeDateAggregateFixtureData(activeRow)
+                val selected = QualifiedWakeDateV6PreviewShadow.withFreshOwner(requestedDates.size, settings, captured, data, pair) {
+                    planner.plan(data, captured)
+                }
+                assertEquals(0, hosts)
+                assertTrue(candidateDates.isEmpty())
+                assertTrue(evidence.isEmpty())
+                assertNull(QualifiedWakeDateV6PreviewShadow.boundAggregateInput())
+                val planned = selected as LocalDailyAggregatePlanningResult.Planned
+                assertEquals(ExportEngineMode.rust, planned.mode)
+                assertEquals(formats, planned.formats)
+                val native = nativeResults.getValue(date)
+                assertEquals(runtimePin, native.pin)
+                assertSame(native.plan, planned.plan)
+                assertFalse(native.recoveredPresentationMismatch)
+                val final = activeRow.text("public_plan_utf8")
+                assertFalse(activeRow.getValue("aggregate_equals_public_plan").jsonPrimitive.boolean)
+                assertEquals(activeRow.text("public_plan_sha256"), sha256(final.encodeToByteArray()))
+                assertPinnedWakeDatePlan(final, planned.plan)
+                completedDays[date] = ExportPreviewDay(date, files = formats.zip(planned.plan.items).map { (format, artifact) ->
+                    ExportPreviewFile(format, artifact.relativePath, artifact.byteCount.toInt(), artifact.content.decodeToString())
+                })
+            }
+
+            val modeled = sample.getValue("preview_days").jsonArray.map { it.jsonObject }
+            for (day in if (crossed) modeled.reversed() else modeled) {
+                val date = LocalDate.parse(day.text("owner_date"))
+                val failure = day.getValue("failure").jsonPrimitive.contentOrNull
+                if (failure != null) {
+                    // This pinned older-day failure occurs before a native request.
+                    completedDays[date] = ExportPreviewDay(date, failureReason = ExportFailureReason.valueOf(failure))
+                } else {
+                    planDay(date)
+                }
+                assertEquals(day.getValue("file_count").jsonPrimitive.int, completedDays.getValue(date).files.size)
+            }
+            val attempted = sample.getValue("attempted_dates").jsonArray.map { LocalDate.parse(it.jsonPrimitive.content) }
+            assertEquals(if (limit == 1) dates.take(1) else dates, attempted)
+            assertEquals(if (crossed) rowsByDate.keys.reversed() else rowsByDate.keys.toList(), nativeRequests.keys.toList())
+            val preview = ExportPreview(requestedDates.size, sample.getValue("previewed_date_count").jsonPrimitive.int,
+                sample.getValue("is_truncated").jsonPrimitive.boolean, dates.mapNotNull(completedDays::get))
+            assertEquals(sample.getValue("preview_file_count").jsonPrimitive.int, preview.totalFileCount)
+            pair?.compareCompleted(preview)
+            if (expectComparison) {
+                assertEquals(dates, candidateDates)
+                assertEquals(listOf(2, 2, 0), listOf(hosts, closes, cancels))
+                assertEquals(2, evidence.size)
+                evidence.forEach { assertTrue((it as TypeScriptDailyShadowEvidence.Compared).comparison.matches) }
+                pair?.compareCompleted(preview)
+                assertEquals(dates, candidateDates)
+                assertEquals(listOf(2, 2, 0), listOf(hosts, closes, cancels))
+                assertEquals(2, evidence.size)
+            } else {
+                assertEquals(listOf(0, 0, 0), listOf(hosts, closes, cancels))
+                assertTrue(candidateDates.isEmpty())
+                assertTrue(evidence.isEmpty())
+            }
+            assertNull(QualifiedWakeDateV6PreviewShadow.boundAggregateInput())
+        }
+
+        val priorLocale = Locale.getDefault()
+        Locale.setDefault(Locale.forLanguageTag(corpus.text("locale")))
+        try {
+            for (sample in cases) replay(sample)
+            for (control in controls) replay(control)
+            replay(cases.first(), crossed = true)
+        } finally {
+            Locale.setDefault(priorLocale)
+        }
     }
 
     private suspend fun verifyWakeDateV6BroadAggregate(
@@ -2773,15 +2963,7 @@ class PlannerHermesBoundaryTest {
             nonSleepDetail: Boolean = false,
         ) {
             val detailMode = sample["detail_mode"]?.jsonPrimitive?.content
-            val decoded = if (refuse) missing.copy(body = BodyData(weight = Double.NaN))
-                else Json.decodeFromJsonElement(HealthData.serializer(), sample.getValue("frozen_capture"))
-            val data = if (detailMode == null) decoded else {
-                val sleep = decoded.sleep
-                decoded.copy(sleep = fixtureSleepDurations(sample.getValue("capture_facts").jsonObject).copy(
-                    stages = sleep.stages, sessions = sleep.sessions,
-                    sessionStart = sleep.sessionStart, sessionEnd = sleep.sessionEnd,
-                ))
-            }
+            val data = if (refuse) missing.copy(body = BodyData(weight = Double.NaN)) else wakeDateAggregateFixtureData(sample)
             assertEquals(LocalDate.parse(sample.text("owner_date")), data.date)
             val clock = AndroidCaptureContext(ZoneId.of(sample.text("calendar_timezone")), SleepDayAttribution.MORNING_ENDS)
             val formats = sample.getValue("selected_formats").jsonArray.map { ExportFormat.valueOf(it.jsonPrimitive.content) }
@@ -2972,6 +3154,14 @@ class PlannerHermesBoundaryTest {
             compareCase(sample, false)
         }
         compareCase(cases.single { it.text("id") == "summary-true" }, true)
+    }
+
+    private fun wakeDateAggregateFixtureData(sample: JsonObject): HealthData {
+        val decoded = Json.decodeFromJsonElement(HealthData.serializer(), sample.getValue("frozen_capture"))
+        val facts = sample["capture_facts"]?.jsonObject ?: return decoded
+        val sleep = decoded.sleep
+        return decoded.copy(sleep = fixtureSleepDurations(facts).copy(stages = sleep.stages, sessions = sleep.sessions,
+            sessionStart = sleep.sessionStart, sessionEnd = sleep.sessionEnd))
     }
 
     private data class BroadAggregateFrame(val control: JsonObject, val chunk: ByteArray)
