@@ -401,6 +401,9 @@ class ExportOrchestrator(
         val compareFreshFolderPreview = dates.size == 1 && freshFolderPreview &&
             QualifiedForegroundTypeScriptShadow.isQualifiedBuild() && operationSettings.includeMetadata &&
             QualifiedForegroundTypeScriptShadow.usesDefaultFlatStepFormats(operationSettings)
+        val wakeDatePreviewPair = QualifiedWakeDateV6PreviewShadow.freshPair(
+            dates.size, normalizedDates, maxPreviewDays, settings, operationSettings,
+        )
 
         // Match iOS: show the most recent days with data, rendering at most five while
         // checking a wider window so an empty today does not make the preview look empty.
@@ -434,7 +437,10 @@ class ExportOrchestrator(
                                 exportRepository.previewHealthData(filteredData, operationSettings)
                             }
                         } else {
-                            QualifiedWakeDateV6PreviewShadow.withFreshOwner(dates.size, settings, operationSettings, filteredData) {
+                            QualifiedWakeDateV6PreviewShadow.withFreshOwner(
+                                dates.size, settings, operationSettings, filteredData,
+                                wakeDatePreviewPair?.takeIf { captured.singleOrNull()?.date == date },
+                            ) {
                                 QualifiedAnalyticalV7FolderShadow.withFreshOwner(normalizedDates.size, settings, operationSettings, filteredData) { data ->
                                     exportRepository.previewHealthData(data, operationSettings)
                                 }
@@ -469,13 +475,15 @@ class ExportOrchestrator(
             }
         }
 
-        return ExportPreview(
+        val preview = ExportPreview(
             requestedDateCount = normalizedDates.size,
             previewedDateCount = days.count { it.hasOutput },
             isTruncated = normalizedDates.size > attemptedDateCount,
             days = days,
             sleepWindow = ExportPreviewSleepWindow.capture(normalizedDates, operationSettings, captureContext),
         )
+        wakeDatePreviewPair?.compareCompleted(preview)
+        return preview
     }
 
     private fun ExportSettings.withCaptureAuthority(context: AndroidCaptureContext): ExportSettings = copy(

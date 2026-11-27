@@ -19,6 +19,9 @@ import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.DataTypeSelection
 import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportPreview
+import com.healthmd.domain.model.ExportPreviewDay
+import com.healthmd.domain.model.ExportPreviewFile
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FailedDateDetail
@@ -2707,6 +2710,104 @@ class PlannerHermesBoundaryTest {
         } catch (error: HealthMdDailyShadowHost.HostException) {
             assertEquals("host_disposed", error.code)
         }
+        verifyWakeDateV6PreviewPair(context, core, rust, saved, fresh)
+    }
+
+    private suspend fun verifyWakeDateV6PreviewPair(
+        context: Context,
+        core: HealthMdCoreService,
+        rust: HealthMdRustDailyAggregatePlanner,
+        saved: ExportSettings,
+        captured: ExportSettings,
+    ) {
+        val corpus = readPinnedCorpus(context, "android-v6-wake-date-preview-two-day-oracle-v1.json",
+            12068, "32126305fa4a7ef5ad4b10b6e2638c6c67e0c2af639a882e7835a164f5423198")
+        assertEquals("healthmd.android_v6_wake_date_preview_two_day_oracle", corpus.text("schema"))
+        assertEquals("1", corpus.text("schema_version"))
+        val rows = corpus.getValue("days").jsonArray.map { it.jsonObject }
+        val days = rows.map { Json.decodeFromString(HealthData.serializer(), it.text("post_capture_utf8")) }
+        val dates = days.map { it.date }
+        assertEquals(listOf(LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 1)), dates)
+        assertEquals(dates.map(LocalDate::toString), rows.map { it.text("owner_date") })
+        val expected = rows.map { Json.parseToJsonElement(it.text("public_plan_utf8")).jsonObject }
+        val frames = rows.map { row -> row.getValue("frames").jsonArray.map { it.jsonObject } }
+        assertEquals(listOf(2, 2), frames.map { it.size })
+        val profile = AndroidExportProfile.android_sleep_v6
+        val clock = checkNotNull(captured.executionSleepCaptureContext)
+        val factory = nativeTypeScriptDailyShadowHostFactory(context)
+        val incumbentRequests = mutableListOf<FrozenDailyAggregateExportRequest>()
+        val incumbentPlans = mutableListOf<ExportArtifactPlan>()
+        val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+        var hosts = 0
+        var exchanges = 0
+        var closes = 0
+        val client = NativeTypeScriptV6PreviewPlanner(TypeScriptDailyShadowHostFactory {
+            val dayFrames = frames[hosts++]
+            val host = factory.create()
+            var frameIndex = 0
+            object : TypeScriptDailyShadowHostClient by host {
+                override fun execute(controlJSON: String, chunkBase64: String): String {
+                    val frame = dayFrames[frameIndex++]
+                    assertEquals(frame.text("control_utf8"), controlJSON)
+                    assertEquals(frame.text("chunk_base64"), chunkBase64)
+                    val response = host.execute(controlJSON, chunkBase64)
+                    assertEquals(frame.text("response_utf8"), response)
+                    exchanges++
+                    return response
+                }
+
+                override fun close() {
+                    host.close()
+                    assertEquals(dayFrames.size, frameIndex)
+                    closes++
+                }
+            }
+        })
+        val observer = checkNotNull(QualifiedWakeDateV6PreviewShadow.observer({ request ->
+            assertEquals(2, incumbentPlans.size)
+            assertSame(incumbentRequests[hosts], request)
+            assertEquals(clock, request.captureContext)
+            assertNull(request.suppliedPin)
+            client.plan(request.data, clock, request.ids, core.checkReadiness(),
+                core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry))
+        }, TypeScriptDailyShadowEvidenceSink(evidence::add)))
+        val planner = AndroidDailyAggregateExportPlanner(
+            nativePlanner = DailyAggregateNativePlanBuilder { error("v6 must use Rust") },
+            policyResolver = LocalExportEnginePolicyResolver {
+                assertEquals(profile, it)
+                ResolvedExportEnginePolicy(ExportEngineMode.rust, profile, ExportEnginePolicyTarget.ANDROID_SLEEP_V6)
+            },
+            rustPlanner = DailyAggregateRustPlanner {
+                incumbentRequests += it
+                rust.plan(it).also { result -> incumbentPlans += result.plan }
+            },
+            idSource = DailyAggregateExportIdSource {
+                val plan = expected[incumbentRequests.size]
+                DailyAggregateExportIds(plan.text("request_id"), plan.text("session_id"))
+            },
+            wakeDateV6PreviewShadowObserver = observer,
+        )
+
+        val pair = checkNotNull(QualifiedWakeDateV6PreviewShadow.freshPair(2, dates, 2, saved, captured))
+        val previews = days.mapIndexed { index, data ->
+            val selection = QualifiedWakeDateV6PreviewShadow.withFreshOwner(2, saved, captured, data, pair) {
+                planner.plan(data, captured)
+            } as LocalDailyAggregatePlanningResult.Planned
+            assertEquals(ExportEngineMode.rust, selection.mode)
+            assertEquals(listOf(ExportFormat.JSON), selection.formats)
+            assertSame(incumbentPlans[index], selection.plan)
+            assertEquals(expected[index].text("total_byte_count").toULong(), selection.plan.totalByteCount)
+            val item = selection.plan.items.single()
+            assertArtifact(expected[index].getValue("items").jsonArray.single().jsonObject, item)
+            assertEquals(0, hosts)
+            ExportPreviewDay(data.date, files = listOf(ExportPreviewFile(
+                ExportFormat.JSON, item.relativePath, item.byteCount.toInt(), item.content.decodeToString(),
+            )))
+        }
+        pair.compareCompleted(ExportPreview(2, 2, isTruncated = false, days = previews))
+        assertEquals(listOf(2, 4, 2), listOf(hosts, exchanges, closes))
+        assertEquals(2, evidence.size)
+        evidence.forEach { assertTrue((it as TypeScriptDailyShadowEvidence.Compared).comparison.matches) }
     }
 
     private suspend fun verifyScheduledCapture(

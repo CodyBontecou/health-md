@@ -5,10 +5,12 @@ import com.healthmd.BuildConfig
 import com.healthmd.core.HealthMdCoreService
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportPreview
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.SleepDayAttribution
+import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
@@ -24,23 +26,61 @@ internal object QualifiedWakeDateV6PreviewShadow {
         metricSelection = MetricSelectionState(enabledMetrics = setOf("sleep_total", "sleep_light", "steps")),
     )
 
-    private class Owner(val data: HealthData?, val clock: AndroidCaptureContext?) : AbstractCoroutineContextElement(Key) {
+    private class Owner(
+        val data: HealthData?,
+        val clock: AndroidCaptureContext?,
+        val pair: PreviewPair? = null,
+    ) : AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
         companion object Key : CoroutineContext.Key<Owner>
     }
+
+    internal class PreviewPair(private val dates: List<LocalDate>) {
+        private val comparisons = mutableListOf<suspend () -> Unit>()
+
+        internal fun hold(date: LocalDate, compare: suspend () -> Unit) {
+            if (dates.getOrNull(comparisons.size) == date) comparisons.add(compare)
+        }
+
+        suspend fun compareCompleted(preview: ExportPreview) {
+            if (comparisons.size != dates.size || preview.isTruncated ||
+                preview.days.map { it.date } != dates || preview.days.any { day ->
+                    val file = day.files.singleOrNull()
+                    day.failureReason != null || day.sideEffects.isNotEmpty() ||
+                        file == null || file.format != ExportFormat.JSON || file.previewOmittedByteCount != 0
+                }
+            ) return
+            // Preserve the existing nested-owner refusal while running the deferred host calls.
+            withContext(Owner(null, null)) { comparisons.forEach { it() } }
+        }
+    }
+
+    fun freshPair(
+        requestedDateCount: Int,
+        normalizedDates: List<LocalDate>,
+        maxPreviewDays: Int,
+        saved: ExportSettings,
+        captured: ExportSettings,
+    ): PreviewPair? = if (BuildConfig.EXPORT_ENGINE_DEBUGGABLE && requestedDateCount == 2 &&
+        normalizedDates.size == 2 && maxPreviewDays >= 2 &&
+        normalizedDates[0].toEpochDay() - normalizedDates[1].toEpochDay() == 1L &&
+        normalizedDates.all { it.year in 1..9998 } &&
+        saved == savedSettings && admitsCapture(captured)
+    ) PreviewPair(normalizedDates) else null
 
     suspend fun <T> withFreshOwner(
         datesCount: Int,
         saved: ExportSettings,
         captured: ExportSettings,
         data: HealthData,
+        pair: PreviewPair? = null,
         block: suspend () -> T,
     ): T {
         if (currentCoroutineContext()[Owner] != null) return withContext(Owner(null, null)) { block() }
-        if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || datesCount != 1 || saved != savedSettings ||
+        if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || (datesCount != 1 && pair == null) || saved != savedSettings ||
             !admitsCapture(captured) || !NativeTypeScriptV6PreviewPlanner.admitsFacts(data)
         ) return block()
-        return withContext(Owner(data, captured.executionSleepCaptureContext)) { block() }
+        return withContext(Owner(data, captured.executionSleepCaptureContext, pair)) { block() }
     }
 
     fun observer(
@@ -58,7 +98,11 @@ internal object QualifiedWakeDateV6PreviewShadow {
                 request.detail == savedSettings.exportDetailSelection() && request.groupByCategory &&
                 request.relativePath(ExportFormat.JSON) == "health/${request.data.date}.json" &&
                 owner.claimed.compareAndSet(false, true)
-            ) comparing.observeAdmitted(request, incumbent)
+            ) {
+                val pair = owner.pair
+                if (pair == null) comparing.observeAdmitted(request, incumbent)
+                else pair.hold(request.data.date) { comparing.observeAdmitted(request, incumbent) }
+            }
         }
     }
 

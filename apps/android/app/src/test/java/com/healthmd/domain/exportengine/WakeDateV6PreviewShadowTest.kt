@@ -30,11 +30,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WakeDateV6PreviewShadowTest {
     @Test
-    fun onlyFreshSparsePreviewComparesTheFrozenRustRequestAndReturnsNativeBytes() = runTest {
+    fun freshSparsePreviewsCompareOnlyCompleteNativeOwnersAndReturnNativeBytes() = runTest {
         val date = LocalDate.of(2026, 11, 1)
         val profile = AndroidExportProfile.android_sleep_v6
         val clock = AndroidCaptureContext(ZoneId.of("America/Los_Angeles"), SleepDayAttribution.MORNING_ENDS)
@@ -45,22 +46,26 @@ class WakeDateV6PreviewShadowTest {
             testRegistry(profile, HEALTHMD_SLEEP_REGISTRY_SHA256).copy(registryVersion = profile.contractVersions.registry))
         val source = HealthData(date, sleep = SleepData(totalDuration = 7.hours, lightSleep = 2.hours),
             activity = ActivityData(steps = 345))
-        var fetched = source
+        var fetch: (LocalDate) -> List<HealthData> = { listOf(source.copy(date = it)) }
+        val effects = mutableListOf<String>()
         val health = mockk<HealthRepository>()
         coEvery { health.resolveCaptureContext(any(), any()) } returns clock
         coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
-            listOf(fetched.copy(date = firstArg<List<LocalDate>>().single()))
+            val day = firstArg<List<LocalDate>>().single()
+            effects += "fetch:$day"
+            fetch(day)
         }
         every { health.isBeforeFirstUnlock() } returns false
         val settingsRepository = mockk<SettingsRepository>()
         coEvery { settingsRepository.getExportFolderUri() } returns null
         val manager = mockk<FileExportManager>()
-        var rustRequest: FrozenDailyAggregateExportRequest? = null
+        val rustRequests = mutableMapOf<LocalDate, FrozenDailyAggregateExportRequest>()
         val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
         val observer = checkNotNull(QualifiedWakeDateV6PreviewShadow.observer({ request ->
-            assertSame(rustRequest, request)
+            assertSame(rustRequests[request.data.date], request)
             assertNull(request.suppliedPin)
             assertEquals(clock, request.captureContext)
+            effects += "compare:${request.data.date}"
             plan(request, "candidate bytes")
         }, TypeScriptDailyShadowEvidenceSink(evidence::add)))
         val planner = AndroidDailyAggregateExportPlanner(
@@ -69,7 +74,8 @@ class WakeDateV6PreviewShadowTest {
                 ResolvedExportEnginePolicy(ExportEngineMode.rust, profile, ExportEnginePolicyTarget.ANDROID_SLEEP_V6)
             },
             rustPlanner = DailyAggregateRustPlanner { request ->
-                rustRequest = request
+                rustRequests[request.data.date] = request
+                effects += "rust:${request.data.date}"
                 DailyAggregateRustPlan(pin, plan(request, "native preview"))
             },
             idSource = DailyAggregateExportIdSource { DailyAggregateExportIds(TEST_REQUEST_ID, TEST_SESSION_ID) },
@@ -87,9 +93,39 @@ class WakeDateV6PreviewShadowTest {
         assertEquals("native preview", repository.previewHealthData(source, captured).files.single().content)
         val restored = captured.copy(executionEnginePin = pin, executionEngineAuthorityIsFrozen = true)
         assertEquals("native preview", orchestrator.previewDates(listOf(date), restored).days.single().files.single().content)
-        assertEquals(2, orchestrator.previewDates(listOf(date, date.minusDays(1)), saved).previewedDateCount)
+        val older = date.minusDays(1)
+        effects.clear()
+        fetch = { listOf(source.copy(date = it, activity = ActivityData(steps = if (it == date) 345 else 678))) }
+        val pair = orchestrator.previewDates(listOf(older, date), saved)
+        assertEquals(listOf(date, older), pair.days.map { it.date })
+        assertEquals(listOf("native preview", "native preview"), pair.days.map { it.files.single().content })
+        assertEquals(listOf("fetch:$date", "rust:$date", "fetch:$older", "rust:$older",
+            "compare:$date", "compare:$older"), effects)
+        assertEquals(2, evidence.size)
+        evidence.forEach { assertFalse((it as TypeScriptDailyShadowEvidence.Compared).comparison.matches) }
+        evidence.clear()
+
+        effects.clear()
+        val clipped = orchestrator.previewDates(listOf(date, older), saved, maxPreviewDays = 1)
+        assertTrue(clipped.isTruncated)
+        assertEquals(listOf("fetch:$date", "rust:$date"), effects)
+        assertEquals(2, orchestrator.previewDates(listOf(date, older, older), saved).previewedDateCount)
+        assertEquals(2, orchestrator.previewDates(listOf(date, date.minusDays(2)), saved).previewedDateCount)
+        assertEquals(2, orchestrator.previewDates(listOf(date, older), restored).previewedDateCount)
+        assertEquals(0, evidence.size)
+
+        fetch = { day -> if (day == older) emptyList() else listOf(source.copy(date = day)) }
+        assertEquals(1, orchestrator.previewDates(listOf(date, older), saved).previewedDateCount)
+        fetch = { day -> listOf(source.copy(date = if (day == older) day.minusDays(1) else day)) }
+        assertEquals(2, orchestrator.previewDates(listOf(date, older), saved).previewedDateCount)
+
         // Extra facts retained by the selected metrics, such as session bounds, fall outside the framed ABI.
-        fetched = source.copy(sleep = source.sleep.copy(sessionStart = date.atStartOfDay()))
+        fetch = { day ->
+            val sleep = if (day == date) source.sleep else source.sleep.copy(sessionStart = day.atStartOfDay())
+            listOf(source.copy(date = day, sleep = sleep))
+        }
+        assertEquals(2, orchestrator.previewDates(listOf(date, older), saved).previewedDateCount)
+        fetch = { day -> listOf(source.copy(date = day, sleep = source.sleep.copy(sessionStart = day.atStartOfDay()))) }
         assertEquals("native preview", orchestrator.previewDates(listOf(date), saved).days.single().files.single().content)
         assertEquals(0, evidence.size)
         verify(exactly = 0) { manager.writeFileAtRelativePath(any(), any(), any(), any()) }
