@@ -24,6 +24,9 @@ enum SyntheticComposerDraftObserver {
         case existingOccurrence = "existing-occurrence"
         case pendingFallback = "pending-fallback"
         case pendingRetention = "pending-retention"
+        case recordProgress = "record-progress"
+        case startProfile = "start-profile"
+        case authorizeMac = "authorize-mac"
     }
     private static var comparing: Set<Phase> = []
     private static var scheduledComparisons: [Phase: SyntheticRefreshComparisonQueue<ComposerDraftComparison>] = [
@@ -38,6 +41,9 @@ enum SyntheticComposerDraftObserver {
         .existingOccurrence: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
         .pendingFallback: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
         .pendingRetention: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
+        .recordProgress: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
+        .startProfile: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
+        .authorizeMac: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
     ]
 
     static func observe(
@@ -285,6 +291,15 @@ enum SyntheticComposerDraftObserver {
             request: ["apple-pending-dates", "retain-scheduled", facts.owner.rawValue,
                       period as Any? ?? NSNull(), boundary as Any? ?? NSNull(), refresh],
             expected: [retained],
+            phase: phase
+        )
+    }
+
+    static func observePendingAdmission(_ mode: String, checks: [Bool], timing: [Double]?, admitted: Bool) {
+        guard enabled, let phase = Phase(rawValue: mode), scheduledComparisons[phase]?.hasCapacity == true else { return }
+        enqueueScheduled(
+            request: ["apple-pending-dates", "admit-scheduled", mode, checks, timing as Any? ?? NSNull()],
+            expected: [admitted],
             phase: phase
         )
     }

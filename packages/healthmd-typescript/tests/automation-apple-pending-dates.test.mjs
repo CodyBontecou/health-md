@@ -167,3 +167,41 @@ test('scheduled retention preserves owner, enable-period and civil-day admission
     assert.equal(compare([...tag, ...facts]), null);
   }
 });
+
+test('scheduled progress and start admission bind checks to their native order', () => {
+  const tag = ['apple-pending-dates', 'admit-scheduled'];
+  const fire = 799_999_999.9375;
+  const before = fire - 0.00000012;
+  const day = 799_977_600;
+  for (const [facts, admitted] of [
+    [['record-progress', [false], null], false],
+    [['record-progress', [true, false], null], false],
+    [['record-progress', [true, true], null], true],
+    [['record-progress', [true, true, false], null], false],
+    [['record-progress', [true, true, true], [day, day]], true],
+    [['record-progress', [true, true, true], [day + 82_800, day]], false],
+    [['start-profile', [true, true, false], null], false],
+    [['start-profile', [true, true, true], null], true],
+    [['start-profile', [true, true, true], [fire, before]], false],
+    [['start-profile', [true, true, true], [fire, fire]], true],
+    [['authorize-mac', [true, false], null], false],
+    [['authorize-mac', [true, true], [fire, before]], false],
+    [['authorize-mac', [true, true, false], [fire, fire]], false],
+    [['authorize-mac', [true, true, true], [fire, fire]], true],
+    [['authorize-mac', [true, true, true], null], true],
+  ]) {
+    assert.deepEqual(compare([...tag, ...facts]), [admitted]);
+  }
+  for (const facts of [
+    ['record-progress', [false, true], null],
+    ['record-progress', [true, true, true], null],
+    ['record-progress', [true, true], [day, day]],
+    ['start-profile', [true, true], null],
+    ['start-profile', [true, false], [fire, fire]],
+    ['authorize-mac', [true, true], [fire, fire]],
+    ['authorize-mac', [true, true, false], [fire, before]],
+    ['authorize-mac', [true, true, 'ok'], null],
+  ]) {
+    assert.equal(compare([...tag, ...facts]), null);
+  }
+});

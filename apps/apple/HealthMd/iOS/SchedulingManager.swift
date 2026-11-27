@@ -498,31 +498,89 @@ class SchedulingManager: ObservableObject {
     }
 
     @MainActor private func canRecordScheduledProgress(_ request: PendingExportRequest) -> Bool {
-        guard shouldRetainScheduledRequest(request) else { return false }
+        var trace = PendingAdmissionTrace()
+        var admitted = false
+        defer { trace.observe("record-progress", admitted: admitted) }
+        guard trace.check(shouldRetainScheduledRequest(request)) else { return false }
         if let profileID = request.profileID {
-            guard scheduledEntryStore.entry(profileID: profileID)?.isEnabled == true else { return false }
-        } else if !schedule.isEnabled { return false }
+            guard trace.check(scheduledEntryStore.entry(profileID: profileID)?.isEnabled == true) else { return false }
+        } else if !trace.check(schedule.isEnabled) { return false }
         if request.scheduledKind == .todayRefresh {
-            guard let fireDate = request.scheduledFireDate,
-                  pendingExportCalendar(for: request).isDate(fireDate, inSameDayAs: now()) else { return false }
+            let fire = request.scheduledFireDate
+            guard trace.check(fire != nil), let fire else { return false }
+            let calendar = pendingExportCalendar(for: request)
+            admitted = trace.sameDay(fire, now(), calendar: calendar)
+        } else {
+            admitted = true
         }
-        return true
+        return admitted
     }
 
     @MainActor private func canStartProfileRequest(_ request: PendingExportRequest) -> Bool {
-        guard let profileID = request.profileID,
-              !isSharedSetupV2ProfileBlocked(profileID),
-              canRecordScheduledProgress(request),
-              isPendingExportRequestStillStored(request) else { return false }
-        return request.scheduledFireDate.map { $0 <= now() } ?? true
+        var trace = PendingAdmissionTrace()
+        var admitted = false
+        defer { trace.observe("start-profile", admitted: admitted) }
+        guard trace.check(request.profileID.map { !isSharedSetupV2ProfileBlocked($0) } ?? false),
+              trace.check(canRecordScheduledProgress(request)),
+              trace.check(isPendingExportRequestStillStored(request)) else { return false }
+        admitted = request.scheduledFireDate.map { trace.isDue($0, now()) } ?? true
+        return admitted
     }
 
     @MainActor func isScheduledRecoveryAuthorized(jobID: UUID) -> Bool {
-        guard let request = loadPendingScheduledExportRequest(id: jobID),
-              request.source == .scheduled, scheduledTarget(for: request) == .connectedMac,
-              canRecordScheduledProgress(request),
-              request.scheduledFireDate.map({ $0 <= now() }) ?? true else { return false }
-        return request.profileID.map { !isSharedSetupV2ProfileBlocked($0) } ?? true
+        var trace = PendingAdmissionTrace()
+        var admitted = false
+        defer { trace.observe("authorize-mac", admitted: admitted) }
+        let request = loadPendingScheduledExportRequest(id: jobID)
+        guard trace.check(request.map { $0.source == .scheduled && scheduledTarget(for: $0) == .connectedMac } ?? false),
+              let request,
+              trace.check(canRecordScheduledProgress(request)),
+              request.scheduledFireDate.map({ trace.isDue($0, now()) }) ?? true else { return false }
+        admitted = trace.check(request.profileID.map { !isSharedSetupV2ProfileBlocked($0) } ?? true)
+        return admitted
+    }
+
+    @MainActor private struct PendingAdmissionTrace {
+        #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        private var checks: [Bool] = []
+        private var timing: [Double]?
+        #endif
+
+        mutating func check(_ condition: Bool) -> Bool {
+            #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+            checks.append(condition)
+            #endif
+            return condition
+        }
+
+        mutating func sameDay(_ fire: Date, _ now: Date, calendar: Calendar) -> Bool {
+            let sameDay = calendar.isDate(fire, inSameDayAs: now)
+            #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+            if fire.timeIntervalSinceReferenceDate.isFinite, now.timeIntervalSinceReferenceDate.isFinite {
+                captureTiming(calendar.startOfDay(for: fire), calendar.startOfDay(for: now))
+            }
+            #endif
+            return sameDay
+        }
+
+        mutating func isDue(_ fire: Date, _ now: Date) -> Bool {
+            #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+            captureTiming(fire, now)
+            #endif
+            return fire <= now
+        }
+
+        func observe(_ mode: String, admitted: Bool) {
+            #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+            SyntheticComposerDraftObserver.observePendingAdmission(mode, checks: checks, timing: timing, admitted: admitted)
+            #endif
+        }
+
+        #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        private mutating func captureTiming(_ fire: Date, _ now: Date) {
+            timing = [fire.timeIntervalSinceReferenceDate, now.timeIntervalSinceReferenceDate]
+        }
+        #endif
     }
 
     @MainActor func receiverCoverageUploadURL(for profile: ExportProfile?) -> String? {

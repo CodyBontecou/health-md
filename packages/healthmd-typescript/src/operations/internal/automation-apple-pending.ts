@@ -34,6 +34,33 @@ function isReferenceDatePair(value: unknown): value is [number, number] {
   return Array.isArray(value) && value.length === 2 && isFireTime(value[0]) && isFireTime(value[1]);
 }
 
+function comparePendingAdmission(request: readonly unknown[]): string | undefined {
+  const [, , mode, checks, timing] = request;
+  if ((mode !== 'record-progress' && mode !== 'start-profile' && mode !== 'authorize-mac') ||
+      !Array.isArray(checks) || checks.length < 1 || checks.length > 3 ||
+      !checks.every(check => typeof check === 'boolean') ||
+      (timing !== null && !isReferenceDatePair(timing))) return undefined;
+  const refused = checks.indexOf(false);
+  if (refused !== -1 && refused !== checks.length - 1) return undefined;
+
+  if (mode === 'record-progress') {
+    if (refused !== -1) return timing === null ? '[false]' : undefined;
+    if (checks.length === 2 && timing === null) return '[true]';
+    if (checks.length === 3 && timing !== null) return JSON.stringify([timing[0] === timing[1]]);
+    return undefined;
+  }
+  if (mode === 'start-profile') {
+    if (refused !== -1) return timing === null ? '[false]' : undefined;
+    if (checks.length !== 3) return undefined;
+    return JSON.stringify([timing === null || timing[0] <= timing[1]]);
+  }
+
+  // Connected Mac checks the import gate only after the job is due.
+  if (refused === 0 || refused === 1) return timing === null ? '[false]' : undefined;
+  if (timing !== null && timing[0] > timing[1]) return checks.length === 2 ? '[false]' : undefined;
+  return checks.length === 3 ? JSON.stringify([checks[2]]) : undefined;
+}
+
 function compareScheduledRetention(request: readonly unknown[]): string | undefined {
   const [, , owner, period, boundary, refresh] = request;
   if (owner === 'unscheduled' || owner === 'invalidProfile') {
@@ -68,6 +95,9 @@ function isPendingOccurrence(row: unknown): row is PendingOccurrence {
 
 /** Compare journal dates and retry decisions using Foundation-resolved civil days. */
 export function compareAppleAutomationPending(request: readonly unknown[]): string | undefined {
+  if (request[1] === 'admit-scheduled' && request.length === 5) {
+    return comparePendingAdmission(request);
+  }
   if (request[1] === 'retain-scheduled' && request.length === 6) {
     return compareScheduledRetention(request);
   }
