@@ -45,6 +45,40 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         includeMetadata: Boolean = false,
         timeFormat: TimeFormatPreference = TimeFormatPreference.HOUR_24,
         layout: WakeDateV6PreviewLayout? = null,
+    ): ExportArtifactPlan {
+        val profile = AndroidExportProfile.android_sleep_v6
+        val build = readiness.buildInfo
+        check(readiness.isReady && readiness.selfTest.passed && readiness.selfTest.buildInfo == build &&
+            build.coreApiVersion == CORE_API_VERSION && build.renderProfileRevision == RENDER_PROFILE_REVISION) {
+            "Incompatible wake-date v6 readiness"
+        }
+        check(registry.profileId == profile.name && registry.publicProfileId == profile.publicProfileId &&
+            registry.publicSchema == PUBLIC_SCHEMA && registry.publicSchemaVersion == profile.publicSchemaVersion &&
+            registry.registryVersion == profile.contractVersions.registry && registry.registrySha256 == HEALTHMD_SLEEP_REGISTRY_SHA256 &&
+            registry.profileRevision == PROFILE_REVISION) { "Incompatible wake-date v6 registry" }
+        return renderSummary(data, context, ids, formats, includeMetadata, timeFormat, layout, registry)
+    }
+
+    /** The packaged renderer validates the frozen wire contract for this read-only preview. */
+    suspend fun planFrozenSummary(
+        request: FrozenDailyAggregateExportRequest,
+        layout: WakeDateV6PreviewLayout?,
+    ): ExportArtifactPlan {
+        check(request.profile == AndroidExportProfile.android_sleep_v6 && request.suppliedPin == null)
+        check(!request.detail.any && !hasExactWakeDateFacts(request.data) && layout?.frontmatter == null)
+        return renderSummary(request.data, checkNotNull(request.captureContext), request.ids,
+            request.formats, request.includeMetadata, request.customization.timeFormat, layout, registry = null)
+    }
+
+    private suspend fun renderSummary(
+        data: HealthData,
+        context: AndroidCaptureContext,
+        ids: DailyAggregateExportIds,
+        formats: List<ExportFormat>,
+        includeMetadata: Boolean,
+        timeFormat: TimeFormatPreference,
+        layout: WakeDateV6PreviewLayout?,
+        registry: CoreMetricRegistrySnapshot?,
     ): ExportArtifactPlan = runInterruptible(Dispatchers.Default) {
         check(formats.isNotEmpty() && formats == orderedWakeDateSummaryFormats(formats))
         // Native ignores custom template syntax when Markdown is absent. Do not stage unused bytes.
@@ -66,7 +100,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             jsonOnly -> 3072
             else -> 12288
         }
-        val request = typedInput(data, context, ids, readiness, registry, formats, jsonOnly, includeMetadata, timeFormat, layout, template)
+        val request = typedInput(data, context, ids, registry, formats, jsonOnly, includeMetadata, timeFormat, layout, template)
         val host = factory.create()
         var completed = false
         try {
@@ -162,8 +196,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         data: HealthData,
         context: AndroidCaptureContext,
         ids: DailyAggregateExportIds,
-        readiness: HealthMdCoreReadiness,
-        registry: CoreMetricRegistrySnapshot,
+        registry: CoreMetricRegistrySnapshot?,
         formats: List<ExportFormat>,
         jsonOnly: Boolean,
         includeMetadata: Boolean,
@@ -173,13 +206,6 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
     ): ByteArray {
         val profile = AndroidExportProfile.android_sleep_v6
         val contract = profile.contractVersions
-        val build = readiness.buildInfo
-        check(readiness.isReady && readiness.selfTest.passed && readiness.selfTest.buildInfo == build &&
-            build.coreApiVersion == 4u && build.renderProfileRevision == 2u) { "Incompatible wake-date v6 readiness" }
-        check(registry.profileId == profile.name && registry.publicProfileId == profile.publicProfileId &&
-            registry.publicSchema == "healthmd.health_data" && registry.publicSchemaVersion == profile.publicSchemaVersion &&
-            registry.registryVersion == contract.registry && registry.registrySha256 == HEALTHMD_SLEEP_REGISTRY_SHA256 &&
-            registry.profileRevision == 1u) { "Incompatible wake-date v6 registry" }
         check(isRegisteredWakeDateZone(context.zoneId) && context.sleepDayAttribution == SleepDayAttribution.MORNING_ENDS &&
             context.exportProfileID == profile.publicProfileId && data.date.year in 1..9998) { "Invalid wake-date v6 clock" }
         requireId(ids.requestId)
@@ -211,19 +237,19 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
                 includeMetadata -> 4
                 else -> 3
             })
-            put("profile", registry.profileId)
-            put("public_schema", registry.publicSchema)
-            put("public_profile", registry.publicProfileId)
-            put("public_schema_version", registry.publicSchemaVersion.toLong())
-            put("core_api_version", build.coreApiVersion.toLong())
+            put("profile", profile.name)
+            put("public_schema", PUBLIC_SCHEMA)
+            put("public_profile", profile.publicProfileId)
+            put("public_schema_version", profile.publicSchemaVersion.toLong())
+            put("core_api_version", CORE_API_VERSION.toLong())
             put("semantic_input_version", contract.semanticInput.toLong())
             put("canonical_model_version", contract.canonicalModel.toLong())
             put("render_input_version", contract.renderInput.toLong())
             put("artifact_plan_version", contract.artifactPlan.toLong())
-            put("registry_version", registry.registryVersion.toLong())
-            put("registry_sha256", registry.registrySha256)
-            put("profile_revision", registry.profileRevision.toLong())
-            put("render_profile_revision", build.renderProfileRevision.toLong())
+            put("registry_version", contract.registry.toLong())
+            put("registry_sha256", HEALTHMD_SLEEP_REGISTRY_SHA256)
+            put("profile_revision", PROFILE_REVISION.toLong())
+            put("render_profile_revision", RENDER_PROFILE_REVISION.toLong())
             put("calendar_timezone", context.zoneId.id)
             put("timestamp_timezone", "UTC")
             put("sleep_day_attribution", "morning_ends")
@@ -259,7 +285,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
                 put("bullet", layout.markdown.bulletStyle.symbol)
             })
             val frontmatter = layout?.frontmatter
-            if (frontmatter != null) put("frontmatter", encodeFrontmatter(frontmatter, registry))
+            if (frontmatter != null) put("frontmatter", encodeFrontmatter(frontmatter, checkNotNull(registry)))
             else if (template != null) put("frontmatter", JsonNull)
             if (template != null) {
                 put("markdown_template_bytes", template.size)
@@ -393,6 +419,11 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
     }
 
     companion object {
+        private const val PUBLIC_SCHEMA = "healthmd.health_data"
+        private const val CORE_API_VERSION = 4u
+        private const val PROFILE_REVISION = 1u
+        private const val RENDER_PROFILE_REVISION = 2u
+
         fun admitsFacts(data: HealthData): Boolean {
             val steps = data.activity.steps
             val sleep = data.sleep

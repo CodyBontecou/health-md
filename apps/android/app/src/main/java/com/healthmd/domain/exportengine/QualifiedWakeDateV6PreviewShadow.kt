@@ -241,7 +241,10 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val saved = settings.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
         if (!admitsCapture(saved, settings) || !NativeTypeScriptV6PreviewPlanner.admitsFacts(data)) return null
         val request = FrozenDailyAggregateExportRequest.capture(data, settings, profile, ExportEngineMode.rust, ids.next())
-        return request.takeIf { matches(owner, it) && owner.candidateClaimed.compareAndSet(false, true) }
+        return request.takeIf {
+            matches(owner, it) && wakeDateV6ConfiguredLayout(it)?.frontmatter == null &&
+                owner.candidateClaimed.compareAndSet(false, true)
+        }
     }
 
     fun observer(
@@ -364,7 +367,13 @@ internal object QualifiedWakeDateV6PreviewShadow {
         }, evidence)
     }
 
-    internal fun summaryCandidate(
+    internal fun frozenSummaryCandidate(
+        planner: NativeTypeScriptV6PreviewPlanner,
+    ): DailyAggregateTypeScriptCandidatePlanner = DailyAggregateTypeScriptCandidatePlanner { request ->
+        planner.planFrozenSummary(request, wakeDateV6ConfiguredLayout(request))
+    }
+
+    private fun summaryCandidate(
         planner: NativeTypeScriptV6PreviewPlanner,
         core: HealthMdCoreService,
     ): DailyAggregateTypeScriptCandidatePlanner = DailyAggregateTypeScriptCandidatePlanner { request ->

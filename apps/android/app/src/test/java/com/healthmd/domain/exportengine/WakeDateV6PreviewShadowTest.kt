@@ -1,7 +1,6 @@
 package com.healthmd.domain.exportengine
 
 import com.healthmd.core.HEALTHMD_SLEEP_REGISTRY_SHA256
-import com.healthmd.core.HealthMdCoreService
 import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.ExportOrchestrator
 import com.healthmd.data.export.JsonExporter
@@ -30,6 +29,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.io.File
+import java.nio.file.Files
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.time.Duration.Companion.hours
@@ -55,9 +55,24 @@ class WakeDateV6PreviewShadowTest {
         val hostLibrary = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
         assumeTrue("Requires pinned native library and Node",
             hostLibrary != null && File(hostLibrary).isFile && System.getenv("HEALTHMD_NODE_BINARY") != null)
+        verifyScalarPreview(requireNotNull(hostLibrary), compareNative = true)
+    }
+
+    @Test
+    fun freshScalarFolderPreviewWorksWithoutLoadingRust() = runBlocking {
+        assumeTrue("Requires pinned Node", System.getenv("HEALTHMD_NODE_BINARY") != null)
+        val root = Files.createTempDirectory("healthmd-preview-no-jni")
+        try {
+            verifyScalarPreview(root.resolve("missing-core-library").toString(), compareNative = false)
+        } finally {
+            Files.delete(root)
+        }
+    }
+
+    private suspend fun verifyScalarPreview(hostLibrary: String, compareNative: Boolean) {
         val libraryProperty = "uniffi.component.healthmd_core_uniffi.libraryOverride"
         val previousLibrary = System.getProperty(libraryProperty)
-        System.setProperty(libraryProperty, requireNotNull(hostLibrary))
+        System.setProperty(libraryProperty, hostLibrary)
         try {
             val date = LocalDate.of(2026, 11, 1)
             val clock = AndroidCaptureContext(ZoneId.of("America/Los_Angeles"), SleepDayAttribution.MORNING_ENDS)
@@ -86,15 +101,15 @@ class WakeDateV6PreviewShadowTest {
             var nativePlans = 0
             val counted = LocalDailyAggregateExportPlanner { facts, captured ->
                 nativePlans++
+                check(compareNative) { "Preview unexpectedly requested native planning" }
                 incumbent.plan(facts, captured)
             }
-            val core = HealthMdCoreService()
             val manager = mockk<FileExportManager>()
             var offers = 0
             var hosts = 0
             var unavailable = false
-            val portable = QualifiedWakeDateV6PreviewShadow.summaryCandidate(
-                NativeTypeScriptV6PreviewPlanner { hosts++; TypeScriptDailyShadowProcessHost() }, core,
+            val portable = QualifiedWakeDateV6PreviewShadow.frozenSummaryCandidate(
+                NativeTypeScriptV6PreviewPlanner { hosts++; TypeScriptDailyShadowProcessHost() },
             )
             val candidate = FolderPreviewPlanCandidate(renderer = null, ids = ids, wakeDateSummary = { request ->
                 offers++
@@ -110,17 +125,22 @@ class WakeDateV6PreviewShadowTest {
             suspend fun preview(repository: ExportRepositoryImpl) =
                 ExportOrchestrator(health, repository).previewDates(listOf(date), settings)
 
-            val baseline = preview(repository(null))
-            val expected = baseline.days.single().files.single()
+            val injected = repository(candidate)
+            val selected = preview(injected)
+            val expected = selected.days.single().files.single()
             assertEquals("health/2026-11-01.json", expected.relativePath)
             val bytes = expected.content.encodeToByteArray()
             assertEquals(791, bytes.size)
             assertEquals("4b70f25b2eac20885c94f555c69509c40bae107d8a8a7a3570364676c85c53c5", sha256Hex(bytes))
-            val injected = repository(candidate)
-            assertEquals(baseline, preview(injected))
-            assertEquals(1, nativePlans)
+            assertEquals(0, nativePlans)
             assertEquals(1, offers)
             assertEquals(1, hosts)
+            verify { manager wasNot Called }
+            if (!compareNative) return
+
+            val baseline = preview(repository(null))
+            assertEquals(baseline, selected)
+            assertEquals(1, nativePlans)
             unavailable = true
             assertEquals(baseline, preview(injected))
             assertEquals(2, nativePlans)
@@ -133,6 +153,14 @@ class WakeDateV6PreviewShadowTest {
             assertEquals(4, nativePlans)
             assertEquals(2, offers)
             assertEquals(5, captures)
+
+            val customFrontmatter = settings.copy(formatCustomization = settings.formatCustomization.copy(
+                frontmatterConfig = settings.formatCustomization.frontmatterConfig.copy(customDateKey = "day"),
+            ))
+            val configured = ExportOrchestrator(health, injected).previewDates(listOf(date), customFrontmatter)
+            assertEquals(1, configured.days.single().files.size)
+            assertEquals(5, nativePlans)
+            assertEquals(2, offers)
             assertFalse(injected.exportHealthData(data, settings))
             assertEquals(2, offers)
             assertEquals(1, hosts)
