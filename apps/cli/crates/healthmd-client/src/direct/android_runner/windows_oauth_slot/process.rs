@@ -187,7 +187,7 @@ impl PrivateExportResultRunner {
         .await
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "private-android-typescript"))]
     pub(crate) async fn replay_synthetic_direct_control_frames(
         &self,
         frames: Vec<Value>,

@@ -670,7 +670,7 @@ pub(super) fn windows_query_output_allowed() -> bool {
 pub(super) struct WindowsQueryFixture {
     pub(super) client: healthmd_client::direct::DirectClient<healthmd_cli::synthetic_query_trust::SyntheticTrust>,
     pub(super) installation: PrivateExportResultRunner,
-    pub(super) store: WindowsSettledResultFixture,
+    pub(super) store: std::sync::Arc<std::sync::Mutex<WindowsSettledResultFixture>>,
     pub(super) argv: Vec<String>,
 }
 
@@ -692,8 +692,10 @@ impl WindowsQueryFixture {
         let (candidate, outcome) =
             replay_v3_query_plan(self.installation.clone(), operation, arguments, cancellation)
                 .await;
-        if let Some(used) = outcome {
-            self.store.report(
+        if let Some(used) = outcome
+            && let Ok(store) = self.store.lock()
+        {
+            store.report(
                 WindowsSettledResultRole::DirectQueryPlan,
                 if used { "match" } else { "unavailable" },
             );
@@ -711,6 +713,7 @@ pub(super) fn prepare_windows_query_output(source: Option<Uuid>) -> Option<Windo
 
     let source = source?;
     let store = admit_store(source, QUALIFICATION_IOS_SOURCE, ADMITTED_IOS_ARGV)?;
+    let store = std::sync::Arc::new(std::sync::Mutex::new(store));
     let trust = SyntheticTrust::new(QUERY_FIXTURE_TRUST).ok()?;
     if !trust.admits_only(source) {
         return None;
@@ -722,6 +725,9 @@ pub(super) fn prepare_windows_query_output(source: Option<Uuid>) -> Option<Windo
     let installation = PrivateExportResultRunner::from_installed_slot(
         Path::new(BUNDLE_ROOT), ARCHIVE_DIGEST, MANIFEST_DIGEST,
     ).ok()?;
+    #[allow(unexpected_cfgs)]
+    #[cfg(healthmd_installed_windows_direct_v3_query_wire)]
+    let client = client.with_private_windows_v3_query(installation.clone(), store.clone());
     let argv = std::env::args_os().skip(1)
         .map(|word| word.into_string().ok())
         .collect::<Option<Vec<_>>>()?;

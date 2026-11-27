@@ -1337,7 +1337,7 @@ enum CommandOutput {
 struct QueryOutputObservation {
     runner: healthmd_cli::mcp_export_shadow::ExportResultInstallation,
     #[cfg(windows)]
-    store: healthmd_client::direct::WindowsSettledResultFixture,
+    store: std::sync::Arc<std::sync::Mutex<healthmd_client::direct::WindowsSettledResultFixture>>,
     argv: Vec<String>,
     capture: healthmd_cli::query_shadow::CapturedQuery,
 }
@@ -4737,7 +4737,9 @@ async fn emit_output(
             #[cfg(unix)]
             let _ = writeln!(io::stderr().lock(), "healthmd Direct v3 query output: {label}");
             #[cfg(windows)]
-            store.report(healthmd_client::direct::WindowsSettledResultRole::DirectQueryOutput, label);
+            if let Ok(store) = store.lock() {
+                store.report(healthmd_client::direct::WindowsSettledResultRole::DirectQueryOutput, label);
+            }
             Ok(())
         }
         CommandOutput::JsonlArtifact {

@@ -67,16 +67,15 @@ pub(super) async fn compare_hello(
     extensions: super::NegotiatedExportExtensions,
     enrolled: bool,
 ) {
-    #[cfg(unix)]
     if let Ok(installed) = INSTALLED_QUERY.try_with(Clone::clone)
         && installed.compare_hello
     {
         if let Some((frame, expected)) =
             hello_frames(local, peer, trusted_platform, extensions, enrolled)
         {
-            replay(vec![frame], expected, "hello").await;
+            replay(vec![frame], expected, Stage::Hello).await;
         } else {
-            (installed.report)("hello", false);
+            installed.report(Stage::Hello, Verdict::Unavailable);
         }
         return;
     }
@@ -182,21 +181,60 @@ fn export_request_frames(request: &ExportRequest, plaintext: &[u8]) -> Option<(V
     ))
 }
 
-#[cfg(unix)]
 #[derive(Clone)]
 pub(super) struct InstalledQuery {
     pub(super) runner: Arc<Runner>,
+    #[cfg(unix)]
     pub(super) report: fn(&str, bool),
+    #[cfg(windows)]
+    pub(super) report: Arc<std::sync::Mutex<super::WindowsSettledResultFixture>>,
     pub(super) compare_hello: bool,
 }
 
-#[cfg(unix)]
+#[derive(Clone, Copy)]
+enum Stage {
+    Hello,
+    Request,
+    Reply,
+}
+
+impl InstalledQuery {
+    fn report(&self, stage: Stage, verdict: Verdict) {
+        #[cfg(unix)]
+        {
+            let stage = match stage {
+                Stage::Hello => "hello",
+                Stage::Request => "query request",
+                Stage::Reply => "query reply",
+            };
+            (self.report)(stage, verdict == Verdict::Matched);
+        }
+        #[cfg(windows)]
+        {
+            use super::WindowsSettledResultRole as Role;
+
+            let role = match stage {
+                Stage::Hello => Role::DirectQueryHello,
+                Stage::Request => Role::DirectQueryRequest,
+                Stage::Reply => Role::DirectQueryReply,
+            };
+            let verdict = match verdict {
+                Verdict::Matched => "match",
+                Verdict::Mismatch => "mismatch",
+                Verdict::Unavailable => "unavailable",
+            };
+            if let Ok(report) = self.report.lock() {
+                report.report(role, verdict);
+            }
+        }
+    }
+}
+
 tokio::task_local! {
     pub(super) static INSTALLED_QUERY: InstalledQuery;
 }
 
 fn active() -> bool {
-    #[cfg(unix)]
     if INSTALLED_QUERY.try_with(|_| ()).is_ok() {
         return true;
     }
@@ -238,7 +276,7 @@ pub(super) async fn compare(
         }
         Err(_) => json!({"admitted": false}),
     };
-    let verdict = replay(vec![frame], expected, "query request").await;
+    let verdict = replay(vec![frame], expected, Stage::Request).await;
     #[cfg(test)]
     REQUEST_SHADOW
         .try_with(|shadow| {
@@ -249,12 +287,7 @@ pub(super) async fn compare(
     let _ = verdict;
 }
 
-async fn replay(
-    frames: Vec<Value>,
-    expected: Value,
-    #[allow(unused_variables)] stage: &str,
-) -> Verdict {
-    #[cfg(unix)]
+async fn replay(frames: Vec<Value>, expected: Value, stage: Stage) -> Verdict {
     if let Ok(installed) = INSTALLED_QUERY.try_with(Clone::clone) {
         let result = installed
             .runner
@@ -264,7 +297,7 @@ async fn replay(
             )
             .await;
         let verdict = classify(result, &expected);
-        (installed.report)(stage, verdict == Verdict::Matched);
+        installed.report(stage, verdict);
         return verdict;
     }
     #[cfg(test)]
@@ -370,7 +403,7 @@ pub(super) async fn compare_reply(
     let context = json!({
         "query": STANDARD.encode(query), "trustedPeer": SwiftUuid(history.trusted_peer), "source": SwiftUuid(history.source),
     });
-    let verdict = replay(vec![frame, context], expected, "query reply").await;
+    let verdict = replay(vec![frame, context], expected, Stage::Reply).await;
     #[cfg(test)]
     REQUEST_SHADOW
         .try_with(|shadow| {

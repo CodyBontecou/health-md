@@ -160,6 +160,7 @@ impl WindowsInstalledOAuthSlot {
 #[doc(hidden)]
 pub struct WindowsSettledResultFixture {
     reports: PathBuf,
+    query_comparisons: std::sync::atomic::AtomicUsize,
     _handles: Vec<Held>,
 }
 
@@ -171,6 +172,9 @@ pub enum WindowsSettledResultRole {
     McpQuery,
     McpQueryPlan,
     DirectQueryOutput,
+    DirectQueryHello,
+    DirectQueryRequest,
+    DirectQueryReply,
     DirectQueryPlan,
     ExportInvocation,
     JobStatus,
@@ -196,6 +200,7 @@ impl WindowsSettledResultFixture {
         handles.extend(report_handles);
         Ok(Self {
             reports,
+            query_comparisons: std::sync::atomic::AtomicUsize::new(0),
             _handles: handles,
         })
     }
@@ -205,21 +210,37 @@ impl WindowsSettledResultFixture {
         if !matches!(verdict, "match" | "mismatch" | "skipped" | "unavailable") {
             return;
         }
+        let indexed = matches!(
+            role,
+            WindowsSettledResultRole::DirectQueryHello
+                | WindowsSettledResultRole::DirectQueryRequest
+                | WindowsSettledResultRole::DirectQueryReply
+        );
         let role = match role {
             WindowsSettledResultRole::Trust => "trust",
             WindowsSettledResultRole::Resume => "resume",
             WindowsSettledResultRole::Cancellation => "cancel",
             WindowsSettledResultRole::McpQuery => "mcp-query",
             WindowsSettledResultRole::McpQueryPlan => "mcp-query-plan",
+            WindowsSettledResultRole::DirectQueryHello => "direct-query-hello",
+            WindowsSettledResultRole::DirectQueryRequest => "direct-query-request",
+            WindowsSettledResultRole::DirectQueryReply => "direct-query-reply",
             WindowsSettledResultRole::DirectQueryOutput => "direct-query-output",
             WindowsSettledResultRole::DirectQueryPlan => "direct-query-plan",
             WindowsSettledResultRole::ExportInvocation => "export-invocation",
             WindowsSettledResultRole::JobStatus => "job-status",
             WindowsSettledResultRole::SourceStatus => "source-status",
         };
-        let path = self
-            .reports
-            .join(format!("{role}-{}.txt", std::process::id()));
+        let pid = std::process::id();
+        let filename = if indexed {
+            let ordinal = self
+                .query_comparisons
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            format!("{role}-{pid}-{ordinal}.txt")
+        } else {
+            format!("{role}-{pid}.txt")
+        };
+        let path = self.reports.join(filename);
         if let Ok(mut file) = fs::OpenOptions::new()
             .write(true)
             .create_new(true)

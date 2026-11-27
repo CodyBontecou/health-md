@@ -147,9 +147,9 @@ pub(crate) mod v1_retained_result_shadow;
     all(test, windows, target_arch = "x86_64")
 ))]
 mod v1_session_shadow;
-#[cfg(any(
-    all(unix, any(test, feature = "private-android-typescript")),
-    all(test, windows, target_arch = "x86_64")
+#[cfg(all(
+    any(unix, all(windows, target_arch = "x86_64")),
+    any(test, feature = "private-android-typescript")
 ))]
 mod v3_query_shadow;
 #[cfg(all(test, any(unix, all(windows, target_arch = "x86_64"))))]
@@ -482,7 +482,10 @@ pub struct DirectClient<C = OsCredentialStore> {
     legacy_recovery_runner: Option<PrivateAndroidRunner>,
     #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
     v1_export_preview: Option<PrivateV1Export>,
-    #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+    #[cfg(all(
+        any(unix, all(windows, target_arch = "x86_64")),
+        any(test, feature = "private-android-typescript")
+    ))]
     v3_query_preview: Option<v3_query_shadow::InstalledQuery>,
     #[cfg(all(
         windows,
@@ -618,7 +621,10 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             legacy_recovery_runner: None,
             #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
             v1_export_preview: None,
-            #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+            #[cfg(all(
+                any(unix, all(windows, target_arch = "x86_64")),
+                any(test, feature = "private-android-typescript")
+            ))]
             v3_query_preview: None,
             #[cfg(all(
                 windows,
@@ -1286,6 +1292,26 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         self
     }
 
+    #[cfg(all(
+        windows,
+        target_arch = "x86_64",
+        feature = "private-android-typescript"
+    ))]
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_private_windows_v3_query(
+        mut self,
+        runner: PrivateExportResultRunner,
+        report: std::sync::Arc<std::sync::Mutex<WindowsSettledResultFixture>>,
+    ) -> Self {
+        self.v3_query_preview = Some(v3_query_shadow::InstalledQuery {
+            runner: std::sync::Arc::new(runner),
+            report,
+            compare_hello: true,
+        });
+        self
+    }
+
     /// Execute one bounded query page on a foreground paired iPhone.
     ///
     /// Query protocol v3 is capability-gated and reuses the deployed iOS pairing and encrypted
@@ -1303,7 +1329,10 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         port: u16,
         timeout: Duration,
     ) -> Result<QueryResult, ClientError> {
-        #[cfg(all(unix, any(test, feature = "private-android-typescript")))]
+        #[cfg(all(
+            any(unix, all(windows, target_arch = "x86_64")),
+            any(test, feature = "private-android-typescript")
+        ))]
         if let Some(preview) = &self.v3_query_preview {
             return v3_query_shadow::INSTALLED_QUERY
                 .scope(
@@ -1354,15 +1383,15 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
         if source != SourceKind::Ios {
             return Err(ClientError::QueryUnsupported);
         }
-        #[cfg(any(
-            all(unix, any(test, feature = "private-android-typescript")),
-            all(test, windows, target_arch = "x86_64")
+        #[cfg(all(
+            any(unix, all(windows, target_arch = "x86_64")),
+            any(test, feature = "private-android-typescript")
         ))]
         let shadow = v3_query_shadow::input(&request, &peer);
         let admission = admit_query_page(&mut request, &peer);
-        #[cfg(any(
-            all(unix, any(test, feature = "private-android-typescript")),
-            all(test, windows, target_arch = "x86_64")
+        #[cfg(all(
+            any(unix, all(windows, target_arch = "x86_64")),
+            any(test, feature = "private-android-typescript")
         ))]
         if let Some(frame) = shadow {
             v3_query_shadow::compare(frame, &request, &admission).await;
@@ -1371,9 +1400,9 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
 
         let request_id = request.request_id;
         let history_query = request.query.clone();
-        #[cfg(any(
-            all(unix, any(test, feature = "private-android-typescript")),
-            all(test, windows, target_arch = "x86_64")
+        #[cfg(all(
+            any(unix, all(windows, target_arch = "x86_64")),
+            any(test, feature = "private-android-typescript")
         ))]
         let history_binding = v3_query_shadow::HistoryBinding {
             query: &history_query,
@@ -1390,20 +1419,20 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             if remaining.is_zero() {
                 return Err(ClientError::TimedOut);
             }
-            #[cfg(any(
-                all(unix, any(test, feature = "private-android-typescript")),
-                all(test, windows, target_arch = "x86_64")
+            #[cfg(all(
+                any(unix, all(windows, target_arch = "x86_64")),
+                any(test, feature = "private-android-typescript")
             ))]
             let (incoming, wire) =
                 v3_query_shadow::receive(&mut connection.channel, remaining).await;
-            #[cfg(not(any(
-                all(unix, any(test, feature = "private-android-typescript")),
-                all(test, windows, target_arch = "x86_64")
+            #[cfg(not(all(
+                any(unix, all(windows, target_arch = "x86_64")),
+                any(test, feature = "private-android-typescript")
             )))]
             let incoming = receive_message(&mut connection.channel, remaining).await;
-            #[cfg(any(
-                all(unix, any(test, feature = "private-android-typescript")),
-                all(test, windows, target_arch = "x86_64")
+            #[cfg(all(
+                any(unix, all(windows, target_arch = "x86_64")),
+                any(test, feature = "private-android-typescript")
             ))]
             if matches!(incoming, Err(ClientError::MalformedPacket)) {
                 if let Some(wire) = wire {
@@ -1433,9 +1462,9 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     } else {
                         Err(ClientError::MalformedPacket)
                     };
-                    #[cfg(any(
-                        all(unix, any(test, feature = "private-android-typescript")),
-                        all(test, windows, target_arch = "x86_64")
+                    #[cfg(all(
+                        any(unix, all(windows, target_arch = "x86_64")),
+                        any(test, feature = "private-android-typescript")
                     ))]
                     if let Some(wire) = wire {
                         let expected =
@@ -1459,9 +1488,9 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 }
                 DirectMessage::QueryRejected(Unlabeled { value }) => {
                     let validation = validate_query_rejection(&value, request_id);
-                    #[cfg(any(
-                        all(unix, any(test, feature = "private-android-typescript")),
-                        all(test, windows, target_arch = "x86_64")
+                    #[cfg(all(
+                        any(unix, all(windows, target_arch = "x86_64")),
+                        any(test, feature = "private-android-typescript")
                     ))]
                     if let Some(wire) = wire {
                         let expected = v3_query_shadow::rejection_verdict(&value, &validation);
@@ -3904,9 +3933,9 @@ async fn exchange_hello(
         history_observation_version: local.negotiated_export_history_observation_version(&peer),
         scoped_daily_note_version: local.negotiated_scoped_daily_note_version(&peer),
     };
-    #[cfg(any(
-        all(unix, any(test, feature = "private-android-typescript")),
-        all(test, windows, target_arch = "x86_64")
+    #[cfg(all(
+        any(unix, all(windows, target_arch = "x86_64")),
+        any(test, feature = "private-android-typescript")
     ))]
     v3_query_shadow::compare_hello(
         &local,
