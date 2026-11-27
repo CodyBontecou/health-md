@@ -154,14 +154,69 @@ final class ArchiveDerivationsTests: XCTestCase {
     // MARK: - Attention
 
     func testEndpointFailureFacts() {
-        let detail = "Batch upload failed for Oct 19: API endpoint returned HTTP 503."
-        XCTAssertEqual(ArchiveAttention.httpStatus(in: detail), 503)
+        XCTAssertEqual(ArchiveAttention.httpStatus(in: "Batch upload failed for Oct 19: HTTP 503."), 503)
+        XCTAssertEqual(ArchiveAttention.httpStatus(in: "HTTP 000"), 0)
+        XCTAssertEqual(ArchiveAttention.httpStatus(in: "HTTP 9999"), 999)
         XCTAssertNil(ArchiveAttention.httpStatus(in: "Task timed out"))
-        XCTAssertEqual(ArchiveAttention.consecutiveFailures([.failed, .failed, .partialSuccess, .failed]), 2)
-        XCTAssertEqual(ArchiveAttention.consecutiveFailures([.success, .failed]), 0)
-        XCTAssertEqual(ArchiveAttention.repeatedStatus([detail, detail, detail]), 503)
-        XCTAssertNil(ArchiveAttention.repeatedStatus([detail, "API endpoint returned HTTP 500."]))
-        XCTAssertNil(ArchiveAttention.repeatedStatus([detail, nil]))
+        XCTAssertNil(ArchiveAttention.httpStatus(in: "http 503"))
+        XCTAssertNil(ArchiveAttention.httpStatus(in: "HTTP ５０３ HTTP 503"))
+    }
+
+    func testEndpointStreakProjectsOnlyTheFailedPrefixAndFirstNonfailure() throws {
+        let latest = endpointRun([nil, "Synthetic https://example.invalid/private", "HTTP ５０３", "HTTP 503", "HTTP 500"])
+        let same = endpointRun(["HTTP 503"])
+        let partial = endpointRun(["HTTP 400"], confirmedFile: true)
+        let older = endpointRun(["HTTP 404"])
+        XCTAssertEqual(partial.presentationStatus, .partialSuccess)
+        let streak = ArchiveAttention.endpointFailureStreak([latest, same, partial, older])
+        XCTAssertEqual(streak.failureCount, 2)
+        XCTAssertEqual(streak.repeatedHttpStatus, 503)
+        let comparison = try XCTUnwrap(streak.comparison())
+        XCTAssertEqual(comparison.request,
+            #"{"runs":[{"failed":true,"httpStatus":503},{"failed":true,"httpStatus":503},{"failed":false,"httpStatus":null}],"version":1}"#)
+        XCTAssertEqual(comparison.expected, #"{"failureCount":2,"repeatedHttpStatus":503}"#)
+
+        let mixed = ArchiveAttention.endpointFailureStreak([same, endpointRun(["HTTP 500"])])
+        XCTAssertNil(mixed.repeatedHttpStatus)
+        let absent = ArchiveAttention.endpointFailureStreak([same, endpointRun(["Synthetic timeout"])])
+        XCTAssertEqual(absent.comparison()?.request,
+            #"{"runs":[{"failed":true,"httpStatus":503},{"failed":true,"httpStatus":null}],"version":1}"#)
+        XCTAssertEqual(absent.comparison()?.expected, #"{"failureCount":2,"repeatedHttpStatus":null}"#)
+
+        let stopped = ArchiveAttention.endpointFailureStreak([endpointRun([], successful: true), older])
+        XCTAssertEqual(stopped.comparison()?.request, #"{"runs":[{"failed":false,"httpStatus":null}],"version":1}"#)
+        XCTAssertEqual(stopped.comparison()?.expected, #"{"failureCount":0,"repeatedHttpStatus":null}"#)
+        XCTAssertEqual(ArchiveAttention.endpointFailureStreak([]).comparison()?.request, #"{"runs":[],"version":1}"#)
+    }
+
+    func testEndpointStreakNeverTruncatesActiveFailuresForTheShadow() throws {
+        let failed = endpointRun(["HTTP 000"])
+        let stopper = endpointRun([], successful: true)
+        let atLimit = ArchiveAttention.endpointFailureStreak(Array(repeating: failed, count: 256) + [stopper])
+        XCTAssertEqual(atLimit.failureCount, 256)
+        XCTAssertEqual(atLimit.repeatedHttpStatus, 0)
+        let request = try XCTUnwrap(atLimit.comparison()).request
+        let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(request.utf8)) as? [String: Any])
+        let runs = try XCTUnwrap(payload["runs"] as? [[String: Any]])
+        XCTAssertEqual(runs.count, 256)
+        XCTAssertTrue(runs.allSatisfy { $0["failed"] as? Bool == true && $0["httpStatus"] as? Int == 0 })
+        let overLimit = ArchiveAttention.endpointFailureStreak(Array(repeating: failed, count: 257))
+        XCTAssertEqual(overLimit.failureCount, 257)
+        XCTAssertEqual(overLimit.repeatedHttpStatus, 0)
+        XCTAssertNil(overLimit.comparison())
+    }
+
+    private func endpointRun(
+        _ details: [String?], successful: Bool = false, confirmedFile: Bool = false
+    ) -> ExportHistoryEntry {
+        let timestamp = date(19)
+        return ExportHistoryEntry(
+            timestamp: timestamp, source: .manual, success: successful,
+            dateRangeStart: timestamp, dateRangeEnd: timestamp, successCount: successful ? 1 : 0, totalCount: 1,
+            failureReason: successful ? nil : .apiUploadFailed,
+            failedDateDetails: details.map { FailedDateDetail(date: timestamp, reason: .apiUploadFailed, errorDetails: $0) },
+            exportTarget: .apiEndpoint, fileCount: confirmedFile ? 1 : nil
+        )
     }
 
     // MARK: - Window

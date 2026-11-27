@@ -126,6 +126,7 @@ class ArchiveViewModel @Inject constructor(
     @ApplicationContext context: Context,
 ) : ViewModel() {
     private val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+    private val endpointAttentionShadow = ArchiveEndpointAttentionShadow(context, viewModelScope)
     private val showsMonth = MutableStateFlow(preferences.getBoolean(KEY_SHOWS_MONTH, false))
 
     private val clock: Clock = Clock.systemDefaultZone()
@@ -197,7 +198,7 @@ class ArchiveViewModel @Inject constructor(
         environmentTick,
     ) { entries, sources, connected, _ ->
         val folder = sources.appFolderUri
-        ArchiveAttention.items(
+        endpointAttentionShadow.items(
             ArchiveAttentionInputs(
                 entries = entries,
                 sources = sources,

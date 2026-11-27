@@ -2,6 +2,11 @@
   "scope": "Exact test-only selected production class bytes, no class rewriting",
   "owners": [
     {
+      "path": "apps/android/app/src/main/java/com/healthmd/presentation/archive/ArchiveEndpointFailureStreak.kt",
+      "package": "com.healthmd.presentation.archive",
+      "sha256": "b6754daf5cbd1afc7679dc0d64e79cc633d6a34b44ae4208b6f258b29be347fc"
+    },
+    {
       "path": "apps/android/app/src/main/java/com/healthmd/presentation/schedule/ComposerDraft.kt",
       "package": "com.healthmd.presentation.schedule",
       "sha256": "df0ca64fbef5f063c3af9698cd7464b6a52244934a9f34c8e0613dca5d7ee982"

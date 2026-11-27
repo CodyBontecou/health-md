@@ -1,5 +1,8 @@
 #if os(iOS)
 import Foundation
+#if HEALTHMD_SYNTHETIC_ARCHIVE_ENDPOINT_ATTENTION_OBSERVER && targetEnvironment(simulator)
+import OSLog
+#endif
 
 /// Where one automation writes a date, for the Archive day rows.
 enum ArchiveOutputPath: Equatable {
@@ -184,6 +187,37 @@ enum ArchivePause {
 
 /// Facts behind the Needs attention copy, kept pure for tests.
 enum ArchiveAttention {
+    struct EndpointFailureStreak {
+        fileprivate let statuses: [Int?]
+        fileprivate let hasNonfailure: Bool
+
+        var failureCount: Int { statuses.count }
+
+        var repeatedHttpStatus: Int? {
+            guard let first = statuses.first ?? nil, statuses.allSatisfy({ $0 == first }) else { return nil }
+            return first
+        }
+
+        func comparison() -> (request: String, expected: String)? {
+            let limit = 256
+            guard failureCount <= limit else { return nil }
+            var runs: [[String: Any]] = statuses.map { ["failed": true, "httpStatus": ($0 as Any?) ?? NSNull()] }
+            if hasNonfailure && failureCount < limit {
+                runs.append(["failed": false, "httpStatus": NSNull()])
+            }
+            let request: [String: Any] = ["version": 1, "runs": runs]
+            let result: [String: Any] = [
+                "failureCount": failureCount,
+                "repeatedHttpStatus": (repeatedHttpStatus as Any?) ?? NSNull()
+            ]
+            guard let input = try? JSONSerialization.data(withJSONObject: request, options: .sortedKeys),
+                  let output = try? JSONSerialization.data(withJSONObject: result, options: .sortedKeys) else {
+                return nil
+            }
+            return (String(decoding: input, as: UTF8.self), String(decoding: output, as: UTF8.self))
+        }
+    }
+
     /// `HTTP 503` in a stored, status-only error description.
     static func httpStatus(in text: String?) -> Int? {
         guard let text, let range = text.range(of: #"HTTP (\d{3})"#, options: .regularExpression) else {
@@ -192,16 +226,75 @@ enum ArchiveAttention {
         return Int(text[range].dropFirst(5))
     }
 
-    /// Failed runs in a row, newest first, before the first run that wrote anything.
-    static func consecutiveFailures(_ statuses: [ExportHistoryEntry.PresentationStatus]) -> Int {
-        statuses.prefix { $0 == .failed }.count
-    }
-
-    /// The status repeated across the failure streak, if every failure reported the same one.
-    static func repeatedStatus(_ descriptions: [String?]) -> Int? {
-        let codes = descriptions.map(httpStatus(in:))
-        guard let first = codes.first ?? nil, codes.allSatisfy({ $0 == first }) else { return nil }
-        return first
+    /// Only the newest failed prefix contributes, using each run's first parseable detail.
+    static func endpointFailureStreak(_ runs: [ExportHistoryEntry]) -> EndpointFailureStreak {
+        let statuses = runs.prefix { $0.presentationStatus == .failed }.map { run in
+            run.failedDateDetails.lazy.compactMap { httpStatus(in: $0.errorDetails) }.first
+        }
+        return EndpointFailureStreak(statuses: statuses, hasNonfailure: statuses.count < runs.count)
     }
 }
+
+#if HEALTHMD_SYNTHETIC_ARCHIVE_ENDPOINT_ATTENTION_OBSERVER && targetEnvironment(simulator)
+@MainActor
+enum SyntheticArchiveEndpointAttentionObserver {
+    private static let enabled = TestMode.isUITesting
+        && ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_ARCHIVE_ENDPOINT_ATTENTION_SHADOW"] == "YES"
+        && Bundle.main.bundleIdentifier == "com.codybontecou.obsidianhealth"
+        && Bundle.main.url(forResource: "healthmd-archive-endpoint-attention.ios", withExtension: "js") != nil
+    private static let log = Logger(subsystem: "com.healthmd", category: "ArchiveEndpointAttentionShadow")
+    private static let fixture: [ExportTargetSelection: [ExportHistoryEntry]] = [
+        .apiEndpoint: [
+            entry(.apiEndpoint, detail: ["Synthetic timeout", "HTTP 503"], offset: 4),
+            entry(.apiEndpoint, detail: ["HTTP 503"], offset: 3),
+            entry(.apiEndpoint, detail: ["HTTP 500"], offset: 2, confirmed: true),
+            entry(.apiEndpoint, detail: ["HTTP 404"], offset: 1),
+        ],
+        .agentDataGateway: [
+            entry(.agentDataGateway, detail: ["HTTP 500"], offset: 2),
+            entry(.agentDataGateway, detail: ["Synthetic timeout"], offset: 1),
+        ],
+    ]
+    private static var observed: Set<ExportTargetSelection> = []
+    private static var pending: [(request: String, expected: String)] = []
+    private static var comparing = false
+
+    static func runs(for target: ExportTargetSelection) -> [ExportHistoryEntry]? {
+        guard enabled else { return nil }
+        return fixture[target]
+    }
+
+    static func observe(_ streak: ArchiveAttention.EndpointFailureStreak, target: ExportTargetSelection) {
+        guard enabled, !observed.contains(target), let frame = streak.comparison() else { return }
+        observed.insert(target)
+        pending.append(frame)
+        if !comparing { compareNext() }
+    }
+
+    private static func compareNext() {
+        guard !pending.isEmpty else { return }
+        let frame = pending.removeFirst()
+        comparing = true
+        HMDTypeScriptRegistryHost.compareSyntheticArchiveEndpointAttention(frame.request, expected: frame.expected) { status in
+            Task { @MainActor in
+                log.debug("\(status, privacy: .public)")
+                comparing = false
+                compareNext()
+            }
+        }
+    }
+
+    private static func entry(
+        _ target: ExportTargetSelection, detail: [String], offset: TimeInterval, confirmed: Bool = false
+    ) -> ExportHistoryEntry {
+        let date = Date(timeIntervalSince1970: offset)
+        return ExportHistoryEntry(
+            timestamp: date, source: .manual, success: false, dateRangeStart: date, dateRangeEnd: date,
+            successCount: confirmed ? 1 : 0, totalCount: 2, failureReason: .apiUploadFailed,
+            failedDateDetails: detail.map { FailedDateDetail(date: date, reason: .apiUploadFailed, errorDetails: $0) },
+            exportTarget: target
+        )
+    }
+}
+#endif
 #endif

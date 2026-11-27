@@ -25,6 +25,7 @@ NSErrorDomain const HMDRegistryHostErrorDomain = @"healthmd.typescript_host";
 static const NSUInteger HMDMaximumRequestBytes = 1024;
 static const NSUInteger HMDMaximumResponseBytes = 2 * 1024 * 1024;
 static const NSUInteger HMDFixtureMaximumMessageBytes = 4096;
+static const NSUInteger HMDArchiveEndpointAttentionMaximumRequestBytes = 12 * 1024;
 static const NSUInteger HMDMaximumBundleBytes = 8 * 1024 * 1024;
 // Operational bound, not a measured runtime performance qualification threshold.
 static const int64_t HMDTimeoutSeconds = 30;
@@ -38,6 +39,7 @@ typedef NS_ENUM(NSUInteger, HMDConformanceOperation) {
   HMDConformanceOperationProfileOverlap,
   HMDConformanceOperationComposerDraft,
   HMDConformanceOperationAutomationSentence,
+  HMDConformanceOperationArchiveEndpointAttention,
 };
 
 typedef void (^HMDPlanHashWitnessObserver)(NSArray<NSDictionary<NSString *, id> *> *);
@@ -145,6 +147,7 @@ protected:
   if (operation == HMDConformanceOperationProfileOverlap) completionName = "__healthmdProfileOverlapComplete";
   if (operation == HMDConformanceOperationComposerDraft) completionName = "__healthmdComposerDraftComplete";
   if (operation == HMDConformanceOperationAutomationSentence) completionName = "__healthmdAutomationSentenceComplete";
+  if (operation == HMDConformanceOperationArchiveEndpointAttention) completionName = "__healthmdArchiveEndpointAttentionComplete";
   if (HMDPlanHashLimit(operation) != 0) {
     const BOOL mixed = operation == HMDConformanceOperationAppleV8StepsJsonMarkdownPlan;
     completionName = mixed ? "__healthmdAppleV8StepsJsonMarkdownPlanComplete" : "__healthmdAppleV8StepsJsonPlanComplete";
@@ -372,6 +375,15 @@ protected:
       launchKey:@"HEALTHMD_SYNTHETIC_PROFILE_OVERLAP_SHADOW" completion:completion];
 }
 
++ (void)compareSyntheticArchiveEndpointAttentionRequest:(NSString *)request
+                                               expected:(NSString *)expected
+                                             completion:(void (^)(NSString *status))completion
+{
+  [self compareSyntheticApplicationRequest:request expected:expected
+      operation:HMDConformanceOperationArchiveEndpointAttention resource:@"healthmd-archive-endpoint-attention.ios"
+      launchKey:@"HEALTHMD_SYNTHETIC_ARCHIVE_ENDPOINT_ATTENTION_SHADOW" completion:completion];
+}
+
 + (instancetype _Nullable)newAppleV8StepsJsonMarkdownPlanConformanceHostWithHashWitnessObserver:
     (HMDPlanHashWitnessObserver)observer
 {
@@ -391,6 +403,7 @@ protected:
   if (_operation == HMDConformanceOperationProfileOverlap) module = @"ProfileOverlapCallable";
   if (_operation == HMDConformanceOperationComposerDraft) module = @"ComposerDraftCallable";
   if (_operation == HMDConformanceOperationAutomationSentence) module = @"AutomationSentenceCallable";
+  if (_operation == HMDConformanceOperationArchiveEndpointAttention) module = @"ArchiveEndpointAttentionCallable";
   [_host callFunctionOnJSModule:module method:@"execute" args:@[token, request]];
 }
 
@@ -398,6 +411,9 @@ protected:
 {
   BOOL wrongThread = NSThread.isMainThread;
   NSUInteger maximumRequestBytes = _fixtureConformanceBundle ? HMDFixtureMaximumMessageBytes : HMDMaximumRequestBytes;
+  if (_operation == HMDConformanceOperationArchiveEndpointAttention) {
+    maximumRequestBytes = HMDArchiveEndpointAttentionMaximumRequestBytes;
+  }
   // Bound before taking ownership: NSMutableString.copy could allocate arbitrary input size.
   // Copy a bounded character range into our own immutable snapshot instead.
   NSString *ownedRequest = nil;
@@ -405,7 +421,7 @@ protected:
     @try {
       NSUInteger count = request.length;
       if (count <= maximumRequestBytes) {
-        unichar characters[HMDFixtureMaximumMessageBytes];
+        unichar characters[HMDArchiveEndpointAttentionMaximumRequestBytes];
         [request getCharacters:characters range:NSMakeRange(0, count)];
         ownedRequest = [[NSString alloc] initWithCharacters:characters length:count];
       }
@@ -464,6 +480,7 @@ protected:
   if (_operation == HMDConformanceOperationProfileOverlap) resource = @"healthmd-profile-overlap.ios";
   if (_operation == HMDConformanceOperationComposerDraft) resource = @"healthmd-automation-composer-draft.ios";
   if (_operation == HMDConformanceOperationAutomationSentence) resource = @"healthmd-automation-sentence.ios";
+  if (_operation == HMDConformanceOperationArchiveEndpointAttention) resource = @"healthmd-archive-endpoint-attention.ios";
   NSBundle *bundle = _fixtureConformanceBundle ?: NSBundle.mainBundle;
   NSURL *bundleURL = [bundle URLForResource:resource withExtension:@"js"];
   if (!bundleURL.isFileURL) { [self enqueueFailureForEpoch:epoch]; return; }

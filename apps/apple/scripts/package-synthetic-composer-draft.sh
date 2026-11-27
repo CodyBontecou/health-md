@@ -18,6 +18,7 @@ package_comparison() {
 
 package_comparison "healthmd-automation-composer-draft.ios.js" "${HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_SHADOW:-NO}"
 package_comparison "healthmd-profile-overlap.ios.js" "${HEALTHMD_SYNTHETIC_PROFILE_OVERLAP_SHADOW:-NO}"
+package_comparison "healthmd-archive-endpoint-attention.ios.js" "${HEALTHMD_SYNTHETIC_ARCHIVE_ENDPOINT_ATTENTION_SHADOW:-NO}"
 
 surface="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/healthmd-automation-sentence-surface.ios.js"
 if [ "${CONFIGURATION}" = "Debug-iOS" ] &&

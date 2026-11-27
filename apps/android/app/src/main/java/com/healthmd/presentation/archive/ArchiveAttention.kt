@@ -55,7 +55,12 @@ data class ArchiveAttentionInputs(
  * Apple-only items (Medications permission, an offline Mac) have no Android counterpart.
  */
 object ArchiveAttention {
-    fun items(inputs: ArchiveAttentionInputs): List<ArchiveAttentionItem> = buildList {
+    fun items(inputs: ArchiveAttentionInputs): List<ArchiveAttentionItem> = items(inputs, null)
+
+    internal fun items(
+        inputs: ArchiveAttentionInputs,
+        onEndpointComparison: ((ArchiveEndpointFailureStreak.Comparison) -> Unit)?,
+    ): List<ArchiveAttentionItem> = buildList {
         if (inputs.healthConnected == false) add(ArchiveAttentionItem.HealthPermission)
         val sources = inputs.sources
         val folder = sources.appFolderUri
@@ -66,36 +71,41 @@ object ArchiveAttention {
             add(ArchiveAttentionItem.FolderUnavailable(inputs.appFolderName, waiting))
         }
         listOf(ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY).forEach { target ->
-            endpointItem(target, inputs)?.let(::add)
+            endpointItem(target, inputs, onEndpointComparison)?.let(::add)
         }
     }
 
     /** `HTTP 503` in a stored, status-only error description. */
     fun httpStatus(text: String?): Int? =
-        text?.let { HTTP_STATUS.find(it) }?.groupValues?.get(1)?.toIntOrNull()
+        ArchiveEndpointFailureStreak.httpStatus(text)
 
     /** Failed runs in a row, newest first, before the first run that wrote anything. */
     fun consecutiveFailures(runsNewestFirst: List<ExportHistoryEntry>): Int =
         runsNewestFirst.takeWhile(::isFailedRun).size
 
     /** The status repeated across the failure streak, if every failure reported the same one. */
-    fun repeatedStatus(descriptions: List<String?>): Int? {
-        val codes = descriptions.map(::httpStatus)
-        val first = codes.firstOrNull() ?: return null
-        return first.takeIf { codes.all { it == first } }
-    }
+    fun repeatedStatus(descriptions: List<String?>): Int? =
+        ArchiveEndpointFailureStreak.repeatedStatus(descriptions.map(::httpStatus))
 
     /** A run that wrote nothing: every date failed, or it stopped before covering any. */
     fun isFailedRun(entry: ExportHistoryEntry): Boolean =
-        entry.isFailure || (entry.successCount == 0 && entry.failureReason != null)
+        ArchiveEndpointFailureStreak.isFailedRun(entry)
 
     fun host(url: String?): String? = url?.trim()?.takeIf { it.isNotEmpty() }
         ?.let { runCatching { URI(it).host }.getOrNull() }
         ?.takeIf { it.isNotBlank() }
 
-    private fun endpointItem(target: ExportTarget, inputs: ArchiveAttentionInputs): ArchiveAttentionItem.EndpointFailing? {
+    private fun endpointItem(
+        target: ExportTarget,
+        inputs: ArchiveAttentionInputs,
+        onComparison: ((ArchiveEndpointFailureStreak.Comparison) -> Unit)?,
+    ): ArchiveAttentionItem.EndpointFailing? {
         val runs = inputs.entries.filter { it.target == target }.sortedByDescending { it.timestamp }
-        val failures = consecutiveFailures(runs)
+        val streak = ArchiveEndpointFailureStreak.fromRuns(runs)
+        if (onComparison != null && runs.isNotEmpty()) {
+            streak.comparison()?.let(onComparison)
+        }
+        val failures = streak.failureCount
         val latest = runs.firstOrNull()
         if (failures == 0 || latest == null) return null
         val sources = inputs.sources
@@ -105,15 +115,12 @@ object ArchiveAttention {
             ExportTarget.AGENT_DATA_GATEWAY -> profile?.agentDataGatewayUrl ?: sources.settings?.agentDataGatewayUrl
             else -> profile?.apiEndpointUrl ?: sources.settings?.apiEndpointUrl
         }
-        val statuses = runs.take(failures).map { run ->
-            run.failedDateDetails.mapNotNull { it.errorDetails }.firstOrNull { httpStatus(it) != null }
-        }
         val schedule = profile?.let { found -> sources.schedules.firstOrNull { it.profileId == found.id } }
         return ArchiveAttentionItem.EndpointFailing(
             target = target,
             host = host(url),
             failures = failures,
-            httpStatus = repeatedStatus(statuses),
+            httpStatus = streak.repeatedHttpStatus,
             reason = latest.failureReason ?: latest.failedDateDetails.firstOrNull()?.reason,
             profileId = profile?.id,
             profileName = profile?.name,
@@ -122,6 +129,4 @@ object ArchiveAttention {
             },
         )
     }
-
-    private val HTTP_STATUS = Regex("""HTTP (\d{3})""")
 }

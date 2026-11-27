@@ -84,6 +84,13 @@ try {
     '\nreturn Object.freeze({execute: modules["operations/internal/export-profile-overlap-host.js"].compareExportProfileOverlap});',
     overlapConformance);
 
+  const archiveAttentionConformance = join(packageRoot, 'build', 'archive-endpoint-attention-host-conformance');
+  mkdirSync(archiveAttentionConformance, { recursive: true });
+  writeBundle('archive-endpoint-attention-host.js', 'HealthMdArchiveEndpointAttentionHost',
+    ['operations/internal/archive-endpoint-attention-host.js'],
+    '\nreturn Object.freeze({execute: modules["operations/internal/archive-endpoint-attention-host.js"].compareArchiveEndpointAttention});',
+    archiveAttentionConformance);
+
   const composerConformance = join(packageRoot, 'build', 'automation-composer-draft-host-conformance');
   mkdirSync(composerConformance, { recursive: true });
   writeBundle('automation-composer-draft-host.js', 'HealthMdAutomationComposerDraftHost',

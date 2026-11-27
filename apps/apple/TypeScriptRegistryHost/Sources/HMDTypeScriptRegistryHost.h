@@ -31,6 +31,11 @@ typedef void (^HMDRegistryHostCompletion)(NSString *_Nullable exactResponse, NSE
                                      completion:(void (^)(NSString *status))completion
     NS_SWIFT_NAME(compareSyntheticProfileOverlap(_:expected:completion:));
 
++ (void)compareSyntheticArchiveEndpointAttentionRequest:(NSString *)request
+                                               expected:(NSString *)expected
+                                             completion:(void (^)(NSString *status))completion
+    NS_SWIFT_NAME(compareSyntheticArchiveEndpointAttention(_:expected:completion:));
+
 @end
 
 /// Mounts the isolated simulator bundle. Frames and choices are local to this view.

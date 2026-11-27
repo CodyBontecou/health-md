@@ -37,6 +37,7 @@ val buildRegistryBundle = tasks.register<Exec>("buildHealthMdRegistryBundle") {
     outputs.file(typescriptPackage.file("build/shared-setup-host-conformance/shared-setup-preview-host.js"))
     outputs.file(typescriptPackage.file("build/profile-overlap-host-conformance/profile-overlap-host.js"))
     outputs.file(typescriptPackage.file("build/automation-composer-draft-host-conformance/automation-composer-draft-host.js"))
+    outputs.file(typescriptPackage.file("build/archive-endpoint-attention-host-conformance/archive-endpoint-attention-host.js"))
     outputs.file(typescriptPackage.file("build/android-raw-integrity-host-conformance/android-raw-integrity-host.js"))
     inputs.file(typescriptPackage.file("tests/fixtures/automation-sentence-native-v1.json"))
     inputs.file(typescriptPackage.file("tests/fixtures/automation-output-choices-native-v1.json"))

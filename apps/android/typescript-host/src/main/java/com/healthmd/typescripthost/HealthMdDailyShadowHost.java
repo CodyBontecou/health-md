@@ -90,6 +90,14 @@ public final class HealthMdDailyShadowHost implements AutoCloseable {
         return new HealthMdDailyShadowHost(context, "assets://healthmd-automation-composer-draft.android.js");
     }
 
+    public static HealthMdDailyShadowHost forArchiveEndpointAttentionComparison(Context context) {
+        if (!"com.healthmd.android.e2e".equals(context.getPackageName()) &&
+                !"com.healthmd.migration.archiveendpointattention.test".equals(context.getPackageName())) {
+            throw new IllegalArgumentException("fixture_host_required");
+        }
+        return new HealthMdDailyShadowHost(context, "assets://healthmd-archive-endpoint-attention.android.js");
+    }
+
     public static HealthMdDailyShadowHost forRawSnapshotIntegrityComparison(Context context) {
         if (!"com.healthmd.android.e2e".equals(context.getPackageName())) {
             throw new IllegalArgumentException("fixture_host_required");

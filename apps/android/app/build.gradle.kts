@@ -47,6 +47,8 @@ val exportEngineApiV1FrozenV4 = configuredEngineMode("EXPORT_ENGINE_API_V1_FROZE
 val directProtocolEngine = configuredEngineMode("DIRECT_PROTOCOL_ENGINE")
 val composerDraftShadow = providers.gradleProperty("healthmd.syntheticComposerDraftShadow")
     .map(String::toBooleanStrict).getOrElse(false)
+val archiveEndpointAttentionShadow = providers.gradleProperty("healthmd.syntheticArchiveEndpointAttentionShadow")
+    .map(String::toBooleanStrict).getOrElse(false)
 val automationSentenceSurface = providers.gradleProperty("healthmd.syntheticAutomationSentenceSurface")
     .map(String::toBooleanStrict).getOrElse(false)
 val automationSentenceSurfaceAssets = layout.buildDirectory.dir("generated/synthetic-automation-sentence-surface-assets")
@@ -103,6 +105,24 @@ val packageComposerDraftShadow = tasks.register("packageSyntheticComposerDraftSh
         )
     }
 }
+val archiveEndpointAttentionAssets = layout.buildDirectory.dir("generated/synthetic-archive-endpoint-attention-assets")
+val packageArchiveEndpointAttentionShadow = tasks.register("packageSyntheticArchiveEndpointAttentionShadow") {
+    val typescript = rootProject.layout.projectDirectory.dir("../../packages/healthmd-typescript")
+    val bundle = typescript.file("build/archive-endpoint-attention-host-conformance/archive-endpoint-attention-host.js")
+    val js = rootProject.layout.projectDirectory.dir("typescript-host/src/main/js")
+    val entry = js.file("archive-endpoint-attention-entry.js")
+    val glue = js.file("daily-shadow-native-glue.js")
+    dependsOn(":typescript-host:buildHealthMdRegistryBundle")
+    inputs.files(bundle, entry, glue)
+    outputs.dir(archiveEndpointAttentionAssets)
+    doLast {
+        val destination = archiveEndpointAttentionAssets.get().file("healthmd-archive-endpoint-attention.android.js").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(
+            bundle.asFile.readBytes() + byteArrayOf(10) + entry.asFile.readBytes() + byteArrayOf(10) + glue.asFile.readBytes(),
+        )
+    }
+}
 val practiceCompiledIn = configuredValue("PRACTICE_COMPILED_IN") == "included"
 val googleDriveAndroidClientId = configuredValue("GOOGLE_DRIVE_ANDROID_CLIENT_ID")
 val instrumentedTestBuildType = providers.gradleProperty("healthmdInstrumentedTestBuildType")
@@ -131,6 +151,7 @@ android {
         // Launch-scoped UI test mode (com.healthmd.testing.TestMode); only the isolated e2e app honors it.
         buildConfigField("boolean", "TEST_MODE_AVAILABLE", "false")
         buildConfigField("boolean", "COMPOSER_DRAFT_SHADOW", "false")
+        buildConfigField("boolean", "ARCHIVE_ENDPOINT_ATTENTION_SHADOW", "false")
         buildConfigField("boolean", "AUTOMATION_SENTENCE_SURFACE", "false")
         buildConfigField("boolean", "PROFILE_OVERLAP_SHADOW", "false")
         // Clinic access stays hidden until it launches; existing sponsorships keep working.
@@ -239,6 +260,7 @@ android {
             versionNameSuffix = "-e2e"
             buildConfigField("boolean", "TEST_MODE_AVAILABLE", "true")
             buildConfigField("boolean", "COMPOSER_DRAFT_SHADOW", composerDraftShadow.toString())
+            buildConfigField("boolean", "ARCHIVE_ENDPOINT_ATTENTION_SHADOW", archiveEndpointAttentionShadow.toString())
             buildConfigField("boolean", "AUTOMATION_SENTENCE_SURFACE", automationSentenceSurface.toString())
             buildConfigField("boolean", "PROFILE_OVERLAP_SHADOW", profileOverlapShadow.toString())
             matchingFallbacks += listOf("debug")
@@ -246,6 +268,7 @@ android {
     }
 
     if (composerDraftShadow) sourceSets.getByName("e2e").assets.srcDir(composerDraftAssets)
+    if (archiveEndpointAttentionShadow) sourceSets.getByName("e2e").assets.srcDir(archiveEndpointAttentionAssets)
     if (automationSentenceSurface) {
         sourceSets.getByName("e2e").assets.srcDir(automationSentenceSurfaceAssets)
         sourceSets.getByName("e2e").jniLibs.srcDir(
@@ -294,6 +317,11 @@ android {
 if (composerDraftShadow) {
     tasks.matching { it.name.startsWith("merge") && it.name.endsWith("E2eAssets") }.configureEach {
         dependsOn(packageComposerDraftShadow)
+    }
+}
+if (archiveEndpointAttentionShadow) {
+    tasks.matching { it.name.startsWith("merge") && it.name.endsWith("E2eAssets") }.configureEach {
+        dependsOn(packageArchiveEndpointAttentionShadow)
     }
 }
 if (automationSentenceSurface) {

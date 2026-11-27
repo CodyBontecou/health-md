@@ -89,6 +89,11 @@ const iosConformanceAssets = [
   [readFileSync(new URL('../tests/fixtures/apple-profile-overlap-native-projection-v1.json', import.meta.url)),
     'HostConformance/Fixtures/apple-profile-overlap-native-projection-v1.json'],
   [Buffer.concat([
+    readFileSync(new URL('../build/archive-endpoint-attention-host-conformance/archive-endpoint-attention-host.js', import.meta.url)),
+    Buffer.from('\n'),
+    readFileSync(new URL('JavaScript/archive-endpoint-attention-native-glue.js', iosRoot)),
+  ]), 'HostConformance/Fixtures/healthmd-archive-endpoint-attention.ios.js'],
+  [Buffer.concat([
     readFileSync(new URL('../build/automation-composer-draft-host-conformance/automation-composer-draft-host.js', import.meta.url)),
     Buffer.from('\n'),
     readFileSync(new URL('JavaScript/automation-composer-draft-native-glue.js', iosRoot)),

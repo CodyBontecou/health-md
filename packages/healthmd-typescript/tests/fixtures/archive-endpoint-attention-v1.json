@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "no-runs",
+      "request": { "version": 1, "runs": [] },
+      "result": { "failureCount": 0, "repeatedHttpStatus": null }
+    },
+    {
+      "id": "newest-produced-output",
+      "request": { "version": 1, "runs": [{ "failed": false, "httpStatus": null }, { "failed": true, "httpStatus": 503 }] },
+      "result": { "failureCount": 0, "repeatedHttpStatus": null }
+    },
+    {
+      "id": "older-failures-beyond-streak",
+      "request": { "version": 1, "runs": [{ "failed": true, "httpStatus": 503 }, { "failed": false, "httpStatus": null }, { "failed": true, "httpStatus": 500 }] },
+      "result": { "failureCount": 1, "repeatedHttpStatus": 503 }
+    },
+    {
+      "id": "common-status",
+      "request": { "version": 1, "runs": [{ "failed": true, "httpStatus": 503 }, { "failed": true, "httpStatus": 503 }, { "failed": false, "httpStatus": null }] },
+      "result": { "failureCount": 2, "repeatedHttpStatus": 503 }
+    },
+    {
+      "id": "conflicting-status",
+      "request": { "version": 1, "runs": [{ "failed": true, "httpStatus": 503 }, { "failed": true, "httpStatus": 500 }, { "failed": true, "httpStatus": 503 }] },
+      "result": { "failureCount": 3, "repeatedHttpStatus": null }
+    },
+    {
+      "id": "missing-status-within-streak",
+      "request": { "version": 1, "runs": [{ "failed": true, "httpStatus": 503 }, { "failed": true, "httpStatus": null }, { "failed": true, "httpStatus": 503 }] },
+      "result": { "failureCount": 3, "repeatedHttpStatus": null }
+    },
+    {
+      "id": "missing-newest-status",
+      "request": { "version": 1, "runs": [{ "failed": true, "httpStatus": null }, { "failed": true, "httpStatus": 503 }] },
+      "result": { "failureCount": 2, "repeatedHttpStatus": null }
+    },
+    {
+      "id": "native-three-digit-zero",
+      "request": { "version": 1, "runs": [{ "failed": true, "httpStatus": 0 }] },
+      "result": { "failureCount": 1, "repeatedHttpStatus": 0 }
+    }
+  ]
+}

@@ -904,18 +904,26 @@ struct GlassAppShell: View {
 
     /// "api.example.com returned 503 three times. Agent feed will retry at the next refresh."
     private func endpointItem(_ target: ExportTargetSelection) -> AttentionScreen.Item? {
+        #if HEALTHMD_SYNTHETIC_ARCHIVE_ENDPOINT_ATTENTION_OBSERVER && targetEnvironment(simulator)
+        let syntheticRuns = SyntheticArchiveEndpointAttentionObserver.runs(for: target)
+        let runs = syntheticRuns ?? exportHistory.history.filter { $0.exportTarget == target }
+        #else
         let runs = exportHistory.history.filter { $0.exportTarget == target }
-        let failures = ArchiveAttention.consecutiveFailures(runs.map(\.presentationStatus))
+        #endif
+        let streak = ArchiveAttention.endpointFailureStreak(runs)
+        #if HEALTHMD_SYNTHETIC_ARCHIVE_ENDPOINT_ATTENTION_OBSERVER && targetEnvironment(simulator)
+        if syntheticRuns != nil {
+            SyntheticArchiveEndpointAttentionObserver.observe(streak, target: target)
+        }
+        #endif
+        let failures = streak.failureCount
         guard failures > 0, let latest = runs.first else { return nil }
         let candidates = profiles.filter { $0.target == target }
         let profile = candidates.first { $0.name == latest.profileName } ?? (candidates.count == 1 ? candidates.first : nil)
         let host = endpointHost(for: profile, target: target)
-        let statuses = runs.prefix(failures).map { run in
-            run.failedDateDetails.compactMap(\.errorDetails).first { ArchiveAttention.httpStatus(in: $0) != nil }
-        }
         var message: String
         let times = AttentionCountText.spelled(failures)
-        if let status = ArchiveAttention.repeatedStatus(statuses) {
+        if let status = streak.repeatedHttpStatus {
             // A status code is an identifier, not a quantity: never grouped or localized.
             let code = String(describing: status)
             message = failures == 1

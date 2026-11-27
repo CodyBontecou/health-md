@@ -11,7 +11,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
     override fun newApplication(loader: ClassLoader, className: String, context: Context): Application {
         check(className == "android.app.Application")
         val packageName = context.packageName
-        check(packageName == PACKAGE || packageName == PROFILE_OVERLAP_PACKAGE || packageName == COMPOSER_DRAFT_PACKAGE)
+        check(packageName in setOf(PACKAGE, PROFILE_OVERLAP_PACKAGE, COMPOSER_DRAFT_PACKAGE, ARCHIVE_ENDPOINT_ATTENTION_PACKAGE))
         @Suppress("DEPRECATION")
         val info = context.packageManager.getPackageInfo(packageName,
             PackageManager.GET_PERMISSIONS or PackageManager.GET_PROVIDERS or
@@ -77,6 +77,7 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         val admitted = when (targetContext.packageName) {
             PROFILE_OVERLAP_PACKAGE -> selector == PROFILE_OVERLAP_SELECTOR
             COMPOSER_DRAFT_PACKAGE -> selector == COMPOSER_DRAFT_SELECTOR
+            ARCHIVE_ENDPOINT_ATTENTION_PACKAGE -> selector == ARCHIVE_ENDPOINT_ATTENTION_SELECTOR
             PACKAGE -> selector in allowed
             else -> false
         }
@@ -93,6 +94,8 @@ class StrictSyntheticRunner : AndroidJUnitRunner() {
         const val PACKAGE = "com.healthmd.migration.plannerconformance.test"
         const val PROFILE_OVERLAP_PACKAGE = "com.healthmd.migration.profileoverlap.test"
         const val COMPOSER_DRAFT_PACKAGE = "com.healthmd.migration.composerdraft.test"
+        const val ARCHIVE_ENDPOINT_ATTENTION_PACKAGE = "com.healthmd.migration.archiveendpointattention.test"
+        const val ARCHIVE_ENDPOINT_ATTENTION_SELECTOR = "com.healthmd.migration.plannerconformance.ArchiveEndpointAttentionHermesTest#comparesNativeStreakThroughPackagedHermes"
         const val COMPOSER_DRAFT_SELECTOR = "com.healthmd.migration.plannerconformance.ComposerDraftHermesTest#comparesNativeDraftThroughPackagedHermes"
         const val SHARED_SETUP_SELECTOR = "com.healthmd.migration.plannerconformance.SharedSetupCandidateHermesTest#matchesCanonicalCandidatesAndRefusals"
         const val SHARED_SETUP_NATIVE_TRANSACTION_SELECTOR = "com.healthmd.migration.plannerconformance.SharedSetupNativeTransactionHermesTest#observesNativeCommitsRollbackAndUndoInPackagedHermes"

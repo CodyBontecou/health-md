@@ -13,10 +13,13 @@ val profileOverlapFixture = providers.gradleProperty("healthmd.profileOverlapFix
     .map(String::toBooleanStrict).getOrElse(false)
 val composerDraftFixture = providers.gradleProperty("healthmd.composerDraftFixture")
     .map(String::toBooleanStrict).getOrElse(false)
-require(!(profileOverlapFixture && composerDraftFixture))
+val archiveEndpointAttentionFixture = providers.gradleProperty("healthmd.syntheticArchiveEndpointAttention")
+    .map(String::toBooleanStrict).getOrElse(false)
+require(listOf(profileOverlapFixture, composerDraftFixture, archiveEndpointAttentionFixture).count { it } <= 1)
 val testPackage = when {
     profileOverlapFixture -> "com.healthmd.migration.profileoverlap.test"
     composerDraftFixture -> "com.healthmd.migration.composerdraft.test"
+    archiveEndpointAttentionFixture -> "com.healthmd.migration.archiveendpointattention.test"
     else -> defaultTestPackage
 }
 val runner = "com.healthmd.migration.plannerconformance.StrictSyntheticRunner"
@@ -220,6 +223,25 @@ val (composerAssets, packageComposerHost) = packageComparisonHost(
     "packageComposerDraftHost", "automation-composer-draft",
     rootProject.layout.projectDirectory.file("typescript-host/src/main/js/automation-composer-draft-entry.js"),
 )
+val (archiveEndpointAttentionAssets, packageArchiveEndpointAttentionHost) = packageComparisonHost(
+    "packageArchiveEndpointAttentionHost", "archive-endpoint-attention",
+    rootProject.layout.projectDirectory.file("typescript-host/src/main/js/archive-endpoint-attention-entry.js"),
+)
+val archiveEndpointAttentionCaseAssets = layout.buildDirectory.dir("generated/archive-endpoint-attention-cases")
+val archiveEndpointAttentionCases = rootProject.layout.projectDirectory.file(
+    "../../packages/healthmd-typescript/tests/fixtures/archive-endpoint-attention-v1.json",
+)
+val packageArchiveEndpointAttentionCases = tasks.register<Sync>("packageArchiveEndpointAttentionCases") {
+    from(archiveEndpointAttentionCases)
+    into(archiveEndpointAttentionCaseAssets)
+    doFirst {
+        val bytes = archiveEndpointAttentionCases.asFile.readBytes()
+        val sha = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
+        check(bytes.size == 1982 && sha == "a3d841eab5baf8e7fd0b2bed4142064f08cdb1361e7bed9b12006133b1ce0c47") {
+            "Frozen Archive endpoint attention cases changed"
+        }
+    }
+}
 android {
     namespace = "com.healthmd.migration.plannerconformance"
     testNamespace = defaultTestPackage
@@ -238,6 +260,10 @@ android {
     sourceSets.getByName("androidTest").assets.srcDir(setupAssets)
     sourceSets.getByName("androidTest").assets.srcDir(overlapAssets)
     sourceSets.getByName("androidTest").assets.srcDir(composerAssets)
+    if (archiveEndpointAttentionFixture) {
+        sourceSets.getByName("androidTest").assets.srcDir(archiveEndpointAttentionAssets)
+        sourceSets.getByName("androidTest").assets.srcDir(archiveEndpointAttentionCaseAssets)
+    }
     sourceSets.getByName("androidTest").java.srcDir(setupAssertionSources)
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -264,6 +290,9 @@ dependencies {
 }
 tasks.matching { it.name == "preDebugAndroidTestBuild" }.configureEach {
     dependsOn(prepareOwnerJar, packageFixture, packageSetupFixture, prepareSetupAssertions, packageOverlapHost, packageComposerHost)
+    if (archiveEndpointAttentionFixture) {
+        dependsOn(packageArchiveEndpointAttentionHost, packageArchiveEndpointAttentionCases)
+    }
 }
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>()
     .matching { it.name == "compileDebugAndroidTestKotlin" }.configureEach {
