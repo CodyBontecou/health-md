@@ -210,7 +210,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
                 folderOrganization = savedSettings.folderOrganization, folderStructure = savedSettings.folderStructure,
                 filenameFormat = savedSettings.filenameFormat) == savedSettings &&
             (if (aggregate) {
-                saved.exportDetailSelection() == ExportDetailSelection.SUMMARY &&
+                !saved.includeGranularData &&
                     aggregateMetrics.containsAll(selection.enabledMetrics) &&
                     selection.enabledMetrics.any { it !in summaryMetrics }
             } else selection.enabledMetrics.isNotEmpty() && summaryMetrics.containsAll(selection.enabledMetrics)) &&
@@ -223,10 +223,12 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val heart = data.heart
         val vitals = data.vitals
         val sleep = data.sleep
+        val hasSleepSources = sleep.sessions.isNotEmpty() || sleep.stages.isNotEmpty() ||
+            sleep.sessionStart != null || sleep.sessionEnd != null
+        // Keep source intervals in native composition and apply the existing exact Sleep admission.
         return data.hasAnyData && data == HealthData(
             data.date, sleep = sleep, activity = activity, body = data.body, heart = heart, vitals = vitals,
-        ) && sleep.sessions.isEmpty() && sleep.stages.isEmpty() &&
-            sleep.sessionStart == null && sleep.sessionEnd == null &&
+        ) && (!hasSleepSources || NativeTypeScriptV6PreviewPlanner.admitsFacts(HealthData(data.date, sleep = sleep))) &&
             !data.body.hasDetailExpansion && !activity.hasDetailExpansion && activity.stepSamples.isEmpty() &&
             activity.activityIntensityEntries.isEmpty() && activity.copy(
                 steps = null, activeCalories = null, totalCalories = null, basalEnergyBurned = null,

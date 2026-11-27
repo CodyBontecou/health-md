@@ -42,31 +42,57 @@ async function load(control, row) {
   assert.equal(await upload(control, batchKind, row.render_batches_utf8[0], 0, 2047), null);
 }
 
+async function assertExactAggregateReplay(row) {
+  assert.equal(digest(row.rust_aggregate_plan_utf8), row.rust_aggregate_plan_sha256, row.id);
+  const { items, ...header } = JSON.parse(row.rust_aggregate_plan_utf8);
+  await withControl(async control => {
+    await open(control, operation);
+    await load(control, row);
+    const descriptors = items.map(({ content_base64, ...item }) => item);
+    assert.deepEqual(await success(control, finish), { plan: { ...header, items: descriptors } }, row.id);
+    for (const [index, item] of items.entries()) {
+      const bytes = await readAll(control, 'readArtifact', {
+        byteCountDecimal: String(item.byte_count),
+        sha256: item.sha256,
+      }, { index }, 223);
+      assert.equal(bytes.toString('base64'), item.content_base64, `${row.id} artifact ${index}`);
+    }
+  });
+  return items.length;
+}
+
 test('packaged aggregate renderer matches all native v6 plans and streamed artifact bytes', async () => {
   assert.equal(fixture.cases.length, 13);
   let count = 0;
   for (const row of fixture.cases) {
-    await withControl(async control => {
-      await open(control, operation);
-      await load(control, row);
-      assert.equal(digest(row.rust_aggregate_plan_utf8), row.rust_aggregate_plan_sha256, row.id);
-      assert.equal(row.rust_aggregate_plan_sha256, row.public_plan_sha256, row.id);
-      assert.equal(row.aggregate_equals_public_plan, true, row.id);
-      const expected = JSON.parse(row.rust_aggregate_plan_utf8);
-      const { items, ...header } = expected;
-      const descriptors = items.map(({ content_base64, ...item }) => item);
-      assert.deepEqual(await success(control, finish), { plan: { ...header, items: descriptors } }, row.id);
-      for (const [index, item] of items.entries()) {
-        const bytes = await readAll(control, 'readArtifact', {
-          byteCountDecimal: String(item.byte_count),
-          sha256: item.sha256,
-        }, { index }, 223);
-        assert.equal(bytes.toString('base64'), item.content_base64, `${row.id} artifact ${index}`);
-        count++;
-      }
-    });
+    assert.equal(row.rust_aggregate_plan_sha256, row.public_plan_sha256, row.id);
+    assert.equal(row.aggregate_equals_public_plan, true, row.id);
+    count += await assertExactAggregateReplay(row);
   }
   assert.equal(count, 52);
+});
+
+test('packaged aggregate renderer matches mixed metrics and exact wake-date Sleep summaries', async () => {
+  const raw = readFileSync(new URL('./fixtures/android-v6-wake-date-preview-mixed-rich-sleep-replay-v1.json', import.meta.url));
+  assert.equal(raw.length, 651018);
+  assert.equal(digest(raw), '0f169ae20db9386cb209695386967eb1f5dbe826b1c1b917ccc9ab614cef5da6');
+  const mixed = JSON.parse(raw);
+  assert.equal(mixed.schema, 'healthmd.android_v6_wake_date_preview_mixed_rich_sleep_aggregate_replay');
+  assert.equal(mixed.schema_version, 1);
+  assert.equal(mixed.registry_sha256, fixture.registry_sha256);
+  assert.deepEqual(mixed.cases.map(row => row.id), [
+    'summary-false', 'summary-true', 'sessions-false', 'sessions-true', 'detailed-false', 'detailed-true',
+    'detailed-shared-sdk-client-id',
+  ]);
+  let count = 0;
+  for (const row of mixed.cases) {
+    // The packaged TypeScript host receives the raw aggregate. Kotlin composes the retained records.
+    assert.equal(digest(row.public_plan_utf8), row.public_plan_sha256, row.id);
+    assert.equal(row.aggregate_equals_public_plan, row.detail_mode === 'summary', row.id);
+    assert.equal(row.rust_aggregate_plan_sha256 === row.public_plan_sha256, row.aggregate_equals_public_plan, row.id);
+    count += await assertExactAggregateReplay(row);
+  }
+  assert.equal(count, 28);
 });
 
 test('packaged aggregate renderer closes upload, plan, and artifact-read sequencing', async () => {

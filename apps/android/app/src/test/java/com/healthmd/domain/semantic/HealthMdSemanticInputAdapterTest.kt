@@ -5,7 +5,9 @@ import com.healthmd.core.CoreMetricRegistrySnapshot
 import com.healthmd.core.CoreRegistryMetric
 import com.healthmd.core.CoreRegistryOutput
 import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.SleepData
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.SleepStageEntry
 import java.time.ZoneId
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.BodyData
@@ -213,6 +215,50 @@ class HealthMdSemanticInputAdapterTest {
         assertThat(root.getValue("canonical_model_version").toString()).isEqualTo("2")
         assertThat(root.getValue("registry_version").toString()).isEqualTo("2")
         assertThat(root.getValue("profile").toString()).isEqualTo("\"android_sleep_v6\"")
+    }
+
+    @Test
+    fun wakeDateDisambiguatesStagesWithTheSameParentClientIdentity() {
+        val date = LocalDate.of(2026, 11, 1)
+        val start = date.atStartOfDay()
+        val context = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.MORNING_ENDS)
+        val first = SleepStageEntry(start, start.plusHours(1), "deep",
+            identity = ExactSourceIdentity(clientRecordId = "session", syntheticId = "deep-child", isSynthetic = true))
+        val second = SleepStageEntry(first.endTime, first.endTime.plusHours(1), "light",
+            identity = ExactSourceIdentity(clientRecordId = "session", syntheticId = "light-child", isSynthetic = true))
+
+        fun tokens(wakeDate: Boolean, vararg stages: SleepStageEntry): List<String> {
+            val profile = if (wakeDate) HealthMdSemanticInputAdapter.Profile.SLEEP_V6
+                else HealthMdSemanticInputAdapter.Profile.FROZEN_V4
+            val snapshot = registry(profile.wireId, if (wakeDate) 6u else 4u)
+            val withSleep = snapshot.copy(
+                metrics = snapshot.metrics + listOf(metric("sleep.deep", "sleep_deep", 4u),
+                    metric("sleep.light", "sleep_light", 5u)),
+            )
+            val authority = if (wakeDate) withSleep.copy(
+                registryVersion = 2u,
+                registrySha256 = "709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78",
+                publicProfileId = "android-sleep-v6",
+            ) else withSleep
+            return HealthMdSemanticInputAdapter.batch(
+                sessionId = "sleep-stage-identity",
+                profile = profile,
+                batchIndex = 0u,
+                finalBatch = true,
+                healthData = listOf(HealthData(date, sleep = SleepData(stages = stages.toList()))),
+                registry = authority,
+                converter = UnitConverter(UnitPreference.METRIC),
+                calendarTimeZone = "UTC",
+                captureContext = context.takeIf { wakeDate },
+            ).retainedExtensionTokens
+        }
+
+        assertThat(tokens(true, first, second)).hasSize(2)
+        assertThat(tokens(true, first, second).toSet()).hasSize(2)
+        assertThat(tokens(true, first, second)).containsExactlyElementsIn(tokens(true, second, first))
+        assertThat(tokens(true, first, first).toSet()).hasSize(1)
+        assertThat(tokens(true, first)).isEqualTo(tokens(false, first))
+        assertThat(tokens(false, first, second).toSet()).hasSize(1)
     }
 
     @Test

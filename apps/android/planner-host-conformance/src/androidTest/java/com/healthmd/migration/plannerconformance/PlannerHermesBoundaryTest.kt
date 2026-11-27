@@ -2770,9 +2770,18 @@ class PlannerHermesBoundaryTest {
 
         suspend fun compareCase(
             sample: JsonObject, freshSingleton: Boolean = true, available: Boolean = true, refuse: Boolean = false,
+            nonSleepDetail: Boolean = false,
         ) {
-            val data = if (refuse) missing.copy(body = BodyData(weight = Double.NaN))
+            val detailMode = sample["detail_mode"]?.jsonPrimitive?.content
+            val decoded = if (refuse) missing.copy(body = BodyData(weight = Double.NaN))
                 else Json.decodeFromJsonElement(HealthData.serializer(), sample.getValue("frozen_capture"))
+            val data = if (detailMode == null) decoded else {
+                val sleep = decoded.sleep
+                decoded.copy(sleep = fixtureSleepDurations(sample.getValue("capture_facts").jsonObject).copy(
+                    stages = sleep.stages, sessions = sleep.sessions,
+                    sessionStart = sleep.sessionStart, sessionEnd = sleep.sessionEnd,
+                ))
+            }
             assertEquals(LocalDate.parse(sample.text("owner_date")), data.date)
             val clock = AndroidCaptureContext(ZoneId.of(sample.text("calendar_timezone")), SleepDayAttribution.MORNING_ENDS)
             val formats = sample.getValue("selected_formats").jsonArray.map { ExportFormat.valueOf(it.jsonPrimitive.content) }
@@ -2781,6 +2790,10 @@ class PlannerHermesBoundaryTest {
             val settings = saved.copy(exportFormat = formats.first(), exportFormats = formats.toSet(),
                 includeMetadata = sample.getValue("include_metadata").jsonPrimitive.boolean,
                 metricSelection = com.healthmd.domain.model.MetricSelectionState(enabledMetrics = selected),
+                detailOverrides = buildMap {
+                    if (detailMode != null) put(ExportDetailGroup.SLEEP.wireId, detailMode)
+                    if (nonSleepDetail) put(ExportDetailGroup.HEART.wireId, "detailed")
+                },
                 formatCustomization = saved.formatCustomization.copy(
                     unitPreference = UnitPreference.valueOf(sample.text("unit_preference")),
                     includeAndroidNativeFields = sample.getValue("include_android_native_fields").jsonPrimitive.boolean,
@@ -2856,13 +2869,24 @@ class PlannerHermesBoundaryTest {
                 assertEquals(runtimePin, native.pin)
                 assertFalse(native.recoveredPresentationMismatch)
                 assertSame(native.plan, selectedResult.plan)
-                val expectedPlan = sample.text("rust_aggregate_plan_utf8")
-                assertTrue(sample.getValue("aggregate_equals_public_plan").jsonPrimitive.boolean)
-                val expectedSha = sha256(expectedPlan.encodeToByteArray())
-                assertEquals(sample.text("rust_aggregate_plan_sha256"), expectedSha)
-                assertEquals(sample.text("public_plan_sha256"), expectedSha)
-                assertPinnedWakeDatePlan(expectedPlan, selectedResult.plan)
-                if (freshSingleton) {
+                val expectedRawPlan = sample.text("rust_aggregate_plan_utf8")
+                val expectedFinalPlan = sample["public_plan_utf8"]?.jsonPrimitive?.content ?: expectedRawPlan
+                assertEquals(sample.getValue("aggregate_equals_public_plan").jsonPrimitive.boolean, expectedRawPlan == expectedFinalPlan)
+                assertEquals(sample.text("rust_aggregate_plan_sha256"), sha256(expectedRawPlan.encodeToByteArray()))
+                assertEquals(sample.text("public_plan_sha256"), sha256(expectedFinalPlan.encodeToByteArray()))
+                if (!nonSleepDetail) assertPinnedWakeDatePlan(expectedFinalPlan, selectedResult.plan)
+                if (detailMode != null) {
+                    val request = checkNotNull(incumbentRequest)
+                    assertFalse(request.includeGranularData)
+                    assertEquals(detailMode, request.detail.choice(ExportDetailGroup.SLEEP).wireId)
+                    if (nonSleepDetail) {
+                        assertEquals("detailed", request.detail.choice(ExportDetailGroup.HEART).wireId)
+                    } else {
+                        assertTrue(ExportDetailGroup.entries.filter { it != ExportDetailGroup.SLEEP }
+                            .all { request.detail.choice(it).wireId == "summary" })
+                    }
+                }
+                if (freshSingleton && !nonSleepDetail) {
                     assertSame(incumbentRequest, candidateRequest)
                     val input = checkNotNull(native.v6BoundRenderInput)
                     assertArrayEquals(sample.text("render_configuration_utf8").encodeToByteArray(), input.configurationBytes())
@@ -2874,7 +2898,7 @@ class PlannerHermesBoundaryTest {
                     if (available) {
                         assertEquals(0, cancels)
                         val rawPlan = checkNotNull(raw)
-                        assertPinnedWakeDatePlan(expectedPlan, rawPlan)
+                        assertPinnedWakeDatePlan(expectedRawPlan, rawPlan)
                         assertTrue(sample.text("id"), (evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
                         assertBroadAggregateFrames(frames, input, rawPlan)
                     } else {
@@ -2901,12 +2925,53 @@ class PlannerHermesBoundaryTest {
         Locale.setDefault(Locale.forLanguageTag(corpus.text("locale")))
         try {
             for (sample in cases) compareCase(sample)
+            verifyWakeDateV6MixedRichSleep(context, runtimePin) { sample, nonSleepDetail ->
+                compareCase(sample, nonSleepDetail = nonSleepDetail)
+            }
             compareCase(controlSample, freshSingleton = false)
             compareCase(controlSample, available = false)
             compareCase(controlSample, refuse = true)
         } finally {
             Locale.setDefault(priorLocale)
         }
+    }
+
+    private suspend fun verifyWakeDateV6MixedRichSleep(
+        context: Context, runtimePin: ExportEnginePin, compareCase: suspend (JsonObject, Boolean) -> Unit,
+    ) {
+        val corpus = readPinnedCorpus(context, "android-v6-wake-date-preview-mixed-rich-sleep-replay-v1.json",
+            651018, "0f169ae20db9386cb209695386967eb1f5dbe826b1c1b917ccc9ab614cef5da6")
+        assertEquals("healthmd.android_v6_wake_date_preview_mixed_rich_sleep_aggregate_replay", corpus.text("schema"))
+        assertEquals("1", corpus.text("schema_version"))
+        val hostPin = checkNotNull(ExportEnginePinCodec.decodeOrNull(corpus.getValue("pin").toString()))
+        assertEquals(runtimePin, hostPin.copy(coreSourceRevision = runtimePin.coreSourceRevision))
+        assertEquals(runtimePin.registrySha256, corpus.text("registry_sha256"))
+        assertEquals(Locale.getDefault().toLanguageTag(), corpus.text("locale"))
+        val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        val detailModes = listOf("summary", "sessions", "detailed")
+        val sharedIdentityCase = "detailed-shared-sdk-client-id"
+        assertEquals(detailModes.flatMap { detail -> listOf("$detail-false", "$detail-true") } + sharedIdentityCase,
+            cases.map { it.text("id") })
+        for (sample in cases) {
+            val detail = sample.text("detail_mode")
+            assertEquals(detail == "summary", sample.getValue("aggregate_equals_public_plan").jsonPrimitive.boolean)
+            val metadata = sample.getValue("include_metadata").jsonPrimitive.boolean
+            if (sample.text("id") == sharedIdentityCase) {
+                assertEquals("detailed", detail)
+                assertFalse(metadata)
+                val stages = sample.getValue("frozen_capture").jsonObject.getValue("sleep").jsonObject
+                    .getValue("stages").jsonArray
+                val identities = stages.map { it.jsonObject.getValue("identity").jsonObject }
+                assertEquals(listOf("mixed-fold", "mixed-fold"), identities.map { it.text("clientRecordId") })
+                assertEquals(2, identities.map { it.text("syntheticId") }.toSet().size)
+            } else {
+                assertEquals("$detail-$metadata", sample.text("id"))
+            }
+            assertEquals(ExportFormat.entries.map(ExportFormat::name),
+                sample.getValue("selected_formats").jsonArray.map { it.jsonPrimitive.content })
+            compareCase(sample, false)
+        }
+        compareCase(cases.single { it.text("id") == "summary-true" }, true)
     }
 
     private data class BroadAggregateFrame(val control: JsonObject, val chunk: ByteArray)

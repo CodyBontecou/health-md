@@ -287,6 +287,12 @@ object HealthMdSemanticInputAdapter {
                         listOf("bp_systolic", "bp_diastolic"),
                     )
                 }
+                val stageIdentities = day.sleep.stages.map { stage ->
+                    stableSourceIdentity(stage.identity, "${stage.exactStartTime}:${stage.exactEndTime}:${stage.stage}")
+                }
+                val sharedStageIdentities = if (profile == Profile.SLEEP_V6) {
+                    stageIdentities.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+                } else emptySet()
                 day.sleep.stages.forEachIndexed { index, stage ->
                     val selection = when (stage.stage.lowercase()) {
                         "deep" -> "sleep_deep"
@@ -301,12 +307,14 @@ object HealthMdSemanticInputAdapter {
                         "awake", "wake" -> "sleep_awake"
                         else -> "sleep_total"
                     }
-                    addExtension(
-                        "android.health_connect_sleep_stage",
-                        index,
-                        stableSourceIdentity(stage.identity, "${stage.exactStartTime}:${stage.exactEndTime}:${stage.stage}"),
-                        listOf(selection),
-                    )
+                    val sourceIdentity = stageIdentities[index]
+                    val childIdentity = stage.identity?.takeIf { it.isSynthetic && it.nativeId == null }?.syntheticId
+                    // Health Connect copies the parent client ID onto each synthetic stage.
+                    // Use the exact child ID only when that inherited identity collides.
+                    val extensionIdentity = if (sourceIdentity in sharedStageIdentities && childIdentity != null) {
+                        "$sourceIdentity\u001f$childIdentity"
+                    } else sourceIdentity
+                    addExtension("android.health_connect_sleep_stage", index, extensionIdentity, listOf(selection))
                 }
                 day.workouts.forEachIndexed { index, workout ->
                     addExtension("android.workout_detail", index, workout.id, listOf("workouts"))
