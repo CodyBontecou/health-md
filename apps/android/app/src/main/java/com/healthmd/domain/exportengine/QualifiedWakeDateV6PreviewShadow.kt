@@ -34,7 +34,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 internal object QualifiedWakeDateV6PreviewShadow {
     private val profile = AndroidExportProfile.android_sleep_v6
-    private val pairedSleepDetail = ExportDetailSelection(sleepSessions = true, sleepStages = true, sleepSessionList = true)
+    private val pairedSleepSessions = ExportDetailSelection(sleepSessions = true, sleepSessionList = true)
+    private val pairedSleepDetail = pairedSleepSessions.copy(sleepStages = true)
     private val savedSettings = ExportSettings(
         exportFormat = ExportFormat.JSON,
         exportFormats = setOf(ExportFormat.JSON),
@@ -224,11 +225,14 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val summary = admitsCapture(saved, captured)
         val aggregate = admitsCapture(saved, captured, aggregate = true)
         if (!summary && !aggregate) return null
-        val detail = saved.exportDetailSelection()
+        val pairedDetail = admitsPairDetail(saved.exportDetailSelection())
         return PreviewPair(normalizedDates, orderedWakeDateSummaryFormats(saved.selectedExportFormats),
-            admitsAggregateCandidate = aggregate && (!detail.any || detail == pairedSleepDetail),
-            admitsSummaryCandidate = summary && !detail.any)
+            admitsAggregateCandidate = aggregate && pairedDetail,
+            admitsSummaryCandidate = summary && pairedDetail)
     }
+
+    private fun admitsPairDetail(detail: ExportDetailSelection): Boolean =
+        !detail.any || detail == pairedSleepSessions || detail == pairedSleepDetail
 
     suspend fun <T> withFreshOwner(
         datesCount: Int,
@@ -252,12 +256,10 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val formats = orderedWakeDateSummaryFormats(saved.selectedExportFormats)
         val detail = saved.exportDetailSelection()
         val freshAggregateCandidate = aggregate && when {
-            pairCandidate -> !detail.any || (detail == pairedSleepDetail &&
-                NativeTypeScriptV6PreviewPlanner.admitsFrozenPreview(data, saved.metricSelection, detail))
+            pairCandidate -> !detail.any || NativeTypeScriptV6PreviewPlanner.admitsFrozenPreview(data, saved.metricSelection, detail)
             else -> singleton && freshSingleton && !detail.any
         }
-        val freshSummaryCandidate = summary &&
-            ((singleton && freshSingleton) || (pairCandidate && !hasExactWakeDateFacts(data))) &&
+        val freshSummaryCandidate = summary && ((singleton && freshSingleton) || pairCandidate) &&
             NativeTypeScriptV6PreviewPlanner.admitsFrozenPreview(data, saved.metricSelection, detail)
         val owner = Owner(data, captured.executionSleepCaptureContext, pair, saved.metricSelection, formats,
             saved.includeMetadata, detail, saved.formatCustomization, saved.groupByCategory,

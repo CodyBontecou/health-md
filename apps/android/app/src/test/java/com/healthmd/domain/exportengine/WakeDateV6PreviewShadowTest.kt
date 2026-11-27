@@ -15,6 +15,7 @@ import com.healthmd.domain.model.CustomFrontmatterField
 import com.healthmd.domain.model.ExactSourceIdentity
 import com.healthmd.domain.model.ExactSourceTimestamp
 import com.healthmd.domain.model.ExportDetailGroup
+import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportPreview
 import com.healthmd.domain.model.ExportPreviewDay
@@ -173,7 +174,7 @@ class WakeDateV6PreviewShadowTest {
     }
 
     @Test
-    fun mixedFolderPairSelectsBothDaysOrReplaysTheSameCaptureNatively() = runBlocking {
+    fun folderPairSelectsBothDaysOrReplaysTheSameCaptureNatively() = runBlocking {
         assumeTrue("Requires pinned Node and native Rust", System.getenv("HEALTHMD_NODE_BINARY") != null &&
             System.getenv("HEALTHMD_HOST_CORE_LIBRARY") != null)
         val fixture = TypeScriptDailyShadowTestSupport.root().resolve("packages/healthmd-typescript/tests/fixtures")
@@ -206,13 +207,17 @@ class WakeDateV6PreviewShadowTest {
         }
         val aggregate = QualifiedWakeDateV6PreviewShadow.frozenAggregateCandidate(
             NativeTypeScriptV6PreviewPlanner { TypeScriptDailyShadowProcessHost() }) { registry }
+        val sleepSummary = QualifiedWakeDateV6PreviewShadow.frozenSummaryCandidate(
+            NativeTypeScriptV6PreviewPlanner { TypeScriptDailyShadowProcessHost() })
         val native = AndroidDailyAggregateExportPlanner(nativePlanner = { error("Expected the v6 Rust planner") })
         var reads = mutableListOf<LocalDate>()
         var nativeCalls = mutableListOf<LocalDate>()
         var candidateCalls = mutableListOf<LocalDate>()
         var progress = mutableListOf<String>()
 
-        suspend fun preview(control: String, limit: Int = 2, detail: String? = null, metadata: Boolean = false): ExportPreview {
+        suspend fun preview(
+            control: String, limit: Int = 2, detail: String? = null, metadata: Boolean = false, sleepOnly: Boolean = false,
+        ): ExportPreview {
             reads = mutableListOf()
             nativeCalls = mutableListOf()
             candidateCalls = mutableListOf()
@@ -225,30 +230,40 @@ class WakeDateV6PreviewShadowTest {
                 reads += date
                 assertEquals(clock.zoneId, arg<ZoneId>(3))
                 if (date == days.last() && control == "missing-older") emptyList()
-                else listOf(sources.getValue(date))
+                else {
+                    val data = sources.getValue(date)
+                    val captureDetail = arg<ExportDetailSelection>(6)
+                    // Health Connect keeps the session and elapsed durations for Sessions and omits stage rows.
+                    listOf(if (!captureDetail.sleepStages && detail != null && control != "unexpected-stages")
+                        data.copy(sleep = data.sleep.copy(stages = emptyList())) else data)
+                }
             }
             val preferences = mockk<SettingsRepository>()
             coEvery { preferences.getExportFolderUri() } returns null
             val files = mockk<FileExportManager>()
+            val checked = DailyAggregateTypeScriptCandidatePlanner { request ->
+                assertEquals(days, reads)
+                assertTrue(nativeCalls.isEmpty())
+                val date = request.data.date
+                candidateCalls += date
+                check(control != "failed-newer" || date != days.first())
+                check(control != "failed-older" || date != days.last())
+                if (control == "cancelled-older" && date == days.last()) throw CancellationException("Pair cancelled")
+                if (sleepOnly) sleepSummary.plan(request) else aggregate.plan(request)
+            }
             val candidate = if (control == "native") null else FolderPreviewPlanCandidate(null,
                 { DailyAggregateExportIds("pair-request-${candidateCalls.size}", "pair-session-${candidateCalls.size}") },
-                wakeDateAggregate = { request ->
-                    assertEquals(days, reads)
-                    assertTrue(nativeCalls.isEmpty())
-                    val date = request.data.date
-                    candidateCalls += date
-                    check(control != "failed-newer" || date != days.first())
-                    check(control != "failed-older" || date != days.last())
-                    if (control == "cancelled-older" && date == days.last()) throw CancellationException("Pair cancelled")
-                    aggregate.plan(request)
-                })
+                wakeDateSummary = checked.takeIf { sleepOnly }, wakeDateAggregate = checked.takeUnless { sleepOnly })
             val repository = ExportRepositoryImpl(files, MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter(), preferences,
                 dailyAggregatePlanner = { data, settings ->
                     nativeCalls += data.date
                     native.plan(data, settings)
                 }, folderPreviewPlanCandidate = candidate)
-            val settings = if (detail == null) saved else saved.copy(includeMetadata = metadata,
-                formatCustomization = saved.formatCustomization.copy(includeAndroidNativeFields = true),
+            val selection = if (sleepOnly) MetricSelectionState(
+                enabledMetrics = saved.metricSelection.enabledMetrics.filter { it.startsWith("sleep_") }.toSet(),
+            ) else saved.metricSelection
+            val settings = if (detail == null) saved else saved.copy(includeMetadata = metadata, metricSelection = selection,
+                formatCustomization = saved.formatCustomization.copy(includeAndroidNativeFields = !sleepOnly),
                 detailOverrides = mapOf(ExportDetailGroup.SLEEP.wireId to detail))
             return ExportOrchestrator(health, repository).previewDates(requested, settings, limit) { current, total, date ->
                 progress += "$current/$total/$date"
@@ -279,7 +294,7 @@ class WakeDateV6PreviewShadowTest {
         assertEquals(days.take(1), reads)
         assertEquals(days.take(1), nativeCalls)
         assertTrue(candidateCalls.isEmpty())
-        assertEquals(8, preview("sessions", detail = "sessions").totalFileCount)
+        assertEquals(8, preview("unexpected-stages", detail = "sessions").totalFileCount)
         assertEquals(days, nativeCalls)
         assertTrue(candidateCalls.isEmpty())
         for (metadata in listOf(false, true)) {
@@ -305,6 +320,31 @@ class WakeDateV6PreviewShadowTest {
             assertEquals(days, candidateCalls)
             assertEquals(days, nativeCalls)
             assertEquals(days, reads)
+        }
+        // Pin the ordered paths, sizes and content digests from the native-only replay.
+        val nativePins = mapOf(
+            ("sessions" to false) to "0684fa1058481b31d747142c06e78505bf1efd74efaec33d17ad24703813d91b",
+            ("summary" to true) to "90ac45d9dc1d241d11b80f43433df1254aff7ceb4ea80d4ce3d1934e8aa5d8f0",
+            ("sessions" to true) to "4ab11e30cfea580906c54b72433e89d6ddf8ad1e744a071fc94b6761cde24418",
+            ("detailed" to true) to "114e20f9d63dc454746db2c5dff86c7518a95e696475d26b6d9bf89def08d14a",
+        )
+        for ((mode, pin) in nativePins) {
+            val (detail, sleepOnly) = mode
+            val incumbent = preview("native", detail = detail, sleepOnly = sleepOnly)
+            assertEquals(8, incumbent.totalFileCount)
+            assertEquals(days, nativeCalls)
+            val fileDigests = incumbent.days.flatMap { it.files }.joinToString("\n") { file ->
+                "${file.relativePath}:${file.byteCount}:${sha256Hex(file.content.encodeToByteArray())}"
+            }
+            assertEquals(pin, sha256Hex(fileDigests.encodeToByteArray()))
+            assertEquals(incumbent, preview("selected", detail = detail, sleepOnly = sleepOnly))
+            assertEquals(days, reads)
+            assertEquals(days, candidateCalls)
+            assertTrue(nativeCalls.isEmpty())
+            assertEquals(incumbent, preview("failed-older", detail = detail, sleepOnly = sleepOnly))
+            assertEquals(days, reads)
+            assertEquals(days, candidateCalls)
+            assertEquals(days, nativeCalls)
         }
         val cancelled = runCatching { preview("cancelled-older") }.exceptionOrNull()
         assertTrue(cancelled is CancellationException)
