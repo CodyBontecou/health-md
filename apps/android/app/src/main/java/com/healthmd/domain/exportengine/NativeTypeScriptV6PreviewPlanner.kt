@@ -3,16 +3,18 @@ package com.healthmd.domain.exportengine
 import com.healthmd.core.CoreMetricRegistrySnapshot
 import com.healthmd.core.HEALTHMD_SLEEP_REGISTRY_SHA256
 import com.healthmd.core.HealthMdCoreReadiness
+import com.healthmd.data.export.WakeDateJsonDocument
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.HealthData
-import com.healthmd.domain.model.SleepData
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.TimeFormatPreference
 import java.nio.CharBuffer
 import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
 import java.time.LocalDate
+import java.time.Instant
 import java.time.ZoneId
 import java.util.Base64
 import kotlin.time.Duration
@@ -37,14 +39,15 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         registry: CoreMetricRegistrySnapshot,
         formats: List<ExportFormat> = listOf(ExportFormat.JSON),
         includeMetadata: Boolean = false,
+        timeFormat: TimeFormatPreference = TimeFormatPreference.HOUR_24,
     ): ExportArtifactPlan = runInterruptible(Dispatchers.Default) {
         check(formats.isNotEmpty() && formats == orderedWakeDateSummaryFormats(formats))
-        val jsonOnly = context.zoneId.id == LEGACY_WAKE_DATE_ZONE && !includeMetadata &&
+        val jsonOnly = !hasExactWakeDateFacts(data) && context.zoneId.id == LEGACY_WAKE_DATE_ZONE && !includeMetadata &&
             formats == listOf(ExportFormat.JSON)
         val operation = if (jsonOnly) "planWakeDateV6Preview" else "planWakeDateV6SummaryFormats"
         val planControl = """{"version":1,"op":"$operation"}"""
         val maximumResponseBytes = if (jsonOnly) 3072 else 12288
-        val request = typedInput(data, context, ids, readiness, registry, formats, jsonOnly, includeMetadata)
+        val request = typedInput(data, context, ids, readiness, registry, formats, jsonOnly, includeMetadata, timeFormat)
         val host = factory.create()
         var completed = false
         try {
@@ -84,6 +87,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         formats: List<ExportFormat>,
         jsonOnly: Boolean,
         includeMetadata: Boolean,
+        timeFormat: TimeFormatPreference,
     ): ByteArray {
         val profile = AndroidExportProfile.android_sleep_v6
         val contract = profile.contractVersions
@@ -101,6 +105,8 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         check(admitsFacts(data)) { "Unsupported wake-date v6 facts" }
         val steps = data.activity.steps
         val sleep = data.sleep
+        val exactFacts = hasExactWakeDateFacts(data)
+        val clocks = if (exactFacts) WakeDateJsonDocument(context).sleepClocks(data) else null
         val namedTimezone = context.zoneId.id != LEGACY_WAKE_DATE_ZONE
         val legacy = jsonOnly && steps != null && steps > 0 && sleep.totalDuration > Duration.ZERO &&
             sleep.lightSleep > Duration.ZERO && sleep.lightSleep <= sleep.totalDuration &&
@@ -114,6 +120,7 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             put("interface_version", when {
                 legacy -> 1
                 jsonOnly -> 2
+                exactFacts -> 6
                 namedTimezone -> 5
                 includeMetadata -> 4
                 else -> 3
@@ -140,20 +147,35 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
             put("request_id", ids.requestId)
             put("session_id", ids.sessionId)
             put("owner_date", data.date.toString())
-            put("total_sleep_seconds", sleep.totalDuration.presentSeconds())
-            put("light_sleep_seconds", sleep.lightSleep.presentSeconds())
+            val durationUnit = if (exactFacts) "nanoseconds" else "seconds"
+            put("total_sleep_$durationUnit", sleep.totalDuration.presentAmount(exactFacts))
+            put("light_sleep_$durationUnit", sleep.lightSleep.presentAmount(exactFacts))
             put("steps", steps)
             if (!legacy) {
-                put("deep_sleep_seconds", sleep.deepSleep.presentSeconds())
-                put("rem_sleep_seconds", sleep.remSleep.presentSeconds())
-                put("awake_seconds", sleep.awakeTime.presentSeconds())
-                put("in_bed_seconds", sleep.inBedTime.presentSeconds())
+                put("deep_sleep_$durationUnit", sleep.deepSleep.presentAmount(exactFacts))
+                put("rem_sleep_$durationUnit", sleep.remSleep.presentAmount(exactFacts))
+                put("awake_$durationUnit", sleep.awakeTime.presentAmount(exactFacts))
+                put("in_bed_$durationUnit", sleep.inBedTime.presentAmount(exactFacts))
             }
             if (!jsonOnly) put("formats", JsonArray(formats.map { JsonPrimitive(it.renderWireValue()) }))
-            if (namedTimezone || includeMetadata) put("include_metadata", includeMetadata)
+            if (exactFacts || namedTimezone || includeMetadata) put("include_metadata", includeMetadata)
+            if (exactFacts) {
+                put("bedtime", encodeClock(clocks?.first, context, timeFormat))
+                put("wake_time", encodeClock(clocks?.second, context, timeFormat))
+            }
         }.toString().encodeToByteArray()
         check(typed.size <= MAXIMUM_BYTES) { "Wake-date v6 frame exceeds bound" }
         return typed
+    }
+
+    private fun encodeClock(instant: Instant?, context: AndroidCaptureContext, timeFormat: TimeFormatPreference): JsonElement {
+        if (instant == null) return JsonNull
+        val local = instant.atZone(context.zoneId)
+        return buildJsonObject {
+            put("local_minute", local.hour * 60 + local.minute)
+            put("instant", instant.toString())
+            put("display", timeFormat.format(local.toLocalDateTime()))
+        }
     }
 
     private fun requireId(value: String) {
@@ -235,22 +257,19 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
         fun admitsFacts(data: HealthData): Boolean {
             val steps = data.activity.steps
             val sleep = data.sleep
-            val durations = listOf(sleep.totalDuration, sleep.deepSleep, sleep.remSleep,
-                sleep.lightSleep, sleep.awakeTime, sleep.inBedTime)
+            val durations = wakeDateDurations(data)
+            val exactIntervals = sleep.stages.isNotEmpty() || sleep.sessions.isNotEmpty()
             return (steps == null || steps >= 0) &&
-                (steps != null || durations.any { it > Duration.ZERO }) &&
-                durations.all { it == Duration.ZERO || isWholeSeconds(it) } &&
-                data == HealthData(data.date, sleep = SleepData(
-                    totalDuration = sleep.totalDuration, deepSleep = sleep.deepSleep, remSleep = sleep.remSleep,
-                    lightSleep = sleep.lightSleep, awakeTime = sleep.awakeTime, inBedTime = sleep.inBedTime,
-                ), activity = ActivityData(steps = steps))
+                (steps != null || durations.any { it > Duration.ZERO } || exactIntervals) &&
+                durations.all { it in Duration.ZERO..(48 * 3600L).seconds } &&
+                (exactIntervals || (sleep.sessionStart == null && sleep.sessionEnd == null)) &&
+                data == HealthData(data.date, sleep = sleep, activity = ActivityData(steps = steps))
         }
 
-        private fun Duration.presentSeconds(): Long? = if (this == Duration.ZERO) null else inWholeSeconds
-
-        private fun isWholeSeconds(duration: Duration): Boolean {
-            val seconds = duration.inWholeSeconds
-            return seconds in 1..(48 * 3600L) && duration == seconds.seconds
+        private fun Duration.presentAmount(exact: Boolean): Long? = when {
+            this == Duration.ZERO -> null
+            exact -> inWholeNanoseconds
+            else -> inWholeSeconds
         }
 
 
@@ -259,6 +278,14 @@ internal class NativeTypeScriptV6PreviewPlanner(private val factory: TypeScriptD
 }
 
 private const val LEGACY_WAKE_DATE_ZONE = "America/Los_Angeles"
+
+internal fun hasExactWakeDateFacts(data: HealthData): Boolean =
+    data.sleep.sessions.isNotEmpty() || data.sleep.stages.isNotEmpty() ||
+        wakeDateDurations(data).any { it != it.inWholeSeconds.seconds }
+
+private fun wakeDateDurations(data: HealthData): List<Duration> = with(data.sleep) {
+    listOf(totalDuration, deepSleep, remSleep, lightSleep, awakeTime, inBedTime)
+}
 
 internal fun isRegisteredWakeDateZone(zone: ZoneId): Boolean =
     zone.id.length <= 64 && zone.id in ZoneId.getAvailableZoneIds()

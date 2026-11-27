@@ -356,6 +356,7 @@ data class DailyAggregateRustPlan(
     /** The original retained shadow attempt failed presentation before a bit-equivalent replay. */
     internal val recoveredPresentationMismatch: Boolean = false,
     internal val v5BoundComparisonInput: ExportRenderInput? = null,
+    internal val v6BoundSemanticResult: ByteArray? = null,
 )
 
 /** Concrete Rust work is behind this boundary so JVM orchestration tests need no native library. */
@@ -525,6 +526,8 @@ class HealthMdRustDailyAggregatePlanner(
             v5BoundComparisonInput = input.takeIf {
                 !recoveredPresentationMismatch && boundOwner
             },
+            v6BoundSemanticResult = if (composeNativeSources && !recoveredPresentationMismatch &&
+                QualifiedWakeDateV6PreviewShadow.ownsExactFacts(request)) semanticResult else null,
         )
     }
 }
@@ -693,7 +696,11 @@ class AndroidDailyAggregateExportPlanner(
         return when (policy.mode) {
             ExportEngineMode.legacy -> LocalDailyAggregatePlanningResult.Legacy
             ExportEngineMode.rust -> {
-                wakeDateV6PreviewShadowObserver?.let { observeSafely(it, request, rust.plan) }
+                wakeDateV6PreviewShadowObserver?.let { observer ->
+                    QualifiedWakeDateV6PreviewShadow.withNativeComposition(rust.v6BoundSemanticResult) {
+                        observeSafely(observer, request, rust.plan)
+                    }
+                }
                 observedPlan(request, rust.plan)
             }
             ExportEngineMode.shadow -> {

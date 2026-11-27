@@ -5,11 +5,14 @@ import com.healthmd.BuildConfig
 import com.healthmd.core.HealthMdCoreService
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportDetailGroup
+import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.ExportPreview
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.TimeFormatPreference
 import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.AbstractCoroutineContextElement
@@ -26,7 +29,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
         metricSelection = MetricSelectionState(enabledMetrics = setOf("sleep_total", "sleep_light", "steps")),
     )
     private val summaryMetrics = savedSettings.metricSelection.enabledMetrics +
-        setOf("sleep_deep", "sleep_rem", "sleep_awake", "sleep_in_bed")
+        setOf("sleep_deep", "sleep_rem", "sleep_awake", "sleep_in_bed", "sleep_bedtime", "sleep_wake")
 
     private class Owner(
         val data: HealthData?,
@@ -35,9 +38,23 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val selection: MetricSelectionState? = null,
         val formats: List<ExportFormat> = emptyList(),
         val includeMetadata: Boolean = false,
+        val detail: ExportDetailSelection = ExportDetailSelection.SUMMARY,
+        val timeFormat: TimeFormatPreference = TimeFormatPreference.HOUR_24,
     ) : AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
         companion object Key : CoroutineContext.Key<Owner>
+    }
+
+    private class NativeComposition(val semanticResult: ByteArray) : AbstractCoroutineContextElement(Key) {
+        companion object Key : CoroutineContext.Key<NativeComposition>
+    }
+
+    internal suspend fun <T> withNativeComposition(semanticResult: ByteArray?, block: suspend () -> T): T =
+        if (semanticResult == null) block() else withContext(NativeComposition(semanticResult)) { block() }
+
+    internal suspend fun ownsExactFacts(request: FrozenDailyAggregateExportRequest): Boolean {
+        val owner = currentCoroutineContext()[Owner] ?: return false
+        return matches(owner, request) && hasExactWakeDateFacts(request.data)
     }
 
     internal class PreviewPair(private val dates: List<LocalDate>, private val formats: List<ExportFormat>) {
@@ -85,7 +102,8 @@ internal object QualifiedWakeDateV6PreviewShadow {
             !admitsCapture(saved, captured) || !NativeTypeScriptV6PreviewPlanner.admitsFacts(data)
         ) return block()
         val formats = orderedWakeDateSummaryFormats(saved.selectedExportFormats)
-        val owner = Owner(data, captured.executionSleepCaptureContext, pair, saved.metricSelection, formats, saved.includeMetadata)
+        val owner = Owner(data, captured.executionSleepCaptureContext, pair, saved.metricSelection, formats,
+            saved.includeMetadata, saved.exportDetailSelection(), saved.formatCustomization.timeFormat)
         return withContext(owner) { block() }
     }
 
@@ -94,33 +112,56 @@ internal object QualifiedWakeDateV6PreviewShadow {
         evidence: TypeScriptDailyShadowEvidenceSink,
     ): DailyAggregateTypeScriptShadowObserver? {
         if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE) return null
-        val comparing = ComparingTypeScriptDailyShadowObserver(candidate, evidence)
+        val comparing = ComparingTypeScriptDailyShadowObserver({ request ->
+            val plan = candidate.plan(request)
+            val composition = currentCoroutineContext()[NativeComposition]
+            if (composition == null) plan else {
+                validatePlanShape(plan, request)
+                AndroidWakeDateSourceProjection.compose(request, plan, composition.semanticResult).also {
+                    validatePlanShape(it, request)
+                }
+            }
+        }, evidence)
         return DailyAggregateTypeScriptShadowObserver { request, incumbent ->
             val owner = currentCoroutineContext()[Owner] ?: return@DailyAggregateTypeScriptShadowObserver
-            if (owner.data == request.data && owner.clock == request.captureContext &&
-                request.profile == profile && request.mode == ExportEngineMode.rust && request.suppliedPin == null &&
-                request.formats == owner.formats && request.includeMetadata == owner.includeMetadata &&
-                request.metricSelection == owner.selection && request.customization == savedSettings.formatCustomization &&
-                request.detail == savedSettings.exportDetailSelection() && request.groupByCategory &&
-                request.formats.all { request.relativePath(it) == wakeDateSummaryPreviewPath(request.data.date, request.formats, it) } &&
-                owner.claimed.compareAndSet(false, true)
-            ) {
+            val composition = currentCoroutineContext()[NativeComposition]
+            if (matches(owner, request) && (composition != null) == hasExactWakeDateFacts(request.data) &&
+                owner.claimed.compareAndSet(false, true)) {
                 val pair = owner.pair
-                if (pair == null) comparing.observeAdmitted(request, incumbent)
-                else pair.hold(request.data.date) { comparing.observeAdmitted(request, incumbent) }
+                if (pair == null) comparing.observeAdmitted(request, incumbent) else {
+                    pair.hold(request.data.date) {
+                        withNativeComposition(composition?.semanticResult) { comparing.observeAdmitted(request, incumbent) }
+                    }
+                }
             }
         }
     }
 
+    private fun matches(owner: Owner, request: FrozenDailyAggregateExportRequest): Boolean =
+        owner.data == request.data && owner.clock == request.captureContext &&
+            request.profile == profile && request.mode == ExportEngineMode.rust && request.suppliedPin == null &&
+            request.formats == owner.formats && request.includeMetadata == owner.includeMetadata &&
+            request.metricSelection == owner.selection &&
+            request.customization == savedSettings.formatCustomization.copy(timeFormat = owner.timeFormat) &&
+            request.detail == owner.detail && request.groupByCategory &&
+            request.formats.all { request.relativePath(it) == wakeDateSummaryPreviewPath(request.data.date, request.formats, it) }
+
     private fun admitsCapture(saved: ExportSettings, captured: ExportSettings): Boolean {
         val clock = captured.executionSleepCaptureContext ?: return false
         val selection = saved.metricSelection
+        val sleepDetailOverride = mapOf(ExportDetailGroup.SLEEP.wireId to
+            saved.exportDetailSelection().choice(ExportDetailGroup.SLEEP).wireId)
+        val timeFormat = saved.formatCustomization.timeFormat
         return captured.executionSleepCaptureAuthorityIsFrozen &&
             isRegisteredWakeDateZone(clock.zoneId) && clock.sleepDayAttribution == SleepDayAttribution.MORNING_ENDS &&
             clock.exportProfileID == profile.publicProfileId &&
             saved.selectedExportFormats.isNotEmpty() &&
+            (saved.detailOverrides.isEmpty() || saved.detailOverrides == sleepDetailOverride) &&
+            (timeFormat == TimeFormatPreference.HOUR_24 || timeFormat == TimeFormatPreference.HOUR_12) &&
+            saved.formatCustomization.copy(timeFormat = savedSettings.formatCustomization.timeFormat) == savedSettings.formatCustomization &&
             saved.copy(exportFormat = savedSettings.exportFormat, exportFormats = savedSettings.exportFormats,
-                includeMetadata = savedSettings.includeMetadata, metricSelection = savedSettings.metricSelection) == savedSettings &&
+                includeMetadata = savedSettings.includeMetadata, metricSelection = savedSettings.metricSelection,
+                detailOverrides = emptyMap(), formatCustomization = savedSettings.formatCustomization) == savedSettings &&
             selection.enabledMetrics.isNotEmpty() && summaryMetrics.containsAll(selection.enabledMetrics) &&
             selection.nativeDetailMetricIds.isEmpty() &&
             captured.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false) == saved
@@ -139,6 +180,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
                 core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry),
                 request.formats,
                 request.includeMetadata,
+                request.customization.timeFormat,
             ).also { validatePlanShape(it, request) }
         }, TypeScriptDailyShadowEvidenceSink { })
     }

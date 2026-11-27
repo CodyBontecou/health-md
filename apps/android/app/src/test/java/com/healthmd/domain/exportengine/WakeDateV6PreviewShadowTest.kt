@@ -25,6 +25,7 @@ import io.mockk.verify
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.nanoseconds
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -79,7 +80,8 @@ class WakeDateV6PreviewShadowTest {
             rustPlanner = DailyAggregateRustPlanner { request ->
                 rustRequests[request.data.date] = request
                 effects += "rust:${request.data.date}"
-                DailyAggregateRustPlan(pinFor(checkNotNull(request.captureContext)), plan(request, "native preview"))
+                DailyAggregateRustPlan(pinFor(checkNotNull(request.captureContext)), plan(request, "native preview"),
+                    v6BoundSemanticResult = if (QualifiedWakeDateV6PreviewShadow.ownsExactFacts(request)) byteArrayOf() else null)
             },
             idSource = DailyAggregateExportIdSource { DailyAggregateExportIds(TEST_REQUEST_ID, TEST_SESSION_ID) },
             wakeDateV6PreviewShadowObserver = observer,
@@ -199,6 +201,14 @@ class WakeDateV6PreviewShadowTest {
         for (offset in listOf("Z", "+05:45", "UTC+05:45")) {
             assertFalse(isRegisteredWakeDateZone(ZoneId.of(offset)))
         }
+        fetch = { day -> listOf(summaryData.copy(date = day, sleep = summaryData.sleep.copy(
+            totalDuration = summaryData.sleep.totalDuration + 1.nanoseconds))) }
+        effects.clear()
+        val exactPair = orchestrator.previewDates(listOf(older, date), withMetadata)
+        assertEquals(2, exactPair.previewedDateCount)
+        assertEquals(listOf("fetch:$date", "rust:$date", "fetch:$older", "rust:$older",
+            "compare:$date", "compare:$older"), effects)
+        assertEquals(2, evidence.size)
         verify(exactly = 0) { manager.writeFileAtRelativePath(any(), any(), any(), any()) }
         verify(exactly = 0) { manager.writeFile(any(), any(), any(), any(), any(), any()) }
     }

@@ -27,6 +27,7 @@ const main = readOracle('format', '36392ed2006a2137f44adc99cf5d54fff16ffc72c0f7f
 const edge = readOracle('format-edge', '56d239732250ce57c7e1dc4f028bacb5b00bca2724c3addb0fbcb5c7c6858daa');
 const metadata = readOracle('metadata', '9868a6c9a09cf4addbe19ba8dd0eb73d9e8b2d263f88b2608217fd2b7db55426', 'metadata');
 const zones = readOracle('timezone', '0afc5e339cc729f943c16fc6d3693bd3dbcfeb7ae11f314fe97a8a513650b73f', 'timezone');
+const richSleep = readOracle('rich-sleep', 'a28998f8a376e6eb37dbd7a507f3fa74496d0aa7ad998bdd6923b0dc2adf0d3d', 'rich_sleep');
 const input = (sample, formats) => ({
   ...legacy.typed_request, schema: 'healthmd.android_v6_wake_date_summary_format_preview', interface_version: 3,
   request_id: sample.request_id, session_id: sample.session_id, owner_date: sample.owner_date,
@@ -34,6 +35,22 @@ const input = (sample, formats) => ({
   formats: formats ?? sample.selected_formats.map(format => format.toLowerCase()),
 });
 const encode = value => Buffer.from(JSON.stringify(value)).toString('base64');
+
+function richSleepInput(sample) {
+  const request = input(sample);
+  const facts = sample.capture_facts;
+  for (const key of ['total_sleep', 'light_sleep', 'deep_sleep', 'rem_sleep', 'awake', 'in_bed']) {
+    delete request[key + '_seconds'];
+    request[key + '_nanoseconds'] = facts[key + '_elapsed_nanoseconds'] || null;
+  }
+  function clock(key, source) {
+    const [hours, minutes] = facts[key + '_local'].split('T')[1].split(':').map(Number);
+    return { local_minute: hours * 60 + minutes, instant: facts[source].utc_iso, display: facts[key + '_display'] };
+  }
+  return { ...request, interface_version: 6, calendar_timezone: sample.calendar_timezone,
+    include_metadata: sample.include_metadata, steps: null,
+    bedtime: clock('bedtime', 'source_start'), wake_time: clock('wake', 'source_end') };
+}
 
 async function run(request, verify) {
   const host = createShadowTestPorts();
@@ -47,10 +64,10 @@ async function run(request, verify) {
   }
 }
 
-async function assertNativePlans(samples, includeMetadata) {
+async function assertNativePlans(samples, includeMetadata, exactSleep = false) {
   for (const sample of samples) {
-    const request = input(sample);
-    if (sample.calendar_timezone) {
+    const request = exactSleep ? richSleepInput(sample) : input(sample);
+    if (!exactSleep && sample.calendar_timezone) {
       Object.assign(request, { interface_version: 5, calendar_timezone: sample.calendar_timezone,
         include_metadata: sample.include_metadata });
     } else if (includeMetadata) {
@@ -73,7 +90,8 @@ async function assertNativePlans(samples, includeMetadata) {
         assert.equal(digest(bytes), sha256);
         return { ...item, content_base64, byte_count, sha256 };
       });
-      assert.equal(JSON.stringify({ ...plan, items }), sample.public_plan_utf8, sample.id);
+      const expected = exactSleep ? sample.rust_aggregate_plan_utf8 : sample.public_plan_utf8;
+      assert.equal(JSON.stringify({ ...plan, items }), expected, sample.id);
     });
   }
 }
@@ -94,6 +112,26 @@ test('named timezone plans match native bytes for both metadata flags and retain
   assert.equal(new Set(zones.map(sample => sample.calendar_timezone)).size, 6);
   assert(zones.every(sample => typeof sample.include_metadata === 'boolean'));
   await assertNativePlans(zones, false);
+});
+
+test('exact rich sleep clocks and fractional durations reproduce precomposition Rust bytes', async () => {
+  assert.equal(richSleep.length, 9);
+  assert.deepEqual([...new Set(richSleep.map(sample => sample.detail_mode))], ['summary', 'sessions', 'detailed']);
+  await assertNativePlans(richSleep, false, true);
+});
+
+test('exact rich sleep parsing refuses conflicting clocks and unbounded nanoseconds', async () => {
+  const request = richSleepInput(richSleep[0]);
+  for (const bad of [
+    { bedtime: { ...request.bedtime, display: '07:00' } },
+    { bedtime: { ...request.bedtime, instant: '2026-11-01T02:00:00.123000Z' } },
+    { wake_time: { ...request.wake_time, local_minute: 1440 } },
+    { wake_time: { ...request.wake_time, timezone: 'UTC' } },
+    { wake_time: { ...request.wake_time, instant: '2026-11-01T07:00:00-05:00' } },
+    { total_sleep_nanoseconds: 172800000000001 },
+  ]) {
+    await run({ ...request, ...bad }, result => assert.equal(result.error.code, 'host_sequence_invalid'));
+  }
 });
 
 test('the format host refuses an empty, crossed, unknown, or reordered selection', async () => {

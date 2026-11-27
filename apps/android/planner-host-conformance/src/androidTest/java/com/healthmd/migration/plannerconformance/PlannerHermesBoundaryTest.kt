@@ -18,6 +18,9 @@ import com.healthmd.domain.exportengine.*
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.DataTypeSelection
+import com.healthmd.domain.model.ExactSourceIdentity
+import com.healthmd.domain.model.ExactSourceTimestamp
+import com.healthmd.domain.model.ExportDetailGroup
 import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportPreview
@@ -30,6 +33,9 @@ import com.healthmd.domain.model.FolderOrganization
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepData
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.SleepSessionEntry
+import com.healthmd.domain.model.SleepStageEntry
+import com.healthmd.domain.model.TimeFormatPreference
 import com.healthmd.domain.model.WorkoutRouteAccess
 import com.healthmd.domain.model.WorkoutType
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
@@ -37,11 +43,14 @@ import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.Base64
+import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.nanoseconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
@@ -2716,6 +2725,130 @@ class PlannerHermesBoundaryTest {
         verifyWakeDateV6PreviewPair(context, core, rust, saved, fresh)
         verifyWakeDateV6SummaryScalars(context, core, rust, saved, nativeContext)
         verifyWakeDateV6SummaryFormats(context, core, rust, saved, nativeContext)
+        verifyWakeDateV6RichSleep(context, core, rust, saved)
+    }
+
+    private suspend fun verifyWakeDateV6RichSleep(
+        context: Context, core: HealthMdCoreService, rust: HealthMdRustDailyAggregatePlanner, saved: ExportSettings,
+    ) {
+        val corpus = readPinnedCorpus(context, "android-v6-wake-date-preview-rich-sleep-oracle-v1.json",
+            297136, "a28998f8a376e6eb37dbd7a507f3fa74496d0aa7ad998bdd6923b0dc2adf0d3d")
+        assertEquals("healthmd.android_v6_wake_date_preview_rich_sleep_oracle", corpus.text("schema"))
+        val cases = corpus.getValue("cases").jsonArray.map { it.jsonObject }
+        val detailed = cases.single { it.text("id") == "detailed-zero-stage" }
+        val record = Json.parseToJsonElement(Base64.getDecoder().decode(
+            Json.parseToJsonElement(detailed.text("public_plan_utf8")).jsonObject.getValue("items").jsonArray
+                .map { it.jsonObject }.single { it.text("relative_path").endsWith(".json") }.text("content_base64")
+        ).decodeToString()).jsonObject.getValue("sleep").jsonObject
+        val profile = AndroidExportProfile.android_sleep_v6
+        val readiness = core.checkReadiness()
+        val registry = core.getMetricRegistry(profile.coreProfile, profile.contractVersions.registry)
+        val hostFactory = nativeTypeScriptDailyShadowHostFactory(context)
+        val priorLocale = Locale.getDefault()
+        Locale.setDefault(Locale.US)
+        try {
+            for (sample in cases) {
+                val facts = sample.getValue("capture_facts").jsonObject
+                val clock = AndroidCaptureContext(ZoneId.of(sample.text("calendar_timezone")), SleepDayAttribution.MORNING_ENDS)
+                val data = richSleepFixtureData(LocalDate.parse(sample.text("owner_date")), clock.zoneId, facts, record)
+                val formats = sample.getValue("selected_formats").jsonArray.map { ExportFormat.valueOf(it.jsonPrimitive.content) }
+                val timeFormat = TimeFormatPreference.valueOf(sample.text("time_format"))
+                val settings = saved.copy(exportFormat = formats.first(), exportFormats = formats.toSet(),
+                    includeMetadata = sample.getValue("include_metadata").jsonPrimitive.boolean,
+                    detailOverrides = mapOf(ExportDetailGroup.SLEEP.wireId to sample.text("detail_mode")),
+                    formatCustomization = saved.formatCustomization.copy(timeFormat = timeFormat),
+                    metricSelection = com.healthmd.domain.model.MetricSelectionState(enabledMetrics =
+                        sample.getValue("selected_metrics").jsonArray.map { it.jsonPrimitive.content }.toSet()))
+                val captured = settings.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+                val ids = DailyAggregateExportIds(sample.text("request_id"), sample.text("session_id"))
+                val request = FrozenDailyAggregateExportRequest.capture(data, captured, profile, ExportEngineMode.rust, ids)
+                val controls = mutableListOf<String>()
+                val client = NativeTypeScriptV6PreviewPlanner(TypeScriptDailyShadowHostFactory {
+                    val host = hostFactory.create()
+                    object : TypeScriptDailyShadowHostClient by host {
+                        override fun execute(controlJSON: String, chunkBase64: String): String {
+                            val op = Json.parseToJsonElement(controlJSON).jsonObject.text("op")
+                            controls += op
+                            if (op == "planWakeDateV6SummaryFormats") {
+                                val frame = Json.parseToJsonElement(Base64.getDecoder().decode(chunkBase64).decodeToString()).jsonObject
+                                assertEquals("6", frame.text("interface_version"))
+                                assertEquals(facts.getValue("total_sleep_elapsed_nanoseconds"), frame.getValue("total_sleep_nanoseconds"))
+                                assertEquals(facts.getValue("source_start").jsonObject.text("utc_iso"), frame.getValue("bedtime").jsonObject.text("instant"))
+                                assertEquals(facts.getValue("source_end").jsonObject.text("utc_iso"), frame.getValue("wake_time").jsonObject.text("instant"))
+                            }
+                            return host.execute(controlJSON, chunkBase64)
+                        }
+                    }
+                })
+                val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+                val observer = checkNotNull(QualifiedWakeDateV6PreviewShadow.observer({ frozen ->
+                    assertSame(request, frozen)
+                    client.plan(frozen.data, clock, ids, readiness, registry, frozen.formats, frozen.includeMetadata, timeFormat)
+                        .also { assertRichSleepPlan(sample.text("rust_aggregate_plan_utf8"), it) }
+                }, TypeScriptDailyShadowEvidenceSink(evidence::add)))
+                QualifiedWakeDateV6PreviewShadow.withFreshOwner(1, settings, captured, data) {
+                    val native = rust.plan(request)
+                    assertRichSleepPlan(sample.text("public_plan_utf8"), native.plan)
+                    val semantic = checkNotNull(native.v6BoundSemanticResult)
+                    assertEquals(sample.text("semantic_result_utf8"), semantic.decodeToString())
+                    QualifiedWakeDateV6PreviewShadow.withNativeComposition(semantic) { observer.observe(request, native.plan) }
+                }
+                assertTrue(sample.text("id"), (evidence.single() as TypeScriptDailyShadowEvidence.Compared).comparison.matches)
+                assertEquals(listOf("planWakeDateV6SummaryFormats", "disposeSession"), controls)
+            }
+            val clock = AndroidCaptureContext(ZoneId.of(detailed.text("calendar_timezone")), SleepDayAttribution.MORNING_ENDS)
+            val facts = detailed.getValue("capture_facts").jsonObject
+            val valid = richSleepFixtureData(LocalDate.parse(detailed.text("owner_date")), clock.zoneId, facts, record)
+            val captures = saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)
+            for (sample in corpus.getValue("refusal_cases").jsonArray.map { it.jsonObject }) {
+                val malformed = when (sample.text("id")) {
+                    "wrong-owner" -> valid.copy(date = LocalDate.parse(sample.text("owner_date")))
+                    "missing-exact" -> valid.copy(sleep = valid.sleep.copy(sessions =
+                        valid.sleep.sessions.map { it.copy(exactEndTime = null) }))
+                    else -> error("Unknown rich sleep refusal")
+                }
+                val request = FrozenDailyAggregateExportRequest.capture(malformed, captures, profile, ExportEngineMode.rust,
+                    DailyAggregateExportIds("rich-sleep-refusal", "rich-sleep-refusal-session"))
+                assertTrue(runCatching { rust.plan(request) }.exceptionOrNull() is IllegalArgumentException)
+            }
+        } finally {
+            Locale.setDefault(priorLocale)
+        }
+    }
+
+    private fun assertRichSleepPlan(expected: String, actual: ExportArtifactPlan) {
+        val plan = Json.parseToJsonElement(expected).jsonObject
+        val items = plan.getValue("items").jsonArray
+        assertEquals(plan.text("request_id"), actual.requestId)
+        assertEquals(plan.text("session_id"), actual.sessionId)
+        assertEquals(plan.text("total_byte_count").toULong(), actual.totalByteCount)
+        assertEquals(items.size, actual.items.size)
+        items.zip(actual.items).forEach { (item, output) -> assertArtifact(item.jsonObject, output) }
+    }
+
+    private fun richSleepFixtureData(date: LocalDate, zone: ZoneId, facts: JsonObject, record: JsonObject): HealthData {
+        fun clock(row: JsonObject, key: String) = row.getValue(key).jsonObject.let {
+            ExactSourceTimestamp(it.text("epochSecond").toLong(), it.text("nano").toInt(), it["offset"]?.jsonPrimitive?.contentOrNull)
+        }
+        fun identity(row: JsonObject): ExactSourceIdentity = Json.decodeFromJsonElement(row.getValue("identity"))
+        fun duration(id: String) = facts.text("${id}_elapsed_nanoseconds").toLong().nanoseconds
+        val session = record.getValue("sleepSessions").jsonArray.single().jsonObject
+        val start = clock(session, "exactStartTime")
+        val end = clock(session, "exactEndTime")
+        val bedtime = LocalDateTime.parse(facts.text("bedtime_local"))
+        val wake = LocalDateTime.parse(facts.text("wake_local"))
+        val stages = record.getValue("sleepStages").jsonArray.take(facts.text("captured_stage_count").toInt()).map { value ->
+            val stage = value.jsonObject
+            val open = clock(stage, "exactStartTime")
+            val close = clock(stage, "exactEndTime")
+            SleepStageEntry(open.instant().atZone(zone).toLocalDateTime(), close.instant().atZone(zone).toLocalDateTime(),
+                stage.text("stage"), open, close, identity(stage))
+        }
+        return HealthData(date, sleep = SleepData(totalDuration = duration("total_sleep"), deepSleep = duration("deep_sleep"),
+            lightSleep = duration("light_sleep"), remSleep = duration("rem_sleep"), awakeTime = duration("awake"),
+            inBedTime = duration("in_bed"), stages = stages, sessionStart = bedtime, sessionEnd = wake,
+            sessions = listOf(SleepSessionEntry(bedtime, wake, session.text("title"), session.text("notes"), session.text("source"),
+                session.getValue("metadata").jsonObject.mapValues { it.value.jsonPrimitive.content }, start, end, identity(session)))))
     }
 
     private fun wakeDateScalarData(date: LocalDate, facts: JsonObject): HealthData {

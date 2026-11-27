@@ -42,6 +42,12 @@ const timeKeys = ['calendar_timezone', 'timestamp_timezone', 'sleep_day_attribut
 const writeMode = 'overwrite';
 const maximumRequestBytes = 2048;
 const maximumSleepSeconds = 48 * 3600;
+const nanosPerSecond = 1_000_000_000;
+const nanosPerHour = 3600 * nanosPerSecond;
+const sleepClockDefinitions = [
+  { input: 'bedtime', key: 'sleep_bedtime', output: 'bedtime', label: 'Bedtime' },
+  { input: 'wake_time', key: 'sleep_wake', output: 'wakeTime', label: 'Wake Time' },
+] as const;
 const sleepDurations = [
   { input: 'total_sleep_seconds', output: 'totalDuration', unit: 'sleep_total_hours', label: 'Total Sleep', legacy: true },
   { input: 'deep_sleep_seconds', output: 'deepSleep', unit: 'sleep_deep_hours', label: 'Deep Sleep', legacy: false },
@@ -109,12 +115,14 @@ async function readRequest(input: Uint8Array, withFormats: boolean) {
   const schema = fields.get('schema');
   if (schema?.kind !== 'string' || schema.value !== (withFormats ? formatsSchema : jsonSchema) ||
       version?.kind !== 'number' ||
-      (withFormats ? version.lexeme !== '3' && version.lexeme !== '4' && version.lexeme !== '5'
+      (withFormats ? !['3', '4', '5', '6'].includes(version.lexeme)
         : version.lexeme !== '1' && version.lexeme !== '2')) invalid();
   const legacy = version.lexeme === '1';
-  const namedTimezone = version.lexeme === '5';
+  const exactClocks = version.lexeme === '6';
+  const namedTimezone = exactClocks || version.lexeme === '5';
   const hasMetadataFlag = namedTimezone || version.lexeme === '4';
-  if (fields.size !== Object.keys(authority).length + 1 + (hasMetadataFlag ? 14 : withFormats ? 13 : legacy ? 8 : 12)) invalid();
+  const shapeSize = exactClocks ? 16 : hasMetadataFlag ? 14 : withFormats ? 13 : legacy ? 8 : 12;
+  if (fields.size !== Object.keys(authority).length + 1 + shapeSize) invalid();
   let includeMetadata = false;
   if (hasMetadataFlag) {
     const flag = fields.get('include_metadata');
@@ -133,7 +141,7 @@ async function readRequest(input: Uint8Array, withFormats: boolean) {
   }
   function integer(key: string, maximum: number, allowZero = false): number {
     const field = fields.get(key);
-    if (field?.kind !== 'number' || !/^(?:0|[1-9][0-9]{0,9})$/u.test(field.lexeme)) invalid();
+    if (field?.kind !== 'number' || !/^(?:0|[1-9][0-9]{0,14})$/u.test(field.lexeme)) invalid();
     const value = Number(field.lexeme);
     if (value > maximum || (!allowZero && value === 0)) invalid();
     return value;
@@ -155,11 +163,35 @@ async function readRequest(input: Uint8Array, withFormats: boolean) {
       integer('total_sleep_seconds', maximumSleepSeconds)) invalid();
   const durations = sleepDurations.flatMap(duration => {
     if (legacy && !duration.legacy) return [];
-    const seconds = summaryValue(duration.input, maximumSleepSeconds);
-    return seconds === null ? [] : [{ ...duration, seconds }];
+    const key = exactClocks ? duration.input.replace(/_seconds$/u, '_nanoseconds') : duration.input;
+    const amount = summaryValue(key, exactClocks ? maximumSleepSeconds * nanosPerSecond : maximumSleepSeconds);
+    return amount === null ? [] : [{
+      ...duration,
+      seconds: exactClocks ? amount / nanosPerSecond : amount,
+      hours: exactClocks ? amount / nanosPerHour : amount / 3600,
+      minutes: exactClocks ? Math.floor(amount / (60 * nanosPerSecond)) : Math.floor(amount / 60),
+    }];
   });
+  const clocks = exactClocks ? sleepClockDefinitions.flatMap(clock => {
+    const value = fields.get(clock.input);
+    if (value?.kind === 'null') return [];
+    if (value?.kind !== 'object' || value.entries.length !== 3) invalid();
+    const minute = value.entries.find(entry => entry.key === 'local_minute')?.value;
+    const instant = value.entries.find(entry => entry.key === 'instant')?.value;
+    const display = value.entries.find(entry => entry.key === 'display')?.value;
+    if (minute?.kind !== 'number' || !/^(?:0|[1-9][0-9]{0,3})$/u.test(minute.lexeme) ||
+        Number(minute.lexeme) > 1439 || instant?.kind !== 'string' || !validSleepInstant(instant.value) ||
+        display?.kind !== 'string') invalid();
+    const minutes = Number(minute.lexeme);
+    const hour = Math.floor(minutes / 60);
+    const minuteText = String(minutes % 60).padStart(2, '0');
+    const hour24 = `${String(hour).padStart(2, '0')}:${minuteText}`;
+    const hour12 = `${hour % 12 || 12}:${minuteText} ${hour < 12 ? 'AM' : 'PM'}`;
+    if (display.value !== hour24 && display.value !== hour12) invalid();
+    return [{ ...clock, minutes, display: display.value, instant: instant.value }];
+  }) : [];
   const steps = summaryValue('steps', 2147483647, !legacy);
-  if (!durations.length && steps === null) invalid();
+  if (!durations.length && !clocks.length && steps === null) invalid();
   const formats: PreviewFormat[] = [];
   if (withFormats) {
     const selection = fields.get('formats');
@@ -173,14 +205,20 @@ async function readRequest(input: Uint8Array, withFormats: boolean) {
       lastIndex = index;
     }
   }
-  return { requestId, requestIdBytes, sessionId, sessionIdBytes, calendarTimezone, date, durations, steps, formats, includeMetadata };
+  return { requestId, requestIdBytes, sessionId, sessionIdBytes, calendarTimezone, date, durations, clocks, steps, formats, includeMetadata };
+}
+
+function validSleepInstant(value: string): boolean {
+  const match = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.(\d{3}|\d{6}|\d{9}))?Z$/u.exec(value);
+  return match !== null && parseAgentDataStoredDate(match[1]!)?.text === match[1] &&
+    (match[2] === undefined || !match[2].endsWith('000'));
 }
 
 type PreviewRequest = Awaited<ReturnType<typeof readRequest>>;
 
-function formatDuration(seconds: number): string {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
+function formatDuration(totalMinutes: number): string {
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
   if (hours && minutes) return `${hours}h ${minutes}m`;
   if (hours) return `${hours}h`;
   return `${minutes}m`;
@@ -188,10 +226,16 @@ function formatDuration(seconds: number): string {
 
 function renderJson(request: PreviewRequest): Uint8Array {
   // Native v6 orders duration fields by presentation and unit keys lexically.
-  const sleep = request.durations.flatMap(({ output, seconds }) => [
-    `        "${output}": ${seconds}.0`,
-    `        "${output}Formatted": "${formatDuration(seconds)}"`,
-  ]);
+  const durationFields = ({ output, seconds, minutes }: PreviewRequest['durations'][number]) => [
+    `        "${output}": ${canonicalNumber(seconds)}`,
+    `        "${output}Formatted": "${formatDuration(minutes)}"`,
+  ];
+  const sleep = [...request.durations.filter(item => item.output === 'totalDuration').flatMap(durationFields),
+    ...request.clocks.flatMap(({ output, display, instant }) => [
+      `        "${output}": "${display}"`, `        "${output}ISO": "${instant}"`,
+    ]),
+    ...request.durations.filter(item => item.output !== 'totalDuration').flatMap(durationFields),
+  ];
   const sleepGroup = sleep.length ? `    "sleep": {\n${sleep.join(',\n')}\n    },\n` : '';
   const activityGroup = request.steps === null ? '' : `    "activity": {\n        "steps": ${request.steps}\n    },\n`;
   const units = request.durations.map(({ unit }) => `        "${unit}": "hours"`);
@@ -217,19 +261,28 @@ ${units.sort().join(',\n')}
   return encodeUtf8(body)!;
 }
 
-function canonicalHours(seconds: number): string {
-  const hours = seconds / 3600;
+function canonicalNumber(value: number): string {
   // Android prints binary64 values using Java's decimal and exponent notation.
-  if (hours < 0.001) {
-    const [digits, exponent] = hours.toExponential().split('e') as [string, string];
+  if (value < 0.001) {
+    const [digits, exponent] = value.toExponential().split('e') as [string, string];
     return `${digits.includes('.') ? digits : digits + '.0'}E${Number(exponent)}`;
   }
-  return Number.isInteger(hours) ? `${hours}.0` : String(hours);
+  return Number.isInteger(value) ? `${value}.0` : String(value);
 }
 
 function renderText(request: PreviewRequest, format: Exclude<PreviewFormat, 'json'>): Uint8Array {
-  const sleep = request.durations.map(({ unit: key, label, seconds }) =>
-    ({ key, label, seconds, value: canonicalHours(seconds) }));
+  const durationField = ({ unit: key, label, minutes, hours }: PreviewRequest['durations'][number]) => ({
+    key, label, machineValue: hours, value: canonicalNumber(hours), unit: 'hours', timestamp: '',
+    human: (Math.round(minutes * 5 / 3) / 100).toFixed(2),
+  });
+  const sleep = [
+    ...request.durations.filter(item => item.output === 'totalDuration').map(durationField),
+    ...request.clocks.map(clock => ({
+      key: clock.key, label: clock.label, machineValue: clock.minutes, value: clock.display,
+      unit: 'time', timestamp: clock.instant, human: clock.display,
+    })),
+    ...request.durations.filter(item => item.output !== 'totalDuration').map(durationField),
+  ];
   const { calendarTimezone, date, steps } = request;
   const publicFields = [
     ['schema', authority.public_schema], ['schema_version', String(authority.public_schema_version)],
@@ -243,7 +296,7 @@ function renderText(request: PreviewRequest, format: Exclude<PreviewFormat, 'jso
       ...timeContext.map(([key, value]) => [`time_context.${key}`, value])]) {
       lines.push(`${date},Metadata,${key},${value},,`);
     }
-    for (const field of sleep) lines.push(`${date},Sleep,${field.label},${field.value},hours,`);
+    for (const field of sleep) lines.push(`${date},Sleep,${field.label},${field.value},${field.unit},${field.timestamp}`);
     if (steps !== null) lines.push(`${date},Activity,Steps,${steps},steps,`);
     return encodeUtf8(lines.join('\n') + '\n')!;
   }
@@ -254,8 +307,8 @@ function renderText(request: PreviewRequest, format: Exclude<PreviewFormat, 'jso
     if (steps !== null) lines.push(`steps: ${steps}`);
     lines.push('---');
   } else {
-    const facts = sleep.map(({ key, seconds }) => {
-      const bits = exactScalars.binary64Bits(seconds / 3600)!;
+    const facts = sleep.map(({ key, machineValue }) => {
+      const bits = exactScalars.binary64Bits(machineValue)!;
       const number = exactScalars.formatSerdeNumber({ representation: 'binary64', bits })!;
       return `"${key}":${number}`;
     }).sort().join(',');
@@ -268,8 +321,7 @@ function renderText(request: PreviewRequest, format: Exclude<PreviewFormat, 'jso
     if (sleep.length) {
       lines.push('', '## Sleep');
       for (const field of sleep) {
-        const hours = Math.round(Math.floor(field.seconds / 60) * 5 / 3) / 100;
-        lines.push(`- **${field.label}:** ${hours.toFixed(2)} hours`);
+        lines.push(`- **${field.label}:** ${field.human} ${field.unit}`);
       }
     }
     if (steps !== null) lines.push('', '## Activity', `- **Steps:** ${steps} count`);
