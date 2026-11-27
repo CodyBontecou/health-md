@@ -77,8 +77,27 @@ function isCount(value) {
 function normalize(days) {
     return [...new Set(days)].sort((left, right) => left - right);
 }
+function isFireTime(value) {
+    return typeof value === 'number' && Number.isFinite(value);
+}
+function isOccurrenceKind(value) {
+    return value === 'completed-day' || value === 'today-refresh';
+}
+function isPendingOccurrence(row) {
+    return Array.isArray(row) && row.length === 5 && typeof row[0] === 'boolean' &&
+        (row[1] === null || isFireTime(row[1])) && isOccurrenceKind(row[2]) &&
+        typeof row[3] === 'boolean' && isInteger(row[4]);
+}
 /** Compare journal dates and retry decisions using Foundation-resolved civil days. */
 function compareAppleAutomationPending(request) {
+    if (request[1] === 'existing-occurrence' && request.length === 6) {
+        const [, , fire, kind, generation, rows] = request;
+        if (!isFireTime(fire) || !isOccurrenceKind(kind) || !isInteger(generation) ||
+            !Array.isArray(rows) || rows.length > 32 || !rows.every(isPendingOccurrence))
+            return undefined;
+        const index = rows.findIndex(([scheduled, savedFire, savedKind, sameProfile, savedGeneration]) => scheduled && savedFire === fire && savedKind === kind && sameProfile && savedGeneration === generation);
+        return JSON.stringify([index === -1 ? null : index]);
+    }
     if (request[1] === 'retained-disposition' && request.length === 6) {
         const [, , deviceLocked, completed, succeeded, total] = request;
         if (typeof deviceLocked !== 'boolean' || !isInteger(completed) || !isInteger(succeeded) ||

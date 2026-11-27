@@ -21,6 +21,7 @@ enum SyntheticComposerDraftObserver {
         case pendingNormalization = "pending-normalization"
         case pendingSettlement = "pending-settlement"
         case retainedDisposition = "retained-disposition"
+        case existingOccurrence = "existing-occurrence"
     }
     private static var comparing: Set<Phase> = []
     private static var scheduledComparisons: [Phase: SyntheticRefreshComparisonQueue<ComposerDraftComparison>] = [
@@ -32,6 +33,7 @@ enum SyntheticComposerDraftObserver {
         .pendingNormalization: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
         .pendingSettlement: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
         .retainedDisposition: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
+        .existingOccurrence: .init(limit: ScheduledExportEntryStore.maximumScheduledEntries + 1),
     ]
 
     static func observe(
@@ -208,6 +210,30 @@ enum SyntheticComposerDraftObserver {
             request: ["apple-pending-dates", "retained-disposition", result.primaryFailureReason == .deviceLocked,
                       result.completedDateCount, result.successCount, result.totalCount],
             expected: [disposition.rawValue, disposition.sendsImmediateRetryNotification],
+            phase: phase
+        )
+    }
+
+    static func observeExistingOccurrence(
+        _ pending: [PendingExportRequest],
+        fireDate: Date,
+        kind: ScheduledExportKind,
+        profileID: UUID?,
+        recoveryGeneration: Int,
+        existingIndex: Int?
+    ) {
+        let phase = Phase.existingOccurrence
+        guard enabled, scheduledComparisons[phase]?.hasCapacity == true, pending.count <= 32 else { return }
+        // Compare Date's underlying seconds without converting or rounding to milliseconds.
+        let rows = pending.map { request -> [Any] in
+            let fire: Any = request.scheduledFireDate.map(\.timeIntervalSinceReferenceDate) as Any? ?? NSNull()
+            return [request.source == .scheduled, fire, request.scheduledKind.rawValue,
+                    request.profileID == profileID, request.recoveryGeneration]
+        }
+        enqueueScheduled(
+            request: ["apple-pending-dates", "existing-occurrence", fireDate.timeIntervalSinceReferenceDate,
+                      kind.rawValue, recoveryGeneration, rows],
+            expected: [existingIndex as Any? ?? NSNull()],
             phase: phase
         )
     }

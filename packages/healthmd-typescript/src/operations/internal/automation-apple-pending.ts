@@ -1,6 +1,10 @@
 import { isAutomationRefreshTimestamp } from './automation-refresh-occurrence.js';
 
 type OwnerDay = readonly [saved: number, resolved: number];
+type OccurrenceKind = 'completed-day' | 'today-refresh';
+type PendingOccurrence = readonly [
+  scheduled: boolean, fireSeconds: number | null, kind: OccurrenceKind, sameProfile: boolean, generation: number,
+];
 
 function isDays(value: unknown): value is number[] {
   return Array.isArray(value) && value.length <= 32 && value.every(isAutomationRefreshTimestamp);
@@ -22,8 +26,30 @@ function normalize(days: number[]): number[] {
   return [...new Set(days)].sort((left, right) => left - right);
 }
 
+function isFireTime(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function isOccurrenceKind(value: unknown): value is OccurrenceKind {
+  return value === 'completed-day' || value === 'today-refresh';
+}
+
+function isPendingOccurrence(row: unknown): row is PendingOccurrence {
+  return Array.isArray(row) && row.length === 5 && typeof row[0] === 'boolean' &&
+    (row[1] === null || isFireTime(row[1])) && isOccurrenceKind(row[2]) &&
+    typeof row[3] === 'boolean' && isInteger(row[4]);
+}
+
 /** Compare journal dates and retry decisions using Foundation-resolved civil days. */
 export function compareAppleAutomationPending(request: readonly unknown[]): string | undefined {
+  if (request[1] === 'existing-occurrence' && request.length === 6) {
+    const [, , fire, kind, generation, rows] = request;
+    if (!isFireTime(fire) || !isOccurrenceKind(kind) || !isInteger(generation) ||
+        !Array.isArray(rows) || rows.length > 32 || !rows.every(isPendingOccurrence)) return undefined;
+    const index = rows.findIndex(([scheduled, savedFire, savedKind, sameProfile, savedGeneration]) =>
+      scheduled && savedFire === fire && savedKind === kind && sameProfile && savedGeneration === generation);
+    return JSON.stringify([index === -1 ? null : index]);
+  }
   if (request[1] === 'retained-disposition' && request.length === 6) {
     const [, , deviceLocked, completed, succeeded, total] = request;
     if (typeof deviceLocked !== 'boolean' || !isInteger(completed) || !isInteger(succeeded) ||

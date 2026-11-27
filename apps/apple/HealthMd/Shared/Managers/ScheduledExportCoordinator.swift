@@ -206,14 +206,24 @@ final class ScheduledExportCoordinator {
         apiDestinationIdentity: ScheduledAPIEndpointIdentity?,
         makeSettingsSnapshot: () async -> ExportSettingsSnapshot? = { nil }
     ) async throws -> PendingExportRequest {
-        let existingRequest = try pendingExportStore.loadAll().first { request in
+        let pendingRequests = try pendingExportStore.loadAll()
+        let profileID = profile?.profileID
+        let recoveryGeneration = profile?.recoveryGeneration ?? 0
+        let existingIndex = pendingRequests.firstIndex { request in
             request.source == .scheduled
                 && request.scheduledFireDate == fireDate
                 && request.scheduledKind == kind
-                && request.profileID == profile?.profileID
-                && request.recoveryGeneration == (profile?.recoveryGeneration ?? 0)
+                && request.profileID == profileID
+                && request.recoveryGeneration == recoveryGeneration
         }
-        if let existingRequest {
+        #if os(iOS) && HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        SyntheticComposerDraftObserver.observeExistingOccurrence(
+            pendingRequests, fireDate: fireDate, kind: kind, profileID: profileID,
+            recoveryGeneration: recoveryGeneration, existingIndex: existingIndex
+        )
+        #endif
+        if let existingIndex {
+            let existingRequest = pendingRequests[existingIndex]
             if shouldRetainRequest(existingRequest) { return existingRequest }
             try discard(existingRequest)
         }

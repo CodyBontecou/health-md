@@ -86,3 +86,30 @@ test('retained work compares the native notification and completion decision', (
     assert.equal(compare([...tag, ...facts]), null);
   }
 });
+
+test('scheduled occurrence lookup preserves exact fire times, profile scope and journal order', () => {
+  const fire = 800_000_000.125;
+  const key = ['apple-pending-dates', 'existing-occurrence', fire, 'completed-day', 4];
+  const correct = [true, fire, 'completed-day', true, 4];
+  const rows = [
+    [false, fire, 'completed-day', true, 4],
+    [true, null, 'completed-day', true, 4],
+    [true, fire + 0.00000012, 'completed-day', true, 4],
+    [true, fire, 'today-refresh', true, 4],
+    [true, fire, 'completed-day', false, 4],
+    [true, fire, 'completed-day', true, 3],
+  ];
+  assert.deepEqual(compare([...key, rows]), [null]);
+  assert.deepEqual(compare([...key, [...rows, correct, correct]]), [6]);
+  assert.deepEqual(compare([...key, [correct, ...rows]]), [0]);
+  assert.deepEqual(compare([...key, []]), [null]);
+  for (const bad of [
+    [true, '800000000.125', 'completed-day', true, 4],
+    [true, 1, 'unrecognized', true, 4],
+    [true, 1, 'completed-day', 1, 4],
+    [true, 1, 'completed-day', true, 4.5],
+  ]) {
+    assert.equal(compare([...key, [correct, bad]]), null);
+  }
+  assert.equal(compare([...key, Array(33).fill(correct)]), null);
+});
