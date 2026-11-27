@@ -53,6 +53,39 @@ struct Comparison {
     incumbent: Value,
 }
 
+pub(super) struct PendingComparison {
+    jobs: Vec<Comparison>,
+    unavailable_role: Option<&'static str>,
+}
+
+impl PendingComparison {
+    fn new(jobs: Vec<Comparison>, unavailable_role: Option<&'static str>) -> Option<Self> {
+        (!jobs.is_empty()).then_some(Self { jobs, unavailable_role })
+    }
+
+    pub(super) async fn after_native_output(self) {
+        use std::io::Write as _;
+        match PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
+        {
+            Ok(runner) => {
+                for job in self.jobs {
+                    compare_one(&runner, job).await;
+                }
+            }
+            Err(_) => {
+                let mut stderr = std::io::stderr().lock();
+                if let Some(role) = self.unavailable_role {
+                    let _ = writeln!(stderr, "healthmd Agent Data ingest shadow: {role} unavailable");
+                } else {
+                    let _ = writeln!(stderr, "healthmd Agent Data ingest shadow: unavailable");
+                }
+            }
+        }
+    }
+}
+
+type ComparedData = Result<(Value, Option<PendingComparison>), mcp::DataStoreOpenError>;
+
 struct PromotionObserver {
     revision_pins: Option<(&'static str, &'static str)>,
     offer: mpsc::Sender<Comparison>,
@@ -127,7 +160,7 @@ impl ImportIndexObserver for SourceIndexObserver {
 pub(super) async fn import(
     database: PathBuf,
     directory: PathBuf,
-) -> Result<Value, mcp::DataStoreOpenError> {
+) -> ComparedData {
     let enabled = SOURCE_INDEX_PINS.is_some()
         || (IMPORT_SOURCE_PINS.is_some() && IMPORT_INPUT_PINS.is_some());
     if !(enabled
@@ -141,7 +174,7 @@ pub(super) async fn import(
             && directory
                 .symlink_metadata()
                 .is_ok_and(|meta| meta.is_dir() && meta.mode() & 0o077 == 0)) {
-        return mcp::import_data(database, directory).await;
+        return mcp::import_data(database, directory).await.map(|value| (value, None));
     }
     let (offer, mut receive) = mpsc::channel(TRANSPORT_QUEUE_LIMIT);
     let (import_offer, mut receive_import) = mpsc::channel(1);
@@ -150,22 +183,12 @@ pub(super) async fn import(
         directory,
         SourceIndexObserver { offer, import_offer },
     )
-    .await;
-    let mut jobs = std::iter::from_fn(|| receive.try_recv().ok())
-        .chain(std::iter::from_fn(|| receive_import.try_recv().ok()));
-    if result.is_ok() && let Some(first) = jobs.next() {
-        if let Ok(runner) =
-            PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
-        {
-            compare_one(&runner, first).await;
-            for job in jobs {
-                compare_one(&runner, job).await;
-            }
-        } else {
-            eprintln!("healthmd Agent Data ingest shadow: {} unavailable", first.role);
-        }
-    }
-    result
+    .await?;
+    let jobs: Vec<_> = std::iter::from_fn(|| receive.try_recv().ok())
+        .chain(std::iter::from_fn(|| receive_import.try_recv().ok()))
+        .collect();
+    let role = jobs.first().map(|job| job.role);
+    Ok((result, PendingComparison::new(jobs, role)))
 }
 
 impl PromotionObserver {
@@ -345,9 +368,9 @@ pub(super) async fn ingest(
     database: PathBuf,
     manifest: PathBuf,
     artifact: PathBuf,
-) -> Result<Value, mcp::DataStoreOpenError> {
+) -> ComparedData {
     if !qualification_store(&database) || !qualification_upload(&database, &manifest, &artifact) {
-        return mcp::ingest_data(database, manifest, artifact).await;
+        return mcp::ingest_data(database, manifest, artifact).await.map(|value| (value, None));
     }
     let (offer, mut receive) = mpsc::channel(1);
     let receipts = move |observation: IngestObservation<'_>| {
@@ -369,19 +392,9 @@ pub(super) async fn ingest(
                 Vec::new(),
             )
         };
-    let receipt_job = receive.try_recv().ok();
-    if receipt_job.is_some() || !promotion_jobs.is_empty() {
-        match PrivateAgentDataRunner::from_installed_bundle(Path::new(BUNDLE_ROOT), MANIFEST_DIGEST)
-        {
-            Ok(runner) => {
-                for job in receipt_job.into_iter().chain(promotion_jobs) {
-                    compare_one(&runner, job).await;
-                }
-            }
-            Err(_) => eprintln!("healthmd Agent Data ingest shadow: unavailable"),
-        }
-    }
-    result
+    let value = result?;
+    let jobs = receive.try_recv().into_iter().chain(promotion_jobs).collect();
+    Ok((value, PendingComparison::new(jobs, None)))
 }
 
 fn qualification_upload(database: &Path, manifest: &Path, artifact: &Path) -> bool {
@@ -716,12 +729,16 @@ async fn compare_observations(
 }
 
 async fn compare_one(runner: &PrivateAgentDataRunner, job: Comparison) {
+    use std::io::Write as _;
     let label = job.role;
     let result = match runner.start(Instant::now() + STARTUP_TIMEOUT).await {
         Ok(child) => compare(child, job).await,
         Err(_) => "unavailable",
     };
-    eprintln!("healthmd Agent Data ingest shadow: {label} {result}");
+    let _ = writeln!(
+        std::io::stderr().lock(),
+        "healthmd Agent Data ingest shadow: {label} {result}"
+    );
 }
 
 async fn compare(mut child: PrivateAgentDataProcess, job: Comparison) -> &'static str {

@@ -1312,6 +1312,16 @@ enum CommandOutput {
     Json(Value),
     #[allow(unexpected_cfgs)]
     #[cfg(all(
+        target_os = "macos",
+        any(
+            target_arch = "aarch64",
+            all(target_arch = "x86_64", healthmd_installed_agent_ingest_macos_x64_fixture)
+        ),
+        healthmd_installed_agent_ingest_shadow
+    ))]
+    ComparedAgentData(Value, installed_agent_ingest_shadow::PendingComparison),
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
     any(unix, all(windows, target_arch = "x86_64", feature = "private-mcp-encrypted-fixture")),
     feature = "private-direct-query-shadow",
     healthmd_installed_direct_v3_query_output
@@ -1352,6 +1362,27 @@ impl CommandSuccess {
         Self {
             output: CommandOutput::Json(value),
             exit_code: 0,
+        }
+    }
+
+    #[allow(unexpected_cfgs)]
+    #[cfg(all(
+        target_os = "macos",
+        any(
+            target_arch = "aarch64",
+            all(target_arch = "x86_64", healthmd_installed_agent_ingest_macos_x64_fixture)
+        ),
+        healthmd_installed_agent_ingest_shadow
+    ))]
+    fn agent_data(
+        (value, pending): (Value, Option<installed_agent_ingest_shadow::PendingComparison>),
+    ) -> Self {
+        match pending {
+            Some(pending) => Self {
+                output: CommandOutput::ComparedAgentData(value, pending),
+                exit_code: 0,
+            },
+            None => Self::json(value),
         }
     }
 }
@@ -2362,10 +2393,10 @@ async fn run(
         }) => direct_reset_trust(confirm).await.map(CommandSuccess::json),
         Command::Data(DataArgs {
             command: Some(DataCommand::Import(options)),
-        }) => data_import(options).await.map(CommandSuccess::json),
+        }) => data_import(options).await,
         Command::Data(DataArgs {
             command: Some(DataCommand::Ingest(options)),
-        }) => data_ingest(options).await.map(CommandSuccess::json),
+        }) => data_ingest(options).await,
         Command::Setup(SetupArgs {
             command: Some(SetupCommand::Codex(options)),
         }) => setup_codex(options, device, port)
@@ -2453,7 +2484,7 @@ fn mcp_schema(options: &McpSchemaArgs) -> Result<Value, CommandError> {
     })
 }
 
-async fn data_import(options: DataImportArgs) -> Result<Value, CommandError> {
+async fn data_import(options: DataImportArgs) -> Result<CommandSuccess, CommandError> {
     #[allow(unexpected_cfgs)]
     #[cfg(all(
         target_os = "macos",
@@ -2466,7 +2497,9 @@ async fn data_import(options: DataImportArgs) -> Result<Value, CommandError> {
         ),
         healthmd_installed_agent_ingest_shadow
     ))]
-    let result = installed_agent_ingest_shadow::import(options.database, options.directory).await;
+    let result = installed_agent_ingest_shadow::import(options.database, options.directory)
+        .await
+        .map(CommandSuccess::agent_data);
     #[allow(unexpected_cfgs)]
     #[cfg(not(all(
         target_os = "macos",
@@ -2479,14 +2512,14 @@ async fn data_import(options: DataImportArgs) -> Result<Value, CommandError> {
         ),
         healthmd_installed_agent_ingest_shadow
     )))]
-    let result = mcp::import_data(options.database, options.directory).await;
+    let result = mcp::import_data(options.database, options.directory).await.map(CommandSuccess::json);
     result.map_err(|error| CommandError {
         code: "data_import_failed",
         message: error.to_string(),
     })
 }
 
-async fn data_ingest(options: DataIngestArgs) -> Result<Value, CommandError> {
+async fn data_ingest(options: DataIngestArgs) -> Result<CommandSuccess, CommandError> {
     #[allow(unexpected_cfgs)]
     #[cfg(all(
         target_os = "macos",
@@ -2501,7 +2534,8 @@ async fn data_ingest(options: DataIngestArgs) -> Result<Value, CommandError> {
     ))]
     let result =
         installed_agent_ingest_shadow::ingest(options.database, options.manifest, options.artifact)
-            .await;
+            .await
+            .map(CommandSuccess::agent_data);
     #[allow(unexpected_cfgs)]
     #[cfg(not(all(
         target_os = "macos",
@@ -2514,7 +2548,9 @@ async fn data_ingest(options: DataIngestArgs) -> Result<Value, CommandError> {
         ),
         healthmd_installed_agent_ingest_shadow
     )))]
-    let result = mcp::ingest_data(options.database, options.manifest, options.artifact).await;
+    let result = mcp::ingest_data(options.database, options.manifest, options.artifact)
+        .await
+        .map(CommandSuccess::json);
     result.map_err(|error| CommandError {
         code: "data_ingest_failed",
         message: error.to_string(),
@@ -4698,6 +4734,20 @@ async fn emit_output(
 ) -> io::Result<()> {
     match output {
         CommandOutput::Json(value) => write_value_stdout(&value, output_mode),
+        #[allow(unexpected_cfgs)]
+        #[cfg(all(
+            target_os = "macos",
+            any(
+                target_arch = "aarch64",
+                all(target_arch = "x86_64", healthmd_installed_agent_ingest_macos_x64_fixture)
+            ),
+            healthmd_installed_agent_ingest_shadow
+        ))]
+        CommandOutput::ComparedAgentData(value, pending) => {
+            write_value_stdout(&value, output_mode)?;
+            pending.after_native_output().await;
+            Ok(())
+        }
         #[allow(unexpected_cfgs)]
         #[cfg(all(
     any(unix, all(windows, target_arch = "x86_64", feature = "private-mcp-encrypted-fixture")),
