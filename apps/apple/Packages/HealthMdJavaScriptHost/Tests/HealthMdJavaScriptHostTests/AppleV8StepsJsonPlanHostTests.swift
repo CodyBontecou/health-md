@@ -1778,6 +1778,7 @@ private struct AppleV7WeeklyHostOracle: Decodable {
     ("apple-v11-activity-range-render-oracle-v1", "7f516c9a03013f71d247b3a2b589aa1c17aa3d029ffd63d38d7119f8418c6460"),
     ("apple-v11-cardiorespiratory-range-render-oracle-v1", "7ed0c0e4130e48f0e9228195ed01d38cc5abd6895e820a076171531d79e88c76"),
     ("apple-v11-numeric-range-render-oracle-v1", "29ed93d7545dae2fc1155838cf759b761e461be6e1da877c612e7bf7cda1af3d"),
+    ("apple-v11-symptoms-other-range-render-oracle-v1", "e5ee6a2659c82e88b3811bc24ddf3d894a81ce9e27167c4356a5346a8c2887da"),
 ])
 func maintainedAppleV11RangeCombinedMatchesRegistry3Artifacts(fixtureName: String, digest: String) throws {
     struct Corpus: Decodable {

@@ -65,16 +65,19 @@ const rangeUnits = new Map([
   ['kg', 'kilogram'], ['kg/m²', 'kilogram_per_square_meter'], ['cm', 'centimeter'],
   ['m/s', 'meter_per_second'], ['w', 'watt'], ['rpm', 'revolution_per_minute'], ['db', 'decibel'],
   ['g', 'gram'], ['mg', 'milligram'], ['µg', 'microgram'],
+  ['unitless', 'unitless'], ['falls', 'count'], ['drinks', 'count'], ['events', 'count'],
+  ['iu', 'international_unit'],
 ]);
-const rangeIntegers = new Set(['steps', 'flights_climbed', 'swimming_strokes', 'wheelchair_pushes', 'stand_hours']);
+const rangeIntegers = new Set(['steps', 'flights_climbed', 'swimming_strokes', 'wheelchair_pushes',
+  'stand_hours', 'toothbrushing', 'handwashing']);
 const rangeText = new Set(['vo2_max_source_uuid', 'vo2_max_source_start', 'vo2_max_source_end']);
 const rangeCategories = new Set(['Activity', 'Heart', 'Respiratory', 'Vitals', 'Body Measurements',
-  'Mobility', 'Cycling', 'Nutrition', 'Vitamins', 'Minerals', 'Hearing']);
+  'Mobility', 'Cycling', 'Nutrition', 'Vitamins', 'Minerals', 'Hearing', 'Symptoms', 'Other']);
 const rangeOutputs = appleV11.outputs.flatMap(output => {
   const entry = presentations.get(output.key);
   if (!entry || !rangeCategories.has(entry.category)) return [];
   const metric = v11.metrics.find(metric => metric.apple.selection_id === output.selection_id);
-  const kind = rangeIntegers.has(output.key) ? 'signed_integer' : rangeText.has(output.key) ? 'text'
+  const kind = rangeIntegers.has(output.key) || entry.category === 'Symptoms' ? 'signed_integer' : rangeText.has(output.key) ? 'text'
     : output.key === 'vo2_max_carried_forward' ? 'boolean' : 'binary64';
   const unit = kind === 'text' || kind === 'boolean' ? '' : rangeUnits.get(output.unit.toLowerCase());
   if (output.surface !== 'flat' || !metric || metric.semantic_id !== output.selection_id || unit === undefined ||

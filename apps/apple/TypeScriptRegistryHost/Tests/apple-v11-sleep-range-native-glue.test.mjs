@@ -118,8 +118,12 @@ const numeric = readFileSync(new URL(
   '../../Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-numeric-range-render-oracle-v1.json',
   import.meta.url));
 assert.equal(sha256(numeric), '29ed93d7545dae2fc1155838cf759b761e461be6e1da877c612e7bf7cda1af3d');
-const cohort = [cohortBytes, clocks, workouts, activity, cardiorespiratory, numeric].flatMap(bytes => JSON.parse(bytes).cases);
-assert.equal(cohort.length, 13);
+const symptoms = readFileSync(new URL(
+  '../../Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-symptoms-other-range-render-oracle-v1.json',
+  import.meta.url));
+assert.equal(sha256(symptoms), 'e5ee6a2659c82e88b3811bc24ddf3d894a81ce9e27167c4356a5346a8c2887da');
+const cohort = [cohortBytes, clocks, workouts, activity, cardiorespiratory, numeric, symptoms].flatMap(bytes => JSON.parse(bytes).cases);
+assert.equal(cohort.length, 15);
 for (const [type, script, maintainedCases] of [['archived', archived, []], ['preview', preview, cohort]]) {
   test(`the ${type} iOS callable preserves Rust results and both ordered SHA offers per artifact`,
     () => verifyRangeCallable(script, maintainedCases));

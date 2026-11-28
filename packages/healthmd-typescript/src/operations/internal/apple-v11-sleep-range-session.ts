@@ -26,7 +26,7 @@ const outputs = [...sleepOutputs, ...appleV11WorkoutOutputs.map(output => ({ ...
 const byKey = new Map(outputs.map(output => [output.key, output]));
 const outputKeys = appleV11RangeOrder;
 const registryV3Selections = [...new Set(outputs.map(output => output.selection))];
-export const maximumSleepRangeInputBytes = 98_304;
+export const maximumSleepRangeInputBytes = 131_072;
 const bloodPressureSelections = ["blood_pressure_systolic", "blood_pressure_diastolic"];
 const calendars = new Set(calendarZoneTableIds.map(([name]) => name));
 type Fields = ReadonlyMap<string, JsonValue>;

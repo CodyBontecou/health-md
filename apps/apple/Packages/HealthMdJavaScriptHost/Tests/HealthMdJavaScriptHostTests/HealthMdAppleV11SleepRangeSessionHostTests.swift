@@ -242,6 +242,7 @@ private struct MaintainedSleepRangeCorpus: Decodable {
 @Test(arguments: [
     ("apple-v11-cardiorespiratory-range-semantic-oracle-v1", "67081b018110d25c2914de4bd037fe18312d4e38fcc9ee02c7876d561c97e0d8", 4),
     ("apple-v11-numeric-range-semantic-oracle-v1", "ec7ca08c22f0bce3e9dbcda01d34b4461d35d6c4a1050fd32088203b5bb7b2e4", 5),
+    ("apple-v11-symptoms-other-range-semantic-oracle-v1", "1ccd57cb04a1998c17a414b16abd696e70398a94f5496f38e40443958a9a5ed3", 3),
 ])
 func maintainedAppleV11RangeSessionMatchesRegistry3NumericMetrics(resource: String, sha256: String, cases: Int) throws {
     let corpus = try MaintainedSleepRangeCorpus.read(resource: resource, sha256: sha256)
@@ -351,14 +352,14 @@ private final class MaintainedSleepRangeProbe: @unchecked Sendable {
         }
     }
     #expect(throws: HealthMdAppleV11SleepRangeSessionHostError.requestTooLarge) {
-        try HealthMdAppleV11SleepRangeSessionHost(configuration: Data(repeating: 0x61, count: 98_305))
+        try HealthMdAppleV11SleepRangeSessionHost(configuration: Data(repeating: 0x61, count: 131_073))
     }
     let host = try HealthMdAppleV11SleepRangeSessionHost(configuration: archived.steps[0].payload)
     #expect(throws: HealthMdAppleV11SleepRangeSessionHostError.invalidRequest) { try host.accept(Data([0xff])) }
     let prefixed = Data([0xef, 0xbb, 0xbf]) + archived.steps[1].payload
     #expect(throws: HealthMdAppleV11SleepRangeSessionHostError.unsupportedScope) { try host.accept(prefixed) }
     #expect(throws: HealthMdAppleV11SleepRangeSessionHostError.requestTooLarge) {
-        try host.accept(Data(repeating: 0x61, count: 98_305))
+        try host.accept(Data(repeating: 0x61, count: 131_073))
     }
     let exactProcessing = try #require(archived.results[1].bytes_base64)
     #expect(try host.accept(archived.steps[1].payload) == Data(base64Encoded: exactProcessing))

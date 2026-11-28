@@ -30,7 +30,7 @@ static const NSUInteger HMDAppleV11SleepRangeMaximumRequestBytes = 256 * 1024;
 static const NSUInteger HMDAppleV11SleepRangeMaximumResponseBytes = 2 * 1024 * 1024;
 static const NSUInteger HMDAppleV11SleepRangeMaximumHashBytes = 512 * 1024;
 // Semantic frames may carry sleep and workout records and a combined metric result for 31 days.
-static const NSUInteger HMDAppleV11SleepSemanticsMaximumRequestBytes = 96 * 1024 + 6;
+static const NSUInteger HMDAppleV11SleepSemanticsMaximumRequestBytes = 128 * 1024 + 6;
 static const NSUInteger HMDAppleV11SleepSemanticsMaximumResponseBytes = 2 * 1024 * 1024;
 static const NSUInteger HMDMaximumBundleBytes = 8 * 1024 * 1024;
 // Operational bound, not a measured runtime performance qualification threshold.
