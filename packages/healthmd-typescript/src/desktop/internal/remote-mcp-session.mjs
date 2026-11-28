@@ -2,19 +2,16 @@ import { setImmediate as yieldToHost } from 'node:timers/promises';
 import { losslessJson } from '../../encoding/json.js';
 import { localDirectQueryVisualizationHtml } from '../../generated/localdirect-query-visualization.js';
 import { remoteInstructions, remoteTools } from './remote-mcp-catalog.js';
+import { mcpToolDeclarations, queryVisualizationUri as uri } from './mcp-catalog.js';
 import { agentDataHttpBodyLimit, streamableHttpRequestKey } from './agent-data-http-policy.mjs';
 import { encodeStreamableHttpValue } from './agent-data-http-listener.mjs';
 
 const extension = 'io.modelcontextprotocol/ui';
 const mimeType = 'text/html;profile=mcp-app';
-const uri = 'ui://healthmd/query-visualization-v1';
 const metadata = { ui: { csp: { baseUriDomains: [], connectDomains: [], frameDomains: [], resourceDomains: [] },
   prefersBorder: true } };
 const tools = new Set(remoteTools.map(tool => tool.name));
-const metadataTools = new Set(['healthmd_status','healthmd_doctor','healthmd_capabilities','healthmd_metrics']);
-const appsTools = remoteTools.map(tool => metadataTools.has(tool.name) ? tool : {
-  ...tool, _meta: { ...tool._meta, ui: { resourceUri: uri, visibility: ['model'] } },
-});
+const appsTools = mcpToolDeclarations('remote_read_only', true);
 const resource = { uri, mimeType, _meta: metadata };
 const declaration = { ...resource, name: 'Health.md query visualization',
   description: 'Interactive factual health charts, coverage, evidence, limitations, and export receipts when supported by the active Health.md data source.' };

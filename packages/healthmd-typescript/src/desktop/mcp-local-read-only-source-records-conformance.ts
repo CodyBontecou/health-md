@@ -3,6 +3,7 @@ import type { JsonValue } from '../encoding/types.js';
 import { decodeUtf8, encodeUtf8 } from '../encoding/utf8.js';
 import { pumpIncumbentAgentDataFrames, trimIncumbentStdioText } from './internal/mcp-frames.js';
 import { canonical, dataFields, ownedBytes, sameBytes } from './internal/native-query.js';
+import { localReadOnlyInstructions } from './internal/mcp-catalog.js';
 import { normalizeAdvancedQueryInvocation } from './private-ios-v3-source-records.js';
 import {
   readPrivateBoundSourceRecordsPageV2, type NativeBoundSourceRecordsQueryCapabilityV2,
@@ -16,8 +17,6 @@ export class PrivateLocalReadOnlySourceRecordsScope extends Error {
 }
 
 const unavailable = (): never => { throw new PrivateLocalReadOnlySourceRecordsScope(); };
-const instructions =
-  "Use this local read-only Health.md surface for readiness and typed queries only. Pair the iPhone outside this MCP session with `healthmd direct pair`; pairing and file-export tools are unavailable here. Keep Health.md foreground on the paired iPhone. Prefer healthmd_sleep_sessions for sleep, healthmd_workouts for workouts, and healthmd_metric_chart for metric series. Queries use only the authenticated direct iPhone channel; no Health.md cloud or Mac app is required.";
 const historyDisclosure =
   'History: supplied assessment metadata is unverified by this presenter; it is not current permission or full-history certification. See original metadata for timestamp, scope and sample-END evidence. Completed capture and empty results do not prove full history.';
 
@@ -154,7 +153,7 @@ async function serveLocalReadOnly(
       }
       await reply(1, { result: object({
         capabilities: object({ tools: object({ listChanged: { kind: 'boolean', value: false } }) }),
-        instructions: text(instructions), protocolVersion: text('2025-11-25'),
+        instructions: text(localReadOnlyInstructions), protocolVersion: text('2025-11-25'),
         serverInfo: object({ name: text('healthmd-mcp'), version: text('0.1.0-alpha.7') }),
       }) });
       return;

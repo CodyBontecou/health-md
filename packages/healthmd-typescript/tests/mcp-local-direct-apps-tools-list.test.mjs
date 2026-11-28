@@ -7,7 +7,8 @@ import { pathToFileURL } from 'node:url';
 
 const dist = process.env.HEALTHMD_MCP_APPS_TOOLS_LIST_TEST_DIST ?? new URL('../dist/', import.meta.url).pathname;
 const {
-  serveSyntheticLocalDirectAppsToolsList, serveSyntheticLocalDirectAppsMetadata, PrivateLocalDirectCapabilitiesScope,
+  serveSyntheticLocalDirectAppsToolsList, serveSyntheticLocalDirectAppsMetadata,
+  serveSyntheticLocalReadOnlyAppsToolsList, PrivateLocalDirectCapabilitiesScope,
 } = await import(pathToFileURL(resolve(dist, 'desktop/mcp-local-direct-capabilities-conformance.js')));
 const digest = data => createHash('sha256').update(data).digest('hex');
 const raw = readFileSync(new URL('./fixtures/mcp-local-direct-apps-tools-list-native-v1.json', import.meta.url));
@@ -38,6 +39,37 @@ function exactCatalogWire(line) {
   assert.ok(line.startsWith(prefix) && line.endsWith('}}\n'));
   return line.slice(prefix.length, -3);
 }
+
+test('LocalReadOnly matches native initialize and tools/list with Apps off and on', async () => {
+  const readOnly = Object.freeze({ ...scope, route: 'local_read_only_mcp_apps_tools_list' });
+  // Two independent native JSON-RPC sessions for each mode, using the same input frames.
+  const witnesses = [
+    [off, [665, 49001], 'cd0975df0dd359f9cf1dff0c8b827f2b27f5a719487221563e9a19ef2500ff48', 0],
+    [on, [805, 49838], '4e278d144f784537635fc2e9ae99df77a0f6ec5d33fdd576dfb91dfb288e6141', 9],
+  ];
+  for (const [sample, sizes, sha256, appCount] of witnesses) {
+    assert.equal(digest(sample.stdin_utf8), sample.stdin_sha256);
+    const output = [];
+    await serveSyntheticLocalReadOnlyAppsToolsList(readOnly, input(sample.stdin_utf8), async line => { output.push(line); });
+    assert.deepEqual(output.map(line => Buffer.byteLength(line)), sizes);
+    assert.equal(digest(output.join('')), sha256);
+    const tools = JSON.parse(exactCatalogWire(output[1]));
+    assert.equal(tools.length, 13);
+    assert.equal(tools.filter(tool => tool._meta?.ui?.resourceUri === 'ui://healthmd/query-visualization-v1').length, appCount);
+    assert.ok(tools.every(tool => !/(pairing|export|healthmd_data_)/.test(tool.name)));
+  }
+
+  const request = frames(on);
+  request[2] = { id: 2, jsonrpc: '2.0', method: 'tools/call', params: { name: 'healthmd_pairing_start' } };
+  const denied = [];
+  await serveSyntheticLocalReadOnlyAppsToolsList(readOnly, input(encode(request)), async line => { denied.push(line); });
+  assert.deepEqual(JSON.parse(denied[1]), protocolError(-32601, 'Method not found'));
+  for (const marker of [scope, { ...readOnly }, Object.freeze({ ...readOnly, hasRead: false })]) {
+    async function* unopened() { assert.fail('catalog input read without admitted scope'); }
+    await assert.rejects(serveSyntheticLocalReadOnlyAppsToolsList(marker, unopened(),
+      async () => assert.fail('catalog written without admitted scope')), unavailable);
+  }
+});
 
 test('Apps on/off preserve exact native stdio frames and all 21 ordered catalog declaration bytes', async () => {
   assert.deepEqual(fixture.cases.map(sample => sample.id), ['without-apps', 'with-apps']);

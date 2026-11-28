@@ -10,6 +10,9 @@ import {
 } from './private-ios-v3-period-comparison.js';
 import { AgentDataQueryWaiters } from './internal/mcp-query-waiters.js';
 import { dataFields, ownedBytes, sameBytes } from './internal/native-query.js';
+import {
+  localReadOnlyInstructions, mcpToolDeclarations, pairingQrUri, queryVisualizationUri,
+} from './internal/mcp-catalog.js';
 import { presentQueryToolResult } from './internal/query-tool-result.js';
 import { encodeDirectV2IdleSourceStatusResponse } from '../protocol/direct-v2-idle-source-status-response.js';
 import { pumpIncumbentAgentDataFrames, trimIncumbentStdioText } from './internal/mcp-frames.js';
@@ -109,7 +112,7 @@ type Route = 'local_direct_mcp_doctor' | 'local_direct_mcp_capabilities' | 'loca
   'local_direct_mcp_period_comparison_cancellation' | 'local_direct_mcp_period_comparison_eof' |
   'local_direct_mcp_period_comparison_ping_pending' |
   'local_direct_mcp_apps_metadata' | 'local_direct_mcp_apps_resource' | 'local_direct_mcp_apps_tools_list' |
-  'local_direct_mcp_apps_period_comparison';
+  'local_direct_mcp_apps_period_comparison' | 'local_read_only_mcp_apps_tools_list';
 
 function callerReadScope(marker: unknown, expected: Route): boolean {
   try {
@@ -148,8 +151,6 @@ async function canonicalText(value: JsonValue): Promise<string> {
 
 const appsExtension = 'io.modelcontextprotocol/ui';
 const appsMime = 'text/html;profile=mcp-app';
-const queryVisualizationUri = 'ui://healthmd/query-visualization-v1';
-const pairingQrUri = 'ui://healthmd/pairing-qr-v1';
 
 function requestedAppsCapability(value: JsonValue | undefined): boolean {
   const extensions = member(value, 'extensions');
@@ -209,23 +210,15 @@ export async function serveSyntheticLocalDirectAppsResource(
   await serveLocalDirect(true, input, writeLine, 'apps_resource');
 }
 
-const toolsWithoutApps = new Set([
-  'healthmd_status', 'healthmd_doctor', 'healthmd_capabilities', 'healthmd_metrics', 'healthmd_pairing_status',
-]);
-
-async function localDirectTools(appsNegotiated: boolean): Promise<JsonValue> {
-  const tools = appsNegotiated ? directCatalog.map(tool => {
-    if (toolsWithoutApps.has(tool.name)) return tool;
-    const resourceUri = tool.name === 'healthmd_pairing_start' ? pairingQrUri : queryVisualizationUri;
-    const metadata = '_meta' in tool ? tool._meta : undefined;
-    return { ...tool, _meta: { ...metadata, ui: { resourceUri, visibility: ['model'] } } };
-  }) : directCatalog;
+async function stdioTools(profile: 'local_direct' | 'local_read_only', appsNegotiated: boolean): Promise<JsonValue> {
+  const tools = mcpToolDeclarations(profile, appsNegotiated);
   // The pinned generated declaration literal uses only exact safe integer lexemes.
   // The lossless response writer then preserves the native JSON token and array order.
   const bytes = encodeUtf8(JSON.stringify(tools));
   const parsed = bytes === undefined ? undefined :
     await losslessJson.parse(bytes, { maximumBytes: 65_536, yieldToHost: async () => {} });
-  if (!parsed?.ok || parsed.value.kind !== 'array' || parsed.value.items.length !== 21) {
+  if (!parsed?.ok || parsed.value.kind !== 'array' ||
+      parsed.value.items.length !== (profile === 'local_direct' ? 21 : 13)) {
     throw new PrivateLocalDirectCapabilitiesScope();
   }
   return parsed.value;
@@ -239,6 +232,16 @@ export async function serveSyntheticLocalDirectAppsToolsList(
     throw new PrivateLocalDirectCapabilitiesScope();
   }
   await serveLocalDirect(true, input, writeLine, 'apps_tools_list');
+}
+
+/** Qualifies the fixed LocalReadOnly catalog over stdio without an operation backend. */
+export async function serveSyntheticLocalReadOnlyAppsToolsList(
+  marker: unknown, input: AsyncIterable<Uint8Array>, writeLine: (line: string) => Promise<void>,
+): Promise<void> {
+  if (arguments.length !== 3 || !callerReadScope(marker, 'local_read_only_mcp_apps_tools_list')) {
+    throw new PrivateLocalDirectCapabilitiesScope();
+  }
+  await serveLocalDirect(true, input, writeLine, 'read_only_apps_tools_list');
 }
 
 /** Serves the reviewed no-UI fixture using a prior host scope marker. No operation backend is accepted. */
@@ -523,10 +526,11 @@ async function serveLocalDirect(
   hasRead: boolean,
   input: AsyncIterable<Uint8Array>,
   writeLine: (line: string) => Promise<void>,
-  scenario?: PeriodComparison | 'apps_metadata' | 'apps_resource' | 'apps_tools_list',
+  scenario?: PeriodComparison | 'apps_metadata' | 'apps_resource' | 'apps_tools_list' | 'read_only_apps_tools_list',
   metadata?: MetadataOperation,
 ): Promise<void> {
   let doctorRead = false;
+  const readOnlyCatalog = scenario === 'read_only_apps_tools_list';
   const appsMetadata = typeof scenario === 'string';
   const comparison = typeof scenario === 'object' ? scenario : undefined;
   const appsComparison = comparison?.mode === 'page' && comparison.apps === true;
@@ -620,16 +624,17 @@ async function serveLocalDirect(
       initialized = true;
       return respond(id, { result: object({
         capabilities: initializeCapabilities(appsNegotiated),
-        instructions: text(instructions),
+        instructions: text(readOnlyCatalog ? localReadOnlyInstructions : instructions),
         protocolVersion: text(version),
         serverInfo: object({ name: text('healthmd-mcp'), version: text('0.1.0-alpha.7') }),
       }) });
     }
     if (!ready) throw new PrivateLocalDirectCapabilitiesScope();
-    if (scenario === 'apps_tools_list') {
+    if (scenario === 'apps_tools_list' || readOnlyCatalog) {
       if (method !== 'tools/list') return error(id, -32601, 'Method not found');
       if (!objectFields(request, ['id', 'jsonrpc', 'method'])) return error(id, -32602, 'Invalid tool list arguments');
-      return respond(id, { result: object({ tools: await localDirectTools(appsNegotiated) }) });
+      const profile = readOnlyCatalog ? 'local_read_only' : 'local_direct';
+      return respond(id, { result: object({ tools: await stdioTools(profile, appsNegotiated) }) });
     }
     if (scenario === 'apps_resource') {
       if (method !== 'resources/read' || !appsNegotiated) return error(id, -32601, 'Method not found');
