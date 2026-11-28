@@ -182,7 +182,10 @@ impl Witness {
     }
 }
 
-#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
+#[cfg(any(
+    all(unix, feature = "private-mcp-encrypted-fixture"),
+    all(windows, target_arch = "x86_64")
+))]
 async fn deliver_doctor_metadata_witness() -> (String, Vec<u8>, Vec<Value>) {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -278,7 +281,10 @@ async fn deliver_doctor_metadata_witness() -> (String, Vec<u8>, Vec<Value>) {
     (input, delivered, proofs)
 }
 
-#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
+#[cfg(any(
+    all(unix, feature = "private-mcp-encrypted-fixture"),
+    all(windows, target_arch = "x86_64")
+))]
 #[tokio::test]
 async fn local_read_only_metadata_with_doctor_matches_native_witness() {
     deliver_doctor_metadata_witness().await;
@@ -381,7 +387,10 @@ async fn sealed_local_read_only_metadata_replay_follows_native_delivery() {
     }
 }
 
-#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
+#[cfg(any(
+    all(unix, feature = "private-mcp-encrypted-fixture"),
+    all(windows, target_arch = "x86_64")
+))]
 #[tokio::test]
 #[ignore = "requires a sealed private preview bundle"]
 async fn sealed_local_read_only_doctor_replay_uses_native_proofs() {
