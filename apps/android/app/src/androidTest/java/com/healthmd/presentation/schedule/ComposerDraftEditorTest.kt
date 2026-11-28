@@ -1410,9 +1410,11 @@ class ComposerDraftEditorTest {
 
                     tapReact("time")
                     awaitText(context.getString(R.string.schedule_preferred_time))
-                    val hourLabel = String.format(context.resources.configuration.locales[0], "%d",
-                        if (DateFormat.is24HourFormat(context)) 18 else 6)
-                    compose.onNodeWithText(hourLabel).performClick()
+                    val clock24 = DateFormat.is24HourFormat(context)
+                    val dialLabel = if (clock24) androidx.compose.material3.R.string.m3c_time_picker_hour_24h_suffix
+                        else androidx.compose.material3.R.string.m3c_time_picker_hour_suffix
+                    val hourLabel = context.getString(dialLabel, if (clock24) 18 else 6)
+                    compose.onNodeWithContentDescription(hourLabel).performClick()
                     compose.onNodeWithText(context.getString(R.string.composer_done)).performClick()
                     val withTime = monthly.copy(hour = 18)
                     compose.waitUntil(timeoutMillis = 15_000) { saved() == withTime }
