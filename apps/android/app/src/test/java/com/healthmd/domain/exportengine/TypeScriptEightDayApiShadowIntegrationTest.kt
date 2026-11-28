@@ -1,6 +1,19 @@
 package com.healthmd.domain.exportengine
 
+import com.healthmd.data.export.APIEndpointExportRunner
+import com.healthmd.data.export.APIExportCredentialStore
+import com.healthmd.data.export.APIExportEnvelopeBuilder
+import com.healthmd.data.export.APIExportOperationStore
+import com.healthmd.data.export.APIExportUploader
+import com.healthmd.data.export.JsonExporter
+import com.healthmd.data.export.apiExportCaptureSource
 import com.healthmd.domain.model.*
+import com.healthmd.domain.repository.HealthRepository
+import io.mockk.Called
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.time.Instant
@@ -15,6 +28,90 @@ import org.junit.Test
 
 /** Standalone lower candidate and its typed artifact readout. */
 class TypeScriptEightDayApiShadowIntegrationTest {
+    @Test fun previewSelectsCompleteDefaultSplitOrFallsBackForTheWholeCapturedRange() = runTest {
+        val fixture = EightDayFixture.load()
+        val original = fixture.request()
+        val dates = original.requestedDates
+        val capture = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val saved = original.settings.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
+        val registry = TypeScriptDailyShadowProcessHost().use { FrozenV4ApiPreviewRegistry.decode(it.registry(FrozenV4ApiPreviewRegistry.REQUEST)) }
+        val builder = APIExportEnvelopeBuilder(JsonExporter())
+        val native = ProductionAPIExportNativePlanBuilder(builder)
+        for (control in listOf("selected", "short", "short-legacy", "wrong-partition", "bad-second", "legacy-full", "reversed")) {
+            val legacy = control in setOf("short-legacy", "legacy-full")
+            val mode = if (legacy) ExportEngineMode.legacy else ExportEngineMode.shadow
+            val short = control == "short" || control == "short-legacy"
+            val attempted = if (short) dates.takeLast(5) else dates
+            val expected = when {
+                short -> native.plan(fixture.request(dates = attempted, records = original.records.takeLast(5)))
+                control == "legacy-full" -> null
+                else -> fixture.nativePlan()
+            }
+            val health = mockk<HealthRepository>()
+            val reads = mutableListOf<LocalDate>()
+            every { health.isBeforeFirstUnlock() } returns false
+            coEvery { health.resolveCaptureContext(any(), any()) } returns capture
+            coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
+                val date = firstArg<List<LocalDate>>().single()
+                reads += date
+                listOf(original.records.single { it.date == date })
+            }
+            val uploader = mockk<APIExportUploader>()
+            val credentials = mockk<APIExportCredentialStore>()
+            val store = mockk<APIExportOperationStore>()
+            val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
+            var candidateCalls = 0
+            var nativeCalls = 0
+            var rustCalls = 0
+            val planner = NativeTypeScriptApiShadowPlanner(registryProvider = { registry },
+                hostFactory = TypeScriptDailyShadowHostFactory { TypeScriptDailyShadowProcessHost().also(hosts::add) })
+            val runner = APIEndpointExportRunner(
+                captureSource = apiExportCaptureSource(health), envelopeBuilder = builder,
+                uploader = uploader, credentialStore = credentials, operationStore = store,
+                policyResolver = { ResolvedExportEnginePolicy(mode, AndroidExportProfile.android_frozen_v4, ExportEnginePolicyTarget.API_V1_FROZEN_V4) },
+                nativePlanner = { request ->
+                    nativeCalls++
+                    assertEquals(attempted, request.requestedDates)
+                    assertEquals(original.records.filter { it.date in attempted }, request.records)
+                    native.plan(request)
+                },
+                rustPlanner = { rustCalls++; throw UnsatisfiedLinkError("synthetic missing JNI") },
+                idSource = APIExportIdSource { original.ids }, clock = { original.exportedAt }, zoneIdProvider = { capture.zoneId },
+                capturedTypeScriptPreviewPlanner = { request ->
+                    candidateCalls++
+                    assertEquals(attempted, request.requestedDates)
+                    assertEquals(original.records.filter { it.date in attempted }, request.records)
+                    val candidate = planner.plan(request)
+                    assertTrue(ExportArtifactPlanComparator().compare(checkNotNull(expected), candidate).matches)
+                    when (control) {
+                        "wrong-partition" -> native.plan(fixture.request(maxDays = 6))
+                        "bad-second" -> apiArtifactPlanFromBodies(request, listOf(candidate.items.first().content, "{}".encodeToByteArray()))
+                        else -> candidate
+                    }
+                },
+            )
+            val result = runner.previewDates(if (control == "reversed") dates.reversed() else dates, saved,
+                maxPreviewDays = if (short) 5 else 8)
+            assertEquals(8, result.requestedDateCount)
+            assertEquals(attempted.size, result.previewedDateCount)
+            assertEquals(short, result.isTruncated)
+            assertEquals(if (legacy) listOf(attempted) else attempted.chunked(7), result.days.map { it.requestedDates })
+            val files = result.days.map { it.files.single() }
+            if (legacy) assertEquals("POST/api-v1.json", files.single().relativePath)
+            if (expected != null) {
+                assertEquals(expected.items.map { it.content.decodeToString() }, files.map { it.content })
+                if (!legacy) assertEquals(expected.items.map { it.relativePath }, files.map { it.relativePath })
+            }
+            assertEquals(attempted.reversed(), reads)
+            assertEquals(if (control == "legacy-full" || control == "reversed") 0 else 1, candidateCalls)
+            assertEquals(if (control in setOf("wrong-partition", "bad-second", "reversed")) 1 else 0, nativeCalls)
+            assertEquals(nativeCalls, rustCalls)
+            assertEquals(candidateCalls, hosts.size)
+            assertTrue(hosts.all { it.closeCalls == 1 && !it.isProcessAlive })
+            verify { listOf(uploader, credentials, store) wasNot Called }
+        }
+    }
+
     @Test fun ownEightDaySemanticAndTenArtifactsMatchNativeDefaultSplit() = runTest {
         val fixture = EightDayFixture.load()
         val registry = TypeScriptDailyShadowProcessHost().use { TypeScriptDailyShadowTestSupport.registry(it) }
@@ -106,7 +203,8 @@ class TypeScriptEightDayApiShadowIntegrationTest {
             fixture.request(maxBytes = 8388607uL),
             fixture.request(records = listOf(original.first().copy(activity = ActivityData(steps = 0))) + original.drop(1)),
             fixture.request(records = listOf(original.first().copy(body = BodyData(weight = 81.0))) + original.drop(1)),
-            fixture.request(dates = current.requestedDates.dropLast(1), records = original.dropLast(1)),
+            fixture.request(dates = current.requestedDates + current.requestedDates.last().plusDays(1),
+                records = original + original.last().copy(date = current.requestedDates.last().plusDays(1))),
             fixture.request(dates = current.requestedDates.dropLast(1) + gap,
                 records = original.dropLast(1) + original.last().copy(date = gap)),
             fixture.request(records = original.drop(1),

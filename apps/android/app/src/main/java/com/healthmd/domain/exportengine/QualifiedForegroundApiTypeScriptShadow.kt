@@ -215,12 +215,7 @@ internal object QualifiedForegroundApiTypeScriptShadow {
         request: FrozenAPIExportRequest,
     ): Boolean =
         callerDates.size in 1..3 && callerDates == request.requestedDates &&
-            callerSettings.executionSleepCaptureContext == null &&
-            !callerSettings.executionSleepCaptureAuthorityIsFrozen &&
-            callerSettings.metricSelection.effectiveNativeDetailMetricIds.isEmpty() &&
-            request.captureContext?.exportProfileID == null &&
-            callerSettings.metricSelection == MetricSelectionState() &&
-            admits(request) && when (callerDates.size) {
+            admitsFreshPreviewCapture(callerSettings, request) && when (callerDates.size) {
                 3 -> admitsTypeScriptApiThreeDayInteriorFailure(request)
                 else -> request.failedDateDetails.isEmpty() && request.records.size == callerDates.size &&
                     request.records.zip(callerDates).all { (record, date) ->
@@ -228,9 +223,16 @@ internal object QualifiedForegroundApiTypeScriptShadow {
                     }
             }
 
-    /** The diagnostic uses the shadow envelope even when compatibility selects the legacy preview. */
+    private fun admitsFreshPreviewCapture(callerSettings: ExportSettings, request: FrozenAPIExportRequest): Boolean =
+        callerSettings.executionSleepCaptureContext == null && !callerSettings.executionSleepCaptureAuthorityIsFrozen &&
+            callerSettings.metricSelection == MetricSelectionState() &&
+            callerSettings.metricSelection.effectiveNativeDetailMetricIds.isEmpty() &&
+            request.captureContext?.exportProfileID == null && admits(request)
+
+    /** Candidates use the shadow envelope while the operation retains its original authority. */
     internal fun capturedPreviewRequest(
         callerDates: List<LocalDate>, callerSettings: ExportSettings, request: FrozenAPIExportRequest,
+        selectRange: Boolean = false,
     ): FrozenAPIExportRequest? {
         if (request.mode == ExportEngineMode.rust || request.suppliedPin != null ||
             request.settings.executionEngineAuthorityIsFrozen || request.profile != AndroidExportProfile.android_frozen_v4) return null
@@ -246,7 +248,12 @@ internal object QualifiedForegroundApiTypeScriptShadow {
             maxDaysPerBatch = request.maxDaysPerBatch,
             maxEncodedBytes = request.maxEncodedBytes,
         )
-        return diagnostic.takeIf { admitsPreview(callerDates, callerSettings, it) }
+        if (admitsPreview(callerDates, callerSettings, diagnostic)) return diagnostic
+        if (!selectRange || !admitsRequestedDates(callerDates, callerSettings) ||
+            callerDates.takeLast(diagnostic.requestedDates.size) != diagnostic.requestedDates ||
+            // The legacy display contract is a single body even when shadow would split the range.
+            (request.mode == ExportEngineMode.legacy && diagnostic.requestedDates.size > diagnostic.maxDaysPerBatch)) return null
+        return diagnostic.takeIf { admitsFreshPreviewCapture(callerSettings, it) && admitsTypeScriptApiContiguousSuccessfulDays(it) }
     }
 
     private fun isStepsOnly(record: HealthData, date: LocalDate): Boolean {

@@ -647,7 +647,9 @@ class APIEndpointExportRunner private constructor(
             return preparationFailurePreview(normalizedDates, attemptedDates.first())
         }
         val capturedRequest = if (capturedTypeScriptPreviewObserver != null || capturedTypeScriptPreviewPlanner != null) {
-            QualifiedForegroundApiTypeScriptShadow.capturedPreviewRequest(callerDates, frozenSettings, request)
+            QualifiedForegroundApiTypeScriptShadow.capturedPreviewRequest(
+                callerDates, frozenSettings, request, selectRange = capturedTypeScriptPreviewPlanner != null,
+            )
         } else null
         val selected = capturedRequest?.let { selectCapturedPreview(request.mode, it) }
         val validated = selected ?: prepareIncumbentPreview(
@@ -685,11 +687,14 @@ class APIEndpointExportRunner private constructor(
         return try {
             val plan = candidate.plan(QualifiedForegroundApiTypeScriptShadow.withCandidateCaptureProfile(request))
             validateAPIPlan(plan, request)
-            val item = plan.items.single()
-            val path = if (incumbentMode == ExportEngineMode.legacy) "POST/api-v1.json" else item.relativePath
-            // The admitted preview families fit one envelope. Validate its entire scope and bounds.
-            val prepared = PreparedAPIPlan(ExportEngineMode.shadow, listOf(PreparedAPIBody(path, item.content)))
-            validatePreparedPlan(prepared, request).also { coroutineContext.ensureActive() }
+            val prepared = if (incumbentMode == ExportEngineMode.legacy) {
+                PreparedAPIPlan(ExportEngineMode.shadow, listOf(PreparedAPIBody("POST/api-v1.json", plan.items.single().content)))
+            } else PreparedAPIPlan.fromArtifactPlan(ExportEngineMode.shadow, plan)
+            val validated = validatePreparedPlan(prepared, request)
+            // Qualified compact steps ranges split at the default day cap, with no byte-limit split.
+            require(validated.scopedBodies.map { (_, dates) -> dates } == request.requestedDates.chunked(request.maxDaysPerBatch))
+            coroutineContext.ensureActive()
+            validated
         } catch (error: Throwable) {
             if (error.isFatalExportEngineFailure()) throw error
             // A candidate-local failure returns the original captures to the incumbent path.
