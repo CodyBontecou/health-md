@@ -52,7 +52,7 @@ class ComposerSentenceTest {
             """["timing","summary","android",[7,1,true,60,null,"day",1]]""",
             """["refresh",false,"none","hour",1]""",
         )
-        val comparisons = AutomationSummaryComparisons(range, timing, output = null, requiresFormattedOutput = false)
+        val comparisons = AutomationSentenceComparisons(range, timing, output = null, requiresFormattedOutput = false, summary = true)
         val summary = ComposerValues(values + (ComposerToken.RANGE to "today"), emptyMap(), comparisons)
         val template = "{when}, write {range}."
         val mount = automationSentenceSurfaceFrame(template, summary, emptyMap(), "ltr")!!
@@ -63,9 +63,9 @@ class ComposerSentenceTest {
         )
         assertThat(automationSentenceSurfaceFrame(template, summary, mapOf(ComposerToken.WHEN to "When"), "ltr")).isNull()
         assertThat(body.containsKey("summaryOutput")).isFalse()
-        val partial = summary.copy(summaryComparisons = comparisons.copy(timing = null))
+        val partial = summary.copy(comparisons = comparisons.copy(timing = null))
         assertThat(automationSentenceSurfaceFrame(template, partial, emptyMap(), "ltr")).isNull()
-        val plain = automationSentenceSurfaceFrame(template, summary.copy(summaryComparisons = null), emptyMap(), "ltr")!!
+        val plain = automationSentenceSurfaceFrame(template, summary.copy(comparisons = null), emptyMap(), "ltr")!!
         assertThat(Json.parseToJsonElement(plain).jsonObject.containsKey("summarySchedule")).isFalse()
     }
 
@@ -78,7 +78,7 @@ class ComposerSentenceTest {
             mapOf(ExportFormat.MARKDOWN to "Markdown", ExportFormat.OBSIDIAN_BASES to "Bases"), false,
             "64 metrics", "update my daily note", "leave daily notes alone", listOf(null, null, null), summary = true,
         )
-        val comparisons = AutomationSummaryComparisons(range, timing, output, requiresFormattedOutput = true)
+        val comparisons = AutomationSentenceComparisons(range, timing, output, requiresFormattedOutput = true, summary = true)
         val native = values.filterKeys { it !in setOf(ComposerToken.METRICS, ComposerToken.FORMATS, ComposerToken.NOTE) }
         val summary = ComposerValues(native, emptyMap(), comparisons)
         val template = "{when}, write {range}[ as {formats}] to {where}."
@@ -88,8 +88,33 @@ class ComposerSentenceTest {
             """["summary-output",64,64,[["markdown","Markdown"],["obsidian_bases","Bases"]],false,"64 metrics","update my daily note","leave daily notes alone"]""",
         )
         assertThat(body.getValue("values").jsonObject.containsKey("formats")).isFalse()
-        val incomplete = summary.copy(summaryComparisons = comparisons.copy(output = null))
+        val incomplete = summary.copy(comparisons = comparisons.copy(output = null))
         assertThat(automationSentenceSurfaceFrame(template, incomplete, emptyMap(), "ltr")).isNull()
+    }
+
+    @Test
+    fun formattedMountedComposerBindsItsEditableScheduleAndOutputTogether() {
+        val range = ComposerDraftComparison.projectRange(7, true, true, 7)
+        val timing = ComposerDraftComparison(
+            """["timing","composer","android",[7,1,true,60,null,"day",1]]""",
+            """["daily",false,"clock","morning",null]""",
+        )
+        val output = ComposerDraftComparison.projectOutput(
+            64, 64, listOf(ExportFormat.MARKDOWN), mapOf(ExportFormat.MARKDOWN to "Markdown"),
+            false, "64 metrics", "update my daily note", "leave daily notes alone",
+            listOf("64 metrics", "Markdown", "leave daily notes alone"),
+        )
+        val comparisons = AutomationSentenceComparisons(range, timing, output, requiresFormattedOutput = true, summary = false)
+        val composer = ComposerValues(values + (ComposerToken.NOTE to "leave daily notes alone"), emptyMap(), comparisons)
+        val template = "{when}, write {range} as {formats}."
+        val actions = mapOf(ComposerToken.FORMATS to "Formats")
+        val frame = requireNotNull(automationSentenceSurfaceFrame(template, composer, actions, "ltr"))
+        val body = Json.parseToJsonElement(frame).jsonObject
+        assertThat(body.getValue("composerSchedule").toString()).contains("""["range","android",7,true,true]""")
+        assertThat(body.getValue("composerOutput").toString()).startsWith("""["output",64,64""")
+        assertThat(body.getValue("actions").toString()).isEqualTo("""{"formats":"Formats"}""")
+        assertThat(automationSentenceSurfaceFrame(template, composer, emptyMap(), "ltr")).isNull()
+        assertThat(automationSentenceSurfaceFrame(template, composer.copy(comparisons = comparisons.copy(output = null)), actions, "ltr")).isNull()
     }
 
     @Test

@@ -42,8 +42,9 @@ internal fun automationSentenceSurfaceFrame(
     actionLabels: Map<ComposerToken, String>,
     direction: String,
 ): String? {
-    val summary = values.summaryComparisons?.let { comparisons ->
-        if (actionLabels.isNotEmpty()) return null
+    val summary = actionLabels.isEmpty()
+    val projection = values.comparisons?.let { comparisons ->
+        if (comparisons.summary != summary) return null
         val range = comparisons.range ?: return null
         val timing = comparisons.timing ?: return null
         if (comparisons.requiresFormattedOutput && comparisons.output == null) return null
@@ -72,10 +73,10 @@ internal fun automationSentenceSurfaceFrame(
             }
             JsonArray(parts.map(::JsonPrimitive))
         }))
-        if (summary != null) {
-            val (schedule, output) = summary
-            put("summarySchedule", schedule)
-            if (output != null) put("summaryOutput", output)
+        if (projection != null) {
+            val (schedule, output) = projection
+            put(if (summary) "summarySchedule" else "composerSchedule", schedule)
+            if (output != null) put(if (summary) "summaryOutput" else "composerOutput", output)
         }
     }.toString().takeIf { it.encodeToByteArray().size <= 16_384 }
 }

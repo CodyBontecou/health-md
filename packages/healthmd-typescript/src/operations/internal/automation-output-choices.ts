@@ -73,10 +73,11 @@ export function projectAutomationOutputFrame(frame: unknown) {
     formats, dailyNoteEnabled, labels: { metrics, formats: labels, noteUpdate, noteLeave } });
 }
 
-export function verifyAutomationSummaryValues(
+export function verifyAutomationOutputValues(
   frame: unknown, nativeValues: Partial<Record<AutomationSentenceToken, string>>,
+  style: AutomationOutputInput['style'],
 ): Partial<Record<AutomationSentenceToken, string>> | undefined {
-  if (!Array.isArray(frame) || frame[0] !== 'summary-output') return undefined;
+  if (!Array.isArray(frame) || frame[0] !== (style === 'summary' ? 'summary-output' : 'output')) return undefined;
   const projected = projectAutomationOutputFrame(frame);
   if (!projected) return undefined;
   const values = { ...nativeValues };

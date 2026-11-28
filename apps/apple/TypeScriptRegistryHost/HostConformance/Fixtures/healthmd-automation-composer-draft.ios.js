@@ -1813,7 +1813,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.isAutomationOutputFormat = isAutomationOutputFormat;
 exports.projectAutomationOutputChoices = projectAutomationOutputChoices;
 exports.projectAutomationOutputFrame = projectAutomationOutputFrame;
-exports.verifyAutomationSummaryValues = verifyAutomationSummaryValues;
+exports.verifyAutomationOutputValues = verifyAutomationOutputValues;
 const formatOrder = ['markdown', 'obsidian_bases', 'json', 'csv'];
 function isAutomationOutputFormat(value) {
     return formatOrder.some(format => format === value);
@@ -1874,8 +1874,8 @@ function projectAutomationOutputFrame(frame) {
     return projectAutomationOutputChoices({ mode: 'formatted', style, selectedMetrics, availableMetrics,
         formats, dailyNoteEnabled, labels: { metrics, formats: labels, noteUpdate, noteLeave } });
 }
-function verifyAutomationSummaryValues(frame, nativeValues) {
-    if (!Array.isArray(frame) || frame[0] !== 'summary-output')
+function verifyAutomationOutputValues(frame, nativeValues, style) {
+    if (!Array.isArray(frame) || frame[0] !== (style === 'summary' ? 'summary-output' : 'output'))
         return undefined;
     const projected = projectAutomationOutputFrame(frame);
     if (!projected)
@@ -2219,7 +2219,7 @@ default: throw new Error("host_unavailable");
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.projectAutomationRangeFrame = projectAutomationRangeFrame;
 exports.projectAutomationTimingFrame = projectAutomationTimingFrame;
-exports.matchesAutomationSummarySchedule = matchesAutomationSummarySchedule;
+exports.matchesAutomationSentenceSchedule = matchesAutomationSentenceSchedule;
 const automation_range_presentation_js_1 = require("./automation-range-presentation.js");
 const automation_timing_presentation_js_1 = require("./automation-timing-presentation.js");
 function projectAutomationRangeFrame(decoded) {
@@ -2279,13 +2279,13 @@ function projectAutomationTimingFrame(decoded) {
         'unit' in result ? result.unit : null;
     return [result.kind, result.paused, result.emphasis, detail, 'count' in result ? result.count : null];
 }
-/** Compares both scheduling choices before the read-only native sentence can be mounted. */
-function matchesAutomationSummarySchedule(frame) {
+/** Compares both scheduling choices before the native sentence can be mounted. */
+function matchesAutomationSentenceSchedule(frame, style) {
     if (!Array.isArray(frame) || frame.length !== 4)
         return false;
     const [range, nativeRange, timing, nativeTiming] = frame;
-    if (!Array.isArray(range) || range[0] !== 'summary-range' ||
-        !Array.isArray(timing) || timing[1] !== 'summary' ||
+    if (!Array.isArray(range) || range[0] !== (style === 'summary' ? 'summary-range' : 'range') ||
+        !Array.isArray(timing) || timing[1] !== style || range[1] !== timing[2] ||
         !Array.isArray(nativeRange) || !Array.isArray(nativeTiming))
         return false;
     const projectedRange = projectAutomationRangeFrame(range);

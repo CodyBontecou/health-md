@@ -80,21 +80,22 @@ enum AutomationSentenceSurfaceFrame {
             "direction": direction,
         ]
         #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER
-        if !editable, let comparison = sentence.outputComparison,
-           let output = try? JSONSerialization.jsonObject(with: Data(comparison.request.utf8)) as? [Any],
-           output.first as? String == "summary-output" {
-            data["summaryOutput"] = output
+        func decode(_ text: String) -> [Any]? {
+            try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [Any]
         }
-        if !editable, sentence.rangeComparison != nil || sentence.timingComparison != nil {
-            func decode(_ text: String) -> [Any]? {
-                try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [Any]
-            }
+        let style = editable ? "composer" : "summary"
+        let output = sentence.outputComparison.flatMap { decode($0.request) }
+        if let output, output.first as? String == (editable ? "output" : "summary-output") {
+            data["\(style)Output"] = output
+        }
+        if sentence.rangeComparison != nil || sentence.timingComparison != nil || (editable && sentence.outputComparison != nil) {
+            if editable, data["composerOutput"] == nil { return nil }
             guard let range = sentence.rangeComparison, let timing = sentence.timingComparison,
-                  let rangeRequest = decode(range.request), rangeRequest.first as? String == "summary-range",
+                  let rangeRequest = decode(range.request), rangeRequest.first as? String == (editable ? "range" : "summary-range"),
                   let timingRequest = decode(timing.request), timingRequest.first as? String == "timing",
-                  timingRequest.count == 4, timingRequest[1] as? String == "summary",
+                  timingRequest.count == 4, timingRequest[1] as? String == style,
                   let rangeExpected = decode(range.expected), let timingExpected = decode(timing.expected) else { return nil }
-            data["summarySchedule"] = [rangeRequest, rangeExpected, timingRequest, timingExpected]
+            data["\(style)Schedule"] = [rangeRequest, rangeExpected, timingRequest, timingExpected]
         }
         #endif
         guard let bytes = try? JSONSerialization.data(withJSONObject: data, options: [.sortedKeys]),

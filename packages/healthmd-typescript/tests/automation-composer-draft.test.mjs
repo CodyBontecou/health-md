@@ -3,9 +3,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { verifyAutomationSummaryValues } from '../dist/operations/internal/automation-output-choices.js';
+import { verifyAutomationOutputValues } from '../dist/operations/internal/automation-output-choices.js';
 import { projectAutomationScheduleControls } from '../dist/operations/internal/automation-schedule-controls.js';
-import { matchesAutomationSummarySchedule } from '../dist/operations/internal/automation-schedule-presentation-frame.js';
+import { matchesAutomationSentenceSchedule } from '../dist/operations/internal/automation-schedule-presentation-frame.js';
 import {
   applyAutomationComposerDraft,
   isAutomationComposerDraftEmpty,
@@ -168,16 +168,16 @@ test('closed detail summary output preserves native omissions and localized labe
 test('mounted detail summary adopts only a projection that agrees with all three native output tokens', () => {
   const frame = ['summary-output', 2, 100, [['csv', 'CSV']], true, '2 metrics', 'Update note', 'Leave note'];
   const native = { when: 'Every day', where: 'Synthetic folder', metrics: '2 metrics', formats: 'CSV', note: 'Update note' };
-  assert.deepEqual(verifyAutomationSummaryValues(frame, native), native);
-  assert.equal(verifyAutomationSummaryValues(frame, { ...native, formats: 'JSON' }), undefined);
-  assert.equal(verifyAutomationSummaryValues(frame, { ...native, note: undefined }), undefined);
-  assert.equal(verifyAutomationSummaryValues(['output', ...frame.slice(1)], native), undefined);
+  assert.deepEqual(verifyAutomationOutputValues(frame, native, 'summary'), native);
+  assert.equal(verifyAutomationOutputValues(frame, { ...native, formats: 'JSON' }, 'summary'), undefined);
+  assert.equal(verifyAutomationOutputValues(frame, { ...native, note: undefined }, 'summary'), undefined);
+  assert.equal(verifyAutomationOutputValues(['output', ...frame.slice(1)], native, 'summary'), undefined);
 
   const notes = ['summary-output', 100, 100, [['markdown', 'Markdown'], ['obsidian_bases', 'Bases']],
     false, 'All metrics', 'Update note', 'Leave note'];
   const nativeNotes = { when: native.when, where: native.where };
-  assert.deepEqual(verifyAutomationSummaryValues(notes, nativeNotes), nativeNotes);
-  assert.equal(verifyAutomationSummaryValues(notes, { ...nativeNotes, formats: 'Markdown' }), undefined);
+  assert.deepEqual(verifyAutomationOutputValues(notes, nativeNotes, 'summary'), nativeNotes);
+  assert.equal(verifyAutomationOutputValues(notes, { ...nativeNotes, formats: 'Markdown' }, 'summary'), undefined);
 });
 
 test('closed composer range uses the native schedule without choosing summary-only today', () => {
@@ -247,7 +247,7 @@ test('read-only automation summary verifies the range and timing together', () =
   const nativeRange = ['today', 1];
   const timing = ['timing', 'summary', 'apple', [19, 1, false, 360, 'daily', null, null]];
   const nativeTiming = ['refresh', true, 'paused', 'hour', 6];
-  assert.equal(matchesAutomationSummarySchedule([range, nativeRange, timing, nativeTiming]), true);
+  assert.equal(matchesAutomationSentenceSchedule([range, nativeRange, timing, nativeTiming], 'summary'), true);
   for (const frame of [
     [range, ['rolling', 7], timing, nativeTiming],
     [range, nativeRange, timing, ['refresh', false, 'refresh-interval', 'hour', 6]],
@@ -255,7 +255,24 @@ test('read-only automation summary verifies the range and timing together', () =
     [range, nativeRange, timing],
     [['range', ...range.slice(1)], nativeRange, timing, nativeTiming],
     [range, nativeRange, ['timing', 'composer', ...timing.slice(2)], nativeTiming],
-  ]) assert.equal(matchesAutomationSummarySchedule(frame), false);
+  ]) assert.equal(matchesAutomationSentenceSchedule(frame, 'summary'), false);
+});
+
+test('mounted composer keeps editable defaults and verifies the same platform and style', () => {
+  const output = ['output', 100, 100, [['markdown', 'Markdown']], false, 'All metrics', 'Update note', 'Leave note'];
+  const values = { metrics: 'All metrics', formats: 'Markdown', note: 'Leave note', where: 'Synthetic folder' };
+  assert.deepEqual(verifyAutomationOutputValues(output, values, 'composer'), values);
+  assert.equal(verifyAutomationOutputValues(output, { ...values, note: undefined }, 'composer'), undefined);
+  assert.equal(verifyAutomationOutputValues(output, values, 'summary'), undefined);
+
+  const range = ['range', 'android', 7, true, true];
+  const timing = ['timing', 'composer', 'android', [7, 1, true, 60, null, 'day', 1]];
+  const nativeRange = ['rolling', 7];
+  const nativeTiming = ['daily', false, 'clock', 'morning', null];
+  assert.equal(matchesAutomationSentenceSchedule([range, nativeRange, timing, nativeTiming], 'composer'), true);
+  const appleTiming = ['timing', 'composer', 'apple', [7, 1, true, 60, 'daily', null, null]];
+  assert.equal(matchesAutomationSentenceSchedule([range, nativeRange, appleTiming, nativeTiming], 'composer'), false);
+  assert.equal(matchesAutomationSentenceSchedule([range, ['today', 1], timing, nativeTiming], 'composer'), false);
 });
 
 test('closed schedule editor preserves the native repeat, anchor and stepper decisions', () => {

@@ -112,7 +112,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.isAutomationOutputFormat = isAutomationOutputFormat;
 exports.projectAutomationOutputChoices = projectAutomationOutputChoices;
 exports.projectAutomationOutputFrame = projectAutomationOutputFrame;
-exports.verifyAutomationSummaryValues = verifyAutomationSummaryValues;
+exports.verifyAutomationOutputValues = verifyAutomationOutputValues;
 const formatOrder = ['markdown', 'obsidian_bases', 'json', 'csv'];
 function isAutomationOutputFormat(value) {
     return formatOrder.some(format => format === value);
@@ -173,8 +173,8 @@ function projectAutomationOutputFrame(frame) {
     return projectAutomationOutputChoices({ mode: 'formatted', style, selectedMetrics, availableMetrics,
         formats, dailyNoteEnabled, labels: { metrics, formats: labels, noteUpdate, noteLeave } });
 }
-function verifyAutomationSummaryValues(frame, nativeValues) {
-    if (!Array.isArray(frame) || frame[0] !== 'summary-output')
+function verifyAutomationOutputValues(frame, nativeValues, style) {
+    if (!Array.isArray(frame) || frame[0] !== (style === 'summary' ? 'summary-output' : 'output'))
         return undefined;
     const projected = projectAutomationOutputFrame(frame);
     if (!projected)

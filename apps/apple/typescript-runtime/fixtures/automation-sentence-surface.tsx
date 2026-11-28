@@ -2,8 +2,8 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { AppRegistry, NativeModules, Platform, PlatformColor } from 'react-native';
 import { AutomationScheduleControls } from '../../../../packages/healthmd-typescript/mobile/AutomationScheduleControls';
 import { projectAutomationScheduleControls, type AutomationScheduleControl } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-schedule-controls';
-import { matchesAutomationSummarySchedule } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-schedule-presentation-frame';
-import { verifyAutomationSummaryValues } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-output-choices';
+import { matchesAutomationSentenceSchedule } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-schedule-presentation-frame';
+import { verifyAutomationOutputValues } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-output-choices';
 import { AutomationSentence } from '../../../../packages/healthmd-typescript/mobile/AutomationSentence';
 import {
   projectAutomationSentence,
@@ -19,6 +19,8 @@ type Input = {
   readonly direction: 'ltr' | 'rtl';
   readonly summaryOutput?: unknown;
   readonly summarySchedule?: unknown;
+  readonly composerOutput?: unknown;
+  readonly composerSchedule?: unknown;
 };
 type Props = { readonly revision: string; readonly frame: string };
 type Bridge = {
@@ -60,12 +62,17 @@ function project(frame: string) {
       return controls ? { kind: 'schedule' as const, controls } : undefined;
     }
     const input = parsed as Input;
-    if (input.summarySchedule !== undefined &&
-        (Object.keys(input.actions).length !== 0 || !matchesAutomationSummarySchedule(input.summarySchedule))) return undefined;
+    const editable = Object.keys(input.actions).length !== 0;
+    if (editable ? input.summarySchedule !== undefined || input.summaryOutput !== undefined
+      : input.composerSchedule !== undefined || input.composerOutput !== undefined) return undefined;
+    const style = editable ? 'composer' : 'summary';
+    const schedule = editable ? input.composerSchedule : input.summarySchedule;
+    const output = editable ? input.composerOutput : input.summaryOutput;
+    if (editable && (schedule === undefined) !== (output === undefined)) return undefined;
+    if (schedule !== undefined && !matchesAutomationSentenceSchedule(schedule, style)) return undefined;
     let values = input.values;
-    if (input.summaryOutput !== undefined) {
-      if (Object.keys(input.actions).length !== 0) return undefined;
-      const verified = verifyAutomationSummaryValues(input.summaryOutput, values);
+    if (output !== undefined) {
+      const verified = verifyAutomationOutputValues(output, values, style);
       if (!verified) return undefined;
       values = verified;
     }

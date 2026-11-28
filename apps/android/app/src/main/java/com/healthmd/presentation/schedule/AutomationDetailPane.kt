@@ -228,7 +228,7 @@ private fun AutomationDetailContent(
                 sends = profile.target != ExportTarget.DEVICE_FOLDER,
                 onRangeComparison = onRangeComparison,
                 onTimingComparison = onTimingComparison,
-                captureSummaryComparisons = syntheticAutomationSentenceEnabled(),
+                captureSentenceComparisons = syntheticAutomationSentenceEnabled(),
             )
             SyntheticAutomationSentence(sentence.template, sentence.values) {
                 Text(

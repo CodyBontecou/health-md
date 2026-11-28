@@ -44,12 +44,12 @@ export function projectAutomationTimingFrame(decoded: readonly unknown[]) {
   return [result.kind, result.paused, result.emphasis, detail, 'count' in result ? result.count : null] as const;
 }
 
-/** Compares both scheduling choices before the read-only native sentence can be mounted. */
-export function matchesAutomationSummarySchedule(frame: unknown): boolean {
+/** Compares both scheduling choices before the native sentence can be mounted. */
+export function matchesAutomationSentenceSchedule(frame: unknown, style: 'summary' | 'composer'): boolean {
   if (!Array.isArray(frame) || frame.length !== 4) return false;
   const [range, nativeRange, timing, nativeTiming] = frame;
-  if (!Array.isArray(range) || range[0] !== 'summary-range' ||
-      !Array.isArray(timing) || timing[1] !== 'summary' ||
+  if (!Array.isArray(range) || range[0] !== (style === 'summary' ? 'summary-range' : 'range') ||
+      !Array.isArray(timing) || timing[1] !== style || range[1] !== timing[2] ||
       !Array.isArray(nativeRange) || !Array.isArray(nativeTiming)) return false;
   const projectedRange = projectAutomationRangeFrame(range);
   const projectedTiming = projectAutomationTimingFrame(timing);

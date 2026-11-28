@@ -70,9 +70,31 @@ final class AutomationSentenceTests: XCTestCase {
         XCTAssertEqual(schedule[2].prefix(3).compactMap { $0 as? String }, ["timing", "summary", "apple"])
         XCTAssertEqual(schedule[3].first as? String, "manual")
         XCTAssertEqual(body["actions"] as? [String: String], [:])
+        XCTAssertNil(AutomationSentenceSurfaceFrame.encode(observed, direction: "ltr"))
+    }
+
+    func testEditableMountedFrameBindsScheduleAndOutputTogether() throws {
+        var observed = AutomationSentence(values: values, template: "{when}, write {range} as {formats}.")
+        observed.rangeComparison = ComposerDraftComparison.projectRange(
+            entry: nil, displayedDays: 1, summary: false, displayedToday: false
+        )
+        observed.timingComparison = ComposerDraftComparison.projectTiming(
+            entry: nil, summary: false, native: .make(nil, style: .composer, locale: locale, calendar: calendar)
+        )
+        XCTAssertNil(AutomationSentenceSurfaceFrame.encode(observed, direction: "ltr"))
+        observed.outputComparison = ComposerDraftComparison.projectOutput(
+            metricCount: 5, availableMetricCount: 64, formats: [.csv], formatLabels: ["CSV"],
+            noteEnabled: true, metrics: "5 metrics", noteUpdate: "update my daily note",
+            noteLeave: "leave daily notes alone", values: values
+        )
         let editable = try XCTUnwrap(AutomationSentenceSurfaceFrame.encode(observed, direction: "ltr"))
-        let editableBody = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(editable.utf8)) as? [String: Any])
-        XCTAssertNil(editableBody["summarySchedule"])
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(editable.utf8)) as? [String: Any])
+        let schedule = try XCTUnwrap(body["composerSchedule"] as? [[Any]])
+        XCTAssertEqual(schedule[0].prefix(2).compactMap { $0 as? String }, ["range", "apple"])
+        XCTAssertEqual(schedule[2].prefix(3).compactMap { $0 as? String }, ["timing", "composer", "apple"])
+        XCTAssertEqual((body["composerOutput"] as? [Any])?.first as? String, "output")
+        XCTAssertNotNil((body["actions"] as? [String: String])?["formats"])
+        XCTAssertNil(AutomationSentenceSurfaceFrame.encode(observed, direction: "ltr", editable: false))
     }
     #endif
 
