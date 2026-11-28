@@ -1,16 +1,16 @@
 ---
 title: "How to export Apple Health heart rate data"
-description: "Export Apple Health heart rate to CSV or JSON with Health.md. Choose daily summaries or timestamped samples, check bpm versus HRV milliseconds, and verify dates and units."
+description: "Export Apple Health or Apple Watch heart rate: Apple's native export.zip versus daily CSV or JSON with Health.md. Choose summaries or timestamped samples and check bpm units."
 lead: "Select the heart metrics you need in Health.md, choose Summary for daily statistics or Detailed Time-Series for available timestamped samples, and preview one day before exporting."
 date: "2026-10-25"
-updated: "2026-10-25"
+updated: "2026-11-28"
 category: "Workflow guide"
 related:
   - export-apple-health-hrv
   - export-apple-health-workouts
   - apple-health-to-excel
 draft: false
-verified: "2026-10-25"
+verified: "2026-11-28"
 verified_by: "Codex (agent)"
 verified_method: traced
 tags:
@@ -20,11 +20,36 @@ tags:
   - export
 ---
 
-You can export heart-rate data already stored in Apple Health to CSV or JSON with Health.md on your iPhone. First decide whether you need a daily statistic, such as average or resting heart rate, or individual timestamped readings. Those are different outputs and require different selections.
+Apple Health has no per-metric heart-rate CSV button. The built-in route is your profile picture → **Export All Health Data**, which produces `export.zip` containing `export.xml`, where heart rate is stored as `HKQuantityTypeIdentifierHeartRate` records mixed in with every other data type. [Health.md](https://apps.apple.com/us/app/health-md/id6757763969) is the alternative: per-day CSV or JSON files containing only the heart metrics you pick.
+
+## Choose your route
+
+| You want | Route | Where to start |
+| --- | --- | --- |
+| Everything Apple Health holds, as one archive | Apple's native Export All Health Data, then a one-off script or converter | [Apple Health XML export guide](/blog/apple-health-xml-export/) |
+| Daily heart-rate files for a spreadsheet, notes or AI tools | Health.md on your iPhone | The steps below |
+| A document to hand to a clinician | A PDF rather than a data file | [Apple Health data as a PDF](/blog/export-apple-health-data-pdf/) |
 
 <a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a>
 
-Health.md includes **5 free export actions**, followed by a single lifetime unlock. Manual export needs no Mac. For Apple's native XML archive and the broader export options, see [how to export Apple Health data](/apple-health-export/).
+Health.md includes **5 free export actions**, followed by a single lifetime unlock. Manual export needs no Mac. For the broader export options, see [how to export Apple Health data](/apple-health-export/).
+
+## Apple's built-in export: what you get for heart rate
+
+Apple's support page, [Share your data in Health on iPhone](https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios), describes the native route: in the Health app, tap your profile picture, choose **Export All Health Data**, then pick where to send the result.
+
+- The result is an `export.zip` archive that contains `export.xml`.
+- Heart-rate readings appear in that XML as records of the HealthKit type `HKQuantityTypeIdentifierHeartRate`; Apple documents it as [HKQuantityTypeIdentifier.heartRate](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/heartrate).
+- It is one file covering your full Health history, not split per metric. Heart rate sits alongside every other record type, so you have to filter for that type yourself.
+- It is a list of individual records, not daily statistics. To get a daily average or resting rate you must group and calculate them yourself.
+
+To open the archive and turn it into a table, follow the [Apple Health XML export guide](/blog/apple-health-xml-export/), which covers converters. If you only want heart rate as daily CSV, use the Health.md steps below instead.
+
+### Apple Watch heart rate
+
+Apple Watch readings sync to the Health app on your iPhone, and both routes above export from the iPhone; neither runs on the watch itself. Apple's [heart-rate support page](https://support.apple.com/en-us/120277) explains how the watch takes measurements and their limits, and an export contains only what was saved.
+
+Below are the Health.md steps. First decide whether you need a daily statistic, such as average or resting heart rate, or individual timestamped readings. Those are different outputs and require different selections.
 
 ## Choose the heart metric and level of detail
 
@@ -111,6 +136,8 @@ For import steps and chart setup, use [Apple Health to Excel](/blog/apple-health
 - **Saving fails after Preview:** check folder/provider availability and reselect the destination. See [export troubleshooting](/docs/troubleshooting/).
 
 These instructions describe file contents and calculations, not a clinical interpretation of heart-rate values. The export does not by itself establish a diagnosis or explain why a reading changed.
+
+<a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a>
 
 ## Protect your export
 
