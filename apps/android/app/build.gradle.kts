@@ -47,6 +47,8 @@ val exportEngineApiV1FrozenV4 = configuredEngineMode("EXPORT_ENGINE_API_V1_FROZE
 val directProtocolEngine = configuredEngineMode("DIRECT_PROTOCOL_ENGINE")
 val composerDraftShadow = providers.gradleProperty("healthmd.syntheticComposerDraftShadow")
     .map(String::toBooleanStrict).getOrElse(false)
+val rawPreviewSelection = providers.gradleProperty("healthmd.syntheticRawPreviewSelection").orNull == "true"
+require(!rawPreviewSelection || composerDraftShadow) { "Synthetic raw preview selection requires the composer comparison bundle" }
 val archiveEndpointAttentionShadow = providers.gradleProperty("healthmd.syntheticArchiveEndpointAttentionShadow")
     .map(String::toBooleanStrict).getOrElse(false)
 val frozenV4ApiPreviewSelection = providers.gradleProperty("healthmd.syntheticFrozenV4ApiPreviewSelection").orNull == "true"
@@ -155,6 +157,7 @@ android {
         buildConfigField("boolean", "SYNTHETIC_FROZEN_V4_API_PREVIEW_SELECTION", "false")
         buildConfigField("boolean", "SYNTHETIC_ANALYTICAL_V5_FOLDER_PREVIEW_SELECTION", "false")
         buildConfigField("boolean", "COMPOSER_DRAFT_SHADOW", "false")
+        buildConfigField("boolean", "SYNTHETIC_RAW_PREVIEW_SELECTION", "false")
         buildConfigField("boolean", "ARCHIVE_ENDPOINT_ATTENTION_SHADOW", "false")
         buildConfigField("boolean", "AUTOMATION_SENTENCE_SURFACE", "false")
         buildConfigField("boolean", "PROFILE_OVERLAP_SHADOW", "false")
@@ -266,6 +269,7 @@ android {
             buildConfigField("boolean", "SYNTHETIC_FROZEN_V4_API_PREVIEW_SELECTION", frozenV4ApiPreviewSelection.toString())
             buildConfigField("boolean", "SYNTHETIC_ANALYTICAL_V5_FOLDER_PREVIEW_SELECTION", analyticalV5FolderPreviewSelection.toString())
             buildConfigField("boolean", "COMPOSER_DRAFT_SHADOW", composerDraftShadow.toString())
+            buildConfigField("boolean", "SYNTHETIC_RAW_PREVIEW_SELECTION", rawPreviewSelection.toString())
             buildConfigField("boolean", "ARCHIVE_ENDPOINT_ATTENTION_SHADOW", archiveEndpointAttentionShadow.toString())
             buildConfigField("boolean", "AUTOMATION_SENTENCE_SURFACE", automationSentenceSurface.toString())
             buildConfigField("boolean", "PROFILE_OVERLAP_SHADOW", profileOverlapShadow.toString())

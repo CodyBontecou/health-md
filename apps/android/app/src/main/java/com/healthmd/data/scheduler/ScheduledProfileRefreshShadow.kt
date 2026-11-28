@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.work.ListenableWorker.Result
 import com.healthmd.data.export.RawArtifactPreview
+import com.healthmd.data.export.RawArtifactPreviewWindow
 import com.healthmd.BuildConfig
 import com.healthmd.data.scheduler.ScheduledProfileOccurrenceMath.RefreshObservation
 import com.healthmd.domain.model.ExportResult
@@ -340,21 +341,12 @@ internal object ScheduledProfileRefreshShadow {
 
     internal fun observeRawPreviewBytes(
         context: Context,
-        byteCount: Long,
-        maximumBytes: Int,
-        headBytes: Int,
-        tailBytes: Int,
-        head: ByteArray,
-        tail: ByteArray?,
+        window: RawArtifactPreviewWindow,
         preview: RawArtifactPreview,
     ) {
-        submit(context, Phase.RAW_PREVIEW_BYTES, chunk = {
-            Base64.getEncoder().encodeToString(if (tail == null) head else head + tail)
-        }) {
-            if (maximumBytes > 60 * 1024 || head.size.toLong() + (tail?.size ?: 0) > maximumBytes) return@submit null
+        submit(context, Phase.RAW_PREVIEW_BYTES, chunk = window::chunk) {
+            val request = window.control() ?: return@submit null
             val encoder = Base64.getUrlEncoder().withoutPadding()
-            val request = JSONArray().put("android-raw-preview-window-v1").put(byteCount).put(maximumBytes)
-                .put(headBytes).put(tailBytes).put(head.size).put(tail?.size ?: JSONObject.NULL)
             request to JSONArray().put(encoder.encodeToString(preview.content.encodeToByteArray()))
                 .put(encoder.encodeToString(preview.tailContent.encodeToByteArray())).put(preview.omittedByteCount)
         }

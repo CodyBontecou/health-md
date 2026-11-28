@@ -40,14 +40,13 @@ import com.healthmd.rawexport.RawSnapshotRequest
 import com.healthmd.rawexport.RawSnapshotStatus
 import com.healthmd.rawexport.RawSnapshotScope
 import com.healthmd.rawexport.SafRawExportStorage
+import com.healthmd.rawexport.SyntheticRawIntegrityRepository
 import com.healthmd.rawexport.withInteractiveRouteConsent
 import com.healthmd.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.RandomAccessFile
 import java.net.URI
-import java.nio.ByteBuffer
-import java.nio.charset.CodingErrorAction
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -55,6 +54,8 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
 
 /** Product boundary for raw exports. It never requests compatibility HealthData. */
 internal data class RawArtifactPreview(
@@ -233,7 +234,15 @@ class RawSnapshotExportRunner @Inject constructor(
                 val raw = producePreviewArtifact(repository, request, context)
                 artifact = File(raw.finalLocation)
                 check(artifact.isFile) { "Completed raw snapshot preview artifact is missing." }
-                val bounded = readRawArtifactPreview(artifact, observationContext = context)
+                val renderer = syntheticRawPreviewRenderer(context, repository)
+                val bounded = if (renderer != null) {
+                    val previewFile = artifact
+                    runInterruptible(Dispatchers.IO) { readRawArtifactPreview(previewFile, select = renderer) }
+                } else {
+                    readRawArtifactPreview(
+                        artifact, observationContext = context.takeIf { repository is SyntheticRawIntegrityRepository },
+                    )
+                }
                 val prefix = "healthmd-raw-$providerId-${startDate}_to_${endDate}-schema-v1"
                 val relativeDirectory = listOf(
                     settings.subfolder.trim('/').takeIf(String::isNotBlank),
@@ -791,7 +800,6 @@ class RawSnapshotExportRunner @Inject constructor(
             HEADER_CALENDAR_ZONE,
             HEADER_PROVIDER,
         ).map(String::lowercase).toSet()
-        private const val RAW_PREVIEW_MAX_BYTES = 60 * 1024
         private const val RAW_PREVIEW_HEAD_BYTES = 44 * 1024
         private const val RAW_PREVIEW_TAIL_BYTES = 16 * 1024
 
@@ -804,51 +812,34 @@ class RawSnapshotExportRunner @Inject constructor(
 
         internal fun readRawArtifactPreview(
             file: File,
-            maximumBytes: Int = RAW_PREVIEW_MAX_BYTES,
+            maximumBytes: Int = RawArtifactPreviewWindow.MAXIMUM_BYTES,
             headBytes: Int = RAW_PREVIEW_HEAD_BYTES,
             tailBytes: Int = RAW_PREVIEW_TAIL_BYTES,
             observationContext: Context? = null,
+            select: ((RawArtifactPreviewWindow) -> RawArtifactPreview?)? = null,
         ): RawArtifactPreview {
             require(maximumBytes > 0)
-            require(headBytes >= 0 && tailBytes >= 0 && headBytes + tailBytes <= maximumBytes)
+            require(headBytes >= 0 && tailBytes >= 0 && headBytes.toLong() + tailBytes <= maximumBytes)
             val byteCount = file.length()
-            fun observe(head: ByteArray, tail: ByteArray?, preview: RawArtifactPreview) {
-                if (observationContext != null) ScheduledProfileRefreshShadow.observeRawPreviewBytes(
-                    observationContext, byteCount, maximumBytes, headBytes, tailBytes, head, tail, preview,
-                )
+            val window = if (byteCount <= maximumBytes) {
+                RawArtifactPreviewWindow(byteCount, maximumBytes, headBytes, tailBytes, file.readBytes(), null)
+            } else {
+                val head = ByteArray(headBytes)
+                val tail = ByteArray(tailBytes)
+                RandomAccessFile(file, "r").use { input ->
+                    input.readFully(head)
+                    input.seek(byteCount - tailBytes)
+                    input.readFully(tail)
+                }
+                RawArtifactPreviewWindow(byteCount, maximumBytes, headBytes, tailBytes, head, tail)
             }
-            if (byteCount <= maximumBytes) {
-                val bytes = file.readBytes()
-                return RawArtifactPreview(
-                    content = decodeValidUtf8(bytes),
-                    omittedByteCount = 0,
-                ).also { observe(bytes, null, it) }
+            select?.invoke(window)?.let { return it }
+            return window.renderNative().also { preview ->
+                if (select == null && observationContext != null) {
+                    ScheduledProfileRefreshShadow.observeRawPreviewBytes(observationContext, window, preview)
+                }
             }
-
-            val headBuffer = ByteArray(headBytes)
-            val tailBuffer = ByteArray(tailBytes)
-            RandomAccessFile(file, "r").use { input ->
-                input.readFully(headBuffer)
-                input.seek(byteCount - tailBytes)
-                input.readFully(tailBuffer)
-            }
-            val head = decodeValidUtf8(headBuffer)
-            val tail = decodeValidUtf8(tailBuffer)
-            val retainedByteCount = head.toByteArray(Charsets.UTF_8).size.toLong() +
-                tail.toByteArray(Charsets.UTF_8).size.toLong()
-            val omitted = (byteCount - retainedByteCount).coerceAtLeast(0)
-            return RawArtifactPreview(
-                content = head,
-                tailContent = tail,
-                omittedByteCount = omitted.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-            ).also { observe(headBuffer, tailBuffer, it) }
         }
-
-        private fun decodeValidUtf8(bytes: ByteArray): String = Charsets.UTF_8.newDecoder()
-            .onMalformedInput(CodingErrorAction.IGNORE)
-            .onUnmappableCharacter(CodingErrorAction.IGNORE)
-            .decode(ByteBuffer.wrap(bytes))
-            .toString()
 
         internal fun aggregateProviderResults(
             results: List<ExportResult>,

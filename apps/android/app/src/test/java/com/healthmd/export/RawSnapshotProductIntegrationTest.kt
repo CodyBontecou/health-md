@@ -1,6 +1,8 @@
 package com.healthmd.export
 
 import com.google.common.truth.Truth.assertThat
+import com.healthmd.data.export.RawArtifactPreview
+import com.healthmd.data.export.RawArtifactPreviewWindow
 import com.healthmd.data.export.RawSnapshotExportRunner
 import com.healthmd.data.history.ExportHistoryEntity
 import com.healthmd.data.settings.decodePersistedExportSettings
@@ -22,6 +24,7 @@ import java.io.File
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Base64
 import org.junit.Test
 
 class RawSnapshotProductIntegrationTest {
@@ -229,6 +232,46 @@ class RawSnapshotProductIntegrationTest {
             assertThat(preview.omittedByteCount).isGreaterThan(0)
         } finally {
             file.delete()
+        }
+    }
+
+    @Test
+    fun rawPreviewSelectsRenderedWindowAndRefusalReusesTheCapturedBytes() {
+        val file = File.createTempFile("raw-preview-selection-", ".json")
+        try {
+            file.writeText("head---tail")
+            val selected = RawSnapshotExportRunner.readRawArtifactPreview(file, 8, 4, 4, select = { window ->
+                assertThat(Base64.getDecoder().decode(window.chunk()).decodeToString()).isEqualTo("headtail")
+                window.decodeReply("""{"ok":true,"result":["SEVBRA","VEFJTA",3]}""")
+            })
+            assertThat(selected).isEqualTo(RawArtifactPreview("HEAD", "TAIL", 3))
+
+            val fallback = RawSnapshotExportRunner.readRawArtifactPreview(file, 8, 4, 4, select = { window ->
+                check(file.delete())
+                window.decodeReply("""{"ok":true,"result":["aGVhZA","dGFpbA",2]}""")
+            })
+            assertThat(fallback).isEqualTo(RawArtifactPreview("head", "tail", 3))
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
+    fun rawPreviewRejectsMalformedOrNoncanonicalReplies() {
+        val window = RawArtifactPreviewWindow(1, 4, 2, 2, byteArrayOf(65), null)
+        assertThat(window.decodeReply("""{"ok":true,"result":["QQ","",0]}"""))
+            .isEqualTo(RawArtifactPreview("A", omittedByteCount = 0))
+        for (response in listOf(
+            "{",
+            """{"ok":false,"result":["QQ","",0]}""",
+            """{"ok":"true","result":["QQ","",0]}""",
+            """{"ok":true,"result":["QQ==","",0]}""",
+            """{"ok":true,"result":["QR","",0]}""",
+            """{"ok":true,"result":["_w","",0]}""",
+            """{"ok":true,"result":["QQ","QQ",0]}""",
+            """{"ok":true,"result":["QQ","","0"]}""",
+        )) {
+            assertThat(window.decodeReply(response)).isNull()
         }
     }
 
