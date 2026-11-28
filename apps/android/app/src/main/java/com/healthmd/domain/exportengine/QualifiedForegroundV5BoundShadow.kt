@@ -2,7 +2,6 @@ package com.healthmd.domain.exportengine
 
 import android.content.Context
 import com.healthmd.domain.model.ExportFormat
-import com.healthmd.domain.model.ExportPreviewDay
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.FrontmatterConfiguration
@@ -61,9 +60,9 @@ internal object QualifiedForegroundV5BoundShadow {
     suspend fun <T> withFreshOwner(data: HealthData, saved: ExportSettings, block: suspend () -> T): T =
         withOwner(data, saved, currentCoroutineContext().allowsInteractiveRouteConsent(), preview = false, block = block)
 
-    suspend fun withPreviewOwner(
-        data: HealthData, saved: ExportSettings, previewCandidate: Boolean = false, block: suspend () -> ExportPreviewDay,
-    ): ExportPreviewDay = withOwner(data, saved, allowed = true, preview = true, previewCandidate = previewCandidate, block = block)
+    suspend fun <T> withPreviewOwner(
+        data: HealthData, saved: ExportSettings, previewCandidate: Boolean = false, block: suspend () -> T,
+    ): T = withOwner(data, saved, allowed = true, preview = true, previewCandidate = previewCandidate, block = block)
 
     private suspend fun <T> withOwner(
         data: HealthData, saved: ExportSettings, allowed: Boolean, preview: Boolean,

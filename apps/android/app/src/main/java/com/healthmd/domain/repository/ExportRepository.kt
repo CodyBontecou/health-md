@@ -49,6 +49,10 @@ interface ExportRepository {
         ExportPreviewDay(date = data.date)
     fun supportsWakeDateFolderPreviewRange(aggregate: Boolean): Boolean = false
     suspend fun selectWakeDateFolderPreviewDay(data: HealthData, settings: ExportSettings): ExportPreviewDay? = null
+    fun supportsCapturedV5FolderPreviewRange(): Boolean = false
+    suspend fun selectCapturedV5FolderPreviewRange(
+        captures: List<HealthData>, saved: ExportSettings, settings: ExportSettings,
+    ): List<ExportPreviewDay>? = null
     suspend fun hasExportFolder(): Boolean
     fun getExportFolderName(): String?
 }

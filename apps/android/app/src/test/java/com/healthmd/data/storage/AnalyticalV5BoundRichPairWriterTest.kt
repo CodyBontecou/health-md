@@ -66,6 +66,7 @@ import com.healthmd.domain.model.NutritionData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.TimeFormatPreference
 import com.healthmd.domain.model.UnitPreference
+import com.healthmd.domain.model.WriteMode
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.export.ExportSignatureFixtures
@@ -85,6 +86,7 @@ import java.time.ZoneId
 import java.util.Base64
 import java.util.Locale
 import java.util.TimeZone
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -189,6 +191,123 @@ class AnalyticalV5BoundRichPairWriterTest {
                 assertTrue(hosts.all { it.closeCalls == 1 && !it.isProcessAlive })
                 assertTrue(day.sideEffects.isEmpty())
                 verify { manager wasNot Called }
+            }
+        }
+    }
+
+    @Test fun selectsTheWholeCapturedV5RangeBeforeReadingAnyDestination() = runBlocking {
+        assumeTrue(NativeTypeScriptSparseV5FramedPlanner.isEnabled() && System.getenv("HEALTHMD_NODE_BINARY") != null)
+        val fixtures = TypeScriptDailyShadowTestSupport.root().resolve("packages/healthmd-typescript/tests/fixtures")
+        val first = ExportSignatureFixtures.syntheticDay
+        val latest = readFollowingCapture()
+        val exhibits = listOf(
+            Triple(latest, "android-v5-native-sized-rich-json-csv-v1.json",
+                "a2a8d641d66737e47982b6b400a0e4d29b94421417f09d15a7c6bf3966b2ed08"),
+            Triple(first, "android-v5-bound-rich-json-csv-native-v1.json",
+                "dd438eaed3d5ef5d25cd5ef7481b0903e9c5e60174253642f840eb9aeb56a395"),
+        )
+        val filesByDate = exhibits.associate { (data, name, pin) ->
+            val bytes = Files.readAllBytes(fixtures.resolve(name))
+            assertEquals(pin, sha256Hex(bytes))
+            val row = Json.parseToJsonElement(bytes.decodeToString()).jsonObject.getValue("cases").jsonObject
+                .getValue("first").jsonObject
+            val plan = Json.parseToJsonElement(row.getValue("standalone_plan_utf8").jsonPrimitive.content).jsonObject
+            data.date to plan.getValue("items").jsonArray.map { it.jsonObject }
+        }
+        val dates = exhibits.map { it.first.date }
+        val registry = TypeScriptDailyShadowProcessHost().use {
+            AnalyticalV5PreviewRegistry.decode(it.registry(AnalyticalV5PreviewRegistry.REQUEST))
+        }
+        val formats = V5BoundComparison.RICH_PAIR.formats
+        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        for (mode in WriteMode.entries) {
+            val saved = ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet(), writeMode = mode,
+                formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = UnitPreference.IMPERIAL))
+            val controls = listOf("selected", "malformed") +
+                if (mode == WriteMode.OVERWRITE) listOf("cancelled", "repeated", "pinned") else emptyList()
+            for (control in controls) {
+                val calls = mutableListOf<LocalDate>()
+                val nativeCalls = mutableListOf<LocalDate>()
+                val folderReads = mutableListOf<String>()
+                val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
+                val health = mockk<HealthRepository>()
+                coEvery { health.resolveCaptureContext(any(), any()) } returns clock
+                coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
+                    val date = firstArg<List<LocalDate>>().single()
+                    calls += date
+                    listOf(if (date == latest.date) latest else first)
+                }
+                every { health.isBeforeFirstUnlock() } returns false
+                val folder = "content://synthetic.folder/tree/root"
+                val baseline = "synthetic earlier export"
+                val manager = mockk<FileExportManager>()
+                every { manager.readFileAtRelativePath(folder, any()) } answers {
+                    folderReads += secondArg<String>()
+                    baseline
+                }
+                val preferences = mockk<SettingsRepository>()
+                coEvery { preferences.getExportFolderUri() } returns folder
+                val candidate = FolderPreviewPlanCandidate(null, {
+                    DailyAggregateExportIds("11111111-1111-4111-8111-111111111111",
+                        "22222222-2222-4222-8222-222222222222")
+                }, capturedV5 = CapturedV5PreviewCandidate(registryProvider = { registry }, hosts = { scope ->
+                    assertEquals(V5BoundComparison.RICH_PAIR, scope)
+                    TypeScriptDailyShadowHostFactory {
+                        assertEquals(dates, calls)
+                        assertTrue(nativeCalls.isEmpty() && folderReads.isEmpty())
+                        val host = TypeScriptDailyShadowProcessHost(captured = true).also(hosts::add)
+                        object : TypeScriptDailyShadowHostClient by host {
+                            override fun execute(controlJSON: String, chunkBase64: String): String {
+                                if (hosts.size == 3 && controlJSON.contains("produceV5PreviewSemantic")) {
+                                    if (control == "cancelled") throw CancellationException("synthetic cancellation")
+                                    if (control == "malformed") return """{"ok":true,"result":{}}"""
+                                }
+                                return host.execute(controlJSON, chunkBase64)
+                            }
+                        }
+                    }
+                }))
+                val repo = ExportRepositoryImpl(manager, MarkdownExporter(), JsonExporter(), CsvExporter(),
+                    ObsidianBasesExporter(), preferences, folderPreviewPlanCandidate = candidate,
+                    dailyAggregatePlanner = { data, _ ->
+                        nativeCalls += data.date
+                        LocalDailyAggregatePlanningResult.Legacy
+                    })
+                val operationSettings = if (control == "pinned") saved.copy(executionSleepCaptureContext = clock,
+                    executionSleepCaptureAuthorityIsFrozen = true) else saved
+                val request = if (control == "repeated") dates + latest.date else dates.reversed()
+                val outcome = runCatching { ExportOrchestrator(health, repo).previewDates(request, operationSettings) }
+                assertEquals(dates, calls)
+                assertTrue(hosts.all { it.closeCalls == 1 && !it.isProcessAlive })
+                when (control) {
+                    "selected" -> assertEquals(4, hosts.size)
+                    "malformed", "cancelled" -> assertEquals(3, hosts.size)
+                    else -> assertTrue(hosts.isEmpty())
+                }
+                assertEquals(if (control in listOf("selected", "cancelled")) emptyList() else dates, nativeCalls)
+                if (control == "cancelled") {
+                    assertTrue(outcome.exceptionOrNull() is CancellationException)
+                    assertTrue(folderReads.isEmpty())
+                    continue
+                }
+                val preview = outcome.getOrThrow()
+                assertEquals(dates, preview.days.map { it.date })
+                assertFalse(preview.isTruncated)
+                assertEquals(4, preview.totalFileCount)
+                for (day in preview.days) {
+                    assertTrue(day.failureReason == null && day.sideEffects.isEmpty() && day.issues.isEmpty())
+                    assertEquals(formats, day.files.map { it.format })
+                    for ((shown, item) in day.files.zip(filesByDate.getValue(day.date))) {
+                        val payload = Base64.getDecoder().decode(item.getValue("content_base64").jsonPrimitive.content)
+                        val expected = if (mode == WriteMode.APPEND) "$baseline\n".encodeToByteArray() + payload else payload
+                        assertEquals(item.getValue("relative_path").jsonPrimitive.content, shown.relativePath)
+                        assertArrayEquals(expected, shown.content.encodeToByteArray())
+                    }
+                }
+                val expectedReads = if (mode == WriteMode.OVERWRITE) emptyList() else preview.days.flatMap { day ->
+                    day.files.map { it.relativePath }
+                }
+                assertEquals(expectedReads, folderReads)
             }
         }
     }

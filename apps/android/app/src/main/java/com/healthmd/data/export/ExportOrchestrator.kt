@@ -423,7 +423,26 @@ class ExportOrchestrator(
             (it.admitsAggregateCandidate && exportRepository.supportsWakeDateFolderPreviewRange(aggregate = true)) ||
                 (it.admitsSummaryCandidate && exportRepository.supportsWakeDateFolderPreviewRange(aggregate = false))
         }
-        val pendingRange = linkedMapOf<LocalDate, PendingWakeDatePreview>()
+        val selectCapturedV5Range = freshFolderPreview &&
+            captureContext.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS &&
+            dates.size == normalizedDates.size &&
+            normalizedDates.size in 2..minOf(maxPreviewDays, MAX_PREVIEW_DAYS) &&
+            normalizedDates.zipWithNext().all { (later, earlier) -> later.toEpochDay() - earlier.toEpochDay() == 1L } &&
+            exportRepository.supportsCapturedV5FolderPreviewRange()
+        val pendingRange = linkedMapOf<LocalDate, PendingPreviewDay>()
+
+        suspend fun publishPendingRange(selected: List<ExportPreviewDay>) {
+            coroutineContext.ensureActive()
+            if (selected.size == pendingRange.size) {
+                for ((date, day) in pendingRange.keys.zip(selected)) previewedByDate[date] = day
+            } else {
+                for ((date, pending) in pendingRange) {
+                    coroutineContext.ensureActive()
+                    previewedByDate[date] = previewDayOrFailure(date, pending.incumbent)
+                }
+            }
+            pendingRange.clear()
+        }
 
         suspend fun finishCandidateRange(range: QualifiedWakeDateV6PreviewShadow.PreviewRange) {
             candidateRange = null
@@ -447,17 +466,7 @@ class ExportOrchestrator(
                     selected += day
                 }
             }
-            coroutineContext.ensureActive()
-            if (selected.size == pendingRange.size) {
-                for ((date, day) in pendingRange.keys.zip(selected)) previewedByDate[date] = day
-            } else {
-                // Replay the whole selection from the original captures after any candidate refusal.
-                for ((date, pending) in pendingRange) {
-                    coroutineContext.ensureActive()
-                    previewedByDate[date] = previewDayOrFailure(date, pending.incumbent)
-                }
-            }
-            pendingRange.clear()
+            publishPendingRange(selected)
         }
 
         // Match iOS: show the most recent days with data, rendering at most five while
@@ -483,7 +492,8 @@ class ExportOrchestrator(
                     )
                     val healthData = captured.firstOrNull() ?: HealthData(date)
                     val filtered = healthData.filtered(effectiveSelection).filtered(settings.metricSelection, captureContext)
-                    val filteredData = if (candidateRange == null) filtered else filtered.immutableWakeDateSource()
+                    val filteredData = if (candidateRange == null && !selectCapturedV5Range) filtered
+                    else filtered.immutableWakeDateSource()
                     val exactCapture = captured.singleOrNull()?.date == date
 
                     if (!filteredData.hasAnyData) {
@@ -516,10 +526,10 @@ class ExportOrchestrator(
                             } else {
                                 nativePreview()
                             }
-                        if (candidateRange == null) {
+                        if (candidateRange == null && !selectCapturedV5Range) {
                             incumbent()
                         } else {
-                            pendingRange[date] = PendingWakeDatePreview(filteredData, exactCapture, attemptedDateCount - 1, ::incumbent)
+                            pendingRange[date] = PendingPreviewDay(filteredData, exactCapture, attemptedDateCount - 1, ::incumbent)
                             null
                         }
                     }
@@ -532,6 +542,12 @@ class ExportOrchestrator(
             }
         }
         candidateRange?.let { finishCandidateRange(it) }
+        if (selectCapturedV5Range) {
+            val selected = if (pendingRange.size == normalizedDates.size && pendingRange.values.all { it.exactCapture }) {
+                exportRepository.selectCapturedV5FolderPreviewRange(pendingRange.values.map { it.data }, settings, operationSettings)
+            } else null
+            publishPendingRange(selected.orEmpty())
+        }
 
         // The iOS pane skips empty dates while looking for useful files. Keep all other
         // failures visible so Android users still get actionable diagnostics.
@@ -547,7 +563,7 @@ class ExportOrchestrator(
         return preview
     }
 
-    private data class PendingWakeDatePreview(
+    private data class PendingPreviewDay(
         val data: HealthData,
         val exactCapture: Boolean,
         val captureIndex: Int,

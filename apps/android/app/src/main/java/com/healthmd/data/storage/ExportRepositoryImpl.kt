@@ -713,6 +713,37 @@ class ExportRepositoryImpl(
         return previewPlan(data, selection.plan, selection.formats, settings, settingsRepository.getExportFolderUri())
     }
 
+    override fun supportsCapturedV5FolderPreviewRange(): Boolean =
+        folderPreviewPlanCandidate?.supportsCapturedV5Range() == true
+
+    override suspend fun selectCapturedV5FolderPreviewRange(
+        captures: List<HealthData>, saved: ExportSettings, settings: ExportSettings,
+    ): List<ExportPreviewDay>? {
+        val candidate = folderPreviewPlanCandidate ?: return null
+        val (plans, folderUri) = try {
+            val selections = captures.map { data ->
+                QualifiedForegroundV5BoundShadow.withPreviewOwner(data, saved, previewCandidate = true) {
+                    candidate.selectCapturedV5(data, settings)
+                } ?: return null
+            }
+            val paths = selections.flatMap { it.plan.items.map { item -> item.relativePath } }
+            paths.forEach(::validateRelativePath)
+            if (paths.map(::portableArtifactPathKey).distinct().size != paths.size) return null
+            selections.forEach { selection ->
+                selection.plan.items.forEach { it.content.decodeToString(throwOnInvalidSequence = true) }
+            }
+            // The candidate may refuse any day. Read the destination only after the entire range is planned.
+            selections to settingsRepository.getExportFolderUri()
+        } catch (error: Throwable) {
+            rethrowCancellationOrFatal(error)
+            return null
+        }
+        return captures.zip(plans).map { (data, selection) ->
+            coroutineContext.ensureActive()
+            previewPlan(data, selection.plan, selection.formats, settings, folderUri)
+        }
+    }
+
     private suspend fun previewCapturedHealthData(data: HealthData, settings: ExportSettings): ExportPreviewDay {
         // Match iOS preview behavior: a destination is required to write an export, but not
         // to inspect the files Health.md would generate. Without a folder, write-mode previews

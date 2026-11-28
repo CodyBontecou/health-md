@@ -23,6 +23,19 @@ class FolderPreviewPlanCandidate internal constructor(
     internal fun supportsWakeDateRange(aggregate: Boolean): Boolean =
         if (aggregate) wakeDateAggregate != null else wakeDateSummary != null
 
+    internal fun supportsCapturedV5Range(): Boolean = capturedV5 != null
+
+    internal suspend fun selectCapturedV5(data: HealthData, settings: ExportSettings): Selection? {
+        val candidate = capturedV5 ?: return null
+        val context = currentCoroutineContext()
+        context.ensureActive()
+        val (scope, request) = QualifiedForegroundV5BoundShadow.claimPreview(data, settings, ids) ?: return null
+        val plan = candidate.plan(scope, request)
+        validatePlanShape(plan, request)
+        context.ensureActive()
+        return Selection(plan, request.formats)
+    }
+
     internal suspend fun selectAnalyticalV7(
         data: HealthData,
         settings: ExportSettings,
@@ -45,15 +58,8 @@ class FolderPreviewPlanCandidate internal constructor(
                     return Selection(plan, request.formats)
                 }
             }
-            if (!wakeDateOnly && capturedV5 != null) {
-                val claim = QualifiedForegroundV5BoundShadow.claimPreview(data, settings, ids)
-                if (claim != null) {
-                    val (scope, request) = claim
-                    val plan = capturedV5.plan(scope, request)
-                    validatePlanShape(plan, request)
-                    context.ensureActive()
-                    return Selection(plan, request.formats)
-                }
+            if (!wakeDateOnly) {
+                selectCapturedV5(data, settings)?.let { return it }
             }
             val mixedRequest = wakeDateAggregate?.let {
                 QualifiedWakeDateV6PreviewShadow.claimPreviewCandidate(data, settings, ids, aggregate = true)
