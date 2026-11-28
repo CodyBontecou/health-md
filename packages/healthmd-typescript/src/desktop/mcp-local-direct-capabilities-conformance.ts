@@ -11,7 +11,7 @@ import {
   type NativeValidatedPeriodComparisonQueryCapability,
 } from './private-ios-v3-period-comparison.js';
 import { AgentDataQueryWaiters } from './internal/mcp-query-waiters.js';
-import { readBoundUnpairedDoctorResult } from './internal/local-read-only-doctor.js';
+import { readBoundUnpairedDoctorResult, readBoundUnpairedStatusResult } from './internal/local-read-only-doctor.js';
 import { dataFields, ownedBytes, sameBytes } from './internal/native-query.js';
 import {
   localReadOnlyInstructions, mcpToolDeclarations, pairingQrUri, queryVisualizationUri,
@@ -127,7 +127,8 @@ type Route = 'local_direct_mcp_doctor' | 'local_direct_mcp_capabilities' | 'loca
   'local_direct_mcp_apps_metadata' | 'local_direct_mcp_apps_resource' | 'local_direct_mcp_apps_tools_list' |
   'local_direct_mcp_apps_period_comparison' | 'local_read_only_mcp_apps_tools_list' |
   'local_read_only_mcp_apps_resources' | 'local_read_only_mcp_discovery' |
-  'local_read_only_mcp_metadata_session' | 'local_read_only_mcp_metadata_with_unpaired_doctor';
+  'local_read_only_mcp_metadata_session' | 'local_read_only_mcp_metadata_with_unpaired_doctor' |
+  'local_read_only_mcp_metadata_with_unpaired_source';
 
 function callerReadScope(marker: unknown, expected: Route): boolean {
   try {
@@ -313,18 +314,32 @@ export async function serveSyntheticLocalReadOnlyMetadataWithUnpairedDoctor(
   if (arguments.length !== 4 || !callerReadScope(marker, 'local_read_only_mcp_metadata_with_unpaired_doctor')) {
     throw new PrivateLocalDirectCapabilitiesScope();
   }
-  await serveReadOnlyMetadata(input, writeLine, async () => {
-    try {
-      return await readBoundUnpairedDoctorResult(native);
-    } catch {
-      throw new PrivateLocalDirectCapabilitiesScope();
-    }
-  });
+  await serveReadOnlyMetadata(input, writeLine, new Map([
+    ['healthmd_doctor', () => readBoundUnpairedDoctorResult(native)],
+  ]));
+}
+
+/** Admit separately bound doctor and status observations into one read-only session. */
+export async function serveSyntheticLocalReadOnlyMetadataWithUnpairedSource(
+  marker: unknown, input: AsyncIterable<Uint8Array>, writeLine: (line: string) => Promise<void>, native: unknown,
+): Promise<void> {
+  if (arguments.length !== 4 || !callerReadScope(marker, 'local_read_only_mcp_metadata_with_unpaired_source')) {
+    throw new PrivateLocalDirectCapabilitiesScope();
+  }
+  const port = (name: 'doctor' | 'status'): unknown => {
+    const ports = dataFields(native, ['doctor', 'status']);
+    if (!Object.isFrozen(native)) throw new PrivateLocalDirectCapabilitiesScope();
+    return ports[name];
+  };
+  await serveReadOnlyMetadata(input, writeLine, new Map([
+    ['healthmd_doctor', () => readBoundUnpairedDoctorResult(port('doctor'))],
+    ['healthmd_status', () => readBoundUnpairedStatusResult(port('status'))],
+  ]));
 }
 
 async function serveReadOnlyMetadata(
   input: AsyncIterable<Uint8Array>, writeLine: (line: string) => Promise<void>,
-  doctor?: () => Promise<JsonValue>,
+  sourceTools?: ReadonlyMap<string, () => Promise<JsonValue>>,
 ): Promise<void> {
   const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
   const used = new Set<string>();
@@ -379,10 +394,17 @@ async function serveReadOnlyMetadata(
         return success(id, resourceResult(queryVisualizationUri, localDirectQueryVisualizationHtml));
       case 'tools/call': {
         const tool = string(member(params, 'name'));
-        if (tool !== 'healthmd_capabilities' && tool !== 'healthmd_metrics' &&
-            !(tool === 'healthmd_doctor' && doctor)) return error(id, -32602, 'Unknown tool');
+        const readSource = tool === undefined ? undefined : sourceTools?.get(tool);
+        if (tool !== 'healthmd_capabilities' && tool !== 'healthmd_metrics' && !readSource) {
+          return error(id, -32602, 'Unknown tool');
+        }
         if (!empty(member(params, 'arguments') ?? object({}))) return error(id, -32602, 'Invalid tool arguments');
-        if (tool === 'healthmd_doctor' && doctor) return success(id, await doctor());
+        if (readSource) {
+          let result: JsonValue;
+          try { result = await readSource(); }
+          catch { throw new PrivateLocalDirectCapabilitiesScope(); }
+          return success(id, result);
+        }
         const value = tool === 'healthmd_metrics' ? await localDirectMetrics() : readOnlyCapabilities;
         return success(id, await textToolResult(value));
       }

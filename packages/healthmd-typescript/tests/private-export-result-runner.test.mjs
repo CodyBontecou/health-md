@@ -96,6 +96,27 @@ for (const [name, runner, refused, diagnostic] of [
     assert.ifError(unprotected.error);
     assert.equal(unprotected.status, refused);
     assert.equal(unprotected.stdout, '');
+
+    const source = readFileSync(new URL('./fixtures/mcp-local-read-only-metadata-unpaired-source-v1.ndjson', import.meta.url));
+    const unpaired = { source: 'unpaired', deviceSelection: 'unspecified' };
+    const sourceRequest = { ...request, transcript: source.toString('base64'), doctorProofs: [proof],
+      statusProofs: [unpaired, unpaired] };
+    const combined = run(exchange(sourceRequest), true, runner);
+    assert.ifError(combined.error);
+    assert.equal(combined.status, 0);
+    assert.equal(combined.stderr, '');
+    assert.deepEqual(combined.stdout.trim().split('\n').slice(1).map(JSON.parse), [{ bytes: 3701,
+      sha256: '08d4de7be44f01b1713643f7b91be4e63fad2c3da6eae7b96898179e01d4209b' }]);
+    for (const invalid of [{ ...sourceRequest, statusProofs: [unpaired] },
+      { ...sourceRequest, statusProofs: [unpaired, proof] },
+      { ...sourceRequest, statusProofs: [unpaired, { ...unpaired, deviceSelection: 'explicit' }] },
+      { ...admitted, statusProofs: [unpaired, unpaired] }]) {
+      const refusal = run(exchange(invalid), true, runner);
+      assert.ifError(refusal.error);
+      assert.equal(refusal.status, refused);
+      assert.equal(refusal.stderr, diagnostic);
+      assert.equal(refusal.stdout.trim().split('\n').length, 1);
+    }
   });
 }
 

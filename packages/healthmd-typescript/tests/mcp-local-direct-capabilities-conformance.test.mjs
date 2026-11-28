@@ -9,6 +9,7 @@ import {
   serveSyntheticLocalReadOnlyDiscovery,
   serveSyntheticLocalReadOnlyMetadataSession,
   serveSyntheticLocalReadOnlyMetadataWithUnpairedDoctor,
+  serveSyntheticLocalReadOnlyMetadataWithUnpairedSource,
 } from '../dist/desktop/mcp-local-direct-capabilities-conformance.js';
 
 const marker = hasRead => Object.freeze({ version: 1, route: 'local_direct_mcp_capabilities', hasRead });
@@ -23,10 +24,62 @@ const call = (id, name = 'healthmd_capabilities', argumentsValue = {}) => ({
 });
 const hash = value => createHash('sha256').update(value).digest('hex');
 const doctorScope = Object.freeze({ ...marker(true), route: 'local_read_only_mcp_metadata_with_unpaired_doctor' });
+const sourceScope = Object.freeze({ ...marker(true), route: 'local_read_only_mcp_metadata_with_unpaired_source' });
 async function* chunks(rows, trailingLf = true) {
   const raw = Buffer.from(rows.map(row => JSON.stringify(row)).join('\n') + (trailingLf ? '\n' : ''));
   for (let at = 0; at < raw.length; at += 13) yield raw.subarray(at, at + 13);
 }
+
+test('one native-bound session distinguishes unpaired status from unpaired doctor', async () => {
+  const input = await readFile(new URL('./fixtures/mcp-local-read-only-metadata-unpaired-source-v1.ndjson', import.meta.url));
+  assert.equal(hash(input), '9669858f8469e07701294b7f6ed1f448e2295a7af2b0ff0f83e00ec7bf7c6f2e');
+  const requests = input.toString().trimEnd().split('\n').map(line => JSON.parse(line));
+  const lines = [];
+  const reads = [];
+  const doctor = Object.freeze({ async readUnpairedDoctor() {
+    assert.equal(this, doctor);
+    assert.equal(arguments.length, 0);
+    reads.push(['doctor', lines.length]);
+    return Object.freeze({ source: 'unpaired', wake: 'disabled_wait_only' });
+  } });
+  const status = Object.freeze({ async readUnpairedStatus() {
+    assert.equal(this, status);
+    assert.equal(arguments.length, 0);
+    reads.push(['status', lines.length]);
+    return Object.freeze({ source: 'unpaired', deviceSelection: 'unspecified' });
+  } });
+  await serveSyntheticLocalReadOnlyMetadataWithUnpairedSource(sourceScope, chunks(requests),
+    async line => lines.push(line), Object.freeze({ doctor, status }));
+  const wire = lines.join('');
+  assert.equal(Buffer.byteLength(wire), 3701);
+  assert.equal(hash(wire), '08d4de7be44f01b1713643f7b91be4e63fad2c3da6eae7b96898179e01d4209b');
+  assert.deepEqual(reads, [['status', 3], ['doctor', 4], ['status', 8]]);
+  const replies = lines.map(line => JSON.parse(line));
+  assert.equal(replies[3].result.isError, true);
+  assert.equal(JSON.parse(replies[3].result.content[0].text).error, 'healthmd_not_paired');
+  assert.equal(replies[4].result.isError, false);
+  assert.equal(JSON.parse(replies[4].result.content[0].text).status, 'not_paired');
+});
+
+test('unpaired source observations remain distinct and rejected requests never open a port', async () => {
+  let effects = 0;
+  const forbidden = () => { effects++; throw Error('unexpected access'); };
+  const native = new Proxy({}, { getPrototypeOf: forbidden, ownKeys: forbidden });
+  const output = [];
+  await serveSyntheticLocalReadOnlyMetadataWithUnpairedSource(sourceScope,
+    chunks([call(1, 'healthmd_status', { device_id: 'synthetic' }), call(2, 'healthmd_pairing_start')]),
+    async line => output.push(JSON.parse(line)), native);
+  assert.deepEqual(output.map(reply => reply.error.message), ['Invalid tool arguments', 'Unknown tool']);
+  const status = proof => Object.freeze({ async readUnpairedStatus() { return proof; } });
+  for (const proof of [Object.freeze({ source: 'unpaired', deviceSelection: 'explicit' }),
+    Object.freeze({ source: 'paired', deviceSelection: 'unspecified' }),
+    Object.freeze({ source: 'unpaired', wake: 'disabled_wait_only' })]) {
+    await assert.rejects(serveSyntheticLocalReadOnlyMetadataWithUnpairedSource(sourceScope,
+      chunks([call(1, 'healthmd_status')]), forbidden, Object.freeze({ doctor: native, status: status(proof) })),
+    PrivateLocalDirectCapabilitiesScope);
+  }
+  assert.equal(effects, 0);
+});
 
 test('the metadata session calls native unpaired doctor only for valid distinct requests', async () => {
   const input = await readFile(new URL('./fixtures/mcp-local-read-only-metadata-doctor-v1.ndjson', import.meta.url));

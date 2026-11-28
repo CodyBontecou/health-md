@@ -186,7 +186,10 @@ impl Witness {
     all(unix, feature = "private-mcp-encrypted-fixture"),
     all(windows, target_arch = "x86_64")
 ))]
-async fn deliver_doctor_metadata_witness() -> (String, Vec<u8>, Vec<Value>) {
+async fn deliver_unpaired_metadata_witness(
+    witness: Witness,
+    expected_reads: usize,
+) -> (String, Vec<u8>) {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     use healthmd_client::{
@@ -214,16 +217,6 @@ async fn deliver_doctor_metadata_witness() -> (String, Vec<u8>, Vec<Value>) {
         }
     }
 
-    let witness = Witness {
-        prefix: "",
-        calls: include_str!(
-            "../../../../../../packages/healthmd-typescript/tests/fixtures/mcp-local-read-only-metadata-doctor-v1.ndjson"
-        ),
-        input_sha256: "42e328777feaeb406e36eebdd9444903f4571b4f5a1ed223102d73c7b5016729",
-        reply_count: 12,
-        reply_bytes: 92_631,
-        reply_sha256: "9a531ae4181f97559e6f3947203ceaacb3cb8bfc5ab59ead4db89bcf2fab2721",
-    };
     let temp = tempfile::tempdir().unwrap();
     let reads = Arc::new(AtomicUsize::new(0));
     let client = DirectClient::with_credentials(
@@ -248,7 +241,26 @@ async fn deliver_doctor_metadata_witness() -> (String, Vec<u8>, Vec<Value>) {
     let delivered = witness
         .delivered_bytes_using(&input, Arc::new(backend))
         .await;
-    assert_eq!(reads.load(Ordering::Relaxed), 4);
+    assert_eq!(reads.load(Ordering::Relaxed), expected_reads);
+    (input, delivered)
+}
+
+#[cfg(any(
+    all(unix, feature = "private-mcp-encrypted-fixture"),
+    all(windows, target_arch = "x86_64")
+))]
+async fn deliver_doctor_metadata_witness() -> (String, Vec<u8>, Vec<Value>) {
+    let witness = Witness {
+        prefix: "",
+        calls: include_str!(
+            "../../../../../../packages/healthmd-typescript/tests/fixtures/mcp-local-read-only-metadata-doctor-v1.ndjson"
+        ),
+        input_sha256: "42e328777feaeb406e36eebdd9444903f4571b4f5a1ed223102d73c7b5016729",
+        reply_count: 12,
+        reply_bytes: 92_631,
+        reply_sha256: "9a531ae4181f97559e6f3947203ceaacb3cb8bfc5ab59ead4db89bcf2fab2721",
+    };
+    let (input, delivered) = deliver_unpaired_metadata_witness(witness, 4).await;
     let replies: Vec<Value> = delivered
         .split(|byte| *byte == b'\n')
         .filter(|line| !line.is_empty())
@@ -288,6 +300,65 @@ async fn deliver_doctor_metadata_witness() -> (String, Vec<u8>, Vec<Value>) {
 #[tokio::test]
 async fn local_read_only_metadata_with_doctor_matches_native_witness() {
     deliver_doctor_metadata_witness().await;
+}
+
+#[cfg(any(
+    all(unix, feature = "private-mcp-encrypted-fixture"),
+    all(windows, target_arch = "x86_64")
+))]
+async fn deliver_unpaired_source_witness() -> (String, Vec<u8>) {
+    let witness = Witness {
+        prefix: "",
+        calls: include_str!(
+            "../../../../../../packages/healthmd-typescript/tests/fixtures/mcp-local-read-only-metadata-unpaired-source-v1.ndjson"
+        ),
+        input_sha256: "9669858f8469e07701294b7f6ed1f448e2295a7af2b0ff0f83e00ec7bf7c6f2e",
+        reply_count: 9,
+        reply_bytes: 3_701,
+        reply_sha256: "08d4de7be44f01b1713643f7b91be4e63fad2c3da6eae7b96898179e01d4209b",
+    };
+    let (input, delivered) = deliver_unpaired_metadata_witness(witness, 6).await;
+    let replies: Vec<Value> = delivered
+        .split(|byte| *byte == b'\n')
+        .filter(|line| !line.is_empty())
+        .map(|line| serde_json::from_slice(line).unwrap())
+        .collect();
+    assert_eq!(replies[2]["error"]["message"], "Invalid tool arguments");
+    assert_eq!(
+        replies[5]["error"]["message"],
+        "Duplicate request identifier"
+    );
+    assert_eq!(replies[6]["error"]["message"], "Unknown tool");
+    assert_eq!(replies[3]["result"], replies[8]["result"]);
+    assert_eq!(replies[3]["result"]["isError"], true);
+    assert_eq!(replies[4]["result"]["isError"], false);
+    let payload = |index: usize| -> Value {
+        serde_json::from_str(
+            replies[index]["result"]["content"][0]["text"]
+                .as_str()
+                .unwrap(),
+        )
+        .unwrap()
+    };
+    assert_eq!(payload(3)["error"], "healthmd_not_paired");
+    assert_eq!(
+        payload(3)["message"],
+        "No mobile source is paired. Pair a supported device first."
+    );
+    assert_eq!(payload(4)["status"], "not_paired");
+    assert!(payload(4)["next_tool"].is_null());
+    assert_eq!(payload(4)["wake"]["enabled"], false);
+    assert_eq!(payload(4)["wake"]["enrollment"]["mode"], "wait_only");
+    (input, delivered)
+}
+
+#[cfg(any(
+    all(unix, feature = "private-mcp-encrypted-fixture"),
+    all(windows, target_arch = "x86_64")
+))]
+#[tokio::test]
+async fn local_read_only_metadata_with_unpaired_source_matches_native_witness() {
+    deliver_unpaired_source_witness().await;
 }
 
 #[tokio::test]
@@ -423,5 +494,46 @@ async fn sealed_local_read_only_doctor_replay_uses_native_proofs() {
             .is_err()
     );
     frame.as_object_mut().unwrap().remove("doctorProofs");
+    assert!(replay(&installed, frame, &cancellation).await.is_err());
+}
+
+#[cfg(any(
+    all(unix, feature = "private-mcp-encrypted-fixture"),
+    all(windows, target_arch = "x86_64")
+))]
+#[tokio::test]
+#[ignore = "requires a sealed private preview bundle or Windows slot"]
+async fn sealed_local_read_only_unpaired_source_replay_uses_native_proofs() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use serde_json::json;
+    use tokio_util::sync::CancellationToken;
+
+    use crate::mcp_export_shadow::{replay, tests::pinned_installation};
+
+    let installed = pinned_installation();
+    let cancellation = CancellationToken::new();
+    let (input, delivered) = deliver_unpaired_source_witness().await;
+    let status = json!({"source": "unpaired", "deviceSelection": "unspecified"});
+    let mut frame = json!({
+        "version": 1,
+        "role": "mcp_local_read_only_metadata_replay",
+        "transcript": STANDARD.encode(input),
+        "doctorProofs": [{"source": "unpaired", "wake": "disabled_wait_only"}],
+        "statusProofs": [status.clone(), status],
+    });
+    let observed = replay(&installed, frame.clone(), &cancellation)
+        .await
+        .unwrap();
+    assert_eq!(
+        observed,
+        json!({"bytes": delivered.len(), "sha256": sha256_hex(&delivered)})
+    );
+    frame["statusProofs"][0]["deviceSelection"] = json!("explicit");
+    assert!(
+        replay(&installed, frame.clone(), &cancellation)
+            .await
+            .is_err()
+    );
+    frame.as_object_mut().unwrap().remove("statusProofs");
     assert!(replay(&installed, frame, &cancellation).await.is_err());
 }
