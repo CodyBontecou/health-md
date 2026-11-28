@@ -1010,7 +1010,7 @@ const scope = {
     write_mode: 'overwrite',
 };
 const rangeScope = { ...scope, rollup_directory: 'rollups' };
-const { interface_version: originalRangeVersion, calendar_timezone: originalRangeCalendar, ...combinedScope } = rangeScope;
+const { interface_version: originalRangeVersion, calendar_timezone: originalRangeCalendar, base_directory: originalBaseDirectory, rollup_directory: originalRollupDirectory, ...combinedScope } = rangeScope;
 const dailyScope = {
     ...scope,
     filename_template: '{date}',
@@ -1061,6 +1061,7 @@ const sleepMetric = {
     rule: 'sum',
 };
 const statistics = ['daily_average', 'minimum', 'maximum'];
+const nativeSleepNotes = 'Sum the daily values in the period. Daily averages divide by days with data, not calendar days.';
 const combinedSchema = 'healthmd.apple_v11_sleep_range_combined_comparison';
 const dailyJsonSchema = 'healthmd.apple_v11_sleep_daily_json_comparison';
 const dailyCsvSchema = 'healthmd.apple_v11_sleep_daily_csv_comparison';
@@ -1128,7 +1129,7 @@ function matchesScopeValue(actual, expected) {
         return actual?.kind === 'number' && actual.lexeme === String(expected);
     return (actual?.kind === 'string' || actual?.kind === 'boolean') && actual.value === expected;
 }
-async function readFrame(input, schema, frameScope, extraFields, maximumBytes = maximumRequestBytes) {
+async function readFrame(input, schema, frameScope, extraFields, maximumBytes = maximumRequestBytes, optionalField) {
     if (!(input instanceof Uint8Array))
         invalid();
     if (input.byteLength > maximumBytes) {
@@ -1140,7 +1141,9 @@ async function readFrame(input, schema, frameScope, extraFields, maximumBytes = 
     });
     if (!parsed.ok)
         invalid();
-    const request = fields(parsed.value, Object.keys(frameScope).length + 1 + extraFields);
+    const hasOptional = optionalField !== undefined && parsed.value.kind === 'object'
+        && parsed.value.entries.some(entry => entry.key === optionalField);
+    const request = fields(parsed.value, Object.keys(frameScope).length + 1 + extraFields + Number(hasOptional));
     if (text(request.get('schema')) !== schema)
         invalid();
     for (const [key, expected] of Object.entries(frameScope)) {
@@ -1169,7 +1172,7 @@ function sleepHoursFromFrame(value) {
 async function readRequest(input, schema) {
     const full = schema === fullPlanSchema;
     const combined = schema === combinedSchema;
-    const request = await readFrame(input, schema, full ? fullPlanScope : combined ? combinedScope : rangeScope, combined ? 8 : 6, combined ? maximumCombinedRequestBytes : maximumRequestBytes);
+    const request = await readFrame(input, schema, full ? fullPlanScope : combined ? combinedScope : rangeScope, combined ? 10 : 6, combined ? maximumCombinedRequestBytes : maximumRequestBytes, combined ? 'presentation' : undefined);
     const windowed = combined && matchesScopeValue(request.get('interface_version'), 2);
     const calendar = combined ? text(request.get('calendar_timezone')) : originalRangeCalendar;
     if (combined && !windowed && !matchesScopeValue(request.get('interface_version'), originalRangeVersion))
@@ -1179,6 +1182,15 @@ async function readRequest(input, schema) {
     if (!windowed && input.byteLength > maximumRequestBytes) {
         throw new AppleV11SleepRangeJsonPlanFailure('request_too_large');
     }
+    const baseDirectory = combined ? text(request.get('base_directory')) : originalBaseDirectory;
+    const rollupDirectory = combined ? text(request.get('rollup_directory')) : originalRollupDirectory;
+    if (baseDirectory !== originalBaseDirectory && !(windowed && (baseDirectory === 'Health' || baseDirectory === '')))
+        invalid();
+    if (rollupDirectory !== originalRollupDirectory && !(windowed && rollupDirectory === 'Rollups'))
+        invalid();
+    const nativePresentation = request.has('presentation');
+    if (nativePresentation && (!windowed || text(request.get('presentation')) !== 'native_sleep_total'))
+        invalid();
     const identity = readIdentity(request);
     const start = civil(request.get('start_date'));
     const end = civil(request.get('end_date'));
@@ -1219,12 +1231,20 @@ async function readRequest(input, schema) {
         invalid();
     // Quarter-hours sum exactly in binary64 throughout the admitted bound.
     const total = populatedHours.reduce((sum, hours) => sum + hours, 0);
-    const statisticValues = [total / populatedHours.length, Math.min(...populatedHours), Math.max(...populatedHours)];
-    const metricStatistics = statistics.map((name, index) => ({ name, value: rangeDisplay(statisticValues[index]) }));
+    const average = total / populatedHours.length;
+    const minimum = Math.min(...populatedHours);
+    const maximum = Math.max(...populatedHours);
+    const statisticPairs = nativePresentation
+        ? [['sum', total], ['daily_average', average], ['minimum_daily_value', minimum],
+            ['maximum_daily_value', maximum], ['days_counted', populatedHours.length]]
+        : [[statistics[0], average], [statistics[1], minimum], [statistics[2], maximum]];
+    const metricStatistics = statisticPairs.map(([name, value]) => ({ name, value: rangeDisplay(value) }));
     const coverage = sourceDates.length / Number(expectedDays) * 100;
     return { ...identity, start: start.text, end: end.text,
-        generatedAt, calendar, sourceDates, owners: sourceDays, expectedDays: Number(expectedDays), coverage,
-        metric: { ...sleepMetric, days_counted: populatedHours.length, primary_value: rangeDisplay(total), statistics: metricStatistics } };
+        generatedAt, calendar, baseDirectory, rollupDirectory, sourceDates, owners: sourceDays,
+        expectedDays: Number(expectedDays), coverage,
+        metric: { ...sleepMetric, days_counted: populatedHours.length, primary_value: rangeDisplay(total),
+            statistics: metricStatistics, ...(nativePresentation ? { notes: nativeSleepNotes } : {}) } };
 }
 function quoted(value) {
     return JSON.stringify(value).replaceAll('/', '\\/');
@@ -1398,10 +1418,10 @@ function renderCsv(request, periodId) {
         'apple-rollup-v11', 'apple-v11', scope.timestamp_timezone, scope.sleep_day_attribution,
         scope.sleep_owner_day_rule, scope.sleep_interval_clipping,
     ];
-    // With this presentation, only grouped numbers introduce CSV metacharacters.
     const rows = [{ name: 'primary', value: metric.primary_value }, ...metric.statistics]
-        .map(({ name, value }) => [...common, name, value, '', ...authority]
-        .map(field => typeof field === 'string' && field.includes(',') ? '"' + field + '"' : field).join(','));
+        .map(({ name, value }) => [...common, name, value, metric.notes ?? '', ...authority]
+        .map(field => typeof field === 'string' && /[",\r\n]/u.test(field)
+        ? '"' + field.replaceAll('"', '""') + '"' : field).join(','));
     return (0, utf8_js_1.encodeUtf8)([csvHeader, ...rows, ''].join('\n'));
 }
 function rangeTitle(periodId) {
@@ -1505,6 +1525,7 @@ function renderBases(request, periodId) {
         `    days_counted: ${metric.days_counted}`,
         '    statistics:',
         ...metric.statistics.map(({ name, value }) => `      ${name}: ${JSON.stringify(value)}`),
+        ...(metric.notes === undefined ? [] : [`    notes: ${JSON.stringify(metric.notes)}`]),
         '---',
         '',
         `# ${title}`,
@@ -1560,7 +1581,8 @@ async function identifyArtifact(request, sha256, format, relativePath, artifactB
 async function rangeArtifact(request, sha256, format, render, checkpoint) {
     checkpoint?.();
     const periodId = `${request.start}_to_${request.end}`;
-    const path = `${rangeScope.base_directory}/${rangeScope.rollup_directory}/Range/${periodId}${formats[format].suffix}`;
+    const path = [request.baseDirectory, request.rollupDirectory, 'Range', periodId + formats[format].suffix]
+        .filter(Boolean).join('/');
     return identifyArtifact(request, sha256, format, path, render(request, periodId), checkpoint);
 }
 async function planRange(input, sha256, format, render) {

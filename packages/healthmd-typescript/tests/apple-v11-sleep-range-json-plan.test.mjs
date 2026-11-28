@@ -697,6 +697,7 @@ test('version two rejects unsupported windows before handing bytes to the SHA pr
   for (const delta of [
     { end_date: '2026-10-30' }, { end_date: '2026-12-01' },
     { calendar_timezone: 'Asia/Kathmandu' }, { interface_version: 3 },
+    { presentation: 'custom' }, { base_directory: '../Health' }, { rollup_directory: 'Other/Rollups' },
     { source_days: [] }, { source_days: [empty] }, { source_days: [empty, first] },
     { source_days: [first, { ...first }] },
     { source_days: [first, { ...empty, owner_date: '2026-11-04' }] },
@@ -711,6 +712,7 @@ test('version two rejects unsupported windows before handing bytes to the SHA pr
 });
 
 function rustRangeSteps(window) {
+  const nativePresentation = window.presentation === 'native_sleep_total';
   const config = {
     ...donor.semantic_configuration,
     profile: window.profile, profile_revision: window.profile_revision, session_id: window.session_id,
@@ -731,11 +733,17 @@ function rustRangeSteps(window) {
     ...cfg,
     profile: window.profile, profile_revision: window.profile_revision,
     request_id: window.request_id, session_id: window.session_id, calendar_time_zone: window.calendar_timezone,
+    paths: { ...cfg.paths, base_directory: window.base_directory, rollup_directory: window.rollup_directory },
     rollups: {
       generated_at: window.generated_at,
       metrics: { sleep_total_hours: {
         key: 'sleep_total_hours', canonical_key: 'sleep_total_hours', display_name: 'Total Sleep',
-        category: 'Sleep', unit: 'hours', statistic_order: ['daily_average', 'minimum', 'maximum'], notes: null,
+        category: 'Sleep', unit: 'hours',
+        statistic_order: nativePresentation
+          ? ['sum', 'daily_average', 'minimum_daily_value', 'maximum_daily_value', 'days_counted']
+          : ['daily_average', 'minimum', 'maximum'],
+        notes: nativePresentation
+          ? 'Sum the daily values in the period. Daily averages divide by days with data, not calendar days.' : null,
       } },
     },
   };
@@ -785,6 +793,16 @@ test('version two matches the locked Rust range renderer for single, sparse, and
       start_date: '2030-01-01', end_date: '2030-01-31',
       source_days: [ownerDay('2030-01-01', null), ownerDay('2030-01-15', 0.25), ownerDay('2030-01-31', 0.75)],
     },
+    {
+      presentation: 'native_sleep_total', base_directory: 'Health', rollup_directory: 'Rollups',
+      calendar_timezone: 'America/New_York',
+      source_days: [ownerDay('2026-11-01', 8.25), ownerDay('2026-11-02', null)],
+    },
+    {
+      presentation: 'native_sleep_total', base_directory: '', rollup_directory: 'Rollups',
+      start_date: '2030-01-01', end_date: '2030-01-31',
+      source_days: [ownerDay('2030-01-01', null), ownerDay('2030-01-15', 8.25), ownerDay('2030-01-31', 9)],
+    },
   ];
   const windows = cases.map((fields, index) => ({
     ...request, interface_version: 2, schema: 'healthmd.apple_v11_sleep_range_combined_comparison',
@@ -801,7 +819,8 @@ test('version two matches the locked Rust range renderer for single, sparse, and
     const nativeSteps = results.slice(index * 5, index * 5 + 5);
     assert.ok(nativeSteps.every(step => step.ok), JSON.stringify(nativeSteps.map(step => step.error ?? 'ok')));
     const native = JSON.parse(Buffer.from(nativeSteps[4].bytes_base64, 'base64'));
-    const items = native.items.filter(item => item.relative_path.includes('/rollups/Range/'));
+    const rangePrefix = [window.base_directory, window.rollup_directory, 'Range'].filter(Boolean).join('/') + '/';
+    const items = native.items.filter(item => item.relative_path.startsWith(rangePrefix));
     assert.equal(items.length, 4);
     const candidate = await planAppleV11SleepRangeCombined(Buffer.from(JSON.stringify(window)), hash, active);
     assert.deepEqual(candidate.plan, {
