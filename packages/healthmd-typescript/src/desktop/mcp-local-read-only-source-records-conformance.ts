@@ -8,7 +8,7 @@ import { localReadOnlyInstructions } from './internal/mcp-catalog.js';
 import { presentQueryToolResult } from './internal/query-tool-result.js';
 import { normalizeAdvancedQueryInvocation } from './private-ios-v3-source-records.js';
 import {
-  readPrivateBoundSourceRecordsPageV2, type NativeBoundSourceRecordsQueryCapabilityV2,
+  readPrivateBoundSourceRecordsOutcomeV2, type NativeBoundSourceRecordsQueryCapabilityV2,
 } from './private-ios-v3-bound-source-records.js';
 
 export class PrivateLocalReadOnlySourceRecordsScope extends Error {
@@ -46,7 +46,7 @@ const yieldToHost = async (): Promise<void> => {};
 /** Snapshot the admitted request before polling the transport. The native owner is acquired at most once. */
 export function prepareBoundSourceRecordsReader(
   marker: unknown, acquireResult: () => Promise<NativeBoundSourceRecordsQueryCapabilityV2>,
-): (args: JsonValue) => Promise<(() => Promise<JsonValue>) | undefined> {
+): (args: JsonValue) => Promise<(() => ReturnType<typeof readPrivateBoundSourceRecordsOutcomeV2>) | undefined> {
   const scope = dataFields(marker, ['schema', 'schemaVersion', 'hasRead', 'requestedQueryJsonUtf8']);
   if (!Object.isFrozen(marker) || scope.schema !== 'healthmd.private_local_read_only_source_records' ||
       scope.schemaVersion !== 1 || scope.hasRead !== true || typeof acquireResult !== 'function') return unavailable();
@@ -72,7 +72,7 @@ export function prepareBoundSourceRecordsReader(
     return async () => {
       if (acquired) return unavailable();
       acquired = true;
-      return readPrivateBoundSourceRecordsPageV2(argumentsUtf8, await acquireResult());
+      return readPrivateBoundSourceRecordsOutcomeV2(argumentsUtf8, await acquireResult());
     };
   };
 }
@@ -185,8 +185,10 @@ async function serveLocalReadOnly(
       return;
     }
     const readPage = await operation.preparePage(params.get('arguments')!);
-    const page = await readPage?.();
-    if (!page || !isText(member(member(page, 'coverage'), 'status'), 'complete_empty')) return unavailable();
+    const outcome = await readPage?.();
+    if (!outcome || outcome.isError) return unavailable();
+    const page = outcome.value;
+    if (!isText(member(member(page, 'coverage'), 'status'), 'complete_empty')) return unavailable();
     for (const key of ['items', 'evidence', 'sources']) {
       const items = member(page, key);
       if (items?.kind !== 'array' || items.items.length !== 0) return unavailable();

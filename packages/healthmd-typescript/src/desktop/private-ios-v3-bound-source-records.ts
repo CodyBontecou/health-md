@@ -143,6 +143,17 @@ export async function executePrivateBoundSourceRecordsQuery(
 export async function readPrivateBoundSourceRecordsPageV2(
   argumentsUtf8: Uint8Array, capability: NativeBoundSourceRecordsQueryCapabilityV2,
 ): Promise<JsonValue> {
+  const outcome = await readPrivateBoundSourceRecordsOutcomeV2(argumentsUtf8, capability);
+  if (outcome.isError) return unavailable();
+  return outcome.value;
+}
+
+const rejectedQueryMessage = 'The iPhone rejected the bounded query. Check dates, metrics, and readiness.';
+
+/** Read a bound page or the native MCP rejection resulting from that same invocation. */
+export async function readPrivateBoundSourceRecordsOutcomeV2(
+  argumentsUtf8: Uint8Array, capability: NativeBoundSourceRecordsQueryCapabilityV2,
+): Promise<Readonly<{ value: JsonValue; isError: boolean }>> {
   try {
     const input = ownedBytes(argumentsUtf8, 8192);
     const native = dataFields(capability, ['schema', 'schemaVersion', 'invocation', 'queryValidatedPage']);
@@ -166,16 +177,27 @@ export async function readPrivateBoundSourceRecordsPageV2(
       [ownedBytes(requested, 8192), ownedBytes(admitted, 8192)]);
     const reply = dataFields(raw, ['schema', 'schemaVersion', 'requestedQueryJsonUtf8',
       'admittedQueryJsonUtf8', 'responseJsonUtf8']);
-    if (reply.schema !== 'healthmd.native_validated_query_page' || reply.schemaVersion !== 2) return unavailable();
+    const isError = reply.schema === 'healthmd.native_validated_query_rejection';
+    if ((!isError && reply.schema !== 'healthmd.native_validated_query_page') || reply.schemaVersion !== 2) {
+      return unavailable();
+    }
     const echoedRequested = ownedBytes(reply.requestedQueryJsonUtf8, 8192);
     const echoedAdmitted = ownedBytes(reply.admittedQueryJsonUtf8, 8192);
-    const response = ownedBytes(reply.responseJsonUtf8, 65536);
+    const maximumBytes = isError ? 256 : 65536;
+    const response = ownedBytes(reply.responseJsonUtf8, maximumBytes);
     if (!sameBytes(echoedRequested, requested) || !sameBytes(echoedAdmitted, admitted)) return unavailable();
 
-    const value = await losslessJson.parse(response, { maximumBytes: 65536, yieldToHost: tick });
+    const value = await losslessJson.parse(response, { maximumBytes, yieldToHost: tick });
     if (!value.ok) return unavailable();
-    nativePage(value.value);
-    return value.value;
+    if (isError) {
+      if (value.value.kind !== 'object' || value.value.entries.length !== 2) return unavailable();
+      const error = fields(value.value, ['error', 'message']);
+      text(error.get('error')!, 'healthmd_query_rejected');
+      text(error.get('message')!, rejectedQueryMessage);
+    } else {
+      nativePage(value.value);
+    }
+    return Object.freeze({ value: value.value, isError });
   } catch {
     return unavailable();
   }

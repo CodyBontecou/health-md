@@ -17,6 +17,10 @@ const fixture = JSON.parse(fixtureRaw);
 const marker = Object.freeze({ schema: 'healthmd.private_local_read_only_source_records', schemaVersion: 1, hasRead: true,
   requestedQueryJsonUtf8: bytes(fixture.requested_query_json_utf8) });
 const responseSha = 'b07d9c03ad7636d1a2d3c84b1f26fb4553c2aa2cd4b5189b2c3e0953b6644ad2';
+const rejection = {
+  error: 'healthmd_query_rejected',
+  message: 'The iPhone rejected the bounded query. Check dates, metrics, and readiness.',
+};
 const transcript = readFileSync(new URL('./fixtures/mcp-local-read-only-source-records-v1.ndjson', import.meta.url), 'utf8');
 
 function frames(args = fixture.arguments_utf8) {
@@ -146,6 +150,46 @@ test('the shared metadata dispatcher matches all five native replies byte for by
   });
   assert.equal(acquired, 1);
   assert.equal(sha(stdout.join('')), responseSha);
+});
+
+test('the native-bound rejection returns one normal tool error and the session remains usable', { timeout: 5000 }, async () => {
+  const delivered = Promise.withResolvers();
+  async function* stream() {
+    yield* input();
+    await delivered.promise;
+    yield bytes('{"jsonrpc":"2.0","id":6,"method":"ping"}\n');
+  }
+  const stdout = [];
+  await serveSyntheticLocalReadOnlyMetadataWithSourceRecords(marker, stream(), async line => {
+    stdout.push(line);
+    if (JSON.parse(line).id === 5) delivered.resolve();
+  }, async () => port(reply => ({ ...reply, schema: 'healthmd.native_validated_query_rejection',
+    responseJsonUtf8: bytes(JSON.stringify(rejection)),
+  })));
+  assert.equal(sha(stdout.slice(0, 5).join('')), '805c2d13387265bc706d06aebaf779b34ae184c8954bff08c01cae13892dfefe');
+  const result = JSON.parse(stdout[4]).result;
+  assert.equal(result.isError, true);
+  assert.equal(result.content.length, 1);
+  assert.deepEqual(JSON.parse(result.content[0].text), rejection);
+  assert.deepEqual(JSON.parse(stdout[5]).result, {});
+});
+
+test('arbitrary peer text and crossed native rejections never become tool output', async () => {
+  for (const change of [
+    reply => ({ ...reply, responseJsonUtf8: bytes(JSON.stringify({ ...rejection, message: 'Synthetic peer detail' })) }),
+    reply => ({ ...reply, admittedQueryJsonUtf8: reply.requestedQueryJsonUtf8 }),
+  ]) {
+    async function* stream() {
+      yield* input();
+      await new Promise(setImmediate);
+    }
+    const ids = [];
+    await assert.rejects(serveSyntheticLocalReadOnlyMetadataWithSourceRecords(marker, stream(),
+      async line => { ids.push(JSON.parse(line).id); }, async () => port(reply => change({
+        ...reply, schema: 'healthmd.native_validated_query_rejection', responseJsonUtf8: bytes(JSON.stringify(rejection)),
+      }))), PrivateLocalDirectCapabilitiesScope);
+    assert.deepEqual(ids, [1, 2, 3, 4]);
+  }
 });
 
 test('Apps negotiation presents the native page and uses the admitted query once per session', async () => {

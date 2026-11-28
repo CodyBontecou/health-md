@@ -432,9 +432,9 @@ async function serveReadOnlyMetadata(
           if (!readPage) return error(id, -32602, 'Invalid tool arguments');
           const queryApps = apps;
           const started = waiters.start(key, async cancel => {
-            const work = readPage().then(page => cancel.requested
+            const work = readPage().then(outcome => cancel.requested
               ? undefined
-              : presentQueryToolResult(page, { isError: false, apps: queryApps }));
+              : presentQueryToolResult(outcome.value, { isError: outcome.isError, apps: queryApps }));
             try {
               const result = await Promise.race([work, cancel.whenRequested.then(() => undefined)]);
               if (cancel.requested) {

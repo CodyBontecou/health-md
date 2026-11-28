@@ -562,8 +562,8 @@ mod bound_source_records {
         crypto,
         encoding::SwiftUuid,
         wire::{
-            DirectMessage, DirectQueryCapabilities, DirectQueryDetailLevel, DirectQueryResponse,
-            PeerPlatform, Unlabeled,
+            DirectMessage, DirectQueryCapabilities, DirectQueryDetailLevel, DirectQueryFailure,
+            DirectQueryResponse, PeerPlatform, Unlabeled,
         },
     };
     use secrecy::SecretString;
@@ -610,8 +610,17 @@ mod bound_source_records {
         }
     }
 
-    async fn deliver() -> (Value, Vec<u8>) {
-        let input = WITNESS.input();
+    async fn deliver(rejected: bool) -> (Value, Vec<u8>) {
+        let witness = if rejected {
+            Witness {
+                reply_bytes: 1117,
+                reply_sha256: "805c2d13387265bc706d06aebaf779b34ae184c8954bff08c01cae13892dfefe",
+                ..WITNESS
+            }
+        } else {
+            WITNESS
+        };
+        let input = witness.input();
         let fixture_text = include_str!(
             "../../../../../../packages/healthmd-typescript/tests/fixtures/private-bound-source-records-native-v2.json"
         );
@@ -702,15 +711,20 @@ mod bound_source_records {
             assert_eq!(value.detail_level, DirectQueryDetailLevel::Lossless);
             let admitted = serde_json::to_string(&value.query).unwrap();
             assert!(admitted == fixture["admitted_query_json_utf8"].as_str().unwrap());
-            channel
-                .send(&DirectMessage::QueryResponse(Unlabeled::from(
-                    DirectQueryResponse {
-                        request_id: value.request_id,
-                        response,
-                    },
-                )))
-                .await
-                .unwrap();
+            let outcome = if rejected {
+                DirectMessage::QueryRejected(Unlabeled::from(DirectQueryFailure {
+                    request_id: value.request_id,
+                    code: "synthetic_query_rejected".into(),
+                    message: "Synthetic peer detail must stay out of the MCP reply.".into(),
+                    retryable: false,
+                }))
+            } else {
+                DirectMessage::QueryResponse(Unlabeled::from(DirectQueryResponse {
+                    request_id: value.request_id,
+                    response,
+                }))
+            };
+            channel.send(&outcome).await.unwrap();
             assert!(
                 timeout(Duration::from_secs(7), channel.receive())
                     .await
@@ -721,7 +735,7 @@ mod bound_source_records {
         };
         let (delivered, admitted) = timeout(Duration::from_secs(22), async {
             tokio::join!(
-                WITNESS.delivered_bytes_using(&input, Arc::new(backend)),
+                witness.delivered_bytes_using(&input, Arc::new(backend)),
                 answer
             )
         })
@@ -737,9 +751,17 @@ mod bound_source_records {
         )
         .unwrap();
         assert_eq!(reply["id"], 5);
-        assert_eq!(reply["result"]["isError"], false);
+        assert_eq!(reply["result"]["isError"], rejected);
         let published = reply["result"]["content"][0]["text"].as_str().unwrap();
-        assert!(published == fixture["response_json_utf8"].as_str().unwrap());
+        if rejected {
+            assert_eq!(
+                sha256_hex(published.as_bytes()),
+                "05805a3a20b43293ce74aae83c99a461946fae6ca2be0d0c959e8b8e40b55221"
+            );
+            assert_eq!(reply["result"]["content"].as_array().unwrap().len(), 1);
+        } else {
+            assert!(published == fixture["response_json_utf8"].as_str().unwrap());
+        }
         let frame = json!({
             "version": 1,
             "role": "mcp_local_read_only_metadata_replay",
@@ -755,7 +777,8 @@ mod bound_source_records {
 
     #[tokio::test]
     async fn native_local_read_only_source_records_delivers_encrypted_page() {
-        deliver().await;
+        deliver(false).await;
+        deliver(true).await;
     }
 
     #[tokio::test]
@@ -763,19 +786,21 @@ mod bound_source_records {
     async fn sealed_local_read_only_source_records_replay_uses_native_proofs() {
         let installed = pinned_installation();
         let cancellation = CancellationToken::new();
-        let (frame, delivered) = deliver().await;
-        let result = replay(&installed, frame.clone(), &cancellation)
-            .await
-            .unwrap();
-        assert_eq!(
-            result,
-            json!({"bytes": delivered.len(), "sha256": sha256_hex(&delivered)})
-        );
-        let mut crossed = frame.clone();
-        crossed["sourceRecords"]["admitted"] = frame["sourceRecords"]["requested"].clone();
-        assert!(replay(&installed, crossed, &cancellation).await.is_err());
-        let mut missing = frame;
-        missing.as_object_mut().unwrap().remove("sourceRecords");
-        assert!(replay(&installed, missing, &cancellation).await.is_err());
+        for rejected in [false, true] {
+            let (frame, delivered) = deliver(rejected).await;
+            let result = replay(&installed, frame.clone(), &cancellation)
+                .await
+                .unwrap();
+            assert_eq!(
+                result,
+                json!({"bytes": delivered.len(), "sha256": sha256_hex(&delivered)})
+            );
+            let mut crossed = frame.clone();
+            crossed["sourceRecords"]["admitted"] = frame["sourceRecords"]["requested"].clone();
+            assert!(replay(&installed, crossed, &cancellation).await.is_err());
+            let mut missing = frame;
+            missing.as_object_mut().unwrap().remove("sourceRecords");
+            assert!(replay(&installed, missing, &cancellation).await.is_err());
+        }
     }
 }
