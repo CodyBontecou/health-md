@@ -1,5 +1,8 @@
 import Foundation
 import HealthMdCoreRust
+#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
+import os
+#endif
 
 /// Call-site attestation for the first production Apple renderer seam. Connected receivers may use
 /// their dedicated surface only after resolving one immutable job/manifest snapshot and proving the
@@ -111,9 +114,14 @@ extension AppleLooseDailyCoreExecuting {
 nonisolated struct SystemAppleLooseDailyCoreExecutor: AppleLooseDailyCoreExecuting, Sendable {
 #if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
     private let semanticObservation: AppleV11SemanticObservation?
+    private let rangeArtifactObservation: AppleV11RangeArtifactObservation?
 
-    init(semanticObservation: AppleV11SemanticObservation? = nil) {
+    init(
+        semanticObservation: AppleV11SemanticObservation? = nil,
+        rangeArtifactObservation: AppleV11RangeArtifactObservation? = nil
+    ) {
         self.semanticObservation = semanticObservation
+        self.rangeArtifactObservation = rangeArtifactObservation
     }
 #endif
 
@@ -208,22 +216,46 @@ nonisolated struct SystemAppleLooseDailyCoreExecutor: AppleLooseDailyCoreExecuti
         semanticResult: Data,
         batches: [Data]
     ) async throws -> CoreArtifactPlan {
-        try await runDetached {
+        let cancelObservation: (@Sendable () -> Void)?
+#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
+        let cancellation: OSAllocatedUnfairLock<Bool>?
+        if rangeArtifactObservation != nil {
+            let signal = OSAllocatedUnfairLock(initialState: false)
+            cancellation = signal
+            cancelObservation = { signal.withLock { $0 = true } }
+        } else {
+            cancellation = nil
+            cancelObservation = nil
+        }
+#else
+        cancelObservation = nil
+#endif
+        return try await runDetached(onCancel: cancelObservation) {
             let session = try HealthMdCoreService().renderSession(
                 configuration: configuration,
                 semanticResult: semanticResult
             )
+            let incumbent: CoreArtifactPlan
             do {
                 for batch in batches {
                     try Task.checkCancellation()
                     _ = try session.process(batch: batch)
                 }
                 try Task.checkCancellation()
-                return try session.finish()
+                incumbent = try session.finish()
             } catch {
                 session.cancel()
                 throw error
             }
+#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
+            if let rangeArtifactObservation, let cancellation {
+                rangeArtifactObservation.observe(incumbent, checkingCancellation: {
+                    Task.isCancelled || cancellation.withLock { $0 }
+                })
+                try Task.checkCancellation()
+            }
+#endif
+            return incumbent
         }
     }
 
