@@ -8,7 +8,7 @@ category: "Workflow guide"
 related:
   - export-apple-health-hrv
   - export-apple-health-workouts
-  - apple-health-to-excel
+  - export-apple-watch-vo2-max
 platform: apple
 draft: false
 verified: "2026-11-28"
@@ -46,6 +46,8 @@ The native archive and Health.md answer different questions. The archive holds i
 ### Apple Watch heart rate
 
 Apple Watch readings sync to the Health app on your iPhone, and both routes above export from the iPhone. Nothing here is exported from the watch itself. Apple's [heart-rate monitoring guide](https://support.apple.com/en-us/120277) explains how the watch takes measurements and their limits.
+
+Apple Watch's VO2 max estimate (Cardio Fitness) is a separate metric; see [why it isn't updating and how to export it](/blog/export-apple-watch-vo2-max/).
 
 ## Choose the heart metric and level of detail
 
