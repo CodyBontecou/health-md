@@ -16,6 +16,7 @@ writeFileSync(new URL('../dist/registry-host.js', import.meta.url),
   'globalThis.HealthMdRegistryHost = (() => {\n"use strict";\n' + data + operation + '\nreturn Object.freeze({execute: executeRegistryRequest});\n})();\n');
 
 for (const file of ['private-direct-v2-runner.mjs', 'raw-snapshot-replay.mjs', 'private-agent-data-runner.mjs', 'private-export-result-runner.mjs', 'export-result-replay.mjs', 'private-json-frames.mjs', 'direct-trust-result-replay.mjs', 'direct-command-result-replay.mjs',
+  'local-read-only-metadata-replay.mjs',
   'scoped-note-stream.mjs', 'generated-path-admission.mjs', 'generated-file-stage-replay.mjs',
   'direct-export-invocation-runner.mjs', 'direct-v1-raw-response-replay.mjs', 'direct-v1-file-receipt-replay.mjs', 'direct-v2-manifest-admission-replay.mjs', 'direct-v2-session-binding-replay.mjs', 'direct-v3-query-request-replay.mjs', 'direct-cli-hello-replay.mjs',
   'private-agent-data-import-main.mjs', 'private-agent-data-ingest-main.mjs', 'private-agent-data-filesystem-cli.mjs',

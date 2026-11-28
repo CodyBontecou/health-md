@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
+import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
@@ -20,38 +22,65 @@ function run(frames, permissions = true, executableEntry = entry) {
   ], { input: frames.map(frame => JSON.stringify(frame) + '\n').join(''), encoding: 'utf8', timeout: 10_000 });
 }
 
-test('sealed Unix metadata replay accepts only exact synthetic input and returns only its reply digest', () => {
-  const input = readFileSync(new URL('./fixtures/mcp-local-read-only-metadata-lifecycle-v1.ndjson', import.meta.url));
-  const request = { version: 1, role: 'mcp_local_read_only_metadata_replay', transcript: input.toString('base64') };
-  const close = { close: true };
-  const result = run([{ probe: 1 }, request, close], true, unixEntry);
-  assert.ifError(result.error);
-  assert.equal(result.stderr, '');
-  assert.equal(result.status, 0);
-  assert.deepEqual(result.stdout.trim().split('\n').slice(1).map(JSON.parse), [{ bytes: 52_076,
-    sha256: '00f9db26715f44dd845ea2de2b0b7fca219f62f95dffad7bc7080fac74693e87' }]);
+for (const [name, runner, refused, diagnostic] of [
+  ['Unix', unixEntry, 2, 'Private Agent Data runner unavailable.\n'],
+  ['Windows', entry, 1, ''],
+]) {
+  test(`protected ${name} metadata replay accepts only exact synthetic input and returns only its reply digest`, () => {
+    const input = readFileSync(new URL('./fixtures/mcp-local-read-only-metadata-lifecycle-v1.ndjson', import.meta.url));
+    const request = { version: 1, role: 'mcp_local_read_only_metadata_replay', transcript: input.toString('base64') };
+    const close = { close: true };
+    const unprotected = run([{ probe: 1 }, request, close], false, runner);
+    assert.ifError(unprotected.error);
+    assert.equal(unprotected.status, refused);
+    assert.equal(unprotected.stdout, '');
+    assert.equal(unprotected.stderr, diagnostic);
+    const result = run([{ probe: 1 }, request, close], true, runner);
+    assert.ifError(result.error);
+    assert.equal(result.stderr, '');
+    assert.equal(result.status, 0);
+    assert.deepEqual(result.stdout.trim().split('\n').slice(1).map(JSON.parse), [{ bytes: 52_076,
+      sha256: '00f9db26715f44dd845ea2de2b0b7fca219f62f95dffad7bc7080fac74693e87' }]);
 
-  const crossed = Buffer.from(input);
-  crossed[crossed.length - 1] = 0x20;
-  for (const rejected of [
-    { ...request, transcript: crossed.toString('base64') },
-    { ...request, transcript: ' ' + request.transcript },
-    { ...request, transcript: Buffer.alloc(4097).toString('base64') },
-    { ...request, version: 2 },
-    { ...request, expected: 'foreign' },
-  ]) {
-    const refusal = run([{ probe: 1 }, rejected, close], true, unixEntry);
-    assert.ifError(refusal.error);
-    assert.equal(refusal.status, 2);
-    assert.equal(refusal.stderr, 'Private Agent Data runner unavailable.\n');
-    assert.equal(refusal.stdout.trim().split('\n').length, 1);
-  }
-  for (const suffix of [[], [close, close]]) {
-    const refusal = run([{ probe: 1 }, request, ...suffix], true, unixEntry);
-    assert.ifError(refusal.error);
-    assert.equal(refusal.status, 2);
-    assert.equal(refusal.stderr, 'Private Agent Data runner unavailable.\n');
-  }
+    const crossed = Buffer.from(input);
+    crossed[crossed.length - 1] = 0x20;
+    for (const rejected of [
+      { ...request, transcript: crossed.toString('base64') },
+      { ...request, transcript: ' ' + request.transcript },
+      { ...request, transcript: Buffer.alloc(4097).toString('base64') },
+      { ...request, version: 2 },
+      { ...request, expected: 'foreign' },
+    ]) {
+      const refusal = run([{ probe: 1 }, rejected, close], true, runner);
+      assert.ifError(refusal.error);
+      assert.equal(refusal.status, refused);
+      assert.equal(refusal.stderr, diagnostic);
+      assert.equal(refusal.stdout.trim().split('\n').length, 1);
+    }
+    for (const suffix of [[], [{ close: false }], [close, close]]) {
+      const refusal = run([{ probe: 1 }, request, ...suffix], true, runner);
+      assert.ifError(refusal.error);
+      assert.equal(refusal.status, refused);
+      assert.equal(refusal.stderr, diagnostic);
+    }
+  });
+}
+
+test('Windows metadata replay replies before the native caller closes stdin', { timeout: 10_000 }, async t => {
+  const transcript = readFileSync(new URL('./fixtures/mcp-local-read-only-metadata-lifecycle-v1.ndjson', import.meta.url));
+  const child = spawn(process.execPath, ['--permission', '--allow-fs-read=' + dist + '*', entry]);
+  t.after(() => child.kill());
+  const exited = once(child, 'close');
+  const output = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+  child.stdin.write('{"probe":1}\n');
+  assert.equal(JSON.parse((await output.next()).value).version, 1);
+  child.stdin.write(JSON.stringify({ version: 1, role: 'mcp_local_read_only_metadata_replay',
+    transcript: transcript.toString('base64') }) + '\n');
+  assert.deepEqual(JSON.parse((await output.next()).value), { bytes: 52_076,
+    sha256: '00f9db26715f44dd845ea2de2b0b7fca219f62f95dffad7bc7080fac74693e87' });
+  child.stdin.end('{"close":true}\n');
+  assert.equal((await output.next()).done, true);
+  assert.deepEqual(await exited, [0, null]);
 });
 
 test('protected path admission sees late retained aliases and refuses malformed pages', () => {

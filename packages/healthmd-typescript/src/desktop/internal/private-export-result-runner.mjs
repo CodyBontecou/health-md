@@ -68,6 +68,15 @@ async function run() {
         }
         return;
       }
+      case 'mcp_local_read_only_metadata_replay': {
+        const { replayLocalReadOnlyMetadata } = await import('./local-read-only-metadata-replay.mjs');
+        await send(await replayLocalReadOnlyMetadata(frame));
+        const close = await receive();
+        if (Object.keys(close).length !== 1 || close.close !== true || !(await lines.next()).done) {
+          throw Error('invalid native metadata close');
+        }
+        return;
+      }
       case 'mcp_query_result_replay': {
         const { replayQueryResult } = await import('./query-result-replay.mjs');
         await send(await replayQueryResult(frame));

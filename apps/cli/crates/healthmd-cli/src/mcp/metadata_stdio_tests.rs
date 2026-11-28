@@ -238,9 +238,8 @@ await serveSyntheticLocalReadOnlyMetadataSession(scope, process.stdin, line =>
     }
 }
 
-#[cfg(unix)]
 #[tokio::test]
-#[ignore = "requires a sealed private preview bundle"]
+#[ignore = "requires a sealed private preview bundle or Windows slot"]
 async fn sealed_local_read_only_metadata_replay_follows_native_delivery() {
     use base64::{Engine as _, engine::general_purpose::STANDARD};
     use serde_json::json;
