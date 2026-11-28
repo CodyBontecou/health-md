@@ -24,6 +24,7 @@ import com.healthmd.rawexport.ExportMode
 import com.healthmd.rawexport.RawExportItem
 import com.healthmd.rawexport.RawExportFormat
 import com.healthmd.rawexport.RawJson
+import com.healthmd.rawexport.RawInstant
 import com.healthmd.rawexport.RawSnapshotRequest
 import com.healthmd.rawexport.RawSnapshotScope
 import com.healthmd.rawexport.RawSnapshotStatus
@@ -31,6 +32,7 @@ import com.healthmd.rawexport.RawTypeReport
 import com.healthmd.rawexport.RawTypeStatus
 import com.healthmd.rawexport.decodeRawPreviewManifestStatus
 import com.healthmd.rawexport.decodeRawPreviewProviderTerminal
+import com.healthmd.rawexport.decodeRawRangeAdmission
 import com.healthmd.rawexport.decodeRawPreviewReports
 import com.healthmd.rawexport.decodeRawPreviewManifestAccounting
 import com.healthmd.rawexport.RawAccountingRanks
@@ -430,6 +432,16 @@ class RawSnapshotProductIntegrationTest {
     }
 
     @Test
+    fun rawPreviewRangeAdmissionAcceptsOnlyOneBoolean() {
+        fun decode(value: String) = decodeRawRangeAdmission(Json.parseToJsonElement(value).jsonArray)
+        assertThat(decode("[true]")).isTrue()
+        assertThat(decode("[false]")).isFalse()
+        for (reply in listOf("[]", "[true,false]", """["false"]""", "[null]", "[0]")) {
+            assertThat(decode(reply)).isNull()
+        }
+    }
+
+    @Test
     fun syntheticRawPreviewFixtureUsesOnlyTheRequestedIntervalAndTypes() = runBlocking {
         val date = LocalDate.of(2026, 7, 1)
         val request = RawSnapshotExportRunner.buildRequest(date, date, ZoneId.of("UTC"), ExportSettings())
@@ -447,6 +459,12 @@ class RawSnapshotProductIntegrationTest {
         assertThat(unselected.filterIsInstance<RawExportItem.TypeReport>().single().report.status)
             .isEqualTo(RawTypeStatus.NOT_SELECTED)
         assertThat(unselected.last()).isEqualTo(RawExportItem.Status(RawSnapshotStatus.COMPLETE))
+        for (second in listOf(Long.MIN_VALUE, Long.MAX_VALUE)) {
+            val exact = request.copy(startTime = RawInstant(second, 5), endTime = RawInstant(second, 7))
+            val admitted = fixture.stream(exact).toList().filterIsInstance<RawExportItem.Record>().single().record
+            assertThat(admitted.startTime).isEqualTo(exact.startTime)
+            assertThat(admitted.endTime).isEqualTo(exact.endTime)
+        }
     }
 
     @Test

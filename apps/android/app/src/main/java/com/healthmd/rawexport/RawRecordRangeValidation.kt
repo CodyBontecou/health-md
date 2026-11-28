@@ -1,7 +1,15 @@
 package com.healthmd.rawexport
 
 import android.content.Context
+import android.util.Log
+import com.healthmd.data.export.RawPreviewHost
 import com.healthmd.data.scheduler.ScheduledProfileRefreshShadow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import org.json.JSONArray
+import org.json.JSONObject
 
 internal fun RawRecord.isInHalfOpenRange(
     request: RawSnapshotRequest,
@@ -27,3 +35,33 @@ internal fun RawRecord.isInHalfOpenRange(
 
 private operator fun RawInstant.compareTo(other: RawInstant): Int =
     compareValuesBy(this, other, RawInstant::epochSecond, RawInstant::nano)
+
+internal fun rawRangeAdmissionFrame(
+    request: RawSnapshotRequest,
+    behavior: RawRangeBehavior,
+    start: RawInstant?,
+    end: RawInstant?,
+): JSONArray {
+    fun instant(value: RawInstant?): Any =
+        value?.let { JSONArray().put(it.epochSecondExact).put(it.nano) } ?: JSONObject.NULL
+    return JSONArray().put("android-raw-range-admission").put(behavior.name)
+        .put(instant(request.startTime)).put(instant(request.endTime)).put(instant(start)).put(instant(end))
+}
+
+internal fun decodeRawRangeAdmission(reply: JsonArray): Boolean? = when (reply.singleOrNull()) {
+    JsonPrimitive(true) -> true
+    JsonPrimitive(false) -> false
+    else -> null
+}
+
+/** Only the authorized synthetic preview can use the TypeScript range result. */
+internal suspend fun RawRecord.isInSyntheticPreviewRange(
+    host: RawPreviewHost,
+    request: RawSnapshotRequest,
+    behavior: RawRangeBehavior,
+): Boolean = runInterruptible(Dispatchers.IO) {
+    val frame = rawRangeAdmissionFrame(request, behavior, startTime, endTime)
+    val included = host.exchange(frame, decode = ::decodeRawRangeAdmission)
+    Log.d("ComposerDraftShadow", if (included == null) "raw-range-admission:fallback" else "raw-range-admission:selected")
+    included ?: isInHalfOpenRange(request, behavior)
+}

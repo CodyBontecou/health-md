@@ -25,6 +25,7 @@ import com.healthmd.rawexport.rawManifestStatusControl
 import com.healthmd.rawexport.RawAccountingRecord
 import com.healthmd.rawexport.rawAccountingFrame
 import com.healthmd.rawexport.rawReportControl
+import com.healthmd.rawexport.rawRangeAdmissionFrame
 import com.healthmd.testing.TestMode
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
 import java.time.Instant
@@ -412,12 +413,7 @@ internal object ScheduledProfileRefreshShadow {
         admitted: Boolean,
     ) {
         submit(context, Phase.RAW_RANGE_ADMISSION) {
-            fun encode(instant: RawInstant?): Any = instant?.let {
-                JSONArray().put(it.epochSecondExact).put(it.nano)
-            } ?: JSONObject.NULL
-            val frame = JSONArray().put("android-raw-range-admission").put(behavior.name)
-                .put(encode(request.startTime)).put(encode(request.endTime)).put(encode(start)).put(encode(end))
-            frame to JSONArray().put(admitted)
+            rawRangeAdmissionFrame(request, behavior, start, end) to JSONArray().put(admitted)
         }
     }
 
