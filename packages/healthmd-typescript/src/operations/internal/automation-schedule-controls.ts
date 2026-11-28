@@ -111,15 +111,20 @@ function stepCommand(prefix: string, target: number | undefined): string | undef
   return target === undefined ? undefined : `${prefix}${target}`;
 }
 
+function toggleCommand(prefix: string, before: boolean, after: boolean): string {
+  return `${prefix}${Number(before)}${Number(after)}`;
+}
+
 /** Project a command against the same draft revision that produced the visible controls. */
 export function automationScheduleChoiceCommand(controls: AutomationScheduleControls, choice: AutomationScheduleControl): string | undefined {
   switch (choice) {
     case 'daily':
     case 'weekly':
-    case 'on':
-    case 'off':
     case 'time':
       return choice;
+    case 'on':
+    case 'off':
+      return toggleCommand('s', controls.enabled.checked, choice === 'on');
     case 'custom':
       return controls.customRepeatCommand;
     case 'start':
@@ -133,11 +138,16 @@ export function automationScheduleChoiceCommand(controls: AutomationScheduleCont
     case 'back+':
       return stepCommand('b+', controls.lookback.increase.target);
     case 'ref-on':
-    case 'ref-off':
-      return projectAutomationTodayPolicy(controls.todayPolicy, ['refresh-enabled', choice === 'ref-on']) ? choice : undefined;
+    case 'ref-off': {
+      const next = projectAutomationTodayPolicy(controls.todayPolicy, ['refresh-enabled', choice === 'ref-on']);
+      return next && toggleCommand('f', controls.todayPolicy[0], next[0]);
+    }
     case 'inc-on':
-    case 'inc-off':
-      return projectAutomationTodayPolicy(controls.todayPolicy, ['include-today', choice === 'inc-on']) ? choice : undefined;
+    case 'inc-off': {
+      const before = controls.todayPolicy[2];
+      const next = projectAutomationTodayPolicy(controls.todayPolicy, ['include-today', choice === 'inc-on']);
+      return before !== null && next && next[2] !== null ? toggleCommand('t', before, next[2]) : undefined;
+    }
     default: {
       if (controls.weekday?.options.some(option => option.id === choice)) {
         return `w${controls.weekday.selected.slice(-1)}${choice.slice(-1)}`;
@@ -146,8 +156,13 @@ export function automationScheduleChoiceCommand(controls: AutomationScheduleCont
         return `u-${controls.unit.selected.slice(2, 3)}${choice.slice(2, 3)}`;
       }
       const minutes = automationRefreshMinutes.find(value => choice === `r${value}`);
-      return minutes !== undefined &&
-        projectAutomationTodayPolicy(controls.todayPolicy, ['refresh-interval', minutes]) ? choice : undefined;
+      const next = projectAutomationTodayPolicy(controls.todayPolicy, ['refresh-interval', minutes]);
+      if (next) {
+        const before = String(controls.todayPolicy[1]).padStart(3, '0');
+        const after = String(next[1]).padStart(3, '0');
+        return `r${before}${after}`;
+      }
+      return undefined;
     }
   }
 }
@@ -185,7 +200,8 @@ export function projectAutomationScheduleControls(input: unknown): AutomationSch
   if (!Array.isArray(policy) || policy.length !== 7) return undefined;
   const [whenTitle, todayTitle, enabledInput, refreshInput, includeInput, intervalLabels, state] = policy;
   const todayPolicy = decodeAutomationTodayPolicy(state);
-  if (!todayPolicy || !Array.isArray(intervalLabels) || intervalLabels.length !== 2) return undefined;
+  if (!todayPolicy || (platform === 'android') !== (todayPolicy[2] === null) ||
+      !Array.isArray(intervalLabels) || intervalLabels.length !== 2) return undefined;
   const [refreshEnabled, minutes, includesToday] = todayPolicy;
   const intervalOptions = choices(intervalLabels, refreshIntervals, automationRefreshMinutes.indexOf(minutes));
   const enabled = toggle(enabledInput);

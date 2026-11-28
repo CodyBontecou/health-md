@@ -325,17 +325,26 @@ struct GlassScheduleSheet: View {
             let restart = action == "ctoday"
             guard restart == (draft.frequency != .custom) else { return }
             applyRepeat(.custom, restart: restart)
-        case "on", "off": setEnabled(action == "on")
-        case "ref-on", "ref-off": refreshEnabled.wrappedValue = action == "ref-on"
-        case "inc-on", "inc-off": includeToday.wrappedValue = action == "inc-on"
-        case "r30", "r60", "r180", "r360", "r720":
-            if draft.todayRefreshEnabled, let minutes = Int(action.dropFirst()),
-               ExportSchedule.todayRefreshMinuteOptions.contains(minutes) {
-                refreshInterval.wrappedValue = minutes
-            }
         case "start":
             if draft.frequency == .custom { togglePicker(.start) }
         case "time": togglePicker(.time)
+        case _ where action.hasPrefix("s"):
+            if let enabled = projectedScheduleToggle(action, prefix: "s", current: draft.isEnabled) {
+                setEnabled(enabled)
+            }
+        case _ where action.hasPrefix("f"):
+            if let enabled = projectedScheduleToggle(action, prefix: "f", current: draft.todayRefreshEnabled) {
+                refreshEnabled.wrappedValue = enabled
+            }
+        case _ where action.hasPrefix("t"):
+            if let included = projectedScheduleToggle(action, prefix: "t", current: draft.includeToday) {
+                includeToday.wrappedValue = included
+            }
+        case _ where action.hasPrefix("r"):
+            if let minutes = projectedScheduleRefreshInterval(action, current: draft.todayRefreshMinutes,
+                                                               enabled: draft.todayRefreshEnabled) {
+                refreshInterval.wrappedValue = minutes
+            }
         case _ where action.hasPrefix("w"):
             let current = ExportSchedule.clampedWeekdayValue(draft.weekday)
             guard draft.frequency == .weekly, let weekday = projectedScheduleWeekday(action, current: current) else { return }
@@ -390,6 +399,31 @@ struct GlassScheduleSheet: View {
         case UInt8(ascii: "m"): return .month
         default: return nil
         }
+    }
+
+    private func projectedScheduleToggle(_ command: String, prefix: Unicode.Scalar, current: Bool) -> Bool? {
+        let bytes = Array(command.utf8.prefix(4))
+        let zero = UInt8(ascii: "0")
+        let one = UInt8(ascii: "1")
+        guard bytes.count == 3, bytes[0] == UInt8(ascii: prefix), bytes[1] == (current ? one : zero) else { return nil }
+        switch bytes[2] {
+        case zero: return false
+        case one: return true
+        default: return nil
+        }
+    }
+
+    private func projectedScheduleRefreshInterval(_ command: String, current: Int, enabled: Bool) -> Int? {
+        let bytes = Array(command.utf8.prefix(8))
+        let zero = UInt8(ascii: "0")
+        let digits = zero...UInt8(ascii: "9")
+        guard enabled, bytes.count == 7, bytes[0] == UInt8(ascii: "r"),
+              bytes.dropFirst().allSatisfy(digits.contains) else { return nil }
+        let before = bytes[1...3].reduce(0) { $0 * 10 + Int($1 - zero) }
+        let target = bytes[4...6].reduce(0) { $0 * 10 + Int($1 - zero) }
+        let options = ExportSchedule.todayRefreshMinuteOptions
+        guard before == current, options.contains(before), options.contains(target) else { return nil }
+        return target
     }
     #endif
 

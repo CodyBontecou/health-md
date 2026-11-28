@@ -188,7 +188,29 @@ fun ProfileSchedulePage(
                         }
                     }
                 },
-                guarded = guarded,
+                onMountedPolicyChoice = { action ->
+                    val current = state.value
+                    fun applyToday(next: ScheduledProfileEntry, kind: String, value: Any) {
+                        guarded {
+                            state.value = next
+                            if (schedulesViewModel.rangeComparisonEnabled) {
+                                schedulesViewModel.observeTodayEdit(current, next, kind, value)
+                            }
+                        }
+                    }
+                    when (action.firstOrNull()) {
+                        's' -> projectedScheduleToggle(action, 's', current.isEnabled)?.let { enabled ->
+                            guarded { state.value = current.copy(isEnabled = enabled) }
+                        }
+                        'f' -> projectedScheduleToggle(action, 'f', current.todayRefreshEnabled)?.let { enabled ->
+                            applyToday(current.copy(todayRefreshEnabled = enabled), "refresh-enabled", enabled)
+                        }
+                        'r' -> projectedScheduleRefreshInterval(action, current.todayRefreshMinutes, current.todayRefreshEnabled)?.let { minutes ->
+                            applyToday(current.withTodayRefreshMinutes(minutes), "refresh-interval", minutes)
+                        }
+                        else -> Unit
+                    }
+                },
                 onScheduleEdit = if (schedulesViewModel.rangeComparisonEnabled) {
                     { next, kind, value -> schedulesViewModel.observeScheduleEdit(draft, next, frequency, frequency, kind, value) }
                 } else null,
@@ -240,7 +262,7 @@ private fun ScheduleRows(
     onFrequency: (ProfileScheduleFrequency, String?) -> Unit,
     onChange: (ScheduledProfileEntry) -> Unit,
     onMountedCadenceChoice: (String) -> Unit,
-    guarded: (() -> Unit) -> Unit,
+    onMountedPolicyChoice: (String) -> Unit,
     onScheduleEdit: ((ScheduledProfileEntry, String, Any) -> Unit)?,
     onTodayEdit: ((ScheduledProfileEntry, String, Any) -> Unit)?,
 ) {
@@ -279,18 +301,11 @@ private fun ScheduleRows(
             "daily" -> onFrequency(ProfileScheduleFrequency.DAILY, null)
             "weekly" -> onFrequency(ProfileScheduleFrequency.WEEKLY, null)
             "c2today", "c-keep" -> onFrequency(ProfileScheduleFrequency.CUSTOM, action)
-            "on", "off" -> guarded { onChange(draft.copy(isEnabled = action == "on")) }
-            "ref-on", "ref-off" -> guarded { refreshEnabled(action == "ref-on") }
-            "r30", "r60", "r180", "r360", "r720" -> {
-                val minutes = action.drop(1).toInt()
-                if (draft.todayRefreshEnabled && minutes in ScheduledProfileEntry.TODAY_REFRESH_MINUTE_OPTIONS) {
-                    guarded { refreshInterval(minutes) }
-                }
-            }
             "start" -> if (frequency == ProfileScheduleFrequency.CUSTOM) picker = WhenPicker.START
             "time" -> picker = WhenPicker.TIME
             else -> when (action.firstOrNull()) {
                 'w', 'u' -> onMountedCadenceChoice(action)
+                's', 'f', 'r' -> onMountedPolicyChoice(action)
                 'i' -> if (frequency == ProfileScheduleFrequency.CUSTOM) {
                     projectedScheduleStep(action, draft.cadenceValue, intervalRange)?.let(::interval)
                 } else Unit
@@ -368,6 +383,24 @@ internal fun projectedScheduleUnit(command: String, current: ScheduledProfileCad
         'm' -> ScheduledProfileCadenceUnit.MONTH
         else -> null
     }
+}
+
+internal fun projectedScheduleToggle(command: String, prefix: Char, current: Boolean): Boolean? {
+    val before = if (current) '1' else '0'
+    if (command.length != 3 || command[0] != prefix || command[1] != before) return null
+    return when (command[2]) {
+        '0' -> false
+        '1' -> true
+        else -> null
+    }
+}
+
+internal fun projectedScheduleRefreshInterval(command: String, current: Int, enabled: Boolean): Int? {
+    if (!enabled || command.length != 7 || command[0] != 'r' || command.drop(1).any { it !in '0'..'9' }) return null
+    val before = command.substring(1, 4).toInt()
+    val target = command.substring(4, 7).toInt()
+    val options = ScheduledProfileEntry.TODAY_REFRESH_MINUTE_OPTIONS
+    return target.takeIf { before == current && before in options && target in options }
 }
 
 @Composable

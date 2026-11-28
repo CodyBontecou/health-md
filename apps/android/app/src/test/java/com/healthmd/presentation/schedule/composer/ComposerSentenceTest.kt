@@ -9,7 +9,9 @@ import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.RawSnapshotSettings
 import com.healthmd.presentation.schedule.ComposerDraftComparison
 import com.healthmd.presentation.schedule.ProfileScheduleForm
+import com.healthmd.presentation.schedule.projectedScheduleRefreshInterval
 import com.healthmd.presentation.schedule.projectedScheduleStep
+import com.healthmd.presentation.schedule.projectedScheduleToggle
 import com.healthmd.presentation.schedule.projectedScheduleUnit
 import com.healthmd.presentation.schedule.projectedScheduleWeekday
 import com.healthmd.rawexport.ExportMode
@@ -22,6 +24,31 @@ import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Test
 
 class ComposerSentenceTest {
+    @Test
+    fun mountedTodayChoicesRequireTheCurrentNativeField() {
+        assertThat(projectedScheduleToggle("s01", 's', false)).isTrue()
+        assertThat(projectedScheduleToggle("s01", 's', true)).isNull()
+        assertThat(projectedScheduleToggle("f10", 'f', true)).isFalse()
+        assertThat(projectedScheduleToggle("f10", 'f', false)).isNull()
+        for (invalid in listOf("off", "s00x", "f0x", "f٠١", "t01")) {
+            assertThat(projectedScheduleToggle(invalid, 'f', false)).isNull()
+        }
+
+        val options = ScheduledProfileEntry.TODAY_REFRESH_MINUTE_OPTIONS
+        for (before in options) {
+            for (after in options) {
+                val command = "r" + before.toString().padStart(3, '0') + after.toString().padStart(3, '0')
+                assertThat(projectedScheduleRefreshInterval(command, before, true)).isEqualTo(after)
+                assertThat(projectedScheduleRefreshInterval(command, before, false)).isNull()
+                assertThat(projectedScheduleRefreshInterval(command, options.first { it != before }, true)).isNull()
+            }
+        }
+        for (invalid in listOf("r30", "r0300300", "r030240", "r240030", "r030-30", "r030٠٣٠", "f030030")) {
+            assertThat(projectedScheduleRefreshInterval(invalid, 30, true)).isNull()
+        }
+        assertThat(projectedScheduleRefreshInterval("r240030", 240, true)).isNull()
+    }
+
     @Test
     fun mountedScheduleChoicesRequireTheCurrentWeekdayAndUnit() {
         assertThat(projectedScheduleWeekday("w37", current = 3)).isEqualTo(7)
