@@ -3,6 +3,9 @@ package com.healthmd.rawexport
 import android.content.Context
 import android.util.Log
 import com.healthmd.data.export.exchangeSyntheticRawPreview
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.json.JsonArray
@@ -13,7 +16,42 @@ import org.json.JSONObject
 
 internal data class RawAccountingRecord(val wire: String, val endpoint: String?, val medicalCandidate: String?)
 
-internal data class RawAccountingFrame(val control: JSONArray, val ranks: RawAccountingRanks)
+private const val MAXIMUM_ROWS = 128
+private const val ABSENT_RANK = -1
+
+internal data class RawAccountingRecordRanks(val wire: Int, val endpoint: Int?, val medicalCandidate: Int?)
+
+internal class RawAccountingFrame(
+    private val medical: Int,
+    private val declarations: List<Int>,
+    private val records: List<RawAccountingRecordRanks>,
+    private val issues: List<Int?>,
+    val ranks: RawAccountingRanks,
+) {
+    fun legacyControl(): JSONArray {
+        fun optional(value: Int?): Any = value ?: JSONObject.NULL
+        val rows = JSONArray(records.map {
+            JSONArray().put(it.wire).put(optional(it.endpoint)).put(optional(it.medicalCandidate))
+        })
+        return JSONArray().put("android-raw-manifest-accounting").put(medical)
+            .put(JSONArray(declarations)).put(rows).put(JSONArray(issues.map(::optional)))
+    }
+
+    fun rankChunk(): String {
+        // Unsigned row counts followed by little-endian ranks. Null occupies the reserved 0xffff word.
+        val frame = ByteBuffer.allocate(5 + (declarations.size + records.size * 3 + issues.size) * 2)
+            .order(ByteOrder.LITTLE_ENDIAN)
+            .put(declarations.size.toByte()).put(records.size.toByte()).put(issues.size.toByte())
+            .putShort(medical.toShort())
+        declarations.forEach { frame.putShort(it.toShort()) }
+        records.forEach {
+            frame.putShort(it.wire.toShort()).putShort((it.endpoint ?: ABSENT_RANK).toShort())
+                .putShort((it.medicalCandidate ?: ABSENT_RANK).toShort())
+        }
+        issues.forEach { frame.putShort((it ?: ABSENT_RANK).toShort()) }
+        return Base64.getEncoder().encodeToString(frame.array())
+    }
+}
 
 internal data class RawAccountingRanks(
     val keys: List<String>,
@@ -26,21 +64,23 @@ internal fun rawAccountingFrame(
     records: List<RawAccountingRecord>,
     issues: List<String?>,
 ): RawAccountingFrame? {
-    if (definitions.size > 128 || records.size > 128 || issues.size > 128) return null
+    if (definitions.size > MAXIMUM_ROWS || records.size > MAXIMUM_ROWS || issues.size > MAXIMUM_ROWS) return null
     val medical = "medical_resource"
     val keys = (definitions + medical + records.flatMap { listOfNotNull(it.wire, it.endpoint, it.medicalCandidate) } +
         issues.filterNotNull()).sortedWith(RawJson.codePointComparator)
     val ranks = keys.withIndex().associate { it.value to it.index }
-    fun optional(value: String?): Any = value?.let(ranks::getValue) ?: JSONObject.NULL
-    val rows = JSONArray(records.map {
-        JSONArray().put(ranks.getValue(it.wire)).put(optional(it.endpoint)).put(optional(it.medicalCandidate))
-    })
-    val control = JSONArray().put("android-raw-manifest-accounting").put(ranks.getValue(medical))
-        .put(JSONArray(definitions.map(ranks::getValue))).put(rows).put(JSONArray(issues.map(::optional)))
-    return RawAccountingFrame(control, RawAccountingRanks(
-        keys, records.map { it.wire }.distinct().sortedWith(RawJson.codePointComparator),
-        definitions.sortedWith(RawJson.codePointComparator),
-    ))
+    return RawAccountingFrame(
+        ranks.getValue(medical),
+        definitions.map(ranks::getValue),
+        records.map { RawAccountingRecordRanks(
+            ranks.getValue(it.wire), it.endpoint?.let(ranks::getValue), it.medicalCandidate?.let(ranks::getValue),
+        ) },
+        issues.map { it?.let(ranks::getValue) },
+        RawAccountingRanks(
+            keys, records.map { it.wire }.distinct().sortedWith(RawJson.codePointComparator),
+            definitions.sortedWith(RawJson.codePointComparator),
+        ),
+    )
 }
 
 internal data class RawPreviewManifestAccounting(
@@ -95,7 +135,8 @@ internal suspend fun selectRawPreviewManifestAccounting(
 ): RawPreviewManifestAccounting? = runInterruptible(Dispatchers.IO) {
     if (records.size.toLong() != recordCount || issues.size.toLong() != issueCount) return@runInterruptible null
     val frame = rawAccountingFrame(definitions, records, issues) ?: return@runInterruptible null
-    val selected = exchangeSyntheticRawPreview(context, frame.control) {
+    val control = JSONArray().put("android-raw-manifest-accounting-ranks-v1")
+    val selected = exchangeSyntheticRawPreview(context, control, frame.rankChunk()) {
         decodeRawPreviewManifestAccounting(it, frame.ranks, recordCount, issueCount)
     }
     Log.d("ComposerDraftShadow", if (selected == null) "raw-manifest-accounting:fallback" else "raw-manifest-accounting:selected")

@@ -436,7 +436,7 @@ internal object ScheduledProfileRefreshShadow {
             val reports = JSONArray()
             manifest.typeReports.forEach { report -> reports.put(JSONArray().put(ranks.getValue(report.typeKey))
                 .put(report.recordCount).put(report.issueCount)) }
-            frame.control to JSONArray().put(manifest.recordCount).put(manifest.issueCount).put(counts).put(reports)
+            frame.legacyControl() to JSONArray().put(manifest.recordCount).put(manifest.issueCount).put(counts).put(reports)
         }
     }
 

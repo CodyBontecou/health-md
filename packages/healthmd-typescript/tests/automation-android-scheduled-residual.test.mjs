@@ -419,6 +419,38 @@ test('raw manifest accounting matches native wire, report and issue counts', () 
   }
 });
 
+test('binary accounting matches the immutable corpus and carries all 128 rows', () => {
+  const control = JSON.stringify(['android-raw-manifest-accounting-ranks-v1']);
+  const frame = ([, medical, definitions, records, issues]) => {
+    const ranks = [medical, ...definitions, ...records.flat(), ...issues];
+    const bytes = Buffer.alloc(3 + ranks.length * 2);
+    bytes.set([definitions.length, records.length, issues.length]);
+    ranks.forEach((rank, index) => bytes.writeUInt16LE(rank ?? 65535, 3 + index * 2));
+    return bytes;
+  };
+  const run = bytes => JSON.parse(compareAutomationComposerDraft(control, bytes.toString('base64')));
+  for (const [name, request, expected] of rawAccountingCases) {
+    assert.deepEqual(run(frame(request)), expected, name);
+  }
+  const indexes = Array.from({ length: 128 }, (_, index) => index);
+  const request = ['android-raw-manifest-accounting', 0, indexes.map(i => i + 1),
+    indexes.map(i => [i + 129, i + 257, i + 385]), indexes.map(i => i + 513)];
+  assert.ok(Buffer.byteLength(JSON.stringify(request)) > 1024);
+  const maximum = frame(request);
+  assert.equal(maximum.length, 1285);
+  assert.deepEqual(run(maximum), compare(request));
+  assert.throws(() => run(maximum.subarray(0, -1)));
+  assert.throws(() => run(Buffer.concat([maximum, Buffer.alloc(2)])));
+  const oversizedRows = Buffer.from(maximum);
+  oversizedRows[0] = 129;
+  assert.throws(() => run(oversizedRows));
+  const invalidRank = Buffer.from(maximum);
+  invalidRank.writeUInt16LE(641, maximum.length - 2);
+  assert.throws(() => run(invalidRank));
+  assert.throws(() => compareAutomationComposerDraft(control, maximum.toString('base64').replace(/=+$/, '')));
+  assert.throws(() => compareAutomationComposerDraft(JSON.stringify([JSON.parse(control)[0], 0]), maximum.toString('base64')));
+});
+
 test('manifest accounting preserves endpoint precedence and omits undeclared per-type entries', () => {
   const tag = 'android-raw-manifest-accounting';
   const frame = [tag, 0, [0, 1], [[0, 1, 2], [0, null, 2]], [null, 1, 2]];

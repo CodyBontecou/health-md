@@ -32,6 +32,8 @@ import com.healthmd.rawexport.decodeRawPreviewManifestStatus
 import com.healthmd.rawexport.decodeRawPreviewReports
 import com.healthmd.rawexport.decodeRawPreviewManifestAccounting
 import com.healthmd.rawexport.RawAccountingRanks
+import com.healthmd.rawexport.RawAccountingRecord
+import com.healthmd.rawexport.rawAccountingFrame
 import com.healthmd.rawexport.RawExportTypeCatalog
 import com.healthmd.rawexport.SafRawExportStorage
 import com.healthmd.testing.SyntheticRawPreviewRepository
@@ -378,6 +380,18 @@ class RawSnapshotProductIntegrationTest {
         )) {
             assertThat(decode(foreign)).isNull()
         }
+    }
+
+    @Test
+    fun rawPreviewAccountingChunkEncodesUnsignedRanksAndOptionalValues() {
+        val records = List(128) { RawAccountingRecord("steps", null, null) }
+        val frame = checkNotNull(rawAccountingFrame(setOf("steps"), records, listOf(null)))
+        val bytes = Base64.getDecoder().decode(frame.rankChunk())
+        assertThat(bytes.size).isEqualTo(5 + (1 + 128 * 3 + 1) * 2)
+        assertThat(bytes.take(13).map { it.toInt() and 255 })
+            .containsExactly(1, 128, 1, 0, 0, 1, 0, 1, 0, 255, 255, 255, 255).inOrder()
+        assertThat(bytes.takeLast(2)).containsExactly((-1).toByte(), (-1).toByte())
+        assertThat(rawAccountingFrame(setOf("steps"), records + records.first(), emptyList())).isNull()
     }
 
     @Test

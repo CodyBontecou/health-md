@@ -905,6 +905,30 @@ function decodeBase64UrlNoPad(text) {
 
 return Object.freeze(exports);
 })();
+modules["encoding/base64-standard-decode.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+case "./base64-url-decode.js": return modules["encoding/base64-url-decode.js"];
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.decodeBase64 = decodeBase64;
+const base64_url_decode_js_1 = require("./base64-url-decode.js");
+/** Decode standard padded Base64 within a caller-provided byte bound. */
+function decodeBase64(text, maximumBytes) {
+    if (typeof text !== 'string' || text.length > Math.ceil(maximumBytes / 3) * 4 ||
+        text.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(text))
+        return undefined;
+    const compact = text.replace(/=+$/, '').replaceAll('+', '-').replaceAll('/', '_');
+    if (text.length !== Math.ceil(compact.length / 4) * 4)
+        return undefined;
+    const bytes = (0, base64_url_decode_js_1.decodeBase64UrlNoPad)(compact);
+    return bytes && bytes.length <= maximumBytes ? bytes : undefined;
+}
+
+return Object.freeze(exports);
+})();
 modules["encoding/utf8.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -1015,7 +1039,7 @@ modules["operations/internal/automation-android-raw-preview-bytes.js"] = (() => 
 const exports = Object.create(null);
 function require(name) { switch (name) {
 case "../../encoding/base64-url.js": return modules["encoding/base64-url.js"];
-case "../../encoding/base64-url-decode.js": return modules["encoding/base64-url-decode.js"];
+case "../../encoding/base64-standard-decode.js": return modules["encoding/base64-standard-decode.js"];
 case "../../encoding/utf8.js": return modules["encoding/utf8.js"];
 default: throw new Error("host_unavailable");
 } }
@@ -1024,7 +1048,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.compareAndroidRawPreviewWindow = compareAndroidRawPreviewWindow;
 exports.compareAndroidRawPreviewBytes = compareAndroidRawPreviewBytes;
 const base64_url_js_1 = require("../../encoding/base64-url.js");
-const base64_url_decode_js_1 = require("../../encoding/base64-url-decode.js");
+const base64_standard_decode_js_1 = require("../../encoding/base64-standard-decode.js");
 const utf8_js_1 = require("../../encoding/utf8.js");
 const maximumFrameBytes = 4096;
 const maximumNativeInt = 2147483647;
@@ -1054,8 +1078,7 @@ function decodeWindow(bytes) {
 }
 /** Full Android windows travel in the native byte channel. The reply stays bounded even for controls. */
 function compareAndroidRawPreviewWindow(request, chunk) {
-    if (request.length !== 7 || typeof chunk !== 'string' ||
-        chunk.length > maximumPreviewBytes / 3 * 4 || chunk.length % 4 !== 0)
+    if (request.length !== 7)
         return undefined;
     const [, total, maximum, headLimit, tailLimit, headSize, tailSize] = request;
     if (!isNonnegativeInteger(total) || !isNonnegativeInteger(maximum) || maximum === 0 || maximum > maximumPreviewBytes ||
@@ -1064,12 +1087,7 @@ function compareAndroidRawPreviewWindow(request, chunk) {
         return undefined;
     if (total <= maximum ? tailSize !== null || headSize !== total : headSize !== headLimit || tailSize !== tailLimit)
         return undefined;
-    if (!/^[A-Za-z0-9+/]*={0,2}$/.test(chunk))
-        return undefined;
-    const compact = chunk.replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
-    if (chunk.length !== Math.ceil(compact.length / 4) * 4)
-        return undefined;
-    const bytes = (0, base64_url_decode_js_1.decodeBase64UrlNoPad)(compact);
+    const bytes = (0, base64_standard_decode_js_1.decodeBase64)(chunk, maximumPreviewBytes);
     if (!bytes || bytes.length !== headSize + (tailSize ?? 0))
         return undefined;
     const head = decodeWindow(bytes.subarray(0, headSize));
@@ -1532,12 +1550,18 @@ return Object.freeze(exports);
 modules["operations/internal/automation-android-raw-accounting.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
-
+case "../../encoding/base64-standard-decode.js": return modules["encoding/base64-standard-decode.js"];
 default: throw new Error("host_unavailable");
 } }
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.compareAndroidRawManifestAccounting = compareAndroidRawManifestAccounting;
+exports.compareAndroidRawManifestAccountingRanks = compareAndroidRawManifestAccountingRanks;
+const base64_standard_decode_js_1 = require("../../encoding/base64-standard-decode.js");
+const maximumRows = 128;
+const absentRank = 0xffff;
+const headerBytes = 5;
+const maximumRankFrameBytes = headerBytes + maximumRows * (1 + 3 + 1) * 2;
 function isRank(value) {
     return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 640;
 }
@@ -1556,9 +1580,9 @@ function compareAndroidRawManifestAccounting(request) {
     if (request.length !== 5)
         return undefined;
     const [, medical, declared, records, issues] = request;
-    if (!isRank(medical) || !Array.isArray(declared) || declared.length > 128 || !declared.every(isRank) ||
-        new Set(declared).size !== declared.length || !Array.isArray(records) || records.length > 128 ||
-        !records.every(isRecord) || !Array.isArray(issues) || issues.length > 128 || !issues.every(isOptionalRank)) {
+    if (!isRank(medical) || !Array.isArray(declared) || declared.length > maximumRows || !declared.every(isRank) ||
+        new Set(declared).size !== declared.length || !Array.isArray(records) || records.length > maximumRows ||
+        !records.every(isRecord) || !Array.isArray(issues) || issues.length > maximumRows || !issues.every(isOptionalRank)) {
         return undefined;
     }
     const definitionKeys = new Set(declared);
@@ -1580,6 +1604,36 @@ function compareAndroidRawManifestAccounting(request) {
         key, recordCounts.get(key) ?? 0, issueCounts.get(key) ?? 0,
     ]);
     return JSON.stringify([records.length, issues.length, wireCounts, reports]);
+}
+/** Three row counts, then little-endian medical, declaration, record and issue ranks. */
+function compareAndroidRawManifestAccountingRanks(request, chunk) {
+    if (request.length !== 1)
+        return undefined;
+    const bytes = (0, base64_standard_decode_js_1.decodeBase64)(chunk, maximumRankFrameBytes);
+    if (!bytes || bytes.length < headerBytes)
+        return undefined;
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const definitionCount = view.getUint8(0);
+    const recordCount = view.getUint8(1);
+    const issueCount = view.getUint8(2);
+    if (definitionCount > maximumRows || recordCount > maximumRows || issueCount > maximumRows ||
+        bytes.length !== headerBytes + (definitionCount + recordCount * 3 + issueCount) * 2)
+        return undefined;
+    let offset = 3;
+    function rank() {
+        const value = view.getUint16(offset, true);
+        offset += 2;
+        return value;
+    }
+    function optionalRank() {
+        const value = rank();
+        return value === absentRank ? null : value;
+    }
+    const medical = rank();
+    const definitions = Array.from({ length: definitionCount }, rank);
+    const records = Array.from({ length: recordCount }, () => [rank(), optionalRank(), optionalRank()]);
+    const issues = Array.from({ length: issueCount }, optionalRank);
+    return compareAndroidRawManifestAccounting([request[0], medical, definitions, records, issues]);
 }
 
 return Object.freeze(exports);
@@ -2356,6 +2410,8 @@ function compareAutomationComposerDraft(request, chunk = '') {
         reject();
     if (decoded[0] === 'android-raw-preview-window-v1')
         return (0, automation_android_raw_preview_bytes_js_1.compareAndroidRawPreviewWindow)(decoded, chunk) ?? reject();
+    if (decoded[0] === 'android-raw-manifest-accounting-ranks-v1')
+        return (0, automation_android_raw_accounting_js_1.compareAndroidRawManifestAccountingRanks)(decoded, chunk) ?? reject();
     if (chunk !== '')
         reject();
     if (decoded[0] === 'apply')

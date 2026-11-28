@@ -1,5 +1,5 @@
 import { encodeBase64UrlNoPad } from '../../encoding/base64-url.js';
-import { decodeBase64UrlNoPad } from '../../encoding/base64-url-decode.js';
+import { decodeBase64 } from '../../encoding/base64-standard-decode.js';
 import { encodeUtf8, utf8Scalar } from '../../encoding/utf8.js';
 
 const maximumFrameBytes = 4096;
@@ -34,18 +34,14 @@ function decodeWindow(bytes: Uint8Array) {
 
 /** Full Android windows travel in the native byte channel. The reply stays bounded even for controls. */
 export function compareAndroidRawPreviewWindow(request: readonly unknown[], chunk: string): string | undefined {
-  if (request.length !== 7 || typeof chunk !== 'string' ||
-      chunk.length > maximumPreviewBytes / 3 * 4 || chunk.length % 4 !== 0) return undefined;
+  if (request.length !== 7) return undefined;
   const [, total, maximum, headLimit, tailLimit, headSize, tailSize] = request;
   if (!isNonnegativeInteger(total) || !isNonnegativeInteger(maximum) || maximum === 0 || maximum > maximumPreviewBytes ||
       !isNonnegativeInteger(headLimit) || !isNonnegativeInteger(tailLimit) || headLimit + tailLimit > maximum ||
       !isNonnegativeInteger(headSize) || (tailSize !== null && !isNonnegativeInteger(tailSize))) return undefined;
   if (total <= maximum ? tailSize !== null || headSize !== total : headSize !== headLimit || tailSize !== tailLimit) return undefined;
 
-  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(chunk)) return undefined;
-  const compact = chunk.replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
-  if (chunk.length !== Math.ceil(compact.length / 4) * 4) return undefined;
-  const bytes = decodeBase64UrlNoPad(compact);
+  const bytes = decodeBase64(chunk, maximumPreviewBytes);
   if (!bytes || bytes.length !== headSize + (tailSize ?? 0)) return undefined;
   const head = decodeWindow(bytes.subarray(0, headSize));
   const tail = decodeWindow(bytes.subarray(headSize));
