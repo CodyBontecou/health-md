@@ -7,6 +7,7 @@ import com.healthmd.core.CoreRegistryMetric
 import com.healthmd.core.CoreRegistryOutput
 import com.healthmd.core.CoreRegistryUnavailableMetric
 import com.healthmd.core.HEALTHMD_SLEEP_REGISTRY_SHA256
+import com.healthmd.domain.model.HEALTHMD_CORE_REGISTRY_SHA256
 import com.healthmd.typescripthost.HealthMdRegistryHost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
@@ -42,6 +43,18 @@ internal object AnalyticalV5PreviewRegistry {
 
     internal fun decode(response: String): CoreMetricRegistrySnapshot = decodePinnedPreviewRegistry(
         response, 97_915, "67e9685367118db0f006210681696d931012a434aa55fec05b2e1250fb0ba99b",
+    )
+}
+
+internal object FrozenV4ApiPreviewRegistry {
+    internal const val REQUEST =
+        """{"profile_id":"android_frozen_v4","registry_version":1,"registry_sha256":"$HEALTHMD_CORE_REGISTRY_SHA256"}"""
+
+    fun read(context: Context): CoreMetricRegistrySnapshot =
+        HealthMdRegistryHost(context).use { host -> decode(host.execute(REQUEST)) }
+
+    internal fun decode(response: String): CoreMetricRegistrySnapshot = decodePinnedPreviewRegistry(
+        response, 98_147, "458df7e9e4de5ec8dd272e5dacfe90934f264d49ad099d276dd27bdf71deb99f",
     )
 }
 

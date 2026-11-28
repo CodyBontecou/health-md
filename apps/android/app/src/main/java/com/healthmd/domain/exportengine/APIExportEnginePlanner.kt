@@ -183,8 +183,18 @@ class ProductionAPIExportNativePlanBuilder(
             maxEncodedBytes = request.maxEncodedBytes,
             captureContext = request.captureContext?.takeIf { request.profile == AndroidExportProfile.android_sleep_v6 },
         )
-        val items = batches.mapIndexed { index, batch ->
-            val content = batch.payload.encodeToByteArray()
+        return apiArtifactPlanFromBodies(request, batches.map { it.payload.encodeToByteArray() })
+    }
+}
+
+internal fun apiArtifactPlanFromBodies(request: FrozenAPIExportRequest, bodies: List<ByteArray>): ExportArtifactPlan =
+    ExportArtifactPlan(
+        schema = ExportArtifactPlan.SCHEMA,
+        artifactPlanVersion = request.profile.contractVersions.artifactPlan,
+        requestId = request.ids.requestId,
+        sessionId = request.ids.sessionId,
+        profile = request.profile,
+        items = bodies.mapIndexed { index, content ->
             val relativePath = apiArtifactPath(request.ids.requestId, index)
             val contentSha256 = sha256Hex(content)
             ExportArtifactPlanItem(
@@ -203,17 +213,8 @@ class ProductionAPIExportNativePlanBuilder(
                 content = content,
                 sha256 = contentSha256,
             )
-        }
-        return ExportArtifactPlan(
-            schema = ExportArtifactPlan.SCHEMA,
-            artifactPlanVersion = request.profile.contractVersions.artifactPlan,
-            requestId = request.ids.requestId,
-            sessionId = request.ids.sessionId,
-            profile = request.profile,
-            items = items,
-        )
-    }
-}
+        },
+    )
 
 data class APIExportRustPlan(
     val pin: ExportEnginePin,

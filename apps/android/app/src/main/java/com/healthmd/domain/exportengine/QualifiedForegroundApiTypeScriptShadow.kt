@@ -52,6 +52,16 @@ internal object QualifiedForegroundApiTypeScriptShadow {
         evidence = evidence,
     )
 
+    fun productionPreviewObserver(context: Context): APITypeScriptShadowObserver? = observer(
+        enabled = isQualifiedBuild(),
+        candidate = {
+            NativeTypeScriptApiShadowPlanner(
+                registryProvider = { FrozenV4ApiPreviewRegistry.read(context) },
+                hostFactory = nativeTypeScriptDailyShadowHostFactory(context),
+            )
+        },
+    )
+
     fun observer(
         enabled: Boolean,
         candidate: () -> APITypeScriptCandidatePlanner,
@@ -217,6 +227,27 @@ internal object QualifiedForegroundApiTypeScriptShadow {
                         (record.activity.steps ?: 0) > 0 && isStepsOnly(record, date)
                     }
             }
+
+    /** The diagnostic uses the shadow envelope even when compatibility selects the legacy preview. */
+    internal fun capturedPreviewRequest(
+        callerDates: List<LocalDate>, callerSettings: ExportSettings, request: FrozenAPIExportRequest,
+    ): FrozenAPIExportRequest? {
+        if (request.mode == ExportEngineMode.rust || request.suppliedPin != null ||
+            request.settings.executionEngineAuthorityIsFrozen || request.profile != AndroidExportProfile.android_frozen_v4) return null
+        val diagnostic = if (request.mode == ExportEngineMode.shadow) request else FrozenAPIExportRequest.capture(
+            requestedDates = request.requestedDates,
+            records = request.records,
+            failedDateDetails = request.failedDateDetails,
+            settings = request.settings,
+            mode = ExportEngineMode.shadow,
+            ids = request.ids,
+            calendarTimeZone = request.calendarTimeZone,
+            exportedAt = request.exportedAt,
+            maxDaysPerBatch = request.maxDaysPerBatch,
+            maxEncodedBytes = request.maxEncodedBytes,
+        )
+        return diagnostic.takeIf { admitsPreview(callerDates, callerSettings, it) }
+    }
 
     private fun isStepsOnly(record: HealthData, date: LocalDate): Boolean {
         val steps = record.activity.steps ?: return false

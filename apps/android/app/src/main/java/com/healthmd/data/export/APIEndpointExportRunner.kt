@@ -34,6 +34,7 @@ import com.healthmd.domain.exportengine.ShadowRustFailureCode
 import com.healthmd.domain.exportengine.ShadowRustFailureDiagnostic
 import com.healthmd.domain.exportengine.ExportArtifactPlanValidationException
 import com.healthmd.domain.exportengine.isFatalExportEngineFailure
+import com.healthmd.domain.exportengine.apiArtifactPlanFromBodies
 import com.healthmd.domain.exportengine.validateAPIPlan
 import com.healthmd.domain.model.APIExportEndpoint
 import com.healthmd.domain.model.AndroidCaptureContext
@@ -172,6 +173,7 @@ class APIEndpointExportRunner private constructor(
     private val foregroundTypeScriptShadowObserver: APITypeScriptShadowObserver? = null,
     private val scheduledTypeScriptShadowObserver: APITypeScriptShadowObserver? = null,
     private val scheduledMixedBodyComparison: QualifiedScheduledMixedBodyApiComparison? = null,
+    private val capturedTypeScriptPreviewObserver: APITypeScriptShadowObserver? = null,
 ) {
     /** Source-compatible constructor for focused tests and non-Dagger callers. */
     constructor(
@@ -234,6 +236,7 @@ class APIEndpointExportRunner private constructor(
         foregroundTypeScriptShadowObserver = QualifiedForegroundApiTypeScriptShadow.productionObserver(context),
         scheduledTypeScriptShadowObserver = QualifiedScheduledApiTypeScriptShadow.productionObserver(context),
         scheduledMixedBodyComparison = QualifiedScheduledMixedBodyApiComparison.productionObserver(context),
+        capturedTypeScriptPreviewObserver = QualifiedForegroundApiTypeScriptShadow.productionPreviewObserver(context),
     ) {
         nativeDetailService = rawSnapshotService
     }
@@ -261,6 +264,7 @@ class APIEndpointExportRunner private constructor(
         foregroundTypeScriptShadowObserver: APITypeScriptShadowObserver? = null,
         scheduledTypeScriptShadowObserver: APITypeScriptShadowObserver? = null,
         scheduledMixedBodyComparison: QualifiedScheduledMixedBodyApiComparison? = null,
+        capturedTypeScriptPreviewObserver: APITypeScriptShadowObserver? = null,
     ) : this(
         captureSource = captureSource,
         envelopeBuilder = envelopeBuilder,
@@ -282,6 +286,7 @@ class APIEndpointExportRunner private constructor(
         foregroundTypeScriptShadowObserver = foregroundTypeScriptShadowObserver,
         scheduledTypeScriptShadowObserver = scheduledTypeScriptShadowObserver,
         scheduledMixedBodyComparison = scheduledMixedBodyComparison,
+        capturedTypeScriptPreviewObserver = capturedTypeScriptPreviewObserver,
     )
 
     /** Fresh compatibility upload from the manual Export action. */
@@ -636,7 +641,12 @@ class APIEndpointExportRunner private constructor(
             rethrowCancellationOrFatal(error)
             return preparationFailurePreview(normalizedDates, attemptedDates.first())
         }
+        val capturedObserver = capturedTypeScriptPreviewObserver
+        val capturedRequest = capturedObserver?.let {
+            QualifiedForegroundApiTypeScriptShadow.capturedPreviewRequest(callerDates, frozenSettings, request)
+        }
         val previewObserver = foregroundTypeScriptShadowObserver?.takeIf {
+            capturedRequest == null &&
             QualifiedForegroundApiTypeScriptShadow.admitsPreview(callerDates, frozenSettings, request)
         }
         val prepared = prepare(request, retainForObserver = previewObserver != null || typeScriptShadowObserver != null)
@@ -647,9 +657,12 @@ class APIEndpointExportRunner private constructor(
             rethrowCancellationOrFatal(error)
             return preparationFailurePreview(normalizedDates, attemptedDates.first())
         }
-        val observer = previewObserver?.takeIf { prepared.freshPreviewIncumbentsMatch }
-            ?: typeScriptShadowObserver
-        observePreparedPlanSafely(request, prepared, observer)
+        if (capturedObserver != null && capturedRequest != null) {
+            observeCapturedPreviewSafely(capturedRequest, prepared, capturedObserver)
+        } else {
+            val observer = previewObserver?.takeIf { prepared.freshPreviewIncumbentsMatch } ?: typeScriptShadowObserver
+            observePreparedPlanSafely(request, prepared, observer)
+        }
         val days = validated.scopedBodies.map { (body, bodyDates) ->
             ExportPreviewDay(
                 date = bodyDates.first(),
@@ -815,6 +828,25 @@ class APIEndpointExportRunner private constructor(
     ) {
         if (observer == null) return
         val incumbent = prepared.observerPlan ?: return
+        observePlanSafely(request, incumbent, observer)
+    }
+
+    private suspend fun observeCapturedPreviewSafely(
+        request: FrozenAPIExportRequest, prepared: PreparedAPIPlan, observer: APITypeScriptShadowObserver,
+    ) {
+        val incumbent = try {
+            // Bind the bytes already selected and validated for display to the diagnostic request IDs.
+            apiArtifactPlanFromBodies(request, prepared.bodies.map { it.bytes })
+        } catch (error: Throwable) {
+            rethrowCancellationOrFatal(error)
+            return
+        }
+        observePlanSafely(request, incumbent, observer)
+    }
+
+    private suspend fun observePlanSafely(
+        request: FrozenAPIExportRequest, incumbent: ExportArtifactPlan, observer: APITypeScriptShadowObserver,
+    ) {
         coroutineContext.ensureActive()
         try {
             observer.observe(request, incumbent)

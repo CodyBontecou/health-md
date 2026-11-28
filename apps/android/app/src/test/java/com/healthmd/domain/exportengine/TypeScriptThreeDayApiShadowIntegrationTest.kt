@@ -1,6 +1,19 @@
 package com.healthmd.domain.exportengine
 
+import com.healthmd.data.export.APIEndpointExportRunner
+import com.healthmd.data.export.APIExportCredentialStore
+import com.healthmd.data.export.APIExportEnvelopeBuilder
+import com.healthmd.data.export.APIExportOperationStore
+import com.healthmd.data.export.APIExportUploader
+import com.healthmd.data.export.JsonExporter
+import com.healthmd.data.export.apiExportCaptureSource
 import com.healthmd.domain.model.*
+import com.healthmd.domain.repository.HealthRepository
+import io.mockk.Called
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
 import java.nio.file.Files
 import java.time.Instant
 import java.time.LocalDate
@@ -13,6 +26,92 @@ import org.junit.Test
 
 /** Sealed actual SDK owner input; the missing middle day never becomes a semantic day. */
 class TypeScriptThreeDayApiShadowIntegrationTest {
+    @Test fun capturedPreviewMatchesArchivedNativeBodyWithRustMissingOrLegacyFallback() = runTest {
+        val fixture = ThreeDayApiFixture.load()
+        val original = fixture.request()
+        val dates = original.requestedDates
+        val saved = original.settings.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
+        val capture = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val registryResponse = TypeScriptDailyShadowProcessHost().use { it.registry(FrozenV4ApiPreviewRegistry.REQUEST) }
+        for (mode in listOf(ExportEngineMode.legacy, ExportEngineMode.shadow)) {
+            for (control in listOf("selected", "bad-registry", "duplicate", "frozen")) {
+                val reads = mutableListOf<LocalDate>()
+                val health = mockk<HealthRepository>()
+                every { health.isBeforeFirstUnlock() } returns false
+                coEvery { health.resolveCaptureContext(any(), any()) } returns capture
+                coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
+                    val date = firstArg<List<LocalDate>>().single()
+                    reads += date
+                    listOfNotNull(original.records.singleOrNull { it.date == date })
+                }
+                val uploader = mockk<APIExportUploader>()
+                val credentials = mockk<APIExportCredentialStore>()
+                val store = mockk<APIExportOperationStore>()
+                var rustCalls = 0
+                var registryCalls = 0
+                var nativeCalls = 0
+                val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
+                val evidence = mutableListOf<TypeScriptApiShadowEvidence>()
+                val diagnostic = checkNotNull(QualifiedForegroundApiTypeScriptShadow.observer(
+                    enabled = true,
+                    candidate = {
+                        NativeTypeScriptApiShadowPlanner(registryProvider = {
+                            registryCalls++
+                            assertEquals(ExportEngineMode.shadow, it.mode)
+                            assertEquals(original.ids, it.ids)
+                            assertEquals(original.failedDateDetails, it.failedDateDetails)
+                            FrozenV4ApiPreviewRegistry.decode(if (control == "bad-registry") registryResponse + " " else registryResponse)
+                        }, hostFactory = TypeScriptDailyShadowHostFactory {
+                            TypeScriptDailyShadowProcessHost().also(hosts::add)
+                        })
+                    },
+                    evidence = TypeScriptApiShadowEvidenceSink(evidence::add),
+                ))
+                val builder = APIExportEnvelopeBuilder(JsonExporter())
+                val runner = APIEndpointExportRunner(
+                    captureSource = apiExportCaptureSource(health), envelopeBuilder = builder,
+                    uploader = uploader, credentialStore = credentials, operationStore = store,
+                    policyResolver = APIExportEnginePolicyResolver {
+                        ResolvedExportEnginePolicy(mode, AndroidExportProfile.android_frozen_v4, ExportEnginePolicyTarget.API_V1_FROZEN_V4)
+                    },
+                    nativePlanner = {
+                        nativeCalls++
+                        ProductionAPIExportNativePlanBuilder(builder).plan(it)
+                    },
+                    rustPlanner = { rustCalls++; throw UnsatisfiedLinkError("synthetic missing JNI") },
+                    idSource = APIExportIdSource { original.ids }, clock = { original.exportedAt },
+                    zoneIdProvider = { capture.zoneId },
+                    capturedTypeScriptPreviewObserver = APITypeScriptShadowObserver { request, incumbent ->
+                        TypeScriptDailyShadowTestSupport.assertPlan(fixture.json("native_api_plan_utf8"), incumbent, 1)
+                        diagnostic.observe(request, incumbent)
+                    },
+                )
+                val settings = if (control == "frozen") saved.copy(executionSleepCaptureContext = capture,
+                    executionSleepCaptureAuthorityIsFrozen = true) else saved
+                val preview = runner.previewDates(if (control == "duplicate") dates + dates.first() else dates, settings)
+                val file = preview.days.single().files.single()
+                assertEquals(dates, preview.days.single().requestedDates)
+                assertEquals(2, preview.previewedDateCount)
+                assertEquals(fixture.text("native_api_body_utf8"), file.content)
+                assertEquals(if (mode == ExportEngineMode.legacy) "POST/api-v1.json" else apiArtifactPath(original.ids.requestId, 0),
+                    file.relativePath)
+                assertEquals(dates.reversed(), reads)
+                assertEquals(if (mode == ExportEngineMode.shadow) 1 else 0, nativeCalls)
+                assertEquals(nativeCalls, rustCalls)
+                assertEquals(if (control == "selected" || control == "bad-registry") 1 else 0, registryCalls)
+                assertEquals(if (control == "selected") 1 else 0, hosts.size)
+                assertTrue(hosts.all { it.closeCalls == 1 && !it.isProcessAlive })
+                when (control) {
+                    "selected" -> assertTrue((evidence.single() as TypeScriptApiShadowEvidence.Compared).comparison.matches)
+                    "bad-registry" -> assertEquals(TypeScriptApiShadowEvidence.Failed(
+                        AndroidExportProfile.android_frozen_v4, TypeScriptDailyShadowFailureReason.HOST_UNAVAILABLE), evidence.single())
+                    else -> assertTrue(evidence.isEmpty())
+                }
+                verify { listOf(uploader, credentials, store) wasNot Called }
+            }
+        }
+    }
+
     @Test fun ownSemanticAndAllThreeArtifactsMatchSealedNativeAndRustCapture() = runTest {
         val fixture = ThreeDayApiFixture.load()
         val registry = TypeScriptDailyShadowProcessHost().use { TypeScriptDailyShadowTestSupport.registry(it) }
