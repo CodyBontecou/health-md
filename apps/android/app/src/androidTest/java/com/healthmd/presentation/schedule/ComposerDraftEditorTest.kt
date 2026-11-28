@@ -1305,10 +1305,12 @@ class ComposerDraftEditorTest {
                 else compose.onNodeWithContentDescription(label).performScrollTo().performClick()
             }
             fun saved() = runBlocking { withTimeout(10_000) { schedules.entry(profile.id) } }
+            var expectedScheduleEdits = 0
             fun edit(action: () -> Unit) {
                 val prior = outcomes(phase).size
                 action()
                 awaitMatchAfter(prior, phase)
+                expectedScheduleEdits++
             }
 
             try {
@@ -1472,7 +1474,7 @@ class ComposerDraftEditorTest {
                     }
                     assertEquals(halfHour, saved())
                 }
-                assertEquals(List(if (mounted) 8 else 5) { "${phase}matched" }, outcomes(phase))
+                assertEquals(List(expectedScheduleEdits) { "${phase}matched" }, outcomes(phase))
             } finally {
                 runBlocking {
                     withTimeout(10_000) {
