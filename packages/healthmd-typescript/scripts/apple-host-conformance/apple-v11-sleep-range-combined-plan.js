@@ -5,7 +5,7 @@ const {encodeUtf8} = modules["encoding/utf8.js"];
 const maximumRequestBytes = 4096;
 const maximumResultBytes = 16384;
 const maximumHashBytes = 4096;
-const expectedExchanges = 8;
+const maximumExchanges = 8;
 const maximumToken = 2147483647;
 let active = false;
 let cancelled = false;
@@ -18,7 +18,7 @@ function rejectRequest() {
 }
 
 function sha256(chunks) {
-  if (!active || cancelled || pending !== null || exchanges >= expectedExchanges || lastToken >= maximumToken) {
+  if (!active || cancelled || pending !== null || exchanges >= maximumExchanges || lastToken >= maximumToken) {
     rejectRequest();
   }
   let count = 0;
@@ -90,8 +90,8 @@ async function execute(request) {
     const {plan, artifactBytes} = await planner.planAppleV11SleepRangeCombined(input, sha256, {
       isCancelled: () => cancelled,
     });
-    if (cancelled || exchanges !== expectedExchanges || pending !== null ||
-        plan.items.length !== 4 || artifactBytes.length !== 4) rejectRequest();
+    if (cancelled || pending !== null || plan.items.length < 1 ||
+        exchanges !== plan.items.length * 2 || artifactBytes.length !== plan.items.length) rejectRequest();
     const result = JSON.stringify({
       ...plan,
       items: plan.items.map(({byte_count, sha256: digest, ...identity}, index) => ({

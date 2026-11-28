@@ -1771,6 +1771,60 @@ private struct AppleV7WeeklyHostOracle: Decodable {
     #expect(bodies.map(sha256Hex) == expectedDigests)
 }
 
+@Test func maintainedAppleV11RangeCombinedCancelsAndRetriesOrganizedSubset() throws {
+    let url = try #require(Bundle.module.url(
+        forResource: "apple-v11-sleep-range-combined-plan-host-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+    ))
+    let oracle = try JSONDecoder().decode(AppleV11RangePlanOracle.self, from: Data(contentsOf: url))
+    let fields = try JSONSerialization.jsonObject(with: Data(oracle.request_utf8.utf8))
+    var request = try #require(fields as? [String: Any])
+    let sourceDays: [[String: Any]] = [
+        ["owner_date": "2026-11-01", "sleep_total_hours_bits": "401f382468acf135"],
+        ["owner_date": "2026-11-02", "sleep_total_hours_bits": NSNull()],
+    ]
+    let output: [String: Any] = [
+        "formats": ["obsidian_bases", "markdown", "csv"], "organize_formats_into_folders": true,
+    ]
+    request.merge([
+        "interface_version": 2, "registry_version": 3,
+        "registry_sha256": "0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337",
+        "calendar_timezone": "UTC", "base_directory": "Health", "rollup_directory": "Rollups",
+        "request_id": "v11-window-40", "session_id": "v11-window-session-40", "generated_at": "2030-02-01T12:00:00Z",
+        "presentation": "native_sleep_total", "source_days": sourceDays, "output": output,
+    ]) { _, replacement in replacement }
+    let requestJSON = String(decoding: try JSONSerialization.data(withJSONObject: request), as: UTF8.self)
+    let host = try HealthMdAppleV11SleepRangeCombinedPlanHost()
+    defer { host.close() }
+    let probes = OSAllocatedUnfairLock(initialState: 0)
+    #expect(throws: CancellationError.self) {
+        try host.plan(requestJSON: requestJSON, checkingCancellation: {
+            probes.withLock { count in
+                count += 1
+                return count == 7
+            }
+        })
+    }
+    #expect(probes.withLock { $0 } == 7)
+    let plan = try JSONDecoder().decode(AppleV8PlanBody.self, from: host.plan(requestJSON: requestJSON))
+    #expect(plan.items.map(\.relative_path) == [
+        "Health/Rollups/CSV/Range/2026-10-31_to_2026-11-03.csv",
+        "Health/Rollups/Markdown/Range/2026-10-31_to_2026-11-03.md",
+        "Health/Rollups/Bases/Range/2026-10-31_to_2026-11-03.md",
+    ])
+    #expect(plan.items.map(\.artifact_id) == [
+        "ecf9ae4f858e67a46a9e3214c9751bf7f1ae04320e5ab07dd669e62c20351e31",
+        "598bcf2e7c6241ae717ac439b980a5de6b648299f1055cdf5321ca5ea639d35d",
+        "4ade738461d0f7b23770d6d27b548f68ca3858862e3eab4c19cf246cc9f33ddf",
+    ])
+    let bodies = try plan.items.map { try #require(Data(base64Encoded: $0.content_base64)) }
+    #expect(bodies.map(sha256Hex) == [
+        "044414f3f72f3d497fa8837bd3d83bf5fde8b959301f1c5ee7749922d04ea977",
+        "a5942d3160e1f940beb0aa671228851aac4765d8a70174e78105a8e0b68c88ed",
+        "e38e954ab9747632796a158dca2aa934054c5b1f865da1f70d5553eae09711d5",
+    ])
+    #expect(try host.plan(requestJSON: oracle.request_utf8) == Data(oracle.expected_plan_utf8.utf8))
+}
+
 @Test func packagedAppleV11RangeCombinedMatchesRetainedNativePlan() throws {
     let fixtureURL = try #require(Bundle.module.url(
         forResource: "apple-v11-sleep-range-combined-plan-host-oracle-v1", withExtension: "json", subdirectory: "Fixtures"

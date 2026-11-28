@@ -1075,6 +1075,10 @@ const maximumRequestBytes = 2_048;
 const maximumCombinedRequestBytes = 4_096;
 const maximumCombinedDays = 31;
 const oneNanosecondInHours = 1 / 3_600_000_000_000;
+const nativeRangeFormats = [
+    ['csv', 'csv', 'CSV'], ['json', 'json', 'JSON'],
+    ['markdown', 'md', 'Markdown'], ['obsidian_bases', 'bases', 'Bases'],
+];
 /** Keep the original failure class for the bounded range comparison family. */
 class AppleV11SleepRangeJsonPlanFailure extends Error {
     code;
@@ -1133,7 +1137,7 @@ function matchesScopeValue(actual, expected) {
         return actual?.kind === 'number' && actual.lexeme === String(expected);
     return (actual?.kind === 'string' || actual?.kind === 'boolean') && actual.value === expected;
 }
-async function readFrame(input, schema, frameScope, extraFields, maximumBytes = maximumRequestBytes, optionalField) {
+async function readFrame(input, schema, frameScope, extraFields, maximumBytes = maximumRequestBytes, optionalFields = []) {
     if (!(input instanceof Uint8Array))
         invalid();
     if (input.byteLength > maximumBytes) {
@@ -1145,9 +1149,9 @@ async function readFrame(input, schema, frameScope, extraFields, maximumBytes = 
     });
     if (!parsed.ok)
         invalid();
-    const hasOptional = optionalField !== undefined && parsed.value.kind === 'object'
-        && parsed.value.entries.some(entry => entry.key === optionalField);
-    const request = fields(parsed.value, Object.keys(frameScope).length + 1 + extraFields + Number(hasOptional));
+    const optionalCount = parsed.value.kind === 'object'
+        ? parsed.value.entries.filter(entry => optionalFields.includes(entry.key)).length : 0;
+    const request = fields(parsed.value, Object.keys(frameScope).length + 1 + extraFields + optionalCount);
     if (text(request.get('schema')) !== schema)
         invalid();
     for (const [key, expected] of Object.entries(frameScope)) {
@@ -1155,6 +1159,24 @@ async function readFrame(input, schema, frameScope, extraFields, maximumBytes = 
             invalid();
     }
     return request;
+}
+function readRangeOutput(output, windowed) {
+    if (output === undefined) {
+        return { formats: nativeRangeFormats.map(([, format]) => format), organizeIntoFolders: false };
+    }
+    if (!windowed)
+        invalid();
+    const selection = fields(output, 2);
+    const requested = selection.get('formats');
+    const organize = selection.get('organize_formats_into_folders');
+    if (requested?.kind !== 'array' || requested.items.length < 1 || requested.items.length > nativeRangeFormats.length
+        || organize?.kind !== 'boolean')
+        invalid();
+    const ids = new Set(requested.items.map(text));
+    const selected = nativeRangeFormats.filter(([id]) => ids.has(id)).map(([, format]) => format);
+    if (selected.length !== requested.items.length)
+        invalid();
+    return { formats: selected, organizeIntoFolders: organize.value };
 }
 function readIdentity(request) {
     const requestId = text(request.get('request_id'));
@@ -1176,7 +1198,7 @@ function sleepHoursFromFrame(value, allowSubhourPrecision = false) {
 async function readRequest(input, schema) {
     const full = schema === fullPlanSchema;
     const combined = schema === combinedSchema;
-    const request = await readFrame(input, schema, full ? fullPlanScope : combined ? combinedScope : rangeScope, combined ? 12 : 6, combined ? maximumCombinedRequestBytes : maximumRequestBytes, combined ? 'presentation' : undefined);
+    const request = await readFrame(input, schema, full ? fullPlanScope : combined ? combinedScope : rangeScope, combined ? 12 : 6, combined ? maximumCombinedRequestBytes : maximumRequestBytes, combined ? ['presentation', 'output'] : []);
     const windowed = combined && matchesScopeValue(request.get('interface_version'), 2);
     const workoutRegistry = windowed && matchesScopeValue(request.get('registry_version'), workoutRangeRegistry.version)
         && matchesScopeValue(request.get('registry_sha256'), workoutRangeRegistry.digest);
@@ -1201,6 +1223,7 @@ async function readRequest(input, schema) {
     const nativePresentation = request.has('presentation');
     if (nativePresentation && (!windowed || text(request.get('presentation')) !== 'native_sleep_total'))
         invalid();
+    const output = readRangeOutput(request.get('output'), windowed);
     const identity = readIdentity(request);
     const start = civil(request.get('start_date'));
     const end = civil(request.get('end_date'));
@@ -1252,7 +1275,7 @@ async function readRequest(input, schema) {
     const metricStatistics = statisticPairs.map(([name, value]) => ({ name, value: display(value) }));
     const coverage = sourceDates.length / Number(expectedDays) * 100;
     return { ...identity, start: start.text, end: end.text,
-        generatedAt, calendar, baseDirectory, rollupDirectory, sourceDates, owners: sourceDays,
+        generatedAt, calendar, baseDirectory, rollupDirectory, sourceDates, owners: sourceDays, output,
         expectedDays: Number(expectedDays), coverage, rulesVersion: workoutRegistry ? 12 : 11,
         metric: { ...sleepMetric, days_counted: populatedHours.length, primary_value: display(total),
             statistics: metricStatistics, ...(nativePresentation ? { notes: nativeSleepNotes } : {}) } };
@@ -1625,7 +1648,10 @@ async function identifyArtifact(request, sha256, format, relativePath, artifactB
 async function rangeArtifact(request, sha256, format, render, checkpoint) {
     checkpoint?.();
     const periodId = `${request.start}_to_${request.end}`;
-    const path = [request.baseDirectory, request.rollupDirectory, 'Range', periodId + formats[format].suffix]
+    const organized = request.output.organizeIntoFolders;
+    const folder = organized ? nativeRangeFormats.find(([, kind]) => kind === format)[2] : '';
+    const suffix = organized && format === 'bases' ? '.md' : formats[format].suffix;
+    const path = [request.baseDirectory, request.rollupDirectory, folder, 'Range', periodId + suffix]
         .filter(Boolean).join('/');
     return identifyArtifact(request, sha256, format, path, render(request, periodId), checkpoint);
 }
@@ -1734,12 +1760,19 @@ async function dailyGroup(identity, day, sha256, checkpoint) {
     const bases = await artifact('bases', () => renderDailyBases(day.owner, day.displayValue));
     return artifactGroup(csv, json, markdown, bases);
 }
-/** Compare the native range's four ordered items as one result after all eight hash offers. */
+/** Return the selected native range formats in canonical order after both hashes for each artifact. */
 async function planAppleV11SleepRangeCombined(input, sha256, cancellation) {
     const checkpoint = cancellationCheckpoint(cancellation);
     checkpoint();
     const request = await readRequest(input, combinedSchema);
-    const { items, artifactBytes } = await rangeGroup(request, sha256, checkpoint);
+    const renderers = { csv: renderCsv, json: renderJson, md: renderMarkdown, bases: renderBases };
+    const items = [];
+    const artifactBytes = [];
+    for (const format of request.output.formats) {
+        const artifact = await rangeArtifact(request, sha256, format, renderers[format], checkpoint);
+        items.push(artifact.item);
+        artifactBytes.push(artifact.artifactBytes);
+    }
     checkpoint();
     return {
         plan: { ...planHeader(request), items, total_byte_count: items.reduce((sum, item) => sum + item.byte_count, 0) },
@@ -1772,7 +1805,7 @@ const {encodeUtf8} = modules["encoding/utf8.js"];
 const maximumRequestBytes = 4096;
 const maximumResultBytes = 16384;
 const maximumHashBytes = 4096;
-const expectedExchanges = 8;
+const maximumExchanges = 8;
 const maximumToken = 2147483647;
 let active = false;
 let cancelled = false;
@@ -1785,7 +1818,7 @@ function rejectRequest() {
 }
 
 function sha256(chunks) {
-  if (!active || cancelled || pending !== null || exchanges >= expectedExchanges || lastToken >= maximumToken) {
+  if (!active || cancelled || pending !== null || exchanges >= maximumExchanges || lastToken >= maximumToken) {
     rejectRequest();
   }
   let count = 0;
@@ -1857,8 +1890,8 @@ async function execute(request) {
     const {plan, artifactBytes} = await planner.planAppleV11SleepRangeCombined(input, sha256, {
       isCancelled: () => cancelled,
     });
-    if (cancelled || exchanges !== expectedExchanges || pending !== null ||
-        plan.items.length !== 4 || artifactBytes.length !== 4) rejectRequest();
+    if (cancelled || pending !== null || plan.items.length < 1 ||
+        exchanges !== plan.items.length * 2 || artifactBytes.length !== plan.items.length) rejectRequest();
     const result = JSON.stringify({
       ...plan,
       items: plan.items.map(({byte_count, sha256: digest, ...identity}, index) => ({

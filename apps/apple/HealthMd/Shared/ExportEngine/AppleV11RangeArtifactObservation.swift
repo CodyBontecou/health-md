@@ -367,9 +367,53 @@ private nonisolated enum NativeSleepWindow {
     private static let sleepKey = "sleep_total_hours"
     private static let nativeNotes =
         "Sum the daily values in the period. Daily averages divide by days with data, not calendar days."
-    private static let formats = ["csv", "json", "markdown", "obsidian_bases"]
-    private static let mediaTypes = ["text/csv; charset=utf-8", "application/json",
-        "text/markdown; charset=utf-8", "text/markdown; charset=utf-8"]
+    private enum RangeFormat: String, CaseIterable {
+        // This is the incumbent Rust renderer's canonical artifact order.
+        case csv, json, markdown
+        case bases = "obsidian_bases"
+
+        var exportFormat: ExportFormat {
+            switch self {
+            case .csv: .csv
+            case .json: .json
+            case .markdown: .markdown
+            case .bases: .obsidianBases
+            }
+        }
+
+        var mediaType: String {
+            switch self {
+            case .csv: "text/csv; charset=utf-8"
+            case .json: "application/json"
+            case .markdown, .bases: "text/markdown; charset=utf-8"
+            }
+        }
+    }
+
+    private struct Output {
+        let formats: [RangeFormat]
+        let organized: Bool
+
+        init?(requested: [String], folders: [String: String]) {
+            let supported = RangeFormat.allCases
+            let selected = supported.filter { requested.contains($0.rawValue) }
+            guard !selected.isEmpty, selected.count == requested.count else { return nil }
+            let flat = Dictionary(uniqueKeysWithValues: supported.map { ($0.rawValue, "") })
+            let named = Dictionary(uniqueKeysWithValues: supported.map { ($0.rawValue, $0.exportFormat.formatFolderName) })
+            guard folders == flat || folders == named else { return nil }
+            formats = selected
+            organized = folders == named
+        }
+
+        func paths(base: String, rollupDirectory: String, period: String) -> [String] {
+            formats.map { format in
+                let folder = organized ? format.exportFormat.formatFolderName : ""
+                let suffix = format == .bases && !organized ? "-bases" : ""
+                let filename = period + suffix + "." + format.exportFormat.fileExtension
+                return [base, rollupDirectory, folder, "Range", filename].filter { !$0.isEmpty }.joined(separator: "/")
+            }
+        }
+    }
 
     struct Request {
         let json: String
@@ -379,6 +423,7 @@ private nonisolated enum NativeSleepWindow {
         let registryDigest: String
         let calendar: String
         let paths: [String]
+        let mediaTypes: [String]
         let usesAppRollupPresentation: Bool
 
         func admits(_ candidate: AppleV11RangeArtifactObservation.Candidate) -> Bool {
@@ -386,7 +431,7 @@ private nonisolated enum NativeSleepWindow {
                 && candidate.profile == NativeSleepWindow.profile
                 && candidate.requestId == requestID && candidate.sessionId == sessionID
                 && candidate.items.map(\.relativePath) == paths
-                && candidate.items.map(\.mediaType) == NativeSleepWindow.mediaTypes
+                && candidate.items.map(\.mediaType) == mediaTypes
                 && candidate.items.allSatisfy { $0.writeMode == "overwrite" && $0.contentBase64.count <= 4_096 }
         }
     }
@@ -397,8 +442,8 @@ private nonisolated enum NativeSleepWindow {
         guard plan.schema == "healthmd.artifact_plan", plan.artifactPlanVersion == 2, plan.profile == .appleHealthDataV11,
               let request = request(configuration: configuration, semanticResult: semanticResult),
               request.requestID == plan.requestId, request.sessionID == plan.sessionId else { return nil }
-        let artifacts = plan.items.suffix(4)
-        guard artifacts.map(\.relativePath) == request.paths, artifacts.map(\.mediaType) == mediaTypes,
+        let artifacts = plan.items.suffix(request.paths.count)
+        guard artifacts.map(\.relativePath) == request.paths, artifacts.map(\.mediaType) == request.mediaTypes,
               artifacts.allSatisfy({ $0.writeMode == .overwrite && $0.content.count <= 4_096
                   && $0.byteCount == UInt64($0.content.count) }) else { return nil }
         return (request.json, artifacts)
@@ -416,14 +461,14 @@ private nonisolated enum NativeSleepWindow {
               let requestID = config["request_id"] as? String, let sessionID = config["session_id"] as? String,
               let calendar = config["calendar_time_zone"] as? String, admitsCalendar(calendar, registryVersion: version),
               config["unit_system"] as? String == "metric", config["write_mode"] as? String == "overwrite",
-              let requestedFormats = config["formats"] as? [String], requestedFormats.sorted() == formats,
+              let requestedFormats = config["formats"] as? [String],
               config["api"] is NSNull,
               let paths = config["paths"] as? [String: Any],
               let base = paths["base_directory"] as? String, ["", "Health", "health"].contains(base),
               let rollupDirectory = paths["rollup_directory"] as? String, ["Rollups", "rollups"].contains(rollupDirectory),
               paths["bases_suffix"] as? String == "-bases",
               let folders = paths["format_folders"] as? [String: String],
-              folders.keys.sorted() == formats, folders.values.allSatisfy(\.isEmpty),
+              let output = Output(requested: requestedFormats, folders: folders),
               let rollups = config["rollups"] as? [String: Any],
               let generatedAt = rollups["generated_at"] as? String,
               let metrics = rollups["metrics"] as? [String: [String: Any]], metrics.count == 1,
@@ -433,8 +478,7 @@ private nonisolated enum NativeSleepWindow {
         else { return nil }
 
         let period = range.start + "_to_" + range.end
-        let prefix = [base, rollupDirectory, "Range", period].filter { !$0.isEmpty }.joined(separator: "/")
-        let artifactPaths = [".csv", ".json", ".md", "-bases.md"].map { prefix + $0 }
+        let artifactPaths = output.paths(base: base, rollupDirectory: rollupDirectory, period: period)
 
         var request: [String: Any] = [
             "schema": "healthmd.apple_v11_sleep_range_combined_comparison", "interface_version": 2,
@@ -446,11 +490,15 @@ private nonisolated enum NativeSleepWindow {
             "start_date": range.start, "end_date": range.end, "generated_at": generatedAt, "source_days": range.days,
         ]
         if presentation == .app { request["presentation"] = "native_sleep_total" }
+        if output.formats.count != RangeFormat.allCases.count || output.organized {
+            request["output"] = ["formats": output.formats.map(\.rawValue), "organize_formats_into_folders": output.organized]
+        }
         guard let bytes = try? JSONSerialization.data(withJSONObject: request, options: .withoutEscapingSlashes),
               bytes.count <= HealthMdAppleV11SleepRangeCombinedPlanHost.maximumRequestBytes,
               let requestJSON = String(data: bytes, encoding: .utf8) else { return nil }
         return Request(json: requestJSON, requestID: requestID, sessionID: sessionID,
             registryVersion: version, registryDigest: registry, calendar: calendar, paths: artifactPaths,
+            mediaTypes: output.formats.map(\.mediaType),
             usesAppRollupPresentation: presentation == .app && rollupDirectory == "Rollups")
     }
 

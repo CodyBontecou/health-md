@@ -663,6 +663,7 @@ test('the combined range refuses unknown formats, malformed input and authority 
   for (const invalidInput of [
     requestBytes(), csvRequestBytes(), markdownRequestBytes(), basesRequestBytes(),
     combinedRequestBytes({ formats: ['json', 'csv', 'markdown', 'obsidian_bases'] }),
+    combinedRequestBytes({ output: { formats: ['json'], organize_formats_into_folders: false } }),
     combinedRequestBytes({ format_directories: { obsidian_bases: '' } }),
     combinedRequestBytes({ format_directory: 'csv' }),
     combinedRequestBytes({ bases_suffix: '-unsafe.md' }),
@@ -706,6 +707,14 @@ test('version two rejects unsupported windows before handing bytes to the SHA pr
     { ...workoutRegistry, source_days: [ownerDay(first.owner_date, Number.MIN_VALUE), empty] },
     { ...workoutRegistry, source_days: [ownerDay(first.owner_date, -0.125), empty] },
     { presentation: 'custom' }, { base_directory: '../Health' }, { rollup_directory: 'Other/Rollups' },
+    ...[
+      { formats: [], organize_formats_into_folders: false },
+      { formats: ['csv', 'csv'], organize_formats_into_folders: true },
+      { formats: ['markdown', 'md'], organize_formats_into_folders: true },
+      { formats: ['../CSV'], organize_formats_into_folders: false },
+      { formats: ['json'], organize_formats_into_folders: 'false' },
+      { formats: ['json'], organize_formats_into_folders: true, folder: '/tmp' },
+    ].map(output => ({ output })),
     { source_days: [] }, { source_days: [empty] }, { source_days: [empty, first] },
     { source_days: [first, { ...first }] },
     { source_days: [first, { ...empty, owner_date: '2026-11-04' }] },
@@ -721,6 +730,8 @@ test('version two rejects unsupported windows before handing bytes to the SHA pr
 
 function rustRangeSteps(window) {
   const nativePresentation = window.presentation === 'native_sleep_total';
+  const formatFolders = window.output?.organize_formats_into_folders
+    ? { csv: 'CSV', json: 'JSON', markdown: 'Markdown', obsidian_bases: 'Bases' } : cfg.paths.format_folders;
   const config = {
     ...donor.semantic_configuration,
     profile: window.profile, profile_revision: window.profile_revision, session_id: window.session_id,
@@ -743,7 +754,9 @@ function rustRangeSteps(window) {
     profile: window.profile, profile_revision: window.profile_revision,
     registry_version: window.registry_version, registry_sha256: window.registry_sha256,
     request_id: window.request_id, session_id: window.session_id, calendar_time_zone: window.calendar_timezone,
-    paths: { ...cfg.paths, base_directory: window.base_directory, rollup_directory: window.rollup_directory },
+    formats: window.output?.formats ?? cfg.formats,
+    paths: { ...cfg.paths, base_directory: window.base_directory, rollup_directory: window.rollup_directory,
+      format_folders: formatFolders },
     rollups: {
       generated_at: window.generated_at,
       metrics: { sleep_total_hours: {
@@ -775,7 +788,7 @@ function rustRangeSteps(window) {
   ].map(([op, body]) => body === undefined ? { op } : { op, json: JSON.stringify(body) });
 }
 
-test('version two matches the locked Rust range renderer for single, sparse, and maximum windows', {
+test('version two matches the locked Rust range renderer across bounded windows and all native format combinations', {
   skip: process.env.HEALTHMD_ENCODING_FROZEN_ONLY === '1' && 'Live Rust oracle runs in the full local gate',
 }, async () => {
   const binary = fileURLToPath(new URL(
@@ -847,12 +860,25 @@ test('version two matches the locked Rust range renderer for single, sparse, and
         ownerDay('2030-01-15', null), ownerDay('2030-01-30', 1.125 / 3_600), ownerDay('2030-01-31', 0.25)],
     },
   ];
+  const formats = ['csv', 'json', 'markdown', 'obsidian_bases'];
+  for (const organized of [false, true]) {
+    for (let mask = 1; mask <= 15; mask++) {
+      cases.push({
+        ...workoutRegistry, presentation: 'native_sleep_total', base_directory: 'Health', rollup_directory: 'Rollups',
+        source_days: [ownerDay('2026-11-01', 28_097.375 / 3_600), ownerDay('2026-11-02', null)],
+        output: {
+          formats: formats.filter((_, index) => (mask & (1 << index)) !== 0),
+          organize_formats_into_folders: organized,
+        },
+      });
+    }
+  }
   const windows = cases.map((fields, index) => ({
     ...request, interface_version: 2, schema: 'healthmd.apple_v11_sleep_range_combined_comparison',
     calendar_timezone: 'UTC', request_id: 'v11-window-' + index, session_id: 'v11-window-session-' + index,
     generated_at: '2030-02-01T12:00:00Z', ...fields,
   }));
-  const run = runLockedRustOracle(binary, { steps: windows.flatMap(rustRangeSteps) }, 4 * 1024 * 1024);
+  const run = runLockedRustOracle(binary, { steps: windows.flatMap(rustRangeSteps) }, 8 * 1024 * 1024);
   assert.ifError(run.error);
   assert.equal(run.status, 0);
   assert.equal(run.stderr, '');
@@ -862,9 +888,9 @@ test('version two matches the locked Rust range renderer for single, sparse, and
     const nativeSteps = results.slice(index * 5, index * 5 + 5);
     assert.ok(nativeSteps.every(step => step.ok), JSON.stringify(nativeSteps.map(step => step.error ?? 'ok')));
     const native = JSON.parse(Buffer.from(nativeSteps[4].bytes_base64, 'base64'));
-    const rangePrefix = [window.base_directory, window.rollup_directory, 'Range'].filter(Boolean).join('/') + '/';
+    const rangePrefix = [window.base_directory, window.rollup_directory].filter(Boolean).join('/') + '/';
     const items = native.items.filter(item => item.relative_path.startsWith(rangePrefix));
-    assert.equal(items.length, 4);
+    assert.equal(items.length, window.output?.formats.length ?? 4);
     const candidate = await planAppleV11SleepRangeCombined(Buffer.from(JSON.stringify(window)), hash, active);
     assert.deepEqual(candidate.plan, {
       ...native, items: items.map(({ content_base64: _content, ...item }) => item),
@@ -872,14 +898,31 @@ test('version two matches the locked Rust range renderer for single, sparse, and
     }, 'artifact identity and order, window ' + index);
     assert.deepEqual(candidate.artifactBytes.map(bytes => Buffer.from(bytes)),
       items.map(item => Buffer.from(item.content_base64, 'base64')), 'artifact bodies, window ' + index);
-    const summary = JSON.parse(Buffer.from(candidate.artifactBytes[1]));
-    assert.equal(summary.rollup_rules_version, window.registry_version === 3 ? 12 : 11);
-    if (index === 11) assert.equal(summary.metrics[0].primary_value, '16.463211059570313');
-    if (index === 12) {
-      assert.equal(summary.metrics[0].statistics.find(stat => stat.name === 'minimum_daily_value').value,
-        '0.0000000000002777777777777778');
+    const jsonIndex = items.findIndex(item => item.relative_path.endsWith('.json'));
+    if (jsonIndex >= 0) {
+      const summary = JSON.parse(Buffer.from(candidate.artifactBytes[jsonIndex]));
+      assert.equal(summary.rollup_rules_version, window.registry_version === 3 ? 12 : 11);
+      if (index === 11) assert.equal(summary.metrics[0].primary_value, '16.463211059570313');
+      if (index === 12) {
+        assert.equal(summary.metrics[0].statistics.find(stat => stat.name === 'minimum_daily_value').value,
+          '0.0000000000002777777777777778');
+      }
     }
   }
+});
+
+test('unordered format requests hash exactly two frames per artifact in native order', async () => {
+  let offers = 0;
+  const input = combinedRequestBytes({
+    interface_version: 2,
+    output: { formats: ['obsidian_bases', 'csv'], organize_formats_into_folders: true },
+  });
+  const { plan } = await planAppleV11SleepRangeCombined(input, chunks => { offers++; return hash(chunks); }, active);
+  assert.equal(offers, 4);
+  assert.deepEqual(plan.items.map(item => item.relative_path), [
+    'health/rollups/CSV/Range/2026-10-31_to_2026-11-03.csv',
+    'health/rollups/Bases/Range/2026-10-31_to_2026-11-03.md',
+  ]);
 });
 
 test('the combined range refuses publication before start and on cancellation during native hashing', async () => {

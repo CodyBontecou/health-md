@@ -287,13 +287,21 @@ private enum AppleStepsJSONProgram: CaseIterable {
         }
     }
 
-    var expectedHashCount: Int {
+    var maximumHashCount: Int {
         switch self {
         case .v8JSONMarkdown, .maintainedV7Range: 4
         case .v8SavedAllFourOverwrite, .v8SavedAllFourUTCDateOverwrite, .v11SleepRangeCombined: 8
         case .v11FullJSON: 11
         case .v8, .maintainedV7, .v8SavedBasesOverwrite, .v8NativeCsvOverwrite: 2
         }
+    }
+
+    func admitsCompletedHashes(_ count: Int, result: Data) -> Bool {
+        guard self == .v11SleepRangeCombined else { return count == maximumHashCount }
+        guard let plan = (try? JSONSerialization.jsonObject(with: result)) as? [String: Any],
+              let items = plan["items"] as? [[String: Any]],
+              (1...4).contains(items.count) else { return false }
+        return count == 2 * items.count
     }
 
     /// These archived programs reject an invalid digest and release the outstanding offer.
@@ -328,7 +336,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
 
     var bundlePin: (bytes: Int, sha256: String)? {
         switch self {
-        case .v11SleepRangeCombined: (79_429, "6c3855c4062d4f3329e8dc3b99228776d28ca831e3086f0d446f84d94b77b140")
+        case .v11SleepRangeCombined: (81_086, "683a5ef2a540b154e99e946bd11748fde9af8171fa4179b2b644152949a85308")
         case .v11FullJSON: (41_765, "f28b1761a384aa703db18f2ca3e4140a932e56f2cffda071a5621957ed83f4f1")
         default: nil
         }
@@ -463,7 +471,7 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
                     continue
                 }
                 guard !(program.supportsHashOfferRejection && cancelledOffer),
-                      hashes < program.expectedHashCount,
+                      hashes < program.maximumHashCount,
                       try takeHashRequest(context: context, host: host) == nil else {
                     throw HealthMdAppleV8StepsJSONShadowHostError.invalidHashExchange
                 }
@@ -509,7 +517,7 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
             case "tooLarge":
                 throw HealthMdAppleV8StepsJSONShadowHostError.resultTooLarge
             case "fulfilled":
-                guard !cancelledOffer, hashes == program.expectedHashCount,
+                guard !cancelledOffer,
                       try takeHashRequest(context: context, host: host) == nil,
                       let value = state.objectForKeyedSubscript("value"), value.isString,
                       let text = value.toString(), context.exception == nil else {
@@ -518,8 +526,12 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
                 guard text.utf8.prefix(program.maximumResultBytes + 1).count <= program.maximumResultBytes else {
                     throw HealthMdAppleV8StepsJSONShadowHostError.resultTooLarge
                 }
+                let result = Data(text.utf8)
+                guard program.admitsCompletedHashes(hashes, result: result) else {
+                    throw HealthMdAppleV8StepsJSONShadowHostError.invalidResult
+                }
                 guard !checkingCancellation() else { throw CancellationError() }
-                return Data(text.utf8)
+                return result
             default:
                 throw HealthMdAppleV8StepsJSONShadowHostError.invalidResult
             }
