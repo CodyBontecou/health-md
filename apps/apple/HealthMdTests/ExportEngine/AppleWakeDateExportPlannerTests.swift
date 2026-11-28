@@ -1883,6 +1883,81 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
                     allSleepMetrics: true, includeAllRangeGroups: true)
             }
         }
+        try await assertSyntheticHermesRangeRecovery()
+    }
+
+    private func assertSyntheticHermesRangeRecovery() async throws {
+        let (records, bounds, snapshot, requestID, sessionID, identitySource) =
+            try syntheticRangePreviewFixture(allSleepMetrics: true)
+        let native = try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
+            healthData: records, requestedRange: bounds, settingsSnapshot: snapshot,
+            planner: AppleLooseDailyExportPlanner(identitySource: identitySource))
+        XCTAssertEqual(native.count, ExportFormat.allCases.count)
+        let refuseSemantics: AppleV11SyntheticRangePreview.Semantics = { _, _ in throw CancellationError() }
+        let reachedRender = OSAllocatedUnfairLock(initialState: 0)
+        let refuseRender: AppleV11SyntheticRangePreview.Render = { _, _ in
+            reachedRender.withLock { $0 += 1 }
+            throw CancellationError()
+        }
+        let malformedRender: AppleV11SyntheticRangePreview.Render = { request, isCancelled in
+            _ = try await AppleV11SyntheticRangePreview.renderUsingHermes(request, isCancelled)
+            reachedRender.withLock { $0 += 1 }
+            return Data("{}".utf8)
+        }
+        let controls: [(AppleV11SyntheticRangePreview.Semantics, AppleV11SyntheticRangePreview.Render)] = [
+            (refuseSemantics, { _, _ in XCTFail("Refused semantics reached rendering"); return Data() }),
+            (AppleV11SyntheticRangePreview.processUsingHermes, refuseRender),
+            (AppleV11SyntheticRangePreview.processUsingHermes, malformedRender),
+        ]
+        for (semantics, render) in controls {
+            let core = CountingPreviewCoreExecutor()
+            let candidate = AppleV11SyntheticRangePreview(requestID: requestID, sessionID: sessionID,
+                asyncRender: render, processSemantics: semantics, record: { _ in })
+            let planner = AppleLooseDailyExportPlanner(syntheticRangePreview: candidate,
+                identitySource: identitySource, coreExecutor: core)
+            let preview = try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
+                healthData: records, requestedRange: bounds, settingsSnapshot: snapshot, planner: planner)
+            XCTAssertEqual(preview, native)
+            XCTAssertEqual(core.calls.withLock { $0.semantic }, 1)
+            XCTAssertEqual(core.calls.withLock { $0.render }, 1)
+        }
+        XCTAssertEqual(reachedRender.withLock { $0 }, 2)
+
+        for cancelDuringRender in [false, true] {
+            let core = CountingPreviewCoreExecutor()
+            let (entered, signal) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+            let awaitCancellation: @Sendable () async throws -> Data = {
+                signal.yield(())
+                try await Task.sleep(for: .seconds(15))
+                return Data()
+            }
+            let candidate = AppleV11SyntheticRangePreview(requestID: requestID, sessionID: sessionID,
+                asyncRender: { _, _ in try await awaitCancellation() },
+                processSemantics: { configuration, batches in
+                    if cancelDuringRender {
+                        return try await AppleV11SyntheticRangePreview.processUsingHermes(configuration, batches)
+                    }
+                    return try await awaitCancellation()
+                }, record: { _ in })
+            let planner = AppleLooseDailyExportPlanner(syntheticRangePreview: candidate,
+                identitySource: identitySource, coreExecutor: core)
+            let preview = Task {
+                defer { signal.finish() }
+                return try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
+                    healthData: records, requestedRange: bounds, settingsSnapshot: snapshot, planner: planner)
+            }
+            var stage = entered.makeAsyncIterator()
+            let reachedCandidate = await stage.next() != nil
+            XCTAssertTrue(reachedCandidate, "Expected the candidate to enter its selected stage")
+            preview.cancel()
+            do {
+                _ = try await preview.value
+                XCTFail("Caller cancellation must leave the range preview cancelled")
+            } catch is CancellationError {
+                XCTAssertEqual(core.calls.withLock { $0.semantic }, 0)
+                XCTAssertEqual(core.calls.withLock { $0.render }, 0)
+            }
+        }
     }
 
     private func assertSyntheticHermesRangePreview(calendar: String, units: UnitPreference, folder: String,

@@ -388,8 +388,6 @@ nonisolated struct AppleV11SyntheticRangePreview: Sendable {
             guard result.count <= NativeSleepWindow.maximumSemanticResultBytes, let semantic = NativeSleepWindow.object(result),
                   semantic["selected_output_keys"] as? [String] == expectedKeys else { return nil }
             return result
-        } catch is CancellationError {
-            throw CancellationError()
         } catch {
             try Task.checkCancellation()
             return nil
@@ -438,7 +436,7 @@ nonisolated struct AppleV11SyntheticRangePreview: Sendable {
                 record(.selectedSyntheticPlan)
                 return plan
             } catch {
-                if error is CancellationError || Task.isCancelled {
+                if Task.isCancelled {
                     record(.cancelled)
                     throw CancellationError()
                 }
