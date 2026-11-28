@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.work.ListenableWorker.Result
 import com.healthmd.data.export.RawArtifactPreview
 import com.healthmd.data.export.RawArtifactPreviewWindow
+import com.healthmd.data.export.rawPreviewSummaryControl
 import com.healthmd.BuildConfig
 import com.healthmd.data.scheduler.ScheduledProfileOccurrenceMath.RefreshObservation
 import com.healthmd.domain.model.ExportResult
@@ -326,9 +327,7 @@ internal object ScheduledProfileRefreshShadow {
         preview: ExportPreview,
     ) {
         submit(context, Phase.RAW_PREVIEW) {
-            if (providerOutcomes != null && providerOutcomes.size > 64) return@submit null
-            val request = JSONArray().put("android-raw-preview-summary").put(start.toEpochDay()).put(end.toEpochDay())
-                .put(selectionRequired).put(providerOutcomes?.let(::JSONArray) ?: JSONObject.NULL)
+            val request = rawPreviewSummaryControl(start, end, selectionRequired, providerOutcomes) ?: return@submit null
             val day = preview.days.single()
             val expected = JSONArray().put(preview.requestedDateCount).put(preview.previewedDateCount)
                 .put(day.failureReason?.name ?: JSONObject.NULL).put(JSONArray(day.issues.map { it.kind.name }))

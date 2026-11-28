@@ -35,14 +35,9 @@ internal class RawArtifactPreviewWindow(
 
     fun chunk(): String = Base64.getEncoder().encodeToString(if (tail == null) head else head + tail)
 
-    fun decodeReply(response: String): RawArtifactPreview? {
-        val reply = try {
-            Json.parseToJsonElement(response) as? JsonObject ?: return null
-        } catch (_: IllegalArgumentException) {
-            return null
-        }
-        if (reply["ok"] != JsonPrimitive(true)) return null
-        val result = reply["result"] as? JsonArray ?: return null
+    fun decodeReply(response: String): RawArtifactPreview? = previewReply(response)?.let(::decode)
+
+    fun decode(result: JsonArray): RawArtifactPreview? {
         if (result.size != 3) return null
         val headResult = decodeWindow(result[0] as? JsonPrimitive, head.size) ?: return null
         val tailResult = decodeWindow(result[1] as? JsonPrimitive, tail?.size ?: 0) ?: return null
@@ -94,21 +89,37 @@ internal fun syntheticRawPreviewRenderer(
         return null
     }
     return { window ->
-        val result = try {
-            window.control()?.let { control ->
-                HealthMdDailyShadowHost.forComposerDraftComparison(context).use { host ->
-                    window.decodeReply(host.execute(control.toString(), window.chunk()))
-                }
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            if (Thread.currentThread().isInterrupted) throw CancellationException("Raw preview interrupted")
-            null
-        } catch (_: LinkageError) {
-            null
+        val result = window.control()?.let { control ->
+            exchangeSyntheticRawPreview(context, control, window.chunk(), window::decode)
         }
         Log.d("ComposerDraftShadow", if (result == null) "raw-preview-bytes:fallback" else "raw-preview-bytes:selected")
         result
     }
+}
+
+private fun previewReply(response: String): JsonArray? {
+    val reply = try {
+        Json.parseToJsonElement(response) as? JsonObject ?: return null
+    } catch (_: IllegalArgumentException) {
+        return null
+    }
+    return if (reply["ok"] == JsonPrimitive(true)) reply["result"] as? JsonArray else null
+}
+
+internal fun <T> exchangeSyntheticRawPreview(
+    context: Context,
+    control: JSONArray,
+    chunk: String = "",
+    decode: (JsonArray) -> T?,
+): T? = try {
+    HealthMdDailyShadowHost.forComposerDraftComparison(context).use { host ->
+        previewReply(host.execute(control.toString(), chunk))?.let(decode)
+    }
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (_: Exception) {
+    if (Thread.currentThread().isInterrupted) throw CancellationException("Raw preview interrupted")
+    null
+} catch (_: LinkageError) {
+    null
 }

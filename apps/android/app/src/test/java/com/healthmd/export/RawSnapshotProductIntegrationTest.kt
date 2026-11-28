@@ -4,9 +4,15 @@ import com.google.common.truth.Truth.assertThat
 import com.healthmd.data.export.RawArtifactPreview
 import com.healthmd.data.export.RawArtifactPreviewWindow
 import com.healthmd.data.export.RawSnapshotExportRunner
+import com.healthmd.data.export.decodeRawPreviewSummary
 import com.healthmd.data.history.ExportHistoryEntity
 import com.healthmd.data.settings.decodePersistedExportSettings
 import com.healthmd.domain.model.ExportFailureReason
+import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportPreviewDay
+import com.healthmd.domain.model.ExportPreviewFile
+import com.healthmd.domain.model.ExportPreviewIssue
+import com.healthmd.domain.model.ExportPreviewIssueKind
 import com.healthmd.domain.model.ExportResult
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FailedDateDetail
@@ -31,6 +37,8 @@ import java.time.ZoneId
 import java.util.Base64
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import org.junit.Test
 
 class RawSnapshotProductIntegrationTest {
@@ -278,6 +286,29 @@ class RawSnapshotProductIntegrationTest {
             """{"ok":true,"result":["QQ","","0"]}""",
         )) {
             assertThat(window.decodeReply(response)).isNull()
+        }
+    }
+
+    @Test
+    fun rawPreviewSummaryBindsCountsRangeAndOrderedProviderIssues() {
+        val start = LocalDate.ofEpochDay(19)
+        val partial = ExportPreviewIssue(ExportPreviewIssueKind.RAW_PARTIAL, "synthetic")
+        val denied = ExportPreviewIssue(ExportPreviewIssueKind.RAW_ACCESS_DENIED, "other")
+        val day = ExportPreviewDay(start, files = listOf(ExportPreviewFile(ExportFormat.JSON, "raw/fixture", 2, "{}")),
+            issues = listOf(denied, partial), requestedDates = (19L..25L).map(LocalDate::ofEpochDay))
+        fun decode(result: String) = decodeRawPreviewSummary(Json.parseToJsonElement(result).jsonArray, day, 7)
+        val accepted = """[7,7,null,["RAW_ACCESS_DENIED","RAW_PARTIAL"],1,[7,19,25]]"""
+        assertThat(decode(accepted)?.days?.single()).isEqualTo(day)
+        assertThat(decode(accepted)?.previewedDateCount).isEqualTo(7)
+        for (foreign in listOf(
+            """[7,7,null,["RAW_ACCESS_DENIED","RAW_PARTIAL"],1,[7,20,26]]""",
+            """[7,0,null,["RAW_ACCESS_DENIED","RAW_PARTIAL"],1,[7,19,25]]""",
+            """["7",7,null,["RAW_ACCESS_DENIED","RAW_PARTIAL"],1,[7,19,25]]""",
+            """[7,7,null,["RAW_ACCESS_DENIED","RAW_PARTIAL"],0,[7,19,25]]""",
+            """[7,7,"ACCESS_DENIED",["RAW_ACCESS_DENIED","RAW_PARTIAL"],1,[7,19,25]]""",
+            """[7,7,null,["RAW_PARTIAL","RAW_ACCESS_DENIED"],1,[7,19,25]]""",
+        )) {
+            assertThat(decode(foreign)).isNull()
         }
     }
 

@@ -196,12 +196,32 @@ class RawSnapshotExportRunner @Inject constructor(
                 ExportPreviewIssue(ExportPreviewIssueKind.RAW_ACCESS_DENIED),
             )
         }
-        fun refused(reason: ExportFailureReason, issue: ExportPreviewIssueKind, selectionRequired: Boolean = false): ExportPreview =
-            rawPreviewFailure(startDate, requestedDateCount, reason, ExportPreviewIssue(issue)).also { preview ->
+        suspend fun finish(
+            day: ExportPreviewDay,
+            selectionRequired: Boolean,
+            providerOutcomes: List<String>?,
+        ): ExportPreview {
+            if (syntheticScenario != null) {
+                selectSyntheticRawPreviewSummary(
+                    context, startDate, endDate, selectionRequired, providerOutcomes, day, requestedDateCount,
+                )?.let { return it }
+            }
+            return ExportPreview(
+                requestedDateCount = requestedDateCount,
+                previewedDateCount = if (day.files.isEmpty()) 0 else requestedDateCount,
+                isTruncated = false,
+                days = listOf(day),
+                isRangeArtifact = true,
+            ).also { preview ->
+                if (syntheticScenario != null) return@also
                 ScheduledProfileRefreshShadow.observeRawPreview(
-                    context, startDate, endDate, selectionRequired, null, preview,
+                    context, startDate, endDate, selectionRequired, providerOutcomes, preview,
                 )
             }
+        }
+        suspend fun refused(reason: ExportFailureReason, issue: ExportPreviewIssueKind, selectionRequired: Boolean = false) =
+            finish(ExportPreviewDay(startDate, failureReason = reason, issues = listOf(ExportPreviewIssue(issue))),
+                selectionRequired, providerOutcomes = null)
         if (endDate.isBefore(startDate)) {
             return refused(ExportFailureReason.UNKNOWN, ExportPreviewIssueKind.RAW_INVALID_DATE_RANGE)
         }
@@ -304,17 +324,7 @@ class RawSnapshotExportRunner @Inject constructor(
                 emptyList()
             },
         )
-        return ExportPreview(
-            requestedDateCount = requestedDateCount,
-            previewedDateCount = if (files.isEmpty()) 0 else requestedDateCount,
-            isTruncated = false,
-            days = listOf(day),
-            isRangeArtifact = true,
-        ).also { preview ->
-            if (observed != null) ScheduledProfileRefreshShadow.observeRawPreview(
-                context, startDate, endDate, false, observed, preview,
-            )
-        }
+        return finish(day, selectionRequired = false, providerOutcomes = observed)
     }
 
     private suspend fun producePreviewArtifact(
