@@ -1,4 +1,5 @@
-import { automationScheduleStepTarget } from './automation-schedule-draft.js';
+import { androidScheduleFrequency, automationScheduleStepTarget, projectAutomationCustomRepeat } from './automation-schedule-draft.js';
+import { isAutomationTimingUnit } from './automation-timing-presentation.js';
 import {
   automationRefreshMinutes, decodeAutomationTodayPolicy, projectAutomationTodayPolicy, type TodayPolicy,
 } from './automation-today-policy.js';
@@ -28,6 +29,7 @@ type Stepper = {
 export type AutomationScheduleControls = {
   readonly direction: 'ltr' | 'rtl';
   readonly selection: Frequency;
+  readonly customRepeatCommand: ReturnType<typeof projectAutomationCustomRepeat>['command'];
   readonly repeatTitle: string;
   readonly options: readonly { readonly id: Frequency; readonly label: string }[];
   readonly interval: Stepper | undefined;
@@ -114,11 +116,12 @@ export function automationScheduleChoiceCommand(controls: AutomationScheduleCont
   switch (choice) {
     case 'daily':
     case 'weekly':
-    case 'custom':
     case 'on':
     case 'off':
     case 'time':
       return choice;
+    case 'custom':
+      return controls.customRepeatCommand;
     case 'start':
       return controls.start ? choice : undefined;
     case 'int-':
@@ -149,14 +152,17 @@ export function automationScheduleChoiceCommand(controls: AutomationScheduleCont
 export function projectAutomationScheduleControls(input: unknown): AutomationScheduleControls | undefined {
   if (!Array.isArray(input) || input.length !== 11) return undefined;
   const [kind, direction, cadence, repeatTitle, labels, intervalInput, lookbackInput, lookbackHelp, colors, details, policy] = input;
-  if (kind !== 'schedule' || (direction !== 'ltr' && direction !== 'rtl') || !Array.isArray(cadence) || cadence.length !== 5 ||
+  if (kind !== 'schedule' || (direction !== 'ltr' && direction !== 'rtl') || !Array.isArray(cadence) || cadence.length !== 6 ||
       !isLabel(repeatTitle) || !Array.isArray(labels) || labels.length !== automationScheduleFrequencies.length) return undefined;
-  const [selection, count, cadenceUnit, isoWeekday, lookbackDays] = cadence;
-  if ((selection !== 'daily' && selection !== 'weekly' && selection !== 'custom') ||
+  const [platform, selection, count, cadenceUnit, isoWeekday, lookbackDays] = cadence;
+  if ((platform !== 'android' && platform !== 'apple') ||
+      (selection !== 'daily' && selection !== 'weekly' && selection !== 'custom') || !isAutomationTimingUnit(cadenceUnit) ||
       typeof count !== 'number' || !Number.isSafeInteger(count) ||
       typeof isoWeekday !== 'number' || !Number.isInteger(isoWeekday) || isoWeekday < 1 || isoWeekday > 7 ||
       typeof lookbackDays !== 'number' || !Number.isSafeInteger(lookbackDays)) return undefined;
-  const unitIndex = units.findIndex(id => id.slice(2) === cadenceUnit);
+  const persisted = platform === 'apple' ? selection : androidScheduleFrequency(count, cadenceUnit);
+  const customRepeatCommand = projectAutomationCustomRepeat(platform, persisted).command;
+  const unitIndex = units.indexOf(`u-${cadenceUnit}`);
   const [daily, weekly, custom] = labels;
   if (!isLabel(daily) || !isLabel(weekly) || !isLabel(custom)) return undefined;
   if (!Array.isArray(colors) || colors.length !== 4) return undefined;
@@ -185,7 +191,7 @@ export function projectAutomationScheduleControls(input: unknown): AutomationSch
       (includesToday === null ? includeInput !== null : !includeToday)) return undefined;
   const refreshInterval = refreshEnabled ? intervalOptions : undefined;
   return {
-    direction, selection, repeatTitle, lookback, lookbackHelp,
+    direction, selection, customRepeatCommand, repeatTitle, lookback, lookbackHelp,
     palette: { text, border, selection: selectionColor, selectedText },
     interval: selection === 'custom' ? interval : undefined,
     weekday: selection === 'weekly' ? weekday : undefined,

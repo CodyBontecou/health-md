@@ -362,7 +362,7 @@ test('live schedule frames distinguish Android selection from storage and Apple 
 test('schedule controls preserve localized labels, visible selection and native button bounds', () => {
   const interval = ['كل', 'يوم واحد', 'تقليل التكرار', 'زيادة التكرار'];
   const lookback = ['الفترة السابقة', '٣٠ يومًا', 'تقليل الفترة', 'زيادة الفترة'];
-  const cadence = ['custom', 1, 'day', 3, 30];
+  const cadence = ['android', 'custom', 1, 'day', 3, 30];
   const repeat = ['schedule', 'rtl', cadence, 'تكرار', ['يوميًا', 'أسبوعيًا', 'مخصص']];
   const palette = ['#fafafaff', '#bbbbbbff', '#333333ff', '#ffffffff'];
   const time = ['الوقت', '٥:١٥ م'];
@@ -376,6 +376,11 @@ test('schedule controls preserve localized labels, visible selection and native 
   const controls = projectAutomationScheduleControls(frame);
   assert.equal(controls.direction, 'rtl');
   assert.equal(controls.selection, 'custom');
+  assert.equal(automationScheduleChoiceCommand(controls, 'custom'), 'c2today');
+  const storedCustom = projectAutomationScheduleControls(frame.with(2, cadence.with(2, 2)));
+  assert.equal(automationScheduleChoiceCommand(storedCustom, 'custom'), 'c-keep');
+  const appleCustom = projectAutomationScheduleControls(frame.with(2, cadence.with(0, 'apple')));
+  assert.equal(automationScheduleChoiceCommand(appleCustom, 'custom'), 'c-keep');
   assert.equal(controls.palette.selection, '#333333ff');
   assert.deepEqual(controls.options.at(-1), { id: 'custom', label: 'مخصص' });
   assert.deepEqual(controls.interval, {
@@ -427,25 +432,27 @@ test('schedule controls preserve localized labels, visible selection and native 
   assert.equal(controls.lookback.increase.target, undefined);
   assert.equal(controls.lookback.decrease.target, 29);
   for (const [count, canDecrease] of [[365, true], [366, true], [367, false], [2147483647, false]]) {
-    const projected = projectAutomationScheduleControls(frame.with(2, cadence.with(1, count)));
+    const projected = projectAutomationScheduleControls(frame.with(2, cadence.with(2, count)));
     assert.equal(projected.interval.decrease.target, canDecrease ? count - 1 : undefined);
     assert.equal(projected.interval.increase.target, undefined);
   }
-  const daily = frame.with(2, cadence.with(0, 'daily')).with(9, detail.with(2, null));
+  const daily = frame.with(2, cadence.with(1, 'daily')).with(9, detail.with(2, null));
   const dailyControls = projectAutomationScheduleControls(daily);
   assert.equal(dailyControls.interval, undefined);
   assert.equal(automationScheduleChoiceCommand(dailyControls, 'start'), undefined);
   assert.equal(automationScheduleChoiceCommand(dailyControls, 'int+'), undefined);
-  const weekly = daily.with(2, ['weekly', 1, 'week', 3, 30]);
+  const appleDaily = projectAutomationScheduleControls(daily.with(2, daily[2].with(0, 'apple')));
+  assert.equal(automationScheduleChoiceCommand(appleDaily, 'custom'), 'ctoday');
+  const weekly = daily.with(2, ['android', 'weekly', 1, 'week', 3, 30]);
   const weeklyControls = projectAutomationScheduleControls(weekly);
   assert.equal(weeklyControls.weekday.selected, 'day3');
   assert.equal(weeklyControls.weekday.value, '٣');
   assert.equal(automationScheduleChoiceCommand(weeklyControls, 'day7'), 'day7');
   assert.equal(automationScheduleChoiceCommand(weeklyControls, 'u-day'), undefined);
-  assert.equal(projectAutomationScheduleControls(weekly.with(2, weekly[2].with(3, 8))), undefined);
+  assert.equal(projectAutomationScheduleControls(weekly.with(2, weekly[2].with(4, 8))), undefined);
   assert.equal(projectAutomationScheduleControls(weekly.with(9, weekly[9].with(0, ['اليوم', days.toReversed()]))), undefined);
   for (const invalid of [frame.with(5, null), frame.with(2, 'daily'), frame.with(6, ['', '', '', '']),
-    frame.with(2, cadence.with(2, 'year')), frame.with(1, 'vertical'), frame.with(4, ['a', 'b', ' ']),
+    frame.with(2, cadence.with(3, 'year'), frame.with(2, cadence.with(0, 'other'))), frame.with(1, 'vertical'), frame.with(4, ['a', 'b', ' ']),
     frame.with(7, 'a'.repeat(513)), frame.with(8, ['#000000']), frame.with(9, [null, null, null, time]), daily.with(9, detail), [...frame, {}]]) {
     assert.equal(projectAutomationScheduleControls(invalid), undefined);
   }

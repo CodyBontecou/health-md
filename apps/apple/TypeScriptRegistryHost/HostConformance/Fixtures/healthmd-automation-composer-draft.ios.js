@@ -2066,17 +2066,27 @@ default: throw new Error("host_unavailable");
 } }
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.androidScheduleFrequency = androidScheduleFrequency;
+exports.projectAutomationCustomRepeat = projectAutomationCustomRepeat;
 exports.automationScheduleStepTarget = automationScheduleStepTarget;
 exports.compareAutomationScheduleDraft = compareAutomationScheduleDraft;
 const automation_timing_presentation_js_1 = require("./automation-timing-presentation.js");
 function frequencyOf(draft) {
     if (draft.platform === 'apple')
         return draft.frequency;
-    if (draft.count === 1 && draft.unit === 'day')
+    return androidScheduleFrequency(draft.count, draft.unit);
+}
+function androidScheduleFrequency(count, unit) {
+    if (count === 1 && unit === 'day')
         return 'daily';
-    if (draft.count === 1 && draft.unit === 'week')
+    if (count === 1 && unit === 'week')
         return 'weekly';
     return 'custom';
+}
+function projectAutomationCustomRepeat(platform, persisted) {
+    if (persisted === 'custom')
+        return { command: 'c-keep' };
+    return platform === 'android' ? { command: 'c2today', count: 2 } : { command: 'ctoday' };
 }
 function automationScheduleStepTarget(value, delta, max) {
     const next = value + delta;
@@ -2094,13 +2104,14 @@ function editSchedule(draft, edit) {
     const frequency = frequencyOf(draft);
     if (edit[0] === 'repeat') {
         const [, selected, today] = edit;
-        const anchorDay = selected === 'custom' && frequency !== 'custom' ? today : draft.anchorDay;
+        const custom = selected === 'custom' ? projectAutomationCustomRepeat(draft.platform, frequency) : undefined;
+        const anchorDay = custom && custom.command !== 'c-keep' ? today : draft.anchorDay;
         if (draft.platform === 'apple')
             return { ...draft, frequency: selected, anchorDay };
         // Android stores the segment selection separately from its persisted cadence.
         const next = draft.selection === undefined ? draft : { ...draft, selection: selected };
-        if (selected === 'custom')
-            return frequency === 'custom' ? next : { ...next, count: 2, anchorDay };
+        if (custom)
+            return custom.command === 'c2today' ? { ...next, count: custom.count, anchorDay } : next;
         return { ...next, count: 1, unit: selected === 'daily' ? 'day' : 'week' };
     }
     if (edit[0] === 'lookback')

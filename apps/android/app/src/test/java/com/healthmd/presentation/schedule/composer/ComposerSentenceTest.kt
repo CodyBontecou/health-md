@@ -8,6 +8,7 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.RawSnapshotSettings
 import com.healthmd.presentation.schedule.ComposerDraftComparison
+import com.healthmd.presentation.schedule.ProfileScheduleForm
 import com.healthmd.presentation.schedule.projectedScheduleStep
 import com.healthmd.rawexport.ExportMode
 import com.healthmd.rawexport.RawExportFormat
@@ -19,6 +20,18 @@ import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Test
 
 class ComposerSentenceTest {
+    @Test
+    fun mountedCustomRepeatBindsItsAnchorPolicyToThePersistedCadence() {
+        val today = LocalDate.of(2026, 11, 28)
+        val daily = ScheduledProfileEntry(profileId = "synthetic", anchorEpochDay = 0, hour = 8, minute = 0)
+        val custom = daily.copy(cadenceValue = 2, anchorEpochDay = today.toEpochDay())
+        assertThat(ProfileScheduleForm.withCustomRepeatProposal(daily, "c2today", today)).isEqualTo(custom)
+        assertThat(ProfileScheduleForm.withCustomRepeatProposal(custom, "c-keep", today.plusDays(1))).isEqualTo(custom)
+        assertThat(ProfileScheduleForm.withCustomRepeatProposal(custom, "c2today", today)).isNull()
+        assertThat(ProfileScheduleForm.withCustomRepeatProposal(daily, "c-keep", today)).isNull()
+        assertThat(ProfileScheduleForm.withCustomRepeatProposal(daily, "ctoday", today)).isNull()
+    }
+
     @Test
     fun mountedScheduleStepsRequireAnExactBoundedSingleStepFromTheCurrentDraft() {
         assertThat(projectedScheduleStep("i-365", 366, 1..365)).isEqualTo(365)

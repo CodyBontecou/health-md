@@ -1363,6 +1363,15 @@ class ComposerDraftEditorTest {
                 assertSelected(custom, "custom")
                 if (mounted) react("int-", enabled = false) else compose.onNodeWithContentDescription(increase).assertIsDisplayed()
 
+                if (mounted) {
+                    edit { tapReact("custom") }
+                    compose.waitUntil(timeoutMillis = 15_000) { saved() == customEntry }
+                    edit { tapReact("custom") }
+                    assertEquals(customEntry, saved())
+                    edit { tapStep("int-", decrease) }
+                    compose.waitUntil(timeoutMillis = 15_000) { saved()?.cadenceValue == 1 }
+                }
+
                 // The visible Custom segment still owns this interval control after the persisted cadence reads as Daily.
                 edit { tapStep("int+", increase) }
                 compose.waitUntil(timeoutMillis = 15_000) { saved()?.cadenceValue == 2 }

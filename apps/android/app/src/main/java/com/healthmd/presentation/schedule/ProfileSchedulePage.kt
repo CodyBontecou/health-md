@@ -153,11 +153,15 @@ fun ProfileSchedulePage(
             ScheduleRows(
                 draft = draft,
                 frequency = frequency,
-                onFrequency = { choice ->
+                onFrequency = { choice, customProposal ->
                     guarded {
                         val selectedBefore = frequency
                         val today = LocalDate.now()
-                        val next = ProfileScheduleForm.withFrequency(draft, choice, today)
+                        val next = if (customProposal == null) {
+                            ProfileScheduleForm.withFrequency(draft, choice, today)
+                        } else {
+                            ProfileScheduleForm.withCustomRepeatProposal(draft, customProposal, today) ?: return@guarded
+                        }
                         frequency = choice
                         state.value = next
                         if (schedulesViewModel.rangeComparisonEnabled) {
@@ -217,7 +221,7 @@ private enum class WhenPicker { START, TIME }
 private fun ScheduleRows(
     draft: ScheduledProfileEntry,
     frequency: ProfileScheduleFrequency,
-    onFrequency: (ProfileScheduleFrequency) -> Unit,
+    onFrequency: (ProfileScheduleFrequency, String?) -> Unit,
     onChange: (ScheduledProfileEntry) -> Unit,
     guarded: (() -> Unit) -> Unit,
     onScheduleEdit: ((ScheduledProfileEntry, String, Any) -> Unit)?,
@@ -255,9 +259,9 @@ private fun ScheduleRows(
     val mountedFrame = if (BuildConfig.AUTOMATION_SENTENCE_SURFACE && TestMode.isActive) scheduleControlsFrame(draft, frequency) else null
     SyntheticAutomationSurface(mountedFrame, onChoice = { action ->
         when (action) {
-            "daily" -> onFrequency(ProfileScheduleFrequency.DAILY)
-            "weekly" -> onFrequency(ProfileScheduleFrequency.WEEKLY)
-            "custom" -> onFrequency(ProfileScheduleFrequency.CUSTOM)
+            "daily" -> onFrequency(ProfileScheduleFrequency.DAILY, null)
+            "weekly" -> onFrequency(ProfileScheduleFrequency.WEEKLY, null)
+            "c2today", "c-keep" -> onFrequency(ProfileScheduleFrequency.CUSTOM, action)
             "on", "off" -> guarded { onChange(draft.copy(isEnabled = action == "on")) }
             "ref-on", "ref-off" -> guarded { refreshEnabled(action == "ref-on") }
             "r30", "r60", "r180", "r360", "r720" -> {
@@ -295,7 +299,7 @@ private fun ScheduleRows(
                 modifier = Modifier.padding(top = GeistSpacing.space2),
             )
             Heading(stringResource(R.string.schedule_when))
-            NativeWhenRows(draft, frequency, onFrequency, onChange, ::interval, ::lookback, ::unit) { picker = it }
+            NativeWhenRows(draft, frequency, { onFrequency(it, null) }, onChange, ::interval, ::lookback, ::unit) { picker = it }
             Heading(stringResource(R.string.schedule_today))
             TodayRows(draft, ::refreshEnabled, ::refreshInterval)
         }
@@ -386,7 +390,7 @@ private fun scheduleControlsFrame(draft: ScheduledProfileEntry, frequency: Profi
         JSONArray(listOf(stringResource(R.string.schedule_refresh_today), stringResource(R.string.schedule_refresh_today_sub))),
         JSONObject.NULL, refresh, draft.todayPolicyFrame(),
     ))
-    val cadence = JSONArray(listOf(frequency.name.lowercase(), draft.cadenceValue, draft.cadenceUnit.name.lowercase(),
+    val cadence = JSONArray(listOf("android", frequency.name.lowercase(), draft.cadenceValue, draft.cadenceUnit.name.lowercase(),
         draft.weekdayIso, draft.lookbackDays))
     return JSONArray(listOf(
         "schedule", direction, cadence, stringResource(R.string.schedule_repeat),

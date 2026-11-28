@@ -16,9 +16,18 @@ type Edit =
 
 function frequencyOf(draft: Draft): Frequency {
   if (draft.platform === 'apple') return draft.frequency;
-  if (draft.count === 1 && draft.unit === 'day') return 'daily';
-  if (draft.count === 1 && draft.unit === 'week') return 'weekly';
+  return androidScheduleFrequency(draft.count, draft.unit);
+}
+
+export function androidScheduleFrequency(count: number, unit: AutomationTimingUnit): Frequency {
+  if (count === 1 && unit === 'day') return 'daily';
+  if (count === 1 && unit === 'week') return 'weekly';
   return 'custom';
+}
+
+export function projectAutomationCustomRepeat(platform: Draft['platform'], persisted: Frequency) {
+  if (persisted === 'custom') return { command: 'c-keep' } as const;
+  return platform === 'android' ? { command: 'c2today', count: 2 } as const : { command: 'ctoday' } as const;
 }
 
 export function automationScheduleStepTarget(value: number, delta: -1 | 1, max: number): number | undefined {
@@ -38,11 +47,12 @@ function editSchedule(draft: Draft, edit: Edit): Draft | undefined {
   const frequency = frequencyOf(draft);
   if (edit[0] === 'repeat') {
     const [, selected, today] = edit;
-    const anchorDay = selected === 'custom' && frequency !== 'custom' ? today : draft.anchorDay;
+    const custom = selected === 'custom' ? projectAutomationCustomRepeat(draft.platform, frequency) : undefined;
+    const anchorDay = custom && custom.command !== 'c-keep' ? today : draft.anchorDay;
     if (draft.platform === 'apple') return { ...draft, frequency: selected, anchorDay };
     // Android stores the segment selection separately from its persisted cadence.
     const next = draft.selection === undefined ? draft : { ...draft, selection: selected };
-    if (selected === 'custom') return frequency === 'custom' ? next : { ...next, count: 2, anchorDay };
+    if (custom) return custom.command === 'c2today' ? { ...next, count: custom.count, anchorDay } : next;
     return { ...next, count: 1, unit: selected === 'daily' ? 'day' : 'week' };
   }
   if (edit[0] === 'lookback') return { ...draft, lookbackDays: step(draft.platform, draft.lookbackDays, edit[1], 30) };

@@ -305,7 +305,7 @@ struct GlassScheduleSheet: View {
             [String(localized: "Include today"), String(localized: "End each range on today instead of yesterday")],
             refresh, ComposerDraftComparison.todayPolicyFrame(draft),
         ]
-        let cadence: [Any] = [draft.frequency.rawValue.lowercased(), draft.customInterval, draft.customUnit.rawValue,
+        let cadence: [Any] = ["apple", draft.frequency.rawValue.lowercased(), draft.customInterval, draft.customUnit.rawValue,
                               min(max(draft.weekday, 1), 7), draft.lookbackDays]
         let frame: [Any] = [
             "schedule", layoutDirection == .rightToLeft ? "rtl" : "ltr", cadence,
@@ -321,7 +321,10 @@ struct GlassScheduleSheet: View {
         switch action {
         case "daily": frequency.wrappedValue = .daily
         case "weekly": frequency.wrappedValue = .weekly
-        case "custom": frequency.wrappedValue = .custom
+        case "ctoday", "c-keep":
+            let restart = action == "ctoday"
+            guard restart == (draft.frequency != .custom) else { return }
+            applyRepeat(.custom, restart: restart)
         case "on", "off": setEnabled(action == "on")
         case "ref-on", "ref-off": refreshEnabled.wrappedValue = action == "ref-on"
         case "inc-on", "inc-off": includeToday.wrappedValue = action == "inc-on"
@@ -610,17 +613,17 @@ struct GlassScheduleSheet: View {
     private var frequency: Binding<ScheduleFrequency> {
         Binding(
             get: { draft.frequency },
-            set: { newValue in
-                let calendar = Calendar.current
-                let today = Date()
-                editSchedule(.repeatChoice(newValue, today), calendar: calendar) { draft in
-                    if newValue == .custom, draft.frequency != .custom {
-                        draft.customAnchorDate = calendar.startOfDay(for: today)
-                    }
-                    draft.frequency = newValue
-                }
-            }
+            set: { applyRepeat($0, restart: $0 == .custom && draft.frequency != .custom) }
         )
+    }
+
+    private func applyRepeat(_ selection: ScheduleFrequency, restart: Bool) {
+        let calendar = Calendar.current
+        let today = Date()
+        editSchedule(.repeatChoice(selection, today), calendar: calendar) { draft in
+            if restart { draft.customAnchorDate = calendar.startOfDay(for: today) }
+            draft.frequency = selection
+        }
     }
 
     private var customUnit: Binding<ScheduleIntervalUnit> {
