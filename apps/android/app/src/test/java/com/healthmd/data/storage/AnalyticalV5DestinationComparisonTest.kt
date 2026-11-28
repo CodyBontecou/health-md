@@ -15,11 +15,16 @@ import com.healthmd.data.health.HealthRepositoryImpl
 import com.healthmd.data.settings.SettingsRepositoryImpl
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.AndroidShadowExportEvidenceRecorder
+import com.healthmd.domain.exportengine.AnalyticalV5PreviewRegistry
+import com.healthmd.domain.exportengine.CapturedV5PreviewCandidate
+import com.healthmd.domain.exportengine.DailyAggregateExportIds
 import com.healthmd.domain.exportengine.ExportArtifactPlan
 import com.healthmd.domain.exportengine.ExportRenderInput
+import com.healthmd.domain.exportengine.FolderPreviewPlanCandidate
 import com.healthmd.domain.exportengine.ForegroundV5DestinationComparison
 import com.healthmd.domain.exportengine.FrozenDailyAggregateExportRequest
 import com.healthmd.domain.exportengine.HealthMdRustDailyAggregatePlanner
+import com.healthmd.domain.exportengine.LocalDailyAggregatePlanningResult
 import com.healthmd.domain.exportengine.NativeTypeScriptV5BoundPlanner
 import com.healthmd.domain.exportengine.NativeTypeScriptSparseV5FramedPlanner
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowProcessHost
@@ -41,6 +46,8 @@ import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.UnitPreference
 import com.healthmd.domain.model.WriteMode
+import com.healthmd.domain.repository.HealthRepository
+import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.export.ExportSignatureFixtures
 import com.healthmd.rawexport.withInteractiveRouteConsent
 import io.mockk.coEvery
@@ -80,6 +87,94 @@ import org.robolectric.shadows.ShadowLog
 class AnalyticalV5DestinationComparisonTest {
     private enum class Control { MATCH, HOST_FAILED, RECOVERED, UNMARKED_WRITE }
     private enum class Generation { DISABLED, MATCH, HOST_FAILED, MISMATCH }
+
+    @Test fun selectsRichPreviewPayloadBeforeReadingTheAppendOrUpdateDestination() = withEnvironment {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val data = ExportSignatureFixtures.syntheticDay
+        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val registry = TypeScriptDailyShadowProcessHost().use {
+            AnalyticalV5PreviewRegistry.decode(it.registry(AnalyticalV5PreviewRegistry.REQUEST))
+        }
+        val health = mockk<HealthRepository>()
+        coEvery { health.resolveCaptureContext(any(), any()) } returns clock
+        coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } returns listOf(data)
+        every { health.isBeforeFirstUnlock() } returns false
+        val preferences = mockk<SettingsRepository>()
+        coEvery { preferences.getExportFolderUri() } returns ForegroundOwnedDocumentsProvider.TREE_URI
+        for (mode in listOf(WriteMode.APPEND, WriteMode.UPDATE)) {
+            for (selection in listOf(V5BoundComparison.RICH_PAIR, V5BoundComparison.FOUR_FORMATS)) {
+                val formats = selection.formats
+                val saved = ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet(),
+                    writeMode = mode, formatCustomization = FormatCustomization.analyticalDefault()
+                        .copy(unitPreference = UnitPreference.IMPERIAL))
+                val oracle = fixture.getValue("cases").jsonObject
+                    .getValue("0/${mode.name}/${selection.formatMask}").jsonArray
+                val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true)
+                try {
+                    val destination = controller.get()
+                    val baseline = destination.outputBytesByPath()
+                    var nativeEvents = emptyList<String>()
+                    for (control in listOf(Generation.DISABLED, Generation.MATCH, Generation.HOST_FAILED)) {
+                        val initialEventCount = destination.events.size
+                        var nativeCalls = 0
+                        val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
+                        val candidate = FolderPreviewPlanCandidate(null, {
+                            DailyAggregateExportIds("11111111-1111-4111-8111-111111111111",
+                                "22222222-2222-4222-8222-222222222222")
+                        }, capturedV5 = CapturedV5PreviewCandidate(registryProvider = { registry }, hosts = { scope ->
+                            assertEquals(selection, scope)
+                            TypeScriptDailyShadowHostFactory {
+                                assertEquals(initialEventCount, destination.events.size)
+                                val host = TypeScriptDailyShadowProcessHost(captured = true).also(hosts::add)
+                                object : TypeScriptDailyShadowHostClient by host {
+                                    override fun execute(controlJSON: String, chunkBase64: String): String =
+                                        if (control == Generation.HOST_FAILED && controlJSON.contains("produceV5PreviewSemantic"))
+                                            """{"ok":true,"result":{}}""" else host.execute(controlJSON, chunkBase64)
+                                }
+                            }
+                        }))
+                        val repository = ExportRepositoryImpl(FileExportManager(context), MarkdownExporter(), JsonExporter(),
+                            CsvExporter(), ObsidianBasesExporter(), preferences,
+                            folderPreviewPlanCandidate = candidate.takeUnless { control == Generation.DISABLED },
+                            dailyAggregatePlanner = { _, _ ->
+                                nativeCalls++
+                                LocalDailyAggregatePlanningResult.Legacy
+                            })
+                        val preview = ExportOrchestrator(health, repository).previewDates(listOf(data.date), saved).days.single()
+                        assertTrue(preview.failureReason == null && preview.issues.isEmpty() && preview.sideEffects.isEmpty())
+                        assertEquals(formats, preview.files.map { it.format })
+                        assertEquals(oracle.size, preview.files.size)
+                        for ((file, record) in preview.files.zip(oracle)) {
+                            val expected = record.jsonObject
+                            fun value(key: String) = expected.getValue(key).jsonPrimitive.content
+                            assertEquals(value("relative_path"), file.relativePath)
+                            assertEquals(value("baseline"), sha(baseline.getValue(file.relativePath)))
+                            assertEquals(value("published"), sha(file.content.encodeToByteArray()))
+                        }
+                        val events = destination.events.drop(initialEventCount)
+                        if (control == Generation.DISABLED) {
+                            nativeEvents = events
+                            assertEquals(oracle.map { "open:${it.jsonObject.getValue("document_id").jsonPrimitive.content}:r" },
+                                nativeEvents.filter { it.startsWith("open:") })
+                        } else assertEquals(nativeEvents, events)
+                        assertEquals("$mode $selection $control", if (control == Generation.MATCH) 0 else 1, nativeCalls)
+                        assertEquals(when (control) {
+                            Generation.MATCH -> 2
+                            Generation.HOST_FAILED -> 1
+                            else -> 0
+                        }, hosts.size)
+                        assertTrue(hosts.all { it.closeCalls == 1 && !it.isProcessAlive })
+                    }
+                    assertTrue(destination.outputDocumentIds.isEmpty() && destination.outputModes.isEmpty())
+                    val after = destination.outputBytesByPath()
+                    assertEquals(baseline.keys, after.keys)
+                    for ((path, bytes) in baseline) assertArrayEquals(bytes, after.getValue(path))
+                } finally {
+                    controller.shutdown()
+                }
+            }
+        }
+    }
 
     @Test fun existingPreviewAndWriteMatchTheSealedNativeModes() = withEnvironment {
         val rich = ExportSignatureFixtures.syntheticDay

@@ -111,11 +111,13 @@ internal object QualifiedForegroundV5BoundShadow {
         val scope = owner.scope ?: return null
         val saved = owner.settings ?: return null
         val clock = captured.executionSleepCaptureContext ?: return null
-        if (!owner.previewCandidate || owner.data !== data || saved.writeMode != WriteMode.OVERWRITE ||
+        if (!owner.preview || !owner.previewCandidate || owner.data !== data ||
             captured != saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)) return null
+        if (clock.zoneId.id == "UTC" &&
+            NativeTypeScriptSparseV5FramedPlanner.acceptsCapture(data, saved.copy(writeMode = WriteMode.OVERWRITE))) return null
         val request = FrozenDailyAggregateExportRequest.capture(data, captured, AndroidExportProfile.android_analytical_v5,
             ExportEngineMode.shadow, ids.next())
-        if (!owns(request) || !owner.candidateClaimed.compareAndSet(false, true)) return null
+        if (!matchesOwner(owner, request) || !owner.candidateClaimed.compareAndSet(false, true)) return null
         return scope to request
     }
 
