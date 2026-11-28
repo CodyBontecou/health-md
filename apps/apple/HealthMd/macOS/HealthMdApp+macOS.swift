@@ -271,6 +271,20 @@ final class MacConnectedCorpusAwakeCoordinator {
 
 // MARK: - macOS Main App
 
+#if DEBUG && HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW
+@main
+private struct AppleV11SyntheticDailyPreviewTestHost: App {
+    init() {
+        precondition(TestMode.isUnitTesting
+            && Bundle.main.bundleIdentifier == "com.healthmd.migration.applev11dailypreview.HealthMd_macOS"
+            && ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW"] == "YES")
+    }
+
+    var body: some Scene {
+        Settings { EmptyView() }
+    }
+}
+#else
 @main
 struct HealthMdApp: App {
     @NSApplicationDelegateAdaptor(MacAppDelegate.self) var appDelegate
@@ -1601,6 +1615,8 @@ struct HealthMdApp: App {
         )
     }
 }
+
+#endif
 
 // MARK: - Window Manager Bridge
 
