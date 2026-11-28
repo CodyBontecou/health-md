@@ -15,6 +15,9 @@ use tokio::{
 use super::*;
 use crate::mcp_export_shadow::{ResultComparison, observe_stdio, tests::pinned_installation};
 
+#[path = "metadata_stdio_tests.rs"]
+mod metadata_stdio_tests;
+
 struct Fixture {
     calls: AtomicUsize,
     chart: Value,

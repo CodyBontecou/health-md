@@ -1,0 +1,221 @@
+use std::{path::PathBuf, process::Stdio, sync::Arc, time::Duration};
+
+use async_trait::async_trait;
+use healthmd_operations::{
+    BackendCapabilities, BackendError, CallContext, HealthDataBackend, QueryPageRequest,
+};
+use serde_json::Value;
+use tokio::{
+    io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader, BufWriter, duplex},
+    process::Command,
+    sync::mpsc,
+    time::timeout,
+};
+
+use super::super::{
+    StdioLine, StdioSurface, data_backend::sha256_hex, dispatch_stdio, stdio_dispatcher,
+};
+
+const APPS_ON: &str = r#"{"id":1,"jsonrpc":"2.0","method":"initialize","params":{"capabilities":{"extensions":{"io.modelcontextprotocol/ui":{"mimeTypes":["text/html;profile=mcp-app"]}}},"clientInfo":{"name":"healthmd-c1-capability-oracle","version":"1"},"protocolVersion":"2025-11-25"}}
+"#;
+
+const APPS_OFF: &str = r#"{"id":1,"jsonrpc":"2.0","method":"initialize","params":{"capabilities":{},"clientInfo":{"name":"healthmd-c1-capability-oracle","version":"1"},"protocolVersion":"2025-11-25"}}
+"#;
+
+const METADATA_CALLS: &str = r#"{"jsonrpc":"2.0","method":"notifications/initialized","params":{}}
+{"id":2,"jsonrpc":"2.0","method":"tools/list"}
+{"id":3,"jsonrpc":"2.0","method":"resources/list"}
+{"id":4,"jsonrpc":"2.0","method":"tools/call","params":{"name":"healthmd_capabilities","arguments":{}}}
+{"id":5,"jsonrpc":"2.0","method":"resources/read","params":{"uri":"ui://healthmd/query-visualization-v1"}}
+{"id":6,"jsonrpc":"2.0","method":"tools/call","params":{"name":"healthmd_metrics","arguments":{}}}
+{"id":7,"jsonrpc":"2.0","method":"resources/read","params":{"uri":"ui://healthmd/pairing-qr-v1"}}
+{"id":2,"jsonrpc":"2.0","method":"ping"}
+{"id":8,"jsonrpc":"2.0","method":"ping"}
+{"id":9,"jsonrpc":"2.0","method":"tools/call","params":{"name":"healthmd_pairing_start","arguments":{}}}
+{"id":10,"jsonrpc":"2.0","method":"tools/call","params":{"name":"healthmd_capabilities","arguments":{"unexpected":true}}}
+{"id":11,"jsonrpc":"2.0","method":"resources/read","params":{"uri":"ui://healthmd/unregistered"}}
+"#;
+
+struct StaticDirectMetadata;
+
+#[async_trait]
+impl HealthDataBackend for StaticDirectMetadata {
+    fn capabilities(&self) -> BackendCapabilities {
+        BackendCapabilities {
+            source_kind: "paired_mobile".to_owned(),
+            transport: "authenticated_encrypted_mobile_direct".to_owned(),
+            supports_queries: true,
+            supports_local_file_exports: true,
+            requires_foreground_source: true,
+            instructions: String::new(),
+        }
+    }
+
+    async fn readiness(&self, _: &CallContext) -> Result<Value, BackendError> {
+        panic!("unexpected readiness in fixed metadata fixture");
+    }
+
+    async fn doctor(&self, _: &CallContext) -> Result<Value, BackendError> {
+        panic!("unexpected doctor in fixed metadata fixture");
+    }
+
+    async fn query_page(
+        &self,
+        _: &CallContext,
+        _: QueryPageRequest,
+    ) -> Result<Value, BackendError> {
+        panic!("unexpected query in fixed metadata fixture");
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Witness {
+    initialize: &'static str,
+    input_sha256: &'static str,
+    reply_bytes: usize,
+    reply_sha256: &'static str,
+}
+
+const WITNESSES: [Witness; 2] = [
+    Witness {
+        initialize: APPS_ON,
+        input_sha256: "92858bba36f74d39cc70999c4ee9fedf3fffc238bf5adc841fb4684592393812",
+        reply_bytes: 137_959,
+        reply_sha256: "e18821313b8100dfb1a268cf978102b7fef83ad182df4920ca9886e2cd18cf70",
+    },
+    Witness {
+        initialize: APPS_OFF,
+        input_sha256: "7b0dffc4cb928496b3fbc3311b7465cc55cd1d2297f5a11d28583567018c6a26",
+        reply_bytes: 98_542,
+        reply_sha256: "71eb9819290c4c90fb19a9887fbdcdce9b8976e5dcc65bd82b23a4bfa60257be",
+    },
+];
+
+impl Witness {
+    fn input(self) -> String {
+        let input = [self.initialize, METADATA_CALLS].concat();
+        assert_eq!(sha256_hex(input.as_bytes()), self.input_sha256);
+        input
+    }
+
+    async fn delivered_bytes(self, input: &str) -> Vec<u8> {
+        let dispatcher = stdio_dispatcher(Arc::new(StaticDirectMetadata), StdioSurface::ReadOnly);
+        let (sender, lines) = mpsc::channel(2);
+        let (producer, consumer) = duplex(64);
+        let native = dispatch_stdio(
+            dispatcher,
+            lines,
+            BufWriter::new(producer),
+            None,
+            None,
+            None,
+        );
+        let client = async {
+            let mut responses = BufReader::new(consumer);
+            let mut transcript = Vec::with_capacity(self.reply_bytes);
+            let mut replies = 0;
+            for frame in input.lines() {
+                let request: Value = serde_json::from_str(frame).unwrap();
+                sender
+                    .send(StdioLine {
+                        bytes: frame.as_bytes().to_vec(),
+                        complete: true,
+                    })
+                    .await
+                    .unwrap();
+                if let Some(id) = request.get("id") {
+                    let start = transcript.len();
+                    assert_ne!(
+                        responses.read_until(b'\n', &mut transcript).await.unwrap(),
+                        0
+                    );
+                    assert!(transcript.len() <= self.reply_bytes);
+                    let reply: Value = serde_json::from_slice(&transcript[start..]).unwrap();
+                    assert_eq!(reply.get("id"), Some(id));
+                    replies += 1;
+                }
+            }
+            drop(sender);
+            assert_eq!(
+                responses.read_until(b'\n', &mut transcript).await.unwrap(),
+                0
+            );
+            assert_eq!(replies, 12);
+            transcript
+        };
+
+        let ((), transcript) = timeout(Duration::from_secs(20), async {
+            tokio::join!(native, client)
+        })
+        .await
+        .expect("native stdio fixture completed before its deadline");
+        assert_eq!(transcript.len(), self.reply_bytes);
+        assert_eq!(sha256_hex(&transcript), self.reply_sha256);
+        transcript
+    }
+}
+
+#[tokio::test]
+async fn local_read_only_metadata_stdio_matches_both_native_witnesses() {
+    for witness in WITNESSES {
+        witness.delivered_bytes(&witness.input()).await;
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires the exact installed private preview and pinned Node"]
+async fn installed_local_read_only_metadata_replay_follows_native_delivery() {
+    let node = PathBuf::from(std::env::var_os("HEALTHMD_METADATA_FIXTURE_NODE").unwrap());
+    let file = PathBuf::from(std::env::var_os("HEALTHMD_METADATA_FIXTURE_MODULE").unwrap());
+    assert!(node.is_absolute() && node.is_file());
+    assert!(file.is_absolute() && file.is_file());
+
+    const REPLAY: &str = r#"
+import { pathToFileURL } from 'node:url';
+const { serveSyntheticLocalReadOnlyMetadataSession } = await import(pathToFileURL(process.argv[1]));
+const scope = Object.freeze({ version: 1, route: 'local_read_only_mcp_metadata_session', hasRead: true });
+await serveSyntheticLocalReadOnlyMetadataSession(scope, process.stdin, line =>
+  new Promise((resolve, reject) => process.stdout.write(line, error => error ? reject(error) : resolve())));
+"#;
+
+    for witness in [WITNESSES[0], WITNESSES[1], WITNESSES[0]] {
+        let input = witness.input();
+        let delivered = witness.delivered_bytes(&input).await;
+        // The Rust writer completed every flush and closed its pipe before replay could start.
+        let mut replay = Command::new(&node)
+            .args(["--input-type=module", "--eval", REPLAY, "--"])
+            .arg(&file)
+            .env_clear()
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true)
+            .spawn()
+            .expect("start pinned Node replay");
+        let mut stdin = replay.stdin.take().unwrap();
+        stdin.write_all(input.as_bytes()).await.unwrap();
+        drop(stdin);
+        let mut stdout = replay
+            .stdout
+            .take()
+            .unwrap()
+            .take(witness.reply_bytes as u64 + 1);
+        let mut stderr = replay.stderr.take().unwrap().take(1);
+        let mut candidate = Vec::with_capacity(witness.reply_bytes);
+        let mut diagnostic = Vec::new();
+        let (status, _, _) = timeout(Duration::from_secs(15), async {
+            tokio::try_join!(
+                replay.wait(),
+                stdout.read_to_end(&mut candidate),
+                stderr.read_to_end(&mut diagnostic),
+            )
+        })
+        .await
+        .expect("installed replay completed before its deadline")
+        .expect("read installed replay output");
+        assert!(status.success());
+        assert!(diagnostic.is_empty());
+        assert_eq!(candidate.len(), delivered.len());
+        assert_eq!(sha256_hex(&candidate), sha256_hex(&delivered));
+    }
+}
