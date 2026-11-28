@@ -100,13 +100,13 @@ class WakeDateV6PreviewShadowTest {
 
     @Test
     fun sparseWakeDateFolderPairSelectsBothFrozenDaysOrFallsBackTogether() =
-        checkSparseWakeDateFolderPreview(2, WriteMode.entries)
+        checkSparseWakeDateFolderPreview(2)
 
     @Test
-    fun sparseWakeDateFolderDayComposesAppendAndUpdateAfterPlanning() =
-        checkSparseWakeDateFolderPreview(1, listOf(WriteMode.APPEND, WriteMode.UPDATE))
+    fun sparseWakeDateFolderDayComposesEveryWriteModeAfterPlanning() =
+        checkSparseWakeDateFolderPreview(1)
 
-    private fun checkSparseWakeDateFolderPreview(dayCount: Int, modes: List<WriteMode>) = runBlocking {
+    private fun checkSparseWakeDateFolderPreview(dayCount: Int) = runBlocking {
         assumeTrue("Requires pinned Node and native Rust", System.getenv("HEALTHMD_NODE_BINARY") != null &&
             System.getenv("HEALTHMD_HOST_CORE_LIBRARY") != null)
         val fixture = TypeScriptDailyShadowTestSupport.root().resolve("packages/healthmd-typescript/tests/fixtures")
@@ -129,12 +129,13 @@ class WakeDateV6PreviewShadowTest {
             includeMetadata = false, metricSelection = MetricSelectionState(enabledMetrics = setOf("sleep_total", "sleep_light", "steps")))
         val clock = AndroidCaptureContext(ZoneId.of("America/Los_Angeles"), SleepDayAttribution.MORNING_ENDS)
         val native = AndroidDailyAggregateExportPlanner(nativePlanner = { error("Expected the v6 Rust planner") })
-        for (writeMode in modes) {
+        for (writeMode in WriteMode.entries) {
             val previewSettings = settings.copy(writeMode = writeMode)
             for ((useCandidate, refuseLast) in listOf(false to false, true to false, true to true)) {
                 val reads = mutableListOf<LocalDate>()
                 val nativeCalls = mutableListOf<LocalDate>()
                 val candidateCalls = mutableListOf<LocalDate>()
+                var candidateIds = 0
                 var exchanges = 0
                 val health = mockk<HealthRepository>()
                 coEvery { health.resolveCaptureContext(any(), any()) } returns clock
@@ -179,6 +180,7 @@ class WakeDateV6PreviewShadowTest {
                 val candidate = if (!useCandidate) null else FolderPreviewPlanCandidate(
                     renderer = { throw AssertionError("Unexpected historical candidate") },
                     ids = {
+                        candidateIds++
                         val plan = expected[candidateCalls.size]
                         DailyAggregateExportIds(plan.getValue("request_id").jsonPrimitive.content,
                             plan.getValue("session_id").jsonPrimitive.content)
@@ -198,6 +200,7 @@ class WakeDateV6PreviewShadowTest {
                 val preview = ExportOrchestrator(health, repository).previewDates(dates.reversed(), previewSettings, dayCount)
                 assertEquals(dates, reads)
                 assertEquals(if (useCandidate) dates else emptyList<LocalDate>(), candidateCalls)
+                assertEquals(if (useCandidate) dayCount else 0, candidateIds)
                 assertEquals(if (useCandidate && !refuseLast) emptyList<LocalDate>() else dates, nativeCalls)
                 assertEquals(if (useCandidate && !refuseLast) 1 else dayCount, folderReads)
                 assertEquals(if (!useCandidate) 0 else 2 * (dayCount - if (refuseLast) 1 else 0), exchanges)

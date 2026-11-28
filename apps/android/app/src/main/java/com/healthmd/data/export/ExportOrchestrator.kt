@@ -432,9 +432,7 @@ class ExportOrchestrator(
         // The candidate emits incoming files. The original write mode is applied after the range is planned.
         val wakeDatePlanSettings = settings.copy(writeMode = WriteMode.OVERWRITE)
         val wakeDatePlanCapture = operationSettings.copy(writeMode = WriteMode.OVERWRITE)
-        val wakeDatePreviewRange = if (freshFolderPreview &&
-            (dates.size != 1 || settings.writeMode != WriteMode.OVERWRITE) && !compareFreshFolderPreview
-        ) {
+        val wakeDatePreviewRange = if (freshFolderPreview && !compareFreshFolderPreview) {
             QualifiedWakeDateV6PreviewShadow.freshRange(
                 dates.size, normalizedDates, maxPreviewDays, wakeDatePlanSettings, wakeDatePlanCapture,
                 MAX_PREVIEW_FETCH_ATTEMPTS,
@@ -539,7 +537,8 @@ class ExportOrchestrator(
                     )
                     val healthData = captured.firstOrNull() ?: HealthData(date)
                     val filtered = healthData.filtered(effectiveSelection).filtered(settings.metricSelection, captureContext)
-                    val filteredData = if (candidateRange == null && !selectCapturedV5Range) filtered
+                    val selectWakeDate = candidateRange != null
+                    val filteredData = if (!selectWakeDate && !selectCapturedV5Range) filtered
                     else filtered.immutableWakeDateSource()
                     val exactCapture = captured.singleOrNull()?.date == date
 
@@ -556,6 +555,7 @@ class ExportOrchestrator(
                                 wakeDatePreviewRange?.takeIf { exactCapture && it.dayCount > 1 },
                                 freshSingleton = freshFolderPreview && exactCapture,
                                 syntheticCapture = syntheticCapture,
+                                allowPreviewSelection = !selectWakeDate,
                             ) {
                                 QualifiedAnalyticalV7FolderShadow.withFreshOwner(
                                     normalizedDates.size, settings, operationSettings, filteredData,
@@ -574,7 +574,7 @@ class ExportOrchestrator(
                             } else {
                                 nativePreview()
                             }
-                        if (candidateRange == null && !selectCapturedV5Range) {
+                        if (!selectWakeDate && !selectCapturedV5Range) {
                             incumbent()
                         } else {
                             pendingRange[date] = PendingPreviewDay(filteredData, exactCapture, attemptedDateCount - 1, ::incumbent)

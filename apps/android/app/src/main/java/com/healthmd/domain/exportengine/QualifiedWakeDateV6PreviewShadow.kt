@@ -254,6 +254,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
         freshSingleton: Boolean = false,
         rangeCandidateIndex: Int? = null,
         syntheticCapture: Boolean = false,
+        allowPreviewSelection: Boolean = true,
         block: suspend () -> T,
     ): T {
         if (currentCoroutineContext()[Owner] != null) return withContext(Owner(null, null)) { block() }
@@ -277,7 +278,8 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val owner = Owner(data, captured.executionSleepCaptureContext, range, saved.metricSelection, formats,
             saved.includeMetadata, detail, saved.formatCustomization, saved.groupByCategory,
             formats.associateWith { saved.aggregateRelativePath(data.date, it) }, aggregate,
-            freshPreviewCandidate = freshAggregateCandidate || freshSummaryCandidate, syntheticCapture = syntheticCapture)
+            freshPreviewCandidate = allowPreviewSelection && (freshAggregateCandidate || freshSummaryCandidate),
+            syntheticCapture = syntheticCapture)
         return withContext(owner) { block() }
     }
 
