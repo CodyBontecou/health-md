@@ -328,6 +328,34 @@ test('the Android preview controller accepts a full binary window through its ch
   assert.ok(Buffer.byteLength(result) < 98304);
   assert.deepEqual(JSON.parse(result), { ok: true, result: [bytes.toString('base64url'), '', 0] });
   assert.equal(JSON.parse(host.execute(control, '')).error.code, 'automation_composer_draft_request_rejected');
+  const plan = host.execute(control.replace('window-v1', 'window-v2'), bytes.toString('base64'));
+  assert.ok(Buffer.byteLength(plan) < 64);
+  assert.deepEqual(JSON.parse(plan), { ok: true, result: [bytes.length, 0, 0] });
+});
+
+test('binary preview plans select exact scalar boundaries and refuse noncontiguous repairs', () => {
+  const route = 'android-raw-preview-window-v2';
+  const run = (total, head, tail = null) => {
+    const maximum = head.length + (tail?.length ?? 0);
+    const chunk = Buffer.concat(tail === null ? [head] : [head, tail]).toString('base64');
+    return JSON.parse(compareAutomationComposerDraft(
+      JSON.stringify([route, total, maximum, head.length, tail?.length ?? 0, head.length, tail?.length ?? null]), chunk));
+  };
+  const utf8 = Buffer.from('🙂');
+  for (let headCut = 1; headCut < utf8.length; headCut++) {
+    for (let tailSkip = 1; tailSkip < utf8.length; tailSkip++) {
+      const head = Buffer.concat([Buffer.from('A'), utf8.subarray(0, headCut)]);
+      const tail = Buffer.concat([utf8.subarray(utf8.length - tailSkip), Buffer.from('B')]);
+      const total = head.length + tail.length + 7;
+      assert.deepEqual(run(total, head, tail), [1, tailSkip, total - 2]);
+    }
+  }
+  assert.deepEqual(run(4, utf8), [4, 0, 0]);
+  assert.deepEqual(run(2147483655, Buffer.from('A'), Buffer.from('B')), [1, 0, 2147483647]);
+  assert.throws(() => run(2, Buffer.from([65, 0xf0])));
+  assert.throws(() => run(5, Buffer.from([65, 0xff, 66]), Buffer.from('C')));
+  assert.throws(() => run(4, Buffer.from([0xe0, 0x80]), Buffer.from('C')));
+  assert.throws(() => run(6, Buffer.from('A'), Buffer.from([0x80, 0x80, 0x80, 0x80])));
 });
 
 test('preview windows validate their lengths and clamp native omitted-byte accounting', () => {

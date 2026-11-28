@@ -288,13 +288,13 @@ class RawSnapshotProductIntegrationTest {
             file.writeText("head---tail")
             val selected = RawSnapshotExportRunner.readRawArtifactPreview(file, 8, 4, 4, select = { window ->
                 assertThat(Base64.getDecoder().decode(window.chunk()).decodeToString()).isEqualTo("headtail")
-                window.decodeReply("""{"ok":true,"result":["SEVBRA","VEFJTA",3]}""")
+                checkNotNull(window.decodeReply("""{"ok":true,"result":[4,0,3]}"""))
             })
-            assertThat(selected).isEqualTo(RawArtifactPreview("HEAD", "TAIL", 3))
+            assertThat(selected).isEqualTo(RawArtifactPreview("head", "tail", 3))
 
             val fallback = RawSnapshotExportRunner.readRawArtifactPreview(file, 8, 4, 4, select = { window ->
                 check(file.delete())
-                window.decodeReply("""{"ok":true,"result":["aGVhZA","dGFpbA",2]}""")
+                window.decodeReply("""{"ok":true,"result":[3,1,5]}""")
             })
             assertThat(fallback).isEqualTo(RawArtifactPreview("head", "tail", 3))
         } finally {
@@ -305,20 +305,35 @@ class RawSnapshotProductIntegrationTest {
     @Test
     fun rawPreviewRejectsMalformedOrNoncanonicalReplies() {
         val window = RawArtifactPreviewWindow(1, 4, 2, 2, byteArrayOf(65), null)
-        assertThat(window.decodeReply("""{"ok":true,"result":["QQ","",0]}"""))
+        assertThat(window.decodeReply("""{"ok":true,"result":[1,0,0]}"""))
             .isEqualTo(RawArtifactPreview("A", omittedByteCount = 0))
         for (response in listOf(
             "{",
-            """{"ok":false,"result":["QQ","",0]}""",
-            """{"ok":"true","result":["QQ","",0]}""",
-            """{"ok":true,"result":["QQ==","",0]}""",
-            """{"ok":true,"result":["QR","",0]}""",
-            """{"ok":true,"result":["_w","",0]}""",
-            """{"ok":true,"result":["QQ","QQ",0]}""",
-            """{"ok":true,"result":["QQ","","0"]}""",
+            """{"ok":false,"result":[1,0,0]}""",
+            """{"ok":"true","result":[1,0,0]}""",
+            """{"ok":true,"result":["QQ","",0]}""",
+            """{"ok":true,"result":[0,0,0]}""",
+            """{"ok":true,"result":[2,0,0]}""",
+            """{"ok":true,"result":[1,1,0]}""",
+            """{"ok":true,"result":[1,0,"0"]}""",
         )) {
             assertThat(window.decodeReply(response)).isNull()
         }
+    }
+
+    @Test
+    fun rawPreviewPlanValidatesExactUtf8CutsAndRetainsNativeMalformedFallback() {
+        val head = byteArrayOf(65, 0xf0.toByte(), 0x9f.toByte())
+        val tail = byteArrayOf(0x98.toByte(), 0x80.toByte(), 66)
+        val window = RawArtifactPreviewWindow(9, 6, 3, 3, head, tail)
+        val expected = RawArtifactPreview("A", "B", 7)
+        assertThat(window.decodeReply("""{"ok":true,"result":[1,2,7]}""")).isEqualTo(expected)
+        assertThat(window.renderNative()).isEqualTo(expected)
+        assertThat(window.decodeReply("""{"ok":true,"result":[2,1,5]}""")).isNull()
+        assertThat(window.decodeReply("""{"ok":true,"result":[1,2,6]}""")).isNull()
+        val invalid = RawArtifactPreviewWindow(3, 4, 2, 2, byteArrayOf(65, -1, 66), null)
+        assertThat(invalid.decodeReply("""{"ok":true,"result":[2,0,0]}""")).isNull()
+        assertThat(invalid.renderNative()).isEqualTo(RawArtifactPreview("AB", omittedByteCount = 0))
     }
 
     @Test
