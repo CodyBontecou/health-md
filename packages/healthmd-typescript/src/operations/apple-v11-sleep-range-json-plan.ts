@@ -3,6 +3,7 @@ import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
 import { encodeUtf8 } from '../encoding/utf8.js';
+import { isSleepClockKey, validSleepClockMinutes } from './internal/apple-v11-sleep-clock.js';
 import type { CancellationProbe } from './android-frozen-daily-shadow.types.js';
 
 const scope = {
@@ -78,17 +79,20 @@ const sleepMetric = {
   days_counted: 1,
   rule: 'sum',
 } as const;
-// Apple v11 hours presentations from the native data dictionary, in display order.
-const durationNames = new Map([
+// Apple v11 sleep presentations from the native data dictionary, in display order.
+const sleepNames = new Map([
   ['sleep_awake_hours', 'Awake During Sleep'],
+  ['sleep_bedtime', 'Bedtime'],
   ['sleep_core_hours', 'Core Sleep'],
   ['sleep_deep_hours', 'Deep Sleep'],
   ['sleep_rem_hours', 'REM Sleep'],
   ['sleep_in_bed_hours', 'Time in Bed'],
   ['sleep_total_hours', 'Total Sleep'],
+  ['sleep_wake', 'Wake Time'],
 ]);
 const statistics = ['daily_average', 'minimum', 'maximum'] as const;
 const nativeSleepNotes = 'Sum the daily values in the period. Daily averages divide by days with data, not calendar days.';
+const nativeClockNotes = 'Summarize the time-of-day values across days; keep dates separate from clock-time calculations.';
 const combinedSchema = 'healthmd.apple_v11_sleep_range_combined_comparison';
 const dailyJsonSchema = 'healthmd.apple_v11_sleep_daily_json_comparison';
 const dailyCsvSchema = 'healthmd.apple_v11_sleep_daily_csv_comparison';
@@ -305,37 +309,47 @@ async function readRequest(input: Uint8Array, schema: string) {
       : nativeDays.items.length !== 2)) invalid();
   const sourceDates: string[] = [];
   const sourceDays: DailyOwner[] = [];
-  const hoursByKey = new Map<string, number[]>();
+  const valuesByKey = new Map<string, number[]>();
   let previous = start.days - 1n;
   for (const rawDay of nativeDays.items) {
-    const day = fields(rawDay, full ? 3 : 2);
+    const hasClocks = cohort && rawDay.kind === 'object' && rawDay.entries.some(({ key }) => key === 'sleep_minutes_bits');
+    const day = fields(rawDay, full || hasClocks ? 3 : 2);
     const date = civil(day.get('owner_date'));
     if (date.days <= previous || date.days > end.days) invalid();
     previous = date.days;
     sourceDates.push(date.text);
     if (cohort) {
       const durations = day.get('sleep_hours_bits');
-      if (durations?.kind !== 'object' || durations.entries.length > durationNames.size) invalid();
+      if (durations?.kind !== 'object' || durations.entries.length > sleepNames.size - 2) invalid();
       const values = fields(durations, durations.entries.length);
       for (const [key, bits] of values) {
-        if (!durationNames.has(key)) invalid();
+        if (!sleepNames.has(key) || isSleepClockKey(key)) invalid();
         const hours = sleepHoursFromFrame(bits, true);
         if (hours === null) invalid();
-        appendHours(hoursByKey, key, hours);
+        appendValue(valuesByKey, key, hours);
+      }
+      if (hasClocks) {
+        const clocks = day.get('sleep_minutes_bits');
+        if (clocks?.kind !== 'object' || clocks.entries.length === 0 || clocks.entries.length > 2) invalid();
+        for (const [key, bits] of fields(clocks, clocks.entries.length)) {
+          const minutes = exactScalars.binary64FromBits(text(bits));
+          if (!isSleepClockKey(key) || minutes === undefined || !validSleepClockMinutes(minutes)) invalid();
+          appendValue(valuesByKey, key, minutes);
+        }
       }
     } else {
       const hours = sleepHoursFromFrame(day.get('sleep_total_hours_bits'), workoutRegistry);
       const displayValue = full ? readDisplayValue(day.get('display_value'), hours) : null;
       sourceDays.push({ owner: date.text, sleepHours: hours, displayValue });
-      if (hours !== null) appendHours(hoursByKey, sleepMetric.key, hours);
+      if (hours !== null) appendValue(valuesByKey, sleepMetric.key, hours);
     }
   }
-  if (hoursByKey.size === 0 || (!windowed && hoursByKey.get(sleepMetric.key)?.length !== 1)) invalid();
+  if (valuesByKey.size === 0 || (!windowed && valuesByKey.get(sleepMetric.key)?.length !== 1)) invalid();
   if (full && (sourceDays[0]!.sleepHours === null || sourceDays[1]!.sleepHours !== null)) invalid();
   const display = workoutRegistry ? exactRangeDisplay : rangeDisplay;
-  const metrics = [...durationNames].flatMap(([key, name]) => {
-    const hours = hoursByKey.get(key);
-    return hours === undefined ? [] : [rangeMetric(key, name, hours, nativePresentation, display)];
+  const metrics = [...sleepNames].flatMap(([key, name]) => {
+    const values = valuesByKey.get(key);
+    return values === undefined ? [] : [rangeMetric(key, name, values, nativePresentation, display)];
   });
   const coverage = sourceDates.length / Number(expectedDays) * 100;
   return { ...identity, start: start.text, end: end.text,
@@ -343,25 +357,35 @@ async function readRequest(input: Uint8Array, schema: string) {
     expectedDays: Number(expectedDays), coverage, rulesVersion: workoutRegistry ? 12 : 11, metrics };
 }
 
-function appendHours(hoursByKey: Map<string, number[]>, key: string, hours: number): void {
-  const values = hoursByKey.get(key);
-  if (values === undefined) hoursByKey.set(key, [hours]);
-  else values.push(hours);
+function appendValue(valuesByKey: Map<string, number[]>, key: string, amount: number): void {
+  const values = valuesByKey.get(key);
+  if (values === undefined) valuesByKey.set(key, [amount]);
+  else values.push(amount);
 }
 
-function rangeMetric(key: string, name: string, hours: readonly number[], nativePresentation: boolean,
+function rangeMetric(key: string, name: string, values: readonly number[], nativePresentation: boolean,
   display: (value: number) => string) {
   // Rust reduces each metric independently in owner date order.
-  const total = hours.reduce((sum, daily) => sum + daily, 0);
-  const average = total / hours.length;
-  const minimum = Math.min(...hours);
-  const maximum = Math.max(...hours);
+  const total = values.reduce((sum, daily) => sum + daily, 0);
+  const average = total / values.length;
+  const minimum = Math.min(...values);
+  const maximum = Math.max(...values);
+  const base = { ...sleepMetric, key, canonical_key: key, display_name: name, days_counted: values.length };
+  if (isSleepClockKey(key)) {
+    const primary = Math.round(average);
+    return { ...base, unit: 'time', rule: 'time_of_day', primary_value: display(primary), notes: nativeClockNotes,
+      statistics: [
+        { name: 'earliest_time', value: display(minimum) },
+        { name: 'latest_time', value: display(maximum) },
+        { name: 'average_time_of_day', value: display(primary) },
+        { name: 'days_counted', value: display(values.length) },
+      ] };
+  }
   const statisticPairs: readonly (readonly [string, number])[] = nativePresentation
     ? [['sum', total], ['daily_average', average], ['minimum_daily_value', minimum],
-      ['maximum_daily_value', maximum], ['days_counted', hours.length]]
+      ['maximum_daily_value', maximum], ['days_counted', values.length]]
     : [[statistics[0], average], [statistics[1], minimum], [statistics[2], maximum]];
-  return { ...sleepMetric, key, canonical_key: key, display_name: name,
-    days_counted: hours.length, primary_value: display(total),
+  return { ...base, primary_value: display(total),
     statistics: statisticPairs.map(([statistic, value]) => ({ name: statistic, value: display(value) })),
     ...(nativePresentation ? { notes: nativeSleepNotes } : {}) };
 }
@@ -610,7 +634,7 @@ function rangeTitle(periodId: string): string {
   return `Range Health Summary — ${periodId}`;
 }
 
-function rangeFrontmatter(request: RangeRequest, periodLines: readonly string[], unit: string): string[] {
+function rangeFrontmatter(request: RangeRequest, periodLines: readonly string[], quoteUnits: boolean): string[] {
   const days = request.sourceDates.length;
   return [
     '---',
@@ -640,7 +664,7 @@ function rangeFrontmatter(request: RangeRequest, periodLines: readonly string[],
     'source_dates:',
     ...request.sourceDates.map(date => `  - ${date}`),
     'units:',
-    ...metricsByKey(request).map(metric => `  ${metric.key}: ${unit}`),
+    ...metricsByKey(request).map(metric => `  ${metric.key}: ${quoteUnits ? JSON.stringify(metric.unit) : metric.unit}`),
   ];
 }
 
@@ -649,7 +673,7 @@ function renderMarkdown(request: RangeRequest, periodId: string): Uint8Array {
   const { metrics } = request;
   // The range renderer always includes its own frontmatter and fixed English notes.
   const lines = [
-    ...rangeFrontmatter(request, [`period_id: ${periodId}`], sleepMetric.unit),
+    ...rangeFrontmatter(request, [`period_id: ${periodId}`], false),
     '---',
     '',
     `# ${rangeTitle(periodId)}`,
@@ -698,14 +722,13 @@ function renderBases(request: RangeRequest, periodId: string): Uint8Array {
   const title = rangeTitle(periodId);
   // Native YAML quoting and JSON string quoting are identical on these closed
   // date, presentation and numeric fields, whose values contain no controls.
-  const unit = JSON.stringify(sleepMetric.unit);
   const lines = [
-    ...rangeFrontmatter(request, [`period_id: ${JSON.stringify(periodId)}`, `title: ${JSON.stringify(title)}`], unit),
+    ...rangeFrontmatter(request, [`period_id: ${JSON.stringify(periodId)}`, `title: ${JSON.stringify(title)}`], true),
     'rollup_metrics:',
     ...metricsByKey(request).flatMap(metric => [
       `  ${metric.key}:`,
       `    value: ${JSON.stringify(metric.primary_value)}`,
-      `    unit: ${unit}`,
+      `    unit: ${JSON.stringify(metric.unit)}`,
       `    category: ${JSON.stringify(metric.category)}`,
       `    display_name: ${JSON.stringify(metric.display_name)}`,
       `    canonical_key: ${metric.canonical_key}`,

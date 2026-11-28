@@ -1771,7 +1771,11 @@ private struct AppleV7WeeklyHostOracle: Decodable {
     #expect(bodies.map(sha256Hex) == expectedDigests)
 }
 
-@Test func maintainedAppleV11RangeCombinedMatchesRegistry3DurationArtifacts() throws {
+@Test(arguments: [
+    ("apple-v11-sleep-duration-range-render-oracle-v1", "de0c4343bac514211da4c1d88ffb946d458fbef2b2e2477f0072f13d66b321d8"),
+    ("apple-v11-sleep-clock-range-render-oracle-v1", "8ad196b02eb0f44cedc0e1540b1ba014c02a8673d97567a4f1b4149fb86fbbc8"),
+])
+func maintainedAppleV11RangeCombinedMatchesRegistry3SleepArtifacts(fixtureName: String, digest: String) throws {
     struct Corpus: Decodable {
         struct Scenario: Decodable {
             struct Item: Decodable {
@@ -1790,10 +1794,10 @@ private struct AppleV7WeeklyHostOracle: Decodable {
         let cases: [Scenario]
     }
     let url = try #require(Bundle.module.url(
-        forResource: "apple-v11-sleep-duration-range-render-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+        forResource: fixtureName, withExtension: "json", subdirectory: "Fixtures"
     ))
     let fixture = try Data(contentsOf: url)
-    try #require(sha256Hex(fixture) == "de0c4343bac514211da4c1d88ffb946d458fbef2b2e2477f0072f13d66b321d8")
+    try #require(sha256Hex(fixture) == digest)
     let corpus = try JSONDecoder().decode(Corpus.self, from: fixture)
     try #require(corpus.cases.count == 2 && corpus.cases[0].request_utf8.utf8.count > 4_096)
     let host = try HealthMdAppleV11SleepRangeCombinedPlanHost()

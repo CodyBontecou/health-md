@@ -1459,18 +1459,27 @@ test('refusing the final full v11 identity discards all 12 artifacts and permits
   assert.equal(retry.artifactBytes.length, 12);
 });
 
-test('registry 3 duration ranges match Rust by format, including the maximum window and sparse output', {
+const sleepRangeCorpora = [
+  ['duration-cohort-registry3', 'b1e74748b02833fb538ed0c72b87afe47e932bfc8349850aca58a5909d744dae',
+    'duration-range-render', 'de0c4343bac514211da4c1d88ffb946d458fbef2b2e2477f0072f13d66b321d8'],
+  ['clock-registry3', '3b399528b93f7e6430011537337937c6467323d01970f744152ebc44000cc1c5',
+    'clock-range-render', '8ad196b02eb0f44cedc0e1540b1ba014c02a8673d97567a4f1b4149fb86fbbc8'],
+];
+
+test('registry 3 sleep ranges match Rust by format, including the maximum window and sparse output', {
   skip: process.env.HEALTHMD_ENCODING_FROZEN_ONLY === '1' && 'Live Rust oracle runs in the full local gate',
 }, async () => {
-  const durations = readFileSync(new URL(
-    '../../../apps/apple/Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-sleep-duration-cohort-registry3-oracle-v1.json',
-    import.meta.url));
-  assert.equal(sha(durations), 'b1e74748b02833fb538ed0c72b87afe47e932bfc8349850aca58a5909d744dae');
-  const sealedRender = readFileSync(new URL(
-    '../../../apps/apple/Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-sleep-duration-range-render-oracle-v1.json',
-    import.meta.url));
-  assert.equal(sha(sealedRender), 'de0c4343bac514211da4c1d88ffb946d458fbef2b2e2477f0072f13d66b321d8');
-  const witnesses = JSON.parse(sealedRender).cases;
+  const fixtures = new URL(
+    '../../../apps/apple/Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/', import.meta.url);
+  const sealedCases = (name, pin) => {
+    const bytes = readFileSync(new URL('apple-v11-sleep-' + name + '-oracle-v1.json', fixtures));
+    assert.equal(sha(bytes), pin);
+    return JSON.parse(bytes).cases;
+  };
+  const corpora = sleepRangeCorpora.map(([semantic, semanticPin, render, renderPin]) => ({
+    cases: sealedCases(semantic, semanticPin).filter(({ steps }) => steps.every(step => !step.cancelled)),
+    witnesses: sealedCases(render, renderPin),
+  }));
   const dictionary = JSON.parse(readFileSync(new URL(
     '../../../apps/apple/docs/reference/generated/core/data-dictionary.json', import.meta.url)));
   const labels = new Map(dictionary.map(metric => [metric.key, metric]));
@@ -1486,14 +1495,17 @@ test('registry 3 duration ranges match Rust by format, including the maximum win
     return results;
   }
 
-  for (const scenario of JSON.parse(durations).cases.filter(({ steps }) => steps.every(step => !step.cancelled))) {
+  for (const { scenario, witness } of corpora.flatMap(({ cases, witnesses }) => {
+    assert.equal(cases.length, witnesses.length);
+    return cases.map((scenario, index) => ({ scenario, witness: witnesses[index] }));
+  })) {
     const { steps } = scenario;
     const responses = run(steps);
     assert.deepEqual(responses.slice(1).map(reply => reply.sha256),
       scenario.results.slice(1).map(reply => reply.sha256));
     const result = decode(responses.at(-1));
     const range = result.rollups[0];
-    const organized = scenario.name === 'all-six-31-days';
+    const organized = scenario.name.endsWith('-31-days');
     const window = {
       ...request, ...workoutRegistry, schema: 'healthmd.apple_v11_sleep_range_combined_comparison',
       interface_version: 3, presentation: 'native_sleep_durations',
@@ -1501,10 +1513,14 @@ test('registry 3 duration ranges match Rust by format, including the maximum win
       start_date: range.start_date, end_date: range.end_date,
       base_directory: organized ? 'Health/Synthetic Notes' : 'Health',
       rollup_directory: 'Rollups',
-      source_days: result.days.map(day => ({
-        owner_date: day.owner_date,
-        sleep_hours_bits: Object.fromEntries(day.values.map(value => [value.output_key, value.value.number.bits])),
-      })),
+      source_days: result.days.map(day => {
+        const hours = Object.fromEntries(day.values.filter(value => value.value.unit.id === 'hour')
+          .map(value => [value.output_key, value.value.number.bits]));
+        const clocks = Object.fromEntries(day.values.filter(value => value.value.unit.id === 'time_of_day_minute')
+          .map(value => [value.output_key, value.value.number.bits]));
+        return { owner_date: day.owner_date, sleep_hours_bits: hours,
+          ...(Object.keys(clocks).length === 0 ? {} : { sleep_minutes_bits: clocks }) };
+      }),
       output: { formats: ['obsidian_bases', 'markdown', 'csv', 'json'], organize_formats_into_folders: organized },
     };
     const config = rustRangeConfig(window);
@@ -1527,6 +1543,7 @@ test('registry 3 duration ranges match Rust by format, including the maximum win
           return {
             ...template.metrics[0], output_key: key, label: presentation.displayName,
             frontmatter_key: key, json_path: ['sleep', key], ordinal,
+            unit: value.value.unit.id === 'hour' ? 'hour' : 'time',
             public_value: publicValue, display_value: String(publicValue),
           };
         }),
@@ -1541,7 +1558,7 @@ test('registry 3 duration ranges match Rust by format, including the maximum win
       item.relative_path.startsWith(window.base_directory + '/' + window.rollup_directory + '/'));
     assert.equal(items.length, 4);
     const input = Buffer.from(JSON.stringify(window));
-    assert.deepEqual(witnesses.shift(), {
+    assert.deepEqual(witness, {
       request_utf8: input.toString(),
       items: items.map(({ content_base64: body, ...item }) => {
         assert.equal(sha(Buffer.from(body, 'base64')), item.sha256);
@@ -1558,7 +1575,7 @@ test('registry 3 duration ranges match Rust by format, including the maximum win
   }
 });
 
-test('duration range refuses invalid authorities and day projections before hashing', async () => {
+test('sleep range refuses invalid authorities and day projections before hashing', async () => {
   const source_days = [{ owner_date: '2026-11-01', sleep_hours_bits: { sleep_deep_hours: '3ff0000000000000' } }];
   const cohort = { ...workoutRegistry, interface_version: 3, presentation: 'native_sleep_durations', source_days };
   let offers = 0;
@@ -1570,6 +1587,12 @@ test('duration range refuses invalid authorities and day projections before hash
     { source_days: [{ ...source_days[0], sleep_hours_bits: {} }] },
     { source_days: [{ ...source_days[0], sleep_hours_bits: { sleep_light_hours: '3ff0000000000000' } }] },
     { source_days: [{ ...source_days[0], sleep_hours_bits: { sleep_deep_hours: null } }] },
+    ...[
+      { sleep_bedtime: '3fe0000000000000' }, // Outside the whole-minute input contract.
+      { sleep_wake: '4096800000000000' }, // Minute 1440 belongs to the next day.
+      { sleep_wake: '8000000000000000' },
+      { sleep_total_hours: '0000000000000000' },
+    ].map(sleep_minutes_bits => ({ source_days: [{ ...source_days[0], sleep_minutes_bits }] })),
     { source_days: [source_days[0], source_days[0]] },
   ]) {
     await assert.rejects(planAppleV11SleepRangeCombined(combinedRequestBytes({ ...cohort, ...delta }),

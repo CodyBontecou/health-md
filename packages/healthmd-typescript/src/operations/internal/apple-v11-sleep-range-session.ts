@@ -4,6 +4,7 @@ import { exactScalars } from '../../encoding/numbers.js';
 import type { JsonValue } from '../../encoding/types.js';
 import { encodeUtf8 } from '../../encoding/utf8.js';
 import { calendarZoneTableIds } from '../../generated/calendar-zone-table-ids.js';
+import { isSleepClockKey, validSleepClockMinutes } from './apple-v11-sleep-clock.js';
 import type { CancellationProbe } from '../android-frozen-daily-shadow.types.js';
 
 const registryV2 = '709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78';
@@ -11,9 +12,9 @@ const registryV3 = '0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124
 const profile = 'apple_health_data_v11';
 const nyCalendar = 'America/New_York';
 // Native registry order for daily and rollup values. Selected keys use lexical order.
-const durationSelections = ['sleep_total', 'sleep_deep', 'sleep_rem', 'sleep_core', 'sleep_awake', 'sleep_in_bed'];
-const durationOutputs = durationSelections.map(selection => `${selection}_hours`);
-export const maximumSleepRangeInputBytes = 4096;
+const selections = ['sleep_total', 'sleep_bedtime', 'sleep_wake', 'sleep_deep', 'sleep_rem', 'sleep_core', 'sleep_awake', 'sleep_in_bed'];
+const outputs = selections.map(selection => isSleepClockKey(selection) ? selection : `${selection}_hours`);
+export const maximumSleepRangeInputBytes = 6144;
 const calendars = new Set(calendarZoneTableIds.map(([name]) => name));
 type Fields = ReadonlyMap<string, JsonValue>;
 type Scalar = string | number | boolean | null;
@@ -93,12 +94,12 @@ function configuration(raw: JsonValue) {
     canonical_model_version: 2, retain_platform_extensions: false,
     schema: 'healthmd.semantic_session_config', semantic_input_version: 2,
   });
-  const available = retained ? durationSelections.slice(0, 1) : durationSelections;
+  const available = retained ? selections.slice(0, 1) : selections;
   const selected = checkedSubset(config.get('selected_selection_ids'), available);
   if (selected.size === 0) unsupported();
-  const disabled = checkedSubset(config.get('disabled_output_keys'), retained ? [] : durationOutputs);
-  const outputKeys = durationOutputs.filter((key, index) =>
-    selected.has(durationSelections[index]!) && !disabled.has(key)).sort();
+  const disabled = checkedSubset(config.get('disabled_output_keys'), retained ? [] : outputs);
+  const outputKeys = outputs.filter((key, index) =>
+    selected.has(selections[index]!) && !disabled.has(key)).sort();
   strings(config.get('rollup_periods'), ['range']);
   const range = fields(config.get('rollup_range'), 2);
   const start = civil(range.get('start_date'));
@@ -127,15 +128,15 @@ function fixedOwnerOffset(config: Config, owner: Owner): number | undefined {
   return unsupported();
 }
 
-function numberValue(bits: string) {
-  return { number: { bits, representation: 'binary64' }, unit: { id: 'hour' }, value_type: 'number' };
+function numberValue(bits: string, unit: string) {
+  return { number: { bits, representation: 'binary64' }, unit: { id: unit }, value_type: 'number' };
 }
 
-function durationRecord(raw: JsonValue, owner: Owner, fixedOffset: number | undefined, ordinal: number, config: Config) {
+function sleepRecord(raw: JsonValue, owner: Owner, fixedOffset: number | undefined, ordinal: number, config: Config) {
   const record = fields(raw, 15);
   const key = text(record.get('output_key'));
-  const order = durationOutputs.indexOf(key);
-  const selection = durationSelections[order];
+  const order = outputs.indexOf(key);
+  const selection = selections[order];
   if (selection === undefined || (config.registry === registryV2 && order !== 0)) unsupported();
   const recordId = `apple-daily-${owner.text}-${key}`;
   check(record, {
@@ -160,45 +161,56 @@ function durationRecord(raw: JsonValue, owner: Owner, fixedOffset: number | unde
   });
   const value = fields(record.get('value'), 3);
   check(value, { value_type: 'number' });
-  check(fields(value.get('unit'), 1), { id: 'hour' });
+  const clock = isSleepClockKey(key);
+  const unit = clock ? 'time_of_day_minute' : 'hour';
+  check(fields(value.get('unit'), 1), { id: unit });
   const number = fields(value.get('number'), 2);
   check(number, { representation: 'binary64' });
   const bits = text(number.get('bits'));
-  const hours = exactScalars.binary64FromBits(bits);
-  if (hours === undefined || exactScalars.binary64Bits(hours) !== bits || hours <= 0 || hours > config.maximumHours) unsupported();
-  return { hours, order, offset, daily: {
+  const amount = exactScalars.binary64FromBits(bits);
+  if (amount === undefined || exactScalars.binary64Bits(amount) !== bits ||
+    (clock ? !validSleepClockMinutes(amount) : amount <= 0 || amount > config.maximumHours)) unsupported();
+  return { amount, order, offset, daily: {
     aggregation: 'pass_through', output_key: key, semantic_id: selection,
-    source_record_ids: [recordId], value: numberValue(bits),
+    source_record_ids: [recordId], value: numberValue(bits, unit),
   } };
 }
 
-type Observation = ReturnType<typeof durationRecord>;
+type Observation = ReturnType<typeof sleepRecord>;
 interface Day {
   readonly owner: Owner;
   readonly observations: readonly Observation[];
 }
 
-function sumRollup(key: string, observations: readonly Observation[]) {
+function metricRollup(key: string, observations: readonly Observation[]) {
+  const clock = isSleepClockKey(key);
+  const unit = clock ? 'time_of_day_minute' : 'hour';
+  const number = (amount: number) => numberValue(exactScalars.binary64Bits(amount)!, unit);
   let sum = 0, minimum = Infinity, maximum = -Infinity;
-  for (const { hours } of observations) {
-    sum += hours;
-    minimum = Math.min(minimum, hours);
-    maximum = Math.max(maximum, hours);
+  for (const { amount } of observations) {
+    sum += amount;
+    minimum = Math.min(minimum, amount);
+    maximum = Math.max(maximum, amount);
   }
-  const total = numberValue(exactScalars.binary64Bits(sum)!);
+  const total = number(sum);
   const daysCounted = observations.length;
+  const dailyAverage = sum / daysCounted;
+  const primary = clock ? number(Math.round(dailyAverage)) : total;
   return {
     days_counted: daysCounted,
     output_key: key,
-    primary_value: total,
-    rule: 'sum',
+    primary_value: primary,
+    rule: clock ? 'time_of_day' : 'sum',
     statistics: {
-      average_of_daily_values: numberValue(exactScalars.binary64Bits(sum / daysCounted)!),
+      average_of_daily_values: number(dailyAverage),
+      ...(clock ? { average_time_of_day: primary } : {}),
       days_counted: { number: { decimal: String(daysCounted), representation: 'unsigned_integer' },
         unit: { id: 'count' }, value_type: 'number' },
+      ...(clock ? { earliest_time: number(minimum) } : {}),
       latest: observations[daysCounted - 1]!.daily.value,
-      maximum_daily_value: numberValue(exactScalars.binary64Bits(maximum)!),
-      minimum_daily_value: numberValue(exactScalars.binary64Bits(minimum)!),
+      ...(clock ? { latest_time: number(maximum) } : {}),
+      maximum_daily_value: number(maximum),
+      minimum_daily_value: number(minimum),
       sum: total,
     },
   };
@@ -221,14 +233,14 @@ function rollups(config: Config, days: readonly Day[]) {
     period: 'range',
     source_dates: days.map(({ owner }) => owner.text),
     start_date: config.start.text,
-    values: durationOutputs.flatMap(key => {
+    values: outputs.flatMap(key => {
       const observations = byKey.get(key);
-      return observations === undefined ? [] : [sumRollup(key, observations)];
+      return observations === undefined ? [] : [metricRollup(key, observations)];
     }),
   }];
 }
 
-/** Private bounded Apple v11 sleep-duration session for the pinned registries. */
+/** Private bounded Apple v11 sleep range session for the pinned registries. */
 export async function openAppleV11SleepRangeSession(configurationBytes: Uint8Array) {
   const config = configuration(await parse(configurationBytes));
   const days: Day[] = [];
@@ -307,7 +319,7 @@ export async function openAppleV11SleepRangeSession(configurationBytes: Uint8Arr
         let offset = fixedOwnerOffset(config, owner);
         const final = input.get('final_batch');
         const records = input.get('records');
-        const limit = config.registry === registryV2 ? 1 : durationOutputs.length;
+        const limit = config.registry === registryV2 ? 1 : outputs.length;
         if (final?.kind !== 'boolean' || records?.kind !== 'array' || records.items.length > limit) unsupported();
 
         if (records.items.length > 0 && cancellation.isCancelled()) return cancel();
@@ -315,7 +327,7 @@ export async function openAppleV11SleepRangeSession(configurationBytes: Uint8Arr
         let lastOrder = -1;
         let batchFiltered = 0;
         for (const [position, record] of records.items.entries()) {
-          const observation = durationRecord(record, owner, offset, accepted + filtered + position + 1, config);
+          const observation = sleepRecord(record, owner, offset, accepted + filtered + position + 1, config);
           if (observation.order <= lastOrder) unsupported();
           lastOrder = observation.order;
           offset = observation.offset;
