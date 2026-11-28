@@ -44,3 +44,7 @@ Verified: 2026-11-23. Method: mixed (source-traced; Apple pages checked, no devi
 - [x] Health.md exports the selected sleep metrics, 5 free export actions then a single lifetime unlock; native archive is free (Apple provides it without charge as a Health feature, no price on the Apple page). Evidence unchanged from earlier entries.
 - [x] Privacy paragraph keeps the local folder workflow and the separate, opt-in, single-owner, not-generally-available Cloud pilot wording; only the native-archive sentence changed to a pointer.
 - [x] Internal links added: /blog/apple-health-xml-export/, /blog/apple-health-export-xml-workout-distance/ (existing posts). Reciprocal sentence added to /blog/apple-health-xml-export/; /blog/why-sleep-is-in-yesterdays-note/ already links here.
+
+## Respiratory rate inbound link — 2026-11-28
+
+- [x] One contextual sentence links to /blog/export-apple-health-respiratory-rate/ in "If sleep data is missing or looks different". It only states that respiratory rate exports separately (see that guide's ledger). `updated` bumped.
