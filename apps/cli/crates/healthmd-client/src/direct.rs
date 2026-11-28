@@ -137,7 +137,7 @@ use v2_export_binding::{ExportBinding, LocalDestination};
 ))]
 mod v1_terminal_control_shadow;
 use v1_terminal_control::TerminalAction;
-#[cfg(feature = "private-synthetic-query-proof")]
+#[cfg(feature = "private-android-typescript")]
 #[doc(hidden)]
 pub mod synthetic_query_proof;
 #[cfg(any(
@@ -490,7 +490,7 @@ pub struct DirectClient<C = OsCredentialStore> {
         any(test, feature = "private-android-typescript")
     ))]
     v3_query_preview: Option<v3_query_shadow::InstalledQuery>,
-    #[cfg(feature = "private-synthetic-query-proof")]
+    #[cfg(feature = "private-android-typescript")]
     synthetic_query_observer: Option<synthetic_query_proof::Observer>,
     #[cfg(all(
         windows,
@@ -631,7 +631,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 any(test, feature = "private-android-typescript")
             ))]
             v3_query_preview: None,
-            #[cfg(feature = "private-synthetic-query-proof")]
+            #[cfg(feature = "private-android-typescript")]
             synthetic_query_observer: None,
             #[cfg(all(
                 windows,
@@ -661,7 +661,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
 
     /// Observe exact, pinned synthetic query proofs on the native loopback connection.
     #[doc(hidden)]
-    #[cfg(feature = "private-synthetic-query-proof")]
+    #[cfg(feature = "private-android-typescript")]
     #[must_use]
     pub fn with_synthetic_query_proofs(
         mut self,
@@ -1409,7 +1409,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             any(test, feature = "private-android-typescript")
         ))]
         let shadow = v3_query_shadow::input(&request, &peer);
-        #[cfg(feature = "private-synthetic-query-proof")]
+        #[cfg(feature = "private-android-typescript")]
         let proof = self
             .synthetic_query_observer
             .as_ref()
@@ -1426,7 +1426,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
 
         let request_id = request.request_id;
         let history_query = request.query.clone();
-        #[cfg(feature = "private-synthetic-query-proof")]
+        #[cfg(feature = "private-android-typescript")]
         let proof = proof.and_then(|proof| proof.admit(&history_query));
         #[cfg(all(
             any(unix, all(windows, target_arch = "x86_64")),
@@ -1509,7 +1509,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     }
                     validation?;
                     history?;
-                    #[cfg(feature = "private-synthetic-query-proof")]
+                    #[cfg(feature = "private-android-typescript")]
                     if let Some(proof) = proof {
                         proof.page(&value.response);
                     }
@@ -1537,7 +1537,7 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         .await;
                     }
                     validation?;
-                    #[cfg(feature = "private-synthetic-query-proof")]
+                    #[cfg(feature = "private-android-typescript")]
                     if let Some(proof) = proof {
                         proof.rejection();
                     }
