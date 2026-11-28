@@ -14,7 +14,7 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
     private static var retainedSettings: [AdvancedExportSettings] = []
     private static var retainedManagers: [VaultManager] = []
 
-    #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON
+    #if DEBUG && HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON && (os(macOS) || (os(iOS) && targetEnvironment(simulator)))
     func testSyntheticScopedPatchComparesNativeWakeDatePreparation() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON"] == "YES")
         typealias Comparison = DailyNoteInjector.ScopedPatchComparison
@@ -33,7 +33,7 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         }
         for injectSections in [false, true] {
             snapshot.dailyNoteInjection.injectMarkdownSections = injectSections
-            let native = try DailyNoteInjector.prepareWakeDateContent(
+            let native = try await DailyNoteInjector.prepareWakeDateContent(
                 healthData: day, operation: operation, settingsSnapshot: snapshot
             )
             XCTAssertTrue(native.directPatch.contains("healthmd_injection_kind: daily_capture_v1"))
@@ -46,8 +46,8 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
                 Comparison(prepare: { _ in "candidate mismatch" }, record: record),
                 Comparison(prepare: { _ in throw CocoaError(.featureUnsupported) }, record: record),
             ] {
-                let compared = try DailyNoteInjector.$scopedPatchComparison.withValue(mode) {
-                    try DailyNoteInjector.prepareWakeDateContent(
+                let compared = try await DailyNoteInjector.$scopedPatchComparison.withValue(mode) {
+                    try await DailyNoteInjector.prepareWakeDateContent(
                         healthData: day, operation: operation, settingsSnapshot: snapshot
                     )
                 }

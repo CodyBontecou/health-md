@@ -311,7 +311,7 @@ nonisolated struct MarkdownMerger {
         }
     }
 
-    #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON
+    #if DEBUG && HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON && (os(macOS) || (os(iOS) && targetEnvironment(simulator)))
     /// Physical rows for the synthetic patch comparison, before selected keys are applied.
     static func scopedPatchProperties(in text: String) -> [(key: String, text: String)]? {
         guard let document = frontmatterDocument(from: text),

@@ -88,6 +88,18 @@ else
     /bin/rm -f "${drive}" "${drive}.tmp"
 fi
 
+scoped_patch="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/healthmd-apple-scoped-note-patch.ios.js"
+if [ "${CONFIGURATION}" = "Debug-iOS" ] &&
+   [ "${EFFECTIVE_PLATFORM_NAME}" = "-iphonesimulator" ] &&
+   [ "${HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON:-NO}" = "YES" ]; then
+    /bin/mkdir -p "$(dirname "${scoped_patch}")"
+    /bin/cat "${SRCROOT}/Packages/HealthMdJavaScriptHost/Sources/HealthMdJavaScriptHost/Resources/apple-scoped-note-patch-host.js" \
+        "${SRCROOT}/TypeScriptRegistryHost/JavaScript/apple-scoped-note-patch-native-glue.js" > "${scoped_patch}.tmp"
+    /bin/mv "${scoped_patch}.tmp" "${scoped_patch}"
+else
+    /bin/rm -f "${scoped_patch}" "${scoped_patch}.tmp"
+fi
+
 surface="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/healthmd-automation-sentence-surface.ios.js"
 if [ "${CONFIGURATION}" = "Debug-iOS" ] &&
    [ "${EFFECTIVE_PLATFORM_NAME}" = "-iphonesimulator" ] &&

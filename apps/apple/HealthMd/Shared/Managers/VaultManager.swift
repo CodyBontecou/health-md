@@ -3350,7 +3350,7 @@ final class VaultManager: ObservableObject {
             includeDataDictionary: false) else {
             throw AppleLooseDailyExportPlannerError.rustPlanningFailed
         }
-        return try DailyNoteInjector.prepareWakeDateContent(healthData: healthData, operation: planned.operation,
+        return try await DailyNoteInjector.prepareWakeDateContent(healthData: healthData, operation: planned.operation,
             settingsSnapshot: settingsSnapshot)
     }
 

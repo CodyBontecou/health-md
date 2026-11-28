@@ -153,11 +153,14 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
     }
 }
 
-#if DEBUG && targetEnvironment(simulator) && (HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT || HEALTHMD_SYNTHETIC_APPLE_FILE_BACKED_APPEND || HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON)
+#if DEBUG && targetEnvironment(simulator) && (HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT || HEALTHMD_SYNTHETIC_APPLE_FILE_BACKED_APPEND || HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON || HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON)
 @main
 private struct AppleDestinationTextFixtureApp: App {
     init() {
-        #if HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON
+        #if HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON
+        let bundle = "com.codybontecou.healthmd.scoped-note-fixture"
+        let optIn = "HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON"
+        #elseif HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON
         let bundle = "com.codybontecou.healthmd.drive-final-bytes-fixture"
         let optIn = "HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON"
         #elseif HEALTHMD_SYNTHETIC_APPLE_FILE_BACKED_APPEND

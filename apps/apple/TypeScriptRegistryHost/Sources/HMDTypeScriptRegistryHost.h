@@ -62,6 +62,9 @@ typedef NSData *_Nullable (^HMDAppleFileAppendRead)(BOOL destination, uint64_t o
 /// Uses the separately opted-in simulator XCTest bundle for Drive final-byte comparisons.
 + (nullable instancetype)syntheticAppleDriveFinalBytesHost NS_SWIFT_NAME(syntheticAppleDriveFinalBytesHost());
 
+/// Uses the separately opted-in simulator XCTest bundle for scoped note preparation.
++ (nullable instancetype)syntheticAppleScopedNotePatchHost NS_SWIFT_NAME(syntheticAppleScopedNotePatchHost());
+
 @end
 
 /// Mounts the isolated simulator bundle. Frames and choices are local to this view.

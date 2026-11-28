@@ -27,16 +27,29 @@ struct DailyNoteInjector {
     }
     @TaskLocal static var scopedNightPatches: ScopedNightPatches?
 
-    #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON
+    #if DEBUG && HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON && (os(macOS) || (os(iOS) && targetEnvironment(simulator)))
     nonisolated struct ScopedPatchComparison: Sendable {
         enum Outcome: Equatable, Sendable { case matched, mismatch, unavailable }
 
-        let prepare: @Sendable (HealthMdAppleScopedNotePatchHost.Input) throws -> String
+        struct Input: Encodable, Sendable {
+            struct Property: Encodable, Sendable {
+                let key: String
+                let text: String
+            }
+
+            let profile: String
+            let recordJson: String
+            let properties: [Property]
+            let selectedProperties: [String]
+            let markdownBody: String
+            let injectSections: Bool
+        }
+
+        let prepare: @Sendable (Input) async throws -> String
         let record: @Sendable (Outcome) -> Void
 
         init(
-            prepare: @escaping @Sendable (HealthMdAppleScopedNotePatchHost.Input) throws -> String =
-                HealthMdAppleScopedNotePatchHost.prepare,
+            prepare: @escaping @Sendable (Input) async throws -> String = ScopedPatchComparison.prepareWithHost,
             record: @escaping @Sendable (Outcome) -> Void
         ) {
             self.prepare = prepare
@@ -46,22 +59,35 @@ struct DailyNoteInjector {
         func compare(
             native: String, recordJSON: String, bases: String, markdown: String,
             keys: [String], injectSections: Bool
-        ) {
+        ) async {
             guard let properties = MarkdownMerger.scopedPatchProperties(in: bases) else {
                 record(.unavailable)
                 return
             }
-            let input = HealthMdAppleScopedNotePatchHost.Input(
-                profile: .v11, recordJSON: recordJSON,
+            let input = Input(
+                profile: "apple-v11", recordJson: recordJSON,
                 properties: properties.map { .init(key: $0.key, text: $0.text) }, selectedProperties: keys,
                 markdownBody: MarkdownMerger.splitFrontmatter(from: markdown)?.body ?? markdown,
                 injectSections: injectSections
             )
-            guard let candidate = try? prepare(input) else {
+            guard let candidate = try? await prepare(input) else {
                 record(.unavailable)
                 return
             }
             record(candidate.utf8.elementsEqual(native.utf8) ? .matched : .mismatch)
+        }
+
+        private static func prepareWithHost(_ input: Input) async throws -> String {
+            #if os(macOS)
+            try HealthMdAppleScopedNotePatchHost.prepare(.init(
+                profile: .v11, recordJSON: input.recordJson,
+                properties: input.properties.map { .init(key: $0.key, text: $0.text) },
+                selectedProperties: input.selectedProperties, markdownBody: input.markdownBody,
+                injectSections: input.injectSections
+            ))
+            #else
+            try await AppleSyntheticScopedNotePatchHost.prepare(input)
+            #endif
         }
     }
 
@@ -223,7 +249,7 @@ struct DailyNoteInjector {
         healthData: HealthData,
         operation: AppleLooseDailyPlannedOperation,
         settingsSnapshot: ExportSettingsSnapshot
-    ) throws -> PreparedContent {
+    ) async throws -> PreparedContent {
         let context = try settingsSnapshot.validatedSleepCaptureContext()
         guard context.sleepDayAttribution == .morningEnds,
               healthData.timeContext.sleepDayAttribution == .morningEnds,
@@ -273,9 +299,9 @@ struct DailyNoteInjector {
         let patch = try HealthMdCoreService().prepareScopedNote(profile: .appleHealthDataV11,
             recordJSON: json, bases: bases, markdown: markdown,
             selectedProperties: keys, injectSections: injectSections)
-        #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON
+        #if DEBUG && HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON && (os(macOS) || (os(iOS) && targetEnvironment(simulator)))
         if TestMode.isUnitTesting {
-            scopedPatchComparison?.compare(native: patch, recordJSON: json, bases: bases, markdown: markdown,
+            await scopedPatchComparison?.compare(native: patch, recordJSON: json, bases: bases, markdown: markdown,
                 keys: keys, injectSections: injectSections)
         }
         #endif

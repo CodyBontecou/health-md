@@ -956,6 +956,8 @@
 				"$(SRCROOT)/TypeScriptRegistryHost/JavaScript/apple-file-backed-append-native-glue.js",
 				"$(SRCROOT)/Packages/HealthMdJavaScriptHost/Sources/HealthMdJavaScriptHost/Resources/apple-drive-final-bytes-swift-host.js",
 				"$(SRCROOT)/TypeScriptRegistryHost/JavaScript/apple-drive-final-bytes-native-glue.js",
+				"$(SRCROOT)/Packages/HealthMdJavaScriptHost/Sources/HealthMdJavaScriptHost/Resources/apple-scoped-note-patch-host.js",
+				"$(SRCROOT)/TypeScriptRegistryHost/JavaScript/apple-scoped-note-patch-native-glue.js",
 				"$(SRCROOT)/typescript-runtime/package.json",
 				"$(SRCROOT)/typescript-runtime/package-lock.json",
 				"$(SRCROOT)/typescript-runtime/metro.config.cjs",
@@ -981,6 +983,7 @@
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-apple-destination-text.ios.js",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-apple-file-backed-append.ios.js",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-apple-drive-final-bytes.ios.js",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-apple-scoped-note-patch.ios.js",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-automation-sentence-surface.ios.js",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
