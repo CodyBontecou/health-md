@@ -315,6 +315,16 @@ nonisolated struct AppleV11SyntheticRangePreview: Sendable {
     }
 
 #if os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE
+    static func mixedRenderProjection(
+        configuration: Data, semanticResult: Data, requestID: String, sessionID: String, pin: AppleExportEnginePin
+    ) -> (json: String, artifacts: [(path: String, media: String)])? {
+        guard let request = NativeSleepWindow.request(configuration: configuration, semanticResult: semanticResult),
+              request.usesAppRollupPresentation, request.requestID == requestID, request.sessionID == sessionID,
+              request.registryVersion == pin.registryVersion, request.registryDigest == pin.registrySHA256,
+              request.calendar == pin.calendarTimeZoneIdentifier else { return nil }
+        return (request.json, zip(request.paths, request.mediaTypes).map { (path: $0, media: $1) })
+    }
+
     init(
         requestID: String,
         sessionID: String,

@@ -5,6 +5,7 @@ for (const [source, destination] of [
   ['../build/apple-host-conformance/apple-v11-sleep-range-session-callable-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v11-sleep-range-session-callable-host.js'],
   ['../build/apple-host-conformance/apple-v11-sleep-range-combined-plan-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v11-sleep-range-combined-plan-host.js'],
   ['../build/apple-host-conformance/apple-v11-daily-json-plan-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v11-daily-json-plan-host.js'],
+  ['../build/apple-host-conformance/apple-v11-mixed-plan-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v11-mixed-plan-host.js'],
   ['../build/apple-host-conformance/apple-v11-f-full-json-shadow-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v11-f-full-json-shadow-host.js'],
   ['../build/apple-host-conformance/apple-v11-workout-range-semantics-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v11-workout-range-semantics-host.js'],
   ['../dist/apple-v7-maintained-steps-json-plan-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v7-maintained-steps-json-plan-host.js'],

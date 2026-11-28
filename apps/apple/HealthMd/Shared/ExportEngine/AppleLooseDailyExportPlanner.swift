@@ -809,8 +809,9 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
             var selectedPreview: (semantic: Data, input: HealthMdRenderInputAdapter.EncodedInput, plan: NativeExportArtifactPlan)?
 #if DEBUG && (os(macOS) || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW))
             if let candidate = syntheticDailyPreview, surface == .preview, requestedMode == .rust,
-               settingsSnapshot.detailPolicy == .summary, requestedRange == nil,
-               settingsSnapshot.operationRollupPeriods.isEmpty, settingsSnapshot.writeMode == .overwrite,
+               settingsSnapshot.detailPolicy == .summary, settingsSnapshot.writeMode == .overwrite,
+               candidate.supportsRollups(settingsSnapshot.operationRollupPeriods, hasRange: requestedRange != nil),
+               !isRangeOnly,
                !settingsSnapshot.dailyNoteInjection.enabled, !settingsSnapshot.individualTracking.globalEnabled,
                !settingsSnapshot.archiveExportFiles, dailyOutputOwnerDates == Set(ownerDates),
                ownerDates.count <= 31, candidate.admits(identity, pin: pin) {
@@ -830,7 +831,8 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
                     let mediaByFormat = Dictionary(uniqueKeysWithValues: frozenSettings.exportFormats.map {
                         (Self.renderFormatIdentifier($0), Self.mediaType(for: $0))
                     })
-                    if let plan = try await candidate.plan(input: input, paths: paths, mediaByFormat: mediaByFormat, pin: pin) {
+                    if let plan = try await candidate.plan(input: input, paths: paths, mediaByFormat: mediaByFormat, pin: pin,
+                        mixedSemantic: requestedRange == nil ? nil : semantic) {
                         selectedPreview = (semantic, input, plan)
                     }
                 } catch is CancellationError {
