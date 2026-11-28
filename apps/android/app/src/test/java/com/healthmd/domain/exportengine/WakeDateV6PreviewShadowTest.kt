@@ -31,6 +31,7 @@ import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.SleepSessionEntry
 import com.healthmd.domain.model.SleepStageEntry
 import com.healthmd.domain.model.TimeFormatPreference
+import com.healthmd.domain.model.WriteMode
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.domain.registry.WakeDateSummaryUnits
@@ -120,8 +121,9 @@ class WakeDateV6PreviewShadowTest {
             includeMetadata = false, metricSelection = MetricSelectionState(enabledMetrics = setOf("sleep_total", "sleep_light", "steps")))
         val clock = AndroidCaptureContext(ZoneId.of("America/Los_Angeles"), SleepDayAttribution.MORNING_ENDS)
         val native = AndroidDailyAggregateExportPlanner(nativePlanner = { error("Expected the v6 Rust planner") })
-        for (useCandidate in listOf(false, true)) {
-            for (refuseOlder in if (useCandidate) listOf(false, true) else listOf(false)) {
+        for (writeMode in WriteMode.entries) {
+            val previewSettings = settings.copy(writeMode = writeMode)
+            for ((useCandidate, refuseOlder) in listOf(false to false, true to false, true to true)) {
                 val reads = mutableListOf<LocalDate>()
                 val nativeCalls = mutableListOf<LocalDate>()
                 val candidateCalls = mutableListOf<LocalDate>()
@@ -135,8 +137,21 @@ class WakeDateV6PreviewShadowTest {
                     listOf(captures.getValue(date))
                 }
                 val preferences = mockk<SettingsRepository>()
-                coEvery { preferences.getExportFolderUri() } returns null
+                val folderUri = "content://synthetic-v6-range"
+                var folderReads = 0
+                coEvery { preferences.getExportFolderUri() } coAnswers {
+                    if (useCandidate) assertEquals(dates, candidateCalls)
+                    folderReads++
+                    folderUri
+                }
                 val files = mockk<FileExportManager>()
+                val destinationPaths = mutableListOf<String>()
+                val existing = "synthetic existing content"
+                every { files.readFileAtRelativePath(folderUri, any()) } answers {
+                    if (useCandidate) assertEquals(dates, candidateCalls)
+                    destinationPaths += secondArg<String>()
+                    existing
+                }
                 val summary = QualifiedWakeDateV6PreviewShadow.frozenSummaryCandidate(NativeTypeScriptV6PreviewPlanner {
                     val transcript = frames[candidateCalls.lastIndex]
                     val host = TypeScriptDailyShadowProcessHost()
@@ -172,10 +187,11 @@ class WakeDateV6PreviewShadowTest {
                         nativeCalls += data.date
                         native.plan(data, captured)
                     }, folderPreviewPlanCandidate = candidate)
-                val preview = ExportOrchestrator(health, repository).previewDates(dates.reversed(), settings, 2)
+                val preview = ExportOrchestrator(health, repository).previewDates(dates.reversed(), previewSettings, 2)
                 assertEquals(dates, reads)
                 assertEquals(if (useCandidate) dates else emptyList<LocalDate>(), candidateCalls)
                 assertEquals(if (useCandidate && !refuseOlder) emptyList<LocalDate>() else dates, nativeCalls)
+                assertEquals(if (useCandidate && !refuseOlder) 1 else 2, folderReads)
                 assertEquals(if (!useCandidate) 0 else if (refuseOlder) 2 else 4, exchanges)
                 assertFalse(preview.isTruncated)
                 assertEquals(dates, preview.days.map { it.date })
@@ -184,10 +200,15 @@ class WakeDateV6PreviewShadowTest {
                     val file = day.files.single()
                     assertEquals(ExportFormat.JSON, file.format)
                     assertEquals(item.getValue("relative_path").jsonPrimitive.content, file.relativePath)
-                    assertArrayEquals(Base64.getDecoder().decode(item.getValue("content_base64").jsonPrimitive.content),
-                        file.content.encodeToByteArray())
+                    val incoming = Base64.getDecoder().decode(item.getValue("content_base64").jsonPrimitive.content).decodeToString()
+                    val composed = if (writeMode == WriteMode.APPEND) "$existing\n$incoming" else incoming
+                    assertArrayEquals(composed.encodeToByteArray(), file.content.encodeToByteArray())
                 }
-                verify { files wasNot Called }
+                if (writeMode == WriteMode.OVERWRITE) {
+                    verify { files wasNot Called }
+                } else {
+                    assertEquals(preview.days.map { it.files.single().relativePath }, destinationPaths)
+                }
             }
         }
     }

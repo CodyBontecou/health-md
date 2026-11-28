@@ -6,6 +6,7 @@ import com.healthmd.domain.model.*
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.AndroidExportProfile
 import com.healthmd.domain.exportengine.AnalyticalV7FolderOperation
+import com.healthmd.domain.exportengine.ExportArtifactPlan
 import com.healthmd.domain.exportengine.FolderPreviewPlanCandidate
 import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow
 import com.healthmd.domain.exportengine.QualifiedForegroundSparseV5Shadow
@@ -428,9 +429,13 @@ class ExportOrchestrator(
         val compareFreshFolderPreview = dates.size == 1 && freshFolderPreview && !syntheticCapture &&
             QualifiedForegroundTypeScriptShadow.isQualifiedBuild() && operationSettings.includeMetadata &&
             QualifiedForegroundTypeScriptShadow.usesDefaultFlatStepFormats(operationSettings)
+        // The candidate emits incoming files. The original write mode is applied after the range is planned.
+        val wakeDatePlanSettings = settings.copy(writeMode = WriteMode.OVERWRITE)
+        val wakeDatePlanCapture = operationSettings.copy(writeMode = WriteMode.OVERWRITE)
         val wakeDatePreviewRange = if (freshFolderPreview) {
             QualifiedWakeDateV6PreviewShadow.freshRange(
-                dates.size, normalizedDates, maxPreviewDays, settings, operationSettings, MAX_PREVIEW_FETCH_ATTEMPTS,
+                dates.size, normalizedDates, maxPreviewDays, wakeDatePlanSettings, wakeDatePlanCapture,
+                MAX_PREVIEW_FETCH_ATTEMPTS,
             )
         } else null
         var candidateRange = wakeDatePreviewRange?.takeIf {
@@ -463,26 +468,38 @@ class ExportOrchestrator(
             pendingRange.clear()
         }
 
+        suspend fun selectWakeDateRange(range: QualifiedWakeDateV6PreviewShadow.PreviewRange): List<ExportPreviewDay> {
+            val complete = if (range.isScanWindow) scanHasNoCaptureFailures() else pendingRange.size == range.dayCount
+            if (!complete || pendingRange.values.any { !it.exactCapture }) return emptyList()
+            val plans = mutableListOf<Pair<HealthData, ExportArtifactPlan>>()
+            for (pending in pendingRange.values) {
+                coroutineContext.ensureActive()
+                val plan = QualifiedWakeDateV6PreviewShadow.withFreshOwner(
+                    dates.size, wakeDatePlanSettings, wakeDatePlanCapture, pending.data, range,
+                    rangeCandidateIndex = pending.captureIndex,
+                    syntheticCapture = syntheticCapture,
+                ) {
+                    exportRepository.planWakeDateFolderPreviewDay(pending.data, wakeDatePlanCapture)
+                } ?: return emptyList()
+                plans += pending.data to plan
+            }
+            val selected = exportRepository.composeWakeDateFolderPreviewRange(plans, operationSettings) ?: return emptyList()
+            return selected.takeIf { days ->
+                days.size == plans.size && pendingRange.values.zip(days).all { (pending, day) ->
+                    range.admitsCandidate(pending.captureIndex, day)
+                }
+            }.orEmpty()
+        }
+
         suspend fun finishCandidateRange(range: QualifiedWakeDateV6PreviewShadow.PreviewRange) {
             candidateRange = null
             if (pendingRange.isEmpty()) return
-            val selected = mutableListOf<ExportPreviewDay>()
-            val complete = if (range.isScanWindow) scanHasNoCaptureFailures() else pendingRange.size == range.dayCount
-            if (complete && pendingRange.values.all { it.exactCapture }) {
-                for ((date, pending) in pendingRange) {
-                    coroutineContext.ensureActive()
-                    val day = previewDayOrFailure(date) {
-                        QualifiedWakeDateV6PreviewShadow.withFreshOwner(
-                            dates.size, settings, operationSettings, pending.data, range,
-                            rangeCandidateIndex = pending.captureIndex,
-                            syntheticCapture = syntheticCapture,
-                        ) {
-                            exportRepository.selectWakeDateFolderPreviewDay(pending.data, operationSettings)
-                        }
-                    }
-                    if (day == null || !range.admitsCandidate(pending.captureIndex, day)) break
-                    selected += day
-                }
+            val selected = try {
+                selectWakeDateRange(range)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                emptyList()
             }
             publishPendingRange(selected)
         }

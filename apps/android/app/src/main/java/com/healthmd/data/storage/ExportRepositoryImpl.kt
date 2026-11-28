@@ -28,6 +28,7 @@ import com.healthmd.domain.exportengine.DailyAggregateExportIdSource
 import com.healthmd.domain.exportengine.DailyAggregateTypeScriptShadowObserver
 import com.healthmd.domain.exportengine.ExportArtifactPlanItem
 import com.healthmd.domain.exportengine.artifactIdHex
+import com.healthmd.domain.exportengine.artifactMediaType
 import com.healthmd.domain.exportengine.sha256Hex as shadowArtifactSha256Hex
 import com.healthmd.domain.exportengine.FolderPreviewPlanCandidate
 import com.healthmd.domain.exportengine.FrozenDailyAggregateExportRequest
@@ -36,6 +37,7 @@ import com.healthmd.domain.exportengine.portableArtifactPathKey
 import com.healthmd.domain.exportengine.validateRelativePath
 import com.healthmd.domain.exportengine.frozenCopy
 import com.healthmd.domain.exportengine.immutableWakeDateSource
+import com.healthmd.domain.exportengine.orderedWakeDateSummaryFormats
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshot
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec
 import com.healthmd.domain.exportengine.ExportArtifactPlan
@@ -718,9 +720,24 @@ class ExportRepositoryImpl(
     private fun wakeDatePreviewCandidate(): FolderPreviewPlanCandidate? =
         folderPreviewPlanCandidate ?: syntheticV6PreviewCandidate()
 
-    override suspend fun selectWakeDateFolderPreviewDay(data: HealthData, settings: ExportSettings): ExportPreviewDay? {
-        val selection = wakeDatePreviewCandidate()?.select(data, settings, wakeDateOnly = true) ?: return null
-        return previewPlan(data, selection.plan, selection.formats, settings, settingsRepository.getExportFolderUri())
+    override suspend fun planWakeDateFolderPreviewDay(data: HealthData, settings: ExportSettings): ExportArtifactPlan? =
+        wakeDatePreviewCandidate()?.select(data, settings, wakeDateOnly = true)?.plan
+
+    override suspend fun composeWakeDateFolderPreviewRange(
+        captures: List<Pair<HealthData, ExportArtifactPlan>>, settings: ExportSettings,
+    ): List<ExportPreviewDay>? {
+        val formats = orderedWakeDateSummaryFormats(settings.selectedExportFormats)
+        if (formats.isEmpty() || settings.dailyNoteInjection.enabled || settings.individualTracking.globalEnabled) return null
+        val selected = captures.map { (data, plan) ->
+            if (plan.profile != AndroidExportProfile.android_sleep_v6 || plan.items.size != formats.size) return null
+            if (plan.items.zip(formats).any { (item, format) ->
+                    item.relativePath != settings.aggregateRelativePath(data.date, format) ||
+                        item.mediaType != format.artifactMediaType() || item.writeMode != ExportArtifactWriteMode.overwrite
+                }
+            ) return null
+            data to FolderPreviewPlanCandidate.Selection(plan, formats)
+        }
+        return composeCapturedFolderPreviewRange(selected, settings)
     }
 
     override fun supportsCapturedV5FolderPreviewRange(): Boolean =
@@ -733,27 +750,39 @@ class ExportRepositoryImpl(
         captures: List<HealthData>, saved: ExportSettings, settings: ExportSettings,
     ): List<ExportPreviewDay>? {
         val candidate = capturedV5PreviewCandidate() ?: return null
-        val (plans, folderUri) = try {
-            val selections = captures.map { data ->
+        val plans = try {
+            captures.map { data ->
                 QualifiedForegroundV5BoundShadow.withPreviewOwner(data, saved, previewCandidate = true) {
                     QualifiedForegroundSparseV5Shadow.withPreviewOwner(data, saved, previewCandidate = true) {
                         candidate.selectCapturedV5(data, settings)
                     }
                 } ?: return null
             }
-            val paths = selections.flatMap { it.plan.items.map { item -> item.relativePath } }
-            paths.forEach(::validateRelativePath)
-            if (paths.map(::portableArtifactPathKey).distinct().size != paths.size) return null
-            selections.forEach { selection ->
-                selection.plan.items.forEach { it.content.decodeToString(throwOnInvalidSequence = true) }
-            }
-            // The candidate may refuse any day. Read the destination only after the entire range is planned.
-            selections to settingsRepository.getExportFolderUri()
         } catch (error: Throwable) {
             rethrowCancellationOrFatal(error)
             return null
         }
-        return captures.zip(plans).map { (data, selection) ->
+        return composeCapturedFolderPreviewRange(captures.zip(plans), settings)
+    }
+
+    private suspend fun composeCapturedFolderPreviewRange(
+        captures: List<Pair<HealthData, FolderPreviewPlanCandidate.Selection>>, settings: ExportSettings,
+    ): List<ExportPreviewDay>? {
+        val folderUri = try {
+            val paths = captures.flatMap { (_, selection) -> selection.plan.items.map { it.relativePath } }
+            paths.forEach(::validateRelativePath)
+            if (paths.map(::portableArtifactPathKey).distinct().size != paths.size) return null
+            captures.forEach { (_, selection) ->
+                selection.plan.items.forEach { it.content.decodeToString(throwOnInvalidSequence = true) }
+            }
+            // The candidate may refuse any day. Read the destination only after the entire range is planned.
+            coroutineContext.ensureActive()
+            settingsRepository.getExportFolderUri()
+        } catch (error: Throwable) {
+            rethrowCancellationOrFatal(error)
+            return null
+        }
+        return captures.map { (data, selection) ->
             coroutineContext.ensureActive()
             previewPlan(data, selection.plan, selection.formats, settings, folderUri)
         }

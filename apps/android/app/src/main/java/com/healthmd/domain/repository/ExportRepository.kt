@@ -1,5 +1,6 @@
 package com.healthmd.domain.repository
 
+import com.healthmd.domain.exportengine.ExportArtifactPlan
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportPreviewDay
 import com.healthmd.domain.model.ExportResult
@@ -48,7 +49,10 @@ interface ExportRepository {
     suspend fun previewHealthData(data: HealthData, settings: ExportSettings): ExportPreviewDay =
         ExportPreviewDay(date = data.date)
     fun supportsWakeDateFolderPreviewRange(aggregate: Boolean): Boolean = false
-    suspend fun selectWakeDateFolderPreviewDay(data: HealthData, settings: ExportSettings): ExportPreviewDay? = null
+    suspend fun planWakeDateFolderPreviewDay(data: HealthData, settings: ExportSettings): ExportArtifactPlan? = null
+    suspend fun composeWakeDateFolderPreviewRange(
+        captures: List<Pair<HealthData, ExportArtifactPlan>>, settings: ExportSettings,
+    ): List<ExportPreviewDay>? = null
     fun supportsCapturedV5FolderPreviewRange(): Boolean = false
     suspend fun selectCapturedV5FolderPreviewRange(
         captures: List<HealthData>, saved: ExportSettings, settings: ExportSettings,
