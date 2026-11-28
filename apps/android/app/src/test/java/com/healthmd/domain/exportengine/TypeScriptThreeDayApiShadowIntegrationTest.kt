@@ -19,6 +19,10 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Base64
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.*
 import org.junit.Assert.*
@@ -26,6 +30,103 @@ import org.junit.Test
 
 /** Sealed actual SDK owner input; the missing middle day never becomes a semantic day. */
 class TypeScriptThreeDayApiShadowIntegrationTest {
+    @Test fun isolatedPreviewSelectsTypeScriptAndFallsBackAsOneCapturedRange() = runTest {
+        val fixture = ThreeDayApiFixture.load()
+        val original = fixture.request()
+        val dates = original.requestedDates
+        val capture = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        val saved = original.settings.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
+        val registry = TypeScriptDailyShadowProcessHost().use { FrozenV4ApiPreviewRegistry.decode(it.registry(FrozenV4ApiPreviewRegistry.REQUEST)) }
+        for (mode in listOf(ExportEngineMode.legacy, ExportEngineMode.shadow)) {
+            for (control in listOf("selected", "host-failure", "wrong-range", "reversed", "frozen", "caller-cancelled")) {
+                val reads = mutableListOf<LocalDate>()
+                val health = mockk<HealthRepository>()
+                every { health.isBeforeFirstUnlock() } returns false
+                coEvery { health.resolveCaptureContext(any(), any()) } returns capture
+                coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
+                    val date = firstArg<List<LocalDate>>().single()
+                    reads += date
+                    listOfNotNull(original.records.singleOrNull { it.date == date })
+                }
+                val uploader = mockk<APIExportUploader>()
+                val credentials = mockk<APIExportCredentialStore>()
+                val store = mockk<APIExportOperationStore>()
+                val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
+                val entered = CompletableDeferred<Unit>()
+                var candidateCalls = 0
+                var nativeCalls = 0
+                var rustCalls = 0
+                var comparisonCalls = 0
+                val builder = APIExportEnvelopeBuilder(JsonExporter())
+                val planner = NativeTypeScriptApiShadowPlanner(registryProvider = { registry },
+                    hostFactory = TypeScriptDailyShadowHostFactory { TypeScriptDailyShadowProcessHost().also(hosts::add) })
+                val runner = APIEndpointExportRunner(
+                    captureSource = apiExportCaptureSource(health), envelopeBuilder = builder,
+                    uploader = uploader, credentialStore = credentials, operationStore = store,
+                    policyResolver = APIExportEnginePolicyResolver {
+                        ResolvedExportEnginePolicy(mode, AndroidExportProfile.android_frozen_v4, ExportEnginePolicyTarget.API_V1_FROZEN_V4)
+                    },
+                    nativePlanner = { request ->
+                        nativeCalls++
+                        assertEquals(dates, request.requestedDates)
+                        assertEquals(original.records, request.records)
+                        ProductionAPIExportNativePlanBuilder(builder).plan(request)
+                    },
+                    rustPlanner = { rustCalls++; throw UnsatisfiedLinkError("synthetic missing JNI") },
+                    idSource = APIExportIdSource { original.ids }, clock = { original.exportedAt },
+                    zoneIdProvider = { capture.zoneId },
+                    capturedTypeScriptPreviewPlanner = { request ->
+                        candidateCalls++
+                        assertEquals(ExportEngineMode.shadow, request.mode)
+                        assertEquals(original.ids, request.ids)
+                        assertEquals(original.records, request.records)
+                        assertEquals(original.failedDateDetails, request.failedDateDetails)
+                        assertEquals("android-frozen-v4", request.captureContext?.exportProfileID)
+                        if (control == "caller-cancelled") {
+                            entered.complete(Unit)
+                            awaitCancellation()
+                        }
+                        if (control == "host-failure") throw CancellationException("synthetic candidate timeout")
+                        val plan = planner.plan(request)
+                        TypeScriptDailyShadowTestSupport.assertPlan(fixture.json("native_api_plan_utf8"), plan, 1)
+                        if (control == "wrong-range") {
+                            val body = Json.parseToJsonElement(plan.items.single().content.decodeToString()).jsonObject
+                            val shortened = JsonObject(body.getValue("date_range").jsonObject + ("end" to JsonPrimitive(dates[1].toString())))
+                            apiArtifactPlanFromBodies(request, listOf(JsonObject(body + ("date_range" to shortened)).toString().encodeToByteArray()))
+                        } else plan
+                    },
+                    capturedTypeScriptPreviewObserver = APITypeScriptShadowObserver { _, _ -> comparisonCalls++ },
+                )
+                val callerDates = if (control == "reversed") dates.reversed() else dates
+                val settings = if (control == "frozen") saved.copy(executionSleepCaptureContext = capture,
+                    executionSleepCaptureAuthorityIsFrozen = true) else saved
+                if (control == "caller-cancelled") {
+                    val preview = async { runner.previewDates(callerDates, settings) }
+                    entered.await()
+                    preview.cancel()
+                    preview.join()
+                    assertTrue(preview.isCancelled)
+                } else {
+                    val preview = runner.previewDates(callerDates, settings)
+                    assertEquals(2, preview.previewedDateCount)
+                    assertEquals(dates, preview.days.single().requestedDates)
+                    val file = preview.days.single().files.single()
+                    assertEquals(fixture.text("native_api_body_utf8"), file.content)
+                    assertEquals(if (mode == ExportEngineMode.legacy) "POST/api-v1.json" else apiArtifactPath(original.ids.requestId, 0),
+                        file.relativePath)
+                }
+                assertEquals(dates.reversed(), reads)
+                assertEquals(if (control == "reversed" || control == "frozen") 0 else 1, candidateCalls)
+                assertEquals(if (mode == ExportEngineMode.shadow && control != "selected" && control != "caller-cancelled") 1 else 0, nativeCalls)
+                assertEquals(nativeCalls, rustCalls)
+                assertEquals(0, comparisonCalls)
+                assertEquals(if (control == "selected" || control == "wrong-range") 1 else 0, hosts.size)
+                assertTrue(hosts.all { it.closeCalls == 1 && !it.isProcessAlive })
+                verify { listOf(uploader, credentials, store) wasNot Called }
+            }
+        }
+    }
+
     @Test fun capturedPreviewMatchesArchivedNativeBodyWithRustMissingOrLegacyFallback() = runTest {
         val fixture = ThreeDayApiFixture.load()
         val original = fixture.request()

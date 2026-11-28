@@ -3,6 +3,7 @@ package com.healthmd.data.export
 import android.content.Context
 import com.healthmd.data.health.isLikelyHealthConnectRateLimit
 import com.healthmd.data.isHealthConnectRateLimit
+import com.healthmd.domain.exportengine.APITypeScriptCandidatePlanner
 import com.healthmd.domain.exportengine.APITypeScriptShadowObserver
 import com.healthmd.domain.exportengine.APIExportEnginePolicyResolver
 import com.healthmd.domain.exportengine.APIExportIdSource
@@ -174,6 +175,8 @@ class APIEndpointExportRunner private constructor(
     private val scheduledTypeScriptShadowObserver: APITypeScriptShadowObserver? = null,
     private val scheduledMixedBodyComparison: QualifiedScheduledMixedBodyApiComparison? = null,
     private val capturedTypeScriptPreviewObserver: APITypeScriptShadowObserver? = null,
+    // Explicit in-process preview selection. The injected app runner retains incumbent authority.
+    private val capturedTypeScriptPreviewPlanner: APITypeScriptCandidatePlanner? = null,
 ) {
     /** Source-compatible constructor for focused tests and non-Dagger callers. */
     constructor(
@@ -265,6 +268,7 @@ class APIEndpointExportRunner private constructor(
         scheduledTypeScriptShadowObserver: APITypeScriptShadowObserver? = null,
         scheduledMixedBodyComparison: QualifiedScheduledMixedBodyApiComparison? = null,
         capturedTypeScriptPreviewObserver: APITypeScriptShadowObserver? = null,
+        capturedTypeScriptPreviewPlanner: APITypeScriptCandidatePlanner? = null,
     ) : this(
         captureSource = captureSource,
         envelopeBuilder = envelopeBuilder,
@@ -287,6 +291,7 @@ class APIEndpointExportRunner private constructor(
         scheduledTypeScriptShadowObserver = scheduledTypeScriptShadowObserver,
         scheduledMixedBodyComparison = scheduledMixedBodyComparison,
         capturedTypeScriptPreviewObserver = capturedTypeScriptPreviewObserver,
+        capturedTypeScriptPreviewPlanner = capturedTypeScriptPreviewPlanner,
     )
 
     /** Fresh compatibility upload from the manual Export action. */
@@ -641,28 +646,13 @@ class APIEndpointExportRunner private constructor(
             rethrowCancellationOrFatal(error)
             return preparationFailurePreview(normalizedDates, attemptedDates.first())
         }
-        val capturedObserver = capturedTypeScriptPreviewObserver
-        val capturedRequest = capturedObserver?.let {
+        val capturedRequest = if (capturedTypeScriptPreviewObserver != null || capturedTypeScriptPreviewPlanner != null) {
             QualifiedForegroundApiTypeScriptShadow.capturedPreviewRequest(callerDates, frozenSettings, request)
-        }
-        val previewObserver = foregroundTypeScriptShadowObserver?.takeIf {
-            capturedRequest == null &&
-            QualifiedForegroundApiTypeScriptShadow.admitsPreview(callerDates, frozenSettings, request)
-        }
-        val prepared = prepare(request, retainForObserver = previewObserver != null || typeScriptShadowObserver != null)
-            ?: return preparationFailurePreview(normalizedDates, attemptedDates.first())
-        val validated = try {
-            validatePreparedPlan(prepared, request)
-        } catch (error: Throwable) {
-            rethrowCancellationOrFatal(error)
-            return preparationFailurePreview(normalizedDates, attemptedDates.first())
-        }
-        if (capturedObserver != null && capturedRequest != null) {
-            observeCapturedPreviewSafely(capturedRequest, prepared, capturedObserver)
-        } else {
-            val observer = previewObserver?.takeIf { prepared.freshPreviewIncumbentsMatch } ?: typeScriptShadowObserver
-            observePreparedPlanSafely(request, prepared, observer)
-        }
+        } else null
+        val selected = capturedRequest?.let { selectCapturedPreview(request.mode, it) }
+        val validated = selected ?: prepareIncumbentPreview(
+            callerDates, frozenSettings, request, capturedRequest,
+        ) ?: return preparationFailurePreview(normalizedDates, attemptedDates.first())
         val days = validated.scopedBodies.map { (body, bodyDates) ->
             ExportPreviewDay(
                 date = bodyDates.first(),
@@ -684,6 +674,57 @@ class APIEndpointExportRunner private constructor(
             days = days,
             sleepWindow = sleepWindow,
         )
+    }
+
+    private suspend fun selectCapturedPreview(
+        incumbentMode: ExportEngineMode,
+        request: FrozenAPIExportRequest,
+    ): ValidatedPreparedAPIPlan? {
+        val candidate = capturedTypeScriptPreviewPlanner ?: return null
+        coroutineContext.ensureActive()
+        return try {
+            val plan = candidate.plan(QualifiedForegroundApiTypeScriptShadow.withCandidateCaptureProfile(request))
+            validateAPIPlan(plan, request)
+            val item = plan.items.single()
+            val path = if (incumbentMode == ExportEngineMode.legacy) "POST/api-v1.json" else item.relativePath
+            // The admitted preview families fit one envelope. Validate its entire scope and bounds.
+            val prepared = PreparedAPIPlan(ExportEngineMode.shadow, listOf(PreparedAPIBody(path, item.content)))
+            validatePreparedPlan(prepared, request).also { coroutineContext.ensureActive() }
+        } catch (error: Throwable) {
+            if (error.isFatalExportEngineFailure()) throw error
+            // A candidate-local failure returns the original captures to the incumbent path.
+            coroutineContext.ensureActive()
+            null
+        }
+    }
+
+    private suspend fun prepareIncumbentPreview(
+        callerDates: List<LocalDate>,
+        callerSettings: ExportSettings,
+        request: FrozenAPIExportRequest,
+        capturedRequest: FrozenAPIExportRequest?,
+    ): ValidatedPreparedAPIPlan? {
+        val selectionAttempted = capturedRequest != null && capturedTypeScriptPreviewPlanner != null
+        val capturedObserver = capturedTypeScriptPreviewObserver?.takeUnless { selectionAttempted }
+        val previewObserver = foregroundTypeScriptShadowObserver?.takeIf {
+            !selectionAttempted && (capturedObserver == null || capturedRequest == null) &&
+                QualifiedForegroundApiTypeScriptShadow.admitsPreview(callerDates, callerSettings, request)
+        }
+        val observer = typeScriptShadowObserver?.takeUnless { selectionAttempted }
+        val prepared = prepare(request, retainForObserver = previewObserver != null || observer != null) ?: return null
+        val validated = try {
+            validatePreparedPlan(prepared, request)
+        } catch (error: Throwable) {
+            rethrowCancellationOrFatal(error)
+            return null
+        }
+        if (capturedObserver != null && capturedRequest != null) {
+            observeCapturedPreviewSafely(capturedRequest, prepared, capturedObserver)
+        } else {
+            observePreparedPlanSafely(request, prepared,
+                previewObserver?.takeIf { prepared.freshPreviewIncumbentsMatch } ?: observer)
+        }
+        return validated
     }
 
     private suspend fun snapshotForCapture(settings: ExportSettings, historicalMode: ExportEngineMode): OperationSnapshot {

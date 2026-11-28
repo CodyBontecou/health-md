@@ -254,7 +254,7 @@ internal object QualifiedForegroundApiTypeScriptShadow {
         return steps >= 0 && record == HealthData(date, activity = ActivityData(steps = steps))
     }
 
-    private fun withCandidateCaptureProfile(request: FrozenAPIExportRequest): FrozenAPIExportRequest {
+    internal fun withCandidateCaptureProfile(request: FrozenAPIExportRequest): FrozenAPIExportRequest {
         val context = request.captureContext ?: return request
         if (context.exportProfileID != null) return request
 
