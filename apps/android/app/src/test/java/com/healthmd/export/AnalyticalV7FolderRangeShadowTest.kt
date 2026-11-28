@@ -199,27 +199,32 @@ class AnalyticalV7FolderRangeShadowTest {
         assertEquals(4, range.closed.get())
     }
 
-    @Test fun cancelledComparisonLeavesOnlyEarlierNativeWrites() = runTest {
-        val range = Range()
-        val native = range.nativePreview()
-        lateinit var export: Deferred<ExportResult>
-        val compared = range.orchestrator(range.observer { date ->
-            if (date == range.newest) export.cancel()
-        })
-        export = async(start = CoroutineStart.LAZY) {
-            withInteractiveRouteConsent { compared.exportDates(range.days, range.settings) }
+    @Test fun cancelledPostWriteComparisonRetainsPublishedDaysAndStopsLaterWrites() = runTest {
+        for (cancelIndex in 0..1) {
+            val range = Range()
+            val native = range.nativePreview().days.reversed()
+            val published = native.take(cancelIndex + 1)
+            lateinit var export: Deferred<ExportResult>
+            val compared = range.orchestrator(range.observer { date ->
+                if (date == published.last().date) export.cancel()
+            })
+            export = async(start = CoroutineStart.LAZY) {
+                withInteractiveRouteConsent { compared.exportDates(range.days, range.settings) }
+            }
+            try {
+                export.await()
+                fail("The cancelled export must not complete normally")
+            } catch (_: CancellationException) {
+                assertTrue(export.isCancelled)
+            }
+            val requested = range.requests.flatten()
+            assertEquals(range.days.take(requested.size), requested)
+            assertTrue(published.last().date in requested)
+            assertEquals(published.map { it.date }, range.comparedDates)
+            assertEquals(published.flatMap { day -> day.files.map { it.relativePath to it.content } }, range.writes)
+            assertEquals(List(cancelIndex) { Comparison.MATCH }, range.evidence)
+            assertEquals(cancelIndex + 1, range.closed.get())
         }
-        try {
-            export.await()
-            fail("The cancelled export must not complete normally")
-        } catch (_: CancellationException) {
-            assertTrue(export.isCancelled)
-        }
-        assertEquals(range.days, range.requests.flatten())
-        assertEquals(listOf(range.oldest, range.newest), range.comparedDates)
-        assertEquals(native.days.single { it.date == range.oldest }.files.map { it.relativePath to it.content }, range.writes)
-        assertEquals(listOf(Comparison.MATCH), range.evidence)
-        assertEquals(2, range.closed.get())
     }
 
     private class Range {
