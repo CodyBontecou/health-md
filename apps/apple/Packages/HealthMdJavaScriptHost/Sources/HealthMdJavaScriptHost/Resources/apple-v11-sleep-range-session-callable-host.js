@@ -1675,7 +1675,11 @@ function configuration(raw) {
         canonical_model_version: 2, retain_platform_extensions: false,
         schema: 'healthmd.semantic_session_config', semantic_input_version: 2,
     });
-    elements(config.get('disabled_output_keys'), 0);
+    const disabled = config.get('disabled_output_keys');
+    const sleepDisabled = current && disabled?.kind === 'array' && disabled.items.length === 1
+        && matches(disabled.items[0], metric);
+    if (!sleepDisabled)
+        elements(disabled, 0);
     strings(config.get('selected_selection_ids'), ['sleep_total']);
     strings(config.get('rollup_periods'), ['range']);
     const range = fields(config.get('rollup_range'), 2);
@@ -1695,7 +1699,8 @@ function configuration(raw) {
     const sessionId = text(config.get('session_id'));
     if (!/^[a-zA-Z0-9_-]{1,128}$/u.test(sessionId))
         unsupported();
-    return { calendar, sessionId, start, end, registry: retained ? registryV2 : registryV3, maximumHours: retained ? 24 : 48 };
+    return { calendar, sessionId, start, end, sleepDisabled,
+        registry: retained ? registryV2 : registryV3, maximumHours: retained ? 24 : 48 };
 }
 function fixedOwnerOffset(config, owner) {
     if (config.calendar === 'UTC' || config.calendar === 'GMT')
@@ -1789,6 +1794,7 @@ async function openAppleV11SleepRangeSession(configurationBytes) {
     const config = configuration(await parse(configurationBytes));
     const days = [];
     const observations = [];
+    let filtered = 0;
     let index = 0;
     let status = 'open';
     let busy = false;
@@ -1804,12 +1810,12 @@ async function openAppleV11SleepRangeSession(configurationBytes) {
             profile,
             profile_revision: 2,
             records_accepted: observations.length,
-            records_filtered: 0,
+            records_filtered: filtered,
             registry_sha256: config.registry,
             retained_extensions: [],
             rollups: complete ? rollups(config, days, observations) : [],
             schema: 'healthmd.semantic_result',
-            selected_output_keys: [metric],
+            selected_output_keys: config.sleepDisabled ? [] : [metric],
             semantic_input_version: 2,
             session_id: config.sessionId,
             sleep_capture_context: {
@@ -1870,7 +1876,11 @@ async function openAppleV11SleepRangeSession(configurationBytes) {
                 if (records.items.length === 1) {
                     if (cancellation.isCancelled())
                         return cancel();
-                    observation = sleepTotal(records.items[0], owner, offset, observations.length + 1, config.maximumHours);
+                    const validated = sleepTotal(records.items[0], owner, offset, observations.length + filtered + 1, config.maximumHours);
+                    if (config.sleepDisabled)
+                        filtered += 1;
+                    else
+                        observation = validated;
                 }
                 checkOpen();
                 index += 1;

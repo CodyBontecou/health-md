@@ -802,10 +802,10 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
             // replays the captured configuration and frames through both native stages.
             if let previewCandidate, previewCandidate.usesTypeScriptSemantics,
                let semantic = try await previewCandidate.semanticResult(
-                   configuration: semanticConfiguration, batches: semanticFrames, pin: pin),
+                   configuration: semanticConfiguration, batches: semanticFrames, pin: pin, registry: context.registry),
                let input = try? encodeRenderInput(semantic),
                let plan = try await previewCandidate.plan(configuration: input.configuration, semanticResult: semantic,
-                   pin: pin, semanticFrames: semanticFrames) {
+                   pin: pin, semanticInput: (semanticConfiguration, semanticFrames)) {
                 selectedPreview = (semantic, input, plan)
             } else {
                 selectedPreview = nil

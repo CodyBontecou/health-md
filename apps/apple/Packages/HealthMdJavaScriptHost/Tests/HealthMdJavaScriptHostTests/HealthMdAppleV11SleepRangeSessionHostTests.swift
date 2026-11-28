@@ -104,6 +104,26 @@ private struct MaintainedSleepRangeCorpus: Decodable {
     }
 }
 
+@Test func maintainedAppleV11SleepHostPreservesDisabledOutputFiltering() throws {
+    let corpus = try MaintainedSleepRangeCorpus.read(
+        resource: "apple-v11-sleep-range-disabled-output-oracle-v1",
+        sha256: "f226851fd3da530c4695d9e47352e2b92869a3cca9f9ca911a6f7d29bbfbffcb"
+    )
+    try #require(corpus.cases.map(\.name) == ["disabled-populated", "disabled-empty", "disabled-cancelled"])
+    for scenario in corpus.cases {
+        try #require(scenario.steps.count == 4 && scenario.results.count == 4)
+        let host = try HealthMdAppleV11SleepRangeSessionHost(configuration: scenario.steps[0].payload)
+        defer { host.close() }
+        for (step, expected) in zip(scenario.steps.dropFirst(), scenario.results.dropFirst()) {
+            try #require(step.op == "semantic_batch" && expected.ok)
+            let cancelled = step.cancelled == true
+            let bytes = try host.accept(step.payload, checkingCancellation: { cancelled })
+            #expect(bytes.count == expected.byte_count)
+            #expect(SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() == expected.sha256)
+        }
+    }
+}
+
 private final class MaintainedSleepRangeProbe: @unchecked Sendable {
     private let lock = NSLock()
     private var count = 0

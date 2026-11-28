@@ -1683,6 +1683,8 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
             try syntheticRangePreviewFixture(calendar: calendar, units: units)
         var snapshot = settings
         snapshot.healthSubfolder = folder
+        snapshot.formatCustomization.frontmatterConfig.fields.removeAll { $0.originalKey == "steps" }
+        snapshot.formatCustomization.frontmatterConfig.fields.append(.init(originalKey: "steps", isEnabled: false))
         let outcomes = OSAllocatedUnfairLock(initialState: [AppleV11RangePreviewOutcome]())
         let candidate = AppleV11SyntheticRangePreview(requestID: requestID, sessionID: sessionID,
             asyncRender: AppleV11SyntheticRangePreview.renderUsingHermes,
@@ -1702,6 +1704,20 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         XCTAssertEqual(outcomes.withLock { $0 }, [.selectedSyntheticPlan])
         XCTAssertEqual(executor.calls.withLock { $0.semantic }, 0)
         XCTAssertEqual(executor.calls.withLock { $0.render }, 0)
+
+        var disabled = snapshot
+        disabled.formatCustomization.frontmatterConfig.fields.removeAll { $0.originalKey == "sleep_total_hours" }
+        disabled.formatCustomization.frontmatterConfig.fields.append(.init(originalKey: "sleep_total_hours", isEnabled: false))
+        let hidden = try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
+            healthData: records, requestedRange: bounds, settingsSnapshot: disabled, planner: planner)
+        let nativeHidden = try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
+            healthData: records, requestedRange: bounds, settingsSnapshot: disabled,
+            planner: AppleLooseDailyExportPlanner(identitySource: identitySource))
+        XCTAssertTrue(hidden.isEmpty)
+        XCTAssertEqual(hidden, nativeHidden)
+        XCTAssertEqual(outcomes.withLock { $0 }, Array(repeating: .selectedSyntheticPlan, count: 2))
+        XCTAssertEqual(executor.calls.withLock { $0.semantic }, 0)
+        XCTAssertEqual(executor.calls.withLock { $0.render }, 0)
         let display = try await AppleLooseDailyExportPreviewPlanner.textPreviews(for: preview.map(\.artifact))
         XCTAssertTrue(display.allSatisfy { $0.omittedByteCount == 0 })
 
@@ -1709,7 +1725,7 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
             healthData: records.map { HealthData(date: $0.date, timeContext: $0.timeContext) },
             requestedRange: bounds, settingsSnapshot: snapshot, planner: planner)
         XCTAssertTrue(empty.isEmpty)
-        XCTAssertEqual(outcomes.withLock { $0 }, [.selectedSyntheticPlan, .selectedSyntheticPlan])
+        XCTAssertEqual(outcomes.withLock { $0 }, Array(repeating: .selectedSyntheticPlan, count: 3))
         XCTAssertEqual(executor.calls.withLock { $0.semantic }, 0)
         XCTAssertEqual(executor.calls.withLock { $0.render }, 0)
 
@@ -1717,7 +1733,7 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
             requestedRange: bounds, settingsSnapshot: snapshot, surface: .localVaultRangeWithoutSideEffects)
         guard case .planned(let operation) = export else { return XCTFail("Expected the native range plan") }
         XCTAssertEqual(operation.artifacts, native)
-        XCTAssertEqual(outcomes.withLock { $0 }, [.selectedSyntheticPlan, .selectedSyntheticPlan])
+        XCTAssertEqual(outcomes.withLock { $0 }, Array(repeating: .selectedSyntheticPlan, count: 3))
         XCTAssertEqual(executor.calls.withLock { $0.semantic }, 1)
         XCTAssertEqual(executor.calls.withLock { $0.render }, 1)
     }

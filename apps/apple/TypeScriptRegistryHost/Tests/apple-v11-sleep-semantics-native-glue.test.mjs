@@ -11,6 +11,9 @@ const fixture = readFileSync(new URL(
 const namedZones = readFileSync(new URL(
   '../../Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-sleep-range-named-zones-registry3-oracle-v1.json',
   import.meta.url));
+const disabledOutput = readFileSync(new URL(
+  '../../Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-sleep-range-disabled-output-oracle-v1.json',
+  import.meta.url));
 const sha = value => createHash('sha256').update(value).digest('hex');
 const frame = step => (step.op === 'semantic_open' ? 'open\n' : 'batch\n') + step.json;
 
@@ -39,8 +42,10 @@ function host() {
 test('the packaged semantic callable matches all sealed Rust response hashes', async () => {
   assert.equal(sha(fixture), '92feef554033dfd13d783271bbf2045734dc6531a605a5ed48ad8103d00ef0eb');
   assert.equal(sha(namedZones), '649284c861d928e81cdfd36af5187be963ae4bdd17aee5449864e16ab93d1205');
-  const cases = [...JSON.parse(fixture).cases, ...JSON.parse(namedZones).cases];
-  assert.deepEqual(cases.map(({ steps }) => steps.length - 1), [2, 3, 31, 3, 3, 3, 3, 3]);
+  assert.equal(sha(disabledOutput), 'f226851fd3da530c4695d9e47352e2b92869a3cca9f9ca911a6f7d29bbfbffcb');
+  const cases = [...JSON.parse(fixture).cases, ...JSON.parse(namedZones).cases,
+    ...JSON.parse(disabledOutput).cases.filter(({ steps }) => steps.every(step => !step.cancelled))];
+  assert.deepEqual(cases.map(({ steps }) => steps.length - 1), [2, 3, 31, 3, 3, 3, 3, 3, 3, 3]);
   for (const { steps, results } of cases) {
     const bridge = host();
     assert.equal(await bridge.send('open', frame(steps[0])), 'open');

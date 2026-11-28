@@ -351,20 +351,35 @@ nonisolated struct AppleV11SyntheticRangePreview: Sendable {
 
     var usesTypeScriptSemantics: Bool { processSemantics != nil }
 
-    func semanticResult(configuration: Data, batches: [Data], pin: AppleExportEnginePin) async throws -> Data? {
+    func semanticResult(configuration: Data, batches: [Data], pin: AppleExportEnginePin,
+                        registry: CoreMetricRegistrySnapshot) async throws -> Data? {
         try Task.checkCancellation()
         guard let processSemantics, pin.hasExplicitWakeDateContracts,
               pin.registryVersion == HealthMdWorkoutRangeRegistryContract.registryVersion,
               pin.registrySHA256 == HealthMdWorkoutRangeRegistryContract.registrySHA256,
               NativeSleepWindow.admitsCalendar(pin.calendarTimeZoneIdentifier, registryVersion: pin.registryVersion),
-              configuration.count <= 2_048,
               (1...31).contains(batches.count), batches.allSatisfy({ $0.count <= 2_048 }),
-              let config = try? JSONSerialization.jsonObject(with: configuration) as? [String: Any],
+              configuration.count <= 8_192, var config = NativeSleepWindow.object(configuration),
               config["session_id"] as? String == sessionID,
-              config["calendar_time_zone"] as? String == pin.calendarTimeZoneIdentifier else { return nil }
+              config["calendar_time_zone"] as? String == pin.calendarTimeZoneIdentifier,
+              config["selected_selection_ids"] as? [String] == ["sleep_total"],
+              registry.registryVersion == pin.registryVersion, registry.registrySha256 == pin.registrySHA256,
+              registry.profileId == pin.profile,
+              let disabled = config["disabled_output_keys"] as? [String], Set(disabled).count == disabled.count,
+              Set(disabled).isSubset(of: Set(registry.outputs.map(\.key))) else { return nil }
+        // Only this output can be retained by this sleep-only candidate. Keep the
+        // original configuration for fallback, including every disabled output.
+        config["disabled_output_keys"] = disabled.filter { $0 == NativeSleepWindow.sleepKey }
+        guard let projected = try? JSONSerialization.data(withJSONObject: config, options: [.sortedKeys, .withoutEscapingSlashes]),
+              projected.count <= 2_048 else { return nil }
         do {
-            let result = try await processSemantics(configuration, batches)
+            let result = try await processSemantics(projected, batches)
             try Task.checkCancellation()
+            if disabled.contains(NativeSleepWindow.sleepKey) {
+                guard result.count <= 16_384, let semantic = NativeSleepWindow.object(result),
+                      (semantic["selected_output_keys"] as? [String])?.isEmpty == true,
+                      (semantic["rollups"] as? [Any])?.isEmpty == true else { return nil }
+            }
             return result
         } catch is CancellationError {
             throw CancellationError()
@@ -375,14 +390,14 @@ nonisolated struct AppleV11SyntheticRangePreview: Sendable {
     }
 
     func plan(configuration: Data, semanticResult: Data, pin: AppleExportEnginePin,
-              semanticFrames: [Data]? = nil) async throws -> NativeExportArtifactPlan? {
+              semanticInput: (configuration: Data, frames: [Data])? = nil) async throws -> NativeExportArtifactPlan? {
         let cancellation = OSAllocatedUnfairLock(initialState: false)
         let worker = Task.detached(priority: .utility) { () throws -> NativeExportArtifactPlan? in
             do {
                 try Task.checkCancellation()
-                if usesTypeScriptSemantics, let semanticFrames,
+                if usesTypeScriptSemantics, let semanticInput,
                    try NativeSleepWindow.isCapturedEmptyRange(configuration: configuration, semanticResult: semanticResult,
-                       frames: semanticFrames, requestID: requestID, sessionID: sessionID, pin: pin) {
+                       semanticInput: semanticInput, requestID: requestID, sessionID: sessionID, pin: pin) {
                     let plan = try NativeExportArtifactPlan(artifactPlanVersion: pin.artifactPlanVersion,
                         requestID: requestID, sessionID: sessionID, profile: pin.coreProfile,
                         artifacts: [], totalByteCount: 0, pin: pin)
@@ -527,7 +542,7 @@ private nonisolated enum NativeSleepWindow {
     }
 
     private static let profile = "apple_health_data_v11"
-    private static let sleepKey = "sleep_total_hours"
+    static let sleepKey = "sleep_total_hours"
     private static let nativeNotes =
         "Sum the daily values in the period. Daily averages divide by days with data, not calendar days."
     private enum RangeFormat: String, CaseIterable {
@@ -688,10 +703,11 @@ private nonisolated enum NativeSleepWindow {
                 && NativeExportArtifact.isValidRelativePath(value))
     }
 
-    /// An empty semantic result can skip rendering only when every captured frame
-    /// proves it was an empty day for the same completed operation.
-    static func isCapturedEmptyRange(configuration: Data, semanticResult: Data, frames: [Data],
+    /// Check that the original capture contains no values eligible for this plan.
+    static func isCapturedEmptyRange(configuration: Data, semanticResult: Data,
+                                     semanticInput: (configuration: Data, frames: [Data]),
                                      requestID: String, sessionID: String, pin: AppleExportEnginePin) throws -> Bool {
+        let (original, frames) = semanticInput
         guard (1...31).contains(frames.count), configuration.count <= 8_192, semanticResult.count <= 16_384,
               pin.hasExplicitWakeDateContracts, pin.registryVersion == HealthMdWorkoutRangeRegistryContract.registryVersion,
               let config = object(configuration),
@@ -714,14 +730,24 @@ private nonisolated enum NativeSleepWindow {
               semantic["session_id"] as? String == sessionID,
               semantic["registry_sha256"] as? String == pin.registrySHA256,
               ["semantic_input_version", "canonical_model_version", "profile_revision"].allSatisfy({ semantic[$0] as? Int == 2 }),
-              semantic["selected_output_keys"] as? [String] == [sleepKey],
-              semantic["records_accepted"] as? Int == 0, semantic["records_filtered"] as? Int == 0,
+              semantic["records_accepted"] as? Int == 0,
               semantic["next_batch_index"] as? Int == frames.count,
               (semantic["rollups"] as? [Any])?.isEmpty == true,
               (semantic["retained_extensions"] as? [Any])?.isEmpty == true,
-              let days = semantic["days"] as? [[String: Any]], days.count == frames.count else { return false }
+              let days = semantic["days"] as? [[String: Any]], days.count == frames.count,
+              original.count <= 8_192, let selection = object(original),
+              selection["schema"] as? String == "healthmd.semantic_session_config",
+              selection["session_id"] as? String == sessionID,
+              selection["profile"] as? String == profile,
+              selection["registry_sha256"] as? String == pin.registrySHA256,
+              selection["selected_selection_ids"] as? [String] == ["sleep_total"],
+              let disabled = selection["disabled_output_keys"] as? [String] else { return false }
+        let sleepDisabled = disabled.contains(sleepKey)
+        let expectedKeys = sleepDisabled ? [] : [sleepKey]
+        guard semantic["selected_output_keys"] as? [String] == expectedKeys else { return false }
 
         var previous: String?
+        var filtered = 0
         for (index, day) in days.enumerated() {
             try Task.checkCancellation()
             guard let owner = civilDate(day["owner_date"]), previous.map({ $0 < owner }) ?? true,
@@ -733,10 +759,17 @@ private nonisolated enum NativeSleepWindow {
                   frame["batch_index"] as? Int == index,
                   frame["final_batch"] as? Bool == (index == frames.count - 1),
                   frame["owner_dates"] as? [String] == [owner],
-                  (frame["records"] as? [Any])?.isEmpty == true else { return false }
+                  let records = frame["records"] as? [[String: Any]], records.count <= 1 else { return false }
+            if let record = records.first {
+                guard sleepDisabled, record["owner_date"] as? String == owner,
+                      record["output_key"] as? String == sleepKey,
+                      record["semantic_id"] as? String == "sleep_total",
+                      record["selection_ids"] as? [String] == ["sleep_total"] else { return false }
+                filtered += 1
+            }
             previous = owner
         }
-        return true
+        return semantic["records_filtered"] as? Int == filtered
     }
 
     private static func admittedPresentation(_ presentation: [String: Any]) -> Presentation? {
@@ -793,7 +826,7 @@ private nonisolated enum NativeSleepWindow {
         return (start, end, projected)
     }
 
-    private static func object(_ data: Data) -> [String: Any]? {
+    static func object(_ data: Data) -> [String: Any]? {
         (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
     }
 
