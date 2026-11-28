@@ -419,9 +419,14 @@ test('the composition refuses missing read scope and suppresses a crossed native
   assert.deepEqual(ids, [1, 2, 3, 4]);
 });
 
-for (const trigger of ['notification', 'EOF', 'aggregate notification']) {
+for (const trigger of ['notification', 'EOF', 'aggregate notification', 'aggregate second page notification']) {
   test(`a pending source record read permits ping and drains its native owner after ${trigger}`, { timeout: 5000 }, async () => {
-    const aggregate = trigger === 'aggregate notification';
+    const aggregate = trigger.startsWith('aggregate');
+    const heldPage = trigger === 'aggregate second page notification' ? 2 : 1;
+    const cursor = 'cancelled cursor';
+    const page = (reply, next_cursor) => ({
+      ...reply, responseJsonUtf8: bytes(JSON.stringify({ ...JSON.parse(fixture.response_json_utf8), next_cursor })),
+    });
     const entered = Promise.withResolvers();
     const release = Promise.withResolvers();
     const pong = Promise.withResolvers();
@@ -451,15 +456,15 @@ for (const trigger of ['notification', 'EOF', 'aggregate notification']) {
       if (row.id === 6) pong.resolve();
       if (row.id === 5) cancelled.resolve(row.result);
     }, async () => {
-      assert.equal(++acquisitions, 1);
+      const currentPage = ++acquisitions;
+      assert(currentPage <= heldPage);
       return port(async reply => {
+        if (currentPage < heldPage) return page(reply, cursor);
         entered.resolve();
         await release.promise;
         settled = true;
-        return aggregate ? { ...reply, responseJsonUtf8: bytes(JSON.stringify({
-          ...JSON.parse(fixture.response_json_utf8), next_cursor: 'cancelled cursor',
-        })) } : reply;
-      });
+        return aggregate ? page(reply, 'late cursor') : reply;
+      }, currentPage === 2 ? cursor : undefined);
     });
     try {
       const result = await cancelled.promise;
@@ -475,7 +480,7 @@ for (const trigger of ['notification', 'EOF', 'aggregate notification']) {
       await running;
     }
     assert.equal(settled, true);
-    assert.equal(acquisitions, 1);
+    assert.equal(acquisitions, heldPage);
     assert.equal(replies.filter(row => row.id === 5).length, 1);
   });
 }

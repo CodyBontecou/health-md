@@ -598,6 +598,7 @@ mod bound_source_records {
         Rejected,
         Continuation,
         AllPages,
+        AllPagesApps,
     }
 
     #[derive(Clone, Default)]
@@ -622,7 +623,8 @@ mod bound_source_records {
     async fn deliver(case: SourceRecordsCase) -> (Value, Vec<u8>) {
         let rejected = case == SourceRecordsCase::Rejected;
         let continued = case == SourceRecordsCase::Continuation;
-        let all_pages = case == SourceRecordsCase::AllPages;
+        let apps = case == SourceRecordsCase::AllPagesApps;
+        let all_pages = case == SourceRecordsCase::AllPages || apps;
         let two_pages = continued || all_pages;
         let witness = match case {
             SourceRecordsCase::Page => WITNESS,
@@ -648,6 +650,15 @@ mod bound_source_records {
                 input_sha256: "967c99b1e9b703743e92a0d9dd1fc9989f3a34407ec5676e6fc7e6bae49579fb",
                 reply_bytes: 7703,
                 reply_sha256: "78a96190f30508c6d8e91f1ca3ca60273754114c9e0cabcc43324a2f4273eafe",
+                ..WITNESS
+            },
+            SourceRecordsCase::AllPagesApps => Witness {
+                calls: include_str!(
+                    "../../../../../../packages/healthmd-typescript/tests/fixtures/mcp-local-read-only-source-records-all-pages-apps-v1.ndjson"
+                ),
+                input_sha256: "707468d04e151a30215c33ae4db8445877435775e6ae716db9b01ebf73b6d2ee",
+                reply_bytes: 13700,
+                reply_sha256: "b40d850bf98cf7698c7ed7d09f2af33c640b9733961f10863cb1b1ee816325fa",
                 ..WITNESS
             },
         };
@@ -839,6 +850,11 @@ mod bound_source_records {
                 assert_eq!(reply["result"]["content"].as_array().unwrap().len(), 1);
             } else if all_pages {
                 let aggregate: Value = serde_json::from_str(published).unwrap();
+                if apps {
+                    assert_eq!(reply["result"]["structuredContent"], aggregate);
+                } else {
+                    assert!(reply["result"].get("structuredContent").is_none());
+                }
                 assert_eq!(aggregate["schema"], "healthmd.mcp_query_pages");
                 assert_eq!(aggregate["receipt"]["page_count"], 2);
                 assert_eq!(aggregate["receipt"]["traversal_complete"], true);
@@ -904,6 +920,7 @@ mod bound_source_records {
         deliver(SourceRecordsCase::Rejected).await;
         deliver(SourceRecordsCase::Continuation).await;
         deliver(SourceRecordsCase::AllPages).await;
+        deliver(SourceRecordsCase::AllPagesApps).await;
     }
 
     #[tokio::test]
@@ -916,6 +933,7 @@ mod bound_source_records {
             SourceRecordsCase::Rejected,
             SourceRecordsCase::Continuation,
             SourceRecordsCase::AllPages,
+            SourceRecordsCase::AllPagesApps,
         ] {
             let (frame, delivered) = deliver(case).await;
             let result = replay(&installed, frame.clone(), &cancellation)
@@ -928,7 +946,9 @@ mod bound_source_records {
             let mut crossed = frame.clone();
             if matches!(
                 case,
-                SourceRecordsCase::Continuation | SourceRecordsCase::AllPages
+                SourceRecordsCase::Continuation
+                    | SourceRecordsCase::AllPages
+                    | SourceRecordsCase::AllPagesApps
             ) {
                 crossed["sourceRecords"].as_array_mut().unwrap().swap(0, 1);
                 let mut missing_page = frame.clone();

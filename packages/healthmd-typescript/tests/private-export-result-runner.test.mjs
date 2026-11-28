@@ -155,6 +155,7 @@ for (const [name, runner, refused, diagnostic] of [
   for (const [mode, bytes, sha256] of [
     ['continuation', 7861, 'e8d511b7ea62ca3aa1f7da2ed0934cfac4566262a769bbe6cc09effbfc2dd884'],
     ['all-pages', 7703, '78a96190f30508c6d8e91f1ca3ca60273754114c9e0cabcc43324a2f4273eafe'],
+    ['all-pages-apps', 13700, 'b40d850bf98cf7698c7ed7d09f2af33c640b9733961f10863cb1b1ee816325fa'],
   ]) test(`protected ${name} requires both ordered native ${mode} proofs`, () => {
     const input = readFileSync(new URL(`./fixtures/mcp-local-read-only-source-records-${mode}-v1.ndjson`, import.meta.url));
     const fixture = JSON.parse(readFileSync(new URL('./fixtures/private-bound-source-records-native-v2.json', import.meta.url)));

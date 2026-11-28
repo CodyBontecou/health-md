@@ -11,8 +11,10 @@ const doctorWitness = '42e328777feaeb406e36eebdd9444903f4571b4f5a1ed223102d73c7b
 const sourceWitness = '9669858f8469e07701294b7f6ed1f448e2295a7af2b0ff0f83e00ec7bf7c6f2e';
 const sourceRecordsWitness = 'f978920ccd4e2c754e392fb3b8140983bc16c489dd8c81df1796f63899bf23f5';
 const sourceRecordsContinuationWitness = 'bf41c3fbbc4348f85ffb8a956f6b99cbf19b0c2d1856b6f48fbeec5c1c8c5a1e';
-const sourceRecordsAggregateWitness = '967c99b1e9b703743e92a0d9dd1fc9989f3a34407ec5676e6fc7e6bae49579fb';
-const sourceRecordsAggregateOutputBytes = 7_703;
+const sourceRecordsAggregateWitnesses = new Map([
+  ['967c99b1e9b703743e92a0d9dd1fc9989f3a34407ec5676e6fc7e6bae49579fb', 7_703],
+  ['707468d04e151a30215c33ae4db8445877435775e6ae716db9b01ebf73b6d2ee', 13_700],
+]);
 const sourceRecordsPins = {
   requested: [290, '441289097907710effc52a5bf9d34827ae7474f4100c5a5af70432bbd3ac4302'],
   admitted: [288, '55c1d1fb73f4a8a11f9d14ac565758cabfc99236c1e876c41feed62c671d4825'],
@@ -44,8 +46,8 @@ export async function replayLocalReadOnlyMetadata(frame) {
   const withSource = digest === sourceWitness;
   const withDoctor = withSource || digest === doctorWitness;
   const continuation = digest === sourceRecordsContinuationWitness;
-  const aggregate = digest === sourceRecordsAggregateWitness;
-  const twoPages = continuation || aggregate;
+  const aggregateBytes = sourceRecordsAggregateWitnesses.get(digest);
+  const twoPages = continuation || aggregateBytes !== undefined;
   const withSourceRecords = twoPages || digest === sourceRecordsWitness;
   if (Object.keys(frame).length !== (withSource ? 5 : withDoctor || withSourceRecords ? 4 : 3) ||
       (withDoctor && !Object.hasOwn(frame, 'doctorProofs')) ||
@@ -58,8 +60,8 @@ export async function replayLocalReadOnlyMetadata(frame) {
   const sourceRecords = twoPages ? admitSourceRecordsContinuation(frame.sourceRecords)
     : withSourceRecords ? [admitSourceRecords(frame.sourceRecords, sourceRecordsPins, sourceRecordsOutcomes)] : [];
   const firstPageBytes = sourceRecords[0]?.outcome.output;
-  const outputLimit = aggregate ? sourceRecordsAggregateOutputBytes :
-    sourceRecords.at(-1)?.outcome.output ?? (withSource ? 3_701 : withDoctor ? 92_631 : metadataWitnesses.get(digest));
+  const outputLimit = aggregateBytes ?? sourceRecords.at(-1)?.outcome.output ??
+    (withSource ? 3_701 : withDoctor ? 92_631 : metadataWitnesses.get(digest));
   if (outputLimit === undefined) throw Error('invalid metadata replay');
   const session = await import('../mcp-local-direct-capabilities-conformance.js');
   const sha = createHash('sha256');
