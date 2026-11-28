@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppRegistry, NativeModules, Platform, PlatformColor } from 'react-native';
 import { AutomationScheduleControls } from '../../../../packages/healthmd-typescript/mobile/AutomationScheduleControls';
-import { projectAutomationScheduleControls, type AutomationScheduleControl } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-schedule-controls';
+import { permitsAutomationScheduleChoice, projectAutomationScheduleControls, type AutomationScheduleControl } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-schedule-controls';
 import { matchesAutomationSentenceSchedule } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-schedule-presentation-frame';
 import { verifyAutomationOutputValues } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-output-choices';
 import { AutomationSentence } from '../../../../packages/healthmd-typescript/mobile/AutomationSentence';
@@ -93,7 +93,9 @@ function Surface(initial: Props) {
   useEffect(() => { bridge?.rendered(revision, accepted); }, [revision, accepted]);
   if (!bridge || !projected) return null;
   if (projected.kind === 'schedule') {
-    return <AutomationScheduleControls controls={projected.controls} choose={control => bridge.choose(revision, control)} />;
+    return <AutomationScheduleControls controls={projected.controls} choose={control => {
+      if (permitsAutomationScheduleChoice(projected.controls, control)) bridge.choose(revision, control);
+    }} />;
   }
   const editing = Object.keys(projected.input.actions).length > 0 ? {
     actionLabels: projected.input.actions,

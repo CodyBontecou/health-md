@@ -61,10 +61,8 @@ internal class ComposerDraftShadow(private val context: Context, private val sco
 
     fun observeTodayEdit(before: ScheduledProfileEntry, after: ScheduledProfileEntry, action: String, value: Any) =
         observe(Phase.TODAY_EDIT) {
-            fun frame(entry: ScheduledProfileEntry) =
-                JSONArray(listOf(entry.todayRefreshEnabled, entry.todayRefreshMinutes, JSONObject.NULL))
-            val request = JSONArray(listOf("schedule-today-edit", frame(before), JSONArray(listOf(action, value))))
-            ComposerDraftComparison(request.toString(), frame(after).toString())
+            val request = JSONArray(listOf("schedule-today-edit", before.todayPolicyFrame(), JSONArray(listOf(action, value))))
+            ComposerDraftComparison(request.toString(), after.todayPolicyFrame().toString())
         }
 
     private inline fun observe(phase: Phase, project: () -> ComposerDraftComparison?) {
@@ -93,3 +91,6 @@ internal class ComposerDraftShadow(private val context: Context, private val sco
         }
     }
 }
+
+internal fun ScheduledProfileEntry.todayPolicyFrame() =
+    JSONArray(listOf(todayRefreshEnabled, todayRefreshMinutes, JSONObject.NULL))

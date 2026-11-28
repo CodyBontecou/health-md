@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { verifyAutomationOutputValues } from '../dist/operations/internal/automation-output-choices.js';
-import { projectAutomationScheduleControls } from '../dist/operations/internal/automation-schedule-controls.js';
+import { permitsAutomationScheduleChoice, projectAutomationScheduleControls } from '../dist/operations/internal/automation-schedule-controls.js';
 import { matchesAutomationSentenceSchedule } from '../dist/operations/internal/automation-schedule-presentation-frame.js';
 import {
   applyAutomationComposerDraft,
@@ -366,8 +366,9 @@ test('schedule controls preserve localized labels, visible selection and native 
   const palette = ['#fafafaff', '#bbbbbbff', '#333333ff', '#ffffffff'];
   const time = ['الوقت', '٥:١٥ م'];
   const detail = [null, ['الوحدة', 0, ['يوم', 'أسبوع', 'شهر']], ['البداية', '٢٥ نوفمبر'], time];
-  const policy = ['When', 'Today', ['Run', 'Runs when closed', false], ['Refresh', 'Keep today fresh', false],
-    ['Include today', 'End on today', true], null];
+  const intervalLabels = [[30, '30 min'], [60, '1 hour'], [180, '3 hours'], [360, '6 hours'], [720, '12 hours']];
+  const policy = ['When', 'Today', ['Run', 'Runs when closed', false], ['Refresh', 'Keep today fresh'],
+    ['Include today', 'End on today'], ['Every', intervalLabels], [false, 30, true]];
   const frame = [...repeat, interval, lookback, 'تحديث البيانات المتأخرة', palette, detail, policy];
   const controls = projectAutomationScheduleControls(frame);
   assert.equal(controls.direction, 'rtl');
@@ -385,17 +386,31 @@ test('schedule controls preserve localized labels, visible selection and native 
   assert.deepEqual(controls.time, { title: 'الوقت', value: '٥:١٥ م' });
   assert.equal(controls.weekday, undefined);
   assert.equal(controls.enabled.checked, false);
+  assert.equal(controls.refresh.checked, false);
   assert.equal(controls.refreshInterval, undefined);
   assert.equal(controls.includeToday.checked, true);
-  const intervalLabels = ['30 min', '1 hour', '3 hours', '6 hours', '12 hours'];
-  const refreshing = policy.with(3, ['Refresh', 'Keep today fresh', true]).with(4, null)
-    .with(5, ['Every', 0, intervalLabels]);
-  assert.equal(projectAutomationScheduleControls(frame.with(10, refreshing)).refreshInterval.selected, 'r30');
-  assert.equal(projectAutomationScheduleControls(frame.with(10, refreshing)).includeToday, undefined);
-  assert.deepEqual(projectAutomationScheduleControls(frame.with(10, refreshing)).refreshInterval.options.map(({ id }) => id),
+  assert.equal(permitsAutomationScheduleChoice(controls, 'r60'), false);
+  assert.equal(permitsAutomationScheduleChoice(controls, 'ref-on'), true);
+  assert.equal(permitsAutomationScheduleChoice(controls, 'inc-off'), true);
+  const refreshing = policy.with(4, null).with(6, [true, 30, null]);
+  const active = projectAutomationScheduleControls(frame.with(10, refreshing));
+  assert.equal(active.refresh.checked, true);
+  assert.equal(active.refreshInterval.selected, 'r30');
+  assert.equal(active.includeToday, undefined);
+  assert.equal(permitsAutomationScheduleChoice(active, 'r720'), true);
+  assert.equal(permitsAutomationScheduleChoice(active, 'r240'), false);
+  assert.equal(permitsAutomationScheduleChoice(active, 'inc-on'), false);
+  assert.deepEqual(active.refreshInterval.options.map(({ id }) => id),
     ['r30', 'r60', 'r180', 'r360', 'r720']);
-  for (const invalid of [refreshing.with(5, null), policy.with(5, refreshing[5]), refreshing.with(5, ['Every', 5, intervalLabels]),
-    policy.with(2, ['Run', 'Runs when closed', 1]), policy.with(4, {})]) {
+  const reenabled = projectAutomationScheduleControls(frame.with(10, policy.with(6, [true, 30, true])));
+  assert.equal(reenabled.refreshInterval.selected, 'r30');
+  assert.equal(reenabled.includeToday.checked, true);
+  for (const invalid of [
+    refreshing.with(5, null), refreshing.with(5, ['Every', intervalLabels.toReversed()]),
+    policy.with(6, [false, 240, true]), policy.with(6, [false, 30, null]),
+    refreshing.with(6, [true, 30, false]), policy.with(2, ['Run', 'Runs when closed', 1]),
+    policy.with(3, ['Refresh', 'Keep today fresh', false]), policy.with(4, {}),
+  ]) {
     assert.equal(projectAutomationScheduleControls(frame.with(10, invalid)), undefined);
   }
   assert.equal(controls.lookback.increase.enabled, false);

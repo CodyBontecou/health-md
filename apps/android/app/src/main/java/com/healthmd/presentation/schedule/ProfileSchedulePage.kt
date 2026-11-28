@@ -356,19 +356,19 @@ private fun scheduleControlsFrame(draft: ScheduledProfileEntry, frequency: Profi
         stringResource(R.string.schedule_starting), startDateText(draft.anchorEpochDay, locale),
     )) else JSONObject.NULL
     val time = JSONArray(listOf(stringResource(R.string.schedule_preferred_time), clockText(draft.hour, draft.minute)))
-    val refresh = if (draft.todayRefreshEnabled) JSONArray(listOf(
+    val refresh = JSONArray(listOf(
         stringResource(R.string.schedule_every),
-        ScheduledProfileEntry.TODAY_REFRESH_MINUTE_OPTIONS.indexOf(draft.todayRefreshMinutes),
-        JSONArray(ScheduledProfileEntry.TODAY_REFRESH_MINUTE_OPTIONS.map { refreshIntervalLabel(it) }),
-    )) else JSONObject.NULL
+        JSONArray(ScheduledProfileEntry.TODAY_REFRESH_MINUTE_OPTIONS.map { minutes ->
+            JSONArray(listOf(minutes, refreshIntervalLabel(minutes)))
+        }),
+    ))
     val policy = JSONArray(listOf(
         stringResource(R.string.schedule_when),
         stringResource(R.string.schedule_today),
         JSONArray(listOf(stringResource(R.string.schedule_run_on_schedule),
             stringResource(R.string.schedule_run_on_schedule_sub), draft.isEnabled)),
-        JSONArray(listOf(stringResource(R.string.schedule_refresh_today),
-            stringResource(R.string.schedule_refresh_today_sub), draft.todayRefreshEnabled)),
-        JSONObject.NULL, refresh,
+        JSONArray(listOf(stringResource(R.string.schedule_refresh_today), stringResource(R.string.schedule_refresh_today_sub))),
+        JSONObject.NULL, refresh, draft.todayPolicyFrame(),
     ))
     return JSONArray(listOf(
         "schedule", direction, frequency.name.lowercase(), stringResource(R.string.schedule_repeat),

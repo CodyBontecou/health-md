@@ -1,5 +1,7 @@
 import { automationScheduleStepAvailable } from './automation-schedule-draft.js';
-import { automationRefreshMinutes } from './automation-today-policy.js';
+import {
+  automationRefreshMinutes, decodeAutomationTodayPolicy, projectAutomationTodayPolicy, type TodayPolicy,
+} from './automation-today-policy.js';
 
 const automationScheduleFrequencies = ['daily', 'weekly', 'custom'] as const;
 type Frequency = typeof automationScheduleFrequencies[number];
@@ -41,6 +43,7 @@ export type AutomationScheduleControls = {
   readonly refresh: Toggle;
   readonly includeToday: Toggle | undefined;
   readonly refreshInterval: Choices | undefined;
+  readonly todayPolicy: TodayPolicy;
   readonly palette: {
     readonly text: string;
     readonly border: string;
@@ -99,6 +102,29 @@ function toggle(input: unknown): Toggle | undefined {
   return { title, help, checked };
 }
 
+function policyToggle(input: unknown, checked: boolean): Toggle | undefined {
+  const copy = valueControl(input);
+  return copy && { title: copy.title, help: copy.value, checked };
+}
+
+/** Check a Today edit against the same draft revision that produced the visible controls. */
+export function permitsAutomationScheduleChoice(controls: AutomationScheduleControls, choice: AutomationScheduleControl): boolean {
+  switch (choice) {
+    case 'ref-on':
+    case 'ref-off':
+      return projectAutomationTodayPolicy(controls.todayPolicy, ['refresh-enabled', choice === 'ref-on']) !== undefined;
+    case 'inc-on':
+    case 'inc-off':
+      return projectAutomationTodayPolicy(controls.todayPolicy, ['include-today', choice === 'inc-on']) !== undefined;
+    default: {
+      if (!choice.startsWith('r')) return true;
+      const minutes = automationRefreshMinutes.find(value => choice === `r${value}`);
+      return minutes !== undefined &&
+        projectAutomationTodayPolicy(controls.todayPolicy, ['refresh-interval', minutes]) !== undefined;
+    }
+  }
+}
+
 /** Projects controls from the visible native selection and localized labels. */
 export function projectAutomationScheduleControls(input: unknown): AutomationScheduleControls | undefined {
   if (!Array.isArray(input) || input.length !== 11) return undefined;
@@ -122,19 +148,29 @@ export function projectAutomationScheduleControls(input: unknown): AutomationSch
   const time = valueControl(timeInput);
   if (!time || (selection === 'weekly' ? !weekday : weekdayInput !== null) ||
       (selection === 'custom' ? !unit || !start : unitInput !== null || startInput !== null)) return undefined;
-  if (!Array.isArray(policy) || policy.length !== 6) return undefined;
-  const [whenTitle, todayTitle, enabledInput, refreshInput, includeInput, refreshIntervalInput] = policy;
+  if (!Array.isArray(policy) || policy.length !== 7) return undefined;
+  const [whenTitle, todayTitle, enabledInput, refreshInput, includeInput, intervalLabels, state] = policy;
+  const todayPolicy = decodeAutomationTodayPolicy(state);
+  if (!todayPolicy || !Array.isArray(intervalLabels) || intervalLabels.length !== 2) return undefined;
+  const [refreshEnabled, minutes, includesToday] = todayPolicy;
+  const [intervalTitle, labeledIntervals] = intervalLabels;
+  if (!Array.isArray(labeledIntervals) || labeledIntervals.length !== automationRefreshMinutes.length ||
+      !labeledIntervals.every((row, index) =>
+        Array.isArray(row) && row.length === 2 && row[0] === automationRefreshMinutes[index])) return undefined;
+  const intervalOptions = choices([
+    intervalTitle, automationRefreshMinutes.indexOf(minutes), labeledIntervals.map(row => row[1]),
+  ], refreshIntervals);
   const enabled = toggle(enabledInput);
-  const refresh = toggle(refreshInput);
-  const includeToday = toggle(includeInput);
-  const refreshInterval = choices(refreshIntervalInput, refreshIntervals);
-  if (!isLabel(whenTitle) || !isLabel(todayTitle) || !enabled || !refresh || (includeInput !== null && !includeToday) ||
-      (refresh.checked ? !refreshInterval : refreshIntervalInput !== null)) return undefined;
+  const refresh = policyToggle(refreshInput, refreshEnabled);
+  const includeToday = includesToday === null ? undefined : policyToggle(includeInput, includesToday);
+  if (!isLabel(whenTitle) || !isLabel(todayTitle) || !enabled || !refresh || !intervalOptions ||
+      (includesToday === null ? includeInput !== null : !includeToday)) return undefined;
+  const refreshInterval = refreshEnabled ? intervalOptions : undefined;
   return {
     direction, selection, repeatTitle, lookback, lookbackHelp,
     palette: { text, border, selection: selectionColor, selectedText },
     interval, weekday, unit, start, time,
-    whenTitle, todayTitle, enabled, refresh, includeToday, refreshInterval,
+    whenTitle, todayTitle, enabled, refresh, includeToday, refreshInterval, todayPolicy,
     options: [{ id: 'daily', label: daily }, { id: 'weekly', label: weekly }, { id: 'custom', label: custom }],
   };
 }

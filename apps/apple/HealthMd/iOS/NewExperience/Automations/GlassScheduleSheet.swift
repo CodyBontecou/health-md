@@ -294,16 +294,16 @@ struct GlassScheduleSheet: View {
                ScheduleIntervalUnit.allCases.map { ScheduleDisplayCopy.unitChoiceLabel($0) }] as [Any] : NSNull()
         let start: Any = draft.frequency == .custom ? [String(localized: "Starting"), startDateLabel] : NSNull()
         let details: [Any] = [weekdays, unit, start, [String(localized: "Preferred time"), timeLabel]]
-        let refresh: Any = draft.todayRefreshEnabled
-            ? [String(localized: "Refresh Interval"), ExportSchedule.todayRefreshMinuteOptions.firstIndex(of: draft.todayRefreshMinutes) ?? 0,
-               ExportSchedule.todayRefreshMinuteOptions.map { ExportSchedule.todayRefreshLabel($0) }] as [Any]
-            : NSNull()
+        let refresh: [Any] = [
+            String(localized: "Refresh Interval"),
+            ExportSchedule.todayRefreshMinuteOptions.map { [$0, ExportSchedule.todayRefreshLabel($0)] as [Any] },
+        ]
         let policy: [Any] = [
             String(localized: "When"), String(localized: "Today"),
             [String(localized: "Run on a schedule"), String(localized: "Runs even when this screen is closed"), draft.isEnabled],
-            [String(localized: "Refresh today"), String(localized: "Keeps today’s partial file fresh"), draft.todayRefreshEnabled],
-            [String(localized: "Include today"), String(localized: "End each range on today instead of yesterday"), draft.includeToday],
-            refresh,
+            [String(localized: "Refresh today"), String(localized: "Keeps today’s partial file fresh")],
+            [String(localized: "Include today"), String(localized: "End each range on today instead of yesterday")],
+            refresh, ComposerDraftComparison.todayPolicyFrame(draft),
         ]
         let frame: [Any] = [
             "schedule", layoutDirection == .rightToLeft ? "rtl" : "ltr", draft.frequency.rawValue.lowercased(),

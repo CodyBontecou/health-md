@@ -2185,19 +2185,28 @@ default: throw new Error("host_unavailable");
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.automationRefreshMinutes = void 0;
+exports.decodeAutomationTodayPolicy = decodeAutomationTodayPolicy;
 exports.projectAutomationTodayPolicy = projectAutomationTodayPolicy;
 exports.automationRefreshMinutes = [30, 60, 180, 360, 720];
 function isRefreshMinutes(value) {
     return exports.automationRefreshMinutes.some(minutes => minutes === value);
 }
-/** Projects the draft fields only. A null include-today field represents an unsupported control. */
-function projectAutomationTodayPolicy(state, action) {
-    if (!Array.isArray(state) || state.length !== 3 || !Array.isArray(action) || action.length !== 2)
+/** A null include-today field represents an unsupported control. */
+function decodeAutomationTodayPolicy(state) {
+    if (!Array.isArray(state) || state.length !== 3)
         return undefined;
     const [refreshEnabled, minutes, includeToday] = state;
     if (typeof refreshEnabled !== 'boolean' || !isRefreshMinutes(minutes) ||
         (includeToday !== null && typeof includeToday !== 'boolean'))
         return undefined;
+    return [refreshEnabled, minutes, includeToday];
+}
+/** Projects the draft fields only. */
+function projectAutomationTodayPolicy(state, action) {
+    const draft = decodeAutomationTodayPolicy(state);
+    if (!draft || !Array.isArray(action) || action.length !== 2)
+        return undefined;
+    const [refreshEnabled, minutes, includeToday] = draft;
     const [kind, value] = action;
     switch (kind) {
         case 'refresh-enabled':
