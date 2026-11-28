@@ -188,6 +188,14 @@ class RawSnapshotExportRunner @Inject constructor(
         allowInteractiveRouteConsent: Boolean,
     ): ExportPreview {
         val requestedDateCount = selectedDateCount(startDate, endDate)
+        // Freeze the launch decision before consulting any persisted provider or auth state.
+        val syntheticScenario = TestMode.scenario.takeIf { BuildConfig.SYNTHETIC_RAW_PREVIEW_SELECTION }
+        if (syntheticScenario?.healthAuthorized == false) {
+            return rawPreviewFailure(
+                startDate, requestedDateCount, ExportFailureReason.ACCESS_DENIED,
+                ExportPreviewIssue(ExportPreviewIssueKind.RAW_ACCESS_DENIED),
+            )
+        }
         fun refused(reason: ExportFailureReason, issue: ExportPreviewIssueKind, selectionRequired: Boolean = false): ExportPreview =
             rawPreviewFailure(startDate, requestedDateCount, reason, ExportPreviewIssue(issue)).also { preview ->
                 ScheduledProfileRefreshShadow.observeRawPreview(
@@ -207,11 +215,6 @@ class RawSnapshotExportRunner @Inject constructor(
             )
         }
 
-        // Freeze the launch decision before consulting any persisted provider or auth state.
-        val syntheticScenario = TestMode.scenario.takeIf { BuildConfig.SYNTHETIC_RAW_PREVIEW_SELECTION }
-        if (syntheticScenario?.healthAuthorized == false) {
-            return refused(ExportFailureReason.ACCESS_DENIED, ExportPreviewIssueKind.RAW_ACCESS_DENIED)
-        }
         val syntheticRepository = if (syntheticScenario != null) SyntheticRawPreviewRepository else null
         val providerIds = if (syntheticRepository != null) listOf(HEALTH_CONNECT_PROVIDER_ID) else selectedProviderIds()
         if (providerIds.isEmpty()) {
