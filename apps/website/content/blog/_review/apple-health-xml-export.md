@@ -35,3 +35,7 @@ Answer-first refresh. Traced only: no network access, archive, converter or devi
 - [x] FAQ "totals don't match": overlapping sources and interval-vs-daily-total follow the existing step 3 caution and fictional 25-step interval; no measured discrepancy is claimed. FAQ "export viewer" points to the two routes without endorsing an app.
 - [x] Inbound sentences added to `export-apple-health-steps-data.md` and `export-apple-health-heart-rate.md`; their own claims are unchanged. The workout-distance tutorial and Excel guide still link here.
 - [x] Closing CTA wording changed for the fresh-export route; the five-export-actions offer and purchase-details link are unchanged from the earlier ledgered claim.
+
+## Steps inbound link — 2026-11-28
+
+- [x] One sentence after the fictional 25-steps example links to /blog/export-apple-health-steps-data/ for a daily step total and the double-counting explanation, which is sourced in that guide's ledger (Apple source-priority page, StepCount documentation). No new claim here.
