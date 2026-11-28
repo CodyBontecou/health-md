@@ -439,7 +439,9 @@ protected:
   NSProcessInfo *process = NSProcessInfo.processInfo;
   NSDictionary *environment = process.environment;
   NSBundle *bundle = NSBundle.mainBundle;
-  if ([bundle.bundleIdentifier isEqualToString:@"com.codybontecou.obsidianhealth"]
+  BOOL isTestHost = [bundle.bundleIdentifier isEqualToString:@"com.codybontecou.obsidianhealth"]
+      || [bundle.bundleIdentifier isEqualToString:@"com.codybontecou.healthmd.v11-range-fixture"];
+  if (isTestHost
       && NSClassFromString(@"XCTestCase")
       && ![process.arguments containsObject:@"--uitesting"]
       && (environment[@"XCTestConfigurationFilePath"] || environment[@"XCTestBundlePath"])

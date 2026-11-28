@@ -19,6 +19,9 @@ enum HealthMdRenderInputAdapter {
         var unitSystem: String = "metric"
         var includeMetadata: Bool = true
         var groupByCategory: Bool = true
+        // A range-only operation discards every daily artifact. It needs the
+        // selected semantic metrics, but does not project native daily detail.
+        var rangeOnly: Bool = false
         var includePlatformExtensions: Bool = false
         // Native preparation composes this typed source family after aggregate attestation.
         var composeWorkoutRecordsNatively: Bool = false
@@ -264,7 +267,7 @@ enum HealthMdRenderInputAdapter {
             return try renderDay(
                 day,
                 registry: registry,
-                presentationData: allowNativeProfileDocuments
+                presentationData: allowNativeProfileDocuments && !effectiveOptions.rangeOnly
                     ? presentationByOwnerDate[ownerDate]
                     : nil,
                 presentationCustomization: presentationCustomization,

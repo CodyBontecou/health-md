@@ -728,6 +728,7 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
                 : "metric"
             renderOptions.includeMetadata = frozenSettings.includeMetadata
             renderOptions.groupByCategory = frozenSettings.groupByCategory
+            renderOptions.rangeOnly = wakeDateContext != nil && isRangeOnly && requestedMode == .rust
             renderOptions.includePlatformExtensions = false
             renderOptions.composeWorkoutRecordsNatively = wakeDateContext != nil
             renderOptions.composeStateOfMindRecordsNatively = wakeDateContext != nil
