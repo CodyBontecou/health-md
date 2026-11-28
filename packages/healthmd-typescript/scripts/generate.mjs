@@ -66,22 +66,30 @@ const rangeUnits = new Map([
   ['m/s', 'meter_per_second'], ['w', 'watt'], ['rpm', 'revolution_per_minute'], ['db', 'decibel'],
   ['g', 'gram'], ['mg', 'milligram'], ['µg', 'microgram'],
   ['unitless', 'unitless'], ['falls', 'count'], ['drinks', 'count'], ['events', 'count'],
+  ['count', 'count'], ['entries', 'count'], ['sessions', 'count'],
   ['iu', 'international_unit'],
 ]);
 const rangeIntegers = new Set(['steps', 'flights_climbed', 'swimming_strokes', 'wheelchair_pushes',
-  'stand_hours', 'toothbrushing', 'handwashing']);
-const rangeText = new Set(['vo2_max_source_uuid', 'vo2_max_source_start', 'vo2_max_source_end']);
+  'stand_hours', 'toothbrushing', 'handwashing', 'mindful_sessions', 'mood_entries', 'daily_mood_count',
+  'momentary_emotion_count', 'daily_mood_percent', 'average_mood_percent', 'sexual_activity', 'intermenstrual_bleeding',
+  'medication_count', 'active_medication_count', 'archived_medication_count', 'medication_dose_count',
+  'medication_taken_count', 'medication_skipped_count']);
+const rangeText = new Set(['vo2_max_source_uuid', 'vo2_max_source_start', 'vo2_max_source_end',
+  'menstrual_flow', 'ovulation_test', 'cervical_mucus', 'medication_details', 'medication_dose_events']);
+const rangeLists = new Set(['mood_labels', 'mood_associations', 'medications']);
 const rangeCategories = new Set(['Activity', 'Heart', 'Respiratory', 'Vitals', 'Body Measurements',
-  'Mobility', 'Cycling', 'Nutrition', 'Vitamins', 'Minerals', 'Hearing', 'Symptoms', 'Other']);
+  'Mobility', 'Cycling', 'Nutrition', 'Vitamins', 'Minerals', 'Hearing', 'Symptoms', 'Other',
+  'Mindfulness', 'Reproductive Health', 'Medications']);
 const rangeOutputs = appleV11.outputs.flatMap(output => {
   const entry = presentations.get(output.key);
   if (!entry || !rangeCategories.has(entry.category)) return [];
   const metric = v11.metrics.find(metric => metric.apple.selection_id === output.selection_id);
   const kind = rangeIntegers.has(output.key) || entry.category === 'Symptoms' ? 'signed_integer' : rangeText.has(output.key) ? 'text'
-    : output.key === 'vo2_max_carried_forward' ? 'boolean' : 'binary64';
-  const unit = kind === 'text' || kind === 'boolean' ? '' : rangeUnits.get(output.unit.toLowerCase());
+    : rangeLists.has(output.key) ? 'text_list' : output.key === 'vo2_max_carried_forward' ? 'boolean' : 'binary64';
+  const unit = ['text', 'text_list', 'boolean'].includes(kind) ? '' : rangeUnits.get(output.unit.toLowerCase());
   if (output.surface !== 'flat' || !metric || metric.semantic_id !== output.selection_id || unit === undefined ||
-      !['sum', 'latest', 'average', 'minimum', 'maximum'].includes(output.rollup) || output.rollup !== entry.rollup.primary) {
+      !['sum', 'latest', 'average', 'minimum', 'maximum', 'union', 'histogram'].includes(output.rollup) ||
+      output.rollup !== entry.rollup.primary) {
     throw Error('Apple v11 summary range contract drift: ' + output.key);
   }
   return [{
@@ -101,6 +109,7 @@ const existingRangeKeys = appleV11.outputs.filter(output => output.selection_id 
     .includes(output.selection_id));
 const rangeKeys = appleV11.outputs.filter(output => existingRangeKeys.includes(output) ||
   rangeSelections.has(output.selection_id)).map(output => output.key);
+if (rangeKeys.length !== appleV11.outputs.length) throw Error('Incomplete Apple v11 range output catalog');
 emit('apple-v11-range-order.ts', synopsis + 'export const appleV11RangeOrder: readonly string[] = ' +
   JSON.stringify(rangeKeys) + ';\n');
 const swiftString = value => JSON.stringify(value);

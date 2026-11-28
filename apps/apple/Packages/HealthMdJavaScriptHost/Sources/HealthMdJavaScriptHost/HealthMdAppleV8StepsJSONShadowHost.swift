@@ -337,7 +337,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
 
     var bundlePin: (bytes: Int, sha256: String)? {
         switch self {
-        case .v11SleepRangeCombined: (173_786, "8923aaef45ba847ecba6df9f8dc3da22ff17f75c9023fbe1aebd912425e0b4b7")
+        case .v11SleepRangeCombined: (183_610, "5ae0d1f62f047c31a24b73b4c8afef917058fb2ef41a4040e7cec6a105e5effe")
         case .v11FullJSON: (41_765, "f28b1761a384aa703db18f2ca3e4140a932e56f2cffda071a5621957ed83f4f1")
         default: nil
         }

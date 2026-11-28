@@ -243,8 +243,9 @@ private struct MaintainedSleepRangeCorpus: Decodable {
     ("apple-v11-cardiorespiratory-range-semantic-oracle-v1", "67081b018110d25c2914de4bd037fe18312d4e38fcc9ee02c7876d561c97e0d8", 4),
     ("apple-v11-numeric-range-semantic-oracle-v1", "ec7ca08c22f0bce3e9dbcda01d34b4461d35d6c4a1050fd32088203b5bb7b2e4", 5),
     ("apple-v11-symptoms-other-range-semantic-oracle-v1", "1ccd57cb04a1998c17a414b16abd696e70398a94f5496f38e40443958a9a5ed3", 3),
+    ("apple-v11-complete-range-semantic-oracle-v1", "78d0b996a55bc8ccb7a9866e2424b0f440708da966355f5ab46ca7e3e617da78", 3),
 ])
-func maintainedAppleV11RangeSessionMatchesRegistry3NumericMetrics(resource: String, sha256: String, cases: Int) throws {
+func maintainedAppleV11RangeSessionMatchesRegistry3SummaryMetrics(resource: String, sha256: String, cases: Int) throws {
     let corpus = try MaintainedSleepRangeCorpus.read(resource: resource, sha256: sha256)
     try #require(corpus.cases.count == cases)
     for scenario in corpus.cases {

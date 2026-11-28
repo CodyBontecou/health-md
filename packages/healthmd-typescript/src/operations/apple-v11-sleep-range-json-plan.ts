@@ -495,7 +495,7 @@ function projectedMetrics(raw: JsonValue | undefined, sourceDays: number): Range
     const count = Number(days.lexeme);
     if (!Number.isInteger(count) || String(count) !== days.lexeme || count < 1 || count > sourceDays) invalid();
     const kind = activity?.kind ?? workout?.kind ?? 'binary64';
-    const scalar = kind === 'text' || kind === 'boolean';
+    const scalarLatest = rule === 'latest' && (kind === 'text' || kind === 'boolean');
     const inputUnit = activity?.unit ?? (workout && 'unit' in workout ? workout.unit : clock ? 'time_of_day_minute' : 'hour');
     const rawPrimary = row.get('primary_value');
     let nativeUnit = inputUnit;
@@ -506,7 +506,8 @@ function projectedMetrics(raw: JsonValue | undefined, sourceDays: number): Range
       if (text(fields(primaryUnit, 1).get('id')) === 'unitless') nativeUnit = 'unitless';
     }
     const unit = activity?.publicUnit ?? (workout === undefined ? (clock ? 'time' : 'hours') : publicWorkoutUnits.get(nativeUnit) ?? '');
-    const expected = scalar ? ['days_counted'] : rule === 'union' ? listPresentation : rule === 'time_of_day'
+    const expected = scalarLatest ? ['days_counted']
+      : rule === 'union' ? listPresentation : rule === 'histogram' ? ['latest', 'value_counts', 'days_counted'] : rule === 'time_of_day'
       ? [...numericStats, 'earliest_time', 'latest_time', 'average_time_of_day']
       : rule === 'weighted_average' ? [...numericStats, 'weighted_average'] : numericStats;
     const rawStats = row.get('statistics');
@@ -514,12 +515,12 @@ function projectedMetrics(raw: JsonValue | undefined, sourceDays: number): Range
     const stats = fields(rawStats, expected.length);
     const values = new Map(expected.map(name => [name, projectedValue(stats.get(name),
       name === 'days_counted' ? 'unsigned_integer' : name === 'value_counts' ? 'text'
-        : name === 'average_of_daily_values' ? 'binary64' : kind,
+        : name === 'average_of_daily_values' ? 'binary64' : name === 'union' ? 'text_list' : kind,
       name === 'days_counted' ? 'count' : name === 'value_counts' ? 'counts' : nativeUnit)]));
-    const primary = projectedValue(rawPrimary, kind, nativeUnit);
+    const primary = projectedValue(rawPrimary, rule === 'union' ? 'text_list' : rule === 'average' ? 'binary64' : kind, nativeUnit);
     const primaryName = rule === 'average' ? 'average_of_daily_values' : rule === 'time_of_day' ? 'average_time_of_day'
-      : rule === 'minimum' || rule === 'maximum' ? rule + '_daily_value' : rule;
-    if ((!scalar && values.get(primaryName) !== primary) || values.get('days_counted') !== String(count)) invalid();
+      : rule === 'minimum' || rule === 'maximum' ? rule + '_daily_value' : rule === 'histogram' ? 'latest' : rule;
+    if ((!scalarLatest && values.get(primaryName) !== primary) || values.get('days_counted') !== String(count)) invalid();
     const order = activity?.statistics ?? (rule === 'union' ? listPresentation : clock ? clockPresentation
       : rule === 'weighted_average' ? weightPresentation : sumPresentation);
     const notes = activity ? activity.notes : workout === undefined

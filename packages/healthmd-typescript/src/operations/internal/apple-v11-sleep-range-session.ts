@@ -307,20 +307,27 @@ function compareScalarStrings(left: string, right: string): number {
   return a.length - b.length;
 }
 
-function workoutTypesRollup(output: Output, observations: readonly Observation[]) {
+function countedTextRollup(output: Output, observations: readonly Observation[]) {
   const counts = new Map<string, number>();
   for (const { measurement } of observations) {
-    if (measurement.kind !== 'list') unsupported();
-    for (const item of measurement.value.items) counts.set(item, (counts.get(item) ?? 0) + 1);
+    const items = measurement.kind === 'list' && output.rule === 'union' ? measurement.value.items
+      : measurement.kind === 'scalar' && measurement.value.value_type === 'text' ? [measurement.value.text] : unsupported();
+    for (const item of items) counts.set(item, (counts.get(item) ?? 0) + 1);
   }
   const items = [...counts.keys()].sort(compareScalarStrings);
+  const valueCounts = { text: items.map(item => `${item}: ${counts.get(item)}`).join(', '), value_type: 'text' };
+  const count = daysCounted(observations.length);
+  if (output.rule === 'histogram') {
+    const latest = observations.at(-1)!.daily.value;
+    return {
+      days_counted: observations.length, output_key: output.key, primary_value: latest, rule: 'histogram',
+      statistics: { days_counted: count, latest, value_counts: valueCounts },
+    };
+  }
   const primary = { items, value_type: 'text_list' };
   return {
     days_counted: observations.length, output_key: output.key, primary_value: primary, rule: 'union',
-    statistics: {
-      days_counted: daysCounted(observations.length), union: primary,
-      value_counts: { text: items.map(item => `${item}: ${counts.get(item)}`).join(', '), value_type: 'text' },
-    },
+    statistics: { days_counted: count, union: primary, value_counts: valueCounts },
   };
 }
 
@@ -390,7 +397,7 @@ function numericRollup(output: Exclude<Output, { kind: 'text_list' | 'text' | 'b
   };
 }
 
-type RangeRow = ReturnType<typeof numericRollup> | ReturnType<typeof workoutTypesRollup> | {
+type RangeRow = ReturnType<typeof numericRollup> | ReturnType<typeof countedTextRollup> | {
   days_counted: number;
   output_key: string;
   primary_value: ScalarValue;
@@ -419,7 +426,9 @@ function rollups(config: Config, days: readonly Day[]) {
       const observations = observationsByKey.get(key);
       const output = byKey.get(key);
       if (observations === undefined || output === undefined) return [];
-      if (output.kind === 'text_list') return [workoutTypesRollup(output, observations)];
+      if (output.kind === 'text_list' || output.rule === 'union' || output.rule === 'histogram') {
+        return [countedTextRollup(output, observations)];
+      }
       if (output.kind === 'text' || output.kind === 'boolean') {
         const latest = observations.at(-1)!.measurement;
         if (latest.kind !== 'scalar') unsupported();

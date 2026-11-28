@@ -534,7 +534,7 @@ private nonisolated enum NativeSleepWindow {
     static let maximumResultBytes = 2_097_152
     private static let maximumRenderConfigurationBytes = 98_304
     static let maximumSemanticFrameBytes = 131_072
-    static let maximumSemanticResultBytes = 2_097_152
+    static let maximumSemanticResultBytes = 3_145_728
 
     private enum Presentation {
         case app
