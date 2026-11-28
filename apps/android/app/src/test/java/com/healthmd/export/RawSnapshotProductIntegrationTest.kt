@@ -29,6 +29,8 @@ import com.healthmd.rawexport.RawSnapshotScope
 import com.healthmd.rawexport.RawSnapshotStatus
 import com.healthmd.rawexport.RawTypeStatus
 import com.healthmd.rawexport.decodeRawPreviewManifestStatus
+import com.healthmd.rawexport.decodeRawPreviewReports
+import com.healthmd.rawexport.RawExportTypeCatalog
 import com.healthmd.rawexport.SafRawExportStorage
 import com.healthmd.testing.SyntheticRawPreviewRepository
 import java.io.File
@@ -327,6 +329,29 @@ class RawSnapshotProductIntegrationTest {
         assertThat(decode("""["COMPLETE"]""", RawSnapshotStatus.RUNNING)).isNull()
         assertThat(decode("""["RUNNING"]""", RawSnapshotStatus.COMPLETE)).isNull()
         assertThat(decode("""["COMPLETE",null]""", RawSnapshotStatus.COMPLETE)).isNull()
+    }
+
+    @Test
+    fun rawPreviewReportSelectionBindsRankAndIssueToMissingReport() {
+        val definitions = listOf(RawExportTypeCatalog.byKey.getValue("steps"))
+        fun decode(result: String) = decodeRawPreviewReports(
+            Json.parseToJsonElement(result).jsonArray, RawSnapshotStatus.COMPLETE, definitions,
+            emptyMap(), duplicateCount = 0, unknownCount = 0, explicitPartial = false,
+        )
+        val repair = decode("""["COMPLETE",[[0,"READ_ERROR"]],"PARTIAL",[["type_report_missing",0]]]""")
+        assertThat(repair?.finalStatus).isEqualTo(RawSnapshotStatus.PARTIAL)
+        assertThat(repair?.statuses).containsExactly(RawTypeStatus.READ_ERROR)
+        assertThat(repair?.issues?.single()?.recordType).isEqualTo("steps")
+        for (foreign in listOf(
+            """["COMPLETE",[[1,"READ_ERROR"]],"PARTIAL",[["type_report_missing",0]]]""",
+            """["COMPLETE",[[0,"READ_ERROR"]],"PARTIAL",[["type_report_missing",1]]]""",
+            """["COMPLETE",[[0,"READ_ERROR"]],"PARTIAL",[]]""",
+            """["COMPLETE",[[0,"EXPORTED"]],"COMPLETE",[["type_report_missing",0]]]""",
+            """["FAILED",[[0,"READ_ERROR"]],"FAILED",[["type_report_missing",0]]]""",
+            """["COMPLETE",[[0,"READ_ERROR"]],"PARTIAL",[["untrusted_issue",0]]]""",
+        )) {
+            assertThat(decode(foreign)).isNull()
+        }
     }
 
     @Test

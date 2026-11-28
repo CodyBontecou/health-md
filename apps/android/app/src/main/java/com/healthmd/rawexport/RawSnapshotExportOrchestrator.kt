@@ -171,83 +171,90 @@ class RawSnapshotExportOrchestrator(
             } else {
                 emptyList()
             }
-            for (definition in definitions) {
-                checkCancellation()
-                val supplied = reports[definition.typeKey]
-                if (supplied == null) {
-                    if (isSelected(definition, request)) {
-                        val message = "The provider did not emit the required type report."
-                        spoolReportIssue(RawIssue("type_report_missing", message, RawIssueSeverity.ERROR, definition.typeKey))
-                        observedIssueCounts[definition.typeKey] = (observedIssueCounts[definition.typeKey] ?: 0) + 1
-                        reports[definition.typeKey] = definition.report(RawTypeStatus.READ_ERROR, message)
-                    } else {
-                        reports[definition.typeKey] = definition.report(RawTypeStatus.NOT_SELECTED)
-                    }
-                } else {
-                    val selected = isSelected(definition, request)
-                    val resolvedStatus = if (selected && supplied.status == RawTypeStatus.NOT_SELECTED) {
-                        val message = "The provider marked a scope-selected type as not selected."
-                        spoolReportIssue(RawIssue("invalid_type_status", message, RawIssueSeverity.ERROR, definition.typeKey))
-                        observedIssueCounts[definition.typeKey] = (observedIssueCounts[definition.typeKey] ?: 0) + 1
-                        RawTypeStatus.READ_ERROR
-                    } else {
-                        supplied.status
-                    }
-                    reports[definition.typeKey] = supplied.copy(
-                        typeKey = definition.typeKey,
-                        wireType = definition.wireType,
-                        providerId = definition.providerId,
-                        status = resolvedStatus,
-                        permission = definition.permission,
-                        feature = definition.feature,
-                        rangeBehavior = definition.rangeBehavior,
-                        pagination = definition.pagination,
-                        serverAggregation = definition.serverAggregation,
-                    )
-                }
-            }
             val unknownReportKeys = reports.keys - definitionsByKey.keys
             if (unknownReportKeys.isNotEmpty()) providerContractIncomplete = true
-            unknownReportKeys.sortedWith(RawJson.codePointComparator).forEach { key ->
-                reports.remove(key)
-                // There can be no matching retained report, so this is a global issue by contract.
-                spoolReportIssue(RawIssue("unknown_type_report", "The provider emitted a report outside its declared capability inventory.", RawIssueSeverity.ERROR, recordType = null), checkCancellation)
-            }
-            reports.values.forEach { report ->
-                checkCancellation()
-                if (report.status != RawTypeStatus.EXPORTED && report.status != RawTypeStatus.NOT_SELECTED &&
-                    (observedIssueCounts[report.typeKey] ?: 0L) == 0L
-                ) {
-                    spoolReportIssue(
-                        RawIssue(
-                            code = "type_status_issue_missing",
-                            message = "A non-exported type status did not include its required structured issue.",
-                            severity = RawIssueSeverity.ERROR,
-                            recordType = report.typeKey,
-                        ),
-                        checkCancellation,
-                    )
-                    observedIssueCounts[report.typeKey] = 1
-                }
-            }
-
-            if (terminalStatus == RawSnapshotStatus.PARTIAL) {
-                spoolReportIssue(
-                    RawIssue(
-                        code = "provider_partial_status",
-                        message = "The provider completed with an explicit partial status.",
-                        severity = RawIssueSeverity.ERROR,
-                        recordType = null,
-                    ),
-                    checkCancellation,
-                )
-            }
             val effectiveTerminalStatus = if (providerContractIncomplete && terminalStatus != RawSnapshotStatus.FAILED) {
                 RawSnapshotStatus.PARTIAL
             } else {
                 terminalStatus
             }
-            val selectedStatus = manifestHost?.let {
+            val selectedReports = if (manifestHost != null && suppliedReports != null && generatedReportIssues != null) {
+                selectRawPreviewReports(manifestHost, terminalStatus, effectiveTerminalStatus, request, definitions,
+                    suppliedReports, reports, providerIssueTypes, generatedReportIssues.size, unknownReportKeys.size)
+            } else null
+            if (selectedReports != null) {
+                val missingMessages = selectedReports.issues.filter { it.code == "type_report_missing" }
+                    .associate { it.recordType to it.message }
+                for ((rank, definition) in definitions.withIndex()) {
+                    checkCancellation()
+                    val status = selectedReports.statuses[rank]
+                    reports[definition.typeKey] = reports[definition.typeKey]?.bindDefinition(definition, status)
+                        ?: definition.report(status, missingMessages[definition.typeKey])
+                }
+                unknownReportKeys.forEach(reports::remove)
+                selectedReports.issues.forEach { spoolReportIssue(it, checkCancellation) }
+            } else {
+                for (definition in definitions) {
+                    checkCancellation()
+                    val supplied = reports[definition.typeKey]
+                    if (supplied == null) {
+                        if (isSelected(definition, request)) {
+                            val message = "The provider did not emit the required type report."
+                            spoolReportIssue(RawIssue("type_report_missing", message, RawIssueSeverity.ERROR, definition.typeKey))
+                            observedIssueCounts[definition.typeKey] = (observedIssueCounts[definition.typeKey] ?: 0) + 1
+                            reports[definition.typeKey] = definition.report(RawTypeStatus.READ_ERROR, message)
+                        } else {
+                            reports[definition.typeKey] = definition.report(RawTypeStatus.NOT_SELECTED)
+                        }
+                    } else {
+                        val selected = isSelected(definition, request)
+                        val resolvedStatus = if (selected && supplied.status == RawTypeStatus.NOT_SELECTED) {
+                            val message = "The provider marked a scope-selected type as not selected."
+                            spoolReportIssue(RawIssue("invalid_type_status", message, RawIssueSeverity.ERROR, definition.typeKey))
+                            observedIssueCounts[definition.typeKey] = (observedIssueCounts[definition.typeKey] ?: 0) + 1
+                            RawTypeStatus.READ_ERROR
+                        } else {
+                            supplied.status
+                        }
+                        reports[definition.typeKey] = supplied.bindDefinition(definition, resolvedStatus)
+                    }
+                }
+                unknownReportKeys.sortedWith(RawJson.codePointComparator).forEach { key ->
+                    reports.remove(key)
+                    // There can be no matching retained report, so this is a global issue by contract.
+                    spoolReportIssue(RawIssue("unknown_type_report", "The provider emitted a report outside its declared capability inventory.", RawIssueSeverity.ERROR, recordType = null), checkCancellation)
+                }
+                reports.values.forEach { report ->
+                    checkCancellation()
+                    if (report.status != RawTypeStatus.EXPORTED && report.status != RawTypeStatus.NOT_SELECTED &&
+                        (observedIssueCounts[report.typeKey] ?: 0L) == 0L
+                    ) {
+                        spoolReportIssue(
+                            RawIssue(
+                                code = "type_status_issue_missing",
+                                message = "A non-exported type status did not include its required structured issue.",
+                                severity = RawIssueSeverity.ERROR,
+                                recordType = report.typeKey,
+                            ),
+                            checkCancellation,
+                        )
+                        observedIssueCounts[report.typeKey] = 1
+                    }
+                }
+
+                if (terminalStatus == RawSnapshotStatus.PARTIAL) {
+                    spoolReportIssue(
+                        RawIssue(
+                            code = "provider_partial_status",
+                            message = "The provider completed with an explicit partial status.",
+                            severity = RawIssueSeverity.ERROR,
+                            recordType = null,
+                        ),
+                        checkCancellation,
+                    )
+                }
+            }
+            val selectedStatus = selectedReports?.finalStatus ?: manifestHost?.let {
                 selectRawPreviewManifestStatus(it, effectiveTerminalStatus, request, definitions, reports.values)
             }
             val finalStatus = selectedStatus
@@ -257,10 +264,12 @@ class RawSnapshotExportOrchestrator(
                 if (manifestHost == null) ScheduledProfileRefreshShadow.observeRawManifestStatus(
                     context, effectiveTerminalStatus, request, definitions, reports.values, finalStatus,
                 )
-                if (suppliedReports != null && generatedReportIssues != null) ScheduledProfileRefreshShadow.observeRawReportNormalization(
-                    context, terminalStatus, request, definitions, suppliedReports, reports, effectiveTerminalStatus, finalStatus,
-                    providerIssueTypes, generatedReportIssues,
-                )
+                if (selectedReports == null && suppliedReports != null && generatedReportIssues != null) {
+                    ScheduledProfileRefreshShadow.observeRawReportNormalization(
+                        context, terminalStatus, request, definitions, suppliedReports, reports, effectiveTerminalStatus, finalStatus,
+                        providerIssueTypes, generatedReportIssues,
+                    )
+                }
             }
             spool.prepare(checkCancellation)
 
@@ -476,6 +485,18 @@ class RawSnapshotExportOrchestrator(
     private fun isSelected(definition: RawProviderTypeDefinition, request: RawSnapshotRequest): Boolean =
         request.scope == RawSnapshotScope.ALL_AUTHORIZED_SUPPORTED_DATA ||
             definition.metricIds.any(request.selectedMetricIds::contains)
+
+    private fun RawTypeReport.bindDefinition(definition: RawProviderTypeDefinition, status: RawTypeStatus) = copy(
+        typeKey = definition.typeKey,
+        wireType = definition.wireType,
+        providerId = definition.providerId,
+        status = status,
+        permission = definition.permission,
+        feature = definition.feature,
+        rangeBehavior = definition.rangeBehavior,
+        pagination = definition.pagination,
+        serverAggregation = definition.serverAggregation,
+    )
 
     private fun RawProviderTypeDefinition.report(status: RawTypeStatus, message: String? = null) = RawTypeReport(
         typeKey = typeKey,

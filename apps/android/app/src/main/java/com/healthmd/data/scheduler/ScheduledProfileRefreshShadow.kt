@@ -22,6 +22,7 @@ import com.healthmd.rawexport.RawSnapshotScope
 import com.healthmd.rawexport.RawSnapshotStatus
 import com.healthmd.rawexport.RawTypeReport
 import com.healthmd.rawexport.rawManifestStatusControl
+import com.healthmd.rawexport.rawReportControl
 import com.healthmd.testing.TestMode
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
 import java.time.Instant
@@ -379,28 +380,12 @@ internal object ScheduledProfileRefreshShadow {
         generatedIssues: List<Pair<String, String?>>,
     ) {
         submit(context, Phase.RAW_REPORT_NORMALIZATION) {
-            if (definitions.size > 128 || supplied.size > 256 || request.selectedMetricIds.size > 256 || generatedIssues.size > 512 ||
-                definitions.sumOf { it.metricIds.size.toLong() } > 1024) return@submit null
-            val types = (definitions.map { it.typeKey } + supplied.map { it.typeKey }).distinct()
-                .withIndex().associate { it.value to it.index }
-            val metrics = (request.selectedMetricIds + definitions.flatMap { it.metricIds })
-                .withIndex().associate { it.value to it.index }
-            if (types.size > 256 || metrics.size > 256) return@submit null
-            val inventory = JSONArray()
-            definitions.forEach { definition -> inventory.put(JSONArray().put(types.getValue(definition.typeKey))
-                .put(JSONArray(definition.metricIds.map(metrics::getValue)))) }
-            fun encode(report: RawTypeReport) = JSONArray().put(types.getValue(report.typeKey)).put(report.status.name)
-            val frame = JSONArray().put("android-raw-report-issues").put(providerStatus.name)
-                .put(request.scope == RawSnapshotScope.SELECTED_RECORD_TYPES)
-                .put(JSONArray(request.selectedMetricIds.map(metrics::getValue))).put(inventory)
-                .put(JSONArray(supplied.map(::encode))).put(JSONArray(providerIssueTypes.map(types::getValue)))
-            val issues = JSONArray()
-            generatedIssues.forEach { (code, type) ->
-                issues.put(JSONArray().put(code).put(type?.let(types::getValue) ?: JSONObject.NULL))
-            }
+            if (generatedIssues.size > 512) return@submit null
+            val frame = rawReportControl(providerStatus, request, definitions, supplied, providerIssueTypes) ?: return@submit null
+            val issues = JSONArray(generatedIssues.map { (code, type) -> frame.issue(code, type) })
             val expected = JSONArray().put(effectiveStatus.name)
-                .put(JSONArray(definitions.map { encode(normalized.getValue(it.typeKey)) })).put(finalStatus.name).put(issues)
-            frame to expected
+                .put(JSONArray(definitions.map { frame.report(normalized.getValue(it.typeKey)) })).put(finalStatus.name).put(issues)
+            frame.control to expected
         }
     }
 
