@@ -379,7 +379,7 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
 #if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW))
     private var syntheticRangePreview: AppleV11SyntheticRangePreview?
 #endif
-#if DEBUG && os(macOS)
+#if DEBUG && (os(macOS) || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW))
     private var syntheticDailyPreview: AppleV11SyntheticDailyPreview?
 #endif
 
@@ -407,7 +407,7 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
     }
 #endif
 
-#if DEBUG && os(macOS)
+#if DEBUG && (os(macOS) || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW))
     convenience init(syntheticDailyPreview: AppleV11SyntheticDailyPreview, identitySource: AppleExportOperationIdentitySource,
                      coreExecutor: any AppleLooseDailyCoreExecuting = SystemAppleLooseDailyCoreExecutor()) {
         self.init(coreExecutor: coreExecutor, identitySource: identitySource)
@@ -807,7 +807,7 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
                 )
             }
             var selectedPreview: (semantic: Data, input: HealthMdRenderInputAdapter.EncodedInput, plan: NativeExportArtifactPlan)?
-#if DEBUG && os(macOS)
+#if DEBUG && (os(macOS) || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW))
             if let candidate = syntheticDailyPreview, surface == .preview, requestedMode == .rust,
                settingsSnapshot.detailPolicy == .summary, requestedRange == nil,
                settingsSnapshot.operationRollupPeriods.isEmpty, settingsSnapshot.writeMode == .overwrite,

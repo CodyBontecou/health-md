@@ -946,6 +946,8 @@
 				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-archive-endpoint-attention.ios.js",
 				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-apple-v11-sleep-range-preview.ios.js",
 				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-apple-v11-sleep-semantics.ios.js",
+				"$(SRCROOT)/Packages/HealthMdJavaScriptHost/Sources/HealthMdJavaScriptHost/Resources/apple-v11-daily-json-plan-host.js",
+				"$(SRCROOT)/TypeScriptRegistryHost/JavaScript/apple-v11-daily-native-glue.js",
 				"$(SRCROOT)/typescript-runtime/package.json",
 				"$(SRCROOT)/typescript-runtime/package-lock.json",
 				"$(SRCROOT)/typescript-runtime/metro.config.cjs",
@@ -966,6 +968,7 @@
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-apple-v11-sleep-range.ios.js",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-apple-v11-sleep-range-preview.ios.js",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-apple-v11-sleep-semantics.ios.js",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-apple-v11-daily-preview.ios.js",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-automation-sentence-surface.ios.js",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -2276,7 +2279,7 @@
 				REACT_NATIVE_PATH = "${PODS_ROOT}/../typescript-runtime/node_modules/react-native";
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER HEALTHMD_SYNTHETIC_PROFILE_OVERLAP_OBSERVER HEALTHMD_SYNTHETIC_ARCHIVE_ENDPOINT_ATTENTION_OBSERVER HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER HEALTHMD_SYNTHETIC_PROFILE_OVERLAP_OBSERVER HEALTHMD_SYNTHETIC_ARCHIVE_ENDPOINT_ATTENTION_OBSERVER HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;

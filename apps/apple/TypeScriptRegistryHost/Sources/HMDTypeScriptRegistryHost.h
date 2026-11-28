@@ -40,6 +40,10 @@ typedef void (^HMDRegistryHostCompletion)(NSString *_Nullable exactResponse, NSE
 + (nullable instancetype)syntheticAppleV11RangePreviewHost NS_SWIFT_NAME(syntheticAppleV11RangePreviewHost());
 + (nullable instancetype)syntheticAppleV11SleepSemanticsHost NS_SWIFT_NAME(syntheticAppleV11SleepSemanticsHost());
 
+/// Uses the separately opted-in daily simulator XCTest bundle.
++ (nullable instancetype)syntheticAppleV11DailyPreviewHost NS_SWIFT_NAME(syntheticAppleV11DailyPreviewHost());
++ (nullable instancetype)syntheticAppleV11DailySemanticsHost NS_SWIFT_NAME(syntheticAppleV11DailySemanticsHost());
+
 @end
 
 /// Mounts the isolated simulator bundle. Frames and choices are local to this view.

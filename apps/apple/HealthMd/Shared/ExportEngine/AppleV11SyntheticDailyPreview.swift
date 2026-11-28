@@ -1,19 +1,28 @@
-#if DEBUG && os(macOS)
+#if DEBUG && (os(macOS) || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW))
 import Foundation
 import HealthMdCoreRust
+#if os(macOS)
 import HealthMdJavaScriptHost
+#endif
 import os
 
 /// Test-injected preview for a single synthetic operation, with no destination or publication access.
 nonisolated struct AppleV11SyntheticDailyPreview: Sendable {
     enum Outcome: Equatable, Sendable { case selected, refused }
     typealias Semantics = @Sendable (Data, [Data]) async throws -> Data
-    typealias Render = @Sendable (String, @Sendable () -> Bool) throws -> Data
+    typealias Render = AppleV11SyntheticRangePreview.Render
+    private static let maximumRequestBytes = 2 * 1024 * 1024
+    private static let maximumResultBytes = 3 * 1024 * 1024
 
     let requestID: String
     let sessionID: String
+#if os(macOS)
     var processSemantics: Semantics = AppleV11SyntheticRangePreview.processUsingJavaScriptCore
     var render: Render = Self.renderUsingJavaScriptCore
+#else
+    var processSemantics: Semantics = Self.processUsingHermes
+    var render: Render = Self.renderUsingHermes
+#endif
     let record: @Sendable (Outcome) -> Void
 
     func admits(_ identity: AppleExportOperationIdentity, pin: AppleExportEnginePin) -> Bool {
@@ -29,9 +38,9 @@ nonisolated struct AppleV11SyntheticDailyPreview: Sendable {
         let worker = Task.detached(priority: .utility) { () throws -> NativeExportArtifactPlan? in
             try Task.checkCancellation()
             guard let (request, formats) = try comparisonRequest(input: input, paths: paths, pin: pin) else { return nil }
-            let bytes = try render(request) { cancellation.withLock { $0 } }
+            let bytes = try await render(request) { cancellation.withLock { $0 } }
             try Task.checkCancellation()
-            guard bytes.count <= HealthMdAppleV11DailyJSONPlanHost.maximumResultBytes else { return nil }
+            guard bytes.count <= Self.maximumResultBytes else { return nil }
             let candidate = try AppleV11PreviewArtifactPlan.decode(bytes)
             let expected = paths.keys.sorted().flatMap { owner in
                 formats.compactMap { format -> (path: String, media: String)? in
@@ -62,7 +71,7 @@ nonisolated struct AppleV11SyntheticDailyPreview: Sendable {
                                    pin: AppleExportEnginePin) throws -> (String, [String])? {
         let keyNames = ["formats", "include_metadata", "group_by_category", "raw_capture_status",
                         "disabled_frontmatter_keys", "custom_frontmatter", "placeholder_frontmatter", "frontmatter", "markdown"]
-        let maximum = HealthMdAppleV11DailyJSONPlanHost.maximumRequestBytes
+        let maximum = Self.maximumRequestBytes
         guard (1...31).contains(paths.count), (1...31).contains(input.batches.count),
               input.configuration.count <= 16_384, input.batches.reduce(0, { $0 + $1.count }) <= maximum,
               let config = try JSONSerialization.jsonObject(with: input.configuration) as? [String: Any],
@@ -111,10 +120,28 @@ nonisolated struct AppleV11SyntheticDailyPreview: Sendable {
         return (request, formats.sorted())
     }
 
-    private static func renderUsingJavaScriptCore(_ request: String, _ checkingCancellation: @Sendable () -> Bool) throws -> Data {
+#if os(macOS)
+    private static func renderUsingJavaScriptCore(_ request: String, _ checkingCancellation: @Sendable () -> Bool) async throws -> Data {
         let host = try HealthMdAppleV11DailyJSONPlanHost()
         defer { host.close() }
         return try host.plan(requestJSON: request, checkingCancellation: checkingCancellation)
     }
+#else
+    private static func processUsingHermes(_ configuration: Data, _ batches: [Data]) async throws -> Data {
+        try await AppleV11SyntheticRangePreview.processHermesSemantics(
+            configuration, batches, using: HMDTypeScriptRegistryHost.syntheticAppleV11DailySemanticsHost
+        )
+    }
+
+    private static func renderUsingHermes(_ request: String, _ checkingCancellation: @Sendable () -> Bool) async throws -> Data {
+        guard !checkingCancellation() else { throw CancellationError() }
+        guard let host = HMDTypeScriptRegistryHost.syntheticAppleV11DailyPreviewHost() else {
+            throw SyntheticAppleV11HermesHostError.unavailable
+        }
+        let operation = SyntheticAppleV11HermesOperation(host: host)
+        defer { operation.close() }
+        return try await operation.execute(request)
+    }
+#endif
 }
 #endif

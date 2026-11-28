@@ -21,7 +21,23 @@ package_comparison "healthmd-profile-overlap.ios.js" "${HEALTHMD_SYNTHETIC_PROFI
 package_comparison "healthmd-archive-endpoint-attention.ios.js" "${HEALTHMD_SYNTHETIC_ARCHIVE_ENDPOINT_ATTENTION_SHADOW:-NO}"
 package_comparison "healthmd-apple-v11-sleep-range.ios.js" "NO"
 package_comparison "healthmd-apple-v11-sleep-range-preview.ios.js" "${HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW:-NO}"
-package_comparison "healthmd-apple-v11-sleep-semantics.ios.js" "${HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW:-NO}"
+semantics="${HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW:-NO}"
+if [ "${HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW:-NO}" = "YES" ]; then
+    semantics=YES
+fi
+package_comparison "healthmd-apple-v11-sleep-semantics.ios.js" "${semantics}"
+
+daily="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/healthmd-apple-v11-daily-preview.ios.js"
+if [ "${CONFIGURATION}" = "Debug-iOS" ] &&
+   [ "${EFFECTIVE_PLATFORM_NAME}" = "-iphonesimulator" ] &&
+   [ "${HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW:-NO}" = "YES" ]; then
+    /bin/mkdir -p "$(dirname "${daily}")"
+    /bin/cat "${SRCROOT}/Packages/HealthMdJavaScriptHost/Sources/HealthMdJavaScriptHost/Resources/apple-v11-daily-json-plan-host.js" \
+        "${SRCROOT}/TypeScriptRegistryHost/JavaScript/apple-v11-daily-native-glue.js" > "${daily}.tmp"
+    /bin/mv "${daily}.tmp" "${daily}"
+else
+    /bin/rm -f "${daily}"
+fi
 
 surface="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/healthmd-automation-sentence-surface.ios.js"
 if [ "${CONFIGURATION}" = "Debug-iOS" ] &&

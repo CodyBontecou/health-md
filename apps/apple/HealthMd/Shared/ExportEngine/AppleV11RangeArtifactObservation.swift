@@ -450,8 +450,14 @@ nonisolated struct AppleV11SyntheticRangePreview: Sendable {
 #if os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW
 extension AppleV11SyntheticRangePreview {
     nonisolated static func processUsingHermes(_ configuration: Data, _ batches: [Data]) async throws -> Data {
+        try await processHermesSemantics(configuration, batches, using: HMDTypeScriptRegistryHost.syntheticAppleV11SleepSemanticsHost)
+    }
+
+    nonisolated static func processHermesSemantics(
+        _ configuration: Data, _ batches: [Data], using makeHost: () -> HMDTypeScriptRegistryHost?
+    ) async throws -> Data {
         try Task.checkCancellation()
-        guard let host = HMDTypeScriptRegistryHost.syntheticAppleV11SleepSemanticsHost(),
+        guard let host = makeHost(),
               let config = String(data: configuration, encoding: .utf8) else {
             throw SyntheticAppleV11HermesHostError.unavailable
         }
@@ -482,15 +488,15 @@ extension AppleV11SyntheticRangePreview {
     }
 }
 
-private enum SyntheticAppleV11HermesHostError: Error {
+enum SyntheticAppleV11HermesHostError: Error {
     case unavailable
 }
 
 /// The Objective-C facade owns the runtime and synchronizes callbacks. This queue orders the
 /// initial call and cancellation while keeping execution off the main thread.
-private nonisolated final class SyntheticAppleV11HermesOperation: @unchecked Sendable {
+nonisolated final class SyntheticAppleV11HermesOperation: @unchecked Sendable {
     private let host: HMDTypeScriptRegistryHost
-    private let worker = DispatchQueue(label: "md.health.synthetic-v11-range", qos: .utility)
+    private let worker = DispatchQueue(label: "md.health.synthetic-v11-preview", qos: .utility)
     private let cancelled = OSAllocatedUnfairLock(initialState: false)
 
     init(host: HMDTypeScriptRegistryHost) {

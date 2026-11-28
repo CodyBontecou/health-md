@@ -1948,10 +1948,14 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
 #endif
 
 
-#if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW
+#if DEBUG && ((os(macOS) && HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW) || (os(iOS) && targetEnvironment(simulator)))
     func testSyntheticDailyPreviewMatchesNativeAndFallsBackWithoutPublishingCandidate() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW"] == "YES")
+#if os(macOS)
         XCTAssertEqual(Bundle.main.bundleIdentifier, "com.healthmd.migration.applev11dailypreview.HealthMd_macOS")
+#else
+        XCTAssertEqual(Bundle.main.bundleIdentifier, "com.codybontecou.healthmd.v11-daily-fixture")
+#endif
         let zone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
         let context = AppleSleepCaptureContext(timeZone: zone, sleepDayAttribution: .morningEnds)
         let timeContext = ExportTimeContext(timeZone: zone, sleepDayAttribution: .morningEnds)
