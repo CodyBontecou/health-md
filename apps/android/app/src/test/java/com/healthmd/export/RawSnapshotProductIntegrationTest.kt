@@ -27,6 +27,7 @@ import com.healthmd.rawexport.RawJson
 import com.healthmd.rawexport.RawSnapshotRequest
 import com.healthmd.rawexport.RawSnapshotScope
 import com.healthmd.rawexport.RawSnapshotStatus
+import com.healthmd.rawexport.RawTypeReport
 import com.healthmd.rawexport.RawTypeStatus
 import com.healthmd.rawexport.decodeRawPreviewManifestStatus
 import com.healthmd.rawexport.decodeRawPreviewReports
@@ -340,21 +341,38 @@ class RawSnapshotProductIntegrationTest {
         val definitions = listOf(RawExportTypeCatalog.byKey.getValue("steps"))
         fun decode(result: String) = decodeRawPreviewReports(
             Json.parseToJsonElement(result).jsonArray, RawSnapshotStatus.COMPLETE, definitions,
-            emptyMap(), duplicateCount = 0, unknownCount = 0, explicitPartial = false,
+            emptyList(), duplicateCount = 0, unknownCount = 0, explicitPartial = false,
         )
-        val repair = decode("""["COMPLETE",[[0,"READ_ERROR"]],"PARTIAL",[["type_report_missing",0]]]""")
+        val repair = decode("""["COMPLETE",[[0,"READ_ERROR"]],"PARTIAL",[["type_report_missing",0]],[null]]""")
         assertThat(repair?.finalStatus).isEqualTo(RawSnapshotStatus.PARTIAL)
         assertThat(repair?.statuses).containsExactly(RawTypeStatus.READ_ERROR)
         assertThat(repair?.issues?.single()?.recordType).isEqualTo("steps")
         for (foreign in listOf(
-            """["COMPLETE",[[1,"READ_ERROR"]],"PARTIAL",[["type_report_missing",0]]]""",
-            """["COMPLETE",[[0,"READ_ERROR"]],"PARTIAL",[["type_report_missing",1]]]""",
-            """["COMPLETE",[[0,"READ_ERROR"]],"PARTIAL",[]]""",
-            """["COMPLETE",[[0,"EXPORTED"]],"COMPLETE",[["type_report_missing",0]]]""",
-            """["FAILED",[[0,"READ_ERROR"]],"FAILED",[["type_report_missing",0]]]""",
-            """["COMPLETE",[[0,"READ_ERROR"]],"PARTIAL",[["untrusted_issue",0]]]""",
+            """["COMPLETE",[[1,"READ_ERROR"]],"PARTIAL",[["type_report_missing",0]],[null]]""",
+            """["COMPLETE",[[0,"READ_ERROR"]],"PARTIAL",[["type_report_missing",1]],[null]]""",
+            """["COMPLETE",[[0,"READ_ERROR"]],"PARTIAL",[],[null]]""",
+            """["COMPLETE",[[0,"EXPORTED"]],"COMPLETE",[["type_report_missing",0]],[null]]""",
+            """["FAILED",[[0,"READ_ERROR"]],"FAILED",[["type_report_missing",0]],[null]]""",
+            """["COMPLETE",[[0,"READ_ERROR"]],"PARTIAL",[["untrusted_issue",0]],[null]]""",
         )) {
             assertThat(decode(foreign)).isNull()
+        }
+    }
+
+    @Test
+    fun rawPreviewReportSelectionBindsWinnerToCapturedReportAndType() {
+        val definition = RawExportTypeCatalog.byKey.getValue("steps")
+        val original = RawTypeReport("steps", "steps", RawTypeStatus.EXPORTED, rangeBehavior = definition.rangeBehavior)
+        val winner = original.copy(status = RawTypeStatus.READ_ERROR, message = "Synthetic winner")
+        val foreignReport = winner.copy(typeKey = "weight")
+        fun decode(index: String) = decodeRawPreviewReports(
+            Json.parseToJsonElement("""["PARTIAL",[[0,"READ_ERROR"]],"PARTIAL",[["duplicate_type_report",null],["unknown_type_report",null]],[$index]]""").jsonArray,
+            RawSnapshotStatus.PARTIAL, listOf(definition), listOf(original, winner, foreignReport),
+            duplicateCount = 1, unknownCount = 1, explicitPartial = false,
+        )
+        assertThat(decode("1")?.winners).containsExactly(winner)
+        for (invalid in listOf("0", "2", "3", "null", "\"1\"")) {
+            assertThat(decode(invalid)).isNull()
         }
     }
 

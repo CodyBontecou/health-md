@@ -69,13 +69,17 @@ function normalizeReports(frame: NonNullable<ReturnType<typeof readFrame>>, prov
   const issues: Issue[] = [];
   const hasIssue = new Set(providerIssueTypes);
   const retained = new Map<number, string>();
-  for (const [type, status] of reports) {
+  const winners = new Map<number, number>();
+  for (const [index, [type, status]] of reports.entries()) {
     const prior = retained.get(type);
     if (prior !== undefined) {
       incomplete = true;
       issues.push(['duplicate_type_report', null]);
     }
-    if (prior === undefined || reportPrecedence.get(status)! > reportPrecedence.get(prior)!) retained.set(type, status);
+    if (prior === undefined || reportPrecedence.get(status)! > reportPrecedence.get(prior)!) {
+      retained.set(type, status);
+      winners.set(type, index);
+    }
   }
   const selection = new Set(selected);
   for (const [type, metrics] of definitions) {
@@ -104,7 +108,8 @@ function normalizeReports(frame: NonNullable<ReturnType<typeof readFrame>>, prov
   if (providerStatus === 'PARTIAL') issues.push(['provider_partial_status', null]);
   const normalized = definitions.map(([type]): Report => [type, retained.get(type)!]);
   const effective = incomplete && providerStatus !== 'FAILED' ? 'PARTIAL' : providerStatus;
-  return [effective, normalized, finalStatus(effective, selectedScope, selected, byType, normalized), issues] as const;
+  return [effective, normalized, finalStatus(effective, selectedScope, selected, byType, normalized),
+    issues, definitions.map(([type]) => winners.get(type) ?? null)] as const;
 }
 
 /** Normalize bounded provider reports before resolving the final manifest status. */
@@ -116,11 +121,16 @@ export function compareAndroidRawReportNormalization(request: readonly unknown[]
 }
 
 /** Compare recovery issues as ordered codes and optional type ranks. */
-export function compareAndroidRawReportIssues(request: readonly unknown[]): string | undefined {
+function readReportIssues(request: readonly unknown[]) {
   if (request.length !== 7 || !isMetricList(request[6])) return undefined;
   const frame = readFrame(request.slice(0, 6), 256);
   if (!frame || !request[6].every(type => frame.byType.has(type))) return undefined;
-  return JSON.stringify(normalizeReports(frame, request[6]));
+  return normalizeReports(frame, request[6]);
+}
+
+export function compareAndroidRawReportIssues(request: readonly unknown[]): string | undefined {
+  const result = readReportIssues(request);
+  return result && JSON.stringify(result.slice(0, 4));
 }
 
 /** A bounded JSON projection of ranks, booleans and fixed status names in the byte channel. */
@@ -137,6 +147,10 @@ export function compareAndroidRawReportChunk(control: readonly unknown[], chunk:
     return undefined;
   }
   if (!Array.isArray(frame)) return undefined;
+  if (frame[0] === 'android-raw-report-selection-v1') {
+    const result = readReportIssues(frame);
+    return result && JSON.stringify(result);
+  }
   if (frame[0] === 'android-raw-report-issues') return compareAndroidRawReportIssues(frame);
   if (frame[0] === 'android-raw-manifest-status') return compareAndroidRawManifest(frame);
   return undefined;

@@ -94,6 +94,14 @@ class RawSnapshotExportOrchestrator(
         }
         val observedIssueCounts = mutableMapOf<String, Long>()
         val providerEvents = suppliedReports?.let { mutableListOf<String>() }
+        var deferReportPrecedence = manifestHost != null && generatedReportIssues != null
+        fun applyCapturedReportPrecedence() {
+            for (report in checkNotNull(suppliedReports)) {
+                val first = reports.getValue(report.typeKey)
+                reports[report.typeKey] = retainHigherSeverity(first, report)
+            }
+            deferReportPrecedence = false
+        }
         fun observeTermination(end: String, disposition: String, terminal: RawSnapshotStatus? = null) {
             if (observationContext != null && providerEvents != null) {
                 ScheduledProfileRefreshShadow.observeRawProviderTermination(
@@ -124,9 +132,18 @@ class RawSnapshotExportOrchestrator(
                             }
                         }
                         is RawExportItem.TypeReport -> {
-                            if (suppliedReports != null && suppliedReports.size <= 256) suppliedReports += item.report
+                            if (deferReportPrecedence && checkNotNull(suppliedReports).size == RAW_PREVIEW_SUPPLIED_REPORT_LIMIT) {
+                                applyCapturedReportPrecedence()
+                            }
+                            if (suppliedReports != null && suppliedReports.size <= RAW_PREVIEW_SUPPLIED_REPORT_LIMIT) {
+                                suppliedReports += item.report
+                            }
                             val prior = reports[item.report.typeKey]
-                            reports[item.report.typeKey] = if (prior == null) item.report else retainHigherSeverity(prior, item.report)
+                            reports[item.report.typeKey] = when {
+                                prior == null -> item.report
+                                deferReportPrecedence -> prior
+                                else -> retainHigherSeverity(prior, item.report)
+                            }
                             if (prior != null) {
                                 providerContractIncomplete = true
                                 spoolReportIssue(RawIssue("duplicate_type_report", "The provider emitted more than one report for a type.", RawIssueSeverity.ERROR, recordType = null), checkCancellation)
@@ -177,9 +194,11 @@ class RawSnapshotExportOrchestrator(
             } else {
                 terminalStatus
             }
-            val selectedReports = if (manifestHost != null && suppliedReports != null && generatedReportIssues != null) {
-                selectRawPreviewReports(manifestHost, terminalStatus, effectiveTerminalStatus, request, definitions,
-                    suppliedReports, reports, providerIssueTypes, generatedReportIssues.size, unknownReportKeys.size)
+            val selectedReports = if (deferReportPrecedence) {
+                selectRawPreviewReports(
+                    checkNotNull(manifestHost), terminalStatus, effectiveTerminalStatus, request, definitions,
+                    checkNotNull(suppliedReports), providerIssueTypes, checkNotNull(generatedReportIssues).size, unknownReportKeys.size,
+                )
             } else null
             if (selectedReports != null) {
                 val missingMessages = selectedReports.issues.filter { it.code == "type_report_missing" }
@@ -187,12 +206,13 @@ class RawSnapshotExportOrchestrator(
                 for ((rank, definition) in definitions.withIndex()) {
                     checkCancellation()
                     val status = selectedReports.statuses[rank]
-                    reports[definition.typeKey] = reports[definition.typeKey]?.bindDefinition(definition, status)
+                    reports[definition.typeKey] = selectedReports.winners[rank]?.bindDefinition(definition, status)
                         ?: definition.report(status, missingMessages[definition.typeKey])
                 }
                 unknownReportKeys.forEach(reports::remove)
                 selectedReports.issues.forEach { spoolReportIssue(it, checkCancellation) }
             } else {
+                if (deferReportPrecedence) applyCapturedReportPrecedence()
                 for (definition in definitions) {
                     checkCancellation()
                     val supplied = reports[definition.typeKey]

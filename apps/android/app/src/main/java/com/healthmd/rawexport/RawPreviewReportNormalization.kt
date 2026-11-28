@@ -11,6 +11,8 @@ import kotlinx.serialization.json.intOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal const val RAW_PREVIEW_SUPPLIED_REPORT_LIMIT = 256
+
 internal data class RawReportControl(val control: JSONArray, val rankByType: Map<String, Int>) {
     fun report(row: RawTypeReport) = JSONArray().put(rankByType.getValue(row.typeKey)).put(row.status.name)
     fun issue(code: String, type: String?) = JSONArray().put(code).put(type?.let(rankByType::getValue) ?: JSONObject.NULL)
@@ -22,8 +24,9 @@ internal fun rawReportControl(
     definitions: List<RawProviderTypeDefinition>,
     supplied: List<RawTypeReport>,
     providerIssueTypes: List<String>,
+    selectMetadata: Boolean = false,
 ): RawReportControl? {
-    if (definitions.isEmpty() || definitions.size > 128 || supplied.size > 256 ||
+    if (definitions.isEmpty() || definitions.size > 128 || supplied.size > RAW_PREVIEW_SUPPLIED_REPORT_LIMIT ||
         request.selectedMetricIds.size > 256 || definitions.sumOf { it.metricIds.size.toLong() } > 1024
     ) return null
     val types = (definitions.map { it.typeKey } + supplied.map { it.typeKey }).distinct()
@@ -34,7 +37,8 @@ internal fun rawReportControl(
     val inventory = JSONArray(definitions.map { definition ->
         JSONArray().put(types.getValue(definition.typeKey)).put(JSONArray(definition.metricIds.map(metrics::getValue)))
     })
-    val control = JSONArray().put("android-raw-report-issues").put(providerStatus.name)
+    val control = JSONArray().put(if (selectMetadata) "android-raw-report-selection-v1" else "android-raw-report-issues")
+        .put(providerStatus.name)
         .put(request.scope == RawSnapshotScope.SELECTED_RECORD_TYPES)
         .put(JSONArray(request.selectedMetricIds.map(metrics::getValue))).put(inventory)
         .put(JSONArray(supplied.map { JSONArray().put(types.getValue(it.typeKey)).put(it.status.name) }))
@@ -46,6 +50,7 @@ internal data class RawPreviewReportSelection(
     val finalStatus: RawSnapshotStatus,
     val statuses: List<RawTypeStatus>,
     val issues: List<RawIssue>,
+    val winners: List<RawTypeReport?>,
 )
 
 private val reportIssues = mapOf(
@@ -58,12 +63,12 @@ internal fun decodeRawPreviewReports(
     reply: JsonArray,
     expectedEffectiveStatus: RawSnapshotStatus,
     definitions: List<RawProviderTypeDefinition>,
-    suppliedByType: Map<String, RawTypeReport>,
+    supplied: List<RawTypeReport>,
     duplicateCount: Int,
     unknownCount: Int,
     explicitPartial: Boolean,
 ): RawPreviewReportSelection? {
-    if (reply.size != 4 || reply[0] != JsonPrimitive(expectedEffectiveStatus.name)) return null
+    if (reply.size != 5 || reply[0] != JsonPrimitive(expectedEffectiveStatus.name)) return null
     val finalStatus = decodeRawPreviewManifestStatus(JsonArray(listOf(reply[2])), expectedEffectiveStatus) ?: return null
     val reports = reply[1] as? JsonArray ?: return null
     if (reports.size != definitions.size) return null
@@ -73,6 +78,19 @@ internal fun decodeRawPreviewReports(
         RawTypeStatus.entries.firstOrNull { fields[1] == JsonPrimitive(it.name) } ?: return null
     }
     val issues = reply[3] as? JsonArray ?: return null
+    val indexes = reply[4] as? JsonArray ?: return null
+    if (indexes.size != definitions.size) return null
+    val suppliedKeys = supplied.mapTo(mutableSetOf()) { it.typeKey }
+    val winners = indexes.mapIndexed { rank, value ->
+        val key = definitions[rank].typeKey
+        if (value == JsonNull) {
+            if (key in suppliedKeys) return null
+            null
+        } else {
+            val index = (value as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull ?: return null
+            supplied.getOrNull(index)?.takeIf { it.typeKey == key } ?: return null
+        }
+    }
     if (issues.size > 512 || duplicateCount > issues.size) return null
     val duplicate = JsonArray(listOf(JsonPrimitive("duplicate_type_report"), JsonNull))
     if (issues.take(duplicateCount).any { it != duplicate }) return null
@@ -105,18 +123,18 @@ internal fun decodeRawPreviewReports(
         }
     }
     if (remainingUnknown != 0 || remainingPartial) return null
-    for ((rank, definition) in definitions.withIndex()) {
-        val supplied = suppliedByType[definition.typeKey]?.status
+    for ((rank, winner) in winners.withIndex()) {
+        val statusBeforeRepair = winner?.status
         val status = statuses[rank]
         val missing = ("type_report_missing" to rank) in seenTyped
         val invalid = ("invalid_type_status" to rank) in seenTyped
         when {
-            supplied == null -> if (invalid || status != (if (missing) RawTypeStatus.READ_ERROR else RawTypeStatus.NOT_SELECTED)) return null
-            supplied == RawTypeStatus.NOT_SELECTED && invalid -> if (missing || status != RawTypeStatus.READ_ERROR) return null
-            missing || invalid || status != supplied -> return null
+            statusBeforeRepair == null -> if (invalid || status != (if (missing) RawTypeStatus.READ_ERROR else RawTypeStatus.NOT_SELECTED)) return null
+            statusBeforeRepair == RawTypeStatus.NOT_SELECTED && invalid -> if (missing || status != RawTypeStatus.READ_ERROR) return null
+            missing || invalid || status != statusBeforeRepair -> return null
         }
     }
-    return RawPreviewReportSelection(finalStatus, statuses, rendered)
+    return RawPreviewReportSelection(finalStatus, statuses, rendered, winners)
 }
 
 internal suspend fun selectRawPreviewReports(
@@ -126,15 +144,14 @@ internal suspend fun selectRawPreviewReports(
     request: RawSnapshotRequest,
     definitions: List<RawProviderTypeDefinition>,
     supplied: List<RawTypeReport>,
-    suppliedByType: Map<String, RawTypeReport>,
     providerIssueTypes: List<String>,
     duplicateCount: Int,
     unknownCount: Int,
 ): RawPreviewReportSelection? = runInterruptible(Dispatchers.IO) {
-    val frame = rawReportControl(providerStatus, request, definitions, supplied, providerIssueTypes)
+    val frame = rawReportControl(providerStatus, request, definitions, supplied, providerIssueTypes, selectMetadata = true)
         ?: return@runInterruptible null
     val selected = exchangeRawPreviewReportFrame(context, frame.control) {
-        decodeRawPreviewReports(it, expectedEffectiveStatus, definitions, suppliedByType, duplicateCount, unknownCount,
+        decodeRawPreviewReports(it, expectedEffectiveStatus, definitions, supplied, duplicateCount, unknownCount,
             providerStatus == RawSnapshotStatus.PARTIAL)
     }
     Log.d("ComposerDraftShadow", if (selected == null) "raw-report-normalization:fallback" else "raw-report-normalization:selected")

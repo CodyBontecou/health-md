@@ -392,6 +392,20 @@ test('report byte transport preserves native cases and the full rank projection'
   assert.throws(() => compareAutomationComposerDraft(control, 'YR=='));
 });
 
+test('report selection returns the original source index and preserves first-on-tie precedence', () => {
+  const select = frame => JSON.parse(compareAutomationComposerDraft('["android-raw-report-chunk-v1"]',
+    Buffer.from(JSON.stringify(['android-raw-report-selection-v1', ...frame.slice(1)])).toString('base64')));
+  for (const [name, frame, expected] of rawIssueCases) {
+    assert.deepEqual(select(frame).slice(0, 4), expected, name);
+  }
+  const frame = ['android-raw-report-issues', 'COMPLETE', false, [], [[0, []], [1, []], [2, []]],
+    [[0, 'EXPORTED'], [1, 'NOT_SELECTED'], [0, 'READ_ERROR'], [0, 'READ_ERROR']], []];
+  const result = select(frame);
+  assert.deepEqual(result.slice(0, 4), compare(frame));
+  assert.deepEqual(result[1], [[0, 'READ_ERROR'], [1, 'READ_ERROR'], [2, 'READ_ERROR']]);
+  assert.deepEqual(result[4], [2, 1, null]);
+});
+
 test('existing typed issues suppress only the corresponding synthesized issue', () => {
   const tag = 'android-raw-report-issues';
   const frame = [tag, 'COMPLETE', false, [], [[0, []], [1, []]], [[1, 'READ_ERROR'], [0, 'READ_ERROR']]];
