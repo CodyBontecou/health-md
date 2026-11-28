@@ -1,3 +1,7 @@
+#[cfg(unix)]
+use std::os::fd::OwnedFd as OwnedPipeHandle;
+#[cfg(windows)]
+use std::os::windows::io::OwnedHandle as OwnedPipeHandle;
 use std::{path::PathBuf, process::Stdio, sync::Arc, time::Duration};
 
 use async_trait::async_trait;
@@ -6,14 +10,16 @@ use healthmd_operations::{
 };
 use serde_json::Value;
 use tokio::{
-    io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader, BufWriter, duplex},
+    io::{
+        AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader, BufWriter,
+    },
     process::Command,
     sync::mpsc,
     time::timeout,
 };
 
 use super::super::{
-    StdioLine, StdioSurface, data_backend::sha256_hex, dispatch_stdio, stdio_dispatcher,
+    StdioSurface, data_backend::sha256_hex, dispatch_stdio, read_stdio, stdio_dispatcher,
 };
 
 const APPS_ON: &str = r#"{"id":1,"jsonrpc":"2.0","method":"initialize","params":{"capabilities":{"extensions":{"io.modelcontextprotocol/ui":{"mimeTypes":["text/html;profile=mcp-app"]}}},"clientInfo":{"name":"healthmd-c1-capability-oracle","version":"1"},"protocolVersion":"2025-11-25"}}
@@ -127,55 +133,76 @@ impl Witness {
         backend: Arc<dyn HealthDataBackend>,
     ) -> Vec<u8> {
         let dispatcher = stdio_dispatcher(backend, StdioSurface::ReadOnly);
+        let (input_reader, input_writer) = std::io::pipe().unwrap();
+        let (output_reader, output_writer) = std::io::pipe().unwrap();
+        let input_file = std::fs::File::from(OwnedPipeHandle::from(input_writer));
+        let output_file = std::fs::File::from(OwnedPipeHandle::from(output_reader));
+        let native_output_file = std::fs::File::from(OwnedPipeHandle::from(output_writer));
         let (sender, lines) = mpsc::channel(2);
-        let (producer, consumer) = duplex(64);
+        // Force the native executable's buffered reader to assemble each JSON line
+        // byte by byte, including the multibyte cursor in the continuation.
+        let reader = std::thread::spawn(move || {
+            read_stdio(
+                std::io::BufReader::with_capacity(1, input_reader),
+                sender,
+                None,
+            );
+        });
         let native = dispatch_stdio(
             dispatcher,
             lines,
-            BufWriter::new(producer),
+            BufWriter::new(tokio::fs::File::from_std(native_output_file)),
             None,
             None,
             None,
         );
-        let client = async {
-            let mut responses = BufReader::new(consumer);
-            let mut transcript = Vec::with_capacity(self.reply_bytes);
-            let mut replies = 0;
-            for frame in input.lines() {
-                let request: Value = serde_json::from_str(frame).unwrap();
-                sender
-                    .send(StdioLine {
-                        bytes: frame.as_bytes().to_vec(),
-                        complete: true,
-                    })
-                    .await
-                    .unwrap();
-                if let Some(id) = request.get("id") {
-                    let start = transcript.len();
-                    assert_ne!(
-                        responses.read_until(b'\n', &mut transcript).await.unwrap(),
-                        0
-                    );
-                    assert!(transcript.len() <= self.reply_bytes);
-                    let reply: Value = serde_json::from_slice(&transcript[start..]).unwrap();
-                    assert_eq!(reply.get("id"), Some(id));
-                    replies += 1;
-                }
-            }
-            drop(sender);
-            assert_eq!(
-                responses.read_until(b'\n', &mut transcript).await.unwrap(),
-                0
-            );
-            assert_eq!(replies, self.reply_count);
-            transcript
-        };
+        let client = self.exchange(
+            input,
+            tokio::fs::File::from_std(input_file),
+            tokio::fs::File::from_std(output_file),
+        );
 
         let ((), transcript) = timeout(Duration::from_secs(20), async {
             tokio::join!(native, client)
         })
         .await
         .expect("native stdio fixture completed before its deadline");
+        reader.join().unwrap();
+        transcript
+    }
+
+    async fn exchange(
+        self,
+        input: &str,
+        mut writer: impl AsyncWrite + Unpin,
+        reader: impl AsyncRead + Unpin,
+    ) -> Vec<u8> {
+        let mut responses = BufReader::new(reader);
+        let mut transcript = Vec::with_capacity(self.reply_bytes);
+        let mut replies = 0;
+        for frame in input.split_inclusive('\n') {
+            let request: Value = serde_json::from_str(frame).unwrap();
+            assert!(frame.ends_with('\n'));
+            writer.write_all(frame.as_bytes()).await.unwrap();
+            writer.flush().await.unwrap();
+            if let Some(id) = request.get("id") {
+                let start = transcript.len();
+                assert_ne!(
+                    responses.read_until(b'\n', &mut transcript).await.unwrap(),
+                    0
+                );
+                assert!(transcript.len() <= self.reply_bytes);
+                let reply: Value = serde_json::from_slice(&transcript[start..]).unwrap();
+                assert_eq!(reply.get("id"), Some(id));
+                replies += 1;
+            }
+        }
+        drop(writer);
+        assert_eq!(
+            responses.read_until(b'\n', &mut transcript).await.unwrap(),
+            0
+        );
+        assert_eq!(replies, self.reply_count);
         assert_eq!(transcript.len(), self.reply_bytes);
         assert_eq!(sha256_hex(&transcript), self.reply_sha256);
         transcript
@@ -605,6 +632,45 @@ mod bound_source_records {
         AllPagesApps,
     }
 
+    struct ExecutableFixture {
+        binary: PathBuf,
+        root: PathBuf,
+        port: u16,
+    }
+
+    impl ExecutableFixture {
+        async fn exchange(&self, witness: Witness, input: &str, peer: SwiftUuid) -> Vec<u8> {
+            let mut child = Command::new(&self.binary)
+                .args([
+                    "--port",
+                    &self.port.to_string(),
+                    "--device",
+                    &peer.0.to_string(),
+                    "mcp",
+                    "serve-read-only",
+                    "--timeout-seconds",
+                    "7",
+                ])
+                .env_clear()
+                .env("HEALTHMD_CLI_DATA_DIR", &self.root)
+                .env("HEALTHMD_NO_WAKE", "1")
+                .env("HEALTHMD_WAKE_TIMEOUT", "0")
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .kill_on_drop(true)
+                .spawn()
+                .unwrap();
+            let stdin = child.stdin.take().unwrap();
+            let stdout = child.stdout.take().unwrap();
+            let transcript = witness.exchange(input, stdin, stdout).await;
+            let exited = child.wait_with_output().await.unwrap();
+            assert!(exited.status.success());
+            assert!(exited.stderr.is_empty());
+            transcript
+        }
+    }
+
     #[derive(Clone, Default)]
     struct MemoryCredentials(Arc<std::sync::Mutex<Option<SecretString>>>);
 
@@ -625,6 +691,13 @@ mod bound_source_records {
     }
 
     async fn deliver(case: SourceRecordsCase) -> (Value, Vec<u8>) {
+        deliver_with_executable(case, None).await
+    }
+
+    async fn deliver_with_executable(
+        case: SourceRecordsCase,
+        executable: Option<&ExecutableFixture>,
+    ) -> (Value, Vec<u8>) {
         let rejected = case == SourceRecordsCase::Rejected;
         let continued = case == SourceRecordsCase::Continuation;
         let apps = case == SourceRecordsCase::AllPagesApps;
@@ -767,7 +840,11 @@ mod bound_source_records {
             installation_id: peer_id,
             display_name: "Synthetic iPhone".into(),
             platform: Some(PeerPlatform::Ios),
-            reconnect_secret: crypto::random_bytes::<32>().unwrap().to_vec(),
+            reconnect_secret: if executable.is_some() {
+                vec![17; 32]
+            } else {
+                crypto::random_bytes::<32>().unwrap().to_vec()
+            },
             paired_at: now,
             last_connected_at: now,
             wake: None,
@@ -781,9 +858,12 @@ mod bound_source_records {
         let client = DirectClient::with_credentials(layout, credentials)
             .unwrap()
             .with_synthetic_query_proofs(pins, reports);
-        let port_probe = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
-        let port = port_probe.local_addr().unwrap().port();
-        drop(port_probe);
+        let port = if let Some(executable) = executable {
+            executable.port
+        } else {
+            let probe = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+            probe.local_addr().unwrap().port()
+        };
         let backend = DirectIphoneBackend::with_synthetic_client(
             &ServeOptions {
                 device_id: Some(peer_id.0),
@@ -848,10 +928,16 @@ mod bound_source_records {
             }
         };
         let (delivered, ()) = timeout(Duration::from_secs(32), async {
-            tokio::join!(
-                witness.delivered_bytes_using(&input, Arc::new(backend)),
-                answer
-            )
+            let native = async {
+                if let Some(executable) = executable {
+                    executable.exchange(witness, &input, peer_id).await
+                } else {
+                    witness
+                        .delivered_bytes_using(&input, Arc::new(backend))
+                        .await
+                }
+            };
+            tokio::join!(native, answer)
         })
         .await
         .expect("synthetic read-only source-record witness completed");
@@ -914,6 +1000,9 @@ mod bound_source_records {
             published_pages.push(published.to_owned());
         }
         assert_eq!(published_pages.len(), queries.len());
+        if executable.is_some() {
+            return (Value::Null, delivered);
+        }
         if case == SourceRecordsCase::PageWithWrongProofPin {
             assert!(matches!(
                 proofs.try_recv(),
@@ -971,6 +1060,35 @@ mod bound_source_records {
         deliver(SourceRecordsCase::Continuation).await;
         deliver(SourceRecordsCase::AllPages).await;
         deliver(SourceRecordsCase::AllPagesApps).await;
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore = "requires a build-only encrypted fixture executable and pinned synthetic state"]
+    async fn executable_local_read_only_source_records_matches_transport_proof_witness() {
+        let binary =
+            PathBuf::from(std::env::var_os("HEALTHMD_TEST_SOURCE_RECORDS_EXECUTABLE").unwrap());
+        let expected = std::env::var("HEALTHMD_TEST_SOURCE_RECORDS_EXECUTABLE_SHA256").unwrap();
+        assert_eq!(sha256_hex(&std::fs::read(&binary).unwrap()), expected);
+        let fixture = ExecutableFixture {
+            binary,
+            root: PathBuf::from(std::env::var_os("HEALTHMD_TEST_SOURCE_RECORDS_ROOT").unwrap()),
+            port: std::env::var("HEALTHMD_TEST_SOURCE_RECORDS_PORT")
+                .unwrap()
+                .parse()
+                .unwrap(),
+        };
+        let (frame, reference) = deliver(SourceRecordsCase::AllPagesApps).await;
+        let (_, executable) =
+            deliver_with_executable(SourceRecordsCase::AllPagesApps, Some(&fixture)).await;
+        assert!(executable == reference);
+        let compared = replay(&pinned_installation(), frame, &CancellationToken::new())
+            .await
+            .unwrap();
+        assert_eq!(
+            compared,
+            json!({"bytes":executable.len(),"sha256":sha256_hex(&executable)})
+        );
     }
 
     #[tokio::test]
