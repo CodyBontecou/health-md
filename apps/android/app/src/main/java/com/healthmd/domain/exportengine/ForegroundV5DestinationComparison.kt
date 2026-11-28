@@ -68,21 +68,30 @@ internal object ForegroundV5DestinationComparison {
 
     fun productionObserver(context: Context, evidence: (V5DestinationEvidence) -> Unit): V5DestinationObserver? {
         if (!NativeTypeScriptSparseV5FramedPlanner.isEnabled()) return null
-        return recordingObserver(
+        return capturedRecordingObserver(
             QualifiedAnalyticalV7FolderShadow.hostFactory(context),
-            HealthMdRustDailyAggregatePlanner(),
             evidence,
-        ) { scope, request, input ->
-            val host = nativeTypeScriptV5BoundHostFactory(context, scope, captured = true)
-            NativeTypeScriptV5BoundPlanner(scope, host).plan(request, input)
-        }
+            CapturedV5PreviewCandidate(context)::plan,
+        )
     }
+
+    fun capturedRecordingObserver(
+        factory: TypeScriptDailyShadowHostFactory,
+        evidence: (V5DestinationEvidence) -> Unit,
+        candidate: suspend (V5BoundComparison, FrozenDailyAggregateExportRequest) -> ExportArtifactPlan,
+    ): V5DestinationObserver = record(factory, evidence) { scope, request, _ -> candidate(scope, request) }
 
     fun recordingObserver(
         factory: TypeScriptDailyShadowHostFactory,
         rustPlanner: DailyAggregateRustPlanner,
         evidence: (V5DestinationEvidence) -> Unit,
         candidate: suspend (V5BoundComparison, FrozenDailyAggregateExportRequest, ExportRenderInput) -> ExportArtifactPlan,
+    ): V5DestinationObserver = record(factory, evidence, retainedCandidate(rustPlanner, candidate))
+
+    private fun record(
+        factory: TypeScriptDailyShadowHostFactory,
+        evidence: (V5DestinationEvidence) -> Unit,
+        candidate: suspend (V5BoundComparison, FrozenDailyAggregateExportRequest, ExportArtifactPlan) -> ExportArtifactPlan?,
     ): V5DestinationObserver = object : V5DestinationObserver {
         override suspend fun observe(mode: WriteMode, files: List<V5DestinationFile>) {
             compareSafely(factory, mode, files)
@@ -93,7 +102,7 @@ internal object ForegroundV5DestinationComparison {
             observation: V5DestinationObservation,
         ) {
             val start = TimeSource.Monotonic.markNow()
-            val generated = generate(request, mode, files, rustPlanner, candidate)
+            val generated = generate(request, mode, files, candidate)
             val composition = compareSafely(factory, mode, generated.files ?: files)
             evidence(V5DestinationEvidence(observation, mode, generated.result, composition,
                 V5DestinationEvidence.Latency.fromMilliseconds(start.elapsedNow().inWholeMilliseconds)))
@@ -106,13 +115,15 @@ internal object ForegroundV5DestinationComparison {
         generationEvidence: (Result) -> Unit = {},
         candidate: suspend (V5BoundComparison, FrozenDailyAggregateExportRequest, ExportRenderInput) -> ExportArtifactPlan,
     ): V5DestinationObserver = object : V5DestinationObserver {
+        private val plan = retainedCandidate(rustPlanner, candidate)
+
         override suspend fun observe(mode: WriteMode, files: List<V5DestinationFile>) = composition.observe(mode, files)
 
         override suspend fun observe(
             request: FrozenDailyAggregateExportRequest, mode: WriteMode, files: List<V5DestinationFile>,
             observation: V5DestinationObservation,
         ) {
-            val generated = generate(request, mode, files, rustPlanner, candidate)
+            val generated = generate(request, mode, files, plan)
             if (generated.result != Result.SKIPPED) generationEvidence(generated.result)
             composition.observe(mode, generated.files ?: files)
         }
@@ -120,12 +131,24 @@ internal object ForegroundV5DestinationComparison {
 
     private data class GeneratedPayload(val result: Result, val files: List<V5DestinationFile>? = null)
 
+    private fun retainedCandidate(
+        rustPlanner: DailyAggregateRustPlanner,
+        candidate: suspend (V5BoundComparison, FrozenDailyAggregateExportRequest, ExportRenderInput) -> ExportArtifactPlan,
+    ): suspend (V5BoundComparison, FrozenDailyAggregateExportRequest, ExportArtifactPlan) -> ExportArtifactPlan? =
+        plan@{ scope, request, incumbent ->
+            val rust = rustPlanner.plan(request)
+            val input = QualifiedForegroundV5BoundShadow.matchedRetainedInput(
+                scope, request, incumbent, rust, ExportArtifactPlanComparator().compare(incumbent, rust.plan),
+            )
+            if (input?.v5CapturedSemanticInput == null) return@plan null
+            candidate(scope, request, input)
+        }
+
     private suspend fun generate(
         request: FrozenDailyAggregateExportRequest,
         mode: WriteMode,
         files: List<V5DestinationFile>,
-        rustPlanner: DailyAggregateRustPlanner,
-        candidate: suspend (V5BoundComparison, FrozenDailyAggregateExportRequest, ExportRenderInput) -> ExportArtifactPlan,
+        candidate: suspend (V5BoundComparison, FrozenDailyAggregateExportRequest, ExportArtifactPlan) -> ExportArtifactPlan?,
     ): GeneratedPayload {
         val generated = try {
             QualifiedForegroundV5BoundShadow.withDestinationPayload(request, mode) { scope ->
@@ -133,15 +156,10 @@ internal object ForegroundV5DestinationComparison {
                 val incumbent = dailyAggregatePlanFromContents(request, files.map {
                     it.payload.encodeToByteArray(throwOnInvalidSequence = true)
                 })
-                val comparator = ExportArtifactPlanComparator()
-                val rust = rustPlanner.plan(request)
-                val input = QualifiedForegroundV5BoundShadow.matchedRetainedInput(
-                    scope, request, incumbent, rust, comparator.compare(incumbent, rust.plan),
-                )
-                if (input?.v5CapturedSemanticInput == null) return@withDestinationPayload GeneratedPayload(Result.FAILED)
-                val plan = candidate(scope, request, input)
+                val plan = candidate(scope, request, incumbent)
+                    ?: return@withDestinationPayload GeneratedPayload(Result.FAILED)
                 validatePlanShape(plan, request)
-                if (!comparator.compare(incumbent, plan).matches) {
+                if (!ExportArtifactPlanComparator().compare(incumbent, plan).matches) {
                     return@withDestinationPayload GeneratedPayload(Result.MISMATCH)
                 }
                 GeneratedPayload(Result.MATCH, files.zip(plan.items) { file, item ->
