@@ -618,6 +618,7 @@ class AndroidDailyAggregateExportPlanner(
     private val foregroundSparseV5TypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     private val foregroundV5BoundShadowObserver: V5BoundShadowObserver? = null,
     private val wakeDateV6PreviewShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
+    private val foregroundCapturedV5ShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
 ) : LocalDailyAggregateExportPlanner {
     override suspend fun plan(
         data: HealthData,
@@ -783,6 +784,9 @@ class AndroidDailyAggregateExportPlanner(
         incumbentPlan: ExportArtifactPlan,
         incumbentsMatch: Boolean = false,
     ): LocalDailyAggregatePlanningResult.Planned {
+        if (request.profile == AndroidExportProfile.android_analytical_v5 && request.mode == ExportEngineMode.shadow) {
+            foregroundCapturedV5ShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
+        }
         if (incumbentsMatch || (!request.usesFreshLosAngelesStepPair &&
                 !QualifiedForegroundTypeScriptShadow.requiresMatchedStepIncumbents(request))) {
             typeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }

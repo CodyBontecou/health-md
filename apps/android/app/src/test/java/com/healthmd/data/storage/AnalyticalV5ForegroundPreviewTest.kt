@@ -15,8 +15,10 @@ import com.healthmd.data.health.HealthRepositoryImpl
 import com.healthmd.data.settings.SettingsRepositoryImpl
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.AndroidExportProfile
+import com.healthmd.domain.exportengine.AndroidShadowExportEvidenceRecorder
 import com.healthmd.domain.exportengine.AnalyticalV5PreviewRegistry
 import com.healthmd.domain.exportengine.CapturedV5PreviewCandidate
+import com.healthmd.domain.exportengine.DailyAggregateTypeScriptShadowObserver
 import com.healthmd.domain.exportengine.DailyAggregateExportIds
 import com.healthmd.domain.exportengine.ExportRenderInput
 import com.healthmd.domain.exportengine.FolderPreviewPlanCandidate
@@ -24,6 +26,7 @@ import com.healthmd.domain.exportengine.HealthMdRustDailyAggregatePlanner
 import com.healthmd.domain.exportengine.LocalDailyAggregatePlanningResult
 import com.healthmd.domain.exportengine.NativeTypeScriptSparseV5FramedPlanner
 import com.healthmd.domain.exportengine.NativeTypeScriptV5BoundPlanner
+import com.healthmd.domain.exportengine.ProductionDailyAggregateNativePlanBuilder
 import com.healthmd.domain.exportengine.QualifiedForegroundSparseV5Shadow
 import com.healthmd.domain.exportengine.QualifiedForegroundV5BoundShadow
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostClient
@@ -46,6 +49,7 @@ import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.export.ExportSignatureFixtures
 import com.healthmd.rawexport.allowsInteractiveRouteConsent
+import com.healthmd.rawexport.withInteractiveRouteConsent
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -82,12 +86,119 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, application = Application::class, sdk = [35],
     shadows = [ForegroundDocumentsResolverShadow::class])
 class AnalyticalV5ForegroundPreviewTest {
     private enum class Fault { NONE, RECOVERED, DUPLICATE, FOREIGN, CROSSED }
+
+    @Test fun comparesSparseAndRichOverwriteWhenRetainedRustIsUnavailable() = runBlocking {
+        assumeTrue(NativeTypeScriptSparseV5FramedPlanner.isEnabled() && System.getenv("HEALTHMD_NODE_BINARY") != null)
+        val fixtures = TypeScriptDailyShadowTestSupport.root().resolve("packages/healthmd-typescript/tests/fixtures")
+        fun fixture(name: String, pin: String): String {
+            val bytes = Files.readAllBytes(fixtures.resolve(name))
+            assertEquals(pin, sha(bytes))
+            return bytes.decodeToString(throwOnInvalidSequence = true)
+        }
+        val sparseFixture = Json.parseToJsonElement(fixture("android-v5-sparse-steps-json-csv-framed-owner-v1.json",
+            "3bb6d5b54c2552cf93c4189bd50c6d9502ee1892d166008d6ca678f361e8432c")).jsonObject
+        val first = Json.decodeFromString(HealthData.serializer(), sparseFixture.getValue("post_filter_capture_utf8").jsonPrimitive.content)
+        val latest = Json.decodeFromString(HealthData.serializer(), fixture("android-v5-rich-march16-native-capture-v1.json",
+            "7d135de1ad01428a4b6415d666f1d3acedc0747ca2871c264cb8683950cacfe2"))
+        val richFixture = Json.parseToJsonElement(fixture("android-v5-native-sized-rich-json-csv-v1.json",
+            "a2a8d641d66737e47982b6b400a0e4d29b94421417f09d15a7c6bf3966b2ed08")).jsonObject
+            .getValue("cases").jsonObject.getValue("first").jsonObject
+        val original = listOf(sparseFixture.getValue("native_plan_utf8"), richFixture.getValue("standalone_plan_utf8"))
+            .flatMap { Json.parseToJsonElement(it.jsonPrimitive.content).jsonObject.getValue("items").jsonArray }
+            .associate { artifact ->
+                val row = artifact.jsonObject
+                row.getValue("relative_path").jsonPrimitive.content to
+                    Base64.getDecoder().decode(row.getValue("content_base64").jsonPrimitive.content)
+            }
+        val registry = TypeScriptDailyShadowProcessHost().use {
+            AnalyticalV5PreviewRegistry.decode(it.registry(AnalyticalV5PreviewRegistry.REQUEST))
+        }
+        val formats = V5BoundComparison.RICH_PAIR.formats
+        val saved = ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet(),
+            formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = UnitPreference.IMPERIAL))
+        val dates = listOf(first.date, latest.date)
+        for (control in listOf("match", "malformed", "unmarked")) {
+            val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
+            val recorder = AndroidShadowExportEvidenceRecorder(ApplicationProvider.getApplicationContext<Application>())
+            val tag = "HealthMdSharedCore"
+            val knownLogs = ShadowLog.getLogsForTag(tag).size
+            val sink = TypeScriptDailyShadowEvidenceSink {
+                evidence += it
+                recorder.recordV5Overwrite(it)
+            }
+            val sparse = checkNotNull(QualifiedForegroundSparseV5Shadow.observer(sink) { request, settings ->
+                NativeTypeScriptSparseV5FramedPlanner(TypeScriptDailyShadowHostFactory {
+                    TypeScriptDailyShadowProcessHost()
+                }).planFrozenForeground(request, settings)
+            })
+            val captured = CapturedV5PreviewCandidate(registryProvider = { registry }, hosts = {
+                TypeScriptDailyShadowHostFactory {
+                    val host = TypeScriptDailyShadowProcessHost(captured = true)
+                    object : TypeScriptDailyShadowHostClient by host {
+                        override fun execute(controlJSON: String, chunkBase64: String): String =
+                            if (control == "malformed" && controlJSON.contains("produceV5PreviewSemantic"))
+                                """{"ok":true,"result":{}}""" else host.execute(controlJSON, chunkBase64)
+                    }
+                }
+            })
+            val bound = checkNotNull(QualifiedForegroundV5BoundShadow.capturedObserver(sink, captured::plan))
+            val markdown = MarkdownExporter()
+            val json = JsonExporter()
+            val csv = CsvExporter()
+            val bases = ObsidianBasesExporter()
+            val rustAttempts = mutableListOf<LocalDate>()
+            val planner = AndroidDailyAggregateExportPlanner(
+                nativePlanner = ProductionDailyAggregateNativePlanBuilder(markdown, json, csv, bases),
+                rustPlanner = { request ->
+                    rustAttempts += request.data.date
+                    throw UnsatisfiedLinkError("synthetic missing core")
+                },
+                foregroundCapturedV5ShadowObserver = DailyAggregateTypeScriptShadowObserver { request, native ->
+                    sparse.observe(request, native)
+                    bound.observe(request, native)
+                },
+            )
+            val health = mockk<HealthRepository>()
+            every { health.isBeforeFirstUnlock() } returns false
+            coEvery { health.resolveCaptureContext(any(), any()) } returns AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+            coEvery { health.authorizeExerciseRouteConsent(any(), any(), any(), any(), any()) } returns Unit
+            coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } returns listOf(first, latest)
+            val folder = "content://synthetic.folder/tree/root"
+            val prefs = mockk<SettingsRepository>()
+            coEvery { prefs.getExportFolderUri() } returns folder
+            val files = mockk<FileExportManager>()
+            val published = mutableListOf<String>()
+            every { files.writeFileAtRelativePath(folder, any(), any(), FileExportManager.WriteMode.OVERWRITE) } answers {
+                val path = secondArg<String>()
+                assertArrayEquals(original.getValue(path), thirdArg<String>().encodeToByteArray())
+                published += path
+                true
+            }
+            val repository = ExportRepositoryImpl(files, markdown, json, csv, bases, prefs, dailyAggregatePlanner = planner)
+            val orchestrator = ExportOrchestrator(health, repository)
+            val result = if (control == "unmarked") orchestrator.exportDates(dates, saved)
+                else withInteractiveRouteConsent { orchestrator.exportDates(dates, saved) }
+            assertTrue(result.isFullSuccess)
+            assertEquals(dates, rustAttempts)
+            assertEquals(original.keys.toList(), published)
+            coVerify(exactly = 1) { health.fetchHealthDataRange(eq(dates), any(), any(), any(), any(), any(), any()) }
+            val expectedOutcomes = when (control) {
+                "match" -> listOf("MATCH", "MATCH")
+                "malformed" -> listOf("MATCH", "FAILED")
+                else -> emptyList()
+            }
+            assertEquals(expectedOutcomes.size, evidence.size)
+            assertEquals(expectedOutcomes.map { "profile=android_analytical_v5 candidate=typescript_overwrite outcome=$it" },
+                ShadowLog.getLogsForTag(tag).drop(knownLogs).map { it.msg })
+        }
+    }
 
     @Test fun selectsFrozenSparseStepsPreviewAndPreservesKotlinFallback() = runBlocking {
         assumeTrue("Requires the explicit v5 shadow build and pinned Node",

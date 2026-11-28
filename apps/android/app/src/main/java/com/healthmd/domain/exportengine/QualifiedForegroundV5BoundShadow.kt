@@ -179,11 +179,29 @@ internal object QualifiedForegroundV5BoundShadow {
             scope.formats.all { request.relativePath(it) == settings.aggregateRelativePath(data.date, it) }
     }
 
-    fun productionObserver(context: Context): V5BoundShadowObserver? =
-        observer(TypeScriptDailyShadowEvidenceSink { }) { scope, request, input ->
-            val host = nativeTypeScriptV5BoundHostFactory(context, scope, captured = input.v5CapturedSemanticInput != null)
-            NativeTypeScriptV5BoundPlanner(scope, host).plan(request, input)
+    fun productionCapturedObserver(
+        context: Context, evidence: TypeScriptDailyShadowEvidenceSink,
+    ): DailyAggregateTypeScriptShadowObserver? {
+        val sparse = QualifiedForegroundSparseV5Shadow.productionObserver(context, evidence) ?: return null
+        val bound = capturedObserver(evidence, CapturedV5PreviewCandidate(context)::plan) ?: return null
+        return DailyAggregateTypeScriptShadowObserver { request, incumbent ->
+            sparse.observe(request, incumbent)
+            bound.observe(request, incumbent)
         }
+    }
+
+    fun capturedObserver(
+        evidence: TypeScriptDailyShadowEvidenceSink,
+        candidate: suspend (V5BoundComparison, FrozenDailyAggregateExportRequest) -> ExportArtifactPlan,
+    ): DailyAggregateTypeScriptShadowObserver? {
+        if (!NativeTypeScriptSparseV5FramedPlanner.isEnabled()) return null
+        return DailyAggregateTypeScriptShadowObserver { request, incumbent ->
+            val owner = currentCoroutineContext()[Owner] ?: return@DailyAggregateTypeScriptShadowObserver
+            val scope = owner.scope ?: return@DailyAggregateTypeScriptShadowObserver
+            if (!owns(request) || !owner.claimed.compareAndSet(false, true)) return@DailyAggregateTypeScriptShadowObserver
+            ComparingTypeScriptDailyShadowObserver({ candidate(scope, it) }, evidence).observeAdmitted(request, incumbent)
+        }
+    }
 
     fun observer(
         evidence: TypeScriptDailyShadowEvidenceSink,

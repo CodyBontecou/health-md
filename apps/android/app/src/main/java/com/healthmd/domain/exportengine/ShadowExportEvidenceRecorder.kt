@@ -286,6 +286,15 @@ class AndroidShadowExportEvidenceRecorder @Inject constructor(
         )
     }
 
+    internal fun recordV5Overwrite(evidence: TypeScriptDailyShadowEvidence) {
+        val outcome = when (evidence) {
+            is TypeScriptDailyShadowEvidence.Compared -> if (evidence.comparison.matches) "MATCH" else "MISMATCH"
+            is TypeScriptDailyShadowEvidence.Failed -> "FAILED"
+            is TypeScriptDailyShadowEvidence.Skipped -> "SKIPPED"
+        }
+        Log.i(TAG, "profile=${evidence.profile.name} candidate=typescript_overwrite outcome=$outcome")
+    }
+
     internal suspend fun snapshot(): AndroidShadowExportEvidenceSnapshot =
         withContext(Dispatchers.IO) { store.snapshot() }
 

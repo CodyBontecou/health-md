@@ -1,7 +1,6 @@
 package com.healthmd.domain.exportengine
 
 import android.content.Context
-import com.healthmd.core.HealthMdCoreService
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
@@ -54,15 +53,11 @@ internal object QualifiedForegroundSparseV5Shadow {
             ExportEngineMode.shadow, ids.next()) to owner.settings.copy(writeMode = WriteMode.OVERWRITE)
     }
 
-    fun productionObserver(context: Context): DailyAggregateTypeScriptShadowObserver? = observer { request, settings ->
-        val core = HealthMdCoreService()
-        val readiness = core.checkReadiness()
-        if (!readiness.isReady || readiness.buildInfo.renderProfileRevision != 2u) {
-            throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
-        }
-        val registry = core.getMetricRegistry(request.profile.coreProfile, request.profile.contractVersions.registry)
+    fun productionObserver(
+        context: Context, evidence: TypeScriptDailyShadowEvidenceSink,
+    ): DailyAggregateTypeScriptShadowObserver? = observer(evidence) { request, settings ->
         NativeTypeScriptSparseV5FramedPlanner(nativeTypeScriptDailyShadowHostFactory(context))
-            .planForeground(request, settings, registry)
+            .planFrozenForeground(request, settings)
     }
 
     fun observer(
