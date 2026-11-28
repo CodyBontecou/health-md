@@ -21,6 +21,7 @@ internal class ComposerDraftShadow(private val context: Context, private val sco
     enum class Phase(val label: String) {
         TOGGLE("toggle"), PREVIEW("preview"), SAVE("save"), OUTPUT("output"), RANGE("range"), SUMMARY_RANGE("summary-range"),
         TIMING("timing"), SUMMARY_TIMING("summary-timing"), SCHEDULE_EDIT("schedule-edit"),
+        TODAY_EDIT("schedule-today-edit"),
     }
 
     val enabled: Boolean get() = BuildConfig.COMPOSER_DRAFT_SHADOW && TestMode.isActive
@@ -57,6 +58,14 @@ internal class ComposerDraftShadow(private val context: Context, private val sco
         val expected = frame(after, ProfileScheduleFrequency.of(after).name.lowercase(), selectedAfter)
         ComposerDraftComparison(request.toString(), expected.toString())
     }
+
+    fun observeTodayEdit(before: ScheduledProfileEntry, after: ScheduledProfileEntry, action: String, value: Any) =
+        observe(Phase.TODAY_EDIT) {
+            fun frame(entry: ScheduledProfileEntry) =
+                JSONArray(listOf(entry.todayRefreshEnabled, entry.todayRefreshMinutes, JSONObject.NULL))
+            val request = JSONArray(listOf("schedule-today-edit", frame(before), JSONArray(listOf(action, value))))
+            ComposerDraftComparison(request.toString(), frame(after).toString())
+        }
 
     private inline fun observe(phase: Phase, project: () -> ComposerDraftComparison?) {
         if (!enabled || comparisons[phase]?.isActive == true) return

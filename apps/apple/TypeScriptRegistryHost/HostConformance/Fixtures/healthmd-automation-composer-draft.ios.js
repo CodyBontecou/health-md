@@ -2176,6 +2176,43 @@ function compareAutomationScheduleDraft(request) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-today-policy.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.automationRefreshMinutes = void 0;
+exports.projectAutomationTodayPolicy = projectAutomationTodayPolicy;
+exports.automationRefreshMinutes = [30, 60, 180, 360, 720];
+function isRefreshMinutes(value) {
+    return exports.automationRefreshMinutes.some(minutes => minutes === value);
+}
+/** Projects the draft fields only. A null include-today field represents an unsupported control. */
+function projectAutomationTodayPolicy(state, action) {
+    if (!Array.isArray(state) || state.length !== 3 || !Array.isArray(action) || action.length !== 2)
+        return undefined;
+    const [refreshEnabled, minutes, includeToday] = state;
+    if (typeof refreshEnabled !== 'boolean' || !isRefreshMinutes(minutes) ||
+        (includeToday !== null && typeof includeToday !== 'boolean'))
+        return undefined;
+    const [kind, value] = action;
+    switch (kind) {
+        case 'refresh-enabled':
+            return typeof value === 'boolean' ? [value, minutes, includeToday] : undefined;
+        case 'refresh-interval':
+            return refreshEnabled && isRefreshMinutes(value) ? [true, value, includeToday] : undefined;
+        case 'include-today':
+            return typeof includeToday === 'boolean' && typeof value === 'boolean' ? [refreshEnabled, minutes, value] : undefined;
+        default:
+            return undefined;
+    }
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-range-presentation.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -2324,6 +2361,7 @@ case "./automation-composer-draft.js": return modules["operations/internal/autom
 case "./automation-output-choices.js": return modules["operations/internal/automation-output-choices.js"];
 case "./automation-refresh-occurrence.js": return modules["operations/internal/automation-refresh-occurrence.js"];
 case "./automation-schedule-draft.js": return modules["operations/internal/automation-schedule-draft.js"];
+case "./automation-today-policy.js": return modules["operations/internal/automation-today-policy.js"];
 case "./automation-schedule-presentation-frame.js": return modules["operations/internal/automation-schedule-presentation-frame.js"];
 default: throw new Error("host_unavailable");
 } }
@@ -2353,6 +2391,7 @@ const automation_composer_draft_js_1 = require("./automation-composer-draft.js")
 const automation_output_choices_js_1 = require("./automation-output-choices.js");
 const automation_refresh_occurrence_js_1 = require("./automation-refresh-occurrence.js");
 const automation_schedule_draft_js_1 = require("./automation-schedule-draft.js");
+const automation_today_policy_js_1 = require("./automation-today-policy.js");
 const automation_schedule_presentation_frame_js_1 = require("./automation-schedule-presentation-frame.js");
 const maximumRequestLength = 32 * 1024;
 const maximumStagedFields = 512;
@@ -2515,6 +2554,10 @@ function compareAutomationComposerDraft(request, chunk = '') {
         return compareRefreshOccurrence(decoded);
     if (decoded[0] === 'schedule-edit')
         return (0, automation_schedule_draft_js_1.compareAutomationScheduleDraft)(decoded) ?? reject();
+    if (decoded[0] === 'schedule-today-edit' && decoded.length === 3) {
+        const result = (0, automation_today_policy_js_1.projectAutomationTodayPolicy)(decoded[1], decoded[2]);
+        return result ? JSON.stringify(result) : reject();
+    }
     if (decoded.length !== 4)
         reject();
     const [stagedFields, stagedNote, metricKey, saved] = decoded;

@@ -275,6 +275,33 @@ test('mounted composer keeps editable defaults and verifies the same platform an
   assert.equal(matchesAutomationSentenceSchedule([range, ['today', 1], timing, nativeTiming], 'composer'), false);
 });
 
+test('Today policy preserves a disabled interval, validates visible choices and keeps Apple inclusion independent', () => {
+  const host = loadComposerHost();
+  for (const [state, action, expected] of [
+    [[false, 180, null], ['refresh-enabled', true], [true, 180, null]],
+    [[true, 180, null], ['refresh-interval', 30], [true, 30, null]],
+    [[true, 30, null], ['refresh-enabled', false], [false, 30, null]],
+    [[false, 30, null], ['refresh-enabled', true], [true, 30, null]],
+    [[false, 60, false], ['include-today', true], [false, 60, true]],
+    [[true, 60, true], ['refresh-interval', 720], [true, 720, true]],
+    [[true, 720, true], ['include-today', false], [true, 720, false]],
+  ]) {
+    assert.equal(host.execute(JSON.stringify(['schedule-today-edit', state, action])), JSON.stringify(expected));
+  }
+  for (const [state, action] of [
+    [[false, 180, null], ['refresh-interval', 30]],
+    [[true, 180, null], ['include-today', true]],
+    [[true, 180, false], ['refresh-interval', 240]],
+    [[true, 180, false], ['refresh-enabled', 0]],
+    [[true, 180, false], ['include-today', 'false']],
+    [[true, '180', false], ['refresh-enabled', false]],
+    [[true, 180, false, 0], ['refresh-enabled', false]],
+  ]) {
+    assert.throws(() => host.execute(JSON.stringify(['schedule-today-edit', state, action])),
+      /automation_composer_draft_request_rejected/);
+  }
+});
+
 test('closed schedule editor preserves the native repeat, anchor and stepper decisions', () => {
   const host = loadComposerHost();
   const frozen = readFileSync(new URL('./fixtures/automation-schedule-editing-native-v1.json', import.meta.url));

@@ -172,6 +172,9 @@ fun ProfileSchedulePage(
                 onScheduleEdit = if (schedulesViewModel.rangeComparisonEnabled) {
                     { next, kind, value -> schedulesViewModel.observeScheduleEdit(draft, next, frequency, frequency, kind, value) }
                 } else null,
+                onTodayEdit = if (schedulesViewModel.rangeComparisonEnabled) {
+                    { next, kind, value -> schedulesViewModel.observeTodayEdit(draft, next, kind, value) }
+                } else null,
             )
 
             // Today Refresh resends the current day's complete snapshot, so receivers must upsert.
@@ -218,6 +221,7 @@ private fun ScheduleRows(
     onChange: (ScheduledProfileEntry) -> Unit,
     guarded: (() -> Unit) -> Unit,
     onScheduleEdit: ((ScheduledProfileEntry, String, Any) -> Unit)?,
+    onTodayEdit: ((ScheduledProfileEntry, String, Any) -> Unit)?,
 ) {
     val intervalRange = 1..ProfileScheduleForm.MAX_CUSTOM_INTERVAL
     val lookbackRange = ProfileScheduleForm.MIN_LOOKBACK_DAYS..ProfileScheduleForm.MAX_LOOKBACK_DAYS
@@ -236,6 +240,16 @@ private fun ScheduleRows(
         onChange(next)
         onScheduleEdit?.invoke(next, "unit", value.name.lowercase())
     }
+    fun refreshEnabled(value: Boolean) {
+        val next = draft.copy(todayRefreshEnabled = value)
+        onChange(next)
+        onTodayEdit?.invoke(next, "refresh-enabled", value)
+    }
+    fun refreshInterval(value: Int) {
+        val next = draft.withTodayRefreshMinutes(value)
+        onChange(next)
+        onTodayEdit?.invoke(next, "refresh-interval", value)
+    }
 
     var picker by remember { mutableStateOf<WhenPicker?>(null) }
     val mountedFrame = if (BuildConfig.AUTOMATION_SENTENCE_SURFACE && TestMode.isActive) scheduleControlsFrame(draft, frequency) else null
@@ -245,11 +259,11 @@ private fun ScheduleRows(
             "weekly" -> onFrequency(ProfileScheduleFrequency.WEEKLY)
             "custom" -> onFrequency(ProfileScheduleFrequency.CUSTOM)
             "on", "off" -> guarded { onChange(draft.copy(isEnabled = action == "on")) }
-            "ref-on", "ref-off" -> guarded { onChange(draft.copy(todayRefreshEnabled = action == "ref-on")) }
+            "ref-on", "ref-off" -> guarded { refreshEnabled(action == "ref-on") }
             "r30", "r60", "r180", "r360", "r720" -> {
                 val minutes = action.drop(1).toInt()
                 if (draft.todayRefreshEnabled && minutes in ScheduledProfileEntry.TODAY_REFRESH_MINUTE_OPTIONS) {
-                    guarded { onChange(draft.withTodayRefreshMinutes(minutes)) }
+                    guarded { refreshInterval(minutes) }
                 }
             }
             "start" -> if (frequency == ProfileScheduleFrequency.CUSTOM) picker = WhenPicker.START
@@ -284,7 +298,7 @@ private fun ScheduleRows(
             Heading(stringResource(R.string.schedule_when))
             NativeWhenRows(draft, frequency, onFrequency, onChange, ::interval, ::lookback, ::unit) { picker = it }
             Heading(stringResource(R.string.schedule_today))
-            TodayRows(draft, onChange)
+            TodayRows(draft, ::refreshEnabled, ::refreshInterval)
         }
     }
     when (picker) {
@@ -456,7 +470,7 @@ private fun startDateText(day: Long, locale: java.util.Locale): String =
     LocalDate.ofEpochDay(day).format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMd"), locale))
 
 @Composable
-private fun TodayRows(draft: ScheduledProfileEntry, onChange: (ScheduledProfileEntry) -> Unit) {
+private fun TodayRows(draft: ScheduledProfileEntry, onRefreshEnabled: (Boolean) -> Unit, onRefreshInterval: (Int) -> Unit) {
     val count = if (draft.todayRefreshEnabled) 2 else 1
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         SettingsToggleRow(
@@ -464,7 +478,7 @@ private fun TodayRows(draft: ScheduledProfileEntry, onChange: (ScheduledProfileE
             title = stringResource(R.string.schedule_refresh_today),
             subtitle = stringResource(R.string.schedule_refresh_today_sub),
             checked = draft.todayRefreshEnabled,
-            onCheckedChange = { onChange(draft.copy(todayRefreshEnabled = it)) },
+            onCheckedChange = onRefreshEnabled,
         )
         if (draft.todayRefreshEnabled) {
             SettingsFieldRow(shape = groupRowShape(1, count)) {
@@ -473,7 +487,7 @@ private fun TodayRows(draft: ScheduledProfileEntry, onChange: (ScheduledProfileE
                     options = ScheduledProfileEntry.TODAY_REFRESH_MINUTE_OPTIONS,
                     selected = draft.todayRefreshMinutes,
                     label = { refreshIntervalLabel(it) },
-                    onSelect = { onChange(draft.withTodayRefreshMinutes(it)) },
+                    onSelect = onRefreshInterval,
                 )
             }
         }

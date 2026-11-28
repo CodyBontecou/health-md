@@ -1414,21 +1414,27 @@ class ComposerDraftEditorTest {
                         compose.waitForIdle()
                     }
                     val withWeekday = weekly.copy(weekdayIso = 3)
+                    val todayPhase = "schedule-today-edit:"
+                    fun editToday(action: () -> Unit) {
+                        val prior = outcomes(todayPhase).size
+                        action()
+                        awaitMatchAfter(prior, todayPhase)
+                    }
                     scrollToBottom()
                     react("refresh", selected = false)
-                    tapReact("refresh")
+                    editToday { tapReact("refresh") }
                     val refreshing = withWeekday.copy(todayRefreshEnabled = true)
                     compose.waitUntil(timeoutMillis = 15_000) { saved() == refreshing }
                     react("refresh", selected = true)
                     tapReact("refresh-interval")
                     scrollToBottom()
                     react("r180", selected = true)
-                    tapReact("r30")
+                    editToday { tapReact("r30") }
                     val halfHour = refreshing.withTodayRefreshMinutes(30)
                     compose.waitUntil(timeoutMillis = 15_000) { saved() == halfHour }
-                    tapReact("refresh")
+                    editToday { tapReact("refresh") }
                     compose.waitUntil(timeoutMillis = 15_000) { saved() == halfHour.copy(todayRefreshEnabled = false) }
-                    tapReact("refresh")
+                    editToday { tapReact("refresh") }
                     compose.waitUntil(timeoutMillis = 15_000) { saved() == halfHour }
                     tapReact("refresh-interval")
                     scrollToBottom()

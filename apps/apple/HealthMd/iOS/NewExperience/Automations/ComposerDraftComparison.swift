@@ -123,6 +123,24 @@ struct ComposerDraftComparison: Equatable {
                       [kind, native.paused, nativeEmphasis, detail, count])
     }
 
+    enum TodayEdit {
+        case refreshEnabled(Bool)
+        case refreshInterval(Int)
+        case includeToday(Bool)
+    }
+
+    static func projectTodayEdit(before: ScheduledExportEntry, after: ScheduledExportEntry, edit: TodayEdit) -> Self? {
+        func frame(_ entry: ScheduledExportEntry) -> [Any] {
+            [entry.todayRefreshEnabled, entry.todayRefreshMinutes, entry.includeToday]
+        }
+        let action: [Any] = switch edit {
+        case .refreshEnabled(let value): ["refresh-enabled", value]
+        case .refreshInterval(let value): ["refresh-interval", value]
+        case .includeToday(let value): ["include-today", value]
+        }
+        return encode(["schedule-today-edit", frame(before), action], frame(after))
+    }
+
     enum ScheduleEdit {
         case repeatChoice(ScheduleFrequency, Date)
         case interval(Int)

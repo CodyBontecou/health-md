@@ -1,10 +1,11 @@
 import { automationScheduleStepAvailable } from './automation-schedule-draft.js';
+import { automationRefreshMinutes } from './automation-today-policy.js';
 
 const automationScheduleFrequencies = ['daily', 'weekly', 'custom'] as const;
 type Frequency = typeof automationScheduleFrequencies[number];
 const weekdays = ['day1', 'day2', 'day3', 'day4', 'day5', 'day6', 'day7'] as const;
 const units = ['u-day', 'u-week', 'u-month'] as const;
-const refreshIntervals = ['r30', 'r60', 'r180', 'r360', 'r720'] as const;
+const refreshIntervals = automationRefreshMinutes.map(minutes => `r${minutes}` as const);
 type ChoiceId = typeof weekdays[number] | typeof units[number] | typeof refreshIntervals[number];
 type ValueControl = { readonly title: string; readonly value: string };
 type Choices = ValueControl & {

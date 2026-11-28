@@ -263,7 +263,7 @@ struct GlassScheduleSheet: View {
             GlassToggleRow(
                 title: String(localized: "Include today"),
                 subtitle: String(localized: "End each range on today instead of yesterday"),
-                isOn: $draft.includeToday
+                isOn: includeToday
             )
         }
     }
@@ -321,12 +321,12 @@ struct GlassScheduleSheet: View {
         case "weekly": frequency.wrappedValue = .weekly
         case "custom": frequency.wrappedValue = .custom
         case "on", "off": setEnabled(action == "on")
-        case "ref-on", "ref-off": draft.todayRefreshEnabled = action == "ref-on"
-        case "inc-on", "inc-off": draft.includeToday = action == "inc-on"
+        case "ref-on", "ref-off": refreshEnabled.wrappedValue = action == "ref-on"
+        case "inc-on", "inc-off": includeToday.wrappedValue = action == "inc-on"
         case "r30", "r60", "r180", "r360", "r720":
             if draft.todayRefreshEnabled, let minutes = Int(action.dropFirst()),
                ExportSchedule.todayRefreshMinuteOptions.contains(minutes) {
-                draft.todayRefreshMinutes = minutes
+                refreshInterval.wrappedValue = minutes
             }
         case "start":
             if draft.frequency == .custom { togglePicker(.start) }
@@ -358,7 +358,7 @@ struct GlassScheduleSheet: View {
         GlassToggleRow(
             title: String(localized: "Refresh today"),
             subtitle: String(localized: "Keeps today’s partial file fresh"),
-            isOn: $draft.todayRefreshEnabled
+            isOn: refreshEnabled
         )
         .accessibilityIdentifier("glass.schedule.todayRefresh")
 
@@ -370,11 +370,11 @@ struct GlassScheduleSheet: View {
                     segments: ExportSchedule.todayRefreshMinuteOptions.map {
                         .init(value: $0, title: ScheduleSheetCopy.refreshChipTitle(minutes: $0))
                     },
-                    selection: $draft.todayRefreshMinutes
+                    selection: refreshInterval
                 )
                 // The chips abbreviate; VoiceOver and UI tests read the full interval.
                 .accessibilityRepresentation {
-                    Picker(String(localized: "Refresh Interval"), selection: $draft.todayRefreshMinutes) {
+                    Picker(String(localized: "Refresh Interval"), selection: refreshInterval) {
                         ForEach(ExportSchedule.todayRefreshMinuteOptions, id: \.self) { minutes in
                             Text(ExportSchedule.todayRefreshLabel(minutes)).tag(minutes)
                         }
@@ -550,6 +550,33 @@ struct GlassScheduleSheet: View {
     }
 
     // MARK: - Bindings
+
+    private var refreshEnabled: Binding<Bool> {
+        todayBinding(\.todayRefreshEnabled, edit: ComposerDraftComparison.TodayEdit.refreshEnabled)
+    }
+
+    private var refreshInterval: Binding<Int> {
+        todayBinding(\.todayRefreshMinutes, edit: ComposerDraftComparison.TodayEdit.refreshInterval)
+    }
+
+    private var includeToday: Binding<Bool> {
+        todayBinding(\.includeToday, edit: ComposerDraftComparison.TodayEdit.includeToday)
+    }
+
+    private func todayBinding<Value>(
+        _ key: WritableKeyPath<ScheduledExportEntry, Value>,
+        edit: @escaping (Value) -> ComposerDraftComparison.TodayEdit
+    ) -> Binding<Value> {
+        Binding(get: { draft[keyPath: key] }, set: { value in
+            #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+            let before = draft
+            #endif
+            draft[keyPath: key] = value
+            #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+            SyntheticComposerDraftObserver.observeTodayEdit(before: before, after: draft, edit: edit(value))
+            #endif
+        })
+    }
 
     private func editSchedule(
         _ edit: ComposerDraftComparison.ScheduleEdit,

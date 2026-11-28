@@ -71,6 +71,9 @@ class ProfileSchedulesViewModel @Inject constructor(
         vararg action: Any,
     ) = draftShadow.observeScheduleEdit(before, after, selectedBefore, selectedAfter, action.asList())
 
+    internal fun observeTodayEdit(before: ScheduledProfileEntry, after: ScheduledProfileEntry, action: String, value: Any) =
+        draftShadow.observeTodayEdit(before, after, action, value)
+
     init {
         viewModelScope.launch {
             combine(
