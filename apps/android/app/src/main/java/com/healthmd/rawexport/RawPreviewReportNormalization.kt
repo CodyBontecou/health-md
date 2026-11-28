@@ -2,7 +2,6 @@ package com.healthmd.rawexport
 
 import android.content.Context
 import android.util.Log
-import com.healthmd.data.export.exchangeSyntheticRawPreview
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.json.JsonArray
@@ -134,7 +133,7 @@ internal suspend fun selectRawPreviewReports(
 ): RawPreviewReportSelection? = runInterruptible(Dispatchers.IO) {
     val frame = rawReportControl(providerStatus, request, definitions, supplied, providerIssueTypes)
         ?: return@runInterruptible null
-    val selected = exchangeSyntheticRawPreview(context, frame.control) {
+    val selected = exchangeRawPreviewReportFrame(context, frame.control) {
         decodeRawPreviewReports(it, expectedEffectiveStatus, definitions, suppliedByType, duplicateCount, unknownCount,
             providerStatus == RawSnapshotStatus.PARTIAL)
     }

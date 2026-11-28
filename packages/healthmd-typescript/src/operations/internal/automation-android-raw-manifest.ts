@@ -1,3 +1,6 @@
+import { decodeBase64 } from '../../encoding/base64-standard-decode.js';
+import { decodeUtf8 } from '../../encoding/utf8.js';
+
 type Definition = [type: number, metrics: number[]];
 type Report = [type: number, status: string];
 
@@ -118,4 +121,23 @@ export function compareAndroidRawReportIssues(request: readonly unknown[]): stri
   const frame = readFrame(request.slice(0, 6), 256);
   if (!frame || !request[6].every(type => frame.byType.has(type))) return undefined;
   return JSON.stringify(normalizeReports(frame, request[6]));
+}
+
+/** A bounded JSON projection of ranks, booleans and fixed status names in the byte channel. */
+export function compareAndroidRawReportChunk(control: readonly unknown[], chunk: string): string | undefined {
+  if (control.length !== 1) return undefined;
+  const bytes = decodeBase64(chunk, 16 * 1024);
+  if (!bytes) return undefined;
+  const json = decodeUtf8(bytes);
+  if (json === undefined) return undefined;
+  let frame: unknown;
+  try {
+    frame = JSON.parse(json);
+  } catch {
+    return undefined;
+  }
+  if (!Array.isArray(frame)) return undefined;
+  if (frame[0] === 'android-raw-report-issues') return compareAndroidRawReportIssues(frame);
+  if (frame[0] === 'android-raw-manifest-status') return compareAndroidRawManifest(frame);
+  return undefined;
 }

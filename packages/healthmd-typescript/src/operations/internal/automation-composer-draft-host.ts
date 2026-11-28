@@ -11,7 +11,9 @@ import { compareAndroidRawAggregate } from './automation-android-raw-aggregate.j
 import { compareAndroidRawProviderSelection } from './automation-android-raw-providers.js';
 import { compareAndroidRawPreview } from './automation-android-raw-preview.js';
 import { compareAndroidRawPreviewBytes, compareAndroidRawPreviewWindow } from './automation-android-raw-preview-bytes.js';
-import { compareAndroidRawManifest, compareAndroidRawReportIssues, compareAndroidRawReportNormalization } from './automation-android-raw-manifest.js';
+import {
+  compareAndroidRawManifest, compareAndroidRawReportChunk, compareAndroidRawReportIssues, compareAndroidRawReportNormalization,
+} from './automation-android-raw-manifest.js';
 import { compareAndroidRawProviderTermination } from './automation-android-raw-termination.js';
 import { compareAndroidRawRangeAdmission } from './automation-android-raw-range-admission.js';
 import { compareAndroidRawManifestAccounting, compareAndroidRawManifestAccountingRanks } from './automation-android-raw-accounting.js';
@@ -119,6 +121,7 @@ export function compareAutomationComposerDraft(request: unknown, chunk = ''): st
   if (!Array.isArray(decoded)) reject();
   if (decoded[0] === 'android-raw-preview-window-v1') return compareAndroidRawPreviewWindow(decoded, chunk) ?? reject();
   if (decoded[0] === 'android-raw-manifest-accounting-ranks-v1') return compareAndroidRawManifestAccountingRanks(decoded, chunk) ?? reject();
+  if (decoded[0] === 'android-raw-report-chunk-v1') return compareAndroidRawReportChunk(decoded, chunk) ?? reject();
   if (chunk !== '') reject();
   if (decoded[0] === 'apply') return compareApplication(decoded);
   if (decoded[0] === 'output' || decoded[0] === 'summary-output') return compareOutput(decoded);

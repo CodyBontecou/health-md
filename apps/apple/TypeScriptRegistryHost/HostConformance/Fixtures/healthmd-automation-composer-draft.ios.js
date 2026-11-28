@@ -1127,7 +1127,8 @@ return Object.freeze(exports);
 modules["operations/internal/automation-android-raw-manifest.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
-
+case "../../encoding/base64-standard-decode.js": return modules["encoding/base64-standard-decode.js"];
+case "../../encoding/utf8.js": return modules["encoding/utf8.js"];
 default: throw new Error("host_unavailable");
 } }
 "use strict";
@@ -1135,6 +1136,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.compareAndroidRawManifest = compareAndroidRawManifest;
 exports.compareAndroidRawReportNormalization = compareAndroidRawReportNormalization;
 exports.compareAndroidRawReportIssues = compareAndroidRawReportIssues;
+exports.compareAndroidRawReportChunk = compareAndroidRawReportChunk;
+const base64_standard_decode_js_1 = require("../../encoding/base64-standard-decode.js");
+const utf8_js_1 = require("../../encoding/utf8.js");
 const providerStatuses = new Set(['FAILED', 'PARTIAL', 'COMPLETE']);
 const reportPrecedence = new Map([
     'EXPORTED', 'HISTORY_PERMISSION_MISSING', 'READ_ERROR', 'PERMISSION_NOT_GRANTED',
@@ -1251,6 +1255,31 @@ function compareAndroidRawReportIssues(request) {
     if (!frame || !request[6].every(type => frame.byType.has(type)))
         return undefined;
     return JSON.stringify(normalizeReports(frame, request[6]));
+}
+/** A bounded JSON projection of ranks, booleans and fixed status names in the byte channel. */
+function compareAndroidRawReportChunk(control, chunk) {
+    if (control.length !== 1)
+        return undefined;
+    const bytes = (0, base64_standard_decode_js_1.decodeBase64)(chunk, 16 * 1024);
+    if (!bytes)
+        return undefined;
+    const json = (0, utf8_js_1.decodeUtf8)(bytes);
+    if (json === undefined)
+        return undefined;
+    let frame;
+    try {
+        frame = JSON.parse(json);
+    }
+    catch {
+        return undefined;
+    }
+    if (!Array.isArray(frame))
+        return undefined;
+    if (frame[0] === 'android-raw-report-issues')
+        return compareAndroidRawReportIssues(frame);
+    if (frame[0] === 'android-raw-manifest-status')
+        return compareAndroidRawManifest(frame);
+    return undefined;
 }
 
 return Object.freeze(exports);
@@ -2412,6 +2441,8 @@ function compareAutomationComposerDraft(request, chunk = '') {
         return (0, automation_android_raw_preview_bytes_js_1.compareAndroidRawPreviewWindow)(decoded, chunk) ?? reject();
     if (decoded[0] === 'android-raw-manifest-accounting-ranks-v1')
         return (0, automation_android_raw_accounting_js_1.compareAndroidRawManifestAccountingRanks)(decoded, chunk) ?? reject();
+    if (decoded[0] === 'android-raw-report-chunk-v1')
+        return (0, automation_android_raw_manifest_js_1.compareAndroidRawReportChunk)(decoded, chunk) ?? reject();
     if (chunk !== '')
         reject();
     if (decoded[0] === 'apply')

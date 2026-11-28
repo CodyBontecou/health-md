@@ -365,6 +365,33 @@ test('raw recovery issue codes and type ranks preserve native append order', () 
   }
 });
 
+test('report byte transport preserves native cases and the full rank projection', () => {
+  const route = 'android-raw-report-chunk-v1';
+  const control = JSON.stringify([route]);
+  const runBytes = bytes => JSON.parse(compareAutomationComposerDraft(control, bytes.toString('base64')));
+  const run = value => runBytes(Buffer.from(JSON.stringify(value)));
+  for (const [name, frame, expected] of [...rawManifestCases, ...rawIssueCases]) {
+    assert.deepEqual(run(frame), expected, name);
+  }
+  const indices = Array.from({ length: 128 }, (_, index) => index);
+  const metrics = Array.from({ length: 256 }, (_, index) => index);
+  const definitions = indices.map(index => [index, Array.from({ length: 8 }, (_, offset) => (index * 8 + offset) % 256)]);
+  const rows = indices.map(index => [index, 'HISTORY_PERMISSION_MISSING']);
+  const normalization = ['android-raw-report-issues', 'COMPLETE', true, metrics, definitions, [...rows, ...rows], indices];
+  const status = ['android-raw-manifest-status', 'COMPLETE', true, metrics, definitions, rows];
+  assert.ok(Buffer.byteLength(JSON.stringify(normalization)) > 1024);
+  assert.ok(Buffer.byteLength(JSON.stringify(status)) > 1024);
+  assert.deepEqual(run(normalization), compare(normalization));
+  assert.deepEqual(run(status), ['PARTIAL']);
+  assert.throws(() => runBytes(Buffer.alloc(16 * 1024 + 1, 32)));
+  assert.throws(() => runBytes(Buffer.from([0xc0, 0xaf])));
+  assert.throws(() => runBytes(Buffer.from('[')));
+  assert.throws(() => run(['apply']));
+  assert.throws(() => run(['android-raw-report-issues', ...normalization.slice(1, 5), [...rows, ...rows, rows[0]], indices]));
+  assert.throws(() => compareAutomationComposerDraft(JSON.stringify([route, 0]), Buffer.from(JSON.stringify(status)).toString('base64')));
+  assert.throws(() => compareAutomationComposerDraft(control, 'YR=='));
+});
+
 test('existing typed issues suppress only the corresponding synthesized issue', () => {
   const tag = 'android-raw-report-issues';
   const frame = [tag, 'COMPLETE', false, [], [[0, []], [1, []]], [[1, 'READ_ERROR'], [0, 'READ_ERROR']]];
