@@ -710,12 +710,39 @@ final class VaultManagerTests: XCTestCase {
         ]
         for secure in [false, true] {
             for (existing, incoming, action, output) in cases {
-                let result = try VaultManager.compareSyntheticFileBackedAppend(
-                    existing: existing, incoming: incoming, secure: secure
+                let result = try VaultManager.compareSyntheticAppend(
+                    existing: existing, incoming: .fileBacked(incoming), secure: secure
                 )
                 XCTAssertEqual(result.comparison, .matched)
                 XCTAssertEqual(result.action, action)
                 XCTAssertEqual(result.output, output)
+            }
+        }
+    }
+
+    func testSyntheticInlineAppendComparesAgainstBothNativeWriters() throws {
+        let decomposed = "cafe\u{0301}"
+        let precomposed = "café"
+        let block = "older\n\n" + decomposed
+        let crossed = "older\r\n\n" + decomposed
+        let incoming = "line\r\n\u{0000}end"
+        let cases: [(String?, String, String, String)] = [
+            (nil, incoming, "Exported to", incoming),
+            ("", "", "Already present in", ""),
+            ("", incoming, "Appended to", "\n\n" + incoming),
+            (decomposed, precomposed, "Already present in", decomposed),
+            (block, precomposed, "Already present in", block),
+            (crossed, precomposed, "Appended to", crossed + "\n\n" + precomposed),
+            ("older", decomposed, "Appended to", "older\n\n" + decomposed),
+        ]
+        for secure in [false, true] {
+            for (existing, incoming, action, output) in cases {
+                let result = try VaultManager.compareSyntheticAppend(
+                    existing: existing.map { Data($0.utf8) }, incoming: .inline(incoming), secure: secure
+                )
+                XCTAssertEqual(result.comparison, .matched)
+                XCTAssertEqual(result.action, action)
+                XCTAssertEqual(result.output, Data(output.utf8))
             }
         }
     }

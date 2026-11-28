@@ -23,6 +23,7 @@ let package = Package(
             .copy("Resources/apple-v11-daily-json-plan-host.js"),
             .copy("Resources/apple-v11-mixed-plan-host.js"),
             .copy("Resources/apple-file-backed-append-swift-host.js"),
+            .copy("Resources/apple-inline-append-host.js"),
             .copy("Resources/apple-v11-f-full-json-shadow-host.js"),
             .copy("Resources/apple-v11-workout-range-semantics-host.js"),
         ]),

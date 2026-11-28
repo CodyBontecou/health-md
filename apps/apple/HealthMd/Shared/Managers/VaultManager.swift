@@ -154,7 +154,7 @@ nonisolated private struct AggregateFileWriteOutcome: Sendable {
 }
 
 #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON
-nonisolated enum AppleSyntheticFileBackedAppendComparison: Equatable, Sendable {
+nonisolated enum AppleSyntheticAppendComparison: Equatable, Sendable {
     case matched
     case different
     case unavailable
@@ -196,10 +196,10 @@ nonisolated private final class AggregateFileWriter: Sendable {
     private let fileSystem: FileSystemAccessing
     private let fileCoordinator: FileCoordinating
     #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON
-    private let appendComparison: (@Sendable (AppleSyntheticFileBackedAppendComparison) -> Void)?
+    private let appendComparison: (@Sendable (AppleSyntheticAppendComparison) -> Void)?
 
     init(fileSystem: FileSystemAccessing, fileCoordinator: FileCoordinating,
-         appendComparison: (@Sendable (AppleSyntheticFileBackedAppendComparison) -> Void)? = nil) {
+         appendComparison: (@Sendable (AppleSyntheticAppendComparison) -> Void)? = nil) {
         self.fileSystem = fileSystem
         self.fileCoordinator = fileCoordinator
         self.appendComparison = appendComparison
@@ -489,7 +489,13 @@ nonisolated private final class AggregateFileWriter: Sendable {
         newContent: String,
         behavior: AggregateFileWriteBehavior
     ) throws -> (content: String, action: String) {
-        guard let existingData else { return (newContent, "Exported to") }
+        guard let existingData else {
+            if behavior == .append {
+                let plan = planInlineAppend(existing: nil, incoming: newContent)
+                return (plan.content, plan.action.nativeDescription)
+            }
+            return (newContent, "Exported to")
+        }
         guard let existing = String(data: existingData, encoding: .utf8) else {
             throw CocoaError(.fileReadInapplicableStringEncoding)
         }
@@ -499,9 +505,25 @@ nonisolated private final class AggregateFileWriter: Sendable {
         case .mergeMarkdown:
             return (MarkdownMerger.merge(existing: existing, new: newContent), "Updated")
         case .append:
-            let plan = AppleInlineAppendPolicy.plan(existing: existing, incoming: newContent)
+            let plan = planInlineAppend(existing: existing, incoming: newContent)
             return (plan.content, plan.action.nativeDescription)
         }
+    }
+
+    private func planInlineAppend(existing: String?, incoming: String) -> (action: AppleInlineAppendPolicy.Action, content: String) {
+        let native = AppleInlineAppendPolicy.plan(existing: existing, incoming: incoming)
+        #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON
+        if let appendComparison {
+            if let candidate = try? HealthMdAppleInlineAppendHost.plan(existing: existing, incoming: incoming) {
+                let exact = candidate.action.rawValue == native.action.rawValue
+                    && candidate.content.utf8.elementsEqual(native.content.utf8)
+                appendComparison(exact ? .matched : .different)
+            } else {
+                appendComparison(.unavailable)
+            }
+        }
+        #endif
+        return native
     }
 
     private static func writeAll(_ data: Data, descriptor: Int32) throws {
@@ -557,7 +579,7 @@ nonisolated private final class AggregateFileWriter: Sendable {
             switch request.behavior {
             case .append:
                 let existing = try fileSystem.contentsOfFile(at: request.fileURL)
-                let plan = AppleInlineAppendPolicy.plan(existing: existing, incoming: newContent)
+                let plan = planInlineAppend(existing: existing, incoming: newContent)
                 finalContent = plan.content
                 action = plan.action.nativeDescription
             case .mergeMarkdown:
@@ -573,6 +595,10 @@ nonisolated private final class AggregateFileWriter: Sendable {
                 finalContent = newContent
                 action = "Exported to"
             }
+        } else if request.behavior == .append {
+            let plan = planInlineAppend(existing: nil, incoming: newContent)
+            finalContent = plan.content
+            action = plan.action.nativeDescription
         } else {
             finalContent = newContent
             action = "Exported to"
@@ -1899,12 +1925,24 @@ final class VaultManager: ObservableObject {
     }
 
     #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON
+    enum SyntheticAppendSource {
+        case fileBacked(Data)
+        case inline(String)
+
+        var byteCount: Int {
+            switch self {
+            case .fileBacked(let data): data.count
+            case .inline(let content): content.utf8.count
+            }
+        }
+    }
+
     /// Exercises the native writer in a directory owned solely by this synthetic invocation.
-    static func compareSyntheticFileBackedAppend(
-        existing: Data?, incoming: Data, secure: Bool
-    ) throws -> (comparison: AppleSyntheticFileBackedAppendComparison?, action: String, output: Data) {
+    static func compareSyntheticAppend(
+        existing: Data?, incoming: SyntheticAppendSource, secure: Bool
+    ) throws -> (comparison: AppleSyntheticAppendComparison?, action: String, output: Data) {
         let limit = 1024 * 1024
-        guard incoming.count <= limit, (existing?.count ?? 0) <= limit else {
+        guard incoming.byteCount <= limit, (existing?.count ?? 0) <= limit else {
             throw CocoaError(.fileReadTooLarge)
         }
         let fileManager = FileManager.default
@@ -1914,22 +1952,28 @@ final class VaultManager: ObservableObject {
         defer { try? fileManager.removeItem(at: root) }
         let target = root.appendingPathComponent("append.bin")
         if let existing { try existing.write(to: target) }
-        let artifact = try ExportArtifactIO.renderTemporary(in: root, prefix: "incoming", mediaType: "application/octet-stream") {
-            try $0.write(incoming)
-        }
         let secureDestination = try secure ? AggregateFileWriteRequest.SecureDestination(
             rootURL: root, relativePath: target.lastPathComponent, binding: destinationBinding(for: root),
             beforeCommit: nil, afterValidationBeforeRename: nil
         ) : nil
-        let comparison = OSAllocatedUnfairLock(initialState: Optional<AppleSyntheticFileBackedAppendComparison>.none)
+        let comparison = OSAllocatedUnfairLock(initialState: Optional<AppleSyntheticAppendComparison>.none)
         let writer = AggregateFileWriter(
             fileSystem: SystemFileSystem(), fileCoordinator: NSFileCoordinatorAdapter(),
             appendComparison: { result in comparison.withLock { $0 = result } }
         )
-        let outcome = try writer.writeSynchronously(AggregateFileWriteRequest(
-            fileURL: target, filename: target.lastPathComponent, artifact: artifact,
-            behavior: .append, secureDestination: secureDestination
-        ))
+        let request: AggregateFileWriteRequest
+        switch incoming {
+        case .fileBacked(let bytes):
+            let artifact = try ExportArtifactIO.renderTemporary(in: root, prefix: "incoming", mediaType: "application/octet-stream") {
+                try $0.write(bytes)
+            }
+            request = AggregateFileWriteRequest(fileURL: target, filename: target.lastPathComponent, artifact: artifact,
+                                                behavior: .append, secureDestination: secureDestination)
+        case .inline(let content):
+            request = AggregateFileWriteRequest(fileURL: target, filename: target.lastPathComponent, newContent: content,
+                                                behavior: .append, secureDestination: secureDestination)
+        }
+        let outcome = try writer.writeSynchronously(request)
         return (comparison.withLock { $0 }, outcome.action, try Data(contentsOf: outcome.fileURL))
     }
     #endif
