@@ -263,6 +263,26 @@ test('raw preview comparison refuses arbitrary artifact text and malformed outco
   }
 });
 
+test('raw preview request planning preserves native refusal priority and the exclusive end', () => {
+  const tag = 'android-raw-preview-request';
+  for (const [name, [, start, end, missingSelection], [count, , , issues]] of rawPreviewCases) {
+    if (issues[0] === 'RAW_INVALID_DATE_RANGE') {
+      assert.deepEqual(compare([tag, start, end, missingSelection]), ['invalid-date-range', count, null], name);
+    } else if (issues[0] === 'RAW_SELECTION_REQUIRED') {
+      assert.deepEqual(compare([tag, start, end, missingSelection]), ['selection-required', count, null], name);
+    } else if (end < 365241780471) {
+      assert.deepEqual(compare([tag, start, end, missingSelection]), ['ready', count, [start, end + 1]], name);
+    }
+  }
+  assert.deepEqual(compare([tag, -365243219162, 365241780470, false]),
+    ['ready', 2147483647, [-365243219162, 365241780471]]);
+  assert.deepEqual(compare([tag, 365241780471, 365241780471, true]), ['selection-required', 1, null]);
+  for (const frame of [
+    [tag, 365241780471, 365241780471, false],
+    [tag, '1', 2, false], [tag, 1, 2, 0], [tag, 0.5, 2, false], [tag, 1, 2, false, null],
+  ]) assert.throws(() => compare(frame));
+});
+
 test('bounded raw preview bytes match native whole-file and split-window decoding', () => {
   for (const [name, request, expected] of rawPreviewByteCases) {
     assert.deepEqual(compare(request), expected, name);

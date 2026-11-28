@@ -205,7 +205,13 @@ class RawSnapshotExportRunner @Inject constructor(
         settings: ExportSettings,
         host: RawPreviewHost?,
     ): ExportPreview {
-        val requestedDateCount = selectedDateCount(startDate, endDate)
+        val nativeDateCount = selectedDateCount(startDate, endDate)
+        val selectionRequired = settings.rawSnapshot.scope == RawSnapshotScope.SELECTED_RECORD_TYPES &&
+            settings.metricSelection.enabledMetrics.isEmpty()
+        val selectedRequest = host?.let {
+            selectSyntheticRawPreviewRequest(it, startDate, endDate, selectionRequired, nativeDateCount)
+        }
+        val requestedDateCount = selectedRequest?.dateCount ?: nativeDateCount
         suspend fun finish(
             day: ExportPreviewDay,
             selectionRequired: Boolean,
@@ -232,17 +238,15 @@ class RawSnapshotExportRunner @Inject constructor(
         suspend fun refused(reason: ExportFailureReason, issue: ExportPreviewIssueKind, selectionRequired: Boolean = false) =
             finish(ExportPreviewDay(startDate, failureReason = reason, issues = listOf(ExportPreviewIssue(issue))),
                 selectionRequired, providerOutcomes = null)
-        if (endDate.isBefore(startDate)) {
-            return refused(ExportFailureReason.UNKNOWN, ExportPreviewIssueKind.RAW_INVALID_DATE_RANGE)
-        }
-        if (settings.rawSnapshot.scope == RawSnapshotScope.SELECTED_RECORD_TYPES &&
-            settings.metricSelection.enabledMetrics.isEmpty()
-        ) {
-            return refused(
+        when (selectedRequest?.decision ?: rawPreviewRequestDecision(startDate, endDate, selectionRequired)) {
+            RawPreviewRequestDecision.INVALID_DATE_RANGE ->
+                return refused(ExportFailureReason.UNKNOWN, ExportPreviewIssueKind.RAW_INVALID_DATE_RANGE)
+            RawPreviewRequestDecision.SELECTION_REQUIRED -> return refused(
                 ExportFailureReason.NO_HEALTH_DATA,
                 ExportPreviewIssueKind.RAW_SELECTION_REQUIRED,
                 selectionRequired = true,
             )
+            RawPreviewRequestDecision.READY -> Unit
         }
 
         val syntheticRepository = host?.let(SyntheticRawPreviewRepository::withRangeAdmission)
@@ -254,7 +258,10 @@ class RawSnapshotExportRunner @Inject constructor(
             )
         }
 
-        val request = buildRequest(startDate, endDate, ZoneId.systemDefault(), settings)
+        val zoneId = ZoneId.systemDefault()
+        val request = selectedRequest?.endExclusive?.let {
+            buildRequestForWindow(startDate, it, zoneId, settings)
+        } ?: buildRequest(startDate, endDate, zoneId, settings)
         val files = mutableListOf<ExportPreviewFile>()
         val issues = mutableListOf<ExportPreviewIssue>()
         val observed = if (ScheduledProfileRefreshShadow.isEnabled) mutableListOf<String>() else null
@@ -904,10 +911,17 @@ class RawSnapshotExportRunner @Inject constructor(
             endDate: LocalDate,
             zoneId: ZoneId,
             settings: ExportSettings,
+        ): RawSnapshotRequest = buildRequestForWindow(startDate, endDate.plusDays(1), zoneId, settings)
+
+        private fun buildRequestForWindow(
+            startDate: LocalDate,
+            endDateExclusive: LocalDate,
+            zoneId: ZoneId,
+            settings: ExportSettings,
         ): RawSnapshotRequest {
             val raw = settings.rawSnapshot.normalized()
             val start = startDate.atStartOfDay(zoneId).toInstant()
-            val endExclusive = endDate.plusDays(1).atStartOfDay(zoneId).toInstant()
+            val endExclusive = endDateExclusive.atStartOfDay(zoneId).toInstant()
             return RawSnapshotRequest(
                 format = raw.format,
                 scope = raw.scope,

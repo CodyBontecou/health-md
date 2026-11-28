@@ -3,8 +3,10 @@ package com.healthmd.export
 import com.google.common.truth.Truth.assertThat
 import com.healthmd.data.export.RawArtifactPreview
 import com.healthmd.data.export.RawArtifactPreviewWindow
+import com.healthmd.data.export.RawPreviewRequestDecision
 import com.healthmd.data.export.RawSnapshotExportRunner
 import com.healthmd.data.export.decodeRawPreviewSummary
+import com.healthmd.data.export.decodeRawPreviewRequest
 import com.healthmd.data.history.ExportHistoryEntity
 import com.healthmd.data.settings.decodePersistedExportSettings
 import com.healthmd.domain.model.ExportFailureReason
@@ -429,6 +431,26 @@ class RawSnapshotProductIntegrationTest {
             .containsExactly(1, 128, 1, 0, 0, 1, 0, 1, 0, 255, 255, 255, 255).inOrder()
         assertThat(bytes.takeLast(2)).containsExactly((-1).toByte(), (-1).toByte())
         assertThat(rawAccountingFrame(setOf("steps"), records + records.first(), emptyList())).isNull()
+    }
+
+    @Test
+    fun syntheticRawRequestBindsDatesAndRejectsCrossedDecisionsBeforeCapture() {
+        val first = LocalDate.ofEpochDay(10)
+        val last = LocalDate.ofEpochDay(12)
+        fun decode(value: String, start: LocalDate = first, end: LocalDate = last, missing: Boolean = false, count: Int = 3) =
+            decodeRawPreviewRequest(Json.parseToJsonElement(value).jsonArray, start, end, missing, count)
+        val admitted = requireNotNull(decode("""["ready",3,[10,13]]"""))
+        assertThat(admitted.endExclusive).isEqualTo(LocalDate.ofEpochDay(13))
+        assertThat(admitted.dateCount).isEqualTo(3)
+        assertThat(decode("""["selection-required",3,null]""", missing = true)?.decision)
+            .isEqualTo(RawPreviewRequestDecision.SELECTION_REQUIRED)
+        assertThat(decode("""["invalid-date-range",0,null]""", last, first, missing = true, count = 0)?.decision)
+            .isEqualTo(RawPreviewRequestDecision.INVALID_DATE_RANGE)
+        for (reply in listOf(
+            """["ready",3,[11,13]]""", """["ready",3,[10,12]]""", """["ready",3,[10,"13"]]""",
+            """["ready",2,[10,13]]""", """["ready","3",[10,13]]""", """["selection-required",3,null]""",
+        )) assertThat(decode(reply)).isNull()
+        assertThat(decode("""["ready",3,[10,13]]""", missing = true)).isNull()
     }
 
     @Test

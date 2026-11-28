@@ -799,6 +799,7 @@ default: throw new Error("host_unavailable");
 } }
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.planAndroidRawPreviewRequest = planAndroidRawPreviewRequest;
 exports.compareAndroidRawPreview = compareAndroidRawPreview;
 const providerFailures = new Map([
     ['RAW_PROVIDER_UNREGISTERED', 'RAW_UNSUPPORTED_PROVIDER'],
@@ -806,11 +807,31 @@ const providerFailures = new Map([
     ['RAW_PREVIEW_FAILED', 'HEALTH_CONNECT_ERROR'],
 ]);
 const artifactOutcomes = new Set(['complete', 'RAW_PARTIAL', 'RAW_FAILED_MANIFEST', 'RAW_NO_FINAL_STATUS']);
+const latestEpochDay = 365241780471;
 function isEpochDay(value) {
-    return typeof value === 'number' && Number.isInteger(value) && value >= -365243219162 && value <= 365241780471;
+    return typeof value === 'number' && Number.isInteger(value) && value >= -365243219162 && value <= latestEpochDay;
 }
 function isProviderOutcome(value) {
     return typeof value === 'string' && (artifactOutcomes.has(value) || providerFailures.has(value));
+}
+function previewAdmission(start, end, selectionRequired) {
+    const requested = Math.max(0, Math.min(end - start + 1, 2147483647));
+    const decision = end < start ? 'invalid-date-range' : selectionRequired ? 'selection-required' : 'ready';
+    return { requested, decision };
+}
+/** Plan the query dates before a synthetic preview can open a provider. */
+function planAndroidRawPreviewRequest(request) {
+    if (request.length !== 4)
+        return undefined;
+    const [, start, end, selectionRequired] = request;
+    if (!isEpochDay(start) || !isEpochDay(end) || typeof selectionRequired !== 'boolean')
+        return undefined;
+    const { requested, decision } = previewAdmission(start, end, selectionRequired);
+    if (decision !== 'ready')
+        return JSON.stringify([decision, requested, null]);
+    if (end === latestEpochDay)
+        return undefined;
+    return JSON.stringify([decision, requested, [start, end + 1]]);
 }
 /** Reduce the native raw preview outcomes without reading artifact content. */
 function compareAndroidRawPreview(request) {
@@ -821,11 +842,11 @@ function compareAndroidRawPreview(request) {
         (outcomes !== null && (!Array.isArray(outcomes) || outcomes.length === 0 || outcomes.length > 64 ||
             !outcomes.every(isProviderOutcome))))
         return undefined;
-    const requested = Math.max(0, Math.min(end - start + 1, 2147483647));
+    const { requested, decision } = previewAdmission(start, end, selectionRequired);
     const refused = (reason, issue) => JSON.stringify([requested, 0, reason, [issue], 0, [1, start, start]]);
-    if (end < start)
+    if (decision === 'invalid-date-range')
         return refused('UNKNOWN', 'RAW_INVALID_DATE_RANGE');
-    if (selectionRequired)
+    if (decision === 'selection-required')
         return refused('NO_HEALTH_DATA', 'RAW_SELECTION_REQUIRED');
     if (outcomes === null)
         return refused('RAW_UNSUPPORTED_PROVIDER', 'RAW_PROVIDER_UNAVAILABLE');
@@ -2554,6 +2575,8 @@ function compareAutomationComposerDraft(request, chunk = '') {
         return (0, automation_android_raw_providers_js_1.compareAndroidRawProviderSelection)(decoded) ?? reject();
     if (decoded[0] === 'android-raw-preview-summary')
         return (0, automation_android_raw_preview_js_1.compareAndroidRawPreview)(decoded) ?? reject();
+    if (decoded[0] === 'android-raw-preview-request')
+        return (0, automation_android_raw_preview_js_1.planAndroidRawPreviewRequest)(decoded) ?? reject();
     if (decoded[0] === 'android-raw-preview-bytes')
         return (0, automation_android_raw_preview_bytes_js_1.compareAndroidRawPreviewBytes)(decoded) ?? reject();
     if (decoded[0] === 'android-raw-manifest-status')

@@ -9,7 +9,7 @@ import { compareAndroidRetryDisposition } from './automation-android-retry-dispo
 import { compareAndroidScheduledRawRanges } from './automation-android-raw-ranges.js';
 import { compareAndroidRawAggregate } from './automation-android-raw-aggregate.js';
 import { compareAndroidRawProviderSelection } from './automation-android-raw-providers.js';
-import { compareAndroidRawPreview } from './automation-android-raw-preview.js';
+import { compareAndroidRawPreview, planAndroidRawPreviewRequest } from './automation-android-raw-preview.js';
 import { compareAndroidRawPreviewBytes, compareAndroidRawPreviewWindow } from './automation-android-raw-preview-bytes.js';
 import {
   compareAndroidRawManifest, compareAndroidRawReportChunk, compareAndroidRawReportIssues, compareAndroidRawReportNormalization,
@@ -145,6 +145,7 @@ export function compareAutomationComposerDraft(request: unknown, chunk = ''): st
   if (decoded[0] === 'android-raw-result-aggregate') return compareAndroidRawAggregate(decoded) ?? reject();
   if (decoded[0] === 'android-raw-provider-selection') return compareAndroidRawProviderSelection(decoded) ?? reject();
   if (decoded[0] === 'android-raw-preview-summary') return compareAndroidRawPreview(decoded) ?? reject();
+  if (decoded[0] === 'android-raw-preview-request') return planAndroidRawPreviewRequest(decoded) ?? reject();
   if (decoded[0] === 'android-raw-preview-bytes') return compareAndroidRawPreviewBytes(decoded) ?? reject();
   if (decoded[0] === 'android-raw-manifest-status') return compareAndroidRawManifest(decoded) ?? reject();
   if (decoded[0] === 'android-raw-report-normalization') return compareAndroidRawReportNormalization(decoded) ?? reject();
