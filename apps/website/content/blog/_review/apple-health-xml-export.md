@@ -1,6 +1,6 @@
 # Apple Health XML export claim verification
 
-Verified: 2026-10-27 by Codex (agent), method: traced.
+Verified: 2026-11-28 by Codex (agent), method: traced.
 
 This is a documentation-traced explainer. No device export, archive extraction, converter installation/execution, comparative benchmark, browser/device QA or screenshots were performed. The new page processes no uploaded file. The fictional interval is authored for explanation, not a fixture from a real archive or a complete XML schema example.
 
@@ -22,3 +22,16 @@ This is the next documented acquisition experiment, not a claim of verified sear
 ## Workout distance inbound link — 2026-11-19
 
 - [x] One contextual sentence links to /blog/apple-health-export-xml-workout-distance/ from "3. Understand what an XML record means". The linked tutorial's format claims are traced in its own ledger (`_review/apple-health-export-xml-workout-distance.md`). This page's existing claims are unchanged; `updated` not bumped. The first `related` recommendation changes from apple-health-to-excel (still a related recommendation on 11 other guides) to the workout distance tutorial, which needs an inbound related link.
+
+## Refresh — 2026-11-28
+
+Answer-first refresh. Traced only: no network access, archive, converter or device was used in this pass, so external pages were not re-fetched.
+
+- [x] Answer-first bullets (open, view, convert, choose) restate claims already ledgered above: unzip per the OS vendor guides, XML is not CSV, rename does not convert, local vs online handling. No new capability claim.
+- [x] HealthKit identifiers `HKQuantityTypeIdentifierStepCount`, `HeartRate`, `BodyMass` and `HKCategoryTypeIdentifierSleepAnalysis` are cited to Apple Developer documentation: https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/stepcount , .../hkquantitytypeidentifier/heartrate , .../hkquantitytypeidentifier/bodymass , .../hkcategorytypeidentifier/sleepanalysis . The bodymass and sleepanalysis URLs are already cited in the weight and sleep guides; the stepcount and heartrate URLs follow the same documented path pattern and were not re-fetched in this pass. The page makes no claim about where values sit in the XML beyond what the linked guides trace (workout distance via its tutorial ledger).
+- [x] The metric chooser links point to existing guides: workout distance, steps, heart rate, weight, sleep and walking asymmetry; each guide keeps its own ledger.
+- [x] "View it without converting": a text editor can show XML; large archives can stall a browser tab; pasting into a chat or web form may upload it; Apple's export is a file archive with no built-in viewer. General guidance, no file sizes stated. Basis: Apple's Health sharing guide describes the export as a share-sheet file; no viewer is documented there.
+- [x] Converter table lists generic categories only (local command-line, in-browser, uploading service, fresh Health.md export) with what-to-check items. applehealth2csv is the only named tool; its documentation date remains October 27, 2026 because it was not re-checked here, and the page says so. Fresh Health.md export row: `docs-src/src/content/docs/export.md`; Health.md does not import archives.
+- [x] FAQ "totals don't match": overlapping sources and interval-vs-daily-total follow the existing step 3 caution and fictional 25-step interval; no measured discrepancy is claimed. FAQ "export viewer" points to the two routes without endorsing an app.
+- [x] Inbound sentences added to `export-apple-health-steps-data.md` and `export-apple-health-heart-rate.md`; their own claims are unchanged. The workout-distance tutorial and Excel guide still link here.
+- [x] Closing CTA wording changed for the fresh-export route; the five-export-actions offer and purchase-details link are unchanged from the earlier ledgered claim.
