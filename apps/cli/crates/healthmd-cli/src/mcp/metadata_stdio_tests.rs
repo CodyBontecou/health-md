@@ -183,8 +183,7 @@ impl Witness {
 }
 
 #[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
-#[tokio::test]
-async fn local_read_only_metadata_with_doctor_matches_native_witness() {
+async fn deliver_doctor_metadata_witness() -> (String, Vec<u8>, Vec<Value>) {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     use healthmd_client::{
@@ -242,8 +241,9 @@ async fn local_read_only_metadata_with_doctor_matches_native_witness() {
     )
     .unwrap();
     assert_eq!(reads.load(Ordering::Relaxed), 0);
+    let input = witness.input();
     let delivered = witness
-        .delivered_bytes_using(&witness.input(), Arc::new(backend))
+        .delivered_bytes_using(&input, Arc::new(backend))
         .await;
     assert_eq!(reads.load(Ordering::Relaxed), 4);
     let replies: Vec<Value> = delivered
@@ -259,10 +259,29 @@ async fn local_read_only_metadata_with_doctor_matches_native_witness() {
     );
     assert_eq!(replies[10]["error"]["message"], "Method not found");
     assert_eq!(replies[5]["result"], replies[11]["result"]);
-    let state: Value =
-        serde_json::from_str(replies[5]["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
-    assert_eq!(state["status"], "not_paired");
-    assert_eq!(state["wake"]["enabled"], false);
+    let proofs = [5, 11]
+        .into_iter()
+        .map(|index| {
+            let state: Value = serde_json::from_str(
+                replies[index]["result"]["content"][0]["text"]
+                    .as_str()
+                    .unwrap(),
+            )
+            .unwrap();
+            assert_eq!(state["status"], "not_paired");
+            assert_eq!(state["ready"], false);
+            assert_eq!(state["wake"]["enabled"], false);
+            assert_eq!(state["wake"]["enrollment"]["mode"], "wait_only");
+            serde_json::json!({"source": "unpaired", "wake": "disabled_wait_only"})
+        })
+        .collect();
+    (input, delivered, proofs)
+}
+
+#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
+#[tokio::test]
+async fn local_read_only_metadata_with_doctor_matches_native_witness() {
+    deliver_doctor_metadata_witness().await;
 }
 
 #[tokio::test]
@@ -360,4 +379,40 @@ async fn sealed_local_read_only_metadata_replay_follows_native_delivery() {
             json!({"bytes": delivered.len(), "sha256": sha256_hex(&delivered)})
         );
     }
+}
+
+#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
+#[tokio::test]
+#[ignore = "requires a sealed private preview bundle"]
+async fn sealed_local_read_only_doctor_replay_uses_native_proofs() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use serde_json::json;
+    use tokio_util::sync::CancellationToken;
+
+    use crate::mcp_export_shadow::{replay, tests::pinned_installation};
+
+    let installed = pinned_installation();
+    let cancellation = CancellationToken::new();
+    let (input, delivered, proofs) = deliver_doctor_metadata_witness().await;
+    let mut frame = json!({
+        "version": 1,
+        "role": "mcp_local_read_only_metadata_replay",
+        "transcript": STANDARD.encode(input),
+        "doctorProofs": proofs,
+    });
+    let observed = replay(&installed, frame.clone(), &cancellation)
+        .await
+        .unwrap();
+    assert_eq!(
+        observed,
+        json!({"bytes": delivered.len(), "sha256": sha256_hex(&delivered)})
+    );
+    frame["doctorProofs"][1]["source"] = json!("paired");
+    assert!(
+        replay(&installed, frame.clone(), &cancellation)
+            .await
+            .is_err()
+    );
+    frame.as_object_mut().unwrap().remove("doctorProofs");
+    assert!(replay(&installed, frame, &cancellation).await.is_err());
 }

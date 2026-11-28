@@ -64,6 +64,39 @@ for (const [name, runner, refused, diagnostic] of [
       assert.equal(refusal.stderr, diagnostic);
     }
   });
+
+  test(`protected ${name} metadata doctor replay requires both bound observations`, () => {
+    const doctor = readFileSync(new URL('./fixtures/mcp-local-read-only-metadata-doctor-v1.ndjson', import.meta.url));
+    const plain = readFileSync(new URL('./fixtures/mcp-local-read-only-metadata-lifecycle-v1.ndjson', import.meta.url));
+    const request = { version: 1, role: 'mcp_local_read_only_metadata_replay', transcript: doctor.toString('base64') };
+    const proof = { source: 'unpaired', wake: 'disabled_wait_only' };
+    const admitted = { ...request, doctorProofs: [proof, proof] };
+    const exchange = frame => [{ probe: 1 }, frame, { close: true }];
+    const result = run(exchange(admitted), true, runner);
+    assert.ifError(result.error);
+    assert.equal(result.status, 0);
+    assert.equal(result.stderr, '');
+    assert.deepEqual(result.stdout.trim().split('\n').slice(1).map(JSON.parse), [{ bytes: 92_631,
+      sha256: '9a531ae4181f97559e6f3947203ceaacb3cb8bfc5ab59ead4db89bcf2fab2721' }]);
+
+    for (const rejected of [request,
+      { ...admitted, doctorProofs: [proof] },
+      { ...admitted, doctorProofs: [proof, proof, proof] },
+      { ...admitted, doctorProofs: [proof, { ...proof, wake: 'enabled' }] },
+      { ...admitted, doctorProofs: [proof, { ...proof, extra: null }] },
+      { ...admitted, transcript: plain.toString('base64') },
+    ]) {
+      const refusal = run(exchange(rejected), true, runner);
+      assert.ifError(refusal.error);
+      assert.equal(refusal.status, refused);
+      assert.equal(refusal.stderr, diagnostic);
+      assert.equal(refusal.stdout.trim().split('\n').length, 1);
+    }
+    const unprotected = run(exchange(admitted), false, runner);
+    assert.ifError(unprotected.error);
+    assert.equal(unprotected.status, refused);
+    assert.equal(unprotected.stdout, '');
+  });
 }
 
 test('Windows metadata replay replies before the native caller closes stdin', { timeout: 10_000 }, async t => {
