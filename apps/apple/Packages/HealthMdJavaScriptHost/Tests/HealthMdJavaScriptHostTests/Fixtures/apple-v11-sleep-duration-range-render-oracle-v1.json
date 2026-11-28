@@ -1,0 +1,78 @@
+{
+  "cases": [
+    {
+      "request_utf8": "{\"schema\":\"healthmd.apple_v11_sleep_range_combined_comparison\",\"interface_version\":3,\"profile\":\"apple_health_data_v11\",\"registry_version\":3,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\",\"profile_revision\":2,\"render_profile_revision\":2,\"calendar_timezone\":\"UTC\",\"timestamp_timezone\":\"UTC\",\"sleep_day_attribution\":\"morning_ends\",\"sleep_owner_day_rule\":\"session_end_date\",\"sleep_interval_clipping\":\"none\",\"unit_system\":\"metric\",\"base_directory\":\"Health/Synthetic Notes\",\"rollup_directory\":\"Rollups\",\"format_directory\":\"\",\"write_mode\":\"overwrite\",\"request_id\":\"all-six-31-days\",\"session_id\":\"all-six-31-days\",\"start_date\":\"2028-01-01\",\"end_date\":\"2028-01-31\",\"generated_at\":\"2026-11-04T12:00:00Z\",\"source_days\":[{\"owner_date\":\"2028-01-01\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"3fc2492492492492\",\"sleep_deep_hours\":\"3d538bffe4ddaebe\",\"sleep_rem_hours\":\"3fdb6db6db6db6db\",\"sleep_core_hours\":\"3fe2492492492492\",\"sleep_awake_hours\":\"3fe6db6db6db6db7\",\"sleep_in_bed_hours\":\"3feb6db6db6db6db\"}},{\"owner_date\":\"2028-01-02\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"3fd2492492492492\",\"sleep_deep_hours\":\"3fdb6db6db6db6db\",\"sleep_rem_hours\":\"3fe2492492492492\",\"sleep_core_hours\":\"3fe6db6db6db6db7\",\"sleep_awake_hours\":\"3feb6db6db6db6db\",\"sleep_in_bed_hours\":\"3ff0000000000000\"}},{\"owner_date\":\"2028-01-03\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"3fdb6db6db6db6db\",\"sleep_deep_hours\":\"3fe2492492492492\",\"sleep_rem_hours\":\"3fe6db6db6db6db7\",\"sleep_core_hours\":\"3feb6db6db6db6db\",\"sleep_awake_hours\":\"3ff0000000000000\",\"sleep_in_bed_hours\":\"3ff2492492492492\"}},{\"owner_date\":\"2028-01-04\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"3fe2492492492492\",\"sleep_deep_hours\":\"3fe6db6db6db6db7\",\"sleep_rem_hours\":\"3feb6db6db6db6db\",\"sleep_core_hours\":\"3ff0000000000000\",\"sleep_awake_hours\":\"3ff2492492492492\",\"sleep_in_bed_hours\":\"3ff4924924924925\"}},{\"owner_date\":\"2028-01-05\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"3fe6db6db6db6db7\",\"sleep_deep_hours\":\"3feb6db6db6db6db\",\"sleep_rem_hours\":\"3ff0000000000000\",\"sleep_core_hours\":\"3ff2492492492492\",\"sleep_awake_hours\":\"3ff4924924924925\",\"sleep_in_bed_hours\":\"3ff6db6db6db6db7\"}},{\"owner_date\":\"2028-01-06\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"3feb6db6db6db6db\",\"sleep_deep_hours\":\"3ff0000000000000\",\"sleep_rem_hours\":\"3ff2492492492492\",\"sleep_core_hours\":\"3ff4924924924925\",\"sleep_awake_hours\":\"3ff6db6db6db6db7\",\"sleep_in_bed_hours\":\"3ff9249249249249\"}},{\"owner_date\":\"2028-01-07\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"3ff0000000000000\",\"sleep_deep_hours\":\"3ff2492492492492\",\"sleep_rem_hours\":\"3ff4924924924925\",\"sleep_core_hours\":\"3ff6db6db6db6db7\",\"sleep_awake_hours\":\"3ff9249249249249\",\"sleep_in_bed_hours\":\"3ffb6db6db6db6db\"}},{\"owner_date\":\"2028-01-08\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"3ff2492492492492\",\"sleep_deep_hours\":\"3ff4924924924925\",\"sleep_rem_hours\":\"3ff6db6db6db6db7\",\"sleep_core_hours\":\"3ff9249249249249\",\"sleep_awake_hours\":\"3ffb6db6db6db6db\",\"sleep_in_bed_hours\":\"3ffdb6db6db6db6e\"}},{\"owner_date\":\"2028-01-09\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"3ff4924924924925\",\"sleep_deep_hours\":\"3ff6db6db6db6db7\",\"sleep_rem_hours\":\"3ff9249249249249\",\"sleep_core_hours\":\"3ffb6db6db6db6db\",\"sleep_awake_hours\":\"3ffdb6db6db6db6e\",\"sleep_in_bed_hours\":\"4000000000000000\"}},{\"owner_date\":\"2028-01-10\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"3ff6db6db6db6db7\",\"sleep_deep_hours\":\"3ff9249249249249\",\"sleep_rem_hours\":\"3ffb6db6db6db6db\",\"sleep_core_hours\":\"3ffdb6db6db6db6e\",\"sleep_awake_hours\":\"4000000000000000\",\"sleep_in_bed_hours\":\"4001249249249249\"}},{\"owner_date\":\"2028-01-11\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"3ff9249249249249\",\"sleep_deep_hours\":\"3ffb6db6db6db6db\",\"sleep_rem_hours\":\"3ffdb6db6db6db6e\",\"sleep_core_hours\":\"4000000000000000\",\"sleep_awake_hours\":\"4001249249249249\",\"sleep_in_bed_hours\":\"4002492492492492\"}},{\"owner_date\":\"2028-01-12\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"3ffb6db6db6db6db\",\"sleep_deep_hours\":\"3ffdb6db6db6db6e\",\"sleep_rem_hours\":\"4000000000000000\",\"sleep_core_hours\":\"4001249249249249\",\"sleep_awake_hours\":\"4002492492492492\",\"sleep_in_bed_hours\":\"40036db6db6db6db\"}},{\"owner_date\":\"2028-01-13\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"3ffdb6db6db6db6e\",\"sleep_deep_hours\":\"4000000000000000\",\"sleep_rem_hours\":\"4001249249249249\",\"sleep_core_hours\":\"4002492492492492\",\"sleep_awake_hours\":\"40036db6db6db6db\",\"sleep_in_bed_hours\":\"4004924924924925\"}},{\"owner_date\":\"2028-01-14\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"4000000000000000\",\"sleep_deep_hours\":\"4001249249249249\",\"sleep_rem_hours\":\"4002492492492492\",\"sleep_core_hours\":\"40036db6db6db6db\",\"sleep_awake_hours\":\"4004924924924925\",\"sleep_in_bed_hours\":\"4005b6db6db6db6e\"}},{\"owner_date\":\"2028-01-15\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"4001249249249249\",\"sleep_deep_hours\":\"4002492492492492\",\"sleep_rem_hours\":\"40036db6db6db6db\",\"sleep_core_hours\":\"4004924924924925\",\"sleep_awake_hours\":\"4005b6db6db6db6e\",\"sleep_in_bed_hours\":\"4006db6db6db6db7\"}},{\"owner_date\":\"2028-01-16\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"4002492492492492\",\"sleep_deep_hours\":\"40036db6db6db6db\",\"sleep_rem_hours\":\"4004924924924925\",\"sleep_core_hours\":\"4005b6db6db6db6e\",\"sleep_awake_hours\":\"4006db6db6db6db7\",\"sleep_in_bed_hours\":\"4008000000000000\"}},{\"owner_date\":\"2028-01-17\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"40036db6db6db6db\",\"sleep_deep_hours\":\"4004924924924925\",\"sleep_rem_hours\":\"4005b6db6db6db6e\",\"sleep_core_hours\":\"4006db6db6db6db7\",\"sleep_awake_hours\":\"4008000000000000\",\"sleep_in_bed_hours\":\"4009249249249249\"}},{\"owner_date\":\"2028-01-18\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"4004924924924925\",\"sleep_deep_hours\":\"4005b6db6db6db6e\",\"sleep_rem_hours\":\"4006db6db6db6db7\",\"sleep_core_hours\":\"4008000000000000\",\"sleep_awake_hours\":\"4009249249249249\",\"sleep_in_bed_hours\":\"400a492492492492\"}},{\"owner_date\":\"2028-01-19\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"4005b6db6db6db6e\",\"sleep_deep_hours\":\"4006db6db6db6db7\",\"sleep_rem_hours\":\"4008000000000000\",\"sleep_core_hours\":\"4009249249249249\",\"sleep_awake_hours\":\"400a492492492492\",\"sleep_in_bed_hours\":\"400b6db6db6db6db\"}},{\"owner_date\":\"2028-01-20\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"4006db6db6db6db7\",\"sleep_deep_hours\":\"4008000000000000\",\"sleep_rem_hours\":\"4009249249249249\",\"sleep_core_hours\":\"400a492492492492\",\"sleep_awake_hours\":\"400b6db6db6db6db\",\"sleep_in_bed_hours\":\"400c924924924925\"}},{\"owner_date\":\"2028-01-21\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"4008000000000000\",\"sleep_deep_hours\":\"4009249249249249\",\"sleep_rem_hours\":\"400a492492492492\",\"sleep_core_hours\":\"400b6db6db6db6db\",\"sleep_awake_hours\":\"400c924924924925\",\"sleep_in_bed_hours\":\"400db6db6db6db6e\"}},{\"owner_date\":\"2028-01-22\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"4009249249249249\",\"sleep_deep_hours\":\"400a492492492492\",\"sleep_rem_hours\":\"400b6db6db6db6db\",\"sleep_core_hours\":\"400c924924924925\",\"sleep_awake_hours\":\"400db6db6db6db6e\",\"sleep_in_bed_hours\":\"400edb6db6db6db7\"}},{\"owner_date\":\"2028-01-23\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"400a492492492492\",\"sleep_deep_hours\":\"400b6db6db6db6db\",\"sleep_rem_hours\":\"400c924924924925\",\"sleep_core_hours\":\"400db6db6db6db6e\",\"sleep_awake_hours\":\"400edb6db6db6db7\",\"sleep_in_bed_hours\":\"4010000000000000\"}},{\"owner_date\":\"2028-01-24\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"400b6db6db6db6db\",\"sleep_deep_hours\":\"400c924924924925\",\"sleep_rem_hours\":\"400db6db6db6db6e\",\"sleep_core_hours\":\"400edb6db6db6db7\",\"sleep_awake_hours\":\"4010000000000000\",\"sleep_in_bed_hours\":\"4010924924924925\"}},{\"owner_date\":\"2028-01-25\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"400c924924924925\",\"sleep_deep_hours\":\"400db6db6db6db6e\",\"sleep_rem_hours\":\"400edb6db6db6db7\",\"sleep_core_hours\":\"4010000000000000\",\"sleep_awake_hours\":\"4010924924924925\",\"sleep_in_bed_hours\":\"4011249249249249\"}},{\"owner_date\":\"2028-01-26\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"400db6db6db6db6e\",\"sleep_deep_hours\":\"400edb6db6db6db7\",\"sleep_rem_hours\":\"4010000000000000\",\"sleep_core_hours\":\"4010924924924925\",\"sleep_awake_hours\":\"4011249249249249\",\"sleep_in_bed_hours\":\"4011b6db6db6db6e\"}},{\"owner_date\":\"2028-01-27\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"400edb6db6db6db7\",\"sleep_deep_hours\":\"4010000000000000\",\"sleep_rem_hours\":\"4010924924924925\",\"sleep_core_hours\":\"4011249249249249\",\"sleep_awake_hours\":\"4011b6db6db6db6e\",\"sleep_in_bed_hours\":\"4012492492492492\"}},{\"owner_date\":\"2028-01-28\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"4010000000000000\",\"sleep_deep_hours\":\"4010924924924925\",\"sleep_rem_hours\":\"4011249249249249\",\"sleep_core_hours\":\"4011b6db6db6db6e\",\"sleep_awake_hours\":\"4012492492492492\",\"sleep_in_bed_hours\":\"4012db6db6db6db7\"}},{\"owner_date\":\"2028-01-29\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"4010924924924925\",\"sleep_deep_hours\":\"4011249249249249\",\"sleep_rem_hours\":\"4011b6db6db6db6e\",\"sleep_core_hours\":\"4012492492492492\",\"sleep_awake_hours\":\"4012db6db6db6db7\",\"sleep_in_bed_hours\":\"40136db6db6db6db\"}},{\"owner_date\":\"2028-01-30\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"4011249249249249\",\"sleep_deep_hours\":\"4011b6db6db6db6e\",\"sleep_rem_hours\":\"4012492492492492\",\"sleep_core_hours\":\"4012db6db6db6db7\",\"sleep_awake_hours\":\"40136db6db6db6db\",\"sleep_in_bed_hours\":\"4014000000000000\"}},{\"owner_date\":\"2028-01-31\",\"sleep_hours_bits\":{\"sleep_total_hours\":\"4011b6db6db6db6e\",\"sleep_deep_hours\":\"4012492492492492\",\"sleep_rem_hours\":\"4012db6db6db6db7\",\"sleep_core_hours\":\"40136db6db6db6db\",\"sleep_awake_hours\":\"4014000000000000\",\"sleep_in_bed_hours\":\"4014924924924925\"}}],\"presentation\":\"native_sleep_durations\",\"output\":{\"formats\":[\"obsidian_bases\",\"markdown\",\"csv\",\"json\"],\"organize_formats_into_folders\":true}}",
+      "items": [
+        {
+          "artifact_id": "45debee012e722e29a7e20960fcbf8ed9b6535bfbf6840360336c054d4e97211",
+          "relative_path": "Health/Synthetic Notes/Rollups/CSV/Range/2028-01-01_to_2028-01-31.csv",
+          "media_type": "text/csv; charset=utf-8",
+          "write_mode": "overwrite",
+          "byte_count": 14614,
+          "sha256": "448b08ad4ae924c857915a5c0848a0ed6112d55bc1d348a082648f5c4df48382"
+        },
+        {
+          "artifact_id": "937db5cb28fc3e002128316685cbf6210346d71bbddfd5eca20ce608761bc955",
+          "relative_path": "Health/Synthetic Notes/Rollups/JSON/Range/2028-01-01_to_2028-01-31.json",
+          "media_type": "application/json",
+          "write_mode": "overwrite",
+          "byte_count": 12691,
+          "sha256": "37ac10551d491559ad7945fa97f1af0a03e4dd44bc61d558724dded5537bcbd5"
+        },
+        {
+          "artifact_id": "48a93f6df8df5bd1a15efa76c1f76818c30025f3399e5c4ec436de11d6d96fdb",
+          "relative_path": "Health/Synthetic Notes/Rollups/Markdown/Range/2028-01-01_to_2028-01-31.md",
+          "media_type": "text/markdown; charset=utf-8",
+          "write_mode": "overwrite",
+          "byte_count": 4691,
+          "sha256": "6b468940a82d2df4080aa82000980d709fd1b0ad1fadad224692b0b4c1debb02"
+        },
+        {
+          "artifact_id": "85fc53c6ba923edc51c3523133a91c93101fab420173ec2e53fee25f4b22abb8",
+          "relative_path": "Health/Synthetic Notes/Rollups/Bases/Range/2028-01-01_to_2028-01-31.md",
+          "media_type": "text/markdown; charset=utf-8",
+          "write_mode": "overwrite",
+          "byte_count": 4565,
+          "sha256": "593f928801999233faf30753f27ff0ba8e7e9bcd3dba00ab698c56f643adfb8c"
+        }
+      ]
+    },
+    {
+      "request_utf8": "{\"schema\":\"healthmd.apple_v11_sleep_range_combined_comparison\",\"interface_version\":3,\"profile\":\"apple_health_data_v11\",\"registry_version\":3,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\",\"profile_revision\":2,\"render_profile_revision\":2,\"calendar_timezone\":\"UTC\",\"timestamp_timezone\":\"UTC\",\"sleep_day_attribution\":\"morning_ends\",\"sleep_owner_day_rule\":\"session_end_date\",\"sleep_interval_clipping\":\"none\",\"unit_system\":\"metric\",\"base_directory\":\"Health\",\"rollup_directory\":\"Rollups\",\"format_directory\":\"\",\"write_mode\":\"overwrite\",\"request_id\":\"mixed-filtering-and-empty-owner\",\"session_id\":\"mixed-filtering-and-empty-owner\",\"start_date\":\"2028-02-28\",\"end_date\":\"2028-03-01\",\"generated_at\":\"2026-11-04T12:00:00Z\",\"source_days\":[{\"owner_date\":\"2028-02-28\",\"sleep_hours_bits\":{\"sleep_deep_hours\":\"3d538bffe4ddaebe\",\"sleep_in_bed_hours\":\"3feb6db6db6db6db\"}},{\"owner_date\":\"2028-02-29\",\"sleep_hours_bits\":{}},{\"owner_date\":\"2028-03-01\",\"sleep_hours_bits\":{\"sleep_deep_hours\":\"3fe2492492492492\"}}],\"presentation\":\"native_sleep_durations\",\"output\":{\"formats\":[\"obsidian_bases\",\"markdown\",\"csv\",\"json\"],\"organize_formats_into_folders\":false}}",
+      "items": [
+        {
+          "artifact_id": "7a6540b7f3eb92acb150161a698aa095045f4d998d719b2a0586c1f3d1b0ad6c",
+          "relative_path": "Health/Rollups/Range/2028-02-28_to_2028-03-01.csv",
+          "media_type": "text/csv; charset=utf-8",
+          "write_mode": "overwrite",
+          "byte_count": 5185,
+          "sha256": "e3d2ff1e9a122e57e96c3a2f85ff468e4bc254bf4b9fff28b7ade63c9411acf5"
+        },
+        {
+          "artifact_id": "4448b0b6d2be037796374710b6214d1de0c50de96c5c9e4dd285f368607560cd",
+          "relative_path": "Health/Rollups/Range/2028-02-28_to_2028-03-01.json",
+          "media_type": "application/json",
+          "write_mode": "overwrite",
+          "byte_count": 4762,
+          "sha256": "442bcb6a3e39903f53d906dcdb3ff80e22473501dfeb984d78be9c64b765723a"
+        },
+        {
+          "artifact_id": "ddd660dae8d3941886197b626394e5587d5a593d82b3021b0761990f5411e96d",
+          "relative_path": "Health/Rollups/Range/2028-02-28_to_2028-03-01.md",
+          "media_type": "text/markdown; charset=utf-8",
+          "write_mode": "overwrite",
+          "byte_count": 2432,
+          "sha256": "ca5d2e1e49325051b3af7cf3f3c3bc0bfcaba96efb33b45fc11f19b8349e752b"
+        },
+        {
+          "artifact_id": "085f8244909b3a5c31ff10fb2f74bdd751a45fa79c3896a368ee3a20ec30301b",
+          "relative_path": "Health/Rollups/Range/2028-02-28_to_2028-03-01-bases.md",
+          "media_type": "text/markdown; charset=utf-8",
+          "write_mode": "overwrite",
+          "byte_count": 2043,
+          "sha256": "fa123710f4b7b50e5fab2ee70ba3b0e991e8cd24a48f57dc14f38e0ac94f20db"
+        }
+      ]
+    }
+  ]
+}

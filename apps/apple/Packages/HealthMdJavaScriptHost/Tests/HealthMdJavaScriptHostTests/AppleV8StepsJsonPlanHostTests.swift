@@ -1684,7 +1684,7 @@ private struct AppleV7WeeklyHostOracle: Decodable {
         try host.plan(requestJSON: "{\"request_id\":\"duplicate\"," + String(oracle.request_utf8.dropFirst()))
     }
     #expect(throws: HealthMdAppleV11SleepRangeCombinedPlanHostError.requestTooLarge) {
-        try host.plan(requestJSON: String(repeating: "é", count: 2_049))
+        try host.plan(requestJSON: String(repeating: "é", count: 8_193))
     }
     #expect(throws: CancellationError.self) {
         try host.plan(requestJSON: oracle.request_utf8, checkingCancellation: { true })
@@ -1769,6 +1769,59 @@ private struct AppleV7WeeklyHostOracle: Decodable {
     #expect(plan.items.map(\.sha256) == expectedDigests)
     let bodies = try plan.items.map { try #require(Data(base64Encoded: $0.content_base64)) }
     #expect(bodies.map(sha256Hex) == expectedDigests)
+}
+
+@Test func maintainedAppleV11RangeCombinedMatchesRegistry3DurationArtifacts() throws {
+    struct Corpus: Decodable {
+        struct Scenario: Decodable {
+            struct Item: Decodable {
+                let artifact_id: String
+                let relative_path: String
+                let media_type: String
+                let write_mode: String
+                let byte_count: Int
+                let sha256: String
+            }
+
+            let request_utf8: String
+            let items: [Item]
+        }
+
+        let cases: [Scenario]
+    }
+    let url = try #require(Bundle.module.url(
+        forResource: "apple-v11-sleep-duration-range-render-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+    ))
+    let fixture = try Data(contentsOf: url)
+    try #require(sha256Hex(fixture) == "de0c4343bac514211da4c1d88ffb946d458fbef2b2e2477f0072f13d66b321d8")
+    let corpus = try JSONDecoder().decode(Corpus.self, from: fixture)
+    try #require(corpus.cases.count == 2 && corpus.cases[0].request_utf8.utf8.count > 4_096)
+    let host = try HealthMdAppleV11SleepRangeCombinedPlanHost()
+    defer { host.close() }
+    let probes = OSAllocatedUnfairLock(initialState: 0)
+    #expect(throws: CancellationError.self) {
+        try host.plan(requestJSON: corpus.cases[0].request_utf8, checkingCancellation: {
+            probes.withLock { count in
+                count += 1
+                return count == 9
+            }
+        })
+    }
+    #expect(probes.withLock { $0 } == 9)
+    for scenario in corpus.cases {
+        let bytes = try host.plan(requestJSON: scenario.request_utf8)
+        let plan = try JSONDecoder().decode(AppleV8PlanBody.self, from: bytes)
+        try #require(plan.items.count == 4 && scenario.items.count == 4)
+        #expect(plan.total_byte_count == scenario.items.map(\.byte_count).reduce(0, +))
+        for (artifact, expected) in zip(plan.items, scenario.items) {
+            let content = try #require(Data(base64Encoded: artifact.content_base64))
+            #expect(artifact.artifact_id == expected.artifact_id)
+            #expect(artifact.relative_path == expected.relative_path)
+            #expect(artifact.media_type == expected.media_type && artifact.write_mode == expected.write_mode)
+            #expect(content.count == artifact.byte_count && artifact.byte_count == expected.byte_count)
+            #expect(sha256Hex(content) == artifact.sha256 && artifact.sha256 == expected.sha256)
+        }
+    }
 }
 
 @Test func maintainedAppleV11RangeCombinedCancelsAndRetriesOrganizedSubset() throws {

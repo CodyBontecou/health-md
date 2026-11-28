@@ -358,28 +358,25 @@ nonisolated struct AppleV11SyntheticRangePreview: Sendable {
               pin.registryVersion == HealthMdWorkoutRangeRegistryContract.registryVersion,
               pin.registrySHA256 == HealthMdWorkoutRangeRegistryContract.registrySHA256,
               NativeSleepWindow.admitsCalendar(pin.calendarTimeZoneIdentifier, registryVersion: pin.registryVersion),
-              (1...31).contains(batches.count), batches.allSatisfy({ $0.count <= 2_048 }),
+              (1...31).contains(batches.count), batches.allSatisfy({ $0.count <= 4_096 }),
               configuration.count <= 8_192, var config = NativeSleepWindow.object(configuration),
               config["session_id"] as? String == sessionID,
               config["calendar_time_zone"] as? String == pin.calendarTimeZoneIdentifier,
-              config["selected_selection_ids"] as? [String] == ["sleep_total"],
+              let selectedKeys = NativeSleepWindow.selectedDurationKeys(config),
               registry.registryVersion == pin.registryVersion, registry.registrySha256 == pin.registrySHA256,
               registry.profileId == pin.profile,
               let disabled = config["disabled_output_keys"] as? [String], Set(disabled).count == disabled.count,
               Set(disabled).isSubset(of: Set(registry.outputs.map(\.key))) else { return nil }
-        // Only this output can be retained by this sleep-only candidate. Keep the
-        // original configuration for fallback, including every disabled output.
-        config["disabled_output_keys"] = disabled.filter { $0 == NativeSleepWindow.sleepKey }
+        // Project only the candidate's outputs. The original configuration remains the fallback input.
+        config["disabled_output_keys"] = disabled.filter { NativeSleepWindow.durationNames[$0] != nil }
+        let expectedKeys = selectedKeys.subtracting(disabled).sorted()
         guard let projected = try? JSONSerialization.data(withJSONObject: config, options: [.sortedKeys, .withoutEscapingSlashes]),
-              projected.count <= 2_048 else { return nil }
+              projected.count <= 4_096 else { return nil }
         do {
             let result = try await processSemantics(projected, batches)
             try Task.checkCancellation()
-            if disabled.contains(NativeSleepWindow.sleepKey) {
-                guard result.count <= 16_384, let semantic = NativeSleepWindow.object(result),
-                      (semantic["selected_output_keys"] as? [String])?.isEmpty == true,
-                      (semantic["rollups"] as? [Any])?.isEmpty == true else { return nil }
-            }
+            guard result.count <= 131_072, let semantic = NativeSleepWindow.object(result),
+                  semantic["selected_output_keys"] as? [String] == expectedKeys else { return nil }
             return result
         } catch is CancellationError {
             throw CancellationError()
@@ -533,8 +530,8 @@ private nonisolated final class SyntheticAppleV11HermesOperation: @unchecked Sen
 
 /// Projects the settings and daily facts used by the supported rollup from a completed semantic frame.
 private nonisolated enum NativeSleepWindow {
-    static let maximumRequestBytes = 4_096
-    static let maximumResultBytes = 16_384
+    static let maximumRequestBytes = 16_384
+    static let maximumResultBytes = 131_072
 
     private enum Presentation {
         case app
@@ -543,6 +540,23 @@ private nonisolated enum NativeSleepWindow {
 
     private static let profile = "apple_health_data_v11"
     static let sleepKey = "sleep_total_hours"
+    static let durationNames = [
+        sleepKey: "Total Sleep",
+        "sleep_awake_hours": "Awake During Sleep",
+        "sleep_core_hours": "Core Sleep",
+        "sleep_deep_hours": "Deep Sleep",
+        "sleep_in_bed_hours": "Time in Bed",
+        "sleep_rem_hours": "REM Sleep"
+    ]
+
+    static func selectedDurationKeys(_ configuration: [String: Any]) -> Set<String>? {
+        guard let selections = configuration["selected_selection_ids"] as? [String],
+              (1...durationNames.count).contains(selections.count) else { return nil }
+        let keys = Set(selections.map { $0 + "_hours" })
+        return keys.count == selections.count && keys.allSatisfy { durationNames[$0] != nil } ? keys : nil
+    }
+
+    private static let maximumEncodedArtifactBytes = 32_768
     private static let nativeNotes =
         "Sum the daily values in the period. Daily averages divide by days with data, not calendar days."
     private enum RangeFormat: String, CaseIterable {
@@ -610,7 +624,7 @@ private nonisolated enum NativeSleepWindow {
                 && candidate.requestId == requestID && candidate.sessionId == sessionID
                 && candidate.items.map(\.relativePath) == paths
                 && candidate.items.map(\.mediaType) == mediaTypes
-                && candidate.items.allSatisfy { $0.writeMode == "overwrite" && $0.contentBase64.count <= 4_096 }
+                && candidate.items.allSatisfy { $0.writeMode == "overwrite" && $0.contentBase64.count <= NativeSleepWindow.maximumEncodedArtifactBytes }
         }
     }
 
@@ -622,13 +636,13 @@ private nonisolated enum NativeSleepWindow {
               request.requestID == plan.requestId, request.sessionID == plan.sessionId else { return nil }
         let artifacts = plan.items.suffix(request.paths.count)
         guard artifacts.map(\.relativePath) == request.paths, artifacts.map(\.mediaType) == request.mediaTypes,
-              artifacts.allSatisfy({ $0.writeMode == .overwrite && $0.content.count <= 4_096
+              artifacts.allSatisfy({ $0.writeMode == .overwrite && $0.content.count <= 24_576
                   && $0.byteCount == UInt64($0.content.count) }) else { return nil }
         return (request.json, artifacts)
     }
 
     static func request(configuration: Data, semanticResult: Data) -> Request? {
-        guard configuration.count <= 8_192, semanticResult.count <= 65_536,
+        guard configuration.count <= 8_192, semanticResult.count <= 131_072,
               let config = object(configuration), let semantic = object(semanticResult),
               config["schema"] as? String == "healthmd.render_session_config",
               config["profile"] as? String == profile,
@@ -649,11 +663,15 @@ private nonisolated enum NativeSleepWindow {
               let output = Output(requested: requestedFormats, folders: folders),
               let rollups = config["rollups"] as? [String: Any],
               let generatedAt = rollups["generated_at"] as? String,
-              let metrics = rollups["metrics"] as? [String: [String: Any]], metrics.count == 1,
-              let metric = metrics[sleepKey], let presentation = admittedPresentation(metric),
-              let range = range(from: semantic, sessionID: sessionID, calendar: calendar, registry: registry,
-                allowSubhourPrecision: version == HealthMdWorkoutRangeRegistryContract.registryVersion)
+              let metrics = rollups["metrics"] as? [String: [String: Any]], !metrics.isEmpty,
+              let first = metrics.first, let presentation = admittedPresentation(first.value, key: first.key),
+              metrics.allSatisfy({ admittedPresentation($0.value, key: $0.key) == presentation })
         else { return nil }
+        let cohort = Set(metrics.keys) != [sleepKey]
+        let precise = version == HealthMdWorkoutRangeRegistryContract.registryVersion
+        guard !cohort || (precise && presentation == .app),
+              let range = range(from: semantic, sessionID: sessionID, calendar: calendar, registry: registry,
+                keys: Set(metrics.keys), cohort: cohort, allowSubhourPrecision: precise) else { return nil }
 
         let period = range.start + "_to_" + range.end
         let artifactPaths = output.paths(base: base, rollupDirectory: rollupDirectory, period: period)
@@ -662,7 +680,7 @@ private nonisolated enum NativeSleepWindow {
         // The range renderer's sleep metric always uses hours. Keep the private
         // callable's canonical unit setting for either admitted display preference.
         var request: [String: Any] = [
-            "schema": "healthmd.apple_v11_sleep_range_combined_comparison", "interface_version": 2,
+            "schema": "healthmd.apple_v11_sleep_range_combined_comparison", "interface_version": cohort ? 3 : 2,
             "profile": profile, "registry_version": version, "registry_sha256": registry,
             "profile_revision": 2, "render_profile_revision": 2, "calendar_timezone": calendar, "timestamp_timezone": "UTC",
             "sleep_day_attribution": "morning_ends", "sleep_owner_day_rule": "session_end_date", "sleep_interval_clipping": "none",
@@ -670,12 +688,12 @@ private nonisolated enum NativeSleepWindow {
             "format_directory": "", "write_mode": "overwrite", "request_id": requestID, "session_id": sessionID,
             "start_date": range.start, "end_date": range.end, "generated_at": generatedAt, "source_days": range.days,
         ]
-        if presentation == .app { request["presentation"] = "native_sleep_total" }
+        if presentation == .app { request["presentation"] = cohort ? "native_sleep_durations" : "native_sleep_total" }
         if output.formats.count != RangeFormat.allCases.count || output.organized {
             request["output"] = ["formats": output.formats.map(\.rawValue), "organize_formats_into_folders": output.organized]
         }
         guard let bytes = try? JSONSerialization.data(withJSONObject: request, options: .withoutEscapingSlashes),
-              bytes.count <= Self.maximumRequestBytes,
+              bytes.count <= (cohort ? Self.maximumRequestBytes : 4_096),
               let requestJSON = String(data: bytes, encoding: .utf8) else { return nil }
         return Request(json: requestJSON, requestID: requestID, sessionID: sessionID,
             registryVersion: version, registryDigest: registry, calendar: calendar, paths: artifactPaths,
@@ -740,10 +758,9 @@ private nonisolated enum NativeSleepWindow {
               selection["session_id"] as? String == sessionID,
               selection["profile"] as? String == profile,
               selection["registry_sha256"] as? String == pin.registrySHA256,
-              selection["selected_selection_ids"] as? [String] == ["sleep_total"],
+              let selectedKeys = selectedDurationKeys(selection),
               let disabled = selection["disabled_output_keys"] as? [String] else { return false }
-        let sleepDisabled = disabled.contains(sleepKey)
-        let expectedKeys = sleepDisabled ? [] : [sleepKey]
+        let expectedKeys = selectedKeys.subtracting(disabled).sorted()
         guard semantic["selected_output_keys"] as? [String] == expectedKeys else { return false }
 
         var previous: String?
@@ -752,19 +769,21 @@ private nonisolated enum NativeSleepWindow {
             try Task.checkCancellation()
             guard let owner = civilDate(day["owner_date"]), previous.map({ $0 < owner }) ?? true,
                   (day["values"] as? [Any])?.isEmpty == true,
-                  frames[index].count <= 2_048, let frame = object(frames[index]),
+                  frames[index].count <= 4_096, let frame = object(frames[index]),
                   frame["schema"] as? String == "healthmd.semantic_input",
                   frame["semantic_input_version"] as? Int == 2,
                   frame["session_id"] as? String == sessionID,
                   frame["batch_index"] as? Int == index,
                   frame["final_batch"] as? Bool == (index == frames.count - 1),
                   frame["owner_dates"] as? [String] == [owner],
-                  let records = frame["records"] as? [[String: Any]], records.count <= 1 else { return false }
-            if let record = records.first {
-                guard sleepDisabled, record["owner_date"] as? String == owner,
-                      record["output_key"] as? String == sleepKey,
-                      record["semantic_id"] as? String == "sleep_total",
-                      record["selection_ids"] as? [String] == ["sleep_total"] else { return false }
+                  let records = frame["records"] as? [[String: Any]], records.count <= durationNames.count else { return false }
+            var seen: Set<String> = []
+            for record in records {
+                guard let key = record["output_key"] as? String, durationNames[key] != nil,
+                      !expectedKeys.contains(key), seen.insert(key).inserted,
+                      record["owner_date"] as? String == owner,
+                      let selection = record["semantic_id"] as? String, selection + "_hours" == key,
+                      record["selection_ids"] as? [String] == [selection] else { return false }
                 filtered += 1
             }
             previous = owner
@@ -772,20 +791,21 @@ private nonisolated enum NativeSleepWindow {
         return semantic["records_filtered"] as? Int == filtered
     }
 
-    private static func admittedPresentation(_ presentation: [String: Any]) -> Presentation? {
-        guard presentation["key"] as? String == sleepKey, presentation["canonical_key"] as? String == sleepKey,
-              presentation["display_name"] as? String == "Total Sleep", presentation["category"] as? String == "Sleep",
+    private static func admittedPresentation(_ presentation: [String: Any], key: String) -> Presentation? {
+        guard let name = durationNames[key], presentation["key"] as? String == key,
+              presentation["canonical_key"] as? String == key,
+              presentation["display_name"] as? String == name, presentation["category"] as? String == "Sleep",
               presentation["unit"] as? String == "hours" else { return nil }
         let order = presentation["statistic_order"] as? [String]
         if order == ["sum", "daily_average", "minimum_daily_value", "maximum_daily_value", "days_counted"],
            presentation["notes"] as? String == nativeNotes { return .app }
-        if order == ["daily_average", "minimum", "maximum"], presentation["notes"] is NSNull { return .retainedFixture }
+        if key == sleepKey, order == ["daily_average", "minimum", "maximum"], presentation["notes"] is NSNull { return .retainedFixture }
         return nil
     }
 
     private static func range(
         from semantic: [String: Any], sessionID: String, calendar: String, registry: String,
-        allowSubhourPrecision: Bool
+        keys: Set<String>, cohort: Bool, allowSubhourPrecision: Bool
     ) -> (start: String, end: String, days: [[String: Any]])? {
         guard semantic["schema"] as? String == "healthmd.semantic_result",
               semantic["state"] as? String == "completed", semantic["profile"] as? String == profile,
@@ -797,18 +817,24 @@ private nonisolated enum NativeSleepWindow {
               boundedDates(start: start, end: end),
               let sources = rollup["source_dates"] as? [String], (1...31).contains(sources.count),
               sources == sources.sorted(), Set(sources).count == sources.count,
-              let values = rollup["values"] as? [[String: Any]], values.count == 1, let total = values.first,
-              total["output_key"] as? String == sleepKey, total["rule"] as? String == "sum",
+              let values = rollup["values"] as? [[String: Any]], values.count == keys.count,
               let days = semantic["days"] as? [[String: Any]], days.count == sources.count else { return nil }
 
-        var populated = 0
+        var expectedCounts: [String: Int] = [:]
+        for value in values {
+            guard let key = value["output_key"] as? String, keys.contains(key),
+                  expectedCounts[key] == nil, value["rule"] as? String == "sum",
+                  let count = value["days_counted"] as? Int, (1...sources.count).contains(count) else { return nil }
+            expectedCounts[key] = count
+        }
+        var actualCounts: [String: Int] = [:]
         var projected: [[String: Any]] = []
         for (day, source) in zip(days, sources) {
             guard civilDate(day["owner_date"]) == source, start <= source, source <= end,
-                  let metrics = day["values"] as? [[String: Any]], metrics.count <= 1 else { return nil }
-            var bits: Any = NSNull()
-            if let metric = metrics.first {
-                guard metric["output_key"] as? String == sleepKey,
+                  let metrics = day["values"] as? [[String: Any]], metrics.count <= keys.count else { return nil }
+            var durations: [String: String] = [:]
+            for metric in metrics {
+                guard let key = metric["output_key"] as? String, keys.contains(key), durations[key] == nil,
                       let value = metric["value"] as? [String: Any], value["value_type"] as? String == "number",
                       let unit = value["unit"] as? [String: String], unit["id"] == "hour",
                       let number = value["number"] as? [String: String], number["representation"] == "binary64",
@@ -817,12 +843,16 @@ private nonisolated enum NativeSleepWindow {
                 let hours = Double(bitPattern: binary)
                 guard hours >= 1 / 3_600_000_000_000.0, hours <= 48,
                       allowSubhourPrecision || (hours * 4).rounded() == hours * 4 else { return nil }
-                bits = hex
-                populated += 1
+                durations[key] = hex
+                actualCounts[key, default: 0] += 1
             }
-            projected.append(["owner_date": source, "sleep_total_hours_bits": bits])
+            if cohort {
+                projected.append(["owner_date": source, "sleep_hours_bits": durations])
+            } else {
+                projected.append(["owner_date": source, "sleep_total_hours_bits": durations[sleepKey] as Any? ?? NSNull()])
+            }
         }
-        guard populated > 0, total["days_counted"] as? Int == populated else { return nil }
+        guard actualCounts == expectedCounts else { return nil }
         return (start, end, projected)
     }
 

@@ -11,9 +11,9 @@
 #import <ReactCommon/TurboModule.h>
 #import <jsi/jsi.h>
 
-#include <array>
 #include <memory>
 #include <string>
+#include <vector>
 
 // The owning Podfile must select matching Release prebuilt core/dependencies/Hermes for every
 // app configuration. Defining these only for this facade cannot sanitize a Debug prebuilt core.
@@ -26,7 +26,9 @@ static const NSUInteger HMDMaximumRequestBytes = 1024;
 static const NSUInteger HMDMaximumResponseBytes = 2 * 1024 * 1024;
 static const NSUInteger HMDFixtureMaximumMessageBytes = 4096;
 static const NSUInteger HMDArchiveEndpointAttentionMaximumRequestBytes = 12 * 1024;
-static const NSUInteger HMDAppleV11SleepRangeMaximumResponseBytes = 16 * 1024;
+static const NSUInteger HMDAppleV11SleepRangeMaximumRequestBytes = 16 * 1024;
+static const NSUInteger HMDAppleV11SleepRangeMaximumResponseBytes = 128 * 1024;
+static const NSUInteger HMDAppleV11SleepRangeMaximumHashBytes = 24 * 1024;
 // Semantic frames may carry six duration records and a six-output result for 31 days.
 static const NSUInteger HMDAppleV11SleepSemanticsMaximumRequestBytes = 4096 + 6;
 static const NSUInteger HMDAppleV11SleepSemanticsMaximumResponseBytes = 128 * 1024;
@@ -179,7 +181,7 @@ protected:
       hashName = "__healthmdAppleV11SleepRangeHash";
     }
     auto hash = jsi::Function::createFromHostFunction(runtime, jsi::PropNameID::forAscii(runtime, hashName), 2,
-        [weakSelf](jsi::Runtime &rt, const jsi::Value &, const jsi::Value *args, size_t count) -> jsi::Value {
+        [weakSelf, operation](jsi::Runtime &rt, const jsi::Value &, const jsi::Value *args, size_t count) -> jsi::Value {
       HMDRegistryFactory *strongSelf = weakSelf;
       if (!strongSelf || count != 2 || !args[1].isString()) return jsi::Value::null();
       NSString *token = HMDFixedRuntimeToken(rt, args[0]);
@@ -187,10 +189,12 @@ protected:
       auto hexString = args[1].getString(rt);
       const size_t characters = hexString.length(rt);
       const size_t bytes = characters / 2;
-      if (bytes == 0 || bytes >= HMDFixtureMaximumMessageBytes || characters % 2 != 0) return jsi::Value::null();
+      const size_t limit = operation == HMDConformanceOperationAppleV11SleepRange
+          ? HMDAppleV11SleepRangeMaximumHashBytes : HMDFixtureMaximumMessageBytes;
+      if (bytes == 0 || bytes >= limit || characters % 2 != 0) return jsi::Value::null();
       std::string hex = hexString.utf8(rt);
       if (hex.size() != characters) return jsi::Value::null();
-      std::array<unsigned char, HMDFixtureMaximumMessageBytes - 1> input;
+      std::vector<unsigned char> input(bytes);
       for (size_t i = 0; i < bytes; ++i) {
         int high = HMDLowerHexDigit(hex[2 * i]);
         int low = HMDLowerHexDigit(hex[2 * i + 1]);
@@ -487,6 +491,9 @@ protected:
   if (_operation == HMDConformanceOperationAppleV11SleepSemantics) {
     maximumRequestBytes = HMDAppleV11SleepSemanticsMaximumRequestBytes;
   }
+  if (_operation == HMDConformanceOperationAppleV11SleepRange) {
+    maximumRequestBytes = HMDAppleV11SleepRangeMaximumRequestBytes;
+  }
   // Bound before taking ownership: NSMutableString.copy could allocate arbitrary input size.
   // Copy a bounded character range into our own immutable snapshot instead.
   NSString *ownedRequest = nil;
@@ -494,7 +501,7 @@ protected:
     @try {
       NSUInteger count = request.length;
       if (count <= maximumRequestBytes) {
-        unichar characters[HMDArchiveEndpointAttentionMaximumRequestBytes];
+        unichar characters[HMDAppleV11SleepRangeMaximumRequestBytes];
         [request getCharacters:characters range:NSMakeRange(0, count)];
         ownedRequest = [[NSString alloc] initWithCharacters:characters length:count];
       }

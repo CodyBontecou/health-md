@@ -1673,14 +1673,18 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW"] == "YES")
         for (calendar, folder) in [("UTC", "Health"), ("America/New_York", "Journal/Été")] {
             for units in [UnitPreference.metric, .imperial] {
-                try await assertSyntheticHermesRangePreview(calendar: calendar, units: units, folder: folder)
+                for durations in [false, true] {
+                    try await assertSyntheticHermesRangePreview(calendar: calendar, units: units, folder: folder,
+                        durations: durations)
+                }
             }
         }
     }
 
-    private func assertSyntheticHermesRangePreview(calendar: String, units: UnitPreference, folder: String) async throws {
+    private func assertSyntheticHermesRangePreview(calendar: String, units: UnitPreference, folder: String,
+                                                   durations: Bool) async throws {
         let (records, bounds, settings, requestID, sessionID, identitySource) =
-            try syntheticRangePreviewFixture(calendar: calendar, units: units)
+            try syntheticRangePreviewFixture(calendar: calendar, units: units, durations: durations)
         var snapshot = settings
         snapshot.healthSubfolder = folder
         snapshot.formatCustomization.frontmatterConfig.fields.removeAll { $0.originalKey == "steps" }
@@ -1706,8 +1710,13 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         XCTAssertEqual(executor.calls.withLock { $0.render }, 0)
 
         var disabled = snapshot
-        disabled.formatCustomization.frontmatterConfig.fields.removeAll { $0.originalKey == "sleep_total_hours" }
-        disabled.formatCustomization.frontmatterConfig.fields.append(.init(originalKey: "sleep_total_hours", isEnabled: false))
+        let hiddenKeys = durations
+            ? ["sleep_total_hours", "sleep_deep_hours", "sleep_rem_hours", "sleep_core_hours", "sleep_awake_hours", "sleep_in_bed_hours"]
+            : ["sleep_total_hours"]
+        disabled.formatCustomization.frontmatterConfig.fields.removeAll { hiddenKeys.contains($0.originalKey) }
+        for key in hiddenKeys {
+            disabled.formatCustomization.frontmatterConfig.fields.append(.init(originalKey: key, isEnabled: false))
+        }
         let hidden = try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
             healthData: records, requestedRange: bounds, settingsSnapshot: disabled, planner: planner)
         let nativeHidden = try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
@@ -1741,7 +1750,14 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
 
 #if DEBUG && os(macOS)
     func testSyntheticAppleV11RangePreviewSelectsBothStagesWithNativeFallback() async throws {
-        let (records, bounds, snapshot, requestID, sessionID, identitySource) = try syntheticRangePreviewFixture()
+        for durations in [false, true] {
+            try await assertSyntheticRangePreviewSelectsBothStagesWithNativeFallback(durations: durations)
+        }
+    }
+
+    private func assertSyntheticRangePreviewSelectsBothStagesWithNativeFallback(durations: Bool) async throws {
+        let (records, bounds, snapshot, requestID, sessionID, identitySource) =
+            try syntheticRangePreviewFixture(durations: durations)
         let native = try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
             healthData: records, requestedRange: bounds, settingsSnapshot: snapshot,
             planner: AppleLooseDailyExportPlanner(identitySource: identitySource))
@@ -1805,7 +1821,8 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
             return try await native.render(configuration: configuration, semanticResult: semanticResult, batches: batches)
         }
     }
-    private func syntheticRangePreviewFixture(calendar: String = "UTC", units: UnitPreference = .metric) throws
+    private func syntheticRangePreviewFixture(calendar: String = "UTC", units: UnitPreference = .metric,
+                                              durations: Bool = false) throws
         -> ([HealthData], HealthRollupRangeRequest, ExportSettingsSnapshot, String, String, AppleExportOperationIdentitySource) {
         let zone = try XCTUnwrap(TimeZone(identifier: calendar))
         let context = AppleSleepCaptureContext(timeZone: zone, sleepDayAttribution: .morningEnds)
@@ -1818,7 +1835,10 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         let end = first.addingTimeInterval(21_600)
         let duration = 28_097.375
         let populated = HealthData(date: first, timeContext: timeContext, sleep: SleepData(
-            totalDuration: duration, sessionStart: end.addingTimeInterval(-duration), sessionEnd: end))
+            totalDuration: duration, deepSleep: durations ? 5_700.25 : 0,
+            remSleep: durations ? 7_200.5 : 0, coreSleep: durations ? 15_196.625 : 0,
+            awakeTime: durations ? 900.875 : 0, inBedTime: durations ? 28_998.25 : 0,
+            sessionStart: end.addingTimeInterval(-duration), sessionEnd: end))
         var last = HealthData(date: second, timeContext: timeContext)
         if calendar == "America/New_York" {
             XCTAssertEqual(second.timeIntervalSince(first), 90_000)
@@ -1831,7 +1851,8 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
             startDate: XCTUnwrap(dates.date(byAdding: .day, value: -1, to: first)),
             endDate: XCTUnwrap(dates.date(byAdding: .day, value: 1, to: second)), calendarTimeZoneIdentifier: zone.identifier)
         var snapshot = try acceptedSnapshot(context: context, formats: Set(ExportFormat.allCases),
-            selectionIDs: ["sleep_total"], rangeSummary: true, unitPreference: units, registryVersion: 3)
+            selectionIDs: durations ? ["sleep_total", "sleep_deep", "sleep_rem", "sleep_core", "sleep_awake", "sleep_in_bed"]
+                : ["sleep_total"], rangeSummary: true, unitPreference: units, registryVersion: 3)
         snapshot.detailPolicy = .summary
         snapshot.summaryOnlyExport = true
         snapshot.organizeFormatsIntoFolders = true

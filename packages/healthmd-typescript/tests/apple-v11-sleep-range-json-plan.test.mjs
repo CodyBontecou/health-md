@@ -682,7 +682,9 @@ test('the combined range refuses unknown formats, malformed input and authority 
     planAppleV11SleepRangeMarkdown, planAppleV11SleepRangeBases]) {
     await assert.rejects(singleton(combinedRequestBytes(), unexpectedHash), failure('invalid_request'));
   }
-  await assert.rejects(planAppleV11SleepRangeCombined(Buffer.alloc(4097), unexpectedHash, active), failure('request_too_large'));
+  const paddedV2 = Buffer.from(combinedRequestBytes({ interface_version: 2 }).toString().padEnd(4097, ' '));
+  await assert.rejects(planAppleV11SleepRangeCombined(paddedV2, unexpectedHash, active), failure('request_too_large'));
+  await assert.rejects(planAppleV11SleepRangeCombined(Buffer.alloc(16385), unexpectedHash, active), failure('request_too_large'));
   const paddedV1 = Buffer.concat([combinedRequestBytes(), Buffer.alloc(1500, ' ')]);
   await assert.rejects(planAppleV11SleepRangeCombined(paddedV1, unexpectedHash, active), failure('request_too_large'));
   assert.equal(offers, 0);
@@ -730,28 +732,11 @@ test('version two rejects unsupported windows before handing bytes to the SHA pr
   assert.equal(offers, 0);
 });
 
-function rustRangeSteps(window) {
+function rustRangeConfig(window) {
   const nativePresentation = window.presentation === 'native_sleep_total';
   const formatFolders = window.output?.organize_formats_into_folders
     ? { csv: 'CSV', json: 'JSON', markdown: 'Markdown', obsidian_bases: 'Bases' } : cfg.paths.format_folders;
-  const config = {
-    ...donor.semantic_configuration,
-    profile: window.profile, profile_revision: window.profile_revision, session_id: window.session_id,
-    registry_version: window.registry_version, registry_sha256: window.registry_sha256,
-    calendar_time_zone: window.calendar_timezone, selected_selection_ids: ['sleep_total'],
-    rollup_periods: ['range'], rollup_range: { start_date: window.start_date, end_date: window.end_date },
-  };
-  const semanticBatch = {
-    ...donor.semantic_batches[0],
-    session_id: window.session_id,
-    owner_dates: window.source_days.map(day => day.owner_date),
-    records: window.source_days.flatMap(({ owner_date, sleep_total_hours_bits: bits }, index) =>
-      bits === null ? [] : [{
-        ...fact, owner_date, source_ordinal: String(index + 1), record_id: 'sleep-' + owner_date,
-        value: { ...fact.value, number: { ...fact.value.number, bits } },
-      }]),
-  };
-  const renderConfig = {
+  return {
     ...cfg,
     profile: window.profile, profile_revision: window.profile_revision,
     registry_version: window.registry_version, registry_sha256: window.registry_sha256,
@@ -772,6 +757,27 @@ function rustRangeSteps(window) {
       } },
     },
   };
+}
+
+function rustRangeSteps(window) {
+  const config = {
+    ...donor.semantic_configuration,
+    profile: window.profile, profile_revision: window.profile_revision, session_id: window.session_id,
+    registry_version: window.registry_version, registry_sha256: window.registry_sha256,
+    calendar_time_zone: window.calendar_timezone, selected_selection_ids: ['sleep_total'],
+    rollup_periods: ['range'], rollup_range: { start_date: window.start_date, end_date: window.end_date },
+  };
+  const semanticBatch = {
+    ...donor.semantic_batches[0],
+    session_id: window.session_id,
+    owner_dates: window.source_days.map(day => day.owner_date),
+    records: window.source_days.flatMap(({ owner_date, sleep_total_hours_bits: bits }, index) =>
+      bits === null ? [] : [{
+        ...fact, owner_date, source_ordinal: String(index + 1), record_id: 'sleep-' + owner_date,
+        value: { ...fact.value, number: { ...fact.value.number, bits } },
+      }]),
+  };
+  const renderConfig = rustRangeConfig(window);
   const template = donor.render_batches[0].days[0];
   const renderBatch = {
     ...donor.render_batches[0],
@@ -1451,4 +1457,123 @@ test('refusing the final full v11 identity discards all 12 artifacts and permits
   const retry = await planAppleV11SleepFull(fullPlanRequestBytes(), hash, active);
   assert.equal(retry.plan.total_byte_count, 10_841);
   assert.equal(retry.artifactBytes.length, 12);
+});
+
+test('registry 3 duration ranges match Rust by format, including the maximum window and sparse output', {
+  skip: process.env.HEALTHMD_ENCODING_FROZEN_ONLY === '1' && 'Live Rust oracle runs in the full local gate',
+}, async () => {
+  const durations = readFileSync(new URL(
+    '../../../apps/apple/Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-sleep-duration-cohort-registry3-oracle-v1.json',
+    import.meta.url));
+  assert.equal(sha(durations), 'b1e74748b02833fb538ed0c72b87afe47e932bfc8349850aca58a5909d744dae');
+  const sealedRender = readFileSync(new URL(
+    '../../../apps/apple/Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-sleep-duration-range-render-oracle-v1.json',
+    import.meta.url));
+  assert.equal(sha(sealedRender), 'de0c4343bac514211da4c1d88ffb946d458fbef2b2e2477f0072f13d66b321d8');
+  const witnesses = JSON.parse(sealedRender).cases;
+  const dictionary = JSON.parse(readFileSync(new URL(
+    '../../../apps/apple/docs/reference/generated/core/data-dictionary.json', import.meta.url)));
+  const labels = new Map(dictionary.map(metric => [metric.key, metric]));
+  const binary = fileURLToPath(new URL(
+    '../../healthmd-core-rust/target/debug/examples/migration_daily_shadow_oracle', import.meta.url));
+  const decode = frame => JSON.parse(Buffer.from(frame.bytes_base64, 'base64'));
+  function run(steps) {
+    const output = runLockedRustOracle(binary, { steps }, 8 * 1024 * 1024);
+    assert.ifError(output.error);
+    assert.equal(output.status, 0, output.stderr);
+    const { results } = JSON.parse(output.stdout);
+    assert.ok(results.every(step => step.ok), JSON.stringify(results.map(step => step.error ?? 'ok')));
+    return results;
+  }
+
+  for (const scenario of JSON.parse(durations).cases.filter(({ steps }) => steps.every(step => !step.cancelled))) {
+    const { steps } = scenario;
+    const responses = run(steps);
+    assert.deepEqual(responses.slice(1).map(reply => reply.sha256),
+      scenario.results.slice(1).map(reply => reply.sha256));
+    const result = decode(responses.at(-1));
+    const range = result.rollups[0];
+    const organized = scenario.name === 'all-six-31-days';
+    const window = {
+      ...request, ...workoutRegistry, schema: 'healthmd.apple_v11_sleep_range_combined_comparison',
+      interface_version: 3, presentation: 'native_sleep_durations',
+      calendar_timezone: range.calendar_time_zone, session_id: result.session_id, request_id: scenario.name,
+      start_date: range.start_date, end_date: range.end_date,
+      base_directory: organized ? 'Health/Synthetic Notes' : 'Health',
+      rollup_directory: 'Rollups',
+      source_days: result.days.map(day => ({
+        owner_date: day.owner_date,
+        sleep_hours_bits: Object.fromEntries(day.values.map(value => [value.output_key, value.value.number.bits])),
+      })),
+      output: { formats: ['obsidian_bases', 'markdown', 'csv', 'json'], organize_formats_into_folders: organized },
+    };
+    const config = rustRangeConfig(window);
+    config.rollups.metrics = Object.fromEntries(result.selected_output_keys.map(key => {
+      const def = labels.get(key);
+      return [key, {
+        key, canonical_key: def.canonicalKey, display_name: def.displayName, category: def.category,
+        unit: def.unit, statistic_order: def.rollup.statistics, notes: def.rollup.notes,
+      }];
+    }));
+    const template = donor.render_batches[0].days[0];
+    const renderBatch = {
+      ...donor.render_batches[0], session_id: window.session_id,
+      days: result.days.map(({ owner_date, values }) => ({
+        ...template, owner_date, title: owner_date,
+        metrics: values.map((value, ordinal) => {
+          const key = value.output_key;
+          const presentation = labels.get(key);
+          const publicValue = Buffer.from(value.value.number.bits, 'hex').readDoubleBE();
+          return {
+            ...template.metrics[0], output_key: key, label: presentation.displayName,
+            frontmatter_key: key, json_path: ['sleep', key], ordinal,
+            public_value: publicValue, display_value: String(publicValue),
+          };
+        }),
+      })),
+    };
+    const native = decode(run([...steps,
+      { op: 'render_open', json: JSON.stringify(config) },
+      { op: 'render_batch', json: JSON.stringify(renderBatch) },
+      { op: 'render_finish' },
+    ]).at(-1));
+    const items = native.items.filter(item =>
+      item.relative_path.startsWith(window.base_directory + '/' + window.rollup_directory + '/'));
+    assert.equal(items.length, 4);
+    const input = Buffer.from(JSON.stringify(window));
+    assert.deepEqual(witnesses.shift(), {
+      request_utf8: input.toString(),
+      items: items.map(({ content_base64: body, ...item }) => {
+        assert.equal(sha(Buffer.from(body, 'base64')), item.sha256);
+        return item;
+      }),
+    });
+    const candidate = await planAppleV11SleepRangeCombined(input, hash, active);
+    assert.deepEqual(candidate.plan, {
+      ...native, items: items.map(({ content_base64: _content, ...item }) => item),
+      total_byte_count: items.reduce((sum, item) => sum + item.byte_count, 0),
+    });
+    assert.deepEqual(candidate.artifactBytes.map(bytes => Buffer.from(bytes)),
+      items.map(item => Buffer.from(item.content_base64, 'base64')));
+  }
+});
+
+test('duration range refuses invalid authorities and day projections before hashing', async () => {
+  const source_days = [{ owner_date: '2026-11-01', sleep_hours_bits: { sleep_deep_hours: '3ff0000000000000' } }];
+  const cohort = { ...workoutRegistry, interface_version: 3, presentation: 'native_sleep_durations', source_days };
+  let offers = 0;
+  const unexpectedHash = () => { offers++; throw Error('hash should remain unopened'); };
+  for (const delta of [
+    { registry_sha256: cfg.registry_sha256 },
+    { presentation: undefined },
+    { ...cohort, interface_version: 2 },
+    { source_days: [{ ...source_days[0], sleep_hours_bits: {} }] },
+    { source_days: [{ ...source_days[0], sleep_hours_bits: { sleep_light_hours: '3ff0000000000000' } }] },
+    { source_days: [{ ...source_days[0], sleep_hours_bits: { sleep_deep_hours: null } }] },
+    { source_days: [source_days[0], source_days[0]] },
+  ]) {
+    await assert.rejects(planAppleV11SleepRangeCombined(combinedRequestBytes({ ...cohort, ...delta }),
+      unexpectedHash, active), failure('invalid_request'));
+  }
+  assert.equal(offers, 0);
 });
