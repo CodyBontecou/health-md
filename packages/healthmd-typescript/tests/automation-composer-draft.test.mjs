@@ -368,7 +368,8 @@ test('schedule controls preserve localized labels, visible selection and native 
   const time = ['الوقت', '٥:١٥ م', 17, 15];
   const days = ['١', '٢', '٣', '٤', '٥', '٦', '٧'].map((label, index) => [`day${index + 1}`, label]);
   const units = [['u-day', 'يوم'], ['u-week', 'أسبوع'], ['u-month', 'شهر']];
-  const detail = [['اليوم', days], ['الوحدة', units], ['البداية', '٢٥ نوفمبر'], time];
+  const start = ['البداية', '٢٥ نوفمبر', 20782];
+  const detail = [['اليوم', days], ['الوحدة', units], start, time];
   const intervalLabels = [['r30', '30 min'], ['r60', '1 hour'], ['r180', '3 hours'], ['r360', '6 hours'], ['r720', '12 hours']];
   const applePolicy = ['When', 'Today', ['Run', 'Runs when closed', false], ['Refresh', 'Keep today fresh'],
     ['Include today', 'End on today'], ['Every', intervalLabels], [false, 30, true]];
@@ -402,7 +403,16 @@ test('schedule controls preserve localized labels, visible selection and native 
   const monthControls = projectAutomationScheduleControls(frame.with(2, cadence.with(3, 'month')));
   assert.equal(automationScheduleChoiceCommand(monthControls, 'u-week'), 'u-mw');
   assert.equal(automationScheduleChoiceCommand(appleCustom, 'u-week'), 'u-dw');
-  assert.equal(automationScheduleChoiceCommand(controls, 'start'), 'start');
+  assert.deepEqual(controls.start, { title: 'البداية', value: '٢٥ نوفمبر', anchorDay: 20782 });
+  assert.equal(automationScheduleChoiceCommand(controls, 'start'), 'a20782');
+  for (const anchorDay of [-365243219162, -1, 0, 1, 365241780471]) {
+    const updated = projectAutomationScheduleControls(appleFrame.with(9, detail.with(2, start.with(2, anchorDay))));
+    assert.equal(automationScheduleChoiceCommand(updated, 'start'), `a${anchorDay}`);
+  }
+  for (const invalid of [start.slice(0, 2), start.with(2, '20782'), start.with(2, 1.5),
+    start.with(2, -365243219163), start.with(2, 365241780472)]) {
+    assert.equal(projectAutomationScheduleControls(frame.with(9, detail.with(2, invalid))), undefined);
+  }
   assert.equal(automationScheduleChoiceCommand(controls, 'time'), 'p1715');
   for (const [hour, minute, command] of [[0, 0, 'p0000'], [5, 9, 'p0509'], [23, 59, 'p2359']]) {
     const updated = projectAutomationScheduleControls(appleFrame.with(9, detail.with(3, [time[0], time[1], hour, minute])));

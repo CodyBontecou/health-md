@@ -292,7 +292,13 @@ struct GlassScheduleSheet: View {
             String(localized: "Unit"),
             ScheduleIntervalUnit.allCases.map { ["u-\($0.rawValue)", ScheduleDisplayCopy.unitChoiceLabel($0)] },
         ]
-        let start: Any = draft.frequency == .custom ? [String(localized: "Starting"), startDateLabel] : NSNull()
+        let start: Any
+        if draft.frequency == .custom {
+            guard let anchor = ComposerDraftComparison.scheduleEpochDay(draft.customAnchorDate, timeZone: .current) else { return nil }
+            start = [String(localized: "Starting"), startDateLabel, anchor] as [Any]
+        } else {
+            start = NSNull()
+        }
         let time: [Any] = [String(localized: "Preferred time"), timeLabel, draft.preferredHour, draft.preferredMinute]
         let details: [Any] = [weekdays, unit, start, time]
         let refresh: [Any] = [
@@ -323,8 +329,11 @@ struct GlassScheduleSheet: View {
         case _ where action.hasPrefix("q"):
             guard let selection = projectedScheduleRepeat(action, current: draft.frequency) else { return }
             frequency.wrappedValue = selection
-        case "start":
-            if draft.frequency == .custom { togglePicker(.start) }
+        case _ where action.hasPrefix("a"):
+            guard draft.frequency == .custom,
+                  let anchor = ComposerDraftComparison.scheduleEpochDay(draft.customAnchorDate, timeZone: .current),
+                  action == "a\(anchor)" else { return }
+            togglePicker(.start)
         case _ where action.hasPrefix("p"):
             if projectedScheduleTimePicker(action, hour: draft.preferredHour, minute: draft.preferredMinute) {
                 togglePicker(.time)

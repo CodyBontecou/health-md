@@ -150,21 +150,21 @@ struct ComposerDraftComparison: Equatable {
         case start(Date)
     }
 
+    static func scheduleEpochDay(_ date: Date, timeZone: TimeZone) -> Int? {
+        let seconds = date.timeIntervalSince1970 + Double(timeZone.secondsFromGMT(for: date))
+        let epochDay = floor(seconds / 86_400)
+        guard epochDay >= -365_243_219_162, epochDay <= 365_241_780_471 else { return nil }
+        return Int(epochDay)
+    }
+
     static func projectScheduleEdit(
         before: ScheduledExportEntry,
         after: ScheduledExportEntry,
         edit: ScheduleEdit,
         timeZone: TimeZone
     ) -> Self? {
-        func day(_ date: Date) -> Int? {
-            let seconds = date.timeIntervalSince1970 + Double(timeZone.secondsFromGMT(for: date))
-            let epochDay = floor(seconds / 86_400)
-            guard epochDay >= -365_243_219_162, epochDay <= 365_241_780_471 else { return nil }
-            return Int(epochDay)
-        }
-
         func frame(_ entry: ScheduledExportEntry) -> [Any]? {
-            guard let anchor = day(entry.customAnchorDate),
+            guard let anchor = scheduleEpochDay(entry.customAnchorDate, timeZone: timeZone),
                   abs(Double(entry.customInterval)) < 9_007_199_254_740_992,
                   abs(Double(entry.lookbackDays)) < 9_007_199_254_740_992 else { return nil }
             return [entry.frequency.rawValue.lowercased(), entry.customInterval, entry.customUnit.rawValue, anchor, entry.lookbackDays]
@@ -174,13 +174,13 @@ struct ComposerDraftComparison: Equatable {
         let action: [Any]
         switch edit {
         case let .repeatChoice(frequency, today):
-            guard let today = day(today) else { return nil }
+            guard let today = scheduleEpochDay(today, timeZone: timeZone) else { return nil }
             action = ["repeat", frequency.rawValue.lowercased(), today]
         case let .interval(delta): action = ["interval", delta]
         case let .lookback(delta): action = ["lookback", delta]
         case let .unit(unit): action = ["unit", unit.rawValue]
         case let .start(date):
-            guard let start = day(date) else { return nil }
+            guard let start = scheduleEpochDay(date, timeZone: timeZone) else { return nil }
             action = ["start", start]
         }
         return encode(["schedule-edit", "apple", beforeFrame, action], afterFrame)

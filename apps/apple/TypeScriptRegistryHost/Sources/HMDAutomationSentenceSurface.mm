@@ -68,7 +68,8 @@ static NSString *boundedString(jsi::Runtime &runtime, const jsi::Value &value, s
       [weakSelf](jsi::Runtime &rt, const jsi::Value &, const jsi::Value *arguments, size_t count) -> jsi::Value {
         if (count != 2) return jsi::Value::undefined();
         NSString *revision = boundedString(rt, arguments[0], 20);
-        NSString *token = boundedString(rt, arguments[1], 8);
+        // Starting proposals can carry a signed 12-digit civil epoch day.
+        NSString *token = boundedString(rt, arguments[1], 14);
         if (revision && token) dispatch_async(dispatch_get_main_queue(), ^{
           HMDSentenceFactory *owner = weakSelf;
           if (owner.choice) owner.choice(revision, token);

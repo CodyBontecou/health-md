@@ -12,6 +12,7 @@ import com.healthmd.presentation.schedule.ProfileScheduleForm
 import com.healthmd.presentation.schedule.ProfileScheduleFrequency
 import com.healthmd.presentation.schedule.projectedScheduleRefreshInterval
 import com.healthmd.presentation.schedule.projectedScheduleRepeat
+import com.healthmd.presentation.schedule.projectedScheduleStartPicker
 import com.healthmd.presentation.schedule.projectedScheduleStep
 import com.healthmd.presentation.schedule.projectedScheduleTimePicker
 import com.healthmd.presentation.schedule.projectedScheduleToggle
@@ -27,6 +28,19 @@ import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Test
 
 class ComposerSentenceTest {
+    @Test
+    fun mountedStartingDisclosureRequiresTheCurrentNativeCivilDay() {
+        for (day in listOf(LocalDate.MIN.toEpochDay(), -1, 0, 1, 20782, LocalDate.MAX.toEpochDay())) {
+            assertThat(projectedScheduleStartPicker("a$day", day)).isTrue()
+            assertThat(projectedScheduleStartPicker("a$day", day + 1)).isFalse()
+        }
+        for (invalid in listOf("start", "a", "a+0", "a00", "a-0", "a٠", "a0\n", "A0")) {
+            assertThat(projectedScheduleStartPicker(invalid, 0)).isFalse()
+        }
+        assertThat(projectedScheduleStartPicker("a${Long.MIN_VALUE}", Long.MIN_VALUE)).isFalse()
+        assertThat(projectedScheduleStartPicker("a${Long.MAX_VALUE}", Long.MAX_VALUE)).isFalse()
+    }
+
     @Test
     fun mountedTimeDisclosureRequiresTheCurrentNativeClockFields() {
         assertThat(projectedScheduleTimePicker("p0000", 0, 0)).isTrue()

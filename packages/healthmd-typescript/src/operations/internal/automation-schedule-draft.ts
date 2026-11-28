@@ -71,7 +71,7 @@ function integerIn(value: unknown, min: number, max: number): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max;
 }
 
-function isAnchorDay(value: unknown): value is number {
+export function isAnchorDay(value: unknown): value is number {
   return integerIn(value, -365243219162, 365241780471); // java.time.LocalDate epoch day range
 }
 

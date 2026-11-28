@@ -173,7 +173,8 @@ fun ProfileSchedulePage(
                 onMountedPicker = { action ->
                     val current = state.value
                     when {
-                        action == "start" && frequency == ProfileScheduleFrequency.CUSTOM -> WhenPicker.START
+                        frequency == ProfileScheduleFrequency.CUSTOM &&
+                            projectedScheduleStartPicker(action, current.anchorEpochDay) -> WhenPicker.START
                         projectedScheduleTimePicker(action, current.hour, current.minute) -> WhenPicker.TIME
                         else -> null
                     }
@@ -335,14 +336,11 @@ private fun ScheduleRows(
     var picker by remember { mutableStateOf<WhenPicker?>(null) }
     val mountedFrame = if (BuildConfig.AUTOMATION_SENTENCE_SURFACE && TestMode.isActive) scheduleControlsFrame(draft, frequency) else null
     SyntheticAutomationSurface(mountedFrame, onChoice = { action ->
-        when (action) {
-            "start" -> onMountedPicker(action)?.let { picker = it }
-            else -> when (action.firstOrNull()) {
-                'p' -> onMountedPicker(action)?.let { picker = it }
-                'q', 'w', 'u', 'i', 'b' -> onMountedCadenceChoice(action)
-                's', 'f', 'r' -> onMountedPolicyChoice(action)
-                else -> Unit
-            }
+        when (action.firstOrNull()) {
+            'a', 'p' -> onMountedPicker(action)?.let { picker = it }
+            'q', 'w', 'u', 'i', 'b' -> onMountedCadenceChoice(action)
+            's', 'f', 'r' -> onMountedPolicyChoice(action)
+            else -> Unit
         }
     }) { mounted ->
         if (!mounted) {
@@ -381,6 +379,9 @@ private fun ScheduleRows(
         null -> Unit
     }
 }
+
+internal fun projectedScheduleStartPicker(command: String, anchorDay: Long): Boolean =
+    anchorDay in LocalDate.MIN.toEpochDay()..LocalDate.MAX.toEpochDay() && command == "a$anchorDay"
 
 internal fun projectedScheduleTimePicker(command: String, hour: Int, minute: Int): Boolean {
     if (hour !in 0..23 || minute !in 0..59) return false
@@ -483,7 +484,7 @@ private fun scheduleControlsFrame(draft: ScheduledProfileEntry, frequency: Profi
         }),
     ))
     val start = if (frequency == ProfileScheduleFrequency.CUSTOM) JSONArray(listOf(
-        stringResource(R.string.schedule_starting), startDateText(draft.anchorEpochDay, locale),
+        stringResource(R.string.schedule_starting), startDateText(draft.anchorEpochDay, locale), draft.anchorEpochDay,
     )) else JSONObject.NULL
     val time = JSONArray(listOf(
         stringResource(R.string.schedule_preferred_time), clockText(draft.hour, draft.minute), draft.hour, draft.minute,

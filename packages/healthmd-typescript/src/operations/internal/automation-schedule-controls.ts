@@ -1,4 +1,4 @@
-import { androidScheduleFrequency, automationScheduleStepTarget } from './automation-schedule-draft.js';
+import { androidScheduleFrequency, automationScheduleStepTarget, isAnchorDay } from './automation-schedule-draft.js';
 import { isAutomationTimingUnit } from './automation-timing-presentation.js';
 import {
   automationRefreshMinutes, decodeAutomationTodayPolicy, projectAutomationTodayPolicy, type TodayPolicy,
@@ -11,6 +11,7 @@ const units = ['u-day', 'u-week', 'u-month'] as const;
 const refreshIntervals = automationRefreshMinutes.map(minutes => `r${minutes}` as const);
 type ChoiceId = typeof weekdays[number] | typeof units[number] | typeof refreshIntervals[number];
 type ValueControl = { readonly title: string; readonly value: string };
+type DateControl = ValueControl & { readonly anchorDay: number };
 type TimeControl = ValueControl & { readonly hour: number; readonly minute: number };
 type Choices = ValueControl & {
   readonly selected: ChoiceId;
@@ -36,7 +37,7 @@ export type AutomationScheduleControls = {
   readonly interval: Stepper | undefined;
   readonly weekday: Choices | undefined;
   readonly unit: Choices | undefined;
-  readonly start: ValueControl | undefined;
+  readonly start: DateControl | undefined;
   readonly time: TimeControl;
   readonly lookback: Stepper;
   readonly lookbackHelp: string;
@@ -108,6 +109,13 @@ function policyToggle(input: unknown, checked: boolean): Toggle | undefined {
   return copy && { title: copy.title, help: copy.value, checked };
 }
 
+function dateControl(input: unknown): DateControl | undefined {
+  if (!Array.isArray(input) || input.length !== 3) return undefined;
+  const [title, value, anchorDay] = input;
+  if (!isLabel(title) || !isLabel(value) || !isAnchorDay(anchorDay)) return undefined;
+  return { title, value, anchorDay };
+}
+
 function timeControl(input: unknown): TimeControl | undefined {
   if (!Array.isArray(input) || input.length !== 4) return undefined;
   const [title, value, hour, minute] = input;
@@ -139,7 +147,7 @@ export function automationScheduleChoiceCommand(controls: AutomationScheduleCont
     case 'off':
       return toggleCommand('s', controls.enabled.checked, choice === 'on');
     case 'start':
-      return controls.start ? choice : undefined;
+      return controls.start && `a${controls.start.anchorDay}`;
     case 'int-':
       return stepCommand('i-', controls.interval?.decrease.target);
     case 'int+':
@@ -204,7 +212,7 @@ export function projectAutomationScheduleControls(input: unknown): AutomationSch
   const [weekdayInput, unitInput, startInput, timeInput] = details;
   const weekday = choices(weekdayInput, weekdays, isoWeekday - 1);
   const unit = choices(unitInput, units, unitIndex);
-  const start = valueControl(startInput);
+  const start = dateControl(startInput);
   const time = timeControl(timeInput);
   if (!time || !weekday || !unit || (selection === 'custom' ? !start : startInput !== null)) return undefined;
   if (!Array.isArray(policy) || policy.length !== 7) return undefined;
