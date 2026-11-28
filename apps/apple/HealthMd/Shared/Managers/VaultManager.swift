@@ -3307,7 +3307,7 @@ final class VaultManager: ObservableObject {
         guard let archive = try await exportArchive(fromRenderedFiles: inputs.files, settings: packaging,
             startDate: startDate, endDate: endDate, healthSubfolder: inputs.healthSubfolder,
             acceptedDestination: destination) else { return nil }
-        let notes = try commitDailyNotes(materialized.dailyNotes, destination: destination)
+        let notes = try await commitDailyNotes(materialized.dailyNotes, destination: destination)
         return AppleLooseDailyArchiveWriteResult(fileURL: archive, notes: notes)
     }
 
@@ -3664,7 +3664,7 @@ final class VaultManager: ObservableObject {
                 _ = try await aggregateFileWriter.write(secureRequest(request,
                     rootURL: vaultURL, relativePath: file.relativePath, binding: destinationBinding))
             }
-            let noteResult = try commitDailyNotes(materialized.dailyNotes, destination: destination)
+            let noteResult = try await commitDailyNotes(materialized.dailyNotes, destination: destination)
             let updatedNoteDates = noteResult.dailyNoteUpdatedDates
             let skippedNoteDates = noteResult.dailyNoteSkippedDates
             try await barrier.transition(to: .completed)
@@ -3707,7 +3707,7 @@ final class VaultManager: ObservableObject {
     }
 
     private func commitDailyNotes(_ notes: [DailyNoteInjector.PreparedContent],
-        destination: AppleLooseDailyRangeDestination) throws -> AppleLooseDailyRangeWriteResult {
+        destination: AppleLooseDailyRangeDestination) async throws -> AppleLooseDailyRangeWriteResult {
         var updated: [Date] = []
         var skipped: [Date] = []
         #if DEBUG
@@ -3722,18 +3722,23 @@ final class VaultManager: ObservableObject {
             guard destinationState == .available, vaultURL?.standardizedFileURL == destination.rootURL.standardizedFileURL else {
                 throw ExportError.destinationChanged
             }
-            let outcome: DailyNoteInjector.InjectionResult
-            if fileSystem is SystemFileSystem {
-                let retained = try prepareDurableDailyNote(note, destination: destination)
-                outcome = try commitDurableDailyNote(retained, pin: note.pin, identity: note.identity,
-                    injectionSettings: DailyNoteInjector.capturedSettings(note),
-                    allowedOwnerDates: [HealthKitDailyOwnershipMetadata.ownerDate(for: note.ownerDate,
-                        calendarTimeZoneIdentifier: note.pin.calendarTimeZoneIdentifier)], destination: destination)
-            } else {
-                outcome = DailyNoteInjector.injectPrepared(note, into: destination.rootURL, fileSystem: fileSystem,
+            func commitNote() throws -> DailyNoteInjector.InjectionResult {
+                if fileSystem is SystemFileSystem {
+                    let retained = try prepareDurableDailyNote(note, destination: destination)
+                    return try commitDurableDailyNote(retained, pin: note.pin, identity: note.identity,
+                        injectionSettings: DailyNoteInjector.capturedSettings(note),
+                        allowedOwnerDates: [HealthKitDailyOwnershipMetadata.ownerDate(for: note.ownerDate,
+                            calendarTimeZoneIdentifier: note.pin.calendarTimeZoneIdentifier)], destination: destination)
+                }
+                return DailyNoteInjector.injectPrepared(note, into: destination.rootURL, fileSystem: fileSystem,
                     fileCoordinator: fileCoordinator, destinationBinding: destination.binding,
                     beforeCommit: beforeCommit, afterValidationBeforeRename: afterValidation)
             }
+            #if DEBUG && os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON
+            let outcome = try await DailyNoteInjector.compareSyntheticScopedWrite(commitNote)
+            #else
+            let outcome = try commitNote()
+            #endif
             switch outcome {
             case .updated: updated.append(note.ownerDate)
             case .skipped: skipped.append(note.ownerDate)

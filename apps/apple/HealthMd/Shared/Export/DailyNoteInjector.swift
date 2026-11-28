@@ -125,6 +125,51 @@ struct DailyNoteInjector {
     @TaskLocal static var scopedMergeComparison: ScopedMergeComparison?
     #endif
 
+    #if DEBUG && os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON
+    nonisolated struct LocalScopedMergeObservation: Sendable {
+        let profile: String
+        let existing: String
+        let patch: String
+        let injectSections: Bool
+        let native: String
+
+        func render() async throws -> String {
+            try await AppleSyntheticScopedNoteMergeHost.merge(
+                profile: profile, existing: existing, patch: patch, injectSections: injectSections
+            )
+        }
+    }
+
+    nonisolated struct LocalScopedMergeComparison: Sendable {
+        var merge: @Sendable (LocalScopedMergeObservation) async throws -> String = { try await $0.render() }
+        let record: @Sendable (ScopedPatchComparison.Outcome) -> Void
+    }
+
+    @MainActor private final class LocalScopedMergeCapture {
+        var observation: LocalScopedMergeObservation?
+    }
+
+    @TaskLocal static var localScopedMergeComparison: LocalScopedMergeComparison?
+    @TaskLocal private static var localScopedMergeCapture: LocalScopedMergeCapture?
+
+    /// Compare one completed write using the same baseline that the native owner merged.
+    static func compareSyntheticScopedWrite(
+        _ write: () throws -> InjectionResult
+    ) async rethrows -> InjectionResult {
+        guard TestMode.isUnitTesting, let comparison = localScopedMergeComparison else { return try write() }
+        let capture = LocalScopedMergeCapture()
+        let result = try $localScopedMergeCapture.withValue(capture, operation: write)
+        guard case .updated = result, let observation = capture.observation else { return result }
+        let candidate = try? await comparison.merge(observation)
+        if let candidate {
+            comparison.record(candidate.utf8.elementsEqual(observation.native.utf8) ? .matched : .mismatch)
+        } else {
+            comparison.record(.unavailable)
+        }
+        return result
+    }
+    #endif
+
     // MARK: - Injection Result
 
     enum InjectionResult {
@@ -690,6 +735,12 @@ struct DailyNoteInjector {
                 scopedMergeComparison?.compare(native: native, profile: injectionContent.isWakeDateCapture ? .v11 : .v8,
                     existing: existing, patch: patch, injectSections: settings.injectMarkdownSections)
             }
+            #endif
+            #if DEBUG && os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON
+            localScopedMergeCapture?.observation = LocalScopedMergeObservation(
+                profile: injectionContent.isWakeDateCapture ? "apple-v11" : "apple-v8",
+                existing: existing, patch: patch, injectSections: settings.injectMarkdownSections, native: native
+            )
             #endif
             return native
         }

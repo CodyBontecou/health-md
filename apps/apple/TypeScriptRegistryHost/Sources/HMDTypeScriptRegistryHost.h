@@ -65,7 +65,7 @@ typedef NSData *_Nullable (^HMDAppleFileAppendRead)(BOOL destination, uint64_t o
 /// Uses the separately opted-in simulator XCTest bundle for scoped note preparation.
 + (nullable instancetype)syntheticAppleScopedNotePatchHost NS_SWIFT_NAME(syntheticAppleScopedNotePatchHost());
 
-/// Uses the opted-in simulator Drive XCTest bundle for scoped note merges.
+/// Uses the opted-in simulator Drive or scoped note XCTest bundle.
 + (nullable instancetype)syntheticAppleScopedNoteMergeHost NS_SWIFT_NAME(syntheticAppleScopedNoteMergeHost());
 
 @end

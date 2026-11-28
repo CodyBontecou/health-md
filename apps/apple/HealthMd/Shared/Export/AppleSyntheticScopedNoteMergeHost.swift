@@ -1,4 +1,4 @@
-#if DEBUG && os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON
+#if DEBUG && os(iOS) && targetEnvironment(simulator) && (HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON || HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON)
 import Foundation
 
 nonisolated enum AppleSyntheticScopedNoteMergeHost {

@@ -109,6 +109,113 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
     }
     #endif
 
+    #if DEBUG && os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON
+    func testSyntheticScopedMergeComparesCompletedLocalWrites() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON"] == "YES")
+        typealias Comparison = DailyNoteInjector.LocalScopedMergeComparison
+        typealias Outcome = DailyNoteInjector.ScopedPatchComparison.Outcome
+        let zone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        let context = AppleSleepCaptureContext(timeZone: zone, sleepDayAttribution: .morningEnds)
+        let day = HealthData(date: ExportFixtures.referenceDate,
+            timeContext: ExportTimeContext(timeZone: zone, sleepDayAttribution: .morningEnds),
+            activity: ActivityData(steps: 42))
+        var snapshot = try acceptedSnapshot(context: context, formats: [.json, .obsidianBases, .markdown],
+            selectionIDs: ["steps"])
+        let resolution = try await AppleLooseDailyExportPlanner().plan(
+            healthData: day, settingsSnapshot: snapshot, surface: .localVaultWithoutSideEffects
+        )
+        guard case .planned(let operation) = resolution else { return XCTFail("Expected an accepted native plan") }
+        snapshot.dailyNoteInjection.enabled = true
+        snapshot.dailyNoteInjection.injectMarkdownSections = true
+        snapshot.dailyNoteInjection.createIfMissing = false
+        let prepared = try await DailyNoteInjector.prepareWakeDateContent(
+            healthData: day, operation: operation, settingsSnapshot: snapshot
+        )
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let bookmarks = FakeBookmarkResolver()
+        bookmarks.accessGranted = true
+        let vault = VaultManager(defaults: FakeUserDefaults(), fileSystem: SystemFileSystem(), bookmarkResolver: bookmarks)
+        Self.retainedManagers.append(vault)
+        vault.setVaultFolder(root)
+        let destination = try vault.freezeHealthDataRangeDestination()
+        let note = root.appendingPathComponent(prepared.relativePath)
+        try FileManager.default.createDirectory(at: note.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let existing = "---\r\ntitle: personal\r\n---\r\nMy journal.\r\n## Activity\r\nold\r\n"
+        let expected = Data(try DailyNoteInjector.mergePrepared(prepared, existing: existing).utf8)
+        let owner = HealthKitDailyOwnershipMetadata.ownerDate(for: prepared.ownerDate,
+            calendarTimeZoneIdentifier: prepared.pin.calendarTimeZoneIdentifier)
+        func commit(_ retained: DailyNoteInjector.DurableWrite) throws -> DailyNoteInjector.InjectionResult {
+            try vault.commitDurableDailyNote(retained, pin: prepared.pin, identity: prepared.identity,
+                injectionSettings: DailyNoteInjector.capturedSettings(prepared), allowedOwnerDates: [owner],
+                destination: destination)
+        }
+        let outcomes = OSAllocatedUnfairLock(initialState: [Outcome]())
+        let record: @Sendable (Outcome) -> Void = { outcome in outcomes.withLock { $0.append(outcome) } }
+        for (mode, expectedOutcome) in [("hermes", Outcome.matched), ("mismatch", .mismatch), ("unavailable", .unavailable)] {
+            let comparison = Comparison(merge: { observation in
+                guard try Data(contentsOf: note) == expected,
+                      observation.existing.utf8.elementsEqual(existing.utf8) else {
+                    throw CocoaError(.fileReadCorruptFile)
+                }
+                if mode == "mismatch" { return "different synthetic bytes" }
+                if mode == "unavailable" { throw CocoaError(.featureUnsupported) }
+                return try await observation.render()
+            }, record: record)
+            for durable in [false, true] {
+                try Data(existing.utf8).write(to: note, options: .atomic)
+                var retained: DailyNoteInjector.DurableWrite?
+                let result = try await DailyNoteInjector.$localScopedMergeComparison.withValue(comparison) {
+                    try await DailyNoteInjector.compareSyntheticScopedWrite {
+                        if durable {
+                            let accepted = try vault.prepareDurableDailyNote(prepared, destination: destination)
+                            retained = accepted
+                            return try commit(accepted)
+                        }
+                        return DailyNoteInjector.injectPrepared(prepared, into: root)
+                    }
+                }
+                guard case .updated = result else { return XCTFail("Expected native local publication") }
+                XCTAssertEqual(try Data(contentsOf: note), expected)
+                XCTAssertEqual(outcomes.withLock { values in
+                    defer { values.removeAll() }
+                    return values
+                }, [expectedOutcome])
+                if let retained {
+                    _ = try await DailyNoteInjector.$localScopedMergeComparison.withValue(comparison) {
+                        try await DailyNoteInjector.compareSyntheticScopedWrite { try commit(retained) }
+                    }
+                    XCTAssertTrue(outcomes.withLock { $0.isEmpty })
+                }
+            }
+        }
+        let edited = Data("Personal edit after preparation".utf8)
+        try Data(existing.utf8).write(to: note, options: .atomic)
+        do {
+            _ = try await DailyNoteInjector.$localScopedMergeComparison.withValue(Comparison(record: record)) {
+                try await DailyNoteInjector.compareSyntheticScopedWrite {
+                    let accepted = try vault.prepareDurableDailyNote(prepared, destination: destination)
+                    try edited.write(to: note, options: .atomic)
+                    return try commit(accepted)
+                }
+            }
+            XCTFail("Expected native predecessor refusal")
+        } catch {
+            XCTAssertEqual(error as? ExportError, .destinationChanged)
+        }
+        XCTAssertEqual(try Data(contentsOf: note), edited)
+        XCTAssertTrue(outcomes.withLock { $0.isEmpty })
+        try FileManager.default.removeItem(at: note)
+        let skipped = await DailyNoteInjector.$localScopedMergeComparison.withValue(Comparison(record: record)) {
+            await DailyNoteInjector.compareSyntheticScopedWrite { DailyNoteInjector.injectPrepared(prepared, into: root) }
+        }
+        guard case .skipped = skipped else { return XCTFail("Expected native missing-note skip") }
+        XCTAssertTrue(outcomes.withLock { $0.isEmpty })
+        XCTAssertFalse(FileManager.default.fileExists(atPath: note.path))
+    }
+    #endif
+
     func testWakeDateAdmissionKeepsAppendUpdateAndDirectCompanionOptions() async throws {
         let context = AppleSleepCaptureContext(timeZone: .gmt, sleepDayAttribution: .morningEnds)
         let day = HealthData(date: ExportFixtures.referenceDate,

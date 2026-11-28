@@ -91,7 +91,8 @@ fi
 scoped_merge="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/healthmd-apple-scoped-note-merge.ios.js"
 if [ "${CONFIGURATION}" = "Debug-iOS" ] &&
    [ "${EFFECTIVE_PLATFORM_NAME}" = "-iphonesimulator" ] &&
-   [ "${HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON:-NO}" = "YES" ]; then
+   { [ "${HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON:-NO}" = "YES" ] ||
+     [ "${HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON:-NO}" = "YES" ]; }; then
     /bin/mkdir -p "$(dirname "${scoped_merge}")"
     /bin/cat "${SRCROOT}/Packages/HealthMdJavaScriptHost/Sources/HealthMdJavaScriptHost/Resources/apple-scoped-note-merge-host.js" \
         "${SRCROOT}/TypeScriptRegistryHost/JavaScript/apple-scoped-note-merge-native-glue.js" > "${scoped_merge}.tmp"

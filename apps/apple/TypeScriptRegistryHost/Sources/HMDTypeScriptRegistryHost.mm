@@ -725,9 +725,11 @@ protected:
 
 + (instancetype _Nullable)syntheticAppleScopedNoteMergeHost
 {
+  HMDAppleV11SyntheticScope scope = [NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.codybontecou.healthmd.scoped-note-fixture"]
+      ? HMDAppleV11SyntheticScopeScopedNotePatch : HMDAppleV11SyntheticScopeDriveFinalBytes;
   return [self newSyntheticAppleV11PreviewHostForOperation:HMDConformanceOperationAppleScopedNoteMerge
                                                  resource:@"healthmd-apple-scoped-note-merge.ios"
-                                                    scope:HMDAppleV11SyntheticScopeDriveFinalBytes];
+                                                    scope:scope];
 }
 
 - (void)callOperationWithToken:(NSString *)token request:(NSString *)request
