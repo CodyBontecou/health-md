@@ -1,0 +1,508 @@
+[
+  {
+    "expected": "---\nsteps: 1.2300e+2\r\n'chosen key': |-\r\n  one\r\n  two\r\n\"quoted/key\": kept\r\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_version\\\\\\\":8,\\\\\\\"date\\\\\\\":\\\\\\\"2026-03-08\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"Pacific/Auckland\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":21},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" \\\\\\\\\\\\\\\\ 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n## Activity\r\nSteps 🌊\r\n",
+    "input": {
+      "injectSections": true,
+      "markdownBody": "## Activity\r\nSteps 🌊\r\n",
+      "profile": "apple-v8",
+      "properties": [
+        {
+          "key": "steps",
+          "text": "steps: 1.2300e+2\r\n"
+        },
+        {
+          "key": "chosen key",
+          "text": "'chosen key': |-\r\n  one\r\n  two\r\n"
+        },
+        {
+          "key": "unused",
+          "text": "unused: [{name: synthetic}]\r\n"
+        },
+        {
+          "key": "quoted/key",
+          "text": "\"quoted/key\": kept\r\n"
+        }
+      ],
+      "recordJson": "{\"schema\":\"healthmd.health_data\",\"type\":\"health-data\",\"schema_version\":8,\"date\":\"2026-03-08\",\"time_context\":{\"calendar_timezone\":\"Pacific/Auckland\",\"timestamp_timezone\":\"UTC\"},\"activity\":{\"steps\":21},\"custom\":\"café / \\\"quoted\\\" \\\\ 🌊\"}",
+      "selectedProperties": [
+        "quoted/key",
+        "chosen key",
+        "steps"
+      ]
+    },
+    "name": "apple-v8/source-order-and-physical-lines"
+  },
+  {
+    "expected": "---\nsteps: 1.2300e+2\r\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_version\\\\\\\":8,\\\\\\\"date\\\\\\\":\\\\\\\"2026-03-08\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"Pacific/Auckland\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":21},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" \\\\\\\\\\\\\\\\ 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n",
+    "input": {
+      "injectSections": false,
+      "markdownBody": "## Activity\r\nSteps 🌊\r\n",
+      "profile": "apple-v8",
+      "properties": [
+        {
+          "key": "steps",
+          "text": "steps: 1.2300e+2\r\n"
+        },
+        {
+          "key": "chosen key",
+          "text": "'chosen key': |-\r\n  one\r\n  two\r\n"
+        },
+        {
+          "key": "unused",
+          "text": "unused: [{name: synthetic}]\r\n"
+        },
+        {
+          "key": "quoted/key",
+          "text": "\"quoted/key\": kept\r\n"
+        }
+      ],
+      "recordJson": "{\"schema\":\"healthmd.health_data\",\"type\":\"health-data\",\"schema_version\":8,\"date\":\"2026-03-08\",\"time_context\":{\"calendar_timezone\":\"Pacific/Auckland\",\"timestamp_timezone\":\"UTC\"},\"activity\":{\"steps\":21},\"custom\":\"café / \\\"quoted\\\" \\\\ 🌊\"}",
+      "selectedProperties": [
+        "steps"
+      ]
+    },
+    "name": "apple-v8/frontmatter-only"
+  },
+  {
+    "expected": "---\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_version\\\\\\\":8,\\\\\\\"date\\\\\\\":\\\\\\\"2026-03-08\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"Pacific/Auckland\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":21},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" \\\\\\\\\\\\\\\\ 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n## Activity\r\nSteps 🌊\r\n",
+    "input": {
+      "injectSections": true,
+      "markdownBody": "## Activity\r\nSteps 🌊\r\n",
+      "profile": "apple-v8",
+      "properties": [
+        {
+          "key": "steps",
+          "text": "steps: 1.2300e+2\r\n"
+        },
+        {
+          "key": "chosen key",
+          "text": "'chosen key': |-\r\n  one\r\n  two\r\n"
+        },
+        {
+          "key": "unused",
+          "text": "unused: [{name: synthetic}]\r\n"
+        },
+        {
+          "key": "quoted/key",
+          "text": "\"quoted/key\": kept\r\n"
+        }
+      ],
+      "recordJson": "{\"schema\":\"healthmd.health_data\",\"type\":\"health-data\",\"schema_version\":8,\"date\":\"2026-03-08\",\"time_context\":{\"calendar_timezone\":\"Pacific/Auckland\",\"timestamp_timezone\":\"UTC\"},\"activity\":{\"steps\":21},\"custom\":\"café / \\\"quoted\\\" \\\\ 🌊\"}",
+      "selectedProperties": []
+    },
+    "name": "apple-v8/empty-selection"
+  },
+  {
+    "expected": "---\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_version\\\\\\\":8,\\\\\\\"date\\\\\\\":\\\\\\\"2026-03-08\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"Pacific/Auckland\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":21},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" \\\\\\\\\\\\\\\\ 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n",
+    "input": {
+      "injectSections": false,
+      "markdownBody": "## Activity\r\nSteps 🌊\r\n",
+      "profile": "apple-v8",
+      "properties": [
+        {
+          "key": "steps",
+          "text": "steps: 1.2300e+2\r\n"
+        },
+        {
+          "key": "chosen key",
+          "text": "'chosen key': |-\r\n  one\r\n  two\r\n"
+        },
+        {
+          "key": "unused",
+          "text": "unused: [{name: synthetic}]\r\n"
+        },
+        {
+          "key": "quoted/key",
+          "text": "\"quoted/key\": kept\r\n"
+        }
+      ],
+      "recordJson": "{\"schema\":\"healthmd.health_data\",\"type\":\"health-data\",\"schema_version\":8,\"date\":\"2026-03-08\",\"time_context\":{\"calendar_timezone\":\"Pacific/Auckland\",\"timestamp_timezone\":\"UTC\"},\"activity\":{\"steps\":21},\"custom\":\"café / \\\"quoted\\\" \\\\ 🌊\"}",
+      "selectedProperties": [
+        "absent"
+      ]
+    },
+    "name": "apple-v8/missing-field"
+  },
+  {
+    "expected": "---\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_version\\\\\\\":8,\\\\\\\"date\\\\\\\":\\\\\\\"2026-03-08\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"Pacific/Auckland\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":21},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" \\\\\\\\\\\\\\\\ 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n## Activity\nFixture 🌊",
+    "input": {
+      "injectSections": true,
+      "markdownBody": "## Activity\nFixture 🌊",
+      "profile": "apple-v8",
+      "properties": [
+        {
+          "key": "steps",
+          "text": "steps: 1.2300e+2\r\n"
+        },
+        {
+          "key": "chosen key",
+          "text": "'chosen key': |-\r\n  one\r\n  two\r\n"
+        },
+        {
+          "key": "unused",
+          "text": "unused: [{name: synthetic}]\r\n"
+        },
+        {
+          "key": "quoted/key",
+          "text": "\"quoted/key\": kept\r\n"
+        }
+      ],
+      "recordJson": "{\"schema\":\"healthmd.health_data\",\"type\":\"health-data\",\"schema_version\":8,\"date\":\"2026-03-08\",\"time_context\":{\"calendar_timezone\":\"Pacific/Auckland\",\"timestamp_timezone\":\"UTC\"},\"activity\":{\"steps\":21},\"custom\":\"café / \\\"quoted\\\" \\\\ 🌊\"}",
+      "selectedProperties": []
+    },
+    "name": "apple-v8/naked-body-no-final-newline"
+  },
+  {
+    "expected": "---\nsteps: 42\r\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_version\\\\\\\":8,\\\\\\\"date\\\\\\\":\\\\\\\"2026-03-08\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"Pacific/Auckland\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":21},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" \\\\\\\\\\\\\\\\ 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n## Activity\rFixture\r",
+    "input": {
+      "injectSections": true,
+      "markdownBody": "## Activity\rFixture\r",
+      "profile": "apple-v8",
+      "properties": [
+        {
+          "key": "steps",
+          "text": "steps: 42\r"
+        }
+      ],
+      "recordJson": "{\"schema\":\"healthmd.health_data\",\"type\":\"health-data\",\"schema_version\":8,\"date\":\"2026-03-08\",\"time_context\":{\"calendar_timezone\":\"Pacific/Auckland\",\"timestamp_timezone\":\"UTC\"},\"activity\":{\"steps\":21},\"custom\":\"café / \\\"quoted\\\" \\\\ 🌊\"}",
+      "selectedProperties": [
+        "steps"
+      ]
+    },
+    "name": "apple-v8/carriage-return-property"
+  },
+  {
+    "expected": "---\n\"café\": decomposed form\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_version\\\\\\\":8,\\\\\\\"date\\\\\\\":\\\\\\\"2026-03-08\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"Pacific/Auckland\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":21},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" \\\\\\\\\\\\\\\\ 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n",
+    "input": {
+      "injectSections": false,
+      "markdownBody": "",
+      "profile": "apple-v8",
+      "properties": [
+        {
+          "key": "café",
+          "text": "\"café\": decomposed form\n"
+        }
+      ],
+      "recordJson": "{\"schema\":\"healthmd.health_data\",\"type\":\"health-data\",\"schema_version\":8,\"date\":\"2026-03-08\",\"time_context\":{\"calendar_timezone\":\"Pacific/Auckland\",\"timestamp_timezone\":\"UTC\"},\"activity\":{\"steps\":21},\"custom\":\"café / \\\"quoted\\\" \\\\ 🌊\"}",
+      "selectedProperties": [
+        "café"
+      ]
+    },
+    "name": "apple-v8/native-nfc-property-key"
+  },
+  {
+    "expected": "---\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_version\\\\\\\":8,\\\\\\\"date\\\\\\\":\\\\\\\"2026-03-08\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"Pacific/Auckland\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":21},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" \\\\\\\\\\\\\\\\ 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n",
+    "input": {
+      "injectSections": false,
+      "markdownBody": "",
+      "profile": "apple-v8",
+      "properties": [
+        {
+          "key": "café",
+          "text": "\"café\": decomposed form\n"
+        }
+      ],
+      "recordJson": "{\"schema\":\"healthmd.health_data\",\"type\":\"health-data\",\"schema_version\":8,\"date\":\"2026-03-08\",\"time_context\":{\"calendar_timezone\":\"Pacific/Auckland\",\"timestamp_timezone\":\"UTC\"},\"activity\":{\"steps\":21},\"custom\":\"café / \\\"quoted\\\" \\\\ 🌊\"}",
+      "selectedProperties": [
+        "café"
+      ]
+    },
+    "name": "apple-v8/decomposed-selection-is-exact"
+  },
+  {
+    "expected": "---\nsteps: 1.2300e+2\r\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_version\\\\\\\":8,\\\\\\\"date\\\\\\\":\\\\\\\"2026-03-08\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"Pacific/Auckland\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":21},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" \\\\\\\\\\\\\\\\ 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n---\nstarts here\n",
+    "input": {
+      "injectSections": true,
+      "markdownBody": "---\nstarts here\n",
+      "profile": "apple-v8",
+      "properties": [
+        {
+          "key": "steps",
+          "text": "steps: 1.2300e+2\r\n"
+        },
+        {
+          "key": "chosen key",
+          "text": "'chosen key': |-\r\n  one\r\n  two\r\n"
+        },
+        {
+          "key": "unused",
+          "text": "unused: [{name: synthetic}]\r\n"
+        },
+        {
+          "key": "quoted/key",
+          "text": "\"quoted/key\": kept\r\n"
+        }
+      ],
+      "recordJson": "{\"schema\":\"healthmd.health_data\",\"type\":\"health-data\",\"schema_version\":8,\"date\":\"2026-03-08\",\"time_context\":{\"calendar_timezone\":\"Pacific/Auckland\",\"timestamp_timezone\":\"UTC\"},\"activity\":{\"steps\":21},\"custom\":\"café / \\\"quoted\\\" \\\\ 🌊\"}",
+      "selectedProperties": [
+        "steps"
+      ]
+    },
+    "name": "apple-v8/unterminated-markdown-envelope"
+  },
+  {
+    "expected": "---\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_version\\\\\\\":8,\\\\\\\"date\\\\\\\":\\\\\\\"2026-03-08\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"Pacific/Auckland\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":21},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" \\\\\\\\\\\\\\\\ 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n",
+    "input": {
+      "injectSections": true,
+      "markdownBody": "",
+      "profile": "apple-v8",
+      "properties": [],
+      "recordJson": "{\"schema\":\"healthmd.health_data\",\"type\":\"health-data\",\"schema_version\":8,\"date\":\"2026-03-08\",\"time_context\":{\"calendar_timezone\":\"Pacific/Auckland\",\"timestamp_timezone\":\"UTC\"},\"activity\":{\"steps\":21},\"custom\":\"café / \\\"quoted\\\" \\\\ 🌊\"}",
+      "selectedProperties": []
+    },
+    "name": "apple-v8/closed-empty-envelope"
+  },
+  {
+    "expected": "---\nsteps: 1.2300e+2\r\n'chosen key': |-\r\n  one\r\n  two\r\n\"quoted/key\": kept\r\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_profile\\\\\\\":\\\\\\\"apple-v11\\\\\\\",\\\\\\\"schema_version\\\\\\\":11,\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"date\\\\\\\":\\\\\\\"2024-02-29\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"America/New_York\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\",\\\\\\\"sleep_day_attribution\\\\\\\":\\\\\\\"morning_ends\\\\\\\",\\\\\\\"sleep_owner_day_rule\\\\\\\":\\\\\\\"session_end_date\\\\\\\",\\\\\\\"sleep_interval_clipping\\\\\\\":\\\\\\\"none\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":1.2300e+2},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n## Activity\r\nSteps 🌊\r\n",
+    "input": {
+      "injectSections": true,
+      "markdownBody": "## Activity\r\nSteps 🌊\r\n",
+      "profile": "apple-v11",
+      "properties": [
+        {
+          "key": "steps",
+          "text": "steps: 1.2300e+2\r\n"
+        },
+        {
+          "key": "chosen key",
+          "text": "'chosen key': |-\r\n  one\r\n  two\r\n"
+        },
+        {
+          "key": "unused",
+          "text": "unused: [{name: synthetic}]\r\n"
+        },
+        {
+          "key": "quoted/key",
+          "text": "\"quoted/key\": kept\r\n"
+        }
+      ],
+      "recordJson": "{\"type\":\"health-data\",\"schema_profile\":\"apple-v11\",\"schema_version\":11,\"schema\":\"healthmd.health_data\",\"date\":\"2024-02-29\",\"time_context\":{\"calendar_timezone\":\"America/New_York\",\"timestamp_timezone\":\"UTC\",\"sleep_day_attribution\":\"morning_ends\",\"sleep_owner_day_rule\":\"session_end_date\",\"sleep_interval_clipping\":\"none\"},\"activity\":{\"steps\":1.2300e+2},\"custom\":\"café / \\\"quoted\\\" 🌊\"}",
+      "selectedProperties": [
+        "quoted/key",
+        "chosen key",
+        "steps"
+      ]
+    },
+    "name": "apple-v11/source-order-and-physical-lines"
+  },
+  {
+    "expected": "---\nsteps: 1.2300e+2\r\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_profile\\\\\\\":\\\\\\\"apple-v11\\\\\\\",\\\\\\\"schema_version\\\\\\\":11,\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"date\\\\\\\":\\\\\\\"2024-02-29\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"America/New_York\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\",\\\\\\\"sleep_day_attribution\\\\\\\":\\\\\\\"morning_ends\\\\\\\",\\\\\\\"sleep_owner_day_rule\\\\\\\":\\\\\\\"session_end_date\\\\\\\",\\\\\\\"sleep_interval_clipping\\\\\\\":\\\\\\\"none\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":1.2300e+2},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n",
+    "input": {
+      "injectSections": false,
+      "markdownBody": "## Activity\r\nSteps 🌊\r\n",
+      "profile": "apple-v11",
+      "properties": [
+        {
+          "key": "steps",
+          "text": "steps: 1.2300e+2\r\n"
+        },
+        {
+          "key": "chosen key",
+          "text": "'chosen key': |-\r\n  one\r\n  two\r\n"
+        },
+        {
+          "key": "unused",
+          "text": "unused: [{name: synthetic}]\r\n"
+        },
+        {
+          "key": "quoted/key",
+          "text": "\"quoted/key\": kept\r\n"
+        }
+      ],
+      "recordJson": "{\"type\":\"health-data\",\"schema_profile\":\"apple-v11\",\"schema_version\":11,\"schema\":\"healthmd.health_data\",\"date\":\"2024-02-29\",\"time_context\":{\"calendar_timezone\":\"America/New_York\",\"timestamp_timezone\":\"UTC\",\"sleep_day_attribution\":\"morning_ends\",\"sleep_owner_day_rule\":\"session_end_date\",\"sleep_interval_clipping\":\"none\"},\"activity\":{\"steps\":1.2300e+2},\"custom\":\"café / \\\"quoted\\\" 🌊\"}",
+      "selectedProperties": [
+        "steps"
+      ]
+    },
+    "name": "apple-v11/frontmatter-only"
+  },
+  {
+    "expected": "---\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_profile\\\\\\\":\\\\\\\"apple-v11\\\\\\\",\\\\\\\"schema_version\\\\\\\":11,\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"date\\\\\\\":\\\\\\\"2024-02-29\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"America/New_York\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\",\\\\\\\"sleep_day_attribution\\\\\\\":\\\\\\\"morning_ends\\\\\\\",\\\\\\\"sleep_owner_day_rule\\\\\\\":\\\\\\\"session_end_date\\\\\\\",\\\\\\\"sleep_interval_clipping\\\\\\\":\\\\\\\"none\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":1.2300e+2},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n## Activity\r\nSteps 🌊\r\n",
+    "input": {
+      "injectSections": true,
+      "markdownBody": "## Activity\r\nSteps 🌊\r\n",
+      "profile": "apple-v11",
+      "properties": [
+        {
+          "key": "steps",
+          "text": "steps: 1.2300e+2\r\n"
+        },
+        {
+          "key": "chosen key",
+          "text": "'chosen key': |-\r\n  one\r\n  two\r\n"
+        },
+        {
+          "key": "unused",
+          "text": "unused: [{name: synthetic}]\r\n"
+        },
+        {
+          "key": "quoted/key",
+          "text": "\"quoted/key\": kept\r\n"
+        }
+      ],
+      "recordJson": "{\"type\":\"health-data\",\"schema_profile\":\"apple-v11\",\"schema_version\":11,\"schema\":\"healthmd.health_data\",\"date\":\"2024-02-29\",\"time_context\":{\"calendar_timezone\":\"America/New_York\",\"timestamp_timezone\":\"UTC\",\"sleep_day_attribution\":\"morning_ends\",\"sleep_owner_day_rule\":\"session_end_date\",\"sleep_interval_clipping\":\"none\"},\"activity\":{\"steps\":1.2300e+2},\"custom\":\"café / \\\"quoted\\\" 🌊\"}",
+      "selectedProperties": []
+    },
+    "name": "apple-v11/empty-selection"
+  },
+  {
+    "expected": "---\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_profile\\\\\\\":\\\\\\\"apple-v11\\\\\\\",\\\\\\\"schema_version\\\\\\\":11,\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"date\\\\\\\":\\\\\\\"2024-02-29\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"America/New_York\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\",\\\\\\\"sleep_day_attribution\\\\\\\":\\\\\\\"morning_ends\\\\\\\",\\\\\\\"sleep_owner_day_rule\\\\\\\":\\\\\\\"session_end_date\\\\\\\",\\\\\\\"sleep_interval_clipping\\\\\\\":\\\\\\\"none\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":1.2300e+2},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n",
+    "input": {
+      "injectSections": false,
+      "markdownBody": "## Activity\r\nSteps 🌊\r\n",
+      "profile": "apple-v11",
+      "properties": [
+        {
+          "key": "steps",
+          "text": "steps: 1.2300e+2\r\n"
+        },
+        {
+          "key": "chosen key",
+          "text": "'chosen key': |-\r\n  one\r\n  two\r\n"
+        },
+        {
+          "key": "unused",
+          "text": "unused: [{name: synthetic}]\r\n"
+        },
+        {
+          "key": "quoted/key",
+          "text": "\"quoted/key\": kept\r\n"
+        }
+      ],
+      "recordJson": "{\"type\":\"health-data\",\"schema_profile\":\"apple-v11\",\"schema_version\":11,\"schema\":\"healthmd.health_data\",\"date\":\"2024-02-29\",\"time_context\":{\"calendar_timezone\":\"America/New_York\",\"timestamp_timezone\":\"UTC\",\"sleep_day_attribution\":\"morning_ends\",\"sleep_owner_day_rule\":\"session_end_date\",\"sleep_interval_clipping\":\"none\"},\"activity\":{\"steps\":1.2300e+2},\"custom\":\"café / \\\"quoted\\\" 🌊\"}",
+      "selectedProperties": [
+        "absent"
+      ]
+    },
+    "name": "apple-v11/missing-field"
+  },
+  {
+    "expected": "---\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_profile\\\\\\\":\\\\\\\"apple-v11\\\\\\\",\\\\\\\"schema_version\\\\\\\":11,\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"date\\\\\\\":\\\\\\\"2024-02-29\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"America/New_York\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\",\\\\\\\"sleep_day_attribution\\\\\\\":\\\\\\\"morning_ends\\\\\\\",\\\\\\\"sleep_owner_day_rule\\\\\\\":\\\\\\\"session_end_date\\\\\\\",\\\\\\\"sleep_interval_clipping\\\\\\\":\\\\\\\"none\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":1.2300e+2},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n## Activity\nFixture 🌊",
+    "input": {
+      "injectSections": true,
+      "markdownBody": "## Activity\nFixture 🌊",
+      "profile": "apple-v11",
+      "properties": [
+        {
+          "key": "steps",
+          "text": "steps: 1.2300e+2\r\n"
+        },
+        {
+          "key": "chosen key",
+          "text": "'chosen key': |-\r\n  one\r\n  two\r\n"
+        },
+        {
+          "key": "unused",
+          "text": "unused: [{name: synthetic}]\r\n"
+        },
+        {
+          "key": "quoted/key",
+          "text": "\"quoted/key\": kept\r\n"
+        }
+      ],
+      "recordJson": "{\"type\":\"health-data\",\"schema_profile\":\"apple-v11\",\"schema_version\":11,\"schema\":\"healthmd.health_data\",\"date\":\"2024-02-29\",\"time_context\":{\"calendar_timezone\":\"America/New_York\",\"timestamp_timezone\":\"UTC\",\"sleep_day_attribution\":\"morning_ends\",\"sleep_owner_day_rule\":\"session_end_date\",\"sleep_interval_clipping\":\"none\"},\"activity\":{\"steps\":1.2300e+2},\"custom\":\"café / \\\"quoted\\\" 🌊\"}",
+      "selectedProperties": []
+    },
+    "name": "apple-v11/naked-body-no-final-newline"
+  },
+  {
+    "expected": "---\nsteps: 42\r\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_profile\\\\\\\":\\\\\\\"apple-v11\\\\\\\",\\\\\\\"schema_version\\\\\\\":11,\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"date\\\\\\\":\\\\\\\"2024-02-29\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"America/New_York\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\",\\\\\\\"sleep_day_attribution\\\\\\\":\\\\\\\"morning_ends\\\\\\\",\\\\\\\"sleep_owner_day_rule\\\\\\\":\\\\\\\"session_end_date\\\\\\\",\\\\\\\"sleep_interval_clipping\\\\\\\":\\\\\\\"none\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":1.2300e+2},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n## Activity\rFixture\r",
+    "input": {
+      "injectSections": true,
+      "markdownBody": "## Activity\rFixture\r",
+      "profile": "apple-v11",
+      "properties": [
+        {
+          "key": "steps",
+          "text": "steps: 42\r"
+        }
+      ],
+      "recordJson": "{\"type\":\"health-data\",\"schema_profile\":\"apple-v11\",\"schema_version\":11,\"schema\":\"healthmd.health_data\",\"date\":\"2024-02-29\",\"time_context\":{\"calendar_timezone\":\"America/New_York\",\"timestamp_timezone\":\"UTC\",\"sleep_day_attribution\":\"morning_ends\",\"sleep_owner_day_rule\":\"session_end_date\",\"sleep_interval_clipping\":\"none\"},\"activity\":{\"steps\":1.2300e+2},\"custom\":\"café / \\\"quoted\\\" 🌊\"}",
+      "selectedProperties": [
+        "steps"
+      ]
+    },
+    "name": "apple-v11/carriage-return-property"
+  },
+  {
+    "expected": "---\n\"café\": decomposed form\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_profile\\\\\\\":\\\\\\\"apple-v11\\\\\\\",\\\\\\\"schema_version\\\\\\\":11,\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"date\\\\\\\":\\\\\\\"2024-02-29\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"America/New_York\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\",\\\\\\\"sleep_day_attribution\\\\\\\":\\\\\\\"morning_ends\\\\\\\",\\\\\\\"sleep_owner_day_rule\\\\\\\":\\\\\\\"session_end_date\\\\\\\",\\\\\\\"sleep_interval_clipping\\\\\\\":\\\\\\\"none\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":1.2300e+2},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n",
+    "input": {
+      "injectSections": false,
+      "markdownBody": "",
+      "profile": "apple-v11",
+      "properties": [
+        {
+          "key": "café",
+          "text": "\"café\": decomposed form\n"
+        }
+      ],
+      "recordJson": "{\"type\":\"health-data\",\"schema_profile\":\"apple-v11\",\"schema_version\":11,\"schema\":\"healthmd.health_data\",\"date\":\"2024-02-29\",\"time_context\":{\"calendar_timezone\":\"America/New_York\",\"timestamp_timezone\":\"UTC\",\"sleep_day_attribution\":\"morning_ends\",\"sleep_owner_day_rule\":\"session_end_date\",\"sleep_interval_clipping\":\"none\"},\"activity\":{\"steps\":1.2300e+2},\"custom\":\"café / \\\"quoted\\\" 🌊\"}",
+      "selectedProperties": [
+        "café"
+      ]
+    },
+    "name": "apple-v11/native-nfc-property-key"
+  },
+  {
+    "expected": "---\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_profile\\\\\\\":\\\\\\\"apple-v11\\\\\\\",\\\\\\\"schema_version\\\\\\\":11,\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"date\\\\\\\":\\\\\\\"2024-02-29\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"America/New_York\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\",\\\\\\\"sleep_day_attribution\\\\\\\":\\\\\\\"morning_ends\\\\\\\",\\\\\\\"sleep_owner_day_rule\\\\\\\":\\\\\\\"session_end_date\\\\\\\",\\\\\\\"sleep_interval_clipping\\\\\\\":\\\\\\\"none\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":1.2300e+2},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n",
+    "input": {
+      "injectSections": false,
+      "markdownBody": "",
+      "profile": "apple-v11",
+      "properties": [
+        {
+          "key": "café",
+          "text": "\"café\": decomposed form\n"
+        }
+      ],
+      "recordJson": "{\"type\":\"health-data\",\"schema_profile\":\"apple-v11\",\"schema_version\":11,\"schema\":\"healthmd.health_data\",\"date\":\"2024-02-29\",\"time_context\":{\"calendar_timezone\":\"America/New_York\",\"timestamp_timezone\":\"UTC\",\"sleep_day_attribution\":\"morning_ends\",\"sleep_owner_day_rule\":\"session_end_date\",\"sleep_interval_clipping\":\"none\"},\"activity\":{\"steps\":1.2300e+2},\"custom\":\"café / \\\"quoted\\\" 🌊\"}",
+      "selectedProperties": [
+        "café"
+      ]
+    },
+    "name": "apple-v11/decomposed-selection-is-exact"
+  },
+  {
+    "expected": "---\nsteps: 1.2300e+2\r\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_profile\\\\\\\":\\\\\\\"apple-v11\\\\\\\",\\\\\\\"schema_version\\\\\\\":11,\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"date\\\\\\\":\\\\\\\"2024-02-29\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"America/New_York\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\",\\\\\\\"sleep_day_attribution\\\\\\\":\\\\\\\"morning_ends\\\\\\\",\\\\\\\"sleep_owner_day_rule\\\\\\\":\\\\\\\"session_end_date\\\\\\\",\\\\\\\"sleep_interval_clipping\\\\\\\":\\\\\\\"none\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":1.2300e+2},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n---\nstarts here\n",
+    "input": {
+      "injectSections": true,
+      "markdownBody": "---\nstarts here\n",
+      "profile": "apple-v11",
+      "properties": [
+        {
+          "key": "steps",
+          "text": "steps: 1.2300e+2\r\n"
+        },
+        {
+          "key": "chosen key",
+          "text": "'chosen key': |-\r\n  one\r\n  two\r\n"
+        },
+        {
+          "key": "unused",
+          "text": "unused: [{name: synthetic}]\r\n"
+        },
+        {
+          "key": "quoted/key",
+          "text": "\"quoted/key\": kept\r\n"
+        }
+      ],
+      "recordJson": "{\"type\":\"health-data\",\"schema_profile\":\"apple-v11\",\"schema_version\":11,\"schema\":\"healthmd.health_data\",\"date\":\"2024-02-29\",\"time_context\":{\"calendar_timezone\":\"America/New_York\",\"timestamp_timezone\":\"UTC\",\"sleep_day_attribution\":\"morning_ends\",\"sleep_owner_day_rule\":\"session_end_date\",\"sleep_interval_clipping\":\"none\"},\"activity\":{\"steps\":1.2300e+2},\"custom\":\"café / \\\"quoted\\\" 🌊\"}",
+      "selectedProperties": [
+        "steps"
+      ]
+    },
+    "name": "apple-v11/unterminated-markdown-envelope"
+  },
+  {
+    "expected": "---\nhealthmd_injection_kind: daily_capture_v1\nhealthmd_daily_injection_v1: \"{\\\"kind\\\":\\\"healthmd_daily_capture\\\",\\\"record_json\\\":\\\"{\\\\\\\"type\\\\\\\":\\\\\\\"health-data\\\\\\\",\\\\\\\"schema_profile\\\\\\\":\\\\\\\"apple-v11\\\\\\\",\\\\\\\"schema_version\\\\\\\":11,\\\\\\\"schema\\\\\\\":\\\\\\\"healthmd.health_data\\\\\\\",\\\\\\\"date\\\\\\\":\\\\\\\"2024-02-29\\\\\\\",\\\\\\\"time_context\\\\\\\":{\\\\\\\"calendar_timezone\\\\\\\":\\\\\\\"America/New_York\\\\\\\",\\\\\\\"timestamp_timezone\\\\\\\":\\\\\\\"UTC\\\\\\\",\\\\\\\"sleep_day_attribution\\\\\\\":\\\\\\\"morning_ends\\\\\\\",\\\\\\\"sleep_owner_day_rule\\\\\\\":\\\\\\\"session_end_date\\\\\\\",\\\\\\\"sleep_interval_clipping\\\\\\\":\\\\\\\"none\\\\\\\"},\\\\\\\"activity\\\\\\\":{\\\\\\\"steps\\\\\\\":1.2300e+2},\\\\\\\"custom\\\\\\\":\\\\\\\"café / \\\\\\\\\\\\\\\"quoted\\\\\\\\\\\\\\\" 🌊\\\\\\\"}\\\",\\\"version\\\":1}\"\nhealthmd_daily_injection_v2: null\n---\n",
+    "input": {
+      "injectSections": true,
+      "markdownBody": "",
+      "profile": "apple-v11",
+      "properties": [],
+      "recordJson": "{\"type\":\"health-data\",\"schema_profile\":\"apple-v11\",\"schema_version\":11,\"schema\":\"healthmd.health_data\",\"date\":\"2024-02-29\",\"time_context\":{\"calendar_timezone\":\"America/New_York\",\"timestamp_timezone\":\"UTC\",\"sleep_day_attribution\":\"morning_ends\",\"sleep_owner_day_rule\":\"session_end_date\",\"sleep_interval_clipping\":\"none\"},\"activity\":{\"steps\":1.2300e+2},\"custom\":\"café / \\\"quoted\\\" 🌊\"}",
+      "selectedProperties": []
+    },
+    "name": "apple-v11/closed-empty-envelope"
+  }
+]
