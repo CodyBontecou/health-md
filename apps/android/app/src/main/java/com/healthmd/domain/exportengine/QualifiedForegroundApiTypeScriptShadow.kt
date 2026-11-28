@@ -92,15 +92,14 @@ internal object QualifiedForegroundApiTypeScriptShadow {
     /** Evaluated before the runner retains the incumbent plan for observation. */
     fun admits(request: FrozenAPIExportRequest): Boolean {
         val settings = request.settings
-        val context = request.captureContext ?: return false
         val dates = request.requestedDates
-        if (!admitsRequestedDates(dates, settings)) return false
+        if (!admitsFreshUtcApiRequest(request) || !admitsRequestedDates(dates, settings)) return false
         val day = dates.first()
         val records = request.records
         val record = records.firstOrNull() ?: return false
         val hasOnlySteps = isStepsOnly(record, day)
         val isDefaultSelection = settings.metricSelection == MetricSelectionState()
-        val isQualifiedOutcome = when (dates.size) {
+        return when (dates.size) {
             1 -> {
                 val isQualifiedBodySummary = record.date == day && isDefaultSelection && admitsFrozenV4BodySummary(record)
                 records.size == 1 && request.failedDateDetails.isEmpty() && (hasOnlySteps || isQualifiedBodySummary)
@@ -113,6 +112,11 @@ internal object QualifiedForegroundApiTypeScriptShadow {
             else -> admitsTypeScriptApiThreeDayInteriorFailure(request) ||
                 admitsTypeScriptApiContiguousSuccessfulDays(request)
         }
+    }
+
+    private fun admitsFreshUtcApiRequest(request: FrozenAPIExportRequest): Boolean {
+        val settings = request.settings
+        val context = request.captureContext ?: return false
         return request.mode == ExportEngineMode.shadow && request.profile == AndroidExportProfile.android_frozen_v4 &&
             request.envelopeVersion == 1 && request.suppliedPin == null && !settings.executionEngineAuthorityIsFrozen &&
             settings.executionProviderCaptureAuthority == null && !settings.executionProviderCaptureAuthorityIsFrozen &&
@@ -125,7 +129,7 @@ internal object QualifiedForegroundApiTypeScriptShadow {
             settings.includeMetadata && settings.groupByCategory &&
             settings.formatCustomization.forFrozenApiV4() == FormatCustomization() &&
             !settings.includeGranularData && settings.exportDetailSelection() == ExportDetailSelection() &&
-            settings.metricSelection.isEnabled("steps") && isQualifiedOutcome
+            settings.metricSelection.isEnabled("steps")
     }
 
     private val berlinSleepDetail = ExportDetailSelection(
@@ -224,10 +228,13 @@ internal object QualifiedForegroundApiTypeScriptShadow {
             }
 
     private fun admitsFreshPreviewCapture(callerSettings: ExportSettings, request: FrozenAPIExportRequest): Boolean =
+        hasFreshPreviewCapture(callerSettings, request) && admits(request)
+
+    private fun hasFreshPreviewCapture(callerSettings: ExportSettings, request: FrozenAPIExportRequest): Boolean =
         callerSettings.executionSleepCaptureContext == null && !callerSettings.executionSleepCaptureAuthorityIsFrozen &&
             callerSettings.metricSelection == MetricSelectionState() &&
             callerSettings.metricSelection.effectiveNativeDetailMetricIds.isEmpty() &&
-            request.captureContext?.exportProfileID == null && admits(request)
+            request.captureContext?.exportProfileID == null
 
     /** Candidates use the shadow envelope while the operation retains its original authority. */
     internal fun capturedPreviewRequest(
@@ -250,6 +257,8 @@ internal object QualifiedForegroundApiTypeScriptShadow {
         )
         if (admitsPreview(callerDates, callerSettings, diagnostic)) return diagnostic
         if (!selectPreview) return null
+        if (request.mode == ExportEngineMode.shadow && callerDates == request.requestedDates &&
+            hasFreshPreviewCapture(callerSettings, request) && admitsFailureOnlyPreview(request)) return request
         if (callerDates.size == 1 && callerDates == diagnostic.requestedDates &&
             (admitsFreshManualBerlinSummary(callerSettings, diagnostic) ||
                 admitsFreshManualBerlinDetail(callerSettings, diagnostic))) return diagnostic
@@ -260,6 +269,15 @@ internal object QualifiedForegroundApiTypeScriptShadow {
             // The legacy display contract is a single body even when shadow would split the range.
             (request.mode == ExportEngineMode.legacy && diagnostic.requestedDates.size > diagnostic.maxDaysPerBatch)) return null
         return diagnostic.takeIf { admitsFreshPreviewCapture(callerSettings, it) && admitsTypeScriptApiContiguousSuccessfulDays(it) }
+    }
+
+    private fun admitsFailureOnlyPreview(request: FrozenAPIExportRequest): Boolean {
+        val failure = request.failedDateDetails.singleOrNull() ?: return false
+        // Preview can produce these reasons without an exception message or a captured record.
+        return request.records.isEmpty() && request.requestedDates.singleOrNull() == failure.date &&
+            request.settings.executionSleepCaptureAuthorityIsFrozen && admitsFreshUtcApiRequest(request) &&
+            failure.errorDetails == null &&
+            (failure.reason == ExportFailureReason.NO_HEALTH_DATA || failure.reason == ExportFailureReason.DEVICE_LOCKED)
     }
 
     private fun admitsMixedCapturedPreview(request: FrozenAPIExportRequest): Boolean {

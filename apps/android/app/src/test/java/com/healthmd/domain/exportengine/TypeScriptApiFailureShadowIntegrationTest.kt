@@ -1,7 +1,20 @@
 package com.healthmd.domain.exportengine
 
+import com.healthmd.data.export.APIEndpointExportRunner
+import com.healthmd.data.export.APIExportCredentialStore
+import com.healthmd.data.export.APIExportEnvelopeBuilder
+import com.healthmd.data.export.APIExportOperationStore
+import com.healthmd.data.export.APIExportUploader
+import com.healthmd.data.export.JsonExporter
+import com.healthmd.data.export.apiExportCaptureSource
 import com.healthmd.domain.model.*
 import com.healthmd.domain.render.HealthMdRenderInputAdapter
+import com.healthmd.domain.repository.HealthRepository
+import io.mockk.Called
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
 import java.nio.file.Files
 import java.time.Instant
 import java.time.LocalDate
@@ -13,6 +26,99 @@ import org.junit.Test
 
 /** Actual empty native producer inputs; never constructs a successful HealthData/day. */
 class TypeScriptApiFailureShadowIntegrationTest {
+    @Test fun previewSelectsExactEmptyAndLockedOutcomesWithoutCapturingRecords() = runTest {
+        val empty = TypeScriptApiFailureFixture.cases().single {
+            it.text("case_id") == "none" && it.text("max_encoded_bytes") == "8388608"
+        }
+        val locked = TypeScriptApiFailureFixture.deviceLocked()
+        val registry = TypeScriptDailyShadowProcessHost().use {
+            FrozenV4ApiPreviewRegistry.decode(it.registry(FrozenV4ApiPreviewRegistry.REQUEST))
+        }
+        for ((fixture, reason) in listOf(empty to ExportFailureReason.NO_HEALTH_DATA, locked to ExportFailureReason.DEVICE_LOCKED)) {
+            val original = fixture.request(reason = reason)
+            val date = original.requestedDates.single()
+            val capture = checkNotNull(original.captureContext).copy(exportProfileID = null)
+            val saved = original.settings.copy(exportTarget = ExportTarget.API_ENDPOINT,
+                executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
+            val expected = fixture.value.getValue("native_api_plan").jsonObject
+            val item = fixture.plan().items.single()
+            for (control in listOf("selected", "legacy", "malformed", "saved-context", "duplicate", "denied")) {
+                if (reason == ExportFailureReason.DEVICE_LOCKED && control == "denied") continue
+                val mode = if (control == "legacy") ExportEngineMode.legacy else ExportEngineMode.shadow
+                val settings = if (control == "saved-context") saved.copy(
+                    executionSleepCaptureContext = capture, executionSleepCaptureAuthorityIsFrozen = true,
+                ) else saved
+                val health = mockk<HealthRepository>()
+                var reads = 0
+                every { health.isBeforeFirstUnlock() } returns (reason == ExportFailureReason.DEVICE_LOCKED)
+                coEvery { health.resolveCaptureContext(any(), any()) } returns capture
+                coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
+                    assertEquals(listOf(date), firstArg<List<LocalDate>>())
+                    reads++
+                    if (control == "denied") throw SecurityException("synthetic permission denied")
+                    emptyList()
+                }
+                val uploader = mockk<APIExportUploader>()
+                val credentials = mockk<APIExportCredentialStore>()
+                val store = mockk<APIExportOperationStore>()
+                val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
+                var candidateCalls = 0
+                var nativeCalls = 0
+                var rustCalls = 0
+                val builder = APIExportEnvelopeBuilder(JsonExporter())
+                val native = ProductionAPIExportNativePlanBuilder(builder)
+                val planner = NativeTypeScriptApiShadowPlanner(registryProvider = { registry },
+                    hostFactory = TypeScriptDailyShadowHostFactory { TypeScriptDailyShadowProcessHost().also(hosts::add) })
+                val runner = APIEndpointExportRunner(
+                    captureSource = apiExportCaptureSource(health), envelopeBuilder = builder,
+                    uploader = uploader, credentialStore = credentials, operationStore = store,
+                    policyResolver = { ResolvedExportEnginePolicy(mode, AndroidExportProfile.android_frozen_v4, ExportEnginePolicyTarget.API_V1_FROZEN_V4) },
+                    nativePlanner = { request ->
+                        nativeCalls++
+                        assertTrue(request.records.isEmpty())
+                        assertEquals(if (control == "denied") ExportFailureReason.ACCESS_DENIED else reason,
+                            request.failedDateDetails.single().reason)
+                        native.plan(request)
+                    },
+                    rustPlanner = { rustCalls++; throw UnsatisfiedLinkError("synthetic missing JNI") },
+                    idSource = APIExportIdSource { original.ids }, clock = { original.exportedAt }, zoneIdProvider = { capture.zoneId },
+                    capturedTypeScriptPreviewPlanner = { request ->
+                        candidateCalls++
+                        assertTrue(request.records.isEmpty())
+                        assertEquals(original.failedDateDetails, request.failedDateDetails)
+                        val plan = planner.plan(request)
+                        ApiShadowFixture.assertPlan(expected, plan)
+                        if (control == "malformed") apiArtifactPlanFromBodies(request, listOf("{}".encodeToByteArray())) else plan
+                    },
+                )
+                val result = runner.previewDates(if (control == "duplicate") listOf(date, date) else listOf(date), settings)
+                assertEquals(1, result.requestedDateCount)
+                assertEquals(0, result.previewedDateCount)
+                assertFalse(result.isTruncated)
+                if (control == "legacy") {
+                    if (reason == ExportFailureReason.NO_HEALTH_DATA) assertTrue(result.days.isEmpty())
+                    else {
+                        assertEquals(reason, result.days.single().failureReason)
+                        assertTrue(result.days.single().files.isEmpty())
+                    }
+                } else {
+                    val day = result.days.single()
+                    assertEquals(listOf(date), day.requestedDates)
+                    val file = day.files.single()
+                    assertEquals(item.relativePath, file.relativePath)
+                    if (control != "denied") assertEquals(item.content.decodeToString(), file.content)
+                }
+                assertEquals(if (reason == ExportFailureReason.DEVICE_LOCKED) 0 else 1, reads)
+                assertEquals(if (control == "selected" || control == "malformed") 1 else 0, candidateCalls)
+                assertEquals(if (control == "selected" || control == "legacy") 0 else 1, nativeCalls)
+                assertEquals(nativeCalls, rustCalls)
+                assertEquals(candidateCalls, hosts.size)
+                assertTrue(hosts.all { it.closeCalls == 1 && !it.isProcessAlive })
+                verify { listOf(uploader, credentials, store) wasNot Called }
+            }
+        }
+    }
+
     @Test fun eightClosedFailuresUseOwnEmptySemanticsAndExactNativeApiPlanWithObserver() = runTest {
         compareExactFailureCases(TypeScriptApiFailureFixture.cases())
     }
