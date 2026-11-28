@@ -1975,38 +1975,15 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         let identity = AppleExportOperationIdentitySource(makeRequestID: { requestID },
             makeSessionID: { sessionID }, now: { second })
 
-        let native = try await AppleLooseDailyExportPlanner(identitySource: identity)
-            .planRange(healthData: records, settingsSnapshot: settings, surface: .preview)
-        guard case .planned(let operation) = native else { return XCTFail("Expected native daily plan") }
-        XCTAssertEqual(operation.artifacts.count, 8)
-
         let observed = OSAllocatedUnfairLock(initialState: [AppleV11SyntheticDailyPreview.Outcome]())
         let candidate = AppleV11SyntheticDailyPreview(requestID: requestID, sessionID: sessionID,
             record: { outcome in observed.withLock { $0.append(outcome) } })
         var refusing = candidate
         refusing.render = { _, _ in Data("invalid".utf8) }
-        for (preview, expectedOutcome, expectedNativeRuns) in [
-            (candidate, AppleV11SyntheticDailyPreview.Outcome.selected, 0), (refusing, .refused, 1),
-        ] {
-            let executor = CountingPreviewCoreExecutor()
-            let planner = AppleLooseDailyExportPlanner(syntheticDailyPreview: preview, identitySource: identity,
-                coreExecutor: executor)
-            let result = try await planner.planRange(healthData: records, settingsSnapshot: settings, surface: .preview)
-            XCTAssertEqual(result, native)
-            XCTAssertEqual(observed.withLock { $0.last }, expectedOutcome)
-            XCTAssertEqual(executor.calls.withLock { $0.semantic }, expectedNativeRuns)
-            XCTAssertEqual(executor.calls.withLock { $0.render }, expectedNativeRuns)
-        }
 
-        let executor = CountingPreviewCoreExecutor()
-        let planner = AppleLooseDailyExportPlanner(syntheticDailyPreview: candidate, identitySource: identity,
-            coreExecutor: executor)
-        let export = try await planner.planRange(healthData: records, settingsSnapshot: settings,
-            surface: .localVaultWithoutSideEffects)
-        XCTAssertEqual(export, native)
-        XCTAssertEqual(executor.calls.withLock { $0.semantic }, 1)
-        XCTAssertEqual(executor.calls.withLock { $0.render }, 1)
-        XCTAssertEqual(observed.withLock { $0 }, [.selected, .refused])
+        try await assertSyntheticPreviewWriteModes(records: records, settings: settings, identity: identity,
+            candidate: candidate, refusing: refusing, observed: observed,
+            expectedKinds: Array(repeating: .daily, count: 8), publicationSurface: .localVaultWithoutSideEffects)
     }
 #endif
 
@@ -2036,11 +2013,6 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         let sessionID = "synthetic-v11-mixed-preview-session"
         let identity = AppleExportOperationIdentitySource(makeRequestID: { requestID },
             makeSessionID: { sessionID }, now: { second })
-        let native = try await AppleLooseDailyExportPlanner(identitySource: identity)
-            .planRange(healthData: records, settingsSnapshot: settings, surface: .preview)
-        guard case .planned(let operation) = native else { return XCTFail("Expected native mixed plan") }
-        XCTAssertEqual(operation.artifacts.map(\.kind), Array(repeating: .daily, count: 8) + Array(repeating: .rollup, count: 4))
-
         let observed = OSAllocatedUnfairLock(initialState: [AppleV11SyntheticDailyPreview.Outcome]())
         var candidate = AppleV11SyntheticDailyPreview(requestID: requestID, sessionID: sessionID,
             record: { outcome in observed.withLock { $0.append(outcome) } })
@@ -2052,28 +2024,53 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
 #endif
         var refusal = candidate
         refusal.renderMixed = { _, _, _ in Data("invalid".utf8) }
-        for (preview, expectedOutcome, expectedNativeRuns) in [
-            (candidate, AppleV11SyntheticDailyPreview.Outcome.selected, 0), (refusal, .refused, 1),
-        ] {
-            let executor = CountingPreviewCoreExecutor()
-            let planner = AppleLooseDailyExportPlanner(syntheticDailyPreview: preview, identitySource: identity,
-                coreExecutor: executor)
-            let result = try await planner.planRange(healthData: records, settingsSnapshot: settings, surface: .preview)
-            XCTAssertEqual(result, native)
-            XCTAssertEqual(observed.withLock { $0.last }, expectedOutcome)
-            XCTAssertEqual(executor.calls.withLock { $0.semantic }, expectedNativeRuns)
-            XCTAssertEqual(executor.calls.withLock { $0.render }, expectedNativeRuns)
-        }
+        try await assertSyntheticPreviewWriteModes(records: records, settings: settings, identity: identity,
+            candidate: candidate, refusing: refusal, observed: observed,
+            expectedKinds: Array(repeating: .daily, count: 8) + Array(repeating: .rollup, count: 4),
+            publicationSurface: .localVaultRangeWithoutSideEffects)
+    }
+#endif
 
-        let executor = CountingPreviewCoreExecutor()
-        let planner = AppleLooseDailyExportPlanner(syntheticDailyPreview: candidate, identitySource: identity,
-            coreExecutor: executor)
-        let publication = try await planner.planRange(healthData: records, settingsSnapshot: settings,
-            surface: .localVaultRangeWithoutSideEffects)
-        XCTAssertEqual(publication, native)
-        XCTAssertEqual(executor.calls.withLock { $0.semantic }, 1)
-        XCTAssertEqual(executor.calls.withLock { $0.render }, 1)
-        XCTAssertEqual(observed.withLock { $0 }, [.selected, .refused])
+#if DEBUG && ((os(macOS) && (HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW || HEALTHMD_SYNTHETIC_APPLE_V11_MIXED_PREVIEW)) || (os(iOS) && targetEnvironment(simulator)))
+    private func assertSyntheticPreviewWriteModes(
+        records: [HealthData], settings: ExportSettingsSnapshot, identity: AppleExportOperationIdentitySource,
+        candidate: AppleV11SyntheticDailyPreview, refusing: AppleV11SyntheticDailyPreview,
+        observed: OSAllocatedUnfairLock<[AppleV11SyntheticDailyPreview.Outcome]>,
+        expectedKinds: [AppleLooseDailyArtifactKind], publicationSurface: AppleExportOperationSurface
+    ) async throws {
+        let nativePlanner = AppleLooseDailyExportPlanner(identitySource: identity)
+        let overwrite = try await nativePlanner.planRange(healthData: records, settingsSnapshot: settings, surface: .preview)
+        guard case .planned(let operation) = overwrite else { return XCTFail("Expected a native fresh plan") }
+        XCTAssertEqual(operation.artifacts.map(\.kind), expectedKinds)
+        XCTAssertTrue(operation.artifacts.allSatisfy { $0.artifact.writeMode == .overwrite })
+
+        for mode in [WriteMode.overwrite, .append, .update] {
+            var snapshot = settings
+            snapshot.writeMode = mode
+            let native = try await nativePlanner.planRange(healthData: records, settingsSnapshot: snapshot, surface: .preview)
+            XCTAssertEqual(native, overwrite)
+            for (preview, expectedOutcome, expectedNativeRuns) in [
+                (candidate, AppleV11SyntheticDailyPreview.Outcome.selected, 0), (refusing, .refused, 1),
+            ] {
+                let executor = CountingPreviewCoreExecutor()
+                let planner = AppleLooseDailyExportPlanner(syntheticDailyPreview: preview, identitySource: identity,
+                    coreExecutor: executor)
+                let result = try await planner.planRange(healthData: records, settingsSnapshot: snapshot, surface: .preview)
+                XCTAssertEqual(result, native, "\(mode)")
+                XCTAssertEqual(observed.withLock { $0.last }, expectedOutcome)
+                XCTAssertEqual(executor.calls.withLock { $0.semantic }, expectedNativeRuns)
+                XCTAssertEqual(executor.calls.withLock { $0.render }, expectedNativeRuns)
+            }
+
+            let executor = CountingPreviewCoreExecutor()
+            let planner = AppleLooseDailyExportPlanner(syntheticDailyPreview: candidate, identitySource: identity,
+                coreExecutor: executor)
+            let publication = try await planner.planRange(healthData: records, settingsSnapshot: snapshot, surface: publicationSurface)
+            XCTAssertEqual(publication, native)
+            XCTAssertEqual(executor.calls.withLock { $0.semantic }, 1)
+            XCTAssertEqual(executor.calls.withLock { $0.render }, 1)
+        }
+        XCTAssertEqual(observed.withLock { $0 }, [.selected, .refused, .selected, .refused, .selected, .refused])
     }
 #endif
 

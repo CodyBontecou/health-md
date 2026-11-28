@@ -754,6 +754,8 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
             }
             // Per-day archive diagnostics and native composition retain each exact status.
             renderOptions.rawCaptureStatus = captureStatuses.count == 1 ? captureStatus : "not_requested"
+            // Both planners return fresh artifacts. The native writer applies the frozen
+            // Append or Update behavior later using the actual destination file.
             renderOptions.writeMode = "overwrite"
             if !settingsSnapshot.operationRollupPeriods.isEmpty {
                 renderOptions.rollupGeneratedAt = HealthRollupDateFormatting.timestampString(
@@ -809,7 +811,7 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
             var selectedPreview: (semantic: Data, input: HealthMdRenderInputAdapter.EncodedInput, plan: NativeExportArtifactPlan)?
 #if DEBUG && (os(macOS) || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW))
             if let candidate = syntheticDailyPreview, surface == .preview, requestedMode == .rust,
-               settingsSnapshot.detailPolicy == .summary, settingsSnapshot.writeMode == .overwrite,
+               settingsSnapshot.detailPolicy == .summary,
                candidate.supportsRollups(settingsSnapshot.operationRollupPeriods, hasRange: requestedRange != nil),
                !isRangeOnly,
                !settingsSnapshot.dailyNoteInjection.enabled, !settingsSnapshot.individualTracking.globalEnabled,
