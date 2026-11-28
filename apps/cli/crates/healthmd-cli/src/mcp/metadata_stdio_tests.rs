@@ -1096,9 +1096,16 @@ mod bound_source_records {
             proof_status: std::env::var("HEALTHMD_TEST_SOURCE_RECORDS_PROOF_STATUS").ok(),
             crossed_input: std::env::var_os("HEALTHMD_TEST_SOURCE_RECORDS_CROSSED_INPUT").is_some(),
         };
-        let (frame, reference) = deliver(SourceRecordsCase::AllPagesApps).await;
-        let (_, executable) =
-            deliver_with_executable(SourceRecordsCase::AllPagesApps, Some(&fixture)).await;
+        let case = match std::env::var("HEALTHMD_TEST_SOURCE_RECORDS_CASE").as_deref() {
+            Ok("page") => SourceRecordsCase::Page,
+            Ok("rejected") => SourceRecordsCase::Rejected,
+            Ok("aggregate") | Err(std::env::VarError::NotPresent) => {
+                SourceRecordsCase::AllPagesApps
+            }
+            _ => panic!("unknown synthetic source-records case"),
+        };
+        let (frame, reference) = deliver(case).await;
+        let (_, executable) = deliver_with_executable(case, Some(&fixture)).await;
         assert!(executable == reference);
         let compared = replay(&pinned_installation(), frame, &CancellationToken::new())
             .await

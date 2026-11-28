@@ -10,7 +10,7 @@ use healthmd_client::{
     credentials::CredentialStore,
     direct::{
         DirectClient, PrivateAgentDataRunner,
-        synthetic_query_proof::{Outcome, Pin as ProofPin},
+        synthetic_query_proof::{Outcome, Pin as ProofPin, Proof},
     },
 };
 use serde_json::{Value, json};
@@ -22,8 +22,9 @@ use tokio::{
 use tokio_util::sync::CancellationToken;
 
 use super::{
-    ServeError, ServeOptions, StdioSurface, direct_backend::DirectIphoneBackend, dispatch_stdio,
-    read_stdio, stdio_dispatcher,
+    ServeError, ServeOptions, StdioSurface,
+    direct_backend::{DirectIphoneBackend, QUERY_REJECTED_CODE, QUERY_REJECTED_MESSAGE},
+    dispatch_stdio, read_stdio, stdio_dispatcher,
 };
 use crate::mcp_export_shadow::{ResultComparison, replay};
 
@@ -33,7 +34,46 @@ pub struct SourceRecordsTranscript {
     pub stdin: &'static [u8],
     pub stdout_bytes: usize,
     pub stdout_sha256: &'static str,
-    pub proofs: [ProofPin; 2],
+    pub proofs: SourceRecordsProofs,
+}
+
+pub enum SourceRecordsProofs {
+    Single(ProofPin),
+    TwoPages([ProofPin; 2]),
+}
+
+impl SourceRecordsProofs {
+    fn into_pins(self) -> (bool, Vec<ProofPin>) {
+        match self {
+            Self::Single(pin) => (false, vec![pin]),
+            Self::TwoPages(pins) => (true, Vec::from(pins)),
+        }
+    }
+}
+
+fn replay_proofs(mut rows: impl Iterator<Item = Proof>, two_pages: bool) -> Option<Value> {
+    fn bound(proof: Proof, two_pages: bool) -> Option<Value> {
+        let response = match proof.outcome {
+            Outcome::Page(page) => page,
+            Outcome::Rejected if !two_pages => serde_json::to_vec(&json!({
+                "error": QUERY_REJECTED_CODE, "message": QUERY_REJECTED_MESSAGE,
+            }))
+            .ok()?,
+            Outcome::Rejected => return None,
+        };
+        Some(json!({
+            "requested": STANDARD.encode(proof.requested),
+            "admitted": STANDARD.encode(proof.admitted),
+            "response": STANDARD.encode(response),
+        }))
+    }
+    let first = bound(rows.next()?, two_pages)?;
+    let result = if two_pages {
+        json!([first, bound(rows.next()?, true)?])
+    } else {
+        first
+    };
+    rows.next().is_none().then_some(result)
 }
 
 /// Compare a pinned synthetic transcript after the native writer has flushed.
@@ -49,8 +89,9 @@ pub async fn serve_with_transport_proof_fixture<C: CredentialStore + 'static>(
     if fixture.stdin.is_empty() || fixture.stdin.len() > MAXIMUM_INPUT {
         return Err(ServeError);
     }
-    let (proof_sender, mut proofs) = mpsc::channel(2);
-    let client = client.with_synthetic_query_proofs(Vec::from(fixture.proofs), proof_sender);
+    let (two_pages, pins) = fixture.proofs.into_pins();
+    let (proof_sender, mut proofs) = mpsc::channel(pins.len() + 1);
+    let client = client.with_synthetic_query_proofs(pins, proof_sender);
     options.wake_timeout_seconds = Some(0);
     let backend = DirectIphoneBackend::with_synthetic_client(&options, client)?;
     let dispatcher = stdio_dispatcher(Arc::new(backend), StdioSurface::ReadOnly);
@@ -71,23 +112,13 @@ pub async fn serve_with_transport_proof_fixture<C: CredentialStore + 'static>(
     let Some(installation) = installation else {
         return Ok(Unavailable);
     };
-    let mut pages = Vec::with_capacity(2);
-    while let Ok(proof) = proofs.try_recv() {
-        let Outcome::Page(page) = proof.outcome else {
-            return Ok(Unavailable);
-        };
-        pages.push(json!({
-            "requested": STANDARD.encode(proof.requested),
-            "admitted": STANDARD.encode(proof.admitted),
-            "response": STANDARD.encode(page),
-        }));
-    }
-    if pages.len() != 2 {
+    let captured = std::iter::from_fn(|| proofs.try_recv().ok());
+    let Some(source_records) = replay_proofs(captured, two_pages) else {
         return Ok(Unavailable);
-    }
+    };
     let frame = json!({
         "version": 1, "role": "mcp_local_read_only_metadata_replay",
-        "transcript": STANDARD.encode(fixture.stdin), "sourceRecords": pages,
+        "transcript": STANDARD.encode(fixture.stdin), "sourceRecords": source_records,
     });
     let cancellation = CancellationToken::new();
     let expected = json!({"bytes": fixture.stdout_bytes, "sha256": fixture.stdout_sha256});

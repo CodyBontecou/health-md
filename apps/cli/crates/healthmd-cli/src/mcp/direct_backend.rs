@@ -1173,6 +1173,10 @@ fn pairing_backend_error(error: PairingCoordinatorError) -> BackendError {
     BackendError::new(error.code(), error.message())
 }
 
+pub(super) const QUERY_REJECTED_CODE: &str = "healthmd_query_rejected";
+pub(super) const QUERY_REJECTED_MESSAGE: &str =
+    "The iPhone rejected the bounded query. Check dates, metrics, and readiness.";
+
 fn backend_error(error: &ClientError, job_id: Option<Uuid>) -> BackendError {
     if let ClientError::ExportRejected(rejection) = error {
         let mut mapped = BackendError::new("healthmd_export_rejected", rejection.to_string())
@@ -1204,8 +1208,8 @@ fn backend_error(error: &ClientError, job_id: Option<Uuid>) -> BackendError {
             false,
         ),
         ClientError::QueryRejected { retryable, .. } => (
-            "healthmd_query_rejected",
-            "The iPhone rejected the bounded query. Check dates, metrics, and readiness.",
+            QUERY_REJECTED_CODE,
+            QUERY_REJECTED_MESSAGE,
             *retryable,
         ),
         ClientError::ExportPaused(_) => (
