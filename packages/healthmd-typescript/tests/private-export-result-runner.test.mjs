@@ -151,6 +151,42 @@ for (const [name, runner, refused, diagnostic] of [
       assert.equal(result.stdout.trim().split('\n').length, 1);
     }
   });
+
+  test(`protected ${name} requires both ordered native continuation proofs`, () => {
+    const input = readFileSync(new URL('./fixtures/mcp-local-read-only-source-records-continuation-v1.ndjson', import.meta.url));
+    const fixture = JSON.parse(readFileSync(new URL('./fixtures/private-bound-source-records-native-v2.json', import.meta.url)));
+    const cursor = 'opaque/é\n';
+    const base64 = value => Buffer.from(value).toString('base64');
+    const continuedQuery = value => JSON.stringify(JSON.parse(value), (key, item) =>
+      key === 'page' ? { cursor, ...item } : item);
+    const page = next_cursor => {
+      const payload = { ...JSON.parse(fixture.response_json_utf8), next_cursor };
+      return JSON.stringify(Object.fromEntries(Object.keys(payload).sort().map(key => [key, payload[key]])));
+    };
+    const proofs = [
+      { requested: base64(fixture.requested_query_json_utf8), admitted: base64(fixture.admitted_query_json_utf8),
+        response: base64(page(cursor)) },
+      { requested: base64(continuedQuery(fixture.requested_query_json_utf8)),
+        admitted: base64(continuedQuery(fixture.admitted_query_json_utf8)), response: base64(page(null)) },
+    ];
+    const request = { version: 1, role: 'mcp_local_read_only_metadata_replay', transcript: base64(input) };
+    const exchange = frame => [{ probe: 1 }, frame, { close: true }];
+    const result = run(exchange({ ...request, sourceRecords: proofs }), true, runner);
+    assert.ifError(result.error);
+    assert.equal(result.status, 0);
+    assert.equal(result.stderr, '');
+    assert.deepEqual(result.stdout.trim().split('\n').slice(1).map(JSON.parse), [{ bytes: 7861,
+      sha256: 'e8d511b7ea62ca3aa1f7da2ed0934cfac4566262a769bbe6cc09effbfc2dd884' }]);
+    for (const sourceRecords of [[proofs[0]], [...proofs].reverse(),
+      [proofs[0], { ...proofs[1], admitted: proofs[0].admitted }],
+      [proofs[0], { ...proofs[1], response: proofs[0].response }]]) {
+      const outcome = run(exchange({ ...request, sourceRecords }), true, runner);
+      assert.ifError(outcome.error);
+      assert.equal(outcome.status, refused);
+      assert.equal(outcome.stderr, diagnostic);
+      assert.equal(outcome.stdout.trim().split('\n').length, 1);
+    }
+  });
 }
 
 test('Windows metadata replay replies before the native caller closes stdin', { timeout: 10_000 }, async t => {

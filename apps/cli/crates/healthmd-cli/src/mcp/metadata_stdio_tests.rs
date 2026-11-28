@@ -590,6 +590,14 @@ mod bound_source_records {
         reply_bytes: 4352,
         reply_sha256: "b07d9c03ad7636d1a2d3c84b1f26fb4553c2aa2cd4b5189b2c3e0953b6644ad2",
     };
+    const CURSOR: &str = "opaque/é\n";
+
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum SourceRecordsCase {
+        Page,
+        Rejected,
+        Continuation,
+    }
 
     #[derive(Clone, Default)]
     struct MemoryCredentials(Arc<std::sync::Mutex<Option<SecretString>>>);
@@ -610,15 +618,26 @@ mod bound_source_records {
         }
     }
 
-    async fn deliver(rejected: bool) -> (Value, Vec<u8>) {
-        let witness = if rejected {
-            Witness {
+    async fn deliver(case: SourceRecordsCase) -> (Value, Vec<u8>) {
+        let rejected = case == SourceRecordsCase::Rejected;
+        let continued = case == SourceRecordsCase::Continuation;
+        let witness = match case {
+            SourceRecordsCase::Page => WITNESS,
+            SourceRecordsCase::Rejected => Witness {
                 reply_bytes: 1117,
                 reply_sha256: "805c2d13387265bc706d06aebaf779b34ae184c8954bff08c01cae13892dfefe",
                 ..WITNESS
-            }
-        } else {
-            WITNESS
+            },
+            SourceRecordsCase::Continuation => Witness {
+                calls: include_str!(
+                    "../../../../../../packages/healthmd-typescript/tests/fixtures/mcp-local-read-only-source-records-continuation-v1.ndjson"
+                ),
+                input_sha256: "bf41c3fbbc4348f85ffb8a956f6b99cbf19b0c2d1856b6f48fbeec5c1c8c5a1e",
+                reply_count: 6,
+                reply_bytes: 7861,
+                reply_sha256: "e8d511b7ea62ca3aa1f7da2ed0934cfac4566262a769bbe6cc09effbfc2dd884",
+                ..WITNESS
+            },
         };
         let input = witness.input();
         let fixture_text = include_str!(
@@ -629,12 +648,32 @@ mod bound_source_records {
             "703b2b77048e056298711fbd363984aa14193b42ba7e4c0b4d12a8d2f65c52c0"
         );
         let fixture: Value = serde_json::from_str(fixture_text).unwrap();
-        let last: Value = serde_json::from_str(input.lines().last().unwrap()).unwrap();
-        let normalized =
-            healthmd_operations::query_invocation("healthmd_query", &last["params"]["arguments"])
+        let queries: Vec<_> = input
+            .lines()
+            .skip(5)
+            .enumerate()
+            .map(|(index, line)| {
+                let frame: Value = serde_json::from_str(line).unwrap();
+                let normalized = healthmd_operations::query_invocation(
+                    "healthmd_query",
+                    &frame["params"]["arguments"],
+                )
                 .unwrap();
-        let requested = serde_json::to_string(&normalized.query).unwrap();
-        assert!(requested == fixture["requested_query_json_utf8"].as_str().unwrap());
+                let binding = |key: &str| {
+                    let raw = fixture[key].as_str().unwrap();
+                    if index == 0 {
+                        return raw.to_owned();
+                    }
+                    let mut query: Value = serde_json::from_str(raw).unwrap();
+                    query["page"]["cursor"] = json!(CURSOR);
+                    query.to_string()
+                };
+                let requested = normalized.query.to_string();
+                assert!(requested == binding("requested_query_json_utf8"));
+                (requested, binding("admitted_query_json_utf8"))
+            })
+            .collect();
+        assert_eq!(queries.len(), if continued { 2 } else { 1 });
         let response: Value =
             serde_json::from_str(fixture["response_json_utf8"].as_str().unwrap()).unwrap();
         let history = &response["metadata"]["history_assessment"];
@@ -689,51 +728,71 @@ mod bound_source_records {
             client,
         )
         .unwrap();
+        let answer_page = |index: usize| {
+            let peer = &peer;
+            let response = &response;
+            let bound = &queries[index].1;
+            async move {
+                let query = DirectQueryCapabilities {
+                    maximum_page_items: 2,
+                    ..DirectQueryCapabilities::current()
+                };
+                let mut channel = paired_channel_with_query_capabilities(
+                    port,
+                    peer,
+                    owner,
+                    Duration::from_secs(7),
+                    query,
+                )
+                .await;
+                let SecurePayload::Message(request) = channel.receive().await.unwrap() else {
+                    panic!("synthetic source expected a query");
+                };
+                let DirectMessage::QueryRequest(Unlabeled { value }) = *request else {
+                    panic!("synthetic source expected exactly one query");
+                };
+                assert_eq!(value.detail_level, DirectQueryDetailLevel::Lossless);
+                let admitted = serde_json::to_string(&value.query).unwrap();
+                assert!(admitted == *bound);
+                let outcome = if rejected {
+                    DirectMessage::QueryRejected(Unlabeled::from(DirectQueryFailure {
+                        request_id: value.request_id,
+                        code: "synthetic_query_rejected".into(),
+                        message: "Synthetic peer detail must stay out of the MCP reply.".into(),
+                        retryable: false,
+                    }))
+                } else {
+                    let mut page = response.clone();
+                    if continued {
+                        page["next_cursor"] = if index == 0 {
+                            json!(CURSOR)
+                        } else {
+                            Value::Null
+                        };
+                    }
+                    DirectMessage::QueryResponse(Unlabeled::from(DirectQueryResponse {
+                        request_id: value.request_id,
+                        response: page,
+                    }))
+                };
+                channel.send(&outcome).await.unwrap();
+                assert!(
+                    timeout(Duration::from_secs(7), channel.receive())
+                        .await
+                        .unwrap()
+                        .is_err()
+                );
+                admitted
+            }
+        };
         let answer = async {
-            let query = DirectQueryCapabilities {
-                maximum_page_items: 2,
-                ..DirectQueryCapabilities::current()
-            };
-            let mut channel = paired_channel_with_query_capabilities(
-                port,
-                &peer,
-                owner,
-                Duration::from_secs(7),
-                query,
-            )
-            .await;
-            let SecurePayload::Message(request) = channel.receive().await.unwrap() else {
-                panic!("synthetic source expected a query");
-            };
-            let DirectMessage::QueryRequest(Unlabeled { value }) = *request else {
-                panic!("synthetic source expected exactly one query");
-            };
-            assert_eq!(value.detail_level, DirectQueryDetailLevel::Lossless);
-            let admitted = serde_json::to_string(&value.query).unwrap();
-            assert!(admitted == fixture["admitted_query_json_utf8"].as_str().unwrap());
-            let outcome = if rejected {
-                DirectMessage::QueryRejected(Unlabeled::from(DirectQueryFailure {
-                    request_id: value.request_id,
-                    code: "synthetic_query_rejected".into(),
-                    message: "Synthetic peer detail must stay out of the MCP reply.".into(),
-                    retryable: false,
-                }))
-            } else {
-                DirectMessage::QueryResponse(Unlabeled::from(DirectQueryResponse {
-                    request_id: value.request_id,
-                    response,
-                }))
-            };
-            channel.send(&outcome).await.unwrap();
-            assert!(
-                timeout(Duration::from_secs(7), channel.receive())
-                    .await
-                    .unwrap()
-                    .is_err()
-            );
+            let mut admitted = Vec::new();
+            for index in 0..queries.len() {
+                admitted.push(answer_page(index).await);
+            }
             admitted
         };
-        let (delivered, admitted) = timeout(Duration::from_secs(22), async {
+        let (delivered, admitted) = timeout(Duration::from_secs(32), async {
             tokio::join!(
                 witness.delivered_bytes_using(&input, Arc::new(backend)),
                 answer
@@ -741,44 +800,64 @@ mod bound_source_records {
         })
         .await
         .expect("synthetic read-only source-record witness completed");
-        let reply: Value = serde_json::from_slice(
-            delivered
-                .strip_suffix(b"\n")
-                .unwrap()
-                .rsplit(|byte| *byte == b'\n')
-                .next()
-                .unwrap(),
-        )
-        .unwrap();
-        assert_eq!(reply["id"], 5);
-        assert_eq!(reply["result"]["isError"], rejected);
-        let published = reply["result"]["content"][0]["text"].as_str().unwrap();
-        if rejected {
-            assert_eq!(
-                sha256_hex(published.as_bytes()),
-                "05805a3a20b43293ce74aae83c99a461946fae6ca2be0d0c959e8b8e40b55221"
-            );
-            assert_eq!(reply["result"]["content"].as_array().unwrap().len(), 1);
+        let mut proofs: Vec<_> = delivered
+            .strip_suffix(b"\n")
+            .unwrap()
+            .split(|byte| *byte == b'\n')
+            .skip(4)
+            .enumerate()
+            .map(|(index, line)| {
+                let reply: Value = serde_json::from_slice(line).unwrap();
+                assert_eq!(reply["id"], 5 + index);
+                assert_eq!(reply["result"]["isError"], rejected);
+                let published = reply["result"]["content"][0]["text"].as_str().unwrap();
+                if rejected {
+                    assert_eq!(
+                        sha256_hex(published.as_bytes()),
+                        "05805a3a20b43293ce74aae83c99a461946fae6ca2be0d0c959e8b8e40b55221"
+                    );
+                    assert_eq!(reply["result"]["content"].as_array().unwrap().len(), 1);
+                } else if continued {
+                    let page: Value = serde_json::from_str(published).unwrap();
+                    assert_eq!(
+                        page["next_cursor"],
+                        if index == 0 {
+                            json!(CURSOR)
+                        } else {
+                            Value::Null
+                        }
+                    );
+                    assert!(page.get("next_cursor").is_some());
+                } else {
+                    assert!(published == fixture["response_json_utf8"].as_str().unwrap());
+                }
+                json!({
+                    "requested": STANDARD.encode(&queries[index].0),
+                    "admitted": STANDARD.encode(&admitted[index]),
+                    "response": STANDARD.encode(published),
+                })
+            })
+            .collect();
+        assert_eq!(proofs.len(), queries.len());
+        let proofs = if continued {
+            json!(proofs)
         } else {
-            assert!(published == fixture["response_json_utf8"].as_str().unwrap());
-        }
+            proofs.pop().unwrap()
+        };
         let frame = json!({
             "version": 1,
             "role": "mcp_local_read_only_metadata_replay",
             "transcript": STANDARD.encode(input),
-            "sourceRecords": {
-                "requested": STANDARD.encode(requested),
-                "admitted": STANDARD.encode(admitted),
-                "response": STANDARD.encode(published),
-            }
+            "sourceRecords": proofs
         });
         (frame, delivered)
     }
 
     #[tokio::test]
     async fn native_local_read_only_source_records_delivers_encrypted_page() {
-        deliver(false).await;
-        deliver(true).await;
+        deliver(SourceRecordsCase::Page).await;
+        deliver(SourceRecordsCase::Rejected).await;
+        deliver(SourceRecordsCase::Continuation).await;
     }
 
     #[tokio::test]
@@ -786,8 +865,12 @@ mod bound_source_records {
     async fn sealed_local_read_only_source_records_replay_uses_native_proofs() {
         let installed = pinned_installation();
         let cancellation = CancellationToken::new();
-        for rejected in [false, true] {
-            let (frame, delivered) = deliver(rejected).await;
+        for case in [
+            SourceRecordsCase::Page,
+            SourceRecordsCase::Rejected,
+            SourceRecordsCase::Continuation,
+        ] {
+            let (frame, delivered) = deliver(case).await;
             let result = replay(&installed, frame.clone(), &cancellation)
                 .await
                 .unwrap();
@@ -796,7 +879,18 @@ mod bound_source_records {
                 json!({"bytes": delivered.len(), "sha256": sha256_hex(&delivered)})
             );
             let mut crossed = frame.clone();
-            crossed["sourceRecords"]["admitted"] = frame["sourceRecords"]["requested"].clone();
+            if case == SourceRecordsCase::Continuation {
+                crossed["sourceRecords"].as_array_mut().unwrap().swap(0, 1);
+                let mut missing_page = frame.clone();
+                missing_page["sourceRecords"].as_array_mut().unwrap().pop();
+                assert!(
+                    replay(&installed, missing_page, &cancellation)
+                        .await
+                        .is_err()
+                );
+            } else {
+                crossed["sourceRecords"]["admitted"] = frame["sourceRecords"]["requested"].clone();
+            }
             assert!(replay(&installed, crossed, &cancellation).await.is_err());
             let mut missing = frame;
             missing.as_object_mut().unwrap().remove("sourceRecords");
