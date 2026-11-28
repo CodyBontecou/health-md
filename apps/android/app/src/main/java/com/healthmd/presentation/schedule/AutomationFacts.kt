@@ -124,15 +124,6 @@ object ProfileScheduleForm {
         }
     }
 
-    fun withCustomRepeatProposal(entry: ScheduledProfileEntry, proposal: String, today: LocalDate): ScheduledProfileEntry? {
-        val existing = ProfileScheduleFrequency.of(entry) == ProfileScheduleFrequency.CUSTOM
-        return when (proposal) {
-            "c2today" -> if (existing) null else restartCustom(entry, today)
-            "c-keep" -> entry.takeIf { existing }
-            else -> null
-        }
-    }
-
     private fun restartCustom(entry: ScheduledProfileEntry, today: LocalDate): ScheduledProfileEntry =
         entry.copy(cadenceValue = 2, anchorEpochDay = today.toEpochDay())
 

@@ -9,7 +9,9 @@ import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.RawSnapshotSettings
 import com.healthmd.presentation.schedule.ComposerDraftComparison
 import com.healthmd.presentation.schedule.ProfileScheduleForm
+import com.healthmd.presentation.schedule.ProfileScheduleFrequency
 import com.healthmd.presentation.schedule.projectedScheduleRefreshInterval
+import com.healthmd.presentation.schedule.projectedScheduleRepeat
 import com.healthmd.presentation.schedule.projectedScheduleStep
 import com.healthmd.presentation.schedule.projectedScheduleToggle
 import com.healthmd.presentation.schedule.projectedScheduleUnit
@@ -71,15 +73,25 @@ class ComposerSentenceTest {
     }
 
     @Test
-    fun mountedCustomRepeatBindsItsAnchorPolicyToThePersistedCadence() {
+    fun mountedRepeatBindsBothTheVisibleSelectionAndPersistedCadence() {
         val today = LocalDate.of(2026, 11, 28)
         val daily = ScheduledProfileEntry(profileId = "synthetic", anchorEpochDay = 0, hour = 8, minute = 0)
         val custom = daily.copy(cadenceValue = 2, anchorEpochDay = today.toEpochDay())
-        assertThat(ProfileScheduleForm.withCustomRepeatProposal(daily, "c2today", today)).isEqualTo(custom)
-        assertThat(ProfileScheduleForm.withCustomRepeatProposal(custom, "c-keep", today.plusDays(1))).isEqualTo(custom)
-        assertThat(ProfileScheduleForm.withCustomRepeatProposal(custom, "c2today", today)).isNull()
-        assertThat(ProfileScheduleForm.withCustomRepeatProposal(daily, "c-keep", today)).isNull()
-        assertThat(ProfileScheduleForm.withCustomRepeatProposal(daily, "ctoday", today)).isNull()
+        val selected = ProfileScheduleFrequency.CUSTOM
+        val dailyCadence = ProfileScheduleFrequency.DAILY
+        val weeklyCadence = ProfileScheduleFrequency.WEEKLY
+        val restart = checkNotNull(projectedScheduleRepeat("qcdt", selected, dailyCadence))
+        assertThat(ProfileScheduleForm.withFrequency(daily, restart, today)).isEqualTo(custom)
+        val keep = checkNotNull(projectedScheduleRepeat("qccc", selected, selected))
+        assertThat(ProfileScheduleForm.withFrequency(custom, keep, today.plusDays(1))).isEqualTo(custom)
+        assertThat(projectedScheduleRepeat("qcdw", selected, dailyCadence)).isEqualTo(weeklyCadence)
+        assertThat(projectedScheduleRepeat("qcdd", selected, dailyCadence)).isEqualTo(dailyCadence)
+        assertThat(projectedScheduleRepeat("qcdw", dailyCadence, dailyCadence)).isNull()
+        assertThat(projectedScheduleRepeat("qcdw", selected, weeklyCadence)).isNull()
+        assertThat(projectedScheduleRepeat("qcct", selected, selected)).isNull()
+        for (invalid in listOf("c2today", "qcdc", "qcd", "qcdww", "qcdｗ", "xcdt")) {
+            assertThat(projectedScheduleRepeat(invalid, selected, dailyCadence)).isNull()
+        }
     }
 
     @Test

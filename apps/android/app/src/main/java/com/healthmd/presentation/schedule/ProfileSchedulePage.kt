@@ -140,6 +140,21 @@ fun ProfileSchedulePage(
     val lockDescription = if (BuildConfig.AUTOMATION_SENTENCE_SURFACE && TestMode.isActive && protection.enabled) {
         stringResource(R.string.configuration_protection_blocked_title)
     } else null
+    fun applyRepeat(choice: ProfileScheduleFrequency) {
+        guarded {
+            val current = state.value
+            val selectedBefore = frequency
+            val today = LocalDate.now()
+            val next = ProfileScheduleForm.withFrequency(current, choice, today)
+            frequency = choice
+            state.value = next
+            if (schedulesViewModel.rangeComparisonEnabled) {
+                schedulesViewModel.observeScheduleEdit(
+                    current, next, selectedBefore, choice, "repeat", choice.name.lowercase(), today.toEpochDay(),
+                )
+            }
+        }
+    }
 
     SubScreen(title = stringResource(R.string.automation_detail_schedule), onBack = onBack) {
         Column(
@@ -153,39 +168,42 @@ fun ProfileSchedulePage(
             ScheduleRows(
                 draft = draft,
                 frequency = frequency,
-                onFrequency = { choice, customProposal ->
-                    guarded {
-                        val selectedBefore = frequency
-                        val today = LocalDate.now()
-                        val next = if (customProposal == null) {
-                            ProfileScheduleForm.withFrequency(draft, choice, today)
-                        } else {
-                            ProfileScheduleForm.withCustomRepeatProposal(draft, customProposal, today) ?: return@guarded
-                        }
-                        frequency = choice
-                        state.value = next
-                        if (schedulesViewModel.rangeComparisonEnabled) {
-                            schedulesViewModel.observeScheduleEdit(
-                                draft, next, selectedBefore, choice, "repeat", choice.name.lowercase(), today.toEpochDay(),
-                            )
-                        }
-                    }
-                },
+                onFrequency = ::applyRepeat,
                 onChange = { state.value = it },
                 onMountedCadenceChoice = { action ->
                     val current = state.value
-                    if (frequency == ProfileScheduleFrequency.WEEKLY) {
-                        projectedScheduleWeekday(action, current.weekdayIso)?.let {
-                            state.value = current.copy(weekdayIso = it)
+                    val selected = frequency
+                    fun applyEdit(next: ScheduledProfileEntry, kind: String, value: Any) {
+                        state.value = next
+                        if (schedulesViewModel.rangeComparisonEnabled) {
+                            schedulesViewModel.observeScheduleEdit(current, next, selected, selected, kind, value)
                         }
-                    } else if (frequency == ProfileScheduleFrequency.CUSTOM) {
-                        projectedScheduleUnit(action, current.cadenceUnit)?.let { unit ->
-                            val next = current.copy(cadenceUnit = unit)
-                            state.value = next
-                            if (schedulesViewModel.rangeComparisonEnabled) {
-                                schedulesViewModel.observeScheduleEdit(current, next, frequency, frequency, "unit", unit.name.lowercase())
+                    }
+                    when (action.firstOrNull()) {
+                        'q' -> projectedScheduleRepeat(action, selected, ProfileScheduleFrequency.of(current))?.let(::applyRepeat)
+                        'w' -> if (selected == ProfileScheduleFrequency.WEEKLY) {
+                            projectedScheduleWeekday(action, current.weekdayIso)?.let {
+                                state.value = current.copy(weekdayIso = it)
+                            }
+                        } else Unit
+                        'u' -> if (selected == ProfileScheduleFrequency.CUSTOM) {
+                            projectedScheduleUnit(action, current.cadenceUnit)?.let { unit ->
+                                applyEdit(current.copy(cadenceUnit = unit), "unit", unit.name.lowercase())
+                            }
+                        } else Unit
+                        'i' -> if (selected == ProfileScheduleFrequency.CUSTOM) {
+                            val bounds = 1..ProfileScheduleForm.MAX_CUSTOM_INTERVAL
+                            projectedScheduleStep(action, current.cadenceValue, bounds)?.let { value ->
+                                applyEdit(ProfileScheduleForm.withInterval(current, value), "interval", value - current.cadenceValue)
+                            }
+                        } else Unit
+                        'b' -> {
+                            val bounds = ProfileScheduleForm.MIN_LOOKBACK_DAYS..ProfileScheduleForm.MAX_LOOKBACK_DAYS
+                            projectedScheduleStep(action, current.lookbackDays, bounds)?.let { value ->
+                                applyEdit(ProfileScheduleForm.withLookback(current, value), "lookback", value - current.lookbackDays)
                             }
                         }
+                        else -> Unit
                     }
                 },
                 onMountedPolicyChoice = { action ->
@@ -259,15 +277,13 @@ private enum class WhenPicker { START, TIME }
 private fun ScheduleRows(
     draft: ScheduledProfileEntry,
     frequency: ProfileScheduleFrequency,
-    onFrequency: (ProfileScheduleFrequency, String?) -> Unit,
+    onFrequency: (ProfileScheduleFrequency) -> Unit,
     onChange: (ScheduledProfileEntry) -> Unit,
     onMountedCadenceChoice: (String) -> Unit,
     onMountedPolicyChoice: (String) -> Unit,
     onScheduleEdit: ((ScheduledProfileEntry, String, Any) -> Unit)?,
     onTodayEdit: ((ScheduledProfileEntry, String, Any) -> Unit)?,
 ) {
-    val intervalRange = 1..ProfileScheduleForm.MAX_CUSTOM_INTERVAL
-    val lookbackRange = ProfileScheduleForm.MIN_LOOKBACK_DAYS..ProfileScheduleForm.MAX_LOOKBACK_DAYS
     fun interval(value: Int) {
         val next = ProfileScheduleForm.withInterval(draft, value)
         onChange(next)
@@ -298,18 +314,11 @@ private fun ScheduleRows(
     val mountedFrame = if (BuildConfig.AUTOMATION_SENTENCE_SURFACE && TestMode.isActive) scheduleControlsFrame(draft, frequency) else null
     SyntheticAutomationSurface(mountedFrame, onChoice = { action ->
         when (action) {
-            "daily" -> onFrequency(ProfileScheduleFrequency.DAILY, null)
-            "weekly" -> onFrequency(ProfileScheduleFrequency.WEEKLY, null)
-            "c2today", "c-keep" -> onFrequency(ProfileScheduleFrequency.CUSTOM, action)
             "start" -> if (frequency == ProfileScheduleFrequency.CUSTOM) picker = WhenPicker.START
             "time" -> picker = WhenPicker.TIME
             else -> when (action.firstOrNull()) {
-                'w', 'u' -> onMountedCadenceChoice(action)
+                'q', 'w', 'u', 'i', 'b' -> onMountedCadenceChoice(action)
                 's', 'f', 'r' -> onMountedPolicyChoice(action)
-                'i' -> if (frequency == ProfileScheduleFrequency.CUSTOM) {
-                    projectedScheduleStep(action, draft.cadenceValue, intervalRange)?.let(::interval)
-                } else Unit
-                'b' -> projectedScheduleStep(action, draft.lookbackDays, lookbackRange)?.let(::lookback)
                 else -> Unit
             }
         }
@@ -324,7 +333,7 @@ private fun ScheduleRows(
                 modifier = Modifier.padding(top = GeistSpacing.space2),
             )
             Heading(stringResource(R.string.schedule_when))
-            NativeWhenRows(draft, frequency, { onFrequency(it, null) }, onChange, ::interval, ::lookback, ::unit) { picker = it }
+            NativeWhenRows(draft, frequency, onFrequency, onChange, ::interval, ::lookback, ::unit) { picker = it }
             Heading(stringResource(R.string.schedule_today))
             TodayRows(draft, ::refreshEnabled, ::refreshInterval)
         }
@@ -350,6 +359,20 @@ private fun ScheduleRows(
             },
         )
         null -> Unit
+    }
+}
+
+internal fun projectedScheduleRepeat(
+    command: String, selection: ProfileScheduleFrequency, persisted: ProfileScheduleFrequency,
+): ProfileScheduleFrequency? {
+    if (command.length != 4 || command[0] != 'q' || command[1] != selection.name.first().lowercaseChar() ||
+        command[2] != persisted.name.first().lowercaseChar()) return null
+    return when (command[3]) {
+        'd' -> ProfileScheduleFrequency.DAILY
+        'w' -> ProfileScheduleFrequency.WEEKLY
+        'c' -> ProfileScheduleFrequency.CUSTOM.takeIf { persisted == it }
+        't' -> ProfileScheduleFrequency.CUSTOM.takeIf { persisted != it }
+        else -> null
     }
 }
 

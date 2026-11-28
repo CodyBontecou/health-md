@@ -319,12 +319,9 @@ struct GlassScheduleSheet: View {
 
     private func chooseScheduleControl(_ action: String) {
         switch action {
-        case "daily": frequency.wrappedValue = .daily
-        case "weekly": frequency.wrappedValue = .weekly
-        case "ctoday", "c-keep":
-            let restart = action == "ctoday"
-            guard restart == (draft.frequency != .custom) else { return }
-            applyRepeat(.custom, restart: restart)
+        case _ where action.hasPrefix("q"):
+            guard let selection = projectedScheduleRepeat(action, current: draft.frequency) else { return }
+            frequency.wrappedValue = selection
         case "start":
             if draft.frequency == .custom { togglePicker(.start) }
         case "time": togglePicker(.time)
@@ -362,6 +359,20 @@ struct GlassScheduleSheet: View {
             guard let target = projectedScheduleStep(action, current: draft.lookbackDays, range: bounds) else { return }
             editSchedule(.lookback(target - draft.lookbackDays)) { $0.lookbackDays = target }
         default: break
+        }
+    }
+
+    private func projectedScheduleRepeat(_ command: String, current: ScheduleFrequency) -> ScheduleFrequency? {
+        let bytes = Array(command.utf8.prefix(5))
+        let selected = current.rawValue.lowercased().utf8.first
+        guard bytes.count == 4, bytes[0] == UInt8(ascii: "q"),
+              bytes[1] == selected, bytes[2] == selected else { return nil }
+        switch bytes[3] {
+        case UInt8(ascii: "d"): return .daily
+        case UInt8(ascii: "w"): return .weekly
+        case UInt8(ascii: "c") where current == .custom: return .custom
+        case UInt8(ascii: "t") where current != .custom: return .custom
+        default: return nil
         }
     }
 

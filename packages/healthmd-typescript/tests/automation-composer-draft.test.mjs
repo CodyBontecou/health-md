@@ -377,12 +377,14 @@ test('schedule controls preserve localized labels, visible selection and native 
   const controls = projectAutomationScheduleControls(frame);
   assert.equal(controls.direction, 'rtl');
   assert.equal(controls.selection, 'custom');
-  assert.equal(automationScheduleChoiceCommand(controls, 'custom'), 'c2today');
+  assert.equal(automationScheduleChoiceCommand(controls, 'custom'), 'qcdt');
+  assert.equal(automationScheduleChoiceCommand(controls, 'daily'), 'qcdd');
+  assert.equal(automationScheduleChoiceCommand(controls, 'weekly'), 'qcdw');
   const storedCustom = projectAutomationScheduleControls(frame.with(2, cadence.with(2, 2)));
-  assert.equal(automationScheduleChoiceCommand(storedCustom, 'custom'), 'c-keep');
+  assert.equal(automationScheduleChoiceCommand(storedCustom, 'custom'), 'qccc');
   const appleFrame = frame.with(2, cadence.with(0, 'apple')).with(10, applePolicy);
   const appleCustom = projectAutomationScheduleControls(appleFrame);
-  assert.equal(automationScheduleChoiceCommand(appleCustom, 'custom'), 'c-keep');
+  assert.equal(automationScheduleChoiceCommand(appleCustom, 'custom'), 'qccc');
   assert.equal(controls.palette.selection, '#333333ff');
   assert.deepEqual(controls.options.at(-1), { id: 'custom', label: 'مخصص' });
   assert.deepEqual(controls.interval, {
@@ -468,14 +470,16 @@ test('schedule controls preserve localized labels, visible selection and native 
   assert.equal(automationScheduleChoiceCommand(dailyControls, 'start'), undefined);
   assert.equal(automationScheduleChoiceCommand(dailyControls, 'int+'), undefined);
   const appleDaily = projectAutomationScheduleControls(daily.with(2, daily[2].with(0, 'apple')).with(10, applePolicy));
-  assert.equal(automationScheduleChoiceCommand(appleDaily, 'custom'), 'ctoday');
+  assert.equal(automationScheduleChoiceCommand(appleDaily, 'custom'), 'qddt');
   const weekly = daily.with(2, ['android', 'weekly', 1, 'week', 3, 30]);
   const weeklyControls = projectAutomationScheduleControls(weekly);
   assert.equal(weeklyControls.weekday.selected, 'day3');
+  assert.equal(automationScheduleChoiceCommand(weeklyControls, 'daily'), 'qwwd');
   assert.equal(weeklyControls.weekday.value, '٣');
   assert.equal(automationScheduleChoiceCommand(weeklyControls, 'day7'), 'w37');
   const appleWeekly = projectAutomationScheduleControls(weekly.with(2, weekly[2].with(0, 'apple').with(4, 6)).with(10, applePolicy));
   assert.equal(automationScheduleChoiceCommand(appleWeekly, 'day1'), 'w61');
+  assert.equal(automationScheduleChoiceCommand(appleWeekly, 'custom'), 'qwwt');
   assert.equal(automationScheduleChoiceCommand(weeklyControls, 'u-day'), undefined);
   assert.equal(projectAutomationScheduleControls(weekly.with(2, weekly[2].with(4, 8))), undefined);
   assert.equal(projectAutomationScheduleControls(weekly.with(9, weekly[9].with(0, ['اليوم', days.toReversed()]))), undefined);
