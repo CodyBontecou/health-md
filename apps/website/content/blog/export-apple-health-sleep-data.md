@@ -173,7 +173,7 @@ Check these in order:
 4. **Detail and units:** a daily summary is different from a list of stage intervals. CSV duration rows may use seconds while another display shows hours.
 5. **Destination and result:** distinguish a successful preview from a failed file write. Check the result and folder rather than assuming an idle button means the export succeeded.
 
-Overnight vitals such as respiratory rate export separately; see the [Apple Watch respiratory rate guide](/blog/export-apple-health-respiratory-rate/). A missing stage is not a measured zero. Do not infer sleep quality, a diagnosis, or complete coverage from a partial export. For more help, use [export troubleshooting](/docs/troubleshooting/) and the [format reference](/docs/reference/export-formats/).
+Overnight vitals such as respiratory rate export separately; see the [Apple Watch respiratory rate guide](/blog/export-apple-health-respiratory-rate/) and the [wrist temperature guide](/blog/export-apple-watch-wrist-temperature/). A missing stage is not a measured zero. Do not infer sleep quality, a diagnosis, or complete coverage from a partial export. For more help, use [export troubleshooting](/docs/troubleshooting/) and the [format reference](/docs/reference/export-formats/).
 
 ## Export more nights or add an Obsidian workflow
 
