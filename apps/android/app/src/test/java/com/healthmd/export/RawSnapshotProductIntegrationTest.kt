@@ -30,6 +30,7 @@ import com.healthmd.rawexport.RawSnapshotStatus
 import com.healthmd.rawexport.RawTypeReport
 import com.healthmd.rawexport.RawTypeStatus
 import com.healthmd.rawexport.decodeRawPreviewManifestStatus
+import com.healthmd.rawexport.decodeRawPreviewProviderTerminal
 import com.healthmd.rawexport.decodeRawPreviewReports
 import com.healthmd.rawexport.decodeRawPreviewManifestAccounting
 import com.healthmd.rawexport.RawAccountingRanks
@@ -50,6 +51,22 @@ import kotlinx.serialization.json.jsonArray
 import org.junit.Test
 
 class RawSnapshotProductIntegrationTest {
+    @Test
+    fun previewProviderCompletionPreservesObservedStatusAndStreamFailure() {
+        val complete = Json.parseToJsonElement("""["terminal","COMPLETE"]""").jsonArray
+        val failed = Json.parseToJsonElement("""["terminal","FAILED"]""").jsonArray
+        val missing = Json.parseToJsonElement("""["missing-terminal",null]""").jsonArray
+        assertThat(decodeRawPreviewProviderTerminal(complete, "closed", RawSnapshotStatus.COMPLETE))
+            .isEqualTo(RawSnapshotStatus.COMPLETE)
+        assertThat(decodeRawPreviewProviderTerminal(failed, "failed", RawSnapshotStatus.COMPLETE))
+            .isEqualTo(RawSnapshotStatus.FAILED)
+        assertThat(decodeRawPreviewProviderTerminal(complete, "failed", RawSnapshotStatus.COMPLETE)).isNull()
+        assertThat(decodeRawPreviewProviderTerminal(failed, "closed", RawSnapshotStatus.COMPLETE)).isNull()
+        assertThat(decodeRawPreviewProviderTerminal(complete, "closed", null)).isNull()
+        assertThat(decodeRawPreviewProviderTerminal(failed, "cancelled", RawSnapshotStatus.FAILED)).isNull()
+        assertThat(decodeRawPreviewProviderTerminal(missing, "closed", RawSnapshotStatus.COMPLETE)).isNull()
+    }
+
     @Test
     fun oldSettingsDecodeIntoCompatibilityModeWithRawDefaults() {
         val old = """{"exportFormat":"CSV","includeMetadata":false}"""

@@ -96,7 +96,7 @@ class RawSnapshotExportOrchestrator(
             }
         }
         val observedIssueCounts = mutableMapOf<String, Long>()
-        val providerEvents = suppliedReports?.takeIf { manifestHost == null }?.let { mutableListOf<String>() }
+        val providerEvents = if (manifestHost != null || suppliedReports != null) mutableListOf<String>() else null
         var deferReportPrecedence = manifestHost != null && generatedReportIssues != null
         fun applyCapturedReportPrecedence() {
             for (report in checkNotNull(suppliedReports)) {
@@ -106,7 +106,7 @@ class RawSnapshotExportOrchestrator(
             deferReportPrecedence = false
         }
         fun observeTermination(end: String, disposition: String, terminal: RawSnapshotStatus? = null) {
-            if (observationContext != null && providerEvents != null) {
+            if (manifestHost == null && observationContext != null && providerEvents != null) {
                 ScheduledProfileRefreshShadow.observeRawProviderTermination(
                     observationContext, providerEvents, end, disposition, terminal,
                 )
@@ -120,7 +120,7 @@ class RawSnapshotExportOrchestrator(
             try {
                 repository.stream(request).collect { item ->
                     checkCancellation()
-                    if (providerEvents != null && providerEvents.size <= 256) {
+                    if (providerEvents != null && providerEvents.size <= RAW_PROVIDER_TERMINATION_EVENT_LIMIT) {
                         providerEvents += if (item is RawExportItem.Status) item.status.name else "item"
                     }
                     if (providerFinalStatus != null) {
@@ -174,16 +174,20 @@ class RawSnapshotExportOrchestrator(
                         retryable = true,
                     ),
                 )
-                providerFinalStatus = RawSnapshotStatus.FAILED
                 streamEnd = "failed"
             }
 
             checkCancellation()
             // A normal end without exactly one terminal provider status is incomplete, not partial.
-            val terminalStatus = providerFinalStatus ?: run {
+            if (streamEnd == "closed" && providerFinalStatus == null) {
                 observeTermination(streamEnd, "missing-terminal")
                 error("Provider ended without a terminal raw export status")
             }
+            val selectedTerminal = if (manifestHost != null && providerEvents != null) {
+                selectRawPreviewProviderTerminal(manifestHost, providerEvents, streamEnd, providerFinalStatus)
+            } else null
+            val terminalStatus = selectedTerminal
+                ?: if (streamEnd == "failed") RawSnapshotStatus.FAILED else checkNotNull(providerFinalStatus)
             observeTermination(streamEnd, "terminal", terminalStatus)
             val providerIssueTypes = if (generatedReportIssues != null) {
                 definitions.map { it.typeKey }.filter(observedIssueCounts::containsKey)
