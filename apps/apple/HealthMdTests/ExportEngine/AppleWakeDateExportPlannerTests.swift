@@ -1707,6 +1707,7 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
             healthData: records, requestedRange: bounds, settingsSnapshot: snapshot, planner: planner)
         XCTAssertEqual(preview, native)
         XCTAssertEqual(Set(preview.map(\.format)), Set(ExportFormat.allCases))
+        if includeAllRangeGroups { try assertExtendedRangeMetrics(preview) }
         XCTAssertTrue(preview.allSatisfy { $0.artifact.relativePath.hasPrefix(folder + "/Rollups/") })
         XCTAssertEqual(outcomes.withLock { $0 }, [.selectedSyntheticPlan])
         XCTAssertEqual(executor.calls.withLock { $0.semantic }, 0)
@@ -1735,7 +1736,10 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         XCTAssertEqual(executor.calls.withLock { $0.semantic }, 0)
         XCTAssertEqual(executor.calls.withLock { $0.render }, 0)
         let display = try await AppleLooseDailyExportPreviewPlanner.textPreviews(for: preview.map(\.artifact))
-        XCTAssertTrue(display.allSatisfy { $0.omittedByteCount == 0 })
+        XCTAssertEqual(display.map(\.originalByteCount), preview.map { Int($0.artifact.byteCount) })
+        XCTAssertTrue(display.allSatisfy {
+            ($0.omittedByteCount > 0) == ($0.originalByteCount > 64 * 1024)
+        })
 
         let empty = try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
             healthData: records.map { HealthData(date: $0.date, timeContext: $0.timeContext) },
@@ -1770,6 +1774,7 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
             healthData: records, requestedRange: bounds, settingsSnapshot: snapshot,
             planner: AppleLooseDailyExportPlanner(identitySource: identitySource))
         XCTAssertEqual(native.count, ExportFormat.allCases.count)
+        if includeAllRangeGroups { try assertExtendedRangeMetrics(native) }
 
         let selected = AppleV11SyntheticRangePreview(requestID: requestID, sessionID: sessionID,
             useTypeScriptSemantics: true, record: { _ in })
@@ -1829,6 +1834,23 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
             return try await native.render(configuration: configuration, semanticResult: semanticResult, batches: batches)
         }
     }
+    private func assertExtendedRangeMetrics(_ artifacts: [AppleLooseDailyPlannedArtifact]) throws {
+        let artifact = try XCTUnwrap(artifacts.first { $0.format == .json })
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: artifact.artifact.inlineData) as? [String: Any])
+        let metrics = try XCTUnwrap(root["metrics"] as? [[String: Any]])
+        let byKey = Dictionary(grouping: metrics) { $0["key"] as? String ?? "" }
+        for (key, rule) in [
+            "weight_kg": "latest", "walking_speed": "average", "cycling_power_w": "average",
+            "protein_g": "sum", "vitamin_c_mg": "sum", "iron_mg": "sum", "headphone_audio_db": "average",
+            "symptom_headache": "sum", "time_in_daylight_min": "minimum", "mindful_minutes": "sum",
+            "mood_labels": "union", "daily_mood_percent": "average", "menstrual_flow": "histogram",
+            "medication_count": "latest", "medication_details": "union", "medication_dose_events": "union",
+        ] {
+            XCTAssertEqual(byKey[key]?.count, 1, key)
+            XCTAssertEqual(byKey[key]?.first?["rule"] as? String, rule, key)
+        }
+    }
+
     private func syntheticRangePreviewFixture(calendar: String = "UTC", units: UnitPreference = .metric,
                                               allSleepMetrics: Bool = false, includeAllRangeGroups: Bool = false) throws
         -> ([HealthData], HealthRollupRangeRequest, ExportSettingsSnapshot, String, String, AppleExportOperationIdentitySource) {
@@ -1865,6 +1887,32 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
                 bloodPressureDiastolicAvg: 69.25)
             last.vitals = VitalsData(respiratoryRateAvg: 13.875, bloodPressureSystolicAvg: 114.375,
                 bloodPressureDiastolicAvg: 68.625)
+            populated.body.weight = 65.25
+            last.body.weight = 66.125
+            populated.mobility.walkingSpeed = 1.375
+            populated.cyclingPerformance.cyclingPower = 118.25
+            populated.nutrition.protein = 24.5
+            populated.vitamins.vitaminC = 13.125
+            populated.minerals.iron = 2.375
+            populated.hearing.headphoneAudioLevel = 49.25
+            populated.symptoms = .init(counts: ["symptom_headache": 1])
+            last.symptoms = .init(counts: ["symptom_headache": 2])
+            populated.other.timeInDaylight = 12.25
+            last.other.timeInDaylight = 3.875
+            populated.mindfulness = .init(mindfulMinutes: 6.125, stateOfMind: [
+                .init(id: try XCTUnwrap(UUID(uuidString: "00000000-0000-4000-8000-000000000701")),
+                    timestamp: end, kind: .dailyMood, valence: -0.5, labels: ["静か"], associations: ["Fixture"]),
+            ])
+            populated.reproductiveHealth.menstrualFlow = "light"
+            last.reproductiveHealth.menstrualFlow = "medium"
+            let medication = Medication(conceptIdentifier: "synthetic-concept", displayName: "Synthetic item",
+                nickname: nil, generalForm: "fixture", isArchived: false, hasSchedule: true, relatedCodings: [])
+            let dose = MedicationDoseEvent(
+                id: try XCTUnwrap(UUID(uuidString: "00000000-0000-4000-8000-000000000702")),
+                medicationConceptIdentifier: medication.conceptIdentifier, medicationName: medication.displayName,
+                startDate: end, endDate: end, scheduledDate: end, doseQuantity: 1, scheduledDoseQuantity: 1,
+                unit: "count", logStatus: .taken, scheduleType: .scheduled)
+            populated.medications = .init(medications: [medication], doseEvents: [dose])
             populated.workouts = [WorkoutData(workoutType: .running, startTime: first.addingTimeInterval(32_400),
                 duration: 601.125, calories: 101.25, distance: 2_000.5, avgHeartRate: 120.5, maxHeartRate: 170.125,
                 minHeartRate: 105.25, avgRunningCadence: 161.5, avgPower: 180.375, maxPower: 227.25)]
@@ -1881,7 +1929,9 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         if includeAllRangeGroups {
             selections.formUnion(["workouts", "steps", "active_energy", "exercise_time", "distance_walking_running",
                 "physical_effort", "heart_rate_avg", "heart_rate_min", "heart_rate_max", "respiratory_rate",
-                "blood_pressure_systolic", "blood_pressure_diastolic"])
+                "blood_pressure_systolic", "blood_pressure_diastolic", "weight", "walking_speed", "cycling_power",
+                "dietary_protein", "vitamin_c", "iron", "headphone_audio", "symptom_headache", "time_in_daylight",
+                "mindful_minutes", "state_of_mind_entries", "daily_mood", "menstrual_flow", "medications"])
         }
         var snapshot = try acceptedSnapshot(context: context, formats: Set(ExportFormat.allCases),
             selectionIDs: selections, rangeSummary: true, unitPreference: units, registryVersion: 3)
