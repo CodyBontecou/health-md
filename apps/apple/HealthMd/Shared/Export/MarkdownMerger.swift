@@ -311,6 +311,18 @@ nonisolated struct MarkdownMerger {
         }
     }
 
+    #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON
+    /// Physical rows for the synthetic patch comparison, before selected keys are applied.
+    static func scopedPatchProperties(in text: String) -> [(key: String, text: String)]? {
+        guard let document = frontmatterDocument(from: text),
+              let blocks = propertyBlocks(in: document.content) else { return nil }
+        return blocks.compactMap { block in
+            guard case .string(let key) = block.key else { return nil }
+            return (key.precomposedStringWithCanonicalMapping, render(Array(document.content[block.range])))
+        }
+    }
+    #endif
+
     /// Split a complete Markdown document at a valid column-zero frontmatter envelope.
     /// The returned strings retain every original line ending.
     static func splitFrontmatter(from content: String) -> (frontmatter: String, body: String)? {

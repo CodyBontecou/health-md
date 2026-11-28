@@ -14,6 +14,9 @@
 
 import Foundation
 import HealthMdCoreRust
+#if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON
+import HealthMdJavaScriptHost
+#endif
 
 // MARK: - Daily Note Injector
 
@@ -24,6 +27,46 @@ struct DailyNoteInjector {
     }
     @TaskLocal static var scopedNightPatches: ScopedNightPatches?
 
+    #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON
+    nonisolated struct ScopedPatchComparison: Sendable {
+        enum Outcome: Equatable, Sendable { case matched, mismatch, unavailable }
+
+        let prepare: @Sendable (HealthMdAppleScopedNotePatchHost.Input) throws -> String
+        let record: @Sendable (Outcome) -> Void
+
+        init(
+            prepare: @escaping @Sendable (HealthMdAppleScopedNotePatchHost.Input) throws -> String =
+                HealthMdAppleScopedNotePatchHost.prepare,
+            record: @escaping @Sendable (Outcome) -> Void
+        ) {
+            self.prepare = prepare
+            self.record = record
+        }
+
+        func compare(
+            native: String, recordJSON: String, bases: String, markdown: String,
+            keys: [String], injectSections: Bool
+        ) {
+            guard let properties = MarkdownMerger.scopedPatchProperties(in: bases) else {
+                record(.unavailable)
+                return
+            }
+            let input = HealthMdAppleScopedNotePatchHost.Input(
+                profile: .v11, recordJSON: recordJSON,
+                properties: properties.map { .init(key: $0.key, text: $0.text) }, selectedProperties: keys,
+                markdownBody: MarkdownMerger.splitFrontmatter(from: markdown)?.body ?? markdown,
+                injectSections: injectSections
+            )
+            guard let candidate = try? prepare(input) else {
+                record(.unavailable)
+                return
+            }
+            record(candidate.utf8.elementsEqual(native.utf8) ? .matched : .mismatch)
+        }
+    }
+
+    @TaskLocal static var scopedPatchComparison: ScopedPatchComparison?
+    #endif
 
     // MARK: - Injection Result
 
@@ -224,9 +267,18 @@ struct DailyNoteInjector {
         guard !keys.contains(captureKey), !keys.contains(captureKindKey), Set(keys).count == keys.count else {
             throw ExportError.frontmatterKeyConflict
         }
+        let bases = try text(.obsidianBases)
+        let markdown = try text(.markdown)
+        let injectSections = settings.dailyNoteInjection.injectMarkdownSections
         let patch = try HealthMdCoreService().prepareScopedNote(profile: .appleHealthDataV11,
-            recordJSON: json, bases: text(.obsidianBases), markdown: text(.markdown),
-            selectedProperties: keys, injectSections: settings.dailyNoteInjection.injectMarkdownSections)
+            recordJSON: json, bases: bases, markdown: markdown,
+            selectedProperties: keys, injectSections: injectSections)
+        #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON
+        if TestMode.isUnitTesting {
+            scopedPatchComparison?.compare(native: patch, recordJSON: json, bases: bases, markdown: markdown,
+                keys: keys, injectSections: injectSections)
+        }
+        #endif
         guard let parts = MarkdownMerger.splitFrontmatter(from: patch) else { throw ExportError.markdownMergeRejected }
         let path = ExportPathPlanner.dailyNoteRelativePath(settings: settings.dailyNoteInjection,
             date: healthData.date, timeZone: context.timeZone)
