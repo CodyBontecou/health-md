@@ -5,7 +5,7 @@ import android.util.Log
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
 import java.io.Closeable
 import java.nio.ByteBuffer
-import java.nio.CharBuffer
+import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
 import java.util.Base64
 import kotlinx.coroutines.CancellationException
@@ -13,6 +13,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -36,17 +37,17 @@ internal class RawArtifactPreviewWindow(
 
     fun decode(result: JsonArray): RawArtifactPreview? {
         if (result.size != 3) return null
-        val headInput = ByteBuffer.wrap(head)
-        val headText = decodeStrictWindow(headInput, allowIncompleteEnd = tail != null) ?: return null
-        if (result[0] != JsonPrimitive(headInput.position())) return null
+        val headEnd = (result[0] as? JsonPrimitive)?.intOrNull ?: return null
+        if (result[0] != JsonPrimitive(headEnd) || headEnd !in 0..head.size) return null
+        if (headEnd != head.size && (tail == null || !isIncompleteHeadScalar(headEnd))) return null
+        val headText = decodeStrictWindow(ByteBuffer.wrap(head, 0, headEnd)) ?: return null
         var tailStart = 0
         val tailText = if (tail == null) "" else {
             while (tailStart < tail.size && (tail[tailStart].toInt() and 0xc0) == 0x80) tailStart++
             if (tailStart > 3) return null
-            decodeStrictWindow(ByteBuffer.wrap(tail, tailStart, tail.size - tailStart), allowIncompleteEnd = false)
-                ?: return null
+            decodeStrictWindow(ByteBuffer.wrap(tail, tailStart, tail.size - tailStart)) ?: return null
         }
-        val retained = headInput.position().toLong() + (tail?.size ?: 0) - tailStart
+        val retained = headEnd.toLong() + (tail?.size ?: 0) - tailStart
         val omitted = omittedBytes(retained)
         if (result[1] != JsonPrimitive(tailStart) || result[2] != JsonPrimitive(omitted)) return null
         return RawArtifactPreview(headText, tailText, omitted)
@@ -61,10 +62,34 @@ internal class RawArtifactPreviewWindow(
     private fun omittedBytes(retainedBytes: Long): Int = if (tail == null) 0 else
         (byteCount - retainedBytes).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
 
-    private fun decodeStrictWindow(bytes: ByteBuffer, allowIncompleteEnd: Boolean): String? {
-        val output = CharBuffer.allocate(bytes.remaining())
-        val decoded = Charsets.UTF_8.newDecoder().decode(bytes, output, !allowIncompleteEnd)
-        return if (decoded.isUnderflow && (allowIncompleteEnd || !bytes.hasRemaining())) output.flip().toString() else null
+    private fun isIncompleteHeadScalar(start: Int): Boolean {
+        val lead = head[start].toInt() and 0xff
+        val width = when (lead) {
+            in 0xc2..0xdf -> 2
+            in 0xe0..0xef -> 3
+            in 0xf0..0xf4 -> 4
+            else -> return false
+        }
+        if (head.size - start >= width) return false
+        if (start + 1 == head.size) return true
+        val second = head[start + 1].toInt() and 0xff
+        val lower = when (lead) {
+            0xe0 -> 0xa0
+            0xf0 -> 0x90
+            else -> 0x80
+        }
+        val upper = when (lead) {
+            0xed -> 0x9f
+            0xf4 -> 0x8f
+            else -> 0xbf
+        }
+        return second in lower..upper && (start + 2 until head.size).all { (head[it].toInt() and 0xc0) == 0x80 }
+    }
+
+    private fun decodeStrictWindow(bytes: ByteBuffer): String? = try {
+        Charsets.UTF_8.newDecoder().decode(bytes).toString()
+    } catch (_: CharacterCodingException) {
+        null
     }
 
     private fun decodeNativeWindow(bytes: ByteArray): String = Charsets.UTF_8.newDecoder()

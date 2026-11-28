@@ -331,6 +331,9 @@ class RawSnapshotProductIntegrationTest {
         assertThat(window.renderNative()).isEqualTo(expected)
         assertThat(window.decodeReply("""{"ok":true,"result":[2,1,5]}""")).isNull()
         assertThat(window.decodeReply("""{"ok":true,"result":[1,2,6]}""")).isNull()
+        val invalidBoundary = RawArtifactPreviewWindow(5, 4, 3, 1,
+            byteArrayOf(65, 0xe0.toByte(), 0x80.toByte()), byteArrayOf(66))
+        assertThat(invalidBoundary.decodeReply("""{"ok":true,"result":[1,0,3]}""")).isNull()
         val invalid = RawArtifactPreviewWindow(3, 4, 2, 2, byteArrayOf(65, -1, 66), null)
         assertThat(invalid.decodeReply("""{"ok":true,"result":[2,0,0]}""")).isNull()
         assertThat(invalid.renderNative()).isEqualTo(RawArtifactPreview("AB", omittedByteCount = 0))
