@@ -432,7 +432,9 @@ class ExportOrchestrator(
         // The candidate emits incoming files. The original write mode is applied after the range is planned.
         val wakeDatePlanSettings = settings.copy(writeMode = WriteMode.OVERWRITE)
         val wakeDatePlanCapture = operationSettings.copy(writeMode = WriteMode.OVERWRITE)
-        val wakeDatePreviewRange = if (freshFolderPreview) {
+        val wakeDatePreviewRange = if (freshFolderPreview &&
+            (dates.size != 1 || settings.writeMode != WriteMode.OVERWRITE) && !compareFreshFolderPreview
+        ) {
             QualifiedWakeDateV6PreviewShadow.freshRange(
                 dates.size, normalizedDates, maxPreviewDays, wakeDatePlanSettings, wakeDatePlanCapture,
                 MAX_PREVIEW_FETCH_ATTEMPTS,
@@ -551,7 +553,7 @@ class ExportOrchestrator(
                         } else {
                             QualifiedWakeDateV6PreviewShadow.withFreshOwner(
                                 dates.size, settings, operationSettings, filteredData,
-                                wakeDatePreviewRange?.takeIf { exactCapture },
+                                wakeDatePreviewRange?.takeIf { exactCapture && it.dayCount > 1 },
                                 freshSingleton = freshFolderPreview && exactCapture,
                                 syntheticCapture = syntheticCapture,
                             ) {

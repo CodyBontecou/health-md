@@ -99,14 +99,22 @@ class WakeDateV6PreviewShadowTest {
     }
 
     @Test
-    fun sparseWakeDateFolderPairSelectsBothFrozenDaysOrFallsBackTogether() = runBlocking {
+    fun sparseWakeDateFolderPairSelectsBothFrozenDaysOrFallsBackTogether() =
+        checkSparseWakeDateFolderPreview(2, WriteMode.entries)
+
+    @Test
+    fun sparseWakeDateFolderDayComposesAppendAndUpdateAfterPlanning() =
+        checkSparseWakeDateFolderPreview(1, listOf(WriteMode.APPEND, WriteMode.UPDATE))
+
+    private fun checkSparseWakeDateFolderPreview(dayCount: Int, modes: List<WriteMode>) = runBlocking {
         assumeTrue("Requires pinned Node and native Rust", System.getenv("HEALTHMD_NODE_BINARY") != null &&
             System.getenv("HEALTHMD_HOST_CORE_LIBRARY") != null)
         val fixture = TypeScriptDailyShadowTestSupport.root().resolve("packages/healthmd-typescript/tests/fixtures")
             .resolve("android-v6-wake-date-preview-two-day-oracle-v1.json").toFile().readBytes()
         assertEquals(12068, fixture.size)
         assertEquals("32126305fa4a7ef5ad4b10b6e2638c6c67e0c2af639a882e7835a164f5423198", sha256Hex(fixture))
-        val rows = Json.parseToJsonElement(fixture.decodeToString()).jsonObject.getValue("days").jsonArray.map { it.jsonObject }
+        val rows = Json.parseToJsonElement(fixture.decodeToString()).jsonObject.getValue("days").jsonArray
+            .take(dayCount).map { it.jsonObject }
         val captures = rows.map { row ->
             val capture = Json.parseToJsonElement(row.getValue("post_capture_utf8").jsonPrimitive.content).jsonObject
             HealthData(LocalDate.parse(row.getValue("owner_date").jsonPrimitive.content),
@@ -121,9 +129,9 @@ class WakeDateV6PreviewShadowTest {
             includeMetadata = false, metricSelection = MetricSelectionState(enabledMetrics = setOf("sleep_total", "sleep_light", "steps")))
         val clock = AndroidCaptureContext(ZoneId.of("America/Los_Angeles"), SleepDayAttribution.MORNING_ENDS)
         val native = AndroidDailyAggregateExportPlanner(nativePlanner = { error("Expected the v6 Rust planner") })
-        for (writeMode in WriteMode.entries) {
+        for (writeMode in modes) {
             val previewSettings = settings.copy(writeMode = writeMode)
-            for ((useCandidate, refuseOlder) in listOf(false to false, true to false, true to true)) {
+            for ((useCandidate, refuseLast) in listOf(false to false, true to false, true to true)) {
                 val reads = mutableListOf<LocalDate>()
                 val nativeCalls = mutableListOf<LocalDate>()
                 val candidateCalls = mutableListOf<LocalDate>()
@@ -179,7 +187,7 @@ class WakeDateV6PreviewShadowTest {
                         assertEquals(dates, reads)
                         assertTrue(nativeCalls.isEmpty())
                         candidateCalls += request.data.date
-                        check(!refuseOlder || request.data.date != dates.last())
+                        check(!refuseLast || request.data.date != dates.last())
                         summary.plan(request)
                     })
                 val repository = ExportRepositoryImpl(files, MarkdownExporter(), JsonExporter(), CsvExporter(),
@@ -187,12 +195,12 @@ class WakeDateV6PreviewShadowTest {
                         nativeCalls += data.date
                         native.plan(data, captured)
                     }, folderPreviewPlanCandidate = candidate)
-                val preview = ExportOrchestrator(health, repository).previewDates(dates.reversed(), previewSettings, 2)
+                val preview = ExportOrchestrator(health, repository).previewDates(dates.reversed(), previewSettings, dayCount)
                 assertEquals(dates, reads)
                 assertEquals(if (useCandidate) dates else emptyList<LocalDate>(), candidateCalls)
-                assertEquals(if (useCandidate && !refuseOlder) emptyList<LocalDate>() else dates, nativeCalls)
-                assertEquals(if (useCandidate && !refuseOlder) 1 else 2, folderReads)
-                assertEquals(if (!useCandidate) 0 else if (refuseOlder) 2 else 4, exchanges)
+                assertEquals(if (useCandidate && !refuseLast) emptyList<LocalDate>() else dates, nativeCalls)
+                assertEquals(if (useCandidate && !refuseLast) 1 else dayCount, folderReads)
+                assertEquals(if (!useCandidate) 0 else 2 * (dayCount - if (refuseLast) 1 else 0), exchanges)
                 assertFalse(preview.isTruncated)
                 assertEquals(dates, preview.days.map { it.date })
                 for ((plan, day) in expected.zip(preview.days)) {

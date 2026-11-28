@@ -228,8 +228,8 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val scanWindow = requestedDateCount > MAX_PREVIEW_RANGE_DAYS && maxPreviewDays in 2..MAX_PREVIEW_RANGE_DAYS
         val captureDates = normalizedDates.take(maxFetchAttempts)
         if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE ||
-            (!scanWindow && requestedDateCount !in 2..minOf(maxPreviewDays, MAX_PREVIEW_RANGE_DAYS)) ||
-            requestedDateCount != normalizedDates.size || captureDates.size < 2 ||
+            (!scanWindow && requestedDateCount !in 1..minOf(maxPreviewDays, MAX_PREVIEW_RANGE_DAYS)) ||
+            requestedDateCount != normalizedDates.size || captureDates.isEmpty() || (scanWindow && captureDates.size < 2) ||
             (!scanWindow && captureDates.size != requestedDateCount) || captureDates.any { it.year !in 1..9998 } ||
             !captureDates.zipWithNext().all { (newer, older) -> newer.toEpochDay() - older.toEpochDay() == 1L }
         ) return null
