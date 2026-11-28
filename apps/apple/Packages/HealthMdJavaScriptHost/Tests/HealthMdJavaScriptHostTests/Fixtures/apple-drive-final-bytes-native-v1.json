@@ -1,0 +1,609 @@
+[
+  {
+    "baseline_base64" : "\/\/4=",
+    "expected" : {
+      "bytes_base64" : "\/\/4=",
+      "outcome" : "merged",
+      "sha256" : "b3d510ef04275ca8e698e5b3cbb0ece3949ef9252f0cdc839e9ee347409a2209"
+    },
+    "fragment_base64" : "\/\/4=",
+    "intent" : "overwrite",
+    "name" : "overwrite-invalid-utf8",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : null,
+    "expected" : {
+      "bytes_base64" : "\/\/4=",
+      "outcome" : "merged",
+      "sha256" : "b3d510ef04275ca8e698e5b3cbb0ece3949ef9252f0cdc839e9ee347409a2209"
+    },
+    "fragment_base64" : "\/\/4=",
+    "intent" : "append",
+    "name" : "append-missing-admitted",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : null,
+    "expected" : {
+      "bytes_base64" : "\/\/4=",
+      "outcome" : "merged",
+      "sha256" : "b3d510ef04275ca8e698e5b3cbb0ece3949ef9252f0cdc839e9ee347409a2209"
+    },
+    "fragment_base64" : "\/\/4=",
+    "intent" : "markdown_update",
+    "name" : "markdown-missing-admitted",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "",
+    "expected" : {
+      "bytes_base64" : "CgpuZXc=",
+      "outcome" : "merged",
+      "sha256" : "a1b0043f0b386746c0fedb54c8583da6d076bd6aae3830c43b2d2af1d7466c74"
+    },
+    "fragment_base64" : "bmV3",
+    "intent" : "append",
+    "name" : "append-empty",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "b2xk",
+    "expected" : {
+      "bytes_base64" : "b2xkCgo=",
+      "outcome" : "merged",
+      "sha256" : "c3bfa3bd2c9400d2dcf415bd92693b6d56664b924c5f6ba1182893ecccda9d18"
+    },
+    "fragment_base64" : "",
+    "intent" : "append",
+    "name" : "append-empty-incoming",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "",
+    "expected" : {
+      "bytes_base64" : "",
+      "outcome" : "merged",
+      "sha256" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "fragment_base64" : "",
+    "intent" : "append",
+    "name" : "append-empty-whole",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "b2xkCgo=",
+    "expected" : {
+      "bytes_base64" : "b2xkCgo=",
+      "outcome" : "merged",
+      "sha256" : "c3bfa3bd2c9400d2dcf415bd92693b6d56664b924c5f6ba1182893ecccda9d18"
+    },
+    "fragment_base64" : "",
+    "intent" : "append",
+    "name" : "append-replay-empty",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "bmV3",
+    "expected" : {
+      "bytes_base64" : "bmV3",
+      "outcome" : "merged",
+      "sha256" : "11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437"
+    },
+    "fragment_base64" : "bmV3",
+    "intent" : "append",
+    "name" : "append-exact-whole",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "\/\/4=",
+    "expected" : {
+      "outcome" : "remoteConflict"
+    },
+    "fragment_base64" : "bmV3",
+    "intent" : "append",
+    "name" : "append-existing-binary-refuses",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "b2xk",
+    "expected" : {
+      "outcome" : "remoteConflict"
+    },
+    "fragment_base64" : "7aCA",
+    "intent" : "append",
+    "name" : "append-fragment-lone-surrogate",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "b2xkCgpuZXc=",
+    "expected" : {
+      "bytes_base64" : "b2xkCgpuZXc=",
+      "outcome" : "merged",
+      "sha256" : "665b64cc0f4ba9437d3b770b61900075d4b062c0d5f56b33213637c2b295c0d5"
+    },
+    "fragment_base64" : "bmV3",
+    "intent" : "append",
+    "name" : "append-pinned-suffix",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "Y2FmZcyB",
+    "expected" : {
+      "bytes_base64" : "Y2FmZcyBCgpjYWbDqQ==",
+      "outcome" : "merged",
+      "sha256" : "c70a0a5300099657c6a1671d6fbd20f48ba0af48564848d670b5073074f55507"
+    },
+    "fragment_base64" : "Y2Fmw6k=",
+    "intent" : "append",
+    "name" : "append-canonical-distinct",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "b2xkDQoKbmV3",
+    "expected" : {
+      "bytes_base64" : "b2xkDQoKbmV3",
+      "outcome" : "merged",
+      "sha256" : "f6b478473cf4bf6d82dc835c89d8f6d037d37540666026ebf0f8e5387af0f1ec"
+    },
+    "fragment_base64" : "bmV3",
+    "intent" : "append",
+    "name" : "append-crlf-cross",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "77u\/b2xk",
+    "expected" : {
+      "bytes_base64" : "77u\/b2xkCgpuZXc=",
+      "outcome" : "merged",
+      "sha256" : "11bff401fa94a32acb58875385ead2bfaf7c3a3a9aa9b045fd77d8dd6d3515aa"
+    },
+    "fragment_base64" : "bmV3",
+    "intent" : "append",
+    "name" : "append-bom-byte-preserved",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "b2xk",
+    "expected" : {
+      "bytes_base64" : "b2xkCgrvu79uZXc=",
+      "outcome" : "merged",
+      "sha256" : "627b47a6c6e5be59a37bdd1e70be1295fe423dffe5b508072254102cd26d6fb4"
+    },
+    "fragment_base64" : "77u\/bmV3",
+    "intent" : "append",
+    "name" : "append-bom-incoming",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "b2xkCgrvu79uZXc=",
+    "expected" : {
+      "bytes_base64" : "b2xkCgrvu79uZXc=",
+      "outcome" : "merged",
+      "sha256" : "627b47a6c6e5be59a37bdd1e70be1295fe423dffe5b508072254102cd26d6fb4"
+    },
+    "fragment_base64" : "77u\/bmV3",
+    "intent" : "append",
+    "name" : "append-bom-suffix",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "UGVyc29uYWwgcHJlYW1ibGUNCg0KIyMgU2xlZXANCm9sZA0KIyMgTm90ZXMNCmtlZXANCg==",
+    "expected" : {
+      "bytes_base64" : "R2VuZXJhdGVkIHByZWFtYmxlCgojIyBTbGVlcApuZXcACiMjIE5vdGVzDQprZWVwDQo=",
+      "outcome" : "merged",
+      "sha256" : "21f94a7c4db1bc315e3b8229b08d9e665e5e77919646ddc18c5921bfa08d947f"
+    },
+    "fragment_base64" : "R2VuZXJhdGVkIHByZWFtYmxlCgojIyBTbGVlcApuZXcACg==",
+    "intent" : "markdown_update",
+    "name" : "markdown-updates-preamble",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "77u\/UGVyc29uYWwgcHJlYW1ibGUNCg0KIyMgU2xlZXANCm9sZA0KIyMgTm90ZXMNCmtlZXANCg==",
+    "expected" : {
+      "bytes_base64" : "77u\/R2VuZXJhdGVkIHByZWFtYmxlCgojIyBTbGVlcApuZXcACiMjIE5vdGVzDQprZWVwDQo=",
+      "outcome" : "merged",
+      "sha256" : "1f91413303050c22ef160e820655a946f06753b3d5d6724d4b880b863971659a"
+    },
+    "fragment_base64" : "77u\/77u\/R2VuZXJhdGVkIHByZWFtYmxlCgojIyBTbGVlcApuZXcACg==",
+    "intent" : "markdown_update",
+    "name" : "markdown-bom-strips-once",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "LS0tCj8gW2EsYl0KOiBvbGQKLS0tCg==",
+    "expected" : {
+      "outcome" : "remoteConflict"
+    },
+    "fragment_base64" : "LS0tCnZhbHVlOiBuZXcKLS0tCg==",
+    "intent" : "markdown_update",
+    "name" : "markdown-complex-key",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "LS0tDQp2YWx1ZTogJnNhdmVkIG9sZA0KdXNlcjogKnNhdmVkDQotLS0NCg==",
+    "expected" : {
+      "outcome" : "remoteConflict"
+    },
+    "fragment_base64" : "LS0tCnZhbHVlOiBuZXcKLS0tCg==",
+    "intent" : "markdown_update",
+    "name" : "markdown-alias-dependency",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "LS0tCmhlYWx0aG1kX2luamVjdGlvbl9raW5kOiBzeW50aGV0aWMKLS0tCiMjIFNsZWVwCnByaW9y",
+    "expected" : {
+      "bytes_base64" : "LS0tCmhlYWx0aG1kX2luamVjdGlvbl9raW5kOiBzeW50aGV0aWMKLS0tCkdlbmVyYXRlZCBwcmVhbWJsZQoKIyMgU2xlZXAKbmV3AAo=",
+      "outcome" : "merged",
+      "sha256" : "79d0d54a78d1e7a7ebc0cb99583f7aa2bea788654da8cc366b87cbbb564344d5"
+    },
+    "fragment_base64" : "R2VuZXJhdGVkIHByZWFtYmxlCgojIyBTbGVlcApuZXcACg==",
+    "intent" : "markdown_update",
+    "name" : "markdown-scoped-marker-kept",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "UGVyc29uYWwgcHJlYW1ibGUNCg0KIyMgU2xlZXANCm9sZA0KIyMgTm90ZXMNCmtlZXANCg==",
+    "expected" : {
+      "outcome" : "remoteConflict"
+    },
+    "fragment_base64" : "\/\/4=",
+    "intent" : "markdown_update",
+    "name" : "markdown-invalid-utf8",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "UGVyc29uYWwgcHJlYW1ibGUNCg0KIyMgU2xlZXANCm9sZA0KIyMgTm90ZXMNCmtlZXANCg==",
+    "expected" : {
+      "bytes_base64" : "UGVyc29uYWwgcHJlYW1ibGUNCg0KIyMgU2xlZXAKbmV3AAojIyBOb3Rlcw0Ka2VlcA0K",
+      "outcome" : "merged",
+      "sha256" : "e4e1f6e0a521377a6074948f8af934971bc1faa75922e589d6b73a3eaf361f2a"
+    },
+    "fragment_base64" : "R2VuZXJhdGVkIHByZWFtYmxlCgojIyBTbGVlcApuZXcACg==",
+    "intent" : "daily_note_merge",
+    "name" : "daily-keeps-preamble",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : null,
+    "expected" : {
+      "bytes_base64" : "IyMgU2xlZXAKbmV3AAo=",
+      "outcome" : "merged",
+      "sha256" : "0cecd43e8e3c506c60ca326ae9abf183ad6df97a7bce8d0350825df23797ae1e"
+    },
+    "fragment_base64" : "R2VuZXJhdGVkIHByZWFtYmxlCgojIyBTbGVlcApuZXcACg==",
+    "intent" : "daily_note_merge",
+    "name" : "daily-missing-admitted",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : null,
+    "expected" : {
+      "outcome" : "remoteConflict"
+    },
+    "fragment_base64" : "\/\/4=",
+    "intent" : "daily_note_merge",
+    "name" : "daily-missing-invalid",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "LS0tCmhlYWx0aG1kX2luamVjdGlvbl9raW5kOiBzeW50aGV0aWMKLS0tCiMjIFNsZWVwCnByaW9y",
+    "expected" : {
+      "outcome" : "remoteConflict"
+    },
+    "fragment_base64" : "R2VuZXJhdGVkIHByZWFtYmxlCgojIyBTbGVlcApuZXcACg==",
+    "intent" : "daily_note_merge",
+    "name" : "daily-existing-scoped-refused",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "UGVyc29uYWwgcHJlYW1ibGUNCg0KIyMgU2xlZXANCm9sZA0KIyMgTm90ZXMNCmtlZXANCg==",
+    "expected" : {
+      "outcome" : "remoteConflict"
+    },
+    "fragment_base64" : "LS0tCmhlYWx0aG1kX2luamVjdGlvbl9raW5kOiBzeW50aGV0aWMKLS0tCiMjIFNsZWVwCnByaW9y",
+    "intent" : "daily_note_merge",
+    "name" : "daily-generated-scoped-refused",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "cHJlZml4IGhlYWx0aG1kX2RhaWx5X2luamVjdGlvbl92IHN1ZmZpeA==",
+    "expected" : {
+      "outcome" : "remoteConflict"
+    },
+    "fragment_base64" : "R2VuZXJhdGVkIHByZWFtYmxlCgojIyBTbGVlcApuZXcACg==",
+    "intent" : "daily_note_merge",
+    "name" : "daily-version-scoped-refused",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "aGVhbHRobWRfaW5qZWN0aW9uX2tpbmTMgQ==",
+    "expected" : {
+      "bytes_base64" : "aGVhbHRobWRfaW5qZWN0aW9uX2tpbmTMgQojIyBTbGVlcApuZXcACg==",
+      "outcome" : "merged",
+      "sha256" : "b463c551882a07b65a694abc96659eba61bf402d94c21297224dd0ef4505f762"
+    },
+    "fragment_base64" : "R2VuZXJhdGVkIHByZWFtYmxlCgojIyBTbGVlcApuZXcACg==",
+    "intent" : "daily_note_merge",
+    "name" : "daily-marker-attached-combiner",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "2IBoZWFsdGhtZF9kYWlseV9pbmplY3Rpb25fdg==",
+    "expected" : {
+      "bytes_base64" : "2IBoZWFsdGhtZF9kYWlseV9pbmplY3Rpb25fdgojIyBTbGVlcApuZXcACg==",
+      "outcome" : "merged",
+      "sha256" : "e3e4b565a7e519a43e3627cd235b0b6b77eb374654ee52cde4cab8fc3eaa76b4"
+    },
+    "fragment_base64" : "R2VuZXJhdGVkIHByZWFtYmxlCgojIyBTbGVlcApuZXcACg==",
+    "intent" : "daily_note_merge",
+    "name" : "daily-marker-attached-prepend",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : null,
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "77u\/UGVyc29uYWwgcHJlYW1ibGUNCg0KIyMgU2xlZXANCm9sZA0KIyMgTm90ZXMNCmtlZXANCg==",
+    "expected" : {
+      "bytes_base64" : "UGVyc29uYWwgcHJlYW1ibGUNCg0KIyMgU2xlZXAKbmV3AAojIyBOb3Rlcw0Ka2VlcA0K",
+      "outcome" : "merged",
+      "sha256" : "e4e1f6e0a521377a6074948f8af934971bc1faa75922e589d6b73a3eaf361f2a"
+    },
+    "fragment_base64" : "R2VuZXJhdGVkIHByZWFtYmxlCgojIyBTbGVlcApuZXcACg==",
+    "intent" : "daily_note_merge",
+    "name" : "daily-v8-validates-unscoped",
+    "scope_baselines_base64" : [
+      "UGVyc29uYWwgcHJlYW1ibGUNCg0KIyMgU2xlZXANCm9sZA0KIyMgTm90ZXMNCmtlZXANCg=="
+    ],
+    "scope_failure" : null,
+    "scope_profile" : "apple-v8",
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "LS0tCmhlYWx0aG1kX2luamVjdGlvbl9raW5kOiBzeW50aGV0aWMKLS0tCiMjIFNsZWVwCnByaW9y",
+    "expected" : {
+      "bytes_base64" : "77u\/bmF0aXZlIHBvbGljeQBSZXN1bHQ=",
+      "outcome" : "merged",
+      "sha256" : "16589bff472721ee04c78fa8976e630d5aa130f20ea6a937384373f5ebcd7bc3"
+    },
+    "fragment_base64" : "R2VuZXJhdGVkIHByZWFtYmxlCgojIyBTbGVlcApuZXcACg==",
+    "intent" : "daily_note_merge",
+    "name" : "daily-v8-scoped",
+    "scope_baselines_base64" : [
+      "LS0tCmhlYWx0aG1kX2luamVjdGlvbl9raW5kOiBzeW50aGV0aWMKLS0tCiMjIFNsZWVwCnByaW9y"
+    ],
+    "scope_failure" : null,
+    "scope_profile" : "apple-v8",
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "UGVyc29uYWwgcHJlYW1ibGUNCg0KIyMgU2xlZXANCm9sZA0KIyMgTm90ZXMNCmtlZXANCg==",
+    "expected" : {
+      "bytes_base64" : "77u\/bmF0aXZlIHBvbGljeQBSZXN1bHQ=",
+      "outcome" : "merged",
+      "sha256" : "16589bff472721ee04c78fa8976e630d5aa130f20ea6a937384373f5ebcd7bc3"
+    },
+    "fragment_base64" : "R2VuZXJhdGVkIHByZWFtYmxlCgojIyBTbGVlcApuZXcACg==",
+    "intent" : "daily_note_merge",
+    "name" : "daily-v11-scoped",
+    "scope_baselines_base64" : [
+      "UGVyc29uYWwgcHJlYW1ibGUNCg0KIyMgU2xlZXANCm9sZA0KIyMgTm90ZXMNCmtlZXANCg=="
+    ],
+    "scope_failure" : null,
+    "scope_profile" : "apple-v11",
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : null,
+    "expected" : {
+      "bytes_base64" : "77u\/bmF0aXZlIHBvbGljeQBSZXN1bHQ=",
+      "outcome" : "merged",
+      "sha256" : "16589bff472721ee04c78fa8976e630d5aa130f20ea6a937384373f5ebcd7bc3"
+    },
+    "fragment_base64" : "R2VuZXJhdGVkIHByZWFtYmxlCgojIyBTbGVlcApuZXcACg==",
+    "intent" : "daily_note_merge",
+    "name" : "daily-v11-missing",
+    "scope_baselines_base64" : [
+      ""
+    ],
+    "scope_failure" : null,
+    "scope_profile" : "apple-v11",
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "UGVyc29uYWwgcHJlYW1ibGUNCg0KIyMgU2xlZXANCm9sZA0KIyMgTm90ZXMNCmtlZXANCg==",
+    "expected" : {
+      "outcome" : "checksumMismatch"
+    },
+    "fragment_base64" : "R2VuZXJhdGVkIHByZWFtYmxlCgojIyBTbGVlcApuZXcACg==",
+    "intent" : "daily_note_merge",
+    "name" : "daily-error-keeps-policy-failure",
+    "scope_baselines_base64" : [
+      "UGVyc29uYWwgcHJlYW1ibGUNCg0KIyMgU2xlZXANCm9sZA0KIyMgTm90ZXMNCmtlZXANCg=="
+    ],
+    "scope_failure" : "checksumMismatch",
+    "scope_profile" : "apple-v8",
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "\/\/4=",
+    "expected" : {
+      "outcome" : "remoteConflict"
+    },
+    "fragment_base64" : "R2VuZXJhdGVkIHByZWFtYmxlCgojIyBTbGVlcApuZXcACg==",
+    "intent" : "daily_note_merge",
+    "name" : "daily-rejects-invalid-before-policy",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : "apple-v11",
+    "scope_result" : "﻿native policy\u0000Result"
+  },
+  {
+    "baseline_base64" : "UGVyc29uYWwgcHJlYW1ibGUNCg0KIyMgU2xlZXANCm9sZA0KIyMgTm90ZXMNCmtlZXANCg==",
+    "expected" : {
+      "bytes_base64" : "R2VuZXJhdGVkIHByZWFtYmxlCgojIyBTbGVlcApuZXcACiMjIE5vdGVzDQprZWVwDQo=",
+      "outcome" : "merged",
+      "sha256" : "21f94a7c4db1bc315e3b8229b08d9e665e5e77919646ddc18c5921bfa08d947f"
+    },
+    "fragment_base64" : "R2VuZXJhdGVkIHByZWFtYmxlCgojIyBTbGVlcApuZXcACg==",
+    "intent" : "markdown_update",
+    "name" : "markdown-ignores-daily-policy",
+    "scope_baselines_base64" : [
+
+    ],
+    "scope_failure" : null,
+    "scope_profile" : "apple-v11",
+    "scope_result" : "﻿native policy\u0000Result"
+  }
+]

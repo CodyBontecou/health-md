@@ -13,6 +13,8 @@ for (const [source, destination] of [
   ['../build/apple-host-conformance/apple-markdown-update-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-markdown-update-host.js'],
   ['../tests/fixtures/apple-markdown-document-native-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-markdown-document-native-v1.json'],
   ['../tests/fixtures/apple-markdown-update-native-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-markdown-update-native-v1.json'],
+  ['../build/apple-host-conformance/apple-drive-final-bytes-swift-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-drive-final-bytes-swift-host.js'],
+  ['../tests/fixtures/apple-drive-final-bytes-native-v1.json', 'Tests/HealthMdJavaScriptHostTests/Fixtures/apple-drive-final-bytes-native-v1.json'],
   ['../build/apple-host-conformance/apple-v11-f-full-json-shadow-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v11-f-full-json-shadow-host.js'],
   ['../build/apple-host-conformance/apple-v11-workout-range-semantics-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v11-workout-range-semantics-host.js'],
   ['../dist/apple-v7-maintained-steps-json-plan-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v7-maintained-steps-json-plan-host.js'],
