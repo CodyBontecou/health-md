@@ -34,6 +34,7 @@ import com.healthmd.rawexport.RawExportResult
 import com.healthmd.rawexport.RawHealthRepository
 import com.healthmd.rawexport.RawHealthRepositoryRegistry
 import com.healthmd.rawexport.RawInstant
+import com.healthmd.rawexport.RawPreviewArtifact
 import com.healthmd.rawexport.RawSnapshotApiClient
 import com.healthmd.rawexport.RawSnapshotApiException
 import com.healthmd.rawexport.RawSnapshotExportOrchestrator
@@ -281,17 +282,23 @@ class RawSnapshotExportRunner @Inject constructor(
                 // Preview is read-only UX and does not disclose or authorize Health Connect's
                 // persistent precise-route grant. It therefore never launches consent UI.
                 val raw = producePreviewArtifact(repository, request, host)
-                artifact = File(raw.finalLocation)
-                check(artifact.isFile) { "Completed raw snapshot preview artifact is missing." }
-                val bounded = if (host != null) {
-                    val previewFile = artifact
-                    runInterruptible(Dispatchers.IO) {
-                        readRawArtifactPreview(previewFile, select = { selectRawPreviewWindow(host, it) })
+                val bounded = when (raw) {
+                    is RawPreviewArtifact.InMemory -> RawArtifactPreview(raw.content, omittedByteCount = 0)
+                    is RawPreviewArtifact.Stored -> {
+                        val previewFile = File(raw.result.finalLocation)
+                        artifact = previewFile
+                        check(previewFile.isFile) { "Completed raw snapshot preview artifact is missing." }
+                        if (host != null) {
+                            runInterruptible(Dispatchers.IO) {
+                                readRawArtifactPreview(previewFile, select = { selectRawPreviewWindow(host, it) })
+                            }
+                        } else {
+                            readRawArtifactPreview(
+                                previewFile,
+                                observationContext = context.takeIf { repository is SyntheticRawIntegrityRepository },
+                            )
+                        }
                     }
-                } else {
-                    readRawArtifactPreview(
-                        artifact, observationContext = context.takeIf { repository is SyntheticRawIntegrityRepository },
-                    )
                 }
                 val prefix = "healthmd-raw-$providerId-${startDate}_to_${endDate}-schema-v1"
                 val relativeDirectory = listOf(
@@ -303,12 +310,12 @@ class RawSnapshotExportRunner @Inject constructor(
                     format = ExportFormat.JSON,
                     formatLabel = raw.format.name,
                     relativePath = listOf(relativeDirectory, displayName).filter(String::isNotBlank).joinToString("/"),
-                    byteCount = raw.bytesWritten.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                    byteCount = raw.byteCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
                     content = bounded.content,
                     previewOmittedByteCount = bounded.omittedByteCount,
                     previewTailContent = bounded.tailContent,
                 )
-                val issue = when (raw.manifest.status) {
+                val issue = when (raw.status) {
                     RawSnapshotStatus.COMPLETE -> null
                     RawSnapshotStatus.PARTIAL -> ExportPreviewIssueKind.RAW_PARTIAL
                     RawSnapshotStatus.FAILED -> ExportPreviewIssueKind.RAW_FAILED_MANIFEST
@@ -349,11 +356,11 @@ class RawSnapshotExportRunner @Inject constructor(
         repository: RawHealthRepository,
         request: RawSnapshotRequest,
         host: RawPreviewHost?,
-    ): RawExportResult = RawSnapshotExportOrchestrator(
+    ): RawPreviewArtifact = RawSnapshotExportOrchestrator(
         context,
         repository,
         NoBackupRawExportStorage(context),
-    ).exportPreview(request, host)
+    ).renderPreview(request, host)
 
     private suspend fun selectedProviderIds(): List<String> {
         val selectedProviderId = settingsRepository.getSelectedHealthProviderId()

@@ -38,18 +38,30 @@ class RawSnapshotExportOrchestrator(
         clock: () -> Instant = Instant::now,
     ) : this(repository, storage, File(context.noBackupFilesDir, "raw-export"), clock, observationContext = context)
 
-    suspend fun export(inputRequest: RawSnapshotRequest): RawExportResult = export(inputRequest, manifestHost = null)
+    suspend fun export(inputRequest: RawSnapshotRequest): RawExportResult =
+        writeSnapshot(inputRequest, manifestHost = null).storedResult()
 
     internal suspend fun exportPreview(inputRequest: RawSnapshotRequest, host: RawPreviewHost? = null): RawExportResult {
-        if (!BuildConfig.SYNTHETIC_RAW_PREVIEW_SELECTION || !TestMode.healthAuthorized ||
-            repository !is SyntheticRawIntegrityRepository
-        ) return export(inputRequest)
-        if (host != null) return export(inputRequest, host)
+        if (!allowsSyntheticPreview()) return export(inputRequest)
+        if (host != null) return writeSnapshot(inputRequest, host).storedResult()
         val context = observationContext ?: return export(inputRequest)
-        return RawPreviewHost(context).use { export(inputRequest, it) }
+        return RawPreviewHost(context).use { writeSnapshot(inputRequest, it).storedResult() }
     }
 
-    private suspend fun export(inputRequest: RawSnapshotRequest, manifestHost: RawPreviewHost?): RawExportResult {
+    internal suspend fun renderPreview(inputRequest: RawSnapshotRequest, host: RawPreviewHost?): RawPreviewArtifact =
+        if (host != null && allowsSyntheticPreview()) writeSnapshot(inputRequest, host, returnInMemory = true)
+        else RawPreviewArtifact.Stored(export(inputRequest))
+
+    private fun allowsSyntheticPreview(): Boolean =
+        BuildConfig.SYNTHETIC_RAW_PREVIEW_SELECTION && TestMode.healthAuthorized && repository is SyntheticRawIntegrityRepository
+
+    private fun RawPreviewArtifact.storedResult(): RawExportResult = (this as RawPreviewArtifact.Stored).result
+
+    private suspend fun writeSnapshot(
+        inputRequest: RawSnapshotRequest,
+        manifestHost: RawPreviewHost?,
+        returnInMemory: Boolean = false,
+    ): RawPreviewArtifact {
         val exportContext = currentCoroutineContext()
         val checkCancellation = { exportContext.ensureActive() }
         checkCancellation()
@@ -306,16 +318,21 @@ class RawSnapshotExportOrchestrator(
                 request = request,
                 capabilities = capabilities,
             )
-            sink = storage.openPartial(snapshotId, request.format)
             val artifactDigest = MessageDigest.getInstance("SHA-256")
-            val counting = CountingOutputStream(DigestOutputStream(sink.output, artifactDigest))
+            val stored = lazy {
+                val partial = storage.openPartial(snapshotId, request.format)
+                sink = partial
+                CountingOutputStream(DigestOutputStream(partial.output, artifactDigest))
+            }
+            val writeStored: (String) -> Unit = { stored.value.utf8(it) }
             val logicalDigest = MessageDigest.getInstance("SHA-256")
             val integrity = RawSnapshotIntegrityShadow.start(observationContext, repository)
             val integrityFrame = if (manifestHost != null) RawSnapshotIntegrityFrame() else integrity?.frame
             val previewDocument = if (manifestHost != null &&
                 spool.recordCount <= RAW_PREVIEW_INTEGRITY_ROW_LIMIT && spool.issueCount <= RAW_PREVIEW_INTEGRITY_ROW_LIMIT
-            ) RawPreviewDocument(counting::utf8) else null
-            val write = previewDocument?.let { it::append } ?: counting::utf8
+            ) RawPreviewDocument(writeStored) else null
+            if (previewDocument == null || !returnInMemory) stored.value
+            val write = previewDocument?.let { it::append } ?: writeStored
             val typeCounts = linkedMapOf<String, Long>()
             val reportRecordCounts = mutableMapOf<String, Long>()
             val reportIssueCounts = mutableMapOf<String, Long>()
@@ -474,30 +491,47 @@ class RawSnapshotExportOrchestrator(
             }
             if (manifestHost != null) {
                 if (previewDocument == null) Log.d("ComposerDraftShadow", "raw-preview-document:bounded")
-                else previewDocument.publish(manifestHost, checkNotNull(integrityFrame), request.format, headerJson, manifestJson)
+                else {
+                    val selected = previewDocument.select(
+                        manifestHost, checkNotNull(integrityFrame), request.format, headerJson, manifestJson,
+                    )
+                    if (selected != null) {
+                        if (returnInMemory) {
+                            checkCancellation()
+                            check(!stored.isInitialized())
+                            Log.d("ComposerDraftShadow", "raw-preview-in-memory:selected")
+                            return RawPreviewArtifact.InMemory(
+                                snapshotId, request.format, manifest.status, selected.content, selected.byteCount.toLong(),
+                            )
+                        }
+                        writeStored(selected.content)
+                    } else previewDocument.flush()
+                }
             }
             checkCancellation()
+            val counting = stored.value
             counting.flush()
-            sink.close()
+            val partial = checkNotNull(sink)
+            partial.close()
             checkCancellation()
             val bytes = counting.count
             val artifactChecksum = artifactDigest.digest().hex()
             val expectation = RawPromotionExpectation(bytes, artifactChecksum)
             checkCancellation() // The last check before storage enters cancellation-aware promotion.
-            val receipt = sink.promote(expectation, checkCancellation)
+            val receipt = partial.promote(expectation, checkCancellation)
             check(receipt.byteCount == bytes && receipt.checksumSha256 == artifactChecksum) {
                 "Storage promotion receipt does not identify the completed partial."
             }
             checkCancellation()
             integrity?.published(headerJson, manifestJson, manifest)
-            return RawExportResult(
+            return RawPreviewArtifact.Stored(RawExportResult(
                 snapshotId = snapshotId,
                 finalLocation = receipt.location,
                 format = request.format,
                 manifest = manifest.copy(artifactChecksumSha256 = artifactChecksum),
                 artifactChecksumSha256 = artifactChecksum,
                 bytesWritten = bytes,
-            )
+            ))
         } catch (cancelled: CancellationException) {
             sink?.abort()
             throw cancelled
