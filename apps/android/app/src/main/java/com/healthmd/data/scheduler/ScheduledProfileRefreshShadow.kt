@@ -21,6 +21,7 @@ import com.healthmd.rawexport.RawSnapshotManifest
 import com.healthmd.rawexport.RawSnapshotScope
 import com.healthmd.rawexport.RawSnapshotStatus
 import com.healthmd.rawexport.RawTypeReport
+import com.healthmd.rawexport.rawManifestStatusControl
 import com.healthmd.testing.TestMode
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
 import java.time.Instant
@@ -360,21 +361,7 @@ internal object ScheduledProfileRefreshShadow {
         finalStatus: RawSnapshotStatus,
     ) {
         submit(context, Phase.RAW_MANIFEST_STATUS) {
-            if (definitions.size > 128 || reports.size > 128 || request.selectedMetricIds.size > 256 ||
-                definitions.sumOf { it.metricIds.size.toLong() } > 1024) return@submit null
-            val types = (definitions.map { it.typeKey } + reports.map { it.typeKey }).distinct()
-                .withIndex().associate { it.value to it.index }
-            val metrics = (request.selectedMetricIds + definitions.flatMap { it.metricIds })
-                .withIndex().associate { it.value to it.index }
-            if (metrics.size > 256) return@submit null
-            val inventory = JSONArray()
-            definitions.forEach { definition -> inventory.put(JSONArray().put(types.getValue(definition.typeKey))
-                .put(JSONArray(definition.metricIds.map(metrics::getValue)))) }
-            val outcomes = JSONArray()
-            reports.forEach { report -> outcomes.put(JSONArray().put(types.getValue(report.typeKey)).put(report.status.name)) }
-            val frame = JSONArray().put("android-raw-manifest-status").put(providerStatus.name)
-                .put(request.scope == RawSnapshotScope.SELECTED_RECORD_TYPES)
-                .put(JSONArray(request.selectedMetricIds.map(metrics::getValue))).put(inventory).put(outcomes)
+            val frame = rawManifestStatusControl(providerStatus, request, definitions, reports) ?: return@submit null
             frame to JSONArray().put(finalStatus.name)
         }
     }

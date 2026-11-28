@@ -335,7 +335,7 @@ class RawSnapshotExportRunner @Inject constructor(
         context,
         repository,
         NoBackupRawExportStorage(context),
-    ).export(request)
+    ).exportPreview(request)
 
     private suspend fun selectedProviderIds(): List<String> {
         val selectedProviderId = settingsRepository.getSelectedHealthProviderId()

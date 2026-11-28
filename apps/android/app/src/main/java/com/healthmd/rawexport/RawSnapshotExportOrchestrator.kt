@@ -1,8 +1,10 @@
 package com.healthmd.rawexport
 
 import android.content.Context
+import com.healthmd.BuildConfig
 import com.healthmd.data.scheduler.ScheduledProfileRefreshShadow
 import com.healthmd.data.scheduler.RawAccountingRecord
+import com.healthmd.testing.TestMode
 import java.io.File
 import java.io.FilterOutputStream
 import java.io.OutputStream
@@ -35,7 +37,16 @@ class RawSnapshotExportOrchestrator(
         clock: () -> Instant = Instant::now,
     ) : this(repository, storage, File(context.noBackupFilesDir, "raw-export"), clock, observationContext = context)
 
-    suspend fun export(inputRequest: RawSnapshotRequest): RawExportResult {
+    suspend fun export(inputRequest: RawSnapshotRequest): RawExportResult = export(inputRequest, manifestHost = null)
+
+    internal suspend fun exportPreview(inputRequest: RawSnapshotRequest): RawExportResult {
+        val manifestHost = if (BuildConfig.SYNTHETIC_RAW_PREVIEW_SELECTION && TestMode.healthAuthorized &&
+            repository is SyntheticRawIntegrityRepository
+        ) observationContext else null
+        return export(inputRequest, manifestHost)
+    }
+
+    private suspend fun export(inputRequest: RawSnapshotRequest, manifestHost: Context?): RawExportResult {
         val exportContext = currentCoroutineContext()
         val checkCancellation = { exportContext.ensureActive() }
         checkCancellation()
@@ -236,10 +247,14 @@ class RawSnapshotExportOrchestrator(
             } else {
                 terminalStatus
             }
-            val finalStatus = resolveFinalStatus(effectiveTerminalStatus, request, reports.values, definitions, definitionsByKey)
+            val selectedStatus = manifestHost?.let {
+                selectRawPreviewManifestStatus(it, effectiveTerminalStatus, request, definitions, reports.values)
+            }
+            val finalStatus = selectedStatus
+                ?: resolveFinalStatus(effectiveTerminalStatus, request, reports.values, definitions, definitionsByKey)
             check(finalStatus in FINAL_ARTIFACT_STATUSES) { "Transient status cannot be promoted: $finalStatus" }
             observationContext?.let { context ->
-                ScheduledProfileRefreshShadow.observeRawManifestStatus(
+                if (manifestHost == null) ScheduledProfileRefreshShadow.observeRawManifestStatus(
                     context, effectiveTerminalStatus, request, definitions, reports.values, finalStatus,
                 )
                 if (suppliedReports != null && generatedReportIssues != null) ScheduledProfileRefreshShadow.observeRawReportNormalization(

@@ -28,6 +28,7 @@ import com.healthmd.rawexport.RawSnapshotRequest
 import com.healthmd.rawexport.RawSnapshotScope
 import com.healthmd.rawexport.RawSnapshotStatus
 import com.healthmd.rawexport.RawTypeStatus
+import com.healthmd.rawexport.decodeRawPreviewManifestStatus
 import com.healthmd.rawexport.SafRawExportStorage
 import com.healthmd.testing.SyntheticRawPreviewRepository
 import java.io.File
@@ -310,6 +311,22 @@ class RawSnapshotProductIntegrationTest {
         )) {
             assertThat(decode(foreign)).isNull()
         }
+    }
+
+    @Test
+    fun rawPreviewManifestSelectionAcceptsOnlyCompatibleTerminalStatuses() {
+        fun decode(result: String, provider: RawSnapshotStatus) =
+            decodeRawPreviewManifestStatus(Json.parseToJsonElement(result).jsonArray, provider)
+        assertThat(decode("""["COMPLETE"]""", RawSnapshotStatus.COMPLETE)).isEqualTo(RawSnapshotStatus.COMPLETE)
+        assertThat(decode("""["PARTIAL"]""", RawSnapshotStatus.COMPLETE)).isEqualTo(RawSnapshotStatus.PARTIAL)
+        assertThat(decode("""["PARTIAL"]""", RawSnapshotStatus.PARTIAL)).isEqualTo(RawSnapshotStatus.PARTIAL)
+        assertThat(decode("""["FAILED"]""", RawSnapshotStatus.FAILED)).isEqualTo(RawSnapshotStatus.FAILED)
+        assertThat(decode("""["COMPLETE"]""", RawSnapshotStatus.FAILED)).isNull()
+        assertThat(decode("""["FAILED"]""", RawSnapshotStatus.COMPLETE)).isNull()
+        assertThat(decode("""["COMPLETE"]""", RawSnapshotStatus.PARTIAL)).isNull()
+        assertThat(decode("""["COMPLETE"]""", RawSnapshotStatus.RUNNING)).isNull()
+        assertThat(decode("""["RUNNING"]""", RawSnapshotStatus.COMPLETE)).isNull()
+        assertThat(decode("""["COMPLETE",null]""", RawSnapshotStatus.COMPLETE)).isNull()
     }
 
     @Test
