@@ -379,6 +379,9 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
 #if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW))
     private var syntheticRangePreview: AppleV11SyntheticRangePreview?
 #endif
+#if DEBUG && os(macOS)
+    private var syntheticDailyPreview: AppleV11SyntheticDailyPreview?
+#endif
 
     init(
         policyResolver: AppleExportEnginePolicyResolver = AppleExportEnginePolicyResolver(),
@@ -401,6 +404,14 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
                      coreExecutor: any AppleLooseDailyCoreExecuting = SystemAppleLooseDailyCoreExecutor()) {
         self.init(coreExecutor: coreExecutor, identitySource: identitySource)
         self.syntheticRangePreview = syntheticRangePreview
+    }
+#endif
+
+#if DEBUG && os(macOS)
+    convenience init(syntheticDailyPreview: AppleV11SyntheticDailyPreview, identitySource: AppleExportOperationIdentitySource,
+                     coreExecutor: any AppleLooseDailyCoreExecuting = SystemAppleLooseDailyCoreExecutor()) {
+        self.init(coreExecutor: coreExecutor, identitySource: identitySource)
+        self.syntheticDailyPreview = syntheticDailyPreview
     }
 #endif
 
@@ -795,7 +806,41 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
                     captureContext: wakeDateContext
                 )
             }
-            let selectedPreview: (semantic: Data, input: HealthMdRenderInputAdapter.EncodedInput, plan: NativeExportArtifactPlan)?
+            var selectedPreview: (semantic: Data, input: HealthMdRenderInputAdapter.EncodedInput, plan: NativeExportArtifactPlan)?
+#if DEBUG && os(macOS)
+            if let candidate = syntheticDailyPreview, surface == .preview, requestedMode == .rust,
+               settingsSnapshot.detailPolicy == .summary, requestedRange == nil,
+               settingsSnapshot.operationRollupPeriods.isEmpty, settingsSnapshot.writeMode == .overwrite,
+               !settingsSnapshot.dailyNoteInjection.enabled, !settingsSnapshot.individualTracking.globalEnabled,
+               !settingsSnapshot.archiveExportFiles, dailyOutputOwnerDates == Set(ownerDates),
+               ownerDates.count <= 31, candidate.admits(identity, pin: pin) {
+                do {
+                    let paths = try Dictionary(uniqueKeysWithValues: zip(ownerDates, preparedExports).map { owner, prepared in
+                        let byPath = try Self.pureRustDailyFormatsByPath(
+                            preparedExports: [prepared], dailyOutputOwnerDates: [owner], settings: frozenSettings,
+                            healthSubfolder: settingsSnapshot.healthSubfolder ?? "",
+                            calendarTimeZoneIdentifier: calendarTimeZoneIdentifier
+                        )
+                        return (owner, Dictionary(uniqueKeysWithValues: byPath.map { path, format in
+                            (Self.renderFormatIdentifier(format), path)
+                        }))
+                    })
+                    let semantic = try await candidate.processSemantics(semanticConfiguration, semanticFrames)
+                    let input = try encodeRenderInput(semantic)
+                    let mediaByFormat = Dictionary(uniqueKeysWithValues: frozenSettings.exportFormats.map {
+                        (Self.renderFormatIdentifier($0), Self.mediaType(for: $0))
+                    })
+                    if let plan = try await candidate.plan(input: input, paths: paths, mediaByFormat: mediaByFormat, pin: pin) {
+                        selectedPreview = (semantic, input, plan)
+                    }
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    try Task.checkCancellation()
+                }
+                candidate.record(selectedPreview == nil ? .refused : .selected)
+            }
+#endif
 #if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW))
             let previewCandidate = surface == .preview && isRangeOnly && requestedMode == .rust
                 && settingsSnapshot.detailPolicy == .summary ? syntheticRangePreview : nil
@@ -808,11 +853,7 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
                let plan = try await previewCandidate.plan(configuration: input.configuration, semanticResult: semantic,
                    pin: pin, semanticInput: (semanticConfiguration, semanticFrames)) {
                 selectedPreview = (semantic, input, plan)
-            } else {
-                selectedPreview = nil
             }
-#else
-            selectedPreview = nil
 #endif
             try Task.checkCancellation()
             let semanticResult: Data

@@ -104,7 +104,7 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
                 record(.mismatch)
                 return nil
             }
-            let plan = try AppleV11RangeCandidate.decode(bytes).makeCorePlan()
+            let plan = try AppleV11PreviewArtifactPlan.decode(bytes).makeCorePlan()
             try Self.checkCancellation(checkingCancellation)
             record(.selectedSyntheticPlan)
             return plan
@@ -155,7 +155,7 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
                 record(checkingCancellation() ? .cancelled : .unavailable)
                 return
             }
-            let candidate = try AppleV11RangeCandidate.decode(bytes)
+            let candidate = try AppleV11PreviewArtifactPlan.decode(bytes)
             if checkingCancellation() {
                 record(.cancelled)
             } else {
@@ -240,7 +240,7 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
 }
 #endif
 
-private nonisolated struct AppleV11RangeCandidate: Decodable {
+nonisolated struct AppleV11PreviewArtifactPlan: Decodable {
     static func decode(_ bytes: Data) throws -> Self {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
@@ -326,7 +326,7 @@ nonisolated struct AppleV11SyntheticRangePreview: Sendable {
             processSemantics: useTypeScriptSemantics ? Self.processUsingJavaScriptCore : nil, record: record)
     }
 
-    private static func processUsingJavaScriptCore(_ configuration: Data, _ batches: [Data]) async throws -> Data {
+    static func processUsingJavaScriptCore(_ configuration: Data, _ batches: [Data]) async throws -> Data {
         let cancellation = HealthMdAppleV11SleepRangeCancellation()
         let worker = Task.detached(priority: .utility) {
             try Task.checkCancellation()
@@ -417,7 +417,7 @@ nonisolated struct AppleV11SyntheticRangePreview: Sendable {
                     record(.mismatch)
                     return nil
                 }
-                let candidate = try AppleV11RangeCandidate.decode(bytes)
+                let candidate = try AppleV11PreviewArtifactPlan.decode(bytes)
                 guard request.admits(candidate) else {
                     record(.mismatch)
                     return nil
@@ -672,7 +672,7 @@ private nonisolated enum NativeSleepWindow {
         let mediaTypes: [String]
         let usesAppRollupPresentation: Bool
 
-        func admits(_ candidate: AppleV11RangeCandidate) -> Bool {
+        func admits(_ candidate: AppleV11PreviewArtifactPlan) -> Bool {
             candidate.schema == "healthmd.artifact_plan" && candidate.artifactPlanVersion == 2
                 && candidate.profile == NativeSleepWindow.profile
                 && candidate.requestId == requestID && candidate.sessionId == sessionID
