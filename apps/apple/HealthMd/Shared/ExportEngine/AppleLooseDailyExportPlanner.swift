@@ -231,6 +231,17 @@ nonisolated struct SystemAppleLooseDailyCoreExecutor: AppleLooseDailyCoreExecuti
         cancelObservation = nil
 #endif
         return try await runDetached(onCancel: cancelObservation) {
+#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
+            let checkingCancellation: @Sendable () -> Bool = {
+                Task.isCancelled || cancellation?.withLock { $0 } == true
+            }
+            let candidate = try rangeArtifactObservation?.selectSyntheticPlan(
+                configuration: configuration, semanticResult: semanticResult, batches: batches,
+                checkingCancellation: checkingCancellation
+            )
+            try Task.checkCancellation()
+            if let candidate { return candidate }
+#endif
             let session = try HealthMdCoreService().renderSession(
                 configuration: configuration,
                 semanticResult: semanticResult
@@ -248,11 +259,9 @@ nonisolated struct SystemAppleLooseDailyCoreExecutor: AppleLooseDailyCoreExecuti
                 throw error
             }
 #if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
-            if let rangeArtifactObservation, let cancellation {
+            if let rangeArtifactObservation {
                 rangeArtifactObservation.observe(incumbent, configuration: configuration,
-                    semanticResult: semanticResult, batches: batches, checkingCancellation: {
-                    Task.isCancelled || cancellation.withLock { $0 }
-                })
+                    semanticResult: semanticResult, batches: batches, checkingCancellation: checkingCancellation)
                 try Task.checkCancellation()
             }
 #endif

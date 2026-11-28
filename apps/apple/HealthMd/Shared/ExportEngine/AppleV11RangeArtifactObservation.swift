@@ -4,10 +4,15 @@ import Foundation
 import HealthMdCoreRust
 import HealthMdJavaScriptHost
 
-/// Compares sealed synthetic Apple v11 render output after Rust finishes.
+/// Compares sealed synthetic Apple v11 artifacts or supplies the exact archived JSON plan.
 nonisolated struct AppleV11RangeArtifactObservation: Sendable {
     enum Outcome: Equatable, Sendable {
-        case declinedScope, matched, mismatch, unavailable, cancelled
+        case declinedScope, matched, mismatch, unavailable, cancelled, selectedSyntheticPlan
+    }
+
+    enum FullJSONMode: Sendable {
+        case compare
+        case selectSyntheticPlan
     }
 
     typealias Render = @Sendable (String, @Sendable () -> Bool) throws -> Data
@@ -15,7 +20,7 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
 
     private enum Scope: Sendable {
         case combined(requestJSON: String)
-        case archivedFullJSON
+        case archivedFullJSON(FullJSONMode)
 
         var maximumResultBytes: Int {
             switch self {
@@ -44,6 +49,7 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
     }
 
     init(
+        fullJSONMode: FullJSONMode = .compare,
         fullJSONRender render: @escaping Render = { request, checkingCancellation in
             let host = try HealthMdAppleV11FullJSONShadowHost()
             defer { host.close() }
@@ -51,9 +57,47 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
         },
         record: @escaping Record
     ) {
-        scope = .archivedFullJSON
+        scope = .archivedFullJSON(fullJSONMode)
         self.render = render
         self.record = record
+    }
+
+    /// Available only by injection and only for the archived, digest-bound synthetic frames.
+    func selectSyntheticPlan(
+        configuration: Data,
+        semanticResult: Data,
+        batches: [Data],
+        checkingCancellation: @Sendable () -> Bool
+    ) throws -> CoreArtifactPlan? {
+        guard case .archivedFullJSON(.selectSyntheticPlan) = scope else { return nil }
+        do {
+            try Self.checkCancellation(checkingCancellation)
+            guard let request = Self.fullJSONRequest(
+                configuration: configuration, semanticResult: semanticResult, batches: batches
+            ) else {
+                record(.declinedScope)
+                return nil
+            }
+            let bytes = try render(request, checkingCancellation)
+            try Self.checkCancellation(checkingCancellation)
+            guard bytes.count == 6_210,
+                  Self.hex(SHA256.hash(data: bytes)) ==
+                    "661f3b3ef8dd360d5c5938365888e89d5e2fb775948a920cfea18c9956970412" else {
+                record(.mismatch)
+                return nil
+            }
+            let plan = try Self.decodeCandidate(bytes).makeFullJSONPlan()
+            try Self.checkCancellation(checkingCancellation)
+            record(.selectedSyntheticPlan)
+            return plan
+        } catch {
+            if error is CancellationError || checkingCancellation() {
+                record(.cancelled)
+                throw CancellationError()
+            }
+            record(.unavailable)
+            return nil
+        }
     }
 
     func observe(
@@ -63,6 +107,7 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
         batches: [Data],
         checkingCancellation: @Sendable () -> Bool
     ) {
+        if case .archivedFullJSON(.selectSyntheticPlan) = scope { return }
         guard !checkingCancellation() else {
             record(.cancelled)
             return
@@ -85,9 +130,7 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
                 record(checkingCancellation() ? .cancelled : .unavailable)
                 return
             }
-            let decoder = JSONDecoder()
-            decoder.keyDecodingStrategy = .convertFromSnakeCase
-            let candidate = try decoder.decode(Candidate.self, from: bytes)
+            let candidate = try Self.decodeCandidate(bytes)
             if checkingCancellation() {
                 record(.cancelled)
             } else {
@@ -131,15 +174,9 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
               plan.profile == .appleHealthDataV11, plan.items.count == 3, plan.totalByteCount == 3_797,
               plan.requestId == "apple-v11-live-range-json-probe",
               plan.sessionId == "apple-v11-live-range-json-probe-session",
-              configuration.count == 1_617, semanticResult.count == 2_170, batches.count == 1,
-              let batch = batches.first, batch.count == 3_919,
-              let configJSON = String(data: configuration, encoding: .utf8),
-              let semanticJSON = String(data: semanticResult, encoding: .utf8),
-              let batchJSON = String(data: batch, encoding: .utf8),
-              let request = try? JSONSerialization.data(withJSONObject: [configJSON, semanticJSON, batchJSON],
-                  options: .withoutEscapingSlashes), request.count == 8_823,
-              Self.hex(SHA256.hash(data: request)) == "29a355ae9e853ea6495e106fc2ba3318344c155bc47be815a48f6ae3b0ff679f",
-              let requestJSON = String(data: request, encoding: .utf8) else { return nil }
+              let requestJSON = Self.fullJSONRequest(
+                configuration: configuration, semanticResult: semanticResult, batches: batches
+              ) else { return nil }
 
         let items = plan.items[...]
         guard items.map(\.relativePath) == ["Health/2026-11-01.json", "Health/2026-11-02.json",
@@ -152,6 +189,29 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
             return nil
         }
         return (requestJSON, items)
+    }
+
+    private static func fullJSONRequest(configuration: Data, semanticResult: Data, batches: [Data]) -> String? {
+        guard configuration.count == 1_617, semanticResult.count == 2_170, batches.count == 1,
+              let batch = batches.first, batch.count == 3_919,
+              let configJSON = String(data: configuration, encoding: .utf8),
+              let semanticJSON = String(data: semanticResult, encoding: .utf8),
+              let batchJSON = String(data: batch, encoding: .utf8),
+              let request = try? JSONSerialization.data(withJSONObject: [configJSON, semanticJSON, batchJSON],
+                  options: .withoutEscapingSlashes), request.count == 8_823,
+              hex(SHA256.hash(data: request)) == "29a355ae9e853ea6495e106fc2ba3318344c155bc47be815a48f6ae3b0ff679f"
+        else { return nil }
+        return String(data: request, encoding: .utf8)
+    }
+
+    private static func checkCancellation(_ checkingCancellation: @Sendable () -> Bool) throws {
+        if checkingCancellation() { throw CancellationError() }
+    }
+
+    private static func decodeCandidate(_ bytes: Data) throws -> Candidate {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode(Candidate.self, from: bytes)
     }
 
     private static func hex(_ digest: SHA256.Digest) -> String {
@@ -176,6 +236,21 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
         let profile: String
         let items: [Item]
         let totalByteCount: UInt64
+
+        // The complete serialized result has already matched the archived Rust digest.
+        func makeFullJSONPlan() -> CoreArtifactPlan {
+            CoreArtifactPlan(
+                schema: schema, artifactPlanVersion: artifactPlanVersion,
+                requestId: requestId, sessionId: sessionId, profile: .appleHealthDataV11,
+                items: items.map { item in
+                    CoreArtifactPlanItem(
+                        artifactId: item.artifactId, relativePath: item.relativePath, mediaType: item.mediaType,
+                        writeMode: .overwrite, content: item.contentBase64, byteCount: item.byteCount, sha256: item.sha256
+                    )
+                },
+                totalByteCount: totalByteCount
+            )
+        }
 
         func matches(_ incumbent: CoreArtifactPlan, artifacts: ArraySlice<CoreArtifactPlanItem>) -> Bool {
             schema == incumbent.schema && artifactPlanVersion == incumbent.artifactPlanVersion &&
