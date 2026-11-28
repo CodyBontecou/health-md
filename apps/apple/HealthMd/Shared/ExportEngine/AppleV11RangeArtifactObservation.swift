@@ -374,11 +374,22 @@ nonisolated struct AppleV11SyntheticRangePreview: Sendable {
         }
     }
 
-    func plan(configuration: Data, semanticResult: Data, pin: AppleExportEnginePin) async throws -> NativeExportArtifactPlan? {
+    func plan(configuration: Data, semanticResult: Data, pin: AppleExportEnginePin,
+              semanticFrames: [Data]? = nil) async throws -> NativeExportArtifactPlan? {
         let cancellation = OSAllocatedUnfairLock(initialState: false)
         let worker = Task.detached(priority: .utility) { () throws -> NativeExportArtifactPlan? in
             do {
                 try Task.checkCancellation()
+                if usesTypeScriptSemantics, let semanticFrames,
+                   try NativeSleepWindow.isCapturedEmptyRange(configuration: configuration, semanticResult: semanticResult,
+                       frames: semanticFrames, requestID: requestID, sessionID: sessionID, pin: pin) {
+                    let plan = try NativeExportArtifactPlan(artifactPlanVersion: pin.artifactPlanVersion,
+                        requestID: requestID, sessionID: sessionID, profile: pin.coreProfile,
+                        artifacts: [], totalByteCount: 0, pin: pin)
+                    try Task.checkCancellation()
+                    record(.selectedSyntheticPlan)
+                    return plan
+                }
                 guard pin.hasExplicitWakeDateContracts,
                       let request = NativeSleepWindow.request(configuration: configuration, semanticResult: semanticResult),
                       request.usesAppRollupPresentation,
@@ -661,6 +672,54 @@ private nonisolated enum NativeSleepWindow {
               TimeZone(identifier: calendar) != nil else { return false }
         return calendar == "GMT" || calendar.range(
             of: "^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)+$", options: .regularExpression) != nil
+    }
+
+    /// An empty semantic result can skip rendering only when every captured frame
+    /// proves it was an empty day for the same completed operation.
+    static func isCapturedEmptyRange(configuration: Data, semanticResult: Data, frames: [Data],
+                                     requestID: String, sessionID: String, pin: AppleExportEnginePin) throws -> Bool {
+        guard (1...31).contains(frames.count), configuration.count <= 8_192, semanticResult.count <= 16_384,
+              pin.hasExplicitWakeDateContracts, pin.registryVersion == HealthMdWorkoutRangeRegistryContract.registryVersion,
+              let config = object(configuration),
+              config["schema"] as? String == "healthmd.render_session_config",
+              config["profile"] as? String == profile, config["request_id"] as? String == requestID,
+              config["session_id"] as? String == sessionID,
+              ["render_input_version", "artifact_plan_version", "canonical_model_version",
+               "profile_revision", "render_profile_revision"].allSatisfy({ config[$0] as? Int == 2 }),
+              config["registry_version"] as? UInt32 == pin.registryVersion,
+              config["registry_sha256"] as? String == pin.registrySHA256,
+              config["calendar_time_zone"] as? String == pin.calendarTimeZoneIdentifier,
+              config["unit_system"] as? String == "metric", config["write_mode"] as? String == "overwrite",
+              config["rollups"] is NSNull, config["api"] is NSNull,
+              let semantic = object(semanticResult),
+              semantic["schema"] as? String == "healthmd.semantic_result",
+              semantic["profile"] as? String == profile, semantic["state"] as? String == "completed",
+              semantic["session_id"] as? String == sessionID,
+              semantic["registry_sha256"] as? String == pin.registrySHA256,
+              ["semantic_input_version", "canonical_model_version", "profile_revision"].allSatisfy({ semantic[$0] as? Int == 2 }),
+              semantic["selected_output_keys"] as? [String] == [sleepKey],
+              semantic["records_accepted"] as? Int == 0, semantic["records_filtered"] as? Int == 0,
+              semantic["next_batch_index"] as? Int == frames.count,
+              (semantic["rollups"] as? [Any])?.isEmpty == true,
+              (semantic["retained_extensions"] as? [Any])?.isEmpty == true,
+              let days = semantic["days"] as? [[String: Any]], days.count == frames.count else { return false }
+
+        var previous: String?
+        for (index, day) in days.enumerated() {
+            try Task.checkCancellation()
+            guard let owner = civilDate(day["owner_date"]), previous.map({ $0 < owner }) ?? true,
+                  (day["values"] as? [Any])?.isEmpty == true,
+                  frames[index].count <= 2_048, let frame = object(frames[index]),
+                  frame["schema"] as? String == "healthmd.semantic_input",
+                  frame["semantic_input_version"] as? Int == 2,
+                  frame["session_id"] as? String == sessionID,
+                  frame["batch_index"] as? Int == index,
+                  frame["final_batch"] as? Bool == (index == frames.count - 1),
+                  frame["owner_dates"] as? [String] == [owner],
+                  (frame["records"] as? [Any])?.isEmpty == true else { return false }
+            previous = owner
+        }
+        return true
     }
 
     private static func admittedPresentation(_ presentation: [String: Any]) -> Presentation? {

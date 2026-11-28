@@ -798,13 +798,14 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
 #if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW))
             let previewCandidate = surface == .preview && isRangeOnly && requestedMode == .rust
                 && settingsSnapshot.detailPolicy == .summary ? syntheticRangePreview : nil
-            // Candidate semantic bytes may reach only the candidate renderer. A refusal
+            // Candidate semantic bytes may reach only candidate planning. A refusal
             // replays the captured configuration and frames through both native stages.
             if let previewCandidate, previewCandidate.usesTypeScriptSemantics,
                let semantic = try await previewCandidate.semanticResult(
                    configuration: semanticConfiguration, batches: semanticFrames, pin: pin),
                let input = try? encodeRenderInput(semantic),
-               let plan = try await previewCandidate.plan(configuration: input.configuration, semanticResult: semantic, pin: pin) {
+               let plan = try await previewCandidate.plan(configuration: input.configuration, semanticResult: semantic,
+                   pin: pin, semanticFrames: semanticFrames) {
                 selectedPreview = (semantic, input, plan)
             } else {
                 selectedPreview = nil

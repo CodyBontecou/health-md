@@ -1699,11 +1699,19 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         let display = try await AppleLooseDailyExportPreviewPlanner.textPreviews(for: preview.map(\.artifact))
         XCTAssertTrue(display.allSatisfy { $0.omittedByteCount == 0 })
 
+        let empty = try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
+            healthData: records.map { HealthData(date: $0.date, timeContext: $0.timeContext) },
+            requestedRange: bounds, settingsSnapshot: snapshot, planner: planner)
+        XCTAssertTrue(empty.isEmpty)
+        XCTAssertEqual(outcomes.withLock { $0 }, [.selectedSyntheticPlan, .selectedSyntheticPlan])
+        XCTAssertEqual(executor.calls.withLock { $0.semantic }, 0)
+        XCTAssertEqual(executor.calls.withLock { $0.render }, 0)
+
         let export = try await planner.planRange(healthData: records, dailyOutputOwnerDates: [],
             requestedRange: bounds, settingsSnapshot: snapshot, surface: .localVaultRangeWithoutSideEffects)
         guard case .planned(let operation) = export else { return XCTFail("Expected the native range plan") }
         XCTAssertEqual(operation.artifacts, native)
-        XCTAssertEqual(outcomes.withLock { $0 }, [.selectedSyntheticPlan])
+        XCTAssertEqual(outcomes.withLock { $0 }, [.selectedSyntheticPlan, .selectedSyntheticPlan])
         XCTAssertEqual(executor.calls.withLock { $0.semantic }, 1)
         XCTAssertEqual(executor.calls.withLock { $0.render }, 1)
     }
@@ -1738,6 +1746,12 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         let executor = CountingPreviewCoreExecutor()
         let planner = AppleLooseDailyExportPlanner(syntheticRangePreview: selected,
             identitySource: identitySource, coreExecutor: executor)
+        let empty = try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
+            healthData: records.map { HealthData(date: $0.date, timeContext: $0.timeContext) },
+            requestedRange: bounds, settingsSnapshot: snapshot, planner: planner)
+        XCTAssertTrue(empty.isEmpty)
+        XCTAssertEqual(executor.calls.withLock { $0.semantic }, 0)
+        XCTAssertEqual(executor.calls.withLock { $0.render }, 0)
         let export = try await planner.planRange(healthData: records, dailyOutputOwnerDates: [],
             requestedRange: bounds, settingsSnapshot: snapshot, surface: .localVaultRangeWithoutSideEffects)
         guard case .planned(let operation) = export else { return XCTFail("Expected native publication") }
