@@ -57,6 +57,13 @@ object TestModeHealthFixtures {
 
     fun earliestDate(today: LocalDate = LocalDate.now()): LocalDate = today.minusDays(HISTORY_DAYS)
 
+    /** Fixed UTC range from the frozen three-day API preview fixture, including the empty middle day. */
+    internal fun frozenV4ApiPreviewDay(date: LocalDate): HealthData = when (date) {
+        LocalDate.of(2026, 7, 10) -> HealthData(date, activity = ActivityData(steps = 1))
+        LocalDate.of(2026, 7, 12) -> HealthData(date, activity = ActivityData(steps = 3))
+        else -> HealthData(date)
+    }
+
     /** 0..9, stable for a date. */
     private fun variation(date: LocalDate): Int = Math.floorMod(date.toEpochDay() * 7 + 3, 10L).toInt()
 }

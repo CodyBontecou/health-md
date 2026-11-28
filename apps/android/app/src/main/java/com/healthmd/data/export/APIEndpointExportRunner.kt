@@ -60,6 +60,8 @@ import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.forCaptureOperation
 import com.healthmd.rawexport.allowsInteractiveRouteConsent
+import com.healthmd.testing.TestMode
+import com.healthmd.testing.TestModeHealthFixtures
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Instant
 import java.time.LocalDate
@@ -103,6 +105,37 @@ private interface OperationScopedAPIExportCaptureSource : APIExportCaptureSource
 
 internal fun apiExportCaptureSource(healthRepository: HealthRepository): APIExportCaptureSource =
     HealthRepositoryAPIExportCaptureSource(healthRepository)
+
+/** The opted-in e2e preview must not open the app's saved provider selection. */
+private class SyntheticFrozenV4ApiPreviewCaptureSource(
+    private val healthAuthorized: Boolean,
+) : OperationScopedAPIExportCaptureSource {
+    override suspend fun forCaptureOperation(settings: ExportSettings): APIExportCaptureSource {
+        check(settings.executionProviderCaptureAuthority == null && !settings.executionProviderCaptureAuthorityIsFrozen) {
+            "Synthetic API preview cannot restore saved provider authority"
+        }
+        return this
+    }
+
+    override suspend fun resolveCaptureContext(zoneId: ZoneId): AndroidCaptureContext =
+        AndroidCaptureContext(zoneId, SleepDayAttribution.NIGHT_BEGINS)
+
+    override fun isBeforeFirstUnlock(): Boolean = false
+
+    override suspend fun authorizeExerciseRouteConsent(
+        dates: List<LocalDate>, settings: ExportSettings, context: AndroidCaptureContext,
+    ) = Unit
+
+    override suspend fun capture(date: LocalDate, settings: ExportSettings): HealthData =
+        error("Synthetic API preview requires a captured clock")
+
+    override suspend fun capture(date: LocalDate, settings: ExportSettings, context: AndroidCaptureContext): HealthData {
+        if (!healthAuthorized) return HealthData(date)
+        return TestModeHealthFixtures.frozenV4ApiPreviewDay(date)
+            .filtered(settings.effectiveDataTypeSelection())
+            .filtered(settings.metricSelection, context)
+    }
+}
 
 private class HealthRepositoryAPIExportCaptureSource(
     private val healthRepository: HealthRepository,
@@ -176,6 +209,7 @@ class APIEndpointExportRunner private constructor(
     private val scheduledMixedBodyComparison: QualifiedScheduledMixedBodyApiComparison? = null,
     private val capturedTypeScriptPreviewObserver: APITypeScriptShadowObserver? = null,
     private val capturedTypeScriptPreviewPlanner: () -> APITypeScriptCandidatePlanner? = { null },
+    private val syntheticPreviewCaptureSource: (() -> APIExportCaptureSource)? = null,
 ) {
     /** Source-compatible constructor for focused tests and non-Dagger callers. */
     constructor(
@@ -202,6 +236,7 @@ class APIEndpointExportRunner private constructor(
         nonLegacyUploadAttempts = DEFAULT_NON_LEGACY_UPLOAD_ATTEMPTS,
         operationStore = null,
         typeScriptShadowObserver = null,
+        syntheticPreviewCaptureSource = null,
     )
 
     private var nativeDetailService: RawSnapshotService? = null
@@ -240,6 +275,7 @@ class APIEndpointExportRunner private constructor(
         scheduledMixedBodyComparison = QualifiedScheduledMixedBodyApiComparison.productionObserver(context),
         capturedTypeScriptPreviewObserver = QualifiedForegroundApiTypeScriptShadow.productionPreviewObserver(context),
         capturedTypeScriptPreviewPlanner = { QualifiedForegroundApiTypeScriptShadow.productionSyntheticPreviewPlanner(context) },
+        syntheticPreviewCaptureSource = { SyntheticFrozenV4ApiPreviewCaptureSource(TestMode.healthAuthorized) },
     ) {
         nativeDetailService = rawSnapshotService
     }
@@ -582,6 +618,7 @@ class APIEndpointExportRunner private constructor(
     ): ExportPreview {
         // Test mode is launch-scoped. Hold the selection for the whole captured preview.
         val previewPlanner = capturedTypeScriptPreviewPlanner()
+        val previewSource = if (previewPlanner != null) syntheticPreviewCaptureSource?.invoke() ?: captureSource else captureSource
         val callerDates = dates.toList()
         val normalizedDates = callerDates.distinct().sortedDescending()
         val previewCandidates = normalizedDates.take(ExportOrchestrator.MAX_PREVIEW_FETCH_ATTEMPTS)
@@ -593,7 +630,7 @@ class APIEndpointExportRunner private constructor(
         // credentials and never calls the uploader.
         val mode = resolveModeOnce(previewCandidates.sorted(), frozenSettings)
         val snapshot = try {
-            snapshotForCapture(frozenSettings, mode)
+            snapshotForCapture(frozenSettings, mode, previewSource)
         } catch (error: Throwable) {
             rethrowCancellationOrFatal(error)
             return preparationFailurePreview(normalizedDates, previewCandidates.first())
@@ -737,13 +774,15 @@ class APIEndpointExportRunner private constructor(
         return validated
     }
 
-    private suspend fun snapshotForCapture(settings: ExportSettings, historicalMode: ExportEngineMode): OperationSnapshot {
+    private suspend fun snapshotForCapture(
+        settings: ExportSettings, historicalMode: ExportEngineMode, inputSource: APIExportCaptureSource = captureSource,
+    ): OperationSnapshot {
         val zone = ZoneId.of(operationCalendarZone(settings))
-        val context = resolveOperationCaptureContext(settings, zone, captureSource)
-        val scopedSource = captureSource as? OperationScopedAPIExportCaptureSource
+        val context = resolveOperationCaptureContext(settings, zone, inputSource)
+        val scopedSource = inputSource as? OperationScopedAPIExportCaptureSource
         check(scopedSource != null || (settings.executionProviderCaptureAuthority == null &&
             !settings.executionProviderCaptureAuthorityIsFrozen)) { "This source cannot restore accepted provider authority" }
-        val source = scopedSource?.forCaptureOperation(settings) ?: captureSource
+        val source = scopedSource?.forCaptureOperation(settings) ?: inputSource
         var captured = if (context == null) settings else settings.copy(
             executionSleepCaptureContext = context, executionSleepCaptureAuthorityIsFrozen = true)
         val wakeDate = context?.sleepDayAttribution == SleepDayAttribution.MORNING_ENDS
