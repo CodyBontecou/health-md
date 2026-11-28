@@ -67,6 +67,16 @@ async function verifyRangeCallable(script, maintainedCases = []) {
     assert.deepEqual(offers.map(value => value.sha256),
       entry.items.flatMap(item => [item.sha256, item.artifact_id]));
   }
+  const longest = maintainedCases.find(entry => JSON.parse(entry.request_utf8).interface_version === 4 &&
+    entry.request_utf8.length > 40_000);
+  if (longest) {
+    const paddedRange = longest.request_utf8.padEnd(65_536, ' ');
+    const result = JSON.parse(await send('full-range-request-limit', paddedRange));
+    assert.deepEqual(result.items.map(item => item.sha256), longest.items.map(item => item.sha256));
+    assert.equal(offers.length, 8);
+    assert.equal(await send('oversized-range-request', paddedRange + ' '), null);
+    assert.equal(offers.length, 0);
+  }
   const maximum = cases.at(-1);
   const padded = maximum.request_utf8.padEnd(4096, ' ');
   assert.deepEqual(JSON.parse(await send('request-limit', padded)), maximum.plan);
@@ -96,8 +106,12 @@ const workouts = readFileSync(new URL(
   '../../Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-workout-range-render-oracle-v1.json',
   import.meta.url));
 assert.equal(sha256(workouts), '8c96cd673b2a7fa6d90cd542e1aaa71e1340d43ffdf2658971a53f24ab4de46a');
-const cohort = [...JSON.parse(cohortBytes).cases, ...JSON.parse(clocks).cases, ...JSON.parse(workouts).cases];
-assert.equal(cohort.length, 6);
+const activity = readFileSync(new URL(
+  '../../Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-activity-range-render-oracle-v1.json',
+  import.meta.url));
+assert.equal(sha256(activity), '7f516c9a03013f71d247b3a2b589aa1c17aa3d029ffd63d38d7119f8418c6460');
+const cohort = [cohortBytes, clocks, workouts, activity].flatMap(bytes => JSON.parse(bytes).cases);
+assert.equal(cohort.length, 8);
 for (const [type, script, maintainedCases] of [['archived', archived, []], ['preview', preview, cohort]]) {
   test(`the ${type} iOS callable preserves Rust results and both ordered SHA offers per artifact`,
     () => verifyRangeCallable(script, maintainedCases));

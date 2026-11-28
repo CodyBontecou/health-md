@@ -1775,6 +1775,7 @@ private struct AppleV7WeeklyHostOracle: Decodable {
     ("apple-v11-sleep-duration-range-render-oracle-v1", "de0c4343bac514211da4c1d88ffb946d458fbef2b2e2477f0072f13d66b321d8"),
     ("apple-v11-sleep-clock-range-render-oracle-v1", "8ad196b02eb0f44cedc0e1540b1ba014c02a8673d97567a4f1b4149fb86fbbc8"),
     ("apple-v11-workout-range-render-oracle-v1", "8c96cd673b2a7fa6d90cd542e1aaa71e1340d43ffdf2658971a53f24ab4de46a"),
+    ("apple-v11-activity-range-render-oracle-v1", "7f516c9a03013f71d247b3a2b589aa1c17aa3d029ffd63d38d7119f8418c6460"),
 ])
 func maintainedAppleV11RangeCombinedMatchesRegistry3Artifacts(fixtureName: String, digest: String) throws {
     struct Corpus: Decodable {

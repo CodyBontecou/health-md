@@ -3,6 +3,8 @@ import { losslessJson } from '../../encoding/json.js';
 import { exactScalars } from '../../encoding/numbers.js';
 import type { JsonValue } from '../../encoding/types.js';
 import { encodeUtf8 } from '../../encoding/utf8.js';
+import { appleV11ActivityOutputs } from '../../generated/apple-v11-activity-range.js';
+import { appleV11RangeOrder } from '../../generated/apple-v11-range-order.js';
 import { calendarZoneTableIds } from '../../generated/calendar-zone-table-ids.js';
 import { appleV11WorkoutOutputs } from './apple-v11-workout-range-contract.js';
 import { isSleepClockKey, validSleepClockMinutes } from './apple-v11-sleep-clock.js';
@@ -19,10 +21,12 @@ const sleepOutputs = sleepSelections.map(selection => {
   return { key: clock ? selection : `${selection}_hours`, selection, kind: 'binary64' as const,
     unit: clock ? 'time_of_day_minute' : 'hour', rule: clock ? 'time_of_day' : 'sum' };
 });
-const outputs = [...sleepOutputs, ...appleV11WorkoutOutputs.map(output => ({ ...output, selection: 'workouts' }))];
-const outputKeys = outputs.map(({ key }) => key);
-const registryV3Selections = [...sleepSelections, 'workouts'];
-export const maximumSleepRangeInputBytes = 24_576;
+const outputs = [...sleepOutputs, ...appleV11WorkoutOutputs.map(output => ({ ...output, selection: 'workouts' })),
+  ...appleV11ActivityOutputs];
+const byKey = new Map(outputs.map(output => [output.key, output]));
+const outputKeys = appleV11RangeOrder;
+const registryV3Selections = [...new Set(outputs.map(output => output.selection))];
+export const maximumSleepRangeInputBytes = 49_152;
 const calendars = new Set(calendarZoneTableIds.map(([name]) => name));
 type Fields = ReadonlyMap<string, JsonValue>;
 type Scalar = string | number | boolean | null;
@@ -157,15 +161,30 @@ function binaryNumber(raw: JsonValue | undefined) {
 
 type Output = typeof outputs[number];
 type NumberValue = ReturnType<typeof numberValue> | ReturnType<typeof signedValue>;
+type ScalarValue = { readonly value_type: 'text'; readonly text: string }
+  | { readonly value_type: 'boolean'; readonly boolean: boolean };
 type ListValue = { readonly items: readonly string[]; readonly value_type: 'text_list' };
 type Measured =
   | { kind: 'number'; value: NumberValue; amount: number | bigint; weight: number }
-  | { kind: 'list'; value: ListValue };
+  | { kind: 'list'; value: ListValue }
+  | { kind: 'scalar'; value: ScalarValue };
 
 function measure(record: Fields, output: Output, maximumHours: number): Measured {
   const raw = record.get('value');
   const weight = record.get('weight');
   if (output.rule !== 'weighted_average' && !matches(weight, null)) unsupported();
+  if (output.kind === 'text' || output.kind === 'boolean') {
+    const scalar = fields(raw, 2);
+    check(scalar, { value_type: output.kind });
+    if (output.kind === 'text') {
+      const content = text(scalar.get('text'));
+      if (encodeUtf8(content)!.length > 8192) unsupported();
+      return { kind: 'scalar', value: { text: content, value_type: 'text' } };
+    }
+    const flag = scalar.get('boolean');
+    if (flag?.kind !== 'boolean') unsupported();
+    return { kind: 'scalar', value: { boolean: flag.value, value_type: 'boolean' } };
+  }
   if (output.kind === 'text_list') {
     const list = fields(raw, 2);
     check(list, { value_type: 'text_list' });
@@ -189,7 +208,7 @@ function measure(record: Fields, output: Output, maximumHours: number): Measured
 
   const { bits, amount } = binaryNumber(value.get('number'));
   if (output.unit === 'time_of_day_minute' && !validSleepClockMinutes(amount)) unsupported();
-  if (output.unit === 'hour' && (amount <= 0 || amount > maximumHours)) unsupported();
+  if (output.unit === 'hour' && output.key.startsWith('sleep_') && (amount <= 0 || amount > maximumHours)) unsupported();
   const seconds = output.rule === 'weighted_average' ? binaryNumber(weight).amount : 0;
   if (output.rule === 'weighted_average' && seconds <= 0) unsupported();
   return { kind: 'number', value: numberValue(bits, output.unit), amount, weight: seconds };
@@ -199,7 +218,7 @@ function captureRecord(raw: JsonValue, owner: Owner, fixedOffset: number | undef
   const record = fields(raw, 15);
   const key = text(record.get('output_key'));
   const order = outputKeys.indexOf(key);
-  const output = outputs[order];
+  const output = byKey.get(key);
   if (output === undefined || (config.registry === registryV2 && order !== 0)) unsupported();
   const recordId = `apple-daily-${owner.text}-${key}`;
   check(record, {
@@ -268,7 +287,7 @@ function workoutTypesRollup(output: Output, observations: readonly Observation[]
   };
 }
 
-function numericRollup(output: Exclude<Output, { kind: 'text_list' }>, observations: readonly Observation[]) {
+function numericRollup(output: Exclude<Output, { kind: 'text_list' | 'text' | 'boolean' }>, observations: readonly Observation[]) {
   const number = (amount: number) => {
     const bits = exactScalars.binary64Bits(amount);
     if (bits === undefined) unsupported();
@@ -303,6 +322,13 @@ function numericRollup(output: Exclude<Output, { kind: 'text_list' }>, observati
   let primary: NumberValue;
   switch (output.rule) {
     case 'time_of_day': primary = number(Math.round(dailyAverage)); break;
+    case 'average': primary = number(dailyAverage); break;
+    case 'latest': {
+      const last = observations.at(-1)!.measurement;
+      if (last.kind !== 'number') unsupported();
+      primary = last.value;
+      break;
+    }
     case 'weighted_average': primary = number(weighted / weights); break;
     case 'minimum': primary = low; break;
     case 'maximum': primary = high; break;
@@ -328,27 +354,45 @@ function numericRollup(output: Exclude<Output, { kind: 'text_list' }>, observati
   };
 }
 
+type RangeRow = ReturnType<typeof numericRollup> | ReturnType<typeof workoutTypesRollup> | {
+  days_counted: number;
+  output_key: string;
+  primary_value: ScalarValue;
+  rule: string;
+  statistics: { days_counted: ReturnType<typeof daysCounted> };
+};
+
 function rollups(config: Config, days: readonly Day[]) {
-  const byKey = new Map<string, Observation[]>();
+  const observationsByKey = new Map<string, Observation[]>();
   for (const { observations } of days) {
     for (const observation of observations) {
       const key = observation.daily.output_key;
-      const prior = byKey.get(key);
-      if (prior === undefined) byKey.set(key, [observation]);
+      const prior = observationsByKey.get(key);
+      if (prior === undefined) observationsByKey.set(key, [observation]);
       else prior.push(observation);
     }
   }
-  if (byKey.size === 0) return [];
+  if (observationsByKey.size === 0) return [];
   return [{
     calendar_time_zone: config.calendar,
     end_date: config.end.text,
     period: 'range',
     source_dates: days.map(({ owner }) => owner.text),
     start_date: config.start.text,
-    values: outputs.flatMap(output => {
-      const observations = byKey.get(output.key);
-      if (observations === undefined) return [];
-      return [output.kind === 'text_list' ? workoutTypesRollup(output, observations) : numericRollup(output, observations)];
+    values: outputKeys.flatMap<RangeRow>(key => {
+      const observations = observationsByKey.get(key);
+      const output = byKey.get(key);
+      if (observations === undefined || output === undefined) return [];
+      if (output.kind === 'text_list') return [workoutTypesRollup(output, observations)];
+      if (output.kind === 'text' || output.kind === 'boolean') {
+        const latest = observations.at(-1)!.measurement;
+        if (latest.kind !== 'scalar') unsupported();
+        return [{
+          days_counted: observations.length, output_key: key, primary_value: latest.value, rule: output.rule,
+          statistics: { days_counted: daysCounted(observations.length) },
+        }];
+      }
+      return [numericRollup(output, observations)];
     }),
   }];
 }

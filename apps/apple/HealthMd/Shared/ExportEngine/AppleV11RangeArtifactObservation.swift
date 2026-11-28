@@ -532,8 +532,8 @@ private nonisolated final class SyntheticAppleV11HermesOperation: @unchecked Sen
 private nonisolated enum NativeSleepWindow {
     static let maximumRequestBytes = 65_536
     static let maximumResultBytes = 524_288
-    static let maximumSemanticFrameBytes = 24_576
-    static let maximumSemanticResultBytes = 524_288
+    static let maximumSemanticFrameBytes = 49_152
+    static let maximumSemanticResultBytes = 1_048_576
 
     private enum Presentation {
         case app
@@ -573,17 +573,22 @@ private nonisolated enum NativeSleepWindow {
     ]
 
     static func supportsOutput(_ key: String) -> Bool {
-        sleepNames[key] != nil || workouts[key] != nil
+        sleepNames[key] != nil || workouts[key] != nil || AppleV11ActivityRangePresentation.outputs[key] != nil
     }
 
     static func selectedRangeKeys(_ configuration: [String: Any]) -> Set<String>? {
+        let activity = Dictionary(grouping: AppleV11ActivityRangePresentation.outputs.keys) {
+            AppleV11ActivityRangePresentation.outputs[$0]?.selection ?? ""
+        }
         guard let selections = configuration["selected_selection_ids"] as? [String],
-              (1...sleepNames.count + 1).contains(selections.count),
+              (1...(sleepNames.count + activity.count + 1)).contains(selections.count),
               Set(selections).count == selections.count else { return nil }
         var keys: Set<String> = []
         for selection in selections {
             if selection == "workouts" {
                 keys.formUnion(workouts.keys)
+            } else if let outputs = activity[selection] {
+                keys.formUnion(outputs)
             } else {
                 let key = outputKey(selection)
                 guard sleepNames[key] != nil else { return nil }
@@ -716,7 +721,8 @@ private nonisolated enum NativeSleepWindow {
               metrics.allSatisfy({ admittedPresentation($0.value, key: $0.key) == presentation })
         else { return nil }
         let cohort = Set(metrics.keys) != [sleepKey]
-        let mixed = metrics.keys.contains { workouts[$0] != nil }
+        let activity = metrics.keys.contains { AppleV11ActivityRangePresentation.outputs[$0] != nil }
+        let mixed = activity || metrics.keys.contains { workouts[$0] != nil }
         let precise = version == HealthMdWorkoutRangeRegistryContract.registryVersion
         guard !cohort || (precise && presentation == .app),
               let range = range(from: semantic, sessionID: sessionID, calendar: calendar, registry: registry,
@@ -738,7 +744,7 @@ private nonisolated enum NativeSleepWindow {
             "start_date": range.start, "end_date": range.end, "generated_at": generatedAt, "source_days": range.days,
         ]
         if mixed {
-            request["presentation"] = "native_sleep_workout_rollup"
+            request["presentation"] = activity ? "native_apple_range_rollup" : "native_sleep_workout_rollup"
             request["range_values"] = range.values
         } else if presentation == .app {
             request["presentation"] = cohort ? "native_sleep_durations" : "native_sleep_total"
@@ -830,20 +836,25 @@ private nonisolated enum NativeSleepWindow {
                   frame["batch_index"] as? Int == index,
                   frame["final_batch"] as? Bool == (index == frames.count - 1),
                   frame["owner_dates"] as? [String] == [owner],
-                  let records = frame["records"] as? [[String: Any]], records.count <= sleepNames.count + workouts.count else { return false }
+                  let records = frame["records"] as? [[String: Any]], records.count <= sleepNames.count + workouts.count + AppleV11ActivityRangePresentation.outputs.count else { return false }
             var seen: Set<String> = []
             for record in records {
                 guard let key = record["output_key"] as? String, supportsOutput(key),
                       !expectedKeys.contains(key), seen.insert(key).inserted,
                       record["owner_date"] as? String == owner,
                       let selection = record["semantic_id"] as? String,
-                      (workouts[key] != nil ? selection == "workouts" : outputKey(selection) == key),
+                      matchesSelection(selection, key: key),
                       record["selection_ids"] as? [String] == [selection] else { return false }
                 filtered += 1
             }
             previous = owner
         }
         return semantic["records_filtered"] as? Int == filtered
+    }
+
+    private static func matchesSelection(_ selection: String, key: String) -> Bool {
+        if let activity = AppleV11ActivityRangePresentation.outputs[key] { return activity.selection == selection }
+        return workouts[key] != nil ? selection == "workouts" : outputKey(selection) == key
     }
 
     private static func admittedWorkoutPresentation(_ presentation: [String: Any], key: String,
@@ -871,6 +882,15 @@ private nonisolated enum NativeSleepWindow {
 
     private static func admittedPresentation(_ presentation: [String: Any], key: String) -> Presentation? {
         guard presentation["key"] as? String == key, presentation["canonical_key"] as? String == key else { return nil }
+        if let activity = AppleV11ActivityRangePresentation.outputs[key] {
+            guard presentation["display_name"] as? String == activity.label,
+                  presentation["category"] as? String == "Activity",
+                  presentation["unit"] as? String == activity.unit,
+                  presentation["statistic_order"] as? [String] == activity.statistics,
+                  activity.notes.map({ $0 == presentation["notes"] as? String }) ?? (presentation["notes"] is NSNull)
+            else { return nil }
+            return .app
+        }
         if let workout = workouts[key] {
             return admittedWorkoutPresentation(presentation, key: key, unit: workout.unit, rule: workout.rule)
         }
@@ -906,7 +926,8 @@ private nonisolated enum NativeSleepWindow {
         var expectedCounts: [String: Int] = [:]
         for value in values {
             guard let key = value["output_key"] as? String, keys.contains(key),
-                  expectedCounts[key] == nil, value["rule"] as? String == (workouts[key]?.rule ?? (isClock(key) ? "time_of_day" : "sum")),
+                  expectedCounts[key] == nil, value["rule"] as? String == (AppleV11ActivityRangePresentation.outputs[key]?.rule
+                      ?? workouts[key]?.rule ?? (isClock(key) ? "time_of_day" : "sum")),
                   let count = value["days_counted"] as? Int, (1...sources.count).contains(count) else { return nil }
             expectedCounts[key] = count
         }

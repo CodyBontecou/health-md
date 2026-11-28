@@ -221,6 +221,24 @@ private struct MaintainedSleepRangeCorpus: Decodable {
     }
 }
 
+@Test func maintainedAppleV11RangeSessionMatchesActivityAndProvenance() throws {
+    let corpus = try MaintainedSleepRangeCorpus.read(resource: "apple-v11-activity-range-semantic-oracle-v1",
+        sha256: "4de1bc5fb4dce2089d61b7d65704ea1fae7d101e4960b1488cea4bc89a1f1519")
+    try #require(corpus.cases.map(\.name) == ["activity-mixed-week", "activity-only-fold", "activity-cancel-after-filtering"])
+    for scenario in corpus.cases {
+        try #require(scenario.steps.count == scenario.results.count)
+        let host = try HealthMdAppleV11SleepRangeSessionHost(configuration: scenario.steps[0].payload)
+        defer { host.close() }
+        for (step, expected) in zip(scenario.steps.dropFirst(), scenario.results.dropFirst()) {
+            try #require(step.op == "semantic_batch" && expected.ok)
+            let cancelled = step.cancelled == true
+            let bytes = try host.accept(step.payload, checkingCancellation: { cancelled })
+            #expect(bytes.count == expected.byte_count)
+            #expect(SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() == expected.sha256)
+        }
+    }
+}
+
 private final class MaintainedSleepRangeProbe: @unchecked Sendable {
     private let lock = NSLock()
     private var count = 0
@@ -312,14 +330,14 @@ private final class MaintainedSleepRangeProbe: @unchecked Sendable {
         }
     }
     #expect(throws: HealthMdAppleV11SleepRangeSessionHostError.requestTooLarge) {
-        try HealthMdAppleV11SleepRangeSessionHost(configuration: Data(repeating: 0x61, count: 24_577))
+        try HealthMdAppleV11SleepRangeSessionHost(configuration: Data(repeating: 0x61, count: 49_153))
     }
     let host = try HealthMdAppleV11SleepRangeSessionHost(configuration: archived.steps[0].payload)
     #expect(throws: HealthMdAppleV11SleepRangeSessionHostError.invalidRequest) { try host.accept(Data([0xff])) }
     let prefixed = Data([0xef, 0xbb, 0xbf]) + archived.steps[1].payload
     #expect(throws: HealthMdAppleV11SleepRangeSessionHostError.unsupportedScope) { try host.accept(prefixed) }
     #expect(throws: HealthMdAppleV11SleepRangeSessionHostError.requestTooLarge) {
-        try host.accept(Data(repeating: 0x61, count: 24_577))
+        try host.accept(Data(repeating: 0x61, count: 49_153))
     }
     let exactProcessing = try #require(archived.results[1].bytes_base64)
     #expect(try host.accept(archived.steps[1].payload) == Data(base64Encoded: exactProcessing))

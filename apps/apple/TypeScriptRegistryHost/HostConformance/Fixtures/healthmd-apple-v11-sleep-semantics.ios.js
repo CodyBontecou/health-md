@@ -966,6 +966,59 @@ exports.losslessJson = {
 
 return Object.freeze(exports);
 })();
+modules["generated/apple-v11-activity-range.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.appleV11ActivityOutputs = void 0;
+// Generated from the pinned Apple v11 registry and data dictionary by scripts/generate.mjs.
+exports.appleV11ActivityOutputs = [
+    { "key": "steps", "selection": "steps", "rule": "sum", "kind": "signed_integer", "unit": "count", "label": "Steps", "publicUnit": "steps", "notes": "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.", "statistics": ["sum", "daily_average", "minimum_daily_value", "maximum_daily_value", "days_counted"] },
+    { "key": "walking_running_km", "selection": "distance_walking_running", "rule": "sum", "kind": "binary64", "unit": "kilometer", "label": "Walking + Running Distance", "publicUnit": "km", "notes": "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.", "statistics": ["sum", "daily_average", "minimum_daily_value", "maximum_daily_value", "days_counted"] },
+    { "key": "walking_running_mi", "selection": "distance_walking_running", "rule": "sum", "kind": "binary64", "unit": "mile", "label": "Walking + Running Distance", "publicUnit": "mi", "notes": "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.", "statistics": ["sum", "daily_average", "minimum_daily_value", "maximum_daily_value", "days_counted"] },
+    { "key": "swimming_m", "selection": "distance_swimming", "rule": "sum", "kind": "binary64", "unit": "meter", "label": "Swimming Distance", "publicUnit": "m", "notes": "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.", "statistics": ["sum", "daily_average", "minimum_daily_value", "maximum_daily_value", "days_counted"] },
+    { "key": "wheelchair_km", "selection": "distance_wheelchair", "rule": "sum", "kind": "binary64", "unit": "kilometer", "label": "Wheelchair Distance", "publicUnit": "km", "notes": "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.", "statistics": ["sum", "daily_average", "minimum_daily_value", "maximum_daily_value", "days_counted"] },
+    { "key": "wheelchair_mi", "selection": "distance_wheelchair", "rule": "sum", "kind": "binary64", "unit": "mile", "label": "Wheelchair Distance", "publicUnit": "mi", "notes": "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.", "statistics": ["sum", "daily_average", "minimum_daily_value", "maximum_daily_value", "days_counted"] },
+    { "key": "downhill_snow_km", "selection": "distance_downhill_snow", "rule": "sum", "kind": "binary64", "unit": "kilometer", "label": "Downhill Snow Sports Distance", "publicUnit": "km", "notes": "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.", "statistics": ["sum", "daily_average", "minimum_daily_value", "maximum_daily_value", "days_counted"] },
+    { "key": "downhill_snow_mi", "selection": "distance_downhill_snow", "rule": "sum", "kind": "binary64", "unit": "mile", "label": "Downhill Snow Sports Distance", "publicUnit": "mi", "notes": "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.", "statistics": ["sum", "daily_average", "minimum_daily_value", "maximum_daily_value", "days_counted"] },
+    { "key": "active_calories", "selection": "active_energy", "rule": "sum", "kind": "binary64", "unit": "kilocalorie", "label": "Active Energy", "publicUnit": "kcal", "notes": "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.", "statistics": ["sum", "daily_average", "minimum_daily_value", "maximum_daily_value", "days_counted"] },
+    { "key": "basal_calories", "selection": "basal_energy", "rule": "sum", "kind": "binary64", "unit": "kilocalorie", "label": "Resting Energy", "publicUnit": "kcal", "notes": "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.", "statistics": ["sum", "daily_average", "minimum_daily_value", "maximum_daily_value", "days_counted"] },
+    { "key": "exercise_minutes", "selection": "exercise_time", "rule": "sum", "kind": "binary64", "unit": "minute", "label": "Exercise Time", "publicUnit": "min", "notes": "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.", "statistics": ["sum", "daily_average", "minimum_daily_value", "maximum_daily_value", "days_counted"] },
+    { "key": "stand_time_minutes", "selection": "stand_time", "rule": "sum", "kind": "binary64", "unit": "minute", "label": "Stand Time", "publicUnit": "min", "notes": "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.", "statistics": ["sum", "daily_average", "minimum_daily_value", "maximum_daily_value", "days_counted"] },
+    { "key": "stand_hours", "selection": "stand_hours", "rule": "sum", "kind": "signed_integer", "unit": "hour", "label": "Stand Hours", "publicUnit": "hours", "notes": "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.", "statistics": ["sum", "daily_average", "minimum_daily_value", "maximum_daily_value", "days_counted"] },
+    { "key": "move_minutes", "selection": "move_time", "rule": "sum", "kind": "binary64", "unit": "minute", "label": "Move Time", "publicUnit": "min", "notes": "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.", "statistics": ["sum", "daily_average", "minimum_daily_value", "maximum_daily_value", "days_counted"] },
+    { "key": "flights_climbed", "selection": "flights_climbed", "rule": "sum", "kind": "signed_integer", "unit": "count", "label": "Flights Climbed", "publicUnit": "floors", "notes": "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.", "statistics": ["sum", "daily_average", "minimum_daily_value", "maximum_daily_value", "days_counted"] },
+    { "key": "swimming_strokes", "selection": "swimming_strokes", "rule": "sum", "kind": "signed_integer", "unit": "count", "label": "Swimming Strokes", "publicUnit": "strokes", "notes": "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.", "statistics": ["sum", "daily_average", "minimum_daily_value", "maximum_daily_value", "days_counted"] },
+    { "key": "wheelchair_pushes", "selection": "push_count", "rule": "sum", "kind": "signed_integer", "unit": "count", "label": "Wheelchair Pushes", "publicUnit": "pushes", "notes": "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.", "statistics": ["sum", "daily_average", "minimum_daily_value", "maximum_daily_value", "days_counted"] },
+    { "key": "vo2_max", "selection": "vo2_max", "rule": "latest", "kind": "binary64", "unit": "milliliter_per_kilogram_minute", "label": "Cardio Fitness", "publicUnit": "mL/kg/min", "notes": "Use the latest daily value as the headline period value, with min/max/average for trend context.", "statistics": ["latest", "minimum_daily_value", "maximum_daily_value", "average_of_daily_values", "days_counted"] },
+    { "key": "vo2_max_source_uuid", "selection": "vo2_max", "rule": "latest", "kind": "text", "unit": "", "label": "Cardio Fitness", "publicUnit": "uuid", "notes": "Keep the latest provenance value and report value counts across captured days.", "statistics": ["latest", "value_counts", "days_counted"] },
+    { "key": "vo2_max_source_start", "selection": "vo2_max", "rule": "latest", "kind": "text", "unit": "", "label": "Cardio Fitness", "publicUnit": "datetime", "notes": "Keep the latest provenance value and report value counts across captured days.", "statistics": ["latest", "value_counts", "days_counted"] },
+    { "key": "vo2_max_source_end", "selection": "vo2_max", "rule": "latest", "kind": "text", "unit": "", "label": "Cardio Fitness", "publicUnit": "datetime", "notes": "Keep the latest provenance value and report value counts across captured days.", "statistics": ["latest", "value_counts", "days_counted"] },
+    { "key": "vo2_max_carried_forward", "selection": "vo2_max", "rule": "latest", "kind": "boolean", "unit": "", "label": "Cardio Fitness", "publicUnit": "boolean", "notes": "Keep the latest provenance value and report value counts across captured days.", "statistics": ["latest", "value_counts", "days_counted"] },
+    { "key": "vo2_max_age_seconds", "selection": "vo2_max", "rule": "latest", "kind": "binary64", "unit": "second", "label": "Cardio Fitness", "publicUnit": "seconds", "notes": "Use the latest daily value as the headline period value, with min/max/average for trend context.", "statistics": ["latest", "minimum_daily_value", "maximum_daily_value", "average_of_daily_values", "days_counted"] },
+    { "key": "physical_effort", "selection": "physical_effort", "rule": "average", "kind": "binary64", "unit": "kilocalorie_per_hour_kilogram", "label": "Physical Effort", "publicUnit": "kcal/hr/kg", "notes": "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.", "statistics": ["average_of_daily_values", "minimum_daily_value", "maximum_daily_value", "latest", "days_counted"] },
+];
+
+return Object.freeze(exports);
+})();
+modules["generated/apple-v11-range-order.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.appleV11RangeOrder = void 0;
+// Generated from the pinned Apple v11 registry and data dictionary by scripts/generate.mjs.
+exports.appleV11RangeOrder = ["sleep_total_hours", "sleep_bedtime", "sleep_wake", "sleep_deep_hours", "sleep_rem_hours", "sleep_core_hours", "sleep_awake_hours", "sleep_in_bed_hours", "steps", "walking_running_km", "walking_running_mi", "swimming_m", "wheelchair_km", "wheelchair_mi", "downhill_snow_km", "downhill_snow_mi", "active_calories", "basal_calories", "exercise_minutes", "stand_time_minutes", "stand_hours", "move_minutes", "flights_climbed", "swimming_strokes", "wheelchair_pushes", "vo2_max", "vo2_max_source_uuid", "vo2_max_source_start", "vo2_max_source_end", "vo2_max_carried_forward", "vo2_max_age_seconds", "physical_effort", "workout_count", "workout_minutes", "workout_calories", "workout_distance_km", "workout_distance_mi", "workouts", "workout_avg_heart_rate", "workout_max_heart_rate", "workout_min_heart_rate", "workout_running_cadence", "workout_running_stride_length", "workout_running_ground_contact", "workout_running_vertical_oscillation", "workout_cycling_cadence", "workout_avg_power", "workout_max_power"];
+
+return Object.freeze(exports);
+})();
 modules["generated/calendar-zone-table-ids.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -1637,6 +1690,8 @@ case "../../domain/agent-data-time.js": return modules["domain/agent-data-time.j
 case "../../encoding/json.js": return modules["encoding/json.js"];
 case "../../encoding/numbers.js": return modules["encoding/numbers.js"];
 case "../../encoding/utf8.js": return modules["encoding/utf8.js"];
+case "../../generated/apple-v11-activity-range.js": return modules["generated/apple-v11-activity-range.js"];
+case "../../generated/apple-v11-range-order.js": return modules["generated/apple-v11-range-order.js"];
 case "../../generated/calendar-zone-table-ids.js": return modules["generated/calendar-zone-table-ids.js"];
 case "./apple-v11-workout-range-contract.js": return modules["operations/internal/apple-v11-workout-range-contract.js"];
 case "./apple-v11-sleep-clock.js": return modules["operations/internal/apple-v11-sleep-clock.js"];
@@ -1650,6 +1705,8 @@ const agent_data_time_js_1 = require("../../domain/agent-data-time.js");
 const json_js_1 = require("../../encoding/json.js");
 const numbers_js_1 = require("../../encoding/numbers.js");
 const utf8_js_1 = require("../../encoding/utf8.js");
+const apple_v11_activity_range_js_1 = require("../../generated/apple-v11-activity-range.js");
+const apple_v11_range_order_js_1 = require("../../generated/apple-v11-range-order.js");
 const calendar_zone_table_ids_js_1 = require("../../generated/calendar-zone-table-ids.js");
 const apple_v11_workout_range_contract_js_1 = require("./apple-v11-workout-range-contract.js");
 const apple_v11_sleep_clock_js_1 = require("./apple-v11-sleep-clock.js");
@@ -1664,10 +1721,12 @@ const sleepOutputs = sleepSelections.map(selection => {
     return { key: clock ? selection : `${selection}_hours`, selection, kind: 'binary64',
         unit: clock ? 'time_of_day_minute' : 'hour', rule: clock ? 'time_of_day' : 'sum' };
 });
-const outputs = [...sleepOutputs, ...apple_v11_workout_range_contract_js_1.appleV11WorkoutOutputs.map(output => ({ ...output, selection: 'workouts' }))];
-const outputKeys = outputs.map(({ key }) => key);
-const registryV3Selections = [...sleepSelections, 'workouts'];
-exports.maximumSleepRangeInputBytes = 24_576;
+const outputs = [...sleepOutputs, ...apple_v11_workout_range_contract_js_1.appleV11WorkoutOutputs.map(output => ({ ...output, selection: 'workouts' })),
+    ...apple_v11_activity_range_js_1.appleV11ActivityOutputs];
+const byKey = new Map(outputs.map(output => [output.key, output]));
+const outputKeys = apple_v11_range_order_js_1.appleV11RangeOrder;
+const registryV3Selections = [...new Set(outputs.map(output => output.selection))];
+exports.maximumSleepRangeInputBytes = 49_152;
 const calendars = new Set(calendar_zone_table_ids_js_1.calendarZoneTableIds.map(([name]) => name));
 function unsupported() {
     throw Error('unsupported_semantic_scope');
@@ -1810,6 +1869,20 @@ function measure(record, output, maximumHours) {
     const weight = record.get('weight');
     if (output.rule !== 'weighted_average' && !matches(weight, null))
         unsupported();
+    if (output.kind === 'text' || output.kind === 'boolean') {
+        const scalar = fields(raw, 2);
+        check(scalar, { value_type: output.kind });
+        if (output.kind === 'text') {
+            const content = text(scalar.get('text'));
+            if ((0, utf8_js_1.encodeUtf8)(content).length > 8192)
+                unsupported();
+            return { kind: 'scalar', value: { text: content, value_type: 'text' } };
+        }
+        const flag = scalar.get('boolean');
+        if (flag?.kind !== 'boolean')
+            unsupported();
+        return { kind: 'scalar', value: { boolean: flag.value, value_type: 'boolean' } };
+    }
     if (output.kind === 'text_list') {
         const list = fields(raw, 2);
         check(list, { value_type: 'text_list' });
@@ -1835,7 +1908,7 @@ function measure(record, output, maximumHours) {
     const { bits, amount } = binaryNumber(value.get('number'));
     if (output.unit === 'time_of_day_minute' && !(0, apple_v11_sleep_clock_js_1.validSleepClockMinutes)(amount))
         unsupported();
-    if (output.unit === 'hour' && (amount <= 0 || amount > maximumHours))
+    if (output.unit === 'hour' && output.key.startsWith('sleep_') && (amount <= 0 || amount > maximumHours))
         unsupported();
     const seconds = output.rule === 'weighted_average' ? binaryNumber(weight).amount : 0;
     if (output.rule === 'weighted_average' && seconds <= 0)
@@ -1846,7 +1919,7 @@ function captureRecord(raw, owner, fixedOffset, ordinal, config) {
     const record = fields(raw, 15);
     const key = text(record.get('output_key'));
     const order = outputKeys.indexOf(key);
-    const output = outputs[order];
+    const output = byKey.get(key);
     if (output === undefined || (config.registry === registryV2 && order !== 0))
         unsupported();
     const recordId = `apple-daily-${owner.text}-${key}`;
@@ -1951,6 +2024,16 @@ function numericRollup(output, observations) {
         case 'time_of_day':
             primary = number(Math.round(dailyAverage));
             break;
+        case 'average':
+            primary = number(dailyAverage);
+            break;
+        case 'latest': {
+            const last = observations.at(-1).measurement;
+            if (last.kind !== 'number')
+                unsupported();
+            primary = last.value;
+            break;
+        }
         case 'weighted_average':
             primary = number(weighted / weights);
             break;
@@ -1984,18 +2067,18 @@ function numericRollup(output, observations) {
     };
 }
 function rollups(config, days) {
-    const byKey = new Map();
+    const observationsByKey = new Map();
     for (const { observations } of days) {
         for (const observation of observations) {
             const key = observation.daily.output_key;
-            const prior = byKey.get(key);
+            const prior = observationsByKey.get(key);
             if (prior === undefined)
-                byKey.set(key, [observation]);
+                observationsByKey.set(key, [observation]);
             else
                 prior.push(observation);
         }
     }
-    if (byKey.size === 0)
+    if (observationsByKey.size === 0)
         return [];
     return [{
             calendar_time_zone: config.calendar,
@@ -2003,11 +2086,23 @@ function rollups(config, days) {
             period: 'range',
             source_dates: days.map(({ owner }) => owner.text),
             start_date: config.start.text,
-            values: outputs.flatMap(output => {
-                const observations = byKey.get(output.key);
-                if (observations === undefined)
+            values: outputKeys.flatMap(key => {
+                const observations = observationsByKey.get(key);
+                const output = byKey.get(key);
+                if (observations === undefined || output === undefined)
                     return [];
-                return [output.kind === 'text_list' ? workoutTypesRollup(output, observations) : numericRollup(output, observations)];
+                if (output.kind === 'text_list')
+                    return [workoutTypesRollup(output, observations)];
+                if (output.kind === 'text' || output.kind === 'boolean') {
+                    const latest = observations.at(-1).measurement;
+                    if (latest.kind !== 'scalar')
+                        unsupported();
+                    return [{
+                            days_counted: observations.length, output_key: key, primary_value: latest.value, rule: output.rule,
+                            statistics: { days_counted: daysCounted(observations.length) },
+                        }];
+                }
+                return [numericRollup(output, observations)];
             }),
         }];
 }
@@ -2195,7 +2290,7 @@ globalThis.RN$registerCallableModule("AppleV11SleepSemanticsCallable", function 
   let busy = false;
 
   async function execute(token, request) {
-    if (busy || typeof request !== "string" || request.length > 24576 + "batch\n".length) {
+    if (busy || typeof request !== "string" || request.length > 49152 + "batch\n".length) {
       complete(token, null);
       return;
     }

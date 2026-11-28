@@ -47,3 +47,69 @@ emit('unicode-render-policy.ts', '// Generated from locked incumbent Unicode and
 
 const shadowDomainPolicy = { semantic_result_core_api_version: unicodeRenderPolicy.semantic_result_core_api_version, accepted_time_zone_labels: unicodeRenderPolicy.accepted_time_zone_labels, limits: Object.fromEntries(Object.entries(unicodeRenderPolicy.limits).filter(([key]) => key.startsWith('semantic_'))) };
 emit('shadow-domain-policy.ts', '// Generated from the incumbent domain policy APIs.\nimport type { ShadowDomainPolicy } from \"../domain/android-frozen-sdk.types.js\";\nexport const shadowDomainPolicy: ShadowDomainPolicy = ' + JSON.stringify(shadowDomainPolicy) + ';\n');
+
+// Select the flat Activity family from the pinned Apple v11 registry. Unit and
+// number representation follow HealthMdSemanticInputAdapter.wakeDateValue.
+const v11 = documents.find(({ document }) => document.registry_version === 3).document;
+const appleV11 = v11.profiles.find(profile => profile.id === 'apple_health_data_v11');
+const presentations = new Map(JSON.parse(readFileSync(new URL(
+  'apps/apple/docs/reference/generated/core/data-dictionary.json', root))).map(entry => [entry.key, entry]));
+const activityUnits = new Map([
+  ['steps', 'count'], ['floors', 'count'], ['strokes', 'count'], ['pushes', 'count'],
+  ['km', 'kilometer'], ['mi', 'mile'], ['m', 'meter'], ['kcal', 'kilocalorie'],
+  ['min', 'minute'], ['hours', 'hour'], ['seconds', 'second'],
+  ['ml/kg/min', 'milliliter_per_kilogram_minute'], ['kcal/hr/kg', 'kilocalorie_per_hour_kilogram'],
+]);
+const activityIntegers = new Set(['steps', 'flights_climbed', 'swimming_strokes', 'wheelchair_pushes', 'stand_hours']);
+const activityText = new Set(['vo2_max_source_uuid', 'vo2_max_source_start', 'vo2_max_source_end']);
+const activity = appleV11.outputs.flatMap(output => {
+  const entry = presentations.get(output.key);
+  if (entry?.category !== 'Activity') return [];
+  const metric = v11.metrics.find(metric => metric.apple.selection_id === output.selection_id);
+  const kind = activityIntegers.has(output.key) ? 'signed_integer' : activityText.has(output.key) ? 'text'
+    : output.key === 'vo2_max_carried_forward' ? 'boolean' : 'binary64';
+  const unit = kind === 'text' || kind === 'boolean' ? '' : activityUnits.get(output.unit.toLowerCase());
+  if (output.surface !== 'flat' || !metric || metric.semantic_id !== output.selection_id || unit === undefined ||
+      !['sum', 'latest', 'average'].includes(output.rollup) || output.rollup !== entry.rollup.primary) {
+    throw Error('Apple v11 Activity range contract drift: ' + output.key);
+  }
+  return [{
+    key: output.key, selection: output.selection_id, rule: output.rollup, kind, unit,
+    label: entry.displayName, publicUnit: entry.unit, notes: entry.rollup.notes, statistics: entry.rollup.statistics,
+  }];
+});
+const activitySelections = new Set(activity.map(output => output.selection));
+if (appleV11.outputs.some(output => activitySelections.has(output.selection_id) &&
+      !activity.some(({key}) => key === output.key))) throw Error('Incomplete Apple v11 Activity selection');
+
+const synopsis = '// Generated from the pinned Apple v11 registry and data dictionary by scripts/generate.mjs.\n';
+emit('apple-v11-activity-range.ts', synopsis + 'export const appleV11ActivityOutputs = [\n' +
+  activity.map(output => '  ' + JSON.stringify(output) + ',\n').join('') + '] as const;\n');
+const existingRangeKeys = appleV11.outputs.filter(output => output.selection_id === 'workouts'
+  || ['sleep_total', 'sleep_bedtime', 'sleep_wake', 'sleep_deep', 'sleep_rem', 'sleep_core', 'sleep_awake', 'sleep_in_bed']
+    .includes(output.selection_id));
+const rangeKeys = appleV11.outputs.filter(output => existingRangeKeys.includes(output) ||
+  activitySelections.has(output.selection_id)).map(output => output.key);
+emit('apple-v11-range-order.ts', synopsis + 'export const appleV11RangeOrder: readonly string[] = ' +
+  JSON.stringify(rangeKeys) + ';\n');
+const swiftString = value => JSON.stringify(value);
+const swift = synopsis + `#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW))
+nonisolated enum AppleV11ActivityRangePresentation {
+    struct Output {
+        let selection: String
+        let rule: String
+        let label: String
+        let unit: String
+        let notes: String?
+        let statistics: [String]
+    }
+
+    static let outputs: [String: Output] = [
+` + activity.map(entry => `        ${swiftString(entry.key)}: .init(selection: ${swiftString(entry.selection)}, rule: ${swiftString(entry.rule)},
+            label: ${swiftString(entry.label)}, unit: ${swiftString(entry.publicUnit)}, notes: ${entry.notes === null ? 'nil' : swiftString(entry.notes)},
+            statistics: [${entry.statistics.map(swiftString).join(', ')}]),
+`).join('') + '    ]\n}\n#endif\n';
+const swiftPath = new URL('apps/apple/HealthMd/Shared/ExportEngine/AppleV11ActivityRangePresentation.swift', root);
+if (process.argv.includes('--check')) {
+  if (readFileSync(swiftPath, 'utf8') !== swift) throw Error('generated Apple v11 Activity presentation drift');
+} else { writeFileSync(swiftPath, swift); }
