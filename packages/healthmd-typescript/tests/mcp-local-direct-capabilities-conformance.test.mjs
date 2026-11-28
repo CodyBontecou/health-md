@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import {
@@ -65,17 +66,72 @@ test('one local read-only session matches the complete native metadata exchange'
   }
 
   const output = [];
-  await assert.rejects(serveSyntheticLocalReadOnlyMetadataSession(scope,
+  await serveSyntheticLocalReadOnlyMetadataSession(scope,
     chunks([initialize, ...metadata, rpc(12, 'ping'), rpc(12, 'ping')]),
-    async line => { output.push(JSON.parse(line)); }), PrivateLocalDirectCapabilitiesScope);
-  assert.equal(output.length, 13);
-  assert.deepEqual(output.at(-1), { id: 12, jsonrpc: '2.0', result: {} });
+    async line => { output.push(JSON.parse(line)); });
+  assert.equal(output.length, 14);
+  assert.deepEqual(output.at(-2), { id: 12, jsonrpc: '2.0', result: {} });
+  assert.deepEqual(output.at(-1).error, { code: -32600, message: 'Duplicate request identifier' });
 
   async function* unopened() { assert.fail('metadata input read without admitted scope'); }
   for (const invalid of [marker(true), { ...scope }, Object.freeze({ ...scope, hasRead: false })]) {
     await assert.rejects(serveSyntheticLocalReadOnlyMetadataSession(invalid, unopened(),
       async () => assert.fail('metadata written without admitted scope')), PrivateLocalDirectCapabilitiesScope);
   }
+});
+
+test('metadata requests use native IDs, repeat negotiation and the session request limit', async () => {
+  const scope = Object.freeze({ ...marker(true), route: 'local_read_only_mcp_metadata_session' });
+  const fixture = await readFile(new URL('./fixtures/mcp-local-read-only-metadata-lifecycle-v1.ndjson', import.meta.url));
+  async function* frames() {
+    yield fixture;
+    yield Buffer.from('{"jsonrpc":"2.0","id":"query","method":"tools/call","params":{"name":"healthmd_query"}}');
+  }
+  const output = [];
+  await serveSyntheticLocalReadOnlyMetadataSession(scope, frames(), async line => output.push(line));
+  const nativeWitness = output.slice(0, -1).join('');
+  assert.equal(Buffer.byteLength(nativeWitness), 52076);
+  assert.equal(hash(nativeWitness), '00f9db26715f44dd845ea2de2b0b7fca219f62f95dffad7bc7080fac74693e87');
+  const replies = output.map(line => JSON.parse(line));
+  assert.ok(output[1].startsWith('{"id":-9223372036854775808,'));
+  assert.ok(output[2].includes('"id":9223372036854775808,'));
+  assert.deepEqual(replies.map(reply => reply.error?.code ?? 0),
+    [0, 0, -32600, -32600, 0, 0, 0, -32600, 0, -32600, -32600, 0, 0, -32602, 0, 0, -32601, -32602]);
+  assert.equal(replies[11].result.tools.length, 13);
+  assert.equal(replies[12].result.protocolVersion, '2024-11-05');
+  assert.equal(replies[14].result.resources[0].uri, 'ui://healthmd/query-visualization-v1');
+  assert.equal(replies[15].result.protocolVersion, '2025-06-18');
+
+  async function* fill() {
+    for (let id = 0; id <= 16384; id++) yield Buffer.from(JSON.stringify({ jsonrpc: '2.0', id, method: 'ping' }) + '\n');
+    yield Buffer.from('{"jsonrpc":"2.0","id":0,"method":"ping"}\n');
+  }
+  let count = 0;
+  await serveSyntheticLocalReadOnlyMetadataSession(scope, fill(), async line => {
+    const reply = JSON.parse(line);
+    if (count < 16384) assert.deepEqual(reply.result, {});
+    else assert.deepEqual(reply.error, count === 16384
+      ? { code: -32001, message: 'Session request limit exceeded' }
+      : { code: -32600, message: 'Duplicate request identifier' });
+    count++;
+  });
+  assert.equal(count, 16386);
+});
+
+test('metadata stdio recovers from oversized frames and uses incumbent replacement decoding', async () => {
+  const scope = Object.freeze({ ...marker(true), route: 'local_read_only_mcp_metadata_session' });
+  async function* frames() {
+    yield Buffer.from('\u0085\n\ufeff{"jsonrpc":"2.0","id":1,"method":"ping"}\n');
+    yield Buffer.alloc(2 * 1024 * 1024 + 1, ' ');
+    yield Buffer.from('\n{"jsonrpc":"2.0","id":"');
+    yield Buffer.from([0xff]);
+    yield Buffer.from('","method":"ping"}\n{"jsonrpc":"1.0","id":1,"method":"ping"}\n');
+    yield Buffer.from('{"jsonrpc":"2.0","id":1,"method":"ping"}');
+  }
+  const replies = [];
+  await serveSyntheticLocalReadOnlyMetadataSession(scope, frames(), async line => replies.push(JSON.parse(line)));
+  assert.deepEqual(replies.map(reply => [reply.id, reply.error?.code ?? 0]),
+    [[null, -32700], [null, -32700], ['\ufffd', 0], [null, -32600], [1, 0]]);
 });
 
 test('LocalReadOnly capabilities and metric declarations match native wire with and without Apps', async () => {

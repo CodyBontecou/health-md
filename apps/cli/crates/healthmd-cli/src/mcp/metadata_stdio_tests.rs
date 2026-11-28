@@ -36,6 +36,10 @@ const METADATA_CALLS: &str = r#"{"jsonrpc":"2.0","method":"notifications/initial
 {"id":11,"jsonrpc":"2.0","method":"resources/read","params":{"uri":"ui://healthmd/unregistered"}}
 "#;
 
+const LIFECYCLE_CALLS: &str = include_str!(
+    "../../../../../../packages/healthmd-typescript/tests/fixtures/mcp-local-read-only-metadata-lifecycle-v1.ndjson"
+);
+
 struct StaticDirectMetadata;
 
 #[async_trait]
@@ -70,30 +74,44 @@ impl HealthDataBackend for StaticDirectMetadata {
 
 #[derive(Clone, Copy)]
 struct Witness {
-    initialize: &'static str,
+    prefix: &'static str,
+    calls: &'static str,
     input_sha256: &'static str,
+    reply_count: usize,
     reply_bytes: usize,
     reply_sha256: &'static str,
 }
 
-const WITNESSES: [Witness; 2] = [
+const WITNESSES: [Witness; 3] = [
     Witness {
-        initialize: APPS_ON,
+        prefix: APPS_ON,
+        calls: METADATA_CALLS,
         input_sha256: "92858bba36f74d39cc70999c4ee9fedf3fffc238bf5adc841fb4684592393812",
+        reply_count: 12,
         reply_bytes: 137_959,
         reply_sha256: "e18821313b8100dfb1a268cf978102b7fef83ad182df4920ca9886e2cd18cf70",
     },
     Witness {
-        initialize: APPS_OFF,
+        prefix: APPS_OFF,
+        calls: METADATA_CALLS,
         input_sha256: "7b0dffc4cb928496b3fbc3311b7465cc55cd1d2297f5a11d28583567018c6a26",
+        reply_count: 12,
         reply_bytes: 98_542,
         reply_sha256: "71eb9819290c4c90fb19a9887fbdcdce9b8976e5dcc65bd82b23a4bfa60257be",
+    },
+    Witness {
+        prefix: "",
+        calls: LIFECYCLE_CALLS,
+        input_sha256: "e7e83ea5ee4aeb8f912c839ebc486cbc7faa59b4a59157448bed9c88ba92d4a1",
+        reply_count: 17,
+        reply_bytes: 52_076,
+        reply_sha256: "00f9db26715f44dd845ea2de2b0b7fca219f62f95dffad7bc7080fac74693e87",
     },
 ];
 
 impl Witness {
     fn input(self) -> String {
-        let input = [self.initialize, METADATA_CALLS].concat();
+        let input = [self.prefix, self.calls].concat();
         assert_eq!(sha256_hex(input.as_bytes()), self.input_sha256);
         input
     }
@@ -140,7 +158,7 @@ impl Witness {
                 responses.read_until(b'\n', &mut transcript).await.unwrap(),
                 0
             );
-            assert_eq!(replies, 12);
+            assert_eq!(replies, self.reply_count);
             transcript
         };
 
@@ -156,7 +174,7 @@ impl Witness {
 }
 
 #[tokio::test]
-async fn local_read_only_metadata_stdio_matches_both_native_witnesses() {
+async fn local_read_only_metadata_stdio_matches_native_witnesses() {
     for witness in WITNESSES {
         witness.delivered_bytes(&witness.input()).await;
     }
@@ -178,7 +196,7 @@ await serveSyntheticLocalReadOnlyMetadataSession(scope, process.stdin, line =>
   new Promise((resolve, reject) => process.stdout.write(line, error => error ? reject(error) : resolve())));
 "#;
 
-    for witness in [WITNESSES[0], WITNESSES[1], WITNESSES[0]] {
+    for witness in [WITNESSES[0], WITNESSES[1], WITNESSES[2], WITNESSES[0]] {
         let input = witness.input();
         let delivered = witness.delivered_bytes(&input).await;
         // The Rust writer completed every flush and closed its pipe before replay could start.

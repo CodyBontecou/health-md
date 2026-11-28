@@ -1,4 +1,5 @@
 import { losslessJson } from '../encoding/json.js';
+import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
 import { decodeUtf8, encodeUtf8 } from '../encoding/utf8.js';
 import { directCatalog } from '../generated/direct-catalog.js';
@@ -16,7 +17,11 @@ import {
 } from './internal/mcp-catalog.js';
 import { presentQueryToolResult } from './internal/query-tool-result.js';
 import { encodeDirectV2IdleSourceStatusResponse } from '../protocol/direct-v2-idle-source-status-response.js';
-import { pumpIncumbentAgentDataFrames, trimIncumbentStdioText } from './internal/mcp-frames.js';
+import { incumbentMaximumDecodedBytes, pumpIncumbentAgentDataFrames, trimIncumbentStdioText } from './internal/mcp-frames.js';
+
+declare const TextDecoder: new (encoding: 'utf-8', options: { ignoreBOM: true }) => {
+  decode(bytes: Uint8Array): string;
+};
 
 export class PrivateLocalDirectCapabilitiesScope extends Error {
   constructor() {
@@ -180,6 +185,11 @@ function initializeCapabilities(apps: boolean): JsonValue {
   });
 }
 
+function initializeResult(protocol: string, guidance: string, apps: boolean): JsonValue {
+  return object({ capabilities: initializeCapabilities(apps), instructions: text(guidance),
+    protocolVersion: text(protocol), serverInfo: object({ name: text('healthmd-mcp'), version: text('0.1.0-alpha.7') }) });
+}
+
 function appsResourceMetadata(): JsonValue {
   return object({ ui: object({
     csp: object({ connectDomains: list([]), resourceDomains: list([]), frameDomains: list([]), baseUriDomains: list([]) }),
@@ -190,6 +200,16 @@ function appsResourceMetadata(): JsonValue {
 function resourceDeclaration(uri: string, name: string, description: string): JsonValue {
   return object({ uri: text(uri), name: text(name), description: text(description), mimeType: text(appsMime),
     _meta: appsResourceMetadata() });
+}
+
+function resourceResult(uri: string, html: string): JsonValue {
+  return object({ contents: list([object({ uri: text(uri), mimeType: text(appsMime), text: text(html),
+    _meta: appsResourceMetadata() })]) });
+}
+
+async function textToolResult(value: JsonValue): Promise<JsonValue> {
+  return object({ content: list([object({ text: text(await canonicalText(value)), type: text('text') })]),
+    isError: bool(false) });
 }
 
 const queryVisualizationResource = resourceDeclaration(queryVisualizationUri, 'Health.md query visualization',
@@ -275,14 +295,85 @@ export async function serveSyntheticLocalReadOnlyDiscovery(
   await serveLocalDirect(true, input, writeLine, 'read_only_discovery');
 }
 
-/** Runs the bounded local read-only metadata session without a tool backend. */
+/** Runs the local read-only metadata dispatcher without a tool backend. */
 export async function serveSyntheticLocalReadOnlyMetadataSession(
   marker: unknown, input: AsyncIterable<Uint8Array>, writeLine: (line: string) => Promise<void>,
 ): Promise<void> {
   if (arguments.length !== 3 || !callerReadScope(marker, 'local_read_only_mcp_metadata_session')) {
     throw new PrivateLocalDirectCapabilitiesScope();
   }
-  await serveLocalDirect(true, input, writeLine, 'read_only_metadata_session');
+  const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
+  const used = new Set<string>();
+  let apps = false;
+  const respond = async (id: JsonValue, body: Record<string, JsonValue>) => {
+    await writeLine(await canonicalText(object({ id, jsonrpc: text('2.0'), ...body })) + '\n');
+  };
+  const success = (id: JsonValue, result: JsonValue) => respond(id, { result });
+  const error = (id: JsonValue, code: number, message: string) =>
+    respond(id, { error: object({ code: number(code), message: text(message) }) });
+
+  await pumpIncumbentAgentDataFrames(input, async frame => {
+    const bytes = encodeUtf8(trimIncumbentStdioText(decoder.decode(frame)));
+    if (bytes?.length === 0) return;
+    const parsed = bytes && await losslessJson.parse(bytes, {
+      maximumBytes: incumbentMaximumDecodedBytes, yieldToHost: async () => {},
+    });
+    if (!parsed?.ok) return error(nil, -32700, 'Parse error');
+    const request = parsed.value;
+    const id = member(request, 'id');
+    const methodValue = member(request, 'method');
+    const method = string(methodValue);
+    if (method === 'notifications/cancelled' || (id === undefined && methodValue !== undefined)) return;
+    if (string(member(request, 'jsonrpc')) !== '2.0') return error(nil, -32600, 'Invalid request');
+    if (method === undefined) return error(id ?? nil, -32600, 'Invalid request');
+    if (id === undefined) return;
+    const key = await requestKey(id);
+    if (key === undefined) return error(id, -32600, 'Invalid request');
+    if (used.has(key)) return error(id, -32600, 'Duplicate request identifier');
+    if (used.size >= 16_384) return error(id, -32001, 'Session request limit exceeded');
+    used.add(key);
+
+    const params = member(request, 'params');
+    switch (method) {
+      case 'initialize': {
+        const protocol = string(member(params, 'protocolVersion'));
+        if (protocol !== '2024-11-05' && protocol !== '2025-03-26' && protocol !== '2025-06-18' && protocol !== version) {
+          return error(id, -32602, 'Unsupported MCP protocol version');
+        }
+        const mimeTypes = member(member(member(member(params, 'capabilities'), 'extensions'), appsExtension), 'mimeTypes');
+        apps = mimeTypes?.kind === 'array' && mimeTypes.items.some(item => string(item) === appsMime);
+        return success(id, initializeResult(protocol, localReadOnlyInstructions, apps));
+      }
+      case 'ping': return success(id, object({}));
+      case 'tools/list': return success(id, object({ tools: await stdioTools('local_read_only', apps) }));
+      case 'resources/list':
+        if (apps) return success(id, object({ resources: localReadOnlyResources }));
+        break;
+      case 'resources/read':
+        if (!apps) break;
+        if (string(member(params, 'uri')) !== queryVisualizationUri) return error(id, -32601, 'Unknown resource URI');
+        return success(id, resourceResult(queryVisualizationUri, localDirectQueryVisualizationHtml));
+      case 'tools/call': {
+        const tool = string(member(params, 'name'));
+        if (tool !== 'healthmd_capabilities' && tool !== 'healthmd_metrics') return error(id, -32602, 'Unknown tool');
+        if (!empty(member(params, 'arguments') ?? object({}))) return error(id, -32602, 'Invalid tool arguments');
+        const value = tool === 'healthmd_metrics' ? await localDirectMetrics() : readOnlyCapabilities;
+        return success(id, await textToolResult(value));
+      }
+    }
+    return error(id, -32601, 'Method not found');
+  });
+}
+
+async function requestKey(id: JsonValue): Promise<string | undefined> {
+  if (id.kind === 'number') {
+    const parsed = exactScalars.parseSerdeNumber(id.lexeme);
+    if (parsed && parsed.representation !== 'binary64' && exactScalars.parseI64(parsed.decimal) !== undefined) return parsed.decimal;
+  } else if (id.kind === 'string' && (encodeUtf8(id.value)?.length ?? Infinity) <= 128) {
+    const key = await canonicalText(id);
+    if ((encodeUtf8(key)?.length ?? Infinity) <= 128) return key;
+  }
+  return undefined;
 }
 
 /** Serves the reviewed no-UI fixture using a prior host scope marker. No operation backend is accepted. */
@@ -568,14 +659,13 @@ async function serveLocalDirect(
   input: AsyncIterable<Uint8Array>,
   writeLine: (line: string) => Promise<void>,
   scenario?: PeriodComparison | 'apps_metadata' | 'apps_resource' | 'apps_tools_list' |
-    'read_only_apps_tools_list' | 'read_only_apps_resources' | 'read_only_discovery' | 'read_only_metadata_session',
+    'read_only_apps_tools_list' | 'read_only_apps_resources' | 'read_only_discovery',
   metadata?: MetadataOperation,
 ): Promise<void> {
   let doctorRead = false;
   const readOnlyCatalog = scenario === 'read_only_apps_tools_list';
   const readOnlyResources = scenario === 'read_only_apps_resources';
-  const readOnlySession = scenario === 'read_only_metadata_session';
-  const readOnlyDiscovery = scenario === 'read_only_discovery' || readOnlySession;
+  const readOnlyDiscovery = scenario === 'read_only_discovery';
   const appsMetadata = typeof scenario === 'string';
   const comparison = typeof scenario === 'object' ? scenario : undefined;
   const appsComparison = comparison?.mode === 'page' && comparison.apps === true;
@@ -586,7 +676,6 @@ async function serveLocalDirect(
   let appsNegotiated = false;
   let initialized = false;
   let ready = false;
-  let metadataFrames = 0;
   const used = new Set<string>();
 
   async function respond(id: JsonValue, result: Record<string, JsonValue>) {
@@ -601,7 +690,6 @@ async function serveLocalDirect(
     const decoded = decodeUtf8(frame);
     const requestBytes = decoded === undefined ? undefined : encodeUtf8(trimIncumbentStdioText(decoded));
     if (requestBytes?.length === 0) return;
-    if (readOnlySession && ++metadataFrames > 14) throw new PrivateLocalDirectCapabilitiesScope();
     const parsed = requestBytes === undefined ? undefined :
       await losslessJson.parse(requestBytes, { maximumBytes: 8_192, yieldToHost: async () => {} });
     if (!parsed?.ok) return error(nil, -32700, 'Parse error');
@@ -646,7 +734,7 @@ async function serveLocalDirect(
       return;
     }
     if (id.kind !== 'number') throw new PrivateLocalDirectCapabilitiesScope();
-    const validId = readOnlySession ? /^(?:[1-9]|1[0-2])$/.test(id.lexeme) : appsMetadata
+    const validId = appsMetadata
       ? id.lexeme === '1' || id.lexeme === '2'
       : /^[1-5]$/.test(id.lexeme) || (comparison !== undefined && id.lexeme === '6');
     if (!validId) {
@@ -671,42 +759,32 @@ async function serveLocalDirect(
         throw new PrivateLocalDirectCapabilitiesScope();
       }
       initialized = true;
-      return respond(id, { result: object({
-        capabilities: initializeCapabilities(appsNegotiated),
-        instructions: text(readOnlyCatalog || readOnlyResources || readOnlyDiscovery ? localReadOnlyInstructions : instructions),
-        protocolVersion: text(version),
-        serverInfo: object({ name: text('healthmd-mcp'), version: text('0.1.0-alpha.7') }),
-      }) });
+      const guidance = readOnlyCatalog || readOnlyResources || readOnlyDiscovery ? localReadOnlyInstructions : instructions;
+      return respond(id, { result: initializeResult(version, guidance, appsNegotiated) });
     }
     if (!ready) throw new PrivateLocalDirectCapabilitiesScope();
-    if (readOnlySession && method === 'ping') {
-      return respond(id, { result: object({}) });
-    }
-    if (scenario === 'apps_tools_list' || readOnlyCatalog || (readOnlySession && method === 'tools/list')) {
+    if (scenario === 'apps_tools_list' || readOnlyCatalog) {
       if (method !== 'tools/list') return error(id, -32601, 'Method not found');
       if (!objectFields(request, ['id', 'jsonrpc', 'method'])) return error(id, -32602, 'Invalid tool list arguments');
-      const profile = readOnlyCatalog || readOnlySession ? 'local_read_only' : 'local_direct';
+      const profile = readOnlyCatalog ? 'local_read_only' : 'local_direct';
       return respond(id, { result: object({ tools: await stdioTools(profile, appsNegotiated) }) });
     }
-    if (scenario === 'apps_resource' || ((readOnlyResources || readOnlySession) && method === 'resources/read')) {
+    if (scenario === 'apps_resource' || (readOnlyResources && method === 'resources/read')) {
       if (method !== 'resources/read' || !appsNegotiated) return error(id, -32601, 'Method not found');
       if (!objectFields(request, ['id', 'jsonrpc', 'method', 'params']) || !objectFields(params, ['uri'])) {
         return error(id, -32602, 'Invalid resource read arguments');
       }
       const uri = string(member(params, 'uri'));
-      if (uri !== queryVisualizationUri && (uri !== pairingQrUri || readOnlyResources || readOnlySession)) {
+      if (uri !== queryVisualizationUri && (uri !== pairingQrUri || readOnlyResources)) {
         return error(id, -32601, 'Unknown resource URI');
       }
       const html = uri === pairingQrUri ? localDirectPairingQrHtml : localDirectQueryVisualizationHtml;
-      return respond(id, { result: object({ contents: list([object({
-        uri: text(uri), mimeType: text(appsMime), text: text(html),
-        _meta: appsResourceMetadata(),
-      })]) }) });
+      return respond(id, { result: resourceResult(uri, html) });
     }
-    if (scenario === 'apps_metadata' || readOnlyResources || (readOnlySession && method === 'resources/list')) {
+    if (scenario === 'apps_metadata' || readOnlyResources) {
       if (method !== 'resources/list' || !appsNegotiated) return error(id, -32601, 'Method not found');
       if (!objectFields(request, ['id', 'jsonrpc', 'method'])) return error(id, -32602, 'Invalid resource list arguments');
-      const resources = readOnlyResources || readOnlySession ? localReadOnlyResources : localDirectResources;
+      const resources = readOnlyResources ? localReadOnlyResources : localDirectResources;
       return respond(id, { result: object({ resources }) });
     }
     if (method !== 'tools/call') return error(id, -32601, 'Method not found');
@@ -782,11 +860,7 @@ async function serveLocalDirect(
         value = await localDirectDoctor(metadata.port);
         break;
     }
-    const contentText = await canonicalText(value);
-    return respond(id, { result: object({
-      content: list([object({ text: text(contentText), type: text('text') })]),
-      isError: bool(false),
-    }) });
+    return respond(id, { result: await textToolResult(value) });
   });
 
   if (comparison?.mode !== 'cancellation') return pumping;
