@@ -553,7 +553,10 @@ mod bound_source_records {
     use healthmd_client::{
         ClientError,
         credentials::CredentialStore,
-        direct::DirectClient,
+        direct::{
+            DirectClient,
+            synthetic_query_proof::{Outcome, OutcomePin, Pin},
+        },
         secure_channel::SecurePayload,
         storage::{ClientIdentity, StorageLayout},
         trust::{TrustState, TrustStore, TrustedClient},
@@ -595,6 +598,7 @@ mod bound_source_records {
     #[derive(Clone, Copy, PartialEq, Eq)]
     enum SourceRecordsCase {
         Page,
+        PageWithWrongProofPin,
         Rejected,
         Continuation,
         AllPages,
@@ -627,7 +631,7 @@ mod bound_source_records {
         let all_pages = case == SourceRecordsCase::AllPages || apps;
         let two_pages = continued || all_pages;
         let witness = match case {
-            SourceRecordsCase::Page => WITNESS,
+            SourceRecordsCase::Page | SourceRecordsCase::PageWithWrongProofPin => WITNESS,
             SourceRecordsCase::Rejected => Witness {
                 reply_bytes: 1117,
                 reply_sha256: "805c2d13387265bc706d06aebaf779b34ae184c8954bff08c01cae13892dfefe",
@@ -706,6 +710,38 @@ mod bound_source_records {
         assert_eq!(queries.len(), if two_pages { 2 } else { 1 });
         let response: Value =
             serde_json::from_str(fixture["response_json_utf8"].as_str().unwrap()).unwrap();
+        let response_page = |index| {
+            let mut page = response.clone();
+            if two_pages {
+                page["next_cursor"] = if index == 0 {
+                    json!(CURSOR)
+                } else {
+                    Value::Null
+                };
+            }
+            page
+        };
+        let pins = queries
+            .iter()
+            .enumerate()
+            .map(|(index, (requested, admitted))| {
+                let outcome = if rejected || case == SourceRecordsCase::PageWithWrongProofPin {
+                    OutcomePin::Rejected
+                } else {
+                    let response = response_page(index).to_string();
+                    OutcomePin::Page {
+                        bytes: response.len(),
+                        sha256: sha256_hex(response.as_bytes()),
+                    }
+                };
+                Pin {
+                    requested_sha256: sha256_hex(requested.as_bytes()),
+                    admitted_sha256: sha256_hex(admitted.as_bytes()),
+                    outcome,
+                }
+            })
+            .collect();
+        let (reports, mut proofs) = mpsc::channel(2);
         let history = &response["metadata"]["history_assessment"];
         let fixture_id = |key: &str| SwiftUuid(history[key].as_str().unwrap().parse().unwrap());
         let owner = fixture_id("trusted_peer_installation_id");
@@ -744,7 +780,7 @@ mod bound_source_records {
             .unwrap();
         let client = DirectClient::with_credentials(layout, credentials)
             .unwrap()
-            .with_loopback_reads();
+            .with_synthetic_query_proofs(pins, reports);
         let port_probe = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
         let port = port_probe.local_addr().unwrap().port();
         drop(port_probe);
@@ -760,7 +796,7 @@ mod bound_source_records {
         .unwrap();
         let answer_page = |index: usize| {
             let peer = &peer;
-            let response = &response;
+            let page = response_page(index);
             let bound = &queries[index].1;
             async move {
                 let query = DirectQueryCapabilities {
@@ -792,14 +828,6 @@ mod bound_source_records {
                         retryable: false,
                     }))
                 } else {
-                    let mut page = response.clone();
-                    if two_pages {
-                        page["next_cursor"] = if index == 0 {
-                            json!(CURSOR)
-                        } else {
-                            Value::Null
-                        };
-                    }
                     DirectMessage::QueryResponse(Unlabeled::from(DirectQueryResponse {
                         request_id: value.request_id,
                         response: page,
@@ -812,17 +840,14 @@ mod bound_source_records {
                         .unwrap()
                         .is_err()
                 );
-                admitted
             }
         };
         let answer = async {
-            let mut admitted = Vec::new();
             for index in 0..queries.len() {
-                admitted.push(answer_page(index).await);
+                answer_page(index).await;
             }
-            admitted
         };
-        let (delivered, admitted) = timeout(Duration::from_secs(32), async {
+        let (delivered, ()) = timeout(Duration::from_secs(32), async {
             tokio::join!(
                 witness.delivered_bytes_using(&input, Arc::new(backend)),
                 answer
@@ -889,21 +914,45 @@ mod bound_source_records {
             published_pages.push(published.to_owned());
         }
         assert_eq!(published_pages.len(), queries.len());
-        let mut proofs: Vec<_> = published_pages
+        if case == SourceRecordsCase::PageWithWrongProofPin {
+            assert!(matches!(
+                proofs.try_recv(),
+                Err(mpsc::error::TryRecvError::Disconnected)
+            ));
+            return (Value::Null, delivered);
+        }
+        let mut frames: Vec<_> = published_pages
             .iter()
             .enumerate()
             .map(|(index, published)| {
+                let proof = proofs
+                    .try_recv()
+                    .expect("native transport published its validated proof");
+                assert!(proof.requested == queries[index].0.as_bytes());
+                assert!(proof.admitted == queries[index].1.as_bytes());
+                let response = match proof.outcome {
+                    Outcome::Page(page) if !rejected => {
+                        assert!(page == published.as_bytes());
+                        STANDARD.encode(page)
+                    }
+                    Outcome::Rejected if rejected => STANDARD.encode(published),
+                    _ => panic!("unexpected native proof outcome"),
+                };
                 json!({
-                    "requested": STANDARD.encode(&queries[index].0),
-                    "admitted": STANDARD.encode(&admitted[index]),
-                    "response": STANDARD.encode(published),
+                    "requested": STANDARD.encode(proof.requested),
+                    "admitted": STANDARD.encode(proof.admitted),
+                    "response": response,
                 })
             })
             .collect();
+        assert!(matches!(
+            proofs.try_recv(),
+            Err(mpsc::error::TryRecvError::Disconnected)
+        ));
         let proofs = if two_pages {
-            json!(proofs)
+            json!(frames)
         } else {
-            proofs.pop().unwrap()
+            frames.pop().unwrap()
         };
         let frame = json!({
             "version": 1,
@@ -917,6 +966,7 @@ mod bound_source_records {
     #[tokio::test]
     async fn native_local_read_only_source_records_delivers_encrypted_page() {
         deliver(SourceRecordsCase::Page).await;
+        deliver(SourceRecordsCase::PageWithWrongProofPin).await;
         deliver(SourceRecordsCase::Rejected).await;
         deliver(SourceRecordsCase::Continuation).await;
         deliver(SourceRecordsCase::AllPages).await;

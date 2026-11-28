@@ -137,6 +137,9 @@ use v2_export_binding::{ExportBinding, LocalDestination};
 ))]
 mod v1_terminal_control_shadow;
 use v1_terminal_control::TerminalAction;
+#[cfg(feature = "private-synthetic-query-proof")]
+#[doc(hidden)]
+pub mod synthetic_query_proof;
 #[cfg(any(
     all(unix, any(test, feature = "private-android-typescript")),
     all(test, windows, target_arch = "x86_64")
@@ -487,6 +490,8 @@ pub struct DirectClient<C = OsCredentialStore> {
         any(test, feature = "private-android-typescript")
     ))]
     v3_query_preview: Option<v3_query_shadow::InstalledQuery>,
+    #[cfg(feature = "private-synthetic-query-proof")]
+    synthetic_query_observer: Option<synthetic_query_proof::Observer>,
     #[cfg(all(
         windows,
         target_arch = "x86_64",
@@ -626,6 +631,8 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                 any(test, feature = "private-android-typescript")
             ))]
             v3_query_preview: None,
+            #[cfg(feature = "private-synthetic-query-proof")]
+            synthetic_query_observer: None,
             #[cfg(all(
                 windows,
                 target_arch = "x86_64",
@@ -649,6 +656,20 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
     #[must_use]
     pub fn with_loopback_reads(mut self) -> Self {
         self.loopback_reads = true;
+        self
+    }
+
+    /// Observe exact, pinned synthetic query proofs on the native loopback connection.
+    #[doc(hidden)]
+    #[cfg(feature = "private-synthetic-query-proof")]
+    #[must_use]
+    pub fn with_synthetic_query_proofs(
+        mut self,
+        pins: Vec<synthetic_query_proof::Pin>,
+        reports: tokio::sync::mpsc::Sender<synthetic_query_proof::Proof>,
+    ) -> Self {
+        self.loopback_reads = true;
+        self.synthetic_query_observer = Some(synthetic_query_proof::Observer::new(pins, reports));
         self
     }
 
@@ -1388,6 +1409,11 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
             any(test, feature = "private-android-typescript")
         ))]
         let shadow = v3_query_shadow::input(&request, &peer);
+        #[cfg(feature = "private-synthetic-query-proof")]
+        let proof = self
+            .synthetic_query_observer
+            .as_ref()
+            .and_then(|observer| observer.request(&request));
         let admission = admit_query_page(&mut request, &peer);
         #[cfg(all(
             any(unix, all(windows, target_arch = "x86_64")),
@@ -1400,6 +1426,8 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
 
         let request_id = request.request_id;
         let history_query = request.query.clone();
+        #[cfg(feature = "private-synthetic-query-proof")]
+        let proof = proof.and_then(|proof| proof.admit(&history_query));
         #[cfg(all(
             any(unix, all(windows, target_arch = "x86_64")),
             any(test, feature = "private-android-typescript")
@@ -1481,6 +1509,10 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                     }
                     validation?;
                     history?;
+                    #[cfg(feature = "private-synthetic-query-proof")]
+                    if let Some(proof) = proof {
+                        proof.page(&value.response);
+                    }
                     return Ok(QueryResult {
                         response: value.response,
                         port: bound_port,
@@ -1505,6 +1537,10 @@ impl<C: crate::credentials::CredentialStore> DirectClient<C> {
                         .await;
                     }
                     validation?;
+                    #[cfg(feature = "private-synthetic-query-proof")]
+                    if let Some(proof) = proof {
+                        proof.rejection();
+                    }
                     return Err(ClientError::QueryRejected {
                         code: value.code,
                         message: "the iPhone rejected the bounded query".into(),
