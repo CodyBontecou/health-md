@@ -3,7 +3,7 @@ import { losslessJson } from '../../encoding/json.js';
 import { exactScalars } from '../../encoding/numbers.js';
 import type { JsonValue } from '../../encoding/types.js';
 import { encodeUtf8 } from '../../encoding/utf8.js';
-import { appleV11ActivityOutputs } from '../../generated/apple-v11-activity-range.js';
+import { appleV11StandardOutputs } from '../../generated/apple-v11-standard-range.js';
 import { appleV11RangeOrder } from '../../generated/apple-v11-range-order.js';
 import { calendarZoneTableIds } from '../../generated/calendar-zone-table-ids.js';
 import { appleV11WorkoutOutputs } from './apple-v11-workout-range-contract.js';
@@ -22,11 +22,12 @@ const sleepOutputs = sleepSelections.map(selection => {
     unit: clock ? 'time_of_day_minute' : 'hour', rule: clock ? 'time_of_day' : 'sum' };
 });
 const outputs = [...sleepOutputs, ...appleV11WorkoutOutputs.map(output => ({ ...output, selection: 'workouts' })),
-  ...appleV11ActivityOutputs];
+  ...appleV11StandardOutputs];
 const byKey = new Map(outputs.map(output => [output.key, output]));
 const outputKeys = appleV11RangeOrder;
 const registryV3Selections = [...new Set(outputs.map(output => output.selection))];
-export const maximumSleepRangeInputBytes = 49_152;
+export const maximumSleepRangeInputBytes = 98_304;
+const bloodPressureSelections = ["blood_pressure_systolic", "blood_pressure_diastolic"];
 const calendars = new Set(calendarZoneTableIds.map(([name]) => name));
 type Fields = ReadonlyMap<string, JsonValue>;
 type Scalar = string | number | boolean | null;
@@ -126,6 +127,7 @@ function configuration(raw: JsonValue) {
   const sessionId = text(config.get('session_id'));
   if (!/^[a-zA-Z0-9_-]{1,128}$/u.test(sessionId)) unsupported();
   return { calendar, sessionId, start, end, outputKeys: enabledKeys,
+    bloodPressureSelected: bloodPressureSelections.every(selection => selected.has(selection)),
     registry: retained ? registryV2 : registryV3, maximumHours: retained ? 24 : 48 };
 }
 
@@ -228,7 +230,13 @@ function captureRecord(raw: JsonValue, owner: Owner, fixedOffset: number | undef
   });
   fields(record.get('attributes'), 0);
   elements(record.get('extensions'), 0);
-  strings(record.get('selection_ids'), [output.selection]);
+  const bloodPressure = bloodPressureSelections.includes(output.selection);
+  if (bloodPressure) {
+    const pair = checkedSubset(record.get('selection_ids'), bloodPressureSelections);
+    if (pair.size !== bloodPressureSelections.length) unsupported();
+  } else {
+    strings(record.get('selection_ids'), [output.selection]);
+  }
   const start = fields(record.get('start'), 4);
   // The capture adapter supplies the offset for each owner date. Verify the
   // exact local-midnight relationship without consulting the JS host's tzdata.
@@ -242,7 +250,7 @@ function captureRecord(raw: JsonValue, owner: Owner, fixedOffset: number | undef
     nanoseconds: 0, source_utc_offset_seconds: null,
   });
   const measurement = measure(record, output, config.maximumHours);
-  return { measurement, order, offset, daily: {
+  return { measurement, order, offset, bloodPressure, daily: {
     aggregation: 'pass_through', output_key: key, semantic_id: output.selection,
     source_record_ids: [recordId], value: measurement.value,
   } };
@@ -397,7 +405,7 @@ function rollups(config: Config, days: readonly Day[]) {
   }];
 }
 
-/** Private bounded Apple v11 sleep and workout range session for the pinned registries. */
+/** Private bounded Apple v11 range session for the pinned registries. */
 export async function openAppleV11SleepRangeSession(configurationBytes: Uint8Array) {
   const config = configuration(await parse(configurationBytes));
   const days: Day[] = [];
@@ -488,7 +496,8 @@ export async function openAppleV11SleepRangeSession(configurationBytes: Uint8Arr
           if (observation.order <= lastOrder) unsupported();
           lastOrder = observation.order;
           offset = observation.offset;
-          if (config.outputKeys.includes(observation.daily.output_key)) observations.push(observation);
+          if (config.outputKeys.includes(observation.daily.output_key) &&
+            (!observation.bloodPressure || config.bloodPressureSelected)) observations.push(observation);
           else batchFiltered += 1;
         }
         checkOpen();

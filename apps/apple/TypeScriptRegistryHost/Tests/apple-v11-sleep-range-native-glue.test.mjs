@@ -26,7 +26,7 @@ async function verifyRangeCallable(script, maintainedCases = []) {
     },
     __healthmdAppleV11SleepRangeHash(token, hex) {
       assert.equal(token, activeToken);
-      assert.ok(hex.length < 2 * (maintainedCases.length ? 131072 : 4096));
+      assert.ok(hex.length < 2 * (maintainedCases.length ? 262144 : 4096));
       assert.ok(hex.length > 0 && hex.length % 2 === 0);
       assert.doesNotMatch(hex, /[^0-9a-f]/u);
       const bytes = Buffer.from(hex, 'hex');
@@ -68,9 +68,9 @@ async function verifyRangeCallable(script, maintainedCases = []) {
       entry.items.flatMap(item => [item.sha256, item.artifact_id]));
   }
   const longest = maintainedCases.find(entry => JSON.parse(entry.request_utf8).interface_version === 4 &&
-    entry.request_utf8.length > 40_000);
+    entry.request_utf8.length > 80_000);
   if (longest) {
-    const paddedRange = longest.request_utf8.padEnd(65_536, ' ');
+    const paddedRange = longest.request_utf8.padEnd(131_072, ' ');
     const result = JSON.parse(await send('full-range-request-limit', paddedRange));
     assert.deepEqual(result.items.map(item => item.sha256), longest.items.map(item => item.sha256));
     assert.equal(offers.length, 8);
@@ -110,8 +110,12 @@ const activity = readFileSync(new URL(
   '../../Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-activity-range-render-oracle-v1.json',
   import.meta.url));
 assert.equal(sha256(activity), '7f516c9a03013f71d247b3a2b589aa1c17aa3d029ffd63d38d7119f8418c6460');
-const cohort = [cohortBytes, clocks, workouts, activity].flatMap(bytes => JSON.parse(bytes).cases);
-assert.equal(cohort.length, 8);
+const cardiorespiratory = readFileSync(new URL(
+  '../../Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-cardiorespiratory-range-render-oracle-v1.json',
+  import.meta.url));
+assert.equal(sha256(cardiorespiratory), '7ed0c0e4130e48f0e9228195ed01d38cc5abd6895e820a076171531d79e88c76');
+const cohort = [cohortBytes, clocks, workouts, activity, cardiorespiratory].flatMap(bytes => JSON.parse(bytes).cases);
+assert.equal(cohort.length, 10);
 for (const [type, script, maintainedCases] of [['archived', archived, []], ['preview', preview, cohort]]) {
   test(`the ${type} iOS callable preserves Rust results and both ordered SHA offers per artifact`,
     () => verifyRangeCallable(script, maintainedCases));

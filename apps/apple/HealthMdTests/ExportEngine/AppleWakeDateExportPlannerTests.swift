@@ -1678,16 +1678,16 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
                         allSleepMetrics: allSleepMetrics)
                 }
                 try await assertSyntheticHermesRangePreview(calendar: calendar, units: units, folder: folder,
-                    allSleepMetrics: true, includeActivityAndWorkouts: true)
+                    allSleepMetrics: true, includeAllRangeGroups: true)
             }
         }
     }
 
     private func assertSyntheticHermesRangePreview(calendar: String, units: UnitPreference, folder: String,
-                                                   allSleepMetrics: Bool, includeActivityAndWorkouts: Bool = false) async throws {
+                                                   allSleepMetrics: Bool, includeAllRangeGroups: Bool = false) async throws {
         let (records, bounds, settings, requestID, sessionID, identitySource) =
             try syntheticRangePreviewFixture(calendar: calendar, units: units, allSleepMetrics: allSleepMetrics,
-                includeActivityAndWorkouts: includeActivityAndWorkouts)
+                includeAllRangeGroups: includeAllRangeGroups)
         var snapshot = settings
         snapshot.healthSubfolder = folder
         snapshot.formatCustomization.frontmatterConfig.fields.removeAll { $0.originalKey == "steps" }
@@ -1717,7 +1717,7 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
             ? ["sleep_total_hours", "sleep_bedtime", "sleep_wake", "sleep_deep_hours", "sleep_rem_hours",
                "sleep_core_hours", "sleep_awake_hours", "sleep_in_bed_hours"]
             : ["sleep_total_hours"]
-        if includeActivityAndWorkouts {
+        if includeAllRangeGroups {
             hiddenKeys += ["workout_count", "workout_minutes", "workouts"]
         }
         disabled.formatCustomization.frontmatterConfig.fields.removeAll { hiddenKeys.contains($0.originalKey) }
@@ -1729,7 +1729,7 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         let nativeHidden = try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
             healthData: records, requestedRange: bounds, settingsSnapshot: disabled,
             planner: AppleLooseDailyExportPlanner(identitySource: identitySource))
-        XCTAssertEqual(hidden.isEmpty, !includeActivityAndWorkouts)
+        XCTAssertEqual(hidden.isEmpty, !includeAllRangeGroups)
         XCTAssertEqual(hidden, nativeHidden)
         XCTAssertEqual(outcomes.withLock { $0 }, Array(repeating: .selectedSyntheticPlan, count: 2))
         XCTAssertEqual(executor.calls.withLock { $0.semantic }, 0)
@@ -1760,12 +1760,12 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         for allSleepMetrics in [false, true] {
             try await assertSyntheticRangePreviewSelectsBothStagesWithNativeFallback(allSleepMetrics: allSleepMetrics)
         }
-        try await assertSyntheticRangePreviewSelectsBothStagesWithNativeFallback(allSleepMetrics: true, includeActivityAndWorkouts: true)
+        try await assertSyntheticRangePreviewSelectsBothStagesWithNativeFallback(allSleepMetrics: true, includeAllRangeGroups: true)
     }
 
-    private func assertSyntheticRangePreviewSelectsBothStagesWithNativeFallback(allSleepMetrics: Bool, includeActivityAndWorkouts: Bool = false) async throws {
+    private func assertSyntheticRangePreviewSelectsBothStagesWithNativeFallback(allSleepMetrics: Bool, includeAllRangeGroups: Bool = false) async throws {
         let (records, bounds, snapshot, requestID, sessionID, identitySource) =
-            try syntheticRangePreviewFixture(allSleepMetrics: allSleepMetrics, includeActivityAndWorkouts: includeActivityAndWorkouts)
+            try syntheticRangePreviewFixture(allSleepMetrics: allSleepMetrics, includeAllRangeGroups: includeAllRangeGroups)
         let native = try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
             healthData: records, requestedRange: bounds, settingsSnapshot: snapshot,
             planner: AppleLooseDailyExportPlanner(identitySource: identitySource))
@@ -1830,7 +1830,7 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         }
     }
     private func syntheticRangePreviewFixture(calendar: String = "UTC", units: UnitPreference = .metric,
-                                              allSleepMetrics: Bool = false, includeActivityAndWorkouts: Bool = false) throws
+                                              allSleepMetrics: Bool = false, includeAllRangeGroups: Bool = false) throws
         -> ([HealthData], HealthRollupRangeRequest, ExportSettingsSnapshot, String, String, AppleExportOperationIdentitySource) {
         let zone = try XCTUnwrap(TimeZone(identifier: calendar))
         let context = AppleSleepCaptureContext(timeZone: zone, sleepDayAttribution: .morningEnds)
@@ -1854,11 +1854,17 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
             last.sleep = SleepData(totalDuration: duration, sessionStart: secondEnd.addingTimeInterval(-duration),
                 sessionEnd: secondEnd)
         }
-        if includeActivityAndWorkouts {
+        if includeAllRangeGroups {
             populated.activity = ActivityData(steps: 1_101, activeCalories: 154.25, exerciseMinutes: 18.125,
                 walkingRunningDistance: 1_007.5, physicalEffort: 3.875)
             last.activity = ActivityData(steps: 909, activeCalories: 132.375, exerciseMinutes: 12.5,
                 walkingRunningDistance: 889.5, physicalEffort: 2.625)
+            populated.heart = HeartData(averageHeartRate: 72.5, heartRateMin: 49.25, heartRateMax: 118.5)
+            last.heart = HeartData(averageHeartRate: 71.125, heartRateMin: 51.875, heartRateMax: 123.625)
+            populated.vitals = VitalsData(respiratoryRateAvg: 14.125, bloodPressureSystolicAvg: 115.5,
+                bloodPressureDiastolicAvg: 69.25)
+            last.vitals = VitalsData(respiratoryRateAvg: 13.875, bloodPressureSystolicAvg: 114.375,
+                bloodPressureDiastolicAvg: 68.625)
             populated.workouts = [WorkoutData(workoutType: .running, startTime: first.addingTimeInterval(32_400),
                 duration: 601.125, calories: 101.25, distance: 2_000.5, avgHeartRate: 120.5, maxHeartRate: 170.125,
                 minHeartRate: 105.25, avgRunningCadence: 161.5, avgPower: 180.375, maxPower: 227.25)]
@@ -1872,8 +1878,10 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
             endDate: XCTUnwrap(dates.date(byAdding: .day, value: 1, to: second)), calendarTimeZoneIdentifier: zone.identifier)
         var selections: Set<String> = allSleepMetrics ? ["sleep_total", "sleep_bedtime", "sleep_wake", "sleep_deep",
             "sleep_rem", "sleep_core", "sleep_awake", "sleep_in_bed"] : ["sleep_total"]
-        if includeActivityAndWorkouts {
-            selections.formUnion(["workouts", "steps", "active_energy", "exercise_time", "distance_walking_running", "physical_effort"])
+        if includeAllRangeGroups {
+            selections.formUnion(["workouts", "steps", "active_energy", "exercise_time", "distance_walking_running",
+                "physical_effort", "heart_rate_avg", "heart_rate_min", "heart_rate_max", "respiratory_rate",
+                "blood_pressure_systolic", "blood_pressure_diastolic"])
         }
         var snapshot = try acceptedSnapshot(context: context, formats: Set(ExportFormat.allCases),
             selectionIDs: selections, rangeSummary: true, unitPreference: units, registryVersion: 3)

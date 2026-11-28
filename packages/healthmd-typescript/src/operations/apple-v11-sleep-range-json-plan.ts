@@ -3,7 +3,7 @@ import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
 import { encodeUtf8 } from '../encoding/utf8.js';
-import { appleV11ActivityOutputs } from '../generated/apple-v11-activity-range.js';
+import { appleV11StandardOutputs } from '../generated/apple-v11-standard-range.js';
 import { appleV11WorkoutOutputs } from './internal/apple-v11-workout-range-contract.js';
 import { isSleepClockKey, validSleepClockMinutes } from './internal/apple-v11-sleep-clock.js';
 import type { CancellationProbe } from './android-frozen-daily-shadow.types.js';
@@ -103,7 +103,7 @@ const dailyBasesSchema = 'healthmd.apple_v11_sleep_daily_bases_comparison';
 const fullPlanSchema = 'healthmd.apple_v11_sleep_full_plan_comparison';
 const maximumRequestBytes = 2_048;
 const maximumSleepCohortRequestBytes = 16_384;
-const maximumCombinedRequestBytes = 65_536;
+const maximumCombinedRequestBytes = 131_072;
 const maximumCombinedDays = 31;
 const oneNanosecondInHours = 1 / 3_600_000_000_000;
 type Format = keyof typeof formats;
@@ -475,14 +475,14 @@ function projectedValue(raw: JsonValue | undefined, kind: 'text_list' | 'text' |
 }
 
 function projectedMetrics(raw: JsonValue | undefined, sourceDays: number): RangeMetric[] {
-  if (raw?.kind !== 'array' || raw.items.length === 0 || raw.items.length > sleepNames.size + appleV11WorkoutOutputs.length + appleV11ActivityOutputs.length) invalid();
+  if (raw?.kind !== 'array' || raw.items.length === 0 || raw.items.length > sleepNames.size + appleV11WorkoutOutputs.length + appleV11StandardOutputs.length) invalid();
   const seen = new Set<string>();
   let hasExtendedMetrics = false;
   const metrics = raw.items.map((item): RangeMetric => {
     const row = fields(item, 5);
     const key = text(row.get('output_key'));
     const workout = appleV11WorkoutOutputs.find(output => output.key === key);
-    const activity = appleV11ActivityOutputs.find(output => output.key === key);
+    const activity = appleV11StandardOutputs.find(output => output.key === key);
     const sleepName = sleepNames.get(key);
     if (seen.has(key) || (workout === undefined && activity === undefined && sleepName === undefined)) invalid();
     seen.add(key);
@@ -517,13 +517,15 @@ function projectedMetrics(raw: JsonValue | undefined, sourceDays: number): Range
     const notes = activity ? activity.notes : workout === undefined
       ? (clock ? nativeClockNotes : nativeSleepNotes) : workoutNotes[workout.rule];
     return {
-      key, canonical_key: key, category: activity ? 'Activity' : workout === undefined ? 'Sleep' : 'Workouts',
+      key, canonical_key: key, category: activity ? activity.category : workout === undefined ? 'Sleep' : 'Workouts',
       display_name: activity?.label ?? sleepName ?? key.split('_').map(word => word[0]!.toUpperCase() + word.slice(1)).join(' '),
       unit: rule === 'union' ? '' : unit,
       rule, days_counted: count, primary_value: primary,
       ...(notes === null ? {} : { notes }),
       statistics: order.flatMap(name => {
-        const value = values.get(name === 'daily_average' ? 'average_of_daily_values' : name);
+        const semanticName = name === 'daily_average' ? 'average_of_daily_values'
+          : name === 'minimum' || name === 'maximum' ? name + '_daily_value' : name;
+        const value = values.get(semanticName);
         return value === undefined ? [] : [{ name, value }];
       }),
     };

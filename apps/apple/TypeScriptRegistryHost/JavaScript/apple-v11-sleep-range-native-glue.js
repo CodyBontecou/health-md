@@ -3,8 +3,8 @@ globalThis.RN$registerCallableModule("AppleV11SleepRangeCallable", function () {
   const planner = globalThis.HealthMdAppleV11SleepRangeCombinedPlanHost;
   const hash = globalThis.__healthmdAppleV11SleepRangeHash;
   const complete = globalThis.__healthmdAppleV11SleepRangeComplete;
-  // The lossless parser can take multiple Promise turns per byte of a 64 KiB frame.
-  const maximumTurns = 262_144;
+  // The lossless parser can take multiple Promise turns per byte of a 128 KiB frame.
+  const maximumTurns = 524_288;
 
   async function execute(token, request) {
     let settled = false;

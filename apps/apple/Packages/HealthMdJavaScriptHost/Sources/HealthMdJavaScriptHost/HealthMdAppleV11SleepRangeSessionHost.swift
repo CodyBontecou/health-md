@@ -36,11 +36,11 @@ public final class HealthMdAppleV11SleepRangeCancellation: @unchecked Sendable {
 /// Native callers retain capture and policy authority. All JSC values live on `queue`.
 public final class HealthMdAppleV11SleepRangeSessionHost: @unchecked Sendable {
     private typealias Failure = HealthMdAppleV11SleepRangeSessionHostError
-    private static let maximumInputBytes = 49_152
-    // A completed range can contain up to 48 values per owner date and the workout type union.
-    private static let maximumResultBytes = 1_048_576
+    private static let maximumInputBytes = 98_304
+    // A completed range can contain up to 87 values per owner date and the workout type union.
+    private static let maximumResultBytes = 2_097_152
     private static let maximumBundleBytes = 131_072
-    private static let bundleDigest = "0f5384f64d092339069dd3032ef582d3222a5a962ca7e7713b6b5ead6a69a925"
+    private static let bundleDigest = "e82fb54e6c0d27ba02209174807564c8e94794a64f04d64ac09698e28eb2edb4"
     private let queue = DispatchQueue(label: "healthmd.javascript.apple-v11-sleep-range", qos: .utility)
     private var context: JSContext?
     private var driver: JSValue?

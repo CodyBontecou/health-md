@@ -684,7 +684,7 @@ test('the combined range refuses unknown formats, malformed input and authority 
   }
   const paddedV2 = Buffer.from(combinedRequestBytes({ interface_version: 2 }).toString().padEnd(4097, ' '));
   await assert.rejects(planAppleV11SleepRangeCombined(paddedV2, unexpectedHash, active), failure('request_too_large'));
-  await assert.rejects(planAppleV11SleepRangeCombined(Buffer.alloc(65537), unexpectedHash, active), failure('request_too_large'));
+  await assert.rejects(planAppleV11SleepRangeCombined(Buffer.alloc(131073), unexpectedHash, active), failure('request_too_large'));
   const paddedV1 = Buffer.concat([combinedRequestBytes(), Buffer.alloc(1500, ' ')]);
   await assert.rejects(planAppleV11SleepRangeCombined(paddedV1, unexpectedHash, active), failure('request_too_large'));
   assert.equal(offers, 0);
