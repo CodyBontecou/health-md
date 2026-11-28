@@ -1,4 +1,4 @@
-#if DEBUG && os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT
+#if DEBUG && os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT && !HEALTHMD_SYNTHETIC_APPLE_FILE_BACKED_APPEND
 import Foundation
 import XCTest
 @testable import HealthMd

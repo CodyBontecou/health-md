@@ -4,38 +4,6 @@ import XCTest
 import os
 @testable import HealthMd
 
-private nonisolated final class AppleAppendReadSnapshot: @unchecked Sendable {
-    private let handles: OSAllocatedUnfairLock<(destination: FileHandle?, source: FileHandle)>
-
-    init(destination: URL?, source: URL) throws {
-        let incoming = try FileHandle(forReadingFrom: source)
-        do {
-            let existing = try destination.map { try FileHandle(forReadingFrom: $0) }
-            handles = OSAllocatedUnfairLock(initialState: (existing, incoming))
-        } catch {
-            try? incoming.close()
-            throw error
-        }
-    }
-
-    deinit {
-        handles.withLock {
-            try? $0.destination?.close()
-            try? $0.source.close()
-        }
-    }
-
-    func read(destination: Bool, offset: UInt64, length: Int) throws -> Data {
-        try handles.withLock {
-            guard let reader = destination ? $0.destination : $0.source else {
-                throw CocoaError(.fileReadNoSuchFile)
-            }
-            try reader.seek(toOffset: offset)
-            return try reader.read(upToCount: length) ?? Data()
-        }
-    }
-}
-
 @MainActor
 final class AppleFileBackedAppendHostTests: XCTestCase {
     func testSyntheticAppleFileBackedAppendHermesRoundTrips() async throws {
@@ -56,11 +24,15 @@ final class AppleFileBackedAppendHostTests: XCTestCase {
         ] as [(Data?, Data, Host.Decision)] {
             if let existing { try existing.write(to: destination) }
             try incoming.write(to: source)
-            let snapshot = try AppleAppendReadSnapshot(destination: existing == nil ? nil : destination, source: source)
+            let prior = existing == nil ? nil : try Host.OpenedFile(destination)
+            let generated = try Host.OpenedFile(source)
             let result = try await Host.plan(
                 destinationBytes: existing.map { UInt64($0.count) }, sourceBytes: UInt64(incoming.count),
-                readDestination: { try snapshot.read(destination: true, offset: $0, length: $1) },
-                readSource: { try snapshot.read(destination: false, offset: $0, length: $1) }
+                readDestination: { offset, length in
+                    guard let prior else { throw CocoaError(.fileReadNoSuchFile) }
+                    return try prior.read(offset, length)
+                },
+                readSource: { try generated.read($0, $1) }
             )
             XCTAssertEqual(result, action)
         }
@@ -81,6 +53,62 @@ final class AppleFileBackedAppendHostTests: XCTestCase {
         } catch {
             XCTAssertEqual((error as NSError).domain, HMDRegistryHostErrorDomain)
         }
+    }
+
+    func testSyntheticAppleFileBackedAppendHermesComparesNativeWriters() async throws {
+        let payload = Data([0xff, 0x00, 0xfe])
+        let separator = Data([10, 10])
+        let prior = Data([0x5a, 0x13])
+        let larger = Data(repeating: 0x6a, count: 128 * 1024 + 1)
+        let suffixed = prior + separator + larger
+        for secure in [false, true] {
+            let cases: [(Data?, Data, String, Data)] = [
+                (nil, payload, "Exported to", payload),
+                (Data(), payload, "Appended to", separator + payload),
+                (payload, payload, "Already present in", payload),
+                (prior, payload, "Appended to", prior + separator + payload),
+                (suffixed, larger, "Already present in", suffixed),
+                (prior, larger, "Appended to", suffixed),
+            ]
+            for (existing, incoming, action, bytes) in cases {
+                let result = try await VaultManager.compareSyntheticFileBackedAppend(
+                    existing: existing, incoming: incoming, secure: secure
+                )
+                XCTAssertEqual(result.comparison, .matched)
+                XCTAssertEqual(result.action, action)
+                XCTAssertEqual(result.output, bytes)
+            }
+            let mismatch = try await VaultManager.compareSyntheticFileBackedAppend(
+                existing: payload, incoming: payload, secure: secure
+            ) { observation in
+                .append(bytes: observation.native.outputBytes)
+            }
+            XCTAssertEqual(mismatch.comparison, .different)
+            XCTAssertEqual(mismatch.action, "Already present in")
+            XCTAssertEqual(mismatch.output, payload)
+
+            let unavailable = try await VaultManager.compareSyntheticFileBackedAppend(
+                existing: prior, incoming: payload, secure: secure
+            ) { _ in throw AppleSyntheticFileBackedAppendHost.Failure.unavailable }
+            XCTAssertEqual(unavailable.comparison, .unavailable)
+            XCTAssertEqual(unavailable.action, "Appended to")
+            XCTAssertEqual(unavailable.output, prior + separator + payload)
+        }
+    }
+
+    func testSyntheticFileAppendSnapshotKeepsPreReplacementDescriptor() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let destination = folder.appendingPathComponent("destination")
+        let prior = Data([0xff, 0x00, 0xfe])
+        let replacement = Data([0x0a, 0x0a, 0xff, 0x00, 0xfe])
+        try prior.write(to: destination)
+        let snapshot = try AppleSyntheticFileBackedAppendHost.OpenedFile(destination)
+        try replacement.write(to: destination, options: .atomic)
+        XCTAssertEqual(snapshot.bytes, UInt64(prior.count))
+        XCTAssertEqual(try snapshot.read(0, prior.count), prior)
+        XCTAssertEqual(try Data(contentsOf: destination), replacement)
     }
 }
 #endif

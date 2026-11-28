@@ -1,11 +1,18 @@
 #if DEBUG && os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_FILE_BACKED_APPEND
 import Foundation
+import os
 
 nonisolated enum AppleSyntheticFileBackedAppendHost {
     enum Decision: Equatable, Sendable {
         case create(bytes: UInt64)
         case keep(bytes: UInt64)
         case append(bytes: UInt64)
+
+        var outputBytes: UInt64 {
+            switch self {
+            case .create(let bytes), .keep(let bytes), .append(let bytes): bytes
+            }
+        }
     }
 
     enum Failure: Error, Sendable {
@@ -14,6 +21,72 @@ nonisolated enum AppleSyntheticFileBackedAppendHost {
     }
 
     typealias Read = @Sendable (UInt64, Int) throws -> Data
+
+    /// Keeps the pre-write descriptor open across the synthetic writer's atomic replacement.
+    final class OpenedFile: Sendable {
+        private let handle: OSAllocatedUnfairLock<FileHandle>
+        let bytes: UInt64
+
+        init(_ url: URL) throws {
+            let file = try FileHandle(forReadingFrom: url)
+            do {
+                bytes = try file.seekToEnd()
+                handle = OSAllocatedUnfairLock(initialState: file)
+            } catch {
+                try? file.close()
+                throw error
+            }
+        }
+
+        deinit { handle.withLock { try? $0.close() } }
+
+        func read(_ offset: UInt64, _ length: Int) throws -> Data {
+            try handle.withLock {
+                try $0.seek(toOffset: offset)
+                return try $0.read(upToCount: length) ?? Data()
+            }
+        }
+    }
+
+    enum Snapshot: Sendable {
+        case data(Data)
+        case file(OpenedFile)
+
+        var bytes: UInt64 {
+            switch self {
+            case .data(let data): UInt64(data.count)
+            case .file(let file): file.bytes
+            }
+        }
+
+        func read(_ offset: UInt64, _ length: Int) throws -> Data {
+            switch self {
+            case .data(let data):
+                guard let start = Int(exactly: offset), start <= data.count,
+                      length > 0, length <= data.count - start else { throw CocoaError(.fileReadCorruptFile) }
+                return data.subdata(in: start..<(start + length))
+            case .file(let file):
+                return try file.read(offset, length)
+            }
+        }
+    }
+
+    struct Observation: Sendable {
+        let destination: Snapshot?
+        let source: Snapshot
+        let native: Decision
+
+        func plan() async throws -> Decision {
+            try await AppleSyntheticFileBackedAppendHost.plan(
+                destinationBytes: destination?.bytes, sourceBytes: source.bytes,
+                readDestination: { offset, length in
+                    guard let destination else { throw CocoaError(.fileReadNoSuchFile) }
+                    return try destination.read(offset, length)
+                },
+                readSource: { try source.read($0, $1) }
+            )
+        }
+    }
 
     static func plan(
         destinationBytes: UInt64?, sourceBytes: UInt64, readDestination: @escaping Read, readSource: @escaping Read
