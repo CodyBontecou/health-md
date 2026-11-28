@@ -7,7 +7,8 @@ import { pathToFileURL } from 'node:url';
 
 const dist = process.env.HEALTHMD_MCP_APPS_RESOURCE_TEST_DIST ?? new URL('../dist/', import.meta.url).pathname;
 const {
-  serveSyntheticLocalDirectAppsResource, serveSyntheticLocalDirectAppsMetadata, PrivateLocalDirectCapabilitiesScope,
+  serveSyntheticLocalDirectAppsResource, serveSyntheticLocalDirectAppsMetadata,
+  serveSyntheticLocalReadOnlyAppsResources, PrivateLocalDirectCapabilitiesScope,
 } = await import(pathToFileURL(resolve(dist, 'desktop/mcp-local-direct-capabilities-conformance.js')));
 const digest = value => createHash('sha256').update(value).digest('hex');
 const raw = readFileSync(new URL('./fixtures/mcp-local-direct-apps-resource-native-v1.json', import.meta.url));
@@ -31,6 +32,43 @@ async function* source(text) {
   const data = new Uint8Array(Buffer.from(text));
   for (let at = 0; at < data.length; at += 61) yield data.subarray(at, at + 61);
 }
+
+test('LocalReadOnly advertises and serves only the negotiated chart resource with exact native wire', async () => {
+  const readOnly = Object.freeze({ ...marker, route: 'local_read_only_mcp_apps_resources' });
+  const queryUri = 'ui://healthmd/query-visualization-v1';
+  const listRequest = { id: 2, jsonrpc: '2.0', method: 'resources/list' };
+  const deniedWithoutApps = 'f203bd917fc2e52ed74ae52b2c612d292f00f4453b330c4d9038433499ef233a';
+  const deniedUri = 'd52c6fc89aa413195a8da2b8e9782bdb8a1fa40b4d20402139c8efc60e0baf6b';
+  // Captured twice per case from Rust's local read-only JSON-RPC dispatcher.
+  const samples = [
+    [registered, listRequest, 1261, '5f596670aa4d86063354fb4e089bc600d6a972e0c8e536ae5fa26fb43b9b0ba8', 'list'],
+    [unnegotiated, listRequest, 743, deniedWithoutApps, 'Method not found'],
+    [registered, frames(registered)[2], 38937, '763adbcb122c6aabedb36265de6611661363c97e6bd3056d32b1d978bbec6709', 'read'],
+    [unnegotiated, frames(registered)[2], 743, deniedWithoutApps, 'Method not found'],
+    [registered, frames(pairing)[2], 887, deniedUri, 'Unknown resource URI'],
+    [registered, { ...frames(registered)[2], params: { uri: 'ui://healthmd/unregistered' } }, 887, deniedUri, 'Unknown resource URI'],
+  ];
+  for (const [sample, request, size, sha256, outcome] of samples) {
+    const output = [];
+    const exchange = encode([...frames(sample).slice(0, 2), request]);
+    await serveSyntheticLocalReadOnlyAppsResources(readOnly, source(exchange), async line => { output.push(line); });
+    assert.equal(output.length, 2);
+    const wire = output.join('');
+    assert.equal(Buffer.byteLength(wire), size);
+    assert.equal(digest(wire), sha256);
+    const reply = JSON.parse(output[1]);
+    if (outcome === 'list') assert.deepEqual(reply.result.resources.map(resource => resource.uri), [queryUri]);
+    else if (outcome === 'read') assert.deepEqual(reply.result.contents.map(resource => resource.uri), [queryUri]);
+    else assert.deepEqual(reply, fixedError(-32601, outcome));
+  }
+
+  async function* unopened() { assert.fail('resource input read without admitted scope'); }
+  for (const invalid of [marker, metadataMarker, { ...readOnly }, Object.freeze({ ...readOnly, hasRead: false })]) {
+    await assert.rejects(serveSyntheticLocalReadOnlyAppsResources(invalid, unopened(),
+      async () => assert.fail('resource written without admitted scope')), refusal);
+  }
+});
+
 async function capture(input) {
   const lines = [];
   await serveSyntheticLocalDirectAppsResource(marker, source(input), async line => { lines.push(line); });

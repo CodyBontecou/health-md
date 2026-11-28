@@ -112,7 +112,8 @@ type Route = 'local_direct_mcp_doctor' | 'local_direct_mcp_capabilities' | 'loca
   'local_direct_mcp_period_comparison_cancellation' | 'local_direct_mcp_period_comparison_eof' |
   'local_direct_mcp_period_comparison_ping_pending' |
   'local_direct_mcp_apps_metadata' | 'local_direct_mcp_apps_resource' | 'local_direct_mcp_apps_tools_list' |
-  'local_direct_mcp_apps_period_comparison' | 'local_read_only_mcp_apps_tools_list';
+  'local_direct_mcp_apps_period_comparison' | 'local_read_only_mcp_apps_tools_list' |
+  'local_read_only_mcp_apps_resources';
 
 function callerReadScope(marker: unknown, expected: Route): boolean {
   try {
@@ -183,9 +184,11 @@ function resourceDeclaration(uri: string, name: string, description: string): Js
     _meta: appsResourceMetadata() });
 }
 
+const queryVisualizationResource = resourceDeclaration(queryVisualizationUri, 'Health.md query visualization',
+  'Interactive factual health charts, coverage, evidence, limitations, and export receipts when supported by the active Health.md data source.');
+const localReadOnlyResources = list([queryVisualizationResource]);
 const localDirectResources = list([
-  resourceDeclaration(queryVisualizationUri, 'Health.md query visualization',
-    'Interactive factual health charts, coverage, evidence, limitations, and export receipts when supported by the active Health.md data source.'),
+  queryVisualizationResource,
   resourceDeclaration(pairingQrUri, 'Health.md iPhone pairing QR',
     'Inline rendering for the short-lived local iPhone pairing QR image.'),
 ]);
@@ -242,6 +245,16 @@ export async function serveSyntheticLocalReadOnlyAppsToolsList(
     throw new PrivateLocalDirectCapabilitiesScope();
   }
   await serveLocalDirect(true, input, writeLine, 'read_only_apps_tools_list');
+}
+
+/** Qualifies only the fixed visualization resource on the local read-only surface. */
+export async function serveSyntheticLocalReadOnlyAppsResources(
+  marker: unknown, input: AsyncIterable<Uint8Array>, writeLine: (line: string) => Promise<void>,
+): Promise<void> {
+  if (arguments.length !== 3 || !callerReadScope(marker, 'local_read_only_mcp_apps_resources')) {
+    throw new PrivateLocalDirectCapabilitiesScope();
+  }
+  await serveLocalDirect(true, input, writeLine, 'read_only_apps_resources');
 }
 
 /** Serves the reviewed no-UI fixture using a prior host scope marker. No operation backend is accepted. */
@@ -526,11 +539,13 @@ async function serveLocalDirect(
   hasRead: boolean,
   input: AsyncIterable<Uint8Array>,
   writeLine: (line: string) => Promise<void>,
-  scenario?: PeriodComparison | 'apps_metadata' | 'apps_resource' | 'apps_tools_list' | 'read_only_apps_tools_list',
+  scenario?: PeriodComparison | 'apps_metadata' | 'apps_resource' | 'apps_tools_list' |
+    'read_only_apps_tools_list' | 'read_only_apps_resources',
   metadata?: MetadataOperation,
 ): Promise<void> {
   let doctorRead = false;
   const readOnlyCatalog = scenario === 'read_only_apps_tools_list';
+  const readOnlyResources = scenario === 'read_only_apps_resources';
   const appsMetadata = typeof scenario === 'string';
   const comparison = typeof scenario === 'object' ? scenario : undefined;
   const appsComparison = comparison?.mode === 'page' && comparison.apps === true;
@@ -624,7 +639,7 @@ async function serveLocalDirect(
       initialized = true;
       return respond(id, { result: object({
         capabilities: initializeCapabilities(appsNegotiated),
-        instructions: text(readOnlyCatalog ? localReadOnlyInstructions : instructions),
+        instructions: text(readOnlyCatalog || readOnlyResources ? localReadOnlyInstructions : instructions),
         protocolVersion: text(version),
         serverInfo: object({ name: text('healthmd-mcp'), version: text('0.1.0-alpha.7') }),
       }) });
@@ -636,23 +651,25 @@ async function serveLocalDirect(
       const profile = readOnlyCatalog ? 'local_read_only' : 'local_direct';
       return respond(id, { result: object({ tools: await stdioTools(profile, appsNegotiated) }) });
     }
-    if (scenario === 'apps_resource') {
+    if (scenario === 'apps_resource' || (readOnlyResources && method === 'resources/read')) {
       if (method !== 'resources/read' || !appsNegotiated) return error(id, -32601, 'Method not found');
       if (!objectFields(request, ['id', 'jsonrpc', 'method', 'params']) || !objectFields(params, ['uri'])) {
         return error(id, -32602, 'Invalid resource read arguments');
       }
       const uri = string(member(params, 'uri'));
-      if (uri !== queryVisualizationUri && uri !== pairingQrUri) return error(id, -32601, 'Unknown resource URI');
+      if (uri !== queryVisualizationUri && (uri !== pairingQrUri || readOnlyResources)) {
+        return error(id, -32601, 'Unknown resource URI');
+      }
       const html = uri === pairingQrUri ? localDirectPairingQrHtml : localDirectQueryVisualizationHtml;
       return respond(id, { result: object({ contents: list([object({
         uri: text(uri), mimeType: text(appsMime), text: text(html),
         _meta: appsResourceMetadata(),
       })]) }) });
     }
-    if (scenario === 'apps_metadata') {
+    if (scenario === 'apps_metadata' || readOnlyResources) {
       if (method !== 'resources/list' || !appsNegotiated) return error(id, -32601, 'Method not found');
       if (!objectFields(request, ['id', 'jsonrpc', 'method'])) return error(id, -32602, 'Invalid resource list arguments');
-      return respond(id, { result: object({ resources: localDirectResources }) });
+      return respond(id, { result: object({ resources: readOnlyResources ? localReadOnlyResources : localDirectResources }) });
     }
     if (method !== 'tools/call') return error(id, -32601, 'Method not found');
     if (comparison && id.lexeme === '6') {
