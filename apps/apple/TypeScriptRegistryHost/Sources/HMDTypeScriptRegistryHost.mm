@@ -449,7 +449,7 @@ protected:
 + (instancetype _Nullable)syntheticAppleV11RangePreviewHost
 {
   return [self newSyntheticAppleV11PreviewHostForOperation:HMDConformanceOperationAppleV11SleepRange
-                                                 resource:@"healthmd-apple-v11-sleep-range.ios"];
+                                                 resource:@"healthmd-apple-v11-sleep-range-preview.ios"];
 }
 
 + (instancetype _Nullable)syntheticAppleV11SleepSemanticsHost
@@ -546,7 +546,9 @@ protected:
   if (_operation == HMDConformanceOperationAppleV8StepsJsonMarkdownPlan) {
     resource = @"healthmd-apple-v8-steps-json-markdown-plan.ios";
   }
-  if (_operation == HMDConformanceOperationAppleV11SleepRange) resource = @"healthmd-apple-v11-sleep-range.ios";
+  if (_operation == HMDConformanceOperationAppleV11SleepRange) {
+    resource = _fixtureConformanceBundle ? @"healthmd-apple-v11-sleep-range.ios" : @"healthmd-apple-v11-sleep-range-preview.ios";
+  }
   if (_operation == HMDConformanceOperationAppleV11SleepSemantics) resource = @"healthmd-apple-v11-sleep-semantics.ios";
   if (_operation == HMDConformanceOperationSharedSetupPreview) resource = @"healthmd-shared-setup-preview.ios";
   if (_operation == HMDConformanceOperationProfileOverlap) resource = @"healthmd-profile-overlap.ios";

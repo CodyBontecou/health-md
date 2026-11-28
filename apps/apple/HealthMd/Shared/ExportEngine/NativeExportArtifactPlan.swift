@@ -166,7 +166,7 @@ nonisolated struct NativeExportArtifact: Equatable, Sendable {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
-    private static func isValidRelativePath(_ path: String) -> Bool {
+    static func isValidRelativePath(_ path: String) -> Bool {
         let bytes = path.utf8
         let windowsAbsolute = bytes.count >= 2
             && bytes[bytes.index(after: bytes.startIndex)] == 58

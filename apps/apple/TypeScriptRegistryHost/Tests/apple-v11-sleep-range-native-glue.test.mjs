@@ -5,13 +5,15 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 
 const fixtures = new URL('../HostConformance/Fixtures/', import.meta.url);
-const script = readFileSync(new URL('healthmd-apple-v11-sleep-range.ios.js', fixtures), 'utf8');
+const archived = readFileSync(new URL('healthmd-apple-v11-sleep-range.ios.js', fixtures), 'utf8');
+const preview = readFileSync(new URL('healthmd-apple-v11-sleep-range-preview.ios.js', fixtures), 'utf8');
 const bytes = readFileSync(new URL('apple-v11-sleep-range-oracle-v1.json', fixtures));
 const sha256 = input => createHash('sha256').update(input).digest('hex');
+assert.equal(sha256(archived), '5cccac1fdd0d719b1e4e1982e066f267c1cf81dacc3489d5c63a5b5912cabef9');
 assert.equal(sha256(bytes), '702a0bb99bf84f5ea7f32ae37a1134c70753ab8e9e23a6e83b467635827ba9ed');
 const { cases } = JSON.parse(bytes);
 
-test('the iOS callable preserves Rust range results and the two ordered SHA offers per artifact', async () => {
+async function verifyRangeCallable(script) {
   let callable;
   let activeToken;
   let rejectHash = false;
@@ -66,4 +68,9 @@ test('the iOS callable preserves Rust range results and the two ordered SHA offe
   assert.deepEqual(JSON.parse(await send('retry', cases[0].request_utf8)), cases[0].plan);
   assert.equal(offers.length, 2);
   assert.equal(context.nativeModuleProxy, undefined);
-});
+}
+
+for (const [type, script] of [['archived', archived], ['preview', preview]]) {
+  test(`the ${type} iOS callable preserves Rust results and both ordered SHA offers per artifact`,
+    () => verifyRangeCallable(script));
+}

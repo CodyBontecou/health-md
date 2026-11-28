@@ -707,6 +707,8 @@ test('version two rejects unsupported windows before handing bytes to the SHA pr
     { ...workoutRegistry, source_days: [ownerDay(first.owner_date, Number.MIN_VALUE), empty] },
     { ...workoutRegistry, source_days: [ownerDay(first.owner_date, -0.125), empty] },
     { presentation: 'custom' }, { base_directory: '../Health' }, { rollup_directory: 'Other/Rollups' },
+    ...['/Health', 'Health//Notes', 'Health/.', 'Health/{folder}', 'Health/Notes/'].map(base_directory =>
+      ({ ...workoutRegistry, base_directory })),
     ...[
       { formats: [], organize_formats_into_folders: false },
       { formats: ['csv', 'csv'], organize_formats_into_folders: true },
@@ -870,6 +872,15 @@ test('version two matches the locked Rust range renderer across bounded windows 
           formats: formats.filter((_, index) => (mask & (1 << index)) !== 0),
           organize_formats_into_folders: organized,
         },
+      });
+    }
+  }
+  for (const organize_formats_into_folders of [false, true]) {
+    for (const base_directory of ['Records', 'Journal/Willow Notes', 'Journal/Été']) {
+      cases.push({
+        ...workoutRegistry, presentation: 'native_sleep_total', base_directory, rollup_directory: 'Rollups',
+        source_days: [ownerDay('2026-11-01', 28_097.375 / 3_600), ownerDay('2026-11-02', null)],
+        output: { formats, organize_formats_into_folders },
       });
     }
   }

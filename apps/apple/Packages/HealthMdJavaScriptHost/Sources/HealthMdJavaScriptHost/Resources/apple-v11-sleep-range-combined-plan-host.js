@@ -1216,7 +1216,8 @@ async function readRequest(input, schema) {
     }
     const baseDirectory = combined ? text(request.get('base_directory')) : originalBaseDirectory;
     const rollupDirectory = combined ? text(request.get('rollup_directory')) : originalRollupDirectory;
-    if (baseDirectory !== originalBaseDirectory && !(windowed && (baseDirectory === 'Health' || baseDirectory === '')))
+    if (baseDirectory !== originalBaseDirectory && !(windowed && (baseDirectory === 'Health' || baseDirectory === '')) &&
+        !(workoutRegistry && validRangePath(baseDirectory)))
         invalid();
     if (rollupDirectory !== originalRollupDirectory && !(windowed && rollupDirectory === 'Rollups'))
         invalid();
@@ -1283,6 +1284,12 @@ async function readRequest(input, schema) {
 function isCalendarIdentifier(value) {
     return value.length <= 64 && (value === 'GMT'
         || /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)+$/u.test(value));
+}
+function validRangePath(value) {
+    const bytes = (0, utf8_js_1.encodeUtf8)(value);
+    return bytes !== undefined && bytes.byteLength <= 4096 && !/^[A-Za-z]:/u.test(value)
+        && !/[\\{}\u0000-\u001f\u007f-\u009f]/u.test(value)
+        && value.split('/').every(part => part.length > 0 && part !== '.' && part !== '..');
 }
 /** Rust Display for the positive normal binary64 values admitted by the registry 3 sleep range. */
 function exactRangeDisplay(value) {
@@ -1653,6 +1660,8 @@ async function rangeArtifact(request, sha256, format, render, checkpoint) {
     const suffix = organized && format === 'bases' ? '.md' : formats[format].suffix;
     const path = [request.baseDirectory, request.rollupDirectory, folder, 'Range', periodId + suffix]
         .filter(Boolean).join('/');
+    if (!validRangePath(path))
+        invalid();
     return identifyArtifact(request, sha256, format, path, render(request, periodId), checkpoint);
 }
 async function planRange(input, sha256, format, render) {

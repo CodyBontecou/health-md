@@ -19,7 +19,8 @@ package_comparison() {
 package_comparison "healthmd-automation-composer-draft.ios.js" "${HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_SHADOW:-NO}"
 package_comparison "healthmd-profile-overlap.ios.js" "${HEALTHMD_SYNTHETIC_PROFILE_OVERLAP_SHADOW:-NO}"
 package_comparison "healthmd-archive-endpoint-attention.ios.js" "${HEALTHMD_SYNTHETIC_ARCHIVE_ENDPOINT_ATTENTION_SHADOW:-NO}"
-package_comparison "healthmd-apple-v11-sleep-range.ios.js" "${HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW:-NO}"
+package_comparison "healthmd-apple-v11-sleep-range.ios.js" "NO"
+package_comparison "healthmd-apple-v11-sleep-range-preview.ios.js" "${HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW:-NO}"
 package_comparison "healthmd-apple-v11-sleep-semantics.ios.js" "${HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW:-NO}"
 
 surface="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/healthmd-automation-sentence-surface.ios.js"

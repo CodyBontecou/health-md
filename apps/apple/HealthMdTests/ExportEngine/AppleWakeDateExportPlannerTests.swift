@@ -1671,16 +1671,18 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
 #if DEBUG && os(iOS) && targetEnvironment(simulator)
     func testSyntheticAppleV11RangePreviewSelectsHermesThroughActualPlanner() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW"] == "YES")
-        for calendar in ["UTC", "America/New_York"] {
+        for (calendar, folder) in [("UTC", "Health"), ("America/New_York", "Journal/Été")] {
             for units in [UnitPreference.metric, .imperial] {
-                try await assertSyntheticHermesRangePreview(calendar: calendar, units: units)
+                try await assertSyntheticHermesRangePreview(calendar: calendar, units: units, folder: folder)
             }
         }
     }
 
-    private func assertSyntheticHermesRangePreview(calendar: String, units: UnitPreference) async throws {
-        let (records, bounds, snapshot, requestID, sessionID, identitySource) =
+    private func assertSyntheticHermesRangePreview(calendar: String, units: UnitPreference, folder: String) async throws {
+        let (records, bounds, settings, requestID, sessionID, identitySource) =
             try syntheticRangePreviewFixture(calendar: calendar, units: units)
+        var snapshot = settings
+        snapshot.healthSubfolder = folder
         let outcomes = OSAllocatedUnfairLock(initialState: [AppleV11RangePreviewOutcome]())
         let candidate = AppleV11SyntheticRangePreview(requestID: requestID, sessionID: sessionID,
             asyncRender: AppleV11SyntheticRangePreview.renderUsingHermes,
@@ -1696,6 +1698,7 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
             healthData: records, requestedRange: bounds, settingsSnapshot: snapshot, planner: planner)
         XCTAssertEqual(preview, native)
         XCTAssertEqual(Set(preview.map(\.format)), Set(ExportFormat.allCases))
+        XCTAssertTrue(preview.allSatisfy { $0.artifact.relativePath.hasPrefix(folder + "/Rollups/") })
         XCTAssertEqual(outcomes.withLock { $0 }, [.selectedSyntheticPlan])
         XCTAssertEqual(executor.calls.withLock { $0.semantic }, 0)
         XCTAssertEqual(executor.calls.withLock { $0.render }, 0)

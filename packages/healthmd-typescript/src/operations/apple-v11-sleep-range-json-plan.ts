@@ -270,7 +270,8 @@ async function readRequest(input: Uint8Array, schema: string) {
   }
   const baseDirectory = combined ? text(request.get('base_directory')) : originalBaseDirectory;
   const rollupDirectory = combined ? text(request.get('rollup_directory')) : originalRollupDirectory;
-  if (baseDirectory !== originalBaseDirectory && !(windowed && (baseDirectory === 'Health' || baseDirectory === ''))) invalid();
+  if (baseDirectory !== originalBaseDirectory && !(windowed && (baseDirectory === 'Health' || baseDirectory === '')) &&
+      !(workoutRegistry && validRangePath(baseDirectory))) invalid();
   if (rollupDirectory !== originalRollupDirectory && !(windowed && rollupDirectory === 'Rollups')) invalid();
   const nativePresentation = request.has('presentation');
   if (nativePresentation && (!windowed || text(request.get('presentation')) !== 'native_sleep_total')) invalid();
@@ -328,6 +329,13 @@ async function readRequest(input: Uint8Array, schema: string) {
 function isCalendarIdentifier(value: string): boolean {
   return value.length <= 64 && (value === 'GMT'
     || /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)+$/u.test(value));
+}
+
+function validRangePath(value: string): boolean {
+  const bytes = encodeUtf8(value);
+  return bytes !== undefined && bytes.byteLength <= 4096 && !/^[A-Za-z]:/u.test(value)
+    && !/[\\{}\u0000-\u001f\u007f-\u009f]/u.test(value)
+    && value.split('/').every(part => part.length > 0 && part !== '.' && part !== '..');
 }
 
 /** Rust Display for the positive normal binary64 values admitted by the registry 3 sleep range. */
@@ -736,6 +744,7 @@ async function rangeArtifact<Kind extends Format>(
   const suffix = organized && format === 'bases' ? '.md' : formats[format].suffix;
   const path = [request.baseDirectory, request.rollupDirectory, folder, 'Range', periodId + suffix]
     .filter(Boolean).join('/');
+  if (!validRangePath(path)) invalid();
   return identifyArtifact(request, sha256, format, path, render(request, periodId), checkpoint);
 }
 

@@ -516,8 +516,7 @@ private nonisolated final class SyntheticAppleV11HermesOperation: @unchecked Sen
 }
 #endif
 
-/// Projects only the settings and daily facts used by the supported rollup. Rust has
-/// completed the semantic frame. Native artifact validation applies to either result.
+/// Projects the settings and daily facts used by the supported rollup from a completed semantic frame.
 private nonisolated enum NativeSleepWindow {
     static let maximumRequestBytes = 4_096
     static let maximumResultBytes = 16_384
@@ -628,7 +627,7 @@ private nonisolated enum NativeSleepWindow {
               let requestedFormats = config["formats"] as? [String],
               config["api"] is NSNull,
               let paths = config["paths"] as? [String: Any],
-              let base = paths["base_directory"] as? String, ["", "Health", "health"].contains(base),
+              let base = paths["base_directory"] as? String, admitsBaseDirectory(base, registryVersion: version),
               let rollupDirectory = paths["rollup_directory"] as? String, ["Rollups", "rollups"].contains(rollupDirectory),
               paths["bases_suffix"] as? String == "-bases",
               let folders = paths["format_folders"] as? [String: String],
@@ -643,6 +642,7 @@ private nonisolated enum NativeSleepWindow {
 
         let period = range.start + "_to_" + range.end
         let artifactPaths = output.paths(base: base, rollupDirectory: rollupDirectory, period: period)
+        guard artifactPaths.allSatisfy(NativeExportArtifact.isValidRelativePath) else { return nil }
 
         // The range renderer's sleep metric always uses hours. Keep the private
         // callable's canonical unit setting for either admitted display preference.
@@ -682,6 +682,12 @@ private nonisolated enum NativeSleepWindow {
             || (unit == "imperial" && registryVersion == HealthMdWorkoutRangeRegistryContract.registryVersion)
     }
 
+    private static func admitsBaseDirectory(_ value: String, registryVersion: UInt32) -> Bool {
+        ["", "Health", "health"].contains(value)
+            || (registryVersion == HealthMdWorkoutRangeRegistryContract.registryVersion
+                && NativeExportArtifact.isValidRelativePath(value))
+    }
+
     /// An empty semantic result can skip rendering only when every captured frame
     /// proves it was an empty day for the same completed operation.
     static func isCapturedEmptyRange(configuration: Data, semanticResult: Data, frames: [Data],
@@ -699,6 +705,8 @@ private nonisolated enum NativeSleepWindow {
               config["calendar_time_zone"] as? String == pin.calendarTimeZoneIdentifier,
               admitsUnitSystem(config["unit_system"], registryVersion: pin.registryVersion),
               config["write_mode"] as? String == "overwrite",
+              let paths = config["paths"] as? [String: Any], let base = paths["base_directory"] as? String,
+              admitsBaseDirectory(base, registryVersion: pin.registryVersion),
               config["rollups"] is NSNull, config["api"] is NSNull,
               let semantic = object(semanticResult),
               semantic["schema"] as? String == "healthmd.semantic_result",

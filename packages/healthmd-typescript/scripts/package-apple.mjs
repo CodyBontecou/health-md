@@ -75,10 +75,11 @@ const iosConformanceAssets = [
     readFileSync(new URL('../dist/apple-v8-steps-json-markdown-plan-host.js', import.meta.url)), Buffer.from('\n'),
     readFileSync(new URL('JavaScript/apple-v8-steps-json-markdown-plan-native-glue.js', iosRoot)),
   ]), 'HostConformance/Fixtures/healthmd-apple-v8-steps-json-markdown-plan.ios.js'],
+  // The existing sleep-range conformance bundle is a sealed fixture.
   [Buffer.concat([
     readFileSync(new URL('../build/apple-host-conformance/apple-v11-sleep-range-combined-plan-host.js', import.meta.url)),
     Buffer.from('\n'), readFileSync(new URL('JavaScript/apple-v11-sleep-range-native-glue.js', iosRoot)),
-  ]), 'HostConformance/Fixtures/healthmd-apple-v11-sleep-range.ios.js'],
+  ]), 'HostConformance/Fixtures/healthmd-apple-v11-sleep-range-preview.ios.js'],
   [Buffer.concat([
     readFileSync(new URL('../build/apple-host-conformance/apple-v11-sleep-range-session-callable-host.js', import.meta.url)),
     Buffer.from('\n'), readFileSync(new URL('JavaScript/apple-v11-sleep-semantics-native-glue.js', iosRoot)),

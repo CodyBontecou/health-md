@@ -944,7 +944,7 @@
 				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-automation-composer-draft.ios.js",
 				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-profile-overlap.ios.js",
 				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-archive-endpoint-attention.ios.js",
-				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-apple-v11-sleep-range.ios.js",
+				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-apple-v11-sleep-range-preview.ios.js",
 				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-apple-v11-sleep-semantics.ios.js",
 				"$(SRCROOT)/typescript-runtime/package.json",
 				"$(SRCROOT)/typescript-runtime/package-lock.json",
@@ -964,6 +964,7 @@
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-profile-overlap.ios.js",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-archive-endpoint-attention.ios.js",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-apple-v11-sleep-range.ios.js",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-apple-v11-sleep-range-preview.ios.js",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-apple-v11-sleep-semantics.ios.js",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-automation-sentence-surface.ios.js",
 			);
