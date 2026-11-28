@@ -423,13 +423,18 @@ class ExportOrchestrator(
             (it.admitsAggregateCandidate && exportRepository.supportsWakeDateFolderPreviewRange(aggregate = true)) ||
                 (it.admitsSummaryCandidate && exportRepository.supportsWakeDateFolderPreviewRange(aggregate = false))
         }
-        val selectCapturedV5Range = freshFolderPreview &&
+        val capturedV5ScanWindow = normalizedDates.size > maxPreviewDays && maxPreviewDays in 2..MAX_PREVIEW_DAYS
+        var selectCapturedV5Range = candidateRange == null && freshFolderPreview &&
             captureContext.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS &&
             dates.size == normalizedDates.size &&
-            normalizedDates.size in 2..minOf(maxPreviewDays, MAX_PREVIEW_DAYS) &&
-            normalizedDates.zipWithNext().all { (later, earlier) -> later.toEpochDay() - earlier.toEpochDay() == 1L } &&
+            (capturedV5ScanWindow || normalizedDates.size in 2..minOf(maxPreviewDays, MAX_PREVIEW_DAYS)) &&
+            previewCandidates.zipWithNext().all { (later, earlier) -> later.toEpochDay() - earlier.toEpochDay() == 1L } &&
             exportRepository.supportsCapturedV5FolderPreviewRange()
         val pendingRange = linkedMapOf<LocalDate, PendingPreviewDay>()
+
+        fun scanHasNoCaptureFailures(): Boolean = previewedByDate.values.all {
+            it?.failureReason == null || it.failureReason == ExportFailureReason.NO_HEALTH_DATA
+        }
 
         suspend fun publishPendingRange(selected: List<ExportPreviewDay>) {
             coroutineContext.ensureActive()
@@ -448,9 +453,7 @@ class ExportOrchestrator(
             candidateRange = null
             if (pendingRange.isEmpty()) return
             val selected = mutableListOf<ExportPreviewDay>()
-            val complete = if (range.isScanWindow) previewedByDate.values.all {
-                it?.failureReason == null || it.failureReason == ExportFailureReason.NO_HEALTH_DATA
-            } else pendingRange.size == range.dayCount
+            val complete = if (range.isScanWindow) scanHasNoCaptureFailures() else pendingRange.size == range.dayCount
             if (complete && pendingRange.values.all { it.exactCapture }) {
                 for ((date, pending) in pendingRange) {
                     coroutineContext.ensureActive()
@@ -467,6 +470,16 @@ class ExportOrchestrator(
                 }
             }
             publishPendingRange(selected)
+        }
+
+        suspend fun finishCapturedV5Range() {
+            selectCapturedV5Range = false
+            if (pendingRange.isEmpty()) return
+            val complete = if (capturedV5ScanWindow) scanHasNoCaptureFailures() else pendingRange.size == normalizedDates.size
+            val selected = if (complete && pendingRange.values.all { it.exactCapture }) {
+                exportRepository.selectCapturedV5FolderPreviewRange(pendingRange.values.map { it.data }, settings, operationSettings)
+            } else null
+            publishPendingRange(selected.orEmpty())
         }
 
         // Match iOS: show the most recent days with data, rendering at most five while
@@ -539,15 +552,12 @@ class ExportOrchestrator(
             val range = candidateRange
             if (range?.isScanWindow == true && pendingRange.size == maxPreviewDays) {
                 finishCandidateRange(range)
+            } else if (selectCapturedV5Range && capturedV5ScanWindow && pendingRange.size == maxPreviewDays) {
+                finishCapturedV5Range()
             }
         }
         candidateRange?.let { finishCandidateRange(it) }
-        if (selectCapturedV5Range) {
-            val selected = if (pendingRange.size == normalizedDates.size && pendingRange.values.all { it.exactCapture }) {
-                exportRepository.selectCapturedV5FolderPreviewRange(pendingRange.values.map { it.data }, settings, operationSettings)
-            } else null
-            publishPendingRange(selected.orEmpty())
-        }
+        if (selectCapturedV5Range) finishCapturedV5Range()
 
         // The iOS pane skips empty dates while looking for useful files. Keep all other
         // failures visible so Android users still get actionable diagnostics.

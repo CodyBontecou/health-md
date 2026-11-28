@@ -49,6 +49,7 @@ import com.healthmd.domain.model.BulletStyle
 import com.healthmd.domain.model.CustomFrontmatterField
 import com.healthmd.domain.model.DataTypeSelection
 import com.healthmd.domain.model.DateFormatPreference
+import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FolderOrganization
@@ -223,9 +224,23 @@ class AnalyticalV5BoundRichPairWriterTest {
         for (mode in WriteMode.entries) {
             val saved = ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet(), writeMode = mode,
                 formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = UnitPreference.IMPERIAL))
-            val controls = listOf("selected", "malformed") +
-                if (mode == WriteMode.OVERWRITE) listOf("cancelled", "repeated", "pinned") else emptyList()
+            val controls = listOf("selected", "malformed") + when (mode) {
+                WriteMode.OVERWRITE -> listOf("cancelled", "repeated", "pinned")
+                WriteMode.APPEND -> listOf("scan-exhausted", "scan-limit", "scan-refused", "scan-failed-capture")
+                WriteMode.UPDATE -> emptyList()
+            }
             for (control in controls) {
+                val scan = control.startsWith("scan-")
+                val maxPreviewDays = if (control == "scan-limit" || control == "scan-refused") 2
+                    else ExportOrchestrator.MAX_PREVIEW_DAYS
+                val newest = latest.date.plusDays(if (maxPreviewDays == 2) 10 else 12)
+                val scanDates = (0L..15L).map(newest::minusDays)
+                val expectedCaptures = when {
+                    !scan -> dates
+                    maxPreviewDays == 2 -> scanDates.takeWhile { it >= first.date }
+                    else -> scanDates.take(ExportOrchestrator.MAX_PREVIEW_FETCH_ATTEMPTS)
+                }
+                val failedDate = scanDates[2].takeIf { control == "scan-failed-capture" }
                 val calls = mutableListOf<LocalDate>()
                 val nativeCalls = mutableListOf<LocalDate>()
                 val folderReads = mutableListOf<String>()
@@ -235,7 +250,12 @@ class AnalyticalV5BoundRichPairWriterTest {
                 coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
                     val date = firstArg<List<LocalDate>>().single()
                     calls += date
-                    listOf(if (date == latest.date) latest else first)
+                    if (date == failedDate) error("synthetic capture failure")
+                    when (date) {
+                        latest.date -> listOf(latest)
+                        first.date -> listOf(first)
+                        else -> emptyList()
+                    }
                 }
                 every { health.isBeforeFirstUnlock() } returns false
                 val folder = "content://synthetic.folder/tree/root"
@@ -253,14 +273,14 @@ class AnalyticalV5BoundRichPairWriterTest {
                 }, capturedV5 = CapturedV5PreviewCandidate(registryProvider = { registry }, hosts = { scope ->
                     assertEquals(V5BoundComparison.RICH_PAIR, scope)
                     TypeScriptDailyShadowHostFactory {
-                        assertEquals(dates, calls)
+                        assertEquals(expectedCaptures, calls)
                         assertTrue(nativeCalls.isEmpty() && folderReads.isEmpty())
                         val host = TypeScriptDailyShadowProcessHost(captured = true).also(hosts::add)
                         object : TypeScriptDailyShadowHostClient by host {
                             override fun execute(controlJSON: String, chunkBase64: String): String {
                                 if (hosts.size == 3 && controlJSON.contains("produceV5PreviewSemantic")) {
                                     if (control == "cancelled") throw CancellationException("synthetic cancellation")
-                                    if (control == "malformed") return """{"ok":true,"result":{}}"""
+                                    if (control == "malformed" || control == "scan-refused") return """{"ok":true,"result":{}}"""
                                 }
                                 return host.execute(controlJSON, chunkBase64)
                             }
@@ -275,26 +295,34 @@ class AnalyticalV5BoundRichPairWriterTest {
                     })
                 val operationSettings = if (control == "pinned") saved.copy(executionSleepCaptureContext = clock,
                     executionSleepCaptureAuthorityIsFrozen = true) else saved
-                val request = if (control == "repeated") dates + latest.date else dates.reversed()
-                val outcome = runCatching { ExportOrchestrator(health, repo).previewDates(request, operationSettings) }
-                assertEquals(dates, calls)
+                val request = when {
+                    scan -> scanDates.reversed()
+                    control == "repeated" -> dates + latest.date
+                    else -> dates.reversed()
+                }
+                val outcome = runCatching { ExportOrchestrator(health, repo).previewDates(request, operationSettings, maxPreviewDays) }
+                assertEquals(expectedCaptures, calls)
                 assertTrue(hosts.all { it.closeCalls == 1 && !it.isProcessAlive })
+                val selected = control in setOf("selected", "scan-exhausted", "scan-limit")
                 when (control) {
-                    "selected" -> assertEquals(4, hosts.size)
-                    "malformed", "cancelled" -> assertEquals(3, hosts.size)
+                    "selected", "scan-exhausted", "scan-limit" -> assertEquals(4, hosts.size)
+                    "malformed", "cancelled", "scan-refused" -> assertEquals(3, hosts.size)
                     else -> assertTrue(hosts.isEmpty())
                 }
-                assertEquals(if (control in listOf("selected", "cancelled")) emptyList() else dates, nativeCalls)
+                assertEquals(if (selected || control == "cancelled") emptyList() else dates, nativeCalls)
                 if (control == "cancelled") {
                     assertTrue(outcome.exceptionOrNull() is CancellationException)
                     assertTrue(folderReads.isEmpty())
                     continue
                 }
                 val preview = outcome.getOrThrow()
-                assertEquals(dates, preview.days.map { it.date })
-                assertFalse(preview.isTruncated)
+                assertEquals(listOfNotNull(failedDate) + dates, preview.days.map { it.date })
+                assertEquals(if (failedDate == null) emptyList() else listOf(ExportFailureReason.UNKNOWN),
+                    preview.days.mapNotNull { it.failureReason })
+                assertEquals(scan, preview.isTruncated)
+                assertEquals(2, preview.previewedDateCount)
                 assertEquals(4, preview.totalFileCount)
-                for (day in preview.days) {
+                for (day in preview.days.filter { it.hasOutput }) {
                     assertTrue(day.failureReason == null && day.sideEffects.isEmpty() && day.issues.isEmpty())
                     assertEquals(formats, day.files.map { it.format })
                     for ((shown, item) in day.files.zip(filesByDate.getValue(day.date))) {
