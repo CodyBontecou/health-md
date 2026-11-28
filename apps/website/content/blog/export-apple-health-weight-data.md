@@ -51,7 +51,7 @@ The values are invented. They are not a real person's weigh-ins, and nothing her
 - **Several sources.** One person can have BodyMass records from a scale app, manual entry and apps paired with a Watch. Each source writes its own records, so `sourceName` can differ row to row.
 - **Mixed units.** The `unit` is per record, so one file can hold both `kg` and `lb` rows. Read `unit` on every row before charting.
 
-To pull weight out, filter rows where `type` equals `HKQuantityTypeIdentifierBodyMass`. Read your own file's inline DTD (`<!DOCTYPE HealthData [ … ]>`) for the attributes your export version declares; the [DTD copies cited in the workout-distance guide](/blog/apple-health-export-xml-workout-distance/) show how to check. That guide covers the same XML for another metric. For unzipping and finding `export.xml`, see the [Apple Health XML guide](/blog/apple-health-xml-export/), and for opening the result in a spreadsheet, the [Apple Health to Excel guide](/blog/apple-health-to-excel/).
+To pull weight out, filter rows where `type` equals `HKQuantityTypeIdentifierBodyMass`. Read your own file's inline DTD (`<!DOCTYPE HealthData [ … ]>`) for the attributes your export version declares; the [DTD copies cited in the workout-distance guide](/blog/apple-health-export-xml-workout-distance/) show how to check. That guide covers the same XML for another metric. For unzipping and finding `export.xml`, see the [Apple Health XML guide](/blog/apple-health-xml-export/), and for opening the result in a spreadsheet, the [Apple Health to Excel guide](/blog/apple-health-to-excel/). Steps work the same way; see [exporting steps](/blog/export-apple-health-steps-data/).
 
 ## Export one known day first
 
