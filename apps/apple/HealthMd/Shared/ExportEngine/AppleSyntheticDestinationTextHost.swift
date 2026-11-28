@@ -13,6 +13,25 @@ nonisolated enum AppleSyntheticDestinationTextHost {
         case append(String)
         case merged(String)
         case rejected
+
+        func matches(_ other: Self) -> Bool {
+            switch (self, other) {
+            case (.create(let a), .create(let b)), (.keep(let a), .keep(let b)),
+                 (.append(let a), .append(let b)), (.merged(let a), .merged(let b)):
+                return a.utf8.elementsEqual(b.utf8)
+            case (.rejected, .rejected):
+                return true
+            default:
+                return false
+            }
+        }
+    }
+
+    struct Observation: Sendable {
+        let mode: Mode
+        let existing: String?
+        let incoming: String
+        let native: Decision
     }
 
     enum Failure: Error, Sendable {

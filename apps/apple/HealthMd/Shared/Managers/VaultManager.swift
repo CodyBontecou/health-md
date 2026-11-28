@@ -7,6 +7,8 @@ import SwiftUI
 import os.log
 #if DEBUG && os(macOS) && (HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON || HEALTHMD_SYNTHETIC_APPLE_MARKDOWN_COMPARISON)
 import HealthMdJavaScriptHost
+#endif
+#if DEBUG && ((os(macOS) && (HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON || HEALTHMD_SYNTHETIC_APPLE_MARKDOWN_COMPARISON)) || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT))
 import os
 #endif
 
@@ -153,7 +155,7 @@ nonisolated private struct AggregateFileWriteOutcome: Sendable {
     let action: String
 }
 
-#if DEBUG && os(macOS) && (HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON || HEALTHMD_SYNTHETIC_APPLE_MARKDOWN_COMPARISON)
+#if DEBUG && ((os(macOS) && (HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON || HEALTHMD_SYNTHETIC_APPLE_MARKDOWN_COMPARISON)) || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT))
 nonisolated enum AppleSyntheticWriteComparison: Equatable, Sendable {
     case matched
     case different
@@ -203,6 +205,15 @@ nonisolated private final class AggregateFileWriter: Sendable {
         self.fileSystem = fileSystem
         self.fileCoordinator = fileCoordinator
         self.writeComparison = writeComparison
+    }
+    #elseif DEBUG && os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT
+    private let observeTextWrite: (@Sendable (AppleSyntheticDestinationTextHost.Observation) -> Void)?
+
+    init(fileSystem: FileSystemAccessing, fileCoordinator: FileCoordinating,
+         observeTextWrite: (@Sendable (AppleSyntheticDestinationTextHost.Observation) -> Void)? = nil) {
+        self.fileSystem = fileSystem
+        self.fileCoordinator = fileCoordinator
+        self.observeTextWrite = observeTextWrite
     }
     #else
     init(fileSystem: FileSystemAccessing, fileCoordinator: FileCoordinating) {
@@ -498,6 +509,10 @@ nonisolated private final class AggregateFileWriter: Sendable {
             if behavior == .mergeMarkdown {
                 compareMarkdownUpdate(existing: nil, incoming: newContent, native: .merged(newContent))
             }
+            #elseif DEBUG && os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT
+            if behavior == .mergeMarkdown {
+                recordMarkdownUpdate(existing: nil, incoming: newContent, native: .merged(newContent))
+            }
             #endif
             return (newContent, "Exported to")
         }
@@ -522,6 +537,8 @@ nonisolated private final class AggregateFileWriter: Sendable {
         let native = MarkdownMerger.mergeOutcome(existing: existing, new: incoming)
         #if DEBUG && os(macOS) && (HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON || HEALTHMD_SYNTHETIC_APPLE_MARKDOWN_COMPARISON)
         compareMarkdownUpdate(existing: existing, incoming: incoming, native: native)
+        #elseif DEBUG && os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT
+        recordMarkdownUpdate(existing: existing, incoming: incoming, native: native)
         #endif
         return native
     }
@@ -546,6 +563,18 @@ nonisolated private final class AggregateFileWriter: Sendable {
     }
     #endif
 
+    #if DEBUG && os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT
+    private func recordMarkdownUpdate(existing: String?, incoming: String, native: MarkdownMerger.MergeOutcome) {
+        guard let observeTextWrite else { return }
+        let decision: AppleSyntheticDestinationTextHost.Decision = switch native {
+        case .merged(let content): .merged(content)
+        case .rejected: .rejected
+        }
+        observeTextWrite(.init(mode: .markdownUpdate(preservePreamble: false), existing: existing,
+                               incoming: incoming, native: decision))
+    }
+    #endif
+
     private func planInlineAppend(existing: String?, incoming: String) -> (action: AppleInlineAppendPolicy.Action, content: String) {
         let native = AppleInlineAppendPolicy.plan(existing: existing, incoming: incoming)
         #if DEBUG && os(macOS) && (HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON || HEALTHMD_SYNTHETIC_APPLE_MARKDOWN_COMPARISON)
@@ -557,6 +586,15 @@ nonisolated private final class AggregateFileWriter: Sendable {
             } else {
                 writeComparison(.unavailable)
             }
+        }
+        #elseif DEBUG && os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT
+        if let observeTextWrite {
+            let decision: AppleSyntheticDestinationTextHost.Decision = switch native.action {
+            case .create: .create(native.content)
+            case .keep: .keep(native.content)
+            case .append: .append(native.content)
+            }
+            observeTextWrite(.init(mode: .inlineAppend, existing: existing, incoming: incoming, native: decision))
         }
         #endif
         return native
@@ -639,6 +677,10 @@ nonisolated private final class AggregateFileWriter: Sendable {
             #if DEBUG && os(macOS) && (HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON || HEALTHMD_SYNTHETIC_APPLE_MARKDOWN_COMPARISON)
             if request.behavior == .mergeMarkdown {
                 compareMarkdownUpdate(existing: nil, incoming: newContent, native: .merged(newContent))
+            }
+            #elseif DEBUG && os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT
+            if request.behavior == .mergeMarkdown {
+                recordMarkdownUpdate(existing: nil, incoming: newContent, native: .merged(newContent))
             }
             #endif
             finalContent = newContent
@@ -1965,7 +2007,7 @@ final class VaultManager: ObservableObject {
         loadSavedSettings()
     }
 
-    #if DEBUG && os(macOS) && (HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON || HEALTHMD_SYNTHETIC_APPLE_MARKDOWN_COMPARISON)
+    #if DEBUG && ((os(macOS) && (HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON || HEALTHMD_SYNTHETIC_APPLE_MARKDOWN_COMPARISON)) || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT))
     enum SyntheticWriteSource {
         case fileBacked(Data)
         case inline(String)
@@ -1979,10 +2021,9 @@ final class VaultManager: ObservableObject {
         }
     }
 
-    /// Exercises the native writer in a directory owned solely by this synthetic invocation.
-    static func compareSyntheticWrite(
+    private static func prepareSyntheticWrite(
         existing: Data?, incoming: SyntheticWriteSource, secure: Bool
-    ) throws -> (comparison: AppleSyntheticWriteComparison?, action: String?, output: Data) {
+    ) throws -> (root: URL, target: URL, request: AggregateFileWriteRequest) {
         let limit = 1024 * 1024
         guard incoming.byteCount <= limit, (existing?.count ?? 0) <= limit else {
             throw CocoaError(.fileReadTooLarge)
@@ -1991,42 +2032,95 @@ final class VaultManager: ObservableObject {
         let root = fileManager.temporaryDirectory.resolvingSymlinksInPath()
             .appendingPathComponent("healthmd-synthetic-write-\(UUID().uuidString)", isDirectory: true)
         try fileManager.createDirectory(at: root, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-        defer { try? fileManager.removeItem(at: root) }
-        let target = root.appendingPathComponent("destination")
-        if let existing { try existing.write(to: target) }
-        let secureDestination = try secure ? AggregateFileWriteRequest.SecureDestination(
-            rootURL: root, relativePath: target.lastPathComponent, binding: destinationBinding(for: root),
-            beforeCommit: nil, afterValidationBeforeRename: nil
-        ) : nil
+        do {
+            let target = root.appendingPathComponent("destination")
+            if let existing { try existing.write(to: target) }
+            let secureDestination = try secure ? AggregateFileWriteRequest.SecureDestination(
+                rootURL: root, relativePath: target.lastPathComponent, binding: destinationBinding(for: root),
+                beforeCommit: nil, afterValidationBeforeRename: nil
+            ) : nil
+            func artifactRequest(_ bytes: Data, behavior: AggregateFileWriteBehavior) throws -> AggregateFileWriteRequest {
+                let artifact = try ExportArtifactIO.renderTemporary(in: root, prefix: "incoming", mediaType: "application/octet-stream") {
+                    try $0.write(bytes)
+                }
+                return AggregateFileWriteRequest(fileURL: target, filename: target.lastPathComponent, artifact: artifact,
+                                                 behavior: behavior, secureDestination: secureDestination)
+            }
+            let request: AggregateFileWriteRequest
+            switch incoming {
+            case .fileBacked(let bytes):
+                request = try artifactRequest(bytes, behavior: .append)
+            case .inline(let content):
+                request = AggregateFileWriteRequest(fileURL: target, filename: target.lastPathComponent, newContent: content,
+                                                    behavior: .append, secureDestination: secureDestination)
+            case .markdownUpdate(let content, let asArtifact):
+                request = try asArtifact ? artifactRequest(Data(content.utf8), behavior: .mergeMarkdown)
+                    : AggregateFileWriteRequest(fileURL: target, filename: target.lastPathComponent, newContent: content,
+                                                behavior: .mergeMarkdown, secureDestination: secureDestination)
+            }
+            return (root, target, request)
+        } catch {
+            try? fileManager.removeItem(at: root)
+            throw error
+        }
+    }
+    #endif
+
+    #if DEBUG && os(macOS) && (HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON || HEALTHMD_SYNTHETIC_APPLE_MARKDOWN_COMPARISON)
+    /// Exercises the native writer in a directory owned solely by this synthetic invocation.
+    static func compareSyntheticWrite(
+        existing: Data?, incoming: SyntheticWriteSource, secure: Bool
+    ) throws -> (comparison: AppleSyntheticWriteComparison?, action: String?, output: Data) {
+        let fixture = try prepareSyntheticWrite(existing: existing, incoming: incoming, secure: secure)
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
         let comparison = OSAllocatedUnfairLock(initialState: Optional<AppleSyntheticWriteComparison>.none)
         let writer = AggregateFileWriter(
             fileSystem: SystemFileSystem(), fileCoordinator: NSFileCoordinatorAdapter(),
             writeComparison: { result in comparison.withLock { $0 = result } }
         )
-        func artifactRequest(_ bytes: Data, behavior: AggregateFileWriteBehavior) throws -> AggregateFileWriteRequest {
-            let artifact = try ExportArtifactIO.renderTemporary(in: root, prefix: "incoming", mediaType: "application/octet-stream") {
-                try $0.write(bytes)
-            }
-            return AggregateFileWriteRequest(fileURL: target, filename: target.lastPathComponent, artifact: artifact,
-                                             behavior: behavior, secureDestination: secureDestination)
-        }
-        let request: AggregateFileWriteRequest
-        switch incoming {
-        case .fileBacked(let bytes):
-            request = try artifactRequest(bytes, behavior: .append)
-        case .inline(let content):
-            request = AggregateFileWriteRequest(fileURL: target, filename: target.lastPathComponent, newContent: content,
-                                                behavior: .append, secureDestination: secureDestination)
-        case .markdownUpdate(let content, let asArtifact):
-            request = try asArtifact ? artifactRequest(Data(content.utf8), behavior: .mergeMarkdown)
-                : AggregateFileWriteRequest(fileURL: target, filename: target.lastPathComponent, newContent: content,
-                                            behavior: .mergeMarkdown, secureDestination: secureDestination)
-        }
         do {
-            let outcome = try writer.writeSynchronously(request)
+            let outcome = try writer.writeSynchronously(fixture.request)
             return (comparison.withLock { $0 }, outcome.action, try Data(contentsOf: outcome.fileURL))
         } catch ExportError.markdownMergeRejected {
-            return (comparison.withLock { $0 }, nil, try Data(contentsOf: target))
+            return (comparison.withLock { $0 }, nil, try Data(contentsOf: fixture.target))
+        }
+    }
+    #endif
+
+    #if DEBUG && os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT
+    /// Compares a completed synthetic writer transaction without waiting on Hermes inside the writer queue.
+    static func compareSyntheticDestinationText(
+        existing: Data?, incoming: SyntheticWriteSource, secure: Bool,
+        plan: @Sendable (AppleSyntheticDestinationTextHost.Mode, String?, String) async throws -> AppleSyntheticDestinationTextHost.Decision =
+            AppleSyntheticDestinationTextHost.plan
+    ) async throws -> (comparison: AppleSyntheticWriteComparison, action: String?, output: Data) {
+        let fixture = try prepareSyntheticWrite(existing: existing, incoming: incoming, secure: secure)
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let observations = OSAllocatedUnfairLock(initialState: [AppleSyntheticDestinationTextHost.Observation]())
+        let writer = AggregateFileWriter(
+            fileSystem: SystemFileSystem(), fileCoordinator: NSFileCoordinatorAdapter(),
+            observeTextWrite: { observation in observations.withLock { $0.append(observation) } }
+        )
+        let action: String?
+        let outputURL: URL
+        do {
+            let outcome = try await writer.write(fixture.request)
+            action = outcome.action
+            outputURL = outcome.fileURL
+        } catch ExportError.markdownMergeRejected {
+            action = nil
+            outputURL = fixture.target
+        }
+        let output = try Data(contentsOf: outputURL)
+        let captured = observations.withLock { $0 }
+        guard captured.count == 1, let observation = captured.first else { return (.unavailable, action, output) }
+        do {
+            let candidate = try await plan(observation.mode, observation.existing, observation.incoming)
+            return (candidate.matches(observation.native) ? .matched : .different, action, output)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            return (.unavailable, action, output)
         }
     }
     #endif

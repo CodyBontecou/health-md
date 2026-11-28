@@ -39,5 +39,50 @@ final class AppleDestinationTextHostTests: XCTestCase {
             XCTAssertEqual(result.1.map { Data($0.utf8) }, expected.map { Data($0.utf8) })
         }
     }
+
+    func testSyntheticAppleDestinationTextHermesComparesNativeWriters() async throws {
+        let decomposed = "cafe\u{0301}"
+        let canonical = "café"
+        let crossed = "prior\r\n\n" + decomposed
+        let valid = "---\r\nmanaged: old\r\nkeep: café\r\n---\r\n# Earlier\r\n## Notes\r\nuser\r\n"
+        let generated = "---\nmanaged: cafe\u{0301}\n---\n# Current\n## Sleep\nsynthetic\u{0000}"
+        let merged = "---\r\nmanaged: cafe\u{0301}\r\nkeep: café\r\n---\r\n# Current\n## Notes\r\nuser\r\n## Sleep\nsynthetic\u{0000}"
+        let anchored = "---\r\nmanaged: &part old\r\nkeep: *part\r\n---\r\n## Notes\r\nuser"
+        let invalid = "---\n? [a, b]\n: old\n---\n"
+        for secure in [false, true] {
+            let refutedAction: String? = secure ? "Updated" : nil
+            typealias WriteCase = (String?, VaultManager.SyntheticWriteSource, String?, String)
+            let cases: [WriteCase] = [
+                (nil, .inline(generated), "Exported to", generated),
+                ("", .inline(generated), "Appended to", "\n\n" + generated),
+                (decomposed, .inline(canonical), "Already present in", decomposed),
+                (crossed, .inline(canonical), "Appended to", crossed + "\n\n" + canonical),
+                (nil, .markdownUpdate(generated, asArtifact: false), "Exported to", generated),
+                (valid, .markdownUpdate(generated, asArtifact: true), "Updated", merged),
+                (anchored, .markdownUpdate(generated, asArtifact: false), refutedAction, anchored),
+                (invalid, .markdownUpdate(generated, asArtifact: true), refutedAction, invalid),
+            ]
+            for (existing, incoming, action, bytes) in cases {
+                let result = try await VaultManager.compareSyntheticDestinationText(
+                    existing: existing.map { Data($0.utf8) }, incoming: incoming, secure: secure
+                )
+                XCTAssertEqual(result.comparison, .matched)
+                XCTAssertEqual(result.action, action)
+                XCTAssertEqual(result.output, Data(bytes.utf8))
+            }
+            let different = try await VaultManager.compareSyntheticDestinationText(
+                existing: Data(decomposed.utf8), incoming: .inline(canonical), secure: secure
+            ) { _, _, _ in .keep(canonical) }
+            XCTAssertEqual(different.comparison, .different)
+            XCTAssertEqual(different.action, "Already present in")
+            XCTAssertEqual(different.output, Data(decomposed.utf8))
+            let unavailable = try await VaultManager.compareSyntheticDestinationText(
+                existing: Data(valid.utf8), incoming: .markdownUpdate(generated, asArtifact: true), secure: secure
+            ) { _, _, _ in throw AppleSyntheticDestinationTextHost.Failure.unavailable }
+            XCTAssertEqual(unavailable.comparison, .unavailable)
+            XCTAssertEqual(unavailable.action, "Updated")
+            XCTAssertEqual(unavailable.output, Data(merged.utf8))
+        }
+    }
 }
 #endif
