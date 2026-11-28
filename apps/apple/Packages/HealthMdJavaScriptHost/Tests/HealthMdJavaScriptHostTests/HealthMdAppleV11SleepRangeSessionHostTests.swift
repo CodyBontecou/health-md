@@ -29,14 +29,44 @@ private struct MaintainedSleepRangeCorpus: Decodable {
 
     let cases: [Scenario]
 
-    static func read() throws -> Self {
+    static func read(
+        resource: String = "apple-v11-sleep-range-session-host-oracle-v1",
+        sha256: String = "05ad854dc84f02b1c5f0d5d73c5b39240d7e863d1b930edc516a6190d6bf66da"
+    ) throws -> Self {
         let fixture = try #require(Bundle.module.url(
-            forResource: "apple-v11-sleep-range-session-host-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+            forResource: resource, withExtension: "json", subdirectory: "Fixtures"
         ))
         let bytes = try Data(contentsOf: fixture)
-        try #require(SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
-            == "05ad854dc84f02b1c5f0d5d73c5b39240d7e863d1b930edc516a6190d6bf66da")
+        try #require(SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() == sha256)
         return try JSONDecoder().decode(Self.self, from: bytes)
+    }
+}
+
+@Test func maintainedAppleV11SleepHostMatchesCurrentRegistryOnUTC() throws {
+    let corpus = try MaintainedSleepRangeCorpus.read(
+        resource: "apple-v11-sleep-range-utc-registry3-oracle-v1",
+        sha256: "92feef554033dfd13d783271bbf2045734dc6531a605a5ed48ad8103d00ef0eb"
+    )
+    try #require(corpus.cases.map { $0.steps.count - 1 } == [2, 3, 31])
+    for scenario in corpus.cases {
+        let configuration = try #require(scenario.steps.first)
+        try #require(configuration.op == "semantic_open" && scenario.steps.count == scenario.results.count)
+        let host = try HealthMdAppleV11SleepRangeSessionHost(configuration: configuration.payload)
+        defer { host.close() }
+        if scenario.name == "precision-gaps" {
+            let first = scenario.steps[1].json
+            let tooLong = first.replacingOccurrences(of: "4048000000000000", with: "4048800000000000")
+            try #require(tooLong != first)
+            #expect(throws: HealthMdAppleV11SleepRangeSessionHostError.unsupportedScope) {
+                try host.accept(Data(tooLong.utf8))
+            }
+        }
+        for (step, expected) in zip(scenario.steps.dropFirst(), scenario.results.dropFirst()) {
+            try #require(step.op == "semantic_batch" && expected.ok)
+            let bytes = try host.accept(step.payload)
+            #expect(bytes.count == expected.byte_count)
+            #expect(SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() == expected.sha256)
+        }
     }
 }
 

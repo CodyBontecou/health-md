@@ -5,7 +5,8 @@ import type { JsonValue } from '../../encoding/types.js';
 import { encodeUtf8 } from '../../encoding/utf8.js';
 import type { CancellationProbe } from '../android-frozen-daily-shadow.types.js';
 
-const registry = '709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78';
+const registryV2 = '709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78';
+const registryV3 = '0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337';
 const profile = 'apple_health_data_v11';
 const nyCalendar = 'America/New_York';
 const metric = 'sleep_total_hours';
@@ -70,8 +71,10 @@ async function parse(raw: Uint8Array): Promise<JsonValue> {
 
 function configuration(raw: JsonValue) {
   const config = fields(raw, 14);
-  if (!matches(config.get('profile'), profile) || !matches(config.get('profile_revision'), 2) ||
-      !matches(config.get('registry_version'), 2) || !matches(config.get('registry_sha256'), registry)) {
+  const digest = config.get('registry_sha256');
+  const retained = matches(config.get('registry_version'), 2) && matches(digest, registryV2);
+  const current = matches(config.get('registry_version'), 3) && matches(digest, registryV3);
+  if (!matches(config.get('profile'), profile) || !matches(config.get('profile_revision'), 2) || !(retained || current)) {
     throw Error('unsupported_authority');
   }
   check(config, {
@@ -88,11 +91,11 @@ function configuration(raw: JsonValue) {
   if (end.days < start.days || end.days - start.days >= 31n) unsupported();
   // NY is only admitted for the actual F date window, with two verified
   // local-midnight offsets. UTC offsets and midnight are fixed by civil date.
-  if (calendar !== 'UTC' && (calendar !== nyCalendar ||
+  if (calendar !== 'UTC' && (!retained || calendar !== nyCalendar ||
       start.text !== '2026-10-31' || end.text !== '2026-11-03')) unsupported();
   const sessionId = text(config.get('session_id'));
   if (!/^[a-zA-Z0-9_-]{1,128}$/u.test(sessionId)) unsupported();
-  return { calendar, sessionId, start, end };
+  return { calendar, sessionId, start, end, registry: retained ? registryV2 : registryV3, maximumHours: retained ? 24 : 48 };
 }
 
 type Config = ReturnType<typeof configuration>;
@@ -109,7 +112,7 @@ function numberValue(bits: string) {
   return { number: { bits, representation: 'binary64' }, unit: { id: 'hour' }, value_type: 'number' };
 }
 
-function sleepTotal(raw: JsonValue, owner: Owner, offset: number, ordinal: number) {
+function sleepTotal(raw: JsonValue, owner: Owner, offset: number, ordinal: number, maximumHours: number) {
   const record = fields(raw, 15);
   const recordId = `apple-daily-${owner.text}-${metric}`;
   check(record, {
@@ -131,7 +134,7 @@ function sleepTotal(raw: JsonValue, owner: Owner, offset: number, ordinal: numbe
   check(number, { representation: 'binary64' });
   const bits = text(number.get('bits'));
   const hours = exactScalars.binary64FromBits(bits);
-  if (hours === undefined || exactScalars.binary64Bits(hours) !== bits || hours <= 0 || hours > 24) unsupported();
+  if (hours === undefined || exactScalars.binary64Bits(hours) !== bits || hours <= 0 || hours > maximumHours) unsupported();
   return { hours, daily: {
     aggregation: 'pass_through', output_key: metric, semantic_id: 'sleep_total',
     source_record_ids: [recordId], value: numberValue(bits),
@@ -178,7 +181,7 @@ function rollups(config: Config, days: readonly Day[], observations: readonly Ob
   }];
 }
 
-/** Private bounded registry-v2 sleep-total session for the admitted UTC and F NY clocks. */
+/** Private bounded sleep-total session for the supported UTC and archived New York captures. */
 export async function openAppleV11SleepRangeSession(configurationBytes: Uint8Array) {
   const config = configuration(await parse(configurationBytes));
   const days: Day[] = [];
@@ -200,7 +203,7 @@ export async function openAppleV11SleepRangeSession(configurationBytes: Uint8Arr
       profile_revision: 2,
       records_accepted: observations.length,
       records_filtered: 0,
-      registry_sha256: registry,
+      registry_sha256: config.registry,
       retained_extensions: [],
       rollups: complete ? rollups(config, days, observations) : [],
       schema: 'healthmd.semantic_result',
@@ -261,7 +264,7 @@ export async function openAppleV11SleepRangeSession(configurationBytes: Uint8Arr
         let observation: Observation | undefined;
         if (records.items.length === 1) {
           if (cancellation.isCancelled()) return cancel();
-          observation = sleepTotal(records.items[0]!, owner, offset, observations.length + 1);
+          observation = sleepTotal(records.items[0]!, owner, offset, observations.length + 1, config.maximumHours);
         }
         checkOpen();
         index += 1;

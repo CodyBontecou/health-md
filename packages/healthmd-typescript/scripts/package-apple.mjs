@@ -34,7 +34,6 @@ for (const [source, destination] of [
     'apple-v11-f-daily-json-shadow-host.js',
     'apple-v11-f-full-json-shadow-host.js',
     'apple-v11-f-sleep-semantics-host.js',
-    'apple-v11-sleep-range-session-host.js',
   ].map(name => ['../build/apple-host-conformance/' + name, 'Tests/HealthMdJavaScriptHostTests/Fixtures/' + name]),
 ]) {
   const bytes = readFileSync(new URL(source, import.meta.url));

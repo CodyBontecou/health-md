@@ -1,0 +1,370 @@
+{
+  "cases": [
+    {
+      "name": "app-preview",
+      "steps": [
+        {
+          "op": "semantic_open",
+          "json": "{\"calendar_time_zone\":\"UTC\",\"canonical_model_version\":2,\"disabled_output_keys\":[],\"profile\":\"apple_health_data_v11\",\"profile_revision\":2,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\",\"registry_version\":3,\"retain_platform_extensions\":false,\"rollup_periods\":[\"range\"],\"rollup_range\":{\"end_date\":\"2026-11-03\",\"start_date\":\"2026-10-31\"},\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"sleep_total\"],\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-app-preview\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":0,\"final_batch\":false,\"owner_dates\":[\"2026-11-01\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2026-11-01\",\"record_id\":\"apple-daily-2026-11-01-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"1\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1793491200\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"401f382468acf135\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-app-preview\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":1,\"final_batch\":true,\"owner_dates\":[\"2026-11-02\"],\"records\":[],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-app-preview\"}"
+        }
+      ],
+      "results": [
+        {
+          "ok": true
+        },
+        {
+          "ok": true,
+          "byte_count": 666,
+          "sha256": "9c32fc79875f2d49e638f1fbe11b7a324a0340feb5f03f168097d1b3cb36cdb2"
+        },
+        {
+          "ok": true,
+          "byte_count": 2130,
+          "sha256": "dda2b1d7d330639b0f8449c2a238173daefd72c857e6cc952f34d30e623e1b5e"
+        }
+      ]
+    },
+    {
+      "name": "all-empty",
+      "steps": [
+        {
+          "op": "semantic_open",
+          "json": "{\"calendar_time_zone\":\"UTC\",\"canonical_model_version\":2,\"disabled_output_keys\":[],\"profile\":\"apple_health_data_v11\",\"profile_revision\":2,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\",\"registry_version\":3,\"retain_platform_extensions\":false,\"rollup_periods\":[\"range\"],\"rollup_range\":{\"end_date\":\"2028-03-01\",\"start_date\":\"2028-02-28\"},\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"sleep_total\"],\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-all-empty\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":0,\"final_batch\":false,\"owner_dates\":[\"2028-02-28\"],\"records\":[],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-all-empty\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":1,\"final_batch\":false,\"owner_dates\":[\"2028-02-29\"],\"records\":[],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-all-empty\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":2,\"final_batch\":true,\"owner_dates\":[\"2028-03-01\"],\"records\":[],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-all-empty\"}"
+        }
+      ],
+      "results": [
+        {
+          "ok": true
+        },
+        {
+          "ok": true,
+          "byte_count": 664,
+          "sha256": "46fd326f26c6761b7bb41347a8909d4630235ad40f5b3736776581624881ffd8"
+        },
+        {
+          "ok": true,
+          "byte_count": 664,
+          "sha256": "741023158c8d1b95dff5fdb4ba2cf1d49b58000f6724d7c8ceb33b54af582a9c"
+        },
+        {
+          "ok": true,
+          "byte_count": 782,
+          "sha256": "357b6144f20e136c3c6cd12d64d392d9350fdbbfaac912aca71a7e3838b238a3"
+        }
+      ]
+    },
+    {
+      "name": "precision-gaps",
+      "steps": [
+        {
+          "op": "semantic_open",
+          "json": "{\"calendar_time_zone\":\"UTC\",\"canonical_model_version\":2,\"disabled_output_keys\":[],\"profile\":\"apple_health_data_v11\",\"profile_revision\":2,\"registry_sha256\":\"0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337\",\"registry_version\":3,\"retain_platform_extensions\":false,\"rollup_periods\":[\"range\"],\"rollup_range\":{\"end_date\":\"2028-01-31\",\"start_date\":\"2028-01-01\"},\"schema\":\"healthmd.semantic_session_config\",\"selected_selection_ids\":[\"sleep_total\"],\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":0,\"final_batch\":false,\"owner_dates\":[\"2028-01-01\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-01\",\"record_id\":\"apple-daily-2028-01-01-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"1\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1830297600\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"4048000000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":1,\"final_batch\":false,\"owner_dates\":[\"2028-01-02\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-02\",\"record_id\":\"apple-daily-2028-01-02-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"2\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1830384000\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"3d538bffe4ddaebe\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":2,\"final_batch\":false,\"owner_dates\":[\"2028-01-03\"],\"records\":[],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":3,\"final_batch\":false,\"owner_dates\":[\"2028-01-04\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-04\",\"record_id\":\"apple-daily-2028-01-04-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"3\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1830556800\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"401f382468acf135\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":4,\"final_batch\":false,\"owner_dates\":[\"2028-01-05\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-05\",\"record_id\":\"apple-daily-2028-01-05-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"4\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1830643200\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"3fb999999999999a\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":5,\"final_batch\":false,\"owner_dates\":[\"2028-01-06\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-06\",\"record_id\":\"apple-daily-2028-01-06-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"5\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1830729600\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"4038004189374bc7\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":6,\"final_batch\":false,\"owner_dates\":[\"2028-01-07\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-07\",\"record_id\":\"apple-daily-2028-01-07-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"6\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1830816000\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"4048000000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":7,\"final_batch\":false,\"owner_dates\":[\"2028-01-08\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-08\",\"record_id\":\"apple-daily-2028-01-08-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"7\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1830902400\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"3d538bffe4ddaebe\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":8,\"final_batch\":false,\"owner_dates\":[\"2028-01-09\"],\"records\":[],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":9,\"final_batch\":false,\"owner_dates\":[\"2028-01-10\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-10\",\"record_id\":\"apple-daily-2028-01-10-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"8\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1831075200\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"401f382468acf135\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":10,\"final_batch\":false,\"owner_dates\":[\"2028-01-11\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-11\",\"record_id\":\"apple-daily-2028-01-11-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"9\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1831161600\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"3fb999999999999a\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":11,\"final_batch\":false,\"owner_dates\":[\"2028-01-12\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-12\",\"record_id\":\"apple-daily-2028-01-12-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"10\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1831248000\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"4038004189374bc7\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":12,\"final_batch\":false,\"owner_dates\":[\"2028-01-13\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-13\",\"record_id\":\"apple-daily-2028-01-13-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"11\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1831334400\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"4048000000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":13,\"final_batch\":false,\"owner_dates\":[\"2028-01-14\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-14\",\"record_id\":\"apple-daily-2028-01-14-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"12\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1831420800\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"3d538bffe4ddaebe\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":14,\"final_batch\":false,\"owner_dates\":[\"2028-01-15\"],\"records\":[],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":15,\"final_batch\":false,\"owner_dates\":[\"2028-01-16\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-16\",\"record_id\":\"apple-daily-2028-01-16-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"13\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1831593600\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"401f382468acf135\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":16,\"final_batch\":false,\"owner_dates\":[\"2028-01-17\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-17\",\"record_id\":\"apple-daily-2028-01-17-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"14\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1831680000\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"3fb999999999999a\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":17,\"final_batch\":false,\"owner_dates\":[\"2028-01-18\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-18\",\"record_id\":\"apple-daily-2028-01-18-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"15\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1831766400\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"4038004189374bc7\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":18,\"final_batch\":false,\"owner_dates\":[\"2028-01-19\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-19\",\"record_id\":\"apple-daily-2028-01-19-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"16\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1831852800\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"4048000000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":19,\"final_batch\":false,\"owner_dates\":[\"2028-01-20\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-20\",\"record_id\":\"apple-daily-2028-01-20-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"17\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1831939200\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"3d538bffe4ddaebe\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":20,\"final_batch\":false,\"owner_dates\":[\"2028-01-21\"],\"records\":[],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":21,\"final_batch\":false,\"owner_dates\":[\"2028-01-22\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-22\",\"record_id\":\"apple-daily-2028-01-22-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"18\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1832112000\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"401f382468acf135\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":22,\"final_batch\":false,\"owner_dates\":[\"2028-01-23\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-23\",\"record_id\":\"apple-daily-2028-01-23-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"19\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1832198400\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"3fb999999999999a\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":23,\"final_batch\":false,\"owner_dates\":[\"2028-01-24\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-24\",\"record_id\":\"apple-daily-2028-01-24-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"20\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1832284800\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"4038004189374bc7\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":24,\"final_batch\":false,\"owner_dates\":[\"2028-01-25\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-25\",\"record_id\":\"apple-daily-2028-01-25-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"21\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1832371200\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"4048000000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":25,\"final_batch\":false,\"owner_dates\":[\"2028-01-26\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-26\",\"record_id\":\"apple-daily-2028-01-26-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"22\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1832457600\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"3d538bffe4ddaebe\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":26,\"final_batch\":false,\"owner_dates\":[\"2028-01-27\"],\"records\":[],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":27,\"final_batch\":false,\"owner_dates\":[\"2028-01-28\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-28\",\"record_id\":\"apple-daily-2028-01-28-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"23\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1832630400\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"401f382468acf135\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":28,\"final_batch\":false,\"owner_dates\":[\"2028-01-29\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-29\",\"record_id\":\"apple-daily-2028-01-29-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"24\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1832716800\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"3fb999999999999a\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":29,\"final_batch\":false,\"owner_dates\":[\"2028-01-30\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-30\",\"record_id\":\"apple-daily-2028-01-30-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"25\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1832803200\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"4038004189374bc7\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        },
+        {
+          "op": "semantic_batch",
+          "json": "{\"batch_index\":30,\"final_batch\":true,\"owner_dates\":[\"2028-01-31\"],\"records\":[{\"aggregation\":\"pass_through\",\"attributes\":{},\"attribution\":\"direct\",\"end\":null,\"extensions\":[],\"kind\":\"sdk_aggregate\",\"output_key\":\"sleep_total_hours\",\"owner_date\":\"2028-01-31\",\"record_id\":\"apple-daily-2028-01-31-sleep_total_hours\",\"selection_ids\":[\"sleep_total\"],\"semantic_id\":\"sleep_total\",\"source_ordinal\":\"26\",\"start\":{\"calendar_utc_offset_seconds\":0,\"epoch_seconds\":\"1832889600\",\"nanoseconds\":0,\"source_utc_offset_seconds\":null},\"value\":{\"number\":{\"bits\":\"4048000000000000\",\"representation\":\"binary64\"},\"unit\":{\"id\":\"hour\"},\"value_type\":\"number\"},\"weight\":null}],\"schema\":\"healthmd.semantic_input\",\"semantic_input_version\":2,\"session_id\":\"synthetic-v11-precision-gaps\"}"
+        }
+      ],
+      "results": [
+        {
+          "ok": true
+        },
+        {
+          "ok": true,
+          "byte_count": 669,
+          "sha256": "cc598bad957c8827c45468b1f8acabb17ed16a59b40f0ff1b1b9f60e33646bca"
+        },
+        {
+          "ok": true,
+          "byte_count": 669,
+          "sha256": "743344b115d16d22a9c3442211e840c032b1567528297d3d115a64cf7b706127"
+        },
+        {
+          "ok": true,
+          "byte_count": 669,
+          "sha256": "8653b4beac1d4bcbbdc6800dd932b1df1b8f07900f47de2e426459721fbcd13d"
+        },
+        {
+          "ok": true,
+          "byte_count": 669,
+          "sha256": "3f459e66451944b663aae89ef782fada255c0f1db06140dfc8245af487d17c60"
+        },
+        {
+          "ok": true,
+          "byte_count": 669,
+          "sha256": "73ce58240af2d2691cc499f3fe517e407b191544d17c2b726c006b597ac75c57"
+        },
+        {
+          "ok": true,
+          "byte_count": 669,
+          "sha256": "235641f650068f7f05e40a29d731ea53ccfbe0ea5f4581ee8c56e0f2f7d8610e"
+        },
+        {
+          "ok": true,
+          "byte_count": 669,
+          "sha256": "155b29350408daaf06ce6b0e62b6f71c8c6e71ba2714077c68175831f358bd3f"
+        },
+        {
+          "ok": true,
+          "byte_count": 669,
+          "sha256": "96462e55109bfebc6bf12e84b884c5ae7bf7b3b451a2aa01f2aa3566bdb0149c"
+        },
+        {
+          "ok": true,
+          "byte_count": 669,
+          "sha256": "39c471c1e10cb59d3cf1f938d65b35f4980b2c742749b9ce1c6e4e070a63aa8c"
+        },
+        {
+          "ok": true,
+          "byte_count": 670,
+          "sha256": "808ed3085d0d54bd5b914865e7f8d94ecd145c3ccc97cdd983e2cec9bbf789a7"
+        },
+        {
+          "ok": true,
+          "byte_count": 670,
+          "sha256": "8e5047405edae38a0e0a84413b4a79fd172906a4dcd057284c34ef2974672bd7"
+        },
+        {
+          "ok": true,
+          "byte_count": 671,
+          "sha256": "d1d54fe515924cee0b8a8b8a06813263793baf488d3953b924bd0753cee7b3fd"
+        },
+        {
+          "ok": true,
+          "byte_count": 671,
+          "sha256": "0a849b3d58776b4b45fce20f9e64bed3ba48d1aed4348bfe091e7255b039247f"
+        },
+        {
+          "ok": true,
+          "byte_count": 671,
+          "sha256": "ea5c146594fcf96858cd86f331c00c461b53c45cb063be4d7a210cf3baa0283e"
+        },
+        {
+          "ok": true,
+          "byte_count": 671,
+          "sha256": "64cf10065cfe32620bba2ca237fa23f782eb13fcc2fd103356cd12245051dea8"
+        },
+        {
+          "ok": true,
+          "byte_count": 671,
+          "sha256": "264dbe7972bb43885c02095996e6b81020af6377c093dea8382ee1add91c0bfb"
+        },
+        {
+          "ok": true,
+          "byte_count": 671,
+          "sha256": "c7a62794d0743a1b200f52b9930a83754ed133fabb17fe86be7b45b09146e9fc"
+        },
+        {
+          "ok": true,
+          "byte_count": 671,
+          "sha256": "7a73f259b7d68cfcbbde29dba4f8a38958dbcc16bd177b16b376f1a02dca384c"
+        },
+        {
+          "ok": true,
+          "byte_count": 671,
+          "sha256": "4cb638bb2d1180811b63684db126cc6b6fa868b62e56ffdb63875781f20241a3"
+        },
+        {
+          "ok": true,
+          "byte_count": 671,
+          "sha256": "32588ab2fde6dcd0da5e0ee3536679c4fdda8be99d925d1c5a0589a6a85f30cf"
+        },
+        {
+          "ok": true,
+          "byte_count": 671,
+          "sha256": "dd1574744685c6172d43a1a2ff3960a95e1176c12edc1a76db8abf50490489a2"
+        },
+        {
+          "ok": true,
+          "byte_count": 671,
+          "sha256": "5efe8d8db73c98a5e9ef6984a5266aa3aa1ff21f294c527f2d359db45450446c"
+        },
+        {
+          "ok": true,
+          "byte_count": 671,
+          "sha256": "83cba61c24eb919e922656e90899feba7ad2a18d61e7402498502dd10f34f693"
+        },
+        {
+          "ok": true,
+          "byte_count": 671,
+          "sha256": "337052a180fcb05e974799ef880b861ddb57c9199ff562f059f2105f0d76401c"
+        },
+        {
+          "ok": true,
+          "byte_count": 671,
+          "sha256": "8ae0e6ab1ce91f29c63208ebdf3637a5bf4a7eded4412c1e848ebd7bfbad0061"
+        },
+        {
+          "ok": true,
+          "byte_count": 671,
+          "sha256": "1722308745f27739c72245db9f3907b7d39f345c51c7e35512e683401d1b4781"
+        },
+        {
+          "ok": true,
+          "byte_count": 671,
+          "sha256": "e23cb661bb22f140cf03c665c315c6f1211928bc9c04a6a5b844e4f60ed5554c"
+        },
+        {
+          "ok": true,
+          "byte_count": 671,
+          "sha256": "cbe71d4eda393306c23f5ae915b331429b3d557ece77f8ddc25dae92a3c2d52e"
+        },
+        {
+          "ok": true,
+          "byte_count": 671,
+          "sha256": "6095603d459fcdebb6f5d179706a734a0a8f9068ea6905e692b0d6291e52d441"
+        },
+        {
+          "ok": true,
+          "byte_count": 671,
+          "sha256": "fd26140f8a7b46a29216e4dbf3d0bf8e24dd47e34f37936330c6f2eb90c60d2d"
+        },
+        {
+          "ok": true,
+          "byte_count": 10524,
+          "sha256": "062c09c9ee2704033f5b450e52aa136372ff85ad359107aa868014c828579a54"
+        }
+      ]
+    }
+  ]
+}
