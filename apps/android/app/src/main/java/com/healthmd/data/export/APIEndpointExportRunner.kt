@@ -648,7 +648,7 @@ class APIEndpointExportRunner private constructor(
         }
         val capturedRequest = if (capturedTypeScriptPreviewObserver != null || capturedTypeScriptPreviewPlanner != null) {
             QualifiedForegroundApiTypeScriptShadow.capturedPreviewRequest(
-                callerDates, frozenSettings, request, selectRange = capturedTypeScriptPreviewPlanner != null,
+                callerDates, frozenSettings, request, selectPreview = capturedTypeScriptPreviewPlanner != null,
             )
         } else null
         val selected = capturedRequest?.let { selectCapturedPreview(request.mode, it) }
@@ -691,7 +691,7 @@ class APIEndpointExportRunner private constructor(
                 PreparedAPIPlan(ExportEngineMode.shadow, listOf(PreparedAPIBody("POST/api-v1.json", plan.items.single().content)))
             } else PreparedAPIPlan.fromArtifactPlan(ExportEngineMode.shadow, plan)
             val validated = validatePreparedPlan(prepared, request)
-            // Qualified compact steps ranges split at the default day cap, with no byte-limit split.
+            // Qualified previews fit within the byte cap, so the default day cap determines the split.
             require(validated.scopedBodies.map { (_, dates) -> dates } == request.requestedDates.chunked(request.maxDaysPerBatch))
             coroutineContext.ensureActive()
             validated

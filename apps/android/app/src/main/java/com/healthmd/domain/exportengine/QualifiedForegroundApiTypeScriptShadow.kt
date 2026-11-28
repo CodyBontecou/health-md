@@ -232,7 +232,7 @@ internal object QualifiedForegroundApiTypeScriptShadow {
     /** Candidates use the shadow envelope while the operation retains its original authority. */
     internal fun capturedPreviewRequest(
         callerDates: List<LocalDate>, callerSettings: ExportSettings, request: FrozenAPIExportRequest,
-        selectRange: Boolean = false,
+        selectPreview: Boolean = false,
     ): FrozenAPIExportRequest? {
         if (request.mode == ExportEngineMode.rust || request.suppliedPin != null ||
             request.settings.executionEngineAuthorityIsFrozen || request.profile != AndroidExportProfile.android_frozen_v4) return null
@@ -249,7 +249,11 @@ internal object QualifiedForegroundApiTypeScriptShadow {
             maxEncodedBytes = request.maxEncodedBytes,
         )
         if (admitsPreview(callerDates, callerSettings, diagnostic)) return diagnostic
-        if (!selectRange || !admitsRequestedDates(callerDates, callerSettings) ||
+        if (!selectPreview) return null
+        if (callerDates.size == 1 && callerDates == diagnostic.requestedDates &&
+            (admitsFreshManualBerlinSummary(callerSettings, diagnostic) ||
+                admitsFreshManualBerlinDetail(callerSettings, diagnostic))) return diagnostic
+        if (!admitsRequestedDates(callerDates, callerSettings) ||
             callerDates.takeLast(diagnostic.requestedDates.size) != diagnostic.requestedDates ||
             // The legacy display contract is a single body even when shadow would split the range.
             (request.mode == ExportEngineMode.legacy && diagnostic.requestedDates.size > diagnostic.maxDaysPerBatch)) return null

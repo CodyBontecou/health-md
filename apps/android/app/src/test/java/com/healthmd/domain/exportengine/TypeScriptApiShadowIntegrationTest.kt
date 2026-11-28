@@ -1,11 +1,25 @@
 package com.healthmd.domain.exportengine
 
+import com.healthmd.data.export.APIEndpointExportRunner
+import com.healthmd.data.export.APIExportCredentialStore
 import com.healthmd.data.export.APIExportEnvelopeBuilder
+import com.healthmd.data.export.APIExportOperationStore
+import com.healthmd.data.export.APIExportUploader
 import com.healthmd.data.export.JsonExporter
+import com.healthmd.data.export.apiExportCaptureSource
 import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.ExportDetailSelection
+import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.repository.HealthRepository
+import io.mockk.Called
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
 import java.nio.file.Files
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Base64
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +30,92 @@ import org.junit.Test
 
 /** Actual frozen native captures -> Kotlin adapters -> real Node controller -> validated API plan. */
 class TypeScriptApiShadowIntegrationTest {
+    @Test fun berlinPreviewSelectsExactSummaryAndDetailWithNativeFallback() = runTest {
+        val registry = TypeScriptDailyShadowProcessHost().use {
+            FrozenV4ApiPreviewRegistry.decode(it.registry(FrozenV4ApiPreviewRegistry.REQUEST))
+        }
+        for (fixture in berlinCases()) {
+            val original = berlinRequest(fixture)
+            val record = original.records.single()
+            val capture = checkNotNull(original.captureContext).copy(exportProfileID = null)
+            val saved = original.settings.copy(exportTarget = ExportTarget.API_ENDPOINT,
+                executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
+            val item = fixture.getValue("native_api_plan").jsonObject.getValue("items").jsonArray.single().jsonObject
+            val exactBody = Base64.getDecoder().decode(item.getValue("content_base64").jsonPrimitive.content).decodeToString()
+            val detailed = saved.detailOverrides.isNotEmpty()
+            val controls = listOf("legacy", "shadow", "wrong-envelope", "saved-context", "global-detail") +
+                if (detailed) listOf("missing-offset") else emptyList()
+            for (control in controls) {
+                val settings = when (control) {
+                    "saved-context" -> saved.copy(executionSleepCaptureContext = capture, executionSleepCaptureAuthorityIsFrozen = true)
+                    "global-detail" -> saved.copy(includeGranularData = true)
+                    else -> saved
+                }
+                val captured = if (control == "missing-offset") record.copy(sleep = record.sleep.copy(sessions =
+                    listOf(record.sleep.sessions.first().copy(exactStartTime = null)) + record.sleep.sessions.drop(1))) else record
+                val mode = if (control == "legacy") ExportEngineMode.legacy else ExportEngineMode.shadow
+                val health = mockk<HealthRepository>()
+                var captures = 0
+                every { health.isBeforeFirstUnlock() } returns false
+                coEvery { health.resolveCaptureContext(any(), any()) } returns capture
+                coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
+                    assertEquals(listOf(record.date), firstArg<List<LocalDate>>())
+                    assertEquals(capture.zoneId, arg<ZoneId>(3))
+                    assertEquals(settings.captureDetailSelection(), arg<ExportDetailSelection>(6))
+                    captures++
+                    listOf(captured)
+                }
+                val uploader = mockk<APIExportUploader>()
+                val credentials = mockk<APIExportCredentialStore>()
+                val store = mockk<APIExportOperationStore>()
+                val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
+                var candidateCalls = 0
+                var nativeCalls = 0
+                var rustCalls = 0
+                var nativeBody: String? = null
+                val builder = APIExportEnvelopeBuilder(JsonExporter())
+                val native = ProductionAPIExportNativePlanBuilder(builder)
+                val planner = NativeTypeScriptApiShadowPlanner(registryProvider = { registry },
+                    hostFactory = TypeScriptDailyShadowHostFactory { TypeScriptDailyShadowProcessHost().also(hosts::add) })
+                val runner = APIEndpointExportRunner(
+                    captureSource = apiExportCaptureSource(health), envelopeBuilder = builder,
+                    uploader = uploader, credentialStore = credentials, operationStore = store,
+                    policyResolver = { ResolvedExportEnginePolicy(mode, AndroidExportProfile.android_frozen_v4, ExportEnginePolicyTarget.API_V1_FROZEN_V4) },
+                    nativePlanner = { request ->
+                        nativeCalls++
+                        assertEquals(listOf(captured), request.records)
+                        native.plan(request).also { nativeBody = it.items.single().content.decodeToString() }
+                    },
+                    rustPlanner = { rustCalls++; throw UnsatisfiedLinkError("synthetic missing JNI") },
+                    idSource = APIExportIdSource { original.ids }, clock = { original.exportedAt }, zoneIdProvider = { capture.zoneId },
+                    capturedTypeScriptPreviewPlanner = { request ->
+                        candidateCalls++
+                        assertEquals(listOf(record), request.records)
+                        assertEquals(7, request.maxDaysPerBatch)
+                        val plan = planner.plan(request)
+                        ApiShadowFixture.assertPlan(fixture.getValue("native_api_plan").jsonObject, plan)
+                        if (control == "wrong-envelope") apiArtifactPlanFromBodies(request, listOf("{}".encodeToByteArray())) else plan
+                    },
+                )
+                val preview = runner.previewDates(listOf(record.date), settings)
+                assertEquals(1, preview.previewedDateCount)
+                assertEquals(listOf(record.date), preview.days.single().requestedDates)
+                val file = preview.days.single().files.single()
+                val attemptsCandidate = control in setOf("legacy", "shadow", "wrong-envelope")
+                assertEquals(if (attemptsCandidate) exactBody else checkNotNull(nativeBody), file.content)
+                assertEquals(if (mode == ExportEngineMode.legacy) "POST/api-v1.json" else item.getValue("relative_path").jsonPrimitive.content,
+                    file.relativePath)
+                assertEquals(if (attemptsCandidate) 1 else 0, candidateCalls)
+                assertEquals(if (control == "legacy" || control == "shadow") 0 else 1, nativeCalls)
+                assertEquals(nativeCalls, rustCalls)
+                assertEquals(candidateCalls, hosts.size)
+                assertTrue(hosts.all { it.closeCalls == 1 && !it.isProcessAlive })
+                assertEquals(1, captures)
+                verify { listOf(uploader, credentials, store) wasNot Called }
+            }
+        }
+    }
+
     @Test fun bothNativeCapturedDaysAndBothTargetsMatchExactApiBytesAndRawUploads() = runTest {
         val registry = TypeScriptDailyShadowProcessHost().use { TypeScriptDailyShadowTestSupport.registry(it) }
         for (fixture in ApiShadowFixture.cases()) {
