@@ -15,6 +15,7 @@ enum SyntheticComposerDraftObserver {
         case summaryTiming = "summary-timing"
         case scheduleEdit = "schedule-edit"
         case clockEdit = "schedule-clock-edit"
+        case weekdayEdit = "schedule-weekday-edit"
         case todayEdit = "schedule-today-edit"
         case refreshNext = "refresh-next"
         case refreshDue = "refresh-due"
@@ -123,6 +124,13 @@ enum SyntheticComposerDraftObserver {
               let comparison = ComposerDraftComparison.projectClockEdit(before: before, after: after, hour: hour, minute: minute)
         else { return }
         compare(comparison, phase: .clockEdit)
+    }
+
+    static func observeWeekdayEdit(before: ScheduledExportEntry, after: ScheduledExportEntry, weekday: Int) {
+        guard enabled, !comparing.contains(.weekdayEdit),
+              let comparison = ComposerDraftComparison.projectWeekdayEdit(before: before, after: after, weekday: weekday)
+        else { return }
+        compare(comparison, phase: .weekdayEdit)
     }
 
     static func observeRefreshOccurrence(

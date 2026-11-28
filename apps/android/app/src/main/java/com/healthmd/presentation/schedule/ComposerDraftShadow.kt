@@ -22,6 +22,7 @@ internal class ComposerDraftShadow(private val context: Context, private val sco
         TOGGLE("toggle"), PREVIEW("preview"), SAVE("save"), OUTPUT("output"), RANGE("range"), SUMMARY_RANGE("summary-range"),
         TIMING("timing"), SUMMARY_TIMING("summary-timing"), SCHEDULE_EDIT("schedule-edit"),
         CLOCK_EDIT("schedule-clock-edit"),
+        WEEKDAY_EDIT("schedule-weekday-edit"),
         TODAY_EDIT("schedule-today-edit"),
     }
 
@@ -72,6 +73,13 @@ internal class ComposerDraftShadow(private val context: Context, private val sco
                 "schedule-clock-edit", JSONArray(listOf(before.hour, before.minute)), JSONArray(listOf(hour, minute)),
             ))
             val expected = JSONArray(listOf(after.hour, after.minute))
+            ComposerDraftComparison(request.toString(), expected.toString())
+        }
+
+    fun observeWeekdayEdit(before: ScheduledProfileEntry, after: ScheduledProfileEntry, selected: ProfileScheduleFrequency, weekday: Int) =
+        observe(Phase.WEEKDAY_EDIT) {
+            val request = JSONArray(listOf("schedule-weekday-edit", JSONArray(listOf(selected.name.lowercase(), before.weekdayIso)), weekday))
+            val expected = JSONArray(listOf(ProfileScheduleFrequency.of(after).name.lowercase(), after.weekdayIso))
             ComposerDraftComparison(request.toString(), expected.toString())
         }
 

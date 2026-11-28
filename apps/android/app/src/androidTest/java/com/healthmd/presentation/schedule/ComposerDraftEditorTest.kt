@@ -1426,10 +1426,13 @@ class ComposerDraftEditorTest {
                     edit { tapReact("weekly") }
                     val weekly = withTime.copy(cadenceUnit = ScheduledProfileCadenceUnit.WEEK)
                     compose.waitUntil(timeoutMillis = 15_000) { saved() == weekly }
+                    val weekdayPhase = "schedule-weekday-edit:"
+                    assertTrue(outcomes(weekdayPhase).isEmpty())
                     tapReact("weekday")
                     react("day1", selected = true)
                     tapReact("day3")
                     compose.waitUntil(timeoutMillis = 15_000) { saved() == weekly.copy(weekdayIso = 3) }
+                    awaitMatchAfter(0, weekdayPhase)
                     tapReact("weekday")
                     react("day3", selected = true)
                     tapReact("weekday")
@@ -1490,6 +1493,7 @@ class ComposerDraftEditorTest {
                     }
                     assertEquals(halfHour, saved())
                     assertEquals(listOf("${clockPhase}matched"), outcomes(clockPhase))
+                    assertEquals(listOf("${weekdayPhase}matched"), outcomes(weekdayPhase))
                 }
                 assertEquals(List(expectedScheduleEdits) { "${phase}matched" }, outcomes(phase))
             } finally {

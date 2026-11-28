@@ -2305,6 +2305,29 @@ function decodeAutomationScheduleClock(input) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-schedule-weekday.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.isScheduleIsoWeekday = isScheduleIsoWeekday;
+exports.projectScheduleWeekdayEdit = projectScheduleWeekdayEdit;
+function isScheduleIsoWeekday(value) {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 7;
+}
+/** Project a weekday change in the visible Weekly mode, using native ISO weekdays. */
+function projectScheduleWeekdayEdit(frame, selection) {
+    if (!Array.isArray(frame) || frame.length !== 2 || frame[0] !== 'weekly' ||
+        !isScheduleIsoWeekday(frame[1]) || !isScheduleIsoWeekday(selection))
+        return undefined;
+    return ['weekly', selection];
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-today-policy.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -2500,6 +2523,7 @@ case "./automation-output-choices.js": return modules["operations/internal/autom
 case "./automation-refresh-occurrence.js": return modules["operations/internal/automation-refresh-occurrence.js"];
 case "./automation-schedule-draft.js": return modules["operations/internal/automation-schedule-draft.js"];
 case "./automation-schedule-clock.js": return modules["operations/internal/automation-schedule-clock.js"];
+case "./automation-schedule-weekday.js": return modules["operations/internal/automation-schedule-weekday.js"];
 case "./automation-today-policy.js": return modules["operations/internal/automation-today-policy.js"];
 case "./automation-schedule-presentation-frame.js": return modules["operations/internal/automation-schedule-presentation-frame.js"];
 default: throw new Error("host_unavailable");
@@ -2531,6 +2555,7 @@ const automation_output_choices_js_1 = require("./automation-output-choices.js")
 const automation_refresh_occurrence_js_1 = require("./automation-refresh-occurrence.js");
 const automation_schedule_draft_js_1 = require("./automation-schedule-draft.js");
 const automation_schedule_clock_js_1 = require("./automation-schedule-clock.js");
+const automation_schedule_weekday_js_1 = require("./automation-schedule-weekday.js");
 const automation_today_policy_js_1 = require("./automation-today-policy.js");
 const automation_schedule_presentation_frame_js_1 = require("./automation-schedule-presentation-frame.js");
 const maximumRequestLength = 32 * 1024;
@@ -2703,6 +2728,12 @@ function compareAutomationComposerDraft(request, chunk = '') {
             reject();
         const selection = (0, automation_schedule_clock_js_1.decodeAutomationScheduleClock)(decoded[2]);
         return selection ? JSON.stringify(selection) : reject();
+    }
+    if (decoded[0] === 'schedule-weekday-edit') {
+        if (decoded.length !== 3)
+            reject();
+        const result = (0, automation_schedule_weekday_js_1.projectScheduleWeekdayEdit)(decoded[1], decoded[2]);
+        return result ? JSON.stringify(result) : reject();
     }
     if (decoded[0] === 'schedule-today-edit' && decoded.length === 3) {
         const result = (0, automation_today_policy_js_1.projectAutomationTodayPolicy)(decoded[1], decoded[2]);

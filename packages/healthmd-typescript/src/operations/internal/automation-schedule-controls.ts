@@ -1,5 +1,6 @@
 import { androidScheduleFrequency, automationScheduleStepTarget } from './automation-schedule-draft.js';
 import { decodeAutomationScheduleClock } from './automation-schedule-clock.js';
+import { isScheduleIsoWeekday } from './automation-schedule-weekday.js';
 import { isAutomationTimingUnit } from './automation-timing-presentation.js';
 import {
   automationRefreshMinutes, decodeAutomationTodayPolicy, projectAutomationTodayPolicy, type TodayPolicy,
@@ -200,7 +201,7 @@ export function projectAutomationScheduleControls(input: unknown): AutomationSch
   if ((platform !== 'android' && platform !== 'apple') ||
       (selection !== 'daily' && selection !== 'weekly' && selection !== 'custom') || !isAutomationTimingUnit(cadenceUnit) ||
       typeof count !== 'number' || !Number.isSafeInteger(count) ||
-      typeof isoWeekday !== 'number' || !Number.isInteger(isoWeekday) || isoWeekday < 1 || isoWeekday > 7 ||
+      !isScheduleIsoWeekday(isoWeekday) ||
       typeof lookbackDays !== 'number' || !Number.isSafeInteger(lookbackDays)) return undefined;
   const persisted = platform === 'apple' ? selection : androidScheduleFrequency(count, cadenceUnit);
   const unitIndex = units.indexOf(`u-${cadenceUnit}`);

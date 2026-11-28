@@ -190,7 +190,8 @@ struct GlassScheduleSheet: View {
         if !mounted && draft.frequency == .weekly {
             divider
             GlassRow(title: String(localized: "Day")) {
-                menuPicker(String(localized: "Day"), selection: $draft.weekday, values: Array(1...7)) {
+                menuPicker(String(localized: "Day"), selection: Binding(get: { draft.weekday }, set: pickWeekday),
+                           values: Array(1...7)) {
                     ExportProfileCadenceSummary.weekdayName($0)
                 }
             }
@@ -358,7 +359,7 @@ struct GlassScheduleSheet: View {
         case _ where action.hasPrefix("w"):
             let current = ExportSchedule.clampedWeekdayValue(draft.weekday)
             guard draft.frequency == .weekly, let weekday = projectedScheduleWeekday(action, current: current) else { return }
-            draft.weekday = weekday
+            pickWeekday(weekday)
         case _ where action.hasPrefix("u"):
             if draft.frequency == .custom, let unit = projectedScheduleUnit(action, current: draft.customUnit) {
                 customUnit.wrappedValue = unit
@@ -720,6 +721,17 @@ struct GlassScheduleSheet: View {
         Binding(get: { draft.customUnit }, set: { unit in
             editSchedule(.unit(unit)) { $0.customUnit = unit }
         })
+    }
+
+    private func pickWeekday(_ weekday: Int) {
+        guard draft.frequency == .weekly, (1...7).contains(weekday) else { return }
+        #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        let before = draft
+        #endif
+        draft.weekday = weekday
+        #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+        SyntheticComposerDraftObserver.observeWeekdayEdit(before: before, after: draft, weekday: weekday)
+        #endif
     }
 
     private var startDate: Binding<Date> {

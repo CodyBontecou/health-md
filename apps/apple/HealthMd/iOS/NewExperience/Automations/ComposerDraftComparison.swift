@@ -147,6 +147,12 @@ struct ComposerDraftComparison: Equatable {
                [after.preferredHour, after.preferredMinute])
     }
 
+    static func projectWeekdayEdit(before: ScheduledExportEntry, after: ScheduledExportEntry, weekday: Int) -> Self? {
+        let previous: [Any] = [before.frequency.rawValue.lowercased(), ExportSchedule.clampedWeekdayValue(before.weekday)]
+        let result: [Any] = [after.frequency.rawValue.lowercased(), after.weekday]
+        return encode(["schedule-weekday-edit", previous, weekday], result)
+    }
+
     enum ScheduleEdit {
         case repeatChoice(ScheduleFrequency, Date)
         case interval(Int)

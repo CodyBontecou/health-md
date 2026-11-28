@@ -325,6 +325,27 @@ test('closed schedule clock matches exact wall-clock pairs and rejects incomplet
   }
 });
 
+test('closed schedule weekday matches all ISO choices and rejects nonweekly or invalid edits', () => {
+  const host = loadComposerHost();
+  const operation = 'schedule-weekday-edit';
+  for (let before = 1; before <= 7; before++) {
+    for (let selection = 1; selection <= 7; selection++) {
+      assert.equal(host.execute(JSON.stringify([operation, ['weekly', before], selection])),
+        JSON.stringify(['weekly', selection]));
+    }
+  }
+  for (const invalid of [0, 8, -1, 1.5, '3', null, true]) {
+    for (const request of [[operation, ['weekly', invalid], 3], [operation, ['weekly', 3], invalid]]) {
+      assert.throws(() => host.execute(JSON.stringify(request)), /automation_composer_draft_request_rejected/);
+    }
+  }
+  for (const request of [[operation, ['daily', 1], 3], [operation, ['custom', 1], 3],
+    [operation, ['weekly'], 3], [operation, ['weekly', 1, 2], 3], [operation, ['weekly', 1]],
+    [operation, ['weekly', 1], 3, false]]) {
+    assert.throws(() => host.execute(JSON.stringify(request)), /automation_composer_draft_request_rejected/);
+  }
+});
+
 test('closed schedule editor preserves the native repeat, anchor and stepper decisions', () => {
   const host = loadComposerHost();
   const frozen = readFileSync(new URL('./fixtures/automation-schedule-editing-native-v1.json', import.meta.url));

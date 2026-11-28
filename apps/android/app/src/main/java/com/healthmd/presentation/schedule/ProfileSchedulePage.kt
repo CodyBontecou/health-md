@@ -155,6 +155,16 @@ fun ProfileSchedulePage(
             }
         }
     }
+    fun pickWeekday(weekday: Int) {
+        val selected = frequency
+        if (selected != ProfileScheduleFrequency.WEEKLY || weekday !in 1..7) return
+        val current = state.value
+        val next = current.copy(weekdayIso = weekday)
+        state.value = next
+        if (schedulesViewModel.rangeComparisonEnabled) {
+            schedulesViewModel.observeWeekdayEdit(current, next, selected, weekday)
+        }
+    }
 
     SubScreen(title = stringResource(R.string.automation_detail_schedule), onBack = onBack) {
         Column(
@@ -170,6 +180,7 @@ fun ProfileSchedulePage(
                 frequency = frequency,
                 onFrequency = ::applyRepeat,
                 onChange = { state.value = it },
+                onPickWeekday = ::pickWeekday,
                 onMountedPicker = { action ->
                     val current = state.value
                     when {
@@ -209,9 +220,7 @@ fun ProfileSchedulePage(
                     when (action.firstOrNull()) {
                         'q' -> projectedScheduleRepeat(action, selected, ProfileScheduleFrequency.of(current))?.let(::applyRepeat)
                         'w' -> if (selected == ProfileScheduleFrequency.WEEKLY) {
-                            projectedScheduleWeekday(action, current.weekdayIso)?.let {
-                                state.value = current.copy(weekdayIso = it)
-                            }
+                            projectedScheduleWeekday(action, current.weekdayIso)?.let(::pickWeekday)
                         } else Unit
                         'u' -> if (selected == ProfileScheduleFrequency.CUSTOM) {
                             projectedScheduleUnit(action, current.cadenceUnit)?.let { unit ->
@@ -306,6 +315,7 @@ private fun ScheduleRows(
     frequency: ProfileScheduleFrequency,
     onFrequency: (ProfileScheduleFrequency) -> Unit,
     onChange: (ScheduledProfileEntry) -> Unit,
+    onPickWeekday: (Int) -> Unit,
     onMountedPicker: (String) -> WhenPicker?,
     onPickStart: (Long) -> Unit,
     onPickTime: (Int, Int) -> Unit,
@@ -360,7 +370,7 @@ private fun ScheduleRows(
                 modifier = Modifier.padding(top = GeistSpacing.space2),
             )
             Heading(stringResource(R.string.schedule_when))
-            NativeWhenRows(draft, frequency, onFrequency, onChange, ::interval, ::lookback, ::unit) { picker = it }
+            NativeWhenRows(draft, frequency, onFrequency, onPickWeekday, ::interval, ::lookback, ::unit) { picker = it }
             Heading(stringResource(R.string.schedule_today))
             TodayRows(draft, ::refreshEnabled, ::refreshInterval)
         }
@@ -526,7 +536,7 @@ private fun NativeWhenRows(
     draft: ScheduledProfileEntry,
     frequency: ProfileScheduleFrequency,
     onFrequency: (ProfileScheduleFrequency) -> Unit,
-    onChange: (ScheduledProfileEntry) -> Unit,
+    onPickWeekday: (Int) -> Unit,
     onInterval: (Int) -> Unit,
     onLookback: (Int) -> Unit,
     onUnit: (ScheduledProfileCadenceUnit) -> Unit,
@@ -561,7 +571,7 @@ private fun NativeWhenRows(
                         title = stringResource(R.string.schedule_day),
                         value = java.time.DayOfWeek.of(draft.weekdayIso).getDisplayName(TextStyle.FULL, locale),
                         options = (1..7).map { it to java.time.DayOfWeek.of(it).getDisplayName(TextStyle.FULL, locale) },
-                        onSelect = { onChange(draft.copy(weekdayIso = it)) },
+                        onSelect = onPickWeekday,
                     )
                 }
             }
