@@ -136,6 +136,7 @@ class ExportRepositoryImpl(
     private val folderPreviewPlanCandidate: FolderPreviewPlanCandidate? = null,
     private val analyticalV7FolderObserver: AnalyticalV7FolderObserver? = null,
     private val v5DestinationObserver: V5DestinationObserver? = null,
+    private val syntheticV5PreviewCandidate: () -> FolderPreviewPlanCandidate? = { null },
 ) : ExportRepository {
 
     private val dailyNoteInjector = DailyNoteInjector()
@@ -719,12 +720,15 @@ class ExportRepositoryImpl(
     }
 
     override fun supportsCapturedV5FolderPreviewRange(): Boolean =
-        folderPreviewPlanCandidate?.supportsCapturedV5Range() == true
+        capturedV5PreviewCandidate()?.supportsCapturedV5Range() == true
+
+    private fun capturedV5PreviewCandidate(): FolderPreviewPlanCandidate? =
+        folderPreviewPlanCandidate ?: syntheticV5PreviewCandidate()
 
     override suspend fun selectCapturedV5FolderPreviewRange(
         captures: List<HealthData>, saved: ExportSettings, settings: ExportSettings,
     ): List<ExportPreviewDay>? {
-        val candidate = folderPreviewPlanCandidate ?: return null
+        val candidate = capturedV5PreviewCandidate() ?: return null
         val (plans, folderUri) = try {
             val selections = captures.map { data ->
                 QualifiedForegroundV5BoundShadow.withPreviewOwner(data, saved, previewCandidate = true) {

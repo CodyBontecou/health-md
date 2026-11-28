@@ -50,6 +50,7 @@ val composerDraftShadow = providers.gradleProperty("healthmd.syntheticComposerDr
 val archiveEndpointAttentionShadow = providers.gradleProperty("healthmd.syntheticArchiveEndpointAttentionShadow")
     .map(String::toBooleanStrict).getOrElse(false)
 val frozenV4ApiPreviewSelection = providers.gradleProperty("healthmd.syntheticFrozenV4ApiPreviewSelection").orNull == "true"
+val analyticalV5FolderPreviewSelection = providers.gradleProperty("healthmd.syntheticAnalyticalV5FolderPreviewSelection").orNull == "true"
 val automationSentenceSurface = providers.gradleProperty("healthmd.syntheticAutomationSentenceSurface")
     .map(String::toBooleanStrict).getOrElse(false)
 val automationSentenceSurfaceAssets = layout.buildDirectory.dir("generated/synthetic-automation-sentence-surface-assets")
@@ -152,6 +153,7 @@ android {
         // Launch-scoped UI test mode (com.healthmd.testing.TestMode); only the isolated e2e app honors it.
         buildConfigField("boolean", "TEST_MODE_AVAILABLE", "false")
         buildConfigField("boolean", "SYNTHETIC_FROZEN_V4_API_PREVIEW_SELECTION", "false")
+        buildConfigField("boolean", "SYNTHETIC_ANALYTICAL_V5_FOLDER_PREVIEW_SELECTION", "false")
         buildConfigField("boolean", "COMPOSER_DRAFT_SHADOW", "false")
         buildConfigField("boolean", "ARCHIVE_ENDPOINT_ATTENTION_SHADOW", "false")
         buildConfigField("boolean", "AUTOMATION_SENTENCE_SURFACE", "false")
@@ -262,6 +264,7 @@ android {
             versionNameSuffix = "-e2e"
             buildConfigField("boolean", "TEST_MODE_AVAILABLE", "true")
             buildConfigField("boolean", "SYNTHETIC_FROZEN_V4_API_PREVIEW_SELECTION", frozenV4ApiPreviewSelection.toString())
+            buildConfigField("boolean", "SYNTHETIC_ANALYTICAL_V5_FOLDER_PREVIEW_SELECTION", analyticalV5FolderPreviewSelection.toString())
             buildConfigField("boolean", "COMPOSER_DRAFT_SHADOW", composerDraftShadow.toString())
             buildConfigField("boolean", "ARCHIVE_ENDPOINT_ATTENTION_SHADOW", archiveEndpointAttentionShadow.toString())
             buildConfigField("boolean", "AUTOMATION_SENTENCE_SURFACE", automationSentenceSurface.toString())

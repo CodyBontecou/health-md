@@ -1,14 +1,18 @@
 package com.healthmd.domain.exportengine
 
+import android.content.Context
+import com.healthmd.BuildConfig
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportPreviewDay
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
+import com.healthmd.testing.TestMode
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
-/** Explicit in-process preview injection. The shipping repository does not configure it. */
+/** Read-only candidate for captured Folder previews. */
 class FolderPreviewPlanCandidate internal constructor(
     private val renderer: DailyAggregateTypeScriptCandidatePlanner?,
     private val ids: DailyAggregateExportIdSource,
@@ -18,6 +22,23 @@ class FolderPreviewPlanCandidate internal constructor(
     private val sparseV5: NativeTypeScriptSparseV5FramedPlanner? = null,
     private val capturedV5: CapturedV5PreviewCandidate? = null,
 ) {
+    internal companion object {
+        fun canSelectSyntheticV5(
+            buildType: String = BuildConfig.BUILD_TYPE,
+            analyticalV5Shadow: Boolean = NativeTypeScriptSparseV5FramedPlanner.isEnabled(),
+            enabled: Boolean = BuildConfig.SYNTHETIC_ANALYTICAL_V5_FOLDER_PREVIEW_SELECTION,
+            syntheticLaunch: Boolean = TestMode.isActive && TestMode.healthAuthorized,
+        ): Boolean = buildType == "e2e" && analyticalV5Shadow && enabled && syntheticLaunch
+
+        fun productionSyntheticV5(context: Context): FolderPreviewPlanCandidate? =
+            if (canSelectSyntheticV5()) FolderPreviewPlanCandidate(
+                renderer = null,
+                ids = DailyAggregateExportIdSource { DailyAggregateExportIds(UUID.randomUUID().toString(), UUID.randomUUID().toString()) },
+                sparseV5 = NativeTypeScriptSparseV5FramedPlanner(nativeTypeScriptDailyShadowHostFactory(context)),
+                capturedV5 = CapturedV5PreviewCandidate(context),
+            ) else null
+    }
+
     internal data class Selection(val plan: ExportArtifactPlan, val formats: List<ExportFormat>)
 
     internal fun supportsWakeDateRange(aggregate: Boolean): Boolean =

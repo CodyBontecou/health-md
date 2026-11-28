@@ -96,6 +96,19 @@ import org.robolectric.shadows.ShadowLog
 @Config(manifest = Config.NONE, application = Application::class, sdk = [35],
     shadows = [ForegroundDocumentsResolverShadow::class])
 class AnalyticalV5ForegroundPreviewTest {
+    @Test fun folderSelectionRequiresAnAuthorizedFlaggedSyntheticE2eLaunch() {
+        for (build in listOf("debug", "e2e", "release")) {
+            for (shadow in listOf(false, true)) {
+                for (flag in listOf(false, true)) {
+                    for (launch in listOf(false, true)) {
+                        assertEquals(build == "e2e" && shadow && flag && launch,
+                            FolderPreviewPlanCandidate.canSelectSyntheticV5(build, shadow, flag, launch))
+                    }
+                }
+            }
+        }
+    }
+
     private enum class Fault { NONE, RECOVERED, DUPLICATE, FOREIGN, CROSSED }
 
     @Test fun comparesSparseAndRichOverwriteWhenRetainedRustIsUnavailable() = runBlocking {
