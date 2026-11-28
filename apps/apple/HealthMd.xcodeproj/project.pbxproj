@@ -949,6 +949,9 @@
 				"$(SRCROOT)/TypeScriptRegistryHost/JavaScript/apple-v11-daily-native-glue.js",
 				"$(SRCROOT)/Packages/HealthMdJavaScriptHost/Sources/HealthMdJavaScriptHost/Resources/apple-v11-mixed-plan-host.js",
 				"$(SRCROOT)/TypeScriptRegistryHost/JavaScript/apple-v11-mixed-native-glue.js",
+				"$(SRCROOT)/Packages/HealthMdJavaScriptHost/Sources/HealthMdJavaScriptHost/Resources/apple-inline-append-host.js",
+				"$(SRCROOT)/Packages/HealthMdJavaScriptHost/Sources/HealthMdJavaScriptHost/Resources/apple-markdown-update-host.js",
+				"$(SRCROOT)/TypeScriptRegistryHost/JavaScript/apple-destination-text-native-glue.js",
 				"$(SRCROOT)/typescript-runtime/package.json",
 				"$(SRCROOT)/typescript-runtime/package-lock.json",
 				"$(SRCROOT)/typescript-runtime/metro.config.cjs",
@@ -971,6 +974,7 @@
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-apple-v11-sleep-semantics.ios.js",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-apple-v11-daily-preview.ios.js",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-apple-v11-mixed-preview.ios.js",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-apple-destination-text.ios.js",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-automation-sentence-surface.ios.js",
 			);
 			runOnlyForDeploymentPostprocessing = 0;

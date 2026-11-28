@@ -47,6 +47,9 @@ typedef void (^HMDRegistryHostCompletion)(NSString *_Nullable exactResponse, NSE
 + (nullable instancetype)syntheticAppleV11MixedPreviewHost NS_SWIFT_NAME(syntheticAppleV11MixedPreviewHost());
 + (nullable instancetype)syntheticAppleV11MixedSemanticsHost NS_SWIFT_NAME(syntheticAppleV11MixedSemanticsHost());
 
+/// Uses the separately opted-in simulator XCTest bundle for destination text comparisons.
++ (nullable instancetype)syntheticAppleDestinationTextHost NS_SWIFT_NAME(syntheticAppleDestinationTextHost());
+
 @end
 
 /// Mounts the isolated simulator bundle. Frames and choices are local to this view.

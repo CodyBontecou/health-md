@@ -34,6 +34,12 @@ static const NSUInteger HMDAppleV11DailyMaximumResponseBytes = 3 * 1024 * 1024;
 static const NSUInteger HMDAppleV11DailyMaximumArtifacts = 31 * 4;
 static const NSUInteger HMDAppleV11MixedMaximumMessageBytes = 4 * 1024 * 1024;
 static const NSUInteger HMDAppleV11MixedMaximumArtifacts = 32 * 4;
+static const NSUInteger HMDAppleDestinationTextMaximumMessageBytes = 4 * 1024 * 1024;
+static const NSUInteger HMDAppleDestinationTextBundleBytes = 50984;
+static const unsigned char HMDAppleDestinationTextBundleSHA256[CC_SHA256_DIGEST_LENGTH] = {
+  0xdb, 0xec, 0xdb, 0x3d, 0xd5, 0xc4, 0xed, 0xf4, 0x28, 0xa9, 0x7b, 0xa0, 0xe5, 0x0c, 0xde, 0x31,
+  0x09, 0x78, 0x45, 0x10, 0x02, 0x97, 0x5e, 0xd2, 0xd6, 0x51, 0x70, 0x70, 0x6d, 0x4f, 0x7d, 0x44,
+};
 // Semantic frames may carry sleep and workout records and a combined metric result for 31 days.
 static const NSUInteger HMDAppleV11SleepSemanticsMaximumRequestBytes = 128 * 1024 + 6;
 static const NSUInteger HMDAppleV11SleepSemanticsMaximumResponseBytes = 3 * 1024 * 1024;
@@ -50,6 +56,7 @@ typedef NS_ENUM(NSUInteger, HMDConformanceOperation) {
   HMDConformanceOperationAppleV11SleepSemantics,
   HMDConformanceOperationAppleV11Daily,
   HMDConformanceOperationAppleV11Mixed,
+  HMDConformanceOperationAppleDestinationText,
   HMDConformanceOperationSharedSetupPreview,
   HMDConformanceOperationProfileOverlap,
   HMDConformanceOperationComposerDraft,
@@ -61,6 +68,7 @@ typedef NS_ENUM(NSUInteger, HMDAppleV11SyntheticScope) {
   HMDAppleV11SyntheticScopeRange,
   HMDAppleV11SyntheticScopeDaily,
   HMDAppleV11SyntheticScopeMixed,
+  HMDAppleV11SyntheticScopeDestinationText,
 };
 
 typedef void (^HMDPlanHashWitnessObserver)(NSArray<NSDictionary<NSString *, id> *> *);
@@ -194,10 +202,12 @@ protected:
       : operation == HMDConformanceOperationAppleV11SleepRange ? HMDAppleV11SleepRangeMaximumResponseBytes
       : operation == HMDConformanceOperationAppleV11Daily ? HMDAppleV11DailyMaximumResponseBytes
       : operation == HMDConformanceOperationAppleV11Mixed ? HMDAppleV11MixedMaximumMessageBytes
+      : operation == HMDConformanceOperationAppleDestinationText ? HMDAppleDestinationTextMaximumMessageBytes
       : (fixtureConformance ? HMDFixtureMaximumMessageBytes : HMDMaximumResponseBytes);
   const char *completionName = "__healthmdRegistryComplete";
   if (operation == HMDConformanceOperationAppleV8DailyJson) completionName = "__healthmdAppleV8DailyJsonComplete";
   if (operation == HMDConformanceOperationAppleV11SleepSemantics) completionName = "__healthmdAppleV11SleepSemanticsComplete";
+  if (operation == HMDConformanceOperationAppleDestinationText) completionName = "__healthmdAppleDestinationTextComplete";
   if (operation == HMDConformanceOperationSharedSetupPreview) completionName = "__healthmdSharedSetupPreviewComplete";
   if (operation == HMDConformanceOperationProfileOverlap) completionName = "__healthmdProfileOverlapComplete";
   if (operation == HMDConformanceOperationComposerDraft) completionName = "__healthmdComposerDraftComplete";
@@ -498,6 +508,10 @@ protected:
       isTestHost = [bundle.bundleIdentifier isEqualToString:@"com.codybontecou.healthmd.v11-mixed-fixture"];
       optIn = @"HEALTHMD_SYNTHETIC_APPLE_V11_MIXED_PREVIEW";
       break;
+    case HMDAppleV11SyntheticScopeDestinationText:
+      isTestHost = [bundle.bundleIdentifier isEqualToString:@"com.codybontecou.healthmd.destination-text-fixture"];
+      optIn = @"HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT";
+      break;
   }
   if (isTestHost
       && NSClassFromString(@"XCTestCase")
@@ -555,6 +569,13 @@ protected:
                                                     scope:HMDAppleV11SyntheticScopeMixed];
 }
 
++ (instancetype _Nullable)syntheticAppleDestinationTextHost
+{
+  return [self newSyntheticAppleV11PreviewHostForOperation:HMDConformanceOperationAppleDestinationText
+                                                 resource:@"healthmd-apple-destination-text.ios"
+                                                    scope:HMDAppleV11SyntheticScopeDestinationText];
+}
+
 - (void)callOperationWithToken:(NSString *)token request:(NSString *)request
 {
   NSString *module = @"RegistryCallable";
@@ -565,6 +586,7 @@ protected:
   if (_operation == HMDConformanceOperationAppleV11SleepSemantics) module = @"AppleV11SleepSemanticsCallable";
   if (_operation == HMDConformanceOperationAppleV11Daily) module = @"AppleV11DailyCallable";
   if (_operation == HMDConformanceOperationAppleV11Mixed) module = @"AppleV11MixedCallable";
+  if (_operation == HMDConformanceOperationAppleDestinationText) module = @"AppleDestinationTextCallable";
   if (_operation == HMDConformanceOperationSharedSetupPreview) module = @"SharedSetupPreviewCallable";
   if (_operation == HMDConformanceOperationProfileOverlap) module = @"ProfileOverlapCallable";
   if (_operation == HMDConformanceOperationComposerDraft) module = @"ComposerDraftCallable";
@@ -591,6 +613,9 @@ protected:
   }
   if (_operation == HMDConformanceOperationAppleV11Mixed) {
     maximumRequestBytes = HMDAppleV11MixedMaximumMessageBytes;
+  }
+  if (_operation == HMDConformanceOperationAppleDestinationText) {
+    maximumRequestBytes = HMDAppleDestinationTextMaximumMessageBytes;
   }
   // Bound before taking ownership: NSMutableString.copy could allocate arbitrary input size.
   // Copy a bounded character range into our own immutable snapshot instead.
@@ -660,6 +685,7 @@ protected:
   if (_operation == HMDConformanceOperationAppleV11SleepSemantics) resource = @"healthmd-apple-v11-sleep-semantics.ios";
   if (_operation == HMDConformanceOperationAppleV11Daily) resource = @"healthmd-apple-v11-daily-preview.ios";
   if (_operation == HMDConformanceOperationAppleV11Mixed) resource = @"healthmd-apple-v11-mixed-preview.ios";
+  if (_operation == HMDConformanceOperationAppleDestinationText) resource = @"healthmd-apple-destination-text.ios";
   if (_operation == HMDConformanceOperationSharedSetupPreview) resource = @"healthmd-shared-setup-preview.ios";
   if (_operation == HMDConformanceOperationProfileOverlap) resource = @"healthmd-profile-overlap.ios";
   if (_operation == HMDConformanceOperationComposerDraft) resource = @"healthmd-automation-composer-draft.ios";
@@ -675,6 +701,8 @@ protected:
       || ![bundleURL getResourceValue:&regularFile forKey:NSURLIsRegularFileKey error:nil]
       || ![bundleURL getResourceValue:&symbolicLink forKey:NSURLIsSymbolicLinkKey error:nil]
       || !regularFile.boolValue || symbolicLink.boolValue || fileSize.unsignedLongLongValue == 0
+      || (_operation == HMDConformanceOperationAppleDestinationText
+          && fileSize.unsignedLongLongValue != HMDAppleDestinationTextBundleBytes)
       || fileSize.unsignedLongLongValue > HMDMaximumBundleBytes) {
     [self enqueueFailureForEpoch:epoch]; return;
   }
@@ -686,6 +714,14 @@ protected:
         || source.length != fileSize.unsignedLongLongValue
         || source.length != source.data.length || ![source.url isEqual:bundleURL]) {
       [strongSelf enqueueFailureForEpoch:epoch]; return;
+    }
+    if (strongSelf->_operation == HMDConformanceOperationAppleDestinationText) {
+      unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+      CC_SHA256(source.data.bytes, static_cast<CC_LONG>(source.data.length), digest);
+      NSData *expected = [NSData dataWithBytes:HMDAppleDestinationTextBundleSHA256 length:sizeof(digest)];
+      if (![[NSData dataWithBytes:digest length:sizeof(digest)] isEqualToData:expected]) {
+        [strongSelf enqueueFailureForEpoch:epoch]; return;
+      }
     }
     dispatch_async(strongSelf->_stateQueue, ^{
       // Preload may finish after cancel/close; it must not recreate a retired runtime.

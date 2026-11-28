@@ -153,6 +153,20 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
     }
 }
 
+#if DEBUG && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT
+@main
+private struct AppleDestinationTextFixtureApp: App {
+    init() {
+        precondition(TestMode.isUnitTesting
+            && Bundle.main.bundleIdentifier == "com.codybontecou.healthmd.destination-text-fixture"
+            && ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT"] == "YES")
+    }
+
+    var body: some Scene {
+        WindowGroup { EmptyView() }
+    }
+}
+#else
 @main
 struct HealthMdApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
@@ -1040,3 +1054,4 @@ struct HealthMdApp: App {
         }
     }
 }
+#endif

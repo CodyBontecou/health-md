@@ -50,6 +50,20 @@ else
     /bin/rm -f "${mixed}" "${mixed}.tmp"
 fi
 
+destination_text="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/healthmd-apple-destination-text.ios.js"
+if [ "${CONFIGURATION}" = "Debug-iOS" ] &&
+   [ "${EFFECTIVE_PLATFORM_NAME}" = "-iphonesimulator" ] &&
+   [ "${HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT:-NO}" = "YES" ]; then
+    /bin/mkdir -p "$(dirname "${destination_text}")"
+    resources="${SRCROOT}/Packages/HealthMdJavaScriptHost/Sources/HealthMdJavaScriptHost/Resources"
+    /bin/cat "${resources}/apple-inline-append-host.js" \
+        "${resources}/apple-markdown-update-host.js" \
+        "${SRCROOT}/TypeScriptRegistryHost/JavaScript/apple-destination-text-native-glue.js" > "${destination_text}.tmp"
+    /bin/mv "${destination_text}.tmp" "${destination_text}"
+else
+    /bin/rm -f "${destination_text}" "${destination_text}.tmp"
+fi
+
 surface="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/healthmd-automation-sentence-surface.ios.js"
 if [ "${CONFIGURATION}" = "Debug-iOS" ] &&
    [ "${EFFECTIVE_PLATFORM_NAME}" = "-iphonesimulator" ] &&

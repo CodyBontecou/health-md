@@ -1,0 +1,49 @@
+#if DEBUG && os(iOS) && targetEnvironment(simulator) && (HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW || HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT)
+import Foundation
+import os
+
+enum SyntheticAppleV11HermesHostError: Error {
+    case unavailable
+}
+
+/// The Objective-C facade owns the runtime and synchronizes callbacks. This queue orders the
+/// initial call and cancellation while keeping execution off the main thread.
+nonisolated final class SyntheticAppleV11HermesOperation: @unchecked Sendable {
+    private let host: HMDTypeScriptRegistryHost
+    private let worker = DispatchQueue(label: "md.health.synthetic-v11-preview", qos: .utility)
+    private let cancelled = OSAllocatedUnfairLock(initialState: false)
+
+    init(host: HMDTypeScriptRegistryHost) {
+        self.host = host
+    }
+
+    func execute(_ request: String) async throws -> Data {
+        try await withTaskCancellationHandler {
+            let result: Data = try await withCheckedThrowingContinuation { continuation in
+                worker.async { [self] in
+                    guard !cancelled.withLock({ $0 }) else {
+                        continuation.resume(throwing: CancellationError())
+                        return
+                    }
+                    host.executeRequest(request) { response, error in
+                        if let error {
+                            continuation.resume(throwing: error)
+                        } else if let response {
+                            continuation.resume(returning: Data(response.utf8))
+                        } else {
+                            continuation.resume(throwing: SyntheticAppleV11HermesHostError.unavailable)
+                        }
+                    }
+                }
+            }
+            try Task.checkCancellation()
+            return result
+        } onCancel: {
+            cancelled.withLock { $0 = true }
+            worker.async { [self] in host.cancelCurrentOperation() }
+        }
+    }
+
+    func close() { host.close() }
+}
+#endif
