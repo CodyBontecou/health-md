@@ -64,7 +64,7 @@ final class GoogleDriveRunnerRecoveryTests: XCTestCase {
         XCTAssertEqual(remote.uploads, 0)
     }
 
-    func testSyntheticComparisonReplaysNativeScopedPolicy() async throws {
+    func testSyntheticComparisonRecomputesAdmittedScopedPolicy() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON"] == "YES")
         let patch = try HealthMdCoreService().prepareScopedNote(
             profile: .appleHealthDataV11,
@@ -78,7 +78,9 @@ final class GoogleDriveRunnerRecoveryTests: XCTestCase {
             bases: "---\nsteps: 42\n---\n", markdown: "", selectedProperties: ["steps"], injectSections: false
         )
         let policy = GoogleDriveDailyNotePolicy(recordProfile: "apple-v11", injectSections: false, patch: patch)
-        for existing in ["Personal fixture.\r\n", "---\nschema: healthmd.health_data\n---\n"] {
+        for mode in ["match", "mismatch", "unavailable", "native refusal"] {
+            let refused = mode == "native refusal"
+            let existing = refused ? "---\nschema: healthmd.health_data\n---\n" : "Personal fixture.\r\n"
             let h = try Harness(
                 existing: true, fragment: Data(patch.utf8), intent: .dailyNoteMerge,
                 policy: policy, baseline: Data(existing.utf8)
@@ -88,10 +90,19 @@ final class GoogleDriveRunnerRecoveryTests: XCTestCase {
             var matches: [Bool] = []
             let runner = try h.runner()
             runner.syntheticFinalByteMatches = { matches.append($0) }
+            var candidateInvocations = 0
+            if mode != "match" {
+                runner.syntheticScopedMergeOverride = { _, _ in
+                    candidateInvocations += 1
+                    if mode == "unavailable" { throw CocoaError(.featureUnsupported) }
+                    return "synthetic comparison mismatch"
+                }
+            }
             let result = await runner.run(bundle: h.bundle, destination: h.destination, accessToken: "synthetic")
-            XCTAssertEqual(matches, [true])
+            XCTAssertEqual(matches, [mode == "match" || refused])
+            XCTAssertEqual(candidateInvocations, mode == "mismatch" || mode == "unavailable" ? 1 : 0)
             let remote = await h.api.state()
-            if existing.hasPrefix("---") {
+            if refused {
                 XCTAssertFalse(result.isComplete)
                 let retained = try await h.journals().load(operationID: h.bundle.operationID)
                 XCTAssertEqual(retained.artifacts.first?.phase, .baselinePersisted)

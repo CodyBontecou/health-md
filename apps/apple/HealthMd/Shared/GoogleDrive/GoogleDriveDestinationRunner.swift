@@ -63,6 +63,7 @@ final class GoogleDriveDestinationRunner {
     private let journalStore: GoogleDriveJournalStore
     #if DEBUG && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON && (os(macOS) || (os(iOS) && targetEnvironment(simulator)))
     var syntheticFinalByteMatches: ((Bool) -> Void)?
+    var syntheticScopedMergeOverride: ((String, GoogleDriveDailyNotePolicy) async throws -> String)?
     #endif
 
     init(
@@ -538,15 +539,9 @@ final class GoogleDriveDestinationRunner {
     ) async throws -> Data {
         #if DEBUG && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON && (os(macOS) || (os(iOS) && targetEnvironment(simulator)))
         if let observe = syntheticFinalByteMatches, TestMode.isUnitTesting {
-            #if os(macOS)
-            return try compareSyntheticFinalBytes(
+            return try await compareSyntheticFinalBytes(
                 baseline: baseline, fragment: fragment, intent: intent, policy: policy, observe: observe
             )
-            #else
-            return try await compareSyntheticHermesFinalBytes(
-                baseline: baseline, fragment: fragment, intent: intent, policy: policy, observe: observe
-            )
-            #endif
         }
         #endif
         return try GoogleDriveFinalByteMerger.mergeAdmitted(
@@ -554,40 +549,49 @@ final class GoogleDriveDestinationRunner {
         )
     }
 
-    #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON
+    #if DEBUG && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON && (os(macOS) || (os(iOS) && targetEnvironment(simulator)))
     private func compareSyntheticFinalBytes(
         baseline: Data?, fragment: Data, intent: GoogleDriveArtifactWriteIntent, policy: GoogleDriveDailyNotePolicy?,
         observe: (Bool) -> Void
-    ) throws -> Data {
-        typealias Host = HealthMdAppleDriveFinalBytesHost
-        var scopedResult: Result<String, Error>?
+    ) async throws -> Data {
+        var nativeScope: Result<String, Error>?
         let native = Result {
             try GoogleDriveFinalByteMerger.mergeAdmitted(
                 baseline: baseline, fragment: fragment, intent: intent, dailyNotePolicy: policy
-            ) { result in
-                scopedResult = result
-            }
+            ) { nativeScope = $0 }
         }
+        var candidateScope = nativeScope
+        if case .success(let expected)? = nativeScope {
+            guard let policy, let existing = String(data: baseline ?? Data(), encoding: .utf8),
+                  let candidate = try? await renderSyntheticScopedNote(existing: existing, policy: policy),
+                  candidate.utf8.elementsEqual(expected.utf8) else {
+                observe(false)
+                return try native.get()
+            }
+            candidateScope = .success(candidate)
+        }
+
+        let scopeFailed: Bool
+        if case .failure? = nativeScope { scopeFailed = true } else { scopeFailed = false }
+        #if os(macOS)
+        typealias Host = HealthMdAppleDriveFinalBytesHost
         guard let candidateIntent = Host.Intent(rawValue: intent.rawValue) else {
             observe(false)
             return try native.get()
         }
-        // The native merge has already evaluated its policy. Replay only that synchronous result.
         var replayedScope = false
         let candidatePolicy = policy.flatMap { policy in
             Host.RecordProfile(rawValue: policy.recordProfile).map { profile in
                 Host.ScopedPolicy(profile: profile) { _ in
-                    guard let scopedResult else { throw Host.Failure.invalidDecision }
+                    guard let candidateScope else { throw Host.Failure.invalidDecision }
                     replayedScope = true
-                    return try scopedResult.get()
+                    return try candidateScope.get()
                 }
             }
         }
         let candidate = Result {
             try Host.plan(intent: candidateIntent, baseline: baseline, fragment: fragment, scopedPolicy: candidatePolicy)
         }
-        let scopeFailed: Bool
-        if case .failure? = scopedResult { scopeFailed = true } else { scopeFailed = false }
         let sameDecision: Bool
         switch (native, candidate) {
         case (.success(let bytes), .success(.merged(let comparison))):
@@ -595,33 +599,18 @@ final class GoogleDriveDestinationRunner {
         case (.failure(let error), .success(.remoteConflict)):
             sameDecision = !scopeFailed && (error as? GoogleDriveError) == GoogleDriveError(.remoteConflict)
         case (.failure, .failure):
-            // Both routes threw from the same captured native policy result.
             sameDecision = replayedScope && scopeFailed
         default:
             sameDecision = false
         }
-        observe(sameDecision && replayedScope == (scopedResult != nil))
-        return try native.get()
-    }
-    #endif
-
-    #if DEBUG && os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON
-    private func compareSyntheticHermesFinalBytes(
-        baseline: Data?, fragment: Data, intent: GoogleDriveArtifactWriteIntent, policy: GoogleDriveDailyNotePolicy?,
-        observe: (Bool) -> Void
-    ) async throws -> Data {
+        observe(sameDecision && replayedScope == (nativeScope != nil))
+        #else
         typealias Host = AppleSyntheticDriveFinalBytesHost
-        var scopedResult: Result<String, Error>?
-        let native = Result {
-            try GoogleDriveFinalByteMerger.mergeAdmitted(
-                baseline: baseline, fragment: fragment, intent: intent, dailyNotePolicy: policy
-            ) { scopedResult = $0 }
-        }
-        let replay = scopedResult.flatMap { result in
+        let replay = candidateScope.flatMap { result in
             policy.map { Host.ScopedPolicy(profile: $0.recordProfile, result: try? result.get()) }
         }
         guard let candidate = try? await Host.plan(intent: intent, baseline: baseline, fragment: fragment, policy: replay),
-              (candidate.scopedBaseline != nil) == (scopedResult != nil) else {
+              (candidate.scopedBaseline != nil) == (nativeScope != nil) else {
             observe(false)
             return try native.get()
         }
@@ -630,14 +619,32 @@ final class GoogleDriveDestinationRunner {
         case (.success(let nativeBytes), .merged(let candidateBytes)):
             sameDecision = nativeBytes == candidateBytes
         case (.failure(let error), .remoteConflict):
-            sameDecision = (error as? GoogleDriveError) == GoogleDriveError(.remoteConflict)
+            sameDecision = !scopeFailed && (error as? GoogleDriveError) == GoogleDriveError(.remoteConflict)
         case (.failure, .scopedPolicyFailed):
-            if case .failure? = scopedResult { sameDecision = true } else { sameDecision = false }
+            sameDecision = scopeFailed
         default:
             sameDecision = false
         }
         observe(sameDecision)
+        #endif
         return try native.get()
+    }
+
+    private func renderSyntheticScopedNote(existing: String, policy: GoogleDriveDailyNotePolicy) async throws -> String {
+        if let syntheticScopedMergeOverride {
+            return try await syntheticScopedMergeOverride(existing, policy)
+        }
+        #if os(macOS)
+        typealias Host = HealthMdAppleScopedNoteMergeHost
+        guard let profile = Host.Input.Profile(rawValue: policy.recordProfile) else { throw Host.Failure.invalidInput }
+        return try Host.merge(.init(
+            profile: profile, existing: existing, patch: policy.patch, injectSections: policy.injectSections
+        ))
+        #else
+        return try await AppleSyntheticScopedNoteMergeHost.merge(
+            profile: policy.recordProfile, existing: existing, patch: policy.patch, injectSections: policy.injectSections
+        )
+        #endif
     }
     #endif
 
