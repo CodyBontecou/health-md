@@ -253,11 +253,24 @@ internal object QualifiedForegroundApiTypeScriptShadow {
         if (callerDates.size == 1 && callerDates == diagnostic.requestedDates &&
             (admitsFreshManualBerlinSummary(callerSettings, diagnostic) ||
                 admitsFreshManualBerlinDetail(callerSettings, diagnostic))) return diagnostic
+        if (callerDates == diagnostic.requestedDates && admitsFreshPreviewCapture(callerSettings, diagnostic) &&
+            admitsMixedCapturedPreview(diagnostic)) return diagnostic
         if (!admitsRequestedDates(callerDates, callerSettings) ||
             callerDates.takeLast(diagnostic.requestedDates.size) != diagnostic.requestedDates ||
             // The legacy display contract is a single body even when shadow would split the range.
             (request.mode == ExportEngineMode.legacy && diagnostic.requestedDates.size > diagnostic.maxDaysPerBatch)) return null
         return diagnostic.takeIf { admitsFreshPreviewCapture(callerSettings, it) && admitsTypeScriptApiContiguousSuccessfulDays(it) }
+    }
+
+    private fun admitsMixedCapturedPreview(request: FrozenAPIExportRequest): Boolean {
+        val record = request.records.singleOrNull() ?: return false
+        return when (request.requestedDates.size) {
+            1 -> admitsFrozenV4BodySummary(record)
+            2 -> request.failedDateDetails.singleOrNull() ==
+                FailedDateDetail(request.requestedDates.last(), ExportFailureReason.NO_HEALTH_DATA) &&
+                (record.activity.steps ?: 0) > 0 && isStepsOnly(record, request.requestedDates.first())
+            else -> false
+        }
     }
 
     private fun isStepsOnly(record: HealthData, date: LocalDate): Boolean {

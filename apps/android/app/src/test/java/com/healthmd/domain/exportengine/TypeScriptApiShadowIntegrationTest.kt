@@ -30,6 +30,89 @@ import org.junit.Test
 
 /** Actual frozen native captures -> Kotlin adapters -> real Node controller -> validated API plan. */
 class TypeScriptApiShadowIntegrationTest {
+    @Test fun previewSelectsFrozenBodyUnitsAndTrailingNoDataWithoutJni() = runTest {
+        val body = ApiShadowFixture.cases().single {
+            it.captured.id == "steps-body-bmi" &&
+                it.text("max_encoded_bytes") == FrozenAPIExportRequest.DEFAULT_MAX_API_BATCH_BYTES.toString()
+        }
+        val trailingEmpty = TypeScriptMixedApiFixture.cases().single { it.text("case_id") == "steps-only-none-default" }
+        val fixtures = listOf(body.request() to body.variant, trailingEmpty.request() to trailingEmpty.value)
+        val registry = TypeScriptDailyShadowProcessHost().use {
+            FrozenV4ApiPreviewRegistry.decode(it.registry(FrozenV4ApiPreviewRegistry.REQUEST))
+        }
+        for ((original, fixture) in fixtures) {
+            val dates = original.requestedDates
+            val capture = checkNotNull(original.captureContext).copy(exportProfileID = null)
+            val saved = original.settings.copy(exportTarget = ExportTarget.API_ENDPOINT,
+                executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
+            val expected = fixture.getValue("native_api_plan").jsonObject
+            val item = expected.getValue("items").jsonArray.single().jsonObject
+            val exactBody = Base64.getDecoder().decode(item.getValue("content_base64").jsonPrimitive.content).decodeToString()
+            val controls = listOf("legacy", "shadow", "bad-body", "saved-context", "duplicate")
+            for (control in controls) {
+                val settings = if (control == "saved-context") saved.copy(
+                    executionSleepCaptureContext = capture, executionSleepCaptureAuthorityIsFrozen = true,
+                ) else saved
+                val mode = if (control == "legacy") ExportEngineMode.legacy else ExportEngineMode.shadow
+                val health = mockk<HealthRepository>()
+                val reads = mutableListOf<LocalDate>()
+                every { health.isBeforeFirstUnlock() } returns false
+                coEvery { health.resolveCaptureContext(any(), any()) } returns capture
+                coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
+                    val date = firstArg<List<LocalDate>>().single()
+                    reads += date
+                    listOfNotNull(original.records.singleOrNull { it.date == date })
+                }
+                val uploader = mockk<APIExportUploader>()
+                val credentials = mockk<APIExportCredentialStore>()
+                val store = mockk<APIExportOperationStore>()
+                val hosts = mutableListOf<TypeScriptDailyShadowProcessHost>()
+                var candidateCalls = 0
+                var nativeCalls = 0
+                var rustCalls = 0
+                val builder = APIExportEnvelopeBuilder(JsonExporter())
+                val native = ProductionAPIExportNativePlanBuilder(builder)
+                val planner = NativeTypeScriptApiShadowPlanner(registryProvider = { registry },
+                    hostFactory = TypeScriptDailyShadowHostFactory { TypeScriptDailyShadowProcessHost().also(hosts::add) })
+                val runner = APIEndpointExportRunner(
+                    captureSource = apiExportCaptureSource(health), envelopeBuilder = builder,
+                    uploader = uploader, credentialStore = credentials, operationStore = store,
+                    policyResolver = { ResolvedExportEnginePolicy(mode, AndroidExportProfile.android_frozen_v4, ExportEnginePolicyTarget.API_V1_FROZEN_V4) },
+                    nativePlanner = { request ->
+                        nativeCalls++
+                        assertEquals(original.records, request.records)
+                        assertEquals(original.failedDateDetails, request.failedDateDetails)
+                        native.plan(request)
+                    },
+                    rustPlanner = { rustCalls++; throw UnsatisfiedLinkError("synthetic missing JNI") },
+                    idSource = APIExportIdSource { original.ids }, clock = { original.exportedAt }, zoneIdProvider = { capture.zoneId },
+                    capturedTypeScriptPreviewPlanner = { request ->
+                        candidateCalls++
+                        assertEquals(original.records, request.records)
+                        assertEquals(original.failedDateDetails, request.failedDateDetails)
+                        val plan = planner.plan(request)
+                        ApiShadowFixture.assertPlan(expected, plan)
+                        if (control == "bad-body") apiArtifactPlanFromBodies(request, listOf("{}".encodeToByteArray())) else plan
+                    },
+                )
+                val preview = runner.previewDates(if (control == "duplicate") dates + dates.first() else dates, settings)
+                assertEquals(1, preview.previewedDateCount)
+                assertEquals(dates, preview.days.single().requestedDates)
+                val file = preview.days.single().files.single()
+                assertEquals(exactBody, file.content)
+                assertEquals(if (mode == ExportEngineMode.legacy) "POST/api-v1.json" else item.getValue("relative_path").jsonPrimitive.content,
+                    file.relativePath)
+                assertEquals(dates.reversed(), reads)
+                assertEquals(if (control in setOf("legacy", "shadow", "bad-body")) 1 else 0, candidateCalls)
+                assertEquals(if (control == "legacy" || control == "shadow") 0 else 1, nativeCalls)
+                assertEquals(nativeCalls, rustCalls)
+                assertEquals(candidateCalls, hosts.size)
+                assertTrue(hosts.all { it.closeCalls == 1 && !it.isProcessAlive })
+                verify { listOf(uploader, credentials, store) wasNot Called }
+            }
+        }
+    }
+
     @Test fun berlinPreviewSelectsExactSummaryAndDetailWithNativeFallback() = runTest {
         val registry = TypeScriptDailyShadowProcessHost().use {
             FrozenV4ApiPreviewRegistry.decode(it.registry(FrozenV4ApiPreviewRegistry.REQUEST))
