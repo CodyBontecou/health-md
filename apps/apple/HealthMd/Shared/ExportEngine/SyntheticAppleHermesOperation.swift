@@ -19,7 +19,7 @@ nonisolated final class SyntheticAppleV11HermesOperation: @unchecked Sendable {
 
     func execute(_ request: String, read: (@Sendable (Bool, UInt64, Int) -> Data?)? = nil) async throws -> Data {
         try await withTaskCancellationHandler {
-            let result: Data = try await withCheckedThrowingContinuation { continuation in
+            let result: Data = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Data, any Error>) in
                 worker.async { [self] in
                     guard !cancelled.withLock({ $0 }) else {
                         continuation.resume(throwing: CancellationError())
