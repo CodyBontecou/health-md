@@ -597,6 +597,7 @@ mod bound_source_records {
         Page,
         Rejected,
         Continuation,
+        AllPages,
     }
 
     #[derive(Clone, Default)]
@@ -621,6 +622,8 @@ mod bound_source_records {
     async fn deliver(case: SourceRecordsCase) -> (Value, Vec<u8>) {
         let rejected = case == SourceRecordsCase::Rejected;
         let continued = case == SourceRecordsCase::Continuation;
+        let all_pages = case == SourceRecordsCase::AllPages;
+        let two_pages = continued || all_pages;
         let witness = match case {
             SourceRecordsCase::Page => WITNESS,
             SourceRecordsCase::Rejected => Witness {
@@ -638,6 +641,15 @@ mod bound_source_records {
                 reply_sha256: "e8d511b7ea62ca3aa1f7da2ed0934cfac4566262a769bbe6cc09effbfc2dd884",
                 ..WITNESS
             },
+            SourceRecordsCase::AllPages => Witness {
+                calls: include_str!(
+                    "../../../../../../packages/healthmd-typescript/tests/fixtures/mcp-local-read-only-source-records-all-pages-v1.ndjson"
+                ),
+                input_sha256: "967c99b1e9b703743e92a0d9dd1fc9989f3a34407ec5676e6fc7e6bae49579fb",
+                reply_bytes: 7703,
+                reply_sha256: "78a96190f30508c6d8e91f1ca3ca60273754114c9e0cabcc43324a2f4273eafe",
+                ..WITNESS
+            },
         };
         let input = witness.input();
         let fixture_text = include_str!(
@@ -648,7 +660,16 @@ mod bound_source_records {
             "703b2b77048e056298711fbd363984aa14193b42ba7e4c0b4d12a8d2f65c52c0"
         );
         let fixture: Value = serde_json::from_str(fixture_text).unwrap();
-        let queries: Vec<_> = input
+        let binding = |index: usize, key: &str| {
+            let raw = fixture[key].as_str().unwrap();
+            if index == 0 {
+                return raw.to_owned();
+            }
+            let mut query: Value = serde_json::from_str(raw).unwrap();
+            query["page"]["cursor"] = json!(CURSOR);
+            query.to_string()
+        };
+        let mut queries: Vec<_> = input
             .lines()
             .skip(5)
             .enumerate()
@@ -659,21 +680,19 @@ mod bound_source_records {
                     &frame["params"]["arguments"],
                 )
                 .unwrap();
-                let binding = |key: &str| {
-                    let raw = fixture[key].as_str().unwrap();
-                    if index == 0 {
-                        return raw.to_owned();
-                    }
-                    let mut query: Value = serde_json::from_str(raw).unwrap();
-                    query["page"]["cursor"] = json!(CURSOR);
-                    query.to_string()
-                };
+                assert_eq!(normalized.all_pages, all_pages);
                 let requested = normalized.query.to_string();
-                assert!(requested == binding("requested_query_json_utf8"));
-                (requested, binding("admitted_query_json_utf8"))
+                assert!(requested == binding(index, "requested_query_json_utf8"));
+                (requested, binding(index, "admitted_query_json_utf8"))
             })
             .collect();
-        assert_eq!(queries.len(), if continued { 2 } else { 1 });
+        if all_pages {
+            queries.push((
+                binding(1, "requested_query_json_utf8"),
+                binding(1, "admitted_query_json_utf8"),
+            ));
+        }
+        assert_eq!(queries.len(), if two_pages { 2 } else { 1 });
         let response: Value =
             serde_json::from_str(fixture["response_json_utf8"].as_str().unwrap()).unwrap();
         let history = &response["metadata"]["history_assessment"];
@@ -763,7 +782,7 @@ mod bound_source_records {
                     }))
                 } else {
                     let mut page = response.clone();
-                    if continued {
+                    if two_pages {
                         page["next_cursor"] = if index == 0 {
                             json!(CURSOR)
                         } else {
@@ -800,37 +819,64 @@ mod bound_source_records {
         })
         .await
         .expect("synthetic read-only source-record witness completed");
-        let mut proofs: Vec<_> = delivered
+        let mut published_pages = Vec::new();
+        for (index, line) in delivered
             .strip_suffix(b"\n")
             .unwrap()
             .split(|byte| *byte == b'\n')
             .skip(4)
             .enumerate()
-            .map(|(index, line)| {
-                let reply: Value = serde_json::from_slice(line).unwrap();
-                assert_eq!(reply["id"], 5 + index);
-                assert_eq!(reply["result"]["isError"], rejected);
-                let published = reply["result"]["content"][0]["text"].as_str().unwrap();
-                if rejected {
-                    assert_eq!(
-                        sha256_hex(published.as_bytes()),
-                        "05805a3a20b43293ce74aae83c99a461946fae6ca2be0d0c959e8b8e40b55221"
-                    );
-                    assert_eq!(reply["result"]["content"].as_array().unwrap().len(), 1);
-                } else if continued {
-                    let page: Value = serde_json::from_str(published).unwrap();
+        {
+            let reply: Value = serde_json::from_slice(line).unwrap();
+            assert_eq!(reply["id"], 5 + index);
+            assert_eq!(reply["result"]["isError"], rejected);
+            let published = reply["result"]["content"][0]["text"].as_str().unwrap();
+            if rejected {
+                assert_eq!(
+                    sha256_hex(published.as_bytes()),
+                    "05805a3a20b43293ce74aae83c99a461946fae6ca2be0d0c959e8b8e40b55221"
+                );
+                assert_eq!(reply["result"]["content"].as_array().unwrap().len(), 1);
+            } else if all_pages {
+                let aggregate: Value = serde_json::from_str(published).unwrap();
+                assert_eq!(aggregate["schema"], "healthmd.mcp_query_pages");
+                assert_eq!(aggregate["receipt"]["page_count"], 2);
+                assert_eq!(aggregate["receipt"]["traversal_complete"], true);
+                let pages = aggregate["pages"].as_array().unwrap();
+                assert_eq!(pages.len(), 2);
+                for (page_index, page) in pages.iter().enumerate() {
                     assert_eq!(
                         page["next_cursor"],
-                        if index == 0 {
+                        if page_index == 0 {
                             json!(CURSOR)
                         } else {
                             Value::Null
                         }
                     );
-                    assert!(page.get("next_cursor").is_some());
-                } else {
-                    assert!(published == fixture["response_json_utf8"].as_str().unwrap());
+                    published_pages.push(page.to_string());
                 }
+                continue;
+            } else if continued {
+                let page: Value = serde_json::from_str(published).unwrap();
+                assert_eq!(
+                    page["next_cursor"],
+                    if index == 0 {
+                        json!(CURSOR)
+                    } else {
+                        Value::Null
+                    }
+                );
+                assert!(page.get("next_cursor").is_some());
+            } else {
+                assert!(published == fixture["response_json_utf8"].as_str().unwrap());
+            }
+            published_pages.push(published.to_owned());
+        }
+        assert_eq!(published_pages.len(), queries.len());
+        let mut proofs: Vec<_> = published_pages
+            .iter()
+            .enumerate()
+            .map(|(index, published)| {
                 json!({
                     "requested": STANDARD.encode(&queries[index].0),
                     "admitted": STANDARD.encode(&admitted[index]),
@@ -838,8 +884,7 @@ mod bound_source_records {
                 })
             })
             .collect();
-        assert_eq!(proofs.len(), queries.len());
-        let proofs = if continued {
+        let proofs = if two_pages {
             json!(proofs)
         } else {
             proofs.pop().unwrap()
@@ -858,6 +903,7 @@ mod bound_source_records {
         deliver(SourceRecordsCase::Page).await;
         deliver(SourceRecordsCase::Rejected).await;
         deliver(SourceRecordsCase::Continuation).await;
+        deliver(SourceRecordsCase::AllPages).await;
     }
 
     #[tokio::test]
@@ -869,6 +915,7 @@ mod bound_source_records {
             SourceRecordsCase::Page,
             SourceRecordsCase::Rejected,
             SourceRecordsCase::Continuation,
+            SourceRecordsCase::AllPages,
         ] {
             let (frame, delivered) = deliver(case).await;
             let result = replay(&installed, frame.clone(), &cancellation)
@@ -879,7 +926,10 @@ mod bound_source_records {
                 json!({"bytes": delivered.len(), "sha256": sha256_hex(&delivered)})
             );
             let mut crossed = frame.clone();
-            if case == SourceRecordsCase::Continuation {
+            if matches!(
+                case,
+                SourceRecordsCase::Continuation | SourceRecordsCase::AllPages
+            ) {
                 crossed["sourceRecords"].as_array_mut().unwrap().swap(0, 1);
                 let mut missing_page = frame.clone();
                 missing_page["sourceRecords"].as_array_mut().unwrap().pop();

@@ -30,15 +30,18 @@ function frames(args = fixture.arguments_utf8) {
 async function* input(packets = frames()) {
   for (const packet of packets) yield bytes(packet);
 }
-function port(invoke) {
+function port(invoke, cursor) {
+  const bind = value => bytes(cursor === undefined ? value : JSON.stringify(JSON.parse(value), (key, item) =>
+    key === 'page' ? { cursor, ...item } : item));
+  const requestedQueryJsonUtf8 = bind(fixture.requested_query_json_utf8);
+  const admittedQueryJsonUtf8 = bind(fixture.admitted_query_json_utf8);
   const invocation = Object.freeze({ schema: 'healthmd.native_bound_query_invocation', schemaVersion: 2,
-    detailLevel: 'lossless', requestedQueryJsonUtf8: bytes(fixture.requested_query_json_utf8),
-    admittedQueryJsonUtf8: bytes(fixture.admitted_query_json_utf8) });
+    detailLevel: 'lossless', requestedQueryJsonUtf8, admittedQueryJsonUtf8 });
   return Object.freeze({ schema: 'healthmd.native_bound_source_records_query', schemaVersion: 2, invocation,
     async queryValidatedPage(requested, admitted) {
       assert.equal(this.invocation, invocation);
-      assert.deepEqual(requested, bytes(fixture.requested_query_json_utf8));
-      assert.deepEqual(admitted, bytes(fixture.admitted_query_json_utf8));
+      assert.deepEqual(requested, requestedQueryJsonUtf8);
+      assert.deepEqual(admitted, admittedQueryJsonUtf8);
       return invoke({ schema: 'healthmd.native_validated_query_page', schemaVersion: 2,
         requestedQueryJsonUtf8: requested, admittedQueryJsonUtf8: admitted,
         responseJsonUtf8: bytes(fixture.response_json_utf8) });
@@ -240,6 +243,79 @@ test('a delivered native cursor permits only the same approved query with that e
   assert.equal(acquired, 2);
 });
 
+for (const outcome of ['complete', 'cycle', 'rejected', 'wrong binding', 'one page', 'legacy scope']) {
+  test(`explicit all_pages honors the native page boundary for ${outcome}`, { timeout: 5000 }, async () => {
+    const cursor = 'opaque/é\n';
+    const page = JSON.parse(fixture.response_json_utf8);
+    const args = { ...JSON.parse(fixture.arguments_utf8), all_pages: outcome !== 'one page' };
+    const delivered = Promise.withResolvers();
+    const replies = [];
+    const acquisitions = [];
+    async function* stream() {
+      yield* input(frames(JSON.stringify(args)));
+      await delivered.promise;
+      if (outcome === 'wrong binding') await new Promise(setImmediate);
+    }
+    await serveSyntheticLocalReadOnlyMetadataWithSourceRecords(
+      Object.freeze({ ...marker, schemaVersion: outcome === 'legacy scope' ? 1 : 2 }),
+      stream(), async line => {
+        const reply = JSON.parse(line);
+        replies.push(reply);
+        if (reply.id === 5) delivered.resolve();
+      }, async requested => {
+        const index = acquisitions.length;
+        assert(index < 2);
+        const binding = index === 0 ? undefined : cursor;
+        const capability = port(reply => {
+          if (index === 1 && outcome === 'rejected') {
+            return { ...reply, schema: 'healthmd.native_validated_query_rejection',
+              responseJsonUtf8: bytes(JSON.stringify(rejection)) };
+          }
+          return { ...reply, responseJsonUtf8: bytes(JSON.stringify({
+            ...page, next_cursor: index === 0 || outcome === 'cycle' ? cursor : null,
+          })) };
+        }, index === 1 && outcome === 'wrong binding' ? 'wrong' : binding);
+        acquisitions.push(requested);
+        if (outcome !== 'wrong binding' || index === 0) {
+          assert.deepEqual(requested, capability.invocation.requestedQueryJsonUtf8);
+        } else {
+          delivered.resolve();
+        }
+        return capability;
+      }).catch(error => {
+        if (outcome !== 'wrong binding' || !(error instanceof PrivateLocalDirectCapabilitiesScope)) throw error;
+      });
+    if (outcome === 'wrong binding') {
+      assert.deepEqual(replies.map(reply => reply.id), [1, 2, 3, 4]);
+      assert.equal(acquisitions.length, 2);
+      return;
+    }
+    const reply = replies.at(-1);
+    assert.equal(reply.id, 5);
+    if (outcome === 'legacy scope') {
+      assert.equal(reply.error.message, 'Invalid tool arguments');
+      assert.equal(acquisitions.length, 0);
+      return;
+    }
+    assert.equal(acquisitions.length, outcome === 'one page' ? 1 : 2);
+    const result = JSON.parse(reply.result.content[0].text);
+    assert.equal(reply.result.isError, outcome === 'cycle' || outcome === 'rejected');
+    if (outcome === 'cycle') {
+      assert.deepEqual(result, { error: 'healthmd_protocol_error',
+        message: 'The Health.md source returned an invalid pagination cursor cycle.' });
+    } else if (outcome === 'rejected') {
+      assert.deepEqual(result, rejection);
+    } else if (outcome === 'one page') {
+      assert.deepEqual(result, { ...page, next_cursor: cursor });
+    } else {
+      assert.deepEqual(result, { schema: 'healthmd.mcp_query_pages', schema_version: 1,
+        pages: [{ ...page, next_cursor: cursor }, { ...page, next_cursor: null }],
+        receipt: { page_count: 2, item_count: page.items.length * 2, packet_fact_count: 0,
+          traversal_complete: true, next_cursor: null, limit_reason: null } });
+    }
+  });
+}
+
 test('an admission that replaces the approved cursor is denied before the native page callback', async () => {
   const base = JSON.parse(fixture.arguments_utf8);
   base.request.page.cursor = 'approved';
@@ -343,40 +419,48 @@ test('the composition refuses missing read scope and suppresses a crossed native
   assert.deepEqual(ids, [1, 2, 3, 4]);
 });
 
-for (const trigger of ['notification', 'EOF']) {
+for (const trigger of ['notification', 'EOF', 'aggregate notification']) {
   test(`a pending source record read permits ping and drains its native owner after ${trigger}`, { timeout: 5000 }, async () => {
+    const aggregate = trigger === 'aggregate notification';
     const entered = Promise.withResolvers();
     const release = Promise.withResolvers();
     const pong = Promise.withResolvers();
     const cancelled = Promise.withResolvers();
     const replies = [];
     let settled = false;
+    let acquisitions = 0;
     const p = JSON.stringify({ jsonrpc: '2.0', id: 6, method: 'ping' }) + '\n';
     const cancel = requestId => JSON.stringify({ jsonrpc: '2.0', method: 'notifications/cancelled',
       params: { requestId } }) + '\n';
     async function* stream() {
-      yield* input();
+      yield* input(aggregate ? frames(JSON.stringify({ ...JSON.parse(fixture.arguments_utf8), all_pages: true })) : frames());
       await entered.promise;
       yield bytes(cancel('5'));
       yield bytes(p);
       await pong.promise;
-      if (trigger === 'notification') {
+      if (trigger !== 'EOF') {
         yield bytes(cancel(5));
         yield bytes(cancel(5));
         await cancelled.promise;
       }
     }
-    const running = serveSyntheticLocalReadOnlyMetadataWithSourceRecords(marker, stream(), async line => {
+    const scope = aggregate ? Object.freeze({ ...marker, schemaVersion: 2 }) : marker;
+    const running = serveSyntheticLocalReadOnlyMetadataWithSourceRecords(scope, stream(), async line => {
       const row = JSON.parse(line);
       replies.push(row);
       if (row.id === 6) pong.resolve();
       if (row.id === 5) cancelled.resolve(row.result);
-    }, async () => port(async reply => {
-      entered.resolve();
-      await release.promise;
-      settled = true;
-      return reply;
-    }));
+    }, async () => {
+      assert.equal(++acquisitions, 1);
+      return port(async reply => {
+        entered.resolve();
+        await release.promise;
+        settled = true;
+        return aggregate ? { ...reply, responseJsonUtf8: bytes(JSON.stringify({
+          ...JSON.parse(fixture.response_json_utf8), next_cursor: 'cancelled cursor',
+        })) } : reply;
+      });
+    });
     try {
       const result = await cancelled.promise;
       assert.equal(settled, false);
@@ -391,6 +475,7 @@ for (const trigger of ['notification', 'EOF']) {
       await running;
     }
     assert.equal(settled, true);
+    assert.equal(acquisitions, 1);
     assert.equal(replies.filter(row => row.id === 5).length, 1);
   });
 }

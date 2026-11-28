@@ -152,8 +152,11 @@ for (const [name, runner, refused, diagnostic] of [
     }
   });
 
-  test(`protected ${name} requires both ordered native continuation proofs`, () => {
-    const input = readFileSync(new URL('./fixtures/mcp-local-read-only-source-records-continuation-v1.ndjson', import.meta.url));
+  for (const [mode, bytes, sha256] of [
+    ['continuation', 7861, 'e8d511b7ea62ca3aa1f7da2ed0934cfac4566262a769bbe6cc09effbfc2dd884'],
+    ['all-pages', 7703, '78a96190f30508c6d8e91f1ca3ca60273754114c9e0cabcc43324a2f4273eafe'],
+  ]) test(`protected ${name} requires both ordered native ${mode} proofs`, () => {
+    const input = readFileSync(new URL(`./fixtures/mcp-local-read-only-source-records-${mode}-v1.ndjson`, import.meta.url));
     const fixture = JSON.parse(readFileSync(new URL('./fixtures/private-bound-source-records-native-v2.json', import.meta.url)));
     const cursor = 'opaque/é\n';
     const base64 = value => Buffer.from(value).toString('base64');
@@ -175,8 +178,7 @@ for (const [name, runner, refused, diagnostic] of [
     assert.ifError(result.error);
     assert.equal(result.status, 0);
     assert.equal(result.stderr, '');
-    assert.deepEqual(result.stdout.trim().split('\n').slice(1).map(JSON.parse), [{ bytes: 7861,
-      sha256: 'e8d511b7ea62ca3aa1f7da2ed0934cfac4566262a769bbe6cc09effbfc2dd884' }]);
+    assert.deepEqual(result.stdout.trim().split('\n').slice(1).map(JSON.parse), [{ bytes, sha256 }]);
     for (const sourceRecords of [[proofs[0]], [...proofs].reverse(),
       [proofs[0], { ...proofs[1], admitted: proofs[0].admitted }],
       [proofs[0], { ...proofs[1], response: proofs[0].response }]]) {

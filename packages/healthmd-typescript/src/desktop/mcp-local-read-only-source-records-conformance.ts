@@ -1,10 +1,13 @@
 import { losslessJson } from '../encoding/json.js';
 import type { JsonValue } from '../encoding/types.js';
 import { decodeUtf8, encodeUtf8 } from '../encoding/utf8.js';
+import { AgentDataCatalogFailure } from '../operations/internal/agent-data.js';
+import { collectQueryPages } from '../operations/internal/query-pages.js';
 import { pumpIncumbentAgentDataFrames, trimIncumbentStdioText } from './internal/mcp-frames.js';
 import { canonical, dataFields, ownedBytes, sameBytes } from './internal/native-query.js';
 import { readBoundUnpairedDoctorResult } from './internal/local-read-only-doctor.js';
 import { localReadOnlyInstructions } from './internal/mcp-catalog.js';
+import type { AgentDataQueryCancellation } from './internal/mcp-query-waiters.js';
 import { presentQueryToolResult } from './internal/query-tool-result.js';
 import { normalizeAdvancedQueryInvocation } from './private-ios-v3-source-records.js';
 import {
@@ -45,12 +48,25 @@ const yieldToHost = async (): Promise<void> => {};
 
 type SourceRecordsOutcome = Awaited<ReturnType<typeof readPrivateBoundSourceRecordsOutcomeV2>>;
 
-/** Open each approved request once. Only a delivered native cursor can authorize the next request. */
+class SourceRecordsPageRejected extends Error {
+  constructor(readonly outcome: SourceRecordsOutcome) { super('Native source-record page rejected.'); }
+}
+
+function replaceCursor(request: JsonValue, cursor: string): JsonValue {
+  const page = member(request, 'page');
+  if (request.kind !== 'object' || page?.kind !== 'object') return unavailable();
+  return object({
+    ...Object.fromEntries(request.entries.map(entry => [entry.key, entry.value])),
+    page: object({ ...Object.fromEntries(page.entries.map(entry => [entry.key, entry.value])), cursor: text(cursor) }),
+  });
+}
+
+/** Open each approved request once. The native cursor binds any continuation. */
 export function prepareBoundSourceRecordsReader(
   marker: unknown, acquireResult: (requested: Uint8Array) => Promise<NativeBoundSourceRecordsQueryCapabilityV2>,
   allowContinuation = true,
 ): (args: JsonValue) => Promise<{
-  read(): Promise<SourceRecordsOutcome>;
+  read(cancel?: AgentDataQueryCancellation): Promise<SourceRecordsOutcome>;
   afterDelivery(outcome: SourceRecordsOutcome): Promise<(() => void) | undefined>;
 } | undefined> {
   const scope = dataFields(marker, ['schema', 'schemaVersion', 'hasRead', 'requestedQueryJsonUtf8']);
@@ -63,13 +79,17 @@ export function prepareBoundSourceRecordsReader(
   return async args => {
     const expected = approved;
     if (!expected) return undefined;
+    let allPages: boolean;
     try {
-      const advanced = fields(args, ['request', 'detail_level']);
+      const keys = ['request', 'detail_level'];
+      if (allowsContinuation && member(args, 'all_pages') !== undefined) keys.push('all_pages');
+      const advanced = fields(args, keys);
       const operation = fields(member(advanced.get('request'), 'operation'), ['type']);
       if (!isText(operation.get('type'), 'source_record_listing')) return undefined;
       const normalized = await normalizeAdvancedQueryInvocation(args);
-      if (!normalized.ok || normalized.detailLevel !== 'lossless' || normalized.allPages ||
+      if (!normalized.ok || normalized.detailLevel !== 'lossless' || (!allowsContinuation && normalized.allPages) ||
           !sameBytes(normalized.queryJsonUtf8, expected)) return undefined;
+      allPages = normalized.allPages;
     } catch {
       return undefined;
     }
@@ -77,26 +97,56 @@ export function prepareBoundSourceRecordsReader(
     if (expected !== approved || argumentsUtf8.length > 8192) return undefined;
     approved = undefined;
     let acquired = false;
+    const binding = await losslessJson.parse(expected, { maximumBytes: 8192, yieldToHost });
+    if (!binding.ok || binding.value.kind !== 'object') return unavailable();
+    const request = binding.value;
+    const initial = member(member(request, 'page'), 'cursor');
+
+    async function readPage(query: Uint8Array, arguments_: Uint8Array, cancel?: AgentDataQueryCancellation) {
+      if (cancel?.requested || query.length > 8192 || arguments_.length > 8192) return unavailable();
+      try {
+        const capability = await Reflect.apply(acquireResult, undefined,
+          allowsContinuation ? [ownedBytes(query, 8192)] : []);
+        if (cancel?.requested) return unavailable();
+        return await readPrivateBoundSourceRecordsOutcomeV2(arguments_, capability, allowsContinuation);
+      } catch {
+        return unavailable();
+      }
+    }
+
     return {
-      async read() {
+      async read(cancel) {
         if (acquired) return unavailable();
         acquired = true;
-        const capability = await Reflect.apply(acquireResult, undefined,
-          allowsContinuation ? [ownedBytes(expected, 8192)] : []);
-        return readPrivateBoundSourceRecordsOutcomeV2(argumentsUtf8, capability, allowsContinuation);
+        // The native port admits each individual page. Traversal belongs to this session.
+        const initialCursor = initial?.kind === 'string' ? initial.value : null;
+        if (!allPages) {
+          const pageArguments = member(args, 'all_pages') === undefined ? argumentsUtf8 :
+            await canonical(object({ request, detail_level: text('lossless') }));
+          return readPage(expected, pageArguments, cancel);
+        }
+        try {
+          const value = await collectQueryPages(initialCursor, async cursor => {
+            const pageRequest = cursor === null || cursor === initialCursor ? request : replaceCursor(request, cursor);
+            const outcome = await readPage(await canonical(pageRequest),
+              await canonical(object({ request: pageRequest, detail_level: text('lossless') })), cancel);
+            if (outcome.isError) throw new SourceRecordsPageRejected(outcome);
+            return outcome.value;
+          });
+          return { value, isError: false };
+        } catch (failure) {
+          if (failure instanceof SourceRecordsPageRejected) return failure.outcome;
+          if (failure instanceof AgentDataCatalogFailure) {
+            return { value: object({ error: text(failure.code), message: text(failure.message) }), isError: true };
+          }
+          throw failure;
+        }
       },
       async afterDelivery(outcome) {
         if (!allowsContinuation || outcome.isError) return;
-        const cursor = member(outcome.value, 'next_cursor');
+        const cursor = member(allPages ? member(outcome.value, 'receipt') : outcome.value, 'next_cursor');
         if (cursor?.kind !== 'string') return;
-        const request = await losslessJson.parse(expected, { maximumBytes: 8192, yieldToHost });
-        if (!request.ok || request.value.kind !== 'object') return unavailable();
-        const page = member(request.value, 'page');
-        if (page?.kind !== 'object') return unavailable();
-        const next = await canonical(object({
-          ...Object.fromEntries(request.value.entries.map(entry => [entry.key, entry.value])),
-          page: object({ ...Object.fromEntries(page.entries.map(entry => [entry.key, entry.value])), cursor }),
-        }));
+        const next = await canonical(replaceCursor(request, cursor.value));
         if (next.length <= 8192) return () => { approved = next; };
       },
     };
