@@ -22,9 +22,9 @@ tags:
 
 **Apple Health's built-in export produces XML, not a ready-made spreadsheet.** If you already have `export.zip`, keep the original and work from a copy. If you only need selected dates and metrics in CSV, a fresh export from the iPhone skips the XML.
 
-- **Open it:** unzip a copy of `export.zip` and look for `export.xml` ([step 2](#2-open-the-zip-and-find-exportxml)).
-- **View it:** a text editor can show the XML, but that does not give you rows ([view without converting](#view-it-without-converting)).
-- **Convert it:** you can't rename `export.xml` to `.csv`; use a parser or converter. A local one keeps the archive on your computer, while an online one may upload it ([step 4](#4-convert-an-existing-archive-or-make-a-fresh-csv)).
+- **Open it:** unzip a copy of `export.zip` and look for `export.xml` ([step 2](#section-2-open-the-zip-and-find-export-xml)).
+- **View it:** a text editor can show the XML, but that does not give you rows ([view without converting](#section-2-open-the-zip-and-find-export-xml)).
+- **Convert it:** you can't rename `export.xml` to `.csv`; use a parser or converter. A local one keeps the archive on your computer, while an online one may upload it ([step 4](#section-4-convert-an-existing-archive-or-make-a-fresh-csv)).
 - **Choose:** have an archive → steps 2–4. Want selected days as CSV → make a fresh export.
 
 **Health.md does not import or convert Apple's XML archive.** It reads the Apple Health data you authorize on your device and writes selected CSV, JSON, Markdown, or Obsidian files. The archive workflow below is separate.
