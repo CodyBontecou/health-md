@@ -1,6 +1,6 @@
 # Zepp and Amazfit export claim verification
 
-Verified 2026-10-30 by Codex (agent), method: traced. No account, device, permission, actual export, spreadsheet or product visual QA. No native capability, schema or sample changed.
+Verified 2026-11-28 by Claude (agent), method: traced. No account, device, permission, actual export, spreadsheet or product visual QA. No native capability, schema or sample changed.
 
 ## Claims
 
@@ -9,3 +9,8 @@ Verified 2026-10-30 by Codex (agent), method: traced. No account, device, permis
 - [x] Official device-specific https://support.amazfit.com/en/amazfit_gts_2_mini/docs/N6cUdJxDRo6rbfxiLs1cJDBrnRd supports Apple Health/source connection, not universal category list, menu, complete history, route/stream/score sharing or Android Health Connect steps. Guide explicitly limits establishment to Apple workflow; generic logos/old Fit text not proof. No claim that Android integration is unavailable.
 - [x] Maintained iphone-first-export, format, workout and sleep guides plus committed Apple HealthKitManager establish separate read permission, one-day first export, default Markdown, later CSV/JSON, daily files, date and optional detail limits. Generated CSV is unchanged/fictional, not source provenance or native Zepp output. No source-only filtering or archive importer promised.
 - [x] Existing privacy retention and local-destination guide establish core folder versus optional Cloud pilot boundaries. No pricing, medical interpretation, measured SEO gain or executed workflow claim. Related Polar recommendation provides incoming link; its article body stays unchanged.
+- [x] Official Amazfit Stratos 3 doc https://support.amazfit.com/it/amazfit_stratos_3/docs/CQCWdRLxEoJhw8x9UcLcsMESnsq (Italian, fetched 2026-11-28): open the activity record, swipe left, tap Export, complete with the watch connected to a computer, file in the GPX folder. USB is not stated and not claimed. English FAQ 992/658 render client-side; cited only as index entries, route limited to older models.
+- [x] Official GTS 2 mini doc (fetched 2026-11-28): add Zepp as a data source in Apple Health; Profile → Add accounts → Strava or Relive. Apple Health menu path (profile → Apps → Zepp) is from Apple's iPhone User Guide as briefed; the guide text could not be fully read on the day, so the article says labels vary by iOS version.
+- [x] No primary source documents a universal per-activity GPX/TCX/FIT export in the Zepp app; the article says so and points to the watch's support page. Strava download steps are in the maintained Strava guide.
+- [x] Zepp privacy-support re-cited with date 2026-11-28; format and timing are stated as undocumented. The Sept 2026 announcement caveat is unchanged.
+- [x] Added incoming link in the Strava guide; weight guide link added in the Health.md section. CTA and Cloud pilot wording unchanged; no free-action count claimed.
