@@ -26,6 +26,7 @@ import com.healthmd.rawexport.ExportMode
 import com.healthmd.rawexport.RawExportItem
 import com.healthmd.rawexport.RawExportFormat
 import com.healthmd.rawexport.RawJson
+import com.healthmd.rawexport.RawPreviewDocument
 import com.healthmd.rawexport.RawInstant
 import com.healthmd.rawexport.RawSnapshotRequest
 import com.healthmd.rawexport.RawSnapshotScope
@@ -471,6 +472,24 @@ class RawSnapshotProductIntegrationTest {
             """["$logical","$manifest",["$second","$first"]]""",
             """["$logical","$manifest",["$first"]]""",
         )) assertThat(decode(reply)).isNull()
+    }
+
+    @Test
+    fun rawPreviewDocumentBindsEveryFragmentAndStreamsOnOverflow() {
+        val writes = mutableListOf<String>()
+        val document = RawPreviewDocument { writes += it }
+        document.append("{\"header\":")
+        document.append("\"🧪\"}")
+        fun decode(value: String) = document.decode(Json.parseToJsonElement(value).jsonArray)
+        assertThat(decode("""["{\"header\":\"🧪\"}"]""")).isEqualTo("{\"header\":\"🧪\"}")
+        assertThat(decode("""["{\"header\":\"🔍\"}"]""")).isNull()
+        assertThat(decode("""["{\"header\":\"🧪\"}","trailing"]""")).isNull()
+        assertThat(writes).isEmpty()
+        val oversized = "x".repeat(32_768)
+        document.append(oversized)
+        document.append("\n")
+        assertThat(writes).containsExactly("{\"header\":", "\"🧪\"}", oversized, "\n").inOrder()
+        assertThat(decode("""["{\"header\":\"🧪\"}"]""")).isNull()
     }
 
     @Test

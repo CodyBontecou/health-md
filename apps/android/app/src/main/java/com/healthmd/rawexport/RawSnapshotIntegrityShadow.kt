@@ -16,6 +16,8 @@ import org.json.JSONObject
 /** Implemented only by instrumented repositories that supply fixed synthetic data. */
 internal interface SyntheticRawIntegrityRepository : RawHealthRepository
 
+internal const val RAW_PREVIEW_INTEGRITY_ROW_LIMIT = 32
+
 internal class RawSnapshotIntegrityFrame {
     private val records = mutableListOf<String>()
     private val hashes = mutableListOf<String>()
@@ -33,7 +35,7 @@ internal class RawSnapshotIntegrityFrame {
     }
 
     fun record(record: RawRecord, canonical: String) {
-        if (records.size == 32) {
+        if (records.size == RAW_PREVIEW_INTEGRITY_ROW_LIMIT) {
             remaining = -1
         } else if (reserve(canonical)) {
             records += canonical
@@ -42,13 +44,14 @@ internal class RawSnapshotIntegrityFrame {
     }
 
     fun issue(canonical: String) {
-        if (issues.size == 32) remaining = -1
+        if (issues.size == RAW_PREVIEW_INTEGRITY_ROW_LIMIT) remaining = -1
         else if (reserve(canonical)) issues += canonical
     }
 
     fun reserveTail(header: String, manifestJson: String): Boolean = reserve(header) && reserve(manifestJson)
 
     fun chunk(header: String, manifestJson: String): String? {
+        if (remaining < 0) return null
         val frame = JSONArray().put(header).put(JSONArray(records)).put(JSONArray(issues)).put(manifestJson)
         val bytes = frame.toString().toByteArray(Charsets.UTF_8)
         return if (bytes.size <= 65_536) Base64.getEncoder().encodeToString(bytes) else null

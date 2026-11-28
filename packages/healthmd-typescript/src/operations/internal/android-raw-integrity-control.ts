@@ -25,6 +25,24 @@ function rows(value: unknown): Uint8Array[] {
   return value.map(inputBytes);
 }
 
+function renderDocument(format: string, frame: readonly unknown[]): string {
+  const [header, records, issues, manifest] = frame;
+  const validItem = (item: unknown): item is string =>
+    typeof item === 'string' && item.startsWith('{') && item.endsWith('}') && !/[\r\n]/u.test(item);
+  const validRows = (items: unknown): items is string[] =>
+    Array.isArray(items) && items.length <= 32 && items.every(validItem);
+  if (!validItem(header) || !validRows(records) || !validRows(issues) || !validItem(manifest)) throw Error(operation);
+  if (format === 'json') {
+    return `{"header":${header},"records":[${records.join(',')}],"issues":[${issues.join(',')}],"manifest":${manifest}}`;
+  }
+  const line = (kind: 'header' | 'record' | 'issue' | 'manifest', value: string) =>
+    kind === 'header' || kind === 'issue'
+      ? `{"${kind}":${value},"kind":"${kind}"}\n`
+      : `{"kind":"${kind}","${kind}":${value}}\n`;
+  return line('header', header) + records.map(value => line('record', value)).join('') +
+    issues.map(value => line('issue', value)).join('') + line('manifest', manifest);
+}
+
 export function createAndroidRawIntegrityControl(ports: {
   readonly sha256: ShadowSha256Port;
   readonly yieldToHost: () => Promise<void>;
@@ -59,7 +77,8 @@ export function createAndroidRawIntegrityControl(ports: {
         stage: 'host', code: 'raw_integrity_comparison_rejected', message: 'raw_integrity_comparison_rejected',
       } });
       const verifyRequest = /^\["android-raw-verify-(json|ndjson)-v1","([0-9a-f]{64})"\]$/u.exec(request);
-      if (running || (!verifyRequest && request !== JSON.stringify([operation])) || chunk.length > 87_384 ||
+      const documentRequest = /^\["android-raw-document-v1","(json|ndjson)"\]$/u.exec(request);
+      if (running || (!verifyRequest && !documentRequest && request !== JSON.stringify([operation])) || chunk.length > 87_384 ||
         !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(chunk)) return refused();
       running = true;
       cancelled = false;
@@ -75,6 +94,13 @@ export function createAndroidRawIntegrityControl(ports: {
         if (!text) return refused();
         const frame: unknown = JSON.parse(text);
         if (!Array.isArray(frame) || frame.length !== 4) return refused();
+        if (documentRequest) {
+          const document = renderDocument(documentRequest[1]!, frame);
+          const bytes = encodeUtf8(document);
+          if (!bytes || bytes.length > 32_768) return refused();
+          await options.yieldToHost();
+          return JSON.stringify({ ok: true, result: [document] });
+        }
         const [header, records, issues, manifest] = frame;
         const source = { header: inputBytes(header), records: rows(records), issues: rows(issues) };
         const manifestBytes = inputBytes(manifest);

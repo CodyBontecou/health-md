@@ -4,7 +4,9 @@ globalThis.HealthMdDailyShadowHost = Object.freeze({
     const integrity = globalThis.HealthMdAndroidRawIntegrityHost?.createControl(ports);
     return Object.freeze({
       execute(request, chunk) {
-        if (request === '["android-raw-integrity-v1"]' && integrity) return integrity.execute(request, chunk);
+        if (integrity && (request === '["android-raw-integrity-v1"]' || request.startsWith('["android-raw-document-v1",'))) {
+          return integrity.execute(request, chunk);
+        }
         try {
           const result = globalThis.HealthMdAutomationComposerDraftHost.execute(request, chunk);
           return JSON.stringify({ ok: true, result: JSON.parse(result) });

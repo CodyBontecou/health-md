@@ -42,7 +42,7 @@ test('the Android control sends four checksum preimages only to its native hash 
   assert.equal(ports.created, 4);
 });
 
-test('the packaged composer host routes preview accounting and integrity through one control', async () => {
+test('the packaged composer host uses one control for range admission, integrity, and exact document assembly', async () => {
   const runtime = createContext();
   for (const path of [
     '../build/automation-composer-draft-host-conformance/automation-composer-draft-host.js',
@@ -58,6 +58,15 @@ test('the packaged composer host routes preview accounting and integrity through
       records.map(record => JSON.parse(record).hash)] });
   assert.equal(ports.created, 4);
   assert.equal(ports.open, 0);
+  assert.deepEqual(JSON.parse(await control.execute('["android-raw-document-v1","json"]', frame([header, records, issues, manifest]))),
+    { ok: true, result: [capture] });
+  const ndjson = readFileSync(new URL('./fixtures/android-raw-snapshot-v1-integrity/populated.ndjson', import.meta.url), 'utf8');
+  const wrapped = ndjson.trimEnd().split('\n');
+  const ndHeader = wrapped[0].slice('{"header":'.length, -',"kind":"header"}'.length);
+  const ndManifest = wrapped.at(-1).slice('{"kind":"manifest","manifest":'.length, -1);
+  assert.deepEqual(JSON.parse(await control.execute('["android-raw-document-v1","ndjson"]', frame([ndHeader, records, issues, ndManifest]))),
+    { ok: true, result: [ndjson] });
+  assert.equal(ports.created, 4);
   assert.deepEqual(JSON.parse(await control.execute('["android-raw-preview-request",0,0,false]', '')),
     { ok: true, result: ['ready', 1, [0, 1]] });
 });
@@ -69,6 +78,9 @@ test('the control refuses crossed commands, oversized inventories and noncanonic
     ['[]', frame([header, records, issues, manifest])],
     [request, frame([header, Array(33).fill(records[0]), issues, manifest])],
     [request, 'e31='],
+    ['["android-raw-document-v1","json"]', frame([header, Array(33).fill('{}'), issues, manifest])],
+    ['["android-raw-document-v1","ndjson"]', frame(['{}\n{}', records, issues, manifest])],
+    ['["android-raw-document-v1","json"]', frame([header, [`{"long":"${'é'.repeat(20_000)}"}`], issues, manifest])],
   ]) {
     assert.equal(JSON.parse(await control.execute(operation, payload)).ok, false);
   }

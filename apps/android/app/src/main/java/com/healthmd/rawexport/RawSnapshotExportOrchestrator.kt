@@ -1,6 +1,7 @@
 package com.healthmd.rawexport
 
 import android.content.Context
+import android.util.Log
 import com.healthmd.BuildConfig
 import com.healthmd.data.export.RawPreviewHost
 import com.healthmd.data.scheduler.ScheduledProfileRefreshShadow
@@ -311,6 +312,10 @@ class RawSnapshotExportOrchestrator(
             val logicalDigest = MessageDigest.getInstance("SHA-256")
             val integrity = RawSnapshotIntegrityShadow.start(observationContext, repository)
             val integrityFrame = if (manifestHost != null) RawSnapshotIntegrityFrame() else integrity?.frame
+            val previewDocument = if (manifestHost != null &&
+                spool.recordCount <= RAW_PREVIEW_INTEGRITY_ROW_LIMIT && spool.issueCount <= RAW_PREVIEW_INTEGRITY_ROW_LIMIT
+            ) RawPreviewDocument(counting::utf8) else null
+            val write = previewDocument?.let { it::append } ?: counting::utf8
             val typeCounts = linkedMapOf<String, Long>()
             val reportRecordCounts = mutableMapOf<String, Long>()
             val reportIssueCounts = mutableMapOf<String, Long>()
@@ -366,38 +371,38 @@ class RawSnapshotExportOrchestrator(
             logical("header", logicalHeaderJson)
             when (request.format) {
                 RawExportFormat.JSON -> {
-                    counting.utf8("{\"header\":$headerJson,\"records\":[")
+                    write("{\"header\":$headerJson,\"records\":[")
                     var first = true
                     spool.forEachRecord(checkCancellation) { record ->
                         checkCancellation()
                         val canonical = RawJson.canonicalRecord(record)
-                        if (!first) counting.utf8(",")
+                        if (!first) write(",")
                         first = false
-                        counting.utf8(canonical)
+                        write(canonical)
                         logical("record", canonical)
                         account(record, canonical)
                         checkCancellation()
                     }
-                    counting.utf8("],\"issues\":[")
+                    write("],\"issues\":[")
                     first = true
                     spool.forEachIssue(checkCancellation) { issue ->
                         checkCancellation()
                         val canonical = RawJson.canonical(RawJson.codec.encodeToJsonElement(RawIssue.serializer(), issue))
-                        if (!first) counting.utf8(",")
+                        if (!first) write(",")
                         first = false
-                        counting.utf8(canonical)
+                        write(canonical)
                         logical("issue", canonical)
                         account(issue)
                         checkCancellation()
                     }
-                    counting.utf8("],\"manifest\":")
+                    write("],\"manifest\":")
                 }
                 RawExportFormat.NDJSON -> {
-                    counting.utf8(envelope("header", "header", headerJson) + "\n")
+                    write(envelope("header", "header", headerJson) + "\n")
                     spool.forEachRecord(checkCancellation) { record ->
                         checkCancellation()
                         val canonical = RawJson.canonicalRecord(record)
-                        counting.utf8(envelope("record", "record", canonical) + "\n")
+                        write(envelope("record", "record", canonical) + "\n")
                         logical("record", canonical)
                         account(record, canonical)
                         checkCancellation()
@@ -405,7 +410,7 @@ class RawSnapshotExportOrchestrator(
                     spool.forEachIssue(checkCancellation) { issue ->
                         checkCancellation()
                         val canonical = RawJson.canonical(RawJson.codec.encodeToJsonElement(RawIssue.serializer(), issue))
-                        counting.utf8(envelope("issue", "issue", canonical) + "\n")
+                        write(envelope("issue", "issue", canonical) + "\n")
                         logical("issue", canonical)
                         account(issue)
                         checkCancellation()
@@ -463,9 +468,13 @@ class RawSnapshotExportOrchestrator(
             val manifestJson = RawJson.canonical(RawJson.codec.encodeToJsonElement(RawSnapshotManifest.serializer(), manifest))
             checkCancellation()
             if (request.format == RawExportFormat.JSON) {
-                counting.utf8(manifestJson + "}")
+                write(manifestJson + "}")
             } else {
-                counting.utf8(envelope("manifest", "manifest", manifestJson) + "\n")
+                write(envelope("manifest", "manifest", manifestJson) + "\n")
+            }
+            if (manifestHost != null) {
+                if (previewDocument == null) Log.d("ComposerDraftShadow", "raw-preview-document:bounded")
+                else previewDocument.publish(manifestHost, checkNotNull(integrityFrame), request.format, headerJson, manifestJson)
             }
             checkCancellation()
             counting.flush()
