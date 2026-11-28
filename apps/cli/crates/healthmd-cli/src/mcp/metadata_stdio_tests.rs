@@ -636,6 +636,8 @@ mod bound_source_records {
         binary: PathBuf,
         root: PathBuf,
         port: u16,
+        proof_status: Option<String>,
+        crossed_input: bool,
     }
 
     impl ExecutableFixture {
@@ -663,10 +665,24 @@ mod bound_source_records {
                 .unwrap();
             let stdin = child.stdin.take().unwrap();
             let stdout = child.stdout.take().unwrap();
+            let crossed;
+            let input = if self.crossed_input {
+                crossed = format!(" {input}");
+                crossed.as_str()
+            } else {
+                input
+            };
             let transcript = witness.exchange(input, stdin, stdout).await;
             let exited = child.wait_with_output().await.unwrap();
             assert!(exited.status.success());
-            assert!(exited.stderr.is_empty());
+            if let Some(status) = &self.proof_status {
+                assert_eq!(
+                    exited.stderr,
+                    format!("healthmd MCP transport proof shadow: {status}\n").as_bytes()
+                );
+            } else {
+                assert!(exited.stderr.is_empty());
+            }
             transcript
         }
     }
@@ -1077,6 +1093,8 @@ mod bound_source_records {
                 .unwrap()
                 .parse()
                 .unwrap(),
+            proof_status: std::env::var("HEALTHMD_TEST_SOURCE_RECORDS_PROOF_STATUS").ok(),
+            crossed_input: std::env::var_os("HEALTHMD_TEST_SOURCE_RECORDS_CROSSED_INPUT").is_some(),
         };
         let (frame, reference) = deliver(SourceRecordsCase::AllPagesApps).await;
         let (_, executable) =

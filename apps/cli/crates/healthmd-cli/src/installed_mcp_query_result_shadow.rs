@@ -22,6 +22,7 @@ use tokio::sync::mpsc;
 include!(env!("HEALTHMD_INSTALLED_MCP_QUERY_RESULT_SHADOW_CONFIG"));
 
 #[cfg(unix)]
+#[allow(unexpected_cfgs)]
 pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), ServeError> {
     let source = options.device_id;
     let configure = |client| super::configure_direct_query_client(client, source);
@@ -45,6 +46,20 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
             .map_err(|_| ServeError)?,
     )
     .map_err(|_| ServeError)?;
+    #[cfg(all(
+        feature = "private-mcp-encrypted-fixture",
+        healthmd_installed_mcp_transport_proof_fixture
+    ))]
+    if read_only {
+        let status = mcp::serve_with_transport_proof_fixture(
+            options, configure(client), installation, source_records_transcript(),
+        ).await?;
+        eprintln!(
+            "healthmd MCP transport proof shadow: {}",
+            comparison_status(status).unwrap_or("skipped")
+        );
+        return Ok(());
+    }
     let (report, mut outcomes) = mpsc::channel(1);
     let logger = tokio::spawn(async move {
         while let Some(outcome) = outcomes.recv().await {

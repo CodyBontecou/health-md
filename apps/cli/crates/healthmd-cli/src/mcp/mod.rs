@@ -504,6 +504,12 @@ pub async fn serve_with_encrypted_query_fixture<C: healthmd_client::credentials:
     Ok(())
 }
 
+#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
+mod transport_proof_stdio;
+#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
+#[doc(hidden)]
+pub use transport_proof_stdio::{SourceRecordsTranscript, serve_with_transport_proof_fixture};
+
 /// Run the Windows validation witness through the native dispatcher and an explicit
 /// synthetic credential port. The input allowlist applies even when replay fails.
 #[cfg(all(windows, target_arch = "x86_64", feature = "private-mcp-export-result-shadow"))]
