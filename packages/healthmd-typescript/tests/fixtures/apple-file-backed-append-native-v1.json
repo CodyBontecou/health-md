@@ -1,0 +1,125 @@
+{
+  "cases" : [
+    {
+      "action" : "create",
+      "existing_base64" : null,
+      "incoming_base64" : "c3ludGhldGlj",
+      "name" : "missing",
+      "output_bytes" : 9,
+      "output_sha256" : "b3cc0475bb78a5026098858e9889acf666d31062d513d303314eca31d36e72f2"
+    },
+    {
+      "action" : "create",
+      "existing_base64" : null,
+      "incoming_base64" : "",
+      "name" : "missing-empty",
+      "output_bytes" : 0,
+      "output_sha256" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "action" : "append",
+      "existing_base64" : "",
+      "incoming_base64" : "c3ludGhldGlj",
+      "name" : "empty-existing",
+      "output_bytes" : 11,
+      "output_sha256" : "9bc5d8f3e04fa0ae731dcc45148dd1415b026bb9ad62aae8d4cb0af82167b8fe"
+    },
+    {
+      "action" : "keep",
+      "existing_base64" : "",
+      "incoming_base64" : "",
+      "name" : "two-empty-files",
+      "output_bytes" : 0,
+      "output_sha256" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "action" : "keep",
+      "existing_base64" : "c3ludGhldGlj",
+      "incoming_base64" : "c3ludGhldGlj",
+      "name" : "exact-whole-file",
+      "output_bytes" : 9,
+      "output_sha256" : "b3cc0475bb78a5026098858e9889acf666d31062d513d303314eca31d36e72f2"
+    },
+    {
+      "action" : "append",
+      "existing_base64" : "bmF0aXZl",
+      "incoming_base64" : "c2FtcGxl",
+      "name" : "same-length-different",
+      "output_bytes" : 14,
+      "output_sha256" : "ba260a8b5ab84815b9e140fa9595ff1077a1810ecf45202e610b69ea5ec7ece5"
+    },
+    {
+      "action" : "keep",
+      "existing_base64" : "b2xkCgpzeW50aGV0aWM=",
+      "incoming_base64" : "c3ludGhldGlj",
+      "name" : "last-appended-block",
+      "output_bytes" : 14,
+      "output_sha256" : "bf118ece4b9c143c9a5f3ad72d6b41b6442f80ffb453746c622977b9f0f288a2"
+    },
+    {
+      "action" : "append",
+      "existing_base64" : "b2xkIHN5bnRoZXRpYw==",
+      "incoming_base64" : "c3ludGhldGlj",
+      "name" : "matching-suffix-without-marker",
+      "output_bytes" : 24,
+      "output_sha256" : "c591d5b5028ea567055a4359f888c8de51e119ff36a3eb1d3cbb53906f362a38"
+    },
+    {
+      "action" : "append",
+      "existing_base64" : "b2xkDQpzeW50aGV0aWM=",
+      "incoming_base64" : "c3ludGhldGlj",
+      "name" : "near-marker",
+      "output_bytes" : 25,
+      "output_sha256" : "eda041fa5efcbfaa41e3eb3b41ad5ddee3df017e0e2c10cae793b9375b91bcd2"
+    },
+    {
+      "action" : "keep",
+      "existing_base64" : "b2xkCgo=",
+      "incoming_base64" : "",
+      "name" : "duplicate-empty-payload",
+      "output_bytes" : 5,
+      "output_sha256" : "c3bfa3bd2c9400d2dcf415bd92693b6d56664b924c5f6ba1182893ecccda9d18"
+    },
+    {
+      "action" : "append",
+      "existing_base64" : "b2xk",
+      "incoming_base64" : "",
+      "name" : "append-empty-payload",
+      "output_bytes" : 5,
+      "output_sha256" : "c3bfa3bd2c9400d2dcf415bd92693b6d56664b924c5f6ba1182893ecccda9d18"
+    },
+    {
+      "action" : "append",
+      "existing_base64" : "/wA=",
+      "incoming_base64" : "+A==",
+      "name" : "retained-binary",
+      "output_bytes" : 5,
+      "output_sha256" : "f0455fc4241372d7ae94edfd45888a66fcc4b81eecf3f2a7bfc14ee15af03056"
+    },
+    {
+      "action" : "keep",
+      "existing_base64" : "/woK+A==",
+      "incoming_base64" : "+A==",
+      "name" : "binary-suffix",
+      "output_bytes" : 4,
+      "output_sha256" : "4d09470954ca67a48d2e8c0ea33c34b521e446d5bd33999d1e4231cc3a0d1da9"
+    },
+    {
+      "action" : "append",
+      "existing_base64" : "ZcyB",
+      "incoming_base64" : "w6k=",
+      "name" : "unicode-distinct-bytes",
+      "output_bytes" : 7,
+      "output_sha256" : "d76f346dbc1b2f652c40eb4984058ebd80c1f4fbd1942bb83b07447ce59ea68b"
+    },
+    {
+      "action" : "keep",
+      "existing_base64" : "dW5jaGFuZ2VkCgoKZXhhbXBsZQ==",
+      "incoming_base64" : "CmV4YW1wbGU=",
+      "name" : "overlapping-marker",
+      "output_bytes" : 19,
+      "output_sha256" : "323b04d9020b451a254f07d54af3db5d3014b8b018243f8dc1de9482b7b51530"
+    }
+  ],
+  "native_short_pair_count" : 4096
+}

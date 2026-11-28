@@ -358,8 +358,7 @@ nonisolated private final class AggregateFileWriter: Sendable {
                 : nil
             if request.behavior == .append, let existingData {
                 let artifactData = try Data(contentsOf: artifact.url)
-                let appendedBlock = Data("\n\n".utf8) + artifactData
-                if existingData == artifactData || existingData.suffix(appendedBlock.count) == appendedBlock {
+                if AppleFileBackedAppendPolicy.alreadyContains(existing: existingData, incoming: artifactData) {
                     return AggregateFileWriteOutcome(
                         fileURL: request.fileURL,
                         filename: request.filename,
@@ -374,7 +373,7 @@ nonisolated private final class AggregateFileWriter: Sendable {
                     afterValidationBeforeRename: destination.afterValidationBeforeRename
                 ) { descriptor in
                     try Self.writeAll(existingData, descriptor: descriptor)
-                    try Self.writeAll(Data("\n\n".utf8), descriptor: descriptor)
+                    try Self.writeAll(AppleFileBackedAppendPolicy.separator, descriptor: descriptor)
                     let input = try FileHandle(forReadingFrom: artifact.url)
                     defer { try? input.close() }
                     while let bytes = try input.read(upToCount: 64 * 1024), !bytes.isEmpty {
@@ -593,7 +592,7 @@ nonisolated private final class AggregateFileWriter: Sendable {
                         to: output,
                         cancellationCheck: cancellationCheck
                     )
-                    try output.write(contentsOf: Data("\n\n".utf8))
+                    try output.write(contentsOf: AppleFileBackedAppendPolicy.separator)
                 }
                 try copyFile(
                     artifact.url,
@@ -625,8 +624,9 @@ nonisolated private final class AggregateFileWriter: Sendable {
         try cancellationCheck()
         let attributes = try FileManager.default.attributesOfItem(atPath: destinationURL.path)
         guard let number = attributes[.size] as? NSNumber else { return false }
-        let destinationSize = number.uint64Value
-        if destinationSize == artifact.descriptor.byteCount {
+        switch AppleFileBackedAppendPolicy.duplicateProbe(destinationBytes: number.uint64Value,
+            sourceBytes: artifact.descriptor.byteCount) {
+        case .wholeFile:
             return try filesMatch(
                 destinationURL,
                 offset: 0,
@@ -634,23 +634,22 @@ nonisolated private final class AggregateFileWriter: Sendable {
                 byteCount: artifact.descriptor.byteCount,
                 cancellationCheck: cancellationCheck
             )
-        }
-        let appendedSize = artifact.descriptor.byteCount.addingReportingOverflow(2)
-        guard !appendedSize.overflow, destinationSize >= appendedSize.partialValue else {
+        case .none:
             return false
+        case .appendedBlock(let offset):
+            let separator = AppleFileBackedAppendPolicy.separator
+            let handle = try FileHandle(forReadingFrom: destinationURL)
+            defer { try? handle.close() }
+            try handle.seek(toOffset: offset)
+            guard try handle.read(upToCount: separator.count) == separator else { return false }
+            return try filesMatch(
+                destinationURL,
+                offset: offset + UInt64(separator.count),
+                artifact.url,
+                byteCount: artifact.descriptor.byteCount,
+                cancellationCheck: cancellationCheck
+            )
         }
-        let offset = destinationSize - appendedSize.partialValue
-        let handle = try FileHandle(forReadingFrom: destinationURL)
-        defer { try? handle.close() }
-        try handle.seek(toOffset: offset)
-        guard try handle.read(upToCount: 2) == Data("\n\n".utf8) else { return false }
-        return try filesMatch(
-            destinationURL,
-            offset: offset + 2,
-            artifact.url,
-            byteCount: artifact.descriptor.byteCount,
-            cancellationCheck: cancellationCheck
-        )
     }
 
     private func filesMatch(

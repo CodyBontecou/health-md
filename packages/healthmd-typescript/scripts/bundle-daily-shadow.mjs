@@ -315,6 +315,10 @@ return Object.freeze({execute});`);
   const mixedV11Entry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-mixed-plan.js'), 'utf8');
   writeBundle('apple-v11-mixed-plan-host.js', 'HealthMdAppleV11MixedPlanHost',
     ['operations/internal/apple-v11-mixed-plan.js', 'encoding/base64-url.js'], '\nreturn ' + mixedV11Entry, conformance);
+  writeBundle('apple-file-backed-append-host.js', 'HealthMdAppleFileBackedAppendHost',
+    ['operations/internal/apple-file-backed-append.js'],
+    '\nreturn Object.freeze({plan: modules["operations/internal/apple-file-backed-append.js"].planAppleFileBackedAppend});',
+    conformance);
   const workoutEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-workout-range-semantics.js'), 'utf8');
   writeBundle('apple-v11-workout-range-semantics-host.js', 'HealthMdAppleV11WorkoutRangeSemanticsHost',
     ['operations/apple-v11-workout-range-semantics.js', 'encoding/utf8.js'], '\nreturn ' + workoutEntry, conformance);
