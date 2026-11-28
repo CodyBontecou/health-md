@@ -28,7 +28,7 @@ tags:
 3. Pick the recording you want.
 4. Tap **Export a PDF for Your Doctor**, then use **Share** to send or save it.
 
-This exports one PDF per recording. If you instead want the numbers behind a recording, as a file you can analyze or archive, see [the data route below](#if-you-want-the-data-rather-than-a-picture-of-it).
+This exports one PDF per recording. If you instead want the numbers behind a recording, as a file you can analyze or archive, see [the data route below](#section-if-you-want-the-data-rather-than-a-picture-of-it).
 
 ## What an Apple Watch ECG recording contains
 
