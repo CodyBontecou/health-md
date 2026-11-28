@@ -3200,6 +3200,40 @@ private struct AppleV8SavedBasesOverwriteOracle: Decodable {
     #expect(try first.execute(oracle.request_utf8).plan == expected)
 }
 
+@Test func maintainedAppleV11FullJSONMatchesRawRustPlanAfterCancellation() throws {
+    let url = try #require(Bundle.module.url(
+        forResource: "apple-v11-f-full-json-shadow-host-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+    ))
+    let fixture = try Data(contentsOf: url)
+    try #require(sha256Hex(fixture) == "c85c3548d54455f30ea5170538fd39d2c89320e0df2c48e1e121c53450931e07")
+    let oracle = try JSONDecoder().decode(AppleV11RangePlanOracle.self, from: fixture)
+    let expected = Data(oracle.expected_plan_utf8.utf8)
+    try #require(expected.count == 6_210 && sha256Hex(expected) == oracle.expected_plan_sha256)
+    let host = try HealthMdAppleV11FullJSONShadowHost()
+    defer { host.close() }
+    #expect(try host.plan(requestJSON: oracle.request_utf8) == expected)
+    #expect(throws: HealthMdAppleV8StepsJSONShadowHostError.requestRejected) {
+        try host.plan(requestJSON: "[]")
+    }
+    for exchange in [3, 11] {
+        let probes = OSAllocatedUnfairLock(initialState: 0)
+        #expect(throws: CancellationError.self) {
+            try host.plan(requestJSON: oracle.request_utf8, checkingCancellation: {
+                probes.withLock { count in
+                    count += 1
+                    return count == exchange + 1
+                }
+            })
+        }
+        #expect(probes.withLock { $0 } == exchange + 1)
+        #expect(try host.plan(requestJSON: oracle.request_utf8) == expected)
+    }
+    host.close()
+    #expect(throws: HealthMdAppleV8StepsJSONShadowHostError.closed) {
+        try host.plan(requestJSON: oracle.request_utf8)
+    }
+}
+
 @Test func packagedAppleV11FFullJsonMatchesRawRustPlan() throws {
     let fixtureURL = try #require(Bundle.module.url(
         forResource: "apple-v11-f-full-json-shadow-host-oracle-v1", withExtension: "json", subdirectory: "Fixtures"

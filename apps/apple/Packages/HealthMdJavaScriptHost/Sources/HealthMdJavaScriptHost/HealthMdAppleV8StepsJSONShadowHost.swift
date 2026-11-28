@@ -182,6 +182,26 @@ public final class HealthMdAppleV11SleepRangeCombinedPlanHost: Sendable {
     public func close() { owner.close() }
 }
 
+/// Replays exact native Apple v11 F JSON render frames using the packaged TypeScript planner.
+public final class HealthMdAppleV11FullJSONShadowHost: Sendable {
+    public static let maximumRequestBytes = 12_288
+    public static let maximumResultBytes = 8_192
+    private let owner: AppleStepsJSONShadowOwner
+
+    public init() throws {
+        owner = try AppleStepsJSONShadowOwner(program: .v11FullJSON)
+    }
+
+    public func plan(requestJSON: String) throws -> Data { try owner.plan(requestJSON) }
+
+    /// The callback must be safe to read from the host queue.
+    public func plan(requestJSON: String, checkingCancellation: @Sendable () -> Bool) throws -> Data {
+        try owner.plan(requestJSON, checkingCancellation: checkingCancellation)
+    }
+
+    public func close() { owner.close() }
+}
+
 private enum AppleStepsJSONProgram: CaseIterable {
     case v8
     case v8JSONMarkdown
@@ -192,6 +212,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
     case maintainedV7
     case maintainedV7Range
     case v11SleepRangeCombined
+    case v11FullJSON
 
     var bundleURL: URL? {
         let resource = switch self {
@@ -204,6 +225,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .maintainedV7: "apple-v7-maintained-steps-json-plan-host"
         case .maintainedV7Range: "apple-v7-maintained-steps-json-range-plan-host"
         case .v11SleepRangeCombined: "apple-v11-sleep-range-combined-plan-host"
+        case .v11FullJSON: "apple-v11-f-full-json-shadow-host"
         }
         return Bundle.module.url(forResource: resource, withExtension: "js")
     }
@@ -219,6 +241,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .maintainedV7: "HealthMdAppleV7MaintainedStepsJsonPlanHost"
         case .maintainedV7Range: "HealthMdAppleV7MaintainedStepsJsonRangePlanHost"
         case .v11SleepRangeCombined: "HealthMdAppleV11SleepRangeCombinedPlanHost"
+        case .v11FullJSON: "HealthMdAppleV11FFullJsonShadowHost"
         }
     }
 
@@ -233,15 +256,20 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .maintainedV7: "apple_v7_maintained_steps_json_request_rejected"
         case .maintainedV7Range: "apple_v7_maintained_steps_json_range_request_rejected"
         case .v11SleepRangeCombined: "apple_v11_range_combined_request_rejected"
+        case .v11FullJSON: "apple_v11_f_full_json_request_rejected"
         }
     }
 
     var usesHashTokens: Bool {
-        self == .v8SavedAllFourUTCDateOverwrite || self == .v11SleepRangeCombined
+        self == .v8SavedAllFourUTCDateOverwrite || self == .v11SleepRangeCombined || self == .v11FullJSON
     }
 
     var cancellationMessage: String {
-        self == .v11SleepRangeCombined ? "apple_v11_range_combined_cancelled" : "apple_v8_date_probe_cancelled"
+        switch self {
+        case .v11SleepRangeCombined: "apple_v11_range_combined_cancelled"
+        case .v11FullJSON: "apple_v11_f_full_json_cancelled"
+        default: "apple_v8_date_probe_cancelled"
+        }
     }
 
     var maximumRequestBytes: Int {
@@ -255,6 +283,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .maintainedV7: HealthMdAppleV7MaintainedStepsJSONShadowHost.maximumRequestBytes
         case .maintainedV7Range: HealthMdAppleV7MaintainedStepsJSONRangeShadowHost.maximumRequestBytes
         case .v11SleepRangeCombined: HealthMdAppleV11SleepRangeCombinedPlanHost.maximumRequestBytes
+        case .v11FullJSON: HealthMdAppleV11FullJSONShadowHost.maximumRequestBytes
         }
     }
 
@@ -262,6 +291,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         switch self {
         case .v8JSONMarkdown, .maintainedV7Range: 4
         case .v8SavedAllFourOverwrite, .v8SavedAllFourUTCDateOverwrite, .v11SleepRangeCombined: 8
+        case .v11FullJSON: 11
         case .v8, .maintainedV7, .v8SavedBasesOverwrite, .v8NativeCsvOverwrite: 2
         }
     }
@@ -285,16 +315,23 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .maintainedV7: HealthMdAppleV7MaintainedStepsJSONShadowHost.maximumResultBytes
         case .maintainedV7Range: HealthMdAppleV7MaintainedStepsJSONRangeShadowHost.maximumResultBytes
         case .v11SleepRangeCombined: HealthMdAppleV11SleepRangeCombinedPlanHost.maximumResultBytes
+        case .v11FullJSON: HealthMdAppleV11FullJSONShadowHost.maximumResultBytes
         }
     }
 
     var maximumHashBytes: Int {
-        self == .v11SleepRangeCombined ? 4_096 : maximumResultBytes
+        switch self {
+        case .v11SleepRangeCombined, .v11FullJSON: 4_096
+        default: maximumResultBytes
+        }
     }
 
     var bundlePin: (bytes: Int, sha256: String)? {
-        guard self == .v11SleepRangeCombined else { return nil }
-        return (72_969, "79b34ea753a4e07dab3112c3185c5e7e3d494f5351664f51eeef34f81957618d")
+        switch self {
+        case .v11SleepRangeCombined: (72_969, "79b34ea753a4e07dab3112c3185c5e7e3d494f5351664f51eeef34f81957618d")
+        case .v11FullJSON: (41_765, "f28b1761a384aa703db18f2ca3e4140a932e56f2cffda071a5621957ed83f4f1")
+        default: nil
+        }
     }
 }
 

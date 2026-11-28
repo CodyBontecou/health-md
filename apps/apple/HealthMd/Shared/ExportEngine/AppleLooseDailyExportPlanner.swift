@@ -249,7 +249,8 @@ nonisolated struct SystemAppleLooseDailyCoreExecutor: AppleLooseDailyCoreExecuti
             }
 #if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
             if let rangeArtifactObservation, let cancellation {
-                rangeArtifactObservation.observe(incumbent, checkingCancellation: {
+                rangeArtifactObservation.observe(incumbent, configuration: configuration,
+                    semanticResult: semanticResult, batches: batches, checkingCancellation: {
                     Task.isCancelled || cancellation.withLock { $0 }
                 })
                 try Task.checkCancellation()
