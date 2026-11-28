@@ -61,7 +61,7 @@ final class GoogleDriveDestinationRunner {
     private let api: any GoogleDriveAPIClientProtocol
     private let managedStore: GoogleDriveManagedObjectStore
     private let journalStore: GoogleDriveJournalStore
-    #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON
+    #if DEBUG && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON && (os(macOS) || (os(iOS) && targetEnvironment(simulator)))
     var syntheticFinalByteMatches: ((Bool) -> Void)?
     #endif
 
@@ -517,7 +517,7 @@ final class GoogleDriveDestinationRunner {
                 try await journalStore.save(journal)
                 baselineBytes = downloaded
             }
-            let finalBytes = try prepareFinalBytes(
+            let finalBytes = try await prepareFinalBytes(
                 baseline: baselineBytes, fragment: fragment, intent: artifact.writeIntent, policy: artifact.dailyNotePolicy
             )
             let finalFilename = "\(index)-final.bin"
@@ -535,12 +535,18 @@ final class GoogleDriveDestinationRunner {
 
     private func prepareFinalBytes(
         baseline: Data?, fragment: Data, intent: GoogleDriveArtifactWriteIntent, policy: GoogleDriveDailyNotePolicy?
-    ) throws -> Data {
-        #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON
+    ) async throws -> Data {
+        #if DEBUG && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON && (os(macOS) || (os(iOS) && targetEnvironment(simulator)))
         if let observe = syntheticFinalByteMatches, TestMode.isUnitTesting {
+            #if os(macOS)
             return try compareSyntheticFinalBytes(
                 baseline: baseline, fragment: fragment, intent: intent, policy: policy, observe: observe
             )
+            #else
+            return try await compareSyntheticHermesFinalBytes(
+                baseline: baseline, fragment: fragment, intent: intent, policy: policy, observe: observe
+            )
+            #endif
         }
         #endif
         return try GoogleDriveFinalByteMerger.mergeAdmitted(
@@ -595,6 +601,42 @@ final class GoogleDriveDestinationRunner {
             sameDecision = false
         }
         observe(sameDecision && replayedScope == (scopedResult != nil))
+        return try native.get()
+    }
+    #endif
+
+    #if DEBUG && os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON
+    private func compareSyntheticHermesFinalBytes(
+        baseline: Data?, fragment: Data, intent: GoogleDriveArtifactWriteIntent, policy: GoogleDriveDailyNotePolicy?,
+        observe: (Bool) -> Void
+    ) async throws -> Data {
+        typealias Host = AppleSyntheticDriveFinalBytesHost
+        var scopedResult: Result<String, Error>?
+        let native = Result {
+            try GoogleDriveFinalByteMerger.mergeAdmitted(
+                baseline: baseline, fragment: fragment, intent: intent, dailyNotePolicy: policy
+            ) { scopedResult = $0 }
+        }
+        let replay = scopedResult.flatMap { result in
+            policy.map { Host.ScopedPolicy(profile: $0.recordProfile, result: try? result.get()) }
+        }
+        guard let candidate = try? await Host.plan(intent: intent, baseline: baseline, fragment: fragment, policy: replay),
+              (candidate.scopedBaseline != nil) == (scopedResult != nil) else {
+            observe(false)
+            return try native.get()
+        }
+        let sameDecision: Bool
+        switch (native, candidate.decision) {
+        case (.success(let nativeBytes), .merged(let candidateBytes)):
+            sameDecision = nativeBytes == candidateBytes
+        case (.failure(let error), .remoteConflict):
+            sameDecision = (error as? GoogleDriveError) == GoogleDriveError(.remoteConflict)
+        case (.failure, .scopedPolicyFailed):
+            if case .failure? = scopedResult { sameDecision = true } else { sameDecision = false }
+        default:
+            sameDecision = false
+        }
+        observe(sameDecision)
         return try native.get()
     }
     #endif

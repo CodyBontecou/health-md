@@ -76,6 +76,18 @@ else
     /bin/rm -f "${file_append}" "${file_append}.tmp"
 fi
 
+drive="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/healthmd-apple-drive-final-bytes.ios.js"
+if [ "${CONFIGURATION}" = "Debug-iOS" ] &&
+   [ "${EFFECTIVE_PLATFORM_NAME}" = "-iphonesimulator" ] &&
+   [ "${HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON:-NO}" = "YES" ]; then
+    /bin/mkdir -p "$(dirname "${drive}")"
+    /bin/cat "${SRCROOT}/Packages/HealthMdJavaScriptHost/Sources/HealthMdJavaScriptHost/Resources/apple-drive-final-bytes-swift-host.js" \
+        "${SRCROOT}/TypeScriptRegistryHost/JavaScript/apple-drive-final-bytes-native-glue.js" > "${drive}.tmp"
+    /bin/mv "${drive}.tmp" "${drive}"
+else
+    /bin/rm -f "${drive}" "${drive}.tmp"
+fi
+
 surface="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/healthmd-automation-sentence-surface.ios.js"
 if [ "${CONFIGURATION}" = "Debug-iOS" ] &&
    [ "${EFFECTIVE_PLATFORM_NAME}" = "-iphonesimulator" ] &&

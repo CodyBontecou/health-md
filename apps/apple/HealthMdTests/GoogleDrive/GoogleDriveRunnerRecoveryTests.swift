@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 @testable import HealthMd
-#if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON
+#if DEBUG && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON && (os(macOS) || (os(iOS) && targetEnvironment(simulator)))
 import HealthMdCoreRust
 #endif
 
@@ -10,7 +10,7 @@ import HealthMdCoreRust
 final class GoogleDriveRunnerRecoveryTests: XCTestCase {
     nonisolated deinit {}
 
-    #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON
+    #if DEBUG && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON && (os(macOS) || (os(iOS) && targetEnvironment(simulator)))
     func testSyntheticComparisonUsesDurableFinalBytesAcrossResume() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON"] == "YES")
         let h = try Harness(existing: true)
