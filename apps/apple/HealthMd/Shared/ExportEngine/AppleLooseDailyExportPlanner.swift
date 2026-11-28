@@ -829,6 +829,7 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
                         }))
                     })
                     let semantic = try await candidate.processSemantics(semanticConfiguration, semanticFrames)
+                    try Task.checkCancellation()
                     let input = try encodeRenderInput(semantic)
                     let mediaByFormat = Dictionary(uniqueKeysWithValues: frozenSettings.exportFormats.map {
                         (Self.renderFormatIdentifier($0), Self.mediaType(for: $0))
@@ -837,9 +838,8 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
                         mixedSemantic: requestedRange == nil ? nil : semantic) {
                         selectedPreview = (semantic, input, plan)
                     }
-                } catch is CancellationError {
-                    throw CancellationError()
                 } catch {
+                    // Cancellation from an isolated candidate is a refusal while the preview is active.
                     try Task.checkCancellation()
                 }
                 candidate.record(selectedPreview == nil ? .refused : .selected)

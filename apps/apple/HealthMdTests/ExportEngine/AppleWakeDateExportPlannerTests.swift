@@ -2321,13 +2321,27 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         XCTAssertEqual(operation.artifacts.map(\.kind), expectedKinds)
         XCTAssertTrue(operation.artifacts.allSatisfy { $0.artifact.writeMode == .overwrite })
 
+        var semanticsCancelled = candidate
+        semanticsCancelled.processSemantics = { _, _ in throw CancellationError() }
+        var rendererCancelled = candidate
+        let reachedRenderer = OSAllocatedUnfairLock(initialState: 0)
+        let cancelRender: @Sendable () throws -> Data = {
+            reachedRenderer.withLock { $0 += 1 }
+            throw CancellationError()
+        }
+        if candidate.renderMixed == nil {
+            rendererCancelled.render = { _, _ in try cancelRender() }
+        } else {
+            rendererCancelled.renderMixed = { _, _, _ in try cancelRender() }
+        }
         for mode in [WriteMode.overwrite, .append, .update] {
             var snapshot = settings
             snapshot.writeMode = mode
             let native = try await nativePlanner.planRange(healthData: records, settingsSnapshot: snapshot, surface: .preview)
             XCTAssertEqual(native, overwrite)
             for (preview, expectedOutcome, expectedNativeRuns) in [
-                (candidate, AppleV11SyntheticDailyPreview.Outcome.selected, 0), (refusing, .refused, 1),
+                (candidate, AppleV11SyntheticDailyPreview.Outcome.selected, 0),
+                (refusing, .refused, 1), (semanticsCancelled, .refused, 1), (rendererCancelled, .refused, 1),
             ] {
                 let executor = CountingPreviewCoreExecutor()
                 let planner = AppleLooseDailyExportPlanner(syntheticDailyPreview: preview, identitySource: identity,
@@ -2347,7 +2361,44 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
             XCTAssertEqual(executor.calls.withLock { $0.semantic }, 1)
             XCTAssertEqual(executor.calls.withLock { $0.render }, 1)
         }
-        XCTAssertEqual(observed.withLock { $0 }, [.selected, .refused, .selected, .refused, .selected, .refused])
+        XCTAssertEqual(reachedRenderer.withLock { $0 }, 3)
+        let expected: [AppleV11SyntheticDailyPreview.Outcome] = [.selected, .refused, .refused, .refused]
+        XCTAssertEqual(observed.withLock { $0 }, expected + expected + expected)
+
+        let (entered, signal) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        var callerCancelled = candidate
+        callerCancelled.processSemantics = { configuration, batches in
+            let valid = try await candidate.processSemantics(configuration, batches)
+            signal.yield(())
+            try? await Task.sleep(for: .seconds(15))
+            return valid
+        }
+        callerCancelled.render = { _, _ in XCTFail("Cancelled semantics reached the daily renderer"); return Data() }
+        if candidate.renderMixed != nil {
+            callerCancelled.renderMixed = { _, _, _ in
+                XCTFail("Cancelled semantics reached the mixed renderer")
+                return Data()
+            }
+        }
+        let core = CountingPreviewCoreExecutor()
+        let planner = AppleLooseDailyExportPlanner(syntheticDailyPreview: callerCancelled,
+            identitySource: identity, coreExecutor: core)
+        let preview = Task {
+            defer { signal.finish() }
+            return try await planner.planRange(healthData: records, settingsSnapshot: settings, surface: .preview)
+        }
+        var stage = entered.makeAsyncIterator()
+        let reachedSemanticStage = await stage.next() != nil
+        XCTAssertTrue(reachedSemanticStage)
+        preview.cancel()
+        do {
+            _ = try await preview.value
+            XCTFail("Caller cancellation must leave the preview cancelled")
+        } catch is CancellationError {
+            XCTAssertEqual(core.calls.withLock { $0.semantic }, 0)
+            XCTAssertEqual(core.calls.withLock { $0.render }, 0)
+            XCTAssertEqual(observed.withLock { $0 }, expected + expected + expected)
+        }
     }
 #endif
 
