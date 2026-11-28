@@ -3,6 +3,7 @@ const packageRoot = new URL('../../../apps/apple/Packages/HealthMdJavaScriptHost
 for (const [source, destination] of [
   ['../dist/registry-host.js', 'Sources/HealthMdJavaScriptHost/Resources/registry-host.js'],
   ['../build/apple-host-conformance/apple-v11-sleep-range-session-callable-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v11-sleep-range-session-callable-host.js'],
+  ['../build/apple-host-conformance/apple-v11-sleep-range-combined-plan-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v11-sleep-range-combined-plan-host.js'],
   ['../build/apple-host-conformance/apple-v11-workout-range-semantics-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v11-workout-range-semantics-host.js'],
   ['../dist/apple-v7-maintained-steps-json-plan-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v7-maintained-steps-json-plan-host.js'],
   ['../dist/apple-v7-maintained-steps-json-range-plan-host.js', 'Sources/HealthMdJavaScriptHost/Resources/apple-v7-maintained-steps-json-range-plan-host.js'],

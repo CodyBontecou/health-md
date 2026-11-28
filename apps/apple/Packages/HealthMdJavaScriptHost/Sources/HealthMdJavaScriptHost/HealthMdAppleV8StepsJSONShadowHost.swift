@@ -160,6 +160,28 @@ public final class HealthMdAppleV8SavedAllFourUTCDateOverwriteShadowHost: Sendab
     public func close() { owner.close() }
 }
 
+public typealias HealthMdAppleV11SleepRangeCombinedPlanHostError = HealthMdAppleV8StepsJSONShadowHostError
+
+/// Supplies exact preview artifacts for the bounded four-format Apple v11 sleep range.
+public final class HealthMdAppleV11SleepRangeCombinedPlanHost: Sendable {
+    public static let maximumRequestBytes = 2_048
+    public static let maximumResultBytes = 16_384
+    private let owner: AppleStepsJSONShadowOwner
+
+    public init() throws {
+        owner = try AppleStepsJSONShadowOwner(program: .v11SleepRangeCombined)
+    }
+
+    public func plan(requestJSON: String) throws -> Data { try owner.plan(requestJSON) }
+
+    /// The callback must be safe to read from the host queue.
+    public func plan(requestJSON: String, checkingCancellation: @Sendable () -> Bool) throws -> Data {
+        try owner.plan(requestJSON, checkingCancellation: checkingCancellation)
+    }
+
+    public func close() { owner.close() }
+}
+
 private enum AppleStepsJSONProgram: CaseIterable {
     case v8
     case v8JSONMarkdown
@@ -169,6 +191,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
     case v8SavedAllFourUTCDateOverwrite
     case maintainedV7
     case maintainedV7Range
+    case v11SleepRangeCombined
 
     var bundleURL: URL? {
         let resource = switch self {
@@ -180,6 +203,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .v8SavedAllFourUTCDateOverwrite: "apple-v8-saved-all-four-utc-date-overwrite-host"
         case .maintainedV7: "apple-v7-maintained-steps-json-plan-host"
         case .maintainedV7Range: "apple-v7-maintained-steps-json-range-plan-host"
+        case .v11SleepRangeCombined: "apple-v11-sleep-range-combined-plan-host"
         }
         return Bundle.module.url(forResource: resource, withExtension: "js")
     }
@@ -194,6 +218,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .v8SavedAllFourUTCDateOverwrite: "HealthMdAppleV8SavedAllFourOverwriteUTCDateProbe"
         case .maintainedV7: "HealthMdAppleV7MaintainedStepsJsonPlanHost"
         case .maintainedV7Range: "HealthMdAppleV7MaintainedStepsJsonRangePlanHost"
+        case .v11SleepRangeCombined: "HealthMdAppleV11SleepRangeCombinedPlanHost"
         }
     }
 
@@ -207,7 +232,16 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .v8SavedAllFourUTCDateOverwrite: "apple_v8_date_probe_request_rejected"
         case .maintainedV7: "apple_v7_maintained_steps_json_request_rejected"
         case .maintainedV7Range: "apple_v7_maintained_steps_json_range_request_rejected"
+        case .v11SleepRangeCombined: "apple_v11_range_combined_request_rejected"
         }
+    }
+
+    var usesHashTokens: Bool {
+        self == .v8SavedAllFourUTCDateOverwrite || self == .v11SleepRangeCombined
+    }
+
+    var cancellationMessage: String {
+        self == .v11SleepRangeCombined ? "apple_v11_range_combined_cancelled" : "apple_v8_date_probe_cancelled"
     }
 
     var maximumRequestBytes: Int {
@@ -220,13 +254,14 @@ private enum AppleStepsJSONProgram: CaseIterable {
             HealthMdAppleV8SavedAllFourOverwriteShadowHost.maximumRequestBytes
         case .maintainedV7: HealthMdAppleV7MaintainedStepsJSONShadowHost.maximumRequestBytes
         case .maintainedV7Range: HealthMdAppleV7MaintainedStepsJSONRangeShadowHost.maximumRequestBytes
+        case .v11SleepRangeCombined: HealthMdAppleV11SleepRangeCombinedPlanHost.maximumRequestBytes
         }
     }
 
     var expectedHashCount: Int {
         switch self {
         case .v8JSONMarkdown, .maintainedV7Range: 4
-        case .v8SavedAllFourOverwrite, .v8SavedAllFourUTCDateOverwrite: 8
+        case .v8SavedAllFourOverwrite, .v8SavedAllFourUTCDateOverwrite, .v11SleepRangeCombined: 8
         case .v8, .maintainedV7, .v8SavedBasesOverwrite, .v8NativeCsvOverwrite: 2
         }
     }
@@ -249,7 +284,17 @@ private enum AppleStepsJSONProgram: CaseIterable {
             HealthMdAppleV8SavedAllFourOverwriteShadowHost.maximumResultBytes
         case .maintainedV7: HealthMdAppleV7MaintainedStepsJSONShadowHost.maximumResultBytes
         case .maintainedV7Range: HealthMdAppleV7MaintainedStepsJSONRangeShadowHost.maximumResultBytes
+        case .v11SleepRangeCombined: HealthMdAppleV11SleepRangeCombinedPlanHost.maximumResultBytes
         }
+    }
+
+    var maximumHashBytes: Int {
+        self == .v11SleepRangeCombined ? 4_096 : maximumResultBytes
+    }
+
+    var bundlePin: (bytes: Int, sha256: String)? {
+        guard self == .v11SleepRangeCombined else { return nil }
+        return (72_969, "79b34ea753a4e07dab3112c3185c5e7e3d494f5351664f51eeef34f81957618d")
     }
 }
 
@@ -271,16 +316,24 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
         guard let url = program.bundleURL else {
             throw HealthMdAppleV8StepsJSONShadowHostError.bundleUnavailable
         }
+        let pin = program.bundlePin
+        let limit = pin?.bytes ?? Self.maximumBundleBytes
         let bytes: Data
         do {
             let file = try FileHandle(forReadingFrom: url)
             defer { try? file.close() }
-            bytes = try file.read(upToCount: Self.maximumBundleBytes + 1) ?? Data()
+            bytes = try file.read(upToCount: limit + 1) ?? Data()
         } catch {
             throw HealthMdAppleV8StepsJSONShadowHostError.bundleUnavailable
         }
-        guard bytes.count <= Self.maximumBundleBytes else {
+        guard bytes.count <= limit else {
             throw HealthMdAppleV8StepsJSONShadowHostError.bundleTooLarge
+        }
+        if let pin {
+            let digest = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+            guard bytes.count == pin.bytes, digest == pin.sha256 else {
+                throw HealthMdAppleV8StepsJSONShadowHostError.initializationFailed
+            }
         }
         guard let script = String(data: bytes, encoding: .utf8) else {
             throw HealthMdAppleV8StepsJSONShadowHostError.initializationFailed
@@ -444,7 +497,7 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
         if offer.isNull { return nil }
         let value: JSValue
         let token: Int32?
-        if program == .v8SavedAllFourUTCDateOverwrite {
+        if program.usesHashTokens {
             guard offer.isObject, let offered = offer.objectForKeyedSubscript("token"), offered.isNumber,
                   let hex = offer.objectForKeyedSubscript("hex"), context.exception == nil,
                   let exact = Int32(exactly: offered.toDouble()), exact > lastHashToken else {
@@ -456,7 +509,7 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
             token = nil
             value = offer
         }
-        let maximumHexLength = 2 * program.maximumResultBytes
+        let maximumHexLength = 2 * program.maximumHashBytes
         guard value.isString, let length = value.objectForKeyedSubscript("length"),
               length.toDouble() < Double(maximumHexLength), let text = value.toString(), context.exception == nil,
               text.utf8.count < maximumHexLength else {
@@ -492,7 +545,8 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
         (() => {
           const host = globalThis.\(program.global);
           return typeof host?.execute === "function" && typeof host?.takeHashRequest === "function" &&
-            typeof host?.finishHash === "function" && \(inactiveChecks) &&
+            typeof host?.finishHash === "function" &&
+            (!\(program.usesHashTokens) || typeof host?.cancel === "function") && \(inactiveChecks) &&
             typeof globalThis.HealthMdRegistryHost === "undefined" && typeof globalThis.__healthmdRegistryComplete === "undefined" &&
             typeof globalThis.fetch === "undefined" && typeof globalThis.XMLHttpRequest === "undefined" &&
             typeof globalThis.require === "undefined" && typeof globalThis.crypto === "undefined";
@@ -525,7 +579,7 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
           }, error => {
             if (error?.message === "\(program.rejection)") {
               state.status = "rejected";
-            } else if (error?.message === "apple_v8_date_probe_cancelled") {
+            } else if (error?.message === "\(program.cancellationMessage)") {
               state.status = "cancelled";
             } else {
               state.status = "invalid";

@@ -1667,6 +1667,48 @@ private struct AppleV7WeeklyHostOracle: Decodable {
     #expect(try first.execute(oracle.request_utf8).plan == expected)
 }
 
+@Test func maintainedAppleV11RangeCombinedMatchesRetainedPlanAndReleasesHashOffers() throws {
+    let url = try #require(Bundle.module.url(
+        forResource: "apple-v11-sleep-range-combined-plan-host-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+    ))
+    let fixture = try Data(contentsOf: url)
+    try #require(sha256Hex(fixture) == "1dcdf033650b91de609b851b278cf8d25f93a4b39cfb9733ee64e70b84b1938c")
+    let oracle = try JSONDecoder().decode(AppleV11RangePlanOracle.self, from: fixture)
+    let expected = Data(oracle.expected_plan_utf8.utf8)
+    try #require(expected.count == 10_556 && sha256Hex(expected) == oracle.expected_plan_sha256)
+    let host = try HealthMdAppleV11SleepRangeCombinedPlanHost()
+    let independentHost = try HealthMdAppleV11SleepRangeCombinedPlanHost()
+    defer { independentHost.close() }
+    #expect(try host.plan(requestJSON: oracle.request_utf8) == expected)
+    #expect(throws: HealthMdAppleV11SleepRangeCombinedPlanHostError.requestRejected) {
+        try host.plan(requestJSON: "{\"request_id\":\"duplicate\"," + String(oracle.request_utf8.dropFirst()))
+    }
+    #expect(throws: HealthMdAppleV11SleepRangeCombinedPlanHostError.requestTooLarge) {
+        try host.plan(requestJSON: String(repeating: "é", count: 1_025))
+    }
+    #expect(throws: CancellationError.self) {
+        try host.plan(requestJSON: oracle.request_utf8, checkingCancellation: { true })
+    }
+    for exchange in [1, 4, 8] {
+        let probes = OSAllocatedUnfairLock(initialState: 0)
+        #expect(throws: CancellationError.self) {
+            try host.plan(requestJSON: oracle.request_utf8, checkingCancellation: {
+                probes.withLock { count in
+                    count += 1
+                    return count == exchange + 1
+                }
+            })
+        }
+        #expect(probes.withLock { $0 } == exchange + 1)
+        #expect(try host.plan(requestJSON: oracle.request_utf8) == expected)
+    }
+    host.close()
+    #expect(throws: HealthMdAppleV11SleepRangeCombinedPlanHostError.closed) {
+        try host.plan(requestJSON: oracle.request_utf8)
+    }
+    #expect(try independentHost.plan(requestJSON: oracle.request_utf8) == expected)
+}
+
 @Test func packagedAppleV11RangeCombinedMatchesRetainedNativePlan() throws {
     let fixtureURL = try #require(Bundle.module.url(
         forResource: "apple-v11-sleep-range-combined-plan-host-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
