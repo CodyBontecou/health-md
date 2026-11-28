@@ -16,9 +16,10 @@ import org.json.JSONObject
 /** Implemented only by instrumented repositories that supply fixed synthetic data. */
 internal interface SyntheticRawIntegrityRepository : RawHealthRepository
 
-internal class RawSnapshotIntegrityShadow private constructor(private val context: Context) {
+internal class RawSnapshotIntegrityFrame {
     private val records = mutableListOf<String>()
-    private val recordHashes = mutableListOf<String>()
+    private val hashes = mutableListOf<String>()
+    val recordHashes: List<String> get() = hashes
     private val issues = mutableListOf<String>()
     private var remaining = 32_768
 
@@ -36,7 +37,7 @@ internal class RawSnapshotIntegrityShadow private constructor(private val contex
             remaining = -1
         } else if (reserve(canonical)) {
             records += canonical
-            recordHashes += record.hash
+            hashes += record.hash
         }
     }
 
@@ -45,17 +46,28 @@ internal class RawSnapshotIntegrityShadow private constructor(private val contex
         else if (reserve(canonical)) issues += canonical
     }
 
+    fun reserveTail(header: String, manifestJson: String): Boolean = reserve(header) && reserve(manifestJson)
+
+    fun chunk(header: String, manifestJson: String): String? {
+        val frame = JSONArray().put(header).put(JSONArray(records)).put(JSONArray(issues)).put(manifestJson)
+        val bytes = frame.toString().toByteArray(Charsets.UTF_8)
+        return if (bytes.size <= 65_536) Base64.getEncoder().encodeToString(bytes) else null
+    }
+}
+
+internal class RawSnapshotIntegrityShadow private constructor(private val context: Context) {
+    val frame = RawSnapshotIntegrityFrame()
+
     fun published(header: String, manifestJson: String, manifest: RawSnapshotManifest) {
-        if (!reserve(header) || !reserve(manifestJson) || !isEnabled(context) || !comparing.compareAndSet(false, true)) return
+        if (!frame.reserveTail(header, manifestJson) || !isEnabled(context) || !comparing.compareAndSet(false, true)) return
         scope.launch {
             val status = try {
-                val frame = JSONArray().put(header).put(JSONArray(records)).put(JSONArray(issues)).put(manifestJson)
-                val bytes = frame.toString().toByteArray(Charsets.UTF_8)
-                if (bytes.size > 65_536 || !isEnabled(context)) return@launch
+                val chunk = frame.chunk(header, manifestJson) ?: return@launch
+                if (!isEnabled(context)) return@launch
                 val expected = JSONArray().put(manifest.logicalChecksumSha256)
-                    .put(manifest.manifestChecksumSha256).put(JSONArray(recordHashes))
+                    .put(manifest.manifestChecksumSha256).put(JSONArray(frame.recordHashes))
                 HealthMdDailyShadowHost.forRawSnapshotIntegrityComparison(context).use { host ->
-                    val reply = JSONObject(host.execute("[\"android-raw-integrity-v1\"]", Base64.getEncoder().encodeToString(bytes)))
+                    val reply = JSONObject(host.execute("[\"android-raw-integrity-v1\"]", chunk))
                     when {
                         !reply.getBoolean("ok") -> "rejected"
                         reply.optJSONArray("result")?.toString() == expected.toString() -> "matched"

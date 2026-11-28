@@ -310,6 +310,7 @@ class RawSnapshotExportOrchestrator(
             val counting = CountingOutputStream(DigestOutputStream(sink.output, artifactDigest))
             val logicalDigest = MessageDigest.getInstance("SHA-256")
             val integrity = RawSnapshotIntegrityShadow.start(observationContext, repository)
+            val integrityFrame = if (manifestHost != null) RawSnapshotIntegrityFrame() else integrity?.frame
             val typeCounts = linkedMapOf<String, Long>()
             val reportRecordCounts = mutableMapOf<String, Long>()
             val reportIssueCounts = mutableMapOf<String, Long>()
@@ -326,7 +327,7 @@ class RawSnapshotExportOrchestrator(
                 logicalDigest.update(0)
                 logicalDigest.update(canonical.toByteArray(Charsets.UTF_8))
                 logicalDigest.update('\n'.code.toByte())
-                if (kind == "issue") integrity?.issue(canonical)
+                if (kind == "issue") integrityFrame?.issue(canonical)
             }
             fun countRecord(wire: String, endpoint: String?, medicalCandidate: String?) {
                 typeCounts[wire] = (typeCounts[wire] ?: 0L) + 1
@@ -335,7 +336,7 @@ class RawSnapshotExportOrchestrator(
                 reportRecordCounts[typeKey] = (reportRecordCounts[typeKey] ?: 0L) + 1
             }
             fun account(record: RawRecord, canonical: String) {
-                integrity?.record(record, canonical)
+                integrityFrame?.record(record, canonical)
                 val endpoint = record.providerPayload?.endpointKey
                 val candidate = if (endpoint == null && record.wireType == "medical_resource") {
                     record.medicalResourceReportCandidate()
@@ -454,7 +455,11 @@ class RawSnapshotExportOrchestrator(
                 )
             }
             checkCancellation()
-            val manifest = unsigned.copy(manifestChecksumSha256 = RawJson.manifestHash(unsigned))
+            val nativeHash = RawJson.manifestHash(unsigned)
+            val selectedHash = manifestHost?.let {
+                checkNotNull(integrityFrame).selectPreviewManifestHash(it, headerJson, unsigned, nativeHash)
+            }
+            val manifest = unsigned.copy(manifestChecksumSha256 = selectedHash ?: nativeHash)
             val manifestJson = RawJson.canonical(RawJson.codec.encodeToJsonElement(RawSnapshotManifest.serializer(), manifest))
             checkCancellation()
             if (request.format == RawExportFormat.JSON) {

@@ -1,8 +1,10 @@
 // Shared by the isolated conformance APK and the opt-in synthetic editor.
 globalThis.HealthMdDailyShadowHost = Object.freeze({
-  createControl() {
+  createControl(ports) {
+    const integrity = globalThis.HealthMdAndroidRawIntegrityHost?.createControl(ports);
     return Object.freeze({
       execute(request, chunk) {
+        if (request === '["android-raw-integrity-v1"]' && integrity) return integrity.execute(request, chunk);
         try {
           const result = globalThis.HealthMdAutomationComposerDraftHost.execute(request, chunk);
           return JSON.stringify({ ok: true, result: JSON.parse(result) });
@@ -11,7 +13,7 @@ globalThis.HealthMdDailyShadowHost = Object.freeze({
           return JSON.stringify({ ok: false, error: { stage: "host", code, message: code } });
         }
       },
-      cancel() {},
+      cancel() { integrity?.cancel(); },
     });
   },
 });

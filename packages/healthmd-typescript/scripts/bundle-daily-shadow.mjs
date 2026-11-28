@@ -100,10 +100,12 @@ try {
 
   const rawIntegrityConformance = join(packageRoot, 'build', 'android-raw-integrity-host-conformance');
   mkdirSync(rawIntegrityConformance, { recursive: true });
+  const rawIntegrityModule = 'operations/internal/android-raw-integrity-control.js';
+  const rawIntegrityFactory = '\nreturn Object.freeze({createControl: modules["operations/internal/android-raw-integrity-control.js"].createAndroidRawIntegrityControl});';
   writeBundle('android-raw-integrity-host.js', 'HealthMdDailyShadowHost',
-    ['operations/internal/android-raw-integrity-control.js'],
-    '\nreturn Object.freeze({createControl: modules["operations/internal/android-raw-integrity-control.js"].createAndroidRawIntegrityControl});',
-    rawIntegrityConformance);
+    [rawIntegrityModule], rawIntegrityFactory, rawIntegrityConformance);
+  writeBundle('android-raw-integrity-embedded.js', 'HealthMdAndroidRawIntegrityHost',
+    [rawIntegrityModule], rawIntegrityFactory, rawIntegrityConformance);
 
   const sentenceConformance = join(packageRoot, 'build', 'automation-sentence-host-conformance');
   mkdirSync(sentenceConformance, { recursive: true });

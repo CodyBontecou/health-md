@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { createContext, runInContext } from 'node:vm';
 import { createAndroidRawIntegrityControl } from '../dist/operations/internal/android-raw-integrity-control.js';
 
 const request = '["android-raw-integrity-v1"]';
@@ -39,6 +40,26 @@ test('the Android control sends four checksum preimages only to its native hash 
       records.map(record => JSON.parse(record).hash)] });
   assert.equal(ports.open, 0);
   assert.equal(ports.created, 4);
+});
+
+test('the packaged composer host routes preview accounting and integrity through one control', async () => {
+  const runtime = createContext();
+  for (const path of [
+    '../build/automation-composer-draft-host-conformance/automation-composer-draft-host.js',
+    '../build/android-raw-integrity-host-conformance/android-raw-integrity-embedded.js',
+    '../../../apps/android/typescript-host/src/main/js/automation-composer-draft-entry.js',
+  ]) runInContext(readFileSync(new URL(path, import.meta.url), 'utf8'), runtime);
+  const ports = hasher();
+  const control = runtime.HealthMdDailyShadowHost.createControl(ports);
+  const select = await control.execute('["android-raw-range-admission","INSTANT",["0",0],["1",0],["0",0],null]', '');
+  assert.deepEqual(JSON.parse(select), { ok: true, result: [true] });
+  assert.deepEqual(JSON.parse(await control.execute(request, frame([header, records, issues, manifest]))),
+    { ok: true, result: [declared.logicalChecksumSha256, declared.manifestChecksumSha256,
+      records.map(record => JSON.parse(record).hash)] });
+  assert.equal(ports.created, 4);
+  assert.equal(ports.open, 0);
+  assert.deepEqual(JSON.parse(await control.execute('["android-raw-preview-request",0,0,false]', '')),
+    { ok: true, result: ['ready', 1, [0, 1]] });
 });
 
 test('the control refuses crossed commands, oversized inventories and noncanonical transport', async () => {

@@ -36,6 +36,7 @@ import com.healthmd.rawexport.decodeRawPreviewManifestStatus
 import com.healthmd.rawexport.decodeRawPreviewProviderTerminal
 import com.healthmd.rawexport.decodeRawRangeAdmission
 import com.healthmd.rawexport.decodeRawPreviewTypeScope
+import com.healthmd.rawexport.decodeRawPreviewIntegrity
 import com.healthmd.rawexport.decodeRawPreviewReports
 import com.healthmd.rawexport.decodeRawPreviewManifestAccounting
 import com.healthmd.rawexport.RawAccountingRanks
@@ -452,6 +453,24 @@ class RawSnapshotProductIntegrationTest {
             """["ready",2,[10,13]]""", """["ready","3",[10,13]]""", """["selection-required",3,null]""",
         )) assertThat(decode(reply)).isNull()
         assertThat(decode("""["ready",3,[10,13]]""", missing = true)).isNull()
+    }
+
+    @Test
+    fun rawPreviewIntegrityBindsAllChecksumsInArtifactOrder() {
+        val logical = "a".repeat(64)
+        val manifest = "b".repeat(64)
+        val first = "c".repeat(64)
+        val second = "d".repeat(64)
+        fun decode(reply: String) = decodeRawPreviewIntegrity(
+            Json.parseToJsonElement(reply).jsonArray, logical, manifest, listOf(first, second),
+        )
+        assertThat(decode("""["$logical","$manifest",["$first","$second"]]""")).isEqualTo(manifest)
+        for (reply in listOf(
+            """["$manifest","$logical",["$first","$second"]]""",
+            """["$logical","$first",["$first","$second"]]""",
+            """["$logical","$manifest",["$second","$first"]]""",
+            """["$logical","$manifest",["$first"]]""",
+        )) assertThat(decode(reply)).isNull()
     }
 
     @Test
