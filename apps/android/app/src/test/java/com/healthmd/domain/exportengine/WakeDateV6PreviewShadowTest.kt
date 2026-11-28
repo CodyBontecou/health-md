@@ -82,6 +82,22 @@ import org.junit.Assume.assumeTrue
 
 class WakeDateV6PreviewShadowTest {
     @Test
+    fun wiredWakeDateCandidateRequiresAnAuthorizedOptInBuild() {
+        for (buildType in listOf("debug", "release", "e2e")) {
+            for (debuggable in listOf(false, true)) {
+                for (enabled in listOf(false, true)) {
+                    for (authorized in listOf(false, true)) {
+                        assertEquals(
+                            buildType == "e2e" && debuggable && enabled && authorized,
+                            FolderPreviewPlanCandidate.canSelectSyntheticV6(buildType, debuggable, enabled, authorized),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun sparseWakeDateFolderPairSelectsBothFrozenDaysOrFallsBackTogether() = runBlocking {
         assumeTrue("Requires pinned Node and native Rust", System.getenv("HEALTHMD_NODE_BINARY") != null &&
             System.getenv("HEALTHMD_HOST_CORE_LIBRARY") != null)

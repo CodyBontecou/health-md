@@ -137,6 +137,7 @@ class ExportRepositoryImpl(
     private val analyticalV7FolderObserver: AnalyticalV7FolderObserver? = null,
     private val v5DestinationObserver: V5DestinationObserver? = null,
     private val syntheticV5PreviewCandidate: () -> FolderPreviewPlanCandidate? = { null },
+    private val syntheticV6PreviewCandidate: () -> FolderPreviewPlanCandidate? = { null },
 ) : ExportRepository {
 
     private val dailyNoteInjector = DailyNoteInjector()
@@ -712,10 +713,13 @@ class ExportRepositoryImpl(
     }
 
     override fun supportsWakeDateFolderPreviewRange(aggregate: Boolean): Boolean =
-        folderPreviewPlanCandidate?.supportsWakeDateRange(aggregate) == true
+        wakeDatePreviewCandidate()?.supportsWakeDateRange(aggregate) == true
+
+    private fun wakeDatePreviewCandidate(): FolderPreviewPlanCandidate? =
+        folderPreviewPlanCandidate ?: syntheticV6PreviewCandidate()
 
     override suspend fun selectWakeDateFolderPreviewDay(data: HealthData, settings: ExportSettings): ExportPreviewDay? {
-        val selection = folderPreviewPlanCandidate?.select(data, settings, wakeDateOnly = true) ?: return null
+        val selection = wakeDatePreviewCandidate()?.select(data, settings, wakeDateOnly = true) ?: return null
         return previewPlan(data, selection.plan, selection.formats, settings, settingsRepository.getExportFolderUri())
     }
 
@@ -774,7 +778,8 @@ class ExportRepositoryImpl(
             destinationReads.takeIf { reads -> reads.values.all { it.confirmed } }
                 ?.mapValues { (_, read) -> read.content }
         }?.let { return it }
-        folderPreviewPlanCandidate?.select(data, settings)?.let { selection ->
+        val candidate = folderPreviewPlanCandidate ?: syntheticV6PreviewCandidate()
+        candidate?.select(data, settings, wakeDateOnly = folderPreviewPlanCandidate == null)?.let { selection ->
             val preview = previewPlan(data, selection.plan, selection.formats, settings, folderUri)
             if (preview.failureReason == null) return preview
         }

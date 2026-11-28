@@ -11,6 +11,7 @@ import com.healthmd.domain.model.SleepDayAttributionOverride
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.OperationScopedHealthRepository
 import com.healthmd.domain.repository.SettingsRepository
+import com.healthmd.testing.TestMode
 import com.healthmd.util.runCatchingCancellable
 import java.time.LocalDate
 import java.time.ZoneId
@@ -25,6 +26,14 @@ class HealthRepositoryImpl private constructor(
         this(providerRegistry, settingsRepository, null)
 
     private data class ProviderSelection(val selectedId: String, val connectedIds: List<String>)
+
+    /** Health Connect supplies its deterministic fixture when TestMode is authorized. */
+    internal fun forSyntheticFolderPreview(): HealthRepository? {
+        check(TestMode.healthAuthorized)
+        if (acceptedProviders != null) return null
+        val primary = providerRegistry.primaryExportProvider().providerId
+        return HealthRepositoryImpl(providerRegistry, settingsRepository, ProviderSelection(primary, emptyList()))
+    }
 
     override suspend fun forCaptureOperation(): HealthRepository {
         if (acceptedProviders != null) return this

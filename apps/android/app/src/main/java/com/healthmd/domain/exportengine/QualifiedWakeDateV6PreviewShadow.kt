@@ -68,6 +68,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val aggregate: Boolean = false,
         val write: FolderWrite? = null,
         val freshPreviewCandidate: Boolean = false,
+        val syntheticCapture: Boolean = false,
     ) : AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
         val candidateClaimed = AtomicBoolean(false)
@@ -252,6 +253,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
         range: PreviewRange? = null,
         freshSingleton: Boolean = false,
         rangeCandidateIndex: Int? = null,
+        syntheticCapture: Boolean = false,
         block: suspend () -> T,
     ): T {
         if (currentCoroutineContext()[Owner] != null) return withContext(Owner(null, null)) { block() }
@@ -275,7 +277,7 @@ internal object QualifiedWakeDateV6PreviewShadow {
         val owner = Owner(data, captured.executionSleepCaptureContext, range, saved.metricSelection, formats,
             saved.includeMetadata, detail, saved.formatCustomization, saved.groupByCategory,
             formats.associateWith { saved.aggregateRelativePath(data.date, it) }, aggregate,
-            freshPreviewCandidate = freshAggregateCandidate || freshSummaryCandidate)
+            freshPreviewCandidate = freshAggregateCandidate || freshSummaryCandidate, syntheticCapture = syntheticCapture)
         return withContext(owner) { block() }
     }
 
@@ -285,9 +287,11 @@ internal object QualifiedWakeDateV6PreviewShadow {
         settings: ExportSettings,
         ids: DailyAggregateExportIdSource,
         aggregate: Boolean = false,
+        requireSyntheticCapture: Boolean = false,
     ): FrozenDailyAggregateExportRequest? {
         val owner = currentCoroutineContext()[Owner] ?: return null
-        if (!owner.freshPreviewCandidate || owner.data !== data || owner.aggregate != aggregate) return null
+        if (!owner.freshPreviewCandidate || owner.data !== data || owner.aggregate != aggregate ||
+            (requireSyntheticCapture && !owner.syntheticCapture)) return null
         val saved = settings.copy(executionSleepCaptureContext = null, executionSleepCaptureAuthorityIsFrozen = false)
         if (!admitsCapture(saved, settings, aggregate) ||
             !(if (aggregate) admitsAggregateFacts(data) else NativeTypeScriptV6PreviewPlanner.admitsFacts(data))) return null

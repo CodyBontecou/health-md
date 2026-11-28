@@ -1,6 +1,7 @@
 package com.healthmd.domain.exportengine
 
 import android.content.Context
+import android.util.Log
 import com.healthmd.BuildConfig
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportPreviewDay
@@ -21,6 +22,7 @@ class FolderPreviewPlanCandidate internal constructor(
     private val analyticalV7: TypeScriptDailyShadowHostFactory? = null,
     private val sparseV5: NativeTypeScriptSparseV5FramedPlanner? = null,
     private val capturedV5: CapturedV5PreviewCandidate? = null,
+    private val requireSyntheticWakeDateCapture: Boolean = false,
 ) {
     internal companion object {
         fun canSelectSyntheticV5(
@@ -37,6 +39,29 @@ class FolderPreviewPlanCandidate internal constructor(
                 sparseV5 = NativeTypeScriptSparseV5FramedPlanner(nativeTypeScriptDailyShadowHostFactory(context)),
                 capturedV5 = CapturedV5PreviewCandidate(context),
             ) else null
+
+        fun canSelectSyntheticV6(
+            buildType: String = BuildConfig.BUILD_TYPE,
+            debuggable: Boolean = BuildConfig.EXPORT_ENGINE_DEBUGGABLE,
+            enabled: Boolean = BuildConfig.SYNTHETIC_WAKE_DATE_V6_FOLDER_PREVIEW_SELECTION,
+            syntheticLaunch: Boolean = TestMode.isActive && TestMode.healthAuthorized,
+        ): Boolean = buildType == "e2e" && debuggable && enabled && syntheticLaunch
+
+        fun productionSyntheticV6(context: Context): FolderPreviewPlanCandidate? {
+            if (!canSelectSyntheticV6()) return null
+            val planner = NativeTypeScriptV6PreviewPlanner(nativeTypeScriptDailyShadowHostFactory(context))
+            return FolderPreviewPlanCandidate(
+                renderer = null,
+                ids = DailyAggregateExportIdSource {
+                    DailyAggregateExportIds(UUID.randomUUID().toString(), UUID.randomUUID().toString())
+                },
+                wakeDateSummary = QualifiedWakeDateV6PreviewShadow.frozenSummaryCandidate(planner),
+                wakeDateAggregate = QualifiedWakeDateV6PreviewShadow.frozenAggregateCandidate(planner) {
+                    WakeDateV6PreviewRegistry.read(context)
+                },
+                requireSyntheticWakeDateCapture = true,
+            )
+        }
     }
 
     internal data class Selection(val plan: ExportArtifactPlan, val formats: List<ExportFormat>)
@@ -83,7 +108,9 @@ class FolderPreviewPlanCandidate internal constructor(
                 selectCapturedV5(data, settings)?.let { return it }
             }
             val mixedRequest = wakeDateAggregate?.let {
-                QualifiedWakeDateV6PreviewShadow.claimPreviewCandidate(data, settings, ids, aggregate = true)
+                QualifiedWakeDateV6PreviewShadow.claimPreviewCandidate(
+                    data, settings, ids, aggregate = true, requireSyntheticCapture = requireSyntheticWakeDateCapture,
+                )
             }
             val request: FrozenDailyAggregateExportRequest
             val plan: ExportArtifactPlan
@@ -92,7 +119,9 @@ class FolderPreviewPlanCandidate internal constructor(
                 plan = wakeDateAggregate.plan(request)
             } else {
                 val summaryRequest = wakeDateSummary?.let {
-                    QualifiedWakeDateV6PreviewShadow.claimPreviewCandidate(data, settings, ids)
+                    QualifiedWakeDateV6PreviewShadow.claimPreviewCandidate(
+                        data, settings, ids, requireSyntheticCapture = requireSyntheticWakeDateCapture,
+                    )
                 }
                 if (summaryRequest != null) {
                     request = summaryRequest
@@ -109,6 +138,7 @@ class FolderPreviewPlanCandidate internal constructor(
                 }
             }
             validatePlanShape(plan, request)
+            if (requireSyntheticWakeDateCapture) Log.d("WakeDateV6Preview", "candidate-selected")
             Selection(plan, request.formats)
         } catch (error: Throwable) {
             if (error is CancellationException || error.isFatalExportEngineFailure()) throw error

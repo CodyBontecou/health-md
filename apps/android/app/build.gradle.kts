@@ -53,6 +53,7 @@ val archiveEndpointAttentionShadow = providers.gradleProperty("healthmd.syntheti
     .map(String::toBooleanStrict).getOrElse(false)
 val frozenV4ApiPreviewSelection = providers.gradleProperty("healthmd.syntheticFrozenV4ApiPreviewSelection").orNull == "true"
 val analyticalV5FolderPreviewSelection = providers.gradleProperty("healthmd.syntheticAnalyticalV5FolderPreviewSelection").orNull == "true"
+val wakeDateV6FolderPreviewSelection = providers.gradleProperty("healthmd.syntheticWakeDateV6FolderPreviewSelection").orNull == "true"
 val automationSentenceSurface = providers.gradleProperty("healthmd.syntheticAutomationSentenceSurface")
     .map(String::toBooleanStrict).getOrElse(false)
 val automationSentenceSurfaceAssets = layout.buildDirectory.dir("generated/synthetic-automation-sentence-surface-assets")
@@ -158,6 +159,7 @@ android {
         buildConfigField("boolean", "TEST_MODE_AVAILABLE", "false")
         buildConfigField("boolean", "SYNTHETIC_FROZEN_V4_API_PREVIEW_SELECTION", "false")
         buildConfigField("boolean", "SYNTHETIC_ANALYTICAL_V5_FOLDER_PREVIEW_SELECTION", "false")
+        buildConfigField("boolean", "SYNTHETIC_WAKE_DATE_V6_FOLDER_PREVIEW_SELECTION", "false")
         buildConfigField("boolean", "COMPOSER_DRAFT_SHADOW", "false")
         buildConfigField("boolean", "SYNTHETIC_RAW_PREVIEW_SELECTION", "false")
         buildConfigField("boolean", "ARCHIVE_ENDPOINT_ATTENTION_SHADOW", "false")
@@ -270,6 +272,7 @@ android {
             buildConfigField("boolean", "TEST_MODE_AVAILABLE", "true")
             buildConfigField("boolean", "SYNTHETIC_FROZEN_V4_API_PREVIEW_SELECTION", frozenV4ApiPreviewSelection.toString())
             buildConfigField("boolean", "SYNTHETIC_ANALYTICAL_V5_FOLDER_PREVIEW_SELECTION", analyticalV5FolderPreviewSelection.toString())
+            buildConfigField("boolean", "SYNTHETIC_WAKE_DATE_V6_FOLDER_PREVIEW_SELECTION", wakeDateV6FolderPreviewSelection.toString())
             buildConfigField("boolean", "COMPOSER_DRAFT_SHADOW", composerDraftShadow.toString())
             buildConfigField("boolean", "SYNTHETIC_RAW_PREVIEW_SELECTION", rawPreviewSelection.toString())
             buildConfigField("boolean", "ARCHIVE_ENDPOINT_ATTENTION_SHADOW", archiveEndpointAttentionShadow.toString())
