@@ -9,7 +9,6 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
 import com.healthmd.testing.TestMode
 import java.util.UUID
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
@@ -160,7 +159,8 @@ class FolderPreviewPlanCandidate internal constructor(
             if (requireSyntheticWakeDateCapture) Log.d("WakeDateV6Preview", "candidate-selected")
             Selection(plan, request.formats)
         } catch (error: Throwable) {
-            if (error is CancellationException || error.isFatalExportEngineFailure()) throw error
+            if (error.isFatalExportEngineFailure()) throw error
+            // Candidate failure can decline selection only while the preview request is active.
             context.ensureActive()
             null
         }

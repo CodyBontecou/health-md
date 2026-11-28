@@ -154,7 +154,7 @@
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/FolderPreviewPlanCandidate.kt",
       "package": "com.healthmd.domain.exportengine",
-      "sha256": "2241853246b99125afb1a643c74f5516ccbdda6b3b84e40ae10e44c96532d650"
+      "sha256": "35d2b062b2abba75b96cdd8a40b155638f9eeb9fd8fc7337ea65503e54c2ff50"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/NativeTypeScriptApiShadowPlanner.kt",

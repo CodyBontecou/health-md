@@ -67,9 +67,12 @@ import java.time.ZoneId
 import java.util.Locale
 import java.util.Base64
 import java.util.TimeZone
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
@@ -374,10 +377,11 @@ class AnalyticalV5ForegroundPreviewTest {
         val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
         for ((mode, scan) in WriteMode.entries.flatMap { mode -> listOf(mode to false, mode to true) }) {
             val requested = if (scan) (0L..15L).map(following.date.plusDays(12)::minusDays) else dates
-            for (control in listOf("native", "selected", "no-sparse", "bad-sparse")) {
+            for (control in listOf("native", "selected", "no-sparse", "bad-sparse", "candidate-cancelled", "caller-cancelled")) {
                 val reads = mutableListOf<LocalDate>()
                 val nativePlans = mutableListOf<LocalDate>()
                 val hosts = mutableListOf<Pair<String, TypeScriptDailyShadowProcessHost>>()
+                lateinit var previewJob: Job
                 val health = mockk<HealthRepository>()
                 coEvery { health.resolveCaptureContext(any(), any()) } returns clock
                 coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
@@ -401,9 +405,17 @@ class AnalyticalV5ForegroundPreviewTest {
                     val process = TypeScriptDailyShadowProcessHost(captured = captured)
                     hosts += (if (captured) "rich" else "sparse") to process
                     return object : TypeScriptDailyShadowHostClient by process {
-                        override fun execute(controlJSON: String, chunkBase64: String): String =
-                            if (!captured && control == "bad-sparse") """{"ok":true,"result":{}}"""
-                            else process.execute(controlJSON, chunkBase64)
+                        override fun execute(controlJSON: String, chunkBase64: String): String {
+                            if (!captured) when (control) {
+                                "bad-sparse" -> return """{"ok":true,"result":{}}"""
+                                "candidate-cancelled" -> throw CancellationException("Sparse candidate cancelled")
+                                "caller-cancelled" -> {
+                                    previewJob.cancel()
+                                    throw CancellationException("Preview request cancelled")
+                                }
+                            }
+                            return process.execute(controlJSON, chunkBase64)
+                        }
                     }
                 }
                 val candidate = FolderPreviewPlanCandidate(null, {
@@ -421,14 +433,27 @@ class AnalyticalV5ForegroundPreviewTest {
                         nativePlans += data.date
                         LocalDailyAggregatePlanningResult.Legacy
                     })
-                val preview = ExportOrchestrator(health, repo).previewDates(requested.reversed(), saved.copy(writeMode = mode))
+                val request = async {
+                    previewJob = currentCoroutineContext().job
+                    ExportOrchestrator(health, repo).previewDates(requested.reversed(), saved.copy(writeMode = mode))
+                }
+                if (control == "caller-cancelled") {
+                    assertTrue(runCatching { request.await() }.exceptionOrNull() is CancellationException)
+                    assertTrue(request.isCancelled)
+                    assertEquals(requested.take(14), reads)
+                    assertTrue(nativePlans.isEmpty() && folderReads.isEmpty())
+                    assertEquals(listOf("rich", "rich", "sparse"), hosts.map { it.first })
+                    assertTrue(hosts.all { (_, process) -> process.closeCalls == 1 && !process.isProcessAlive })
+                    continue
+                }
+                val preview = request.await()
                 assertEquals(requested.take(14), reads)
                 assertEquals(dates, preview.days.map { it.date })
                 assertEquals(scan, preview.isTruncated)
                 assertEquals(4, preview.totalFileCount)
                 assertEquals(if (control == "selected") emptyList() else dates, nativePlans)
                 assertEquals(when (control) {
-                    "selected", "bad-sparse" -> listOf("rich", "rich", "sparse")
+                    "selected", "bad-sparse", "candidate-cancelled" -> listOf("rich", "rich", "sparse")
                     "no-sparse" -> listOf("rich", "rich")
                     else -> emptyList()
                 }, hosts.map { it.first })

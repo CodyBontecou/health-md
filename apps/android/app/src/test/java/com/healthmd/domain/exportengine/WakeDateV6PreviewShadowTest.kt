@@ -56,6 +56,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -457,7 +458,13 @@ class WakeDateV6PreviewShadowTest {
                 candidateCalls += date
                 check(control != "failed-newer" || date != days.first())
                 check(control != "failed-older" || date != days.last())
-                if (control == "cancelled-older" && date == days.last()) throw CancellationException("Pair cancelled")
+                if (date == days.last()) {
+                    if (control == "candidate-cancelled-older") throw CancellationException("Candidate cancelled the pair")
+                    if (control == "caller-cancelled-older") {
+                        currentCoroutineContext().cancel()
+                        currentCoroutineContext().ensureActive()
+                    }
+                }
                 if (sleepOnly) sleepSummary.plan(request) else aggregate.plan(request)
             }
             val candidate = if (control == "native") null else FolderPreviewPlanCandidate(null,
@@ -489,7 +496,8 @@ class WakeDateV6PreviewShadowTest {
         assertTrue(nativeCalls.isEmpty())
         assertEquals(days, reads)
         assertEquals(listOf("1/2/${days.first()}", "2/2/${days.last()}"), progress)
-        for ((control, attempted) in listOf("failed-newer" to days.take(1), "failed-older" to days)) {
+        for ((control, attempted) in listOf("failed-newer" to days.take(1), "failed-older" to days,
+            "candidate-cancelled-older" to days)) {
             assertEquals(expected, preview(control))
             assertEquals(attempted, candidateCalls)
             assertEquals(days, nativeCalls)
@@ -555,9 +563,11 @@ class WakeDateV6PreviewShadowTest {
             assertEquals(days, candidateCalls)
             assertEquals(days, nativeCalls)
         }
-        val cancelled = runCatching { preview("cancelled-older") }.exceptionOrNull()
+        val caller = async { preview("caller-cancelled-older") }
+        val cancelled = runCatching { caller.await() }.exceptionOrNull()
         assertTrue(cancelled is CancellationException)
-        assertEquals("Pair cancelled", cancelled?.message)
+        assertTrue(caller.isCancelled)
+        assertEquals(days, reads)
         assertEquals(days, candidateCalls)
         assertTrue(nativeCalls.isEmpty())
     }

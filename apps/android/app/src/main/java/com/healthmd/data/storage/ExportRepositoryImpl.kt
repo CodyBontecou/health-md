@@ -767,7 +767,9 @@ class ExportRepositoryImpl(
                 } ?: return null
             }
         } catch (error: Throwable) {
-            rethrowCancellationOrFatal(error)
+            if (error.isFatalExportEngineFailure()) throw error
+            // Discard partial candidate plans before native fallback. Caller cancellation still stops the range.
+            coroutineContext.ensureActive()
             return null
         }
         return composeCapturedFolderPreviewRange(captures.zip(plans), settings)
