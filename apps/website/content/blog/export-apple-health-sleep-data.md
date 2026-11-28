@@ -3,7 +3,7 @@ title: "How to export sleep data from Apple Health"
 description: "The Health app has no sleep-only export. Export All Health Data gives you export.xml with every record; Health.md exports one CSV, JSON, or Markdown file per night with sleep stages kept apart."
 lead: "The Health app cannot export only sleep. Export All Health Data writes your whole history as export.zip, with sleep stored as SleepAnalysis records in export.xml. For one file per night with Deep, REM, and Core kept apart, export from your iPhone with Health.md."
 date: "2026-10-25"
-updated: "2026-11-23"
+updated: "2026-11-28"
 category: "Workflow guide"
 related:
   - why-sleep-is-in-yesterdays-note
@@ -173,7 +173,7 @@ Check these in order:
 4. **Detail and units:** a daily summary is different from a list of stage intervals. CSV duration rows may use seconds while another display shows hours.
 5. **Destination and result:** distinguish a successful preview from a failed file write. Check the result and folder rather than assuming an idle button means the export succeeded.
 
-A missing stage is not a measured zero. Do not infer sleep quality, a diagnosis, or complete coverage from a partial export. For more help, use [export troubleshooting](/docs/troubleshooting/) and the [format reference](/docs/reference/export-formats/).
+Overnight vitals such as respiratory rate export separately; see the [Apple Watch respiratory rate guide](/blog/export-apple-health-respiratory-rate/). A missing stage is not a measured zero. Do not infer sleep quality, a diagnosis, or complete coverage from a partial export. For more help, use [export troubleshooting](/docs/troubleshooting/) and the [format reference](/docs/reference/export-formats/).
 
 ## Export more nights or add an Obsidian workflow
 

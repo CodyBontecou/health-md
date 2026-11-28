@@ -3,12 +3,12 @@ title: "How to export Apple Health HRV data"
 description: "Export Apple Health HRV to CSV or JSON with Health.md. Choose daily SDNN averages or timestamped samples, preserve milliseconds, and check dates, coverage, and duplicates."
 lead: "Enable Heart Rate Variability in Health.md, choose Summary for daily HRV averages or Detailed Time-Series for available timestamped SDNN samples, then preview and export one day."
 date: "2026-10-25"
-updated: "2026-10-25"
+updated: "2026-11-28"
 category: "Workflow guide"
 related:
   - export-apple-health-heart-rate
   - export-apple-health-sleep-data
-  - apple-health-to-google-sheets
+  - export-apple-health-respiratory-rate
 draft: false
 verified: "2026-10-25"
 verified_by: "Codex (agent)"
@@ -90,6 +90,8 @@ The [synthetic daily JSON](/docs/reference/generated/core/summary-day.json) has 
 JSON has nested objects and arrays rather than CSV columns. Missing `hrv` or an absent sample array is unavailable data, not a measured zero. The compatibility samples provide timestamps and values, not a guaranteed universal source UUID key. If original identity and exact source intervals matter, inspect the canonical archive and its capture status rather than assuming matching timestamp/value pairs prove duplicate source records.
 
 ## Troubleshooting
+
+Looking for another overnight Vitals metric? See the [Apple Watch respiratory rate guide](/blog/export-apple-health-respiratory-rate/).
 
 - **Daily HRV appears but no samples:** enable Detailed Time-Series and confirm Heart Rate Variability is selected. Summary alone does not request the HRV sample array.
 - **Heart rate appears but HRV does not:** check the separate HRV selection and SDNN records in Apple Health; bpm readings are not HRV measurements.
