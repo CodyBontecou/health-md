@@ -172,6 +172,22 @@ fun ProfileSchedulePage(
                     }
                 },
                 onChange = { state.value = it },
+                onMountedCadenceChoice = { action ->
+                    val current = state.value
+                    if (frequency == ProfileScheduleFrequency.WEEKLY) {
+                        projectedScheduleWeekday(action, current.weekdayIso)?.let {
+                            state.value = current.copy(weekdayIso = it)
+                        }
+                    } else if (frequency == ProfileScheduleFrequency.CUSTOM) {
+                        projectedScheduleUnit(action, current.cadenceUnit)?.let { unit ->
+                            val next = current.copy(cadenceUnit = unit)
+                            state.value = next
+                            if (schedulesViewModel.rangeComparisonEnabled) {
+                                schedulesViewModel.observeScheduleEdit(current, next, frequency, frequency, "unit", unit.name.lowercase())
+                            }
+                        }
+                    }
+                },
                 guarded = guarded,
                 onScheduleEdit = if (schedulesViewModel.rangeComparisonEnabled) {
                     { next, kind, value -> schedulesViewModel.observeScheduleEdit(draft, next, frequency, frequency, kind, value) }
@@ -223,6 +239,7 @@ private fun ScheduleRows(
     frequency: ProfileScheduleFrequency,
     onFrequency: (ProfileScheduleFrequency, String?) -> Unit,
     onChange: (ScheduledProfileEntry) -> Unit,
+    onMountedCadenceChoice: (String) -> Unit,
     guarded: (() -> Unit) -> Unit,
     onScheduleEdit: ((ScheduledProfileEntry, String, Any) -> Unit)?,
     onTodayEdit: ((ScheduledProfileEntry, String, Any) -> Unit)?,
@@ -272,15 +289,8 @@ private fun ScheduleRows(
             }
             "start" -> if (frequency == ProfileScheduleFrequency.CUSTOM) picker = WhenPicker.START
             "time" -> picker = WhenPicker.TIME
-            "day1", "day2", "day3", "day4", "day5", "day6", "day7" -> {
-                if (frequency == ProfileScheduleFrequency.WEEKLY) onChange(draft.copy(weekdayIso = action.last().digitToInt()))
-            }
-            "u-day", "u-week", "u-month" -> {
-                if (frequency == ProfileScheduleFrequency.CUSTOM) {
-                    unit(ScheduledProfileCadenceUnit.valueOf(action.removePrefix("u-").uppercase()))
-                }
-            }
             else -> when (action.firstOrNull()) {
+                'w', 'u' -> onMountedCadenceChoice(action)
                 'i' -> if (frequency == ProfileScheduleFrequency.CUSTOM) {
                     projectedScheduleStep(action, draft.cadenceValue, intervalRange)?.let(::interval)
                 } else Unit
@@ -339,6 +349,25 @@ internal fun projectedScheduleStep(command: String, current: Int, range: IntRang
     val target = text.toIntOrNull() ?: return null
     if (target.toString() != text || target !in range || target.toLong() - current != delta.toLong()) return null
     return target
+}
+
+internal fun projectedScheduleWeekday(command: String, current: Int): Int? {
+    if (command.length != 3 || command[0] != 'w' || command[1] !in '1'..'7' || command[2] !in '1'..'7') {
+        return null
+    }
+    return (command[2] - '0').takeIf { command[1] - '0' == current }
+}
+
+internal fun projectedScheduleUnit(command: String, current: ScheduledProfileCadenceUnit): ScheduledProfileCadenceUnit? {
+    if (command.length != 4 || !command.startsWith("u-") || command[2] != current.name.first().lowercaseChar()) {
+        return null
+    }
+    return when (command[3]) {
+        'd' -> ScheduledProfileCadenceUnit.DAY
+        'w' -> ScheduledProfileCadenceUnit.WEEK
+        'm' -> ScheduledProfileCadenceUnit.MONTH
+        else -> null
+    }
 }
 
 @Composable

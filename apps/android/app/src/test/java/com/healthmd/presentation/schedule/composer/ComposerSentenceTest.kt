@@ -10,6 +10,8 @@ import com.healthmd.domain.model.RawSnapshotSettings
 import com.healthmd.presentation.schedule.ComposerDraftComparison
 import com.healthmd.presentation.schedule.ProfileScheduleForm
 import com.healthmd.presentation.schedule.projectedScheduleStep
+import com.healthmd.presentation.schedule.projectedScheduleUnit
+import com.healthmd.presentation.schedule.projectedScheduleWeekday
 import com.healthmd.rawexport.ExportMode
 import com.healthmd.rawexport.RawExportFormat
 import java.io.File
@@ -20,6 +22,27 @@ import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Test
 
 class ComposerSentenceTest {
+    @Test
+    fun mountedScheduleChoicesRequireTheCurrentWeekdayAndUnit() {
+        assertThat(projectedScheduleWeekday("w37", current = 3)).isEqualTo(7)
+        assertThat(projectedScheduleWeekday("w33", current = 3)).isEqualTo(3)
+        assertThat(projectedScheduleWeekday("w37", current = 4)).isNull()
+        for (invalid in listOf("day7", "w38", "w07", "w٣٧", "w377", "x37")) {
+            assertThat(projectedScheduleWeekday(invalid, current = 3)).isNull()
+        }
+
+        val days = ScheduledProfileCadenceUnit.DAY
+        val weeks = ScheduledProfileCadenceUnit.WEEK
+        val months = ScheduledProfileCadenceUnit.MONTH
+        assertThat(projectedScheduleUnit("u-dm", days)).isEqualTo(months)
+        assertThat(projectedScheduleUnit("u-mw", months)).isEqualTo(weeks)
+        assertThat(projectedScheduleUnit("u-ww", weeks)).isEqualTo(weeks)
+        assertThat(projectedScheduleUnit("u-dm", weeks)).isNull()
+        for (invalid in listOf("u-month", "u-ddm", "u_dm", "u-dD", "u-dy")) {
+            assertThat(projectedScheduleUnit(invalid, days)).isNull()
+        }
+    }
+
     @Test
     fun mountedCustomRepeatBindsItsAnchorPolicyToThePersistedCadence() {
         val today = LocalDate.of(2026, 11, 28)

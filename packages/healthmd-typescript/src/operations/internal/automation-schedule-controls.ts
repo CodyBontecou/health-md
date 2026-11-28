@@ -139,8 +139,12 @@ export function automationScheduleChoiceCommand(controls: AutomationScheduleCont
     case 'inc-off':
       return projectAutomationTodayPolicy(controls.todayPolicy, ['include-today', choice === 'inc-on']) ? choice : undefined;
     default: {
-      if (controls.weekday?.options.some(option => option.id === choice) ||
-          controls.unit?.options.some(option => option.id === choice)) return choice;
+      if (controls.weekday?.options.some(option => option.id === choice)) {
+        return `w${controls.weekday.selected.slice(-1)}${choice.slice(-1)}`;
+      }
+      if (controls.unit?.options.some(option => option.id === choice)) {
+        return `u-${controls.unit.selected.slice(2, 3)}${choice.slice(2, 3)}`;
+      }
       const minutes = automationRefreshMinutes.find(value => choice === `r${value}`);
       return minutes !== undefined &&
         projectAutomationTodayPolicy(controls.todayPolicy, ['refresh-interval', minutes]) ? choice : undefined;

@@ -306,7 +306,7 @@ struct GlassScheduleSheet: View {
             refresh, ComposerDraftComparison.todayPolicyFrame(draft),
         ]
         let cadence: [Any] = ["apple", draft.frequency.rawValue.lowercased(), draft.customInterval, draft.customUnit.rawValue,
-                              min(max(draft.weekday, 1), 7), draft.lookbackDays]
+                              ExportSchedule.clampedWeekdayValue(draft.weekday), draft.lookbackDays]
         let frame: [Any] = [
             "schedule", layoutDirection == .rightToLeft ? "rtl" : "ltr", cadence,
             String(localized: "Repeat"), ScheduleFrequency.allCases.map(\.description), interval,
@@ -336,10 +336,12 @@ struct GlassScheduleSheet: View {
         case "start":
             if draft.frequency == .custom { togglePicker(.start) }
         case "time": togglePicker(.time)
-        case "day1", "day2", "day3", "day4", "day5", "day6", "day7":
-            if draft.frequency == .weekly, let weekday = action.last?.wholeNumberValue { draft.weekday = weekday }
-        case "u-day", "u-week", "u-month":
-            if draft.frequency == .custom, let unit = ScheduleIntervalUnit(rawValue: String(action.dropFirst(2))) {
+        case _ where action.hasPrefix("w"):
+            let current = ExportSchedule.clampedWeekdayValue(draft.weekday)
+            guard draft.frequency == .weekly, let weekday = projectedScheduleWeekday(action, current: current) else { return }
+            draft.weekday = weekday
+        case _ where action.hasPrefix("u"):
+            if draft.frequency == .custom, let unit = projectedScheduleUnit(action, current: draft.customUnit) {
                 customUnit.wrappedValue = unit
             }
         case _ where action.hasPrefix("i"):
@@ -366,6 +368,28 @@ struct GlassScheduleSheet: View {
         guard let target = Int(text), String(target) == text, range.contains(target) else { return nil }
         let (expected, overflow) = current.addingReportingOverflow(delta)
         return !overflow && target == expected ? target : nil
+    }
+
+    private func projectedScheduleWeekday(_ command: String, current: Int) -> Int? {
+        let bytes = Array(command.utf8.prefix(4))
+        let digits = UInt8(ascii: "1")...UInt8(ascii: "7")
+        let zero = UInt8(ascii: "0")
+        guard bytes.count == 3, bytes[0] == UInt8(ascii: "w"),
+              digits.contains(bytes[1]), digits.contains(bytes[2]),
+              Int(bytes[1] - zero) == current else { return nil }
+        return Int(bytes[2] - zero)
+    }
+
+    private func projectedScheduleUnit(_ command: String, current: ScheduleIntervalUnit) -> ScheduleIntervalUnit? {
+        let bytes = Array(command.utf8.prefix(5))
+        guard bytes.count == 4, bytes[0] == UInt8(ascii: "u"), bytes[1] == UInt8(ascii: "-"),
+              bytes[2] == current.rawValue.utf8.first else { return nil }
+        switch bytes[3] {
+        case UInt8(ascii: "d"): return .day
+        case UInt8(ascii: "w"): return .week
+        case UInt8(ascii: "m"): return .month
+        default: return nil
+        }
     }
     #endif
 
