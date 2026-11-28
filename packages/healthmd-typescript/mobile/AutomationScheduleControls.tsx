@@ -157,14 +157,15 @@ function Stepper({ value, palette, help, decrease, increase, choose }: {
   );
 }
 
-function StepButton({ id, label, enabled, glyph, palette, choose }: {
+function StepButton({ id, label, target, glyph, palette, choose }: {
   readonly id: AutomationScheduleControl;
   readonly label: string;
-  readonly enabled: boolean;
+  readonly target: number | undefined;
   readonly glyph: string;
   readonly palette: Controls['palette'];
   readonly choose: Props['choose'];
 }) {
+  const enabled = target !== undefined;
   return (
     <Pressable
       testID={`automation-schedule-${id}`}

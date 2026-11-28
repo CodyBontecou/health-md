@@ -339,18 +339,30 @@ struct GlassScheduleSheet: View {
             if draft.frequency == .custom, let unit = ScheduleIntervalUnit(rawValue: String(action.dropFirst(2))) {
                 customUnit.wrappedValue = unit
             }
-        case "int-", "int+":
-            let delta = action == "int-" ? -1 : 1
-            let (next, overflow) = draft.customInterval.addingReportingOverflow(delta)
-            guard draft.frequency == .custom, !overflow, (1...365).contains(next) else { return }
-            editSchedule(.interval(delta)) { $0.customInterval = next }
-        case "back-", "back+":
-            let delta = action == "back-" ? -1 : 1
-            let (next, overflow) = draft.lookbackDays.addingReportingOverflow(delta)
-            guard !overflow, (ExportSchedule.minimumLookbackDays...ExportSchedule.maximumLookbackDays).contains(next) else { return }
-            editSchedule(.lookback(delta)) { $0.lookbackDays = next }
+        case _ where action.hasPrefix("i"):
+            guard draft.frequency == .custom,
+                  let target = projectedScheduleStep(action, current: draft.customInterval, range: 1...365) else { return }
+            editSchedule(.interval(target - draft.customInterval)) { $0.customInterval = target }
+        case _ where action.hasPrefix("b"):
+            let bounds = ExportSchedule.minimumLookbackDays...ExportSchedule.maximumLookbackDays
+            guard let target = projectedScheduleStep(action, current: draft.lookbackDays, range: bounds) else { return }
+            editSchedule(.lookback(target - draft.lookbackDays)) { $0.lookbackDays = target }
         default: break
         }
+    }
+
+    private func projectedScheduleStep(_ command: String, current: Int, range: ClosedRange<Int>) -> Int? {
+        guard (3...5).contains(command.utf8.count), command.first == "i" || command.first == "b" else { return nil }
+        let delta: Int
+        switch command.dropFirst().first {
+        case "+": delta = 1
+        case "-": delta = -1
+        default: return nil
+        }
+        let text = command.dropFirst(2)
+        guard let target = Int(text), String(target) == text, range.contains(target) else { return nil }
+        let (expected, overflow) = current.addingReportingOverflow(delta)
+        return !overflow && target == expected ? target : nil
     }
     #endif
 

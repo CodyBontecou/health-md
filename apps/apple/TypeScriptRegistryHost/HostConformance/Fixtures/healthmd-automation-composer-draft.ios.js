@@ -2066,7 +2066,7 @@ default: throw new Error("host_unavailable");
 } }
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.automationScheduleStepAvailable = automationScheduleStepAvailable;
+exports.automationScheduleStepTarget = automationScheduleStepTarget;
 exports.compareAutomationScheduleDraft = compareAutomationScheduleDraft;
 const automation_timing_presentation_js_1 = require("./automation-timing-presentation.js");
 function frequencyOf(draft) {
@@ -2078,9 +2078,9 @@ function frequencyOf(draft) {
         return 'weekly';
     return 'custom';
 }
-function automationScheduleStepAvailable(value, delta, max) {
+function automationScheduleStepTarget(value, delta, max) {
     const next = value + delta;
-    return next >= 1 && next <= max;
+    return next >= 1 && next <= max ? next : undefined;
 }
 // Android permits older persisted counts above the editor's upper limit. Its buttons
 // can only move to an in-range value, so a count of 367 cannot be decremented here.
@@ -2088,7 +2088,7 @@ function step(platform, value, delta, max) {
     const next = value + delta;
     if (platform === 'apple')
         return Math.min(Math.max(1, next), max);
-    return automationScheduleStepAvailable(value, delta, max) ? next : value;
+    return automationScheduleStepTarget(value, delta, max) ?? value;
 }
 function editSchedule(draft, edit) {
     const frequency = frequencyOf(draft);

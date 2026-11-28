@@ -1,4 +1,4 @@
-import { automationScheduleStepAvailable } from './automation-schedule-draft.js';
+import { automationScheduleStepTarget } from './automation-schedule-draft.js';
 import {
   automationRefreshMinutes, decodeAutomationTodayPolicy, projectAutomationTodayPolicy, type TodayPolicy,
 } from './automation-today-policy.js';
@@ -21,8 +21,8 @@ export type AutomationScheduleControl = Frequency | ChoiceId | ToggleAction | 's
 type Stepper = {
   readonly title: string;
   readonly value: string;
-  readonly decrease: { readonly label: string; readonly enabled: boolean };
-  readonly increase: { readonly label: string; readonly enabled: boolean };
+  readonly decrease: { readonly label: string; readonly target: number | undefined };
+  readonly increase: { readonly label: string; readonly target: number | undefined };
 };
 
 export type AutomationScheduleControls = {
@@ -66,8 +66,8 @@ function stepper(input: unknown, count: number, limit: number): Stepper | undefi
   if (!isLabel(title) || !isLabel(value) || !isLabel(decrease) || !isLabel(increase)) return undefined;
   return {
     title, value,
-    decrease: { label: decrease, enabled: automationScheduleStepAvailable(count, -1, limit) },
-    increase: { label: increase, enabled: automationScheduleStepAvailable(count, 1, limit) },
+    decrease: { label: decrease, target: automationScheduleStepTarget(count, -1, limit) },
+    increase: { label: increase, target: automationScheduleStepTarget(count, 1, limit) },
   };
 }
 
@@ -105,8 +105,12 @@ function policyToggle(input: unknown, checked: boolean): Toggle | undefined {
   return copy && { title: copy.title, help: copy.value, checked };
 }
 
-/** Check an action against the same draft revision that produced the visible controls. */
-export function permitsAutomationScheduleChoice(controls: AutomationScheduleControls, choice: AutomationScheduleControl): boolean {
+function stepCommand(prefix: string, target: number | undefined): string | undefined {
+  return target === undefined ? undefined : `${prefix}${target}`;
+}
+
+/** Project a command against the same draft revision that produced the visible controls. */
+export function automationScheduleChoiceCommand(controls: AutomationScheduleControls, choice: AutomationScheduleControl): string | undefined {
   switch (choice) {
     case 'daily':
     case 'weekly':
@@ -114,29 +118,29 @@ export function permitsAutomationScheduleChoice(controls: AutomationScheduleCont
     case 'on':
     case 'off':
     case 'time':
-      return true;
+      return choice;
     case 'start':
-      return controls.start !== undefined;
+      return controls.start ? choice : undefined;
     case 'int-':
-      return controls.interval?.decrease.enabled === true;
+      return stepCommand('i-', controls.interval?.decrease.target);
     case 'int+':
-      return controls.interval?.increase.enabled === true;
+      return stepCommand('i+', controls.interval?.increase.target);
     case 'back-':
-      return controls.lookback.decrease.enabled;
+      return stepCommand('b-', controls.lookback.decrease.target);
     case 'back+':
-      return controls.lookback.increase.enabled;
+      return stepCommand('b+', controls.lookback.increase.target);
     case 'ref-on':
     case 'ref-off':
-      return projectAutomationTodayPolicy(controls.todayPolicy, ['refresh-enabled', choice === 'ref-on']) !== undefined;
+      return projectAutomationTodayPolicy(controls.todayPolicy, ['refresh-enabled', choice === 'ref-on']) ? choice : undefined;
     case 'inc-on':
     case 'inc-off':
-      return projectAutomationTodayPolicy(controls.todayPolicy, ['include-today', choice === 'inc-on']) !== undefined;
+      return projectAutomationTodayPolicy(controls.todayPolicy, ['include-today', choice === 'inc-on']) ? choice : undefined;
     default: {
       if (controls.weekday?.options.some(option => option.id === choice) ||
-          controls.unit?.options.some(option => option.id === choice)) return true;
+          controls.unit?.options.some(option => option.id === choice)) return choice;
       const minutes = automationRefreshMinutes.find(value => choice === `r${value}`);
       return minutes !== undefined &&
-        projectAutomationTodayPolicy(controls.todayPolicy, ['refresh-interval', minutes]) !== undefined;
+        projectAutomationTodayPolicy(controls.todayPolicy, ['refresh-interval', minutes]) ? choice : undefined;
     }
   }
 }

@@ -8,6 +8,7 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.RawSnapshotSettings
 import com.healthmd.presentation.schedule.ComposerDraftComparison
+import com.healthmd.presentation.schedule.projectedScheduleStep
 import com.healthmd.rawexport.ExportMode
 import com.healthmd.rawexport.RawExportFormat
 import java.io.File
@@ -18,6 +19,19 @@ import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Test
 
 class ComposerSentenceTest {
+    @Test
+    fun mountedScheduleStepsRequireAnExactBoundedSingleStepFromTheCurrentDraft() {
+        assertThat(projectedScheduleStep("i-365", 366, 1..365)).isEqualTo(365)
+        assertThat(projectedScheduleStep("b+30", 29, 1..30)).isEqualTo(30)
+        assertThat(projectedScheduleStep("b+31", 30, 1..30)).isNull()
+        assertThat(projectedScheduleStep("i+2", 2, 1..365)).isNull()
+        assertThat(projectedScheduleStep("i-2", 1, 1..365)).isNull()
+        assertThat(projectedScheduleStep("i+02", 1, 1..365)).isNull()
+        assertThat(projectedScheduleStep("i++2", 1, 1..365)).isNull()
+        assertThat(projectedScheduleStep("x+2", 1, 1..365)).isNull()
+        assertThat(projectedScheduleStep("i-1", Int.MIN_VALUE, 1..365)).isNull()
+    }
+
     private val values = mapOf(
         ComposerToken.WHEN to "Every morning at 7:30",
         ComposerToken.RANGE to "yesterday",

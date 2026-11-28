@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { verifyAutomationOutputValues } from '../dist/operations/internal/automation-output-choices.js';
-import { permitsAutomationScheduleChoice, projectAutomationScheduleControls } from '../dist/operations/internal/automation-schedule-controls.js';
+import { automationScheduleChoiceCommand, projectAutomationScheduleControls } from '../dist/operations/internal/automation-schedule-controls.js';
 import { matchesAutomationSentenceSchedule } from '../dist/operations/internal/automation-schedule-presentation-frame.js';
 import {
   applyAutomationComposerDraft,
@@ -380,7 +380,7 @@ test('schedule controls preserve localized labels, visible selection and native 
   assert.deepEqual(controls.options.at(-1), { id: 'custom', label: 'مخصص' });
   assert.deepEqual(controls.interval, {
     title: 'كل', value: 'يوم واحد',
-    decrease: { label: 'تقليل التكرار', enabled: false }, increase: { label: 'زيادة التكرار', enabled: true },
+    decrease: { label: 'تقليل التكرار', target: undefined }, increase: { label: 'زيادة التكرار', target: 2 },
   });
   assert.equal(controls.unit.selected, 'u-day');
   assert.ok(controls.unit.options.every(option => Buffer.byteLength(option.id) <= 8));
@@ -388,29 +388,29 @@ test('schedule controls preserve localized labels, visible selection and native 
   assert.deepEqual(controls.start, { title: 'البداية', value: '٢٥ نوفمبر' });
   assert.deepEqual(controls.time, { title: 'الوقت', value: '٥:١٥ م' });
   assert.equal(controls.weekday, undefined);
-  assert.equal(permitsAutomationScheduleChoice(controls, 'day3'), false);
-  assert.equal(permitsAutomationScheduleChoice(controls, 'u-month'), true);
-  assert.equal(permitsAutomationScheduleChoice(controls, 'start'), true);
-  assert.equal(permitsAutomationScheduleChoice(controls, 'time'), true);
-  assert.equal(permitsAutomationScheduleChoice(controls, 'int-'), false);
-  assert.equal(permitsAutomationScheduleChoice(controls, 'int+'), true);
-  assert.equal(permitsAutomationScheduleChoice(controls, 'back+'), false);
-  assert.equal(permitsAutomationScheduleChoice(controls, 'back-'), true);
+  assert.equal(automationScheduleChoiceCommand(controls, 'day3'), undefined);
+  assert.equal(automationScheduleChoiceCommand(controls, 'u-month'), 'u-month');
+  assert.equal(automationScheduleChoiceCommand(controls, 'start'), 'start');
+  assert.equal(automationScheduleChoiceCommand(controls, 'time'), 'time');
+  assert.equal(automationScheduleChoiceCommand(controls, 'int-'), undefined);
+  assert.equal(automationScheduleChoiceCommand(controls, 'int+'), 'i+2');
+  assert.equal(automationScheduleChoiceCommand(controls, 'back+'), undefined);
+  assert.equal(automationScheduleChoiceCommand(controls, 'back-'), 'b-29');
   assert.equal(controls.enabled.checked, false);
   assert.equal(controls.refresh.checked, false);
   assert.equal(controls.refreshInterval, undefined);
   assert.equal(controls.includeToday.checked, true);
-  assert.equal(permitsAutomationScheduleChoice(controls, 'r60'), false);
-  assert.equal(permitsAutomationScheduleChoice(controls, 'ref-on'), true);
-  assert.equal(permitsAutomationScheduleChoice(controls, 'inc-off'), true);
+  assert.equal(automationScheduleChoiceCommand(controls, 'r60'), undefined);
+  assert.equal(automationScheduleChoiceCommand(controls, 'ref-on'), 'ref-on');
+  assert.equal(automationScheduleChoiceCommand(controls, 'inc-off'), 'inc-off');
   const refreshing = policy.with(4, null).with(6, [true, 30, null]);
   const active = projectAutomationScheduleControls(frame.with(10, refreshing));
   assert.equal(active.refresh.checked, true);
   assert.equal(active.refreshInterval.selected, 'r30');
   assert.equal(active.includeToday, undefined);
-  assert.equal(permitsAutomationScheduleChoice(active, 'r720'), true);
-  assert.equal(permitsAutomationScheduleChoice(active, 'r240'), false);
-  assert.equal(permitsAutomationScheduleChoice(active, 'inc-on'), false);
+  assert.equal(automationScheduleChoiceCommand(active, 'r720'), 'r720');
+  assert.equal(automationScheduleChoiceCommand(active, 'r240'), undefined);
+  assert.equal(automationScheduleChoiceCommand(active, 'inc-on'), undefined);
   assert.deepEqual(active.refreshInterval.options.map(({ id }) => id),
     ['r30', 'r60', 'r180', 'r360', 'r720']);
   const reenabled = projectAutomationScheduleControls(frame.with(10, policy.with(6, [true, 30, true])));
@@ -424,24 +424,24 @@ test('schedule controls preserve localized labels, visible selection and native 
   ]) {
     assert.equal(projectAutomationScheduleControls(frame.with(10, invalid)), undefined);
   }
-  assert.equal(controls.lookback.increase.enabled, false);
-  assert.equal(controls.lookback.decrease.enabled, true);
+  assert.equal(controls.lookback.increase.target, undefined);
+  assert.equal(controls.lookback.decrease.target, 29);
   for (const [count, canDecrease] of [[365, true], [366, true], [367, false], [2147483647, false]]) {
     const projected = projectAutomationScheduleControls(frame.with(2, cadence.with(1, count)));
-    assert.equal(projected.interval.decrease.enabled, canDecrease);
-    assert.equal(projected.interval.increase.enabled, false);
+    assert.equal(projected.interval.decrease.target, canDecrease ? count - 1 : undefined);
+    assert.equal(projected.interval.increase.target, undefined);
   }
   const daily = frame.with(2, cadence.with(0, 'daily')).with(9, detail.with(2, null));
   const dailyControls = projectAutomationScheduleControls(daily);
   assert.equal(dailyControls.interval, undefined);
-  assert.equal(permitsAutomationScheduleChoice(dailyControls, 'start'), false);
-  assert.equal(permitsAutomationScheduleChoice(dailyControls, 'int+'), false);
+  assert.equal(automationScheduleChoiceCommand(dailyControls, 'start'), undefined);
+  assert.equal(automationScheduleChoiceCommand(dailyControls, 'int+'), undefined);
   const weekly = daily.with(2, ['weekly', 1, 'week', 3, 30]);
   const weeklyControls = projectAutomationScheduleControls(weekly);
   assert.equal(weeklyControls.weekday.selected, 'day3');
   assert.equal(weeklyControls.weekday.value, '٣');
-  assert.equal(permitsAutomationScheduleChoice(weeklyControls, 'day7'), true);
-  assert.equal(permitsAutomationScheduleChoice(weeklyControls, 'u-day'), false);
+  assert.equal(automationScheduleChoiceCommand(weeklyControls, 'day7'), 'day7');
+  assert.equal(automationScheduleChoiceCommand(weeklyControls, 'u-day'), undefined);
   assert.equal(projectAutomationScheduleControls(weekly.with(2, weekly[2].with(3, 8))), undefined);
   assert.equal(projectAutomationScheduleControls(weekly.with(9, weekly[9].with(0, ['اليوم', days.toReversed()]))), undefined);
   for (const invalid of [frame.with(5, null), frame.with(2, 'daily'), frame.with(6, ['', '', '', '']),

@@ -21,9 +21,9 @@ function frequencyOf(draft: Draft): Frequency {
   return 'custom';
 }
 
-export function automationScheduleStepAvailable(value: number, delta: -1 | 1, max: number): boolean {
+export function automationScheduleStepTarget(value: number, delta: -1 | 1, max: number): number | undefined {
   const next = value + delta;
-  return next >= 1 && next <= max;
+  return next >= 1 && next <= max ? next : undefined;
 }
 
 // Android permits older persisted counts above the editor's upper limit. Its buttons
@@ -31,7 +31,7 @@ export function automationScheduleStepAvailable(value: number, delta: -1 | 1, ma
 function step(platform: Draft['platform'], value: number, delta: -1 | 1, max: number): number {
   const next = value + delta;
   if (platform === 'apple') return Math.min(Math.max(1, next), max);
-  return automationScheduleStepAvailable(value, delta, max) ? next : value;
+  return automationScheduleStepTarget(value, delta, max) ?? value;
 }
 
 function editSchedule(draft: Draft, edit: Edit): Draft | undefined {

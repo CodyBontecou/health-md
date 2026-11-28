@@ -276,13 +276,12 @@ private fun ScheduleRows(
                     unit(ScheduledProfileCadenceUnit.valueOf(action.removePrefix("u-").uppercase()))
                 }
             }
-            "int-", "int+" -> {
-                val value = draft.cadenceValue + if (action == "int-") -1 else 1
-                if (frequency == ProfileScheduleFrequency.CUSTOM && value in intervalRange) interval(value)
-            }
-            "back-", "back+" -> {
-                val value = draft.lookbackDays + if (action == "back-") -1 else 1
-                if (value in lookbackRange) lookback(value)
+            else -> when (action.firstOrNull()) {
+                'i' -> if (frequency == ProfileScheduleFrequency.CUSTOM) {
+                    projectedScheduleStep(action, draft.cadenceValue, intervalRange)?.let(::interval)
+                } else Unit
+                'b' -> projectedScheduleStep(action, draft.lookbackDays, lookbackRange)?.let(::lookback)
+                else -> Unit
             }
         }
     }) { mounted ->
@@ -323,6 +322,19 @@ private fun ScheduleRows(
         )
         null -> Unit
     }
+}
+
+internal fun projectedScheduleStep(command: String, current: Int, range: IntRange): Int? {
+    if (command.length !in 3..5 || (command[0] != 'i' && command[0] != 'b')) return null
+    val delta = when (command[1]) {
+        '+' -> 1
+        '-' -> -1
+        else -> return null
+    }
+    val text = command.substring(2)
+    val target = text.toIntOrNull() ?: return null
+    if (target.toString() != text || target !in range || target.toLong() - current != delta.toLong()) return null
+    return target
 }
 
 @Composable

@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppRegistry, NativeModules, Platform, PlatformColor } from 'react-native';
 import { AutomationScheduleControls } from '../../../../packages/healthmd-typescript/mobile/AutomationScheduleControls';
-import { permitsAutomationScheduleChoice, projectAutomationScheduleControls, type AutomationScheduleControl } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-schedule-controls';
+import { automationScheduleChoiceCommand, projectAutomationScheduleControls } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-schedule-controls';
 import { matchesAutomationSentenceSchedule } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-schedule-presentation-frame';
 import { verifyAutomationOutputValues } from '../../../../packages/healthmd-typescript/src/operations/internal/automation-output-choices';
 import { AutomationSentence } from '../../../../packages/healthmd-typescript/mobile/AutomationSentence';
@@ -25,7 +25,7 @@ type Input = {
 type Props = { readonly revision: string; readonly frame: string };
 type Bridge = {
   rendered(revision: string, accepted: boolean): void;
-  choose(revision: string, token: AutomationSentenceToken | AutomationScheduleControl): void;
+  choose(revision: string, token: string): void;
 };
 
 let latest: Props | null = null;
@@ -94,7 +94,8 @@ function Surface(initial: Props) {
   if (!bridge || !projected) return null;
   if (projected.kind === 'schedule') {
     return <AutomationScheduleControls controls={projected.controls} choose={control => {
-      if (permitsAutomationScheduleChoice(projected.controls, control)) bridge.choose(revision, control);
+      const command = automationScheduleChoiceCommand(projected.controls, control);
+      if (command !== undefined) bridge.choose(revision, command);
     }} />;
   }
   const editing = Object.keys(projected.input.actions).length > 0 ? {
