@@ -5,6 +5,9 @@ import { readFileSync } from 'node:fs';
 import {
   PrivateLocalReadOnlySourceRecordsScope, serveSyntheticLocalReadOnlySourceRecords,
 } from '../dist/desktop/mcp-local-read-only-source-records-conformance.js';
+import {
+  PrivateLocalDirectCapabilitiesScope, serveSyntheticLocalReadOnlyMetadataWithSourceRecords,
+} from '../dist/desktop/mcp-local-direct-capabilities-conformance.js';
 
 const bytes = value => new TextEncoder().encode(value);
 const sha = value => createHash('sha256').update(value).digest('hex');
@@ -14,17 +17,11 @@ const fixture = JSON.parse(fixtureRaw);
 const marker = Object.freeze({ schema: 'healthmd.private_local_read_only_source_records', schemaVersion: 1, hasRead: true,
   requestedQueryJsonUtf8: bytes(fixture.requested_query_json_utf8) });
 const responseSha = 'b07d9c03ad7636d1a2d3c84b1f26fb4553c2aa2cd4b5189b2c3e0953b6644ad2';
+const transcript = readFileSync(new URL('./fixtures/mcp-local-read-only-source-records-v1.ndjson', import.meta.url), 'utf8');
 
 function frames(args = fixture.arguments_utf8) {
-  const prefix = [
-    { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {},
-      clientInfo: { name: 'healthmd-c1-readonly-source-records', version: '1' } } },
-    { jsonrpc: '2.0', method: 'notifications/initialized' },
-    ...['healthmd_query', 'healthmd_pairing_start', 'healthmd_export_files'].map((name, index) => (
-      { jsonrpc: '2.0', id: index + 2, method: 'tools/call', params: { name, arguments: {} } })),
-  ].map(value => JSON.stringify(value) + '\n');
-  return [...prefix, '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"healthmd_query","arguments":' +
-    args + '}}\n'];
+  assert(transcript.includes(fixture.arguments_utf8));
+  return transcript.replace(fixture.arguments_utf8, () => args).trimEnd().split('\n').map(line => line + '\n');
 }
 async function* input(packets = frames()) {
   for (const packet of packets) yield bytes(packet);
@@ -129,4 +126,70 @@ test('failed native owner or wrong echoed admission never publishes ID 5', async
     assert.equal(calls, expectedCalls);
     assert.deepEqual(stdout.map(line => JSON.parse(line).id), [1, 2, 3, 4]);
   }
+});
+
+test('the shared metadata dispatcher matches all five native replies byte for byte', async () => {
+  const stdout = [];
+  let acquired = 0;
+  await serveSyntheticLocalReadOnlyMetadataWithSourceRecords(marker, input(), async line => {
+    if (JSON.parse(line).id < 5) assert.equal(acquired, 0);
+    stdout.push(line);
+  }, async () => {
+    acquired++;
+    return port(reply => reply);
+  });
+  assert.equal(acquired, 1);
+  assert.equal(sha(stdout.join('')), responseSha);
+});
+
+test('Apps negotiation presents the native page and uses the admitted query once per session', async () => {
+  function request(id, method, params) {
+    return JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n';
+  }
+  const [initialize, initialized, emptyQuery, hiddenPairing, hiddenExport, query] = frames();
+  const parsed = JSON.parse(initialize);
+  parsed.params.capabilities = { extensions: { 'io.modelcontextprotocol/ui': {
+    mimeTypes: ['text/html;profile=mcp-app'],
+  } } };
+  const packets = [
+    JSON.stringify(parsed) + '\n', initialized, emptyQuery, hiddenPairing, hiddenExport,
+    request(6, 'tools/call', { name: 'healthmd_query',
+      arguments: JSON.parse(fixture.arguments_utf8.replace('"max_items":100', '"max_items":2')) }),
+    query, query, query.replace('"id":5', '"id":7'), request(8, 'ping', {}),
+  ];
+  let acquired = 0;
+  const replies = [];
+  await serveSyntheticLocalReadOnlyMetadataWithSourceRecords(marker, input(packets), async line => {
+    const row = JSON.parse(line);
+    if (row.id === 6) assert.equal(acquired, 0);
+    replies.push(row);
+  }, async () => {
+    acquired++;
+    return port(reply => reply);
+  });
+  assert.equal(acquired, 1);
+  assert.deepEqual(replies.map(row => row.id), [1, 2, 3, 4, 6, 5, 5, 7, 8]);
+  assert.deepEqual(replies.flatMap(row => row.error ? [row.error.message] : []), [
+    'Invalid tool arguments', 'Unknown tool', 'Unknown tool', 'Invalid tool arguments',
+    'Duplicate request identifier', 'Invalid tool arguments',
+  ]);
+  const result = replies.find(row => row.id === 5).result;
+  assert.deepEqual(result.structuredContent, JSON.parse(fixture.response_json_utf8));
+  assert.deepEqual(result.structuredContent, JSON.parse(result.content[0].text));
+  assert.match(result.content[1].text, /unverified by this presenter/);
+  assert.deepEqual(replies.at(-1).result, {});
+});
+
+test('the composition refuses missing read scope and suppresses a crossed native response', async () => {
+  async function* unopened() { assert.fail('input opened'); }
+  await assert.rejects(serveSyntheticLocalReadOnlyMetadataWithSourceRecords(
+    Object.freeze({ ...marker, hasRead: false }), unopened(), assert.fail, assert.fail),
+  PrivateLocalDirectCapabilitiesScope);
+
+  const ids = [];
+  await assert.rejects(serveSyntheticLocalReadOnlyMetadataWithSourceRecords(marker, input(),
+    async line => { ids.push(JSON.parse(line).id); },
+    async () => port(reply => ({ ...reply, admittedQueryJsonUtf8: reply.requestedQueryJsonUtf8 }))),
+  PrivateLocalDirectCapabilitiesScope);
+  assert.deepEqual(ids, [1, 2, 3, 4]);
 });

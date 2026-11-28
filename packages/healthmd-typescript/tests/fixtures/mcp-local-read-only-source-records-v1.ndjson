@@ -1,0 +1,6 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"healthmd-c1-readonly-source-records","version":"1"}}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"healthmd_query","arguments":{}}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"healthmd_pairing_start","arguments":{}}}
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"healthmd_export_files","arguments":{}}}
+{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"healthmd_query","arguments":{"detail_level":"lossless","request":{"dates":{"type":"all_available"},"metrics":{"metric_ids":["sleep_total","steps","workouts"],"type":"explicit"},"operation":{"type":"source_record_listing"},"page":{"max_bytes":1048576,"max_items":100},"schema":"healthmd.query_request","schema_version":1,"sources":{"type":"all_available"}}}}}

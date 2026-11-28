@@ -12,6 +12,8 @@ import {
 } from './private-ios-v3-period-comparison.js';
 import { AgentDataQueryWaiters } from './internal/mcp-query-waiters.js';
 import { readBoundUnpairedDoctorResult, readBoundUnpairedStatusResult } from './internal/local-read-only-doctor.js';
+import { createBoundSourceRecordsReader } from './mcp-local-read-only-source-records-conformance.js';
+import type { NativeBoundSourceRecordsQueryCapabilityV2 } from './private-ios-v3-bound-source-records.js';
 import { dataFields, ownedBytes, sameBytes } from './internal/native-query.js';
 import {
   localReadOnlyInstructions, mcpToolDeclarations, pairingQrUri, queryVisualizationUri,
@@ -315,7 +317,7 @@ export async function serveSyntheticLocalReadOnlyMetadataWithUnpairedDoctor(
     throw new PrivateLocalDirectCapabilitiesScope();
   }
   await serveReadOnlyMetadata(input, writeLine, new Map([
-    ['healthmd_doctor', () => readBoundUnpairedDoctorResult(native)],
+    ['healthmd_doctor', withoutToolArguments(() => readBoundUnpairedDoctorResult(native))],
   ]));
 }
 
@@ -332,14 +334,35 @@ export async function serveSyntheticLocalReadOnlyMetadataWithUnpairedSource(
     return ports[name];
   };
   await serveReadOnlyMetadata(input, writeLine, new Map([
-    ['healthmd_doctor', () => readBoundUnpairedDoctorResult(port('doctor'))],
-    ['healthmd_status', () => readBoundUnpairedStatusResult(port('status'))],
+    ['healthmd_doctor', withoutToolArguments(() => readBoundUnpairedDoctorResult(port('doctor')))],
+    ['healthmd_status', withoutToolArguments(() => readBoundUnpairedStatusResult(port('status')))],
   ]));
+}
+
+/** Compose one native-admitted source-record listing with the guarded read-only metadata session. */
+export async function serveSyntheticLocalReadOnlyMetadataWithSourceRecords(
+  marker: unknown, input: AsyncIterable<Uint8Array>, writeLine: (line: string) => Promise<void>,
+  acquireResult: () => Promise<NativeBoundSourceRecordsQueryCapabilityV2>,
+): Promise<void> {
+  if (arguments.length !== 4) throw new PrivateLocalDirectCapabilitiesScope();
+  let readPage: ReturnType<typeof createBoundSourceRecordsReader>;
+  try { readPage = createBoundSourceRecordsReader(marker, acquireResult); }
+  catch { throw new PrivateLocalDirectCapabilitiesScope(); }
+  await serveReadOnlyMetadata(input, writeLine, new Map([['healthmd_query', async (args, apps) => {
+    const page = await readPage(args);
+    return page && presentQueryToolResult(page, { isError: false, apps });
+  }]]));
+}
+
+type SourceTool = (args: JsonValue, apps: boolean) => Promise<JsonValue | undefined>;
+
+function withoutToolArguments(read: () => Promise<JsonValue>): SourceTool {
+  return async args => empty(args) ? read() : undefined;
 }
 
 async function serveReadOnlyMetadata(
   input: AsyncIterable<Uint8Array>, writeLine: (line: string) => Promise<void>,
-  sourceTools?: ReadonlyMap<string, () => Promise<JsonValue>>,
+  sourceTools?: ReadonlyMap<string, SourceTool>,
 ): Promise<void> {
   const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
   const used = new Set<string>();
@@ -398,13 +421,15 @@ async function serveReadOnlyMetadata(
         if (tool !== 'healthmd_capabilities' && tool !== 'healthmd_metrics' && !readSource) {
           return error(id, -32602, 'Unknown tool');
         }
-        if (!empty(member(params, 'arguments') ?? object({}))) return error(id, -32602, 'Invalid tool arguments');
+        const args = member(params, 'arguments') ?? object({});
         if (readSource) {
-          let result: JsonValue;
-          try { result = await readSource(); }
+          let result: JsonValue | undefined;
+          try { result = await readSource(args, apps); }
           catch { throw new PrivateLocalDirectCapabilitiesScope(); }
+          if (result === undefined) return error(id, -32602, 'Invalid tool arguments');
           return success(id, result);
         }
+        if (!empty(args)) return error(id, -32602, 'Invalid tool arguments');
         const value = tool === 'healthmd_metrics' ? await localDirectMetrics() : readOnlyCapabilities;
         return success(id, await textToolResult(value));
       }

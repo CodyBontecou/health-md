@@ -5,6 +5,7 @@ import { pumpIncumbentAgentDataFrames, trimIncumbentStdioText } from './internal
 import { canonical, dataFields, ownedBytes, sameBytes } from './internal/native-query.js';
 import { readBoundUnpairedDoctorResult } from './internal/local-read-only-doctor.js';
 import { localReadOnlyInstructions } from './internal/mcp-catalog.js';
+import { presentQueryToolResult } from './internal/query-tool-result.js';
 import { normalizeAdvancedQueryInvocation } from './private-ios-v3-source-records.js';
 import {
   readPrivateBoundSourceRecordsPageV2, type NativeBoundSourceRecordsQueryCapabilityV2,
@@ -18,8 +19,6 @@ export class PrivateLocalReadOnlySourceRecordsScope extends Error {
 }
 
 const unavailable = (): never => { throw new PrivateLocalReadOnlySourceRecordsScope(); };
-const historyDisclosure =
-  'History: supplied assessment metadata is unverified by this presenter; it is not current permission or full-history certification. See original metadata for timestamp, scope and sample-END evidence. Completed capture and empty results do not prove full history.';
 
 const text = (value: string): JsonValue => ({ kind: 'string', value });
 const number = (value: number): JsonValue => ({ kind: 'number', lexeme: String(value) });
@@ -44,6 +43,35 @@ function member(value: JsonValue | undefined, key: string): JsonValue | undefine
 
 const yieldToHost = async (): Promise<void> => {};
 
+/** Snapshot the admitted request before polling the transport. The native owner is acquired at most once. */
+export function createBoundSourceRecordsReader(
+  marker: unknown, acquireResult: () => Promise<NativeBoundSourceRecordsQueryCapabilityV2>,
+): (args: JsonValue) => Promise<JsonValue | undefined> {
+  const scope = dataFields(marker, ['schema', 'schemaVersion', 'hasRead', 'requestedQueryJsonUtf8']);
+  if (!Object.isFrozen(marker) || scope.schema !== 'healthmd.private_local_read_only_source_records' ||
+      scope.schemaVersion !== 1 || scope.hasRead !== true || typeof acquireResult !== 'function') return unavailable();
+  const approvedRequested = ownedBytes(scope.requestedQueryJsonUtf8, 8192);
+  if (!approvedRequested.length) return unavailable();
+  let acquired = false;
+  return async args => {
+    if (acquired) return undefined;
+    try {
+      const advanced = fields(args, ['request', 'detail_level']);
+      const operation = fields(member(advanced.get('request'), 'operation'), ['type']);
+      if (!isText(operation.get('type'), 'source_record_listing')) return undefined;
+      const normalized = await normalizeAdvancedQueryInvocation(args);
+      if (!normalized.ok || normalized.detailLevel !== 'lossless' || normalized.allPages ||
+          !sameBytes(normalized.queryJsonUtf8, approvedRequested)) return undefined;
+    } catch {
+      return undefined;
+    }
+    const argumentsUtf8 = await canonical(args);
+    if (acquired || argumentsUtf8.length > 8192) return undefined;
+    acquired = true;
+    return readPrivateBoundSourceRecordsPageV2(argumentsUtf8, await acquireResult());
+  };
+}
+
 /** Fixed synthetic LocalReadOnly transcript. The host supplies one already admitted V2 native result. */
 export async function serveSyntheticLocalReadOnlySourceRecords(
   marker: unknown,
@@ -52,13 +80,10 @@ export async function serveSyntheticLocalReadOnlySourceRecords(
   acquireResult: () => Promise<NativeBoundSourceRecordsQueryCapabilityV2>,
 ): Promise<void> {
   try {
-    if (arguments.length !== 4 || typeof acquireResult !== 'function') return unavailable();
-    const scope = dataFields(marker, ['schema', 'schemaVersion', 'hasRead', 'requestedQueryJsonUtf8']);
-    if (!Object.isFrozen(marker) || scope.schema !== 'healthmd.private_local_read_only_source_records' ||
-        scope.schemaVersion !== 1 || scope.hasRead !== true) return unavailable();
-    const approvedRequested = ownedBytes(scope.requestedQueryJsonUtf8, 8192);
-    if (approvedRequested.length === 0) return unavailable();
-    await serveLocalReadOnly(input, writeLine, { kind: 'sourceRecords', approvedRequested, acquireResult });
+    if (arguments.length !== 4) return unavailable();
+    await serveLocalReadOnly(input, writeLine, {
+      kind: 'sourceRecords', readPage: createBoundSourceRecordsReader(marker, acquireResult),
+    });
   } catch {
     return unavailable();
   }
@@ -83,8 +108,7 @@ export async function serveSyntheticLocalReadOnlyUnpairedDoctor(
 }
 
 type Transcript =
-  | { kind: 'sourceRecords'; approvedRequested: Uint8Array;
-      acquireResult: () => Promise<NativeBoundSourceRecordsQueryCapabilityV2> }
+  | { kind: 'sourceRecords'; readPage: ReturnType<typeof createBoundSourceRecordsReader> }
   | { kind: 'unpairedDoctor'; native: unknown };
 
 
@@ -155,29 +179,13 @@ async function serveLocalReadOnly(
       await reply(index, { result: await readBoundUnpairedDoctorResult(operation.native) });
       return;
     }
-    const argumentsValue = params.get('arguments')!;
-    const advanced = fields(argumentsValue, ['request', 'detail_level']);
-    const requestedOperation = fields(member(advanced.get('request'), 'operation'), ['type']);
-    if (!isText(requestedOperation.get('type'), 'source_record_listing')) return unavailable();
-    const normalized = await normalizeAdvancedQueryInvocation(argumentsValue);
-    if (!normalized.ok || normalized.detailLevel !== 'lossless' || normalized.allPages ||
-        !sameBytes(normalized.queryJsonUtf8, operation.approvedRequested)) return unavailable();
-    const argumentsUtf8 = await canonical(argumentsValue);
-    const page = await readPrivateBoundSourceRecordsPageV2(argumentsUtf8, await operation.acquireResult());
-    if (!isText(member(member(page, 'coverage'), 'status'), 'complete_empty')) return unavailable();
+    const page = await operation.readPage(params.get('arguments')!);
+    if (!page || !isText(member(member(page, 'coverage'), 'status'), 'complete_empty')) return unavailable();
     for (const key of ['items', 'evidence', 'sources']) {
       const items = member(page, key);
       if (items?.kind !== 'array' || items.items.length !== 0) return unavailable();
     }
-    const compact = decodeUtf8(await canonical(page));
-    if (compact === undefined) return unavailable();
-    await reply(5, { result: object({
-      content: { kind: 'array', items: [
-        object({ type: text('text'), text: text(compact) }),
-        object({ type: text('text'), text: text(historyDisclosure) }),
-      ] },
-      isError: { kind: 'boolean', value: false },
-    }) });
+    await reply(5, { result: await presentQueryToolResult(page, { isError: false, apps: false }) });
   });
   if (frameIndex !== frameCount) return unavailable();
 }

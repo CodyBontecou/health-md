@@ -9,6 +9,12 @@ const metadataWitnesses = new Map([
 ]);
 const doctorWitness = '42e328777feaeb406e36eebdd9444903f4571b4f5a1ed223102d73c7b5016729';
 const sourceWitness = '9669858f8469e07701294b7f6ed1f448e2295a7af2b0ff0f83e00ec7bf7c6f2e';
+const sourceRecordsWitness = 'f978920ccd4e2c754e392fb3b8140983bc16c489dd8c81df1796f63899bf23f5';
+const sourceRecordsPins = {
+  requested: [290, '441289097907710effc52a5bf9d34827ae7474f4100c5a5af70432bbd3ac4302'],
+  admitted: [288, '55c1d1fb73f4a8a11f9d14ac565758cabfc99236c1e876c41feed62c671d4825'],
+  response: [2_796, 'bab9725c5356d60614ab744b13963f6fd041f4653a7ce45a0bf4ea8424670dbb'],
+};
 
 export async function replayLocalReadOnlyMetadata(frame) {
   if (frame.role !== 'mcp_local_read_only_metadata_replay' || frame.version !== 1 ||
@@ -19,14 +25,17 @@ export async function replayLocalReadOnlyMetadata(frame) {
   const digest = createHash('sha256').update(input).digest('hex');
   const withSource = digest === sourceWitness;
   const withDoctor = withSource || digest === doctorWitness;
-  const outputLimit = withSource ? 3_701 : withDoctor ? 92_631 : metadataWitnesses.get(digest);
-  if (outputLimit === undefined || Object.keys(frame).length !== (withSource ? 5 : withDoctor ? 4 : 3) ||
+  const withSourceRecords = digest === sourceRecordsWitness;
+  const outputLimit = withSourceRecords ? 4_352 : withSource ? 3_701 : withDoctor ? 92_631 : metadataWitnesses.get(digest);
+  if (outputLimit === undefined || Object.keys(frame).length !== (withSource ? 5 : withDoctor || withSourceRecords ? 4 : 3) ||
       (withDoctor && !Object.hasOwn(frame, 'doctorProofs')) ||
+      (withSourceRecords && !Object.hasOwn(frame, 'sourceRecords')) ||
       (withSource && !Object.hasOwn(frame, 'statusProofs'))) throw Error('invalid metadata replay');
   const doctorProofs = withDoctor ? admitProofs(frame.doctorProofs, withSource ? 1 : 2,
     { source: 'unpaired', wake: 'disabled_wait_only' }) : [];
   const statusProofs = withSource ? admitProofs(frame.statusProofs, 2,
     { source: 'unpaired', deviceSelection: 'unspecified' }) : [];
+  const sourceRecords = withSourceRecords ? admitSourceRecords(frame.sourceRecords) : undefined;
   const session = await import('../mcp-local-direct-capabilities-conformance.js');
   const sha = createHash('sha256');
   let bytes = 0;
@@ -41,7 +50,22 @@ export async function replayLocalReadOnlyMetadata(frame) {
     if (proof === undefined) throw Error('missing native source proof');
     return proof;
   };
-  if (withSource) {
+  if (sourceRecords) {
+    const { requested, admitted, response } = sourceRecords;
+    const scope = Object.freeze({ schema: 'healthmd.private_local_read_only_source_records', schemaVersion: 1,
+      hasRead: true, requestedQueryJsonUtf8: requested });
+    const invocation = Object.freeze({ schema: 'healthmd.native_bound_query_invocation', schemaVersion: 2,
+      detailLevel: 'lossless', requestedQueryJsonUtf8: requested, admittedQueryJsonUtf8: admitted });
+    await session.serveSyntheticLocalReadOnlyMetadataWithSourceRecords(scope, stream, write, async () => Object.freeze({
+      schema: 'healthmd.native_bound_source_records_query', schemaVersion: 2, invocation,
+      async queryValidatedPage(requestedBytes, admittedBytes) {
+        if (!requested.equals(requestedBytes) || !admitted.equals(admittedBytes)) throw Error('crossed source records proof');
+        return { schema: 'healthmd.native_validated_query_page', schemaVersion: 2, requestedQueryJsonUtf8: requested,
+          admittedQueryJsonUtf8: admitted, responseJsonUtf8: response };
+      },
+    }));
+    if (bytes !== outputLimit) throw Error('incomplete source records replay');
+  } else if (withSource) {
     const scope = Object.freeze({ version: 1, route: 'local_read_only_mcp_metadata_with_unpaired_source', hasRead: true });
     await session.serveSyntheticLocalReadOnlyMetadataWithUnpairedSource(scope, stream, write, Object.freeze({
       doctor: Object.freeze({ async readUnpairedDoctor() { return consume(doctorProofs); } }),
@@ -58,6 +82,20 @@ export async function replayLocalReadOnlyMetadata(frame) {
   }
   if (doctorProofs.length !== 0 || statusProofs.length !== 0) throw Error('unused native source proof');
   return { bytes, sha256: sha.digest('hex') };
+}
+
+function admitSourceRecords(proof) {
+  if (proof === null || typeof proof !== 'object' || Array.isArray(proof) || Object.keys(proof).length !== 3) {
+    throw Error('invalid source records proof');
+  }
+  return Object.fromEntries(Object.entries(sourceRecordsPins).map(([key, [length, digest]]) => {
+    if (!Object.hasOwn(proof, key)) throw Error('invalid source records proof');
+    const bytes = Buffer.from(decodePrivateBase64(proof[key], length));
+    if (bytes.length !== length || createHash('sha256').update(bytes).digest('hex') !== digest) {
+      throw Error('invalid source records proof');
+    }
+    return [key, bytes];
+  }));
 }
 
 function admitProofs(value, count, expected) {

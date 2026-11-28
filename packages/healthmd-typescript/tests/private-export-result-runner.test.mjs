@@ -118,6 +118,39 @@ for (const [name, runner, refused, diagnostic] of [
       assert.equal(refusal.stdout.trim().split('\n').length, 1);
     }
   });
+  test(`protected ${name} source records replay binds requested, admitted, and response bytes`, () => {
+    const wire = readFileSync(new URL('./fixtures/mcp-local-read-only-source-records-v1.ndjson', import.meta.url));
+    const records = JSON.parse(readFileSync(new URL('./fixtures/private-bound-source-records-native-v2.json', import.meta.url)));
+    const base64 = value => Buffer.from(value).toString('base64');
+    const request = { version: 1, role: 'mcp_local_read_only_metadata_replay', transcript: base64(wire) };
+    const sourceRecords = {
+      requested: base64(records.requested_query_json_utf8),
+      admitted: base64(records.admitted_query_json_utf8),
+      response: base64(records.response_json_utf8),
+    };
+    const exchange = frame => [{ probe: 1 }, frame, { close: true }];
+    const result = run(exchange({ ...request, sourceRecords }), true, runner);
+    assert.ifError(result.error);
+    assert.equal(result.status, 0);
+    assert.equal(result.stderr, '');
+    assert.deepEqual(result.stdout.trim().split('\n').slice(1).map(JSON.parse), [{ bytes: 4352,
+      sha256: 'b07d9c03ad7636d1a2d3c84b1f26fb4553c2aa2cd4b5189b2c3e0953b6644ad2' }]);
+
+    const changedResponse = records.response_json_utf8.replace('complete_empty', 'complete_other');
+    assert.notEqual(changedResponse, records.response_json_utf8);
+    for (const rejected of [
+      request,
+      { ...request, sourceRecords: { ...sourceRecords, admitted: sourceRecords.requested } },
+      { ...request, sourceRecords: { ...sourceRecords, response: base64(changedResponse) } },
+      { ...request, sourceRecords: { ...sourceRecords, extra: null } },
+    ]) {
+      const result = run(exchange(rejected), true, runner);
+      assert.ifError(result.error);
+      assert.equal(result.status, refused);
+      assert.equal(result.stderr, diagnostic);
+      assert.equal(result.stdout.trim().split('\n').length, 1);
+    }
+  });
 }
 
 test('Windows metadata replay replies before the native caller closes stdin', { timeout: 10_000 }, async t => {
