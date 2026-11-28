@@ -99,7 +99,8 @@ async function run() {
     if (Object.keys(probe).length !== 1 || probe.probe !== 1) throw Error('invalid native probe');
     await send({ version: 1, loadedLibraries: process.report.getReport().sharedObjects });
     const initial = await receive();
-    if (initial.role === 'mcp_local_read_only_metadata_replay') {
+    if (initial.role === 'mcp_local_read_only_metadata_replay' ||
+        initial.role === 'mcp_local_read_only_source_records_publish') {
       const { replayLocalReadOnlyMetadata } = await import('./local-read-only-metadata-replay.mjs');
       await send(await replayLocalReadOnlyMetadata(initial));
       const close = await receive();

@@ -638,6 +638,7 @@ mod bound_source_records {
         port: u16,
         proof_status: Option<String>,
         crossed_input: bool,
+        publication: bool,
     }
 
     impl ExecutableFixture {
@@ -678,7 +679,15 @@ mod bound_source_records {
             if let Some(status) = &self.proof_status {
                 assert_eq!(
                     exited.stderr,
-                    format!("healthmd MCP transport proof shadow: {status}\n").as_bytes()
+                    format!(
+                        "healthmd MCP transport proof {}: {status}\n",
+                        if self.publication {
+                            "publication"
+                        } else {
+                            "shadow"
+                        },
+                    )
+                    .as_bytes()
                 );
             } else {
                 assert!(exited.stderr.is_empty());
@@ -1095,6 +1104,7 @@ mod bound_source_records {
                 .unwrap(),
             proof_status: std::env::var("HEALTHMD_TEST_SOURCE_RECORDS_PROOF_STATUS").ok(),
             crossed_input: std::env::var_os("HEALTHMD_TEST_SOURCE_RECORDS_CROSSED_INPUT").is_some(),
+            publication: std::env::var_os("HEALTHMD_TEST_SOURCE_RECORDS_PUBLICATION").is_some(),
         };
         let case = match std::env::var("HEALTHMD_TEST_SOURCE_RECORDS_CASE").as_deref() {
             Ok("page") => SourceRecordsCase::Page,

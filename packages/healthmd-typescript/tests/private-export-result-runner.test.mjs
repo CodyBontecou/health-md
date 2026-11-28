@@ -135,11 +135,27 @@ for (const [name, runner, refused, diagnostic] of [
     assert.equal(result.stderr, '');
     assert.deepEqual(result.stdout.trim().split('\n').slice(1).map(JSON.parse), [{ bytes: 4352,
       sha256: 'b07d9c03ad7636d1a2d3c84b1f26fb4553c2aa2cd4b5189b2c3e0953b6644ad2' }]);
+    const publication = { ...request, role: 'mcp_local_read_only_source_records_publish' };
+    const selected = run(exchange({ ...publication, sourceRecords }), true, runner);
+    assert.ifError(selected.error);
+    assert.equal(selected.status, 0);
+    assert.equal(selected.stderr, '');
+    const [probe, reply] = selected.stdout.trim().split('\n').map(JSON.parse);
+    assert.equal(probe.version, 1);
+    assert.deepEqual(Object.keys(reply), ['terminal']);
+    const terminal = Buffer.from(reply.terminal, 'base64').toString('utf8');
+    assert.equal(terminal.split('\n').length, 2);
+    const parsed = JSON.parse(terminal);
+    assert.equal(parsed.id, 5);
+    assert.equal(parsed.result.isError, false);
+    assert.equal(parsed.result.content[0].text, records.response_json_utf8);
 
     const changedResponse = records.response_json_utf8.replace('complete_empty', 'complete_other');
     assert.notEqual(changedResponse, records.response_json_utf8);
     for (const rejected of [
       request,
+      publication,
+      { ...publication, sourceRecords: { ...sourceRecords, admitted: sourceRecords.requested } },
       { ...request, sourceRecords: { ...sourceRecords, admitted: sourceRecords.requested } },
       { ...request, sourceRecords: { ...sourceRecords, response: base64(changedResponse) } },
       { ...request, sourceRecords: { ...sourceRecords, extra: null } },

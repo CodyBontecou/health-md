@@ -68,6 +68,7 @@ async function run() {
         }
         return;
       }
+      case 'mcp_local_read_only_source_records_publish':
       case 'mcp_local_read_only_metadata_replay': {
         const { replayLocalReadOnlyMetadata } = await import('./local-read-only-metadata-replay.mjs');
         await send(await replayLocalReadOnlyMetadata(frame));

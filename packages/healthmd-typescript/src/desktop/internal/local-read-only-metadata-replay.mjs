@@ -37,7 +37,8 @@ const continuationOutcomes = [
 ];
 
 export async function replayLocalReadOnlyMetadata(frame) {
-  if (frame.role !== 'mcp_local_read_only_metadata_replay' || frame.version !== 1 ||
+  const publish = frame.role === 'mcp_local_read_only_source_records_publish';
+  if ((!publish && frame.role !== 'mcp_local_read_only_metadata_replay') || frame.version !== 1 ||
       !Object.hasOwn(frame, 'transcript')) {
     throw Error('invalid metadata replay');
   }
@@ -49,6 +50,7 @@ export async function replayLocalReadOnlyMetadata(frame) {
   const aggregateBytes = sourceRecordsAggregateWitnesses.get(digest);
   const twoPages = continuation || aggregateBytes !== undefined;
   const withSourceRecords = twoPages || digest === sourceRecordsWitness;
+  if (publish && !withSourceRecords) throw Error('invalid source records publication');
   if (Object.keys(frame).length !== (withSource ? 5 : withDoctor || withSourceRecords ? 4 : 3) ||
       (withDoctor && !Object.hasOwn(frame, 'doctorProofs')) ||
       (withSourceRecords && !Object.hasOwn(frame, 'sourceRecords')) ||
@@ -66,6 +68,7 @@ export async function replayLocalReadOnlyMetadata(frame) {
   const session = await import('../mcp-local-direct-capabilities-conformance.js');
   const sha = createHash('sha256');
   let bytes = 0;
+  let terminal;
   const firstDelivered = Promise.withResolvers();
   const delivered = Promise.withResolvers();
   const stream = (async function* () {
@@ -85,7 +88,10 @@ export async function replayLocalReadOnlyMetadata(frame) {
     if (bytes > outputLimit) throw Error('oversized metadata replay');
     sha.update(line);
     if (continuation && bytes === firstPageBytes) firstDelivered.resolve();
-    if (bytes === outputLimit) delivered.resolve();
+    if (bytes === outputLimit) {
+      if (publish) terminal = Buffer.from(line).toString('base64');
+      delivered.resolve();
+    }
   };
   const consume = proofs => {
     const proof = proofs.shift();
@@ -117,6 +123,10 @@ export async function replayLocalReadOnlyMetadata(frame) {
     await session.serveSyntheticLocalReadOnlyMetadataSession(scope, stream, write);
   }
   if (doctorProofs.length !== 0 || statusProofs.length !== 0) throw Error('unused native source proof');
+  if (publish) {
+    if (terminal === undefined) throw Error('missing source records publication');
+    return { terminal };
+  }
   return { bytes, sha256: sha.digest('hex') };
 }
 

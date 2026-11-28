@@ -51,11 +51,14 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
         healthmd_installed_mcp_transport_proof_fixture
     ))]
     if read_only {
-        let status = mcp::serve_with_transport_proof_fixture(
-            options, configure(client), installation, source_records_transcript(),
-        ).await?;
+        #[cfg(healthmd_installed_mcp_transport_publication_fixture)]
+        let serve = mcp::serve_with_transport_publication_fixture;
+        #[cfg(not(healthmd_installed_mcp_transport_publication_fixture))]
+        let serve = mcp::serve_with_transport_proof_fixture;
+        let status = serve(options, configure(client), installation, source_records_transcript()).await?;
         eprintln!(
-            "healthmd MCP transport proof shadow: {}",
+            "healthmd MCP transport proof {}: {}",
+            if cfg!(healthmd_installed_mcp_transport_publication_fixture) { "publication" } else { "shadow" },
             comparison_status(status).unwrap_or("skipped")
         );
         return Ok(());
