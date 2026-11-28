@@ -30,6 +30,8 @@ import com.healthmd.rawexport.RawSnapshotStatus
 import com.healthmd.rawexport.RawTypeStatus
 import com.healthmd.rawexport.decodeRawPreviewManifestStatus
 import com.healthmd.rawexport.decodeRawPreviewReports
+import com.healthmd.rawexport.decodeRawPreviewManifestAccounting
+import com.healthmd.rawexport.RawAccountingRanks
 import com.healthmd.rawexport.RawExportTypeCatalog
 import com.healthmd.rawexport.SafRawExportStorage
 import com.healthmd.testing.SyntheticRawPreviewRepository
@@ -349,6 +351,30 @@ class RawSnapshotProductIntegrationTest {
             """["COMPLETE",[[0,"EXPORTED"]],"COMPLETE",[["type_report_missing",0]]]""",
             """["FAILED",[[0,"READ_ERROR"]],"FAILED",[["type_report_missing",0]]]""",
             """["COMPLETE",[[0,"READ_ERROR"]],"PARTIAL",[["untrusted_issue",0]]]""",
+        )) {
+            assertThat(decode(foreign)).isNull()
+        }
+    }
+
+    @Test
+    fun rawPreviewAccountingBindsCountersToEmittedStreamAndDeclaredTypes() {
+        val ranks = RawAccountingRanks(
+            keys = listOf("medical_resource", "steps", "weight"),
+            wireTypes = listOf("steps"), reportTypes = listOf("steps", "weight"),
+        )
+        fun decode(reply: String) =
+            decodeRawPreviewManifestAccounting(Json.parseToJsonElement(reply).jsonArray, ranks, 2, 1)
+        val accepted = decode("""[2,1,[[1,2]],[[1,2,0],[2,0,1]]]""")
+        assertThat(accepted?.typeCounts?.single()?.wireType).isEqualTo("steps")
+        assertThat(accepted?.reportCounts?.get("weight")).isEqualTo(0L to 1L)
+        for (foreign in listOf(
+            """[3,1,[[1,2]],[[1,2,0],[2,0,1]]]""",
+            """[2,1,[[1,1]],[[1,2,0],[2,0,1]]]""",
+            """[2,1,[[2,2]],[[1,2,0],[2,0,1]]]""",
+            """[2,1,[[1,2]],[[1,2,0],[1,0,1]]]""",
+            """[2,1,[[1,2]],[[1,2,0],[2,1,1]]]""",
+            """[2,1,[[1,2]],[[1,2,1],[2,0,1]]]""",
+            """[2,1,[[1,2]],[[1,2,0],[2,0,"1"]]]""",
         )) {
             assertThat(decode(foreign)).isNull()
         }

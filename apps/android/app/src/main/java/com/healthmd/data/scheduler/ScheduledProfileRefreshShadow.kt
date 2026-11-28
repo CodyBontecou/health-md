@@ -22,6 +22,8 @@ import com.healthmd.rawexport.RawSnapshotScope
 import com.healthmd.rawexport.RawSnapshotStatus
 import com.healthmd.rawexport.RawTypeReport
 import com.healthmd.rawexport.rawManifestStatusControl
+import com.healthmd.rawexport.RawAccountingRecord
+import com.healthmd.rawexport.rawAccountingFrame
 import com.healthmd.rawexport.rawReportControl
 import com.healthmd.testing.TestMode
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
@@ -35,8 +37,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
-
-internal data class RawAccountingRecord(val wire: String, val endpoint: String?, val medicalCandidate: String?)
 
 /** Synthetic-only comparison. The scheduler never awaits or consumes the result. */
 internal object ScheduledProfileRefreshShadow {
@@ -429,25 +429,14 @@ internal object ScheduledProfileRefreshShadow {
         manifest: RawSnapshotManifest,
     ) {
         submit(context, Phase.RAW_MANIFEST_ACCOUNTING) {
-            if (definitions.size > 128 || records.size > 128 || issues.size > 128) return@submit null
-            val medical = "medical_resource"
-            val keys = (definitions + medical + records.flatMap { listOfNotNull(it.wire, it.endpoint, it.medicalCandidate) } +
-                issues.filterNotNull()).sortedWith(RawJson.codePointComparator)
-            val ranks = keys.withIndex().associate { it.value to it.index }
-            fun optional(value: String?): Any = value?.let(ranks::getValue) ?: JSONObject.NULL
-            val rows = JSONArray()
-            records.forEach { record ->
-                rows.put(JSONArray().put(ranks.getValue(record.wire)).put(optional(record.endpoint))
-                    .put(optional(record.medicalCandidate)))
-            }
-            val frame = JSONArray().put("android-raw-manifest-accounting").put(ranks.getValue(medical))
-                .put(JSONArray(definitions.map(ranks::getValue))).put(rows).put(JSONArray(issues.map(::optional)))
+            val frame = rawAccountingFrame(definitions, records, issues) ?: return@submit null
+            val ranks = frame.ranks.keys.withIndex().associate { it.value to it.index }
             val counts = JSONArray()
             manifest.typeCounts.forEach { count -> counts.put(JSONArray().put(ranks.getValue(count.wireType)).put(count.count)) }
             val reports = JSONArray()
             manifest.typeReports.forEach { report -> reports.put(JSONArray().put(ranks.getValue(report.typeKey))
                 .put(report.recordCount).put(report.issueCount)) }
-            frame to JSONArray().put(manifest.recordCount).put(manifest.issueCount).put(counts).put(reports)
+            frame.control to JSONArray().put(manifest.recordCount).put(manifest.issueCount).put(counts).put(reports)
         }
     }
 

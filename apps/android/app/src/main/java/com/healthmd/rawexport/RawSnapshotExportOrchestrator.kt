@@ -3,7 +3,6 @@ package com.healthmd.rawexport
 import android.content.Context
 import com.healthmd.BuildConfig
 import com.healthmd.data.scheduler.ScheduledProfileRefreshShadow
-import com.healthmd.data.scheduler.RawAccountingRecord
 import com.healthmd.testing.TestMode
 import java.io.File
 import java.io.FilterOutputStream
@@ -287,7 +286,7 @@ class RawSnapshotExportOrchestrator(
             val typeCounts = linkedMapOf<String, Long>()
             val reportRecordCounts = mutableMapOf<String, Long>()
             val reportIssueCounts = mutableMapOf<String, Long>()
-            val compareAccounting = observationContext != null && ScheduledProfileRefreshShadow.isEnabled
+            val compareAccounting = manifestHost != null || observationContext != null && ScheduledProfileRefreshShadow.isEnabled
             val observedRecords = if (compareAccounting) mutableListOf<RawAccountingRecord>() else null
             val observedIssues = if (compareAccounting) mutableListOf<String?>() else null
 
@@ -377,11 +376,17 @@ class RawSnapshotExportOrchestrator(
                 }
             }
 
+            val selectedAccounting = if (manifestHost != null && observedRecords != null && observedIssues != null) {
+                selectRawPreviewManifestAccounting(
+                    manifestHost, definitionsByKey.keys, observedRecords, observedIssues, spool.recordCount, spool.issueCount,
+                )
+            } else null
             val resolvedReports = reports.values.map { report ->
                 checkCancellation()
+                val selectedCounts = selectedAccounting?.reportCounts?.getValue(report.typeKey)
                 report.copy(
-                    recordCount = reportRecordCounts[report.typeKey] ?: 0,
-                    issueCount = reportIssueCounts[report.typeKey] ?: 0,
+                    recordCount = selectedCounts?.first ?: reportRecordCounts[report.typeKey] ?: 0,
+                    issueCount = selectedCounts?.second ?: reportIssueCounts[report.typeKey] ?: 0,
                 )
             }.sortedWith { left, right -> RawJson.codePointComparator.compare(left.typeKey, right.typeKey) }
             val logicalChecksum = logicalDigest.digest().hex()
@@ -390,17 +395,17 @@ class RawSnapshotExportOrchestrator(
                 snapshotId = snapshotId,
                 status = finalStatus,
                 completedAt = RawInstant(completed.epochSecond, completed.nano),
-                recordCount = spool.recordCount,
-                issueCount = spool.issueCount,
+                recordCount = selectedAccounting?.recordCount ?: spool.recordCount,
+                issueCount = selectedAccounting?.issueCount ?: spool.issueCount,
                 duplicateCount = spool.duplicateCount,
                 identityCollisionCount = spool.identityCollisionCount,
-                typeCounts = typeCounts.entries.sortedWith { left, right -> RawJson.codePointComparator.compare(left.key, right.key) }
+                typeCounts = selectedAccounting?.typeCounts ?: typeCounts.entries.sortedWith { left, right -> RawJson.codePointComparator.compare(left.key, right.key) }
                     .map { RawTypeCount(it.key, it.value) },
                 typeReports = resolvedReports,
                 logicalChecksumSha256 = logicalChecksum,
                 manifestChecksumSha256 = "",
             )
-            if (observationContext != null && observedRecords != null && observedIssues != null) {
+            if (selectedAccounting == null && observationContext != null && observedRecords != null && observedIssues != null) {
                 ScheduledProfileRefreshShadow.observeRawManifestAccounting(
                     observationContext, definitionsByKey.keys, observedRecords, observedIssues, unsigned,
                 )
