@@ -167,5 +167,6 @@ object ExportModule {
         v5DestinationObserver = ForegroundV5DestinationComparison.productionObserver(context, evidenceRecorder::recordV5Destination),
         syntheticV5PreviewCandidate = { FolderPreviewPlanCandidate.productionSyntheticV5(context) },
         syntheticV6PreviewCandidate = { FolderPreviewPlanCandidate.productionSyntheticV6(context) },
+        syntheticV7PreviewCandidate = { FolderPreviewPlanCandidate.productionSyntheticV7(context) },
     )
 }

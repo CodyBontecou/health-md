@@ -2,6 +2,7 @@ package com.healthmd.domain.exportengine
 
 import android.content.Context
 import com.healthmd.BuildConfig
+import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.DateFormatPreference
 import com.healthmd.domain.model.ExportDetailChoice
 import com.healthmd.domain.model.ExportDetailGroup
@@ -123,6 +124,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
         val operation: AnalyticalV7FolderOperation? = null,
         val paths: Map<ExportFormat, String> = emptyMap(),
         val canSelectPreview: Boolean = false,
+        val syntheticCapture: Boolean = false,
     ) : AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
         val candidateClaimed = AtomicBoolean(false)
@@ -135,6 +137,11 @@ internal object QualifiedAnalyticalV7FolderShadow {
         requestedCount in 1..minOf(MAXIMUM_FRESH_DAYS, limit) && requestedCount == dates.size &&
             dates.zipWithNext().all { (newer, older) -> newer.toEpochDay() - older.toEpochDay() == 1L }
 
+    fun admitsSyntheticCapture(saved: ExportSettings, clock: AndroidCaptureContext, datesCount: Int): Boolean =
+        clock.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS && clock.exportProfileID == null &&
+            (qualifiesFolder(saved.copy(writeMode = WriteMode.OVERWRITE)) ||
+                (clock.zoneId.id == "UTC" && datesCount == 1 && (saved == bodySettings || saved == expansionSettings)))
+
     suspend fun <T> withFreshOwner(
         datesCount: Int,
         saved: ExportSettings,
@@ -142,6 +149,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
         data: HealthData,
         operation: AnalyticalV7FolderOperation = AnalyticalV7FolderOperation.PREVIEW,
         freshPreviewCandidate: Boolean = false,
+        syntheticCapture: Boolean = false,
         block: suspend (HealthData) -> T,
     ): T {
         if (currentCoroutineContext()[Owner] != null) return withContext(Owner(null, null)) { block(data) }
@@ -175,13 +183,16 @@ internal object QualifiedAnalyticalV7FolderShadow {
         val frozen = data.snapshot()
         val canSelectPreview = freshPreviewCandidate && operation == AnalyticalV7FolderOperation.PREVIEW &&
             saved.executionSleepCaptureContext == null && !saved.executionSleepCaptureAuthorityIsFrozen
-        return withContext(Owner(frozen, captured, saved, preview, operation, paths, canSelectPreview)) { block(frozen) }
+        return withContext(Owner(frozen, captured, saved, preview, operation, paths, canSelectPreview, syntheticCapture)) {
+            block(frozen)
+        }
     }
 
     internal suspend fun selectPreview(
         factory: TypeScriptDailyShadowHostFactory,
         data: HealthData,
         settings: ExportSettings,
+        requireSyntheticCapture: Boolean,
         readDestination: (List<String>) -> Map<String, String?>?,
     ): ExportPreviewDay? {
         val context = currentCoroutineContext()
@@ -189,6 +200,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
         val owner = context[Owner] ?: return null
         val preview = owner.preview ?: return null
         if (!owner.canSelectPreview || owner.data !== data || owner.captured != settings ||
+            (requireSyntheticCapture && !owner.syntheticCapture) ||
             !owner.candidateClaimed.compareAndSet(false, true)) return null
         val formats = owner.paths.keys.toList()
         val selected = try {

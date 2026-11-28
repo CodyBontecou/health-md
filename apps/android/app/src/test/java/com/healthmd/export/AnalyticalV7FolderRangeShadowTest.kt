@@ -57,12 +57,22 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 class AnalyticalV7FolderRangeShadowTest {
+    @Test fun syntheticSelectionRequiresTheAuthorizedE2eBuildFlag() {
+        assertTrue(FolderPreviewPlanCandidate.canSelectSyntheticV7("e2e", true, true, true))
+        assertFalse(FolderPreviewPlanCandidate.canSelectSyntheticV7("e2e", true, true, false))
+        assertFalse(FolderPreviewPlanCandidate.canSelectSyntheticV7("e2e", true, false, true))
+        assertFalse(FolderPreviewPlanCandidate.canSelectSyntheticV7("e2e", false, true, true))
+        assertFalse(FolderPreviewPlanCandidate.canSelectSyntheticV7("debug", true, true, true))
+        assertFalse(FolderPreviewPlanCandidate.canSelectSyntheticV7("release", false, true, true))
+    }
+
     @Test fun selectsFreshRangeDaysIndependentlyAgainstTheFrozenNativeFiles() = runBlocking {
         assumeTrue("Requires pinned Node", System.getenv("HEALTHMD_NODE_BINARY") != null)
         val fixture = TypeScriptDailyShadowTestSupport.root().resolve("packages/healthmd-typescript/tests/fixtures")
@@ -81,7 +91,7 @@ class AnalyticalV7FolderRangeShadowTest {
         val oldest = days.keys.last()
         val requested = listOf(newest, newest.minusDays(1), oldest)
         val outputs = listOf(newest, oldest)
-        for (control in listOf("native", "selected", "second-refused", "duplicate", "clipped")) {
+        for (control in listOf("native", "selected", "second-refused", "duplicate", "clipped", "unmarked-production")) {
             val reads = mutableListOf<LocalDate>()
             val native = mutableListOf<LocalDate>()
             var hosts = 0
@@ -90,6 +100,9 @@ class AnalyticalV7FolderRangeShadowTest {
             val manager = mockk<FileExportManager>()
             val health = mockk<HealthRepository>()
             val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+            assertTrue(QualifiedAnalyticalV7FolderShadow.admitsSyntheticCapture(settings, clock, requested.size))
+            assertFalse(QualifiedAnalyticalV7FolderShadow.admitsSyntheticCapture(settings,
+                clock.copy(sleepDayAttribution = SleepDayAttribution.MORNING_ENDS), requested.size))
             coEvery { health.resolveCaptureContext(any(), any()) } returns clock
             coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
                 val date = firstArg<List<LocalDate>>().single()
@@ -102,9 +115,10 @@ class AnalyticalV7FolderRangeShadowTest {
                     hosts++
                     check(control != "second-refused" || hosts == 1)
                     TypeScriptDailyShadowProcessHost(v7Folder = true)
-                })
+                }, requireSyntheticV7Capture = control == "unmarked-production")
             val repo = ExportRepositoryImpl(manager, MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter(),
-                settingsRepository, folderPreviewPlanCandidate = candidate.takeUnless { control == "native" },
+                settingsRepository, folderPreviewPlanCandidate = candidate.takeUnless { control in setOf("native", "unmarked-production") },
+                syntheticV7PreviewCandidate = { candidate.takeIf { control == "unmarked-production" } },
                 dailyAggregatePlanner = { data, _ ->
                     native += data.date
                     LocalDailyAggregatePlanningResult.Legacy

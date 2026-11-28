@@ -30,6 +30,7 @@ import kotlin.coroutines.coroutineContext
 
 /** The isolated instrumentation can supply a frozen synthetic capture. */
 internal interface SyntheticWakeDatePreviewCapture : HealthRepository
+internal interface SyntheticAnalyticalV7PreviewCapture : HealthRepository
 
 class ExportOrchestrator(
     private val healthRepository: HealthRepository,
@@ -404,16 +405,25 @@ class ExportOrchestrator(
         var attemptedDateCount = 0
         val freshFolderPreview = settings.exportTarget == ExportTarget.DEVICE_FOLDER &&
             settings.executionSleepCaptureContext == null && !settings.executionSleepCaptureAuthorityIsFrozen
+        val selectAnalyticalV7 = freshFolderPreview &&
+            QualifiedAnalyticalV7FolderShadow.admitsPreviewDates(dates.size, normalizedDates, maxPreviewDays)
         val (operationRepository, captureContext, syntheticCapture) = try {
             val context = resolveOperationCaptureContext(settings)
-            val synthetic = if (freshFolderPreview && context.sleepDayAttribution == SleepDayAttribution.MORNING_ENDS &&
+            val synthetic = if (freshFolderPreview &&
                 settings.executionProviderCaptureAuthority == null && !settings.executionProviderCaptureAuthorityIsFrozen &&
-                settings.executionEnginePin == null && !settings.executionEngineAuthorityIsFrozen &&
-                FolderPreviewPlanCandidate.canSelectSyntheticV6()
-            ) when (healthRepository) {
-                is HealthRepositoryImpl -> healthRepository.forSyntheticFolderPreview()
-                is SyntheticWakeDatePreviewCapture -> healthRepository
-                else -> null
+                settings.executionEnginePin == null && !settings.executionEngineAuthorityIsFrozen
+            ) {
+                val wakeDate = context.sleepDayAttribution == SleepDayAttribution.MORNING_ENDS &&
+                    FolderPreviewPlanCandidate.canSelectSyntheticV6()
+                val analytical = selectAnalyticalV7 && FolderPreviewPlanCandidate.canSelectSyntheticV7() &&
+                    QualifiedAnalyticalV7FolderShadow.admitsSyntheticCapture(settings, context, dates.size)
+                when {
+                    (wakeDate || analytical) && healthRepository is HealthRepositoryImpl ->
+                        healthRepository.forSyntheticFolderPreview()
+                    wakeDate && healthRepository is SyntheticWakeDatePreviewCapture -> healthRepository
+                    analytical && healthRepository is SyntheticAnalyticalV7PreviewCapture -> healthRepository
+                    else -> null
+                }
             } else null
             Triple((synthetic ?: healthRepository).forCaptureOperation(settings), context, synthetic != null)
         } catch (error: CancellationException) {
@@ -424,8 +434,6 @@ class ExportOrchestrator(
         }
 
         val operationSettings = settings.withCaptureAuthority(captureContext)
-        val selectAnalyticalV7 = freshFolderPreview &&
-            QualifiedAnalyticalV7FolderShadow.admitsPreviewDates(dates.size, normalizedDates, maxPreviewDays)
         val compareFreshFolderPreview = dates.size == 1 && freshFolderPreview && !syntheticCapture &&
             QualifiedForegroundTypeScriptShadow.isQualifiedBuild() && operationSettings.includeMetadata &&
             QualifiedForegroundTypeScriptShadow.usesDefaultFlatStepFormats(operationSettings)
@@ -560,6 +568,7 @@ class ExportOrchestrator(
                                 QualifiedAnalyticalV7FolderShadow.withFreshOwner(
                                     normalizedDates.size, settings, operationSettings, filteredData,
                                     freshPreviewCandidate = selectAnalyticalV7 && exactCapture,
+                                    syntheticCapture = syntheticCapture,
                                 ) { data ->
                                     exportRepository.previewHealthData(data, operationSettings)
                                 }

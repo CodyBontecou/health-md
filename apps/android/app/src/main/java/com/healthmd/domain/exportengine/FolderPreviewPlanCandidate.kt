@@ -23,6 +23,7 @@ class FolderPreviewPlanCandidate internal constructor(
     private val sparseV5: NativeTypeScriptSparseV5FramedPlanner? = null,
     private val capturedV5: CapturedV5PreviewCandidate? = null,
     private val requireSyntheticWakeDateCapture: Boolean = false,
+    private val requireSyntheticV7Capture: Boolean = false,
 ) {
     internal companion object {
         fun canSelectSyntheticV5(
@@ -62,6 +63,21 @@ class FolderPreviewPlanCandidate internal constructor(
                 requireSyntheticWakeDateCapture = true,
             )
         }
+
+        fun canSelectSyntheticV7(
+            buildType: String = BuildConfig.BUILD_TYPE,
+            debuggable: Boolean = BuildConfig.EXPORT_ENGINE_DEBUGGABLE,
+            enabled: Boolean = BuildConfig.SYNTHETIC_ANALYTICAL_V7_FOLDER_PREVIEW_SELECTION,
+            syntheticLaunch: Boolean = TestMode.isActive && TestMode.healthAuthorized,
+        ): Boolean = buildType == "e2e" && debuggable && enabled && syntheticLaunch
+
+        fun productionSyntheticV7(context: Context): FolderPreviewPlanCandidate? =
+            if (canSelectSyntheticV7()) FolderPreviewPlanCandidate(
+                renderer = null,
+                ids = DailyAggregateExportIdSource { DailyAggregateExportIds(UUID.randomUUID().toString(), UUID.randomUUID().toString()) },
+                analyticalV7 = QualifiedAnalyticalV7FolderShadow.hostFactory(context),
+                requireSyntheticV7Capture = true,
+            ) else null
     }
 
     internal data class Selection(val plan: ExportArtifactPlan, val formats: List<ExportFormat>)
@@ -97,7 +113,8 @@ class FolderPreviewPlanCandidate internal constructor(
         settings: ExportSettings,
         readDestination: (List<String>) -> Map<String, String?>?,
     ): ExportPreviewDay? = analyticalV7?.let {
-        QualifiedAnalyticalV7FolderShadow.selectPreview(it, data, settings, readDestination)
+        QualifiedAnalyticalV7FolderShadow.selectPreview(it, data, settings, requireSyntheticV7Capture, readDestination)
+            ?.also { if (requireSyntheticV7Capture) Log.d("AnalyticalV7Preview", "candidate-selected") }
     }
 
     internal suspend fun select(data: HealthData, settings: ExportSettings, wakeDateOnly: Boolean = false): Selection? {

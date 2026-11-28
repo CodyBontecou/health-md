@@ -140,6 +140,7 @@ class ExportRepositoryImpl(
     private val v5DestinationObserver: V5DestinationObserver? = null,
     private val syntheticV5PreviewCandidate: () -> FolderPreviewPlanCandidate? = { null },
     private val syntheticV6PreviewCandidate: () -> FolderPreviewPlanCandidate? = { null },
+    private val syntheticV7PreviewCandidate: () -> FolderPreviewPlanCandidate? = { null },
 ) : ExportRepository {
 
     private val dailyNoteInjector = DailyNoteInjector()
@@ -802,7 +803,8 @@ class ExportRepositoryImpl(
         }
 
         var destinationReads = emptyMap<String, PreviewBaseline>()
-        folderPreviewPlanCandidate?.selectAnalyticalV7(data, settings) { paths ->
+        val analyticalV7Candidate = folderPreviewPlanCandidate ?: syntheticV7PreviewCandidate()
+        analyticalV7Candidate?.selectAnalyticalV7(data, settings) { paths ->
             destinationReads = paths.associateWith { readPreviewBaseline(folderUri, it, settings.writeMode) }
             destinationReads.takeIf { reads -> reads.values.all { it.confirmed } }
                 ?.mapValues { (_, read) -> read.content }
