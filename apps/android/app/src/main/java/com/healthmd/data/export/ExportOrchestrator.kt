@@ -408,7 +408,7 @@ class ExportOrchestrator(
         val selectAnalyticalV7 = freshFolderPreview && dates.size == normalizedDates.size &&
             (QualifiedAnalyticalV7FolderShadow.admitsPreviewDates(dates.size, normalizedDates, maxPreviewDays) ||
                 (maxPreviewDays in 2..MAX_PREVIEW_DAYS &&
-                    QualifiedAnalyticalV7FolderShadow.admitsBoundedPreviewScan(previewCandidates, settings) &&
+                    QualifiedAnalyticalV7FolderShadow.admitsFolderPreviewScan(settings) &&
                     exportRepository.supportsAnalyticalV7FolderPreview()))
         val (operationRepository, captureContext, syntheticCapture) = try {
             val context = resolveOperationCaptureContext(settings)

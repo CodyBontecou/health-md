@@ -95,7 +95,8 @@ class AnalyticalV7FolderRangeShadowTest {
         val earlyScan = List(17) { newest.plusDays(7).minusDays(it.toLong()) }
         val gappedScan = scan - scan[2]
         for (control in listOf("native", "selected", "second-refused", "duplicate", "clipped", "unmarked-production",
-                "scan", "scan-refused", "scan-capped", "scan-duplicate", "scan-gap", "scan-native")) {
+                "short-gap", "scan", "scan-refused", "scan-capped", "scan-duplicate", "scan-gap", "scan-gap-refused",
+                "scan-native")) {
             val reads = mutableListOf<LocalDate>()
             val native = mutableListOf<LocalDate>()
             var hosts = 0
@@ -117,7 +118,7 @@ class AnalyticalV7FolderRangeShadowTest {
             val candidate = FolderPreviewPlanCandidate(null, { DailyAggregateExportIds("unused", "unused") },
                 analyticalV7 = TypeScriptDailyShadowHostFactory {
                     hosts++
-                    check(control !in setOf("second-refused", "scan-refused") || hosts == 1)
+                    check(control !in setOf("second-refused", "scan-refused", "scan-gap-refused") || hosts == 1)
                     TypeScriptDailyShadowProcessHost(v7Folder = true)
                 }, requireSyntheticV7Capture = control == "unmarked-production")
             val repo = ExportRepositoryImpl(manager, MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter(),
@@ -132,7 +133,8 @@ class AnalyticalV7FolderRangeShadowTest {
             val input = when (control) {
                 "duplicate" -> requested + oldest
                 "scan-duplicate" -> scan + oldest
-                "scan-gap" -> gappedScan
+                "short-gap" -> outputs
+                "scan-gap", "scan-gap-refused" -> gappedScan
                 "scan-capped" -> earlyScan
                 "scan", "scan-refused", "scan-native" -> scan
                 else -> requested
@@ -152,10 +154,11 @@ class AnalyticalV7FolderRangeShadowTest {
             }
             assertEquals(expectedReads, reads)
             assertEquals(input.distinct().size > reads.size, preview.isTruncated)
-            assertEquals(if (control in setOf("selected", "second-refused", "scan", "scan-refused", "scan-capped")) 2 else 0, hosts)
+            assertEquals(if (control in setOf("selected", "second-refused", "short-gap", "scan", "scan-refused",
+                    "scan-capped", "scan-gap", "scan-gap-refused")) 2 else 0, hosts)
             assertEquals(when (control) {
-                "selected", "scan", "scan-capped" -> emptyList()
-                "second-refused", "scan-refused" -> listOf(oldest)
+                "selected", "short-gap", "scan", "scan-capped", "scan-gap" -> emptyList()
+                "second-refused", "scan-refused", "scan-gap-refused" -> listOf(oldest)
                 else -> expectedOutputs
             }, native)
             for (day in preview.days) {

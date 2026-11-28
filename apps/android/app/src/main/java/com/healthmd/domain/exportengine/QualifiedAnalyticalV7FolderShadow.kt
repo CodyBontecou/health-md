@@ -138,8 +138,8 @@ internal object QualifiedAnalyticalV7FolderShadow {
         requestedCount in 1..minOf(MAXIMUM_FRESH_DAYS, limit) && requestedCount == dates.size &&
             dates.areContiguous()
 
-    fun admitsBoundedPreviewScan(dates: List<LocalDate>, saved: ExportSettings): Boolean =
-        dates.size > MAXIMUM_FRESH_DAYS && dates.areContiguous() &&
+    // Folder scans render each requested day on its own, including noncontiguous selections.
+    fun admitsFolderPreviewScan(saved: ExportSettings): Boolean =
             qualifiesFolder(saved.copy(writeMode = WriteMode.OVERWRITE))
 
     private fun List<LocalDate>.areContiguous(): Boolean =
