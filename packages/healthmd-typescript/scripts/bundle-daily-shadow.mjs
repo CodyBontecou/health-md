@@ -329,6 +329,11 @@ return Object.freeze({execute});`);
   writeBundle('apple-markdown-document-host.js', 'HealthMdAppleMarkdownDocumentHost',
     ['render/internal/apple-markdown-marker-boundaries.js', 'render/internal/apple-markdown-document.js'],
     '\nreturn Object.freeze(modules["render/internal/apple-markdown-document.js"]);', conformance);
+  writeBundle('apple-markdown-yaml-syntax-host.js', 'HealthMdAppleMarkdownYamlSyntaxHost',
+    ['render/internal/apple-markdown-marker-boundaries.js', 'render/internal/apple-markdown-yaml-keys.js',
+      'render/internal/apple-markdown-yaml-scalars.js'],
+    '\nreturn Object.freeze({...modules["render/internal/apple-markdown-yaml-keys.js"], ...modules["render/internal/apple-markdown-yaml-scalars.js"]});',
+    conformance);
   const workoutEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-workout-range-semantics.js'), 'utf8');
   writeBundle('apple-v11-workout-range-semantics-host.js', 'HealthMdAppleV11WorkoutRangeSemanticsHost',
     ['operations/apple-v11-workout-range-semantics.js', 'encoding/utf8.js'], '\nreturn ' + workoutEntry, conformance);

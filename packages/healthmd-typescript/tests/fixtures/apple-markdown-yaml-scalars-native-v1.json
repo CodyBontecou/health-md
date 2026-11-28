@@ -1,0 +1,576 @@
+{
+  "bodies" : [
+    {
+      "base" : 0,
+      "end" : 3,
+      "lines" : [
+        "",
+        "  hi",
+        "  there",
+        "",
+        "key: next"
+      ],
+      "start" : 0,
+      "value" : "|"
+    },
+    {
+      "base" : 0,
+      "end" : 4,
+      "lines" : [
+        "",
+        "  hi",
+        "  there",
+        "",
+        "key: next"
+      ],
+      "start" : 0,
+      "value" : "|+"
+    },
+    {
+      "base" : 0,
+      "end" : 2,
+      "lines" : [
+        "  \tdata",
+        "  next",
+        "  \t ",
+        "other: fresh"
+      ],
+      "start" : 0,
+      "value" : "|-"
+    },
+    {
+      "base" : 0,
+      "end" : 3,
+      "lines" : [
+        "  \tdata",
+        "  next",
+        "  \t ",
+        "other: fresh"
+      ],
+      "start" : 0,
+      "value" : "|+"
+    },
+    {
+      "base" : 0,
+      "end" : null,
+      "lines" : [
+        " \ttoo early",
+        "  data"
+      ],
+      "start" : 0,
+      "value" : "|2"
+    },
+    {
+      "base" : 0,
+      "end" : null,
+      "lines" : [
+        " \t ",
+        "  data"
+      ],
+      "start" : 0,
+      "value" : "|2+"
+    },
+    {
+      "base" : 0,
+      "end" : 2,
+      "lines" : [
+        "  \ttext",
+        "  text",
+        " data",
+        "  trailing"
+      ],
+      "start" : 0,
+      "value" : "|2"
+    },
+    {
+      "base" : 2,
+      "end" : 2,
+      "lines" : [
+        "skip",
+        "    nested",
+        "   stop"
+      ],
+      "start" : 1,
+      "value" : "|2"
+    },
+    {
+      "base" : 2,
+      "end" : 2,
+      "lines" : [
+        "  no content",
+        "    data",
+        "   stop"
+      ],
+      "start" : 1,
+      "value" : "|"
+    },
+    {
+      "base" : 0,
+      "end" : 0,
+      "lines" : [
+        "   ",
+        "  ",
+        ""
+      ],
+      "start" : 0,
+      "value" : "|-"
+    },
+    {
+      "base" : 0,
+      "end" : 3,
+      "lines" : [
+        "   ",
+        "  ",
+        ""
+      ],
+      "start" : 0,
+      "value" : "|+"
+    },
+    {
+      "base" : 0,
+      "end" : null,
+      "lines" : [
+        "  first",
+        " \tbroken"
+      ],
+      "start" : 0,
+      "value" : "|"
+    },
+    {
+      "base" : 0,
+      "end" : null,
+      "lines" : [
+        "\tbad"
+      ],
+      "start" : 0,
+      "value" : "|"
+    },
+    {
+      "base" : 0,
+      "end" : 1,
+      "lines" : [
+        "  data",
+        " ́not indent"
+      ],
+      "start" : 0,
+      "value" : "|+"
+    },
+    {
+      "base" : 0,
+      "end" : 2,
+      "lines" : [
+        "  data",
+        "    # scalar text",
+        "# next"
+      ],
+      "start" : 0,
+      "value" : "|"
+    },
+    {
+      "base" : 0,
+      "end" : 0,
+      "lines" : [
+        "  insufficient",
+        "   enough"
+      ],
+      "start" : 0,
+      "value" : "|3-"
+    }
+  ],
+  "continuations" : [
+    {
+      "result" : {
+        "baseIndentation" : 2,
+        "header" : {
+          "indentation" : 2,
+          "keepsTrailingBlankLines" : false
+        }
+      },
+      "value" : "  - |2"
+    },
+    {
+      "result" : {
+        "baseIndentation" : 0,
+        "header" : {
+          "indentation" : null,
+          "keepsTrailingBlankLines" : true
+        }
+      },
+      "value" : "- >+"
+    },
+    {
+      "result" : {
+        "baseIndentation" : 2,
+        "header" : {
+          "indentation" : null,
+          "keepsTrailingBlankLines" : true
+        }
+      },
+      "value" : "- key: |+"
+    },
+    {
+      "result" : {
+        "baseIndentation" : 4,
+        "header" : {
+          "indentation" : 2,
+          "keepsTrailingBlankLines" : false
+        }
+      },
+      "value" : "  - foo: >2"
+    },
+    {
+      "result" : {
+        "baseIndentation" : 4,
+        "header" : {
+          "indentation" : null,
+          "keepsTrailingBlankLines" : false
+        }
+      },
+      "value" : "    nested: >-"
+    },
+    {
+      "result" : null,
+      "value" : "    foo: literal"
+    },
+    {
+      "result" : null,
+      "value" : "-plain"
+    },
+    {
+      "result" : null,
+      "value" : "-\t|"
+    },
+    {
+      "result" : null,
+      "value" : "\t- >+"
+    },
+    {
+      "result" : {
+        "baseIndentation" : 2,
+        "header" : {
+          "indentation" : null,
+          "keepsTrailingBlankLines" : false
+        }
+      },
+      "value" : "  - !<some:tag> &node |"
+    },
+    {
+      "result" : null,
+      "value" : "- item"
+    },
+    {
+      "result" : {
+        "baseIndentation" : 2,
+        "header" : {
+          "indentation" : null,
+          "keepsTrailingBlankLines" : false
+        }
+      },
+      "value" : "  |"
+    },
+    {
+      "result" : {
+        "baseIndentation" : 3,
+        "header" : {
+          "indentation" : 2,
+          "keepsTrailingBlankLines" : false
+        }
+      },
+      "value" : "-  q: |2"
+    },
+    {
+      "result" : {
+        "baseIndentation" : 3,
+        "header" : {
+          "indentation" : null,
+          "keepsTrailingBlankLines" : false
+        }
+      },
+      "value" : "-  'a b': >-"
+    },
+    {
+      "result" : null,
+      "value" : "  - | invalid"
+    },
+    {
+      "result" : null,
+      "value" : "plain"
+    }
+  ],
+  "headers" : [
+    {
+      "node" : "",
+      "scalar" : {
+        "kind" : "plain"
+      },
+      "value" : ""
+    },
+    {
+      "node" : "plain",
+      "scalar" : {
+        "kind" : "plain"
+      },
+      "value" : "plain"
+    },
+    {
+      "node" : "|",
+      "scalar" : {
+        "header" : {
+          "indentation" : null,
+          "keepsTrailingBlankLines" : false
+        },
+        "kind" : "header"
+      },
+      "value" : "  |"
+    },
+    {
+      "node" : ">",
+      "scalar" : {
+        "header" : {
+          "indentation" : null,
+          "keepsTrailingBlankLines" : false
+        },
+        "kind" : "header"
+      },
+      "value" : ">"
+    },
+    {
+      "node" : "|1",
+      "scalar" : {
+        "header" : {
+          "indentation" : 1,
+          "keepsTrailingBlankLines" : false
+        },
+        "kind" : "header"
+      },
+      "value" : "|1"
+    },
+    {
+      "node" : ">9",
+      "scalar" : {
+        "header" : {
+          "indentation" : 9,
+          "keepsTrailingBlankLines" : false
+        },
+        "kind" : "header"
+      },
+      "value" : ">9"
+    },
+    {
+      "node" : "|+2",
+      "scalar" : {
+        "header" : {
+          "indentation" : 2,
+          "keepsTrailingBlankLines" : true
+        },
+        "kind" : "header"
+      },
+      "value" : "|+2"
+    },
+    {
+      "node" : ">2+",
+      "scalar" : {
+        "header" : {
+          "indentation" : 2,
+          "keepsTrailingBlankLines" : true
+        },
+        "kind" : "header"
+      },
+      "value" : ">2+"
+    },
+    {
+      "node" : "|-3 # note",
+      "scalar" : {
+        "header" : {
+          "indentation" : 3,
+          "keepsTrailingBlankLines" : false
+        },
+        "kind" : "header"
+      },
+      "value" : "|-3 # note"
+    },
+    {
+      "node" : "| # note",
+      "scalar" : {
+        "header" : {
+          "indentation" : null,
+          "keepsTrailingBlankLines" : false
+        },
+        "kind" : "header"
+      },
+      "value" : "| # note"
+    },
+    {
+      "node" : ">|",
+      "scalar" : {
+        "kind" : "invalid"
+      },
+      "value" : ">|"
+    },
+    {
+      "node" : "|0",
+      "scalar" : {
+        "kind" : "invalid"
+      },
+      "value" : "|0"
+    },
+    {
+      "node" : "|#",
+      "scalar" : {
+        "kind" : "invalid"
+      },
+      "value" : "|#"
+    },
+    {
+      "node" : "| text",
+      "scalar" : {
+        "kind" : "invalid"
+      },
+      "value" : "| text"
+    },
+    {
+      "node" : "|22",
+      "scalar" : {
+        "kind" : "invalid"
+      },
+      "value" : "|22"
+    },
+    {
+      "node" : "|++",
+      "scalar" : {
+        "kind" : "invalid"
+      },
+      "value" : "|++"
+    },
+    {
+      "node" : "|+-",
+      "scalar" : {
+        "kind" : "invalid"
+      },
+      "value" : "|+-"
+    },
+    {
+      "node" : "|  \t",
+      "scalar" : {
+        "header" : {
+          "indentation" : null,
+          "keepsTrailingBlankLines" : false
+        },
+        "kind" : "header"
+      },
+      "value" : "|  \t"
+    },
+    {
+      "node" : "| ́",
+      "scalar" : {
+        "kind" : "invalid"
+      },
+      "value" : "| ́"
+    },
+    {
+      "node" : "|́ text",
+      "scalar" : {
+        "kind" : "plain"
+      },
+      "value" : "|́ text"
+    },
+    {
+      "node" : ">+1",
+      "scalar" : {
+        "header" : {
+          "indentation" : 1,
+          "keepsTrailingBlankLines" : true
+        },
+        "kind" : "header"
+      },
+      "value" : "&saved >+1"
+    },
+    {
+      "node" : "|2",
+      "scalar" : {
+        "header" : {
+          "indentation" : 2,
+          "keepsTrailingBlankLines" : false
+        },
+        "kind" : "header"
+      },
+      "value" : "  !<tag:yaml.org,2002:str> &part |2"
+    },
+    {
+      "node" : ">-",
+      "scalar" : {
+        "header" : {
+          "indentation" : null,
+          "keepsTrailingBlankLines" : false
+        },
+        "kind" : "header"
+      },
+      "value" : " !value >-"
+    },
+    {
+      "node" : null,
+      "scalar" : {
+        "kind" : "invalid"
+      },
+      "value" : "  &"
+    },
+    {
+      "node" : "|",
+      "scalar" : {
+        "header" : {
+          "indentation" : null,
+          "keepsTrailingBlankLines" : false
+        },
+        "kind" : "header"
+      },
+      "value" : "!> |"
+    },
+    {
+      "node" : null,
+      "scalar" : {
+        "kind" : "invalid"
+      },
+      "value" : "!< flow"
+    },
+    {
+      "node" : "|-",
+      "scalar" : {
+        "header" : {
+          "indentation" : null,
+          "keepsTrailingBlankLines" : false
+        },
+        "kind" : "header"
+      },
+      "value" : "!<x> |-"
+    },
+    {
+      "node" : "|",
+      "scalar" : {
+        "header" : {
+          "indentation" : null,
+          "keepsTrailingBlankLines" : false
+        },
+        "kind" : "header"
+      },
+      "value" : "!<> |"
+    },
+    {
+      "node" : "|",
+      "scalar" : {
+        "header" : {
+          "indentation" : null,
+          "keepsTrailingBlankLines" : false
+        },
+        "kind" : "header"
+      },
+      "value" : "!<x>\t &name\t |"
+    },
+    {
+      "node" : null,
+      "scalar" : {
+        "kind" : "invalid"
+      },
+      "value" : "!<x>́ |"
+    }
+  ]
+}

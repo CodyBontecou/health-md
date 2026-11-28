@@ -1,0 +1,626 @@
+[
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "name",
+      "value" : " witness"
+    },
+    "line" : "name: witness"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "café",
+      "value" : " witness"
+    },
+    "line" : "café: witness"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "NamE",
+      "value" : " witness"
+    },
+    "line" : "NamE: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "true",
+      "value" : " witness"
+    },
+    "line" : "true: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "true",
+      "value" : " witness"
+    },
+    "line" : "True: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "yes",
+      "value" : " witness"
+    },
+    "line" : "YeS: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "~",
+      "value" : " witness"
+    },
+    "line" : "~: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "null",
+      "value" : " witness"
+    },
+    "line" : "null: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "+.inf",
+      "value" : " witness"
+    },
+    "line" : "+.Inf: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "-.inf",
+      "value" : " witness"
+    },
+    "line" : "-.INF: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "00",
+      "value" : " witness"
+    },
+    "line" : "00: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "01_",
+      "value" : " witness"
+    },
+    "line" : "01_: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "0_1",
+      "value" : " witness"
+    },
+    "line" : "0_1: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "+1_",
+      "value" : " witness"
+    },
+    "line" : "+1_: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "-01",
+      "value" : " witness"
+    },
+    "line" : "-01: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : ".5",
+      "value" : " witness"
+    },
+    "line" : ".5: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "2.",
+      "value" : " witness"
+    },
+    "line" : "2.: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : ".5e-2",
+      "value" : " witness"
+    },
+    "line" : ".5e-2: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "42e-3",
+      "value" : " witness"
+    },
+    "line" : "42e-3: witness"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "42e_",
+      "value" : " witness"
+    },
+    "line" : "42e_: witness"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "3e",
+      "value" : " witness"
+    },
+    "line" : "3e: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "0b01_",
+      "value" : " witness"
+    },
+    "line" : "0b01_: witness"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "0B2",
+      "value" : " witness"
+    },
+    "line" : "0B2: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "-0o7_",
+      "value" : " witness"
+    },
+    "line" : "-0o7_: witness"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "0o8",
+      "value" : " witness"
+    },
+    "line" : "0o8: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "+0XFf_",
+      "value" : " witness"
+    },
+    "line" : "+0XFf_: witness"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "0x_1",
+      "value" : " witness"
+    },
+    "line" : "0x_1: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "1:0",
+      "value" : " witness"
+    },
+    "line" : "1:0: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "12:59.21",
+      "value" : " witness"
+    },
+    "line" : "12:59.21: witness"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "1:60",
+      "value" : " witness"
+    },
+    "line" : "1:60: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "1:0.2_",
+      "value" : " witness"
+    },
+    "line" : "1:0.2_: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "2026-05-17",
+      "value" : " witness"
+    },
+    "line" : "2026-05-17: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "2026-05-17T12:30:00Z",
+      "value" : " witness"
+    },
+    "line" : "2026-05-17T12:30:00Z: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "2026-05-17 nonsense",
+      "value" : " witness"
+    },
+    "line" : "2026-05-17 nonsense: witness"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "2026-05-17x",
+      "value" : " witness"
+    },
+    "line" : "2026-05-17x: witness"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "2--7",
+      "value" : " witness"
+    },
+    "line" : "2--7: witness"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "not#comment",
+      "value" : " witness"
+    },
+    "line" : "not#comment: witness"
+  },
+  {
+    "header" : null,
+    "line" : "a #comment: witness"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "-no",
+      "value" : " witness"
+    },
+    "line" : "-no: witness"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "?no",
+      "value" : " witness"
+    },
+    "line" : "?no: witness"
+  },
+  {
+    "header" : null,
+    "line" : "-: witness"
+  },
+  {
+    "header" : null,
+    "line" : "?: witness"
+  },
+  {
+    "header" : null,
+    "line" : "- listed: witness"
+  },
+  {
+    "header" : null,
+    "line" : "? complex: witness"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "☀ sections",
+      "value" : " witness"
+    },
+    "line" : "☀ sections: witness"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "12.0.2",
+      "value" : " witness"
+    },
+    "line" : "12.0.2: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "12__2",
+      "value" : " witness"
+    },
+    "line" : "12__2: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : ".5__0",
+      "value" : " witness"
+    },
+    "line" : ".5__0: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "-.2",
+      "value" : " witness"
+    },
+    "line" : "-.2: witness"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "1::2",
+      "value" : " witness"
+    },
+    "line" : "1::2: witness"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "a:b",
+      "value" : " witness"
+    },
+    "line" : "a:b: witness"
+  },
+  {
+    "header" : {
+      "domain" : "implicit",
+      "key" : "00:00",
+      "value" : " witness"
+    },
+    "line" : "00:00: witness"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "・",
+      "value" : " witness"
+    },
+    "line" : "・: witness"
+  },
+  {
+    "header" : null,
+    "line" : ""
+  },
+  {
+    "header" : null,
+    "line" : "  leading: value"
+  },
+  {
+    "header" : null,
+    "line" : "\tleading: value"
+  },
+  {
+    "header" : null,
+    "line" : "​leading: value"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "key",
+      "value" : " "
+    },
+    "line" : "key: "
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "key",
+      "value" : ""
+    },
+    "line" : "key:"
+  },
+  {
+    "header" : null,
+    "line" : "key:value"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "key",
+      "value" : "​value"
+    },
+    "line" : "key:​value"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "key",
+      "value" : " value"
+    },
+    "line" : "key: value"
+  },
+  {
+    "header" : null,
+    "line" : "key: value"
+  },
+  {
+    "header" : null,
+    "line" : "key:́ value"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "true",
+      "value" : " value"
+    },
+    "line" : "'true': value"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "2026-05-17",
+      "value" : " value"
+    },
+    "line" : "\"2026-05-17\": value"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "café",
+      "value" : " value"
+    },
+    "line" : "'café': value"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "café",
+      "value" : " value"
+    },
+    "line" : "\"cafe\\u0301\": value"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "a'b",
+      "value" : " value"
+    },
+    "line" : "'a''b': value"
+  },
+  {
+    "header" : null,
+    "line" : "'a'b': value"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "",
+      "value" : " value"
+    },
+    "line" : "'': value"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "",
+      "value" : " value"
+    },
+    "line" : "\"\": value"
+  },
+  {
+    "header" : null,
+    "line" : "\"a\\q\": value"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "aABC",
+      "value" : " value"
+    },
+    "line" : "\"a\\x41\\u0042\\U00000043\": value"
+  },
+  {
+    "header" : null,
+    "line" : "\"a\\U00110000\": value"
+  },
+  {
+    "header" : null,
+    "line" : "\"a\\uD800\": value"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "a🙂",
+      "value" : " value"
+    },
+    "line" : "\"a\\U0001F642\": value"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "a\/b",
+      "value" : " value"
+    },
+    "line" : "\"a\\\/b\": value"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "a\n\t",
+      "value" : " value"
+    },
+    "line" : "\"a\\n\\t\": value"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "a\u0000",
+      "value" : " value"
+    },
+    "line" : "\"a\\0\": value"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "a   ",
+      "value" : " value"
+    },
+    "line" : "\"a\\N\\_\\L\\P\": value"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "a",
+      "value" : " value"
+    },
+    "line" : "'a'\t: value"
+  },
+  {
+    "header" : null,
+    "line" : "'a' :value"
+  },
+  {
+    "header" : null,
+    "line" : "\"a\": ́value"
+  },
+  {
+    "header" : null,
+    "line" : "# comment: value"
+  },
+  {
+    "header" : null,
+    "line" : "% directive: value"
+  },
+  {
+    "header" : null,
+    "line" : "---"
+  },
+  {
+    "header" : null,
+    "line" : "[a, b]: value"
+  },
+  {
+    "header" : {
+      "domain" : "string",
+      "key" : "a:́ later",
+      "value" : " value"
+    },
+    "line" : "a:́ later: value"
+  }
+]
