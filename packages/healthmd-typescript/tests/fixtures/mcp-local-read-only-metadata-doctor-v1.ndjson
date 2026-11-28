@@ -1,0 +1,13 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{"extensions":{"io.modelcontextprotocol/ui":{"mimeTypes":["text/html;profile=mcp-app"]}}},"clientInfo":{"name":"healthmd-metadata-doctor-oracle","version":"1"}}}
+{"jsonrpc":"2.0","method":"notifications/initialized","params":{}}
+{"jsonrpc":"2.0","id":2,"method":"tools/list"}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"healthmd_capabilities","arguments":{}}}
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"healthmd_doctor","arguments":{"unexpected":true}}}
+{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"healthmd_pairing_start","arguments":{}}}
+{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"healthmd_doctor","arguments":{}}}
+{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"healthmd_doctor","arguments":{}}}
+{"jsonrpc":"2.0","id":7,"method":"resources/read","params":{"uri":"ui://healthmd/query-visualization-v1"}}
+{"jsonrpc":"2.0","id":8,"method":"ping"}
+{"jsonrpc":"2.0","id":9,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"healthmd-metadata-doctor-oracle","version":"1"}}}
+{"jsonrpc":"2.0","id":10,"method":"resources/list"}
+{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"healthmd_doctor"}}

@@ -3,6 +3,7 @@ import type { JsonValue } from '../encoding/types.js';
 import { decodeUtf8, encodeUtf8 } from '../encoding/utf8.js';
 import { pumpIncumbentAgentDataFrames, trimIncumbentStdioText } from './internal/mcp-frames.js';
 import { canonical, dataFields, ownedBytes, sameBytes } from './internal/native-query.js';
+import { readBoundUnpairedDoctorResult } from './internal/local-read-only-doctor.js';
 import { localReadOnlyInstructions } from './internal/mcp-catalog.js';
 import { normalizeAdvancedQueryInvocation } from './private-ios-v3-source-records.js';
 import {
@@ -86,32 +87,6 @@ type Transcript =
       acquireResult: () => Promise<NativeBoundSourceRecordsQueryCapabilityV2> }
   | { kind: 'unpairedDoctor'; native: unknown };
 
-async function unpairedDoctor(native: unknown): Promise<JsonValue> {
-  const port = dataFields(native, ['readUnpairedDoctor']);
-  if (!Object.isFrozen(native) || typeof port.readUnpairedDoctor !== 'function') return unavailable();
-  const pending: unknown = Reflect.apply(port.readUnpairedDoctor, native, []);
-  if (!(pending instanceof Promise) || Object.getPrototypeOf(pending) !== Promise.prototype ||
-      Object.hasOwn(pending, 'then') || Object.hasOwn(pending, 'constructor')) return unavailable();
-  const proof: unknown = await pending;
-  const status = dataFields(proof, ['source', 'wake']);
-  if (!Object.isFrozen(proof) || status.source !== 'unpaired' || status.wake !== 'disabled_wait_only') {
-    return unavailable();
-  }
-  const body = decodeUtf8(await canonical(object({
-    schema: text('healthmd.direct_readiness'), schema_version: number(1),
-    status: text('not_paired'), ready: { kind: 'boolean', value: false }, next_tool: { kind: 'null' },
-    message: text('Run `healthmd direct pair` locally, then scan its QR from Sync > Direct CLI Access > Scan Pairing QR in foreground Health.md.'),
-    wake: object({
-      enabled: { kind: 'boolean', value: false }, timeout_seconds: number(0),
-      enrollment: object({ state: text('unavailable'), mode: text('wait_only') }),
-    }),
-  })));
-  if (body === undefined) return unavailable();
-  return object({
-    content: { kind: 'array', items: [object({ type: text('text'), text: text(body) })] },
-    isError: { kind: 'boolean', value: false },
-  });
-}
 
 async function serveLocalReadOnly(
   input: AsyncIterable<Uint8Array>,
@@ -177,7 +152,7 @@ async function serveLocalReadOnly(
     }
     if (operation.kind === 'unpairedDoctor') {
       fields(params.get('arguments'), []);
-      await reply(index, { result: await unpairedDoctor(operation.native) });
+      await reply(index, { result: await readBoundUnpairedDoctorResult(operation.native) });
       return;
     }
     const argumentsValue = params.get('arguments')!;

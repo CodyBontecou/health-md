@@ -117,7 +117,16 @@ impl Witness {
     }
 
     async fn delivered_bytes(self, input: &str) -> Vec<u8> {
-        let dispatcher = stdio_dispatcher(Arc::new(StaticDirectMetadata), StdioSurface::ReadOnly);
+        self.delivered_bytes_using(input, Arc::new(StaticDirectMetadata))
+            .await
+    }
+
+    async fn delivered_bytes_using(
+        self,
+        input: &str,
+        backend: Arc<dyn HealthDataBackend>,
+    ) -> Vec<u8> {
+        let dispatcher = stdio_dispatcher(backend, StdioSurface::ReadOnly);
         let (sender, lines) = mpsc::channel(2);
         let (producer, consumer) = duplex(64);
         let native = dispatch_stdio(
@@ -171,6 +180,89 @@ impl Witness {
         assert_eq!(sha256_hex(&transcript), self.reply_sha256);
         transcript
     }
+}
+
+#[cfg(all(unix, feature = "private-mcp-encrypted-fixture"))]
+#[tokio::test]
+async fn local_read_only_metadata_with_doctor_matches_native_witness() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use healthmd_client::{
+        ClientError, credentials::CredentialStore, direct::DirectClient, storage::StorageLayout,
+    };
+    use secrecy::SecretString;
+
+    use super::super::{ServeOptions, direct_backend::DirectIphoneBackend};
+
+    struct Unpaired(Arc<AtomicUsize>);
+
+    #[async_trait]
+    impl CredentialStore for Unpaired {
+        async fn get(&self, _: &str) -> Result<Option<SecretString>, ClientError> {
+            self.0.fetch_add(1, Ordering::Relaxed);
+            Ok(None)
+        }
+
+        async fn set(&self, _: &str, _: SecretString) -> Result<(), ClientError> {
+            panic!("metadata doctor must not change credentials");
+        }
+
+        async fn delete(&self, _: &str) -> Result<(), ClientError> {
+            panic!("metadata doctor must not delete credentials");
+        }
+    }
+
+    let witness = Witness {
+        prefix: "",
+        calls: include_str!(
+            "../../../../../../packages/healthmd-typescript/tests/fixtures/mcp-local-read-only-metadata-doctor-v1.ndjson"
+        ),
+        input_sha256: "42e328777feaeb406e36eebdd9444903f4571b4f5a1ed223102d73c7b5016729",
+        reply_count: 12,
+        reply_bytes: 92_631,
+        reply_sha256: "9a531ae4181f97559e6f3947203ceaacb3cb8bfc5ab59ead4db89bcf2fab2721",
+    };
+    let temp = tempfile::tempdir().unwrap();
+    let reads = Arc::new(AtomicUsize::new(0));
+    let client = DirectClient::with_credentials(
+        StorageLayout {
+            root: temp.path().join("state"),
+        },
+        Unpaired(Arc::clone(&reads)),
+    )
+    .unwrap();
+    let backend = DirectIphoneBackend::with_synthetic_client(
+        &ServeOptions {
+            device_id: None,
+            port: 17_647,
+            timeout_seconds: 1,
+            wake_timeout_seconds: Some(0),
+        },
+        client,
+    )
+    .unwrap();
+    assert_eq!(reads.load(Ordering::Relaxed), 0);
+    let delivered = witness
+        .delivered_bytes_using(&witness.input(), Arc::new(backend))
+        .await;
+    assert_eq!(reads.load(Ordering::Relaxed), 4);
+    let replies: Vec<Value> = delivered
+        .split(|byte| *byte == b'\n')
+        .filter(|line| !line.is_empty())
+        .map(|line| serde_json::from_slice(line).unwrap())
+        .collect();
+    assert_eq!(replies[3]["error"]["message"], "Invalid tool arguments");
+    assert_eq!(replies[4]["error"]["message"], "Unknown tool");
+    assert_eq!(
+        replies[6]["error"]["message"],
+        "Duplicate request identifier"
+    );
+    assert_eq!(replies[10]["error"]["message"], "Method not found");
+    assert_eq!(replies[5]["result"], replies[11]["result"]);
+    let state: Value =
+        serde_json::from_str(replies[5]["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(state["status"], "not_paired");
+    assert_eq!(state["wake"]["enabled"], false);
 }
 
 #[tokio::test]
