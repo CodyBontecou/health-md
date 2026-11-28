@@ -692,6 +692,35 @@ final class VaultManagerTests: XCTestCase {
 
     // MARK: - Durable exact artifact I/O
 
+    #if DEBUG && os(macOS)
+    func testSyntheticFileBackedAppendComparesAgainstBothNativeWriters() throws {
+        let source = Data([0xff, 0x00, 0xfe])
+        let prefix = Data("synthetic".utf8)
+        let separator = Data([10, 10])
+        let appended = prefix + separator + source
+        let multiChunk = Data(repeating: 0x61, count: 128 * 1024 + 1)
+        let cases: [(Data?, Data, String, Data)] = [
+            (nil, source, "Exported to", source),
+            (Data(), source, "Appended to", separator + source),
+            (source, source, "Already present in", source),
+            (prefix, source, "Appended to", appended),
+            (appended, source, "Already present in", appended),
+            (multiChunk, multiChunk, "Already present in", multiChunk),
+            (Data(), Data(), "Already present in", Data()),
+        ]
+        for secure in [false, true] {
+            for (existing, incoming, action, output) in cases {
+                let result = try VaultManager.compareSyntheticFileBackedAppend(
+                    existing: existing, incoming: incoming, secure: secure
+                )
+                XCTAssertEqual(result.comparison, .matched)
+                XCTAssertEqual(result.action, action)
+                XCTAssertEqual(result.output, output)
+            }
+        }
+    }
+    #endif
+
     func testExactArtifactWriteModesPreserveContentAndReplayWithoutDuplicateAppend() async throws {
         for mode in [WriteMode.append, .update] {
             let root = makeTempDir()

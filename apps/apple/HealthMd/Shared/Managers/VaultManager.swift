@@ -5,6 +5,10 @@ import Foundation
 import HealthMdCoreRust
 import SwiftUI
 import os.log
+#if DEBUG && os(macOS)
+import HealthMdJavaScriptHost
+import os
+#endif
 
 nonisolated struct RenderedHealthDataArchiveEntryFile: Sendable {
     let date: Date
@@ -149,6 +153,14 @@ nonisolated private struct AggregateFileWriteOutcome: Sendable {
     let action: String
 }
 
+#if DEBUG && os(macOS)
+nonisolated enum AppleSyntheticFileBackedAppendComparison: Equatable, Sendable {
+    case matched
+    case different
+    case unavailable
+}
+#endif
+
 nonisolated private struct WrittenAggregateFile: Sendable {
     let fileURL: URL
     let filename: String
@@ -183,11 +195,21 @@ nonisolated private final class AggregateFileWriter: Sendable {
     )
     private let fileSystem: FileSystemAccessing
     private let fileCoordinator: FileCoordinating
+    #if DEBUG && os(macOS)
+    private let appendComparison: (@Sendable (AppleSyntheticFileBackedAppendComparison) -> Void)?
 
+    init(fileSystem: FileSystemAccessing, fileCoordinator: FileCoordinating,
+         appendComparison: (@Sendable (AppleSyntheticFileBackedAppendComparison) -> Void)? = nil) {
+        self.fileSystem = fileSystem
+        self.fileCoordinator = fileCoordinator
+        self.appendComparison = appendComparison
+    }
+    #else
     init(fileSystem: FileSystemAccessing, fileCoordinator: FileCoordinating) {
         self.fileSystem = fileSystem
         self.fileCoordinator = fileCoordinator
     }
+    #endif
 
     func writeSynchronously(
         _ request: AggregateFileWriteRequest
@@ -358,7 +380,13 @@ nonisolated private final class AggregateFileWriter: Sendable {
                 : nil
             if request.behavior == .append, let existingData {
                 let artifactData = try Data(contentsOf: artifact.url)
-                if AppleFileBackedAppendPolicy.alreadyContains(existing: existingData, incoming: artifactData) {
+                let alreadyContains = AppleFileBackedAppendPolicy.alreadyContains(existing: existingData, incoming: artifactData)
+                #if DEBUG && os(macOS)
+                compareSecureAppend(existing: existingData, incoming: artifactData,
+                                    sourceBytes: artifact.descriptor.byteCount, alreadyContains: alreadyContains,
+                                    cancellationCheck: cancellationCheck)
+                #endif
+                if alreadyContains {
                     return AggregateFileWriteOutcome(
                         fileURL: request.fileURL,
                         filename: request.filename,
@@ -383,6 +411,13 @@ nonisolated private final class AggregateFileWriter: Sendable {
                 }
                 action = "Appended to"
             } else {
+                #if DEBUG && os(macOS)
+                if request.behavior == .append {
+                    compareSecureAppend(existing: nil, incoming: nil,
+                                        sourceBytes: artifact.descriptor.byteCount, alreadyContains: false,
+                                        cancellationCheck: cancellationCheck)
+                }
+                #endif
                 try SecureExactArtifactIO.overwrite(
                     rootURL: destination.rootURL,
                     relativePath: destination.relativePath,
@@ -567,12 +602,16 @@ nonisolated private final class AggregateFileWriter: Sendable {
     ) throws -> AggregateFileWriteOutcome {
         try cancellationCheck()
         let exists = FileManager.default.fileExists(atPath: request.fileURL.path)
-        if exists, request.behavior == .append,
-           try destinationAlreadyContains(
-               request.fileURL,
-               artifact: artifact,
-               cancellationCheck: cancellationCheck
-           ) {
+        let alreadyContains = try exists && request.behavior == .append && destinationAlreadyContains(
+            request.fileURL, artifact: artifact, cancellationCheck: cancellationCheck
+        )
+        #if DEBUG && os(macOS)
+        if request.behavior == .append {
+            compareOrdinaryAppend(destination: exists ? request.fileURL : nil, artifact: artifact,
+                                  alreadyContains: alreadyContains, cancellationCheck: cancellationCheck)
+        }
+        #endif
+        if alreadyContains {
             return AggregateFileWriteOutcome(
                 fileURL: request.fileURL,
                 filename: request.filename,
@@ -615,6 +654,87 @@ nonisolated private final class AggregateFileWriter: Sendable {
             action: exists && request.behavior == .append ? "Appended to" : "Exported to"
         )
     }
+
+    #if DEBUG && os(macOS)
+    private func compareSecureAppend(
+        existing: Data?, incoming: Data?, sourceBytes: UInt64, alreadyContains: Bool,
+        cancellationCheck: () throws -> Void
+    ) {
+        guard appendComparison != nil else { return }
+        func reader(_ bytes: Data?) -> HealthMdAppleFileBackedAppendHost.ReadAt {
+            { offset, length in
+                guard let bytes, offset <= UInt64(bytes.count), UInt64(length) <= UInt64(bytes.count) - offset else {
+                    throw CocoaError(.fileReadCorruptFile)
+                }
+                return bytes.subdata(in: Int(offset)..<(Int(offset) + length))
+            }
+        }
+        compareAppend(destinationBytes: existing.map { UInt64($0.count) }, sourceBytes: sourceBytes,
+                      alreadyContains: alreadyContains, readDestination: reader(existing), readSource: reader(incoming),
+                      cancellationCheck: cancellationCheck)
+    }
+
+    private func compareOrdinaryAppend(
+        destination: URL?, artifact: ExportArtifactFile, alreadyContains: Bool, cancellationCheck: () throws -> Void
+    ) {
+        guard let appendComparison else { return }
+        var destinationBytes: UInt64?
+        if let destination {
+            guard let values = try? destination.resourceValues(forKeys: [.fileSizeKey]),
+                  let size = values.fileSize, size >= 0 else {
+                appendComparison(.unavailable)
+                return
+            }
+            destinationBytes = UInt64(size)
+        }
+        compareAppend(destinationBytes: destinationBytes, sourceBytes: artifact.descriptor.byteCount,
+                      alreadyContains: alreadyContains, readDestination: { offset, length in
+            guard let destination else { throw CocoaError(.fileReadCorruptFile) }
+            return try Self.readAppendObservation(destination, offset: offset, length: length)
+        }, readSource: { offset, length in
+            try Self.readAppendObservation(artifact.url, offset: offset, length: length)
+        }, cancellationCheck: cancellationCheck)
+    }
+
+    private static func readAppendObservation(_ url: URL, offset: UInt64, length: Int) throws -> Data {
+        let file = try FileHandle(forReadingFrom: url)
+        defer { try? file.close() }
+        try file.seek(toOffset: offset)
+        return try file.read(upToCount: length) ?? Data()
+    }
+
+    private func compareAppend(
+        destinationBytes: UInt64?, sourceBytes: UInt64, alreadyContains: Bool,
+        readDestination: @escaping HealthMdAppleFileBackedAppendHost.ReadAt,
+        readSource: @escaping HealthMdAppleFileBackedAppendHost.ReadAt, cancellationCheck: () throws -> Void
+    ) {
+        guard let appendComparison else { return }
+        let expected: HealthMdAppleFileBackedAppendHost.Decision
+        if let destinationBytes {
+            let (sourceWithSeparator, blockOverflow) = sourceBytes.addingReportingOverflow(2)
+            let (appendedBytes, outputOverflow) = destinationBytes.addingReportingOverflow(sourceWithSeparator)
+            if alreadyContains {
+                expected = .keep(bytes: destinationBytes)
+            } else if blockOverflow || outputOverflow {
+                appendComparison(.unavailable)
+                return
+            } else {
+                expected = .append(bytes: appendedBytes)
+            }
+        } else {
+            expected = .create(bytes: sourceBytes)
+        }
+        guard (try? cancellationCheck()) != nil else {
+            appendComparison(.unavailable)
+            return
+        }
+        let actual = try? HealthMdAppleFileBackedAppendHost.plan(
+            destinationBytes: destinationBytes, sourceBytes: sourceBytes,
+            readDestination: readDestination, readSource: readSource
+        )
+        appendComparison(actual.map { $0 == expected ? .matched : .different } ?? .unavailable)
+    }
+    #endif
 
     private func destinationAlreadyContains(
         _ destinationURL: URL,
@@ -1785,6 +1905,42 @@ final class VaultManager: ObservableObject {
         self.providerSidecarStagingDirectory = providerSidecarStagingDirectory ?? FileManager.default.temporaryDirectory
         loadSavedSettings()
     }
+
+    #if DEBUG && os(macOS)
+    /// Exercises the native writer in a directory owned solely by this synthetic invocation.
+    static func compareSyntheticFileBackedAppend(
+        existing: Data?, incoming: Data, secure: Bool
+    ) throws -> (comparison: AppleSyntheticFileBackedAppendComparison?, action: String, output: Data) {
+        let limit = 1024 * 1024
+        guard incoming.count <= limit, (existing?.count ?? 0) <= limit else {
+            throw CocoaError(.fileReadTooLarge)
+        }
+        let fileManager = FileManager.default
+        let root = fileManager.temporaryDirectory.resolvingSymlinksInPath()
+            .appendingPathComponent("healthmd-synthetic-append-\(UUID().uuidString)", isDirectory: true)
+        try fileManager.createDirectory(at: root, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        defer { try? fileManager.removeItem(at: root) }
+        let target = root.appendingPathComponent("append.bin")
+        if let existing { try existing.write(to: target) }
+        let artifact = try ExportArtifactIO.renderTemporary(in: root, prefix: "incoming", mediaType: "application/octet-stream") {
+            try $0.write(incoming)
+        }
+        let secureDestination = try secure ? AggregateFileWriteRequest.SecureDestination(
+            rootURL: root, relativePath: target.lastPathComponent, binding: destinationBinding(for: root),
+            beforeCommit: nil, afterValidationBeforeRename: nil
+        ) : nil
+        let comparison = OSAllocatedUnfairLock(initialState: Optional<AppleSyntheticFileBackedAppendComparison>.none)
+        let writer = AggregateFileWriter(
+            fileSystem: SystemFileSystem(), fileCoordinator: NSFileCoordinatorAdapter(),
+            appendComparison: { result in comparison.withLock { $0 = result } }
+        )
+        let outcome = try writer.writeSynchronously(AggregateFileWriteRequest(
+            fileURL: target, filename: target.lastPathComponent, artifact: artifact,
+            behavior: .append, secureDestination: secureDestination
+        ))
+        return (comparison.withLock { $0 }, outcome.action, try Data(contentsOf: outcome.fileURL))
+    }
+    #endif
 
     private func productionDestinationBinding(
         for rootURL: URL
