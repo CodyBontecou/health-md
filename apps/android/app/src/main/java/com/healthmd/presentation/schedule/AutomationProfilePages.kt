@@ -53,6 +53,7 @@ import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FolderOrganization
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.WriteMode
+import com.healthmd.presentation.common.ConfigurationProtectionUi
 import com.healthmd.presentation.common.LocalConfigurationProtection
 import com.healthmd.presentation.common.SecondaryButton
 import com.healthmd.presentation.common.SubScreen
@@ -160,6 +161,29 @@ internal class ProfileAutosave<T>(initial: T) {
     fun discard() {
         value = saved
     }
+
+    suspend fun saveAfterEditingSettles(
+        proposed: T,
+        protection: () -> ConfigurationProtectionUi,
+        isValid: (T) -> Boolean,
+        save: (T) -> Unit,
+    ) {
+        if (!canSave(proposed, protection(), isValid)) return
+        delay(AUTOSAVE_DELAY_MILLIS)
+        if (!canSave(proposed, protection(), isValid)) return
+        save(proposed)
+        saved = proposed
+    }
+
+    private fun canSave(proposed: T, protection: ConfigurationProtectionUi, isValid: (T) -> Boolean): Boolean {
+        if (proposed != value || proposed == saved) return false
+        if (protection.enabled) {
+            protection.onBlockedChange()
+            discard()
+            return false
+        }
+        return isValid(proposed)
+    }
 }
 
 /**
@@ -180,16 +204,12 @@ internal fun <T> rememberProfileAutosave(
     val currentValid by rememberUpdatedState(isValid)
     LaunchedEffect(state) {
         snapshotFlow { state.value }.collectLatest { value ->
-            if (value == state.saved) return@collectLatest
-            if (protection.enabled) {
-                protection.onBlockedChange()
-                state.discard()
-                return@collectLatest
-            }
-            if (!currentValid(value)) return@collectLatest
-            delay(AUTOSAVE_DELAY_MILLIS)
-            currentSave(value)
-            state.saved = value
+            state.saveAfterEditingSettles(
+                proposed = value,
+                protection = { protection },
+                isValid = { currentValid(it) },
+                save = { currentSave(it) },
+            )
         }
     }
     DisposableEffect(state) {
