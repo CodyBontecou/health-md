@@ -29,6 +29,7 @@ import type { AutomationComposerDraft } from './automation-composer-draft.js';
 import { projectAutomationOutputFrame } from './automation-output-choices.js';
 import { evaluateAutomationRefresh, isAutomationRefreshTimestamp } from './automation-refresh-occurrence.js';
 import { compareAutomationScheduleDraft } from './automation-schedule-draft.js';
+import { decodeAutomationScheduleClock } from './automation-schedule-clock.js';
 import { projectAutomationTodayPolicy } from './automation-today-policy.js';
 import { projectAutomationRangeFrame, projectAutomationTimingFrame } from './automation-schedule-presentation-frame.js';
 
@@ -157,6 +158,11 @@ export function compareAutomationComposerDraft(request: unknown, chunk = ''): st
   if (decoded[0] === 'android-scheduled-refresh-settlement') return compareAndroidRefreshSettlement(decoded) ?? reject();
   if (decoded[0] === 'refresh-occurrence') return compareRefreshOccurrence(decoded);
   if (decoded[0] === 'schedule-edit') return compareAutomationScheduleDraft(decoded) ?? reject();
+  if (decoded[0] === 'schedule-clock-edit') {
+    if (decoded.length !== 3 || !decodeAutomationScheduleClock(decoded[1])) reject();
+    const selection = decodeAutomationScheduleClock(decoded[2]);
+    return selection ? JSON.stringify(selection) : reject();
+  }
   if (decoded[0] === 'schedule-today-edit' && decoded.length === 3) {
     const result = projectAutomationTodayPolicy(decoded[1], decoded[2]);
     return result ? JSON.stringify(result) : reject();

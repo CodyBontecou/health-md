@@ -2284,6 +2284,27 @@ function compareAutomationScheduleDraft(request) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/automation-schedule-clock.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.decodeAutomationScheduleClock = decodeAutomationScheduleClock;
+function decodeAutomationScheduleClock(input) {
+    if (!Array.isArray(input) || input.length !== 2)
+        return undefined;
+    const [hour, minute] = input;
+    if (typeof hour !== 'number' || !Number.isInteger(hour) || hour < 0 || hour > 23 ||
+        typeof minute !== 'number' || !Number.isInteger(minute) || minute < 0 || minute > 59)
+        return undefined;
+    return [hour, minute];
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/automation-today-policy.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -2478,6 +2499,7 @@ case "./automation-composer-draft.js": return modules["operations/internal/autom
 case "./automation-output-choices.js": return modules["operations/internal/automation-output-choices.js"];
 case "./automation-refresh-occurrence.js": return modules["operations/internal/automation-refresh-occurrence.js"];
 case "./automation-schedule-draft.js": return modules["operations/internal/automation-schedule-draft.js"];
+case "./automation-schedule-clock.js": return modules["operations/internal/automation-schedule-clock.js"];
 case "./automation-today-policy.js": return modules["operations/internal/automation-today-policy.js"];
 case "./automation-schedule-presentation-frame.js": return modules["operations/internal/automation-schedule-presentation-frame.js"];
 default: throw new Error("host_unavailable");
@@ -2508,6 +2530,7 @@ const automation_composer_draft_js_1 = require("./automation-composer-draft.js")
 const automation_output_choices_js_1 = require("./automation-output-choices.js");
 const automation_refresh_occurrence_js_1 = require("./automation-refresh-occurrence.js");
 const automation_schedule_draft_js_1 = require("./automation-schedule-draft.js");
+const automation_schedule_clock_js_1 = require("./automation-schedule-clock.js");
 const automation_today_policy_js_1 = require("./automation-today-policy.js");
 const automation_schedule_presentation_frame_js_1 = require("./automation-schedule-presentation-frame.js");
 const maximumRequestLength = 32 * 1024;
@@ -2675,6 +2698,12 @@ function compareAutomationComposerDraft(request, chunk = '') {
         return compareRefreshOccurrence(decoded);
     if (decoded[0] === 'schedule-edit')
         return (0, automation_schedule_draft_js_1.compareAutomationScheduleDraft)(decoded) ?? reject();
+    if (decoded[0] === 'schedule-clock-edit') {
+        if (decoded.length !== 3 || !(0, automation_schedule_clock_js_1.decodeAutomationScheduleClock)(decoded[1]))
+            reject();
+        const selection = (0, automation_schedule_clock_js_1.decodeAutomationScheduleClock)(decoded[2]);
+        return selection ? JSON.stringify(selection) : reject();
+    }
     if (decoded[0] === 'schedule-today-edit' && decoded.length === 3) {
         const result = (0, automation_today_policy_js_1.projectAutomationTodayPolicy)(decoded[1], decoded[2]);
         return result ? JSON.stringify(result) : reject();

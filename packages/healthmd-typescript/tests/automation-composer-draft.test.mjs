@@ -302,6 +302,29 @@ test('Today policy preserves a disabled interval, validates visible choices and 
   }
 });
 
+test('closed schedule clock matches exact wall-clock pairs and rejects incomplete edits', () => {
+  const host = loadComposerHost();
+  const clock = 'schedule-clock-edit';
+  for (let hour = 0; hour < 24; hour++) {
+    for (let minute = 0; minute < 60; minute++) {
+      const next = [hour, minute];
+      const previous = [(hour + 23) % 24, (minute + 59) % 60];
+      assert.equal(host.execute(JSON.stringify([clock, previous, next])), JSON.stringify(next));
+    }
+  }
+  assert.equal(host.execute('["schedule-clock-edit",[17,15],[17,15]]'), '[17,15]');
+  const previous = [17, 15];
+  const next = [18, 15];
+  for (const invalid of [[24, 15], [18, 60], [-1, 15], [18, -1], [18, 1.5], ['18', 15], [], [18], [18, 15, 0], null]) {
+    for (const request of [[clock, invalid, next], [clock, previous, invalid]]) {
+      assert.throws(() => host.execute(JSON.stringify(request)), /automation_composer_draft_request_rejected/);
+    }
+  }
+  for (const request of [[clock, previous], [clock, previous, next, false]]) {
+    assert.throws(() => host.execute(JSON.stringify(request)), /automation_composer_draft_request_rejected/);
+  }
+});
+
 test('closed schedule editor preserves the native repeat, anchor and stepper decisions', () => {
   const host = loadComposerHost();
   const frozen = readFileSync(new URL('./fixtures/automation-schedule-editing-native-v1.json', import.meta.url));

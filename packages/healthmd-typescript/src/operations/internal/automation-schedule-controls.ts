@@ -1,4 +1,5 @@
 import { androidScheduleFrequency, automationScheduleStepTarget } from './automation-schedule-draft.js';
+import { decodeAutomationScheduleClock } from './automation-schedule-clock.js';
 import { isAutomationTimingUnit } from './automation-timing-presentation.js';
 import {
   automationRefreshMinutes, decodeAutomationTodayPolicy, projectAutomationTodayPolicy, type TodayPolicy,
@@ -120,9 +121,10 @@ function dateControl(input: unknown): DateControl | undefined {
 
 function timeControl(input: unknown): TimeControl | undefined {
   if (!Array.isArray(input) || input.length !== 4) return undefined;
-  const [title, value, hour, minute] = input;
-  if (!isLabel(title) || !isLabel(value) || typeof hour !== 'number' || typeof minute !== 'number' ||
-      !Number.isInteger(hour) || !Number.isInteger(minute) || hour < 0 || hour > 23 || minute < 0 || minute > 59) return undefined;
+  const [title, value] = input;
+  const clock = decodeAutomationScheduleClock(input.slice(2));
+  if (!isLabel(title) || !isLabel(value) || !clock) return undefined;
+  const [hour, minute] = clock;
   return { title, value, hour, minute };
 }
 

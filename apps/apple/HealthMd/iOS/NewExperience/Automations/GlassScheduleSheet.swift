@@ -752,8 +752,16 @@ struct GlassScheduleSheet: View {
             },
             set: { newValue in
                 let parts = Calendar.current.dateComponents([.hour, .minute], from: newValue)
-                draft.preferredHour = parts.hour ?? 8
-                draft.preferredMinute = parts.minute ?? 0
+                let hour = parts.hour ?? 8
+                let minute = parts.minute ?? 0
+                #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+                let before = draft
+                #endif
+                draft.preferredHour = hour
+                draft.preferredMinute = minute
+                #if HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER && targetEnvironment(simulator)
+                SyntheticComposerDraftObserver.observeClockEdit(before: before, after: draft, hour: hour, minute: minute)
+                #endif
             }
         )
     }

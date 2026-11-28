@@ -142,6 +142,11 @@ struct ComposerDraftComparison: Equatable {
         return encode(["schedule-today-edit", todayPolicyFrame(before), action], todayPolicyFrame(after))
     }
 
+    static func projectClockEdit(before: ScheduledExportEntry, after: ScheduledExportEntry, hour: Int, minute: Int) -> Self? {
+        encode(["schedule-clock-edit", [before.preferredHour, before.preferredMinute], [hour, minute]],
+               [after.preferredHour, after.preferredMinute])
+    }
+
     enum ScheduleEdit {
         case repeatChoice(ScheduleFrequency, Date)
         case interval(Int)

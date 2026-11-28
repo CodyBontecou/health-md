@@ -1401,12 +1401,15 @@ class ComposerDraftEditorTest {
                     }
                     assertEquals(monthly, saved())
 
+                    val clockPhase = "schedule-clock-edit:"
+                    val priorClockEdits = outcomes(clockPhase).size
                     tapReact("time")
                     awaitText(context.getString(R.string.schedule_preferred_time))
                     val cancel = context.getString(R.string.cancel)
                     awaitText(cancel)
                     compose.onNodeWithText(cancel).performClick()
                     assertEquals(monthly, saved())
+                    assertEquals(priorClockEdits, outcomes(clockPhase).size)
 
                     tapReact("time")
                     awaitText(context.getString(R.string.schedule_preferred_time))
@@ -1418,6 +1421,7 @@ class ComposerDraftEditorTest {
                     compose.onNodeWithText(context.getString(R.string.composer_done)).performClick()
                     val withTime = monthly.copy(hour = 18)
                     compose.waitUntil(timeoutMillis = 15_000) { saved() == withTime }
+                    awaitMatchAfter(priorClockEdits, clockPhase)
 
                     edit { tapReact("weekly") }
                     val weekly = withTime.copy(cadenceUnit = ScheduledProfileCadenceUnit.WEEK)
@@ -1485,6 +1489,7 @@ class ComposerDraftEditorTest {
                         }
                     }
                     assertEquals(halfHour, saved())
+                    assertEquals(listOf("${clockPhase}matched"), outcomes(clockPhase))
                 }
                 assertEquals(List(expectedScheduleEdits) { "${phase}matched" }, outcomes(phase))
             } finally {

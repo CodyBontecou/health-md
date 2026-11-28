@@ -189,7 +189,14 @@ fun ProfileSchedulePage(
                         }
                     }
                 },
-                onPickTime = { hour, minute -> state.value = state.value.copy(hour = hour, minute = minute) },
+                onPickTime = { hour, minute ->
+                    val current = state.value
+                    val next = current.copy(hour = hour, minute = minute)
+                    state.value = next
+                    if (schedulesViewModel.rangeComparisonEnabled) {
+                        schedulesViewModel.observeClockEdit(current, next, hour, minute)
+                    }
+                },
                 onMountedCadenceChoice = { action ->
                     val current = state.value
                     val selected = frequency

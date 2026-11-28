@@ -21,6 +21,7 @@ internal class ComposerDraftShadow(private val context: Context, private val sco
     enum class Phase(val label: String) {
         TOGGLE("toggle"), PREVIEW("preview"), SAVE("save"), OUTPUT("output"), RANGE("range"), SUMMARY_RANGE("summary-range"),
         TIMING("timing"), SUMMARY_TIMING("summary-timing"), SCHEDULE_EDIT("schedule-edit"),
+        CLOCK_EDIT("schedule-clock-edit"),
         TODAY_EDIT("schedule-today-edit"),
     }
 
@@ -63,6 +64,15 @@ internal class ComposerDraftShadow(private val context: Context, private val sco
         observe(Phase.TODAY_EDIT) {
             val request = JSONArray(listOf("schedule-today-edit", before.todayPolicyFrame(), JSONArray(listOf(action, value))))
             ComposerDraftComparison(request.toString(), after.todayPolicyFrame().toString())
+        }
+
+    fun observeClockEdit(before: ScheduledProfileEntry, after: ScheduledProfileEntry, hour: Int, minute: Int) =
+        observe(Phase.CLOCK_EDIT) {
+            val request = JSONArray(listOf(
+                "schedule-clock-edit", JSONArray(listOf(before.hour, before.minute)), JSONArray(listOf(hour, minute)),
+            ))
+            val expected = JSONArray(listOf(after.hour, after.minute))
+            ComposerDraftComparison(request.toString(), expected.toString())
         }
 
     private inline fun observe(phase: Phase, project: () -> ComposerDraftComparison?) {
