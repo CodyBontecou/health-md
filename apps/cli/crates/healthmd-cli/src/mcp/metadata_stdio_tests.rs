@@ -237,3 +237,36 @@ await serveSyntheticLocalReadOnlyMetadataSession(scope, process.stdin, line =>
         assert_eq!(sha256_hex(&candidate), sha256_hex(&delivered));
     }
 }
+
+#[cfg(unix)]
+#[tokio::test]
+#[ignore = "requires a sealed private preview bundle"]
+async fn sealed_local_read_only_metadata_replay_follows_native_delivery() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use serde_json::json;
+    use tokio_util::sync::CancellationToken;
+
+    use crate::mcp_export_shadow::{replay, tests::pinned_installation};
+
+    let installed = pinned_installation();
+    let cancellation = CancellationToken::new();
+    for witness in WITNESSES {
+        let input = witness.input();
+        let delivered = witness.delivered_bytes(&input).await;
+        let observed = replay(
+            &installed,
+            json!({
+                "version": 1,
+                "role": "mcp_local_read_only_metadata_replay",
+                "transcript": STANDARD.encode(input),
+            }),
+            &cancellation,
+        )
+        .await
+        .expect("attested metadata replay completed and closed cleanly");
+        assert_eq!(
+            observed,
+            json!({"bytes": delivered.len(), "sha256": sha256_hex(&delivered)})
+        );
+    }
+}
