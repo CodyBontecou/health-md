@@ -1001,12 +1001,6 @@ class ExportRepositoryImpl(
             QualifiedAnalyticalV7FolderShadow.ownsWrite(data, settings)
         val compareV5 = v5DestinationObserver != null && sideEffects.isEmpty() &&
             QualifiedForegroundV5BoundShadow.ownsDestination(data, settings, preview = false)
-        if (compareV7 && writeMode == FileExportManager.WriteMode.OVERWRITE) {
-            observeAnalyticalV7Folder(AnalyticalV7FolderOperation.WRITE, data, settings, aggregateFiles.map { file ->
-                ExportPreviewFile(file.format, file.relativePath, file.content.encodeToByteArray().size, file.content)
-            })
-        }
-
         var published = if ((compareV7 || compareV5) && writeMode != FileExportManager.WriteMode.OVERWRITE)
             linkedMapOf<ExportFormat, FileExportManager.PublishedFile>() else null
         for (planned in aggregateFiles) {
@@ -1025,8 +1019,14 @@ class ExportRepositoryImpl(
                 else captured[planned.format] = file
             }
         }
-        published?.let { records ->
-            try {
+        try {
+            if (compareV7 && writeMode == FileExportManager.WriteMode.OVERWRITE) {
+                val files = aggregateFiles.map { file ->
+                    ExportPreviewFile(file.format, file.relativePath, file.content.encodeToByteArray().size, file.content)
+                }
+                observeAnalyticalV7Folder(AnalyticalV7FolderOperation.WRITE, data, settings, files)
+            }
+            published?.let { records ->
                 if (compareV7) {
                     val files = aggregateFiles.map { planned ->
                         val content = records.getValue(planned.format).content
@@ -1035,9 +1035,9 @@ class ExportRepositoryImpl(
                     observeAnalyticalV7Folder(AnalyticalV7FolderOperation.WRITE, data, settings, files, records.mapValues { it.value.baseline })
                 }
                 if (compareV5) observeV5Destination(data, settings, V5DestinationObservation.WRITE, aggregateFiles, records)
-            } catch (_: CancellationException) {
-                // All files were published. Cancellation of the diagnostic cannot undo the native result.
             }
+        } catch (_: CancellationException) {
+            // All files were published. Cancellation of the diagnostic cannot undo the native result.
         }
         val sideEffectSuccess = sideEffects.all { planned ->
             if (planned.scopedNoteBaseline != null) {

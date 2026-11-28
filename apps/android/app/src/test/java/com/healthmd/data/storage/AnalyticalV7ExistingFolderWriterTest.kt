@@ -8,6 +8,7 @@ import com.healthmd.data.export.ExportOrchestrator
 import com.healthmd.data.export.JsonExporter
 import com.healthmd.data.export.MarkdownExporter
 import com.healthmd.data.export.ObsidianBasesExporter
+import com.healthmd.domain.exportengine.AnalyticalV7FolderObserver
 import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow
 import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow.Comparison
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostFactory
@@ -18,6 +19,7 @@ import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.WriteMode
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.rawexport.withInteractiveRouteConsent
@@ -26,6 +28,7 @@ import io.mockk.every
 import io.mockk.mockk
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -46,7 +49,7 @@ import org.robolectric.annotation.Config
 @Config(manifest = Config.NONE, application = Application::class, sdk = [35],
     shadows = [ForegroundDocumentsResolverShadow::class])
 class AnalyticalV7ExistingFolderWriterTest {
-    @Test fun appendAndUpdateCompareOnlyCompleteNativePublications() = runBlocking {
+    @Test fun allModesCompareOnlyCompleteNativePublications() = runBlocking {
         assumeTrue("Requires pinned Node", System.getenv("HEALTHMD_NODE_BINARY") != null)
         val fixtureDir = TypeScriptDailyShadowTestSupport.root().resolve("packages/healthmd-typescript/tests/fixtures")
         fun read(name: String, sha: String): JsonObject {
@@ -63,18 +66,21 @@ class AnalyticalV7ExistingFolderWriterTest {
         val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
         val context = ApplicationProvider.getApplicationContext<Context>()
         val formats = listOf("markdown", "bases", "json", "csv")
-        for (mode in listOf("append", "update")) {
-            val row = oracle.getValue("cases").jsonObject.getValue(mode).jsonObject
+        for (mode in WriteMode.entries) {
+            val overwrite = mode == WriteMode.OVERWRITE
+            val row = if (overwrite) capture else oracle.getValue("cases").jsonObject.getValue(mode.name.lowercase()).jsonObject
             val settings = Json.decodeFromString(ExportSettings.serializer(), row.wire("settings"))
+            assertEquals(mode, settings.writeMode)
             val paths = settings.selectedExportFormats.sortedBy { it.ordinal }.map { settings.aggregateRelativePath(data.date, it) }
             val baselines = paths.zip(formats.map { oracle.getValue("destination").jsonObject.wire(it).encodeToByteArray() }).toMap()
-            val expected = paths.zip(formats.map { row.getValue("outputs").jsonObject.getValue(it).jsonObject }).toMap()
+            val outputs = row.getValue(if (overwrite) "previews" else "outputs").jsonObject
+            val expected = paths.zip(formats.map { outputs.getValue(it).jsonObject }).toMap()
             fun assertPublished(path: String, bytes: ByteArray) {
                 val output = expected.getValue(path)
                 assertEquals(output.getValue("bytes").jsonPrimitive.int, bytes.size)
                 assertEquals(output.getValue("sha256").jsonPrimitive.content, sha256Hex(bytes))
             }
-            for (scenario in listOf("match", "host unavailable", "second write refused")) {
+            for (scenario in listOf("match", "host unavailable", "cancelled diagnostic", "second write refused")) {
                 val controller = ForegroundOwnedDocumentsProvider.create(fourFormats = true)
                 try {
                     val provider = controller.get()
@@ -94,14 +100,18 @@ class AnalyticalV7ExistingFolderWriterTest {
                     coEvery { preferences.getExportFolderUri() } returns ForegroundOwnedDocumentsProvider.TREE_URI
                     var attempts = 0
                     val evidence = mutableListOf<Comparison>()
-                    val observer = checkNotNull(QualifiedAnalyticalV7FolderShadow.observer(TypeScriptDailyShadowHostFactory {
+                    val comparison = checkNotNull(QualifiedAnalyticalV7FolderShadow.observer(TypeScriptDailyShadowHostFactory {
+                        if (scenario == "host unavailable") error("Synthetic host unavailable")
+                        TypeScriptDailyShadowProcessHost(v7Folder = true)
+                    }, evidence::add))
+                    val observer = AnalyticalV7FolderObserver { operation, captured, settings, files, baseline ->
                         attempts++
                         assertEquals(paths.map(ids::getValue), provider.outputDocumentIds)
                         val installed = provider.outputBytesByPath()
                         for (path in paths) assertPublished(path, installed.getValue(path))
-                        if (scenario == "host unavailable") error("Synthetic host unavailable")
-                        TypeScriptDailyShadowProcessHost(v7Folder = true)
-                    }, evidence::add))
+                        if (scenario == "cancelled diagnostic") throw CancellationException("Synthetic comparison cancelled")
+                        comparison.observe(operation, captured, settings, files, baseline)
+                    }
                     val repository = ExportRepositoryImpl(FileExportManager(context), MarkdownExporter(), JsonExporter(),
                         CsvExporter(), ObsidianBasesExporter(), preferences, analyticalV7FolderObserver = observer)
                     val result = withInteractiveRouteConsent {
@@ -110,6 +120,7 @@ class AnalyticalV7ExistingFolderWriterTest {
                     assertEquals(1, captures)
                     assertEquals(ids, provider.outputIdsByPath())
                     assertArrayEquals(ForegroundOwnedDocumentsProvider.SENTINEL, provider.sentinelBytes())
+                    if (overwrite) assertTrue(provider.events.none { it.startsWith("open:") && it.endsWith(":r") })
                     val installed = provider.outputBytesByPath()
                     if (scenario == "second write refused") {
                         assertFalse(result.isFullSuccess)
@@ -121,7 +132,12 @@ class AnalyticalV7ExistingFolderWriterTest {
                     } else {
                         assertTrue(result.isFullSuccess)
                         assertEquals(1, attempts)
-                        assertEquals(listOf(if (scenario == "match") Comparison.MATCH else Comparison.FAILED), evidence)
+                        val expectedEvidence = when (scenario) {
+                            "match" -> listOf(Comparison.MATCH)
+                            "host unavailable" -> listOf(Comparison.FAILED)
+                            else -> emptyList()
+                        }
+                        assertEquals(expectedEvidence, evidence)
                         for (path in paths) assertPublished(path, installed.getValue(path))
                     }
                 } finally {
