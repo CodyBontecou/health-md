@@ -846,6 +846,65 @@ function compareAndroidRawPreview(request) {
 
 return Object.freeze(exports);
 })();
+modules["encoding/base64-url.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.encodeBase64UrlNoPad = encodeBase64UrlNoPad;
+// Portable URL_SAFE_NO_PAD byte encoding shared by stored-data chunk operations.
+function encodeBase64UrlNoPad(bytes) {
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    let result = '';
+    for (let at = 0; at < bytes.length; at += 3) {
+        const a = bytes[at], b = bytes[at + 1], c = bytes[at + 2];
+        result += alphabet[a >> 2] + alphabet[((a & 3) << 4) | ((b ?? 0) >> 4)];
+        if (b !== undefined)
+            result += alphabet[((b & 15) << 2) | ((c ?? 0) >> 6)];
+        if (c !== undefined)
+            result += alphabet[c & 63];
+    }
+    return result;
+}
+
+return Object.freeze(exports);
+})();
+modules["encoding/base64-url-decode.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.decodeBase64UrlNoPad = decodeBase64UrlNoPad;
+/** Locked base64 URL_SAFE_NO_PAD rules, including canonical unused trailing bits. */
+function decodeBase64UrlNoPad(text) {
+    if (typeof text !== 'string' || text.length % 4 === 1)
+        return undefined;
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const bytes = new Uint8Array(Math.floor(text.length * 6 / 8));
+    let bits = 0, count = 0, at = 0;
+    for (let i = 0; i < text.length; i++) {
+        const digit = alphabet.indexOf(text[i]);
+        if (digit < 0)
+            return undefined;
+        bits = (bits << 6) | digit;
+        count += 6;
+        if (count >= 8) {
+            count -= 8;
+            bytes[at++] = (bits >> count) & 255;
+        }
+        bits &= (1 << count) - 1;
+    }
+    return bits === 0 ? bytes : undefined;
+}
+
+return Object.freeze(exports);
+})();
 modules["encoding/utf8.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -955,15 +1014,21 @@ return Object.freeze(exports);
 modules["operations/internal/automation-android-raw-preview-bytes.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
+case "../../encoding/base64-url.js": return modules["encoding/base64-url.js"];
+case "../../encoding/base64-url-decode.js": return modules["encoding/base64-url-decode.js"];
 case "../../encoding/utf8.js": return modules["encoding/utf8.js"];
 default: throw new Error("host_unavailable");
 } }
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.compareAndroidRawPreviewWindow = compareAndroidRawPreviewWindow;
 exports.compareAndroidRawPreviewBytes = compareAndroidRawPreviewBytes;
+const base64_url_js_1 = require("../../encoding/base64-url.js");
+const base64_url_decode_js_1 = require("../../encoding/base64-url-decode.js");
 const utf8_js_1 = require("../../encoding/utf8.js");
 const maximumFrameBytes = 4096;
 const maximumNativeInt = 2147483647;
+const maximumPreviewBytes = 60 * 1024;
 function isNonnegativeInteger(value) {
     return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
@@ -986,6 +1051,35 @@ function decodeWindow(bytes) {
         offset = decoded.next;
     }
     return { text, retainedBytes };
+}
+/** Full Android windows travel in the native byte channel. The reply stays bounded even for controls. */
+function compareAndroidRawPreviewWindow(request, chunk) {
+    if (request.length !== 7 || typeof chunk !== 'string' ||
+        chunk.length > maximumPreviewBytes / 3 * 4 || chunk.length % 4 !== 0)
+        return undefined;
+    const [, total, maximum, headLimit, tailLimit, headSize, tailSize] = request;
+    if (!isNonnegativeInteger(total) || !isNonnegativeInteger(maximum) || maximum === 0 || maximum > maximumPreviewBytes ||
+        !isNonnegativeInteger(headLimit) || !isNonnegativeInteger(tailLimit) || headLimit + tailLimit > maximum ||
+        !isNonnegativeInteger(headSize) || (tailSize !== null && !isNonnegativeInteger(tailSize)))
+        return undefined;
+    if (total <= maximum ? tailSize !== null || headSize !== total : headSize !== headLimit || tailSize !== tailLimit)
+        return undefined;
+    if (!/^[A-Za-z0-9+/]*={0,2}$/.test(chunk))
+        return undefined;
+    const compact = chunk.replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+    if (chunk.length !== Math.ceil(compact.length / 4) * 4)
+        return undefined;
+    const bytes = (0, base64_url_decode_js_1.decodeBase64UrlNoPad)(compact);
+    if (!bytes || bytes.length !== headSize + (tailSize ?? 0))
+        return undefined;
+    const head = decodeWindow(bytes.subarray(0, headSize));
+    const tail = decodeWindow(bytes.subarray(headSize));
+    const omitted = tailSize === null ? 0 : Math.min(maximumNativeInt, total - head.retainedBytes - tail.retainedBytes);
+    const encodedHead = (0, utf8_js_1.encodeUtf8)(head.text);
+    const encodedTail = (0, utf8_js_1.encodeUtf8)(tail.text);
+    if (!encodedHead || !encodedTail)
+        return undefined;
+    return JSON.stringify([(0, base64_url_js_1.encodeBase64UrlNoPad)(encodedHead), (0, base64_url_js_1.encodeBase64UrlNoPad)(encodedTail), omitted]);
 }
 /** Decode the two raw preview windows separately and preserve native omitted-byte accounting. */
 function compareAndroidRawPreviewBytes(request) {
@@ -2248,7 +2342,7 @@ function compareRefreshOccurrence(decoded) {
     return JSON.stringify([result.nextMillis, result.dueMillis]);
 }
 /** Compare native editor choices using bounded synthetic inputs and local metric keys. */
-function compareAutomationComposerDraft(request) {
+function compareAutomationComposerDraft(request, chunk = '') {
     if (typeof request !== 'string' || request.length > maximumRequestLength)
         reject();
     let decoded;
@@ -2259,6 +2353,10 @@ function compareAutomationComposerDraft(request) {
         reject();
     }
     if (!Array.isArray(decoded))
+        reject();
+    if (decoded[0] === 'android-raw-preview-window-v1')
+        return (0, automation_android_raw_preview_bytes_js_1.compareAndroidRawPreviewWindow)(decoded, chunk) ?? reject();
+    if (chunk !== '')
         reject();
     if (decoded[0] === 'apply')
         return compareApplication(decoded);

@@ -4,8 +4,7 @@ globalThis.HealthMdDailyShadowHost = Object.freeze({
     return Object.freeze({
       execute(request, chunk) {
         try {
-          if (chunk !== "") throw Error();
-          const result = globalThis.HealthMdAutomationComposerDraftHost.execute(request);
+          const result = globalThis.HealthMdAutomationComposerDraftHost.execute(request, chunk);
           return JSON.stringify({ ok: true, result: JSON.parse(result) });
         } catch {
           const code = "automation_composer_draft_request_rejected";

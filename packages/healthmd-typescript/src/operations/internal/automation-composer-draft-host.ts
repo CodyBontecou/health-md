@@ -10,7 +10,7 @@ import { compareAndroidScheduledRawRanges } from './automation-android-raw-range
 import { compareAndroidRawAggregate } from './automation-android-raw-aggregate.js';
 import { compareAndroidRawProviderSelection } from './automation-android-raw-providers.js';
 import { compareAndroidRawPreview } from './automation-android-raw-preview.js';
-import { compareAndroidRawPreviewBytes } from './automation-android-raw-preview-bytes.js';
+import { compareAndroidRawPreviewBytes, compareAndroidRawPreviewWindow } from './automation-android-raw-preview-bytes.js';
 import { compareAndroidRawManifest, compareAndroidRawReportIssues, compareAndroidRawReportNormalization } from './automation-android-raw-manifest.js';
 import { compareAndroidRawProviderTermination } from './automation-android-raw-termination.js';
 import { compareAndroidRawRangeAdmission } from './automation-android-raw-range-admission.js';
@@ -108,7 +108,7 @@ function compareRefreshOccurrence(decoded: readonly unknown[]): string {
 }
 
 /** Compare native editor choices using bounded synthetic inputs and local metric keys. */
-export function compareAutomationComposerDraft(request: unknown): string {
+export function compareAutomationComposerDraft(request: unknown, chunk = ''): string {
   if (typeof request !== 'string' || request.length > maximumRequestLength) reject();
   let decoded: unknown;
   try {
@@ -117,6 +117,8 @@ export function compareAutomationComposerDraft(request: unknown): string {
     reject();
   }
   if (!Array.isArray(decoded)) reject();
+  if (decoded[0] === 'android-raw-preview-window-v1') return compareAndroidRawPreviewWindow(decoded, chunk) ?? reject();
+  if (chunk !== '') reject();
   if (decoded[0] === 'apply') return compareApplication(decoded);
   if (decoded[0] === 'output' || decoded[0] === 'summary-output') return compareOutput(decoded);
   if (decoded[0] === 'range' || decoded[0] === 'summary-range' || decoded[0] === 'timing') {

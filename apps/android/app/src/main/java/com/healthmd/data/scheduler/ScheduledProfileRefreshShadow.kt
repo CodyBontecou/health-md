@@ -23,6 +23,7 @@ import com.healthmd.testing.TestMode
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
 import java.time.Instant
 import java.time.LocalDate
+import java.util.Base64
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
@@ -347,12 +348,15 @@ internal object ScheduledProfileRefreshShadow {
         tail: ByteArray?,
         preview: RawArtifactPreview,
     ) {
-        submit(context, Phase.RAW_PREVIEW_BYTES) {
-            if (head.size + (tail?.size ?: 0) > 4096) return@submit null
-            fun encode(bytes: ByteArray) = JSONArray(bytes.map { it.toInt() and 0xff })
-            val request = JSONArray().put("android-raw-preview-bytes").put(byteCount).put(maximumBytes)
-                .put(headBytes).put(tailBytes).put(encode(head)).put(tail?.let(::encode) ?: JSONObject.NULL)
-            request to JSONArray().put(preview.content).put(preview.tailContent).put(preview.omittedByteCount)
+        submit(context, Phase.RAW_PREVIEW_BYTES, chunk = {
+            Base64.getEncoder().encodeToString(if (tail == null) head else head + tail)
+        }) {
+            if (maximumBytes > 60 * 1024 || head.size.toLong() + (tail?.size ?: 0) > maximumBytes) return@submit null
+            val encoder = Base64.getUrlEncoder().withoutPadding()
+            val request = JSONArray().put("android-raw-preview-window-v1").put(byteCount).put(maximumBytes)
+                .put(headBytes).put(tailBytes).put(head.size).put(tail?.size ?: JSONObject.NULL)
+            request to JSONArray().put(encoder.encodeToString(preview.content.encodeToByteArray()))
+                .put(encoder.encodeToString(preview.tailContent.encodeToByteArray())).put(preview.omittedByteCount)
         }
     }
 
@@ -484,13 +488,13 @@ internal object ScheduledProfileRefreshShadow {
         }
     }
 
-    private fun submit(context: Context, phase: Phase, project: () -> Pair<JSONArray, Any>?) {
+    private fun submit(context: Context, phase: Phase, chunk: () -> String = { "" }, project: () -> Pair<JSONArray, Any>?) {
         if (!isEnabled || !phase.comparing.compareAndSet(false, true)) return
         scope.launch {
             try {
                 val (request, expected) = project() ?: return@launch
                 val status = HealthMdDailyShadowHost.forComposerDraftComparison(context).use { host ->
-                    val reply = JSONObject(host.execute(request.toString(), ""))
+                    val reply = JSONObject(host.execute(request.toString(), chunk()))
                     val result = reply.opt("result")
                     when {
                         !reply.getBoolean("ok") -> "rejected"

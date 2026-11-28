@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { compareAutomationComposerDraft } from '../dist/operations/internal/automation-composer-draft-host.js';
 
 const fixture = readFileSync(new URL('./fixtures/automation-android-scheduled-residual-native-v1.json', import.meta.url));
@@ -266,6 +267,47 @@ test('bounded raw preview bytes match native whole-file and split-window decodin
   for (const [name, request, expected] of rawPreviewByteCases) {
     assert.deepEqual(compare(request), expected, name);
   }
+});
+
+test('binary preview frames preserve native results at the full Android window bound', () => {
+  const route = 'android-raw-preview-window-v1';
+  const run = (total, maximum, headLimit, tailLimit, head, tail = null) => {
+    const chunk = Buffer.concat(tail === null ? [head] : [head, tail]).toString('base64');
+    return JSON.parse(compareAutomationComposerDraft(
+      JSON.stringify([route, total, maximum, headLimit, tailLimit, head.length, tail?.length ?? null]), chunk));
+  };
+  const expected = ([head, tail, omitted]) =>
+    [Buffer.from(head).toString('base64url'), Buffer.from(tail).toString('base64url'), omitted];
+  for (const [name, [, total, maximum, headLimit, tailLimit, head, tail], oracle] of rawPreviewByteCases) {
+    assert.deepEqual(run(total, maximum, headLimit, tailLimit, Buffer.from(head), tail === null ? null : Buffer.from(tail)),
+      expected(oracle), name);
+  }
+
+  const maximum = 60 * 1024;
+  const headLimit = 44 * 1024;
+  const tailLimit = 16 * 1024;
+  const whole = Buffer.alloc(maximum, 0);
+  assert.deepEqual(run(maximum, maximum, headLimit, tailLimit, whole), [whole.toString('base64url'), '', 0]);
+  const head = Buffer.concat([Buffer.alloc(headLimit - 2, 65), Buffer.from([0xf0, 0x9f])]);
+  const tail = Buffer.concat([Buffer.from([0x98, 0x80]), Buffer.alloc(tailLimit - 2, 66)]);
+  assert.deepEqual(run(maximum + 1, maximum, headLimit, tailLimit, head, tail),
+    expected(['A'.repeat(headLimit - 2), 'B'.repeat(tailLimit - 2), 5]));
+  assert.throws(() => compareAutomationComposerDraft(JSON.stringify([route, 1, 5, 4, 1, 1, null]), 'YR=='));
+  assert.throws(() => compareAutomationComposerDraft(JSON.stringify([route, maximum + 1, maximum + 1, 0, 0, maximum + 1, null]), ''));
+  assert.throws(() => compareAutomationComposerDraft(JSON.stringify(['android-raw-preview-bytes', 0, 1, 0, 0, [], null]), 'AA=='));
+});
+
+test('the Android preview controller accepts a full binary window through its chunk argument', () => {
+  const bundle = readFileSync(new URL('../build/automation-composer-draft-host-conformance/automation-composer-draft-host.js', import.meta.url), 'utf8');
+  const entry = readFileSync(new URL('../../../apps/android/typescript-host/src/main/js/automation-composer-draft-entry.js', import.meta.url), 'utf8');
+  const host = runInNewContext(`${bundle}\n${entry}\nglobalThis.HealthMdDailyShadowHost.createControl()`);
+  const bytes = Buffer.alloc(60 * 1024, 0);
+  const control = JSON.stringify(['android-raw-preview-window-v1', bytes.length, bytes.length, 44 * 1024, 16 * 1024, bytes.length, null]);
+  assert.ok(Buffer.byteLength(control) < 1024);
+  const result = host.execute(control, bytes.toString('base64'));
+  assert.ok(Buffer.byteLength(result) < 98304);
+  assert.deepEqual(JSON.parse(result), { ok: true, result: [bytes.toString('base64url'), '', 0] });
+  assert.equal(JSON.parse(host.execute(control, '')).error.code, 'automation_composer_draft_request_rejected');
 });
 
 test('preview windows validate their lengths and clamp native omitted-byte accounting', () => {
