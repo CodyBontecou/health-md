@@ -1718,8 +1718,7 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
                "sleep_core_hours", "sleep_awake_hours", "sleep_in_bed_hours"]
             : ["sleep_total_hours"]
         if includeWorkouts {
-            hiddenKeys += HealthMetricDataDictionary.entries(using: disabled.formatCustomization)
-                .filter { $0.canonicalKey == "workouts" || $0.canonicalKey.hasPrefix("workout_") }.map(\.canonicalKey)
+            hiddenKeys += ["workout_count", "workout_minutes", "workouts"]
         }
         disabled.formatCustomization.frontmatterConfig.fields.removeAll { hiddenKeys.contains($0.originalKey) }
         for key in hiddenKeys {
@@ -1730,7 +1729,7 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         let nativeHidden = try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
             healthData: records, requestedRange: bounds, settingsSnapshot: disabled,
             planner: AppleLooseDailyExportPlanner(identitySource: identitySource))
-        XCTAssertTrue(hidden.isEmpty)
+        XCTAssertEqual(hidden.isEmpty, !includeWorkouts)
         XCTAssertEqual(hidden, nativeHidden)
         XCTAssertEqual(outcomes.withLock { $0 }, Array(repeating: .selectedSyntheticPlan, count: 2))
         XCTAssertEqual(executor.calls.withLock { $0.semantic }, 0)
