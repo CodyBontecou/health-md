@@ -62,12 +62,17 @@ const rangeUnits = new Map([
   ['breaths/min', 'breath_per_minute'], ['l', 'liter'], ['l/min', 'liter_per_minute'], ['°c', 'degree_celsius'],
   ['mmhg', 'millimeter_hg'], ['mg/dl', 'milligram_per_deciliter'], ['µs', 'microsiemens'],
   ['ml/kg/min', 'milliliter_per_kilogram_minute'], ['kcal/hr/kg', 'kilocalorie_per_hour_kilogram'],
+  ['kg', 'kilogram'], ['kg/m²', 'kilogram_per_square_meter'], ['cm', 'centimeter'],
+  ['m/s', 'meter_per_second'], ['w', 'watt'], ['rpm', 'revolution_per_minute'], ['db', 'decibel'],
+  ['g', 'gram'], ['mg', 'milligram'], ['µg', 'microgram'],
 ]);
 const rangeIntegers = new Set(['steps', 'flights_climbed', 'swimming_strokes', 'wheelchair_pushes', 'stand_hours']);
 const rangeText = new Set(['vo2_max_source_uuid', 'vo2_max_source_start', 'vo2_max_source_end']);
+const rangeCategories = new Set(['Activity', 'Heart', 'Respiratory', 'Vitals', 'Body Measurements',
+  'Mobility', 'Cycling', 'Nutrition', 'Vitamins', 'Minerals', 'Hearing']);
 const rangeOutputs = appleV11.outputs.flatMap(output => {
   const entry = presentations.get(output.key);
-  if (!entry || !['Activity', 'Heart', 'Respiratory', 'Vitals'].includes(entry.category)) return [];
+  if (!entry || !rangeCategories.has(entry.category)) return [];
   const metric = v11.metrics.find(metric => metric.apple.selection_id === output.selection_id);
   const kind = rangeIntegers.has(output.key) ? 'signed_integer' : rangeText.has(output.key) ? 'text'
     : output.key === 'vo2_max_carried_forward' ? 'boolean' : 'binary64';

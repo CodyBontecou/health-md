@@ -146,6 +146,12 @@ function numberValue(bits: string, unit: string) {
   return { number: { bits, representation: 'binary64' }, unit: { id: unit }, value_type: 'number' };
 }
 
+function finiteNumberValue(amount: number, unit: string) {
+  const bits = exactScalars.binary64Bits(amount);
+  if (bits === undefined) unsupported();
+  return numberValue(bits, unit);
+}
+
 function signedValue(amount: bigint, unit: string) {
   if (amount < -(1n << 127n) || amount >= (1n << 127n)) unsupported();
   return { number: { decimal: amount.toString(), representation: 'signed_integer' },
@@ -262,6 +268,29 @@ interface Day {
   readonly observations: readonly Observation[];
 }
 
+function completedDay({ owner, observations }: Day, config: Config): Day {
+  if (!config.outputKeys.includes('bmi')) return { owner, observations };
+  const visible = observations.filter(({ daily }) => config.outputKeys.includes(daily.output_key));
+  const height = observations.find(({ daily }) => daily.output_key === 'height_m');
+  const weight = observations.find(({ daily }) => daily.output_key === 'weight_kg');
+  if (visible.some(({ daily }) => daily.output_key === 'bmi') ||
+      height?.measurement.kind !== 'number' || weight?.measurement.kind !== 'number' ||
+      height.measurement.amount <= 0) return { owner, observations: visible };
+  const meters = Number(height.measurement.amount);
+  const amount = Number(weight.measurement.amount) / (meters * meters);
+  const value = finiteNumberValue(amount, 'unitless');
+  visible.push({
+    order: outputKeys.indexOf('bmi'), offset: height.offset, bloodPressure: false,
+    measurement: { kind: 'number', value, amount, weight: 0 },
+    daily: {
+      aggregation: 'latest', output_key: 'bmi', semantic_id: 'bmi',
+      source_record_ids: [...height.daily.source_record_ids, ...weight.daily.source_record_ids], value,
+    },
+  });
+  visible.sort((left, right) => left.order - right.order);
+  return { owner, observations: visible };
+}
+
 function daysCounted(count: number) {
   return { number: { decimal: String(count), representation: 'unsigned_integer' },
     unit: { id: 'count' }, value_type: 'number' };
@@ -296,17 +325,16 @@ function workoutTypesRollup(output: Output, observations: readonly Observation[]
 }
 
 function numericRollup(output: Exclude<Output, { kind: 'text_list' | 'text' | 'boolean' }>, observations: readonly Observation[]) {
-  const number = (amount: number) => {
-    const bits = exactScalars.binary64Bits(amount);
-    if (bits === undefined) unsupported();
-    return numberValue(bits, output.unit);
-  };
+  const first = observations[0]!.measurement;
+  if (first.kind !== 'number') unsupported();
+  const unit = first.value.unit.id;
+  const number = (amount: number) => finiteNumberValue(amount, unit);
   const aggregate = (amount: number | bigint) =>
-    typeof amount === 'bigint' ? signedValue(amount, output.unit) : number(amount);
+    typeof amount === 'bigint' ? signedValue(amount, unit) : number(amount);
   let sum = 0, minimum = Infinity, maximum = -Infinity, weighted = 0, weights = 0;
   let integerSum = 0n, integerMin: bigint | undefined, integerMax: bigint | undefined;
   for (const { measurement } of observations) {
-    if (measurement.kind !== 'number') unsupported();
+    if (measurement.kind !== 'number' || measurement.value.unit.id !== unit) unsupported();
     const { amount, weight } = measurement;
     const daily = Number(amount);
     sum += daily;
@@ -416,13 +444,13 @@ export async function openAppleV11SleepRangeSession(configurationBytes: Uint8Arr
   let busy = false;
 
   function response(state: 'processing' | 'completed' | 'cancelled'): Uint8Array {
-    const complete = state === 'completed';
+    const completed = state === 'completed' ? days.map(day => completedDay(day, config)) : [];
     return encodeUtf8(JSON.stringify({
       canonical_model_version: 2,
       core_api_version: 4,
-      days: complete ? days.map(({ owner, observations }) => ({
+      days: completed.map(({ owner, observations }) => ({
         owner_date: owner.text, values: observations.map(({ daily }) => daily),
-      })) : [],
+      })),
       next_batch_index: index,
       profile,
       profile_revision: 2,
@@ -430,7 +458,7 @@ export async function openAppleV11SleepRangeSession(configurationBytes: Uint8Arr
       records_filtered: filtered,
       registry_sha256: config.registry,
       retained_extensions: [],
-      rollups: complete ? rollups(config, days) : [],
+      rollups: completed.length > 0 ? rollups(config, completed) : [],
       schema: 'healthmd.semantic_result',
       selected_output_keys: config.outputKeys,
       semantic_input_version: 2,
@@ -496,8 +524,10 @@ export async function openAppleV11SleepRangeSession(configurationBytes: Uint8Arr
           if (observation.order <= lastOrder) unsupported();
           lastOrder = observation.order;
           offset = observation.offset;
-          if (config.outputKeys.includes(observation.daily.output_key) &&
-            (!observation.bloodPressure || config.bloodPressureSelected)) observations.push(observation);
+          const key = observation.daily.output_key;
+          const bmiInput = config.outputKeys.includes('bmi') && (key === 'weight_kg' || key === 'height_m');
+          if (bmiInput || (config.outputKeys.includes(key) &&
+            (!observation.bloodPressure || config.bloodPressureSelected))) observations.push(observation);
           else batchFiltered += 1;
         }
         checkOpen();

@@ -530,8 +530,9 @@ private nonisolated final class SyntheticAppleV11HermesOperation: @unchecked Sen
 
 /// Projects the settings and daily facts used by the supported rollup from a completed semantic frame.
 private nonisolated enum NativeSleepWindow {
-    static let maximumRequestBytes = 131_072
-    static let maximumResultBytes = 1_048_576
+    static let maximumRequestBytes = 262_144
+    static let maximumResultBytes = 2_097_152
+    private static let maximumRenderConfigurationBytes = 98_304
     static let maximumSemanticFrameBytes = 98_304
     static let maximumSemanticResultBytes = 2_097_152
 
@@ -606,7 +607,7 @@ private nonisolated enum NativeSleepWindow {
         isClock(selection) ? selection : selection + "_hours"
     }
 
-    private static let maximumEncodedArtifactBytes = 349_528
+    private static let maximumEncodedArtifactBytes = 699_052
     private static let nativeNotes =
         "Sum the daily values in the period. Daily averages divide by days with data, not calendar days."
     private static let clockNotes =
@@ -689,13 +690,13 @@ private nonisolated enum NativeSleepWindow {
               request.requestID == plan.requestId, request.sessionID == plan.sessionId else { return nil }
         let artifacts = plan.items.suffix(request.paths.count)
         guard artifacts.map(\.relativePath) == request.paths, artifacts.map(\.mediaType) == request.mediaTypes,
-              artifacts.allSatisfy({ $0.writeMode == .overwrite && $0.content.count <= 262_144
+              artifacts.allSatisfy({ $0.writeMode == .overwrite && $0.content.count <= 524_288
                   && $0.byteCount == UInt64($0.content.count) }) else { return nil }
         return (request.json, artifacts)
     }
 
     static func request(configuration: Data, semanticResult: Data) -> Request? {
-        guard configuration.count <= 49_152, semanticResult.count <= maximumSemanticResultBytes,
+        guard configuration.count <= maximumRenderConfigurationBytes, semanticResult.count <= maximumSemanticResultBytes,
               let config = object(configuration), let semantic = object(semanticResult),
               config["schema"] as? String == "healthmd.render_session_config",
               config["profile"] as? String == profile,
@@ -786,7 +787,7 @@ private nonisolated enum NativeSleepWindow {
                                      semanticInput: (configuration: Data, frames: [Data]),
                                      requestID: String, sessionID: String, pin: AppleExportEnginePin) throws -> Bool {
         let (original, frames) = semanticInput
-        guard (1...31).contains(frames.count), configuration.count <= 49_152, semanticResult.count <= maximumSemanticResultBytes,
+        guard (1...31).contains(frames.count), configuration.count <= maximumRenderConfigurationBytes, semanticResult.count <= maximumSemanticResultBytes,
               pin.hasExplicitWakeDateContracts, pin.registryVersion == HealthMdWorkoutRangeRegistryContract.registryVersion,
               let config = object(configuration),
               config["schema"] as? String == "healthmd.render_session_config",

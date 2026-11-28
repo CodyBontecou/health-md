@@ -39,8 +39,8 @@ public final class HealthMdAppleV11SleepRangeSessionHost: @unchecked Sendable {
     private static let maximumInputBytes = 98_304
     // A completed range can contain up to 87 values per owner date and the workout type union.
     private static let maximumResultBytes = 2_097_152
-    private static let maximumBundleBytes = 131_072
-    private static let bundleDigest = "e82fb54e6c0d27ba02209174807564c8e94794a64f04d64ac09698e28eb2edb4"
+    private static let maximumBundleBytes = 262_144
+    private static let bundleDigest = "92b6087e9b437eb17ddb9e42ec09ac540d0fd5a41e0c9c5dcc24aa32d9c027dc"
     private let queue = DispatchQueue(label: "healthmd.javascript.apple-v11-sleep-range", qos: .utility)
     private var context: JSContext?
     private var driver: JSValue?

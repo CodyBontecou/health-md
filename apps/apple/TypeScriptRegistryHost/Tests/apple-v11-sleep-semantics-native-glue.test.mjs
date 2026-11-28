@@ -29,6 +29,9 @@ const activity = readFileSync(new URL(
 const cardiorespiratory = readFileSync(new URL(
   '../../Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-cardiorespiratory-range-semantic-oracle-v1.json',
   import.meta.url));
+const numeric = readFileSync(new URL(
+  '../../Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-numeric-range-semantic-oracle-v1.json',
+  import.meta.url));
 const sha = value => createHash('sha256').update(value).digest('hex');
 const frame = step => (step.op === 'semantic_open' ? 'open\n' : 'batch\n') + step.json;
 
@@ -63,10 +66,11 @@ test('the packaged semantic callable matches all sealed Rust response hashes', a
   assert.equal(sha(workouts), '3440e79462abe8c41d4ccee014641736d435cb47946f8c61590348e0d04970ce');
   assert.equal(sha(activity), '4de1bc5fb4dce2089d61b7d65704ea1fae7d101e4960b1488cea4bc89a1f1519');
   assert.equal(sha(cardiorespiratory), '67081b018110d25c2914de4bd037fe18312d4e38fcc9ee02c7876d561c97e0d8');
+  assert.equal(sha(numeric), 'ec7ca08c22f0bce3e9dbcda01d34b4461d35d6c4a1050fd32088203b5bb7b2e4');
   const cases = [...JSON.parse(fixture).cases, ...JSON.parse(namedZones).cases,
-    ...[disabledOutput, durationCohort, sleepClock, workouts, activity, cardiorespiratory].flatMap(bytes =>
+    ...[disabledOutput, durationCohort, sleepClock, workouts, activity, cardiorespiratory, numeric].flatMap(bytes =>
       JSON.parse(bytes).cases.filter(({ steps }) => steps.every(step => !step.cancelled)))];
-  assert.deepEqual(cases.map(({ steps }) => steps.length - 1), [2, 3, 31, 3, 3, 3, 3, 3, 3, 3, 31, 3, 31, 3, 31, 3, 7, 3, 7, 3, 3]);
+  assert.deepEqual(cases.map(({ steps }) => steps.length - 1), [2, 3, 31, 3, 3, 3, 3, 3, 3, 3, 31, 3, 31, 3, 31, 3, 7, 3, 7, 3, 3, 3, 3, 3, 3]);
   for (const { steps, results } of cases) {
     const bridge = host();
     assert.equal(await bridge.send('open', frame(steps[0])), 'open');

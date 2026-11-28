@@ -26,7 +26,7 @@ async function verifyRangeCallable(script, maintainedCases = []) {
     },
     __healthmdAppleV11SleepRangeHash(token, hex) {
       assert.equal(token, activeToken);
-      assert.ok(hex.length < 2 * (maintainedCases.length ? 262144 : 4096));
+      assert.ok(hex.length < 2 * (maintainedCases.length ? 524288 : 4096));
       assert.ok(hex.length > 0 && hex.length % 2 === 0);
       assert.doesNotMatch(hex, /[^0-9a-f]/u);
       const bytes = Buffer.from(hex, 'hex');
@@ -70,7 +70,7 @@ async function verifyRangeCallable(script, maintainedCases = []) {
   const longest = maintainedCases.find(entry => JSON.parse(entry.request_utf8).interface_version === 4 &&
     entry.request_utf8.length > 80_000);
   if (longest) {
-    const paddedRange = longest.request_utf8.padEnd(131_072, ' ');
+    const paddedRange = longest.request_utf8.padEnd(262_144, ' ');
     const result = JSON.parse(await send('full-range-request-limit', paddedRange));
     assert.deepEqual(result.items.map(item => item.sha256), longest.items.map(item => item.sha256));
     assert.equal(offers.length, 8);
@@ -114,8 +114,12 @@ const cardiorespiratory = readFileSync(new URL(
   '../../Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-cardiorespiratory-range-render-oracle-v1.json',
   import.meta.url));
 assert.equal(sha256(cardiorespiratory), '7ed0c0e4130e48f0e9228195ed01d38cc5abd6895e820a076171531d79e88c76');
-const cohort = [cohortBytes, clocks, workouts, activity, cardiorespiratory].flatMap(bytes => JSON.parse(bytes).cases);
-assert.equal(cohort.length, 10);
+const numeric = readFileSync(new URL(
+  '../../Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-numeric-range-render-oracle-v1.json',
+  import.meta.url));
+assert.equal(sha256(numeric), '29ed93d7545dae2fc1155838cf759b761e461be6e1da877c612e7bf7cda1af3d');
+const cohort = [cohortBytes, clocks, workouts, activity, cardiorespiratory, numeric].flatMap(bytes => JSON.parse(bytes).cases);
+assert.equal(cohort.length, 13);
 for (const [type, script, maintainedCases] of [['archived', archived, []], ['preview', preview, cohort]]) {
   test(`the ${type} iOS callable preserves Rust results and both ordered SHA offers per artifact`,
     () => verifyRangeCallable(script, maintainedCases));

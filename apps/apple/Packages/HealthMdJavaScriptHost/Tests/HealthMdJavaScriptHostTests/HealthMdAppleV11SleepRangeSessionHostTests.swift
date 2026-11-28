@@ -239,13 +239,13 @@ private struct MaintainedSleepRangeCorpus: Decodable {
     }
 }
 
-@Test func maintainedAppleV11RangeSessionMatchesCardiorespiratoryAndPairedPressure() throws {
-    let corpus = try MaintainedSleepRangeCorpus.read(resource: "apple-v11-cardiorespiratory-range-semantic-oracle-v1",
-        sha256: "67081b018110d25c2914de4bd037fe18312d4e38fcc9ee02c7876d561c97e0d8")
-    try #require(corpus.cases.map(\.name) == [
-        "cardiorespiratory-mixed-week", "cardiorespiratory-only-fold", "blood-pressure-one-side",
-        "cardiorespiratory-cancel-after-filtering",
-    ])
+@Test(arguments: [
+    ("apple-v11-cardiorespiratory-range-semantic-oracle-v1", "67081b018110d25c2914de4bd037fe18312d4e38fcc9ee02c7876d561c97e0d8", 4),
+    ("apple-v11-numeric-range-semantic-oracle-v1", "ec7ca08c22f0bce3e9dbcda01d34b4461d35d6c4a1050fd32088203b5bb7b2e4", 5),
+])
+func maintainedAppleV11RangeSessionMatchesRegistry3NumericMetrics(resource: String, sha256: String, cases: Int) throws {
+    let corpus = try MaintainedSleepRangeCorpus.read(resource: resource, sha256: sha256)
+    try #require(corpus.cases.count == cases)
     for scenario in corpus.cases {
         try #require(scenario.steps.count == scenario.results.count)
         let host = try HealthMdAppleV11SleepRangeSessionHost(configuration: scenario.steps[0].payload)

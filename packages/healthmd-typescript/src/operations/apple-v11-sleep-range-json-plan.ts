@@ -103,7 +103,7 @@ const dailyBasesSchema = 'healthmd.apple_v11_sleep_daily_bases_comparison';
 const fullPlanSchema = 'healthmd.apple_v11_sleep_full_plan_comparison';
 const maximumRequestBytes = 2_048;
 const maximumSleepCohortRequestBytes = 16_384;
-const maximumCombinedRequestBytes = 131_072;
+const maximumCombinedRequestBytes = 262_144;
 const maximumCombinedDays = 31;
 const oneNanosecondInHours = 1 / 3_600_000_000_000;
 type Format = keyof typeof formats;
@@ -496,7 +496,15 @@ function projectedMetrics(raw: JsonValue | undefined, sourceDays: number): Range
     if (!Number.isInteger(count) || String(count) !== days.lexeme || count < 1 || count > sourceDays) invalid();
     const kind = activity?.kind ?? workout?.kind ?? 'binary64';
     const scalar = kind === 'text' || kind === 'boolean';
-    const nativeUnit = activity?.unit ?? (workout && 'unit' in workout ? workout.unit : clock ? 'time_of_day_minute' : 'hour');
+    const inputUnit = activity?.unit ?? (workout && 'unit' in workout ? workout.unit : clock ? 'time_of_day_minute' : 'hour');
+    const rawPrimary = row.get('primary_value');
+    let nativeUnit = inputUnit;
+    if (key === 'bmi') {
+      if (rawPrimary === undefined) invalid();
+      const primaryUnit = fields(rawPrimary, 3).get('unit');
+      if (primaryUnit === undefined) invalid();
+      if (text(fields(primaryUnit, 1).get('id')) === 'unitless') nativeUnit = 'unitless';
+    }
     const unit = activity?.publicUnit ?? (workout === undefined ? (clock ? 'time' : 'hours') : publicWorkoutUnits.get(nativeUnit) ?? '');
     const expected = scalar ? ['days_counted'] : rule === 'union' ? listPresentation : rule === 'time_of_day'
       ? [...numericStats, 'earliest_time', 'latest_time', 'average_time_of_day']
@@ -508,7 +516,7 @@ function projectedMetrics(raw: JsonValue | undefined, sourceDays: number): Range
       name === 'days_counted' ? 'unsigned_integer' : name === 'value_counts' ? 'text'
         : name === 'average_of_daily_values' ? 'binary64' : kind,
       name === 'days_counted' ? 'count' : name === 'value_counts' ? 'counts' : nativeUnit)]));
-    const primary = projectedValue(row.get('primary_value'), kind, nativeUnit);
+    const primary = projectedValue(rawPrimary, kind, nativeUnit);
     const primaryName = rule === 'average' ? 'average_of_daily_values' : rule === 'time_of_day' ? 'average_time_of_day'
       : rule === 'minimum' || rule === 'maximum' ? rule + '_daily_value' : rule;
     if ((!scalar && values.get(primaryName) !== primary) || values.get('days_counted') !== String(count)) invalid();

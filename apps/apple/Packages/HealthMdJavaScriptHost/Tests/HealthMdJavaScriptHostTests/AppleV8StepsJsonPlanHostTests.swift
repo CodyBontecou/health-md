@@ -1684,7 +1684,7 @@ private struct AppleV7WeeklyHostOracle: Decodable {
         try host.plan(requestJSON: "{\"request_id\":\"duplicate\"," + String(oracle.request_utf8.dropFirst()))
     }
     #expect(throws: HealthMdAppleV11SleepRangeCombinedPlanHostError.requestTooLarge) {
-        try host.plan(requestJSON: String(repeating: "é", count: 65_537))
+        try host.plan(requestJSON: String(repeating: "é", count: 131_073))
     }
     #expect(throws: CancellationError.self) {
         try host.plan(requestJSON: oracle.request_utf8, checkingCancellation: { true })
@@ -1777,6 +1777,7 @@ private struct AppleV7WeeklyHostOracle: Decodable {
     ("apple-v11-workout-range-render-oracle-v1", "8c96cd673b2a7fa6d90cd542e1aaa71e1340d43ffdf2658971a53f24ab4de46a"),
     ("apple-v11-activity-range-render-oracle-v1", "7f516c9a03013f71d247b3a2b589aa1c17aa3d029ffd63d38d7119f8418c6460"),
     ("apple-v11-cardiorespiratory-range-render-oracle-v1", "7ed0c0e4130e48f0e9228195ed01d38cc5abd6895e820a076171531d79e88c76"),
+    ("apple-v11-numeric-range-render-oracle-v1", "29ed93d7545dae2fc1155838cf759b761e461be6e1da877c612e7bf7cda1af3d"),
 ])
 func maintainedAppleV11RangeCombinedMatchesRegistry3Artifacts(fixtureName: String, digest: String) throws {
     struct Corpus: Decodable {
@@ -1802,7 +1803,7 @@ func maintainedAppleV11RangeCombinedMatchesRegistry3Artifacts(fixtureName: Strin
     let fixture = try Data(contentsOf: url)
     try #require(sha256Hex(fixture) == digest)
     let corpus = try JSONDecoder().decode(Corpus.self, from: fixture)
-    try #require(corpus.cases.count == 2 && corpus.cases[0].request_utf8.utf8.count > 4_096)
+    try #require(corpus.cases.count == (fixtureName.contains("-numeric-") ? 3 : 2) && corpus.cases[0].request_utf8.utf8.count > 4_096)
     let host = try HealthMdAppleV11SleepRangeCombinedPlanHost()
     defer { host.close() }
     let probes = OSAllocatedUnfairLock(initialState: 0)
