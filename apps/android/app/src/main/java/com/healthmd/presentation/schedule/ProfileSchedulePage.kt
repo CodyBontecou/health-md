@@ -335,23 +335,27 @@ private fun scheduleControlsFrame(draft: ScheduledProfileEntry, frequency: Profi
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) "rtl" else "ltr"
     val intervalTitle = stringResource(R.string.schedule_every)
     val lookbackTitle = stringResource(R.string.schedule_look_back)
-    val interval = if (frequency == ProfileScheduleFrequency.CUSTOM) JSONArray(listOf(
-        draft.cadenceValue, intervalTitle, countText(draft.cadenceValue, draft.cadenceUnit),
+    val interval = JSONArray(listOf(
+        intervalTitle, countText(draft.cadenceValue, draft.cadenceUnit),
         stringResource(R.string.schedule_decrease, intervalTitle), stringResource(R.string.schedule_increase, intervalTitle),
-    )) else JSONObject.NULL
+    ))
     val lookback = JSONArray(listOf(
-        draft.lookbackDays, lookbackTitle, countText(draft.lookbackDays, ScheduledProfileCadenceUnit.DAY),
+        lookbackTitle, countText(draft.lookbackDays, ScheduledProfileCadenceUnit.DAY),
         stringResource(R.string.schedule_decrease, lookbackTitle), stringResource(R.string.schedule_increase, lookbackTitle),
     ))
     val locale = LocalConfiguration.current.locales[0]
-    val weekday = if (frequency == ProfileScheduleFrequency.WEEKLY) JSONArray(listOf(
-        stringResource(R.string.schedule_day), draft.weekdayIso - 1,
-        JSONArray((1..7).map { java.time.DayOfWeek.of(it).getDisplayName(TextStyle.FULL, locale) }),
-    )) else JSONObject.NULL
-    val unit = if (frequency == ProfileScheduleFrequency.CUSTOM) JSONArray(listOf(
-        stringResource(R.string.schedule_unit), draft.cadenceUnit.ordinal,
-        JSONArray(ScheduledProfileCadenceUnit.entries.map { unitLabel(it) }),
-    )) else JSONObject.NULL
+    val weekday = JSONArray(listOf(
+        stringResource(R.string.schedule_day),
+        JSONArray((1..7).map { day ->
+            JSONArray(listOf("day$day", java.time.DayOfWeek.of(day).getDisplayName(TextStyle.FULL, locale)))
+        }),
+    ))
+    val unit = JSONArray(listOf(
+        stringResource(R.string.schedule_unit),
+        JSONArray(ScheduledProfileCadenceUnit.entries.map { unit ->
+            JSONArray(listOf("u-${unit.name.lowercase()}", unitLabel(unit)))
+        }),
+    ))
     val start = if (frequency == ProfileScheduleFrequency.CUSTOM) JSONArray(listOf(
         stringResource(R.string.schedule_starting), startDateText(draft.anchorEpochDay, locale),
     )) else JSONObject.NULL
@@ -359,7 +363,7 @@ private fun scheduleControlsFrame(draft: ScheduledProfileEntry, frequency: Profi
     val refresh = JSONArray(listOf(
         stringResource(R.string.schedule_every),
         JSONArray(ScheduledProfileEntry.TODAY_REFRESH_MINUTE_OPTIONS.map { minutes ->
-            JSONArray(listOf(minutes, refreshIntervalLabel(minutes)))
+            JSONArray(listOf("r$minutes", refreshIntervalLabel(minutes)))
         }),
     ))
     val policy = JSONArray(listOf(
@@ -370,8 +374,10 @@ private fun scheduleControlsFrame(draft: ScheduledProfileEntry, frequency: Profi
         JSONArray(listOf(stringResource(R.string.schedule_refresh_today), stringResource(R.string.schedule_refresh_today_sub))),
         JSONObject.NULL, refresh, draft.todayPolicyFrame(),
     ))
+    val cadence = JSONArray(listOf(frequency.name.lowercase(), draft.cadenceValue, draft.cadenceUnit.name.lowercase(),
+        draft.weekdayIso, draft.lookbackDays))
     return JSONArray(listOf(
-        "schedule", direction, frequency.name.lowercase(), stringResource(R.string.schedule_repeat),
+        "schedule", direction, cadence, stringResource(R.string.schedule_repeat),
         JSONArray(listOf(stringResource(R.string.schedule_daily), stringResource(R.string.schedule_weekly), stringResource(R.string.schedule_custom))),
         interval, lookback, stringResource(R.string.schedule_look_back_sub),
         JSONArray(listOf(palette.primary, palette.gray.c700, palette.secondaryContainer, palette.onSecondaryContainer).map(::rgba)),

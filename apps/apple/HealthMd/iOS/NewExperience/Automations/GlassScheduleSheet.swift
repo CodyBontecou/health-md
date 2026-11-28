@@ -278,25 +278,25 @@ struct GlassScheduleSheet: View {
             }.joined()
         }
         func stepper(_ count: Int, title: String, unit: ScheduleIntervalUnit) -> [Any] {
-            [count, title, ScheduleSheetCopy.count(count, unit: unit),
+            [title, ScheduleSheetCopy.count(count, unit: unit),
              String(localized: "Decrease \(title)"), String(localized: "Increase \(title)")]
         }
-        let interval: Any = draft.frequency == .custom
-            ? stepper(draft.customInterval, title: String(localized: "Every"), unit: draft.customUnit)
-            : NSNull()
+        let interval = stepper(draft.customInterval, title: String(localized: "Every"), unit: draft.customUnit)
         let colors = [palette.text, palette.track, palette.glassStrong, palette.text].compactMap(rgba)
         guard colors.count == 4 else { return nil }
-        let weekdays: Any = draft.frequency == .weekly
-            ? [String(localized: "Day"), min(max(draft.weekday, 1), 7) - 1,
-               (1...7).map { ExportProfileCadenceSummary.weekdayName($0) }] as [Any] : NSNull()
-        let unit: Any = draft.frequency == .custom
-            ? [String(localized: "Unit"), ScheduleIntervalUnit.allCases.firstIndex(of: draft.customUnit) ?? 0,
-               ScheduleIntervalUnit.allCases.map { ScheduleDisplayCopy.unitChoiceLabel($0) }] as [Any] : NSNull()
+        let weekdays: [Any] = [
+            String(localized: "Day"),
+            (1...7).map { ["day\($0)", ExportProfileCadenceSummary.weekdayName($0)] },
+        ]
+        let unit: [Any] = [
+            String(localized: "Unit"),
+            ScheduleIntervalUnit.allCases.map { ["u-\($0.rawValue)", ScheduleDisplayCopy.unitChoiceLabel($0)] },
+        ]
         let start: Any = draft.frequency == .custom ? [String(localized: "Starting"), startDateLabel] : NSNull()
         let details: [Any] = [weekdays, unit, start, [String(localized: "Preferred time"), timeLabel]]
         let refresh: [Any] = [
             String(localized: "Refresh Interval"),
-            ExportSchedule.todayRefreshMinuteOptions.map { [$0, ExportSchedule.todayRefreshLabel($0)] as [Any] },
+            ExportSchedule.todayRefreshMinuteOptions.map { ["r\($0)", ExportSchedule.todayRefreshLabel($0)] },
         ]
         let policy: [Any] = [
             String(localized: "When"), String(localized: "Today"),
@@ -305,8 +305,10 @@ struct GlassScheduleSheet: View {
             [String(localized: "Include today"), String(localized: "End each range on today instead of yesterday")],
             refresh, ComposerDraftComparison.todayPolicyFrame(draft),
         ]
+        let cadence: [Any] = [draft.frequency.rawValue.lowercased(), draft.customInterval, draft.customUnit.rawValue,
+                              min(max(draft.weekday, 1), 7), draft.lookbackDays]
         let frame: [Any] = [
-            "schedule", layoutDirection == .rightToLeft ? "rtl" : "ltr", draft.frequency.rawValue.lowercased(),
+            "schedule", layoutDirection == .rightToLeft ? "rtl" : "ltr", cadence,
             String(localized: "Repeat"), ScheduleFrequency.allCases.map(\.description), interval,
             stepper(draft.lookbackDays, title: String(localized: "Look back"), unit: .day),
             String(localized: "Re-exports recent days to catch late data"), colors, details, policy,

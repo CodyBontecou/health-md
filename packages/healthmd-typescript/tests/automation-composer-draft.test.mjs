@@ -360,13 +360,16 @@ test('live schedule frames distinguish Android selection from storage and Apple 
 });
 
 test('schedule controls preserve localized labels, visible selection and native button bounds', () => {
-  const interval = [1, 'كل', 'يوم واحد', 'تقليل التكرار', 'زيادة التكرار'];
-  const lookback = [30, 'الفترة السابقة', '٣٠ يومًا', 'تقليل الفترة', 'زيادة الفترة'];
-  const repeat = ['schedule', 'rtl', 'custom', 'تكرار', ['يوميًا', 'أسبوعيًا', 'مخصص']];
+  const interval = ['كل', 'يوم واحد', 'تقليل التكرار', 'زيادة التكرار'];
+  const lookback = ['الفترة السابقة', '٣٠ يومًا', 'تقليل الفترة', 'زيادة الفترة'];
+  const cadence = ['custom', 1, 'day', 3, 30];
+  const repeat = ['schedule', 'rtl', cadence, 'تكرار', ['يوميًا', 'أسبوعيًا', 'مخصص']];
   const palette = ['#fafafaff', '#bbbbbbff', '#333333ff', '#ffffffff'];
   const time = ['الوقت', '٥:١٥ م'];
-  const detail = [null, ['الوحدة', 0, ['يوم', 'أسبوع', 'شهر']], ['البداية', '٢٥ نوفمبر'], time];
-  const intervalLabels = [[30, '30 min'], [60, '1 hour'], [180, '3 hours'], [360, '6 hours'], [720, '12 hours']];
+  const days = ['١', '٢', '٣', '٤', '٥', '٦', '٧'].map((label, index) => [`day${index + 1}`, label]);
+  const units = [['u-day', 'يوم'], ['u-week', 'أسبوع'], ['u-month', 'شهر']];
+  const detail = [['اليوم', days], ['الوحدة', units], ['البداية', '٢٥ نوفمبر'], time];
+  const intervalLabels = [['r30', '30 min'], ['r60', '1 hour'], ['r180', '3 hours'], ['r360', '6 hours'], ['r720', '12 hours']];
   const policy = ['When', 'Today', ['Run', 'Runs when closed', false], ['Refresh', 'Keep today fresh'],
     ['Include today', 'End on today'], ['Every', intervalLabels], [false, 30, true]];
   const frame = [...repeat, interval, lookback, 'تحديث البيانات المتأخرة', palette, detail, policy];
@@ -385,6 +388,14 @@ test('schedule controls preserve localized labels, visible selection and native 
   assert.deepEqual(controls.start, { title: 'البداية', value: '٢٥ نوفمبر' });
   assert.deepEqual(controls.time, { title: 'الوقت', value: '٥:١٥ م' });
   assert.equal(controls.weekday, undefined);
+  assert.equal(permitsAutomationScheduleChoice(controls, 'day3'), false);
+  assert.equal(permitsAutomationScheduleChoice(controls, 'u-month'), true);
+  assert.equal(permitsAutomationScheduleChoice(controls, 'start'), true);
+  assert.equal(permitsAutomationScheduleChoice(controls, 'time'), true);
+  assert.equal(permitsAutomationScheduleChoice(controls, 'int-'), false);
+  assert.equal(permitsAutomationScheduleChoice(controls, 'int+'), true);
+  assert.equal(permitsAutomationScheduleChoice(controls, 'back+'), false);
+  assert.equal(permitsAutomationScheduleChoice(controls, 'back-'), true);
   assert.equal(controls.enabled.checked, false);
   assert.equal(controls.refresh.checked, false);
   assert.equal(controls.refreshInterval, undefined);
@@ -416,19 +427,26 @@ test('schedule controls preserve localized labels, visible selection and native 
   assert.equal(controls.lookback.increase.enabled, false);
   assert.equal(controls.lookback.decrease.enabled, true);
   for (const [count, canDecrease] of [[365, true], [366, true], [367, false], [2147483647, false]]) {
-    const projected = projectAutomationScheduleControls([...repeat, [count, ...interval.slice(1)], lookback, frame[7], palette, detail, policy]);
+    const projected = projectAutomationScheduleControls(frame.with(2, cadence.with(1, count)));
     assert.equal(projected.interval.decrease.enabled, canDecrease);
     assert.equal(projected.interval.increase.enabled, false);
   }
-  const daily = frame.with(2, 'daily').with(5, null).with(9, [null, null, null, time]);
-  assert.equal(projectAutomationScheduleControls(daily).interval, undefined);
-  const days = ['١', '٢', '٣', '٤', '٥', '٦', '٧'];
-  const weekly = daily.with(2, 'weekly').with(9, [['اليوم', 2, days], null, null, time]);
-  assert.equal(projectAutomationScheduleControls(weekly).weekday.selected, 'day3');
-  assert.equal(projectAutomationScheduleControls(weekly).weekday.value, '٣');
-  assert.equal(projectAutomationScheduleControls(weekly.with(9, [['اليوم', 7, days], null, null, time])), undefined);
-  for (const invalid of [frame.with(5, null), frame.with(2, 'daily'), frame.with(6, [0, '', '', '', '']),
-    frame.with(1, 'vertical'), frame.with(4, ['a', 'b', ' ']), frame.with(7, 'a'.repeat(513)), frame.with(8, ['#000000']), frame.with(9, [null, null, null, time]), daily.with(9, detail), [...frame, {}]]) {
+  const daily = frame.with(2, cadence.with(0, 'daily')).with(9, detail.with(2, null));
+  const dailyControls = projectAutomationScheduleControls(daily);
+  assert.equal(dailyControls.interval, undefined);
+  assert.equal(permitsAutomationScheduleChoice(dailyControls, 'start'), false);
+  assert.equal(permitsAutomationScheduleChoice(dailyControls, 'int+'), false);
+  const weekly = daily.with(2, ['weekly', 1, 'week', 3, 30]);
+  const weeklyControls = projectAutomationScheduleControls(weekly);
+  assert.equal(weeklyControls.weekday.selected, 'day3');
+  assert.equal(weeklyControls.weekday.value, '٣');
+  assert.equal(permitsAutomationScheduleChoice(weeklyControls, 'day7'), true);
+  assert.equal(permitsAutomationScheduleChoice(weeklyControls, 'u-day'), false);
+  assert.equal(projectAutomationScheduleControls(weekly.with(2, weekly[2].with(3, 8))), undefined);
+  assert.equal(projectAutomationScheduleControls(weekly.with(9, weekly[9].with(0, ['اليوم', days.toReversed()]))), undefined);
+  for (const invalid of [frame.with(5, null), frame.with(2, 'daily'), frame.with(6, ['', '', '', '']),
+    frame.with(2, cadence.with(2, 'year')), frame.with(1, 'vertical'), frame.with(4, ['a', 'b', ' ']),
+    frame.with(7, 'a'.repeat(513)), frame.with(8, ['#000000']), frame.with(9, [null, null, null, time]), daily.with(9, detail), [...frame, {}]]) {
     assert.equal(projectAutomationScheduleControls(invalid), undefined);
   }
 });

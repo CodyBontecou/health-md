@@ -60,11 +60,10 @@ function isColor(value: unknown): value is string {
   return typeof value === 'string' && /^#[0-9a-f]{8}$/i.test(value);
 }
 
-function stepper(input: unknown, limit: number): Stepper | undefined {
-  if (!Array.isArray(input) || input.length !== 5) return undefined;
-  const [count, title, value, decrease, increase] = input;
-  if (typeof count !== 'number' || !Number.isSafeInteger(count) || !isLabel(title) || !isLabel(value) ||
-      !isLabel(decrease) || !isLabel(increase)) return undefined;
+function stepper(input: unknown, count: number, limit: number): Stepper | undefined {
+  if (!Array.isArray(input) || input.length !== 4) return undefined;
+  const [title, value, decrease, increase] = input;
+  if (!isLabel(title) || !isLabel(value) || !isLabel(decrease) || !isLabel(increase)) return undefined;
   return {
     title, value,
     decrease: { label: decrease, enabled: automationScheduleStepAvailable(count, -1, limit) },
@@ -79,16 +78,15 @@ function valueControl(input: unknown): ValueControl | undefined {
   return { title, value };
 }
 
-function choices(input: unknown, ids: readonly ChoiceId[]): Choices | undefined {
-  if (!Array.isArray(input) || input.length !== 3) return undefined;
-  const [title, index, labels] = input;
-  if (!isLabel(title) || !Number.isInteger(index) || !Array.isArray(labels) ||
-      labels.length !== ids.length) return undefined;
+function choices(input: unknown, ids: readonly ChoiceId[], index: number): Choices | undefined {
+  if (!Array.isArray(input) || input.length !== 2) return undefined;
+  const [title, rows] = input;
+  if (!isLabel(title) || !Array.isArray(rows) || rows.length !== ids.length) return undefined;
   const options = [];
   for (const [i, id] of ids.entries()) {
-    const label: unknown = labels[i];
-    if (!isLabel(label)) return undefined;
-    options.push({ id, label });
+    const row: unknown = rows[i];
+    if (!Array.isArray(row) || row.length !== 2 || row[0] !== id || !isLabel(row[1])) return undefined;
+    options.push({ id, label: row[1] });
   }
   const current = options[index];
   if (!current) return undefined;
@@ -107,9 +105,26 @@ function policyToggle(input: unknown, checked: boolean): Toggle | undefined {
   return copy && { title: copy.title, help: copy.value, checked };
 }
 
-/** Check a Today edit against the same draft revision that produced the visible controls. */
+/** Check an action against the same draft revision that produced the visible controls. */
 export function permitsAutomationScheduleChoice(controls: AutomationScheduleControls, choice: AutomationScheduleControl): boolean {
   switch (choice) {
+    case 'daily':
+    case 'weekly':
+    case 'custom':
+    case 'on':
+    case 'off':
+    case 'time':
+      return true;
+    case 'start':
+      return controls.start !== undefined;
+    case 'int-':
+      return controls.interval?.decrease.enabled === true;
+    case 'int+':
+      return controls.interval?.increase.enabled === true;
+    case 'back-':
+      return controls.lookback.decrease.enabled;
+    case 'back+':
+      return controls.lookback.increase.enabled;
     case 'ref-on':
     case 'ref-off':
       return projectAutomationTodayPolicy(controls.todayPolicy, ['refresh-enabled', choice === 'ref-on']) !== undefined;
@@ -117,7 +132,8 @@ export function permitsAutomationScheduleChoice(controls: AutomationScheduleCont
     case 'inc-off':
       return projectAutomationTodayPolicy(controls.todayPolicy, ['include-today', choice === 'inc-on']) !== undefined;
     default: {
-      if (!choice.startsWith('r')) return true;
+      if (controls.weekday?.options.some(option => option.id === choice) ||
+          controls.unit?.options.some(option => option.id === choice)) return true;
       const minutes = automationRefreshMinutes.find(value => choice === `r${value}`);
       return minutes !== undefined &&
         projectAutomationTodayPolicy(controls.todayPolicy, ['refresh-interval', minutes]) !== undefined;
@@ -125,41 +141,39 @@ export function permitsAutomationScheduleChoice(controls: AutomationScheduleCont
   }
 }
 
-/** Projects controls from the visible native selection and localized labels. */
+/** Projects controls from the native draft data and localized labels. */
 export function projectAutomationScheduleControls(input: unknown): AutomationScheduleControls | undefined {
   if (!Array.isArray(input) || input.length !== 11) return undefined;
-  const [kind, direction, selection, repeatTitle, labels, intervalInput, lookbackInput, lookbackHelp, colors, details, policy] = input;
-  if (kind !== 'schedule' || (direction !== 'ltr' && direction !== 'rtl') ||
-      (selection !== 'daily' && selection !== 'weekly' && selection !== 'custom') ||
+  const [kind, direction, cadence, repeatTitle, labels, intervalInput, lookbackInput, lookbackHelp, colors, details, policy] = input;
+  if (kind !== 'schedule' || (direction !== 'ltr' && direction !== 'rtl') || !Array.isArray(cadence) || cadence.length !== 5 ||
       !isLabel(repeatTitle) || !Array.isArray(labels) || labels.length !== automationScheduleFrequencies.length) return undefined;
+  const [selection, count, cadenceUnit, isoWeekday, lookbackDays] = cadence;
+  if ((selection !== 'daily' && selection !== 'weekly' && selection !== 'custom') ||
+      typeof count !== 'number' || !Number.isSafeInteger(count) ||
+      typeof isoWeekday !== 'number' || !Number.isInteger(isoWeekday) || isoWeekday < 1 || isoWeekday > 7 ||
+      typeof lookbackDays !== 'number' || !Number.isSafeInteger(lookbackDays)) return undefined;
+  const unitIndex = units.findIndex(id => id.slice(2) === cadenceUnit);
   const [daily, weekly, custom] = labels;
   if (!isLabel(daily) || !isLabel(weekly) || !isLabel(custom)) return undefined;
   if (!Array.isArray(colors) || colors.length !== 4) return undefined;
   const [text, border, selectionColor, selectedText] = colors;
   if (!isColor(text) || !isColor(border) || !isColor(selectionColor) || !isColor(selectedText)) return undefined;
-  const interval = selection === 'custom' ? stepper(intervalInput, 365) : undefined;
-  const lookback = stepper(lookbackInput, 30);
-  if (!isLabel(lookbackHelp) || !lookback || (selection === 'custom' ? !interval : intervalInput !== null)) return undefined;
+  const interval = stepper(intervalInput, count, 365);
+  const lookback = stepper(lookbackInput, lookbackDays, 30);
+  if (!isLabel(lookbackHelp) || !lookback || !interval) return undefined;
   if (!Array.isArray(details) || details.length !== 4) return undefined;
   const [weekdayInput, unitInput, startInput, timeInput] = details;
-  const weekday = choices(weekdayInput, weekdays);
-  const unit = choices(unitInput, units);
+  const weekday = choices(weekdayInput, weekdays, isoWeekday - 1);
+  const unit = choices(unitInput, units, unitIndex);
   const start = valueControl(startInput);
   const time = valueControl(timeInput);
-  if (!time || (selection === 'weekly' ? !weekday : weekdayInput !== null) ||
-      (selection === 'custom' ? !unit || !start : unitInput !== null || startInput !== null)) return undefined;
+  if (!time || !weekday || !unit || (selection === 'custom' ? !start : startInput !== null)) return undefined;
   if (!Array.isArray(policy) || policy.length !== 7) return undefined;
   const [whenTitle, todayTitle, enabledInput, refreshInput, includeInput, intervalLabels, state] = policy;
   const todayPolicy = decodeAutomationTodayPolicy(state);
   if (!todayPolicy || !Array.isArray(intervalLabels) || intervalLabels.length !== 2) return undefined;
   const [refreshEnabled, minutes, includesToday] = todayPolicy;
-  const [intervalTitle, labeledIntervals] = intervalLabels;
-  if (!Array.isArray(labeledIntervals) || labeledIntervals.length !== automationRefreshMinutes.length ||
-      !labeledIntervals.every((row, index) =>
-        Array.isArray(row) && row.length === 2 && row[0] === automationRefreshMinutes[index])) return undefined;
-  const intervalOptions = choices([
-    intervalTitle, automationRefreshMinutes.indexOf(minutes), labeledIntervals.map(row => row[1]),
-  ], refreshIntervals);
+  const intervalOptions = choices(intervalLabels, refreshIntervals, automationRefreshMinutes.indexOf(minutes));
   const enabled = toggle(enabledInput);
   const refresh = policyToggle(refreshInput, refreshEnabled);
   const includeToday = includesToday === null ? undefined : policyToggle(includeInput, includesToday);
@@ -169,7 +183,10 @@ export function projectAutomationScheduleControls(input: unknown): AutomationSch
   return {
     direction, selection, repeatTitle, lookback, lookbackHelp,
     palette: { text, border, selection: selectionColor, selectedText },
-    interval, weekday, unit, start, time,
+    interval: selection === 'custom' ? interval : undefined,
+    weekday: selection === 'weekly' ? weekday : undefined,
+    unit: selection === 'custom' ? unit : undefined,
+    start, time,
     whenTitle, todayTitle, enabled, refresh, includeToday, refreshInterval, todayPolicy,
     options: [{ id: 'daily', label: daily }, { id: 'weekly', label: weekly }, { id: 'custom', label: custom }],
   };
