@@ -365,7 +365,7 @@ test('schedule controls preserve localized labels, visible selection and native 
   const cadence = ['android', 'custom', 1, 'day', 3, 30];
   const repeat = ['schedule', 'rtl', cadence, 'تكرار', ['يوميًا', 'أسبوعيًا', 'مخصص']];
   const palette = ['#fafafaff', '#bbbbbbff', '#333333ff', '#ffffffff'];
-  const time = ['الوقت', '٥:١٥ م'];
+  const time = ['الوقت', '٥:١٥ م', 17, 15];
   const days = ['١', '٢', '٣', '٤', '٥', '٦', '٧'].map((label, index) => [`day${index + 1}`, label]);
   const units = [['u-day', 'يوم'], ['u-week', 'أسبوع'], ['u-month', 'شهر']];
   const detail = [['اليوم', days], ['الوحدة', units], ['البداية', '٢٥ نوفمبر'], time];
@@ -395,7 +395,7 @@ test('schedule controls preserve localized labels, visible selection and native 
   assert.ok(controls.unit.options.every(option => Buffer.byteLength(option.id) <= 8));
   assert.deepEqual(controls.unit.options.at(-1), { id: 'u-month', label: 'شهر' });
   assert.deepEqual(controls.start, { title: 'البداية', value: '٢٥ نوفمبر' });
-  assert.deepEqual(controls.time, { title: 'الوقت', value: '٥:١٥ م' });
+  assert.deepEqual(controls.time, { title: 'الوقت', value: '٥:١٥ م', hour: 17, minute: 15 });
   assert.equal(controls.weekday, undefined);
   assert.equal(automationScheduleChoiceCommand(controls, 'day3'), undefined);
   assert.equal(automationScheduleChoiceCommand(controls, 'u-month'), 'u-dm');
@@ -403,7 +403,14 @@ test('schedule controls preserve localized labels, visible selection and native 
   assert.equal(automationScheduleChoiceCommand(monthControls, 'u-week'), 'u-mw');
   assert.equal(automationScheduleChoiceCommand(appleCustom, 'u-week'), 'u-dw');
   assert.equal(automationScheduleChoiceCommand(controls, 'start'), 'start');
-  assert.equal(automationScheduleChoiceCommand(controls, 'time'), 'time');
+  assert.equal(automationScheduleChoiceCommand(controls, 'time'), 'p1715');
+  for (const [hour, minute, command] of [[0, 0, 'p0000'], [5, 9, 'p0509'], [23, 59, 'p2359']]) {
+    const updated = projectAutomationScheduleControls(appleFrame.with(9, detail.with(3, [time[0], time[1], hour, minute])));
+    assert.equal(automationScheduleChoiceCommand(updated, 'time'), command);
+  }
+  for (const invalidTime of [time.slice(0, 2), time.with(2, 24), time.with(3, 60), time.with(2, '17'), time.with(3, -1)]) {
+    assert.equal(projectAutomationScheduleControls(frame.with(9, detail.with(3, invalidTime))), undefined);
+  }
   assert.equal(automationScheduleChoiceCommand(controls, 'int-'), undefined);
   assert.equal(automationScheduleChoiceCommand(controls, 'int+'), 'i+2');
   assert.equal(automationScheduleChoiceCommand(controls, 'back+'), undefined);

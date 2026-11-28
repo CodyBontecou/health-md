@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
+import android.text.format.DateFormat
 import android.util.Log
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
@@ -1407,8 +1408,17 @@ class ComposerDraftEditorTest {
                     compose.onNodeWithText(cancel).performClick()
                     assertEquals(monthly, saved())
 
+                    tapReact("time")
+                    awaitText(context.getString(R.string.schedule_preferred_time))
+                    val hourLabel = String.format(context.resources.configuration.locales[0], "%d",
+                        if (DateFormat.is24HourFormat(context)) 18 else 6)
+                    compose.onNodeWithText(hourLabel).performClick()
+                    compose.onNodeWithText(context.getString(R.string.composer_done)).performClick()
+                    val withTime = monthly.copy(hour = 18)
+                    compose.waitUntil(timeoutMillis = 15_000) { saved() == withTime }
+
                     edit { tapReact("weekly") }
-                    val weekly = monthly.copy(cadenceUnit = ScheduledProfileCadenceUnit.WEEK)
+                    val weekly = withTime.copy(cadenceUnit = ScheduledProfileCadenceUnit.WEEK)
                     compose.waitUntil(timeoutMillis = 15_000) { saved() == weekly }
                     tapReact("weekday")
                     react("day1", selected = true)

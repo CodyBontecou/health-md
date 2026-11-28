@@ -293,7 +293,8 @@ struct GlassScheduleSheet: View {
             ScheduleIntervalUnit.allCases.map { ["u-\($0.rawValue)", ScheduleDisplayCopy.unitChoiceLabel($0)] },
         ]
         let start: Any = draft.frequency == .custom ? [String(localized: "Starting"), startDateLabel] : NSNull()
-        let details: [Any] = [weekdays, unit, start, [String(localized: "Preferred time"), timeLabel]]
+        let time: [Any] = [String(localized: "Preferred time"), timeLabel, draft.preferredHour, draft.preferredMinute]
+        let details: [Any] = [weekdays, unit, start, time]
         let refresh: [Any] = [
             String(localized: "Refresh Interval"),
             ExportSchedule.todayRefreshMinuteOptions.map { ["r\($0)", ExportSchedule.todayRefreshLabel($0)] },
@@ -324,7 +325,10 @@ struct GlassScheduleSheet: View {
             frequency.wrappedValue = selection
         case "start":
             if draft.frequency == .custom { togglePicker(.start) }
-        case "time": togglePicker(.time)
+        case _ where action.hasPrefix("p"):
+            if projectedScheduleTimePicker(action, hour: draft.preferredHour, minute: draft.preferredMinute) {
+                togglePicker(.time)
+            }
         case _ where action.hasPrefix("s"):
             if let enabled = projectedScheduleToggle(action, prefix: "s", current: draft.isEnabled) {
                 setEnabled(enabled)
@@ -360,6 +364,14 @@ struct GlassScheduleSheet: View {
             editSchedule(.lookback(target - draft.lookbackDays)) { $0.lookbackDays = target }
         default: break
         }
+    }
+
+    private func projectedScheduleTimePicker(_ command: String, hour: Int, minute: Int) -> Bool {
+        guard (0...23).contains(hour), (0...59).contains(minute) else { return false }
+        let bytes = Array(command.utf8.prefix(6))
+        let zero = UInt8(ascii: "0")
+        return bytes == [UInt8(ascii: "p"), zero + UInt8(hour / 10), zero + UInt8(hour % 10),
+                         zero + UInt8(minute / 10), zero + UInt8(minute % 10)]
     }
 
     private func projectedScheduleRepeat(_ command: String, current: ScheduleFrequency) -> ScheduleFrequency? {

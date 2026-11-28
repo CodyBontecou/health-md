@@ -115,7 +115,7 @@ function ChoicePicker({ id, value, palette, choose }: {
 
 function Disclosure({ id, value, palette, expanded, onPress }: {
   readonly id: 'weekday' | 'unit' | 'refresh-interval' | 'start' | 'time';
-  readonly value: Controls['time'];
+  readonly value: Pick<Controls['time'], 'title' | 'value'>;
   readonly palette: Controls['palette'];
   readonly expanded?: boolean;
   readonly onPress: () => void;

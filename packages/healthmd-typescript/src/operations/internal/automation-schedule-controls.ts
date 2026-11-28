@@ -11,6 +11,7 @@ const units = ['u-day', 'u-week', 'u-month'] as const;
 const refreshIntervals = automationRefreshMinutes.map(minutes => `r${minutes}` as const);
 type ChoiceId = typeof weekdays[number] | typeof units[number] | typeof refreshIntervals[number];
 type ValueControl = { readonly title: string; readonly value: string };
+type TimeControl = ValueControl & { readonly hour: number; readonly minute: number };
 type Choices = ValueControl & {
   readonly selected: ChoiceId;
   readonly options: readonly { readonly id: ChoiceId; readonly label: string }[];
@@ -36,7 +37,7 @@ export type AutomationScheduleControls = {
   readonly weekday: Choices | undefined;
   readonly unit: Choices | undefined;
   readonly start: ValueControl | undefined;
-  readonly time: ValueControl;
+  readonly time: TimeControl;
   readonly lookback: Stepper;
   readonly lookbackHelp: string;
   readonly whenTitle: string;
@@ -107,6 +108,14 @@ function policyToggle(input: unknown, checked: boolean): Toggle | undefined {
   return copy && { title: copy.title, help: copy.value, checked };
 }
 
+function timeControl(input: unknown): TimeControl | undefined {
+  if (!Array.isArray(input) || input.length !== 4) return undefined;
+  const [title, value, hour, minute] = input;
+  if (!isLabel(title) || !isLabel(value) || typeof hour !== 'number' || typeof minute !== 'number' ||
+      !Number.isInteger(hour) || !Number.isInteger(minute) || hour < 0 || hour > 23 || minute < 0 || minute > 59) return undefined;
+  return { title, value, hour, minute };
+}
+
 function stepCommand(prefix: string, target: number | undefined): string | undefined {
   return target === undefined ? undefined : `${prefix}${target}`;
 }
@@ -125,7 +134,7 @@ export function automationScheduleChoiceCommand(controls: AutomationScheduleCont
       return `q${controls.selection[0]}${controls.persisted[0]}${target}`;
     }
     case 'time':
-      return choice;
+      return `p${String(controls.time.hour).padStart(2, '0')}${String(controls.time.minute).padStart(2, '0')}`;
     case 'on':
     case 'off':
       return toggleCommand('s', controls.enabled.checked, choice === 'on');
@@ -196,7 +205,7 @@ export function projectAutomationScheduleControls(input: unknown): AutomationSch
   const weekday = choices(weekdayInput, weekdays, isoWeekday - 1);
   const unit = choices(unitInput, units, unitIndex);
   const start = valueControl(startInput);
-  const time = valueControl(timeInput);
+  const time = timeControl(timeInput);
   if (!time || !weekday || !unit || (selection === 'custom' ? !start : startInput !== null)) return undefined;
   if (!Array.isArray(policy) || policy.length !== 7) return undefined;
   const [whenTitle, todayTitle, enabledInput, refreshInput, includeInput, intervalLabels, state] = policy;

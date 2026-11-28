@@ -13,6 +13,7 @@ import com.healthmd.presentation.schedule.ProfileScheduleFrequency
 import com.healthmd.presentation.schedule.projectedScheduleRefreshInterval
 import com.healthmd.presentation.schedule.projectedScheduleRepeat
 import com.healthmd.presentation.schedule.projectedScheduleStep
+import com.healthmd.presentation.schedule.projectedScheduleTimePicker
 import com.healthmd.presentation.schedule.projectedScheduleToggle
 import com.healthmd.presentation.schedule.projectedScheduleUnit
 import com.healthmd.presentation.schedule.projectedScheduleWeekday
@@ -26,6 +27,20 @@ import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Test
 
 class ComposerSentenceTest {
+    @Test
+    fun mountedTimeDisclosureRequiresTheCurrentNativeClockFields() {
+        assertThat(projectedScheduleTimePicker("p0000", 0, 0)).isTrue()
+        assertThat(projectedScheduleTimePicker("p1715", 17, 15)).isTrue()
+        assertThat(projectedScheduleTimePicker("p2359", 23, 59)).isTrue()
+        assertThat(projectedScheduleTimePicker("p1715", 18, 15)).isFalse()
+        assertThat(projectedScheduleTimePicker("p1715", 17, 16)).isFalse()
+        assertThat(projectedScheduleTimePicker("p2400", 24, 0)).isFalse()
+        assertThat(projectedScheduleTimePicker("p1760", 17, 60)).isFalse()
+        for (invalid in listOf("time", "p171", "p17150", "p١٧١٥", "P1715")) {
+            assertThat(projectedScheduleTimePicker(invalid, 17, 15)).isFalse()
+        }
+    }
+
     @Test
     fun mountedTodayChoicesRequireTheCurrentNativeField() {
         assertThat(projectedScheduleToggle("s01", 's', false)).isTrue()

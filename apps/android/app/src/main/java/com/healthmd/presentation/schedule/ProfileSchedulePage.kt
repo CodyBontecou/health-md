@@ -170,6 +170,25 @@ fun ProfileSchedulePage(
                 frequency = frequency,
                 onFrequency = ::applyRepeat,
                 onChange = { state.value = it },
+                onMountedPicker = { action ->
+                    val current = state.value
+                    when {
+                        action == "start" && frequency == ProfileScheduleFrequency.CUSTOM -> WhenPicker.START
+                        projectedScheduleTimePicker(action, current.hour, current.minute) -> WhenPicker.TIME
+                        else -> null
+                    }
+                },
+                onPickStart = { day ->
+                    if (frequency == ProfileScheduleFrequency.CUSTOM) {
+                        val current = state.value
+                        val next = current.copy(anchorEpochDay = day)
+                        state.value = next
+                        if (schedulesViewModel.rangeComparisonEnabled) {
+                            schedulesViewModel.observeScheduleEdit(current, next, frequency, frequency, "start", day)
+                        }
+                    }
+                },
+                onPickTime = { hour, minute -> state.value = state.value.copy(hour = hour, minute = minute) },
                 onMountedCadenceChoice = { action ->
                     val current = state.value
                     val selected = frequency
@@ -279,6 +298,9 @@ private fun ScheduleRows(
     frequency: ProfileScheduleFrequency,
     onFrequency: (ProfileScheduleFrequency) -> Unit,
     onChange: (ScheduledProfileEntry) -> Unit,
+    onMountedPicker: (String) -> WhenPicker?,
+    onPickStart: (Long) -> Unit,
+    onPickTime: (Int, Int) -> Unit,
     onMountedCadenceChoice: (String) -> Unit,
     onMountedPolicyChoice: (String) -> Unit,
     onScheduleEdit: ((ScheduledProfileEntry, String, Any) -> Unit)?,
@@ -314,9 +336,9 @@ private fun ScheduleRows(
     val mountedFrame = if (BuildConfig.AUTOMATION_SENTENCE_SURFACE && TestMode.isActive) scheduleControlsFrame(draft, frequency) else null
     SyntheticAutomationSurface(mountedFrame, onChoice = { action ->
         when (action) {
-            "start" -> if (frequency == ProfileScheduleFrequency.CUSTOM) picker = WhenPicker.START
-            "time" -> picker = WhenPicker.TIME
+            "start" -> onMountedPicker(action)?.let { picker = it }
             else -> when (action.firstOrNull()) {
+                'p' -> onMountedPicker(action)?.let { picker = it }
                 'q', 'w', 'u', 'i', 'b' -> onMountedCadenceChoice(action)
                 's', 'f', 'r' -> onMountedPolicyChoice(action)
                 else -> Unit
@@ -344,9 +366,7 @@ private fun ScheduleRows(
             onDismiss = { picker = null },
             onPick = { day ->
                 picker = null
-                val next = draft.copy(anchorEpochDay = day)
-                onChange(next)
-                onScheduleEdit?.invoke(next, "start", day)
+                onPickStart(day)
             },
         )
         WhenPicker.TIME -> PreferredTimeDialog(
@@ -355,11 +375,16 @@ private fun ScheduleRows(
             onDismiss = { picker = null },
             onPick = { hour, minute ->
                 picker = null
-                onChange(draft.copy(hour = hour, minute = minute))
+                onPickTime(hour, minute)
             },
         )
         null -> Unit
     }
+}
+
+internal fun projectedScheduleTimePicker(command: String, hour: Int, minute: Int): Boolean {
+    if (hour !in 0..23 || minute !in 0..59) return false
+    return command == "p" + hour.toString().padStart(2, '0') + minute.toString().padStart(2, '0')
 }
 
 internal fun projectedScheduleRepeat(
@@ -460,7 +485,9 @@ private fun scheduleControlsFrame(draft: ScheduledProfileEntry, frequency: Profi
     val start = if (frequency == ProfileScheduleFrequency.CUSTOM) JSONArray(listOf(
         stringResource(R.string.schedule_starting), startDateText(draft.anchorEpochDay, locale),
     )) else JSONObject.NULL
-    val time = JSONArray(listOf(stringResource(R.string.schedule_preferred_time), clockText(draft.hour, draft.minute)))
+    val time = JSONArray(listOf(
+        stringResource(R.string.schedule_preferred_time), clockText(draft.hour, draft.minute), draft.hour, draft.minute,
+    ))
     val refresh = JSONArray(listOf(
         stringResource(R.string.schedule_every),
         JSONArray(ScheduledProfileEntry.TODAY_REFRESH_MINUTE_OPTIONS.map { minutes ->
