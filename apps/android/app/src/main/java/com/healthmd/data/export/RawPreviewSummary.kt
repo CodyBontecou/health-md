@@ -1,6 +1,5 @@
 package com.healthmd.data.export
 
-import android.content.Context
 import android.util.Log
 import com.healthmd.domain.model.ExportPreview
 import com.healthmd.domain.model.ExportPreviewDay
@@ -49,7 +48,7 @@ internal fun decodeRawPreviewSummary(
 }
 
 internal suspend fun selectSyntheticRawPreviewSummary(
-    context: Context,
+    host: RawPreviewHost,
     start: LocalDate,
     end: LocalDate,
     selectionRequired: Boolean,
@@ -58,7 +57,7 @@ internal suspend fun selectSyntheticRawPreviewSummary(
     requestedDateCount: Int,
 ): ExportPreview? = runInterruptible(Dispatchers.IO) {
     val control = rawPreviewSummaryControl(start, end, selectionRequired, providerOutcomes) ?: return@runInterruptible null
-    val selected = exchangeSyntheticRawPreview(context, control) { reply ->
+    val selected = host.exchange(control) { reply ->
         decodeRawPreviewSummary(reply, day, requestedDateCount)
     }
     Log.d("ComposerDraftShadow", if (selected == null) "raw-preview-summary:fallback" else "raw-preview-summary:selected")

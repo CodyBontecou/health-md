@@ -1,8 +1,7 @@
 package com.healthmd.rawexport
 
-import android.content.Context
 import android.util.Log
-import com.healthmd.data.export.exchangeSyntheticRawPreview
+import com.healthmd.data.export.RawPreviewHost
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Base64
@@ -128,7 +127,7 @@ internal fun decodeRawPreviewManifestAccounting(
 }
 
 internal suspend fun selectRawPreviewManifestAccounting(
-    context: Context,
+    host: RawPreviewHost,
     definitions: Set<String>,
     records: List<RawAccountingRecord>,
     issues: List<String?>,
@@ -138,7 +137,7 @@ internal suspend fun selectRawPreviewManifestAccounting(
     if (records.size.toLong() != recordCount || issues.size.toLong() != issueCount) return@runInterruptible null
     val frame = rawAccountingFrame(definitions, records, issues) ?: return@runInterruptible null
     val control = JSONArray().put("android-raw-manifest-accounting-ranks-v1")
-    val selected = exchangeSyntheticRawPreview(context, control, frame.rankChunk()) {
+    val selected = host.exchange(control, frame.rankChunk()) {
         decodeRawPreviewManifestAccounting(it, frame.ranks, recordCount, issueCount)
     }
     Log.d("ComposerDraftShadow", if (selected == null) "raw-manifest-accounting:fallback" else "raw-manifest-accounting:selected")

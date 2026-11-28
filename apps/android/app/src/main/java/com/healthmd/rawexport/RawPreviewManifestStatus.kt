@@ -1,8 +1,7 @@
 package com.healthmd.rawexport
 
-import android.content.Context
 import android.util.Log
-import com.healthmd.data.export.exchangeSyntheticRawPreview
+import com.healthmd.data.export.RawPreviewHost
 import java.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
@@ -11,14 +10,14 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.json.JSONArray
 
 internal fun <T> exchangeRawPreviewReportFrame(
-    context: Context,
+    host: RawPreviewHost,
     frame: JSONArray,
     decode: (JsonArray) -> T?,
 ): T? {
     val data = frame.toString().encodeToByteArray()
     if (data.size > 16 * 1024) return null
     val control = JSONArray().put("android-raw-report-chunk-v1")
-    return exchangeSyntheticRawPreview(context, control, Base64.getEncoder().encodeToString(data), decode)
+    return host.exchange(control, Base64.getEncoder().encodeToString(data), decode)
 }
 
 internal fun rawManifestStatusControl(
@@ -67,14 +66,14 @@ internal fun decodeRawPreviewManifestStatus(
 }
 
 internal suspend fun selectRawPreviewManifestStatus(
-    context: Context,
+    host: RawPreviewHost,
     providerStatus: RawSnapshotStatus,
     request: RawSnapshotRequest,
     definitions: List<RawProviderTypeDefinition>,
     reports: Collection<RawTypeReport>,
 ): RawSnapshotStatus? = runInterruptible(Dispatchers.IO) {
     val control = rawManifestStatusControl(providerStatus, request, definitions, reports) ?: return@runInterruptible null
-    val status = exchangeRawPreviewReportFrame(context, control) { decodeRawPreviewManifestStatus(it, providerStatus) }
+    val status = exchangeRawPreviewReportFrame(host, control) { decodeRawPreviewManifestStatus(it, providerStatus) }
     Log.d("ComposerDraftShadow", if (status == null) "raw-manifest-status:fallback" else "raw-manifest-status:selected")
     status
 }

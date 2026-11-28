@@ -187,23 +187,33 @@ class RawSnapshotExportRunner @Inject constructor(
         settings: ExportSettings,
         allowInteractiveRouteConsent: Boolean,
     ): ExportPreview {
-        val requestedDateCount = selectedDateCount(startDate, endDate)
         // Freeze the launch decision before consulting any persisted provider or auth state.
         val syntheticScenario = TestMode.scenario.takeIf { BuildConfig.SYNTHETIC_RAW_PREVIEW_SELECTION }
         if (syntheticScenario?.healthAuthorized == false) {
             return rawPreviewFailure(
-                startDate, requestedDateCount, ExportFailureReason.ACCESS_DENIED,
+                startDate, selectedDateCount(startDate, endDate), ExportFailureReason.ACCESS_DENIED,
                 ExportPreviewIssue(ExportPreviewIssueKind.RAW_ACCESS_DENIED),
             )
         }
+        val host = if (syntheticScenario != null) RawPreviewHost(context) else null
+        return host.use { previewRange(startDate, endDate, settings, it) }
+    }
+
+    private suspend fun previewRange(
+        startDate: LocalDate,
+        endDate: LocalDate,
+        settings: ExportSettings,
+        host: RawPreviewHost?,
+    ): ExportPreview {
+        val requestedDateCount = selectedDateCount(startDate, endDate)
         suspend fun finish(
             day: ExportPreviewDay,
             selectionRequired: Boolean,
             providerOutcomes: List<String>?,
         ): ExportPreview {
-            if (syntheticScenario != null) {
+            if (host != null) {
                 selectSyntheticRawPreviewSummary(
-                    context, startDate, endDate, selectionRequired, providerOutcomes, day, requestedDateCount,
+                    host, startDate, endDate, selectionRequired, providerOutcomes, day, requestedDateCount,
                 )?.let { return it }
             }
             return ExportPreview(
@@ -213,7 +223,7 @@ class RawSnapshotExportRunner @Inject constructor(
                 days = listOf(day),
                 isRangeArtifact = true,
             ).also { preview ->
-                if (syntheticScenario != null) return@also
+                if (host != null) return@also
                 ScheduledProfileRefreshShadow.observeRawPreview(
                     context, startDate, endDate, selectionRequired, providerOutcomes, preview,
                 )
@@ -235,7 +245,7 @@ class RawSnapshotExportRunner @Inject constructor(
             )
         }
 
-        val syntheticRepository = if (syntheticScenario != null) SyntheticRawPreviewRepository else null
+        val syntheticRepository = if (host != null) SyntheticRawPreviewRepository else null
         val providerIds = if (syntheticRepository != null) listOf(HEALTH_CONNECT_PROVIDER_ID) else selectedProviderIds()
         if (providerIds.isEmpty()) {
             return refused(
@@ -263,13 +273,14 @@ class RawSnapshotExportRunner @Inject constructor(
             try {
                 // Preview is read-only UX and does not disclose or authorize Health Connect's
                 // persistent precise-route grant. It therefore never launches consent UI.
-                val raw = producePreviewArtifact(repository, request, context)
+                val raw = producePreviewArtifact(repository, request, host)
                 artifact = File(raw.finalLocation)
                 check(artifact.isFile) { "Completed raw snapshot preview artifact is missing." }
-                val renderer = syntheticRawPreviewRenderer(context, repository)
-                val bounded = if (renderer != null) {
+                val bounded = if (host != null) {
                     val previewFile = artifact
-                    runInterruptible(Dispatchers.IO) { readRawArtifactPreview(previewFile, select = renderer) }
+                    runInterruptible(Dispatchers.IO) {
+                        readRawArtifactPreview(previewFile, select = { selectRawPreviewWindow(host, it) })
+                    }
                 } else {
                     readRawArtifactPreview(
                         artifact, observationContext = context.takeIf { repository is SyntheticRawIntegrityRepository },
@@ -330,12 +341,12 @@ class RawSnapshotExportRunner @Inject constructor(
     private suspend fun producePreviewArtifact(
         repository: RawHealthRepository,
         request: RawSnapshotRequest,
-        context: Context,
+        host: RawPreviewHost?,
     ): RawExportResult = RawSnapshotExportOrchestrator(
         context,
         repository,
         NoBackupRawExportStorage(context),
-    ).exportPreview(request)
+    ).exportPreview(request, host)
 
     private suspend fun selectedProviderIds(): List<String> {
         val selectedProviderId = settingsRepository.getSelectedHealthProviderId()

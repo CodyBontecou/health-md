@@ -2,6 +2,7 @@ package com.healthmd.rawexport
 
 import android.content.Context
 import com.healthmd.BuildConfig
+import com.healthmd.data.export.RawPreviewHost
 import com.healthmd.data.scheduler.ScheduledProfileRefreshShadow
 import com.healthmd.testing.TestMode
 import java.io.File
@@ -38,14 +39,16 @@ class RawSnapshotExportOrchestrator(
 
     suspend fun export(inputRequest: RawSnapshotRequest): RawExportResult = export(inputRequest, manifestHost = null)
 
-    internal suspend fun exportPreview(inputRequest: RawSnapshotRequest): RawExportResult {
-        val manifestHost = if (BuildConfig.SYNTHETIC_RAW_PREVIEW_SELECTION && TestMode.healthAuthorized &&
-            repository is SyntheticRawIntegrityRepository
-        ) observationContext else null
-        return export(inputRequest, manifestHost)
+    internal suspend fun exportPreview(inputRequest: RawSnapshotRequest, host: RawPreviewHost? = null): RawExportResult {
+        if (!BuildConfig.SYNTHETIC_RAW_PREVIEW_SELECTION || !TestMode.healthAuthorized ||
+            repository !is SyntheticRawIntegrityRepository
+        ) return export(inputRequest)
+        if (host != null) return export(inputRequest, host)
+        val context = observationContext ?: return export(inputRequest)
+        return RawPreviewHost(context).use { export(inputRequest, it) }
     }
 
-    private suspend fun export(inputRequest: RawSnapshotRequest, manifestHost: Context?): RawExportResult {
+    private suspend fun export(inputRequest: RawSnapshotRequest, manifestHost: RawPreviewHost?): RawExportResult {
         val exportContext = currentCoroutineContext()
         val checkCancellation = { exportContext.ensureActive() }
         checkCancellation()
@@ -93,7 +96,7 @@ class RawSnapshotExportOrchestrator(
             }
         }
         val observedIssueCounts = mutableMapOf<String, Long>()
-        val providerEvents = suppliedReports?.let { mutableListOf<String>() }
+        val providerEvents = suppliedReports?.takeIf { manifestHost == null }?.let { mutableListOf<String>() }
         var deferReportPrecedence = manifestHost != null && generatedReportIssues != null
         fun applyCapturedReportPrecedence() {
             for (report in checkNotNull(suppliedReports)) {
@@ -283,7 +286,7 @@ class RawSnapshotExportOrchestrator(
                 if (manifestHost == null) ScheduledProfileRefreshShadow.observeRawManifestStatus(
                     context, effectiveTerminalStatus, request, definitions, reports.values, finalStatus,
                 )
-                if (selectedReports == null && suppliedReports != null && generatedReportIssues != null) {
+                if (manifestHost == null && suppliedReports != null && generatedReportIssues != null) {
                     ScheduledProfileRefreshShadow.observeRawReportNormalization(
                         context, terminalStatus, request, definitions, suppliedReports, reports, effectiveTerminalStatus, finalStatus,
                         providerIssueTypes, generatedReportIssues,

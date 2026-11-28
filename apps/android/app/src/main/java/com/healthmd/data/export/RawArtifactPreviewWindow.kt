@@ -2,11 +2,8 @@ package com.healthmd.data.export
 
 import android.content.Context
 import android.util.Log
-import com.healthmd.BuildConfig
-import com.healthmd.rawexport.RawHealthRepository
-import com.healthmd.rawexport.SyntheticRawIntegrityRepository
-import com.healthmd.testing.TestMode
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
+import java.io.Closeable
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
@@ -81,20 +78,12 @@ internal class RawArtifactPreviewWindow(
 }
 
 /** Only repositories supplied by the isolated fixture can send raw bytes to this host. */
-internal fun syntheticRawPreviewRenderer(
-    context: Context,
-    repository: RawHealthRepository,
-): ((RawArtifactPreviewWindow) -> RawArtifactPreview?)? {
-    if (!BuildConfig.SYNTHETIC_RAW_PREVIEW_SELECTION || !TestMode.isActive || repository !is SyntheticRawIntegrityRepository) {
-        return null
+internal fun selectRawPreviewWindow(host: RawPreviewHost, window: RawArtifactPreviewWindow): RawArtifactPreview? {
+    val result = window.control()?.let { control ->
+        host.exchange(control, window.chunk(), window::decode)
     }
-    return { window ->
-        val result = window.control()?.let { control ->
-            exchangeSyntheticRawPreview(context, control, window.chunk(), window::decode)
-        }
-        Log.d("ComposerDraftShadow", if (result == null) "raw-preview-bytes:fallback" else "raw-preview-bytes:selected")
-        result
-    }
+    Log.d("ComposerDraftShadow", if (result == null) "raw-preview-bytes:fallback" else "raw-preview-bytes:selected")
+    return result
 }
 
 private fun previewReply(response: String): JsonArray? {
@@ -106,20 +95,35 @@ private fun previewReply(response: String): JsonArray? {
     return if (reply["ok"] == JsonPrimitive(true)) reply["result"] as? JsonArray else null
 }
 
-internal fun <T> exchangeSyntheticRawPreview(
-    context: Context,
-    control: JSONArray,
-    chunk: String = "",
-    decode: (JsonArray) -> T?,
-): T? = try {
-    HealthMdDailyShadowHost.forComposerDraftComparison(context).use { host ->
-        previewReply(host.execute(control.toString(), chunk))?.let(decode)
+/** One lazy Hermes host per authorized preview. Callers exchange sequentially on a worker. */
+internal class RawPreviewHost(context: Context) : Closeable {
+    private val delegate = lazy {
+        HealthMdDailyShadowHost.forComposerDraftComparison(context).also {
+            Log.d("ComposerDraftShadow", "raw-preview-host:opened")
+        }
     }
-} catch (cancelled: CancellationException) {
-    throw cancelled
-} catch (_: Exception) {
-    if (Thread.currentThread().isInterrupted) throw CancellationException("Raw preview interrupted")
-    null
-} catch (_: LinkageError) {
-    null
+    private var closed = false
+
+    fun <T> exchange(control: JSONArray, chunk: String = "", decode: (JsonArray) -> T?): T? {
+        if (closed) return null
+        return try {
+            previewReply(delegate.value.execute(control.toString(), chunk))?.let(decode)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            if (Thread.currentThread().isInterrupted) throw CancellationException("Raw preview interrupted")
+            null
+        } catch (_: LinkageError) {
+            null
+        }
+    }
+
+    override fun close() {
+        if (closed) return
+        closed = true
+        if (delegate.isInitialized()) {
+            delegate.value.close()
+            Log.d("ComposerDraftShadow", "raw-preview-host:closed")
+        }
+    }
 }
