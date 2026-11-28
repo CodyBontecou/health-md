@@ -68,6 +68,8 @@ s.test_spec 'HostConformance' do |test|
     'HostConformance/Fixtures/healthmd-apple-v8-steps-json-plan.ios.js',
     'HostConformance/Fixtures/apple-v8-steps-json-markdown-plan-oracle-v1.json',
     'HostConformance/Fixtures/healthmd-apple-v8-steps-json-markdown-plan.ios.js',
+    'HostConformance/Fixtures/apple-v11-sleep-range-oracle-v1.json',
+    'HostConformance/Fixtures/healthmd-apple-v11-sleep-range.ios.js',
     'HostConformance/Fixtures/apple-shared-setup-v2.json',
     'HostConformance/Fixtures/android-shared-setup-v2.json',
     'HostConformance/Fixtures/healthmd-shared-setup-preview.ios.js',

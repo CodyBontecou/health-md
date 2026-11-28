@@ -26,6 +26,7 @@ static const NSUInteger HMDMaximumRequestBytes = 1024;
 static const NSUInteger HMDMaximumResponseBytes = 2 * 1024 * 1024;
 static const NSUInteger HMDFixtureMaximumMessageBytes = 4096;
 static const NSUInteger HMDArchiveEndpointAttentionMaximumRequestBytes = 12 * 1024;
+static const NSUInteger HMDAppleV11SleepRangeMaximumResponseBytes = 16 * 1024;
 static const NSUInteger HMDMaximumBundleBytes = 8 * 1024 * 1024;
 // Operational bound, not a measured runtime performance qualification threshold.
 static const int64_t HMDTimeoutSeconds = 30;
@@ -35,6 +36,7 @@ typedef NS_ENUM(NSUInteger, HMDConformanceOperation) {
   HMDConformanceOperationAppleV8DailyJson,
   HMDConformanceOperationAppleV8StepsJsonPlan,
   HMDConformanceOperationAppleV8StepsJsonMarkdownPlan,
+  HMDConformanceOperationAppleV11SleepRange,
   HMDConformanceOperationSharedSetupPreview,
   HMDConformanceOperationProfileOverlap,
   HMDConformanceOperationComposerDraft,
@@ -49,8 +51,21 @@ static NSUInteger HMDPlanHashLimit(HMDConformanceOperation operation)
   switch (operation) {
     case HMDConformanceOperationAppleV8StepsJsonPlan: return 2;
     case HMDConformanceOperationAppleV8StepsJsonMarkdownPlan: return 4;
+    case HMDConformanceOperationAppleV11SleepRange: return 8;
     default: return 0;
   }
+}
+
+static NSUInteger HMDCompletedPlanHashCount(HMDConformanceOperation operation, NSString *response)
+{
+  if (operation != HMDConformanceOperationAppleV11SleepRange) return HMDPlanHashLimit(operation);
+  NSData *bytes = [response dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:NO];
+  if (!bytes || bytes.length > HMDAppleV11SleepRangeMaximumResponseBytes) return 0;
+  id plan = [NSJSONSerialization JSONObjectWithData:bytes options:0 error:nil];
+  if (![plan isKindOfClass:NSDictionary.class]) return 0;
+  id items = plan[@"items"];
+  if (![items isKindOfClass:NSArray.class] || [items count] < 1 || [items count] > 4) return 0;
+  return 2 * [items count];
 }
 
 static int HMDLowerHexDigit(unsigned char c)
@@ -140,7 +155,8 @@ protected:
   const HMDConformanceOperation operation = self.operation;
   const bool fixtureConformance = operation != HMDConformanceOperationRegistry;
   const NSUInteger maximumResponseBytes =
-      fixtureConformance ? HMDFixtureMaximumMessageBytes : HMDMaximumResponseBytes;
+      operation == HMDConformanceOperationAppleV11SleepRange ? HMDAppleV11SleepRangeMaximumResponseBytes
+      : (fixtureConformance ? HMDFixtureMaximumMessageBytes : HMDMaximumResponseBytes);
   const char *completionName = "__healthmdRegistryComplete";
   if (operation == HMDConformanceOperationAppleV8DailyJson) completionName = "__healthmdAppleV8DailyJsonComplete";
   if (operation == HMDConformanceOperationSharedSetupPreview) completionName = "__healthmdSharedSetupPreviewComplete";
@@ -152,6 +168,10 @@ protected:
     const BOOL mixed = operation == HMDConformanceOperationAppleV8StepsJsonMarkdownPlan;
     completionName = mixed ? "__healthmdAppleV8StepsJsonMarkdownPlanComplete" : "__healthmdAppleV8StepsJsonPlanComplete";
     const char *hashName = mixed ? "__healthmdAppleV8StepsJsonMarkdownPlanHash" : "__healthmdAppleV8StepsJsonPlanHash";
+    if (operation == HMDConformanceOperationAppleV11SleepRange) {
+      completionName = "__healthmdAppleV11SleepRangeComplete";
+      hashName = "__healthmdAppleV11SleepRangeHash";
+    }
     auto hash = jsi::Function::createFromHostFunction(runtime, jsi::PropNameID::forAscii(runtime, hashName), 2,
         [weakSelf](jsi::Runtime &rt, const jsi::Value &, const jsi::Value *args, size_t count) -> jsi::Value {
       HMDRegistryFactory *strongSelf = weakSelf;
@@ -393,12 +413,22 @@ protected:
   return host;
 }
 
++ (instancetype _Nullable)newAppleV11SleepRangeConformanceHostWithHashWitnessObserver:
+    (HMDPlanHashWitnessObserver)observer
+{
+  if (!observer) return nil;
+  HMDTypeScriptRegistryHost *host = [self newFixtureHostForOperation:HMDConformanceOperationAppleV11SleepRange];
+  if (host) host->_planHashWitnessObserver = [observer copy];
+  return host;
+}
+
 - (void)callOperationWithToken:(NSString *)token request:(NSString *)request
 {
   NSString *module = @"RegistryCallable";
   if (_operation == HMDConformanceOperationAppleV8DailyJson) module = @"AppleV8DailyJsonCallable";
   if (_operation == HMDConformanceOperationAppleV8StepsJsonPlan) module = @"AppleV8StepsJsonPlanCallable";
   if (_operation == HMDConformanceOperationAppleV8StepsJsonMarkdownPlan) module = @"AppleV8StepsJsonMarkdownPlanCallable";
+  if (_operation == HMDConformanceOperationAppleV11SleepRange) module = @"AppleV11SleepRangeCallable";
   if (_operation == HMDConformanceOperationSharedSetupPreview) module = @"SharedSetupPreviewCallable";
   if (_operation == HMDConformanceOperationProfileOverlap) module = @"ProfileOverlapCallable";
   if (_operation == HMDConformanceOperationComposerDraft) module = @"ComposerDraftCallable";
@@ -476,6 +506,7 @@ protected:
   if (_operation == HMDConformanceOperationAppleV8StepsJsonMarkdownPlan) {
     resource = @"healthmd-apple-v8-steps-json-markdown-plan.ios";
   }
+  if (_operation == HMDConformanceOperationAppleV11SleepRange) resource = @"healthmd-apple-v11-sleep-range.ios";
   if (_operation == HMDConformanceOperationSharedSetupPreview) resource = @"healthmd-shared-setup-preview.ios";
   if (_operation == HMDConformanceOperationProfileOverlap) resource = @"healthmd-profile-overlap.ios";
   if (_operation == HMDConformanceOperationComposerDraft) resource = @"healthmd-automation-composer-draft.ios";
@@ -530,6 +561,7 @@ protected:
   factory.packagedSource = source;
   factory.operation = _operation;
   const NSUInteger hashLimit = HMDPlanHashLimit(_operation);
+  const HMDConformanceOperation conformanceOperation = _operation;
   if (hashLimit != 0) {
     factory.claimPlanHash = ^BOOL(NSString *token) {
       HMDTypeScriptRegistryHost *strongSelf = weakSelf;
@@ -580,8 +612,9 @@ protected:
       strongSelf->_pending = nil;
       HMDPlanHashWitnessObserver observer = strongSelf->_planHashWitnessObserver;
       if (observer) observer([operation.planHashWitnesses copy]);
+      const NSUInteger expected = response ? HMDCompletedPlanHashCount(conformanceOperation, response) : 0;
       if (response && hashLimit != 0
-          && (operation.planHashes != hashLimit || (observer && operation.planHashWitnesses.count != hashLimit))) {
+          && (expected == 0 || operation.planHashes != expected || (observer && operation.planHashWitnesses.count != expected))) {
         operation.completion(nil, HMDError(@"host_unavailable"));
       } else {
         operation.completion(response, response ? nil : HMDError(@"invalid_request"));

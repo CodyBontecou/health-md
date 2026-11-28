@@ -76,6 +76,10 @@ const iosConformanceAssets = [
     readFileSync(new URL('../dist/apple-v8-steps-json-markdown-plan-host.js', import.meta.url)), Buffer.from('\n'),
     readFileSync(new URL('JavaScript/apple-v8-steps-json-markdown-plan-native-glue.js', iosRoot)),
   ]), 'HostConformance/Fixtures/healthmd-apple-v8-steps-json-markdown-plan.ios.js'],
+  [Buffer.concat([
+    readFileSync(new URL('../build/apple-host-conformance/apple-v11-sleep-range-combined-plan-host.js', import.meta.url)),
+    Buffer.from('\n'), readFileSync(new URL('JavaScript/apple-v11-sleep-range-native-glue.js', iosRoot)),
+  ]), 'HostConformance/Fixtures/healthmd-apple-v11-sleep-range.ios.js'],
   ...['apple', 'android'].map(sender => [
     readFileSync(new URL(`../../contracts/shared-setup/v2/fixtures/${sender}-shared-setup-v2.json`, import.meta.url)),
     `HostConformance/Fixtures/${sender}-shared-setup-v2.json`,

@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { runInNewContext } from 'node:vm';
+
+const fixtures = new URL('../HostConformance/Fixtures/', import.meta.url);
+const script = readFileSync(new URL('healthmd-apple-v11-sleep-range.ios.js', fixtures), 'utf8');
+const bytes = readFileSync(new URL('apple-v11-sleep-range-oracle-v1.json', fixtures));
+const sha256 = input => createHash('sha256').update(input).digest('hex');
+assert.equal(sha256(bytes), '702a0bb99bf84f5ea7f32ae37a1134c70753ab8e9e23a6e83b467635827ba9ed');
+const { cases } = JSON.parse(bytes);
+
+test('the iOS callable preserves Rust range results and the two ordered SHA offers per artifact', async () => {
+  let callable;
+  let activeToken;
+  let rejectHash = false;
+  const offers = [];
+  const replies = [];
+  const context = {
+    RN$registerCallableModule(name, factory) {
+      assert.equal(name, 'AppleV11SleepRangeCallable');
+      callable = factory();
+    },
+    __healthmdAppleV11SleepRangeHash(token, hex) {
+      assert.equal(token, activeToken);
+      assert.match(hex, /^(?:[0-9a-f]{2}){1,4095}$/u);
+      const bytes = Buffer.from(hex, 'hex');
+      const digest = sha256(bytes);
+      offers.push({ byte_count: bytes.length, sha256: digest });
+      return rejectHash ? null : digest;
+    },
+    __healthmdAppleV11SleepRangeComplete(token, response) {
+      assert.equal(token, activeToken);
+      replies.push(response);
+    },
+  };
+  runInNewContext(script, context);
+
+  async function send(token, request) {
+    activeToken = token;
+    offers.length = replies.length = 0;
+    await callable.execute(token, request);
+    assert.equal(replies.length, 1);
+    return replies[0];
+  }
+  for (const [index, entry] of cases.entries()) {
+    const response = await send('synthetic-' + index, entry.request_utf8);
+    assert.deepEqual(JSON.parse(response), entry.plan);
+    assert.equal(offers.length, entry.plan.items.length * 2);
+    assert.deepEqual(offers.map(value => value.sha256),
+      entry.plan.items.flatMap(item => [item.sha256, item.artifact_id]));
+  }
+  const maximum = cases.at(-1);
+  const padded = maximum.request_utf8.padEnd(4096, ' ');
+  assert.deepEqual(JSON.parse(await send('request-limit', padded)), maximum.plan);
+  assert.equal(offers.length, 8);
+  assert.equal(await send('oversized', padded + ' '), null);
+  assert.equal(offers.length, 0);
+  assert.equal(await send('refused', '{}'), null);
+  assert.equal(offers.length, 0);
+  rejectHash = true;
+  assert.equal(await send('retire-runtime', cases[0].request_utf8), undefined);
+  assert.equal(offers.length, 1);
+  rejectHash = false;
+  assert.deepEqual(JSON.parse(await send('retry', cases[0].request_utf8)), cases[0].plan);
+  assert.equal(offers.length, 2);
+  assert.equal(context.nativeModuleProxy, undefined);
+});
