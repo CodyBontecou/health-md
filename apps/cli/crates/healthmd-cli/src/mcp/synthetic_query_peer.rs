@@ -18,6 +18,7 @@ use tokio::{
     time::{sleep, timeout},
 };
 
+#[cfg(feature = "private-oauth-discovery-shadow")]
 pub(super) async fn paired_channel(
     port: u16,
     peer: &TrustedClient,
@@ -26,11 +27,32 @@ pub(super) async fn paired_channel(
     paired_channel_with_wait(port, peer, owner, Duration::from_secs(6)).await
 }
 
+#[cfg(any(
+    feature = "private-oauth-discovery-shadow",
+    all(unix, feature = "private-mcp-encrypted-fixture")
+))]
 pub(super) async fn paired_channel_with_wait(
     port: u16,
     peer: &TrustedClient,
     owner: SwiftUuid,
     wait: Duration,
+) -> SecureChannel {
+    paired_channel_with_query_capabilities(
+        port,
+        peer,
+        owner,
+        wait,
+        DirectQueryCapabilities::current(),
+    )
+    .await
+}
+
+pub(super) async fn paired_channel_with_query_capabilities(
+    port: u16,
+    peer: &TrustedClient,
+    owner: SwiftUuid,
+    wait: Duration,
+    query: DirectQueryCapabilities,
 ) -> SecureChannel {
     let stream = timeout(wait, async {
         loop {
@@ -98,7 +120,7 @@ pub(super) async fn paired_channel_with_wait(
             supports_durable_jobs: false,
             supports_canonical_extraction: false,
             transfer: TransferCapabilities::default(),
-            query: Some(DirectQueryCapabilities::current()),
+            query: Some(query),
             wake: None,
         })))
         .await

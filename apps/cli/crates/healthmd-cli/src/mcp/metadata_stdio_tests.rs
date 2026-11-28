@@ -537,3 +537,245 @@ async fn sealed_local_read_only_unpaired_source_replay_uses_native_proofs() {
     frame.as_object_mut().unwrap().remove("statusProofs");
     assert!(replay(&installed, frame, &cancellation).await.is_err());
 }
+
+#[cfg(all(windows, target_arch = "x86_64"))]
+#[path = "synthetic_query_peer.rs"]
+mod windows_source_records_peer;
+
+#[cfg(any(
+    all(unix, feature = "private-mcp-encrypted-fixture"),
+    all(windows, target_arch = "x86_64")
+))]
+mod bound_source_records {
+    use super::*;
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use chrono::Utc;
+    use healthmd_client::{
+        ClientError,
+        credentials::CredentialStore,
+        direct::DirectClient,
+        secure_channel::SecurePayload,
+        storage::{ClientIdentity, StorageLayout},
+        trust::{TrustState, TrustStore, TrustedClient},
+    };
+    use healthmd_protocol::{
+        crypto,
+        encoding::SwiftUuid,
+        wire::{
+            DirectMessage, DirectQueryCapabilities, DirectQueryDetailLevel, DirectQueryResponse,
+            PeerPlatform, Unlabeled,
+        },
+    };
+    use secrecy::SecretString;
+    use serde_json::json;
+    use tokio::net::TcpListener;
+    use tokio_util::sync::CancellationToken;
+
+    #[cfg(windows)]
+    use super::windows_source_records_peer::paired_channel_with_query_capabilities;
+    #[cfg(unix)]
+    use crate::mcp::synthetic_query_peer::paired_channel_with_query_capabilities;
+    use crate::{
+        mcp::{ServeOptions, direct_backend::DirectIphoneBackend},
+        mcp_export_shadow::{replay, tests::pinned_installation},
+    };
+
+    const WITNESS: Witness = Witness {
+        prefix: "",
+        calls: include_str!(
+            "../../../../../../packages/healthmd-typescript/tests/fixtures/mcp-local-read-only-source-records-v1.ndjson"
+        ),
+        input_sha256: "f978920ccd4e2c754e392fb3b8140983bc16c489dd8c81df1796f63899bf23f5",
+        reply_count: 5,
+        reply_bytes: 4352,
+        reply_sha256: "b07d9c03ad7636d1a2d3c84b1f26fb4553c2aa2cd4b5189b2c3e0953b6644ad2",
+    };
+
+    #[derive(Clone, Default)]
+    struct MemoryCredentials(Arc<std::sync::Mutex<Option<SecretString>>>);
+
+    #[async_trait]
+    impl CredentialStore for MemoryCredentials {
+        async fn get(&self, _: &str) -> Result<Option<SecretString>, ClientError> {
+            Ok(self.0.lock().unwrap().clone())
+        }
+
+        async fn set(&self, _: &str, value: SecretString) -> Result<(), ClientError> {
+            *self.0.lock().unwrap() = Some(value);
+            Ok(())
+        }
+
+        async fn delete(&self, _: &str) -> Result<(), ClientError> {
+            panic!("source-records query must not delete credentials");
+        }
+    }
+
+    async fn deliver() -> (Value, Vec<u8>) {
+        let input = WITNESS.input();
+        let fixture_text = include_str!(
+            "../../../../../../packages/healthmd-typescript/tests/fixtures/private-bound-source-records-native-v2.json"
+        );
+        assert_eq!(
+            sha256_hex(fixture_text.as_bytes()),
+            "703b2b77048e056298711fbd363984aa14193b42ba7e4c0b4d12a8d2f65c52c0"
+        );
+        let fixture: Value = serde_json::from_str(fixture_text).unwrap();
+        let last: Value = serde_json::from_str(input.lines().last().unwrap()).unwrap();
+        let normalized =
+            healthmd_operations::query_invocation("healthmd_query", &last["params"]["arguments"])
+                .unwrap();
+        let requested = serde_json::to_string(&normalized.query).unwrap();
+        assert!(requested == fixture["requested_query_json_utf8"].as_str().unwrap());
+        let response: Value =
+            serde_json::from_str(fixture["response_json_utf8"].as_str().unwrap()).unwrap();
+        let history = &response["metadata"]["history_assessment"];
+        let fixture_id = |key: &str| SwiftUuid(history[key].as_str().unwrap().parse().unwrap());
+        let owner = fixture_id("trusted_peer_installation_id");
+        let peer_id = fixture_id("source_installation_id");
+
+        let temp = tempfile::tempdir().unwrap();
+        let layout = StorageLayout {
+            root: temp.path().join("state"),
+        };
+        layout.prepare().unwrap();
+        let now = Utc::now();
+        let identity = ClientIdentity {
+            installation_id: owner,
+            ..ClientIdentity::new(now)
+        };
+        std::fs::write(
+            layout.identity_path(),
+            serde_json::to_vec(&identity).unwrap(),
+        )
+        .unwrap();
+        let credentials = MemoryCredentials::default();
+        let peer = TrustedClient {
+            installation_id: peer_id,
+            display_name: "Synthetic iPhone".into(),
+            platform: Some(PeerPlatform::Ios),
+            reconnect_secret: crypto::random_bytes::<32>().unwrap().to_vec(),
+            paired_at: now,
+            last_connected_at: now,
+            wake: None,
+        };
+        let mut trust = TrustState::empty(owner);
+        trust.save_client(peer.clone()).unwrap();
+        TrustStore::new(credentials.clone())
+            .save(&trust)
+            .await
+            .unwrap();
+        let client = DirectClient::with_credentials(layout, credentials)
+            .unwrap()
+            .with_loopback_reads();
+        let port_probe = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let port = port_probe.local_addr().unwrap().port();
+        drop(port_probe);
+        let backend = DirectIphoneBackend::with_synthetic_client(
+            &ServeOptions {
+                device_id: Some(peer_id.0),
+                port,
+                timeout_seconds: 7,
+                wake_timeout_seconds: Some(0),
+            },
+            client,
+        )
+        .unwrap();
+        let answer = async {
+            let query = DirectQueryCapabilities {
+                maximum_page_items: 2,
+                ..DirectQueryCapabilities::current()
+            };
+            let mut channel = paired_channel_with_query_capabilities(
+                port,
+                &peer,
+                owner,
+                Duration::from_secs(7),
+                query,
+            )
+            .await;
+            let SecurePayload::Message(request) = channel.receive().await.unwrap() else {
+                panic!("synthetic source expected a query");
+            };
+            let DirectMessage::QueryRequest(Unlabeled { value }) = *request else {
+                panic!("synthetic source expected exactly one query");
+            };
+            assert_eq!(value.detail_level, DirectQueryDetailLevel::Lossless);
+            let admitted = serde_json::to_string(&value.query).unwrap();
+            assert!(admitted == fixture["admitted_query_json_utf8"].as_str().unwrap());
+            channel
+                .send(&DirectMessage::QueryResponse(Unlabeled::from(
+                    DirectQueryResponse {
+                        request_id: value.request_id,
+                        response,
+                    },
+                )))
+                .await
+                .unwrap();
+            assert!(
+                timeout(Duration::from_secs(7), channel.receive())
+                    .await
+                    .unwrap()
+                    .is_err()
+            );
+            admitted
+        };
+        let (delivered, admitted) = timeout(Duration::from_secs(22), async {
+            tokio::join!(
+                WITNESS.delivered_bytes_using(&input, Arc::new(backend)),
+                answer
+            )
+        })
+        .await
+        .expect("synthetic read-only source-record witness completed");
+        let reply: Value = serde_json::from_slice(
+            delivered
+                .strip_suffix(b"\n")
+                .unwrap()
+                .rsplit(|byte| *byte == b'\n')
+                .next()
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(reply["id"], 5);
+        assert_eq!(reply["result"]["isError"], false);
+        let published = reply["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(published == fixture["response_json_utf8"].as_str().unwrap());
+        let frame = json!({
+            "version": 1,
+            "role": "mcp_local_read_only_metadata_replay",
+            "transcript": STANDARD.encode(input),
+            "sourceRecords": {
+                "requested": STANDARD.encode(requested),
+                "admitted": STANDARD.encode(admitted),
+                "response": STANDARD.encode(published),
+            }
+        });
+        (frame, delivered)
+    }
+
+    #[tokio::test]
+    async fn native_local_read_only_source_records_delivers_encrypted_page() {
+        deliver().await;
+    }
+
+    #[tokio::test]
+    #[ignore = "requires a sealed private preview bundle or Windows slot"]
+    async fn sealed_local_read_only_source_records_replay_uses_native_proofs() {
+        let installed = pinned_installation();
+        let cancellation = CancellationToken::new();
+        let (frame, delivered) = deliver().await;
+        let result = replay(&installed, frame.clone(), &cancellation)
+            .await
+            .unwrap();
+        assert_eq!(
+            result,
+            json!({"bytes": delivered.len(), "sha256": sha256_hex(&delivered)})
+        );
+        let mut crossed = frame.clone();
+        crossed["sourceRecords"]["admitted"] = frame["sourceRecords"]["requested"].clone();
+        assert!(replay(&installed, crossed, &cancellation).await.is_err());
+        let mut missing = frame;
+        missing.as_object_mut().unwrap().remove("sourceRecords");
+        assert!(replay(&installed, missing, &cancellation).await.is_err());
+    }
+}
