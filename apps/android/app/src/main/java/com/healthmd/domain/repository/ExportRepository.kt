@@ -57,6 +57,7 @@ interface ExportRepository {
     suspend fun selectCapturedV5FolderPreviewRange(
         captures: List<HealthData>, saved: ExportSettings, settings: ExportSettings,
     ): List<ExportPreviewDay>? = null
+    fun supportsAnalyticalV7FolderPreview(): Boolean = false
     suspend fun hasExportFolder(): Boolean
     fun getExportFolderName(): String?
 }

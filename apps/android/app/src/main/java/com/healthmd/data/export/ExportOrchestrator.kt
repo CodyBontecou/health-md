@@ -405,8 +405,11 @@ class ExportOrchestrator(
         var attemptedDateCount = 0
         val freshFolderPreview = settings.exportTarget == ExportTarget.DEVICE_FOLDER &&
             settings.executionSleepCaptureContext == null && !settings.executionSleepCaptureAuthorityIsFrozen
-        val selectAnalyticalV7 = freshFolderPreview &&
-            QualifiedAnalyticalV7FolderShadow.admitsPreviewDates(dates.size, normalizedDates, maxPreviewDays)
+        val selectAnalyticalV7 = freshFolderPreview && dates.size == normalizedDates.size &&
+            (QualifiedAnalyticalV7FolderShadow.admitsPreviewDates(dates.size, normalizedDates, maxPreviewDays) ||
+                (maxPreviewDays in 2..MAX_PREVIEW_DAYS &&
+                    QualifiedAnalyticalV7FolderShadow.admitsBoundedPreviewScan(previewCandidates, settings) &&
+                    exportRepository.supportsAnalyticalV7FolderPreview()))
         val (operationRepository, captureContext, syntheticCapture) = try {
             val context = resolveOperationCaptureContext(settings)
             val synthetic = if (freshFolderPreview &&

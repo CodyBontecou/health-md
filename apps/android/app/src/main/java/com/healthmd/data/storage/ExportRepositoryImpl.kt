@@ -789,6 +789,12 @@ class ExportRepositoryImpl(
         }
     }
 
+    override fun supportsAnalyticalV7FolderPreview(): Boolean =
+        analyticalV7PreviewCandidate()?.supportsAnalyticalV7Preview() == true
+
+    private fun analyticalV7PreviewCandidate(): FolderPreviewPlanCandidate? =
+        folderPreviewPlanCandidate ?: syntheticV7PreviewCandidate()
+
     private suspend fun previewCapturedHealthData(data: HealthData, settings: ExportSettings): ExportPreviewDay {
         // Match iOS preview behavior: a destination is required to write an export, but not
         // to inspect the files Health.md would generate. Without a folder, write-mode previews
@@ -803,8 +809,7 @@ class ExportRepositoryImpl(
         }
 
         var destinationReads = emptyMap<String, PreviewBaseline>()
-        val analyticalV7Candidate = folderPreviewPlanCandidate ?: syntheticV7PreviewCandidate()
-        analyticalV7Candidate?.selectAnalyticalV7(data, settings) { paths ->
+        analyticalV7PreviewCandidate()?.selectAnalyticalV7(data, settings) { paths ->
             destinationReads = paths.associateWith { readPreviewBaseline(folderUri, it, settings.writeMode) }
             destinationReads.takeIf { reads -> reads.values.all { it.confirmed } }
                 ?.mapValues { (_, read) -> read.content }

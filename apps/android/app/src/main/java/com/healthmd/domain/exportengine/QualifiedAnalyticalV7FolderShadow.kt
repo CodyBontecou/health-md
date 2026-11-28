@@ -125,6 +125,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
         val paths: Map<ExportFormat, String> = emptyMap(),
         val canSelectPreview: Boolean = false,
         val syntheticCapture: Boolean = false,
+        val canCompare: Boolean = true,
     ) : AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
         val candidateClaimed = AtomicBoolean(false)
@@ -135,7 +136,14 @@ internal object QualifiedAnalyticalV7FolderShadow {
 
     fun admitsPreviewDates(requestedCount: Int, dates: List<LocalDate>, limit: Int): Boolean =
         requestedCount in 1..minOf(MAXIMUM_FRESH_DAYS, limit) && requestedCount == dates.size &&
-            dates.zipWithNext().all { (newer, older) -> newer.toEpochDay() - older.toEpochDay() == 1L }
+            dates.areContiguous()
+
+    fun admitsBoundedPreviewScan(dates: List<LocalDate>, saved: ExportSettings): Boolean =
+        dates.size > MAXIMUM_FRESH_DAYS && dates.areContiguous() &&
+            qualifiesFolder(saved.copy(writeMode = WriteMode.OVERWRITE))
+
+    private fun List<LocalDate>.areContiguous(): Boolean =
+        zipWithNext().all { (newer, older) -> newer.toEpochDay() - older.toEpochDay() == 1L }
 
     fun admitsSyntheticCapture(saved: ExportSettings, clock: AndroidCaptureContext, datesCount: Int): Boolean =
         clock.sleepDayAttribution == SleepDayAttribution.NIGHT_BEGINS && clock.exportProfileID == null &&
@@ -154,7 +162,9 @@ internal object QualifiedAnalyticalV7FolderShadow {
     ): T {
         if (currentCoroutineContext()[Owner] != null) return withContext(Owner(null, null)) { block(data) }
         val clock = captured.executionSleepCaptureContext
-        if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || datesCount !in 1..MAXIMUM_FRESH_DAYS ||
+        val boundedPreview = datesCount > MAXIMUM_FRESH_DAYS && freshPreviewCandidate &&
+            operation == AnalyticalV7FolderOperation.PREVIEW
+        if (!BuildConfig.EXPORT_ENGINE_DEBUGGABLE || (datesCount !in 1..MAXIMUM_FRESH_DAYS && !boundedPreview) ||
             clock?.sleepDayAttribution != SleepDayAttribution.NIGHT_BEGINS ||
             clock.exportProfileID != null
         ) return block(data)
@@ -183,7 +193,8 @@ internal object QualifiedAnalyticalV7FolderShadow {
         val frozen = data.snapshot()
         val canSelectPreview = freshPreviewCandidate && operation == AnalyticalV7FolderOperation.PREVIEW &&
             saved.executionSleepCaptureContext == null && !saved.executionSleepCaptureAuthorityIsFrozen
-        return withContext(Owner(frozen, captured, saved, preview, operation, paths, canSelectPreview, syntheticCapture)) {
+        return withContext(Owner(frozen, captured, saved, preview, operation, paths, canSelectPreview, syntheticCapture,
+            canCompare = !boundedPreview)) {
             block(frozen)
         }
     }
@@ -240,7 +251,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
 
     suspend fun ownsDestinationPreview(data: HealthData, settings: ExportSettings): Boolean {
         val owner = currentCoroutineContext()[Owner] ?: return false
-        return owner.operation == AnalyticalV7FolderOperation.PREVIEW && owner.data === data &&
+        return owner.canCompare && owner.operation == AnalyticalV7FolderOperation.PREVIEW && owner.data === data &&
             owner.captured == settings && settings.writeMode != WriteMode.OVERWRITE
     }
 
@@ -348,7 +359,7 @@ internal object QualifiedAnalyticalV7FolderShadow {
             val owner = currentCoroutineContext()[Owner] ?: return@AnalyticalV7FolderObserver
             val preview = owner.preview ?: return@AnalyticalV7FolderObserver
             val formats = owner.paths.keys.toList()
-            if (owner.operation != operation || owner.data !== data || owner.captured != settings ||
+            if (!owner.canCompare || owner.operation != operation || owner.data !== data || owner.captured != settings ||
                 (if (settings.writeMode == WriteMode.OVERWRITE) baseline != null else baseline?.keys != formats.toSet()) ||
                 files.map { it.format } != formats ||
                 files.any { file ->

@@ -91,7 +91,11 @@ class AnalyticalV7FolderRangeShadowTest {
         val oldest = days.keys.last()
         val requested = listOf(newest, newest.minusDays(1), oldest)
         val outputs = listOf(newest, oldest)
-        for (control in listOf("native", "selected", "second-refused", "duplicate", "clipped", "unmarked-production")) {
+        val scan = List(17) { newest.plusDays(11).minusDays(it.toLong()) }
+        val earlyScan = List(17) { newest.plusDays(7).minusDays(it.toLong()) }
+        val gappedScan = scan - scan[2]
+        for (control in listOf("native", "selected", "second-refused", "duplicate", "clipped", "unmarked-production",
+                "scan", "scan-refused", "scan-capped", "scan-duplicate", "scan-gap", "scan-native")) {
             val reads = mutableListOf<LocalDate>()
             val native = mutableListOf<LocalDate>()
             var hosts = 0
@@ -113,26 +117,45 @@ class AnalyticalV7FolderRangeShadowTest {
             val candidate = FolderPreviewPlanCandidate(null, { DailyAggregateExportIds("unused", "unused") },
                 analyticalV7 = TypeScriptDailyShadowHostFactory {
                     hosts++
-                    check(control != "second-refused" || hosts == 1)
+                    check(control !in setOf("second-refused", "scan-refused") || hosts == 1)
                     TypeScriptDailyShadowProcessHost(v7Folder = true)
                 }, requireSyntheticV7Capture = control == "unmarked-production")
             val repo = ExportRepositoryImpl(manager, MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter(),
-                settingsRepository, folderPreviewPlanCandidate = candidate.takeUnless { control in setOf("native", "unmarked-production") },
+                settingsRepository, folderPreviewPlanCandidate = candidate.takeUnless {
+                    control in setOf("native", "unmarked-production", "scan-native")
+                },
                 syntheticV7PreviewCandidate = { candidate.takeIf { control == "unmarked-production" } },
                 dailyAggregatePlanner = { data, _ ->
                     native += data.date
                     LocalDailyAggregatePlanningResult.Legacy
                 })
-            val input = requested.reversed().let { if (control == "duplicate") it + oldest else it }
-            val preview = ExportOrchestrator(health, repo).previewDates(input, settings, if (control == "clipped") 1 else 3)
+            val input = when (control) {
+                "duplicate" -> requested + oldest
+                "scan-duplicate" -> scan + oldest
+                "scan-gap" -> gappedScan
+                "scan-capped" -> earlyScan
+                "scan", "scan-refused", "scan-native" -> scan
+                else -> requested
+            }
+            val limit = when (control) {
+                "clipped" -> 1
+                "scan-capped" -> 2
+                else -> ExportOrchestrator.MAX_PREVIEW_DAYS
+            }
+            val preview = ExportOrchestrator(health, repo).previewDates(input.reversed(), settings, limit)
             val expectedOutputs = if (control == "clipped") outputs.take(1) else outputs
             assertEquals(expectedOutputs, preview.days.map { it.date })
-            assertEquals(if (control == "clipped") requested.take(1) else requested, reads)
-            assertEquals(control == "clipped", preview.isTruncated)
-            assertEquals(if (control in setOf("selected", "second-refused")) 2 else 0, hosts)
+            val expectedReads = when (control) {
+                "clipped" -> requested.take(1)
+                "scan-capped" -> earlyScan.take(10)
+                else -> input.distinct().take(ExportOrchestrator.MAX_PREVIEW_FETCH_ATTEMPTS)
+            }
+            assertEquals(expectedReads, reads)
+            assertEquals(input.distinct().size > reads.size, preview.isTruncated)
+            assertEquals(if (control in setOf("selected", "second-refused", "scan", "scan-refused", "scan-capped")) 2 else 0, hosts)
             assertEquals(when (control) {
-                "selected" -> emptyList()
-                "second-refused" -> listOf(oldest)
+                "selected", "scan", "scan-capped" -> emptyList()
+                "second-refused", "scan-refused" -> listOf(oldest)
                 else -> expectedOutputs
             }, native)
             for (day in preview.days) {

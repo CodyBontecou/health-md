@@ -87,6 +87,8 @@ class FolderPreviewPlanCandidate internal constructor(
 
     internal fun supportsCapturedV5Range(): Boolean = capturedV5 != null || sparseV5 != null
 
+    internal fun supportsAnalyticalV7Preview(): Boolean = analyticalV7 != null
+
     internal suspend fun selectCapturedV5(data: HealthData, settings: ExportSettings): Selection? {
         val context = currentCoroutineContext()
         context.ensureActive()
