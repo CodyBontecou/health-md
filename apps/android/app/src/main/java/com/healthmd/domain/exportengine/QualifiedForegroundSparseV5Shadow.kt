@@ -5,6 +5,7 @@ import com.healthmd.core.HealthMdCoreService
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.WriteMode
 import com.healthmd.rawexport.allowsInteractiveRouteConsent
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.AbstractCoroutineContextElement
@@ -33,7 +34,8 @@ internal object QualifiedForegroundSparseV5Shadow {
     private suspend fun <T> withOwner(
         data: HealthData, settings: ExportSettings, previewCandidate: Boolean, block: suspend () -> T,
     ): T {
-        if (!NativeTypeScriptSparseV5FramedPlanner.acceptsCapture(data, settings)) return block()
+        val payloadSettings = if (previewCandidate) settings.copy(writeMode = WriteMode.OVERWRITE) else settings
+        if (!NativeTypeScriptSparseV5FramedPlanner.acceptsCapture(data, payloadSettings)) return block()
         return withContext(Owner(data, settings, previewCandidate && currentCoroutineContext()[Owner] == null)) { block() }
     }
 
@@ -47,8 +49,9 @@ internal object QualifiedForegroundSparseV5Shadow {
             clock.exportProfileID !in setOf(null, AndroidExportProfile.android_analytical_v5.publicProfileId) ||
             captured != owner.settings.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true) ||
             !owner.candidateClaimed.compareAndSet(false, true)) return null
+        // The host produces the new payload. The repository composes it using the original write mode.
         return FrozenDailyAggregateExportRequest.capture(data, captured, AndroidExportProfile.android_analytical_v5,
-            ExportEngineMode.shadow, ids.next()) to owner.settings
+            ExportEngineMode.shadow, ids.next()) to owner.settings.copy(writeMode = WriteMode.OVERWRITE)
     }
 
     fun productionObserver(context: Context): DailyAggregateTypeScriptShadowObserver? = observer { request, settings ->
