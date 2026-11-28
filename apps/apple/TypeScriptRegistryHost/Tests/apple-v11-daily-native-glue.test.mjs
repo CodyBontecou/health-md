@@ -5,8 +5,10 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 const packageRoot = new URL('../../Packages/HealthMdJavaScriptHost/', import.meta.url);
-const bundle = readFileSync(new URL('Sources/HealthMdJavaScriptHost/Resources/apple-v11-daily-json-plan-host.js', packageRoot), 'utf8');
-const glue = readFileSync(new URL('../JavaScript/apple-v11-daily-native-glue.js', import.meta.url), 'utf8');
+const bundle = readFileSync(new URL(
+  '../../../../packages/healthmd-typescript/build/apple-host-conformance/apple-v11-daily-preview.ios.js',
+  import.meta.url,
+), 'utf8');
 const fixture = readFileSync(new URL('Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-daily-formats-oracle-v1.json', packageRoot));
 
 function driver({ rejectHash = false } = {}) {
@@ -32,7 +34,7 @@ function driver({ rejectHash = false } = {}) {
       completions += 1;
     },
   });
-  vm.runInContext(bundle + glue, context);
+  vm.runInContext(bundle, context);
   return async request => {
     completions = offers = 0;
     await callable.execute(token, request);

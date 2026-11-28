@@ -32,9 +32,7 @@ if [ "${CONFIGURATION}" = "Debug-iOS" ] &&
    [ "${EFFECTIVE_PLATFORM_NAME}" = "-iphonesimulator" ] &&
    [ "${HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW:-NO}" = "YES" ]; then
     /bin/mkdir -p "$(dirname "${daily}")"
-    /bin/cat "${SRCROOT}/Packages/HealthMdJavaScriptHost/Sources/HealthMdJavaScriptHost/Resources/apple-v11-daily-json-plan-host.js" \
-        "${SRCROOT}/TypeScriptRegistryHost/JavaScript/apple-v11-daily-native-glue.js" > "${daily}.tmp"
-    /bin/mv "${daily}.tmp" "${daily}"
+    /usr/bin/install -m 0644 "${SRCROOT}/../../packages/healthmd-typescript/build/apple-host-conformance/apple-v11-daily-preview.ios.js" "${daily}"
 else
     /bin/rm -f "${daily}"
 fi

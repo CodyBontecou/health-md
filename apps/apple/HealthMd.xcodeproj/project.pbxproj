@@ -946,7 +946,6 @@
 				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-archive-endpoint-attention.ios.js",
 				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-apple-v11-sleep-range-preview.ios.js",
 				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-apple-v11-sleep-semantics.ios.js",
-				"$(SRCROOT)/Packages/HealthMdJavaScriptHost/Sources/HealthMdJavaScriptHost/Resources/apple-v11-daily-json-plan-host.js",
 				"$(SRCROOT)/TypeScriptRegistryHost/JavaScript/apple-v11-daily-native-glue.js",
 				"$(SRCROOT)/typescript-runtime/package.json",
 				"$(SRCROOT)/typescript-runtime/package-lock.json",

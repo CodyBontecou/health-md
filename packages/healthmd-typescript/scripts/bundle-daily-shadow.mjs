@@ -309,6 +309,9 @@ return Object.freeze({execute});`);
   const dailyV11Entry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-daily-json-plan.js'), 'utf8');
   writeBundle('apple-v11-daily-json-plan-host.js', 'HealthMdAppleV11DailyJsonPlanHost',
     ['operations/internal/apple-v11-daily-json-plan.js', 'encoding/base64-url.js'], '\nreturn ' + dailyV11Entry, conformance);
+  const dailyV11NativeGlue = readFileSync(join(packageRoot, '../../apps/apple/TypeScriptRegistryHost/JavaScript/apple-v11-daily-native-glue.js'), 'utf8');
+  writeBundle('apple-v11-daily-preview.ios.js', 'HealthMdAppleV11DailyCallableHost',
+    ['operations/internal/apple-v11-daily-json-plan.js', 'encoding/base64-url.js'], dailyV11NativeGlue, conformance);
   const workoutEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-workout-range-semantics.js'), 'utf8');
   writeBundle('apple-v11-workout-range-semantics-host.js', 'HealthMdAppleV11WorkoutRangeSemanticsHost',
     ['operations/apple-v11-workout-range-semantics.js', 'encoding/utf8.js'], '\nreturn ' + workoutEntry, conformance);
