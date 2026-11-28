@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { catalogDeclarations, fixedToolCatalog, SchemaLookupError } from "../dist/operations/schema.js";
 
 const packageRoot = fileURLToPath(new URL("../", import.meta.url));
 const repositoryRoot = path.resolve(packageRoot, "../..");
@@ -17,6 +18,33 @@ assert.equal(createHash("sha256").update(dataFixtureBytes).digest("hex"),
   "2356f705bcaf30f1673a02046d0d2867272e1ab13dc6c6a1a5b3e404fa223ed0",
   "The independent Rust oracle transcript is immutable; characterize changes instead of regenerating from TypeScript");
 const dataTranscripts = JSON.parse(dataFixtureBytes);
+
+test("fixed catalog projections preserve the exact native bytes for all four surfaces", () => {
+  // Captured independently with generate_mcp_catalog <profile>.
+  const expected = {
+    local_direct: [21, "31377cf8ac0494d8410a2bd9cf69be0c65d1f0394517730e960f0f9a9016f52d"],
+    local_read_only: [13, "7ba51e419cb5d104799b17c726c9c1573cf28c39f2e8f207b1fe32cc29f5fe85"],
+    remote_read_only: [13, "a4a852cfeedd34e878d079774cebacb2148f5aab7aead5ca927dc704123f7af3"],
+    data_read_only: [5, "7e6e1da3e4a1d732e0693b365d1fafda33f43ce94c988ee7fdb05ba744540fae"],
+  };
+  for (const [profile, [count, sha256]] of Object.entries(expected)) {
+    const tools = catalogDeclarations(profile);
+    assert.equal(tools.length, count, profile);
+    assert.equal(createHash("sha256").update(JSON.stringify(tools, null, 2) + "\n").digest("hex"), sha256, profile);
+    assert.deepEqual(fixedToolCatalog(profile).tools, tools);
+    for (const tool of tools) assert.deepEqual(fixedToolCatalog(profile, tool.name).tool, tool);
+  }
+  for (const profile of ["local_read_only", "remote_read_only"]) {
+    for (const name of ["healthmd_pairing_start", "healthmd_export_files", "healthmd_data_records"]) {
+      assert.throws(() => fixedToolCatalog(profile, name), SchemaLookupError);
+    }
+  }
+  assert.throws(() => catalogDeclarations("unknown"), SchemaLookupError);
+  const localReadOnly = catalogDeclarations("local_read_only");
+  localReadOnly[0].inputSchema.properties.extra = {};
+  assert.deepEqual(catalogDeclarations("local_read_only")[0].inputSchema.properties, {});
+  assert.deepEqual(catalogDeclarations("remote_read_only")[0].inputSchema.properties, {});
+});
 
 test("the packaged native shadow program runs one fixed data schema in the pinned closed runtime", () => {
   const program = readFileSync(new URL("../build/desktop-host/offline-data-catalog-shadow.cjs", import.meta.url));

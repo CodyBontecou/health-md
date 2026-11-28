@@ -1,10 +1,8 @@
 import { writeDesktopJson, type DesktopOutput } from "./json.js";
 import { renderSchemaPresentation } from "./schema-presentation.js";
 import { writeCliError } from "./internal/structured-presentation.js";
-import { directCatalog } from "../generated/direct-catalog.js";
-import { dataCatalog } from "../generated/data-catalog.js";
 import { schemaHelpText } from "../generated/cli-help.js";
-import { SchemaLookupError, toolCatalog } from "../operations/schema.js";
+import { SchemaLookupError, fixedToolCatalog } from "../operations/schema.js";
 
 export type DesktopSchemaOutput = DesktopOutput;
 
@@ -152,7 +150,7 @@ export function runOfflineSchemaCli(arguments_: readonly string[], output: Deskt
   }
 
   try {
-    const catalog = toolCatalog(parsed.data ? dataCatalog : directCatalog, parsed.tool, parsed.data ? "data_read_only" : "local_direct");
+    const catalog = fixedToolCatalog(parsed.data ? "data_read_only" : "local_direct", parsed.tool);
     if (human) output.stdout.write(renderSchemaPresentation(catalog, output.presentation));
     else writeDesktopJson(catalog, output);
     return 0;
