@@ -624,7 +624,7 @@ private nonisolated enum NativeSleepWindow {
                "profile_revision", "render_profile_revision"].allSatisfy({ config[$0] as? Int == 2 }),
               let requestID = config["request_id"] as? String, let sessionID = config["session_id"] as? String,
               let calendar = config["calendar_time_zone"] as? String, admitsCalendar(calendar, registryVersion: version),
-              config["unit_system"] as? String == "metric", config["write_mode"] as? String == "overwrite",
+              admitsUnitSystem(config["unit_system"], registryVersion: version), config["write_mode"] as? String == "overwrite",
               let requestedFormats = config["formats"] as? [String],
               config["api"] is NSNull,
               let paths = config["paths"] as? [String: Any],
@@ -644,6 +644,8 @@ private nonisolated enum NativeSleepWindow {
         let period = range.start + "_to_" + range.end
         let artifactPaths = output.paths(base: base, rollupDirectory: rollupDirectory, period: period)
 
+        // The range renderer's sleep metric always uses hours. Keep the private
+        // callable's canonical unit setting for either admitted display preference.
         var request: [String: Any] = [
             "schema": "healthmd.apple_v11_sleep_range_combined_comparison", "interface_version": 2,
             "profile": profile, "registry_version": version, "registry_sha256": registry,
@@ -674,6 +676,12 @@ private nonisolated enum NativeSleepWindow {
             of: "^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)+$", options: .regularExpression) != nil
     }
 
+    private static func admitsUnitSystem(_ value: Any?, registryVersion: UInt32) -> Bool {
+        let unit = value as? String
+        return unit == "metric"
+            || (unit == "imperial" && registryVersion == HealthMdWorkoutRangeRegistryContract.registryVersion)
+    }
+
     /// An empty semantic result can skip rendering only when every captured frame
     /// proves it was an empty day for the same completed operation.
     static func isCapturedEmptyRange(configuration: Data, semanticResult: Data, frames: [Data],
@@ -689,7 +697,8 @@ private nonisolated enum NativeSleepWindow {
               config["registry_version"] as? UInt32 == pin.registryVersion,
               config["registry_sha256"] as? String == pin.registrySHA256,
               config["calendar_time_zone"] as? String == pin.calendarTimeZoneIdentifier,
-              config["unit_system"] as? String == "metric", config["write_mode"] as? String == "overwrite",
+              admitsUnitSystem(config["unit_system"], registryVersion: pin.registryVersion),
+              config["write_mode"] as? String == "overwrite",
               config["rollups"] is NSNull, config["api"] is NSNull,
               let semantic = object(semanticResult),
               semantic["schema"] as? String == "healthmd.semantic_result",

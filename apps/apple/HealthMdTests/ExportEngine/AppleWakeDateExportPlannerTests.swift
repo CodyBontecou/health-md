@@ -1672,12 +1672,15 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
     func testSyntheticAppleV11RangePreviewSelectsHermesThroughActualPlanner() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW"] == "YES")
         for calendar in ["UTC", "America/New_York"] {
-            try await assertSyntheticHermesRangePreview(calendar: calendar)
+            for units in [UnitPreference.metric, .imperial] {
+                try await assertSyntheticHermesRangePreview(calendar: calendar, units: units)
+            }
         }
     }
 
-    private func assertSyntheticHermesRangePreview(calendar: String) async throws {
-        let (records, bounds, snapshot, requestID, sessionID, identitySource) = try syntheticRangePreviewFixture(calendar: calendar)
+    private func assertSyntheticHermesRangePreview(calendar: String, units: UnitPreference) async throws {
+        let (records, bounds, snapshot, requestID, sessionID, identitySource) =
+            try syntheticRangePreviewFixture(calendar: calendar, units: units)
         let outcomes = OSAllocatedUnfairLock(initialState: [AppleV11RangePreviewOutcome]())
         let candidate = AppleV11SyntheticRangePreview(requestID: requestID, sessionID: sessionID,
             asyncRender: AppleV11SyntheticRangePreview.renderUsingHermes,
@@ -1783,7 +1786,7 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
             return try await native.render(configuration: configuration, semanticResult: semanticResult, batches: batches)
         }
     }
-    private func syntheticRangePreviewFixture(calendar: String = "UTC") throws
+    private func syntheticRangePreviewFixture(calendar: String = "UTC", units: UnitPreference = .metric) throws
         -> ([HealthData], HealthRollupRangeRequest, ExportSettingsSnapshot, String, String, AppleExportOperationIdentitySource) {
         let zone = try XCTUnwrap(TimeZone(identifier: calendar))
         let context = AppleSleepCaptureContext(timeZone: zone, sleepDayAttribution: .morningEnds)
@@ -1809,7 +1812,7 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
             startDate: XCTUnwrap(dates.date(byAdding: .day, value: -1, to: first)),
             endDate: XCTUnwrap(dates.date(byAdding: .day, value: 1, to: second)), calendarTimeZoneIdentifier: zone.identifier)
         var snapshot = try acceptedSnapshot(context: context, formats: Set(ExportFormat.allCases),
-            selectionIDs: ["sleep_total"], rangeSummary: true, registryVersion: 3)
+            selectionIDs: ["sleep_total"], rangeSummary: true, unitPreference: units, registryVersion: 3)
         snapshot.detailPolicy = .summary
         snapshot.summaryOnlyExport = true
         snapshot.organizeFormatsIntoFolders = true
