@@ -1592,6 +1592,7 @@ default: throw new Error("host_unavailable");
 } }
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.maximumSleepRangeInputBytes = void 0;
 exports.openAppleV11SleepRangeSession = openAppleV11SleepRangeSession;
 const agent_data_time_js_1 = require("../../domain/agent-data-time.js");
 const json_js_1 = require("../../encoding/json.js");
@@ -1602,8 +1603,10 @@ const registryV2 = '709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a
 const registryV3 = '0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337';
 const profile = 'apple_health_data_v11';
 const nyCalendar = 'America/New_York';
-const metric = 'sleep_total_hours';
-const maximumBytes = 2048;
+// Native registry order for daily and rollup values. Selected keys use lexical order.
+const durationSelections = ['sleep_total', 'sleep_deep', 'sleep_rem', 'sleep_core', 'sleep_awake', 'sleep_in_bed'];
+const durationOutputs = durationSelections.map(selection => `${selection}_hours`);
+exports.maximumSleepRangeInputBytes = 4096;
 const calendars = new Set(calendar_zone_table_ids_js_1.calendarZoneTableIds.map(([name]) => name));
 function unsupported() {
     throw Error('unsupported_semantic_scope');
@@ -1647,6 +1650,15 @@ function strings(value, expected) {
         unsupported();
     return actual;
 }
+function checkedSubset(value, allowed) {
+    if (value?.kind !== 'array' || value.items.length > allowed.length)
+        unsupported();
+    const items = value.items.map(text);
+    const unique = new Set(items);
+    if (unique.size !== items.length || items.some(item => !allowed.includes(item)))
+        unsupported();
+    return unique;
+}
 function civil(raw) {
     const value = text(raw);
     const date = (0, agent_data_time_js_1.parseAgentDataStoredDate)(value);
@@ -1656,9 +1668,9 @@ function civil(raw) {
     return date;
 }
 async function parse(raw) {
-    if (!(raw instanceof Uint8Array) || raw.byteLength > maximumBytes)
+    if (!(raw instanceof Uint8Array) || raw.byteLength > exports.maximumSleepRangeInputBytes)
         unsupported();
-    const parsed = await json_js_1.losslessJson.parse(new Uint8Array(raw), { maximumBytes, yieldToHost: async () => { } });
+    const parsed = await json_js_1.losslessJson.parse(new Uint8Array(raw), { maximumBytes: exports.maximumSleepRangeInputBytes, yieldToHost: async () => { } });
     if (!parsed.ok)
         unsupported();
     return parsed.value;
@@ -1675,12 +1687,12 @@ function configuration(raw) {
         canonical_model_version: 2, retain_platform_extensions: false,
         schema: 'healthmd.semantic_session_config', semantic_input_version: 2,
     });
-    const disabled = config.get('disabled_output_keys');
-    const sleepDisabled = current && disabled?.kind === 'array' && disabled.items.length === 1
-        && matches(disabled.items[0], metric);
-    if (!sleepDisabled)
-        elements(disabled, 0);
-    strings(config.get('selected_selection_ids'), ['sleep_total']);
+    const available = retained ? durationSelections.slice(0, 1) : durationSelections;
+    const selected = checkedSubset(config.get('selected_selection_ids'), available);
+    if (selected.size === 0)
+        unsupported();
+    const disabled = checkedSubset(config.get('disabled_output_keys'), retained ? [] : durationOutputs);
+    const outputKeys = durationOutputs.filter((key, index) => selected.has(durationSelections[index]) && !disabled.has(key)).sort();
     strings(config.get('rollup_periods'), ['range']);
     const range = fields(config.get('rollup_range'), 2);
     const start = civil(range.get('start_date'));
@@ -1699,7 +1711,7 @@ function configuration(raw) {
     const sessionId = text(config.get('session_id'));
     if (!/^[a-zA-Z0-9_-]{1,128}$/u.test(sessionId))
         unsupported();
-    return { calendar, sessionId, start, end, sleepDisabled,
+    return { calendar, sessionId, start, end, outputKeys,
         registry: retained ? registryV2 : registryV3, maximumHours: retained ? 24 : 48 };
 }
 function fixedOwnerOffset(config, owner) {
@@ -1716,17 +1728,22 @@ function fixedOwnerOffset(config, owner) {
 function numberValue(bits) {
     return { number: { bits, representation: 'binary64' }, unit: { id: 'hour' }, value_type: 'number' };
 }
-function sleepTotal(raw, owner, fixedOffset, ordinal, maximumHours) {
+function durationRecord(raw, owner, fixedOffset, ordinal, config) {
     const record = fields(raw, 15);
-    const recordId = `apple-daily-${owner.text}-${metric}`;
+    const key = text(record.get('output_key'));
+    const order = durationOutputs.indexOf(key);
+    const selection = durationSelections[order];
+    if (selection === undefined || (config.registry === registryV2 && order !== 0))
+        unsupported();
+    const recordId = `apple-daily-${owner.text}-${key}`;
     check(record, {
         aggregation: 'pass_through', attribution: 'direct', end: null, kind: 'sdk_aggregate',
-        output_key: metric, owner_date: owner.text, semantic_id: 'sleep_total', source_ordinal: String(ordinal),
+        owner_date: owner.text, semantic_id: selection, source_ordinal: String(ordinal),
         record_id: recordId, weight: null,
     });
     fields(record.get('attributes'), 0);
     elements(record.get('extensions'), 0);
-    strings(record.get('selection_ids'), ['sleep_total']);
+    strings(record.get('selection_ids'), [selection]);
     const start = fields(record.get('start'), 4);
     // The capture adapter supplies the offset for each owner date. Verify the
     // exact local-midnight relationship without consulting the JS host's tzdata.
@@ -1748,16 +1765,14 @@ function sleepTotal(raw, owner, fixedOffset, ordinal, maximumHours) {
     check(number, { representation: 'binary64' });
     const bits = text(number.get('bits'));
     const hours = numbers_js_1.exactScalars.binary64FromBits(bits);
-    if (hours === undefined || numbers_js_1.exactScalars.binary64Bits(hours) !== bits || hours <= 0 || hours > maximumHours)
+    if (hours === undefined || numbers_js_1.exactScalars.binary64Bits(hours) !== bits || hours <= 0 || hours > config.maximumHours)
         unsupported();
-    return { hours, daily: {
-            aggregation: 'pass_through', output_key: metric, semantic_id: 'sleep_total',
+    return { hours, order, offset, daily: {
+            aggregation: 'pass_through', output_key: key, semantic_id: selection,
             source_record_ids: [recordId], value: numberValue(bits),
         } };
 }
-function rollups(config, days, observations) {
-    if (observations.length === 0)
-        return [];
+function sumRollup(key, observations) {
     let sum = 0, minimum = Infinity, maximum = -Infinity;
     for (const { hours } of observations) {
         sum += hours;
@@ -1766,34 +1781,53 @@ function rollups(config, days, observations) {
     }
     const total = numberValue(numbers_js_1.exactScalars.binary64Bits(sum));
     const daysCounted = observations.length;
+    return {
+        days_counted: daysCounted,
+        output_key: key,
+        primary_value: total,
+        rule: 'sum',
+        statistics: {
+            average_of_daily_values: numberValue(numbers_js_1.exactScalars.binary64Bits(sum / daysCounted)),
+            days_counted: { number: { decimal: String(daysCounted), representation: 'unsigned_integer' },
+                unit: { id: 'count' }, value_type: 'number' },
+            latest: observations[daysCounted - 1].daily.value,
+            maximum_daily_value: numberValue(numbers_js_1.exactScalars.binary64Bits(maximum)),
+            minimum_daily_value: numberValue(numbers_js_1.exactScalars.binary64Bits(minimum)),
+            sum: total,
+        },
+    };
+}
+function rollups(config, days) {
+    const byKey = new Map();
+    for (const { observations } of days) {
+        for (const observation of observations) {
+            const key = observation.daily.output_key;
+            const prior = byKey.get(key);
+            if (prior === undefined)
+                byKey.set(key, [observation]);
+            else
+                prior.push(observation);
+        }
+    }
+    if (byKey.size === 0)
+        return [];
     return [{
             calendar_time_zone: config.calendar,
             end_date: config.end.text,
             period: 'range',
             source_dates: days.map(({ owner }) => owner.text),
             start_date: config.start.text,
-            values: [{
-                    days_counted: daysCounted,
-                    output_key: metric,
-                    primary_value: total,
-                    rule: 'sum',
-                    statistics: {
-                        average_of_daily_values: numberValue(numbers_js_1.exactScalars.binary64Bits(sum / daysCounted)),
-                        days_counted: { number: { decimal: String(daysCounted), representation: 'unsigned_integer' },
-                            unit: { id: 'count' }, value_type: 'number' },
-                        latest: observations[daysCounted - 1].daily.value,
-                        maximum_daily_value: numberValue(numbers_js_1.exactScalars.binary64Bits(maximum)),
-                        minimum_daily_value: numberValue(numbers_js_1.exactScalars.binary64Bits(minimum)),
-                        sum: total,
-                    },
-                }],
+            values: durationOutputs.flatMap(key => {
+                const observations = byKey.get(key);
+                return observations === undefined ? [] : [sumRollup(key, observations)];
+            }),
         }];
 }
-/** Private bounded sleep-total session for the supported UTC and archived New York captures. */
+/** Private bounded Apple v11 sleep-duration session for the pinned registries. */
 async function openAppleV11SleepRangeSession(configurationBytes) {
     const config = configuration(await parse(configurationBytes));
     const days = [];
-    const observations = [];
+    let accepted = 0;
     let filtered = 0;
     let index = 0;
     let status = 'open';
@@ -1803,19 +1837,19 @@ async function openAppleV11SleepRangeSession(configurationBytes) {
         return (0, utf8_js_1.encodeUtf8)(JSON.stringify({
             canonical_model_version: 2,
             core_api_version: 4,
-            days: complete ? days.map(({ owner, observation }) => ({
-                owner_date: owner.text, values: observation ? [observation.daily] : [],
+            days: complete ? days.map(({ owner, observations }) => ({
+                owner_date: owner.text, values: observations.map(({ daily }) => daily),
             })) : [],
             next_batch_index: index,
             profile,
             profile_revision: 2,
-            records_accepted: observations.length,
+            records_accepted: accepted,
             records_filtered: filtered,
             registry_sha256: config.registry,
             retained_extensions: [],
-            rollups: complete ? rollups(config, days, observations) : [],
+            rollups: complete ? rollups(config, days) : [],
             schema: 'healthmd.semantic_result',
-            selected_output_keys: config.sleepDisabled ? [] : [metric],
+            selected_output_keys: config.outputKeys,
             semantic_input_version: 2,
             session_id: config.sessionId,
             sleep_capture_context: {
@@ -1830,7 +1864,7 @@ async function openAppleV11SleepRangeSession(configurationBytes) {
     }
     function clear() {
         days.length = 0;
-        observations.length = 0;
+        accepted = 0;
     }
     function cancel() {
         checkOpen();
@@ -1867,26 +1901,33 @@ async function openAppleV11SleepRangeSession(configurationBytes) {
                 const prior = days.at(-1)?.owner;
                 if (prior !== undefined && owner.days <= prior.days)
                     throw Error('semantic_sequence_invalid');
-                const offset = fixedOwnerOffset(config, owner);
+                let offset = fixedOwnerOffset(config, owner);
                 const final = input.get('final_batch');
                 const records = input.get('records');
-                if (final?.kind !== 'boolean' || records?.kind !== 'array' || records.items.length > 1)
+                const limit = config.registry === registryV2 ? 1 : durationOutputs.length;
+                if (final?.kind !== 'boolean' || records?.kind !== 'array' || records.items.length > limit)
                     unsupported();
-                let observation;
-                if (records.items.length === 1) {
-                    if (cancellation.isCancelled())
-                        return cancel();
-                    const validated = sleepTotal(records.items[0], owner, offset, observations.length + filtered + 1, config.maximumHours);
-                    if (config.sleepDisabled)
-                        filtered += 1;
+                if (records.items.length > 0 && cancellation.isCancelled())
+                    return cancel();
+                const observations = [];
+                let lastOrder = -1;
+                let batchFiltered = 0;
+                for (const [position, record] of records.items.entries()) {
+                    const observation = durationRecord(record, owner, offset, accepted + filtered + position + 1, config);
+                    if (observation.order <= lastOrder)
+                        unsupported();
+                    lastOrder = observation.order;
+                    offset = observation.offset;
+                    if (config.outputKeys.includes(observation.daily.output_key))
+                        observations.push(observation);
                     else
-                        observation = validated;
+                        batchFiltered += 1;
                 }
                 checkOpen();
                 index += 1;
-                days.push(observation === undefined ? { owner } : { owner, observation });
-                if (observation !== undefined)
-                    observations.push(observation);
+                accepted += observations.length;
+                filtered += batchFiltered;
+                days.push({ owner, observations });
                 if (!final.value)
                     return response('processing');
                 if (cancellation.isCancelled())
@@ -1914,14 +1955,14 @@ return Object.freeze(exports);
 })();
 
 return (() => {
-const {openAppleV11SleepRangeSession} = modules["operations/internal/apple-v11-sleep-range-session.js"];
+const {maximumSleepRangeInputBytes, openAppleV11SleepRangeSession} = modules["operations/internal/apple-v11-sleep-range-session.js"];
 const {encodeUtf8, decodeUtf8} = modules["encoding/utf8.js"];
 let session;
 
 function boundedInput(text) {
-  if (typeof text !== "string" || text.length > 2048) throw new Error("javascript_invalid_request");
+  if (typeof text !== "string" || text.length > maximumSleepRangeInputBytes) throw new Error("javascript_invalid_request");
   const bytes = encodeUtf8(text);
-  if (bytes === undefined || bytes.length > 2048) throw new Error("javascript_invalid_request");
+  if (bytes === undefined || bytes.length > maximumSleepRangeInputBytes) throw new Error("javascript_invalid_request");
   return bytes;
 }
 

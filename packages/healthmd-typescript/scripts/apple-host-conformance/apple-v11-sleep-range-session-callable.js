@@ -1,12 +1,12 @@
 (() => {
-const {openAppleV11SleepRangeSession} = modules["operations/internal/apple-v11-sleep-range-session.js"];
+const {maximumSleepRangeInputBytes, openAppleV11SleepRangeSession} = modules["operations/internal/apple-v11-sleep-range-session.js"];
 const {encodeUtf8, decodeUtf8} = modules["encoding/utf8.js"];
 let session;
 
 function boundedInput(text) {
-  if (typeof text !== "string" || text.length > 2048) throw new Error("javascript_invalid_request");
+  if (typeof text !== "string" || text.length > maximumSleepRangeInputBytes) throw new Error("javascript_invalid_request");
   const bytes = encodeUtf8(text);
-  if (bytes === undefined || bytes.length > 2048) throw new Error("javascript_invalid_request");
+  if (bytes === undefined || bytes.length > maximumSleepRangeInputBytes) throw new Error("javascript_invalid_request");
   return bytes;
 }
 

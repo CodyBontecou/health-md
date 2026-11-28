@@ -27,6 +27,9 @@ static const NSUInteger HMDMaximumResponseBytes = 2 * 1024 * 1024;
 static const NSUInteger HMDFixtureMaximumMessageBytes = 4096;
 static const NSUInteger HMDArchiveEndpointAttentionMaximumRequestBytes = 12 * 1024;
 static const NSUInteger HMDAppleV11SleepRangeMaximumResponseBytes = 16 * 1024;
+// Semantic frames may carry six duration records and a six-output result for 31 days.
+static const NSUInteger HMDAppleV11SleepSemanticsMaximumRequestBytes = 4096 + 6;
+static const NSUInteger HMDAppleV11SleepSemanticsMaximumResponseBytes = 128 * 1024;
 static const NSUInteger HMDMaximumBundleBytes = 8 * 1024 * 1024;
 // Operational bound, not a measured runtime performance qualification threshold.
 static const int64_t HMDTimeoutSeconds = 30;
@@ -156,8 +159,8 @@ protected:
   const HMDConformanceOperation operation = self.operation;
   const bool fixtureConformance = operation != HMDConformanceOperationRegistry;
   const NSUInteger maximumResponseBytes =
-      (operation == HMDConformanceOperationAppleV11SleepRange || operation == HMDConformanceOperationAppleV11SleepSemantics)
-          ? HMDAppleV11SleepRangeMaximumResponseBytes
+      operation == HMDConformanceOperationAppleV11SleepSemantics ? HMDAppleV11SleepSemanticsMaximumResponseBytes
+      : operation == HMDConformanceOperationAppleV11SleepRange ? HMDAppleV11SleepRangeMaximumResponseBytes
       : (fixtureConformance ? HMDFixtureMaximumMessageBytes : HMDMaximumResponseBytes);
   const char *completionName = "__healthmdRegistryComplete";
   if (operation == HMDConformanceOperationAppleV8DailyJson) completionName = "__healthmdAppleV8DailyJsonComplete";
@@ -481,8 +484,8 @@ protected:
   if (_operation == HMDConformanceOperationArchiveEndpointAttention) {
     maximumRequestBytes = HMDArchiveEndpointAttentionMaximumRequestBytes;
   }
-  if (_operation == HMDConformanceOperationAppleV11SleepRange || _operation == HMDConformanceOperationAppleV11SleepSemantics) {
-    maximumRequestBytes = HMDFixtureMaximumMessageBytes;
+  if (_operation == HMDConformanceOperationAppleV11SleepSemantics) {
+    maximumRequestBytes = HMDAppleV11SleepSemanticsMaximumRequestBytes;
   }
   // Bound before taking ownership: NSMutableString.copy could allocate arbitrary input size.
   // Copy a bounded character range into our own immutable snapshot instead.

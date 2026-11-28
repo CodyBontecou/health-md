@@ -14,6 +14,9 @@ const namedZones = readFileSync(new URL(
 const disabledOutput = readFileSync(new URL(
   '../../Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-sleep-range-disabled-output-oracle-v1.json',
   import.meta.url));
+const durationCohort = readFileSync(new URL(
+  '../../Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-sleep-duration-cohort-registry3-oracle-v1.json',
+  import.meta.url));
 const sha = value => createHash('sha256').update(value).digest('hex');
 const frame = step => (step.op === 'semantic_open' ? 'open\n' : 'batch\n') + step.json;
 
@@ -43,9 +46,11 @@ test('the packaged semantic callable matches all sealed Rust response hashes', a
   assert.equal(sha(fixture), '92feef554033dfd13d783271bbf2045734dc6531a605a5ed48ad8103d00ef0eb');
   assert.equal(sha(namedZones), '649284c861d928e81cdfd36af5187be963ae4bdd17aee5449864e16ab93d1205');
   assert.equal(sha(disabledOutput), 'f226851fd3da530c4695d9e47352e2b92869a3cca9f9ca911a6f7d29bbfbffcb');
+  assert.equal(sha(durationCohort), 'b1e74748b02833fb538ed0c72b87afe47e932bfc8349850aca58a5909d744dae');
   const cases = [...JSON.parse(fixture).cases, ...JSON.parse(namedZones).cases,
-    ...JSON.parse(disabledOutput).cases.filter(({ steps }) => steps.every(step => !step.cancelled))];
-  assert.deepEqual(cases.map(({ steps }) => steps.length - 1), [2, 3, 31, 3, 3, 3, 3, 3, 3, 3]);
+    ...[disabledOutput, durationCohort].flatMap(bytes =>
+      JSON.parse(bytes).cases.filter(({ steps }) => steps.every(step => !step.cancelled)))];
+  assert.deepEqual(cases.map(({ steps }) => steps.length - 1), [2, 3, 31, 3, 3, 3, 3, 3, 3, 3, 31, 3]);
   for (const { steps, results } of cases) {
     const bridge = host();
     assert.equal(await bridge.send('open', frame(steps[0])), 'open');
@@ -61,7 +66,7 @@ test('the callable refuses unsupported, overlapping and malformed frames without
   const [{ steps, results }] = JSON.parse(fixture).cases;
   const bridge = host();
   assert.equal(await bridge.send('bad-route', 'render\n{}'), null);
-  assert.equal(await bridge.send('too-large', 'batch\n' + 'x'.repeat(2049)), null);
+  assert.equal(await bridge.send('too-large', 'batch\n' + 'x'.repeat(4097)), null);
   assert.equal(await bridge.send('unopened', frame(steps[1])), null);
   const [opened, busy] = await Promise.all([
     bridge.send('open', frame(steps[0])),

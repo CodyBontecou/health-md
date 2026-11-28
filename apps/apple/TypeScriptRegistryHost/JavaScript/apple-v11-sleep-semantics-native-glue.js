@@ -4,7 +4,7 @@ globalThis.RN$registerCallableModule("AppleV11SleepSemanticsCallable", function 
   let busy = false;
 
   async function execute(token, request) {
-    if (busy || typeof request !== "string" || request.length > 2054) {
+    if (busy || typeof request !== "string" || request.length > 4096 + "batch\n".length) {
       complete(token, null);
       return;
     }
