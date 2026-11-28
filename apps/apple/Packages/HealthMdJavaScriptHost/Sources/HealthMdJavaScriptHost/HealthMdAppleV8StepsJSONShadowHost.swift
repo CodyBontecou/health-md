@@ -202,6 +202,23 @@ public final class HealthMdAppleV11FullJSONShadowHost: Sendable {
     public func close() { owner.close() }
 }
 
+/// Plans Apple v11 daily JSON comparisons without granting file or publication authority.
+public final class HealthMdAppleV11DailyJSONPlanHost: Sendable {
+    public static let maximumRequestBytes = 2_097_152
+    public static let maximumResultBytes = 3_145_728
+    private let owner: AppleStepsJSONShadowOwner
+
+    public init() throws {
+        owner = try AppleStepsJSONShadowOwner(program: .v11DailyJSON)
+    }
+
+    public func plan(requestJSON: String, checkingCancellation: @Sendable () -> Bool = { false }) throws -> Data {
+        try owner.plan(requestJSON, checkingCancellation: checkingCancellation)
+    }
+
+    public func close() { owner.close() }
+}
+
 private enum AppleStepsJSONProgram: CaseIterable {
     case v8
     case v8JSONMarkdown
@@ -213,6 +230,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
     case maintainedV7Range
     case v11SleepRangeCombined
     case v11FullJSON
+    case v11DailyJSON
 
     var bundleURL: URL? {
         let resource = switch self {
@@ -226,6 +244,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .maintainedV7Range: "apple-v7-maintained-steps-json-range-plan-host"
         case .v11SleepRangeCombined: "apple-v11-sleep-range-combined-plan-host"
         case .v11FullJSON: "apple-v11-f-full-json-shadow-host"
+        case .v11DailyJSON: "apple-v11-daily-json-plan-host"
         }
         return Bundle.module.url(forResource: resource, withExtension: "js")
     }
@@ -242,6 +261,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .maintainedV7Range: "HealthMdAppleV7MaintainedStepsJsonRangePlanHost"
         case .v11SleepRangeCombined: "HealthMdAppleV11SleepRangeCombinedPlanHost"
         case .v11FullJSON: "HealthMdAppleV11FFullJsonShadowHost"
+        case .v11DailyJSON: "HealthMdAppleV11DailyJsonPlanHost"
         }
     }
 
@@ -257,17 +277,19 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .maintainedV7Range: "apple_v7_maintained_steps_json_range_request_rejected"
         case .v11SleepRangeCombined: "apple_v11_range_combined_request_rejected"
         case .v11FullJSON: "apple_v11_f_full_json_request_rejected"
+        case .v11DailyJSON: "apple_v11_daily_json_request_rejected"
         }
     }
 
     var usesHashTokens: Bool {
-        self == .v8SavedAllFourUTCDateOverwrite || self == .v11SleepRangeCombined || self == .v11FullJSON
+        self == .v8SavedAllFourUTCDateOverwrite || self == .v11SleepRangeCombined || self == .v11FullJSON || self == .v11DailyJSON
     }
 
     var cancellationMessage: String {
         switch self {
         case .v11SleepRangeCombined: "apple_v11_range_combined_cancelled"
         case .v11FullJSON: "apple_v11_f_full_json_cancelled"
+        case .v11DailyJSON: "apple_v11_daily_json_cancelled"
         default: "apple_v8_date_probe_cancelled"
         }
     }
@@ -284,6 +306,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .maintainedV7Range: HealthMdAppleV7MaintainedStepsJSONRangeShadowHost.maximumRequestBytes
         case .v11SleepRangeCombined: HealthMdAppleV11SleepRangeCombinedPlanHost.maximumRequestBytes
         case .v11FullJSON: HealthMdAppleV11FullJSONShadowHost.maximumRequestBytes
+        case .v11DailyJSON: HealthMdAppleV11DailyJSONPlanHost.maximumRequestBytes
         }
     }
 
@@ -292,15 +315,17 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .v8JSONMarkdown, .maintainedV7Range: 4
         case .v8SavedAllFourOverwrite, .v8SavedAllFourUTCDateOverwrite, .v11SleepRangeCombined: 8
         case .v11FullJSON: 11
+        case .v11DailyJSON: 62
         case .v8, .maintainedV7, .v8SavedBasesOverwrite, .v8NativeCsvOverwrite: 2
         }
     }
 
     func admitsCompletedHashes(_ count: Int, result: Data) -> Bool {
-        guard self == .v11SleepRangeCombined else { return count == maximumHashCount }
+        guard self == .v11SleepRangeCombined || self == .v11DailyJSON else { return count == maximumHashCount }
+        let allowedCount = self == .v11DailyJSON ? 0...31 : 1...4
         guard let plan = (try? JSONSerialization.jsonObject(with: result)) as? [String: Any],
               let items = plan["items"] as? [[String: Any]],
-              (1...4).contains(items.count) else { return false }
+              allowedCount.contains(items.count) else { return false }
         return count == 2 * items.count
     }
 
@@ -324,6 +349,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .maintainedV7Range: HealthMdAppleV7MaintainedStepsJSONRangeShadowHost.maximumResultBytes
         case .v11SleepRangeCombined: HealthMdAppleV11SleepRangeCombinedPlanHost.maximumResultBytes
         case .v11FullJSON: HealthMdAppleV11FullJSONShadowHost.maximumResultBytes
+        case .v11DailyJSON: HealthMdAppleV11DailyJSONPlanHost.maximumResultBytes
         }
     }
 
@@ -331,6 +357,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         switch self {
         case .v11SleepRangeCombined: 524_288
         case .v11FullJSON: 4_096
+        case .v11DailyJSON: HealthMdAppleV11DailyJSONPlanHost.maximumRequestBytes + 1
         default: maximumResultBytes
         }
     }
@@ -339,6 +366,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         switch self {
         case .v11SleepRangeCombined: (183_610, "5ae0d1f62f047c31a24b73b4c8afef917058fb2ef41a4040e7cec6a105e5effe")
         case .v11FullJSON: (41_765, "f28b1761a384aa703db18f2ca3e4140a932e56f2cffda071a5621957ed83f4f1")
+        case .v11DailyJSON: (822_995, "2daa045aeb1cfbdf3fd64c61b17dcbce52b83c6e725f4c1dd9359f1a9b25f2f1")
         default: nil
         }
     }
@@ -462,7 +490,7 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
         }
         var hashes = 0
         var cancelledOffer = false
-        for _ in 0..<32 {
+        for _ in 0..<(program == .v11DailyJSON ? 256 : 32) {
             let status = state.objectForKeyedSubscript("status")?.toString()
             guard context.exception == nil else { throw HealthMdAppleV8StepsJSONShadowHostError.invalidResult }
             switch status {

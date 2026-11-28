@@ -529,6 +529,40 @@ private struct AppleV8PlanBody: Decodable {
     let total_byte_count: Int
 }
 
+@Test func packagedAppleV11DailyJsonMatchesNativePresentationAndClosesHashOffers() throws {
+    let url = try #require(Bundle.module.url(
+        forResource: "apple-v11-daily-json-render-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+    ))
+    let bytes = try Data(contentsOf: url)
+    try #require(sha256Hex(bytes) == "e2584b2ed605b8eb18b8638e387fd2c8b7150914d48525bdb2be37b0be66f2cb")
+    let root = try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+    let cases = try #require(root["cases"] as? [[String: Any]])
+    try #require(cases.count == 3)
+    let host = try HealthMdAppleV11DailyJSONPlanHost()
+    defer { host.close() }
+    let first = try #require(cases[0]["request_utf8"] as? String)
+    let probes = OSAllocatedUnfairLock(initialState: 0)
+    #expect(throws: CancellationError.self) {
+        try host.plan(requestJSON: first, checkingCancellation: { probes.withLock { $0 += 1; return $0 >= 3 } })
+    }
+    #expect(throws: HealthMdAppleV8StepsJSONShadowHostError.requestRejected) {
+        try host.plan(requestJSON: "{}")
+    }
+    for scenario in cases {
+        let input = try #require(scenario["request_utf8"] as? String)
+        let expected = try #require(scenario["native"] as? NSDictionary)
+        let result = try host.plan(requestJSON: input)
+        let actual = try #require(JSONSerialization.jsonObject(with: result) as? NSDictionary)
+        #expect(actual == expected)
+        let decoded = try JSONDecoder().decode(AppleV8PlanBody.self, from: result)
+        for item in decoded.items {
+            let content = try #require(Data(base64Encoded: item.content_base64))
+            #expect(content.count == item.byte_count)
+            #expect(sha256Hex(content) == item.sha256)
+        }
+    }
+}
+
 @Test func packagedAppleV8StepsJsonPlanMatchesExactRustPlanWithNativeSha256() throws {
     let fixtureURL = try #require(Bundle.module.url(
         forResource: "apple-v8-steps-json-plan-oracle-v1", withExtension: "json", subdirectory: "Fixtures"

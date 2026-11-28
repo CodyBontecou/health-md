@@ -306,6 +306,9 @@ return Object.freeze({execute});`);
   const combinedRangeEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-sleep-range-combined-plan.js'), 'utf8');
   writeBundle('apple-v11-sleep-range-combined-plan-host.js', 'HealthMdAppleV11SleepRangeCombinedPlanHost',
     ['operations/apple-v11-sleep-range-json-plan.js', 'encoding/utf8.js'], '\nreturn ' + combinedRangeEntry, conformance);
+  const dailyV11Entry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-daily-json-plan.js'), 'utf8');
+  writeBundle('apple-v11-daily-json-plan-host.js', 'HealthMdAppleV11DailyJsonPlanHost',
+    ['operations/internal/apple-v11-daily-json-plan.js', 'encoding/base64-url.js'], '\nreturn ' + dailyV11Entry, conformance);
   const workoutEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-workout-range-semantics.js'), 'utf8');
   writeBundle('apple-v11-workout-range-semantics-host.js', 'HealthMdAppleV11WorkoutRangeSemanticsHost',
     ['operations/apple-v11-workout-range-semantics.js', 'encoding/utf8.js'], '\nreturn ' + workoutEntry, conformance);

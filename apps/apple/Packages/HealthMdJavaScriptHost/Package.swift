@@ -20,6 +20,7 @@ let package = Package(
             .copy("Resources/apple-v8-saved-all-four-utc-date-overwrite-host.js"),
             .copy("Resources/apple-v11-sleep-range-session-callable-host.js"),
             .copy("Resources/apple-v11-sleep-range-combined-plan-host.js"),
+            .copy("Resources/apple-v11-daily-json-plan-host.js"),
             .copy("Resources/apple-v11-f-full-json-shadow-host.js"),
             .copy("Resources/apple-v11-workout-range-semantics-host.js"),
         ]),
