@@ -109,9 +109,14 @@ internal class RawPreviewHost(context: Context) : Closeable {
         return try {
             previewReply(delegate.value.execute(control.toString(), chunk))?.let(decode)
         } catch (cancelled: CancellationException) {
+            close()
             throw cancelled
-        } catch (_: Exception) {
-            if (Thread.currentThread().isInterrupted) throw CancellationException("Raw preview interrupted")
+        } catch (failure: Exception) {
+            val hostCancelled = (failure as? HealthMdDailyShadowHost.HostException)?.code == "host_cancelled"
+            if (hostCancelled || Thread.currentThread().isInterrupted) {
+                close()
+                throw CancellationException("Raw preview interrupted", failure)
+            }
             null
         } catch (_: LinkageError) {
             null
