@@ -29,9 +29,9 @@ static const NSUInteger HMDArchiveEndpointAttentionMaximumRequestBytes = 12 * 10
 static const NSUInteger HMDAppleV11SleepRangeMaximumRequestBytes = 16 * 1024;
 static const NSUInteger HMDAppleV11SleepRangeMaximumResponseBytes = 128 * 1024;
 static const NSUInteger HMDAppleV11SleepRangeMaximumHashBytes = 24 * 1024;
-// Semantic frames may carry eight sleep records and an eight-output result for 31 days.
-static const NSUInteger HMDAppleV11SleepSemanticsMaximumRequestBytes = 6144 + 6;
-static const NSUInteger HMDAppleV11SleepSemanticsMaximumResponseBytes = 128 * 1024;
+// Semantic frames may carry sleep and workout records and a 24-output result for 31 days.
+static const NSUInteger HMDAppleV11SleepSemanticsMaximumRequestBytes = 24 * 1024 + 6;
+static const NSUInteger HMDAppleV11SleepSemanticsMaximumResponseBytes = 512 * 1024;
 static const NSUInteger HMDMaximumBundleBytes = 8 * 1024 * 1024;
 // Operational bound, not a measured runtime performance qualification threshold.
 static const int64_t HMDTimeoutSeconds = 30;
@@ -501,9 +501,9 @@ protected:
     @try {
       NSUInteger count = request.length;
       if (count <= maximumRequestBytes) {
-        unichar characters[HMDAppleV11SleepRangeMaximumRequestBytes];
-        [request getCharacters:characters range:NSMakeRange(0, count)];
-        ownedRequest = [[NSString alloc] initWithCharacters:characters length:count];
+        std::vector<unichar> characters(count == 0 ? 1 : count);
+        [request getCharacters:characters.data() range:NSMakeRange(0, count)];
+        ownedRequest = [[NSString alloc] initWithCharacters:characters.data() length:count];
       }
     } @catch (NSException *exception) {
       // Concurrent mutation or an invalid native NSString is rejected without details.

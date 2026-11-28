@@ -1580,6 +1580,37 @@ exports.calendarZoneTableIds = [
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/apple-v11-workout-range-contract.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.appleV11WorkoutOutputs = void 0;
+// Validated against the registry 3 output order and Apple's native semantic adapter.
+exports.appleV11WorkoutOutputs = [
+    { key: 'workout_count', unit: 'count', rule: 'sum', kind: 'signed_integer' },
+    { key: 'workout_minutes', unit: 'minute', rule: 'sum', kind: 'binary64' },
+    { key: 'workout_calories', unit: 'kilocalorie', rule: 'sum', kind: 'binary64' },
+    { key: 'workout_distance_km', unit: 'kilometer', rule: 'sum', kind: 'binary64' },
+    { key: 'workout_distance_mi', unit: 'mile', rule: 'sum', kind: 'binary64' },
+    { key: 'workouts', rule: 'union', kind: 'text_list' },
+    { key: 'workout_avg_heart_rate', unit: 'beat_per_minute', rule: 'weighted_average', kind: 'binary64' },
+    { key: 'workout_max_heart_rate', unit: 'beat_per_minute', rule: 'maximum', kind: 'binary64' },
+    { key: 'workout_min_heart_rate', unit: 'beat_per_minute', rule: 'minimum', kind: 'binary64' },
+    { key: 'workout_running_cadence', unit: 'step_per_minute', rule: 'weighted_average', kind: 'binary64' },
+    { key: 'workout_running_stride_length', unit: 'meter', rule: 'weighted_average', kind: 'binary64' },
+    { key: 'workout_running_ground_contact', unit: 'millisecond', rule: 'weighted_average', kind: 'binary64' },
+    { key: 'workout_running_vertical_oscillation', unit: 'centimeter', rule: 'weighted_average', kind: 'binary64' },
+    { key: 'workout_cycling_cadence', unit: 'revolution_per_minute', rule: 'weighted_average', kind: 'binary64' },
+    { key: 'workout_avg_power', unit: 'watt', rule: 'weighted_average', kind: 'binary64' },
+    { key: 'workout_max_power', unit: 'watt', rule: 'maximum', kind: 'binary64' },
+];
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/apple-v11-sleep-clock.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -1607,6 +1638,7 @@ case "../../encoding/json.js": return modules["encoding/json.js"];
 case "../../encoding/numbers.js": return modules["encoding/numbers.js"];
 case "../../encoding/utf8.js": return modules["encoding/utf8.js"];
 case "../../generated/calendar-zone-table-ids.js": return modules["generated/calendar-zone-table-ids.js"];
+case "./apple-v11-workout-range-contract.js": return modules["operations/internal/apple-v11-workout-range-contract.js"];
 case "./apple-v11-sleep-clock.js": return modules["operations/internal/apple-v11-sleep-clock.js"];
 default: throw new Error("host_unavailable");
 } }
@@ -1619,15 +1651,23 @@ const json_js_1 = require("../../encoding/json.js");
 const numbers_js_1 = require("../../encoding/numbers.js");
 const utf8_js_1 = require("../../encoding/utf8.js");
 const calendar_zone_table_ids_js_1 = require("../../generated/calendar-zone-table-ids.js");
+const apple_v11_workout_range_contract_js_1 = require("./apple-v11-workout-range-contract.js");
 const apple_v11_sleep_clock_js_1 = require("./apple-v11-sleep-clock.js");
 const registryV2 = '709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78';
 const registryV3 = '0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337';
 const profile = 'apple_health_data_v11';
 const nyCalendar = 'America/New_York';
 // Native registry order for daily and rollup values. Selected keys use lexical order.
-const selections = ['sleep_total', 'sleep_bedtime', 'sleep_wake', 'sleep_deep', 'sleep_rem', 'sleep_core', 'sleep_awake', 'sleep_in_bed'];
-const outputs = selections.map(selection => (0, apple_v11_sleep_clock_js_1.isSleepClockKey)(selection) ? selection : `${selection}_hours`);
-exports.maximumSleepRangeInputBytes = 6144;
+const sleepSelections = ['sleep_total', 'sleep_bedtime', 'sleep_wake', 'sleep_deep', 'sleep_rem', 'sleep_core', 'sleep_awake', 'sleep_in_bed'];
+const sleepOutputs = sleepSelections.map(selection => {
+    const clock = (0, apple_v11_sleep_clock_js_1.isSleepClockKey)(selection);
+    return { key: clock ? selection : `${selection}_hours`, selection, kind: 'binary64',
+        unit: clock ? 'time_of_day_minute' : 'hour', rule: clock ? 'time_of_day' : 'sum' };
+});
+const outputs = [...sleepOutputs, ...apple_v11_workout_range_contract_js_1.appleV11WorkoutOutputs.map(output => ({ ...output, selection: 'workouts' }))];
+const outputKeys = outputs.map(({ key }) => key);
+const registryV3Selections = [...sleepSelections, 'workouts'];
+exports.maximumSleepRangeInputBytes = 24_576;
 const calendars = new Set(calendar_zone_table_ids_js_1.calendarZoneTableIds.map(([name]) => name));
 function unsupported() {
     throw Error('unsupported_semantic_scope');
@@ -1708,12 +1748,13 @@ function configuration(raw) {
         canonical_model_version: 2, retain_platform_extensions: false,
         schema: 'healthmd.semantic_session_config', semantic_input_version: 2,
     });
-    const available = retained ? selections.slice(0, 1) : selections;
+    const available = retained ? sleepSelections.slice(0, 1) : registryV3Selections;
     const selected = checkedSubset(config.get('selected_selection_ids'), available);
     if (selected.size === 0)
         unsupported();
-    const disabled = checkedSubset(config.get('disabled_output_keys'), retained ? [] : outputs);
-    const outputKeys = outputs.filter((key, index) => selected.has(selections[index]) && !disabled.has(key)).sort();
+    const disabled = checkedSubset(config.get('disabled_output_keys'), retained ? [] : outputKeys);
+    const enabledKeys = outputs.filter(({ key, selection }) => selected.has(selection) && !disabled.has(key))
+        .map(({ key }) => key).sort();
     strings(config.get('rollup_periods'), ['range']);
     const range = fields(config.get('rollup_range'), 2);
     const start = civil(range.get('start_date'));
@@ -1732,7 +1773,7 @@ function configuration(raw) {
     const sessionId = text(config.get('session_id'));
     if (!/^[a-zA-Z0-9_-]{1,128}$/u.test(sessionId))
         unsupported();
-    return { calendar, sessionId, start, end, outputKeys,
+    return { calendar, sessionId, start, end, outputKeys: enabledKeys,
         registry: retained ? registryV2 : registryV3, maximumHours: retained ? 24 : 48 };
 }
 function fixedOwnerOffset(config, owner) {
@@ -1749,22 +1790,74 @@ function fixedOwnerOffset(config, owner) {
 function numberValue(bits, unit) {
     return { number: { bits, representation: 'binary64' }, unit: { id: unit }, value_type: 'number' };
 }
-function sleepRecord(raw, owner, fixedOffset, ordinal, config) {
+function signedValue(amount, unit) {
+    if (amount < -(1n << 127n) || amount >= (1n << 127n))
+        unsupported();
+    return { number: { decimal: amount.toString(), representation: 'signed_integer' },
+        unit: { id: unit }, value_type: 'number' };
+}
+function binaryNumber(raw) {
+    const number = fields(raw, 2);
+    check(number, { representation: 'binary64' });
+    const bits = text(number.get('bits'));
+    const amount = numbers_js_1.exactScalars.binary64FromBits(bits);
+    if (amount === undefined || numbers_js_1.exactScalars.binary64Bits(amount) !== bits)
+        unsupported();
+    return { bits, amount };
+}
+function measure(record, output, maximumHours) {
+    const raw = record.get('value');
+    const weight = record.get('weight');
+    if (output.rule !== 'weighted_average' && !matches(weight, null))
+        unsupported();
+    if (output.kind === 'text_list') {
+        const list = fields(raw, 2);
+        check(list, { value_type: 'text_list' });
+        const members = list.get('items');
+        if (members?.kind !== 'array' || members.items.length > 512)
+            unsupported();
+        const items = members.items.map(text);
+        if (new Set(items).size !== items.length || items.some(item => (0, utf8_js_1.encodeUtf8)(item).length > 512))
+            unsupported();
+        return { kind: 'list', value: { items, value_type: 'text_list' } };
+    }
+    const value = fields(raw, 3);
+    check(value, { value_type: 'number' });
+    check(fields(value.get('unit'), 1), { id: output.unit });
+    if (output.kind === 'signed_integer') {
+        const number = fields(value.get('number'), 2);
+        check(number, { representation: 'signed_integer' });
+        const amount = numbers_js_1.exactScalars.parseI128(text(number.get('decimal')));
+        if (amount === undefined || amount < 0n)
+            unsupported();
+        return { kind: 'number', value: signedValue(amount, output.unit), amount, weight: 0 };
+    }
+    const { bits, amount } = binaryNumber(value.get('number'));
+    if (output.unit === 'time_of_day_minute' && !(0, apple_v11_sleep_clock_js_1.validSleepClockMinutes)(amount))
+        unsupported();
+    if (output.unit === 'hour' && (amount <= 0 || amount > maximumHours))
+        unsupported();
+    const seconds = output.rule === 'weighted_average' ? binaryNumber(weight).amount : 0;
+    if (output.rule === 'weighted_average' && seconds <= 0)
+        unsupported();
+    return { kind: 'number', value: numberValue(bits, output.unit), amount, weight: seconds };
+}
+function captureRecord(raw, owner, fixedOffset, ordinal, config) {
     const record = fields(raw, 15);
     const key = text(record.get('output_key'));
-    const order = outputs.indexOf(key);
-    const selection = selections[order];
-    if (selection === undefined || (config.registry === registryV2 && order !== 0))
+    const order = outputKeys.indexOf(key);
+    const output = outputs[order];
+    if (output === undefined || (config.registry === registryV2 && order !== 0))
         unsupported();
     const recordId = `apple-daily-${owner.text}-${key}`;
     check(record, {
         aggregation: 'pass_through', attribution: 'direct', end: null, kind: 'sdk_aggregate',
-        owner_date: owner.text, semantic_id: selection, source_ordinal: String(ordinal),
-        record_id: recordId, weight: null,
+        owner_date: owner.text, semantic_id: output.selection, source_ordinal: String(ordinal),
+        record_id: recordId,
     });
     fields(record.get('attributes'), 0);
     elements(record.get('extensions'), 0);
-    strings(record.get('selection_ids'), [selection]);
+    strings(record.get('selection_ids'), [output.selection]);
     const start = fields(record.get('start'), 4);
     // The capture adapter supplies the offset for each owner date. Verify the
     // exact local-midnight relationship without consulting the JS host's tzdata.
@@ -1779,53 +1872,114 @@ function sleepRecord(raw, owner, fixedOffset, ordinal, config) {
         calendar_utc_offset_seconds: offset, epoch_seconds: String(owner.days * 86400n - BigInt(offset)),
         nanoseconds: 0, source_utc_offset_seconds: null,
     });
-    const value = fields(record.get('value'), 3);
-    check(value, { value_type: 'number' });
-    const clock = (0, apple_v11_sleep_clock_js_1.isSleepClockKey)(key);
-    const unit = clock ? 'time_of_day_minute' : 'hour';
-    check(fields(value.get('unit'), 1), { id: unit });
-    const number = fields(value.get('number'), 2);
-    check(number, { representation: 'binary64' });
-    const bits = text(number.get('bits'));
-    const amount = numbers_js_1.exactScalars.binary64FromBits(bits);
-    if (amount === undefined || numbers_js_1.exactScalars.binary64Bits(amount) !== bits ||
-        (clock ? !(0, apple_v11_sleep_clock_js_1.validSleepClockMinutes)(amount) : amount <= 0 || amount > config.maximumHours))
-        unsupported();
-    return { amount, order, offset, daily: {
-            aggregation: 'pass_through', output_key: key, semantic_id: selection,
-            source_record_ids: [recordId], value: numberValue(bits, unit),
+    const measurement = measure(record, output, config.maximumHours);
+    return { measurement, order, offset, daily: {
+            aggregation: 'pass_through', output_key: key, semantic_id: output.selection,
+            source_record_ids: [recordId], value: measurement.value,
         } };
 }
-function metricRollup(key, observations) {
-    const clock = (0, apple_v11_sleep_clock_js_1.isSleepClockKey)(key);
-    const unit = clock ? 'time_of_day_minute' : 'hour';
-    const number = (amount) => numberValue(numbers_js_1.exactScalars.binary64Bits(amount), unit);
-    let sum = 0, minimum = Infinity, maximum = -Infinity;
-    for (const { amount } of observations) {
-        sum += amount;
-        minimum = Math.min(minimum, amount);
-        maximum = Math.max(maximum, amount);
+function daysCounted(count) {
+    return { number: { decimal: String(count), representation: 'unsigned_integer' },
+        unit: { id: 'count' }, value_type: 'number' };
+}
+function compareScalarStrings(left, right) {
+    // The Rust BTreeMap orders UTF-8, which follows Unicode scalar order.
+    const a = Array.from(left);
+    const b = Array.from(right);
+    for (let index = 0; index < Math.min(a.length, b.length); index += 1) {
+        const order = a[index].codePointAt(0) - b[index].codePointAt(0);
+        if (order !== 0)
+            return order;
     }
-    const total = number(sum);
-    const daysCounted = observations.length;
-    const dailyAverage = sum / daysCounted;
-    const primary = clock ? number(Math.round(dailyAverage)) : total;
+    return a.length - b.length;
+}
+function workoutTypesRollup(output, observations) {
+    const counts = new Map();
+    for (const { measurement } of observations) {
+        if (measurement.kind !== 'list')
+            unsupported();
+        for (const item of measurement.value.items)
+            counts.set(item, (counts.get(item) ?? 0) + 1);
+    }
+    const items = [...counts.keys()].sort(compareScalarStrings);
+    const primary = { items, value_type: 'text_list' };
     return {
-        days_counted: daysCounted,
-        output_key: key,
+        days_counted: observations.length, output_key: output.key, primary_value: primary, rule: 'union',
+        statistics: {
+            days_counted: daysCounted(observations.length), union: primary,
+            value_counts: { text: items.map(item => `${item}: ${counts.get(item)}`).join(', '), value_type: 'text' },
+        },
+    };
+}
+function numericRollup(output, observations) {
+    const number = (amount) => {
+        const bits = numbers_js_1.exactScalars.binary64Bits(amount);
+        if (bits === undefined)
+            unsupported();
+        return numberValue(bits, output.unit);
+    };
+    const aggregate = (amount) => typeof amount === 'bigint' ? signedValue(amount, output.unit) : number(amount);
+    let sum = 0, minimum = Infinity, maximum = -Infinity, weighted = 0, weights = 0;
+    let integerSum = 0n, integerMin, integerMax;
+    for (const { measurement } of observations) {
+        if (measurement.kind !== 'number')
+            unsupported();
+        const { amount, weight } = measurement;
+        const daily = Number(amount);
+        sum += daily;
+        minimum = Math.min(minimum, daily);
+        maximum = Math.max(maximum, daily);
+        if (typeof amount === 'bigint') {
+            integerSum += amount;
+            if (integerMin === undefined || amount < integerMin)
+                integerMin = amount;
+            if (integerMax === undefined || amount > integerMax)
+                integerMax = amount;
+        }
+        if (output.rule === 'weighted_average') {
+            weighted += daily * weight;
+            weights += weight;
+        }
+    }
+    const total = aggregate(output.kind === 'signed_integer' ? integerSum : sum);
+    const low = aggregate(integerMin ?? minimum);
+    const high = aggregate(integerMax ?? maximum);
+    const count = observations.length;
+    const dailyAverage = sum / count;
+    let primary;
+    switch (output.rule) {
+        case 'time_of_day':
+            primary = number(Math.round(dailyAverage));
+            break;
+        case 'weighted_average':
+            primary = number(weighted / weights);
+            break;
+        case 'minimum':
+            primary = low;
+            break;
+        case 'maximum':
+            primary = high;
+            break;
+        default:
+            primary = total;
+            break;
+    }
+    return {
+        days_counted: count,
+        output_key: output.key,
         primary_value: primary,
-        rule: clock ? 'time_of_day' : 'sum',
+        rule: output.rule,
         statistics: {
             average_of_daily_values: number(dailyAverage),
-            ...(clock ? { average_time_of_day: primary } : {}),
-            days_counted: { number: { decimal: String(daysCounted), representation: 'unsigned_integer' },
-                unit: { id: 'count' }, value_type: 'number' },
-            ...(clock ? { earliest_time: number(minimum) } : {}),
-            latest: observations[daysCounted - 1].daily.value,
-            ...(clock ? { latest_time: number(maximum) } : {}),
-            maximum_daily_value: number(maximum),
-            minimum_daily_value: number(minimum),
+            ...(output.rule === 'time_of_day' ? { average_time_of_day: primary } : {}),
+            days_counted: daysCounted(count),
+            ...(output.rule === 'time_of_day' ? { earliest_time: low } : {}),
+            latest: observations[count - 1].daily.value,
+            ...(output.rule === 'time_of_day' ? { latest_time: high } : {}),
+            maximum_daily_value: high,
+            minimum_daily_value: low,
             sum: total,
+            ...(output.rule === 'weighted_average' ? { weighted_average: primary } : {}),
         },
     };
 }
@@ -1849,13 +2003,15 @@ function rollups(config, days) {
             period: 'range',
             source_dates: days.map(({ owner }) => owner.text),
             start_date: config.start.text,
-            values: outputs.flatMap(key => {
-                const observations = byKey.get(key);
-                return observations === undefined ? [] : [metricRollup(key, observations)];
+            values: outputs.flatMap(output => {
+                const observations = byKey.get(output.key);
+                if (observations === undefined)
+                    return [];
+                return [output.kind === 'text_list' ? workoutTypesRollup(output, observations) : numericRollup(output, observations)];
             }),
         }];
 }
-/** Private bounded Apple v11 sleep range session for the pinned registries. */
+/** Private bounded Apple v11 sleep and workout range session for the pinned registries. */
 async function openAppleV11SleepRangeSession(configurationBytes) {
     const config = configuration(await parse(configurationBytes));
     const days = [];
@@ -1945,7 +2101,7 @@ async function openAppleV11SleepRangeSession(configurationBytes) {
                 let lastOrder = -1;
                 let batchFiltered = 0;
                 for (const [position, record] of records.items.entries()) {
-                    const observation = sleepRecord(record, owner, offset, accepted + filtered + position + 1, config);
+                    const observation = captureRecord(record, owner, offset, accepted + filtered + position + 1, config);
                     if (observation.order <= lastOrder)
                         unsupported();
                     lastOrder = observation.order;
@@ -1964,7 +2120,18 @@ async function openAppleV11SleepRangeSession(configurationBytes) {
                     return response('processing');
                 if (cancellation.isCancelled())
                     return cancel();
-                const completed = response('completed');
+                let completed;
+                try {
+                    completed = response('completed');
+                }
+                catch (error) {
+                    // Rust commits only a successful batch, including reduction at the final batch.
+                    days.pop();
+                    accepted -= observations.length;
+                    filtered -= batchFiltered;
+                    index -= 1;
+                    throw error;
+                }
                 if (cancellation.isCancelled())
                     return cancel();
                 checkOpen();
@@ -2028,7 +2195,7 @@ globalThis.RN$registerCallableModule("AppleV11SleepSemanticsCallable", function 
   let busy = false;
 
   async function execute(token, request) {
-    if (busy || typeof request !== "string" || request.length > 6144 + "batch\n".length) {
+    if (busy || typeof request !== "string" || request.length > 24576 + "batch\n".length) {
       complete(token, null);
       return;
     }
