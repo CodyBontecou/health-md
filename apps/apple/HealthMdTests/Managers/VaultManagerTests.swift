@@ -692,7 +692,7 @@ final class VaultManagerTests: XCTestCase {
 
     // MARK: - Durable exact artifact I/O
 
-    #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON
+    #if DEBUG && os(macOS) && (HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON || HEALTHMD_SYNTHETIC_APPLE_MARKDOWN_COMPARISON)
     func testSyntheticFileBackedAppendComparesAgainstBothNativeWriters() throws {
         let source = Data([0xff, 0x00, 0xfe])
         let prefix = Data("synthetic".utf8)
@@ -710,7 +710,7 @@ final class VaultManagerTests: XCTestCase {
         ]
         for secure in [false, true] {
             for (existing, incoming, action, output) in cases {
-                let result = try VaultManager.compareSyntheticAppend(
+                let result = try VaultManager.compareSyntheticWrite(
                     existing: existing, incoming: .fileBacked(incoming), secure: secure
                 )
                 XCTAssertEqual(result.comparison, .matched)
@@ -737,12 +737,39 @@ final class VaultManagerTests: XCTestCase {
         ]
         for secure in [false, true] {
             for (existing, incoming, action, output) in cases {
-                let result = try VaultManager.compareSyntheticAppend(
+                let result = try VaultManager.compareSyntheticWrite(
                     existing: existing.map { Data($0.utf8) }, incoming: .inline(incoming), secure: secure
                 )
                 XCTAssertEqual(result.comparison, .matched)
                 XCTAssertEqual(result.action, action)
                 XCTAssertEqual(result.output, Data(output.utf8))
+            }
+        }
+    }
+
+    func testSyntheticMarkdownUpdateComparesAgainstBothNativeWriters() throws {
+        let valid = "---\r\nmanaged: old\r\nkeep: café\r\n---\r\n# Earlier\r\n## Notes\r\nuser\r\n"
+        let incoming = "---\nmanaged: cafe\u{0301}\n---\n# Current\n## Sleep\nsynthetic\u{0000}"
+        let merged = "---\r\nmanaged: cafe\u{0301}\r\nkeep: café\r\n---\r\n# Current\n## Notes\r\nuser\r\n## Sleep\nsynthetic\u{0000}"
+        let anchored = "---\r\nmanaged: &part old\r\nkeep: *part\r\n---\r\n## Notes\r\nuser"
+        let invalid = "---\n? [a, b]\n: old\n---\n"
+        for secure in [false, true] {
+            for asArtifact in [false, true] {
+                for (existing, action, output) in [
+                    (nil, "Exported to", incoming),
+                    (valid, "Updated", merged),
+                    (anchored, secure ? "Updated" : nil, anchored),
+                    (invalid, secure ? "Updated" : nil, invalid),
+                ] as [(String?, String?, String)] {
+                    let result = try VaultManager.compareSyntheticWrite(
+                        existing: existing.map { Data($0.utf8) },
+                        incoming: .markdownUpdate(incoming, asArtifact: asArtifact),
+                        secure: secure
+                    )
+                    XCTAssertEqual(result.comparison, .matched)
+                    XCTAssertEqual(result.action, action)
+                    XCTAssertEqual(result.output, Data(output.utf8))
+                }
             }
         }
     }

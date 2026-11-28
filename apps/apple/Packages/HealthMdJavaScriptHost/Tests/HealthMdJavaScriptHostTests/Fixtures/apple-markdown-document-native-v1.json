@@ -1,0 +1,336 @@
+[
+  {
+    "existing" : "---\ndate: 2026-08-03\ntags:\n  - daily-notes\n---\nUser body without final newline",
+    "existing_frontmatter" : "---\ndate: 2026-08-03\ntags:\n  - daily-notes\n---\n",
+    "frontmatter_result" : {
+      "content" : "---\ndate: 2026-07-30\ntags:\n  - daily-notes\nsteps: 2119\n---\n",
+      "outcome" : "merged"
+    },
+    "generated" : "---\ndate: 2026-07-30\nsteps: 2119\n---\n",
+    "generated_frontmatter" : "---\ndate: 2026-07-30\nsteps: 2119\n---\n",
+    "name" : "issue-95-indentation-list",
+    "preserve_preamble" : true,
+    "result" : {
+      "content" : "---\ndate: 2026-07-30\ntags:\n  - daily-notes\nsteps: 2119\n---\nUser body without final newline",
+      "outcome" : "merged"
+    }
+  },
+  {
+    "existing" : "---\nnotes: \"first\nsteps: literal\"\nkeep: unchanged\n---\nBody",
+    "existing_frontmatter" : "---\nnotes: \"first\nsteps: literal\"\nkeep: unchanged\n---\n",
+    "frontmatter_result" : {
+      "content" : "---\nnotes: \"first\nsteps: literal\"\nkeep: unchanged\nsteps: 42\n---\n",
+      "outcome" : "merged"
+    },
+    "generated" : "---\nsteps: 42\n---\n",
+    "generated_frontmatter" : "---\nsteps: 42\n---\n",
+    "name" : "multiline-double-quoted-scalar",
+    "preserve_preamble" : true,
+    "result" : {
+      "content" : "---\nnotes: \"first\nsteps: literal\"\nkeep: unchanged\nsteps: 42\n---\nBody",
+      "outcome" : "merged"
+    }
+  },
+  {
+    "existing" : "---\nnotes: 'first\nsteps: literal''s value'\nkeep: unchanged\n---\nBody",
+    "existing_frontmatter" : "---\nnotes: 'first\nsteps: literal''s value'\nkeep: unchanged\n---\n",
+    "frontmatter_result" : {
+      "content" : "---\nnotes: 'first\nsteps: literal''s value'\nkeep: unchanged\nsteps: 42\n---\n",
+      "outcome" : "merged"
+    },
+    "generated" : "---\nsteps: 42\n---\n",
+    "generated_frontmatter" : "---\nsteps: 42\n---\n",
+    "name" : "multiline-single-quoted-scalar",
+    "preserve_preamble" : true,
+    "result" : {
+      "content" : "---\nnotes: 'first\nsteps: literal''s value'\nkeep: unchanged\nsteps: 42\n---\nBody",
+      "outcome" : "merged"
+    }
+  },
+  {
+    "existing" : "---\n\"true\": keep-string\ntrue: replace-bool\n\"1\": keep-string-one\n1: replace-int\nkeep: unchanged\n---\n",
+    "existing_frontmatter" : "---\n\"true\": keep-string\ntrue: replace-bool\n\"1\": keep-string-one\n1: replace-int\nkeep: unchanged\n---\n",
+    "frontmatter_result" : {
+      "content" : "---\n\"true\": keep-string\ntrue: updated-bool\n\"1\": keep-string-one\n1: updated-int\nkeep: unchanged\n---\n",
+      "outcome" : "merged"
+    },
+    "generated" : "---\ntrue: updated-bool\n1: updated-int\n---\n",
+    "generated_frontmatter" : "---\ntrue: updated-bool\n1: updated-int\n---\n",
+    "name" : "typed-plain-keys-do-not-collide-with-quoted-strings",
+    "preserve_preamble" : true,
+    "result" : {
+      "content" : "---\n\"true\": keep-string\ntrue: updated-bool\n\"1\": keep-string-one\n1: updated-int\nkeep: unchanged\n---\n",
+      "outcome" : "merged"
+    }
+  },
+  {
+    "existing" : "---\n\"y\": keep-string-y\ny: replace-bool-y\n\"n\": keep-string-n\nn: replace-bool-n\n\"_1\": replace-string\n\"1e1_0\": replace-string-exponent\n1e1_0: replace-plain-string-exponent\n\"1e10\": keep-string-numeric-exponent\n1e10: replace-numeric-exponent\n---\n",
+    "existing_frontmatter" : "---\n\"y\": keep-string-y\ny: replace-bool-y\n\"n\": keep-string-n\nn: replace-bool-n\n\"_1\": replace-string\n\"1e1_0\": replace-string-exponent\n1e1_0: replace-plain-string-exponent\n\"1e10\": keep-string-numeric-exponent\n1e10: replace-numeric-exponent\n---\n",
+    "frontmatter_result" : {
+      "content" : "---\n\"y\": keep-string-y\ny: updated-bool-y\n\"n\": keep-string-n\nn: updated-bool-n\n_1: updated-string\n1e1_0: updated-string-exponent\n\"1e10\": keep-string-numeric-exponent\n1e10: updated-numeric-exponent\n---\n",
+      "outcome" : "merged"
+    },
+    "generated" : "---\ny: updated-bool-y\nn: updated-bool-n\n_1: updated-string\n1e1_0: updated-string-exponent\n1e10: updated-numeric-exponent\n---\n",
+    "generated_frontmatter" : "---\ny: updated-bool-y\nn: updated-bool-n\n_1: updated-string\n1e1_0: updated-string-exponent\n1e10: updated-numeric-exponent\n---\n",
+    "name" : "yaml-1-1-booleans-and-string-looking-keys",
+    "preserve_preamble" : true,
+    "result" : {
+      "content" : "---\n\"y\": keep-string-y\ny: updated-bool-y\n\"n\": keep-string-n\nn: updated-bool-n\n_1: updated-string\n1e1_0: updated-string-exponent\n\"1e10\": keep-string-numeric-exponent\n1e10: updated-numeric-exponent\n---\n",
+      "outcome" : "merged"
+    }
+  },
+  {
+    "existing" : "---\n\"null\": keep-string-null\nnull: replace-null\n\"01\": keep-string-leading-zero\n01: replace-leading-zero\n\"2026-01-01\": keep-string-date\n2026-01-01: replace-date\n---\n",
+    "existing_frontmatter" : "---\n\"null\": keep-string-null\nnull: replace-null\n\"01\": keep-string-leading-zero\n01: replace-leading-zero\n\"2026-01-01\": keep-string-date\n2026-01-01: replace-date\n---\n",
+    "frontmatter_result" : {
+      "content" : "---\n\"null\": keep-string-null\nnull: updated-null\n\"01\": keep-string-leading-zero\n01: updated-leading-zero\n\"2026-01-01\": keep-string-date\n2026-01-01: updated-date\n---\n",
+      "outcome" : "merged"
+    },
+    "generated" : "---\nnull: updated-null\n01: updated-leading-zero\n2026-01-01: updated-date\n---\n",
+    "generated_frontmatter" : "---\nnull: updated-null\n01: updated-leading-zero\n2026-01-01: updated-date\n---\n",
+    "name" : "null-numeric-and-timestamp-key-domains",
+    "preserve_preamble" : true,
+    "result" : {
+      "content" : "---\n\"null\": keep-string-null\nnull: updated-null\n\"01\": keep-string-leading-zero\n01: updated-leading-zero\n\"2026-01-01\": keep-string-date\n2026-01-01: updated-date\n---\n",
+      "outcome" : "merged"
+    }
+  },
+  {
+    "existing" : "---\n\"true\": replace-string\ntrue: keep-bool\nkeep: unchanged\n---\n",
+    "existing_frontmatter" : "---\n\"true\": replace-string\ntrue: keep-bool\nkeep: unchanged\n---\n",
+    "frontmatter_result" : {
+      "content" : "---\n\"true\": updated-string\ntrue: keep-bool\nkeep: unchanged\n---\n",
+      "outcome" : "merged"
+    },
+    "generated" : "---\n\"true\": updated-string\n---\n",
+    "generated_frontmatter" : "---\n\"true\": updated-string\n---\n",
+    "name" : "quoted-string-key-does-not-collide-with-typed-plain-key",
+    "preserve_preamble" : true,
+    "result" : {
+      "content" : "---\n\"true\": updated-string\ntrue: keep-bool\nkeep: unchanged\n---\n",
+      "outcome" : "merged"
+    }
+  },
+  {
+    "existing" : "---\nuser: keep\n---\nExisting intro\n## Sleep\nold\n## Notes\nkeep\n",
+    "existing_frontmatter" : "---\nuser: keep\n---\n",
+    "frontmatter_result" : {
+      "content" : "---\nuser: keep\nsteps: 42\n---\n",
+      "outcome" : "merged"
+    },
+    "generated" : "---\nsteps: 42\n---\nGenerated intro\n## Sleep\nnew\n",
+    "generated_frontmatter" : "---\nsteps: 42\n---\n",
+    "name" : "ordinary-update-uses-generated-preamble",
+    "preserve_preamble" : false,
+    "result" : {
+      "content" : "---\nuser: keep\nsteps: 42\n---\nGenerated intro\n## Sleep\nnew\n## Notes\nkeep\n",
+      "outcome" : "merged"
+    }
+  },
+  {
+    "existing" : "---\n? \"steps\"\n: 100\nkeep: unchanged\n---\nBody",
+    "existing_frontmatter" : "---\n? \"steps\"\n: 100\nkeep: unchanged\n---\n",
+    "frontmatter_result" : {
+      "outcome" : "rejected"
+    },
+    "generated" : "---\nsteps: 300\n---\n",
+    "generated_frontmatter" : "---\nsteps: 300\n---\n",
+    "name" : "unsupported-complex-key-rejects",
+    "preserve_preamble" : true,
+    "result" : {
+      "outcome" : "rejected"
+    }
+  },
+  {
+    "existing" : "---\r\nuser: keep\r\n---",
+    "existing_frontmatter" : "---\r\nuser: keep\r\n---",
+    "frontmatter_result" : {
+      "content" : "---\r\nuser: keep\r\n---",
+      "outcome" : "merged"
+    },
+    "generated" : "## Sleep\nfresh",
+    "generated_frontmatter" : "",
+    "name" : "crlf-and-eof-boundary",
+    "preserve_preamble" : true,
+    "result" : {
+      "content" : "---\r\nuser: keep\r\n---\r\n## Sleep\nfresh",
+      "outcome" : "merged"
+    }
+  },
+  {
+    "existing" : "## Sleep\nold\n## Sleep\nolder\n## Notes\nnote",
+    "existing_frontmatter" : "",
+    "frontmatter_result" : {
+      "content" : "",
+      "outcome" : "merged"
+    },
+    "generated" : "## Sleep\none\n## Activity\na\n## Sleep\ntwo",
+    "generated_frontmatter" : "",
+    "name" : "duplicates",
+    "preserve_preamble" : false,
+    "result" : {
+      "content" : "## Sleep\ntwo\n## Sleep\ntwo\n## Notes\nnote\n## Activity\na\n",
+      "outcome" : "merged"
+    }
+  },
+  {
+    "existing" : "TOP\r### Sleep\rprior\r## Notes\rcustom",
+    "existing_frontmatter" : "",
+    "frontmatter_result" : {
+      "content" : "",
+      "outcome" : "merged"
+    },
+    "generated" : "P\r### Sleep\rnew\r## Vitals\nlast",
+    "generated_frontmatter" : "",
+    "name" : "cr-only",
+    "preserve_preamble" : true,
+    "result" : {
+      "content" : "TOP\r### Sleep\rprior\r## Notes\rcustom\r## Vitals\nlast",
+      "outcome" : "merged"
+    }
+  },
+  {
+    "existing" : "## Sleep\nold\n## ́Notes\nbody",
+    "existing_frontmatter" : "",
+    "frontmatter_result" : {
+      "content" : "",
+      "outcome" : "merged"
+    },
+    "generated" : "## Sleep\nnew",
+    "generated_frontmatter" : "",
+    "name" : "bare-hash-space",
+    "preserve_preamble" : false,
+    "result" : {
+      "content" : "## Sleep\nnew",
+      "outcome" : "merged"
+    }
+  },
+  {
+    "existing" : "## Sleep\nold\n## ำNotes\nbody",
+    "existing_frontmatter" : "",
+    "frontmatter_result" : {
+      "content" : "",
+      "outcome" : "merged"
+    },
+    "generated" : "## Sleep\nnew",
+    "generated_frontmatter" : "",
+    "name" : "thai-marker",
+    "preserve_preamble" : false,
+    "result" : {
+      "content" : "## Sleep\nnew",
+      "outcome" : "merged"
+    }
+  },
+  {
+    "existing" : "## Sleep\nold\n## ាNotes\nbody",
+    "existing_frontmatter" : "",
+    "frontmatter_result" : {
+      "content" : "",
+      "outcome" : "merged"
+    },
+    "generated" : "## Sleep\nnew",
+    "generated_frontmatter" : "",
+    "name" : "khmer-marker",
+    "preserve_preamble" : false,
+    "result" : {
+      "content" : "## Sleep\nnew",
+      "outcome" : "merged"
+    }
+  },
+  {
+    "existing" : "​### Sleep\nold\n### Notes\nbody",
+    "existing_frontmatter" : "",
+    "frontmatter_result" : {
+      "content" : "",
+      "outcome" : "merged"
+    },
+    "generated" : "​### Sleep\nnew",
+    "generated_frontmatter" : "",
+    "name" : "foundation-whitespace",
+    "preserve_preamble" : false,
+    "result" : {
+      "content" : "​### Sleep\nnew\n### Notes\nbody",
+      "outcome" : "merged"
+    }
+  },
+  {
+    "existing" : "# Title\n## Sleep\nold\n## Notes\nuser",
+    "existing_frontmatter" : "",
+    "frontmatter_result" : {
+      "content" : "",
+      "outcome" : "merged"
+    },
+    "generated" : "# New\n### Sleep\nnext\n#### Detail",
+    "generated_frontmatter" : "",
+    "name" : "mismatched-levels",
+    "preserve_preamble" : false,
+    "result" : {
+      "content" : "# New\n### Sleep\nnext\n#### Detail\n## Notes\nuser",
+      "outcome" : "merged"
+    }
+  },
+  {
+    "existing" : "---\n## Sleep\nold",
+    "existing_frontmatter" : "",
+    "frontmatter_result" : {
+      "content" : "--- \t\r\nsample: new\r\n---",
+      "outcome" : "merged"
+    },
+    "generated" : "--- \t\r\nsample: new\r\n---",
+    "generated_frontmatter" : "--- \t\r\nsample: new\r\n---",
+    "name" : "unterminated-envelope",
+    "preserve_preamble" : true,
+    "result" : {
+      "content" : "--- \t\r\nsample: new\r\n---\n---\n## Sleep\nold",
+      "outcome" : "merged"
+    }
+  },
+  {
+    "existing" : "## Notes",
+    "existing_frontmatter" : "",
+    "frontmatter_result" : {
+      "content" : "",
+      "outcome" : "merged"
+    },
+    "generated" : "## Sleep\nA\n## Vitals\nB\n## Sleep\nC",
+    "generated_frontmatter" : "",
+    "name" : "duplicate-incoming-first-order",
+    "preserve_preamble" : true,
+    "result" : {
+      "content" : "## Notes\n## Sleep\nC\n## Vitals\nB\n",
+      "outcome" : "merged"
+    }
+  },
+  {
+    "existing" : "## Sleep\runit one\r\n## Notes\r\ntext",
+    "existing_frontmatter" : "",
+    "frontmatter_result" : {
+      "content" : "",
+      "outcome" : "merged"
+    },
+    "generated" : "## Sleep\r\nnew units\r\n",
+    "generated_frontmatter" : "",
+    "name" : "escaped-line-boundaries",
+    "preserve_preamble" : false,
+    "result" : {
+      "content" : "## Sleep\r\nnew units\r\n## Notes\r\ntext",
+      "outcome" : "merged"
+    }
+  },
+  {
+    "existing" : "--- \na: 1\n---",
+    "existing_frontmatter" : "",
+    "frontmatter_result" : {
+      "content" : "---\t\r\na: 2\r\n---",
+      "outcome" : "merged"
+    },
+    "generated" : "---\t\r\na: 2\r\n---",
+    "generated_frontmatter" : "---\t\r\na: 2\r\n---",
+    "name" : "decorated-delimiter",
+    "preserve_preamble" : true,
+    "result" : {
+      "content" : "---\t\r\na: 2\r\n---\n--- \na: 1\n---",
+      "outcome" : "merged"
+    }
+  }
+]
