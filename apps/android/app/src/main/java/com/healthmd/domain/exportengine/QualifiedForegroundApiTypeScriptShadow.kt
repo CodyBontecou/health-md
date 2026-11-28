@@ -19,6 +19,7 @@ import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.rawexport.ExportMode
+import com.healthmd.testing.TestMode
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.coroutines.AbstractCoroutineContextElement
@@ -54,12 +55,22 @@ internal object QualifiedForegroundApiTypeScriptShadow {
 
     fun productionPreviewObserver(context: Context): APITypeScriptShadowObserver? = observer(
         enabled = isQualifiedBuild(),
-        candidate = {
-            NativeTypeScriptApiShadowPlanner(
-                registryProvider = { FrozenV4ApiPreviewRegistry.read(context) },
-                hostFactory = nativeTypeScriptDailyShadowHostFactory(context),
-            )
-        },
+        candidate = { packagedPreviewPlanner(context) },
+    )
+
+    fun productionSyntheticPreviewPlanner(context: Context): APITypeScriptCandidatePlanner? =
+        if (canSelectSyntheticPreview()) packagedPreviewPlanner(context) else null
+
+    internal fun canSelectSyntheticPreview(
+        buildType: String = BuildConfig.BUILD_TYPE,
+        configuredApiFrozenV4: String = BuildConfig.EXPORT_ENGINE_API_V1_FROZEN_V4,
+        enabled: Boolean = BuildConfig.SYNTHETIC_FROZEN_V4_API_PREVIEW_SELECTION,
+        syntheticLaunch: Boolean = TestMode.isActive,
+    ): Boolean = buildType == "e2e" && configuredApiFrozenV4 == "shadow" && enabled && syntheticLaunch
+
+    private fun packagedPreviewPlanner(context: Context): APITypeScriptCandidatePlanner = NativeTypeScriptApiShadowPlanner(
+        registryProvider = { FrozenV4ApiPreviewRegistry.read(context) },
+        hostFactory = nativeTypeScriptDailyShadowHostFactory(context),
     )
 
     fun observer(

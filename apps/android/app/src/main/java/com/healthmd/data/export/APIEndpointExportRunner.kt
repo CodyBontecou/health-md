@@ -175,8 +175,7 @@ class APIEndpointExportRunner private constructor(
     private val scheduledTypeScriptShadowObserver: APITypeScriptShadowObserver? = null,
     private val scheduledMixedBodyComparison: QualifiedScheduledMixedBodyApiComparison? = null,
     private val capturedTypeScriptPreviewObserver: APITypeScriptShadowObserver? = null,
-    // Explicit in-process preview selection. The injected app runner retains incumbent authority.
-    private val capturedTypeScriptPreviewPlanner: APITypeScriptCandidatePlanner? = null,
+    private val capturedTypeScriptPreviewPlanner: () -> APITypeScriptCandidatePlanner? = { null },
 ) {
     /** Source-compatible constructor for focused tests and non-Dagger callers. */
     constructor(
@@ -240,6 +239,7 @@ class APIEndpointExportRunner private constructor(
         scheduledTypeScriptShadowObserver = QualifiedScheduledApiTypeScriptShadow.productionObserver(context),
         scheduledMixedBodyComparison = QualifiedScheduledMixedBodyApiComparison.productionObserver(context),
         capturedTypeScriptPreviewObserver = QualifiedForegroundApiTypeScriptShadow.productionPreviewObserver(context),
+        capturedTypeScriptPreviewPlanner = { QualifiedForegroundApiTypeScriptShadow.productionSyntheticPreviewPlanner(context) },
     ) {
         nativeDetailService = rawSnapshotService
     }
@@ -291,7 +291,7 @@ class APIEndpointExportRunner private constructor(
         scheduledTypeScriptShadowObserver = scheduledTypeScriptShadowObserver,
         scheduledMixedBodyComparison = scheduledMixedBodyComparison,
         capturedTypeScriptPreviewObserver = capturedTypeScriptPreviewObserver,
-        capturedTypeScriptPreviewPlanner = capturedTypeScriptPreviewPlanner,
+        capturedTypeScriptPreviewPlanner = { capturedTypeScriptPreviewPlanner },
     )
 
     /** Fresh compatibility upload from the manual Export action. */
@@ -580,6 +580,8 @@ class APIEndpointExportRunner private constructor(
         maxPreviewDays: Int = ExportOrchestrator.MAX_PREVIEW_DAYS,
         onProgress: ((current: Int, total: Int, dateString: String) -> Unit)? = null,
     ): ExportPreview {
+        // Test mode is launch-scoped. Hold the selection for the whole captured preview.
+        val previewPlanner = capturedTypeScriptPreviewPlanner()
         val callerDates = dates.toList()
         val normalizedDates = callerDates.distinct().sortedDescending()
         val previewCandidates = normalizedDates.take(ExportOrchestrator.MAX_PREVIEW_FETCH_ATTEMPTS)
@@ -646,14 +648,17 @@ class APIEndpointExportRunner private constructor(
             rethrowCancellationOrFatal(error)
             return preparationFailurePreview(normalizedDates, attemptedDates.first())
         }
-        val capturedRequest = if (capturedTypeScriptPreviewObserver != null || capturedTypeScriptPreviewPlanner != null) {
+        val capturedRequest = if (capturedTypeScriptPreviewObserver != null || previewPlanner != null) {
             QualifiedForegroundApiTypeScriptShadow.capturedPreviewRequest(
-                callerDates, frozenSettings, request, selectPreview = capturedTypeScriptPreviewPlanner != null,
+                callerDates, frozenSettings, request, selectPreview = previewPlanner != null,
             )
         } else null
-        val selected = capturedRequest?.let { selectCapturedPreview(request.mode, it) }
+        val selectionAttempted = capturedRequest != null && previewPlanner != null
+        val selected = if (capturedRequest != null && previewPlanner != null) {
+            selectCapturedPreview(request.mode, capturedRequest, previewPlanner)
+        } else null
         val validated = selected ?: prepareIncumbentPreview(
-            callerDates, frozenSettings, request, capturedRequest,
+            callerDates, frozenSettings, request, capturedRequest, selectionAttempted,
         ) ?: return preparationFailurePreview(normalizedDates, attemptedDates.first())
         val days = validated.scopedBodies.map { (body, bodyDates) ->
             ExportPreviewDay(
@@ -681,8 +686,8 @@ class APIEndpointExportRunner private constructor(
     private suspend fun selectCapturedPreview(
         incumbentMode: ExportEngineMode,
         request: FrozenAPIExportRequest,
+        candidate: APITypeScriptCandidatePlanner,
     ): ValidatedPreparedAPIPlan? {
-        val candidate = capturedTypeScriptPreviewPlanner ?: return null
         coroutineContext.ensureActive()
         return try {
             val plan = candidate.plan(QualifiedForegroundApiTypeScriptShadow.withCandidateCaptureProfile(request))
@@ -708,8 +713,8 @@ class APIEndpointExportRunner private constructor(
         callerSettings: ExportSettings,
         request: FrozenAPIExportRequest,
         capturedRequest: FrozenAPIExportRequest?,
+        selectionAttempted: Boolean,
     ): ValidatedPreparedAPIPlan? {
-        val selectionAttempted = capturedRequest != null && capturedTypeScriptPreviewPlanner != null
         val capturedObserver = capturedTypeScriptPreviewObserver?.takeUnless { selectionAttempted }
         val previewObserver = foregroundTypeScriptShadowObserver?.takeIf {
             !selectionAttempted && (capturedObserver == null || capturedRequest == null) &&

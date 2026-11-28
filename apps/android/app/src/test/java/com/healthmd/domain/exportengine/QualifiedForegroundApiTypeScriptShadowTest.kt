@@ -79,6 +79,19 @@ class QualifiedForegroundApiTypeScriptShadowTest {
         }
     }
 
+    @Test fun previewSelectionRequiresFlaggedE2eShadowAndSyntheticLaunch() {
+        for (build in listOf("release", "debug", "e2e")) {
+            for (engine in listOf("legacy", "shadow", "rust", "")) {
+                for (enabled in listOf(false, true)) {
+                    for (syntheticLaunch in listOf(false, true)) {
+                        assertEquals(build == "e2e" && engine == "shadow" && enabled && syntheticLaunch,
+                            QualifiedForegroundApiTypeScriptShadow.canSelectSyntheticPreview(build, engine, enabled, syntheticLaunch))
+                    }
+                }
+            }
+        }
+    }
+
     @Test fun manualApiShadowKeepsBothNativePostsExactWithAnUnlabeledCapture(): Unit = runBlocking {
         requireOwningGate()
         val baseline = upload(Journey.DISABLED, statuses = listOf(503, 202))
