@@ -1,0 +1,134 @@
+{
+  "cases" : [
+    {
+      "existing" : "---\r\nowner: &é value\r\nkeep: *é\r\n---\r\n## Notes\r\nsynthetic",
+      "generated" : "---\nowner: replacement\n---",
+      "name" : "alias-protects-removed-anchor",
+      "preserve_preamble" : true,
+      "result" : {
+        "outcome" : "rejected"
+      }
+    },
+    {
+      "existing" : "---\na: &part value\nb: *part\n---",
+      "generated" : "---\na: new\nb: removed\n---",
+      "name" : "alias-replaced-with-anchor",
+      "preserve_preamble" : false,
+      "result" : {
+        "content" : "---\na: new\nb: removed\n---",
+        "outcome" : "merged"
+      }
+    },
+    {
+      "existing" : "---\nowner: &part old\nkeep: |2\n  *part\n---",
+      "generated" : "---\nowner: new\n---",
+      "name" : "retained-scalar-payload",
+      "preserve_preamble" : true,
+      "result" : {
+        "content" : "---\nowner: new\nkeep: |2\n  *part\n---",
+        "outcome" : "merged"
+      }
+    },
+    {
+      "existing" : "---\nowner: &part old\nkeep:\n- notes: |2\n    *part\n  alias: *part\n---",
+      "generated" : "---\nowner: new\n---",
+      "name" : "nested-alias-after-scalar",
+      "preserve_preamble" : true,
+      "result" : {
+        "outcome" : "rejected"
+      }
+    },
+    {
+      "existing" : "--- \t\r\n# a\r\nvalue: old\r\n# b\r\nkeep: old\r\n# c\r\n---",
+      "generated" : "---\nvalue: new\n---",
+      "name" : "retained-user-trivia",
+      "preserve_preamble" : true,
+      "result" : {
+        "content" : "--- \t\r\n# a\r\nvalue: new\r\n# b\r\nkeep: old\r\n# c\r\n---",
+        "outcome" : "merged"
+      }
+    },
+    {
+      "existing" : "---\nowner: old\nkeep: yes\n---",
+      "generated" : "---\nadded: first\nextra: second\nadded: last\n---",
+      "name" : "incoming-duplicate-order",
+      "preserve_preamble" : false,
+      "result" : {
+        "content" : "---\nowner: old\nkeep: yes\nadded: last\nextra: second\n---",
+        "outcome" : "merged"
+      }
+    },
+    {
+      "existing" : "---\na: first\nkeep: one\n'a': second\nkeep: two\n---",
+      "generated" : "---\na: last\n---",
+      "name" : "only-colliding-duplicates",
+      "preserve_preamble" : false,
+      "result" : {
+        "content" : "---\na: last\nkeep: one\nkeep: two\n---",
+        "outcome" : "merged"
+      }
+    },
+    {
+      "existing" : "---\n? [a,b]\n: one\n---\n## Sleep\nold",
+      "generated" : "## Sleep\nnew",
+      "name" : "malformed-existing-no-incoming",
+      "preserve_preamble" : false,
+      "result" : {
+        "content" : "---\n? [a,b]\n: one\n---\n## Sleep\nnew",
+        "outcome" : "merged"
+      }
+    },
+    {
+      "existing" : "# Notes\ncustom",
+      "generated" : "---\n? [a,b]\n: one\n---\n## Sleep\nnew",
+      "name" : "malformed-incoming-no-existing",
+      "preserve_preamble" : true,
+      "result" : {
+        "content" : "---\n? [a,b]\n: one\n---\n# Notes\ncustom\n## Sleep\nnew",
+        "outcome" : "merged"
+      }
+    },
+    {
+      "existing" : "---\n? [a,b]\n: one\n---\n## Sleep\nold",
+      "generated" : "---\n# preserved rule\n---\n## Sleep\nnew",
+      "name" : "malformed-existing-trivia-incoming",
+      "preserve_preamble" : false,
+      "result" : {
+        "content" : "---\n? [a,b]\n: one\n---\n## Sleep\nnew",
+        "outcome" : "merged"
+      }
+    },
+    {
+      "existing" : "---\nowner:\n child: false\n---",
+      "generated" : "---\na: updated\n---",
+      "name" : "nonbreaking-indentation-refusal",
+      "preserve_preamble" : false,
+      "result" : {
+        "outcome" : "rejected"
+      }
+    },
+    {
+      "existing" : "---\rnotes: |+\r  before\r\rkeep: yes\r---",
+      "generated" : "---\nnotes: >+\n  next\n\n---",
+      "name" : "keeps-empty-scalar-final-line",
+      "preserve_preamble" : false,
+      "result" : {
+        "content" : "---\rnotes: >+\r  next\r\rkeep: yes\r---",
+        "outcome" : "merged"
+      }
+    },
+    {
+      "existing" : "## Sleep\nold\u0000body\n## Notes\nuser\u0000",
+      "generated" : "## Sleep\nnew\u0000body",
+      "name" : "standalone-nul-text",
+      "preserve_preamble" : false,
+      "result" : {
+        "content" : "## Sleep\nnew\u0000body\n## Notes\nuser\u0000",
+        "outcome" : "merged"
+      }
+    }
+  ],
+  "matrix_cases" : 2888,
+  "matrix_fingerprint" : 3207084175,
+  "matrix_rejections" : 1756
+}

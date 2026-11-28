@@ -1,0 +1,1039 @@
+[
+  {
+    "blocks" : [
+
+    ],
+    "lines" : [
+
+    ],
+    "name" : "empty"
+  },
+  {
+    "blocks" : [
+
+    ],
+    "lines" : [
+      "# note",
+      "",
+      "  # indented"
+    ],
+    "name" : "trivia-only"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 2,
+        "key" : "keep",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 1
+      },
+      {
+        "domain" : "implicit",
+        "end" : 4,
+        "key" : "yes",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 3
+      },
+      {
+        "domain" : "string",
+        "end" : 5,
+        "key" : "yes",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 4
+      }
+    ],
+    "lines" : [
+      "# head",
+      "keep: earlier",
+      "",
+      "YeS: one",
+      "'yes': two",
+      "# bottom"
+    ],
+    "name" : "ordered-keys"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 1,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 2,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 1
+      },
+      {
+        "domain" : "string",
+        "end" : 3,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 2
+      }
+    ],
+    "lines" : [
+      "sample: first",
+      "sample: second",
+      "sample: third"
+    ],
+    "name" : "last-duplicated"
+  },
+  {
+    "blocks" : null,
+    "lines" : [
+      "  bad: value"
+    ],
+    "name" : "indented-property"
+  },
+  {
+    "blocks" : null,
+    "lines" : [
+      "record:",
+      " \tbad: value",
+      "next: fine"
+    ],
+    "name" : "tab-before-indent"
+  },
+  {
+    "blocks" : null,
+    "lines" : [
+      "\tbad: value"
+    ],
+    "name" : "tab-first-top-level"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 3,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 4,
+        "key" : "next",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 3
+      }
+    ],
+    "lines" : [
+      "sample:",
+      "  a: one",
+      "  b: two",
+      "next: value"
+    ],
+    "name" : "simple-nesting"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 5,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 8,
+        "key" : "next",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 7
+      }
+    ],
+    "lines" : [
+      "sample:",
+      "  a: one",
+      "  # inside",
+      "",
+      "  b: two",
+      "# outside",
+      "",
+      "next: value"
+    ],
+    "name" : "trivia-owned"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 2,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 0
+      }
+    ],
+    "lines" : [
+      "sample:",
+      "  nested: value",
+      "",
+      "# outside"
+    ],
+    "name" : "trivia-at-eof"
+  },
+  {
+    "blocks" : null,
+    "lines" : [
+      "sample: value",
+      "- root"
+    ],
+    "name" : "root-sequence"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 5,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 6,
+        "key" : "next",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 5
+      }
+    ],
+    "lines" : [
+      "sample:",
+      "- one",
+      "",
+      "# interior",
+      "- two",
+      "next: value"
+    ],
+    "name" : "indentationless-sequence"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 2,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 3,
+        "key" : "next",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 2
+      }
+    ],
+    "lines" : [
+      "sample: # note",
+      "- one",
+      "next: value"
+    ],
+    "name" : "empty-comment-sequence"
+  },
+  {
+    "blocks" : null,
+    "lines" : [
+      "sample:",
+      "-broken",
+      "next: value"
+    ],
+    "name" : "sequence-dash-no-space"
+  },
+  {
+    "blocks" : null,
+    "lines" : [
+      "sample:",
+      "-\tbroken",
+      "next: value"
+    ],
+    "name" : "sequence-dash-tab"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 5,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 6,
+        "key" : "final",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 5
+      }
+    ],
+    "lines" : [
+      "sample:",
+      "- key: |2+",
+      "    value",
+      "",
+      "- next: sample",
+      "final: value"
+    ],
+    "name" : "sequence-scalar"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 4,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 5,
+        "key" : "final",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 4
+      }
+    ],
+    "lines" : [
+      "sample:",
+      "- point: [1,",
+      "  2]",
+      "- point: [3, 4]",
+      "final: value"
+    ],
+    "name" : "sequence-flow"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 3,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 4,
+        "key" : "genuine",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 3
+      }
+    ],
+    "lines" : [
+      "sample: \"hello",
+      "prefix: looks-owned",
+      "end\" # comment",
+      "genuine: value"
+    ],
+    "name" : "quoted-continuation"
+  },
+  {
+    "blocks" : null,
+    "lines" : [
+      "sample: \"hello",
+      "end\" trailing",
+      "next: value"
+    ],
+    "name" : "multiline-quote-tail"
+  },
+  {
+    "blocks" : null,
+    "lines" : [
+      "sample: 'one",
+      "unfinished: value"
+    ],
+    "name" : "unclosed-single-quote"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 2,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 3,
+        "key" : "next",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 2
+      }
+    ],
+    "lines" : [
+      "sample: \"first\\",
+      "  \" # close",
+      "next: value"
+    ],
+    "name" : "folded-double-escape"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 2,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 3,
+        "key" : "next",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 2
+      }
+    ],
+    "lines" : [
+      "sample: 'a '' quoted",
+      "  value'",
+      "next: true"
+    ],
+    "name" : "single-doubled-quote"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 3,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 4,
+        "key" : "next",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 3
+      }
+    ],
+    "lines" : [
+      "sample: [one,",
+      "  {name: 'a, b', more: [3, 4]},",
+      "  five]",
+      "next: value"
+    ],
+    "name" : "nested-flow"
+  },
+  {
+    "blocks" : null,
+    "lines" : [
+      "sample: [{a: b]",
+      "next: value"
+    ],
+    "name" : "mismatched-flow"
+  },
+  {
+    "blocks" : null,
+    "lines" : [
+      "sample: [one] garbage",
+      "next: value"
+    ],
+    "name" : "trailing-flow-tail"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 2,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 3,
+        "key" : "next",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 2
+      }
+    ],
+    "lines" : [
+      "sample: [one, # ]",
+      "  two] # comment",
+      "next: value"
+    ],
+    "name" : "flow-close-in-comment"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 2,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 3,
+        "key" : "next",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 2
+      }
+    ],
+    "lines" : [
+      "sample: [\"a\\",
+      " \" , 'b''c']",
+      "next: value"
+    ],
+    "name" : "flow-multiline-quotes"
+  },
+  {
+    "blocks" : null,
+    "lines" : [
+      "? [first, second]",
+      ": value",
+      "next: value"
+    ],
+    "name" : "complex-key"
+  },
+  {
+    "blocks" : null,
+    "lines" : [
+      "sample: value",
+      "%YAML 1.2",
+      "next: value"
+    ],
+    "name" : "directive"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 3,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 4,
+        "key" : "next",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 3
+      }
+    ],
+    "lines" : [
+      "sample: |+",
+      "  first",
+      "",
+      "next: value"
+    ],
+    "name" : "block-scalar"
+  },
+  {
+    "blocks" : null,
+    "lines" : [
+      "sample: |2",
+      " \tinvalid",
+      "next: value"
+    ],
+    "name" : "scalar-invalid-tab"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 1,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+            "item"
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 2,
+        "key" : "alias",
+        "references" : {
+          "aliases" : [
+            "item"
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 1
+      },
+      {
+        "domain" : "string",
+        "end" : 3,
+        "key" : "value",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 2
+      }
+    ],
+    "lines" : [
+      "sample: &item {value: keep}",
+      "alias: *item",
+      "value: name&false"
+    ],
+    "name" : "anchor-alias"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 1,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+            "flow"
+          ],
+          "anchors" : [
+            "flow",
+            "two"
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 2,
+        "key" : "next",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+            "external"
+          ]
+        },
+        "start" : 1
+      }
+    ],
+    "lines" : [
+      "sample: [&flow one, *flow, &two {ref: *flow}]",
+      "next: &external [two]"
+    ],
+    "name" : "flow-anchors"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 1,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 2,
+        "key" : "quoted",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 1
+      },
+      {
+        "domain" : "string",
+        "end" : 3,
+        "key" : "next",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+            "live"
+          ]
+        },
+        "start" : 2
+      }
+    ],
+    "lines" : [
+      "sample: value # &ignored *ignored",
+      "quoted: '\"&nope\"'",
+      "next: &live value"
+    ],
+    "name" : "anchor-in-comment"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 2,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 3,
+        "key" : "next",
+        "references" : {
+          "aliases" : [
+            "real"
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 2
+      }
+    ],
+    "lines" : [
+      "sample: |",
+      "  &not-a-reference *not-an-alias",
+      "next: *real"
+    ],
+    "name" : "anchor-in-scalar"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 4,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+            "saved"
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 5,
+        "key" : "next",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+            "saved"
+          ]
+        },
+        "start" : 4
+      }
+    ],
+    "lines" : [
+      "sample:",
+      "- key: |2",
+      "    &ignored *ignored",
+      "- alias: *saved",
+      "next: &saved value"
+    ],
+    "name" : "nested-block-anchor-payload"
+  },
+  {
+    "blocks" : [
+      {
+        "domain" : "string",
+        "end" : 1,
+        "key" : "sample",
+        "references" : {
+          "aliases" : [
+
+          ],
+          "anchors" : [
+            "name"
+          ]
+        },
+        "start" : 0
+      },
+      {
+        "domain" : "string",
+        "end" : 2,
+        "key" : "alias",
+        "references" : {
+          "aliases" : [
+            "name"
+          ],
+          "anchors" : [
+
+          ]
+        },
+        "start" : 1
+      }
+    ],
+    "lines" : [
+      "sample: !<tag:example.org,1:text> &name thing",
+      "alias: *name"
+    ],
+    "name" : "tagged-anchor"
+  },
+  {
+    "blocks" : null,
+    "lines" : [
+      "sample؀: bad",
+      "next: value"
+    ],
+    "name" : "unicode-prefixed-colon"
+  }
+]
