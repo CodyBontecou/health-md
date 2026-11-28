@@ -43,6 +43,9 @@ typedef void (^HMDRegistryHostCompletion)(NSString *_Nullable exactResponse, NSE
 /// Uses the separately opted-in daily simulator XCTest bundle.
 + (nullable instancetype)syntheticAppleV11DailyPreviewHost NS_SWIFT_NAME(syntheticAppleV11DailyPreviewHost());
 + (nullable instancetype)syntheticAppleV11DailySemanticsHost NS_SWIFT_NAME(syntheticAppleV11DailySemanticsHost());
+/// Uses the separately opted-in mixed daily-and-range simulator XCTest bundle.
++ (nullable instancetype)syntheticAppleV11MixedPreviewHost NS_SWIFT_NAME(syntheticAppleV11MixedPreviewHost());
++ (nullable instancetype)syntheticAppleV11MixedSemanticsHost NS_SWIFT_NAME(syntheticAppleV11MixedSemanticsHost());
 
 @end
 

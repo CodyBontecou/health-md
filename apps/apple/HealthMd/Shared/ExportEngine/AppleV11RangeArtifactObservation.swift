@@ -314,7 +314,6 @@ nonisolated struct AppleV11SyntheticRangePreview: Sendable {
         self.record = record
     }
 
-#if os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE
     static func mixedRenderProjection(
         configuration: Data, semanticResult: Data, requestID: String, sessionID: String, pin: AppleExportEnginePin
     ) -> (json: String, artifacts: [(path: String, media: String)])? {
@@ -325,6 +324,7 @@ nonisolated struct AppleV11SyntheticRangePreview: Sendable {
         return (request.json, zip(request.paths, request.mediaTypes).map { (path: $0, media: $1) })
     }
 
+#if os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE
     init(
         requestID: String,
         sessionID: String,

@@ -11,20 +11,21 @@ nonisolated struct AppleV11SyntheticDailyPreview: Sendable {
     enum Outcome: Equatable, Sendable { case selected, refused }
     typealias Semantics = @Sendable (Data, [Data]) async throws -> Data
     typealias Render = AppleV11SyntheticRangePreview.Render
+    typealias MixedRender = @Sendable (String, String, @escaping @Sendable () -> Bool) async throws -> Data
     private static let maximumRequestBytes = 2 * 1024 * 1024
     private static let maximumResultBytes = 3 * 1024 * 1024
+    private static let maximumMixedMessageBytes = 4 * 1024 * 1024
 
     let requestID: String
     let sessionID: String
 #if os(macOS)
-    typealias MixedRender = @Sendable (String, String, @escaping @Sendable () -> Bool) throws -> Data
     var processSemantics: Semantics = AppleV11SyntheticRangePreview.processUsingJavaScriptCore
     var render: Render = Self.renderUsingJavaScriptCore
-    var renderMixed: MixedRender?
 #else
     var processSemantics: Semantics = Self.processUsingHermes
     var render: Render = Self.renderUsingHermes
 #endif
+    var renderMixed: MixedRender?
     let record: @Sendable (Outcome) -> Void
 
     func admits(_ identity: AppleExportOperationIdentity, pin: AppleExportEnginePin) -> Bool {
@@ -36,11 +37,7 @@ nonisolated struct AppleV11SyntheticDailyPreview: Sendable {
 
     func supportsRollups(_ periods: [HealthRollupPeriod], hasRange: Bool) -> Bool {
         if !hasRange { return periods.isEmpty }
-#if os(macOS)
         return periods == [.range] && renderMixed != nil
-#else
-        return false
-#endif
     }
 
     func plan(input: HealthMdRenderInputAdapter.EncodedInput, paths: [String: [String: String]],
@@ -61,18 +58,14 @@ nonisolated struct AppleV11SyntheticDailyPreview: Sendable {
             let check: @Sendable () -> Bool = { cancellation.withLock { $0 } }
             let bytes: Data
             if let mixedSemantic {
-#if os(macOS)
                 guard let renderMixed,
                       let range = AppleV11SyntheticRangePreview.mixedRenderProjection(
                           configuration: input.configuration, semanticResult: mixedSemantic,
                           requestID: requestID, sessionID: sessionID, pin: pin
                       ) else { return nil }
                 expected.append(contentsOf: range.artifacts)
-                bytes = try renderMixed(request, range.json, check)
-                guard bytes.count <= HealthMdAppleV11MixedPlanHost.maximumResultBytes else { return nil }
-#else
-                return nil
-#endif
+                bytes = try await renderMixed(request, range.json, check)
+                guard bytes.count <= Self.maximumMixedMessageBytes else { return nil }
             } else {
                 bytes = try await render(request, check)
                 guard bytes.count <= Self.maximumResultBytes else { return nil }
@@ -160,7 +153,7 @@ nonisolated struct AppleV11SyntheticDailyPreview: Sendable {
 #if os(macOS)
     static func renderMixedUsingJavaScriptCore(
         _ daily: String, _ range: String, _ checkingCancellation: @escaping @Sendable () -> Bool
-    ) throws -> Data {
+    ) async throws -> Data {
         try HealthMdAppleV11MixedPlanHost.plan(dailyJSON: daily, rangeJSON: range, checkingCancellation: checkingCancellation)
     }
 
@@ -170,6 +163,26 @@ nonisolated struct AppleV11SyntheticDailyPreview: Sendable {
         return try host.plan(requestJSON: request, checkingCancellation: checkingCancellation)
     }
 #else
+    static func processMixedUsingHermes(_ configuration: Data, _ batches: [Data]) async throws -> Data {
+        try await AppleV11SyntheticRangePreview.processHermesSemantics(
+            configuration, batches, using: HMDTypeScriptRegistryHost.syntheticAppleV11MixedSemanticsHost
+        )
+    }
+
+    static func renderMixedUsingHermes(
+        _ daily: String, _ range: String, _ checkingCancellation: @escaping @Sendable () -> Bool
+    ) async throws -> Data {
+        guard !checkingCancellation() else { throw CancellationError() }
+        let frames = try JSONSerialization.data(withJSONObject: [daily, range], options: .withoutEscapingSlashes)
+        guard frames.count <= Self.maximumMixedMessageBytes, let request = String(data: frames, encoding: .utf8),
+              let host = HMDTypeScriptRegistryHost.syntheticAppleV11MixedPreviewHost() else {
+            throw SyntheticAppleV11HermesHostError.unavailable
+        }
+        let operation = SyntheticAppleV11HermesOperation(host: host)
+        defer { operation.close() }
+        return try await operation.execute(request)
+    }
+
     private static func processUsingHermes(_ configuration: Data, _ batches: [Data]) async throws -> Data {
         try await AppleV11SyntheticRangePreview.processHermesSemantics(
             configuration, batches, using: HMDTypeScriptRegistryHost.syntheticAppleV11DailySemanticsHost

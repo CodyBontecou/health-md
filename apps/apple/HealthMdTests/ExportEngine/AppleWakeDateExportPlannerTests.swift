@@ -2010,10 +2010,14 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
     }
 #endif
 
-#if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_V11_MIXED_PREVIEW
+#if DEBUG && ((os(macOS) && HEALTHMD_SYNTHETIC_APPLE_V11_MIXED_PREVIEW) || (os(iOS) && targetEnvironment(simulator)))
     func testSyntheticMixedPreviewMatchesOneNativePlanAndFallsBackAtomically() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_APPLE_V11_MIXED_PREVIEW"] == "YES")
+#if os(macOS)
         XCTAssertEqual(Bundle.main.bundleIdentifier, "com.healthmd.migration.applev11mixedpreview.HealthMd_macOS")
+#else
+        XCTAssertEqual(Bundle.main.bundleIdentifier, "com.codybontecou.healthmd.v11-mixed-fixture")
+#endif
         let zone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
         let context = AppleSleepCaptureContext(timeZone: zone, sleepDayAttribution: .morningEnds)
         let time = ExportTimeContext(timeZone: zone, sleepDayAttribution: .morningEnds)
@@ -2040,7 +2044,12 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         let observed = OSAllocatedUnfairLock(initialState: [AppleV11SyntheticDailyPreview.Outcome]())
         var candidate = AppleV11SyntheticDailyPreview(requestID: requestID, sessionID: sessionID,
             record: { outcome in observed.withLock { $0.append(outcome) } })
+#if os(macOS)
         candidate.renderMixed = AppleV11SyntheticDailyPreview.renderMixedUsingJavaScriptCore
+#else
+        candidate.processSemantics = AppleV11SyntheticDailyPreview.processMixedUsingHermes
+        candidate.renderMixed = AppleV11SyntheticDailyPreview.renderMixedUsingHermes
+#endif
         var refusal = candidate
         refusal.renderMixed = { _, _, _ in Data("invalid".utf8) }
         for (preview, expectedOutcome, expectedNativeRuns) in [

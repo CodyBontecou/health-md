@@ -32,6 +32,8 @@ static const NSUInteger HMDAppleV11SleepRangeMaximumHashBytes = 512 * 1024;
 static const NSUInteger HMDAppleV11DailyMaximumRequestBytes = 2 * 1024 * 1024;
 static const NSUInteger HMDAppleV11DailyMaximumResponseBytes = 3 * 1024 * 1024;
 static const NSUInteger HMDAppleV11DailyMaximumArtifacts = 31 * 4;
+static const NSUInteger HMDAppleV11MixedMaximumMessageBytes = 4 * 1024 * 1024;
+static const NSUInteger HMDAppleV11MixedMaximumArtifacts = 32 * 4;
 // Semantic frames may carry sleep and workout records and a combined metric result for 31 days.
 static const NSUInteger HMDAppleV11SleepSemanticsMaximumRequestBytes = 128 * 1024 + 6;
 static const NSUInteger HMDAppleV11SleepSemanticsMaximumResponseBytes = 3 * 1024 * 1024;
@@ -47,11 +49,18 @@ typedef NS_ENUM(NSUInteger, HMDConformanceOperation) {
   HMDConformanceOperationAppleV11SleepRange,
   HMDConformanceOperationAppleV11SleepSemantics,
   HMDConformanceOperationAppleV11Daily,
+  HMDConformanceOperationAppleV11Mixed,
   HMDConformanceOperationSharedSetupPreview,
   HMDConformanceOperationProfileOverlap,
   HMDConformanceOperationComposerDraft,
   HMDConformanceOperationAutomationSentence,
   HMDConformanceOperationArchiveEndpointAttention,
+};
+
+typedef NS_ENUM(NSUInteger, HMDAppleV11SyntheticScope) {
+  HMDAppleV11SyntheticScopeRange,
+  HMDAppleV11SyntheticScopeDaily,
+  HMDAppleV11SyntheticScopeMixed,
 };
 
 typedef void (^HMDPlanHashWitnessObserver)(NSArray<NSDictionary<NSString *, id> *> *);
@@ -63,21 +72,34 @@ static NSUInteger HMDPlanHashLimit(HMDConformanceOperation operation)
     case HMDConformanceOperationAppleV8StepsJsonMarkdownPlan: return 4;
     case HMDConformanceOperationAppleV11SleepRange: return 8;
     case HMDConformanceOperationAppleV11Daily: return 2 * HMDAppleV11DailyMaximumArtifacts;
+    case HMDConformanceOperationAppleV11Mixed: return 2 * HMDAppleV11MixedMaximumArtifacts;
     default: return 0;
   }
 }
 
 static NSUInteger HMDCompletedPlanHashCount(HMDConformanceOperation operation, NSString *response)
 {
-  const bool daily = operation == HMDConformanceOperationAppleV11Daily;
-  if (!daily && operation != HMDConformanceOperationAppleV11SleepRange) return HMDPlanHashLimit(operation);
+  NSUInteger minimumItems;
+  NSUInteger maximumItems;
+  NSUInteger maximumBytes;
+  switch (operation) {
+    case HMDConformanceOperationAppleV11SleepRange:
+      minimumItems = 1; maximumItems = 4; maximumBytes = HMDAppleV11SleepRangeMaximumResponseBytes;
+      break;
+    case HMDConformanceOperationAppleV11Daily:
+      minimumItems = 0; maximumItems = HMDAppleV11DailyMaximumArtifacts; maximumBytes = HMDAppleV11DailyMaximumResponseBytes;
+      break;
+    case HMDConformanceOperationAppleV11Mixed:
+      minimumItems = 2; maximumItems = HMDAppleV11MixedMaximumArtifacts; maximumBytes = HMDAppleV11MixedMaximumMessageBytes;
+      break;
+    default: return HMDPlanHashLimit(operation);
+  }
   NSData *bytes = [response dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:NO];
-  if (!bytes || bytes.length > (daily ? HMDAppleV11DailyMaximumResponseBytes : HMDAppleV11SleepRangeMaximumResponseBytes)) return NSNotFound;
+  if (!bytes || bytes.length > maximumBytes) return NSNotFound;
   id plan = [NSJSONSerialization JSONObjectWithData:bytes options:0 error:nil];
   if (![plan isKindOfClass:NSDictionary.class]) return NSNotFound;
   id items = plan[@"items"];
-  if (![items isKindOfClass:NSArray.class] || (!daily && [items count] == 0)
-      || [items count] > (daily ? HMDAppleV11DailyMaximumArtifacts : 4)) return NSNotFound;
+  if (![items isKindOfClass:NSArray.class] || [items count] < minimumItems || [items count] > maximumItems) return NSNotFound;
   return 2 * [items count];
 }
 
@@ -171,6 +193,7 @@ protected:
       operation == HMDConformanceOperationAppleV11SleepSemantics ? HMDAppleV11SleepSemanticsMaximumResponseBytes
       : operation == HMDConformanceOperationAppleV11SleepRange ? HMDAppleV11SleepRangeMaximumResponseBytes
       : operation == HMDConformanceOperationAppleV11Daily ? HMDAppleV11DailyMaximumResponseBytes
+      : operation == HMDConformanceOperationAppleV11Mixed ? HMDAppleV11MixedMaximumMessageBytes
       : (fixtureConformance ? HMDFixtureMaximumMessageBytes : HMDMaximumResponseBytes);
   const char *completionName = "__healthmdRegistryComplete";
   if (operation == HMDConformanceOperationAppleV8DailyJson) completionName = "__healthmdAppleV8DailyJsonComplete";
@@ -192,6 +215,10 @@ protected:
       completionName = "__healthmdAppleV11DailyComplete";
       hashName = "__healthmdAppleV11DailyHash";
     }
+    if (operation == HMDConformanceOperationAppleV11Mixed) {
+      completionName = "__healthmdAppleV11MixedComplete";
+      hashName = "__healthmdAppleV11MixedHash";
+    }
     auto hash = jsi::Function::createFromHostFunction(runtime, jsi::PropNameID::forAscii(runtime, hashName), 2,
         [weakSelf, operation](jsi::Runtime &rt, const jsi::Value &, const jsi::Value *args, size_t count) -> jsi::Value {
       HMDRegistryFactory *strongSelf = weakSelf;
@@ -203,7 +230,8 @@ protected:
       const size_t bytes = characters / 2;
       const size_t limit = operation == HMDConformanceOperationAppleV11SleepRange
           ? HMDAppleV11SleepRangeMaximumHashBytes
-          : operation == HMDConformanceOperationAppleV11Daily ? HMDAppleV11DailyMaximumRequestBytes + 1
+          : (operation == HMDConformanceOperationAppleV11Daily || operation == HMDConformanceOperationAppleV11Mixed)
+              ? HMDAppleV11DailyMaximumRequestBytes + 1
           : HMDFixtureMaximumMessageBytes;
       if (bytes == 0 || bytes >= limit || characters % 2 != 0) return jsi::Value::null();
       std::string hex = hexString.utf8(rt);
@@ -448,17 +476,29 @@ protected:
 
 + (instancetype _Nullable)newSyntheticAppleV11PreviewHostForOperation:(HMDConformanceOperation)operation
                                                              resource:(NSString *)resource
-                                                                daily:(BOOL)daily
+                                                                scope:(HMDAppleV11SyntheticScope)scope
 {
 #if TARGET_OS_SIMULATOR
   NSProcessInfo *process = NSProcessInfo.processInfo;
   NSDictionary *environment = process.environment;
   NSBundle *bundle = NSBundle.mainBundle;
-  BOOL isTestHost = daily
-      ? [bundle.bundleIdentifier isEqualToString:@"com.codybontecou.healthmd.v11-daily-fixture"]
-      : [bundle.bundleIdentifier isEqualToString:@"com.codybontecou.obsidianhealth"]
+  BOOL isTestHost = NO;
+  NSString *optIn = nil;
+  switch (scope) {
+    case HMDAppleV11SyntheticScopeRange:
+      isTestHost = [bundle.bundleIdentifier isEqualToString:@"com.codybontecou.obsidianhealth"]
           || [bundle.bundleIdentifier isEqualToString:@"com.codybontecou.healthmd.v11-range-fixture"];
-  NSString *optIn = daily ? @"HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW" : @"HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW";
+      optIn = @"HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW";
+      break;
+    case HMDAppleV11SyntheticScopeDaily:
+      isTestHost = [bundle.bundleIdentifier isEqualToString:@"com.codybontecou.healthmd.v11-daily-fixture"];
+      optIn = @"HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW";
+      break;
+    case HMDAppleV11SyntheticScopeMixed:
+      isTestHost = [bundle.bundleIdentifier isEqualToString:@"com.codybontecou.healthmd.v11-mixed-fixture"];
+      optIn = @"HEALTHMD_SYNTHETIC_APPLE_V11_MIXED_PREVIEW";
+      break;
+  }
   if (isTestHost
       && NSClassFromString(@"XCTestCase")
       && ![process.arguments containsObject:@"--uitesting"]
@@ -477,28 +517,42 @@ protected:
 {
   return [self newSyntheticAppleV11PreviewHostForOperation:HMDConformanceOperationAppleV11SleepRange
                                                  resource:@"healthmd-apple-v11-sleep-range-preview.ios"
-                                                    daily:NO];
+                                                    scope:HMDAppleV11SyntheticScopeRange];
 }
 
 + (instancetype _Nullable)syntheticAppleV11SleepSemanticsHost
 {
   return [self newSyntheticAppleV11PreviewHostForOperation:HMDConformanceOperationAppleV11SleepSemantics
                                                  resource:@"healthmd-apple-v11-sleep-semantics.ios"
-                                                    daily:NO];
+                                                    scope:HMDAppleV11SyntheticScopeRange];
 }
 
 + (instancetype _Nullable)syntheticAppleV11DailyPreviewHost
 {
   return [self newSyntheticAppleV11PreviewHostForOperation:HMDConformanceOperationAppleV11Daily
                                                  resource:@"healthmd-apple-v11-daily-preview.ios"
-                                                    daily:YES];
+                                                    scope:HMDAppleV11SyntheticScopeDaily];
 }
 
 + (instancetype _Nullable)syntheticAppleV11DailySemanticsHost
 {
   return [self newSyntheticAppleV11PreviewHostForOperation:HMDConformanceOperationAppleV11SleepSemantics
                                                  resource:@"healthmd-apple-v11-sleep-semantics.ios"
-                                                    daily:YES];
+                                                    scope:HMDAppleV11SyntheticScopeDaily];
+}
+
++ (instancetype _Nullable)syntheticAppleV11MixedPreviewHost
+{
+  return [self newSyntheticAppleV11PreviewHostForOperation:HMDConformanceOperationAppleV11Mixed
+                                                 resource:@"healthmd-apple-v11-mixed-preview.ios"
+                                                    scope:HMDAppleV11SyntheticScopeMixed];
+}
+
++ (instancetype _Nullable)syntheticAppleV11MixedSemanticsHost
+{
+  return [self newSyntheticAppleV11PreviewHostForOperation:HMDConformanceOperationAppleV11SleepSemantics
+                                                 resource:@"healthmd-apple-v11-sleep-semantics.ios"
+                                                    scope:HMDAppleV11SyntheticScopeMixed];
 }
 
 - (void)callOperationWithToken:(NSString *)token request:(NSString *)request
@@ -510,6 +564,7 @@ protected:
   if (_operation == HMDConformanceOperationAppleV11SleepRange) module = @"AppleV11SleepRangeCallable";
   if (_operation == HMDConformanceOperationAppleV11SleepSemantics) module = @"AppleV11SleepSemanticsCallable";
   if (_operation == HMDConformanceOperationAppleV11Daily) module = @"AppleV11DailyCallable";
+  if (_operation == HMDConformanceOperationAppleV11Mixed) module = @"AppleV11MixedCallable";
   if (_operation == HMDConformanceOperationSharedSetupPreview) module = @"SharedSetupPreviewCallable";
   if (_operation == HMDConformanceOperationProfileOverlap) module = @"ProfileOverlapCallable";
   if (_operation == HMDConformanceOperationComposerDraft) module = @"ComposerDraftCallable";
@@ -533,6 +588,9 @@ protected:
   }
   if (_operation == HMDConformanceOperationAppleV11Daily) {
     maximumRequestBytes = HMDAppleV11DailyMaximumRequestBytes;
+  }
+  if (_operation == HMDConformanceOperationAppleV11Mixed) {
+    maximumRequestBytes = HMDAppleV11MixedMaximumMessageBytes;
   }
   // Bound before taking ownership: NSMutableString.copy could allocate arbitrary input size.
   // Copy a bounded character range into our own immutable snapshot instead.
@@ -601,6 +659,7 @@ protected:
   }
   if (_operation == HMDConformanceOperationAppleV11SleepSemantics) resource = @"healthmd-apple-v11-sleep-semantics.ios";
   if (_operation == HMDConformanceOperationAppleV11Daily) resource = @"healthmd-apple-v11-daily-preview.ios";
+  if (_operation == HMDConformanceOperationAppleV11Mixed) resource = @"healthmd-apple-v11-mixed-preview.ios";
   if (_operation == HMDConformanceOperationSharedSetupPreview) resource = @"healthmd-shared-setup-preview.ios";
   if (_operation == HMDConformanceOperationProfileOverlap) resource = @"healthmd-profile-overlap.ios";
   if (_operation == HMDConformanceOperationComposerDraft) resource = @"healthmd-automation-composer-draft.ios";
@@ -674,7 +733,8 @@ protected:
     };
   }
   if (_planHashWitnessObserver || conformanceOperation == HMDConformanceOperationAppleV11SleepRange
-      || conformanceOperation == HMDConformanceOperationAppleV11Daily) {
+      || conformanceOperation == HMDConformanceOperationAppleV11Daily
+      || conformanceOperation == HMDConformanceOperationAppleV11Mixed) {
     factory.failedOperation = ^(NSString *token) {
       HMDTypeScriptRegistryHost *strongSelf = weakSelf;
       if (!strongSelf) return;

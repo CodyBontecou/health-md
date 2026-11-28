@@ -22,7 +22,8 @@ package_comparison "healthmd-archive-endpoint-attention.ios.js" "${HEALTHMD_SYNT
 package_comparison "healthmd-apple-v11-sleep-range.ios.js" "NO"
 package_comparison "healthmd-apple-v11-sleep-range-preview.ios.js" "${HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW:-NO}"
 semantics="${HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW:-NO}"
-if [ "${HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW:-NO}" = "YES" ]; then
+if [ "${HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW:-NO}" = "YES" ] ||
+   [ "${HEALTHMD_SYNTHETIC_APPLE_V11_MIXED_PREVIEW:-NO}" = "YES" ]; then
     semantics=YES
 fi
 package_comparison "healthmd-apple-v11-sleep-semantics.ios.js" "${semantics}"
@@ -35,6 +36,18 @@ if [ "${CONFIGURATION}" = "Debug-iOS" ] &&
     /usr/bin/install -m 0644 "${SRCROOT}/../../packages/healthmd-typescript/build/apple-host-conformance/apple-v11-daily-preview.ios.js" "${daily}"
 else
     /bin/rm -f "${daily}"
+fi
+
+mixed="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/healthmd-apple-v11-mixed-preview.ios.js"
+if [ "${CONFIGURATION}" = "Debug-iOS" ] &&
+   [ "${EFFECTIVE_PLATFORM_NAME}" = "-iphonesimulator" ] &&
+   [ "${HEALTHMD_SYNTHETIC_APPLE_V11_MIXED_PREVIEW:-NO}" = "YES" ]; then
+    /bin/mkdir -p "$(dirname "${mixed}")"
+    /bin/cat "${SRCROOT}/Packages/HealthMdJavaScriptHost/Sources/HealthMdJavaScriptHost/Resources/apple-v11-mixed-plan-host.js" \
+        "${SRCROOT}/TypeScriptRegistryHost/JavaScript/apple-v11-mixed-native-glue.js" > "${mixed}.tmp"
+    /bin/mv "${mixed}.tmp" "${mixed}"
+else
+    /bin/rm -f "${mixed}" "${mixed}.tmp"
 fi
 
 surface="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/healthmd-automation-sentence-surface.ios.js"
