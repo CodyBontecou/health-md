@@ -15,6 +15,8 @@ import com.healthmd.data.health.HealthRepositoryImpl
 import com.healthmd.data.settings.SettingsRepositoryImpl
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.AndroidExportProfile
+import com.healthmd.domain.exportengine.AnalyticalV5PreviewRegistry
+import com.healthmd.domain.exportengine.CapturedV5PreviewCandidate
 import com.healthmd.domain.exportengine.DailyAggregateExportIds
 import com.healthmd.domain.exportengine.ExportRenderInput
 import com.healthmd.domain.exportengine.FolderPreviewPlanCandidate
@@ -169,6 +171,105 @@ class AnalyticalV5ForegroundPreviewTest {
                 assertEquals(if (control == "selected") 0 else 1, native)
                 assertEquals(if (control in setOf("selected", "invalid")) 1 else 0, hosts)
                 assertEquals(if (control == "selected") listOf(typed, "") else emptyList<String>(), requests)
+                verify { manager wasNot Called }
+            }
+        }
+    }
+
+    @Test fun selectsMixedSparseAndRichDaysInOneAtomicPreview() = runBlocking {
+        assumeTrue(NativeTypeScriptSparseV5FramedPlanner.isEnabled() && System.getenv("HEALTHMD_NODE_BINARY") != null)
+        val fixtures = TypeScriptDailyShadowTestSupport.root().resolve("packages/healthmd-typescript/tests/fixtures")
+        fun fixture(name: String, pin: String): String = Files.readAllBytes(fixtures.resolve(name)).let {
+            assertEquals(pin, sha(it))
+            it.decodeToString(throwOnInvalidSequence = true)
+        }
+        val sparse = Json.parseToJsonElement(fixture("android-v5-sparse-steps-json-csv-plan-oracle-v1.json",
+            "2753f4ecfe1198cff9dc3ea4feb5bf8bdbe6a5d5c79a4ffe275ed457163de850")).jsonObject
+        val input = Json.parseToJsonElement(sparse.getValue("typed_request_utf8").jsonPrimitive.content).jsonObject
+        val firstDate = LocalDate.parse(input.getValue("owner_date").jsonPrimitive.content)
+        val first = HealthData(firstDate, activity = ActivityData(steps = input.getValue("steps_decimal").jsonPrimitive.content.toInt()))
+        val following = Json.decodeFromString(HealthData.serializer(), fixture("android-v5-rich-march16-native-capture-v1.json",
+            "7d135de1ad01428a4b6415d666f1d3acedc0747ca2871c264cb8683950cacfe2"))
+        assertEquals(firstDate.plusDays(1), following.date)
+        val rich = Json.parseToJsonElement(fixture("android-v5-native-sized-rich-json-csv-v1.json",
+            "a2a8d641d66737e47982b6b400a0e4d29b94421417f09d15a7c6bf3966b2ed08")).jsonObject
+            .getValue("cases").jsonObject.getValue("first").jsonObject
+        val richPlan = Json.parseToJsonElement(rich.getValue("standalone_plan_utf8").jsonPrimitive.content).jsonObject
+        val expected = mapOf(firstDate to sparse.getValue("ordered_artifacts").jsonArray,
+            following.date to richPlan.getValue("items").jsonArray)
+        val dates = listOf(following.date, firstDate)
+        val formats = V5BoundComparison.RICH_PAIR.formats
+        val saved = ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet(),
+            formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = UnitPreference.IMPERIAL))
+        val registry = TypeScriptDailyShadowProcessHost().use {
+            AnalyticalV5PreviewRegistry.decode(it.registry(AnalyticalV5PreviewRegistry.REQUEST))
+        }
+        val clock = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS)
+        for (scan in listOf(false, true)) {
+            val requested = if (scan) (0L..15L).map(following.date.plusDays(12)::minusDays) else dates
+            for (control in listOf("native", "selected", "no-sparse", "bad-sparse")) {
+                val reads = mutableListOf<LocalDate>()
+                val nativePlans = mutableListOf<LocalDate>()
+                val hosts = mutableListOf<Pair<String, TypeScriptDailyShadowProcessHost>>()
+                val health = mockk<HealthRepository>()
+                coEvery { health.resolveCaptureContext(any(), any()) } returns clock
+                coEvery { health.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } answers {
+                    val date = firstArg<List<LocalDate>>().single()
+                    reads += date
+                    listOfNotNull(mapOf(firstDate to first, following.date to following)[date])
+                }
+                every { health.isBeforeFirstUnlock() } returns false
+                val manager = mockk<FileExportManager>()
+                val prefs = mockk<SettingsRepository>()
+                coEvery { prefs.getExportFolderUri() } returns null
+                fun host(captured: Boolean): TypeScriptDailyShadowHostClient {
+                    assertEquals(requested.take(14), reads)
+                    assertTrue(nativePlans.isEmpty())
+                    val process = TypeScriptDailyShadowProcessHost(captured = captured)
+                    hosts += (if (captured) "rich" else "sparse") to process
+                    return object : TypeScriptDailyShadowHostClient by process {
+                        override fun execute(controlJSON: String, chunkBase64: String): String =
+                            if (!captured && control == "bad-sparse") """{"ok":true,"result":{}}"""
+                            else process.execute(controlJSON, chunkBase64)
+                    }
+                }
+                val candidate = FolderPreviewPlanCandidate(null, {
+                    DailyAggregateExportIds("11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222")
+                }, sparseV5 = NativeTypeScriptSparseV5FramedPlanner(TypeScriptDailyShadowHostFactory { host(false) })
+                    .takeUnless { control == "no-sparse" },
+                    capturedV5 = CapturedV5PreviewCandidate(registryProvider = { registry }, hosts = { scope ->
+                        assertEquals(V5BoundComparison.RICH_PAIR, scope)
+                        TypeScriptDailyShadowHostFactory { host(true) }
+                    }),
+                )
+                val repo = ExportRepositoryImpl(manager, MarkdownExporter(), JsonExporter(), CsvExporter(),
+                    ObsidianBasesExporter(), prefs, folderPreviewPlanCandidate = candidate.takeUnless { control == "native" },
+                    dailyAggregatePlanner = { data, _ ->
+                        nativePlans += data.date
+                        LocalDailyAggregatePlanningResult.Legacy
+                    })
+                val preview = ExportOrchestrator(health, repo).previewDates(requested.reversed(), saved)
+                assertEquals(requested.take(14), reads)
+                assertEquals(dates, preview.days.map { it.date })
+                assertEquals(scan, preview.isTruncated)
+                assertEquals(4, preview.totalFileCount)
+                assertEquals(if (control == "selected") emptyList() else dates, nativePlans)
+                assertEquals(when (control) {
+                    "selected", "bad-sparse" -> listOf("rich", "rich", "sparse")
+                    "no-sparse" -> listOf("rich", "rich")
+                    else -> emptyList()
+                }, hosts.map { it.first })
+                assertTrue(hosts.all { (_, process) -> process.closeCalls == 1 && !process.isProcessAlive })
+                for (day in preview.days) {
+                    assertTrue(day.failureReason == null && day.issues.isEmpty() && day.sideEffects.isEmpty())
+                    assertEquals(formats, day.files.map { it.format })
+                    for ((file, artifact) in day.files.zip(expected.getValue(day.date))) {
+                        val item = artifact.jsonObject
+                        assertEquals(item.getValue("relative_path").jsonPrimitive.content, file.relativePath)
+                        assertEquals(item.getValue("byte_count").jsonPrimitive.int, file.byteCount)
+                        assertEquals(item.getValue("sha256").jsonPrimitive.content, sha(file.content.encodeToByteArray()))
+                    }
+                }
                 verify { manager wasNot Called }
             }
         }

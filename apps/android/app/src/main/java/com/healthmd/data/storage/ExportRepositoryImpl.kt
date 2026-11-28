@@ -15,6 +15,7 @@ import com.healthmd.data.export.ObsidianBasesExporter
 import com.healthmd.domain.exportengine.AnalyticalV7FolderObserver
 import com.healthmd.domain.exportengine.AnalyticalV7FolderOperation
 import com.healthmd.domain.exportengine.QualifiedAnalyticalV7FolderShadow
+import com.healthmd.domain.exportengine.QualifiedForegroundSparseV5Shadow
 import com.healthmd.domain.exportengine.QualifiedForegroundV5BoundShadow
 import com.healthmd.domain.exportengine.QualifiedWakeDateV6PreviewShadow
 import com.healthmd.domain.exportengine.V5DestinationFile
@@ -723,7 +724,9 @@ class ExportRepositoryImpl(
         val (plans, folderUri) = try {
             val selections = captures.map { data ->
                 QualifiedForegroundV5BoundShadow.withPreviewOwner(data, saved, previewCandidate = true) {
-                    candidate.selectCapturedV5(data, settings)
+                    QualifiedForegroundSparseV5Shadow.withPreviewOwner(data, saved, previewCandidate = true) {
+                        candidate.selectCapturedV5(data, settings)
+                    }
                 } ?: return null
             }
             val paths = selections.flatMap { it.plan.items.map { item -> item.relativePath } }

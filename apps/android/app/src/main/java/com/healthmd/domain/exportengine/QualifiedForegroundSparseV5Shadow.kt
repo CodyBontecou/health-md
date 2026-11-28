@@ -2,7 +2,6 @@ package com.healthmd.domain.exportengine
 
 import android.content.Context
 import com.healthmd.core.HealthMdCoreService
-import com.healthmd.domain.model.ExportPreviewDay
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
@@ -27,9 +26,9 @@ internal object QualifiedForegroundSparseV5Shadow {
         return withOwner(data, settings, previewCandidate = false, block = block)
     }
 
-    suspend fun withPreviewOwner(
-        data: HealthData, settings: ExportSettings, previewCandidate: Boolean, block: suspend () -> ExportPreviewDay,
-    ): ExportPreviewDay = withOwner(data, settings, previewCandidate, block)
+    suspend fun <T> withPreviewOwner(
+        data: HealthData, settings: ExportSettings, previewCandidate: Boolean, block: suspend () -> T,
+    ): T = withOwner(data, settings, previewCandidate, block)
 
     private suspend fun <T> withOwner(
         data: HealthData, settings: ExportSettings, previewCandidate: Boolean, block: suspend () -> T,

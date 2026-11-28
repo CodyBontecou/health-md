@@ -23,12 +23,22 @@ class FolderPreviewPlanCandidate internal constructor(
     internal fun supportsWakeDateRange(aggregate: Boolean): Boolean =
         if (aggregate) wakeDateAggregate != null else wakeDateSummary != null
 
-    internal fun supportsCapturedV5Range(): Boolean = capturedV5 != null
+    internal fun supportsCapturedV5Range(): Boolean = capturedV5 != null || sparseV5 != null
 
     internal suspend fun selectCapturedV5(data: HealthData, settings: ExportSettings): Selection? {
-        val candidate = capturedV5 ?: return null
         val context = currentCoroutineContext()
         context.ensureActive()
+        if (sparseV5 != null) {
+            val claim = QualifiedForegroundSparseV5Shadow.claimPreview(data, settings, ids)
+            if (claim != null) {
+                val (request, saved) = claim
+                val plan = sparseV5.planFrozenForeground(request, saved)
+                validatePlanShape(plan, request)
+                context.ensureActive()
+                return Selection(plan, request.formats)
+            }
+        }
+        val candidate = capturedV5 ?: return null
         val (scope, request) = QualifiedForegroundV5BoundShadow.claimPreview(data, settings, ids) ?: return null
         val plan = candidate.plan(scope, request)
         validatePlanShape(plan, request)
@@ -48,16 +58,6 @@ class FolderPreviewPlanCandidate internal constructor(
         val context = currentCoroutineContext()
         context.ensureActive()
         val result = try {
-            if (!wakeDateOnly && sparseV5 != null) {
-                val claim = QualifiedForegroundSparseV5Shadow.claimPreview(data, settings, ids)
-                if (claim != null) {
-                    val (request, saved) = claim
-                    val plan = sparseV5.planFrozenForeground(request, saved)
-                    validatePlanShape(plan, request)
-                    context.ensureActive()
-                    return Selection(plan, request.formats)
-                }
-            }
             if (!wakeDateOnly) {
                 selectCapturedV5(data, settings)?.let { return it }
             }
