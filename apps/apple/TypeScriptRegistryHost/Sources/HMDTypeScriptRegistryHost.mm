@@ -37,6 +37,7 @@ typedef NS_ENUM(NSUInteger, HMDConformanceOperation) {
   HMDConformanceOperationAppleV8StepsJsonPlan,
   HMDConformanceOperationAppleV8StepsJsonMarkdownPlan,
   HMDConformanceOperationAppleV11SleepRange,
+  HMDConformanceOperationAppleV11SleepSemantics,
   HMDConformanceOperationSharedSetupPreview,
   HMDConformanceOperationProfileOverlap,
   HMDConformanceOperationComposerDraft,
@@ -155,10 +156,12 @@ protected:
   const HMDConformanceOperation operation = self.operation;
   const bool fixtureConformance = operation != HMDConformanceOperationRegistry;
   const NSUInteger maximumResponseBytes =
-      operation == HMDConformanceOperationAppleV11SleepRange ? HMDAppleV11SleepRangeMaximumResponseBytes
+      (operation == HMDConformanceOperationAppleV11SleepRange || operation == HMDConformanceOperationAppleV11SleepSemantics)
+          ? HMDAppleV11SleepRangeMaximumResponseBytes
       : (fixtureConformance ? HMDFixtureMaximumMessageBytes : HMDMaximumResponseBytes);
   const char *completionName = "__healthmdRegistryComplete";
   if (operation == HMDConformanceOperationAppleV8DailyJson) completionName = "__healthmdAppleV8DailyJsonComplete";
+  if (operation == HMDConformanceOperationAppleV11SleepSemantics) completionName = "__healthmdAppleV11SleepSemanticsComplete";
   if (operation == HMDConformanceOperationSharedSetupPreview) completionName = "__healthmdSharedSetupPreviewComplete";
   if (operation == HMDConformanceOperationProfileOverlap) completionName = "__healthmdProfileOverlapComplete";
   if (operation == HMDConformanceOperationComposerDraft) completionName = "__healthmdComposerDraftComplete";
@@ -422,7 +425,8 @@ protected:
   return host;
 }
 
-+ (instancetype _Nullable)syntheticAppleV11RangePreviewHost
++ (instancetype _Nullable)newSyntheticAppleV11PreviewHostForOperation:(HMDConformanceOperation)operation
+                                                             resource:(NSString *)resource
 {
 #if TARGET_OS_SIMULATOR
   NSProcessInfo *process = NSProcessInfo.processInfo;
@@ -433,13 +437,25 @@ protected:
       && ![process.arguments containsObject:@"--uitesting"]
       && (environment[@"XCTestConfigurationFilePath"] || environment[@"XCTestBundlePath"])
       && [environment[@"HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW"] isEqualToString:@"YES"]
-      && [bundle URLForResource:@"healthmd-apple-v11-sleep-range.ios" withExtension:@"js"]) {
+      && [bundle URLForResource:resource withExtension:@"js"]) {
     HMDTypeScriptRegistryHost *host = [self new];
-    host->_operation = HMDConformanceOperationAppleV11SleepRange;
+    host->_operation = operation;
     return host;
   }
 #endif
   return nil;
+}
+
++ (instancetype _Nullable)syntheticAppleV11RangePreviewHost
+{
+  return [self newSyntheticAppleV11PreviewHostForOperation:HMDConformanceOperationAppleV11SleepRange
+                                                 resource:@"healthmd-apple-v11-sleep-range.ios"];
+}
+
++ (instancetype _Nullable)syntheticAppleV11SleepSemanticsHost
+{
+  return [self newSyntheticAppleV11PreviewHostForOperation:HMDConformanceOperationAppleV11SleepSemantics
+                                                 resource:@"healthmd-apple-v11-sleep-semantics.ios"];
 }
 
 - (void)callOperationWithToken:(NSString *)token request:(NSString *)request
@@ -449,6 +465,7 @@ protected:
   if (_operation == HMDConformanceOperationAppleV8StepsJsonPlan) module = @"AppleV8StepsJsonPlanCallable";
   if (_operation == HMDConformanceOperationAppleV8StepsJsonMarkdownPlan) module = @"AppleV8StepsJsonMarkdownPlanCallable";
   if (_operation == HMDConformanceOperationAppleV11SleepRange) module = @"AppleV11SleepRangeCallable";
+  if (_operation == HMDConformanceOperationAppleV11SleepSemantics) module = @"AppleV11SleepSemanticsCallable";
   if (_operation == HMDConformanceOperationSharedSetupPreview) module = @"SharedSetupPreviewCallable";
   if (_operation == HMDConformanceOperationProfileOverlap) module = @"ProfileOverlapCallable";
   if (_operation == HMDConformanceOperationComposerDraft) module = @"ComposerDraftCallable";
@@ -464,7 +481,9 @@ protected:
   if (_operation == HMDConformanceOperationArchiveEndpointAttention) {
     maximumRequestBytes = HMDArchiveEndpointAttentionMaximumRequestBytes;
   }
-  if (_operation == HMDConformanceOperationAppleV11SleepRange) maximumRequestBytes = HMDFixtureMaximumMessageBytes;
+  if (_operation == HMDConformanceOperationAppleV11SleepRange || _operation == HMDConformanceOperationAppleV11SleepSemantics) {
+    maximumRequestBytes = HMDFixtureMaximumMessageBytes;
+  }
   // Bound before taking ownership: NSMutableString.copy could allocate arbitrary input size.
   // Copy a bounded character range into our own immutable snapshot instead.
   NSString *ownedRequest = nil;
@@ -528,6 +547,7 @@ protected:
     resource = @"healthmd-apple-v8-steps-json-markdown-plan.ios";
   }
   if (_operation == HMDConformanceOperationAppleV11SleepRange) resource = @"healthmd-apple-v11-sleep-range.ios";
+  if (_operation == HMDConformanceOperationAppleV11SleepSemantics) resource = @"healthmd-apple-v11-sleep-semantics.ios";
   if (_operation == HMDConformanceOperationSharedSetupPreview) resource = @"healthmd-shared-setup-preview.ios";
   if (_operation == HMDConformanceOperationProfileOverlap) resource = @"healthmd-profile-overlap.ios";
   if (_operation == HMDConformanceOperationComposerDraft) resource = @"healthmd-automation-composer-draft.ios";

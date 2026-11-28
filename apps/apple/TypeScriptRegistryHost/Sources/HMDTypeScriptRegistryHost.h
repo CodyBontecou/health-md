@@ -38,6 +38,7 @@ typedef void (^HMDRegistryHostCompletion)(NSString *_Nullable exactResponse, NSE
 
 /// Opens the fixed sleep-range callable only in a synthetic, opted-in simulator XCTest launch.
 + (nullable instancetype)syntheticAppleV11RangePreviewHost NS_SWIFT_NAME(syntheticAppleV11RangePreviewHost());
++ (nullable instancetype)syntheticAppleV11SleepSemanticsHost NS_SWIFT_NAME(syntheticAppleV11SleepSemanticsHost());
 
 @end
 

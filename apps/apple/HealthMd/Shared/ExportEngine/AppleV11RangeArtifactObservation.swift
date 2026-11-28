@@ -424,6 +424,28 @@ nonisolated struct AppleV11SyntheticRangePreview: Sendable {
 
 #if os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW
 extension AppleV11SyntheticRangePreview {
+    nonisolated static func processUsingHermes(_ configuration: Data, _ batches: [Data]) async throws -> Data {
+        try Task.checkCancellation()
+        guard let host = HMDTypeScriptRegistryHost.syntheticAppleV11SleepSemanticsHost(),
+              let config = String(data: configuration, encoding: .utf8) else {
+            throw SyntheticAppleV11HermesHostError.unavailable
+        }
+        let operation = SyntheticAppleV11HermesOperation(host: host)
+        defer { operation.close() }
+        guard try await operation.execute("open\n" + config) == Data("open".utf8) else {
+            throw SyntheticAppleV11HermesHostError.unavailable
+        }
+        var result = Data()
+        for batch in batches {
+            try Task.checkCancellation()
+            guard let frame = String(data: batch, encoding: .utf8) else {
+                throw SyntheticAppleV11HermesHostError.unavailable
+            }
+            result = try await operation.execute("batch\n" + frame)
+        }
+        return result
+    }
+
     nonisolated static func renderUsingHermes(_ request: String, _ checkingCancellation: @Sendable () -> Bool) async throws -> Data {
         guard !checkingCancellation() else { throw CancellationError() }
         guard let host = HMDTypeScriptRegistryHost.syntheticAppleV11RangePreviewHost() else {

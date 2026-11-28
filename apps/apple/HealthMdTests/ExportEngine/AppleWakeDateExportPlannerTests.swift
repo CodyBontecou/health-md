@@ -1675,8 +1675,11 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         let outcomes = OSAllocatedUnfairLock(initialState: [AppleV11RangePreviewOutcome]())
         let candidate = AppleV11SyntheticRangePreview(requestID: requestID, sessionID: sessionID,
             asyncRender: AppleV11SyntheticRangePreview.renderUsingHermes,
+            processSemantics: AppleV11SyntheticRangePreview.processUsingHermes,
             record: { outcome in outcomes.withLock { $0.append(outcome) } })
-        let planner = AppleLooseDailyExportPlanner(syntheticRangePreview: candidate, identitySource: identitySource)
+        let executor = CountingPreviewCoreExecutor()
+        let planner = AppleLooseDailyExportPlanner(syntheticRangePreview: candidate, identitySource: identitySource,
+            coreExecutor: executor)
         let native = try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
             healthData: records, requestedRange: bounds, settingsSnapshot: snapshot,
             planner: AppleLooseDailyExportPlanner(identitySource: identitySource))
@@ -1685,6 +1688,8 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         XCTAssertEqual(preview, native)
         XCTAssertEqual(Set(preview.map(\.format)), Set(ExportFormat.allCases))
         XCTAssertEqual(outcomes.withLock { $0 }, [.selectedSyntheticPlan])
+        XCTAssertEqual(executor.calls.withLock { $0.semantic }, 0)
+        XCTAssertEqual(executor.calls.withLock { $0.render }, 0)
         let display = try await AppleLooseDailyExportPreviewPlanner.textPreviews(for: preview.map(\.artifact))
         XCTAssertTrue(display.allSatisfy { $0.omittedByteCount == 0 })
 
@@ -1693,6 +1698,8 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         guard case .planned(let operation) = export else { return XCTFail("Expected the native range plan") }
         XCTAssertEqual(operation.artifacts, native)
         XCTAssertEqual(outcomes.withLock { $0 }, [.selectedSyntheticPlan])
+        XCTAssertEqual(executor.calls.withLock { $0.semantic }, 1)
+        XCTAssertEqual(executor.calls.withLock { $0.render }, 1)
     }
 #endif
 
@@ -1733,6 +1740,9 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         XCTAssertEqual(executor.calls.withLock { $0.render }, 1)
     }
 
+#endif
+
+#if DEBUG && (os(macOS) || (os(iOS) && targetEnvironment(simulator)))
     private nonisolated struct CountingPreviewCoreExecutor: AppleLooseDailyCoreExecuting {
         let calls = OSAllocatedUnfairLock(initialState: (semantic: 0, render: 0))
         let native = SystemAppleLooseDailyCoreExecutor()
@@ -1753,9 +1763,6 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
             return try await native.render(configuration: configuration, semanticResult: semanticResult, batches: batches)
         }
     }
-#endif
-
-#if DEBUG && (os(macOS) || (os(iOS) && targetEnvironment(simulator)))
     private func syntheticRangePreviewFixture() throws
         -> ([HealthData], HealthRollupRangeRequest, ExportSettingsSnapshot, String, String, AppleExportOperationIdentitySource) {
         let zone = try XCTUnwrap(TimeZone(identifier: "UTC"))

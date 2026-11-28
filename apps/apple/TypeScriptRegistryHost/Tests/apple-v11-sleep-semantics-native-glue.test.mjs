@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import vm from 'node:vm';
+
+const script = readFileSync(new URL('../HostConformance/Fixtures/healthmd-apple-v11-sleep-semantics.ios.js', import.meta.url), 'utf8');
+const fixture = readFileSync(new URL(
+  '../../Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-sleep-range-utc-registry3-oracle-v1.json',
+  import.meta.url));
+const sha = value => createHash('sha256').update(value).digest('hex');
+const frame = step => (step.op === 'semantic_open' ? 'open\n' : 'batch\n') + step.json;
+
+function host() {
+  const completions = new Map();
+  let callable;
+  vm.runInNewContext(script, {
+    RN$registerCallableModule(name, factory) {
+      assert.equal(name, 'AppleV11SleepSemanticsCallable');
+      callable = factory();
+    },
+    __healthmdAppleV11SleepSemanticsComplete(token, response) {
+      assert.equal(completions.has(token), false);
+      completions.set(token, response);
+    },
+  });
+  return {
+    async send(token, request) {
+      await callable.execute(token, request);
+      assert.equal(completions.has(token), true);
+      return completions.get(token);
+    },
+  };
+}
+
+test('the packaged semantic callable matches all sealed Rust response hashes', async () => {
+  assert.equal(sha(fixture), '92feef554033dfd13d783271bbf2045734dc6531a605a5ed48ad8103d00ef0eb');
+  const { cases } = JSON.parse(fixture);
+  assert.deepEqual(cases.map(({ steps }) => steps.length - 1), [2, 3, 31]);
+  for (const { steps, results } of cases) {
+    const bridge = host();
+    assert.equal(await bridge.send('open', frame(steps[0])), 'open');
+    for (let index = 1; index < steps.length; index++) {
+      const response = await bridge.send(String(index), frame(steps[index]));
+      assert.equal(Buffer.byteLength(response), results[index].byte_count);
+      assert.equal(sha(response), results[index].sha256);
+    }
+  }
+});
+
+test('the callable refuses unsupported, overlapping and malformed frames without a stale response', async () => {
+  const [{ steps, results }] = JSON.parse(fixture).cases;
+  const bridge = host();
+  assert.equal(await bridge.send('bad-route', 'render\n{}'), null);
+  assert.equal(await bridge.send('too-large', 'batch\n' + 'x'.repeat(2049)), null);
+  assert.equal(await bridge.send('unopened', frame(steps[1])), null);
+  const [opened, busy] = await Promise.all([
+    bridge.send('open', frame(steps[0])),
+    bridge.send('overlap', frame(steps[1])),
+  ]);
+  assert.equal(opened, 'open');
+  assert.equal(busy, null);
+  assert.equal(sha(await bridge.send('batch-1', frame(steps[1]))), results[1].sha256);
+  assert.equal(await bridge.send('malformed', 'batch\n{'), null);
+  assert.equal(await bridge.send('retired', frame(steps[2])), null);
+
+  const retry = host();
+  assert.equal(await retry.send('open', frame(steps[0])), 'open');
+  assert.equal(sha(await retry.send('batch-1', frame(steps[1]))), results[1].sha256);
+  assert.equal(sha(await retry.send('batch-2', frame(steps[2]))), results[2].sha256);
+});
