@@ -60,6 +60,13 @@ internal object QualifiedForegroundSparseV5Shadow {
             .planFrozenForeground(request, settings)
     }
 
+    suspend fun ownsOverwrite(request: FrozenDailyAggregateExportRequest): Boolean {
+        val owner = currentCoroutineContext()[Owner] ?: return false
+        return owner.settings.writeMode == WriteMode.OVERWRITE &&
+            request.profile == AndroidExportProfile.android_analytical_v5 && request.mode == ExportEngineMode.shadow &&
+            request.captureContext?.zoneId?.id == "UTC" && request.suppliedPin == null && request.data == owner.data
+    }
+
     fun observer(
         evidence: TypeScriptDailyShadowEvidenceSink = TypeScriptDailyShadowEvidenceSink { },
         candidate: suspend (FrozenDailyAggregateExportRequest, ExportSettings) -> ExportArtifactPlan,
@@ -67,9 +74,7 @@ internal object QualifiedForegroundSparseV5Shadow {
         if (!NativeTypeScriptSparseV5FramedPlanner.isEnabled()) return null
         return DailyAggregateTypeScriptShadowObserver { request, incumbent ->
             val owner = currentCoroutineContext()[Owner] ?: return@DailyAggregateTypeScriptShadowObserver
-            if (request.profile != AndroidExportProfile.android_analytical_v5 || request.mode != ExportEngineMode.shadow ||
-                request.captureContext?.zoneId?.id != "UTC" ||
-                request.suppliedPin != null || request.data != owner.data) return@DailyAggregateTypeScriptShadowObserver
+            if (!ownsOverwrite(request)) return@DailyAggregateTypeScriptShadowObserver
             ComparingTypeScriptDailyShadowObserver(
                 candidate = { candidate(it, owner.settings) }, evidenceSink = evidence,
             ).observeAdmitted(request, incumbent)

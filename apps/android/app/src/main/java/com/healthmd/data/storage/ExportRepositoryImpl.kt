@@ -31,6 +31,7 @@ import com.healthmd.domain.exportengine.artifactIdHex
 import com.healthmd.domain.exportengine.sha256Hex as shadowArtifactSha256Hex
 import com.healthmd.domain.exportengine.FolderPreviewPlanCandidate
 import com.healthmd.domain.exportengine.FrozenDailyAggregateExportRequest
+import com.healthmd.domain.exportengine.dailyAggregatePlanFromContents
 import com.healthmd.domain.exportengine.portableArtifactPathKey
 import com.healthmd.domain.exportengine.validateRelativePath
 import com.healthmd.domain.exportengine.frozenCopy
@@ -64,6 +65,7 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportResult
 import com.healthmd.domain.model.FailedDateDetail
 import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.DailyRecordSchemaProfile
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.WriteMode as SettingsWriteMode
@@ -100,7 +102,7 @@ class ExportRepositoryImpl(
     foregroundSparseV5TypeScriptShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     foregroundV5BoundShadowObserver: V5BoundShadowObserver? = null,
     wakeDateV6PreviewShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
-    foregroundCapturedV5ShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
+    private val foregroundCapturedV5ShadowObserver: DailyAggregateTypeScriptShadowObserver? = null,
     private val dailyAggregatePlanner: LocalDailyAggregateExportPlanner =
         AndroidDailyAggregateExportPlanner(
             nativePlanner = ProductionDailyAggregateNativePlanBuilder(
@@ -929,6 +931,7 @@ class ExportRepositoryImpl(
         val writeMode = settings.writeMode.toFileWriteMode()
         val aggregateFiles = buildAggregateFiles(data, settings)
         if (aggregateFiles.isEmpty()) return false
+        observeLegacyV5Overwrite(data, settings, aggregateFiles)
         observeLegacyGeneratedUpdatePayloads(data, settings, aggregateFiles)
         val noteShadow = foregroundScopedNightNoteShadow?.takeIf {
             QualifiedForegroundTypeScriptShadow.admitsScopedNightNote(data, settings)
@@ -1154,6 +1157,33 @@ class ExportRepositoryImpl(
         coroutineContext.ensureActive()
     }
 
+    private suspend fun observeLegacyV5Overwrite(
+        data: HealthData, settings: ExportSettings, payloads: List<PlannedAggregateFile>,
+    ) {
+        val observer = foregroundCapturedV5ShadowObserver ?: return
+        if (settings.executionEnginePin != null || settings.executionEngineAuthorityIsFrozen ||
+            settings.dailyRecordSchemaProfile() != DailyRecordSchemaProfile.ANDROID_ANALYTICAL_V5 ||
+            !AndroidDailyAggregateExportPlanner.supportsNonLegacy(settings)) return
+        try {
+            val request = FrozenDailyAggregateExportRequest.capture(
+                data, settings, AndroidExportProfile.android_analytical_v5, ExportEngineMode.shadow,
+                DailyAggregateExportIds(UUID.randomUUID().toString(), UUID.randomUUID().toString()),
+            )
+            if (!QualifiedForegroundSparseV5Shadow.ownsOverwrite(request) &&
+                !QualifiedForegroundV5BoundShadow.owns(request)) return
+            if (payloads.map { it.format } != request.formats ||
+                payloads.any { it.relativePath != request.relativePath(it.format) }) return
+            val native = dailyAggregatePlanFromContents(request, payloads.map {
+                it.content.encodeToByteArray(throwOnInvalidSequence = true)
+            })
+            coroutineContext.ensureActive()
+            observer.observe(request, native)
+        } catch (error: Throwable) {
+            if (error.isFatalExportEngineFailure()) throw error
+        }
+        coroutineContext.ensureActive()
+    }
+
     private suspend fun previewLegacy(
         folderUri: String?,
         data: HealthData,
@@ -1164,6 +1194,7 @@ class ExportRepositoryImpl(
         val compareV5 = v5DestinationObserver != null && QualifiedForegroundV5BoundShadow.ownsDestination(data, settings, preview = true)
         val baseline = if (compareV7 || compareV5) mutableMapOf<ExportFormat, String?>() else null
         val payloads = buildAggregateFiles(data, settings)
+        observeLegacyV5Overwrite(data, settings, payloads)
         val files = payloads.map { planned ->
             val previewContent = contentAfterWriteMode(
                 folderUri = folderUri,

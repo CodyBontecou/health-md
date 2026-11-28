@@ -224,7 +224,7 @@
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedForegroundSparseV5Shadow.kt",
       "package": "com.healthmd.domain.exportengine",
-      "sha256": "23f78296df16aac505b5a608414ecc12f57e48642d9a445420af6f02db712440"
+      "sha256": "1c67f553dd54216652dd6ef3f4fb91460b46c2f18200579ad3e2504f38b1c8b3"
     },
     {
       "path": "apps/android/app/src/main/java/com/healthmd/domain/exportengine/QualifiedForegroundV5BoundShadow.kt",

@@ -20,15 +20,19 @@ import com.healthmd.domain.exportengine.AnalyticalV5PreviewRegistry
 import com.healthmd.domain.exportengine.CapturedV5PreviewCandidate
 import com.healthmd.domain.exportengine.DailyAggregateTypeScriptShadowObserver
 import com.healthmd.domain.exportengine.DailyAggregateExportIds
+import com.healthmd.domain.exportengine.ExportEngineMode
+import com.healthmd.domain.exportengine.ExportEnginePolicyTarget
 import com.healthmd.domain.exportengine.ExportRenderInput
 import com.healthmd.domain.exportengine.FolderPreviewPlanCandidate
 import com.healthmd.domain.exportengine.HealthMdRustDailyAggregatePlanner
 import com.healthmd.domain.exportengine.LocalDailyAggregatePlanningResult
+import com.healthmd.domain.exportengine.LocalExportEnginePolicyResolver
 import com.healthmd.domain.exportengine.NativeTypeScriptSparseV5FramedPlanner
 import com.healthmd.domain.exportengine.NativeTypeScriptV5BoundPlanner
 import com.healthmd.domain.exportengine.ProductionDailyAggregateNativePlanBuilder
 import com.healthmd.domain.exportengine.QualifiedForegroundSparseV5Shadow
 import com.healthmd.domain.exportengine.QualifiedForegroundV5BoundShadow
+import com.healthmd.domain.exportengine.ResolvedExportEnginePolicy
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostClient
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowHostFactory
 import com.healthmd.domain.exportengine.TypeScriptDailyShadowEvidence
@@ -124,7 +128,7 @@ class AnalyticalV5ForegroundPreviewTest {
         val saved = ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet(),
             formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = UnitPreference.IMPERIAL))
         val dates = listOf(first.date, latest.date)
-        for (control in listOf("match", "malformed", "unmarked")) {
+        for (control in listOf("match", "malformed", "unmarked", "compatibility-fallback")) {
             val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
             val recorder = AndroidShadowExportEvidenceRecorder(ApplicationProvider.getApplicationContext<Application>())
             val tag = "HealthMdSharedCore"
@@ -154,16 +158,22 @@ class AnalyticalV5ForegroundPreviewTest {
             val csv = CsvExporter()
             val bases = ObsidianBasesExporter()
             val rustAttempts = mutableListOf<LocalDate>()
+            val observer = DailyAggregateTypeScriptShadowObserver { request, native ->
+                sparse.observe(request, native)
+                bound.observe(request, native)
+            }
+            val legacy = control == "compatibility-fallback"
             val planner = AndroidDailyAggregateExportPlanner(
                 nativePlanner = ProductionDailyAggregateNativePlanBuilder(markdown, json, csv, bases),
+                policyResolver = LocalExportEnginePolicyResolver { profile ->
+                    ResolvedExportEnginePolicy(if (legacy) ExportEngineMode.legacy else ExportEngineMode.shadow,
+                        profile, ExportEnginePolicyTarget.ANDROID_ANALYTICAL_V5)
+                },
                 rustPlanner = { request ->
                     rustAttempts += request.data.date
                     throw UnsatisfiedLinkError("synthetic missing core")
                 },
-                foregroundCapturedV5ShadowObserver = DailyAggregateTypeScriptShadowObserver { request, native ->
-                    sparse.observe(request, native)
-                    bound.observe(request, native)
-                },
+                foregroundCapturedV5ShadowObserver = observer,
             )
             val health = mockk<HealthRepository>()
             every { health.isBeforeFirstUnlock() } returns false
@@ -175,22 +185,30 @@ class AnalyticalV5ForegroundPreviewTest {
             coEvery { prefs.getExportFolderUri() } returns folder
             val files = mockk<FileExportManager>()
             val published = mutableListOf<String>()
-            every { files.writeFileAtRelativePath(folder, any(), any(), FileExportManager.WriteMode.OVERWRITE) } answers {
-                val path = secondArg<String>()
-                assertArrayEquals(original.getValue(path), thirdArg<String>().encodeToByteArray())
+            fun publish(path: String, content: String): Boolean {
+                assertArrayEquals(original.getValue(path), content.encodeToByteArray())
                 published += path
-                true
+                return true
             }
-            val repository = ExportRepositoryImpl(files, markdown, json, csv, bases, prefs, dailyAggregatePlanner = planner)
+            every { files.writeFileAtRelativePath(folder, any(), any(), FileExportManager.WriteMode.OVERWRITE) } answers {
+                assertFalse(legacy)
+                publish(secondArg(), thirdArg())
+            }
+            every { files.writeFile(folder, "health", any(), any(), any(), FileExportManager.WriteMode.OVERWRITE) } answers {
+                assertTrue(legacy)
+                publish("health/${arg<String>(2)}.${arg<String>(3)}", arg(4))
+            }
+            val repository = ExportRepositoryImpl(files, markdown, json, csv, bases, prefs, dailyAggregatePlanner = planner,
+                foregroundCapturedV5ShadowObserver = observer)
             val orchestrator = ExportOrchestrator(health, repository)
             val result = if (control == "unmarked") orchestrator.exportDates(dates, saved)
                 else withInteractiveRouteConsent { orchestrator.exportDates(dates, saved) }
             assertTrue(result.isFullSuccess)
-            assertEquals(dates, rustAttempts)
+            assertEquals(if (legacy) emptyList() else dates, rustAttempts)
             assertEquals(original.keys.toList(), published)
             coVerify(exactly = 1) { health.fetchHealthDataRange(eq(dates), any(), any(), any(), any(), any(), any()) }
             val expectedOutcomes = when (control) {
-                "match" -> listOf("MATCH", "MATCH")
+                "match", "compatibility-fallback" -> listOf("MATCH", "MATCH")
                 "malformed" -> listOf("MATCH", "FAILED")
                 else -> emptyList()
             }
