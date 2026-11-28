@@ -428,7 +428,8 @@ private nonisolated enum NativeSleepWindow {
               let generatedAt = rollups["generated_at"] as? String,
               let metrics = rollups["metrics"] as? [String: [String: Any]], metrics.count == 1,
               let metric = metrics[sleepKey], let presentation = admittedPresentation(metric),
-              let range = range(from: semantic, sessionID: sessionID, calendar: calendar, registry: registry)
+              let range = range(from: semantic, sessionID: sessionID, calendar: calendar, registry: registry,
+                allowSubhourPrecision: version == HealthMdWorkoutRangeRegistryContract.registryVersion)
         else { return nil }
 
         let period = range.start + "_to_" + range.end
@@ -473,7 +474,8 @@ private nonisolated enum NativeSleepWindow {
     }
 
     private static func range(
-        from semantic: [String: Any], sessionID: String, calendar: String, registry: String
+        from semantic: [String: Any], sessionID: String, calendar: String, registry: String,
+        allowSubhourPrecision: Bool
     ) -> (start: String, end: String, days: [[String: Any]])? {
         guard semantic["schema"] as? String == "healthmd.semantic_result",
               semantic["state"] as? String == "completed", semantic["profile"] as? String == profile,
@@ -503,7 +505,8 @@ private nonisolated enum NativeSleepWindow {
                       let hex = number["bits"], hex.utf8.count == 16, let binary = UInt64(hex, radix: 16),
                       hex == String(format: "%016llx", binary) else { return nil }
                 let hours = Double(bitPattern: binary)
-                guard hours > 0, hours <= 48, (hours * 4).rounded() == hours * 4 else { return nil }
+                guard hours >= 1 / 3_600_000_000_000.0, hours <= 48,
+                      allowSubhourPrecision || (hours * 4).rounded() == hours * 4 else { return nil }
                 bits = hex
                 populated += 1
             }

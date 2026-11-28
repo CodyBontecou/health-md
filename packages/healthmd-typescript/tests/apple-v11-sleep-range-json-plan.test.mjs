@@ -703,6 +703,8 @@ test('version two rejects unsupported windows before handing bytes to the SHA pr
     { registry_version: 3 }, { registry_sha256: workoutRegistry.registry_sha256 },
     { ...workoutRegistry, calendar_timezone: 'UTC\nextra' },
     { ...workoutRegistry, calendar_timezone: 'Zone/../Other' },
+    { ...workoutRegistry, source_days: [ownerDay(first.owner_date, Number.MIN_VALUE), empty] },
+    { ...workoutRegistry, source_days: [ownerDay(first.owner_date, -0.125), empty] },
     { presentation: 'custom' }, { base_directory: '../Health' }, { rollup_directory: 'Other/Rollups' },
     { source_days: [] }, { source_days: [empty] }, { source_days: [empty, first] },
     { source_days: [first, { ...first }] },
@@ -824,6 +826,26 @@ test('version two matches the locked Rust range renderer for single, sparse, and
       source_days: Array.from({ length: 31 }, (_, index) =>
         ownerDay('2029-01-' + String(index + 1).padStart(2, '0'), index === 1 ? 47.75 : 48)),
     },
+    {
+      ...workoutRegistry,
+      presentation: 'native_sleep_total', base_directory: 'Health', rollup_directory: 'Rollups',
+      calendar_timezone: 'America/New_York',
+      source_days: [ownerDay('2026-11-01', 28_097.375 / 3_600), ownerDay('2026-11-02', 28_380 / 3_600)],
+    },
+    {
+      ...workoutRegistry,
+      presentation: 'native_sleep_total', base_directory: 'Health', rollup_directory: 'Rollups',
+      start_date: '2028-02-29', end_date: '2028-02-29',
+      // This exact binary64 is halfway between the two shortest decimal spellings.
+      source_days: [ownerDay('2028-02-29', 16.463211059570312)],
+    },
+    {
+      ...workoutRegistry,
+      presentation: 'native_sleep_total', base_directory: '', rollup_directory: 'Rollups',
+      start_date: '2030-01-01', end_date: '2030-01-31',
+      source_days: [ownerDay('2030-01-01', 48), ownerDay('2030-01-03', 1 / 3_600_000_000_000),
+        ownerDay('2030-01-15', null), ownerDay('2030-01-30', 1.125 / 3_600), ownerDay('2030-01-31', 0.25)],
+    },
   ];
   const windows = cases.map((fields, index) => ({
     ...request, interface_version: 2, schema: 'healthmd.apple_v11_sleep_range_combined_comparison',
@@ -852,6 +874,11 @@ test('version two matches the locked Rust range renderer for single, sparse, and
       items.map(item => Buffer.from(item.content_base64, 'base64')), 'artifact bodies, window ' + index);
     const summary = JSON.parse(Buffer.from(candidate.artifactBytes[1]));
     assert.equal(summary.rollup_rules_version, window.registry_version === 3 ? 12 : 11);
+    if (index === 11) assert.equal(summary.metrics[0].primary_value, '16.463211059570313');
+    if (index === 12) {
+      assert.equal(summary.metrics[0].statistics.find(stat => stat.name === 'minimum_daily_value').value,
+        '0.0000000000002777777777777778');
+    }
   }
 });
 

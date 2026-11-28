@@ -89,6 +89,7 @@ const fullPlanSchema = 'healthmd.apple_v11_sleep_full_plan_comparison';
 const maximumRequestBytes = 2_048;
 const maximumCombinedRequestBytes = 4_096;
 const maximumCombinedDays = 31;
+const oneNanosecondInHours = 1 / 3_600_000_000_000;
 type Format = keyof typeof formats;
 type Sha256 = (chunks: readonly Uint8Array[]) => Promise<string>;
 type ScopeValue = string | number | boolean | null;
@@ -217,11 +218,11 @@ function readIdentity(request: ReadonlyMap<string, JsonValue>) {
   };
 }
 
-function sleepHoursFromFrame(value: JsonValue | undefined): number | null {
+function sleepHoursFromFrame(value: JsonValue | undefined, allowSubhourPrecision = false): number | null {
   if (value?.kind === 'null') return null;
   const hours = exactScalars.binary64FromBits(text(value));
-  // Closed, finite positive quarter-hours have exact native decimal spelling.
-  if (hours === undefined || hours <= 0 || hours > 48 || !Number.isInteger(hours * 4)) invalid();
+  if (hours === undefined || hours < oneNanosecondInHours || hours > 48 ||
+    (!allowSubhourPrecision && !Number.isInteger(hours * 4))) invalid();
   return hours;
 }
 
@@ -273,14 +274,14 @@ async function readRequest(input: Uint8Array, schema: string) {
     if (date.days <= previous || date.days > end.days) invalid();
     previous = date.days;
     sourceDates.push(date.text);
-    const hours = sleepHoursFromFrame(day.get('sleep_total_hours_bits'));
+    const hours = sleepHoursFromFrame(day.get('sleep_total_hours_bits'), workoutRegistry);
     const displayValue = full ? readDisplayValue(day.get('display_value'), hours) : null;
     sourceDays.push({ owner: date.text, sleepHours: hours, displayValue });
     if (hours !== null) populatedHours.push(hours);
   }
   if (populatedHours.length === 0 || (!windowed && populatedHours.length !== 1)) invalid();
   if (full && (sourceDays[0]!.sleepHours === null || sourceDays[1]!.sleepHours !== null)) invalid();
-  // Quarter-hours sum exactly in binary64 throughout the admitted bound.
+  // Rust reduces the daily values in owner date order.
   const total = populatedHours.reduce((sum, hours) => sum + hours, 0);
   const average = total / populatedHours.length;
   const minimum = Math.min(...populatedHours);
@@ -289,9 +290,7 @@ async function readRequest(input: Uint8Array, schema: string) {
     ? [['sum', total], ['daily_average', average], ['minimum_daily_value', minimum],
       ['maximum_daily_value', maximum], ['days_counted', populatedHours.length]]
     : [[statistics[0], average], [statistics[1], minimum], [statistics[2], maximum]];
-  // Registry 3 preserves the shortest binary64 spelling rather than the registry 2
-  // presentation rounded to two places. Admitted properties are positive and bounded.
-  const display = workoutRegistry ? String : rangeDisplay;
+  const display = workoutRegistry ? exactRangeDisplay : rangeDisplay;
   const metricStatistics = statisticPairs.map(([name, value]) => ({ name, value: display(value) }));
   const coverage = sourceDates.length / Number(expectedDays) * 100;
   return { ...identity, start: start.text, end: end.text,
@@ -304,6 +303,36 @@ async function readRequest(input: Uint8Array, schema: string) {
 function isCalendarIdentifier(value: string): boolean {
   return value.length <= 64 && (value === 'GMT'
     || /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)+$/u.test(value));
+}
+
+/** Rust Display for the positive normal binary64 values admitted by the registry 3 sleep range. */
+function exactRangeDisplay(value: number): string {
+  const [mantissa = '', exponent = '0'] = value.toString().split('e');
+  const point = mantissa.indexOf('.');
+  const fractionalDigits = point < 0 ? 0 : mantissa.length - point - 1;
+  const scale = Number(exponent) - fractionalDigits;
+  let coefficient = BigInt(mantissa.replace('.', ''));
+
+  if (scale < 0) {
+    // ECMAScript already found the shortest decimal. In the equal-distance case its
+    // even coefficient can be the lower neighbor, while Rust chooses the upper one.
+    // Check the upper midpoint with integers so rounding cannot create a false tie.
+    const bits = BigInt('0x' + exactScalars.binary64Bits(value)!);
+    const exponent2 = Number(bits >> 52n) - 1023 - 52;
+    const significand = (bits & ((1n << 52n) - 1n)) | (1n << 52n);
+    const places = BigInt(-scale);
+    const scaled = significand * 5n ** places;
+    const shift = BigInt(exponent2) + places + 1n;
+    const midpoint = 2n * coefficient + 1n;
+    const atMidpoint = shift >= 0n ? (scaled << shift) === midpoint : scaled === (midpoint << -shift);
+    if (atMidpoint) coefficient += 1n;
+  }
+
+  const digits = coefficient.toString();
+  if (scale >= 0) return digits + '0'.repeat(scale);
+  const decimalPoint = digits.length + scale;
+  return decimalPoint > 0 ? digits.slice(0, decimalPoint) + '.' + digits.slice(decimalPoint)
+    : '0.' + '0'.repeat(-decimalPoint) + digits;
 }
 
 type ClosedJson = string | number | readonly ClosedJson[] | { readonly [key: string]: ClosedJson };
