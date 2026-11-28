@@ -499,11 +499,8 @@ nonisolated private final class AggregateFileWriter: Sendable {
         case .mergeMarkdown:
             return (MarkdownMerger.merge(existing: existing, new: newContent), "Updated")
         case .append:
-            let appendedBlock = "\n\n" + newContent
-            if existing == newContent || existing.hasSuffix(appendedBlock) {
-                return (existing, "Already present in")
-            }
-            return (existing + appendedBlock, "Appended to")
+            let plan = AppleInlineAppendPolicy.plan(existing: existing, incoming: newContent)
+            return (plan.content, plan.action.nativeDescription)
         }
     }
 
@@ -560,14 +557,9 @@ nonisolated private final class AggregateFileWriter: Sendable {
             switch request.behavior {
             case .append:
                 let existing = try fileSystem.contentsOfFile(at: request.fileURL)
-                let appendedBlock = "\n\n" + newContent
-                if existing == newContent || existing.hasSuffix(appendedBlock) {
-                    finalContent = existing
-                    action = "Already present in"
-                } else {
-                    finalContent = existing + appendedBlock
-                    action = "Appended to"
-                }
+                let plan = AppleInlineAppendPolicy.plan(existing: existing, incoming: newContent)
+                finalContent = plan.content
+                action = plan.action.nativeDescription
             case .mergeMarkdown:
                 let existing = try fileSystem.contentsOfFile(at: request.fileURL)
                 switch MarkdownMerger.mergeOutcome(existing: existing, new: newContent) {

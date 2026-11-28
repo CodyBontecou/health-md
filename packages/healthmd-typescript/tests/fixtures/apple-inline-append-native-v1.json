@@ -1,0 +1,238 @@
+{
+  "cases" : [
+    {
+      "action" : "create",
+      "existing" : null,
+      "incoming" : "sample",
+      "name" : "missing",
+      "output" : "sample",
+      "output_bytes" : 6,
+      "output_sha256" : "af2bdbe1aa9b6ec1e2ade1d694f41fc71a831d0268e9891562113d8a62add1bf"
+    },
+    {
+      "action" : "create",
+      "existing" : null,
+      "incoming" : "",
+      "name" : "missing-empty",
+      "output" : "",
+      "output_bytes" : 0,
+      "output_sha256" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "action" : "keep",
+      "existing" : "",
+      "incoming" : "",
+      "name" : "empty-both",
+      "output" : "",
+      "output_bytes" : 0,
+      "output_sha256" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "action" : "append",
+      "existing" : "",
+      "incoming" : "sample",
+      "name" : "empty-destination",
+      "output" : "\n\nsample",
+      "output_bytes" : 8,
+      "output_sha256" : "18436dec881fce33d39cc3aebfef9f86dc12e76ac773b0b4c9814d19c26d1d75"
+    },
+    {
+      "action" : "append",
+      "existing" : "sample",
+      "incoming" : "",
+      "name" : "empty-incoming",
+      "output" : "sample\n\n",
+      "output_bytes" : 8,
+      "output_sha256" : "bedca4475d39fe4fbde2a1807d8a9046e94cbe10a181b8f1b97df702549f4cc5"
+    },
+    {
+      "action" : "keep",
+      "existing" : "sample\n\n",
+      "incoming" : "",
+      "name" : "empty-replayed",
+      "output" : "sample\n\n",
+      "output_bytes" : 8,
+      "output_sha256" : "bedca4475d39fe4fbde2a1807d8a9046e94cbe10a181b8f1b97df702549f4cc5"
+    },
+    {
+      "action" : "keep",
+      "existing" : "sample",
+      "incoming" : "sample",
+      "name" : "whole-equal",
+      "output" : "sample",
+      "output_bytes" : 6,
+      "output_sha256" : "af2bdbe1aa9b6ec1e2ade1d694f41fc71a831d0268e9891562113d8a62add1bf"
+    },
+    {
+      "action" : "keep",
+      "existing" : "café",
+      "incoming" : "café",
+      "name" : "whole-canonical",
+      "output" : "café",
+      "output_bytes" : 6,
+      "output_sha256" : "81ef060bcd98adc7824eb5c1ada83c32491b16018e11e79f00ab9d09e04b015a"
+    },
+    {
+      "action" : "keep",
+      "existing" : "café",
+      "incoming" : "café",
+      "name" : "whole-reversed-canonical",
+      "output" : "café",
+      "output_bytes" : 5,
+      "output_sha256" : "850f7dc43910ff890f8879c0ed26fe697c93a067ad93a7d50f466a7028a9bf4e"
+    },
+    {
+      "action" : "keep",
+      "existing" : "ạ́",
+      "incoming" : "ạ́",
+      "name" : "whole-reordered-marks",
+      "output" : "ạ́",
+      "output_bytes" : 5,
+      "output_sha256" : "3b95362a6912ac655948e0a70f4adfceeb98c43cb0fd6f13f2ed05122c82c0cb"
+    },
+    {
+      "action" : "keep",
+      "existing" : "가",
+      "incoming" : "가",
+      "name" : "whole-hangul",
+      "output" : "가",
+      "output_bytes" : 6,
+      "output_sha256" : "a0d2271e0fe8929d025eb859cde49251ba70c86abb76123f03f8d8eda1c98939"
+    },
+    {
+      "action" : "keep",
+      "existing" : "older\n\ná",
+      "incoming" : "á",
+      "name" : "canonical-suffix",
+      "output" : "older\n\ná",
+      "output_bytes" : 10,
+      "output_sha256" : "daf7bce8757313af94e8b2ba6d0ce041f6a75cc96f7db195314e437cd36dcc6f"
+    },
+    {
+      "action" : "append",
+      "existing" : "oldér",
+      "incoming" : "ó",
+      "name" : "normalization-keeps-append-bytes",
+      "output" : "oldér\n\nó",
+      "output_bytes" : 12,
+      "output_sha256" : "d27dd5cf1fcd96aac7400e50b4cabf24323d4bb1d752a21da460cb54ee30c3e9"
+    },
+    {
+      "action" : "append",
+      "existing" : "older\r\n\nsample",
+      "incoming" : "sample",
+      "name" : "crlf-crossing",
+      "output" : "older\r\n\nsample\n\nsample",
+      "output_bytes" : 22,
+      "output_sha256" : "48e3861cd4e69a87f6b5ae37645e64b0738cdb3bdf8dc8f8cf42365d0d6a1600"
+    },
+    {
+      "action" : "append",
+      "existing" : "older\r\n\n",
+      "incoming" : "",
+      "name" : "crlf-crossing-empty",
+      "output" : "older\r\n\n\n\n",
+      "output_bytes" : 10,
+      "output_sha256" : "48779ce24e01dcd9df17e51cf88e5b7da844c87f6edb5b21eb2c2d26f6bfe58e"
+    },
+    {
+      "action" : "keep",
+      "existing" : "older\r\n\n\nsample",
+      "incoming" : "sample",
+      "name" : "crlf-before-block",
+      "output" : "older\r\n\n\nsample",
+      "output_bytes" : 15,
+      "output_sha256" : "03e62f11dde8a63a08c5c70347251a04b52c2364b2d341092975697898e45116"
+    },
+    {
+      "action" : "keep",
+      "existing" : "older\n\nline\r\nend",
+      "incoming" : "line\r\nend",
+      "name" : "embedded-crlf",
+      "output" : "older\n\nline\r\nend",
+      "output_bytes" : 16,
+      "output_sha256" : "22bb50bf4fbd9035f5db7216de74e0d664c2f0eb5078fc73dad7cdc89dc69c3b"
+    },
+    {
+      "action" : "append",
+      "existing" : "older\r",
+      "incoming" : "sample",
+      "name" : "crlf-append",
+      "output" : "older\r\n\nsample",
+      "output_bytes" : 14,
+      "output_sha256" : "3c643feac8ea7bf1f58af9d78c49be8ae008071ae91dae2f3e699d6565e34d45"
+    },
+    {
+      "action" : "keep",
+      "existing" : "older\n\ńx",
+      "incoming" : "́x",
+      "name" : "leading-combining",
+      "output" : "older\n\ńx",
+      "output_bytes" : 10,
+      "output_sha256" : "5533e3613e6561b18002e62125687c2c86bc73e6b4092b651b7f20460028e4fe"
+    },
+    {
+      "action" : "keep",
+      "existing" : "older\n\n\u0000x",
+      "incoming" : "\u0000x",
+      "name" : "embedded-null",
+      "output" : "older\n\n\u0000x",
+      "output_bytes" : 9,
+      "output_sha256" : "275be06bd464a24e16b2f8bcb71c8c439548567ac995a04acaa99167c2a41450"
+    },
+    {
+      "action" : "keep",
+      "existing" : "x\n\n﻿sample",
+      "incoming" : "﻿sample",
+      "name" : "decoded-bom",
+      "output" : "x\n\n﻿sample",
+      "output_bytes" : 12,
+      "output_sha256" : "35c83d264c607c20f5eb0bb66f95278173fe5d053bde548b1d5fffa00afa32c4"
+    },
+    {
+      "action" : "keep",
+      "existing" : "older\n\n👩‍💻",
+      "incoming" : "👩‍💻",
+      "name" : "emoji-zwj",
+      "output" : "older\n\n👩‍💻",
+      "output_bytes" : 18,
+      "output_sha256" : "fc7811753bf06483b8074dbfe24d936eb10b8cf5b40fb5dcd7512383e41cceaf"
+    },
+    {
+      "action" : "append",
+      "existing" : "older\n\nﬁ",
+      "incoming" : "fi",
+      "name" : "compatibility-distinct",
+      "output" : "older\n\nﬁ\n\nfi",
+      "output_bytes" : 14,
+      "output_sha256" : "992ac532f41a3d74bdddb8062a353d6617091a4842838feb5406b710d4a8876b"
+    },
+    {
+      "action" : "append",
+      "existing" : "oldersample",
+      "incoming" : "sample",
+      "name" : "prefix-has-same-suffix",
+      "output" : "oldersample\n\nsample",
+      "output_bytes" : 19,
+      "output_sha256" : "f981f707966e6036aae501d7431b0a92ab31fcfc3cd29763e2d8c2cc3204120b"
+    }
+  ],
+  "matrix_atoms" : [
+    "a",
+    "\r",
+    "\n",
+    "\r\n",
+    "́",
+    "é",
+    "é",
+    "👩‍💻",
+    "가",
+    "가",
+    "؀",
+    "‍",
+    " ",
+    "\u0000"
+  ],
+  "matrix_cases" : 89042,
+  "matrix_fingerprint" : 1842670111
+}
