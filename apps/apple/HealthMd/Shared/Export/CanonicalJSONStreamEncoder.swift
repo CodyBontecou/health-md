@@ -16,8 +16,21 @@ nonisolated final class FoundationJSONLazyArray {
         }
     }
 
+    private init(count: Int, enumerate: @escaping (@escaping (Any) throws -> Void) throws -> Void) {
+        self.count = count
+        self.enumerate = enumerate
+    }
+
     func forEach(_ consume: @escaping (Any) throws -> Void) throws {
         try enumerate(consume)
+    }
+
+    /// The same elements, each passed through `transform` as it is enumerated.
+    func mapped(_ transform: @escaping (Any) throws -> Any) -> FoundationJSONLazyArray {
+        let source = enumerate
+        return FoundationJSONLazyArray(count: count) { consume in
+            try source { try consume(try transform($0)) }
+        }
     }
 
     func materialized() throws -> [Any] {

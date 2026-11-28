@@ -28,12 +28,10 @@ final class WakeDateNativeFrontmatterOwnershipTests: XCTestCase {
         XCTAssertEqual(Set(workoutKeys.map(FrontmatterFieldGroup.group(for:))), [.workouts])
     }
 
-    /// A workout field added later joins the rule without an edit to the owner table: the block
-    /// needs it on too (#465).
+    /// A workout field added later owns the block without an edit to the owner table.
     func testANewWorkoutFieldOwnsTheBlockAutomatically() {
         let keys = workoutKeys + ["workout_future_metric"]
-        XCTAssertTrue(WakeDateNativeFrontmatterOwners.showsWorkouts(fieldKeys: keys) { _ in true })
-        XCTAssertFalse(WakeDateNativeFrontmatterOwners.showsWorkouts(fieldKeys: keys) { $0 != "workout_future_metric" })
+        XCTAssertTrue(WakeDateNativeFrontmatterOwners.showsWorkouts(fieldKeys: keys) { $0 == "workout_future_metric" })
         XCTAssertFalse(WakeDateNativeFrontmatterOwners.showsWorkouts(fieldKeys: keys) { _ in false })
         // Keys from other groups never own it.
         XCTAssertFalse(WakeDateNativeFrontmatterOwners.showsWorkouts(fieldKeys: ["steps", "active_calories"]) { _ in true })
@@ -53,7 +51,6 @@ final class WakeDateNativeFrontmatterOwnershipTests: XCTestCase {
         XCTAssertEqual(apple["sleep_stage"] as? [String: String], WakeDateNativeFrontmatterOwners.sleepStage)
         XCTAssertEqual(apple["mindfulness"] as? [String], WakeDateNativeFrontmatterOwners.mindfulness)
         XCTAssertEqual(apple["workouts"] as? [String], ["workouts", "workout_*"])
-        XCTAssertEqual(root["workouts_rule"] as? String, "all_owners_on", "#465: the workout block needs every owner on")
 
         // Every owner is a field Format → Custom lists, so its switch exists.
         let listed = Set(FrontmatterConfiguration.defaultFields.map(\.originalKey))
@@ -130,7 +127,7 @@ final class WakeDateNativeFrontmatterOwnershipTests: XCTestCase {
         }
     }
 
-    func testMindfulnessBlockShowsWhileAnyOwnerIsOnAndWorkoutBlockWhileEveryOwnerIsOn() {
+    func testMindfulnessAndWorkoutBlocksShowWhileAnyOwnerIsOn() {
         var data = HealthData(date: owner)
         data.workouts = [WorkoutData(workoutType: .running, startTime: owner, duration: 1800, calories: nil, distance: nil)]
         data.mindfulness.stateOfMind = [StateOfMindEntry(timestamp: owner, kind: .dailyMood, valence: 0.5,
@@ -144,17 +141,153 @@ final class WakeDateNativeFrontmatterOwnershipTests: XCTestCase {
             AppleWakeDateMindfulnessProjection(data: data, captureContext: context, timeFormatIdentifier: TimeFormatPreference.hour24.rawValue,
                 selectedOutputKeys: selected, isFrontmatterFieldEnabled: enabled)
         }
-        // One rule on both platforms (#465): the block holds every workout property, so it needs
-        // every Workouts field on; any field off drops it.
+        // One rule on both platforms: any Workouts field on keeps the block; all off drops it.
         XCTAssertTrue(workouts(allOn).writesFrontmatterBlock)
-        XCTAssertFalse(workouts(off(["workout_details"])).writesFrontmatterBlock)
-        XCTAssertFalse(workouts(off(["workout_calories"])).writesFrontmatterBlock)
-        XCTAssertFalse(workouts(off(workoutKeys.filter { $0 != "workout_count" })).writesFrontmatterBlock)
+        XCTAssertTrue(workouts(off(["workout_details"])).writesFrontmatterBlock)
+        XCTAssertTrue(workouts(off(workoutKeys.filter { $0 != "workout_count" })).writesFrontmatterBlock)
         XCTAssertFalse(workouts(off(workoutKeys)).writesFrontmatterBlock)
         XCTAssertTrue(workouts(off(workoutKeys)).hasRecords)
 
         XCTAssertTrue(mood(allOn).writesFrontmatterBlock)
         XCTAssertTrue(mood(off(["mood_entries", "mood_labels"])).writesFrontmatterBlock)
         XCTAssertFalse(mood(off(WakeDateNativeFrontmatterOwners.mindfulness)).writesFrontmatterBlock)
+    }
+
+    // MARK: - Workout record properties (#465)
+
+    private typealias Projection = WorkoutRecordFrontmatterProjection
+
+    /// Properties of a workout record that describe the workout itself and have no Workouts
+    /// field. Any other property the JSON mapper writes must have an owner in the contract.
+    private static let unownedWorkoutProperties: Set<String> = [
+        "id", "index", "type", "sport", "startTime", "startTimeISO", "endTimeISO", "duration",
+        "elapsedDuration", "durationFormatted", "sourceRevision", "device", "healthKitActivityType",
+        "healthKitActivityTypeRawValue", "isIndoor", "locationType", "metadata", "elevationGainMeters",
+        "elevationLossMeters", "laps", "splits", "route", "timeSeries",
+    ]
+
+    private func richWorkoutDay() -> HealthData {
+        let start = owner.addingTimeInterval(-3600)
+        func samples(_ value: Double) -> [TimeSeriesSample] { [TimeSeriesSample(timestamp: start.addingTimeInterval(60), value: value)] }
+        let workout = WorkoutData(sourceUUID: UUID(uuidString: "00000000-0000-4000-8000-000000000465"),
+            workoutType: .running, startTime: start, isIndoor: false, metadata: ["synthetic": "465"],
+            duration: 1800, calories: 300, distance: 5000, avgHeartRate: 150, maxHeartRate: 170, minHeartRate: 120,
+            avgRunningCadence: 172, avgStrideLength: 1.1, avgGroundContactTime: 240, avgVerticalOscillation: 8.5,
+            avgPower: 250, maxPower: 400, elevationGainMeters: 40, elevationLossMeters: 38,
+            laps: [WorkoutLap(startDate: start, endDate: start.addingTimeInterval(900), duration: 900, distanceMeters: 2500)],
+            splits: [WorkoutSplit(index: 1, startDate: start, duration: 360, distanceMeters: 1000, avgHeartRate: 148)],
+            timeSeries: WorkoutTimeSeries(heartRate: samples(150), speed: samples(2.8), power: samples(250),
+                cadence: samples(172), strideLength: samples(1.1), groundContactTime: samples(240),
+                verticalOscillation: samples(8.5), altitude: samples(12)))
+        return HealthData(date: owner, timeContext: ExportTimeContext(timeZone: .gmt, sleepDayAttribution: .morningEnds),
+            workouts: [workout])
+    }
+
+    private func workoutProjection(_ data: HealthData, _ enabled: @escaping (String) -> Bool) -> AppleWakeDateWorkoutProjection {
+        AppleWakeDateWorkoutProjection(data: data, captureContext: context, timeFormatIdentifier: TimeFormatPreference.hour24.rawValue,
+            selectedOutputKeys: ["workout_count"], frontmatterFieldKeys: workoutKeys, isFrontmatterFieldEnabled: enabled)
+    }
+
+    private func frontmatterRecord(_ projection: AppleWakeDateWorkoutProjection) throws -> [String: Any] {
+        let text = try frontmatter(projection.writeFrontmatterBlock)
+        let line = try XCTUnwrap(text.components(separatedBy: "\n").first { $0.hasPrefix("  - ") })
+        let record = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(line.dropFirst(4).utf8)) as? [String: Any])
+        return try XCTUnwrap(record["sample"] as? [String: Any])
+    }
+
+    func testWorkoutRecordTablesMatchTheSharedContractAndNameRealFields() throws {
+        let contract = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("packages/contracts/sleep-attribution/v1/native-frontmatter-owners.json")
+        let root = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(contentsOf: contract)) as? [String: Any])
+        let record = try XCTUnwrap(root["workout_record"] as? [String: Any])
+        XCTAssertEqual(record["properties"] as? [String: [String]], Projection.recordProperties)
+        XCTAssertEqual(record["time_series"] as? [String: [String]], Projection.timeSeries)
+        XCTAssertEqual(Set(record["interval_arrays"] as? [String] ?? []), Projection.intervalArrays)
+        // Every owner is a Workouts field Format → Custom lists on Apple.
+        let owners = Projection.recordProperties.values.flatMap { $0 } + Projection.timeSeries.values.flatMap { $0 }
+        XCTAssertEqual(Set(owners).subtracting(workoutKeys), [])
+        // The workout_details block's own field never owns a property inside it.
+        XCTAssertFalse(owners.contains("workout_details"))
+    }
+
+    /// Every property the native mapper writes either has an owner or describes the workout, so a
+    /// new metric property cannot reach frontmatter without a Workouts field switching it.
+    func testEveryNativeWorkoutPropertyHasAnOwnerOrDescribesTheWorkout() throws {
+        let records = try richWorkoutDay().wakeDateWorkoutJSONArray(captureContext: context, timeFormat: .hour24).materialized()
+        let sample = try XCTUnwrap(records.first as? [String: Any])
+        var keys = Set(sample.keys)
+        for array in Projection.intervalArrays {
+            let entries = try XCTUnwrap(sample[array] as? FoundationJSONLazyArray, array).materialized()
+            for case let entry as [String: Any] in entries { keys.formUnion(entry.keys) }
+        }
+        let unknown = keys.subtracting(Projection.recordProperties.keys).subtracting(Self.unownedWorkoutProperties)
+        XCTAssertEqual(unknown, [], "Give these properties an owner in native-frontmatter-owners.json")
+        let series = try XCTUnwrap(sample["timeSeries"] as? [String: Any])
+        XCTAssertEqual(Set(series.keys).subtracting(Projection.timeSeries.keys), ["altitude"])
+    }
+
+    func testDefaultConfigurationWritesEachWorkoutRecordWhole() throws {
+        let data = richWorkoutDay()
+        let whole = try XCTUnwrap(try data.wakeDateWorkoutJSONArray(captureContext: context, timeFormat: .hour24)
+            .materialized().first as? [String: Any])
+        let written = try frontmatterRecord(workoutProjection(data, allOn))
+        XCTAssertEqual(Set(written.keys), Set(whole.keys))
+        XCTAssertTrue(Projection.Gate(fieldKeys: workoutKeys, isEnabled: allOn).keepsEverything)
+    }
+
+    /// The reported case: one Workouts field off keeps the block and every other property, and
+    /// removes only what that field owns. The Markdown body keeps the whole record.
+    func testOneWorkoutFieldOffRemovesOnlyItsPropertiesFromEachRecord() throws {
+        let data = richWorkoutDay()
+        let projection = workoutProjection(data, off(["workout_calories"]))
+        XCTAssertTrue(projection.writesFrontmatterBlock)
+        let record = try frontmatterRecord(projection)
+        XCTAssertNil(record["calories"])
+        for key in ["avgHeartRate", "distance", "avgPower", "type", "duration", "startTimeISO", "laps", "timeSeries"] {
+            XCTAssertNotNil(record[key], key)
+        }
+        let body = try frontmatter { try projection.writeMarkdown(headerPrefix: "##", to: $0) }
+        XCTAssertTrue(body.contains("\"calories\":300"), "The body table keeps the whole record")
+    }
+
+    func testEachWorkoutFieldRemovesItsOwnPropertiesEverywhereInTheRecord() throws {
+        let data = richWorkoutDay()
+        // Heart rate: the flat values, the per-split value, and the series once every owner is off.
+        var record = try frontmatterRecord(workoutProjection(data, off(["workout_avg_heart_rate"])))
+        XCTAssertNil(record["avgHeartRate"])
+        XCTAssertNotNil(record["maxHeartRate"])
+        let splits = try XCTUnwrap(record["splits"] as? [[String: Any]])
+        XCTAssertNil(splits.first?["avgHeartRate"], "The split's heart rate is the same property")
+        XCTAssertNotNil((record["timeSeries"] as? [String: Any])?["heartRate"], "Max and min still own the series")
+
+        record = try frontmatterRecord(workoutProjection(data, off(Projection.heartRate)))
+        XCTAssertNil((record["timeSeries"] as? [String: Any])?["heartRate"])
+
+        // Distance: every distance, pace and speed property, at the record and in each lap.
+        record = try frontmatterRecord(workoutProjection(data, off(Projection.distance)))
+        for key in Projection.recordProperties.filter({ $0.value == Projection.distance }).keys {
+            XCTAssertNil(record[key], key)
+        }
+        let laps = try XCTUnwrap(record["laps"] as? [[String: Any]])
+        XCTAssertEqual(Set(laps.first.map { Array($0.keys) } ?? []), ["index", "startTimeISO", "endTimeISO", "duration"])
+        XCTAssertNil((record["timeSeries"] as? [String: Any])?["speed"])
+        // One of km/mi still on keeps them.
+        record = try frontmatterRecord(workoutProjection(data, off(["workout_distance_mi"])))
+        XCTAssertNotNil(record["distanceMi"])
+
+        // Every Workouts field off but workout_count: only the workout's description is left.
+        record = try frontmatterRecord(workoutProjection(data, off(workoutKeys.filter { $0 != "workout_count" })))
+        XCTAssertEqual(Set(record.keys).subtracting(Self.unownedWorkoutProperties), [])
+        XCTAssertEqual(Set((record["timeSeries"] as? [String: Any]).map { Array($0.keys) } ?? []), ["altitude"])
+    }
+
+    func testGateIgnoresOwnersThePlatformDoesNotList() {
+        let androidLike = workoutKeys.filter { $0 != "workout_distance_mi" }
+        XCTAssertFalse(Projection.Gate(fieldKeys: androidLike, isEnabled: off(["workout_distance_km"])).keeps(Projection.distance))
+        XCTAssertTrue(Projection.Gate(fieldKeys: workoutKeys, isEnabled: off(["workout_distance_km"])).keeps(Projection.distance))
+        XCTAssertTrue(Projection.Gate(fieldKeys: workoutKeys, isEnabled: { _ in false }).keeps([]))
+        XCTAssertTrue(Projection.Gate.all.keepsEverything)
     }
 }

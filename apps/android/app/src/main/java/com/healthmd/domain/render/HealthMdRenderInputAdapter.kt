@@ -633,9 +633,10 @@ object HealthMdRenderInputAdapter {
         val workouts = root["workouts"]?.jsonArray ?: JsonArray(emptyList())
         val owner = listOf("workout_count", "workouts", "workout_minutes").firstOrNull(selected::contains)
             ?: selected.sorted().firstOrNull { it.startsWith("workout_") }
-        // The Bases block shows only while every Workouts field is on in Format → Custom (#465).
-        val inFrontmatter = selected.any(NativeFrontmatterOwners::isWorkoutField) &&
-            NativeFrontmatterOwners.showsWorkouts(frontmatter)
+        // The Bases block shows with any workout field still on in Format → Custom (#353); each record
+        // in it keeps only the properties whose Workouts field is on (#465).
+        val inFrontmatter = NativeFrontmatterOwners.showsWorkouts(selected, frontmatter)
+        val gate = WorkoutRecordFrontmatterProjection.gate(frontmatter)
         if (workouts.isNotEmpty() && owner == null) throw AdapterException("wake-date native workout selection is incompatible")
         val rows = mutableListOf<JsonObject>()
         val lines = mutableListOf("| Native Record (JSON) |", "|---|")
@@ -651,7 +652,9 @@ object HealthMdRenderInputAdapter {
                 put("date", ownerDate); put("category", "Native Detail"); put("metric", "Workout")
                 put("value", encoded); put("unit", "json"); put("timestamp", start); put("ordinal", rows.size)
             }
-            yaml += "  - $encoded"
+            yaml += if (gate.keepsEverything) "  - $encoded" else "  - " + buildJsonObject {
+                put("metric", "workout"); put("sample", WorkoutRecordFrontmatterProjection.project(sample, gate))
+            }.toString()
             lines += "| ${nativeJsonCodeCell(encoded)} |"
         }
         return buildJsonObject {

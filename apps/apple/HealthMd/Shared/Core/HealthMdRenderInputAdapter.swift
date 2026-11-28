@@ -532,11 +532,13 @@ enum HealthMdRenderInputAdapter {
         if captureContext?.sleepDayAttribution != .morningEnds,
            let snapshot = presentationSnapshot,
            !snapshot.workouts.isEmpty,
-           presentationCustomization.frontmatterConfig.writesWorkoutRecordBlocks {
+           presentationCustomization.frontmatterConfig.isFieldEnabled("workout_details") {
             let outputKey = presentationCustomization.frontmatterConfig.outputKey(for: "workout_details") ?? "workout_details"
             basesFrontmatterBlocks.append([
                 "key": outputKey,
-                "lines": snapshot.workoutFrontmatterDetailLines(),
+                "lines": snapshot.workoutFrontmatterDetailLines(
+                    gate: presentationCustomization.frontmatterConfig.workoutRecordGate
+                ),
                 "ordinal": 0,
             ])
         }
@@ -683,8 +685,9 @@ enum HealthMdRenderInputAdapter {
         }
     }
 
-    /// The Bases frontmatter block shows only while every Workouts field is on in Format → Custom (#465);
-    /// the Markdown table and CSV rows are body content.
+    /// The Bases frontmatter block shows while any Workouts field is on in Format → Custom (#353), and
+    /// each of its records keeps only the properties whose Workouts field is on (#465). The Markdown
+    /// table and CSV rows are body content and keep the whole record.
     private static func workoutDetails(_ root: [String: Any], ownerDate: String,
                                        selectedOutputKeys: [String],
                                        frontmatterFieldKeys: [String],
@@ -698,6 +701,7 @@ enum HealthMdRenderInputAdapter {
             ?? selectedOutputKeys.sorted().first(where: { $0.hasPrefix("workout_") })
         // With every Workouts field off the records are not authorized; leave them out (#353).
         guard owner != nil else { return emptyNativeDetails }
+        let gate = WorkoutRecordFrontmatterProjection.Gate(fieldKeys: frontmatterFieldKeys, isEnabled: frontmatter)
         for workout in workouts {
             guard owner != nil, let start = workout["startTimeISO"] as? String,
                   let end = workout["endTimeISO"] as? String,
@@ -708,7 +712,13 @@ enum HealthMdRenderInputAdapter {
             let encoded = String(decoding: try canonicalJSON(record), as: UTF8.self)
             rows.append(["date": ownerDate, "category": "Native Detail", "metric": "Workout",
                 "value": encoded, "unit": "json", "timestamp": start, "ordinal": rows.count])
-            yaml.append("  - \(encoded)")
+            if gate.keepsEverything {
+                yaml.append("  - \(encoded)")
+            } else {
+                let projected: [String: Any] = ["metric": "workout",
+                    "sample": WorkoutRecordFrontmatterProjection.project(workout, gate: gate)]
+                yaml.append("  - \(String(decoding: try canonicalJSON(projected), as: UTF8.self))")
+            }
             lines.append("| \(nativeJSONCodeCell(encoded)) |")
         }
         return ["output_keys": workouts.isEmpty ? [] : [try requireNativeDetailOwner(owner)], "csv_rows": rows,

@@ -37,6 +37,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
@@ -1442,8 +1443,8 @@ class HostCoreDailyAggregatePlannerTest {
     /**
      * #353 migration pin for existing users who had already switched some Format → Custom fields
      * off while each native record family kept an owner on: "Morning ends" output in every format
-     * is byte-for-byte what the exporter wrote before this change, except the
-     * native_workout_details block #465 removes from a customized Workouts group.
+     * is byte-for-byte what the exporter wrote before this change, except the avgHeartRate value
+     * #465 removes from the native_workout_details record while workout_avg_heart_rate is off.
      * Fixtures: src/test/resources/issue353-morning-ends-partly-off/, generated from the pre-#353
      * sources (commit cfdceb3b6) with HEALTHMD_WRITE_353_GOLDEN=partly-off.
      */
@@ -1454,9 +1455,10 @@ class HostCoreDailyAggregatePlannerTest {
         val frontmatter = bases.substringBefore("\n---\n")
         val keys = frontmatter.lines().filter { it.isNotEmpty() && !it.first().isWhitespace() }.map { it.substringBefore(':') }
         for (key in disabled) assertWithMessage("switched-off $key stays out of frontmatter").that(keys).doesNotContain(key)
-        assertThat(keys).containsAtLeast("average_heart_rate", "workout_count", "native_quantity_details")
-        // #465: Workouts is customized here, so its record block (which holds calories) is left out.
-        assertThat(keys).doesNotContain("native_workout_details")
+        assertThat(keys).containsAtLeast("average_heart_rate", "workout_count", "native_workout_details", "native_quantity_details")
+        // #465: the workout record keeps its other properties and drops the switched-off heart rate.
+        assertThat(frontmatter).doesNotContain("\"avgHeartRate\"")
+        assertThat(frontmatter).contains("\"durationFormatted\":\"30m\"")
     }
 
     /**
@@ -1602,11 +1604,19 @@ class HostCoreDailyAggregatePlannerTest {
             workoutType = com.healthmd.domain.model.WorkoutType.RUNNING,
             startTime = start.atZone(context.zoneId).toLocalDateTime(),
             endTime = end.atZone(context.zoneId).toLocalDateTime(), duration = 30.minutes,
-            averageHeartRate = 160.125, heartRateMax = 179.875, heartRateMin = 91.125,
+            calories = 300.5, distance = 5000.25, averageHeartRate = 160.125, heartRateMax = 179.875, heartRateMin = 91.125,
+            stepsCadenceAvg = 170.5, cyclingCadenceAvg = 80.5, powerAvg = 250.5, powerMax = 400.5, elevationGained = 40.5,
+            heartRateSamples = listOf(com.healthmd.domain.model.TimestampedSample(start.atZone(context.zoneId).toLocalDateTime(), 160.125,
+                exactTime = com.healthmd.domain.model.ExactSourceTimestamp.from(start, ZoneOffset.UTC))),
             exactStartTime = com.healthmd.domain.model.ExactSourceTimestamp.from(start, ZoneOffset.UTC),
             exactEndTime = com.healthmd.domain.model.ExactSourceTimestamp.from(end, ZoneOffset.UTC),
             identity = com.healthmd.domain.model.ExactSourceIdentity(nativeId = "synthetic-selected-workout"))
         val data = HealthData(date = date, workouts = listOf(workout))
+        val projection = com.healthmd.domain.render.WorkoutRecordFrontmatterProjection
+        fun basesRecord(bases: String): JsonObject {
+            val line = bases.substringAfter("\nnative_workout_details:\n").lineSequence().first().removePrefix("  - ")
+            return Json.parseToJsonElement(line).jsonObject.getValue("sample").jsonObject
+        }
         val registry = HealthMdCoreService().getMetricRegistry(com.healthmd.core.CoreMetricRegistryProfile.ANDROID_SLEEP_V6, 2u)
         val keys = registry.outputs.filter { it.key == "workouts" || it.key.startsWith("workout_") }.map { it.key }
         // Android has twelve native outputs; Apple-only gait metrics and its mile alias stay absent.
@@ -1629,13 +1639,29 @@ class HostCoreDailyAggregatePlannerTest {
             assertThat(document.getValue("workouts").jsonArray.single().jsonObject.getValue("identity").jsonObject.getValue("nativeId").jsonPrimitive.content)
                 .isEqualTo("synthetic-selected-workout")
             // #465: a customized Workouts group (one field on) writes that field and no other
-            // frontmatter key: the record block, which holds every workout property, stays out.
+            // workout key, and each native record keeps only the properties that field owns plus
+            // the ones that describe the workout.
             for (item in plan.items.filter { it.relativePath.endsWith(".md") }) {
                 val frontmatter = item.content.decodeToString().removePrefix("---\n").substringBefore("\n---")
                 val written = frontmatter.lines().filter { it.isNotEmpty() && !it.first().isWhitespace() }.map { it.substringBefore(':') }
                 assertWithMessage("${item.relativePath} with only $key on").that(written.filter { it == "workouts" || it.startsWith("workout_") })
                     .containsNoneIn(keys - key)
-                assertThat(written).doesNotContain("native_workout_details")
+            }
+            val whole = document.getValue("workouts").jsonArray.single().jsonObject
+            val record = basesRecord(plan.items.single { it.relativePath.endsWith("-bases.md") }.content.decodeToString())
+            for ((property, value) in whole) {
+                val owners = projection.recordProperties[property]
+                if (owners == null) {
+                    assertWithMessage("$property describes the workout (only $key on)").that(property).isIn(unownedWorkoutProperties)
+                    if (property != "timeSeries" && property !in projection.intervalArrays) assertWithMessage(property).that(record[property]).isEqualTo(value)
+                } else {
+                    assertWithMessage("$property with only $key on").that(record.containsKey(property)).isEqualTo(key in owners)
+                }
+            }
+            for ((series, values) in whole["timeSeries"]?.jsonObject ?: JsonObject(emptyMap())) {
+                val owners = projection.timeSeries[series]
+                assertWithMessage("timeSeries.$series with only $key on").that(record["timeSeries"]?.jsonObject?.get(series))
+                    .isEqualTo(values.takeIf { owners == null || key in owners })
             }
             assertThat(plan.items.single { it.relativePath.endsWith(".md") && !it.relativePath.endsWith("-bases.md") }.content.decodeToString()).contains("Workout Details")
         }
@@ -1646,8 +1672,19 @@ class HostCoreDailyAggregatePlannerTest {
         val plan = HealthMdRustDailyAggregatePlanner(zoneIdProvider = { error("no ambient clock") }).plan(
             FrozenDailyAggregateExportRequest.capture(data, settings, AndroidExportProfile.android_sleep_v6, ExportEngineMode.rust,
                 DailyAggregateExportIds("selected-all", "selected-session-all"))).plan
-        assertThat(plan.items.single { it.relativePath.endsWith("-bases.md") }.content.decodeToString()).contains("native_workout_details:")
+        val defaultBases = plan.items.single { it.relativePath.endsWith("-bases.md") }.content.decodeToString()
+        assertThat(defaultBases).contains("native_workout_details:")
+        val whole = Json.parseToJsonElement(plan.items.single { it.relativePath.endsWith(".json") }.content.decodeToString())
+            .jsonObject.getValue("workouts").jsonArray.single().jsonObject
+        assertThat(basesRecord(defaultBases)).isEqualTo(whole)
     }
+
+    /** Workout record properties with no Workouts field: they describe the workout itself (#465). */
+    private val unownedWorkoutProperties = setOf("type", "startTime", "startTimeISO", "endTime", "endTimeISO",
+        "exactStartTime", "exactEndTime", "identity", "id", "isIndoor", "locationType", "metadata", "title", "notes",
+        "routeAccess", "routePointCount", "duration", "durationFormatted", "elapsedDuration", "elevationGained",
+        "elevationGainMeters", "elevationLoss", "elevationLossMeters", "elevationSamples", "laps", "splits", "segments",
+        "route", "timeSeries")
 
     @Test
     fun capturedWorkoutIntervalsAndNestedSourcesKeepExactDstElapsedTime() = runTest {

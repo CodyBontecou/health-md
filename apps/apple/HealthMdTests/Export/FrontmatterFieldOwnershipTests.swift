@@ -75,20 +75,46 @@ final class FrontmatterFieldOwnershipTests: XCTestCase {
         }
     }
 
-    func testOneWorkoutFieldSwitchedOffRemovesThatPropertyAndTheRecordBlock() {
+    /// #465: one Workouts field off removes that property from the flat keys and from each
+    /// `workout_details` record, and leaves the block and every other property in place.
+    func testOneWorkoutFieldSwitchedOffRemovesThatPropertyAndKeepsTheRecordBlock() {
         let settings = makeSettings()
         setFields(["workout_calories"], enabled: false, in: settings)
+        let defaults = ExportFixtures.fullDay.export(format: .obsidianBases, settings: makeSettings())
+        XCTAssertTrue(Self.frontmatterText(defaults).contains("    calories: "), "The fixture workout has calories")
         for format in [ExportFormat.markdown, .obsidianBases] {
-            let keys = frontmatterKeys(ExportFixtures.fullDay.export(format: format, settings: settings))
+            let output = ExportFixtures.fullDay.export(format: format, settings: settings)
+            let keys = frontmatterKeys(output)
             XCTAssertFalse(keys.contains("workout_calories"), "\(format)")
             XCTAssertTrue(keys.contains("workout_count"), "\(format)")
-            // #465: each workout_details record holds calories, so a customized group drops it.
-            XCTAssertFalse(keys.contains("workout_details"), "\(format)")
+            XCTAssertFalse(Self.frontmatterText(output).contains("    calories: "), "\(format)")
         }
+        let bases = ExportFixtures.fullDay.export(format: .obsidianBases, settings: settings)
+        XCTAssertTrue(frontmatterKeys(bases).contains("workout_details"), "The block stays")
+        XCTAssertTrue(Self.frontmatterText(bases).contains("    type: workout"), "The record still describes the workout")
+        let removed = Self.frontmatterText(defaults).components(separatedBy: "\n")
+            .filter { !Self.frontmatterText(bases).components(separatedBy: "\n").contains($0) }
+        let calorieLines = ["workout_calories:", "  workout_calories:", "    calories: "]
+        XCTAssertEqual(removed.filter { line in !calorieLines.contains(where: line.hasPrefix) }, [],
+                       "Only calories lines are removed")
+    }
+
+    /// The structured block keeps its own switch: `workout_details` off removes it (as before #465).
+    func testWorkoutDetailsSwitchedOffRemovesTheRecordBlock() {
+        let settings = makeSettings()
+        setFields(["workout_details"], enabled: false, in: settings)
+        let keys = frontmatterKeys(ExportFixtures.fullDay.export(format: .obsidianBases, settings: settings))
+        XCTAssertFalse(keys.contains("workout_details"))
+        XCTAssertTrue(keys.contains("workout_calories"))
+    }
+
+    private static func frontmatterText(_ output: String) -> String {
+        output.components(separatedBy: "\n---").first ?? output
     }
 
     /// #465: Format → Custom → Workouts with a few fields on writes exactly those workout keys
-    /// and nothing else; the default configuration keeps the structured block.
+    /// and nothing else: the structured block stays, and its records hold no property of a
+    /// field that is off.
     func testCustomWorkoutsAddNoFrontmatterKeysBeyondTheFieldsSwitchedOn() {
         let defaults = makeSettings()
         let custom = makeSettings()
@@ -102,11 +128,19 @@ final class FrontmatterFieldOwnershipTests: XCTestCase {
             }
             let output = data.export(format: format, settings: custom)
             let keys = Set(frontmatterKeys(output))
-            XCTAssertEqual(Set(keys.filter(Self.isWorkoutKey)), ["workout_count", "workout_minutes"], "\(format)")
+            // Set comparison: Sequence.filter returns an array in the set's (randomized) order.
+            let expected: Set<String> = format == .obsidianBases ? chosen : ["workout_count", "workout_minutes"]
+            XCTAssertEqual(Set(keys.filter(Self.isWorkoutKey)), expected, "\(format)")
             XCTAssertEqual(keys.subtracting(defaultKeys), [], "\(format) adds no key")
             let frontmatter = output.components(separatedBy: "\n---").first ?? output
-            XCTAssertFalse(frontmatter.contains("    calories: "), "\(format) holds no unselected workout property")
-            XCTAssertFalse(frontmatter.contains("    hr_avg: "), "\(format) holds no unselected workout property")
+            for property in ["    calories: ", "    hr_avg: ", "    hr_max: ", "    distance_m: ", "    heart_rate_zones:"] {
+                XCTAssertFalse(frontmatter.contains(property), "\(format) holds no unselected workout property \(property)")
+            }
+            if format == .obsidianBases {
+                XCTAssertTrue(keys.contains("workout_details"), "The block stays with its own switch on")
+                XCTAssertTrue(frontmatter.contains("    type: workout"))
+                XCTAssertTrue(frontmatter.contains("    duration_sec: "))
+            }
         }
     }
 

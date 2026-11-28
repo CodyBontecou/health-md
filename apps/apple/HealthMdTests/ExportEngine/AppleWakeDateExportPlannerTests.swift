@@ -1894,8 +1894,8 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
     /// #353 migration pin for existing users who had already switched some fields off in
     /// Format → Custom while each native record family kept at least one owner on: their
     /// "Morning ends" output in every format is byte-for-byte what the exporter wrote before,
-    /// except the `native_workout_details` block #465 removes from a customized Workouts group
-    /// (see issue353-morning-ends-PROVENANCE.md).
+    /// except the `calories` value #465 removes from the `native_workout_details` record while
+    /// `workout_calories` is off (see issue353-morning-ends-PROVENANCE.md).
     /// (Before #353, switching off every owner of a record family failed the export, so there is
     /// no earlier output to keep; the omission tests above cover that case.)
     /// Fixtures: HealthMdTests/Fixtures/Export/issue353-morning-ends-partly-off/, generated from the
@@ -1910,11 +1910,12 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
             .compactMap { $0.components(separatedBy: ":").first })
         for key in disabled { XCTAssertFalse(keys.contains(key), "switched-off \(key) stays out of frontmatter") }
         for key in ["average_heart_rate", "workout_count", "native_quantity_details", "sleep_stage_details",
-                    "native_correlation_details", "native_mindfulness_details"] {
+                    "native_correlation_details", "native_workout_details", "native_mindfulness_details"] {
             XCTAssertTrue(keys.contains(key), "\(key) keeps an owner that is on")
         }
-        // #465: Workouts is customized here, so its record block (which holds calories) is left out.
-        XCTAssertFalse(keys.contains("native_workout_details"))
+        // #465: the workout record keeps its other properties and drops calories.
+        XCTAssertFalse(frontmatter.contains("\"calories\""))
+        XCTAssertTrue(frontmatter.contains("\"avgHeartRate\":150"))
     }
 
     /// Plans one synthetic "Morning ends" day with every native record family and compares each
@@ -2055,11 +2056,11 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         }
     }
 
-    /// #465: one rule on Apple and Android. Each record in the native workout block holds every
-    /// workout property, so "Morning ends" Bases frontmatter carries the block only while every
-    /// Workouts field in Format → Custom is on. The default configuration keeps it, so existing
-    /// output is unchanged. A customized Workouts group (Format → Custom → Workouts) writes the
-    /// fields switched on and no other frontmatter key; the body table keeps the records.
+    /// #353/#465: one rule on Apple and Android. "Morning ends" Bases frontmatter carries the
+    /// native workout block while any Workouts field in Format → Custom is on, and each record in
+    /// it keeps only the properties whose Workouts field is on. The default configuration keeps
+    /// every record whole, so existing output is unchanged. A customized Workouts group writes the
+    /// fields switched on, the block, and no other frontmatter key; the body table keeps the records.
     func testCustomWorkoutsAddNoFrontmatterKeysBeyondTheFieldsSwitchedOn() async throws {
         let zone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         let context = AppleSleepCaptureContext(timeZone: zone, sleepDayAttribution: .morningEnds)
@@ -2107,19 +2108,23 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         for output in [custom.bases, custom.markdown] {
             let keys = frontmatterKeys(output)
             XCTAssertEqual(keys.filter(isWorkoutKey), chosen)
-            XCTAssertFalse(keys.contains("native_workout_details"))
             XCTAssertEqual(keys.subtracting(frontmatterKeys(defaults.bases)).filter { !$0.hasPrefix("units") }, [],
                 "Customizing Workouts adds no key")
         }
-        XCTAssertFalse(custom.bases.components(separatedBy: "\n---").first?.contains("\"calories\"") ?? true,
-            "workout_calories is off, so no frontmatter value holds the calories")
+        XCTAssertTrue(frontmatterKeys(custom.bases).contains("native_workout_details"), "The block keeps its records")
+        let customFrontmatter = custom.bases.components(separatedBy: "\n---").first ?? custom.bases
+        for property in ["\"calories\"", "\"avgHeartRate\"", "\"distance\""] {
+            XCTAssertFalse(customFrontmatter.contains(property), "\(property) has its Workouts field off")
+        }
+        XCTAssertTrue(customFrontmatter.contains("\"startTimeISO\""), "The record still describes the workout")
+        XCTAssertTrue(custom.markdown.contains("\"calories\""), "The body table keeps the whole record")
         XCTAssertTrue(custom.markdown.contains("Workout Details"), "The body table is not frontmatter")
 
-        // workout_details alone off: the block goes too, as on Night begins.
+        // workout_details alone off keeps the block: the other Workouts fields still own it (#353).
         let allButDetails = Set(FrontmatterConfiguration.defaultFields.map(\.originalKey).filter(isWorkoutKey))
             .subtracting(["workout_details"])
         let withoutDetails = try await plan(switchedOn: allButDetails)
-        XCTAssertFalse(withoutDetails.bases.contains("native_workout_details"))
+        XCTAssertEqual(withoutDetails.bases, defaults.bases, "workout_details owns no property of a record")
     }
 
     func testExplicitWorkoutRangeAuthorityUsesMeasuredDurationsAndTrueExtremaAcrossAllFormats() async throws {

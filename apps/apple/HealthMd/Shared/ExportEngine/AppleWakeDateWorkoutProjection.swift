@@ -8,8 +8,10 @@ nonisolated struct AppleWakeDateWorkoutProjection: Sendable {
     let captureContext: AppleSleepCaptureContext
     let timeFormatIdentifier: String
     let hasSelectedOwner: Bool
-    /// The Bases block shows only while every Workouts field is on in Format → Custom (#465).
+    /// The Bases block shows while any Workouts field is on in Format → Custom (#353).
     let includesFrontmatterBlock: Bool
+    /// Its records keep only the properties whose Workouts field is on (#465).
+    let frontmatterGate: WorkoutRecordFrontmatterProjection.Gate
     /// Records need an accepted Workouts owner; without one they are left out of every format (#353).
     var hasRecords: Bool { hasSelectedOwner && !source.workouts.isEmpty }
     var writesFrontmatterBlock: Bool { hasRecords && includesFrontmatterBlock }
@@ -25,6 +27,9 @@ nonisolated struct AppleWakeDateWorkoutProjection: Sendable {
         includesFrontmatterBlock = frontmatterFieldKeys.map {
             WakeDateNativeFrontmatterOwners.showsWorkouts(fieldKeys: $0, isFrontmatterFieldEnabled)
         } ?? true
+        frontmatterGate = frontmatterFieldKeys.map {
+            WorkoutRecordFrontmatterProjection.Gate(fieldKeys: $0, isEnabled: isFrontmatterFieldEnabled)
+        } ?? .all
     }
 
     static func selectedOutputKeys(from semanticResult: Data) throws -> Set<String> {
@@ -66,10 +71,12 @@ nonisolated struct AppleWakeDateWorkoutProjection: Sendable {
     func writeFrontmatterBlock(to sink: ExportByteSink) throws {
         guard writesFrontmatterBlock else { return }
         try sink.write(Data("\nnative_workout_details:\n".utf8))
+        let gate = frontmatterGate
         try records().forEach { value in
             try Task.checkCancellation()
             try sink.write(Data("  - ".utf8))
-            try HealthKitRecordArchiveSerializer.writeDailyJSONObject(["metric": "workout", "sample": value],
+            let sample = WorkoutRecordFrontmatterProjection.project(value, gate: gate)
+            try HealthKitRecordArchiveSerializer.writeDailyJSONObject(["metric": "workout", "sample": sample],
                 archive: nil, to: sink, outputFormatting: [.sortedKeys, .withoutEscapingSlashes])
             try sink.write(Data("\n".utf8))
         }
