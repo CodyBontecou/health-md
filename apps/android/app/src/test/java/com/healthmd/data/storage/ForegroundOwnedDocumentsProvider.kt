@@ -185,6 +185,14 @@ class ForegroundOwnedDocumentsProvider : DocumentsProvider() {
         outputPath(id, output) to output.file.readBytes()
     }
 
+    fun seedExistingOutputBytes(bytesByPath: Map<String, ByteArray>) {
+        check(seeded && destination == null && outputAttempts.isEmpty())
+        check(bytesByPath.keys == outputIdsByPath().keys)
+        for ((id, output) in outputs) {
+            output.file.writeBytes(bytesByPath.getValue(outputPath(id, output)))
+        }
+    }
+
     fun refuseWritesAt(path: String) {
         refusedOutputId = outputIdsByPath().getValue(path)
     }
