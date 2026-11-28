@@ -16,7 +16,7 @@ import org.json.JSONObject
 
 internal data class RawAccountingRecord(val wire: String, val endpoint: String?, val medicalCandidate: String?)
 
-private const val MAXIMUM_ROWS = 128
+internal const val RAW_PREVIEW_ACCOUNTING_MAXIMUM_ROWS = 128
 private const val ABSENT_RANK = -1
 
 internal data class RawAccountingRecordRanks(val wire: Int, val endpoint: Int?, val medicalCandidate: Int?)
@@ -64,7 +64,9 @@ internal fun rawAccountingFrame(
     records: List<RawAccountingRecord>,
     issues: List<String?>,
 ): RawAccountingFrame? {
-    if (definitions.size > MAXIMUM_ROWS || records.size > MAXIMUM_ROWS || issues.size > MAXIMUM_ROWS) return null
+    if (definitions.size > RAW_PREVIEW_ACCOUNTING_MAXIMUM_ROWS ||
+        records.size > RAW_PREVIEW_ACCOUNTING_MAXIMUM_ROWS || issues.size > RAW_PREVIEW_ACCOUNTING_MAXIMUM_ROWS
+    ) return null
     val medical = "medical_resource"
     val keys = (definitions + medical + records.flatMap { listOfNotNull(it.wire, it.endpoint, it.medicalCandidate) } +
         issues.filterNotNull()).sortedWith(RawJson.codePointComparator)

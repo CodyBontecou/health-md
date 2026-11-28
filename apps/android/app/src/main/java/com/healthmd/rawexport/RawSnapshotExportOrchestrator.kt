@@ -286,7 +286,11 @@ class RawSnapshotExportOrchestrator(
             val typeCounts = linkedMapOf<String, Long>()
             val reportRecordCounts = mutableMapOf<String, Long>()
             val reportIssueCounts = mutableMapOf<String, Long>()
-            val compareAccounting = manifestHost != null || observationContext != null && ScheduledProfileRefreshShadow.isEnabled
+            val accountingLimit = RAW_PREVIEW_ACCOUNTING_MAXIMUM_ROWS
+            val selectAccounting = manifestHost != null && definitions.size <= accountingLimit &&
+                spool.recordCount <= accountingLimit && spool.issueCount <= accountingLimit
+            val compareAccounting = selectAccounting ||
+                (manifestHost == null && observationContext != null && ScheduledProfileRefreshShadow.isEnabled)
             val observedRecords = if (compareAccounting) mutableListOf<RawAccountingRecord>() else null
             val observedIssues = if (compareAccounting) mutableListOf<String?>() else null
 
@@ -297,26 +301,31 @@ class RawSnapshotExportOrchestrator(
                 logicalDigest.update('\n'.code.toByte())
                 if (kind == "issue") integrity?.issue(canonical)
             }
+            fun countRecord(wire: String, endpoint: String?, medicalCandidate: String?) {
+                typeCounts[wire] = (typeCounts[wire] ?: 0L) + 1
+                val subtype = medicalCandidate?.takeIf(definitionsByKey::containsKey)
+                val typeKey = endpoint ?: subtype ?: wire
+                reportRecordCounts[typeKey] = (reportRecordCounts[typeKey] ?: 0L) + 1
+            }
             fun account(record: RawRecord, canonical: String) {
                 integrity?.record(record, canonical)
-                typeCounts[record.wireType] = (typeCounts[record.wireType] ?: 0L) + 1
-                val typeKey = record.reportTypeKey(definitionsByKey)
-                reportRecordCounts[typeKey] = (reportRecordCounts[typeKey] ?: 0L) + 1
-                if (observedRecords != null && observedRecords.size <= 128) {
-                    val endpoint = record.providerPayload?.endpointKey
-                    val candidate = if (endpoint == null && record.wireType == "medical_resource") {
-                        record.medicalResourceReportCandidate()
-                    } else {
-                        null
-                    }
+                val endpoint = record.providerPayload?.endpointKey
+                val candidate = if (endpoint == null && record.wireType == "medical_resource") {
+                    record.medicalResourceReportCandidate()
+                } else null
+                if (!selectAccounting) countRecord(record.wireType, endpoint, candidate)
+                if (observedRecords != null && observedRecords.size <= accountingLimit) {
                     observedRecords += RawAccountingRecord(record.wireType, endpoint, candidate)
                 }
             }
-            fun account(issue: RawIssue) {
-                issue.recordType?.let { typeKey ->
+            fun countIssue(type: String?) {
+                type?.let { typeKey ->
                     reportIssueCounts[typeKey] = (reportIssueCounts[typeKey] ?: 0L) + 1
                 }
-                if (observedIssues != null && observedIssues.size <= 128) observedIssues += issue.recordType
+            }
+            fun account(issue: RawIssue) {
+                if (!selectAccounting) countIssue(issue.recordType)
+                if (observedIssues != null && observedIssues.size <= accountingLimit) observedIssues += issue.recordType
             }
 
             val headerJson = RawJson.canonical(RawJson.codec.encodeToJsonElement(RawSnapshotHeader.serializer(), header))
@@ -376,10 +385,17 @@ class RawSnapshotExportOrchestrator(
                 }
             }
 
-            val selectedAccounting = if (manifestHost != null && observedRecords != null && observedIssues != null) {
-                selectRawPreviewManifestAccounting(
-                    manifestHost, definitionsByKey.keys, observedRecords, observedIssues, spool.recordCount, spool.issueCount,
+            val selectedAccounting = if (selectAccounting) {
+                val records = checkNotNull(observedRecords)
+                val issues = checkNotNull(observedIssues)
+                val selected = selectRawPreviewManifestAccounting(
+                    checkNotNull(manifestHost), definitionsByKey.keys, records, issues, spool.recordCount, spool.issueCount,
                 )
+                if (selected == null) {
+                    records.forEach { countRecord(it.wire, it.endpoint, it.medicalCandidate) }
+                    issues.forEach(::countIssue)
+                }
+                selected
             } else null
             val resolvedReports = reports.values.map { report ->
                 checkCancellation()
@@ -405,7 +421,7 @@ class RawSnapshotExportOrchestrator(
                 logicalChecksumSha256 = logicalChecksum,
                 manifestChecksumSha256 = "",
             )
-            if (selectedAccounting == null && observationContext != null && observedRecords != null && observedIssues != null) {
+            if (manifestHost == null && observationContext != null && observedRecords != null && observedIssues != null) {
                 ScheduledProfileRefreshShadow.observeRawManifestAccounting(
                     observationContext, definitionsByKey.keys, observedRecords, observedIssues, unsigned,
                 )
@@ -515,12 +531,6 @@ class RawSnapshotExportOrchestrator(
         serverAggregation = serverAggregation,
         message = message,
     )
-
-    private fun RawRecord.reportTypeKey(definitionsByKey: Map<String, RawProviderTypeDefinition>): String {
-        providerPayload?.endpointKey?.let { return it }
-        if (wireType != "medical_resource") return wireType
-        return medicalResourceReportCandidate()?.takeIf(definitionsByKey::containsKey) ?: wireType
-    }
 
     private fun RawRecord.medicalResourceReportCandidate(): String? {
         val label = fields["medicalResourceType"]?.jsonObject?.get("label")?.jsonPrimitive?.content
