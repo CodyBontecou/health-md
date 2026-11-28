@@ -326,6 +326,9 @@ return Object.freeze({execute});`);
     ['operations/internal/apple-inline-append.js'],
     '\nreturn Object.freeze({plan: modules["operations/internal/apple-inline-append.js"].planAppleInlineAppend});',
     conformance);
+  writeBundle('apple-markdown-document-host.js', 'HealthMdAppleMarkdownDocumentHost',
+    ['render/internal/apple-markdown-marker-boundaries.js', 'render/internal/apple-markdown-document.js'],
+    '\nreturn Object.freeze(modules["render/internal/apple-markdown-document.js"]);', conformance);
   const workoutEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-workout-range-semantics.js'), 'utf8');
   writeBundle('apple-v11-workout-range-semantics-host.js', 'HealthMdAppleV11WorkoutRangeSemanticsHost',
     ['operations/apple-v11-workout-range-semantics.js', 'encoding/utf8.js'], '\nreturn ' + workoutEntry, conformance);
