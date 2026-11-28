@@ -395,7 +395,7 @@ test('schedule controls preserve localized labels, visible selection and native 
   assert.equal(controls.unit.selected, 'u-day');
   assert.ok(controls.unit.options.every(option => Buffer.byteLength(option.id) <= 8));
   assert.deepEqual(controls.unit.options.at(-1), { id: 'u-month', label: 'شهر' });
-  assert.deepEqual(controls.start, { title: 'البداية', value: '٢٥ نوفمبر' });
+  assert.deepEqual(controls.start, { title: 'البداية', value: '٢٥ نوفمبر', anchorDay: 20782 });
   assert.deepEqual(controls.time, { title: 'الوقت', value: '٥:١٥ م', hour: 17, minute: 15 });
   assert.equal(controls.weekday, undefined);
   assert.equal(automationScheduleChoiceCommand(controls, 'day3'), undefined);
@@ -403,7 +403,6 @@ test('schedule controls preserve localized labels, visible selection and native 
   const monthControls = projectAutomationScheduleControls(frame.with(2, cadence.with(3, 'month')));
   assert.equal(automationScheduleChoiceCommand(monthControls, 'u-week'), 'u-mw');
   assert.equal(automationScheduleChoiceCommand(appleCustom, 'u-week'), 'u-dw');
-  assert.deepEqual(controls.start, { title: 'البداية', value: '٢٥ نوفمبر', anchorDay: 20782 });
   assert.equal(automationScheduleChoiceCommand(controls, 'start'), 'a20782');
   for (const anchorDay of [-365243219162, -1, 0, 1, 365241780471]) {
     const updated = projectAutomationScheduleControls(appleFrame.with(9, detail.with(2, start.with(2, anchorDay))));

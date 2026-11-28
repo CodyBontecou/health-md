@@ -1,4 +1,4 @@
-import { androidScheduleFrequency, automationScheduleStepTarget, isAnchorDay } from './automation-schedule-draft.js';
+import { androidScheduleFrequency, automationScheduleStepTarget } from './automation-schedule-draft.js';
 import { isAutomationTimingUnit } from './automation-timing-presentation.js';
 import {
   automationRefreshMinutes, decodeAutomationTodayPolicy, projectAutomationTodayPolicy, type TodayPolicy,
@@ -112,7 +112,9 @@ function policyToggle(input: unknown, checked: boolean): Toggle | undefined {
 function dateControl(input: unknown): DateControl | undefined {
   if (!Array.isArray(input) || input.length !== 3) return undefined;
   const [title, value, anchorDay] = input;
-  if (!isLabel(title) || !isLabel(value) || !isAnchorDay(anchorDay)) return undefined;
+  // Match the civil-day bounds used by the native draft comparison.
+  if (!isLabel(title) || !isLabel(value) || typeof anchorDay !== 'number' ||
+      !Number.isSafeInteger(anchorDay) || anchorDay < -365243219162 || anchorDay > 365241780471) return undefined;
   return { title, value, anchorDay };
 }
 
