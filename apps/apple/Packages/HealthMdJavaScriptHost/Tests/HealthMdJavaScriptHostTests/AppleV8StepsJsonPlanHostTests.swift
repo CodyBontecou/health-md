@@ -1684,7 +1684,7 @@ private struct AppleV7WeeklyHostOracle: Decodable {
         try host.plan(requestJSON: "{\"request_id\":\"duplicate\"," + String(oracle.request_utf8.dropFirst()))
     }
     #expect(throws: HealthMdAppleV11SleepRangeCombinedPlanHostError.requestTooLarge) {
-        try host.plan(requestJSON: String(repeating: "é", count: 1_025))
+        try host.plan(requestJSON: String(repeating: "é", count: 2_049))
     }
     #expect(throws: CancellationError.self) {
         try host.plan(requestJSON: oracle.request_utf8, checkingCancellation: { true })
@@ -1707,6 +1707,68 @@ private struct AppleV7WeeklyHostOracle: Decodable {
         try host.plan(requestJSON: oracle.request_utf8)
     }
     #expect(try independentHost.plan(requestJSON: oracle.request_utf8) == expected)
+}
+
+@Test func maintainedAppleV11RangeCombinedMatchesMaximumNativeWindow() throws {
+    let url = try #require(Bundle.module.url(
+        forResource: "apple-v11-sleep-range-combined-plan-host-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+    ))
+    let oracle = try JSONDecoder().decode(AppleV11RangePlanOracle.self, from: Data(contentsOf: url))
+    let fields = try JSONSerialization.jsonObject(with: Data(oracle.request_utf8.utf8))
+    var request = try #require(fields as? [String: Any])
+    request["interface_version"] = 2
+    request["calendar_timezone"] = "UTC"
+    request["request_id"] = "v11-window-4"
+    request["session_id"] = "v11-window-session-4"
+    request["start_date"] = "2029-01-01"
+    request["end_date"] = "2029-01-31"
+    request["generated_at"] = "2030-02-01T12:00:00Z"
+    let sourceDays: [[String: String]] = (1...31).map { day in
+        let date = String(format: "2029-01-%02d", day)
+        let bits = day == 2 ? "4047e00000000000" : "4048000000000000"
+        return ["owner_date": date, "sleep_total_hours_bits": bits]
+    }
+    request["source_days"] = sourceDays
+    let requestBytes = try JSONSerialization.data(withJSONObject: request)
+    #expect(requestBytes.count > 2_048)
+    let requestJSON = String(decoding: requestBytes, as: UTF8.self)
+    let host = try HealthMdAppleV11SleepRangeCombinedPlanHost()
+    defer { host.close() }
+    let probes = OSAllocatedUnfairLock(initialState: 0)
+    #expect(throws: CancellationError.self) {
+        try host.plan(requestJSON: requestJSON, checkingCancellation: {
+            probes.withLock { count in
+                count += 1
+                return count == 9
+            }
+        })
+    }
+    #expect(probes.withLock { $0 } == 9)
+    let bytes = try host.plan(requestJSON: requestJSON)
+    let plan = try JSONDecoder().decode(AppleV8PlanBody.self, from: bytes)
+    #expect(plan.request_id == "v11-window-4")
+    #expect(plan.session_id == "v11-window-session-4")
+    #expect(plan.profile == "apple_health_data_v11")
+    #expect(plan.total_byte_count == 8_447)
+    #expect(plan.items.map(\.relative_path) == [".csv", ".json", ".md", "-bases.md"].map {
+        "health/rollups/Range/2029-01-01_to_2029-01-31" + $0
+    })
+    #expect(plan.items.map(\.byte_count) == [1_539, 2_619, 2_619, 1_670])
+    #expect(plan.items.map(\.artifact_id) == [
+        "14d4eb982a1ff4baac91dc357125d8aeaf3d788ce8c42111f2a106c2b6549019",
+        "8aadab3eaaa858d0f26433562151f7201b1e47a2490e3c5da9d23e0a60ae7278",
+        "c7cb2ce356df7809b0e776ec471c8cbec7383c6f9caedf75b74b9182b682a662",
+        "b6fd759c3ebce90b5c0f4136f613d7f8bafc4b458fcf8e08ec316fb7fd282578",
+    ])
+    let expectedDigests = [
+        "554dd5ea7bf0f521514d73bdb337b6bc0ce6620c44525dcb933be4e55c0fe62d",
+        "482315d59010d31939a6c3bc3e191e4cc363fda93fd8c960a4d4f6c62da990e6",
+        "95f310db895b9cd23cbae0f2d1b3e7d280ec74fed79b81a416bee95a2dff4b45",
+        "5493843046aee6c01c08f7e785418575843b21da4ee16f535ff86f33c85fed1a",
+    ]
+    #expect(plan.items.map(\.sha256) == expectedDigests)
+    let bodies = try plan.items.map { try #require(Data(base64Encoded: $0.content_base64)) }
+    #expect(bodies.map(sha256Hex) == expectedDigests)
 }
 
 @Test func packagedAppleV11RangeCombinedMatchesRetainedNativePlan() throws {

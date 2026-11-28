@@ -2,7 +2,7 @@
 // Swift owns the bytes after each one-shot hash offer.
 const planner = modules["operations/apple-v11-sleep-range-json-plan.js"];
 const {encodeUtf8} = modules["encoding/utf8.js"];
-const maximumRequestBytes = 2048;
+const maximumRequestBytes = 4096;
 const maximumResultBytes = 16384;
 const maximumHashBytes = 4096;
 const expectedExchanges = 8;

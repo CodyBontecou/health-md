@@ -1010,6 +1010,7 @@ const scope = {
     write_mode: 'overwrite',
 };
 const rangeScope = { ...scope, rollup_directory: 'rollups' };
+const { interface_version: originalRangeVersion, calendar_timezone: originalRangeCalendar, ...combinedScope } = rangeScope;
 const dailyScope = {
     ...scope,
     filename_template: '{date}',
@@ -1067,6 +1068,8 @@ const dailyMarkdownSchema = 'healthmd.apple_v11_sleep_daily_markdown_comparison'
 const dailyBasesSchema = 'healthmd.apple_v11_sleep_daily_bases_comparison';
 const fullPlanSchema = 'healthmd.apple_v11_sleep_full_plan_comparison';
 const maximumRequestBytes = 2_048;
+const maximumCombinedRequestBytes = 4_096;
+const maximumCombinedDays = 31;
 /** Keep the original failure class for the bounded range comparison family. */
 class AppleV11SleepRangeJsonPlanFailure extends Error {
     code;
@@ -1125,14 +1128,14 @@ function matchesScopeValue(actual, expected) {
         return actual?.kind === 'number' && actual.lexeme === String(expected);
     return (actual?.kind === 'string' || actual?.kind === 'boolean') && actual.value === expected;
 }
-async function readFrame(input, schema, frameScope, extraFields) {
+async function readFrame(input, schema, frameScope, extraFields, maximumBytes = maximumRequestBytes) {
     if (!(input instanceof Uint8Array))
         invalid();
-    if (input.byteLength > maximumRequestBytes) {
+    if (input.byteLength > maximumBytes) {
         throw new AppleV11SleepRangeJsonPlanFailure('request_too_large');
     }
     const parsed = await json_js_1.losslessJson.parse(new Uint8Array(input), {
-        maximumBytes: maximumRequestBytes,
+        maximumBytes,
         yieldToHost: async () => { },
     });
     if (!parsed.ok)
@@ -1165,12 +1168,22 @@ function sleepHoursFromFrame(value) {
 }
 async function readRequest(input, schema) {
     const full = schema === fullPlanSchema;
-    const request = await readFrame(input, schema, full ? fullPlanScope : rangeScope, 6);
+    const combined = schema === combinedSchema;
+    const request = await readFrame(input, schema, full ? fullPlanScope : combined ? combinedScope : rangeScope, combined ? 8 : 6, combined ? maximumCombinedRequestBytes : maximumRequestBytes);
+    const windowed = combined && matchesScopeValue(request.get('interface_version'), 2);
+    const calendar = combined ? text(request.get('calendar_timezone')) : originalRangeCalendar;
+    if (combined && !windowed && !matchesScopeValue(request.get('interface_version'), originalRangeVersion))
+        invalid();
+    if (calendar !== originalRangeCalendar && !(windowed && calendar === 'UTC'))
+        invalid();
+    if (!windowed && input.byteLength > maximumRequestBytes) {
+        throw new AppleV11SleepRangeJsonPlanFailure('request_too_large');
+    }
     const identity = readIdentity(request);
     const start = civil(request.get('start_date'));
     const end = civil(request.get('end_date'));
     const expectedDays = end.days - start.days + 1n;
-    if (expectedDays !== 4n)
+    if (windowed ? expectedDays < 1n || expectedDays > BigInt(maximumCombinedDays) : expectedDays !== 4n)
         invalid();
     const generatedAt = text(request.get('generated_at'));
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:[0-5]\dZ$/u.test(generatedAt))
@@ -1179,11 +1192,13 @@ async function readRequest(input, schema) {
     if (!instant || (0, agent_data_time_js_1.formatAgentDataUtcInstant)(instant) !== generatedAt)
         invalid();
     const nativeDays = request.get('source_days');
-    if (nativeDays?.kind !== 'array' || nativeDays.items.length !== 2)
+    if (nativeDays?.kind !== 'array' ||
+        (windowed ? nativeDays.items.length === 0 || nativeDays.items.length > Number(expectedDays)
+            : nativeDays.items.length !== 2))
         invalid();
     const sourceDates = [];
     const sourceDays = [];
-    let sleepHours;
+    const populatedHours = [];
     let previous = start.days - 1n;
     for (const rawDay of nativeDays.items) {
         const day = fields(rawDay, full ? 3 : 2);
@@ -1195,20 +1210,21 @@ async function readRequest(input, schema) {
         const hours = sleepHoursFromFrame(day.get('sleep_total_hours_bits'));
         const displayValue = full ? readDisplayValue(day.get('display_value'), hours) : null;
         sourceDays.push({ owner: date.text, sleepHours: hours, displayValue });
-        if (hours === null)
-            continue;
-        if (sleepHours !== undefined)
-            invalid();
-        sleepHours = hours;
+        if (hours !== null)
+            populatedHours.push(hours);
     }
-    if (sleepHours === undefined)
+    if (populatedHours.length === 0 || (!windowed && populatedHours.length !== 1))
         invalid();
-    // The closed combined corpus contains one populated day followed by one successful empty day.
-    const owners = [sourceDays[0], sourceDays[1]];
-    if (full && (owners[0].sleepHours === null || owners[1].sleepHours !== null))
+    if (full && (sourceDays[0].sleepHours === null || sourceDays[1].sleepHours !== null))
         invalid();
+    // Quarter-hours sum exactly in binary64 throughout the admitted bound.
+    const total = populatedHours.reduce((sum, hours) => sum + hours, 0);
+    const statisticValues = [total / populatedHours.length, Math.min(...populatedHours), Math.max(...populatedHours)];
+    const metricStatistics = statistics.map((name, index) => ({ name, value: rangeDisplay(statisticValues[index]) }));
+    const coverage = sourceDates.length / Number(expectedDays) * 100;
     return { ...identity, start: start.text, end: end.text,
-        generatedAt, sourceDates, owners, sleepHours, expectedDays: Number(expectedDays) };
+        generatedAt, calendar, sourceDates, owners: sourceDays, expectedDays: Number(expectedDays), coverage,
+        metric: { ...sleepMetric, days_counted: populatedHours.length, primary_value: rangeDisplay(total), statistics: metricStatistics } };
 }
 function quoted(value) {
     return JSON.stringify(value).replaceAll('/', '\\/');
@@ -1216,8 +1232,10 @@ function quoted(value) {
 function foundationPretty(value, depth = 0) {
     if (typeof value === 'string')
         return quoted(value);
-    if (typeof value === 'number')
-        return String(value);
+    if (typeof value === 'number') {
+        // Coverage is the only fraction outside the exact quarter-hour domain.
+        return Number.isInteger(value) ? String(value) : trimFraction(value.toFixed(16 - Math.floor(Math.log10(value))));
+    }
     const indent = '  '.repeat(depth);
     const members = Array.isArray(value)
         ? value.map(member => foundationPretty(member, depth + 1))
@@ -1228,6 +1246,17 @@ function foundationPretty(value, depth = 0) {
         return Array.isArray(value) ? '[\n\n]' : '{\n\n}';
     const contents = members.map(member => indent + '  ' + member).join(',\n');
     return Array.isArray(value) ? `[\n${contents}\n${indent}]` : `{\n${contents}\n${indent}}`;
+}
+function trimFraction(value) {
+    return value.replace(/0+$/u, '').replace(/\.$/u, '');
+}
+function rangeDisplay(value) {
+    // In binary64 only odd eighths are exact half-cent ties. Native selects the even cent.
+    const eighths = value * 8;
+    const rounded = Number.isInteger(eighths) && eighths % 2 === 1 ? Math.round(value * 50) / 50 : value;
+    const [integer, fraction] = trimFraction(rounded.toFixed(2)).split('.');
+    const grouped = integer.replace(/\B(?=(?:[0-9]{3})+$)/gu, ',');
+    return fraction === undefined ? grouped : grouped + '.' + fraction;
 }
 const timeContext = {
     calendar_timezone: scope.calendar_timezone,
@@ -1321,17 +1350,12 @@ function renderDailyBases(owner, displayValue) {
     return (0, utf8_js_1.encodeUtf8)(lines.join('\n') + '\n');
 }
 function renderJson(request, periodId) {
-    const primary = String(request.sleepHours);
-    const metric = {
-        ...sleepMetric,
-        primary_value: primary,
-        statistics: statistics.map(name => ({ name, value: primary })),
-    };
+    const { metric } = request;
     const days = request.sourceDates.length;
     const document = {
-        calendar_timezone: scope.calendar_timezone,
+        calendar_timezone: request.calendar,
         categories: { [metric.category]: [metric] },
-        coverage_percent: days / request.expectedDays * 100,
+        coverage_percent: request.coverage,
         days_counted: days,
         days_expected: request.expectedDays,
         end_date: request.end,
@@ -1348,7 +1372,7 @@ function renderJson(request, periodId) {
         source_schema_profile: 'apple-v11',
         source_schema_version: 11,
         start_date: request.start,
-        time_context: timeContext,
+        time_context: { ...timeContext, calendar_timezone: request.calendar },
         type: 'health_rollup',
         units: { [metric.key]: metric.unit },
     };
@@ -1362,21 +1386,22 @@ const csvHeader = [
     'Sleep Day Attribution', 'Sleep Owner Day Rule', 'Sleep Interval Clipping',
 ].join(',');
 function renderCsv(request, periodId) {
-    const primary = String(request.sleepHours);
+    const { metric } = request;
     const days = request.sourceDates.length;
     const common = [
-        'healthmd.rollup_summary', '11', 'healthmd.health_data', '11', '11', scope.calendar_timezone, 'range',
-        periodId, request.start, request.end, request.expectedDays, days, days / request.expectedDays * 100,
-        sleepMetric.category, sleepMetric.display_name, sleepMetric.key, sleepMetric.canonical_key,
-        primary, sleepMetric.unit, sleepMetric.days_counted, sleepMetric.rule,
+        'healthmd.rollup_summary', '11', 'healthmd.health_data', '11', '11', request.calendar, 'range',
+        periodId, request.start, request.end, request.expectedDays, days, rangeDisplay(request.coverage),
+        metric.category, metric.display_name, metric.key, metric.canonical_key,
+        metric.primary_value, metric.unit, metric.days_counted, metric.rule,
     ];
     const authority = [
         'apple-rollup-v11', 'apple-v11', scope.timestamp_timezone, scope.sleep_day_attribution,
         scope.sleep_owner_day_rule, scope.sleep_interval_clipping,
     ];
-    // The closed presentation, validated calendar dates and bounded numbers have
-    // no CSV metacharacters. Notes are absent in this measured native projection.
-    const rows = ['primary', ...statistics].map(name => [...common, name, primary, '', ...authority].join(','));
+    // With this presentation, only grouped numbers introduce CSV metacharacters.
+    const rows = [{ name: 'primary', value: metric.primary_value }, ...metric.statistics]
+        .map(({ name, value }) => [...common, name, value, '', ...authority]
+        .map(field => typeof field === 'string' && field.includes(',') ? '"' + field + '"' : field).join(','));
     return (0, utf8_js_1.encodeUtf8)([csvHeader, ...rows, ''].join('\n'));
 }
 function rangeTitle(periodId) {
@@ -1384,7 +1409,6 @@ function rangeTitle(periodId) {
 }
 function rangeFrontmatter(request, periodLines, unit) {
     const days = request.sourceDates.length;
-    const coverage = days / request.expectedDays * 100;
     return [
         '---',
         'schema: healthmd.rollup_summary',
@@ -1394,10 +1418,10 @@ function rangeFrontmatter(request, periodLines, unit) {
         ...periodLines,
         `start_date: ${request.start}`,
         `end_date: ${request.end}`,
-        `calendar_timezone: ${scope.calendar_timezone}`,
+        `calendar_timezone: ${request.calendar}`,
         `days_expected: ${request.expectedDays}`,
         `days_counted: ${days}`,
-        `coverage_percent: ${coverage}`,
+        `coverage_percent: ${rangeDisplay(request.coverage)}`,
         'source_schema: healthmd.health_data',
         'source_schema_version: 11',
         'rollup_rules_version: 11',
@@ -1405,7 +1429,7 @@ function rangeFrontmatter(request, periodLines, unit) {
         'schema_profile: apple-rollup-v11',
         'source_schema_profile: apple-v11',
         'time_context:',
-        `  calendar_timezone: ${scope.calendar_timezone}`,
+        `  calendar_timezone: ${request.calendar}`,
         `  timestamp_timezone: ${scope.timestamp_timezone}`,
         `  sleep_day_attribution: ${scope.sleep_day_attribution}`,
         `  sleep_owner_day_rule: ${scope.sleep_owner_day_rule}`,
@@ -1418,9 +1442,8 @@ function rangeFrontmatter(request, periodLines, unit) {
 }
 function renderMarkdown(request, periodId) {
     const days = request.sourceDates.length;
-    const coverage = days / request.expectedDays * 100;
-    const metricKey = '`' + sleepMetric.key + '`';
-    const primary = String(request.sleepHours);
+    const { metric } = request;
+    const metricKey = '`' + metric.key + '`';
     // The range renderer always includes its own frontmatter and fixed English notes.
     const lines = [
         ...rangeFrontmatter(request, [`period_id: ${periodId}`], sleepMetric.unit),
@@ -1428,12 +1451,12 @@ function renderMarkdown(request, periodId) {
         '',
         `# ${rangeTitle(periodId)}`,
         '',
-        `Generated from ${days} HealthKit daily aggregate snapshots in this range period.`,
+        `Generated from ${days} HealthKit daily aggregate snapshot${days === 1 ? '' : 's'} in this range period.`,
         '',
         '## Coverage',
         '',
         `- **Period:** ${request.start} → ${request.end}`,
-        `- **Days counted:** ${days} / ${request.expectedDays} (${coverage}%)`,
+        `- **Days counted:** ${days} / ${request.expectedDays} (${rangeDisplay(request.coverage)}%)`,
         `- **Missing days:** ${request.expectedDays - days}`,
         '- **Rule source:** `_healthmd_data_dictionary.json` schema v8',
         `- **Source dates:** ${request.sourceDates.join(', ')}`,
@@ -1442,14 +1465,14 @@ function renderMarkdown(request, periodId) {
         '',
         '| Metric | Key | Value | Unit | Days | Rule |',
         '|---|---:|---:|---|---:|---|',
-        `| ${sleepMetric.display_name} | ${metricKey} | ${primary} | ${sleepMetric.unit} | ${sleepMetric.days_counted}/${request.expectedDays} | ${sleepMetric.rule} |`,
+        `| ${metric.display_name} | ${metricKey} | ${metric.primary_value} | ${metric.unit} | ${metric.days_counted}/${request.expectedDays} | ${metric.rule} |`,
         '',
         '<details>',
         `<summary>${sleepMetric.category} statistics</summary>`,
         '',
         '| Key | Statistic | Value |',
         '|---|---:|---:|',
-        ...statistics.map(name => `| ${metricKey} | ${name} | ${primary} |`),
+        ...metric.statistics.map(({ name, value }) => `| ${metricKey} | ${name} | ${value} |`),
         '',
         '</details>',
         '',
@@ -1465,23 +1488,23 @@ function renderMarkdown(request, periodId) {
 }
 function renderBases(request, periodId) {
     const title = rangeTitle(periodId);
+    const { metric } = request;
     // Native YAML quoting and JSON string quoting are identical on these closed
     // date, presentation and numeric fields, whose values contain no controls.
-    const primary = JSON.stringify(String(request.sleepHours));
     const unit = JSON.stringify(sleepMetric.unit);
     const lines = [
         ...rangeFrontmatter(request, [`period_id: ${JSON.stringify(periodId)}`, `title: ${JSON.stringify(title)}`], unit),
         'rollup_metrics:',
         `  ${sleepMetric.key}:`,
-        `    value: ${primary}`,
+        `    value: ${JSON.stringify(metric.primary_value)}`,
         `    unit: ${unit}`,
         `    category: ${JSON.stringify(sleepMetric.category)}`,
         `    display_name: ${JSON.stringify(sleepMetric.display_name)}`,
         `    canonical_key: ${sleepMetric.canonical_key}`,
         `    rule: ${sleepMetric.rule}`,
-        `    days_counted: ${sleepMetric.days_counted}`,
+        `    days_counted: ${metric.days_counted}`,
         '    statistics:',
-        ...statistics.map(name => `      ${name}: ${primary}`),
+        ...metric.statistics.map(({ name, value }) => `      ${name}: ${JSON.stringify(value)}`),
         '---',
         '',
         `# ${title}`,
@@ -1680,7 +1703,7 @@ return (() => {
 // Swift owns the bytes after each one-shot hash offer.
 const planner = modules["operations/apple-v11-sleep-range-json-plan.js"];
 const {encodeUtf8} = modules["encoding/utf8.js"];
-const maximumRequestBytes = 2048;
+const maximumRequestBytes = 4096;
 const maximumResultBytes = 16384;
 const maximumHashBytes = 4096;
 const expectedExchanges = 8;

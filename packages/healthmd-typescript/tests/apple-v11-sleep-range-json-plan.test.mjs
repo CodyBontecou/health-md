@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { runLockedRustOracle } from './helpers/locked-rust-oracle.mjs';
 import {
   AppleV11SleepRangeCombinedCancellation,
   AppleV11SleepRangeJsonPlanFailure,
@@ -676,8 +678,139 @@ test('the combined range refuses unknown formats, malformed input and authority 
     planAppleV11SleepRangeMarkdown, planAppleV11SleepRangeBases]) {
     await assert.rejects(singleton(combinedRequestBytes(), unexpectedHash), failure('invalid_request'));
   }
-  await assert.rejects(planAppleV11SleepRangeCombined(Buffer.alloc(2049), unexpectedHash, active), failure('request_too_large'));
+  await assert.rejects(planAppleV11SleepRangeCombined(Buffer.alloc(4097), unexpectedHash, active), failure('request_too_large'));
+  const paddedV1 = Buffer.concat([combinedRequestBytes(), Buffer.alloc(1500, ' ')]);
+  await assert.rejects(planAppleV11SleepRangeCombined(paddedV1, unexpectedHash, active), failure('request_too_large'));
   assert.equal(offers, 0);
+});
+
+function ownerDay(owner_date, hours) {
+  const bits = Buffer.alloc(8);
+  if (hours !== null) bits.writeDoubleBE(hours);
+  return { owner_date, sleep_total_hours_bits: hours === null ? null : bits.toString('hex') };
+}
+
+test('version two rejects unsupported windows before handing bytes to the SHA provider', async () => {
+  let offers = 0;
+  const unexpectedHash = async () => { offers++; return '0'.repeat(64); };
+  const [first, empty] = request.source_days;
+  for (const delta of [
+    { end_date: '2026-10-30' }, { end_date: '2026-12-01' },
+    { calendar_timezone: 'Asia/Kathmandu' }, { interface_version: 3 },
+    { source_days: [] }, { source_days: [empty] }, { source_days: [empty, first] },
+    { source_days: [first, { ...first }] },
+    { source_days: [first, { ...empty, owner_date: '2026-11-04' }] },
+    { source_days: [ownerDay(first.owner_date, 8.125), empty] },
+    { source_days: [ownerDay(first.owner_date, 0), empty] },
+    { source_days: [ownerDay(first.owner_date, 48.25), empty] },
+  ]) {
+    const input = combinedRequestBytes({ interface_version: 2, ...delta });
+    await assert.rejects(planAppleV11SleepRangeCombined(input, unexpectedHash, active), failure('invalid_request'));
+  }
+  assert.equal(offers, 0);
+});
+
+function rustRangeSteps(window) {
+  const config = {
+    ...donor.semantic_configuration,
+    profile: window.profile, profile_revision: window.profile_revision, session_id: window.session_id,
+    calendar_time_zone: window.calendar_timezone, selected_selection_ids: ['sleep_total'],
+    rollup_periods: ['range'], rollup_range: { start_date: window.start_date, end_date: window.end_date },
+  };
+  const semanticBatch = {
+    ...donor.semantic_batches[0],
+    session_id: window.session_id,
+    owner_dates: window.source_days.map(day => day.owner_date),
+    records: window.source_days.flatMap(({ owner_date, sleep_total_hours_bits: bits }, index) =>
+      bits === null ? [] : [{
+        ...fact, owner_date, source_ordinal: String(index + 1), record_id: 'sleep-' + owner_date,
+        value: { ...fact.value, number: { ...fact.value.number, bits } },
+      }]),
+  };
+  const renderConfig = {
+    ...cfg,
+    profile: window.profile, profile_revision: window.profile_revision,
+    request_id: window.request_id, session_id: window.session_id, calendar_time_zone: window.calendar_timezone,
+    rollups: {
+      generated_at: window.generated_at,
+      metrics: { sleep_total_hours: {
+        key: 'sleep_total_hours', canonical_key: 'sleep_total_hours', display_name: 'Total Sleep',
+        category: 'Sleep', unit: 'hours', statistic_order: ['daily_average', 'minimum', 'maximum'], notes: null,
+      } },
+    },
+  };
+  const template = donor.render_batches[0].days[0];
+  const renderBatch = {
+    ...donor.render_batches[0],
+    session_id: window.session_id,
+    days: window.source_days.map(({ owner_date, sleep_total_hours_bits: bits }) => {
+      const hours = bits === null ? null : Buffer.from(bits, 'hex').readDoubleBE();
+      return {
+        ...template, owner_date, title: owner_date,
+        metrics: hours === null ? [] : [{ ...template.metrics[0], public_value: hours, display_value: String(hours) }],
+      };
+    }),
+  };
+  return [
+    ['semantic_open', config], ['semantic_batch', semanticBatch], ['render_open', renderConfig],
+    ['render_batch', renderBatch], ['render_finish'],
+  ].map(([op, body]) => body === undefined ? { op } : { op, json: JSON.stringify(body) });
+}
+
+test('version two matches the locked Rust range renderer for single, sparse, and maximum windows', {
+  skip: process.env.HEALTHMD_ENCODING_FROZEN_ONLY === '1' && 'Live Rust oracle runs in the full local gate',
+}, async () => {
+  const binary = fileURLToPath(new URL(
+    '../../healthmd-core-rust/target/debug/examples/migration_daily_shadow_oracle', import.meta.url));
+  const cases = [
+    { start_date: '2028-02-29', end_date: '2028-02-29', source_days: [ownerDay('2028-02-29', 0.25)] },
+    {
+      start_date: '2028-02-26', end_date: '2028-03-03',
+      source_days: [ownerDay('2028-02-27', 8.25), ownerDay('2028-02-29', null),
+        ownerDay('2028-03-01', 7.5), ownerDay('2028-03-03', 9.75)],
+    },
+    {
+      calendar_timezone: 'America/New_York',
+      source_days: [ownerDay('2026-11-01', 8.25), ownerDay('2026-11-02', 9.5)],
+    },
+    {
+      source_days: [ownerDay('2026-11-01', 8.25), ownerDay('2026-11-02', 9)],
+    },
+    {
+      start_date: '2029-01-01', end_date: '2029-01-31',
+      source_days: Array.from({ length: 31 }, (_, index) =>
+        ownerDay('2029-01-' + String(index + 1).padStart(2, '0'), index === 1 ? 47.75 : 48)),
+    },
+    {
+      start_date: '2030-01-01', end_date: '2030-01-31',
+      source_days: [ownerDay('2030-01-01', null), ownerDay('2030-01-15', 0.25), ownerDay('2030-01-31', 0.75)],
+    },
+  ];
+  const windows = cases.map((fields, index) => ({
+    ...request, interface_version: 2, schema: 'healthmd.apple_v11_sleep_range_combined_comparison',
+    calendar_timezone: 'UTC', request_id: 'v11-window-' + index, session_id: 'v11-window-session-' + index,
+    generated_at: '2030-02-01T12:00:00Z', ...fields,
+  }));
+  const run = runLockedRustOracle(binary, { steps: windows.flatMap(rustRangeSteps) }, 4 * 1024 * 1024);
+  assert.ifError(run.error);
+  assert.equal(run.status, 0);
+  assert.equal(run.stderr, '');
+  const { results } = JSON.parse(run.stdout);
+  assert.equal(results.length, 5 * windows.length);
+  for (const [index, window] of windows.entries()) {
+    const nativeSteps = results.slice(index * 5, index * 5 + 5);
+    assert.ok(nativeSteps.every(step => step.ok), JSON.stringify(nativeSteps.map(step => step.error ?? 'ok')));
+    const native = JSON.parse(Buffer.from(nativeSteps[4].bytes_base64, 'base64'));
+    const items = native.items.filter(item => item.relative_path.includes('/rollups/Range/'));
+    assert.equal(items.length, 4);
+    const candidate = await planAppleV11SleepRangeCombined(Buffer.from(JSON.stringify(window)), hash, active);
+    assert.deepEqual(candidate.plan, {
+      ...native, items: items.map(({ content_base64: _content, ...item }) => item),
+      total_byte_count: items.reduce((sum, item) => sum + item.byte_count, 0),
+    }, 'artifact identity and order, window ' + index);
+    assert.deepEqual(candidate.artifactBytes.map(bytes => Buffer.from(bytes)),
+      items.map(item => Buffer.from(item.content_base64, 'base64')), 'artifact bodies, window ' + index);
+  }
 });
 
 test('the combined range refuses publication before start and on cancellation during native hashing', async () => {
