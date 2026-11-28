@@ -141,7 +141,7 @@ class AnalyticalV5ForegroundPreviewTest {
         val saved = ExportSettings(exportFormat = formats.first(), exportFormats = formats.toSet(),
             formatCustomization = FormatCustomization.analyticalDefault().copy(unitPreference = UnitPreference.IMPERIAL))
         val dates = listOf(first.date, latest.date)
-        for (control in listOf("match", "malformed", "unmarked", "compatibility-fallback")) {
+        for (control in listOf("match", "malformed", "unmarked", "compatibility-fallback", "planned-refused", "legacy-refused")) {
             val evidence = mutableListOf<TypeScriptDailyShadowEvidence>()
             val recorder = AndroidShadowExportEvidenceRecorder(ApplicationProvider.getApplicationContext<Application>())
             val tag = "HealthMdSharedCore"
@@ -171,11 +171,15 @@ class AnalyticalV5ForegroundPreviewTest {
             val csv = CsvExporter()
             val bases = ObsidianBasesExporter()
             val rustAttempts = mutableListOf<LocalDate>()
+            val published = mutableListOf<String>()
+            val observedWriteCounts = mutableListOf<Int>()
             val observer = DailyAggregateTypeScriptShadowObserver { request, native ->
+                if (control != "unmarked") observedWriteCounts += published.size
                 sparse.observe(request, native)
                 bound.observe(request, native)
             }
-            val legacy = control == "compatibility-fallback"
+            val legacy = control == "compatibility-fallback" || control == "legacy-refused"
+            val refused = control.endsWith("-refused")
             val planner = AndroidDailyAggregateExportPlanner(
                 nativePlanner = ProductionDailyAggregateNativePlanBuilder(markdown, json, csv, bases),
                 policyResolver = LocalExportEnginePolicyResolver { profile ->
@@ -197,9 +201,9 @@ class AnalyticalV5ForegroundPreviewTest {
             val prefs = mockk<SettingsRepository>()
             coEvery { prefs.getExportFolderUri() } returns folder
             val files = mockk<FileExportManager>()
-            val published = mutableListOf<String>()
             fun publish(path: String, content: String): Boolean {
                 assertArrayEquals(original.getValue(path), content.encodeToByteArray())
+                if (refused && path == original.keys.last()) return false
                 published += path
                 return true
             }
@@ -216,16 +220,18 @@ class AnalyticalV5ForegroundPreviewTest {
             val orchestrator = ExportOrchestrator(health, repository)
             val result = if (control == "unmarked") orchestrator.exportDates(dates, saved)
                 else withInteractiveRouteConsent { orchestrator.exportDates(dates, saved) }
-            assertTrue(result.isFullSuccess)
+            assertEquals(!refused, result.isFullSuccess)
             assertEquals(if (legacy) emptyList() else dates, rustAttempts)
-            assertEquals(original.keys.toList(), published)
+            assertEquals(original.keys.toList().dropLast(if (refused) 1 else 0), published)
             coVerify(exactly = 1) { health.fetchHealthDataRange(eq(dates), any(), any(), any(), any(), any(), any()) }
             val expectedOutcomes = when (control) {
                 "match", "compatibility-fallback" -> listOf("MATCH", "MATCH")
                 "malformed" -> listOf("MATCH", "FAILED")
+                "planned-refused", "legacy-refused" -> listOf("MATCH")
                 else -> emptyList()
             }
             assertEquals(expectedOutcomes.size, evidence.size)
+            assertEquals(expectedOutcomes.indices.map { 2 * (it + 1) }, observedWriteCounts)
             assertEquals(expectedOutcomes.map { "profile=android_analytical_v5 candidate=typescript_overwrite outcome=$it" },
                 ShadowLog.getLogsForTag(tag).drop(knownLogs).map { it.msg })
         }

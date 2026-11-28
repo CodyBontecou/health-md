@@ -167,7 +167,7 @@ class ExportRepositoryImpl(
         folderUri: String, data: HealthData, settings: ExportSettings, compareAfterWrite: Boolean,
     ): Boolean {
         val selection = try {
-            dailyAggregatePlanner.plan(data, settings)
+            dailyAggregatePlanner.planForPublication(data, settings)
         } catch (error: Throwable) {
             rethrowCancellationOrFatal(error)
             return false
@@ -180,6 +180,13 @@ class ExportRepositoryImpl(
                 if (compareAfterWrite) coroutineContext.ensureActive()
                 val published = commitPlanAndIndividualEntries(folderUri, data, settings, selection.plan)
                 if (published && compareAfterWrite) QualifiedWakeDateV6PreviewShadow.comparePublishedFolderWrite(selection.plan)
+                if (published) {
+                    try {
+                        selection.compareAfterPublication?.invoke()
+                    } catch (_: CancellationException) {
+                        // A publication diagnostic cannot undo the native writes.
+                    }
+                }
                 published
             }
         }
@@ -976,7 +983,6 @@ class ExportRepositoryImpl(
         val writeMode = settings.writeMode.toFileWriteMode()
         val aggregateFiles = buildAggregateFiles(data, settings)
         if (aggregateFiles.isEmpty()) return false
-        observeLegacyV5Overwrite(data, settings, aggregateFiles)
         observeLegacyGeneratedUpdatePayloads(data, settings, aggregateFiles)
         val noteShadow = foregroundScopedNightNoteShadow?.takeIf {
             QualifiedForegroundTypeScriptShadow.admitsScopedNightNote(data, settings)
@@ -1055,6 +1061,13 @@ class ExportRepositoryImpl(
             }
         }
 
+        if (sideEffectSuccess) {
+            try {
+                observeLegacyV5Overwrite(data, settings, aggregateFiles)
+            } catch (_: CancellationException) {
+                // A publication diagnostic cannot undo the native writes.
+            }
+        }
         return sideEffectSuccess
     }
 

@@ -573,6 +573,7 @@ sealed interface LocalDailyAggregatePlanningResult {
         val mode: ExportEngineMode,
         val plan: ExportArtifactPlan,
         val formats: List<ExportFormat>,
+        val compareAfterPublication: (suspend () -> Unit)? = null,
     ) : LocalDailyAggregatePlanningResult {
         init {
             require(mode != ExportEngineMode.legacy) { "planned local export requires a nonlegacy engine" }
@@ -591,6 +592,10 @@ fun interface LocalDailyAggregateExportPlanner {
         data: HealthData,
         settings: ExportSettings,
     ): LocalDailyAggregatePlanningResult
+
+    /** Prepare the native write and defer publication diagnostics to its owner. */
+    suspend fun planForPublication(data: HealthData, settings: ExportSettings): LocalDailyAggregatePlanningResult =
+        plan(data, settings)
 }
 
 /**
@@ -623,6 +628,15 @@ class AndroidDailyAggregateExportPlanner(
     override suspend fun plan(
         data: HealthData,
         settings: ExportSettings,
+    ): LocalDailyAggregatePlanningResult = plan(data, settings, deferCapturedV5 = false)
+
+    override suspend fun planForPublication(data: HealthData, settings: ExportSettings): LocalDailyAggregatePlanningResult =
+        plan(data, settings, deferCapturedV5 = true)
+
+    private suspend fun plan(
+        data: HealthData,
+        settings: ExportSettings,
+        deferCapturedV5: Boolean,
     ): LocalDailyAggregatePlanningResult {
         val suppliedPin = settings.executionEnginePin
         val context = settings.executionSleepCaptureContext
@@ -723,6 +737,7 @@ class AndroidDailyAggregateExportPlanner(
                 return observedPlan(
                     request,
                     checkNotNull(nativePlan) { "shadow native plan was not captured" },
+                    deferCapturedV5 = deferCapturedV5,
                 )
             }
             return LocalDailyAggregatePlanningResult.Failed(policy.mode)
@@ -774,6 +789,7 @@ class AndroidDailyAggregateExportPlanner(
                 observedPlan(
                     request, shadowNativePlan,
                     incumbentsMatch = comparison.matches && !rust.recoveredPresentationMismatch,
+                    deferCapturedV5 = deferCapturedV5,
                 )
             }
         }
@@ -783,9 +799,17 @@ class AndroidDailyAggregateExportPlanner(
         request: FrozenDailyAggregateExportRequest,
         incumbentPlan: ExportArtifactPlan,
         incumbentsMatch: Boolean = false,
+        deferCapturedV5: Boolean = false,
     ): LocalDailyAggregatePlanningResult.Planned {
+        var afterPublication: (suspend () -> Unit)? = null
         if (request.profile == AndroidExportProfile.android_analytical_v5 && request.mode == ExportEngineMode.shadow) {
-            foregroundCapturedV5ShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
+            foregroundCapturedV5ShadowObserver?.let { observer ->
+                if (deferCapturedV5) {
+                    afterPublication = { observeSafely(observer, request, incumbentPlan) }
+                } else {
+                    observeSafely(observer, request, incumbentPlan)
+                }
+            }
         }
         if (incumbentsMatch || (!request.usesFreshLosAngelesStepPair &&
                 !QualifiedForegroundTypeScriptShadow.requiresMatchedStepIncumbents(request))) {
@@ -798,7 +822,12 @@ class AndroidDailyAggregateExportPlanner(
             foregroundRichSummaryTypeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
             foregroundSparseV5TypeScriptShadowObserver?.let { observeSafely(it, request, incumbentPlan) }
         }
-        return planned(request.mode, incumbentPlan, request.formats)
+        return LocalDailyAggregatePlanningResult.Planned(
+            mode = request.mode,
+            plan = incumbentPlan,
+            formats = Collections.unmodifiableList(request.formats.toList()),
+            compareAfterPublication = afterPublication,
+        )
     }
 
     private suspend fun observeSafely(
@@ -851,16 +880,6 @@ class AndroidDailyAggregateExportPlanner(
         )
     }
 }
-
-private fun planned(
-    mode: ExportEngineMode,
-    plan: ExportArtifactPlan,
-    formats: List<ExportFormat>,
-): LocalDailyAggregatePlanningResult.Planned = LocalDailyAggregatePlanningResult.Planned(
-    mode = mode,
-    plan = plan,
-    formats = Collections.unmodifiableList(formats.toList()),
-)
 
 internal fun validatePlanShape(
     plan: ExportArtifactPlan,
