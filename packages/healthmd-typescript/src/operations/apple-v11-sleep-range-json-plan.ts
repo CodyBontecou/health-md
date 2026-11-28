@@ -24,7 +24,11 @@ const scope = {
 } as const;
 const rangeScope = { ...scope, rollup_directory: 'rollups' } as const;
 const { interface_version: originalRangeVersion, calendar_timezone: originalRangeCalendar,
-  base_directory: originalBaseDirectory, rollup_directory: originalRollupDirectory, ...combinedScope } = rangeScope;
+  base_directory: originalBaseDirectory, rollup_directory: originalRollupDirectory,
+  registry_version: sleepRegistryVersion, registry_sha256: sleepRegistrySHA256, ...combinedScope } = rangeScope;
+const workoutRangeRegistry = {
+  version: 3, digest: '0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337',
+} as const;
 const dailyScope = {
   ...scope,
   filename_template: '{date}',
@@ -225,12 +229,17 @@ async function readRequest(input: Uint8Array, schema: string) {
   const full = schema === fullPlanSchema;
   const combined = schema === combinedSchema;
   const request = await readFrame(input, schema, full ? fullPlanScope : combined ? combinedScope : rangeScope,
-    combined ? 10 : 6, combined ? maximumCombinedRequestBytes : maximumRequestBytes,
+    combined ? 12 : 6, combined ? maximumCombinedRequestBytes : maximumRequestBytes,
     combined ? 'presentation' : undefined);
   const windowed = combined && matchesScopeValue(request.get('interface_version'), 2);
+  const workoutRegistry = windowed && matchesScopeValue(request.get('registry_version'), workoutRangeRegistry.version)
+    && matchesScopeValue(request.get('registry_sha256'), workoutRangeRegistry.digest);
+  if (combined && !workoutRegistry && (!matchesScopeValue(request.get('registry_version'), sleepRegistryVersion)
+    || !matchesScopeValue(request.get('registry_sha256'), sleepRegistrySHA256))) invalid();
   const calendar = combined ? text(request.get('calendar_timezone')) : originalRangeCalendar;
   if (combined && !windowed && !matchesScopeValue(request.get('interface_version'), originalRangeVersion)) invalid();
-  if (calendar !== originalRangeCalendar && !(windowed && calendar === 'UTC')) invalid();
+  if (calendar !== originalRangeCalendar && !(windowed && calendar === 'UTC') &&
+    !(workoutRegistry && isCalendarIdentifier(calendar))) invalid();
   if (!windowed && input.byteLength > maximumRequestBytes) {
     throw new AppleV11SleepRangeJsonPlanFailure('request_too_large');
   }
@@ -280,13 +289,21 @@ async function readRequest(input: Uint8Array, schema: string) {
     ? [['sum', total], ['daily_average', average], ['minimum_daily_value', minimum],
       ['maximum_daily_value', maximum], ['days_counted', populatedHours.length]]
     : [[statistics[0], average], [statistics[1], minimum], [statistics[2], maximum]];
-  const metricStatistics = statisticPairs.map(([name, value]) => ({ name, value: rangeDisplay(value) }));
+  // Registry 3 preserves the shortest binary64 spelling rather than the registry 2
+  // presentation rounded to two places. Admitted properties are positive and bounded.
+  const display = workoutRegistry ? String : rangeDisplay;
+  const metricStatistics = statisticPairs.map(([name, value]) => ({ name, value: display(value) }));
   const coverage = sourceDates.length / Number(expectedDays) * 100;
   return { ...identity, start: start.text, end: end.text,
     generatedAt, calendar, baseDirectory, rollupDirectory, sourceDates, owners: sourceDays,
-    expectedDays: Number(expectedDays), coverage,
-    metric: { ...sleepMetric, days_counted: populatedHours.length, primary_value: rangeDisplay(total),
+    expectedDays: Number(expectedDays), coverage, rulesVersion: workoutRegistry ? 12 : 11,
+    metric: { ...sleepMetric, days_counted: populatedHours.length, primary_value: display(total),
       statistics: metricStatistics, ...(nativePresentation ? { notes: nativeSleepNotes } : {}) } };
+}
+
+function isCalendarIdentifier(value: string): boolean {
+  return value.length <= 64 && (value === 'GMT'
+    || /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)+$/u.test(value));
 }
 
 type ClosedJson = string | number | readonly ClosedJson[] | { readonly [key: string]: ClosedJson };
@@ -441,7 +458,7 @@ function renderJson(request: RangeRequest, periodId: string): Uint8Array {
     metrics: [metric],
     period_id: periodId,
     rollup_period: 'range',
-    rollup_rules_version: 11,
+    rollup_rules_version: request.rulesVersion,
     schema: 'healthmd.rollup_summary',
     schema_profile: 'apple-rollup-v11',
     schema_version: 11,
@@ -469,7 +486,7 @@ function renderCsv(request: RangeRequest, periodId: string): Uint8Array {
   const { metric } = request;
   const days = request.sourceDates.length;
   const common = [
-    'healthmd.rollup_summary', '11', 'healthmd.health_data', '11', '11', request.calendar, 'range',
+    'healthmd.rollup_summary', '11', 'healthmd.health_data', '11', request.rulesVersion, request.calendar, 'range',
     periodId, request.start, request.end, request.expectedDays, days, rangeDisplay(request.coverage),
     metric.category, metric.display_name, metric.key, metric.canonical_key,
     metric.primary_value, metric.unit, metric.days_counted, metric.rule,
@@ -506,7 +523,7 @@ function rangeFrontmatter(request: RangeRequest, periodLines: readonly string[],
     `coverage_percent: ${rangeDisplay(request.coverage)}`,
     'source_schema: healthmd.health_data',
     'source_schema_version: 11',
-    'rollup_rules_version: 11',
+    `rollup_rules_version: ${request.rulesVersion}`,
     `generated_at: ${request.generatedAt}`,
     'schema_profile: apple-rollup-v11',
     'source_schema_profile: apple-v11',

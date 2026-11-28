@@ -81,6 +81,9 @@ const combinedRequestBytes = (delta = {}) => requestBytes({
   ...delta,
 });
 const active = { isCancelled: () => false };
+const workoutRegistry = {
+  registry_version: 3, registry_sha256: '0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337',
+};
 
 function dailyRequestBytes(index, delta = {}) {
   const { rollup_directory: _rollups, start_date: _start, end_date: _end, generated_at: _generated,
@@ -697,6 +700,9 @@ test('version two rejects unsupported windows before handing bytes to the SHA pr
   for (const delta of [
     { end_date: '2026-10-30' }, { end_date: '2026-12-01' },
     { calendar_timezone: 'Asia/Kathmandu' }, { interface_version: 3 },
+    { registry_version: 3 }, { registry_sha256: workoutRegistry.registry_sha256 },
+    { ...workoutRegistry, calendar_timezone: 'UTC\nextra' },
+    { ...workoutRegistry, calendar_timezone: 'Zone/../Other' },
     { presentation: 'custom' }, { base_directory: '../Health' }, { rollup_directory: 'Other/Rollups' },
     { source_days: [] }, { source_days: [empty] }, { source_days: [empty, first] },
     { source_days: [first, { ...first }] },
@@ -716,6 +722,7 @@ function rustRangeSteps(window) {
   const config = {
     ...donor.semantic_configuration,
     profile: window.profile, profile_revision: window.profile_revision, session_id: window.session_id,
+    registry_version: window.registry_version, registry_sha256: window.registry_sha256,
     calendar_time_zone: window.calendar_timezone, selected_selection_ids: ['sleep_total'],
     rollup_periods: ['range'], rollup_range: { start_date: window.start_date, end_date: window.end_date },
   };
@@ -732,6 +739,7 @@ function rustRangeSteps(window) {
   const renderConfig = {
     ...cfg,
     profile: window.profile, profile_revision: window.profile_revision,
+    registry_version: window.registry_version, registry_sha256: window.registry_sha256,
     request_id: window.request_id, session_id: window.session_id, calendar_time_zone: window.calendar_timezone,
     paths: { ...cfg.paths, base_directory: window.base_directory, rollup_directory: window.rollup_directory },
     rollups: {
@@ -803,6 +811,19 @@ test('version two matches the locked Rust range renderer for single, sparse, and
       start_date: '2030-01-01', end_date: '2030-01-31',
       source_days: [ownerDay('2030-01-01', null), ownerDay('2030-01-15', 8.25), ownerDay('2030-01-31', 9)],
     },
+    {
+      ...workoutRegistry,
+      presentation: 'native_sleep_total', base_directory: 'Health', rollup_directory: 'Rollups',
+      calendar_timezone: 'Asia/Kathmandu',
+      source_days: [ownerDay('2026-11-01', 8.25), ownerDay('2026-11-02', 9)],
+    },
+    {
+      ...workoutRegistry,
+      presentation: 'native_sleep_total', base_directory: 'Health', rollup_directory: 'Rollups',
+      calendar_timezone: 'Australia/Lord_Howe', start_date: '2029-01-01', end_date: '2029-01-31',
+      source_days: Array.from({ length: 31 }, (_, index) =>
+        ownerDay('2029-01-' + String(index + 1).padStart(2, '0'), index === 1 ? 47.75 : 48)),
+    },
   ];
   const windows = cases.map((fields, index) => ({
     ...request, interface_version: 2, schema: 'healthmd.apple_v11_sleep_range_combined_comparison',
@@ -829,6 +850,8 @@ test('version two matches the locked Rust range renderer for single, sparse, and
     }, 'artifact identity and order, window ' + index);
     assert.deepEqual(candidate.artifactBytes.map(bytes => Buffer.from(bytes)),
       items.map(item => Buffer.from(item.content_base64, 'base64')), 'artifact bodies, window ' + index);
+    const summary = JSON.parse(Buffer.from(candidate.artifactBytes[1]));
+    assert.equal(summary.rollup_rules_version, window.registry_version === 3 ? 12 : 11);
   }
 });
 

@@ -3,6 +3,7 @@ import CryptoKit
 import Foundation
 import HealthMdCoreRust
 import HealthMdJavaScriptHost
+import os
 
 /// Compares opt-in Apple v11 render output or supplies the exact archived synthetic JSON plan.
 nonisolated struct AppleV11RangeArtifactObservation: Sendable {
@@ -54,7 +55,7 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
         self.record = record
     }
 
-    private static func renderCombined(_ request: String, _ checkingCancellation: @Sendable () -> Bool) throws -> Data {
+    fileprivate static func renderCombined(_ request: String, _ checkingCancellation: @Sendable () -> Bool) throws -> Data {
         let host = try HealthMdAppleV11SleepRangeCombinedPlanHost()
         defer { host.close() }
         return try host.plan(requestJSON: request, checkingCancellation: checkingCancellation)
@@ -98,7 +99,7 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
                 record(.mismatch)
                 return nil
             }
-            let plan = try Self.decodeCandidate(bytes).makeFullJSONPlan()
+            let plan = try Self.decodeCandidate(bytes).makeCorePlan()
             try Self.checkCancellation(checkingCancellation)
             record(.selectedSyntheticPlan)
             return plan
@@ -227,7 +228,7 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
         if checkingCancellation() { throw CancellationError() }
     }
 
-    private static func decodeCandidate(_ bytes: Data) throws -> Candidate {
+    fileprivate static func decodeCandidate(_ bytes: Data) throws -> Candidate {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         return try decoder.decode(Candidate.self, from: bytes)
@@ -237,7 +238,7 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
         digest.map { String(format: "%02x", $0) }.joined()
     }
 
-    private struct Candidate: Decodable {
+    fileprivate struct Candidate: Decodable {
         struct Item: Decodable {
             let artifactId: String
             let relativePath: String
@@ -257,7 +258,7 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
         let totalByteCount: UInt64
 
         // The complete serialized result has already matched the archived Rust digest.
-        func makeFullJSONPlan() -> CoreArtifactPlan {
+        func makeCorePlan() -> CoreArtifactPlan {
             CoreArtifactPlan(
                 schema: schema, artifactPlanVersion: artifactPlanVersion,
                 requestId: requestId, sessionId: sessionId, profile: .appleHealthDataV11,
@@ -284,8 +285,78 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
     }
 }
 
+/// Test-injected and scoped to one synthetic preview operation. The application never
+/// installs this renderer by default, and only the range-only preview can call it.
+nonisolated struct AppleV11SyntheticRangePreview: Sendable {
+    private let requestID: String
+    private let sessionID: String
+    private let render: AppleV11RangeArtifactObservation.Render
+    private let record: AppleV11RangeArtifactObservation.Record
+
+    init(
+        requestID: String,
+        sessionID: String,
+        render: @escaping AppleV11RangeArtifactObservation.Render = AppleV11RangeArtifactObservation.renderCombined,
+        record: @escaping AppleV11RangeArtifactObservation.Record
+    ) {
+        self.requestID = requestID
+        self.sessionID = sessionID
+        self.render = render
+        self.record = record
+    }
+
+    func plan(configuration: Data, semanticResult: Data, pin: AppleExportEnginePin) async throws -> NativeExportArtifactPlan? {
+        let cancellation = OSAllocatedUnfairLock(initialState: false)
+        let worker = Task.detached(priority: .utility) { () throws -> NativeExportArtifactPlan? in
+            do {
+                try Task.checkCancellation()
+                guard pin.hasExplicitWakeDateContracts,
+                      let request = NativeSleepWindow.request(configuration: configuration, semanticResult: semanticResult),
+                      request.usesAppRollupPresentation,
+                      request.requestID == requestID, request.sessionID == sessionID,
+                      request.registryVersion == pin.registryVersion, request.registryDigest == pin.registrySHA256,
+                      request.calendar == pin.calendarTimeZoneIdentifier else {
+                    record(.declinedScope)
+                    return nil
+                }
+                let bytes = try render(request.json, { cancellation.withLock { $0 } })
+                try Task.checkCancellation()
+                guard bytes.count <= HealthMdAppleV11SleepRangeCombinedPlanHost.maximumResultBytes else {
+                    record(.mismatch)
+                    return nil
+                }
+                let candidate = try AppleV11RangeArtifactObservation.decodeCandidate(bytes)
+                guard request.admits(candidate) else {
+                    record(.mismatch)
+                    return nil
+                }
+                // The same native constructor verifies hashes, identities, byte counts and paths.
+                let plan = try CoreArtifactPlanConverter.convert(candidate.makeCorePlan(), pin: pin)
+                try Task.checkCancellation()
+                record(.selectedSyntheticPlan)
+                return plan
+            } catch {
+                if error is CancellationError || Task.isCancelled {
+                    record(.cancelled)
+                    throw CancellationError()
+                }
+                record(.unavailable)
+                return nil
+            }
+        }
+        return try await withTaskCancellationHandler {
+            let result = try await worker.value
+            try Task.checkCancellation()
+            return result
+        } onCancel: {
+            cancellation.withLock { $0 = true }
+            worker.cancel()
+        }
+    }
+}
+
 /// Projects only the settings and daily facts used by the supported rollup. Rust has
-/// validated the input frames and remains the source of the returned artifact plan.
+/// completed the semantic frame. Native artifact validation applies to either result.
 private nonisolated enum NativeSleepWindow {
     private enum Presentation {
         case app
@@ -293,24 +364,57 @@ private nonisolated enum NativeSleepWindow {
     }
 
     private static let profile = "apple_health_data_v11"
-    private static let registry = "709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78"
     private static let sleepKey = "sleep_total_hours"
     private static let nativeNotes =
         "Sum the daily values in the period. Daily averages divide by days with data, not calendar days."
     private static let formats = ["csv", "json", "markdown", "obsidian_bases"]
+    private static let mediaTypes = ["text/csv; charset=utf-8", "application/json",
+        "text/markdown; charset=utf-8", "text/markdown; charset=utf-8"]
+
+    struct Request {
+        let json: String
+        let requestID: String
+        let sessionID: String
+        let registryVersion: UInt32
+        let registryDigest: String
+        let calendar: String
+        let paths: [String]
+        let usesAppRollupPresentation: Bool
+
+        func admits(_ candidate: AppleV11RangeArtifactObservation.Candidate) -> Bool {
+            candidate.schema == "healthmd.artifact_plan" && candidate.artifactPlanVersion == 2
+                && candidate.profile == NativeSleepWindow.profile
+                && candidate.requestId == requestID && candidate.sessionId == sessionID
+                && candidate.items.map(\.relativePath) == paths
+                && candidate.items.map(\.mediaType) == NativeSleepWindow.mediaTypes
+                && candidate.items.allSatisfy { $0.writeMode == "overwrite" && $0.contentBase64.count <= 4_096 }
+        }
+    }
 
     static func comparison(
         from plan: CoreArtifactPlan, configuration: Data, semanticResult: Data
     ) -> (String, ArraySlice<CoreArtifactPlanItem>)? {
         guard plan.schema == "healthmd.artifact_plan", plan.artifactPlanVersion == 2, plan.profile == .appleHealthDataV11,
-              configuration.count <= 8_192, semanticResult.count <= 65_536,
+              let request = request(configuration: configuration, semanticResult: semanticResult),
+              request.requestID == plan.requestId, request.sessionID == plan.sessionId else { return nil }
+        let artifacts = plan.items.suffix(4)
+        guard artifacts.map(\.relativePath) == request.paths, artifacts.map(\.mediaType) == mediaTypes,
+              artifacts.allSatisfy({ $0.writeMode == .overwrite && $0.content.count <= 4_096
+                  && $0.byteCount == UInt64($0.content.count) }) else { return nil }
+        return (request.json, artifacts)
+    }
+
+    static func request(configuration: Data, semanticResult: Data) -> Request? {
+        guard configuration.count <= 8_192, semanticResult.count <= 65_536,
               let config = object(configuration), let semantic = object(semanticResult),
               config["schema"] as? String == "healthmd.render_session_config",
-              config["profile"] as? String == profile, config["registry_sha256"] as? String == registry,
+              config["profile"] as? String == profile,
+              let version = config["registry_version"] as? UInt32, let registry = config["registry_sha256"] as? String,
+              AppleExportEnginePin.isSupportedWakeDateRegistry(version: version, sha256: registry),
               ["render_input_version", "artifact_plan_version", "canonical_model_version",
-               "registry_version", "profile_revision", "render_profile_revision"].allSatisfy({ config[$0] as? Int == 2 }),
-              config["request_id"] as? String == plan.requestId, config["session_id"] as? String == plan.sessionId,
-              let calendar = config["calendar_time_zone"] as? String, ["UTC", "America/New_York"].contains(calendar),
+               "profile_revision", "render_profile_revision"].allSatisfy({ config[$0] as? Int == 2 }),
+              let requestID = config["request_id"] as? String, let sessionID = config["session_id"] as? String,
+              let calendar = config["calendar_time_zone"] as? String, admitsCalendar(calendar, registryVersion: version),
               config["unit_system"] as? String == "metric", config["write_mode"] as? String == "overwrite",
               let requestedFormats = config["formats"] as? [String], requestedFormats.sorted() == formats,
               config["api"] is NSNull,
@@ -324,31 +428,37 @@ private nonisolated enum NativeSleepWindow {
               let generatedAt = rollups["generated_at"] as? String,
               let metrics = rollups["metrics"] as? [String: [String: Any]], metrics.count == 1,
               let metric = metrics[sleepKey], let presentation = admittedPresentation(metric),
-              let range = range(from: semantic, sessionID: plan.sessionId, calendar: calendar) else { return nil }
+              let range = range(from: semantic, sessionID: sessionID, calendar: calendar, registry: registry)
+        else { return nil }
 
         let period = range.start + "_to_" + range.end
         let prefix = [base, rollupDirectory, "Range", period].filter { !$0.isEmpty }.joined(separator: "/")
-        let artifacts = plan.items.suffix(4)
-        guard artifacts.map(\.relativePath) == [".csv", ".json", ".md", "-bases.md"].map({ prefix + $0 }),
-              artifacts.map(\.mediaType) == ["text/csv; charset=utf-8", "application/json",
-                "text/markdown; charset=utf-8", "text/markdown; charset=utf-8"],
-              artifacts.allSatisfy({ $0.writeMode == .overwrite && $0.content.count <= 4_096
-                  && $0.byteCount == UInt64($0.content.count) }) else { return nil }
+        let artifactPaths = [".csv", ".json", ".md", "-bases.md"].map { prefix + $0 }
 
         var request: [String: Any] = [
             "schema": "healthmd.apple_v11_sleep_range_combined_comparison", "interface_version": 2,
-            "profile": profile, "registry_version": 2, "registry_sha256": registry,
+            "profile": profile, "registry_version": version, "registry_sha256": registry,
             "profile_revision": 2, "render_profile_revision": 2, "calendar_timezone": calendar, "timestamp_timezone": "UTC",
             "sleep_day_attribution": "morning_ends", "sleep_owner_day_rule": "session_end_date", "sleep_interval_clipping": "none",
             "unit_system": "metric", "base_directory": base, "rollup_directory": rollupDirectory,
-            "format_directory": "", "write_mode": "overwrite", "request_id": plan.requestId, "session_id": plan.sessionId,
+            "format_directory": "", "write_mode": "overwrite", "request_id": requestID, "session_id": sessionID,
             "start_date": range.start, "end_date": range.end, "generated_at": generatedAt, "source_days": range.days,
         ]
         if presentation == .app { request["presentation"] = "native_sleep_total" }
         guard let bytes = try? JSONSerialization.data(withJSONObject: request, options: .withoutEscapingSlashes),
               bytes.count <= HealthMdAppleV11SleepRangeCombinedPlanHost.maximumRequestBytes,
               let requestJSON = String(data: bytes, encoding: .utf8) else { return nil }
-        return (requestJSON, artifacts)
+        return Request(json: requestJSON, requestID: requestID, sessionID: sessionID,
+            registryVersion: version, registryDigest: registry, calendar: calendar, paths: artifactPaths,
+            usesAppRollupPresentation: presentation == .app && rollupDirectory == "Rollups")
+    }
+
+    private static func admitsCalendar(_ calendar: String, registryVersion: UInt32) -> Bool {
+        if calendar == "UTC" || calendar == "America/New_York" { return true }
+        guard registryVersion == HealthMdWorkoutRangeRegistryContract.registryVersion, calendar.utf8.count <= 64,
+              TimeZone(identifier: calendar) != nil else { return false }
+        return calendar == "GMT" || calendar.range(
+            of: "^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)+$", options: .regularExpression) != nil
     }
 
     private static func admittedPresentation(_ presentation: [String: Any]) -> Presentation? {
@@ -363,7 +473,7 @@ private nonisolated enum NativeSleepWindow {
     }
 
     private static func range(
-        from semantic: [String: Any], sessionID: String, calendar: String
+        from semantic: [String: Any], sessionID: String, calendar: String, registry: String
     ) -> (start: String, end: String, days: [[String: Any]])? {
         guard semantic["schema"] as? String == "healthmd.semantic_result",
               semantic["state"] as? String == "completed", semantic["profile"] as? String == profile,

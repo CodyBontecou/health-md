@@ -376,6 +376,9 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
     /// Fault-injection seam called immediately before shadow opens any native renderer.
     private let nativeRendererPreflight: @MainActor @Sendable () throws -> Void
     private let diagnosticSink: DiagnosticSink
+#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
+    private var syntheticRangePreview: AppleV11SyntheticRangePreview?
+#endif
 
     init(
         policyResolver: AppleExportEnginePolicyResolver = AppleExportEnginePolicyResolver(),
@@ -392,6 +395,13 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
         self.nativeRendererPreflight = nativeRendererPreflight
         self.diagnosticSink = diagnosticSink
     }
+
+#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
+    convenience init(syntheticRangePreview: AppleV11SyntheticRangePreview, identitySource: AppleExportOperationIdentitySource) {
+        self.init(identitySource: identitySource)
+        self.syntheticRangePreview = syntheticRangePreview
+    }
+#endif
 
     func plan(
         healthData: HealthData,
@@ -788,12 +798,30 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
                 presentationCustomization: frozenSettings.formatCustomization,
                 captureContext: wakeDateContext
             )
-            let corePlan = try await coreExecutor.render(
-                configuration: renderInput.configuration,
-                semanticResult: semanticResult,
-                batches: renderInput.batches
-            )
-            let completeRustPlan = try CoreArtifactPlanConverter.convert(corePlan, pin: pin)
+            let selectedRangePreview: NativeExportArtifactPlan?
+#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
+            if surface == .preview, isRangeOnly, requestedMode == .rust, settingsSnapshot.detailPolicy == .summary,
+               let syntheticRangePreview {
+                selectedRangePreview = try await syntheticRangePreview.plan(
+                    configuration: renderInput.configuration, semanticResult: semanticResult, pin: pin
+                )
+            } else {
+                selectedRangePreview = nil
+            }
+#else
+            selectedRangePreview = nil
+#endif
+            let completePlan: NativeExportArtifactPlan
+            if let selectedRangePreview {
+                completePlan = selectedRangePreview
+            } else {
+                let corePlan = try await coreExecutor.render(
+                    configuration: renderInput.configuration,
+                    semanticResult: semanticResult,
+                    batches: renderInput.batches
+                )
+                completePlan = try CoreArtifactPlanConverter.convert(corePlan, pin: pin)
+            }
 #if os(macOS) && DEBUG
             if AppleV8SyntheticVaultComparison.isCapturing {
                 syntheticVaultFrames = (semanticConfiguration, semanticBatches.map(\.data))
@@ -830,7 +858,7 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
 #endif
             if requestedMode == .shadow {
                 rustPlan = try Self.filterPlan(
-                    completeRustPlan,
+                    completePlan,
                     expectedRelativePaths: Set(expectedOutputs.map(\.relativePath)),
                     pin: pin
                 )
@@ -843,7 +871,7 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
                     calendarTimeZoneIdentifier: calendarTimeZoneIdentifier
                 )
                 rustPlan = try Self.filterPureRustPlan(
-                    completeRustPlan,
+                    completePlan,
                     dailyPaths: Set(dailyFormatsByPath.keys),
                     healthSubfolder: settingsSnapshot.healthSubfolder ?? "",
                     pin: pin
