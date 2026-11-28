@@ -1671,7 +1671,13 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
 #if DEBUG && os(iOS) && targetEnvironment(simulator)
     func testSyntheticAppleV11RangePreviewSelectsHermesThroughActualPlanner() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW"] == "YES")
-        let (records, bounds, snapshot, requestID, sessionID, identitySource) = try syntheticRangePreviewFixture()
+        for calendar in ["UTC", "America/New_York"] {
+            try await assertSyntheticHermesRangePreview(calendar: calendar)
+        }
+    }
+
+    private func assertSyntheticHermesRangePreview(calendar: String) async throws {
+        let (records, bounds, snapshot, requestID, sessionID, identitySource) = try syntheticRangePreviewFixture(calendar: calendar)
         let outcomes = OSAllocatedUnfairLock(initialState: [AppleV11RangePreviewOutcome]())
         let candidate = AppleV11SyntheticRangePreview(requestID: requestID, sessionID: sessionID,
             asyncRender: AppleV11SyntheticRangePreview.renderUsingHermes,
@@ -1763,21 +1769,31 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
             return try await native.render(configuration: configuration, semanticResult: semanticResult, batches: batches)
         }
     }
-    private func syntheticRangePreviewFixture() throws
+    private func syntheticRangePreviewFixture(calendar: String = "UTC") throws
         -> ([HealthData], HealthRollupRangeRequest, ExportSettingsSnapshot, String, String, AppleExportOperationIdentitySource) {
-        let zone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let zone = try XCTUnwrap(TimeZone(identifier: calendar))
         let context = AppleSleepCaptureContext(timeZone: zone, sleepDayAttribution: .morningEnds)
         let timeContext = ExportTimeContext(timeZone: zone, sleepDayAttribution: .morningEnds)
+        var dates = Calendar(identifier: .gregorian)
+        dates.timeZone = zone
         let formatter = ExportDateFormatting.utcISO8601Formatter()
-        let first = try XCTUnwrap(formatter.date(from: "2026-11-01T00:00:00Z"))
-        let second = first.addingTimeInterval(86_400)
+        let first = try XCTUnwrap(dates.date(from: DateComponents(year: 2026, month: 11, day: 1)))
+        let second = try XCTUnwrap(dates.date(byAdding: .day, value: 1, to: first))
         let end = first.addingTimeInterval(21_600)
         let duration = 28_097.375
         let populated = HealthData(date: first, timeContext: timeContext, sleep: SleepData(
             totalDuration: duration, sessionStart: end.addingTimeInterval(-duration), sessionEnd: end))
-        let records = [populated, HealthData(date: second, timeContext: timeContext)]
-        let bounds = try HealthRollupRangeRequest(startDate: first.addingTimeInterval(-86_400),
-            endDate: second.addingTimeInterval(86_400), calendarTimeZoneIdentifier: zone.identifier)
+        var last = HealthData(date: second, timeContext: timeContext)
+        if calendar == "America/New_York" {
+            XCTAssertEqual(second.timeIntervalSince(first), 90_000)
+            let secondEnd = second.addingTimeInterval(21_600)
+            last.sleep = SleepData(totalDuration: duration, sessionStart: secondEnd.addingTimeInterval(-duration),
+                sessionEnd: secondEnd)
+        }
+        let records = [populated, last]
+        let bounds = try HealthRollupRangeRequest(
+            startDate: XCTUnwrap(dates.date(byAdding: .day, value: -1, to: first)),
+            endDate: XCTUnwrap(dates.date(byAdding: .day, value: 1, to: second)), calendarTimeZoneIdentifier: zone.identifier)
         var snapshot = try acceptedSnapshot(context: context, formats: Set(ExportFormat.allCases),
             selectionIDs: ["sleep_total"], rangeSummary: true, registryVersion: 3)
         snapshot.detailPolicy = .summary

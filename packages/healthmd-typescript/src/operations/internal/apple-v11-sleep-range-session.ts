@@ -3,6 +3,7 @@ import { losslessJson } from '../../encoding/json.js';
 import { exactScalars } from '../../encoding/numbers.js';
 import type { JsonValue } from '../../encoding/types.js';
 import { encodeUtf8 } from '../../encoding/utf8.js';
+import { calendarZoneTableIds } from '../../generated/calendar-zone-table-ids.js';
 import type { CancellationProbe } from '../android-frozen-daily-shadow.types.js';
 
 const registryV2 = '709df0ae9f583e82627bc5439c4385905a5d85000e4322a0384cfe96b35a8f78';
@@ -11,6 +12,7 @@ const profile = 'apple_health_data_v11';
 const nyCalendar = 'America/New_York';
 const metric = 'sleep_total_hours';
 const maximumBytes = 2048;
+const calendars = new Set(calendarZoneTableIds.map(([name]) => name));
 type Fields = ReadonlyMap<string, JsonValue>;
 type Scalar = string | number | boolean | null;
 
@@ -89,10 +91,11 @@ function configuration(raw: JsonValue) {
   const end = civil(range.get('end_date'));
   const calendar = text(config.get('calendar_time_zone'));
   if (end.days < start.days || end.days - start.days >= 31n) unsupported();
-  // NY is only admitted for the actual F date window, with two verified
-  // local-midnight offsets. UTC offsets and midnight are fixed by civil date.
-  if (calendar !== 'UTC' && (!retained || calendar !== nyCalendar ||
-      start.text !== '2026-10-31' || end.text !== '2026-11-03')) unsupported();
+  if (retained) {
+    // The retained New York transcript admits only its original F window.
+    if (calendar !== 'UTC' && (calendar !== nyCalendar ||
+        start.text !== '2026-10-31' || end.text !== '2026-11-03')) unsupported();
+  } else if (!calendars.has(calendar)) unsupported();
   const sessionId = text(config.get('session_id'));
   if (!/^[a-zA-Z0-9_-]{1,128}$/u.test(sessionId)) unsupported();
   return { calendar, sessionId, start, end, registry: retained ? registryV2 : registryV3, maximumHours: retained ? 24 : 48 };
@@ -101,8 +104,9 @@ function configuration(raw: JsonValue) {
 type Config = ReturnType<typeof configuration>;
 type Owner = ReturnType<typeof civil>;
 
-function ownerOffset(config: Config, owner: Owner): number {
-  if (config.calendar === 'UTC') return 0;
+function fixedOwnerOffset(config: Config, owner: Owner): number | undefined {
+  if (config.calendar === 'UTC' || config.calendar === 'GMT') return 0;
+  if (config.registry === registryV3) return undefined;
   if (owner.text === '2026-11-01') return -14400;
   if (owner.text === '2026-11-02') return -18000;
   return unsupported();
@@ -112,7 +116,7 @@ function numberValue(bits: string) {
   return { number: { bits, representation: 'binary64' }, unit: { id: 'hour' }, value_type: 'number' };
 }
 
-function sleepTotal(raw: JsonValue, owner: Owner, offset: number, ordinal: number, maximumHours: number) {
+function sleepTotal(raw: JsonValue, owner: Owner, fixedOffset: number | undefined, ordinal: number, maximumHours: number) {
   const record = fields(raw, 15);
   const recordId = `apple-daily-${owner.text}-${metric}`;
   check(record, {
@@ -123,7 +127,15 @@ function sleepTotal(raw: JsonValue, owner: Owner, offset: number, ordinal: numbe
   fields(record.get('attributes'), 0);
   elements(record.get('extensions'), 0);
   strings(record.get('selection_ids'), ['sleep_total']);
-  check(fields(record.get('start'), 4), {
+  const start = fields(record.get('start'), 4);
+  // The capture adapter supplies the offset for each owner date. Verify the
+  // exact local-midnight relationship without consulting the JS host's tzdata.
+  const offsetValue = start.get('calendar_utc_offset_seconds');
+  if (offsetValue?.kind !== 'number') unsupported();
+  const offset = Number(offsetValue.lexeme);
+  if (!Number.isInteger(offset) || Math.abs(offset) > 64800 ||
+      (fixedOffset !== undefined && offset !== fixedOffset)) unsupported();
+  check(start, {
     calendar_utc_offset_seconds: offset, epoch_seconds: String(owner.days * 86400n - BigInt(offset)),
     nanoseconds: 0, source_utc_offset_seconds: null,
   });
@@ -256,7 +268,7 @@ export async function openAppleV11SleepRangeSession(configurationBytes: Uint8Arr
         if (owner.days < config.start.days || owner.days > config.end.days) unsupported();
         const prior = days.at(-1)?.owner;
         if (prior !== undefined && owner.days <= prior.days) throw Error('semantic_sequence_invalid');
-        const offset = ownerOffset(config, owner);
+        const offset = fixedOwnerOffset(config, owner);
         const final = input.get('final_batch');
         const records = input.get('records');
         if (final?.kind !== 'boolean' || records?.kind !== 'array' || records.items.length > 1) unsupported();

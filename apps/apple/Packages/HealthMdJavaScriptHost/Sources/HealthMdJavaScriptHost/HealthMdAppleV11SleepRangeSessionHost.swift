@@ -40,7 +40,7 @@ public final class HealthMdAppleV11SleepRangeSessionHost: @unchecked Sendable {
     // A completed range can contain one populated row for each of 31 owner dates.
     private static let maximumResultBytes = 16_384
     private static let maximumBundleBytes = 131_072
-    private static let bundleDigest = "7250a0f534ce9d0c490cb51feacddac3d6d7ac4d49d304b5940c8f0251e6c8db"
+    private static let bundleDigest = "a092e681b102c128086708444cf8348625915aed8bec1e5d3e5bafa9bfd89426"
     private let queue = DispatchQueue(label: "healthmd.javascript.apple-v11-sleep-range", qos: .utility)
     private var context: JSContext?
     private var driver: JSValue?

@@ -356,10 +356,12 @@ nonisolated struct AppleV11SyntheticRangePreview: Sendable {
         guard let processSemantics, pin.hasExplicitWakeDateContracts,
               pin.registryVersion == HealthMdWorkoutRangeRegistryContract.registryVersion,
               pin.registrySHA256 == HealthMdWorkoutRangeRegistryContract.registrySHA256,
-              pin.calendarTimeZoneIdentifier == "UTC", configuration.count <= 2_048,
+              NativeSleepWindow.admitsCalendar(pin.calendarTimeZoneIdentifier, registryVersion: pin.registryVersion),
+              configuration.count <= 2_048,
               (1...31).contains(batches.count), batches.allSatisfy({ $0.count <= 2_048 }),
               let config = try? JSONSerialization.jsonObject(with: configuration) as? [String: Any],
-              config["session_id"] as? String == sessionID else { return nil }
+              config["session_id"] as? String == sessionID,
+              config["calendar_time_zone"] as? String == pin.calendarTimeZoneIdentifier else { return nil }
         do {
             let result = try await processSemantics(configuration, batches)
             try Task.checkCancellation()
@@ -653,7 +655,7 @@ private nonisolated enum NativeSleepWindow {
             usesAppRollupPresentation: presentation == .app && rollupDirectory == "Rollups")
     }
 
-    private static func admitsCalendar(_ calendar: String, registryVersion: UInt32) -> Bool {
+    static func admitsCalendar(_ calendar: String, registryVersion: UInt32) -> Bool {
         if calendar == "UTC" || calendar == "America/New_York" { return true }
         guard registryVersion == HealthMdWorkoutRangeRegistryContract.registryVersion, calendar.utf8.count <= 64,
               TimeZone(identifier: calendar) != nil else { return false }

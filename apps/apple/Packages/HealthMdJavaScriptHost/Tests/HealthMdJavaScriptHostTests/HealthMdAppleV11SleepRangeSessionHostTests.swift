@@ -70,6 +70,40 @@ private struct MaintainedSleepRangeCorpus: Decodable {
     }
 }
 
+@Test func maintainedAppleV11SleepHostMatchesNamedZoneOffsets() throws {
+    let corpus = try MaintainedSleepRangeCorpus.read(
+        resource: "apple-v11-sleep-range-named-zones-registry3-oracle-v1",
+        sha256: "649284c861d928e81cdfd36af5187be963ae4bdd17aee5449864e16ab93d1205"
+    )
+    try #require(corpus.cases.map(\.name) == [
+        "foundation-gmt", "new-york-fold", "new-york-gap", "lord-howe-half-hour", "kathmandu-quarter-hour",
+    ])
+    for scenario in corpus.cases {
+        try #require(scenario.steps.count == 4 && scenario.results.count == 4)
+        let config = scenario.steps[0]
+        let host = try HealthMdAppleV11SleepRangeSessionHost(configuration: config.payload)
+        defer { host.close() }
+        if scenario.name == "new-york-fold" {
+            let badZone = config.json.replacingOccurrences(of: "America/New_York", with: "America/Invalid")
+            #expect(throws: HealthMdAppleV11SleepRangeSessionHostError.unsupportedScope) {
+                try HealthMdAppleV11SleepRangeSessionHost(configuration: Data(badZone.utf8))
+            }
+        }
+        for (step, expected) in zip(scenario.steps.dropFirst(), scenario.results.dropFirst()) {
+            try #require(step.op == "semantic_batch" && expected.ok)
+            if scenario.name == "new-york-fold", step.json.contains("-14400") {
+                let conflicting = step.json.replacingOccurrences(of: "-14400", with: "-18000")
+                #expect(throws: HealthMdAppleV11SleepRangeSessionHostError.unsupportedScope) {
+                    try host.accept(Data(conflicting.utf8))
+                }
+            }
+            let bytes = try host.accept(step.payload)
+            #expect(bytes.count == expected.byte_count)
+            #expect(SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() == expected.sha256)
+        }
+    }
+}
+
 private final class MaintainedSleepRangeProbe: @unchecked Sendable {
     private let lock = NSLock()
     private var count = 0
