@@ -120,7 +120,8 @@ type Route = 'local_direct_mcp_doctor' | 'local_direct_mcp_capabilities' | 'loca
   'local_direct_mcp_period_comparison_ping_pending' |
   'local_direct_mcp_apps_metadata' | 'local_direct_mcp_apps_resource' | 'local_direct_mcp_apps_tools_list' |
   'local_direct_mcp_apps_period_comparison' | 'local_read_only_mcp_apps_tools_list' |
-  'local_read_only_mcp_apps_resources' | 'local_read_only_mcp_discovery';
+  'local_read_only_mcp_apps_resources' | 'local_read_only_mcp_discovery' |
+  'local_read_only_mcp_metadata_session';
 
 function callerReadScope(marker: unknown, expected: Route): boolean {
   try {
@@ -272,6 +273,16 @@ export async function serveSyntheticLocalReadOnlyDiscovery(
     throw new PrivateLocalDirectCapabilitiesScope();
   }
   await serveLocalDirect(true, input, writeLine, 'read_only_discovery');
+}
+
+/** Runs the bounded local read-only metadata session without a tool backend. */
+export async function serveSyntheticLocalReadOnlyMetadataSession(
+  marker: unknown, input: AsyncIterable<Uint8Array>, writeLine: (line: string) => Promise<void>,
+): Promise<void> {
+  if (arguments.length !== 3 || !callerReadScope(marker, 'local_read_only_mcp_metadata_session')) {
+    throw new PrivateLocalDirectCapabilitiesScope();
+  }
+  await serveLocalDirect(true, input, writeLine, 'read_only_metadata_session');
 }
 
 /** Serves the reviewed no-UI fixture using a prior host scope marker. No operation backend is accepted. */
@@ -557,13 +568,14 @@ async function serveLocalDirect(
   input: AsyncIterable<Uint8Array>,
   writeLine: (line: string) => Promise<void>,
   scenario?: PeriodComparison | 'apps_metadata' | 'apps_resource' | 'apps_tools_list' |
-    'read_only_apps_tools_list' | 'read_only_apps_resources' | 'read_only_discovery',
+    'read_only_apps_tools_list' | 'read_only_apps_resources' | 'read_only_discovery' | 'read_only_metadata_session',
   metadata?: MetadataOperation,
 ): Promise<void> {
   let doctorRead = false;
   const readOnlyCatalog = scenario === 'read_only_apps_tools_list';
   const readOnlyResources = scenario === 'read_only_apps_resources';
-  const readOnlyDiscovery = scenario === 'read_only_discovery';
+  const readOnlySession = scenario === 'read_only_metadata_session';
+  const readOnlyDiscovery = scenario === 'read_only_discovery' || readOnlySession;
   const appsMetadata = typeof scenario === 'string';
   const comparison = typeof scenario === 'object' ? scenario : undefined;
   const appsComparison = comparison?.mode === 'page' && comparison.apps === true;
@@ -574,6 +586,7 @@ async function serveLocalDirect(
   let appsNegotiated = false;
   let initialized = false;
   let ready = false;
+  let metadataFrames = 0;
   const used = new Set<string>();
 
   async function respond(id: JsonValue, result: Record<string, JsonValue>) {
@@ -588,6 +601,7 @@ async function serveLocalDirect(
     const decoded = decodeUtf8(frame);
     const requestBytes = decoded === undefined ? undefined : encodeUtf8(trimIncumbentStdioText(decoded));
     if (requestBytes?.length === 0) return;
+    if (readOnlySession && ++metadataFrames > 14) throw new PrivateLocalDirectCapabilitiesScope();
     const parsed = requestBytes === undefined ? undefined :
       await losslessJson.parse(requestBytes, { maximumBytes: 8_192, yieldToHost: async () => {} });
     if (!parsed?.ok) return error(nil, -32700, 'Parse error');
@@ -631,9 +645,11 @@ async function serveLocalDirect(
       }
       return;
     }
-    if (id.kind !== 'number' || (appsMetadata
-      ? id.lexeme !== '1' && id.lexeme !== '2'
-      : !/^[1-5]$/.test(id.lexeme) && !(comparison && id.lexeme === '6'))) {
+    if (id.kind !== 'number') throw new PrivateLocalDirectCapabilitiesScope();
+    const validId = readOnlySession ? /^(?:[1-9]|1[0-2])$/.test(id.lexeme) : appsMetadata
+      ? id.lexeme === '1' || id.lexeme === '2'
+      : /^[1-5]$/.test(id.lexeme) || (comparison !== undefined && id.lexeme === '6');
+    if (!validId) {
       throw new PrivateLocalDirectCapabilitiesScope();
     }
     if (used.has(id.lexeme)) return error(id, -32600, 'Duplicate request identifier');
@@ -663,19 +679,22 @@ async function serveLocalDirect(
       }) });
     }
     if (!ready) throw new PrivateLocalDirectCapabilitiesScope();
-    if (scenario === 'apps_tools_list' || readOnlyCatalog) {
+    if (readOnlySession && method === 'ping') {
+      return respond(id, { result: object({}) });
+    }
+    if (scenario === 'apps_tools_list' || readOnlyCatalog || (readOnlySession && method === 'tools/list')) {
       if (method !== 'tools/list') return error(id, -32601, 'Method not found');
       if (!objectFields(request, ['id', 'jsonrpc', 'method'])) return error(id, -32602, 'Invalid tool list arguments');
-      const profile = readOnlyCatalog ? 'local_read_only' : 'local_direct';
+      const profile = readOnlyCatalog || readOnlySession ? 'local_read_only' : 'local_direct';
       return respond(id, { result: object({ tools: await stdioTools(profile, appsNegotiated) }) });
     }
-    if (scenario === 'apps_resource' || (readOnlyResources && method === 'resources/read')) {
+    if (scenario === 'apps_resource' || ((readOnlyResources || readOnlySession) && method === 'resources/read')) {
       if (method !== 'resources/read' || !appsNegotiated) return error(id, -32601, 'Method not found');
       if (!objectFields(request, ['id', 'jsonrpc', 'method', 'params']) || !objectFields(params, ['uri'])) {
         return error(id, -32602, 'Invalid resource read arguments');
       }
       const uri = string(member(params, 'uri'));
-      if (uri !== queryVisualizationUri && (uri !== pairingQrUri || readOnlyResources)) {
+      if (uri !== queryVisualizationUri && (uri !== pairingQrUri || readOnlyResources || readOnlySession)) {
         return error(id, -32601, 'Unknown resource URI');
       }
       const html = uri === pairingQrUri ? localDirectPairingQrHtml : localDirectQueryVisualizationHtml;
@@ -684,10 +703,11 @@ async function serveLocalDirect(
         _meta: appsResourceMetadata(),
       })]) }) });
     }
-    if (scenario === 'apps_metadata' || readOnlyResources) {
+    if (scenario === 'apps_metadata' || readOnlyResources || (readOnlySession && method === 'resources/list')) {
       if (method !== 'resources/list' || !appsNegotiated) return error(id, -32601, 'Method not found');
       if (!objectFields(request, ['id', 'jsonrpc', 'method'])) return error(id, -32602, 'Invalid resource list arguments');
-      return respond(id, { result: object({ resources: readOnlyResources ? localReadOnlyResources : localDirectResources }) });
+      const resources = readOnlyResources || readOnlySession ? localReadOnlyResources : localDirectResources;
+      return respond(id, { result: object({ resources }) });
     }
     if (method !== 'tools/call') return error(id, -32601, 'Method not found');
     if (comparison && id.lexeme === '6') {

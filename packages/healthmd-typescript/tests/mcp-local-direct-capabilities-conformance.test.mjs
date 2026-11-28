@@ -6,6 +6,7 @@ import {
   PrivateLocalDirectCapabilitiesScope,
   serveSyntheticLocalDirectCapabilities as serve,
   serveSyntheticLocalReadOnlyDiscovery,
+  serveSyntheticLocalReadOnlyMetadataSession,
 } from '../dist/desktop/mcp-local-direct-capabilities-conformance.js';
 
 const marker = hasRead => Object.freeze({ version: 1, route: 'local_direct_mcp_capabilities', hasRead });
@@ -23,6 +24,59 @@ async function* chunks(rows, trailingLf = true) {
   const raw = Buffer.from(rows.map(row => JSON.stringify(row)).join('\n') + (trailingLf ? '\n' : ''));
   for (let at = 0; at < raw.length; at += 13) yield raw.subarray(at, at + 13);
 }
+
+test('one local read-only session matches the complete native metadata exchange', async () => {
+  const scope = Object.freeze({ ...marker(true), route: 'local_read_only_mcp_metadata_session' });
+  const withApps = { ...initialize, params: { ...initialize.params, capabilities: { extensions: {
+    'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] },
+  } } } };
+  const rpc = (id, method) => ({ id, jsonrpc: '2.0', method });
+  const read = (id, uri) => ({ ...rpc(id, 'resources/read'), params: { uri } });
+  const chart = 'ui://healthmd/query-visualization-v1';
+  const metadata = [
+    notification, rpc(2, 'tools/list'), rpc(3, 'resources/list'), call(4),
+    read(5, chart), call(6, 'healthmd_metrics'), read(7, 'ui://healthmd/pairing-qr-v1'),
+    rpc(2, 'ping'), rpc(8, 'ping'), call(9, 'healthmd_pairing_start'),
+    call(10, undefined, { unexpected: true }), read(11, 'ui://healthmd/unregistered'),
+  ];
+  const negotiated = [withApps, 137959, 'e18821313b8100dfb1a268cf978102b7fef83ad182df4920ca9886e2cd18cf70'];
+  const plain = [initialize, 98542, '71eb9819290c4c90fb19a9887fbdcdce9b8976e5dcc65bd82b23a4bfa60257be'];
+  // Native captures start fresh for each run. Repeat Apps after the plain session to prove isolation.
+  for (const [init, size, sha256] of [negotiated, plain, negotiated]) {
+    const output = [];
+    await serveSyntheticLocalReadOnlyMetadataSession(scope, chunks([init, ...metadata]), async line => { output.push(line); });
+    const wire = output.join('');
+    assert.equal(Buffer.byteLength(wire), size);
+    assert.equal(hash(wire), sha256);
+    const replies = output.map(line => JSON.parse(line));
+    assert.deepEqual(replies.map(reply => reply.id), [1, 2, 3, 4, 5, 6, 7, 2, 8, 9, 10, 11]);
+    assert.equal(replies[1].result.tools.length, 13);
+    assert.equal(replies[1].result.tools.filter(tool => tool._meta?.ui).length, init === withApps ? 9 : 0);
+    assert.deepEqual(replies[7].error, { code: -32600, message: 'Duplicate request identifier' });
+    assert.deepEqual(replies[8].result, {});
+    assert.deepEqual(replies[9].error, { code: -32602, message: 'Unknown tool' });
+    if (init === withApps) {
+      assert.deepEqual(replies[2].result.resources.map(resource => resource.uri), [chart]);
+      assert.deepEqual(replies[4].result.contents.map(resource => resource.uri), [chart]);
+      assert.deepEqual(replies[6].error, { code: -32601, message: 'Unknown resource URI' });
+    } else {
+      for (const index of [2, 4, 6]) assert.deepEqual(replies[index].error, { code: -32601, message: 'Method not found' });
+    }
+  }
+
+  const output = [];
+  await assert.rejects(serveSyntheticLocalReadOnlyMetadataSession(scope,
+    chunks([initialize, ...metadata, rpc(12, 'ping'), rpc(12, 'ping')]),
+    async line => { output.push(JSON.parse(line)); }), PrivateLocalDirectCapabilitiesScope);
+  assert.equal(output.length, 13);
+  assert.deepEqual(output.at(-1), { id: 12, jsonrpc: '2.0', result: {} });
+
+  async function* unopened() { assert.fail('metadata input read without admitted scope'); }
+  for (const invalid of [marker(true), { ...scope }, Object.freeze({ ...scope, hasRead: false })]) {
+    await assert.rejects(serveSyntheticLocalReadOnlyMetadataSession(invalid, unopened(),
+      async () => assert.fail('metadata written without admitted scope')), PrivateLocalDirectCapabilitiesScope);
+  }
+});
 
 test('LocalReadOnly capabilities and metric declarations match native wire with and without Apps', async () => {
   const readOnly = Object.freeze({ ...marker(true), route: 'local_read_only_mcp_discovery' });
