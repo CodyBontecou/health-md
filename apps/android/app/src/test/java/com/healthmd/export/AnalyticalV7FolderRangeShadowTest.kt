@@ -25,6 +25,7 @@ import com.healthmd.domain.model.ExportDetailChoice
 import com.healthmd.domain.model.ExportDetailGroup
 import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportPreview
 import com.healthmd.domain.model.ExportResult
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
@@ -94,12 +95,16 @@ class AnalyticalV7FolderRangeShadowTest {
         val scan = List(17) { newest.plusDays(11).minusDays(it.toLong()) }
         val earlyScan = List(17) { newest.plusDays(7).minusDays(it.toLong()) }
         val gappedScan = scan - scan[2]
-        for (control in listOf("native", "selected", "second-refused", "duplicate", "clipped", "unmarked-production",
+        for (control in listOf("native", "selected", "second-refused", "factory-cancelled", "render-cancelled",
+                "caller-cancelled", "duplicate", "clipped", "unmarked-production",
                 "short-gap", "scan", "scan-refused", "scan-capped", "scan-duplicate", "scan-gap", "scan-gap-refused",
                 "scan-native")) {
             val reads = mutableListOf<LocalDate>()
             val native = mutableListOf<LocalDate>()
             var hosts = 0
+            val cancelledHosts = AtomicInteger()
+            val closedHosts = AtomicInteger()
+            lateinit var previewRequest: Deferred<ExportPreview>
             val settingsRepository = mockk<SettingsRepository>()
             coEvery { settingsRepository.getExportFolderUri() } returns null
             val manager = mockk<FileExportManager>()
@@ -119,7 +124,30 @@ class AnalyticalV7FolderRangeShadowTest {
                 analyticalV7 = TypeScriptDailyShadowHostFactory {
                     hosts++
                     check(control !in setOf("second-refused", "scan-refused", "scan-gap-refused") || hosts == 1)
-                    TypeScriptDailyShadowProcessHost(v7Folder = true)
+                    if (control == "factory-cancelled" && hosts == 2) throw CancellationException("Candidate could not open")
+                    val host = TypeScriptDailyShadowProcessHost(v7Folder = true)
+                    if (!(control == "render-cancelled" && hosts == 2) && control != "caller-cancelled") {
+                        host
+                    } else object : TypeScriptDailyShadowHostClient by host {
+                        override fun execute(controlJSON: String, chunkBase64: String): String {
+                            if (Json.parseToJsonElement(controlJSON).jsonObject.getValue("op").jsonPrimitive.content ==
+                                "renderV7FourFormatPreview") {
+                                if (control == "caller-cancelled") previewRequest.cancel()
+                                throw CancellationException("Candidate ended during rendering")
+                            }
+                            return host.execute(controlJSON, chunkBase64)
+                        }
+
+                        override fun cancel() {
+                            cancelledHosts.incrementAndGet()
+                            host.cancel()
+                        }
+
+                        override fun close() {
+                            closedHosts.incrementAndGet()
+                            host.close()
+                        }
+                    }
                 }, requireSyntheticV7Capture = control == "unmarked-production")
             val repo = ExportRepositoryImpl(manager, MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter(),
                 settingsRepository, folderPreviewPlanCandidate = candidate.takeUnless {
@@ -144,7 +172,25 @@ class AnalyticalV7FolderRangeShadowTest {
                 "scan-capped" -> 2
                 else -> ExportOrchestrator.MAX_PREVIEW_DAYS
             }
-            val preview = ExportOrchestrator(health, repo).previewDates(input.reversed(), settings, limit)
+            previewRequest = async(start = CoroutineStart.LAZY) {
+                ExportOrchestrator(health, repo).previewDates(input.reversed(), settings, limit)
+            }
+            if (control == "caller-cancelled") {
+                try {
+                    previewRequest.await()
+                    fail("Caller cancellation must stop the preview")
+                } catch (_: CancellationException) {
+                    assertTrue(previewRequest.isCancelled)
+                }
+                assertEquals(listOf(newest), reads)
+                assertTrue(native.isEmpty())
+                assertEquals(1, hosts)
+                assertEquals(1, cancelledHosts.get())
+                assertEquals(1, closedHosts.get())
+                verify { manager wasNot Called }
+                continue
+            }
+            val preview = previewRequest.await()
             val expectedOutputs = if (control == "clipped") outputs.take(1) else outputs
             assertEquals(expectedOutputs, preview.days.map { it.date })
             val expectedReads = when (control) {
@@ -154,13 +200,15 @@ class AnalyticalV7FolderRangeShadowTest {
             }
             assertEquals(expectedReads, reads)
             assertEquals(input.distinct().size > reads.size, preview.isTruncated)
-            assertEquals(if (control in setOf("selected", "second-refused", "short-gap", "scan", "scan-refused",
+            assertEquals(if (control in setOf("selected", "second-refused", "factory-cancelled", "render-cancelled", "short-gap", "scan", "scan-refused",
                     "scan-capped", "scan-gap", "scan-gap-refused")) 2 else 0, hosts)
             assertEquals(when (control) {
                 "selected", "short-gap", "scan", "scan-capped", "scan-gap" -> emptyList()
-                "second-refused", "scan-refused", "scan-gap-refused" -> listOf(oldest)
+                "second-refused", "factory-cancelled", "render-cancelled", "scan-refused", "scan-gap-refused" -> listOf(oldest)
                 else -> expectedOutputs
             }, native)
+            assertEquals(if (control == "render-cancelled") 1 else 0, cancelledHosts.get())
+            assertEquals(cancelledHosts.get(), closedHosts.get())
             for (day in preview.days) {
                 val expected = days.getValue(day.date).getValue("artifacts").jsonArray.map { it.jsonObject }
                 assertEquals(expected.map { it.getValue("relativePath").jsonPrimitive.content }, day.files.map { it.relativePath })

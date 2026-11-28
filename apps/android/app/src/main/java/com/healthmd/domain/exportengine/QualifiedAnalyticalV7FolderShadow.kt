@@ -230,7 +230,13 @@ internal object QualifiedAnalyticalV7FolderShadow {
             }
             val configuration = encodeConfiguration(checkNotNull(owner.saved), data)
             val capture = Json.encodeToString(HealthData.serializer(), data).encodeToByteArray()
-            val bytes = render(factory, preview, formats, configuration, capture, destination, framed = preview == Preview.FOLDER)
+            val bytes = try {
+                render(factory, preview, formats, configuration, capture, destination, framed = preview == Preview.FOLDER)
+            } catch (_: CancellationException) {
+                // Only an active caller can fall back after the candidate stops.
+                context.ensureActive()
+                return null
+            }
             ExportPreviewDay(data.date, files = formats.zip(bytes).map { (format, content) ->
                 ExportPreviewFile(format, owner.paths.getValue(format), content.size,
                     content.decodeToString(throwOnInvalidSequence = true))
