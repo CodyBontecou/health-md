@@ -38,6 +38,9 @@ const symptoms = readFileSync(new URL(
 const complete = readFileSync(new URL(
   '../../Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-complete-range-semantic-oracle-v1.json',
   import.meta.url));
+const daily = readFileSync(new URL(
+  '../../Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-daily-semantic-oracle-v1.json',
+  import.meta.url));
 const sha = value => createHash('sha256').update(value).digest('hex');
 const frame = step => (step.op === 'semantic_open' ? 'open\n' : 'batch\n') + step.json;
 
@@ -110,4 +113,23 @@ test('the callable refuses unsupported, overlapping and malformed frames without
   assert.equal(await retry.send('open', frame(steps[0])), 'open');
   assert.equal(sha(await retry.send('batch-1', frame(steps[1]))), results[1].sha256);
   assert.equal(sha(await retry.send('batch-2', frame(steps[2]))), results[2].sha256);
+});
+
+test('the packaged callable matches native daily semantics and closes a refused session', async () => {
+  assert.equal(sha(daily), '75d9cb14a8a17460a2624f714a1039474ad86f3635ab13dcd58a3f1db1b3cca2');
+  for (const { steps, results } of JSON.parse(daily).cases.filter(({ steps }) => steps.every(step => !step.cancelled))) {
+    const bridge = host();
+    assert.equal(await bridge.send('open', frame(steps[0])), 'open');
+    for (let index = 1; index < steps.length; index++) {
+      const result = await bridge.send(String(index), frame(steps[index]));
+      const expected = results[index];
+      if (!expected.ok) {
+        assert.equal(result, null);
+        assert.equal(await bridge.send('closed', frame(steps[index + 1])), null);
+        break;
+      }
+      assert.equal(Buffer.byteLength(result), expected.byte_count);
+      assert.equal(sha(result), expected.sha256);
+    }
+  }
 });

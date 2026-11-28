@@ -262,6 +262,34 @@ func maintainedAppleV11RangeSessionMatchesRegistry3SummaryMetrics(resource: Stri
     }
 }
 
+@Test func maintainedAppleV11SessionMatchesDailyBatchesAndRetries() throws {
+    let corpus = try MaintainedSleepRangeCorpus.read(resource: "apple-v11-daily-semantic-oracle-v1",
+        sha256: "75d9cb14a8a17460a2624f714a1039474ad86f3635ab13dcd58a3f1db1b3cca2")
+    try #require(corpus.cases.map(\.name) == [
+        "daily-complete-split", "daily-fold-filtered", "daily-derived-bmi-split",
+        "daily-empty", "daily-cancelled", "daily-duplicate-retry",
+    ])
+    for scenario in corpus.cases {
+        try #require(scenario.steps.count == scenario.results.count)
+        let host = try HealthMdAppleV11SleepRangeSessionHost(configuration: scenario.steps[0].payload)
+        defer { host.close() }
+        for (step, expected) in zip(scenario.steps.dropFirst(), scenario.results.dropFirst()) {
+            try #require(step.op == "semantic_batch")
+            if !expected.ok {
+                #expect(throws: HealthMdAppleV11SleepRangeSessionHostError.unsupportedScope) {
+                    try host.accept(step.payload)
+                }
+                continue
+            }
+            let bytes = try host.accept(step.payload, checkingCancellation: { step.cancelled == true })
+            #expect(bytes.count == expected.byte_count)
+            #expect(SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined() == expected.sha256)
+        }
+        let last = try #require(scenario.steps.last)
+        #expect(throws: HealthMdAppleV11SleepRangeSessionHostError.terminal) { try host.accept(last.payload) }
+    }
+}
+
 private final class MaintainedSleepRangeProbe: @unchecked Sendable {
     private let lock = NSLock()
     private var count = 0

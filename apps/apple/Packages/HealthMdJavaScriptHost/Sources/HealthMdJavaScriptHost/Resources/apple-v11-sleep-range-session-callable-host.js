@@ -1975,11 +1975,13 @@ async function parse(raw) {
     return parsed.value;
 }
 function configuration(raw) {
-    const config = fields(raw, 14);
+    const config = fields(raw, raw.kind === 'object' && raw.entries.some(({ key }) => key === 'rollup_range') ? 14 : 13);
     const digest = config.get('registry_sha256');
     const retained = matches(config.get('registry_version'), 2) && matches(digest, registryV2);
     const current = matches(config.get('registry_version'), 3) && matches(digest, registryV3);
-    if (!matches(config.get('profile'), profile) || !matches(config.get('profile_revision'), 2) || !(retained || current)) {
+    const daily = matches(config.get('profile_revision'), 1);
+    if (!matches(config.get('profile'), profile) ||
+        !(daily ? current : matches(config.get('profile_revision'), 2) && (retained || current))) {
         throw Error('unsupported_authority');
     }
     check(config, {
@@ -1993,17 +1995,15 @@ function configuration(raw) {
     const disabled = checkedSubset(config.get('disabled_output_keys'), retained ? [] : outputKeys);
     const enabledKeys = outputs.filter(({ key, selection }) => selected.has(selection) && !disabled.has(key))
         .map(({ key }) => key).sort();
-    strings(config.get('rollup_periods'), ['range']);
-    const range = fields(config.get('rollup_range'), 2);
-    const start = civil(range.get('start_date'));
-    const end = civil(range.get('end_date'));
-    const calendar = text(config.get('calendar_time_zone'));
-    if (end.days < start.days || end.days - start.days >= 31n)
+    strings(config.get('rollup_periods'), daily ? [] : ['range']);
+    const range = daily ? undefined : ownerRange(config.get('rollup_range'));
+    if (daily && config.has('rollup_range'))
         unsupported();
+    const calendar = text(config.get('calendar_time_zone'));
     if (retained) {
         // The retained New York transcript admits only its original F window.
         if (calendar !== 'UTC' && (calendar !== nyCalendar ||
-            start.text !== '2026-10-31' || end.text !== '2026-11-03'))
+            range?.start.text !== '2026-10-31' || range.end.text !== '2026-11-03'))
             unsupported();
     }
     else if (!calendars.has(calendar))
@@ -2011,9 +2011,18 @@ function configuration(raw) {
     const sessionId = text(config.get('session_id'));
     if (!/^[a-zA-Z0-9_-]{1,128}$/u.test(sessionId))
         unsupported();
-    return { calendar, sessionId, start, end, outputKeys: enabledKeys,
+    return { calendar, sessionId, range, outputKeys: enabledKeys,
+        revision: daily ? 1 : 2,
         bloodPressureSelected: bloodPressureSelections.every(selection => selected.has(selection)),
         registry: retained ? registryV2 : registryV3, maximumHours: retained ? 24 : 48 };
+}
+function ownerRange(value) {
+    const range = fields(value, 2);
+    const start = civil(range.get('start_date'));
+    const end = civil(range.get('end_date'));
+    if (end.days < start.days || end.days - start.days >= 31n)
+        unsupported();
+    return { start, end };
 }
 function fixedOwnerOffset(config, owner) {
     if (config.calendar === 'UTC' || config.calendar === 'GMT')
@@ -2290,6 +2299,9 @@ function numericRollup(output, observations) {
     };
 }
 function rollups(config, days) {
+    const { range } = config;
+    if (range === undefined)
+        return [];
     const observationsByKey = new Map();
     for (const { observations } of days) {
         for (const observation of observations) {
@@ -2305,10 +2317,10 @@ function rollups(config, days) {
         return [];
     return [{
             calendar_time_zone: config.calendar,
-            end_date: config.end.text,
+            end_date: range.end.text,
             period: 'range',
             source_dates: days.map(({ owner }) => owner.text),
-            start_date: config.start.text,
+            start_date: range.start.text,
             values: outputKeys.flatMap(key => {
                 const observations = observationsByKey.get(key);
                 const output = byKey.get(key);
@@ -2330,7 +2342,7 @@ function rollups(config, days) {
             }),
         }];
 }
-/** Private bounded Apple v11 range session for the pinned registries. */
+/** Private bounded Apple v11 daily and range semantics for the pinned registries. */
 async function openAppleV11SleepRangeSession(configurationBytes) {
     const config = configuration(await parse(configurationBytes));
     const days = [];
@@ -2349,7 +2361,7 @@ async function openAppleV11SleepRangeSession(configurationBytes) {
             })),
             next_batch_index: index,
             profile,
-            profile_revision: 2,
+            profile_revision: config.revision,
             records_accepted: accepted,
             records_filtered: filtered,
             registry_sha256: config.registry,
@@ -2402,24 +2414,34 @@ async function openAppleV11SleepRangeSession(configurationBytes) {
                 });
                 if (!matches(input.get('batch_index'), index))
                     throw Error('semantic_sequence_invalid');
-                const owner = civil(elements(input.get('owner_dates'), 1)[0]);
-                if (owner.days < config.start.days || owner.days > config.end.days)
-                    unsupported();
-                const prior = days.at(-1)?.owner;
-                if (prior !== undefined && owner.days <= prior.days)
-                    throw Error('semantic_sequence_invalid');
-                let offset = fixedOwnerOffset(config, owner);
                 const final = input.get('final_batch');
                 const records = input.get('records');
                 const limit = config.registry === registryV2 ? 1 : outputs.length;
                 if (final?.kind !== 'boolean' || records?.kind !== 'array' || records.items.length > limit)
                     unsupported();
+                const ownerDates = input.get('owner_dates');
+                const empty = config.revision === 1 && index === 0 && final.value && records.items.length === 0 &&
+                    ownerDates?.kind === 'array' && ownerDates.items.length === 0;
+                const owner = empty ? undefined : civil(elements(ownerDates, 1)[0]);
+                const { range } = config;
+                if (range && (!owner || owner.days < range.start.days || owner.days > range.end.days))
+                    unsupported();
+                const prior = days.at(-1);
+                const continuing = prior !== undefined && owner?.days === prior.owner.days;
+                if (owner && prior && (owner.days < prior.owner.days || (continuing && range !== undefined))) {
+                    throw Error('semantic_sequence_invalid');
+                }
+                if (owner && !continuing && days.length >= 31)
+                    unsupported();
+                let offset = continuing ? prior.offset : owner && fixedOwnerOffset(config, owner);
                 if (records.items.length > 0 && cancellation.isCancelled())
                     return cancel();
                 const observations = [];
-                let lastOrder = -1;
+                let lastOrder = continuing ? prior.lastOrder : -1;
                 let batchFiltered = 0;
                 for (const [position, record] of records.items.entries()) {
+                    if (!owner)
+                        unsupported();
                     const observation = captureRecord(record, owner, offset, accepted + filtered + position + 1, config);
                     if (observation.order <= lastOrder)
                         unsupported();
@@ -2437,7 +2459,12 @@ async function openAppleV11SleepRangeSession(configurationBytes) {
                 index += 1;
                 accepted += observations.length;
                 filtered += batchFiltered;
-                days.push({ owner, observations });
+                if (owner) {
+                    if (continuing)
+                        days.pop();
+                    days.push({ owner, lastOrder, offset,
+                        observations: continuing ? [...prior.observations, ...observations] : observations });
+                }
                 if (!final.value)
                     return response('processing');
                 if (cancellation.isCancelled())
@@ -2448,7 +2475,11 @@ async function openAppleV11SleepRangeSession(configurationBytes) {
                 }
                 catch (error) {
                     // Rust commits only a successful batch, including reduction at the final batch.
-                    days.pop();
+                    if (owner) {
+                        days.pop();
+                        if (continuing)
+                            days.push(prior);
+                    }
                     accepted -= observations.length;
                     filtered -= batchFiltered;
                     index -= 1;
