@@ -36,6 +36,9 @@ typedef void (^HMDRegistryHostCompletion)(NSString *_Nullable exactResponse, NSE
                                              completion:(void (^)(NSString *status))completion
     NS_SWIFT_NAME(compareSyntheticArchiveEndpointAttention(_:expected:completion:));
 
+/// Opens the fixed sleep-range callable only in a synthetic, opted-in simulator XCTest launch.
++ (nullable instancetype)syntheticAppleV11RangePreviewHost NS_SWIFT_NAME(syntheticAppleV11RangePreviewHost());
+
 @end
 
 /// Mounts the isolated simulator bundle. Frames and choices are local to this view.

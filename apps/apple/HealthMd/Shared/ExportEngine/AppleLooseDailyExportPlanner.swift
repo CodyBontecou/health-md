@@ -376,7 +376,7 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
     /// Fault-injection seam called immediately before shadow opens any native renderer.
     private let nativeRendererPreflight: @MainActor @Sendable () throws -> Void
     private let diagnosticSink: DiagnosticSink
-#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
+#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW))
     private var syntheticRangePreview: AppleV11SyntheticRangePreview?
 #endif
 
@@ -396,7 +396,7 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
         self.diagnosticSink = diagnosticSink
     }
 
-#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
+#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW))
     convenience init(syntheticRangePreview: AppleV11SyntheticRangePreview, identitySource: AppleExportOperationIdentitySource) {
         self.init(identitySource: identitySource)
         self.syntheticRangePreview = syntheticRangePreview
@@ -799,7 +799,7 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
                 captureContext: wakeDateContext
             )
             let selectedRangePreview: NativeExportArtifactPlan?
-#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
+#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW))
             if surface == .preview, isRangeOnly, requestedMode == .rust, settingsSnapshot.detailPolicy == .summary,
                let syntheticRangePreview {
                 selectedRangePreview = try await syntheticRangePreview.plan(

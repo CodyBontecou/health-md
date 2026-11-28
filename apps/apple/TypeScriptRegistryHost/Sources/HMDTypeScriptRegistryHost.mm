@@ -422,6 +422,26 @@ protected:
   return host;
 }
 
++ (instancetype _Nullable)syntheticAppleV11RangePreviewHost
+{
+#if TARGET_OS_SIMULATOR
+  NSProcessInfo *process = NSProcessInfo.processInfo;
+  NSDictionary *environment = process.environment;
+  NSBundle *bundle = NSBundle.mainBundle;
+  if ([bundle.bundleIdentifier isEqualToString:@"com.codybontecou.obsidianhealth"]
+      && NSClassFromString(@"XCTestCase")
+      && ![process.arguments containsObject:@"--uitesting"]
+      && (environment[@"XCTestConfigurationFilePath"] || environment[@"XCTestBundlePath"])
+      && [environment[@"HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW"] isEqualToString:@"YES"]
+      && [bundle URLForResource:@"healthmd-apple-v11-sleep-range.ios" withExtension:@"js"]) {
+    HMDTypeScriptRegistryHost *host = [self new];
+    host->_operation = HMDConformanceOperationAppleV11SleepRange;
+    return host;
+  }
+#endif
+  return nil;
+}
+
 - (void)callOperationWithToken:(NSString *)token request:(NSString *)request
 {
   NSString *module = @"RegistryCallable";
@@ -444,6 +464,7 @@ protected:
   if (_operation == HMDConformanceOperationArchiveEndpointAttention) {
     maximumRequestBytes = HMDArchiveEndpointAttentionMaximumRequestBytes;
   }
+  if (_operation == HMDConformanceOperationAppleV11SleepRange) maximumRequestBytes = HMDFixtureMaximumMessageBytes;
   // Bound before taking ownership: NSMutableString.copy could allocate arbitrary input size.
   // Copy a bounded character range into our own immutable snapshot instead.
   NSString *ownedRequest = nil;
@@ -579,7 +600,7 @@ protected:
       return claimed;
     };
   }
-  if (_planHashWitnessObserver) {
+  if (_planHashWitnessObserver || conformanceOperation == HMDConformanceOperationAppleV11SleepRange) {
     factory.failedOperation = ^(NSString *token) {
       HMDTypeScriptRegistryHost *strongSelf = weakSelf;
       if (!strongSelf) return;
@@ -589,6 +610,8 @@ protected:
         }
       });
     };
+  }
+  if (_planHashWitnessObserver) {
     factory.recordPlanHash = ^(NSString *token, NSUInteger byteCount, NSString *sha256) {
       HMDTypeScriptRegistryHost *strongSelf = weakSelf;
       if (!strongSelf) return;

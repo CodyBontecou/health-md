@@ -1,15 +1,20 @@
-#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE)
-import CryptoKit
+#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW))
 import Foundation
 import HealthMdCoreRust
-import HealthMdJavaScriptHost
 import os
+#if os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE
+import CryptoKit
+import HealthMdJavaScriptHost
+#endif
 
+nonisolated enum AppleV11RangePreviewOutcome: Equatable, Sendable {
+    case declinedScope, matched, mismatch, unavailable, cancelled, selectedSyntheticPlan
+}
+
+#if os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE
 /// Compares opt-in Apple v11 render output or supplies the exact archived synthetic JSON plan.
 nonisolated struct AppleV11RangeArtifactObservation: Sendable {
-    enum Outcome: Equatable, Sendable {
-        case declinedScope, matched, mismatch, unavailable, cancelled, selectedSyntheticPlan
-    }
+    typealias Outcome = AppleV11RangePreviewOutcome
 
     enum FullJSONMode: Sendable {
         case compare
@@ -99,7 +104,7 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
                 record(.mismatch)
                 return nil
             }
-            let plan = try Self.decodeCandidate(bytes).makeCorePlan()
+            let plan = try AppleV11RangeCandidate.decode(bytes).makeCorePlan()
             try Self.checkCancellation(checkingCancellation)
             record(.selectedSyntheticPlan)
             return plan
@@ -150,7 +155,7 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
                 record(checkingCancellation() ? .cancelled : .unavailable)
                 return
             }
-            let candidate = try Self.decodeCandidate(bytes)
+            let candidate = try AppleV11RangeCandidate.decode(bytes)
             if checkingCancellation() {
                 record(.cancelled)
             } else {
@@ -228,60 +233,62 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
         if checkingCancellation() { throw CancellationError() }
     }
 
-    fileprivate static func decodeCandidate(_ bytes: Data) throws -> Candidate {
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try decoder.decode(Candidate.self, from: bytes)
-    }
-
     private static func hex(_ digest: SHA256.Digest) -> String {
         digest.map { String(format: "%02x", $0) }.joined()
     }
 
-    fileprivate struct Candidate: Decodable {
-        struct Item: Decodable {
-            let artifactId: String
-            let relativePath: String
-            let mediaType: String
-            let writeMode: String
-            let contentBase64: Data
-            let byteCount: UInt64
-            let sha256: String
-        }
+}
+#endif
 
-        let schema: String
-        let artifactPlanVersion: UInt32
-        let requestId: String
-        let sessionId: String
-        let profile: String
-        let items: [Item]
-        let totalByteCount: UInt64
+private nonisolated struct AppleV11RangeCandidate: Decodable {
+    static func decode(_ bytes: Data) throws -> Self {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode(Self.self, from: bytes)
+    }
 
-        // The complete serialized result has already matched the archived Rust digest.
-        func makeCorePlan() -> CoreArtifactPlan {
-            CoreArtifactPlan(
-                schema: schema, artifactPlanVersion: artifactPlanVersion,
-                requestId: requestId, sessionId: sessionId, profile: .appleHealthDataV11,
-                items: items.map { item in
-                    CoreArtifactPlanItem(
-                        artifactId: item.artifactId, relativePath: item.relativePath, mediaType: item.mediaType,
-                        writeMode: .overwrite, content: item.contentBase64, byteCount: item.byteCount, sha256: item.sha256
-                    )
-                },
-                totalByteCount: totalByteCount
-            )
-        }
+    struct Item: Decodable {
+        let artifactId: String
+        let relativePath: String
+        let mediaType: String
+        let writeMode: String
+        let contentBase64: Data
+        let byteCount: UInt64
+        let sha256: String
+    }
 
-        func matches(_ incumbent: CoreArtifactPlan, artifacts: ArraySlice<CoreArtifactPlanItem>) -> Bool {
-            schema == incumbent.schema && artifactPlanVersion == incumbent.artifactPlanVersion &&
-                requestId == incumbent.requestId && sessionId == incumbent.sessionId && profile == "apple_health_data_v11" &&
-                items.count == artifacts.count && totalByteCount == artifacts.reduce(0, { $0 + $1.byteCount }) &&
-                zip(items, artifacts).allSatisfy { item, native in
-                    item.artifactId == native.artifactId && item.relativePath == native.relativePath &&
-                        item.mediaType == native.mediaType && item.writeMode == "overwrite" &&
-                        item.contentBase64 == native.content && item.byteCount == native.byteCount && item.sha256 == native.sha256
-                }
-        }
+    let schema: String
+    let artifactPlanVersion: UInt32
+    let requestId: String
+    let sessionId: String
+    let profile: String
+    let items: [Item]
+    let totalByteCount: UInt64
+
+    // Callers either match the archived digest or pass the plan through native integrity validation.
+    func makeCorePlan() -> CoreArtifactPlan {
+        CoreArtifactPlan(
+            schema: schema, artifactPlanVersion: artifactPlanVersion,
+            requestId: requestId, sessionId: sessionId, profile: .appleHealthDataV11,
+            items: items.map { item in
+                CoreArtifactPlanItem(
+                    artifactId: item.artifactId, relativePath: item.relativePath, mediaType: item.mediaType,
+                    writeMode: .overwrite, content: item.contentBase64, byteCount: item.byteCount, sha256: item.sha256
+                )
+            },
+            totalByteCount: totalByteCount
+        )
+    }
+
+    func matches(_ incumbent: CoreArtifactPlan, artifacts: ArraySlice<CoreArtifactPlanItem>) -> Bool {
+        schema == incumbent.schema && artifactPlanVersion == incumbent.artifactPlanVersion &&
+            requestId == incumbent.requestId && sessionId == incumbent.sessionId && profile == "apple_health_data_v11" &&
+            items.count == artifacts.count && totalByteCount == artifacts.reduce(0, { $0 + $1.byteCount }) &&
+            zip(items, artifacts).allSatisfy { item, native in
+                item.artifactId == native.artifactId && item.relativePath == native.relativePath &&
+                    item.mediaType == native.mediaType && item.writeMode == "overwrite" &&
+                    item.contentBase64 == native.content && item.byteCount == native.byteCount && item.sha256 == native.sha256
+            }
     }
 }
 
@@ -290,20 +297,29 @@ nonisolated struct AppleV11RangeArtifactObservation: Sendable {
 nonisolated struct AppleV11SyntheticRangePreview: Sendable {
     private let requestID: String
     private let sessionID: String
-    private let render: AppleV11RangeArtifactObservation.Render
-    private let record: AppleV11RangeArtifactObservation.Record
+    typealias Render = @Sendable (String, @Sendable () -> Bool) async throws -> Data
+    typealias Record = @Sendable (AppleV11RangePreviewOutcome) -> Void
 
+    private let render: Render
+    private let record: Record
+
+    init(requestID: String, sessionID: String, asyncRender: @escaping Render, record: @escaping Record) {
+        self.requestID = requestID
+        self.sessionID = sessionID
+        render = asyncRender
+        self.record = record
+    }
+
+#if os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE
     init(
         requestID: String,
         sessionID: String,
         render: @escaping AppleV11RangeArtifactObservation.Render = AppleV11RangeArtifactObservation.renderCombined,
-        record: @escaping AppleV11RangeArtifactObservation.Record
+        record: @escaping Record
     ) {
-        self.requestID = requestID
-        self.sessionID = sessionID
-        self.render = render
-        self.record = record
+        self.init(requestID: requestID, sessionID: sessionID, asyncRender: { try render($0, $1) }, record: record)
     }
+#endif
 
     func plan(configuration: Data, semanticResult: Data, pin: AppleExportEnginePin) async throws -> NativeExportArtifactPlan? {
         let cancellation = OSAllocatedUnfairLock(initialState: false)
@@ -319,13 +335,13 @@ nonisolated struct AppleV11SyntheticRangePreview: Sendable {
                     record(.declinedScope)
                     return nil
                 }
-                let bytes = try render(request.json, { cancellation.withLock { $0 } })
+                let bytes = try await render(request.json, { cancellation.withLock { $0 } })
                 try Task.checkCancellation()
-                guard bytes.count <= HealthMdAppleV11SleepRangeCombinedPlanHost.maximumResultBytes else {
+                guard bytes.count <= NativeSleepWindow.maximumResultBytes else {
                     record(.mismatch)
                     return nil
                 }
-                let candidate = try AppleV11RangeArtifactObservation.decodeCandidate(bytes)
+                let candidate = try AppleV11RangeCandidate.decode(bytes)
                 guard request.admits(candidate) else {
                     record(.mismatch)
                     return nil
@@ -355,9 +371,71 @@ nonisolated struct AppleV11SyntheticRangePreview: Sendable {
     }
 }
 
+#if os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW
+extension AppleV11SyntheticRangePreview {
+    nonisolated static func renderUsingHermes(_ request: String, _ checkingCancellation: @Sendable () -> Bool) async throws -> Data {
+        guard !checkingCancellation() else { throw CancellationError() }
+        guard let host = HMDTypeScriptRegistryHost.syntheticAppleV11RangePreviewHost() else {
+            throw SyntheticAppleV11HermesHostError.unavailable
+        }
+        let operation = SyntheticAppleV11HermesOperation(host: host)
+        defer { operation.close() }
+        return try await operation.execute(request)
+    }
+}
+
+private enum SyntheticAppleV11HermesHostError: Error {
+    case unavailable
+}
+
+/// The Objective-C facade owns the runtime and synchronizes callbacks. This queue orders the
+/// initial call and cancellation while keeping execution off the main thread.
+private nonisolated final class SyntheticAppleV11HermesOperation: @unchecked Sendable {
+    private let host: HMDTypeScriptRegistryHost
+    private let worker = DispatchQueue(label: "md.health.synthetic-v11-range", qos: .utility)
+    private let cancelled = OSAllocatedUnfairLock(initialState: false)
+
+    init(host: HMDTypeScriptRegistryHost) {
+        self.host = host
+    }
+
+    func execute(_ request: String) async throws -> Data {
+        try await withTaskCancellationHandler {
+            let result: Data = try await withCheckedThrowingContinuation { continuation in
+                worker.async { [self] in
+                    guard !cancelled.withLock({ $0 }) else {
+                        continuation.resume(throwing: CancellationError())
+                        return
+                    }
+                    host.executeRequest(request) { response, error in
+                        if let error {
+                            continuation.resume(throwing: error)
+                        } else if let response {
+                            continuation.resume(returning: Data(response.utf8))
+                        } else {
+                            continuation.resume(throwing: SyntheticAppleV11HermesHostError.unavailable)
+                        }
+                    }
+                }
+            }
+            try Task.checkCancellation()
+            return result
+        } onCancel: {
+            cancelled.withLock { $0 = true }
+            worker.async { [self] in host.cancelCurrentOperation() }
+        }
+    }
+
+    func close() { host.close() }
+}
+#endif
+
 /// Projects only the settings and daily facts used by the supported rollup. Rust has
 /// completed the semantic frame. Native artifact validation applies to either result.
 private nonisolated enum NativeSleepWindow {
+    static let maximumRequestBytes = 4_096
+    static let maximumResultBytes = 16_384
+
     private enum Presentation {
         case app
         case retainedFixture
@@ -426,7 +504,7 @@ private nonisolated enum NativeSleepWindow {
         let mediaTypes: [String]
         let usesAppRollupPresentation: Bool
 
-        func admits(_ candidate: AppleV11RangeArtifactObservation.Candidate) -> Bool {
+        func admits(_ candidate: AppleV11RangeCandidate) -> Bool {
             candidate.schema == "healthmd.artifact_plan" && candidate.artifactPlanVersion == 2
                 && candidate.profile == NativeSleepWindow.profile
                 && candidate.requestId == requestID && candidate.sessionId == sessionID
@@ -494,7 +572,7 @@ private nonisolated enum NativeSleepWindow {
             request["output"] = ["formats": output.formats.map(\.rawValue), "organize_formats_into_folders": output.organized]
         }
         guard let bytes = try? JSONSerialization.data(withJSONObject: request, options: .withoutEscapingSlashes),
-              bytes.count <= HealthMdAppleV11SleepRangeCombinedPlanHost.maximumRequestBytes,
+              bytes.count <= Self.maximumRequestBytes,
               let requestJSON = String(data: bytes, encoding: .utf8) else { return nil }
         return Request(json: requestJSON, requestID: requestID, sessionID: sessionID,
             registryVersion: version, registryDigest: registry, calendar: calendar, paths: artifactPaths,

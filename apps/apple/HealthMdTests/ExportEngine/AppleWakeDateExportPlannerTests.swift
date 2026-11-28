@@ -2,6 +2,9 @@ import Foundation
 import HealthKit
 import HealthMdCoreRust
 import XCTest
+#if os(iOS) && targetEnvironment(simulator)
+import os
+#endif
 @testable import HealthMd
 
 /// Real application planner → packaged Rust → public artifact bytes.
@@ -1666,6 +1669,56 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         XCTAssertEqual(root["schema_version"] as? Int, 11)
         XCTAssertEqual((root["activity"] as? [String: Any])?["steps"] as? Int, 123)
     }
+
+#if DEBUG && os(iOS) && targetEnvironment(simulator)
+    func testSyntheticAppleV11RangePreviewSelectsHermesThroughActualPlanner() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW"] == "YES")
+        let zone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let context = AppleSleepCaptureContext(timeZone: zone, sleepDayAttribution: .morningEnds)
+        let timeContext = ExportTimeContext(timeZone: zone, sleepDayAttribution: .morningEnds)
+        let formatter = ExportDateFormatting.utcISO8601Formatter()
+        let first = try XCTUnwrap(formatter.date(from: "2026-11-01T00:00:00Z"))
+        let second = first.addingTimeInterval(86_400)
+        let end = first.addingTimeInterval(21_600)
+        let duration = 28_097.375
+        let populated = HealthData(date: first, timeContext: timeContext, sleep: SleepData(
+            totalDuration: duration, sessionStart: end.addingTimeInterval(-duration), sessionEnd: end))
+        let records = [populated, HealthData(date: second, timeContext: timeContext)]
+        let bounds = try HealthRollupRangeRequest(startDate: first.addingTimeInterval(-86_400),
+            endDate: second.addingTimeInterval(86_400), calendarTimeZoneIdentifier: zone.identifier)
+        var snapshot = try acceptedSnapshot(context: context, formats: Set(ExportFormat.allCases),
+            selectionIDs: ["sleep_total"], rangeSummary: true, registryVersion: 3)
+        snapshot.detailPolicy = .summary
+        snapshot.summaryOnlyExport = true
+        snapshot.organizeFormatsIntoFolders = true
+        let requestID = "synthetic-v11-range-preview"
+        let sessionID = "synthetic-v11-range-preview-session"
+        let generatedAt = try XCTUnwrap(formatter.date(from: "2026-11-04T12:00:00Z"))
+        let identitySource = AppleExportOperationIdentitySource(makeRequestID: { requestID },
+            makeSessionID: { sessionID }, now: { generatedAt })
+        let outcomes = OSAllocatedUnfairLock(initialState: [AppleV11RangePreviewOutcome]())
+        let candidate = AppleV11SyntheticRangePreview(requestID: requestID, sessionID: sessionID,
+            asyncRender: AppleV11SyntheticRangePreview.renderUsingHermes,
+            record: { outcome in outcomes.withLock { $0.append(outcome) } })
+        let planner = AppleLooseDailyExportPlanner(syntheticRangePreview: candidate, identitySource: identitySource)
+        let native = try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
+            healthData: records, requestedRange: bounds, settingsSnapshot: snapshot,
+            planner: AppleLooseDailyExportPlanner(identitySource: identitySource))
+        let preview = try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
+            healthData: records, requestedRange: bounds, settingsSnapshot: snapshot, planner: planner)
+        XCTAssertEqual(preview, native)
+        XCTAssertEqual(Set(preview.map(\.format)), Set(ExportFormat.allCases))
+        XCTAssertEqual(outcomes.withLock { $0 }, [.selectedSyntheticPlan])
+        let display = try await AppleLooseDailyExportPreviewPlanner.textPreviews(for: preview.map(\.artifact))
+        XCTAssertTrue(display.allSatisfy { $0.omittedByteCount == 0 })
+
+        let export = try await planner.planRange(healthData: records, dailyOutputOwnerDates: [],
+            requestedRange: bounds, settingsSnapshot: snapshot, surface: .localVaultRangeWithoutSideEffects)
+        guard case .planned(let operation) = export else { return XCTFail("Expected the native range plan") }
+        XCTAssertEqual(operation.artifacts, native)
+        XCTAssertEqual(outcomes.withLock { $0 }, [.selectedSyntheticPlan])
+    }
+#endif
 
     func testWorkoutsReachEverySuccessorFormatWithExactNativeQuantities() async throws {
         let zone = try XCTUnwrap(TimeZone(identifier: "UTC"))

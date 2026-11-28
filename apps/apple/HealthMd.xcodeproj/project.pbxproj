@@ -944,6 +944,7 @@
 				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-automation-composer-draft.ios.js",
 				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-profile-overlap.ios.js",
 				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-archive-endpoint-attention.ios.js",
+				"$(SRCROOT)/TypeScriptRegistryHost/HostConformance/Fixtures/healthmd-apple-v11-sleep-range.ios.js",
 				"$(SRCROOT)/typescript-runtime/package.json",
 				"$(SRCROOT)/typescript-runtime/package-lock.json",
 				"$(SRCROOT)/typescript-runtime/metro.config.cjs",
@@ -961,6 +962,7 @@
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-automation-composer-draft.ios.js",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-profile-overlap.ios.js",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-archive-endpoint-attention.ios.js",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-apple-v11-sleep-range.ios.js",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/healthmd-automation-sentence-surface.ios.js",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -2271,7 +2273,7 @@
 				REACT_NATIVE_PATH = "${PODS_ROOT}/../typescript-runtime/node_modules/react-native";
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER HEALTHMD_SYNTHETIC_PROFILE_OVERLAP_OBSERVER HEALTHMD_SYNTHETIC_ARCHIVE_ENDPOINT_ATTENTION_OBSERVER";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) HEALTHMD_SYNTHETIC_COMPOSER_DRAFT_OBSERVER HEALTHMD_SYNTHETIC_PROFILE_OVERLAP_OBSERVER HEALTHMD_SYNTHETIC_ARCHIVE_ENDPOINT_ATTENTION_OBSERVER HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;

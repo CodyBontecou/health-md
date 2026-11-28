@@ -55,7 +55,7 @@ enum ExportFormat: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    var fileExtension: String {
+    nonisolated var fileExtension: String {
         switch self {
         case .markdown: return "md"
         case .obsidianBases: return "md"
@@ -67,7 +67,7 @@ enum ExportFormat: String, CaseIterable, Codable, Sendable {
     /// Folder name used when exports are organized by file type.
     /// Obsidian Bases are Markdown files, but users distinguish them from
     /// regular notes, so they get their own concise "Bases" folder.
-    var formatFolderName: String {
+    nonisolated var formatFolderName: String {
         switch self {
         case .markdown: return "Markdown"
         case .obsidianBases: return "Bases"
