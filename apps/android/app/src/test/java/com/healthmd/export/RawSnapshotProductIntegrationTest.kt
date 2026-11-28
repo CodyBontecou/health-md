@@ -15,16 +15,22 @@ import com.healthmd.domain.model.ExportTargetReadiness
 import com.healthmd.domain.model.RawSnapshotSettings
 import com.healthmd.presentation.export.ExportUiState
 import com.healthmd.rawexport.ExportMode
+import com.healthmd.rawexport.RawExportItem
 import com.healthmd.rawexport.RawExportFormat
 import com.healthmd.rawexport.RawJson
 import com.healthmd.rawexport.RawSnapshotRequest
 import com.healthmd.rawexport.RawSnapshotScope
+import com.healthmd.rawexport.RawSnapshotStatus
+import com.healthmd.rawexport.RawTypeStatus
 import com.healthmd.rawexport.SafRawExportStorage
+import com.healthmd.testing.SyntheticRawPreviewRepository
 import java.io.File
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Base64
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
 class RawSnapshotProductIntegrationTest {
@@ -273,6 +279,26 @@ class RawSnapshotProductIntegrationTest {
         )) {
             assertThat(window.decodeReply(response)).isNull()
         }
+    }
+
+    @Test
+    fun syntheticRawPreviewFixtureUsesOnlyTheRequestedIntervalAndTypes() = runBlocking {
+        val date = LocalDate.of(2026, 7, 1)
+        val request = RawSnapshotExportRunner.buildRequest(date, date, ZoneId.of("UTC"), ExportSettings())
+            .copy(scope = RawSnapshotScope.SELECTED_RECORD_TYPES, selectedMetricIds = setOf("steps"))
+        val fixture = SyntheticRawPreviewRepository
+        val items = fixture.stream(request).toList()
+        assertThat(fixture.stream(request).toList()).isEqualTo(items)
+        val record = items.filterIsInstance<RawExportItem.Record>().single().record
+        assertThat(record.startTime).isEqualTo(request.startTime)
+        assertThat(record.endTime?.epochSecond).isEqualTo(request.startTime.epochSecond + 60)
+        assertThat(record.fields.toString()).isEqualTo("""{"count":11}""")
+        assertThat(items.filterIsInstance<RawExportItem.TypeReport>().single().report.recordCount).isEqualTo(1L)
+        val unselected = fixture.stream(request.copy(selectedMetricIds = setOf("weight"))).toList()
+        assertThat(unselected.filterIsInstance<RawExportItem.Record>()).isEmpty()
+        assertThat(unselected.filterIsInstance<RawExportItem.TypeReport>().single().report.status)
+            .isEqualTo(RawTypeStatus.NOT_SELECTED)
+        assertThat(unselected.last()).isEqualTo(RawExportItem.Status(RawSnapshotStatus.COMPLETE))
     }
 
     @Test

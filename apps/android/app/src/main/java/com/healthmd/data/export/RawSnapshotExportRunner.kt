@@ -2,6 +2,7 @@ package com.healthmd.data.export
 
 import android.content.Context
 import android.net.Uri
+import com.healthmd.BuildConfig
 import com.healthmd.domain.model.AgentDataGatewayEndpoint
 import com.healthmd.domain.model.AgentDataArtifactOutcome
 import com.healthmd.domain.model.ExportFailureReason
@@ -43,6 +44,8 @@ import com.healthmd.rawexport.SafRawExportStorage
 import com.healthmd.rawexport.SyntheticRawIntegrityRepository
 import com.healthmd.rawexport.withInteractiveRouteConsent
 import com.healthmd.domain.repository.SettingsRepository
+import com.healthmd.testing.SyntheticRawPreviewRepository
+import com.healthmd.testing.TestMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.RandomAccessFile
@@ -204,7 +207,13 @@ class RawSnapshotExportRunner @Inject constructor(
             )
         }
 
-        val providerIds = selectedProviderIds()
+        // Freeze the launch decision before consulting any persisted provider or auth state.
+        val syntheticScenario = TestMode.scenario.takeIf { BuildConfig.SYNTHETIC_RAW_PREVIEW_SELECTION }
+        if (syntheticScenario?.healthAuthorized == false) {
+            return refused(ExportFailureReason.ACCESS_DENIED, ExportPreviewIssueKind.RAW_ACCESS_DENIED)
+        }
+        val syntheticRepository = if (syntheticScenario != null) SyntheticRawPreviewRepository else null
+        val providerIds = if (syntheticRepository != null) listOf(HEALTH_CONNECT_PROVIDER_ID) else selectedProviderIds()
         if (providerIds.isEmpty()) {
             return refused(
                 ExportFailureReason.RAW_UNSUPPORTED_PROVIDER,
@@ -219,7 +228,7 @@ class RawSnapshotExportRunner @Inject constructor(
         var firstFailure: ExportFailureReason? = null
 
         for (providerId in providerIds) {
-            val repository = rawRepositoryRegistry.repositoryFor(providerId)
+            val repository = syntheticRepository ?: rawRepositoryRegistry.repositoryFor(providerId)
             if (repository == null) {
                 firstFailure = firstFailure ?: ExportFailureReason.RAW_UNSUPPORTED_PROVIDER
                 issues += ExportPreviewIssue(ExportPreviewIssueKind.RAW_PROVIDER_UNREGISTERED, providerId)
