@@ -1,4 +1,7 @@
 import Foundation
+#if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON
+import HealthMdJavaScriptHost
+#endif
 
 nonisolated struct GoogleDriveRunResult: Equatable, Sendable {
     let operationID: UUID
@@ -58,6 +61,9 @@ final class GoogleDriveDestinationRunner {
     private let api: any GoogleDriveAPIClientProtocol
     private let managedStore: GoogleDriveManagedObjectStore
     private let journalStore: GoogleDriveJournalStore
+    #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON
+    var syntheticFinalByteMatches: ((Bool) -> Void)?
+    #endif
 
     init(
         api: any GoogleDriveAPIClientProtocol = GoogleDriveAPIClient(),
@@ -486,15 +492,9 @@ final class GoogleDriveDestinationRunner {
                 filename: artifact.fragmentFilename,
                 expectedSHA256: artifact.fragmentSHA256
             )
-            let finalBytes: Data
-            if artifact.writeIntent == .dailyNoteMerge && baseline == nil {
-                finalBytes = try GoogleDriveFinalByteMerger.merge(baseline: Data(), fragment: fragment,
-                    intent: .dailyNoteMerge, dailyNotePolicy: artifact.dailyNotePolicy)
-            } else if artifact.writeIntent == .overwrite || baseline == nil {
-                finalBytes = fragment
-            } else {
-                let baseline = baseline!
-                let baselineBytes = try await api.download(
+            var baselineBytes: Data?
+            if let baseline, artifact.writeIntent != .overwrite {
+                let downloaded = try await api.download(
                     id: baseline.id,
                     resourceKey: baseline.resourceKey,
                     accessToken: accessToken
@@ -505,23 +505,21 @@ final class GoogleDriveDestinationRunner {
                     accessToken: accessToken
                 )
                 guard sameRevision(baseline, afterDownload),
-                      baseline.size == nil || baseline.size == UInt64(baselineBytes.count) else {
+                      baseline.size == nil || baseline.size == UInt64(downloaded.count) else {
                     throw GoogleDriveError(.remoteConflict)
                 }
                 let baselineFilename = "\(index)-baseline.bin"
-                try await journalStore.writeSpool(operationID: journal.id, filename: baselineFilename, data: baselineBytes)
+                try await journalStore.writeSpool(operationID: journal.id, filename: baselineFilename, data: downloaded)
                 artifact.baselineFilename = baselineFilename
                 artifact.baselineMetadata = baseline
                 artifact.phase = .baselinePersisted
                 journal.artifacts[index] = artifact
                 try await journalStore.save(journal)
-                finalBytes = try GoogleDriveFinalByteMerger.merge(
-                    baseline: baselineBytes,
-                    fragment: fragment,
-                    intent: artifact.writeIntent,
-                    dailyNotePolicy: artifact.dailyNotePolicy
-                )
+                baselineBytes = downloaded
             }
+            let finalBytes = try prepareFinalBytes(
+                baseline: baselineBytes, fragment: fragment, intent: artifact.writeIntent, policy: artifact.dailyNotePolicy
+            )
             let finalFilename = "\(index)-final.bin"
             let finalSHA256 = GoogleDriveDigest.sha256(finalBytes)
             try await journalStore.writeSpool(operationID: journal.id, filename: finalFilename, data: finalBytes)
@@ -534,6 +532,72 @@ final class GoogleDriveDestinationRunner {
             try await journalStore.save(journal)
         }
     }
+
+    private func prepareFinalBytes(
+        baseline: Data?, fragment: Data, intent: GoogleDriveArtifactWriteIntent, policy: GoogleDriveDailyNotePolicy?
+    ) throws -> Data {
+        #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON
+        if let observe = syntheticFinalByteMatches, TestMode.isUnitTesting {
+            return try compareSyntheticFinalBytes(
+                baseline: baseline, fragment: fragment, intent: intent, policy: policy, observe: observe
+            )
+        }
+        #endif
+        return try GoogleDriveFinalByteMerger.mergeAdmitted(
+            baseline: baseline, fragment: fragment, intent: intent, dailyNotePolicy: policy
+        )
+    }
+
+    #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON
+    private func compareSyntheticFinalBytes(
+        baseline: Data?, fragment: Data, intent: GoogleDriveArtifactWriteIntent, policy: GoogleDriveDailyNotePolicy?,
+        observe: (Bool) -> Void
+    ) throws -> Data {
+        typealias Host = HealthMdAppleDriveFinalBytesHost
+        var scopedResult: Result<String, Error>?
+        let native = Result {
+            try GoogleDriveFinalByteMerger.mergeAdmitted(
+                baseline: baseline, fragment: fragment, intent: intent, dailyNotePolicy: policy
+            ) { result in
+                scopedResult = result
+            }
+        }
+        guard let candidateIntent = Host.Intent(rawValue: intent.rawValue) else {
+            observe(false)
+            return try native.get()
+        }
+        // The native merge has already evaluated its policy. Replay only that synchronous result.
+        var replayedScope = false
+        let candidatePolicy = policy.flatMap { policy in
+            Host.RecordProfile(rawValue: policy.recordProfile).map { profile in
+                Host.ScopedPolicy(profile: profile) { _ in
+                    guard let scopedResult else { throw Host.Failure.invalidDecision }
+                    replayedScope = true
+                    return try scopedResult.get()
+                }
+            }
+        }
+        let candidate = Result {
+            try Host.plan(intent: candidateIntent, baseline: baseline, fragment: fragment, scopedPolicy: candidatePolicy)
+        }
+        let scopeFailed: Bool
+        if case .failure? = scopedResult { scopeFailed = true } else { scopeFailed = false }
+        let sameDecision: Bool
+        switch (native, candidate) {
+        case (.success(let bytes), .success(.merged(let comparison))):
+            sameDecision = bytes == comparison
+        case (.failure(let error), .success(.remoteConflict)):
+            sameDecision = !scopeFailed && (error as? GoogleDriveError) == GoogleDriveError(.remoteConflict)
+        case (.failure, .failure):
+            // Both routes threw from the same captured native policy result.
+            sameDecision = replayedScope && scopeFailed
+        default:
+            sameDecision = false
+        }
+        observe(sameDecision && replayedScope == (scopedResult != nil))
+        return try native.get()
+    }
+    #endif
 
     private func preflightAll(
         journal: inout GoogleDriveOperationJournal,
@@ -827,11 +891,26 @@ final class GoogleDriveDestinationRunner {
 }
 
 nonisolated enum GoogleDriveFinalByteMerger {
+    static func mergeAdmitted(
+        baseline: Data?,
+        fragment: Data,
+        intent: GoogleDriveArtifactWriteIntent,
+        dailyNotePolicy: GoogleDriveDailyNotePolicy?,
+        observeScope: ((Result<String, Error>) -> Void)? = nil
+    ) throws -> Data {
+        if intent == .overwrite || (baseline == nil && intent != .dailyNoteMerge) { return fragment }
+        return try merge(
+            baseline: baseline ?? Data(), fragment: fragment, intent: intent,
+            dailyNotePolicy: dailyNotePolicy, observeScope: observeScope
+        )
+    }
+
     static func merge(
         baseline: Data,
         fragment: Data,
         intent: GoogleDriveArtifactWriteIntent,
-        dailyNotePolicy: GoogleDriveDailyNotePolicy? = nil
+        dailyNotePolicy: GoogleDriveDailyNotePolicy? = nil,
+        observeScope: ((Result<String, Error>) -> Void)? = nil
     ) throws -> Data {
         switch intent {
         case .overwrite:
@@ -852,7 +931,14 @@ nonisolated enum GoogleDriveFinalByteMerger {
             }
             if intent == .dailyNoteMerge, let policy = dailyNotePolicy {
                 // Validate the destination even for an ordinary Night note.
-                let scoped = try policy.merge(existing: existing)
+                let scoped: String
+                if let observeScope {
+                    let result = Result { try policy.merge(existing: existing) }
+                    observeScope(result)
+                    scoped = try result.get()
+                } else {
+                    scoped = try policy.merge(existing: existing)
+                }
                 if policy.recordProfile == "apple-v11" || [existing, generated].contains(where: {
                     $0.contains("healthmd_injection_kind") || $0.contains("healthmd_daily_injection_v")
                 }) {

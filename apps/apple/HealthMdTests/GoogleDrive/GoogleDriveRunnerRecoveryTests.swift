@@ -1,11 +1,110 @@
 import Foundation
 import XCTest
 @testable import HealthMd
+#if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON
+import HealthMdCoreRust
+#endif
 
 /// Dependency-free runner boundary: actual protected stores are reopened on every resume.
 @MainActor
 final class GoogleDriveRunnerRecoveryTests: XCTestCase {
     nonisolated deinit {}
+
+    #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON
+    func testSyntheticComparisonUsesDurableFinalBytesAcrossResume() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON"] == "YES")
+        let h = try Harness(existing: true)
+        defer { h.cleanup() }
+        var matches: [Bool] = []
+        let runner = try h.runner()
+        runner.syntheticFinalByteMatches = { matches.append($0) }
+        let initial = await runner.run(bundle: h.bundle, destination: h.destination, accessToken: "synthetic")
+        XCTAssertFalse(initial.isComplete)
+        XCTAssertEqual(matches, [true])
+        let retained = try await h.journals().load(operationID: h.bundle.operationID)
+        let artifact = try XCTUnwrap(retained.artifacts.first)
+        XCTAssertEqual(artifact.phase, .uploadSessionStarted)
+        XCTAssertEqual(artifact.baselineFilename, "0-baseline.bin")
+        let expected = Data("synthetic-baseline\n\nsynthetic-fragment".utf8)
+        let final = try await h.journals().readSpool(
+            operationID: retained.id,
+            filename: XCTUnwrap(artifact.finalFilename),
+            expectedSHA256: XCTUnwrap(artifact.finalSHA256)
+        )
+        XCTAssertEqual(final, expected)
+        XCTAssertEqual(artifact.finalByteCount, UInt64(expected.count))
+
+        let restarted = try h.runner()
+        restarted.syntheticFinalByteMatches = { matches.append($0) }
+        let resumed = await restarted.resume(operationID: retained.id, destination: h.destination, accessToken: "synthetic")
+        XCTAssertTrue(resumed.isComplete)
+        XCTAssertEqual(matches, [true])
+        let remote = await h.api.state()
+        XCTAssertEqual(remote.bytes, expected)
+        XCTAssertEqual(remote.uploads, 1)
+        XCTAssertEqual(remote.commits, 1)
+    }
+
+    func testSyntheticComparisonPreservesNativeRebaseRefusal() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON"] == "YES")
+        let h = try Harness(existing: true, fragment: Data([0xff]))
+        defer { h.cleanup() }
+        var matches: [Bool] = []
+        let runner = try h.runner()
+        runner.syntheticFinalByteMatches = { matches.append($0) }
+        let result = await runner.run(bundle: h.bundle, destination: h.destination, accessToken: "synthetic")
+        XCTAssertEqual(result.errorID, .remoteConflict)
+        XCTAssertEqual(matches, [true])
+        let retained = try await h.journals().load(operationID: h.bundle.operationID)
+        let artifact = try XCTUnwrap(retained.artifacts.first)
+        XCTAssertEqual(artifact.phase, .baselinePersisted)
+        XCTAssertNil(artifact.finalFilename)
+        let remote = await h.api.state()
+        XCTAssertEqual(remote.bytes, Data("synthetic-baseline".utf8))
+        XCTAssertEqual(remote.uploads, 0)
+    }
+
+    func testSyntheticComparisonReplaysNativeScopedPolicy() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_APPLE_DRIVE_COMPARISON"] == "YES")
+        let patch = try HealthMdCoreService().prepareScopedNote(
+            profile: .appleHealthDataV11,
+            recordJSON: """
+            {"schema":"healthmd.health_data","type":"health-data","schema_version":11,
+            "schema_profile":"apple-v11","date":"2026-03-08",
+            "time_context":{"calendar_timezone":"America/New_York","timestamp_timezone":"UTC",
+            "sleep_day_attribution":"morning_ends","sleep_owner_day_rule":"session_end_date","sleep_interval_clipping":"none"},
+            "activity":{"steps":42}}
+            """,
+            bases: "---\nsteps: 42\n---\n", markdown: "", selectedProperties: ["steps"], injectSections: false
+        )
+        let policy = GoogleDriveDailyNotePolicy(recordProfile: "apple-v11", injectSections: false, patch: patch)
+        for existing in ["Personal fixture.\r\n", "---\nschema: healthmd.health_data\n---\n"] {
+            let h = try Harness(
+                existing: true, fragment: Data(patch.utf8), intent: .dailyNoteMerge,
+                policy: policy, baseline: Data(existing.utf8)
+            )
+            defer { h.cleanup() }
+            await h.api.configure(expired: false, cancel: false)
+            var matches: [Bool] = []
+            let runner = try h.runner()
+            runner.syntheticFinalByteMatches = { matches.append($0) }
+            let result = await runner.run(bundle: h.bundle, destination: h.destination, accessToken: "synthetic")
+            XCTAssertEqual(matches, [true])
+            let remote = await h.api.state()
+            if existing.hasPrefix("---") {
+                XCTAssertFalse(result.isComplete)
+                let retained = try await h.journals().load(operationID: h.bundle.operationID)
+                XCTAssertEqual(retained.artifacts.first?.phase, .baselinePersisted)
+                XCTAssertNil(retained.artifacts.first?.finalFilename)
+                XCTAssertEqual(remote.uploads, 0)
+            } else {
+                XCTAssertTrue(result.isComplete)
+                XCTAssertEqual(remote.bytes, Data(try policy.merge(existing: existing).utf8))
+                XCTAssertEqual(remote.uploads, 1)
+            }
+        }
+    }
+    #endif
 
     func testCommittedUpdateReconcilesCompletedSessionBeforeBundlePreflight() async throws {
         try await committedUpdate(expired: false)
@@ -135,12 +234,16 @@ final class GoogleDriveRunnerRecoveryTests: XCTestCase {
         let destination = GoogleDriveDestination(credentialReferenceID: UUID(), accountPermissionID: "synthetic-account", folderID: "folder", canAddChildren: true)
         let api: RecoveryDriveAPI
         let bundle: GoogleDriveGeneratedArtifactBundle
-        init(existing: Bool) throws {
-            let fragment = Data("synthetic-fragment".utf8)
+        init(
+            existing: Bool, fragment: Data = Data("synthetic-fragment".utf8),
+            intent: GoogleDriveArtifactWriteIntent = .append, policy: GoogleDriveDailyNotePolicy? = nil,
+            baseline: Data = Data("synthetic-baseline".utf8)
+        ) throws {
             bundle = try GoogleDriveGeneratedArtifactBundle(profileID: nil, sourceDates: [], settingsDigest: "synthetic", rendererIdentity: "synthetic", artifacts: [
-                GoogleDriveGeneratedArtifact(id: GoogleDriveDigest.sha256(fragment), relativePath: "note.json", mediaType: "application/json", writeIntent: .append, fragmentBytes: fragment)
+                GoogleDriveGeneratedArtifact(id: GoogleDriveDigest.sha256(fragment), relativePath: "note.json",
+                    mediaType: "application/json", writeIntent: intent, fragmentBytes: fragment, dailyNotePolicy: policy)
             ])
-            api = RecoveryDriveAPI(existing: existing)
+            api = RecoveryDriveAPI(baseline: existing ? baseline : nil)
             if existing {
                 try GoogleDriveManagedObjectStore(rootURL: root).upsert(GoogleDriveManagedObjectBinding(destinationID: destination.id,
                     relativePathHash: GoogleDrivePath.hash("note.json"), objectID: "original", parentID: "folder", expectedName: "note.json", mimeType: "application/json"))
@@ -165,9 +268,8 @@ private actor RecoveryDriveAPI: GoogleDriveAPIClientProtocol {
     private var probes = 0
     private var generatedIDs = 0
     private var creates = 0
-    init(existing: Bool) {
-        if existing {
-            let data = Data("synthetic-baseline".utf8)
+    init(baseline: Data?) {
+        if let data = baseline {
             bytes = data
             remote = GoogleDriveFileMetadata(id: "original", name: "note.json", mimeType: "application/json", parents: ["folder"], version: "1", size: UInt64(data.count), sha256Checksum: GoogleDriveDigest.sha256(data), trashed: false)
         }
