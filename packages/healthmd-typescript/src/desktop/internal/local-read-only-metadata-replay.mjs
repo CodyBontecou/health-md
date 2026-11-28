@@ -39,11 +39,17 @@ export async function replayLocalReadOnlyMetadata(frame) {
   const session = await import('../mcp-local-direct-capabilities-conformance.js');
   const sha = createHash('sha256');
   let bytes = 0;
-  const stream = (async function* () { yield input; })();
+  const delivered = Promise.withResolvers();
+  const stream = (async function* () {
+    yield input;
+    // The native synthetic client keeps stdin open until the requested page is delivered.
+    if (withSourceRecords) await delivered.promise;
+  })();
   const write = async line => {
     bytes += Buffer.byteLength(line);
     if (bytes > outputLimit) throw Error('oversized metadata replay');
     sha.update(line);
+    if (bytes === outputLimit) delivered.resolve();
   };
   const consume = proofs => {
     const proof = proofs.shift();

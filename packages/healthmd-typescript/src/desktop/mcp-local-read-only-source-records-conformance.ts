@@ -44,17 +44,17 @@ function member(value: JsonValue | undefined, key: string): JsonValue | undefine
 const yieldToHost = async (): Promise<void> => {};
 
 /** Snapshot the admitted request before polling the transport. The native owner is acquired at most once. */
-export function createBoundSourceRecordsReader(
+export function prepareBoundSourceRecordsReader(
   marker: unknown, acquireResult: () => Promise<NativeBoundSourceRecordsQueryCapabilityV2>,
-): (args: JsonValue) => Promise<JsonValue | undefined> {
+): (args: JsonValue) => Promise<(() => Promise<JsonValue>) | undefined> {
   const scope = dataFields(marker, ['schema', 'schemaVersion', 'hasRead', 'requestedQueryJsonUtf8']);
   if (!Object.isFrozen(marker) || scope.schema !== 'healthmd.private_local_read_only_source_records' ||
       scope.schemaVersion !== 1 || scope.hasRead !== true || typeof acquireResult !== 'function') return unavailable();
   const approvedRequested = ownedBytes(scope.requestedQueryJsonUtf8, 8192);
   if (!approvedRequested.length) return unavailable();
-  let acquired = false;
+  let prepared = false;
   return async args => {
-    if (acquired) return undefined;
+    if (prepared) return undefined;
     try {
       const advanced = fields(args, ['request', 'detail_level']);
       const operation = fields(member(advanced.get('request'), 'operation'), ['type']);
@@ -66,9 +66,14 @@ export function createBoundSourceRecordsReader(
       return undefined;
     }
     const argumentsUtf8 = await canonical(args);
-    if (acquired || argumentsUtf8.length > 8192) return undefined;
-    acquired = true;
-    return readPrivateBoundSourceRecordsPageV2(argumentsUtf8, await acquireResult());
+    if (prepared || argumentsUtf8.length > 8192) return undefined;
+    prepared = true;
+    let acquired = false;
+    return async () => {
+      if (acquired) return unavailable();
+      acquired = true;
+      return readPrivateBoundSourceRecordsPageV2(argumentsUtf8, await acquireResult());
+    };
   };
 }
 
@@ -82,7 +87,7 @@ export async function serveSyntheticLocalReadOnlySourceRecords(
   try {
     if (arguments.length !== 4) return unavailable();
     await serveLocalReadOnly(input, writeLine, {
-      kind: 'sourceRecords', readPage: createBoundSourceRecordsReader(marker, acquireResult),
+      kind: 'sourceRecords', preparePage: prepareBoundSourceRecordsReader(marker, acquireResult),
     });
   } catch {
     return unavailable();
@@ -108,7 +113,7 @@ export async function serveSyntheticLocalReadOnlyUnpairedDoctor(
 }
 
 type Transcript =
-  | { kind: 'sourceRecords'; readPage: ReturnType<typeof createBoundSourceRecordsReader> }
+  | { kind: 'sourceRecords'; preparePage: ReturnType<typeof prepareBoundSourceRecordsReader> }
   | { kind: 'unpairedDoctor'; native: unknown };
 
 
@@ -179,7 +184,8 @@ async function serveLocalReadOnly(
       await reply(index, { result: await readBoundUnpairedDoctorResult(operation.native) });
       return;
     }
-    const page = await operation.readPage(params.get('arguments')!);
+    const readPage = await operation.preparePage(params.get('arguments')!);
+    const page = await readPage?.();
     if (!page || !isText(member(member(page, 'coverage'), 'status'), 'complete_empty')) return unavailable();
     for (const key of ['items', 'evidence', 'sources']) {
       const items = member(page, key);

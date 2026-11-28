@@ -130,10 +130,16 @@ test('failed native owner or wrong echoed admission never publishes ID 5', async
 
 test('the shared metadata dispatcher matches all five native replies byte for byte', async () => {
   const stdout = [];
+  const delivered = Promise.withResolvers();
+  async function* stream() {
+    yield* input();
+    await delivered.promise;
+  }
   let acquired = 0;
-  await serveSyntheticLocalReadOnlyMetadataWithSourceRecords(marker, input(), async line => {
+  await serveSyntheticLocalReadOnlyMetadataWithSourceRecords(marker, stream(), async line => {
     if (JSON.parse(line).id < 5) assert.equal(acquired, 0);
     stdout.push(line);
+    if (JSON.parse(line).id === 5) delivered.resolve();
   }, async () => {
     acquired++;
     return port(reply => reply);
@@ -159,10 +165,17 @@ test('Apps negotiation presents the native page and uses the admitted query once
   ];
   let acquired = 0;
   const replies = [];
-  await serveSyntheticLocalReadOnlyMetadataWithSourceRecords(marker, input(packets), async line => {
+  const delivered = Promise.withResolvers();
+  async function* stream() {
+    yield* input(packets.slice(0, 7));
+    await delivered.promise;
+    yield* input(packets.slice(7));
+  }
+  await serveSyntheticLocalReadOnlyMetadataWithSourceRecords(marker, stream(), async line => {
     const row = JSON.parse(line);
     if (row.id === 6) assert.equal(acquired, 0);
     replies.push(row);
+    if (row.id === 5) delivered.resolve();
   }, async () => {
     acquired++;
     return port(reply => reply);
@@ -187,9 +200,66 @@ test('the composition refuses missing read scope and suppresses a crossed native
   PrivateLocalDirectCapabilitiesScope);
 
   const ids = [];
-  await assert.rejects(serveSyntheticLocalReadOnlyMetadataWithSourceRecords(marker, input(),
+  async function* stream() {
+    yield* input();
+    // Let the accepted native callback settle before delivering EOF.
+    await new Promise(setImmediate);
+  }
+  await assert.rejects(serveSyntheticLocalReadOnlyMetadataWithSourceRecords(marker, stream(),
     async line => { ids.push(JSON.parse(line).id); },
     async () => port(reply => ({ ...reply, admittedQueryJsonUtf8: reply.requestedQueryJsonUtf8 }))),
   PrivateLocalDirectCapabilitiesScope);
   assert.deepEqual(ids, [1, 2, 3, 4]);
 });
+
+for (const trigger of ['notification', 'EOF']) {
+  test(`a pending source record read permits ping and drains its native owner after ${trigger}`, { timeout: 5000 }, async () => {
+    const entered = Promise.withResolvers();
+    const release = Promise.withResolvers();
+    const pong = Promise.withResolvers();
+    const cancelled = Promise.withResolvers();
+    const replies = [];
+    let settled = false;
+    const p = JSON.stringify({ jsonrpc: '2.0', id: 6, method: 'ping' }) + '\n';
+    const cancel = requestId => JSON.stringify({ jsonrpc: '2.0', method: 'notifications/cancelled',
+      params: { requestId } }) + '\n';
+    async function* stream() {
+      yield* input();
+      await entered.promise;
+      yield bytes(cancel('5'));
+      yield bytes(p);
+      await pong.promise;
+      if (trigger === 'notification') {
+        yield bytes(cancel(5));
+        yield bytes(cancel(5));
+        await cancelled.promise;
+      }
+    }
+    const running = serveSyntheticLocalReadOnlyMetadataWithSourceRecords(marker, stream(), async line => {
+      const row = JSON.parse(line);
+      replies.push(row);
+      if (row.id === 6) pong.resolve();
+      if (row.id === 5) cancelled.resolve(row.result);
+    }, async () => port(async reply => {
+      entered.resolve();
+      await release.promise;
+      settled = true;
+      return reply;
+    }));
+    try {
+      const result = await cancelled.promise;
+      assert.equal(settled, false);
+      assert.deepEqual(replies.map(row => row.id), [1, 2, 3, 4, 6, 5]);
+      assert.equal(result.isError, true);
+      assert.deepEqual(JSON.parse(result.content[0].text), {
+        error: 'healthmd_request_cancelled', message: 'The transient health query waiter was cancelled.',
+        operation_outcome: 'cancelled', status: 'cancelled',
+      });
+    } finally {
+      release.resolve();
+      await running;
+    }
+    assert.equal(settled, true);
+    assert.equal(replies.filter(row => row.id === 5).length, 1);
+  });
+}

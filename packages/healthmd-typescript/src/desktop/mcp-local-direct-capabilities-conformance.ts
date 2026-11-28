@@ -12,7 +12,7 @@ import {
 } from './private-ios-v3-period-comparison.js';
 import { AgentDataQueryWaiters } from './internal/mcp-query-waiters.js';
 import { readBoundUnpairedDoctorResult, readBoundUnpairedStatusResult } from './internal/local-read-only-doctor.js';
-import { createBoundSourceRecordsReader } from './mcp-local-read-only-source-records-conformance.js';
+import { prepareBoundSourceRecordsReader } from './mcp-local-read-only-source-records-conformance.js';
 import type { NativeBoundSourceRecordsQueryCapabilityV2 } from './private-ios-v3-bound-source-records.js';
 import { dataFields, ownedBytes, sameBytes } from './internal/native-query.js';
 import {
@@ -345,13 +345,10 @@ export async function serveSyntheticLocalReadOnlyMetadataWithSourceRecords(
   acquireResult: () => Promise<NativeBoundSourceRecordsQueryCapabilityV2>,
 ): Promise<void> {
   if (arguments.length !== 4) throw new PrivateLocalDirectCapabilitiesScope();
-  let readPage: ReturnType<typeof createBoundSourceRecordsReader>;
-  try { readPage = createBoundSourceRecordsReader(marker, acquireResult); }
+  let preparePage: ReturnType<typeof prepareBoundSourceRecordsReader>;
+  try { preparePage = prepareBoundSourceRecordsReader(marker, acquireResult); }
   catch { throw new PrivateLocalDirectCapabilitiesScope(); }
-  await serveReadOnlyMetadata(input, writeLine, new Map([['healthmd_query', async (args, apps) => {
-    const page = await readPage(args);
-    return page && presentQueryToolResult(page, { isError: false, apps });
-  }]]));
+  await serveReadOnlyMetadata(input, writeLine, undefined, preparePage);
 }
 
 type SourceTool = (args: JsonValue, apps: boolean) => Promise<JsonValue | undefined>;
@@ -363,18 +360,24 @@ function withoutToolArguments(read: () => Promise<JsonValue>): SourceTool {
 async function serveReadOnlyMetadata(
   input: AsyncIterable<Uint8Array>, writeLine: (line: string) => Promise<void>,
   sourceTools?: ReadonlyMap<string, SourceTool>,
+  prepareSourceRecords?: ReturnType<typeof prepareBoundSourceRecordsReader>,
 ): Promise<void> {
   const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
   const used = new Set<string>();
+  const waiters = prepareSourceRecords && new AgentDataQueryWaiters();
+  let writes = Promise.resolve();
   let apps = false;
-  const respond = async (id: JsonValue, body: Record<string, JsonValue>) => {
-    await writeLine(await canonicalText(object({ id, jsonrpc: text('2.0'), ...body })) + '\n');
+  const respond = (id: JsonValue, body: Record<string, JsonValue>) => {
+    writes = writes.then(async () => {
+      await writeLine(await canonicalText(object({ id, jsonrpc: text('2.0'), ...body })) + '\n');
+    });
+    return writes;
   };
   const success = (id: JsonValue, result: JsonValue) => respond(id, { result });
   const error = (id: JsonValue, code: number, message: string) =>
     respond(id, { error: object({ code: number(code), message: text(message) }) });
 
-  await pumpIncumbentAgentDataFrames(input, async frame => {
+  const pumping = pumpIncumbentAgentDataFrames(input, async frame => {
     const bytes = encodeUtf8(trimIncumbentStdioText(decoder.decode(frame)));
     if (bytes?.length === 0) return;
     const parsed = bytes && await losslessJson.parse(bytes, {
@@ -385,7 +388,13 @@ async function serveReadOnlyMetadata(
     const id = member(request, 'id');
     const methodValue = member(request, 'method');
     const method = string(methodValue);
-    if (method === 'notifications/cancelled' || (id === undefined && methodValue !== undefined)) return;
+    if (method === 'notifications/cancelled') {
+      const target = member(member(request, 'params'), 'requestId');
+      const cancelKey = waiters && target && await requestKey(target);
+      if (cancelKey !== undefined) waiters?.cancel(cancelKey);
+      return;
+    }
+    if (id === undefined && methodValue !== undefined) return;
     if (string(member(request, 'jsonrpc')) !== '2.0') return error(nil, -32600, 'Invalid request');
     if (method === undefined) return error(id ?? nil, -32600, 'Invalid request');
     if (id === undefined) return;
@@ -417,11 +426,41 @@ async function serveReadOnlyMetadata(
         return success(id, resourceResult(queryVisualizationUri, localDirectQueryVisualizationHtml));
       case 'tools/call': {
         const tool = string(member(params, 'name'));
+        const args = member(params, 'arguments') ?? object({});
+        if (tool === 'healthmd_query' && prepareSourceRecords && waiters) {
+          const readPage = await prepareSourceRecords(args);
+          if (!readPage) return error(id, -32602, 'Invalid tool arguments');
+          const queryApps = apps;
+          const started = waiters.start(key, async cancel => {
+            const work = readPage().then(page => cancel.requested
+              ? undefined
+              : presentQueryToolResult(page, { isError: false, apps: queryApps }));
+            try {
+              const result = await Promise.race([work, cancel.whenRequested.then(() => undefined)]);
+              if (cancel.requested) {
+                await success(id, await presentQueryToolResult(object({
+                  error: text('healthmd_request_cancelled'),
+                  message: text('The transient health query waiter was cancelled.'),
+                  operation_outcome: text('cancelled'),
+                  status: text('cancelled'),
+                }), { isError: true, apps: queryApps }));
+              } else if (result) {
+                await success(id, result);
+              }
+            } catch {
+              throw new PrivateLocalDirectCapabilitiesScope();
+            } finally {
+              // The caller can stop waiting while the owning native operation still settles.
+              await work.catch(() => {});
+            }
+          });
+          if (started !== 'started') throw new PrivateLocalDirectCapabilitiesScope();
+          return;
+        }
         const readSource = tool === undefined ? undefined : sourceTools?.get(tool);
         if (tool !== 'healthmd_capabilities' && tool !== 'healthmd_metrics' && !readSource) {
           return error(id, -32602, 'Unknown tool');
         }
-        const args = member(params, 'arguments') ?? object({});
         if (readSource) {
           let result: JsonValue | undefined;
           try { result = await readSource(args, apps); }
@@ -436,6 +475,8 @@ async function serveReadOnlyMetadata(
     }
     return error(id, -32601, 'Method not found');
   });
+  try { await pumping; }
+  finally { await waiters?.close(); }
 }
 
 async function requestKey(id: JsonValue): Promise<string | undefined> {
