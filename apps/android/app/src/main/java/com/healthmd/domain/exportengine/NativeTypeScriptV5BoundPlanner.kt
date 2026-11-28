@@ -1,6 +1,7 @@
 package com.healthmd.domain.exportengine
 
 import android.content.Context
+import com.healthmd.core.CoreMetricRegistrySnapshot
 import com.healthmd.domain.model.DateFormatPreference
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.FrontmatterConfiguration
@@ -8,11 +9,13 @@ import com.healthmd.domain.model.MarkdownTemplateConfig
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.TimeFormatPreference
 import com.healthmd.domain.model.UnitPreference
+import com.healthmd.domain.render.HealthMdRenderInputAdapter
 import com.healthmd.typescripthost.HealthMdDailyShadowHost
 import java.util.Base64
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -115,6 +118,29 @@ internal fun nativeTypeScriptV5BoundHostFactory(
         }
     }
 
+internal class CapturedV5PreviewCandidate(
+    private val registryProvider: suspend () -> CoreMetricRegistrySnapshot,
+    private val hosts: (V5BoundComparison) -> TypeScriptDailyShadowHostFactory,
+) {
+    constructor(context: Context) : this({ AnalyticalV5PreviewRegistry.read(context) },
+        { scope -> nativeTypeScriptV5BoundHostFactory(context, scope, captured = true) })
+
+    suspend fun plan(scope: V5BoundComparison, request: FrozenDailyAggregateExportRequest): ExportArtifactPlan {
+        val clock = checkNotNull(request.captureContext)
+        val registry = registryProvider()
+        val source = withContext(Dispatchers.Default) {
+            val (configuration, batches) = dailyAggregateSemanticFrames(request, registry, clock.zoneId.id)
+            V5CapturedSemanticInput(configuration, batches.single())
+        }
+        val factory = hosts(scope)
+        val semantic = readV5PreviewSemantics(factory, source, clock.zoneId)
+        val frames = withContext(Dispatchers.Default) {
+            dailyAggregateRenderFrames(request, registry, clock.zoneId.id, semantic, renderProfileRevision = 2u)
+        }
+        return NativeTypeScriptV5BoundPlanner(scope, factory).planPreview(request, frames, semantic, source)
+    }
+}
+
 /** Read one canonical result from the packaged v5 capture host before preparing render frames. */
 internal suspend fun readV5PreviewSemantics(
     factory: TypeScriptDailyShadowHostFactory,
@@ -169,12 +195,30 @@ internal class NativeTypeScriptV5BoundPlanner(
     private val scope: V5BoundComparison,
     private val hostFactory: TypeScriptDailyShadowHostFactory,
 ) {
-    suspend fun plan(request: FrozenDailyAggregateExportRequest, input: ExportRenderInput): ExportArtifactPlan =
+    suspend fun plan(request: FrozenDailyAggregateExportRequest, input: ExportRenderInput): ExportArtifactPlan {
+        if (request.ids.requestId != input.requestId || request.ids.sessionId != input.sessionId) {
+            throw TypeScriptDailyShadowException(TypeScriptDailyShadowFailureReason.SCOPE_UNSUPPORTED)
+        }
+        return planFrames(request, input.configurationBytes(), input.renderBatches(), input.semanticResultBytes(),
+            input.v5CapturedSemanticInput)
+    }
+
+    suspend fun planPreview(
+        request: FrozenDailyAggregateExportRequest,
+        frames: HealthMdRenderInputAdapter.EncodedInput,
+        semantic: ByteArray,
+        capture: V5CapturedSemanticInput,
+    ): ExportArtifactPlan = planFrames(request, frames.configuration, frames.batches, semantic, capture)
+
+    private suspend fun planFrames(
+        request: FrozenDailyAggregateExportRequest,
+        configuration: ByteArray,
+        batches: List<ByteArray>,
+        semantic: ByteArray,
+        capture: V5CapturedSemanticInput?,
+    ): ExportArtifactPlan =
         runInterruptible(Dispatchers.Default) {
-            val configuration = input.configurationBytes()
-            val batch = input.renderBatches().singleOrNull()
-            val semantic = input.semanticResultBytes()
-            val capture = input.v5CapturedSemanticInput
+            val batch = batches.singleOrNull()
             val units = request.customization.unitPreference
             val metric = units == UnitPreference.METRIC
             val calendarTimeZone = request.captureContext?.zoneId?.id ?: "UTC"
@@ -196,8 +240,7 @@ internal class NativeTypeScriptV5BoundPlanner(
             val customPath = request.aggregateSubfolder != "health" || request.baseName != request.data.date.toString()
             val bounded = customPresentation || customFrontmatter || customMarkdown || customMetrics || customPath ||
                 calendarTimeZone != "UTC" || !measured || (capture != null && !measuredCapture)
-            if (request.formats != scope.formats || request.ids.requestId != input.requestId ||
-                request.ids.sessionId != input.sessionId || batch == null ||
+            if (request.formats != scope.formats || batch == null ||
                 ((scope.requiresCapture || metric || bounded) && capture == null) ||
                 (bounded && (configuration.size !in 1..4_096 || batch.size !in 1..131_072 || semantic.size !in 1..65_536))
             ) {

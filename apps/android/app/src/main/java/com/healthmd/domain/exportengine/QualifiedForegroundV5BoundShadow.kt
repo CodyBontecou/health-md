@@ -46,8 +46,10 @@ internal object QualifiedForegroundV5BoundShadow {
 
     private class Owner(
         val data: HealthData?, val scope: V5BoundComparison?, val settings: ExportSettings? = null, val preview: Boolean = false,
+        val previewCandidate: Boolean = false,
     ) : AbstractCoroutineContextElement(Key) {
         val claimed = AtomicBoolean(false)
+        val candidateClaimed = AtomicBoolean(false)
         companion object Key : CoroutineContext.Key<Owner>
     }
 
@@ -60,11 +62,12 @@ internal object QualifiedForegroundV5BoundShadow {
         withOwner(data, saved, currentCoroutineContext().allowsInteractiveRouteConsent(), preview = false, block = block)
 
     suspend fun withPreviewOwner(
-        data: HealthData, saved: ExportSettings, block: suspend () -> ExportPreviewDay,
-    ): ExportPreviewDay = withOwner(data, saved, allowed = true, preview = true, block = block)
+        data: HealthData, saved: ExportSettings, previewCandidate: Boolean = false, block: suspend () -> ExportPreviewDay,
+    ): ExportPreviewDay = withOwner(data, saved, allowed = true, preview = true, previewCandidate = previewCandidate, block = block)
 
     private suspend fun <T> withOwner(
-        data: HealthData, saved: ExportSettings, allowed: Boolean, preview: Boolean, block: suspend () -> T,
+        data: HealthData, saved: ExportSettings, allowed: Boolean, preview: Boolean,
+        previewCandidate: Boolean = false, block: suspend () -> T,
     ): T {
         val context = currentCoroutineContext()
         if (context[Owner] != null) return withContext(Owner(null, null)) { block() }
@@ -98,7 +101,22 @@ internal object QualifiedForegroundV5BoundShadow {
                 ),
             ) == saved
         }?.key ?: return block()
-        return withContext(Owner(data, scope, saved, preview)) { block() }
+        return withContext(Owner(data, scope, saved, preview, previewCandidate)) { block() }
+    }
+
+    internal suspend fun claimPreview(
+        data: HealthData, captured: ExportSettings, ids: DailyAggregateExportIdSource,
+    ): Pair<V5BoundComparison, FrozenDailyAggregateExportRequest>? {
+        val owner = currentCoroutineContext()[Owner] ?: return null
+        val scope = owner.scope ?: return null
+        val saved = owner.settings ?: return null
+        val clock = captured.executionSleepCaptureContext ?: return null
+        if (!owner.previewCandidate || owner.data !== data || saved.writeMode != WriteMode.OVERWRITE ||
+            captured != saved.copy(executionSleepCaptureContext = clock, executionSleepCaptureAuthorityIsFrozen = true)) return null
+        val request = FrozenDailyAggregateExportRequest.capture(data, captured, AndroidExportProfile.android_analytical_v5,
+            ExportEngineMode.shadow, ids.next())
+        if (!owns(request) || !owner.candidateClaimed.compareAndSet(false, true)) return null
+        return scope to request
     }
 
     suspend fun ownsDestination(data: HealthData, captured: ExportSettings, preview: Boolean): Boolean {

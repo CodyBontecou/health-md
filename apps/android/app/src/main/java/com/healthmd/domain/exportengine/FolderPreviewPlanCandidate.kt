@@ -16,6 +16,7 @@ class FolderPreviewPlanCandidate internal constructor(
     private val wakeDateAggregate: DailyAggregateTypeScriptCandidatePlanner? = null,
     private val analyticalV7: TypeScriptDailyShadowHostFactory? = null,
     private val sparseV5: NativeTypeScriptSparseV5FramedPlanner? = null,
+    private val capturedV5: CapturedV5PreviewCandidate? = null,
 ) {
     internal data class Selection(val plan: ExportArtifactPlan, val formats: List<ExportFormat>)
 
@@ -39,6 +40,16 @@ class FolderPreviewPlanCandidate internal constructor(
                 if (claim != null) {
                     val (request, saved) = claim
                     val plan = sparseV5.planFrozenForeground(request, saved)
+                    validatePlanShape(plan, request)
+                    context.ensureActive()
+                    return Selection(plan, request.formats)
+                }
+            }
+            if (!wakeDateOnly && capturedV5 != null) {
+                val claim = QualifiedForegroundV5BoundShadow.claimPreview(data, settings, ids)
+                if (claim != null) {
+                    val (scope, request) = claim
+                    val plan = capturedV5.plan(scope, request)
                     validatePlanShape(plan, request)
                     context.ensureActive()
                     return Selection(plan, request.formats)
