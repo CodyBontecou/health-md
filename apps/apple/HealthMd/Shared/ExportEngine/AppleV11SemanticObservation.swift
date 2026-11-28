@@ -62,18 +62,30 @@ nonisolated struct AppleV11SemanticObservation: Sendable {
         }
     }
 
-    /// This initial observation is explicitly synthetic and limited to the
-    /// sealed F capture. It never admits unrelated health data into JavaScript.
+    /// Admit only the retained synthetic F capture and 31-day UTC transcript.
     private static func admits(configuration: Data, batches: [Data]) -> Bool {
-        guard configuration.count == 553, batches.count == 2, batches[0].count == 767,
-              batches[1].count == 195 else { return false }
-        return digest(configuration) == "e1487fbb64116acf3eb6614a828e36589b021e557e2b7c5eff3bbe6529b9dcfb"
-            && digest(batches[0]) == "cc01e3ce9c646ebf944d8a324751f920754cbea0e6d70eb0ed81f604fd9654f4"
-            && digest(batches[1]) == "9048d77d4e04a81564b78a3bb4fc0dfacddbe9507201d24084fc5bfd3d6ff017"
+        if configuration.count == 553, batches.count == 2, batches[0].count == 767, batches[1].count == 195 {
+            return digest(configuration) == "e1487fbb64116acf3eb6614a828e36589b021e557e2b7c5eff3bbe6529b9dcfb"
+                && digest(batches[0]) == "cc01e3ce9c646ebf944d8a324751f920754cbea0e6d70eb0ed81f604fd9654f4"
+                && digest(batches[1]) == "9048d77d4e04a81564b78a3bb4fc0dfacddbe9507201d24084fc5bfd3d6ff017"
+        }
+
+        guard configuration.count == 628 else { return false }
+        // Check the ordered frame boundaries before hashing the stream.
+        let frameSizes = Array(repeating: 851, count: 9) + [852] + Array(repeating: 853, count: 20) + [852]
+        guard batches.count == frameSizes.count,
+              zip(batches, frameSizes).allSatisfy({ batch, size in batch.count == size }),
+              digest(configuration) == "d07cf217e48d67d5277bc72299030afe6c72bd55b4cd00fe5b9a3b0710fec66e" else { return false }
+        let stream = batches.reduce(into: SHA256()) { $0.update(data: $1) }
+        return hexDigest(stream.finalize()) == "a9d8fd0bb71f6b281f8163b875782e5445155a7332e031c09c6010c5350f5ad9"
     }
 
     private static func digest(_ bytes: Data) -> String {
-        SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+        hexDigest(SHA256.hash(data: bytes))
+    }
+
+    private static func hexDigest(_ digest: SHA256.Digest) -> String {
+        digest.map { String(format: "%02x", $0) }.joined()
     }
 }
 
