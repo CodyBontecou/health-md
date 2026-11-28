@@ -78,8 +78,16 @@ function outerFence(value: JsonValue): void {
 /** Native has already admitted complete typed/history/UUID/evidence semantics.
  * Check only the two scoped representation states; retain all native opaque payload fields.
  */
-function nativePage(value: JsonValue): void {
-  const page = fields(value, ['schema', 'schema_version', 'coverage', 'evidence', 'items', 'limitations', 'metadata', 'sources']);
+function nativePage(value: JsonValue, acceptsCursor = false): void {
+  const keys = ['schema', 'schema_version', 'coverage', 'evidence', 'items', 'limitations', 'metadata', 'sources'];
+  if (value.kind !== 'object') return unavailable();
+  const cursor = value.entries.find(entry => entry.key === 'next_cursor')?.value;
+  if (cursor !== undefined && acceptsCursor) {
+    if (cursor.kind !== 'null' && cursor.kind !== 'string') return unavailable();
+    keys.push('next_cursor');
+  }
+  if (value.entries.length !== keys.length) return unavailable();
+  const page = fields(value, keys);
   text(page.get('schema')!, 'healthmd.query_response'); integer(page.get('schema_version')!, 1n);
   const coverage = fields(page.get('coverage')!, ['available_range', 'days_considered', 'days_with_values', 'missing', 'requested_range', 'status']);
   const status = coverage.get('status')!;
@@ -143,16 +151,32 @@ export async function executePrivateBoundSourceRecordsQuery(
 export async function readPrivateBoundSourceRecordsPageV2(
   argumentsUtf8: Uint8Array, capability: NativeBoundSourceRecordsQueryCapabilityV2,
 ): Promise<JsonValue> {
-  const outcome = await readPrivateBoundSourceRecordsOutcomeV2(argumentsUtf8, capability);
+  const outcome = await readPrivateBoundSourceRecordsOutcomeV2(argumentsUtf8, capability, false);
   if (outcome.isError) return unavailable();
   return outcome.value;
 }
 
 const rejectedQueryMessage = 'The iPhone rejected the bounded query. Check dates, metrics, and readiness.';
 
+async function boundCursor(query: Uint8Array): Promise<string | null> {
+  const parsed = await losslessJson.parse(query, { maximumBytes: 8192, yieldToHost: tick });
+  if (!parsed.ok || parsed.value.kind !== 'object') return unavailable();
+  const pages = parsed.value.entries.filter(entry => entry.key === 'page');
+  if (pages.length !== 1) return unavailable();
+  const page = pages[0]?.value;
+  if (page?.kind !== 'object') return unavailable();
+  const cursors = page.entries.filter(entry => entry.key === 'cursor');
+  if (cursors.length > 1) return unavailable();
+  const cursor = cursors[0]?.value;
+  if (cursor === undefined || cursor.kind === 'null') return null;
+  if (cursor.kind === 'string') return cursor.value;
+  return unavailable();
+}
+
 /** Read a bound page or the native MCP rejection resulting from that same invocation. */
 export async function readPrivateBoundSourceRecordsOutcomeV2(
   argumentsUtf8: Uint8Array, capability: NativeBoundSourceRecordsQueryCapabilityV2,
+  acceptsCursor = false,
 ): Promise<Readonly<{ value: JsonValue; isError: boolean }>> {
   try {
     const input = ownedBytes(argumentsUtf8, 8192);
@@ -172,6 +196,7 @@ export async function readPrivateBoundSourceRecordsOutcomeV2(
     const normalized = await normalizeAdvancedQueryInvocation(parsed.value);
     if (!normalized.ok || normalized.detailLevel !== 'lossless' || normalized.allPages ||
         !sameBytes(normalized.queryJsonUtf8, requested)) return unavailable();
+    if (acceptsCursor && await boundCursor(requested) !== await boundCursor(admitted)) return unavailable();
 
     const raw = await Reflect.apply(native.queryValidatedPage, capability,
       [ownedBytes(requested, 8192), ownedBytes(admitted, 8192)]);
@@ -195,7 +220,7 @@ export async function readPrivateBoundSourceRecordsOutcomeV2(
       text(error.get('error')!, 'healthmd_query_rejected');
       text(error.get('message')!, rejectedQueryMessage);
     } else {
-      nativePage(value.value);
+      nativePage(value.value, acceptsCursor);
     }
     return Object.freeze({ value: value.value, isError });
   } catch {

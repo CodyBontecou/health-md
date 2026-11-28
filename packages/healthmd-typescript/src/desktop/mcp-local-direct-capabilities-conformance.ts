@@ -342,7 +342,7 @@ export async function serveSyntheticLocalReadOnlyMetadataWithUnpairedSource(
 /** Compose one native-admitted source-record listing with the guarded read-only metadata session. */
 export async function serveSyntheticLocalReadOnlyMetadataWithSourceRecords(
   marker: unknown, input: AsyncIterable<Uint8Array>, writeLine: (line: string) => Promise<void>,
-  acquireResult: () => Promise<NativeBoundSourceRecordsQueryCapabilityV2>,
+  acquireResult: (requested: Uint8Array) => Promise<NativeBoundSourceRecordsQueryCapabilityV2>,
 ): Promise<void> {
   if (arguments.length !== 4) throw new PrivateLocalDirectCapabilitiesScope();
   let preparePage: ReturnType<typeof prepareBoundSourceRecordsReader>;
@@ -428,13 +428,15 @@ async function serveReadOnlyMetadata(
         const tool = string(member(params, 'name'));
         const args = member(params, 'arguments') ?? object({});
         if (tool === 'healthmd_query' && prepareSourceRecords && waiters) {
-          const readPage = await prepareSourceRecords(args);
-          if (!readPage) return error(id, -32602, 'Invalid tool arguments');
+          await writes;
+          const prepared = await prepareSourceRecords(args);
+          if (!prepared) return error(id, -32602, 'Invalid tool arguments');
           const queryApps = apps;
           const started = waiters.start(key, async cancel => {
-            const work = readPage().then(outcome => cancel.requested
-              ? undefined
-              : presentQueryToolResult(outcome.value, { isError: outcome.isError, apps: queryApps }));
+            const work = prepared.read().then(async outcome => cancel.requested ? undefined : {
+              result: await presentQueryToolResult(outcome.value, { isError: outcome.isError, apps: queryApps }),
+              afterDelivery: await prepared.afterDelivery(outcome),
+            });
             try {
               const result = await Promise.race([work, cancel.whenRequested.then(() => undefined)]);
               if (cancel.requested) {
@@ -445,7 +447,8 @@ async function serveReadOnlyMetadata(
                   status: text('cancelled'),
                 }), { isError: true, apps: queryApps }));
               } else if (result) {
-                await success(id, result);
+                await success(id, result.result);
+                result.afterDelivery?.();
               }
             } catch {
               throw new PrivateLocalDirectCapabilitiesScope();

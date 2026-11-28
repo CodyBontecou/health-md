@@ -174,6 +174,93 @@ test('the native-bound rejection returns one normal tool error and the session r
   assert.deepEqual(JSON.parse(stdout[5]).result, {});
 });
 
+test('a delivered native cursor permits only the same approved query with that exact cursor', { timeout: 5000 }, async () => {
+  const cursor = 'opaque/é\n';
+  const base = JSON.parse(fixture.arguments_utf8);
+  const nextQuery = (id, nextCursor, maxItems = 100) => JSON.stringify({
+    jsonrpc: '2.0', id, method: 'tools/call', params: {
+      name: 'healthmd_query', arguments: { ...base,
+        request: { ...base.request, page: { ...base.request.page, cursor: nextCursor, max_items: maxItems } } },
+    },
+  }) + '\n';
+  const first = Promise.withResolvers(), second = Promise.withResolvers(), release = Promise.withResolvers();
+  const ping = Promise.withResolvers();
+  const replies = [];
+  let acquired = 0;
+  async function* stream() {
+    yield* input();
+    yield bytes(nextQuery(6, cursor));
+    yield bytes('{"jsonrpc":"2.0","id":7,"method":"ping"}\n');
+    await ping.promise;
+    release.resolve();
+    await first.promise;
+    yield bytes(nextQuery(8, 'wrong'));
+    yield bytes(nextQuery(9, cursor, 99));
+    yield bytes(nextQuery(10, cursor));
+    await second.promise;
+    yield bytes(nextQuery(11, cursor));
+  }
+  const bind = value => JSON.stringify(JSON.parse(value), (key, item) =>
+    key === 'page' ? { cursor, ...item } : item);
+  await serveSyntheticLocalReadOnlyMetadataWithSourceRecords(Object.freeze({ ...marker, schemaVersion: 2 }),
+    stream(), async line => {
+      const row = JSON.parse(line);
+      replies.push(row);
+      if (row.id === 7) ping.resolve();
+      if (row.id === 5) first.resolve();
+      if (row.id === 10) second.resolve();
+    }, async requested => {
+      const index = acquired++;
+      assert(index < 2);
+      assert.deepEqual(requested, bytes(index === 0 ? fixture.requested_query_json_utf8 : bind(fixture.requested_query_json_utf8)));
+      const admitted = bytes(index === 0 ? fixture.admitted_query_json_utf8 : bind(fixture.admitted_query_json_utf8));
+      const invocation = Object.freeze({ schema:'healthmd.native_bound_query_invocation', schemaVersion:2,
+        detailLevel:'lossless', requestedQueryJsonUtf8:requested, admittedQueryJsonUtf8:admitted });
+      return Object.freeze({ schema:'healthmd.native_bound_source_records_query', schemaVersion:2, invocation,
+        async queryValidatedPage(requestedBytes, admittedBytes) {
+          assert.deepEqual(requestedBytes, requested);
+          assert.deepEqual(admittedBytes, admitted);
+          if (index === 0) await release.promise;
+          return { schema:'healthmd.native_validated_query_page', schemaVersion:2,
+            requestedQueryJsonUtf8:requestedBytes, admittedQueryJsonUtf8:admittedBytes,
+            responseJsonUtf8:bytes(JSON.stringify({ ...JSON.parse(fixture.response_json_utf8),
+              next_cursor:index === 0 ? cursor : null })),
+          };
+        },
+      });
+    });
+  for (const id of [6, 8, 9, 11]) {
+    assert.equal(replies.find(row => row.id === id).error.message, 'Invalid tool arguments');
+  }
+  for (const [id, next] of [[5, cursor], [10, null]]) {
+    const result = replies.find(row => row.id === id).result;
+    assert.equal(JSON.parse(result.content[0].text).next_cursor, next);
+    assert.equal(result.isError, false);
+  }
+  assert.equal(acquired, 2);
+});
+
+test('an admission that replaces the approved cursor is denied before the native page callback', async () => {
+  const base = JSON.parse(fixture.arguments_utf8);
+  base.request.page.cursor = 'approved';
+  const requested = bytes(fixture.requested_query_json_utf8.replace('"page":{', '"page":{"cursor":"approved",'));
+  const admitted = bytes(fixture.admitted_query_json_utf8.replace('"page":{', '"page":{"cursor":"crossed",'));
+  async function* stream() {
+    yield* input(frames(JSON.stringify(base)));
+    await new Promise(setImmediate);
+  }
+  const ids = [];
+  await assert.rejects(serveSyntheticLocalReadOnlyMetadataWithSourceRecords(
+    Object.freeze({ ...marker, schemaVersion: 2, requestedQueryJsonUtf8: requested }), stream(),
+    async line => { ids.push(JSON.parse(line).id); },
+    async () => Object.freeze({
+      schema:'healthmd.native_bound_source_records_query', schemaVersion:2, queryValidatedPage:assert.fail,
+      invocation:Object.freeze({ schema:'healthmd.native_bound_query_invocation', schemaVersion:2,
+        requestedQueryJsonUtf8:requested, admittedQueryJsonUtf8:admitted, detailLevel:'lossless' }),
+    })), PrivateLocalDirectCapabilitiesScope);
+  assert.deepEqual(ids, [1, 2, 3, 4]);
+});
+
 test('arbitrary peer text and crossed native rejections never become tool output', async () => {
   for (const change of [
     reply => ({ ...reply, responseJsonUtf8: bytes(JSON.stringify({ ...rejection, message: 'Synthetic peer detail' })) }),

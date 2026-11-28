@@ -43,36 +43,62 @@ function member(value: JsonValue | undefined, key: string): JsonValue | undefine
 
 const yieldToHost = async (): Promise<void> => {};
 
-/** Snapshot the admitted request before polling the transport. The native owner is acquired at most once. */
+type SourceRecordsOutcome = Awaited<ReturnType<typeof readPrivateBoundSourceRecordsOutcomeV2>>;
+
+/** Open each approved request once. Only a delivered native cursor can authorize the next request. */
 export function prepareBoundSourceRecordsReader(
-  marker: unknown, acquireResult: () => Promise<NativeBoundSourceRecordsQueryCapabilityV2>,
-): (args: JsonValue) => Promise<(() => ReturnType<typeof readPrivateBoundSourceRecordsOutcomeV2>) | undefined> {
+  marker: unknown, acquireResult: (requested: Uint8Array) => Promise<NativeBoundSourceRecordsQueryCapabilityV2>,
+  allowContinuation = true,
+): (args: JsonValue) => Promise<{
+  read(): Promise<SourceRecordsOutcome>;
+  afterDelivery(outcome: SourceRecordsOutcome): Promise<(() => void) | undefined>;
+} | undefined> {
   const scope = dataFields(marker, ['schema', 'schemaVersion', 'hasRead', 'requestedQueryJsonUtf8']);
   if (!Object.isFrozen(marker) || scope.schema !== 'healthmd.private_local_read_only_source_records' ||
-      scope.schemaVersion !== 1 || scope.hasRead !== true || typeof acquireResult !== 'function') return unavailable();
-  const approvedRequested = ownedBytes(scope.requestedQueryJsonUtf8, 8192);
-  if (!approvedRequested.length) return unavailable();
-  let prepared = false;
+      (scope.schemaVersion !== 1 && !(allowContinuation && scope.schemaVersion === 2)) ||
+      scope.hasRead !== true || typeof acquireResult !== 'function') return unavailable();
+  const allowsContinuation = scope.schemaVersion === 2;
+  let approved: Uint8Array | undefined = ownedBytes(scope.requestedQueryJsonUtf8, 8192);
+  if (!approved.length) return unavailable();
   return async args => {
-    if (prepared) return undefined;
+    const expected = approved;
+    if (!expected) return undefined;
     try {
       const advanced = fields(args, ['request', 'detail_level']);
       const operation = fields(member(advanced.get('request'), 'operation'), ['type']);
       if (!isText(operation.get('type'), 'source_record_listing')) return undefined;
       const normalized = await normalizeAdvancedQueryInvocation(args);
       if (!normalized.ok || normalized.detailLevel !== 'lossless' || normalized.allPages ||
-          !sameBytes(normalized.queryJsonUtf8, approvedRequested)) return undefined;
+          !sameBytes(normalized.queryJsonUtf8, expected)) return undefined;
     } catch {
       return undefined;
     }
     const argumentsUtf8 = await canonical(args);
-    if (prepared || argumentsUtf8.length > 8192) return undefined;
-    prepared = true;
+    if (expected !== approved || argumentsUtf8.length > 8192) return undefined;
+    approved = undefined;
     let acquired = false;
-    return async () => {
-      if (acquired) return unavailable();
-      acquired = true;
-      return readPrivateBoundSourceRecordsOutcomeV2(argumentsUtf8, await acquireResult());
+    return {
+      async read() {
+        if (acquired) return unavailable();
+        acquired = true;
+        const capability = await Reflect.apply(acquireResult, undefined,
+          allowsContinuation ? [ownedBytes(expected, 8192)] : []);
+        return readPrivateBoundSourceRecordsOutcomeV2(argumentsUtf8, capability, allowsContinuation);
+      },
+      async afterDelivery(outcome) {
+        if (!allowsContinuation || outcome.isError) return;
+        const cursor = member(outcome.value, 'next_cursor');
+        if (cursor?.kind !== 'string') return;
+        const request = await losslessJson.parse(expected, { maximumBytes: 8192, yieldToHost });
+        if (!request.ok || request.value.kind !== 'object') return unavailable();
+        const page = member(request.value, 'page');
+        if (page?.kind !== 'object') return unavailable();
+        const next = await canonical(object({
+          ...Object.fromEntries(request.value.entries.map(entry => [entry.key, entry.value])),
+          page: object({ ...Object.fromEntries(page.entries.map(entry => [entry.key, entry.value])), cursor }),
+        }));
+        if (next.length <= 8192) return () => { approved = next; };
+      },
     };
   };
 }
@@ -87,7 +113,7 @@ export async function serveSyntheticLocalReadOnlySourceRecords(
   try {
     if (arguments.length !== 4) return unavailable();
     await serveLocalReadOnly(input, writeLine, {
-      kind: 'sourceRecords', preparePage: prepareBoundSourceRecordsReader(marker, acquireResult),
+      kind: 'sourceRecords', preparePage: prepareBoundSourceRecordsReader(marker, () => acquireResult(), false),
     });
   } catch {
     return unavailable();
@@ -184,8 +210,8 @@ async function serveLocalReadOnly(
       await reply(index, { result: await readBoundUnpairedDoctorResult(operation.native) });
       return;
     }
-    const readPage = await operation.preparePage(params.get('arguments')!);
-    const outcome = await readPage?.();
+    const prepared = await operation.preparePage(params.get('arguments')!);
+    const outcome = await prepared?.read();
     if (!outcome || outcome.isError) return unavailable();
     const page = outcome.value;
     if (!isText(member(member(page, 'coverage'), 'status'), 'complete_empty')) return unavailable();
