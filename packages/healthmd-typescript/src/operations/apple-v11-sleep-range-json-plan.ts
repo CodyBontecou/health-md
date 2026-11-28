@@ -3,6 +3,7 @@ import { losslessJson } from '../encoding/json.js';
 import { exactScalars } from '../encoding/numbers.js';
 import type { JsonValue } from '../encoding/types.js';
 import { encodeUtf8 } from '../encoding/utf8.js';
+import { appleV11WorkoutOutputs } from './internal/apple-v11-workout-range-contract.js';
 import { isSleepClockKey, validSleepClockMinutes } from './internal/apple-v11-sleep-clock.js';
 import type { CancellationProbe } from './android-frozen-daily-shadow.types.js';
 
@@ -100,7 +101,8 @@ const dailyMarkdownSchema = 'healthmd.apple_v11_sleep_daily_markdown_comparison'
 const dailyBasesSchema = 'healthmd.apple_v11_sleep_daily_bases_comparison';
 const fullPlanSchema = 'healthmd.apple_v11_sleep_full_plan_comparison';
 const maximumRequestBytes = 2_048;
-const maximumCombinedRequestBytes = 16_384;
+const maximumSleepCohortRequestBytes = 16_384;
+const maximumCombinedRequestBytes = 65_536;
 const maximumCombinedDays = 31;
 const oneNanosecondInHours = 1 / 3_600_000_000_000;
 type Format = keyof typeof formats;
@@ -268,19 +270,21 @@ async function readRequest(input: Uint8Array, schema: string) {
   const combined = schema === combinedSchema;
   const request = await readFrame(input, schema, full ? fullPlanScope : combined ? combinedScope : rangeScope,
     combined ? 12 : 6, combined ? maximumCombinedRequestBytes : maximumRequestBytes,
-    combined ? ['presentation', 'output'] : []);
+    combined ? ['presentation', 'output', 'range_values'] : []);
   const cohort = combined && matchesScopeValue(request.get('interface_version'), 3);
-  const windowed = cohort || (combined && matchesScopeValue(request.get('interface_version'), 2));
+  const mixed = combined && matchesScopeValue(request.get('interface_version'), 4);
+  const windowed = mixed || cohort || (combined && matchesScopeValue(request.get('interface_version'), 2));
   const workoutRegistry = windowed && matchesScopeValue(request.get('registry_version'), workoutRangeRegistry.version)
     && matchesScopeValue(request.get('registry_sha256'), workoutRangeRegistry.digest);
-  if (cohort && !workoutRegistry) invalid();
+  if ((cohort || mixed) && !workoutRegistry) invalid();
+  if (mixed !== request.has('range_values')) invalid();
   if (combined && !workoutRegistry && (!matchesScopeValue(request.get('registry_version'), sleepRegistryVersion)
     || !matchesScopeValue(request.get('registry_sha256'), sleepRegistrySHA256))) invalid();
   const calendar = combined ? text(request.get('calendar_timezone')) : originalRangeCalendar;
   if (combined && !windowed && !matchesScopeValue(request.get('interface_version'), originalRangeVersion)) invalid();
   if (calendar !== originalRangeCalendar && !(windowed && calendar === 'UTC') &&
     !(workoutRegistry && isCalendarIdentifier(calendar))) invalid();
-  if (input.byteLength > (cohort ? maximumCombinedRequestBytes : windowed ? 4_096 : maximumRequestBytes)) {
+  if (input.byteLength > (mixed ? maximumCombinedRequestBytes : cohort ? maximumSleepCohortRequestBytes : windowed ? 4_096 : maximumRequestBytes)) {
     throw new AppleV11SleepRangeJsonPlanFailure('request_too_large');
   }
   const baseDirectory = combined ? text(request.get('base_directory')) : originalBaseDirectory;
@@ -289,9 +293,9 @@ async function readRequest(input: Uint8Array, schema: string) {
       !(workoutRegistry && validRangePath(baseDirectory))) invalid();
   if (rollupDirectory !== originalRollupDirectory && !(windowed && rollupDirectory === 'Rollups')) invalid();
   const nativePresentation = request.has('presentation');
-  if (cohort && !nativePresentation) invalid();
+  if ((cohort || mixed) && !nativePresentation) invalid();
   if (nativePresentation &&
-    (!windowed || text(request.get('presentation')) !== (cohort ? 'native_sleep_durations' : 'native_sleep_total'))) invalid();
+    (!windowed || text(request.get('presentation')) !== (mixed ? 'native_sleep_workout_rollup' : cohort ? 'native_sleep_durations' : 'native_sleep_total'))) invalid();
   const output = readRangeOutput(request.get('output'), windowed);
   const identity = readIdentity(request);
   const start = civil(request.get('start_date'));
@@ -313,11 +317,12 @@ async function readRequest(input: Uint8Array, schema: string) {
   let previous = start.days - 1n;
   for (const rawDay of nativeDays.items) {
     const hasClocks = cohort && rawDay.kind === 'object' && rawDay.entries.some(({ key }) => key === 'sleep_minutes_bits');
-    const day = fields(rawDay, full || hasClocks ? 3 : 2);
+    const day = fields(rawDay, mixed ? 1 : full || hasClocks ? 3 : 2);
     const date = civil(day.get('owner_date'));
     if (date.days <= previous || date.days > end.days) invalid();
     previous = date.days;
     sourceDates.push(date.text);
+    if (mixed) continue;
     if (cohort) {
       const durations = day.get('sleep_hours_bits');
       if (durations?.kind !== 'object' || durations.entries.length > sleepNames.size - 2) invalid();
@@ -344,10 +349,10 @@ async function readRequest(input: Uint8Array, schema: string) {
       if (hours !== null) appendValue(valuesByKey, sleepMetric.key, hours);
     }
   }
-  if (valuesByKey.size === 0 || (!windowed && valuesByKey.get(sleepMetric.key)?.length !== 1)) invalid();
+  if (!mixed && (valuesByKey.size === 0 || (!windowed && valuesByKey.get(sleepMetric.key)?.length !== 1))) invalid();
   if (full && (sourceDays[0]!.sleepHours === null || sourceDays[1]!.sleepHours !== null)) invalid();
   const display = workoutRegistry ? exactRangeDisplay : rangeDisplay;
-  const metrics = [...sleepNames].flatMap(([key, name]) => {
+  const metrics = mixed ? projectedMetrics(request.get('range_values'), sourceDates.length) : [...sleepNames].flatMap(([key, name]) => {
     const values = valuesByKey.get(key);
     return values === undefined ? [] : [rangeMetric(key, name, values, nativePresentation, display)];
   });
@@ -390,6 +395,130 @@ function rangeMetric(key: string, name: string, values: readonly number[], nativ
     ...(nativePresentation ? { notes: nativeSleepNotes } : {}) };
 }
 
+type RangeMetric = {
+  readonly key: string;
+  readonly canonical_key: string;
+  readonly display_name: string;
+  readonly category: string;
+  readonly unit: string;
+  readonly rule: string;
+  readonly primary_value: string;
+  readonly days_counted: number;
+  readonly statistics: readonly { readonly name: string; readonly value: string }[];
+  readonly notes?: string;
+};
+
+const sumPresentation = ['sum', 'daily_average', 'minimum_daily_value', 'maximum_daily_value', 'days_counted'];
+const clockPresentation = ['earliest_time', 'latest_time', 'average_time_of_day', 'days_counted'];
+const weightPresentation = ['weighted_average', 'minimum_daily_value', 'maximum_daily_value', 'latest', 'days_counted'];
+const listPresentation = ['union', 'value_counts', 'days_counted'];
+const workoutNotes = {
+  sum: 'Sum of available daily workout values in the requested range.',
+  minimum: 'Minimum available workout measurement in the requested range.',
+  maximum: 'Maximum available workout measurement in the requested range.',
+  weighted_average: 'Weighted by active seconds of workouts with this measurement; missing measurements do not contribute.',
+  union: 'Distinct recorded workout types in the requested range.',
+};
+const publicWorkoutUnits = new Map([
+  ['count', 'count'], ['minute', 'min'], ['kilocalorie', 'kcal'], ['kilometer', 'km'], ['mile', 'mi'],
+  ['beat_per_minute', 'bpm'], ['step_per_minute', 'spm'], ['meter', 'm'], ['millisecond', 'ms'],
+  ['centimeter', 'cm'], ['revolution_per_minute', 'rpm'], ['watt', 'W'],
+]);
+const numericStats = ['average_of_daily_values', 'days_counted', 'latest', 'maximum_daily_value', 'minimum_daily_value', 'sum'];
+
+function normalizeListItem(value: string): string {
+  return value.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '').replace(/^['"]+|['"]+$/gu, '');
+}
+
+function projectedValue(raw: JsonValue | undefined, kind: 'text_list' | 'text' | 'binary64' | 'signed_integer' | 'unsigned_integer',
+  unit: string): string {
+  if (raw === undefined) invalid();
+  const value = fields(raw, kind === 'text' || kind === 'text_list' ? 2 : 3);
+  if (kind === 'text_list') {
+    const items = value.get('items');
+    if (text(value.get('value_type')) !== kind || items?.kind !== 'array') invalid();
+    return '[' + items.items.map(item => normalizeListItem(text(item))).join(', ') + ']';
+  }
+  if (kind === 'text') {
+    if (text(value.get('value_type')) !== kind) invalid();
+    const counts = text(value.get('text'));
+    const at = counts.lastIndexOf(': ');
+    return at < 0 ? counts.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '')
+      : normalizeListItem(counts.slice(0, at)) + counts.slice(at);
+  }
+  const rawNumber = value.get('number');
+  const rawUnit = value.get('unit');
+  if (text(value.get('value_type')) !== 'number' || rawNumber === undefined || rawUnit === undefined ||
+      text(fields(rawUnit, 1).get('id')) !== unit) invalid();
+  const number = fields(rawNumber, 2);
+  if (text(number.get('representation')) !== kind) invalid();
+  if (kind === 'binary64') {
+    const amount = exactScalars.binary64FromBits(text(number.get('bits')));
+    if (amount === undefined) invalid();
+    return exactRangeDisplay(amount);
+  }
+  const decimal = text(number.get('decimal'));
+  const exact = kind === 'signed_integer' ? exactScalars.parseI128(decimal) : exactScalars.parseU128(decimal);
+  if (exact === undefined) invalid();
+  return exact.toString();
+}
+
+function projectedMetrics(raw: JsonValue | undefined, sourceDays: number): RangeMetric[] {
+  if (raw?.kind !== 'array' || raw.items.length === 0 || raw.items.length > sleepNames.size + appleV11WorkoutOutputs.length) invalid();
+  const seen = new Set<string>();
+  let hasWorkout = false;
+  const metrics = raw.items.map((item): RangeMetric => {
+    const row = fields(item, 5);
+    const key = text(row.get('output_key'));
+    const workout = appleV11WorkoutOutputs.find(output => output.key === key);
+    const sleepName = sleepNames.get(key);
+    if (seen.has(key) || (workout === undefined && sleepName === undefined)) invalid();
+    seen.add(key);
+    hasWorkout ||= workout !== undefined;
+    const clock = isSleepClockKey(key);
+    const rule = workout?.rule ?? (clock ? 'time_of_day' : 'sum');
+    if (text(row.get('rule')) !== rule) invalid();
+    const days = row.get('days_counted');
+    if (days?.kind !== 'number') invalid();
+    const count = Number(days.lexeme);
+    if (!Number.isInteger(count) || String(count) !== days.lexeme || count < 1 || count > sourceDays) invalid();
+    const kind = workout?.kind ?? 'binary64';
+    const nativeUnit = workout && 'unit' in workout ? workout.unit : clock ? 'time_of_day_minute' : 'hour';
+    const unit = workout === undefined ? (clock ? 'time' : 'hours') : publicWorkoutUnits.get(nativeUnit) ?? '';
+    const expected = rule === 'union' ? listPresentation : rule === 'time_of_day'
+      ? [...numericStats, 'earliest_time', 'latest_time', 'average_time_of_day']
+      : rule === 'weighted_average' ? [...numericStats, 'weighted_average'] : numericStats;
+    const rawStats = row.get('statistics');
+    if (rawStats === undefined) invalid();
+    const stats = fields(rawStats, expected.length);
+    const values = new Map(expected.map(name => [name, projectedValue(stats.get(name),
+      name === 'days_counted' ? 'unsigned_integer' : name === 'value_counts' ? 'text'
+        : name === 'average_of_daily_values' ? 'binary64' : kind,
+      name === 'days_counted' ? 'count' : nativeUnit)]));
+    const primary = projectedValue(row.get('primary_value'), kind, nativeUnit);
+    const primaryName = rule === 'time_of_day' ? 'average_time_of_day'
+      : rule === 'minimum' || rule === 'maximum' ? rule + '_daily_value' : rule;
+    if (values.get(primaryName) !== primary || values.get('days_counted') !== String(count)) invalid();
+    const order = rule === 'union' ? listPresentation : clock ? clockPresentation
+      : rule === 'weighted_average' ? weightPresentation : sumPresentation;
+    return {
+      key, canonical_key: key, category: workout === undefined ? 'Sleep' : 'Workouts',
+      display_name: sleepName ?? key.split('_').map(word => word[0]!.toUpperCase() + word.slice(1)).join(' '),
+      unit: rule === 'union' ? '' : unit,
+      rule, days_counted: count, primary_value: primary,
+      notes: workout === undefined ? (clock ? nativeClockNotes : nativeSleepNotes) : workoutNotes[workout.rule],
+      statistics: order.map(name => ({ name, value: values.get(name === 'daily_average' ? 'average_of_daily_values' : name)! })),
+    };
+  });
+  if (!hasWorkout) invalid();
+  return metrics.sort((left, right) =>
+    compareText(left.category, right.category) || compareText(left.display_name, right.display_name) || compareText(left.key, right.key));
+}
+
+function compareText(left: string, right: string): number {
+  return left < right ? -1 : left === right ? 0 : 1;
+}
+
 function isCalendarIdentifier(value: string): boolean {
   return value.length <= 64 && (value === 'GMT'
     || /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)+$/u.test(value));
@@ -404,6 +533,8 @@ function validRangePath(value: string): boolean {
 
 /** Rust Display for the positive normal binary64 values admitted by the registry 3 sleep range. */
 function exactRangeDisplay(value: number): string {
+  if (Object.is(value, -0)) return '-0';
+  if (value < 0) return '-' + exactRangeDisplay(-value);
   const [mantissa = '', exponent = '0'] = value.toString().split('e');
   const point = mantissa.indexOf('.');
   const fractionalDigits = point < 0 ? 0 : mantissa.length - point - 1;
@@ -415,8 +546,9 @@ function exactRangeDisplay(value: number): string {
     // even coefficient can be the lower neighbor, while Rust chooses the upper one.
     // Check the upper midpoint with integers so rounding cannot create a false tie.
     const bits = BigInt('0x' + exactScalars.binary64Bits(value)!);
-    const exponent2 = Number(bits >> 52n) - 1023 - 52;
-    const significand = (bits & ((1n << 52n) - 1n)) | (1n << 52n);
+    const exponentBits = Number(bits >> 52n);
+    const exponent2 = (exponentBits === 0 ? 1 : exponentBits) - 1023 - 52;
+    const significand = (bits & ((1n << 52n) - 1n)) | (exponentBits === 0 ? 0n : 1n << 52n);
     const places = BigInt(-scale);
     const scaled = significand * 5n ** places;
     const shift = BigInt(exponent2) + places + 1n;
@@ -575,7 +707,7 @@ function renderJson(request: RangeRequest, periodId: string): Uint8Array {
   const days = request.sourceDates.length;
   const document = {
     calendar_timezone: request.calendar,
-    categories: { [sleepMetric.category]: metrics },
+    categories: Object.fromEntries(categoryMetrics(request)),
     coverage_percent: request.coverage,
     days_counted: days,
     days_expected: request.expectedDays,
@@ -595,7 +727,7 @@ function renderJson(request: RangeRequest, periodId: string): Uint8Array {
     start_date: request.start,
     time_context: { ...timeContext, calendar_timezone: request.calendar },
     type: 'health_rollup',
-    units: Object.fromEntries(metrics.map(metric => [metric.key, metric.unit])),
+    units: Object.fromEntries(metrics.filter(metric => metric.unit !== '').map(metric => [metric.key, metric.unit])),
   };
   return encodeUtf8(foundationPretty(document) + '\n')!;
 }
@@ -663,14 +795,12 @@ function rangeFrontmatter(request: RangeRequest, periodLines: readonly string[],
     `  sleep_interval_clipping: ${scope.sleep_interval_clipping}`,
     'source_dates:',
     ...request.sourceDates.map(date => `  - ${date}`),
-    'units:',
-    ...metricsByKey(request).map(metric => `  ${metric.key}: ${quoteUnits ? JSON.stringify(metric.unit) : metric.unit}`),
+    ...rangeUnits(request, quoteUnits),
   ];
 }
 
 function renderMarkdown(request: RangeRequest, periodId: string): Uint8Array {
   const days = request.sourceDates.length;
-  const { metrics } = request;
   // The range renderer always includes its own frontmatter and fixed English notes.
   const lines = [
     ...rangeFrontmatter(request, [`period_id: ${periodId}`], false),
@@ -688,21 +818,16 @@ function renderMarkdown(request: RangeRequest, periodId: string): Uint8Array {
     '- **Rule source:** `_healthmd_data_dictionary.json` schema v8',
     `- **Source dates:** ${request.sourceDates.join(', ')}`,
     '',
-    `## ${sleepMetric.category}`,
-    '',
-    '| Metric | Key | Value | Unit | Days | Rule |',
-    '|---|---:|---:|---|---:|---|',
-    ...metrics.map(metric => `| ${metric.display_name} | \`${metric.key}\` | ${metric.primary_value} | ${metric.unit} | ${metric.days_counted}/${request.expectedDays} | ${metric.rule} |`),
-    '',
-    '<details>',
-    `<summary>${sleepMetric.category} statistics</summary>`,
-    '',
-    '| Key | Statistic | Value |',
-    '|---|---:|---:|',
-    ...metrics.flatMap(metric => metric.statistics.map(({ name, value }) => `| \`${metric.key}\` | ${name} | ${value} |`)),
-    '',
-    '</details>',
-    '',
+    ...categoryMetrics(request).flatMap(([category, metrics]) => [
+      `## ${category}`, '',
+      '| Metric | Key | Value | Unit | Days | Rule |',
+      '|---|---:|---:|---|---:|---|',
+      ...metrics.map(metric => `| ${tableCell(metric.display_name)} | \`${metric.key}\` | ${tableCell(metric.primary_value)} | ${tableCell(metric.unit)} | ${metric.days_counted}/${request.expectedDays} | ${metric.rule} |`),
+      '', '<details>', `<summary>${category} statistics</summary>`, '',
+      '| Key | Statistic | Value |', '|---|---:|---:|',
+      ...metrics.flatMap(metric => metric.statistics.map(({ name, value }) => `| \`${metric.key}\` | ${name} | ${tableCell(value)} |`)),
+      '', '</details>', '',
+    ]),
     '## Roll-up notes',
     '',
     '- Missing daily values are ignored and reported through the days-counted columns.',
@@ -714,29 +839,56 @@ function renderMarkdown(request: RangeRequest, periodId: string): Uint8Array {
   return encodeUtf8(lines.join('\n'))!;
 }
 
+function categoryMetrics(request: RangeRequest) {
+  const categories = new Map<string, RangeMetric[]>();
+  for (const metric of request.metrics) {
+    const values = categories.get(metric.category);
+    if (values === undefined) categories.set(metric.category, [metric]);
+    else values.push(metric);
+  }
+  return [...categories];
+}
+
+function tableCell(value: string): string {
+  return value.replace(/\r\n?/gu, '\n').replace(/[\n<>|\p{Cc}]/gu, char =>
+    char === '\n' ? '<br>' : char === '<' ? '&lt;' : char === '>' ? '&gt;' :
+      char === '|' ? '\\|' : '\\u' + char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
+}
+
+function rangeUnits(request: RangeRequest, quote: boolean): string[] {
+  const units = metricsByKey(request).filter(metric => metric.unit !== '');
+  return units.length === 0 ? [] : ['units:', ...units.map(metric =>
+    `  ${metric.key}: ${quote ? JSON.stringify(metric.unit) : metric.unit}`)];
+}
+
+function yamlString(value: string): string {
+  return '"' + value.replace(/["\\\p{Cc}]/gu, char => {
+    if (char === '"' || char === '\\' || '\b\t\n\f\r'.includes(char)) return JSON.stringify(char).slice(1, -1);
+    return '\\u' + char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0');
+  }) + '"';
+}
+
 function metricsByKey(request: RangeRequest) {
   return [...request.metrics].sort((left, right) => left.key < right.key ? -1 : left.key === right.key ? 0 : 1);
 }
 
 function renderBases(request: RangeRequest, periodId: string): Uint8Array {
   const title = rangeTitle(periodId);
-  // Native YAML quoting and JSON string quoting are identical on these closed
-  // date, presentation and numeric fields, whose values contain no controls.
   const lines = [
-    ...rangeFrontmatter(request, [`period_id: ${JSON.stringify(periodId)}`, `title: ${JSON.stringify(title)}`], true),
+    ...rangeFrontmatter(request, [`period_id: ${yamlString(periodId)}`, `title: ${yamlString(title)}`], true),
     'rollup_metrics:',
     ...metricsByKey(request).flatMap(metric => [
       `  ${metric.key}:`,
-      `    value: ${JSON.stringify(metric.primary_value)}`,
-      `    unit: ${JSON.stringify(metric.unit)}`,
-      `    category: ${JSON.stringify(metric.category)}`,
-      `    display_name: ${JSON.stringify(metric.display_name)}`,
+      `    value: ${yamlString(metric.primary_value)}`,
+      `    unit: ${yamlString(metric.unit)}`,
+      `    category: ${yamlString(metric.category)}`,
+      `    display_name: ${yamlString(metric.display_name)}`,
       `    canonical_key: ${metric.canonical_key}`,
       `    rule: ${metric.rule}`,
       `    days_counted: ${metric.days_counted}`,
       '    statistics:',
-      ...metric.statistics.map(({ name, value }) => `      ${name}: ${JSON.stringify(value)}`),
-      ...(metric.notes === undefined ? [] : [`    notes: ${JSON.stringify(metric.notes)}`]),
+      ...metric.statistics.map(({ name, value }) => `      ${name}: ${yamlString(value)}`),
+      ...(metric.notes === undefined ? [] : [`    notes: ${yamlString(metric.notes)}`]),
     ]),
     '---',
     '',

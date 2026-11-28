@@ -1677,14 +1677,17 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
                     try await assertSyntheticHermesRangePreview(calendar: calendar, units: units, folder: folder,
                         allSleepMetrics: allSleepMetrics)
                 }
+                try await assertSyntheticHermesRangePreview(calendar: calendar, units: units, folder: folder,
+                    allSleepMetrics: true, includeWorkouts: true)
             }
         }
     }
 
     private func assertSyntheticHermesRangePreview(calendar: String, units: UnitPreference, folder: String,
-                                                   allSleepMetrics: Bool) async throws {
+                                                   allSleepMetrics: Bool, includeWorkouts: Bool = false) async throws {
         let (records, bounds, settings, requestID, sessionID, identitySource) =
-            try syntheticRangePreviewFixture(calendar: calendar, units: units, allSleepMetrics: allSleepMetrics)
+            try syntheticRangePreviewFixture(calendar: calendar, units: units, allSleepMetrics: allSleepMetrics,
+                includeWorkouts: includeWorkouts)
         var snapshot = settings
         snapshot.healthSubfolder = folder
         snapshot.formatCustomization.frontmatterConfig.fields.removeAll { $0.originalKey == "steps" }
@@ -1710,10 +1713,14 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         XCTAssertEqual(executor.calls.withLock { $0.render }, 0)
 
         var disabled = snapshot
-        let hiddenKeys = allSleepMetrics
+        var hiddenKeys = allSleepMetrics
             ? ["sleep_total_hours", "sleep_bedtime", "sleep_wake", "sleep_deep_hours", "sleep_rem_hours",
                "sleep_core_hours", "sleep_awake_hours", "sleep_in_bed_hours"]
             : ["sleep_total_hours"]
+        if includeWorkouts {
+            hiddenKeys += HealthMetricDataDictionary.entries(using: disabled.formatCustomization)
+                .filter { $0.canonicalKey == "workouts" || $0.canonicalKey.hasPrefix("workout_") }.map(\.canonicalKey)
+        }
         disabled.formatCustomization.frontmatterConfig.fields.removeAll { hiddenKeys.contains($0.originalKey) }
         for key in hiddenKeys {
             disabled.formatCustomization.frontmatterConfig.fields.append(.init(originalKey: key, isEnabled: false))
@@ -1754,11 +1761,12 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         for allSleepMetrics in [false, true] {
             try await assertSyntheticRangePreviewSelectsBothStagesWithNativeFallback(allSleepMetrics: allSleepMetrics)
         }
+        try await assertSyntheticRangePreviewSelectsBothStagesWithNativeFallback(allSleepMetrics: true, includeWorkouts: true)
     }
 
-    private func assertSyntheticRangePreviewSelectsBothStagesWithNativeFallback(allSleepMetrics: Bool) async throws {
+    private func assertSyntheticRangePreviewSelectsBothStagesWithNativeFallback(allSleepMetrics: Bool, includeWorkouts: Bool = false) async throws {
         let (records, bounds, snapshot, requestID, sessionID, identitySource) =
-            try syntheticRangePreviewFixture(allSleepMetrics: allSleepMetrics)
+            try syntheticRangePreviewFixture(allSleepMetrics: allSleepMetrics, includeWorkouts: includeWorkouts)
         let native = try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
             healthData: records, requestedRange: bounds, settingsSnapshot: snapshot,
             planner: AppleLooseDailyExportPlanner(identitySource: identitySource))
@@ -1823,7 +1831,7 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         }
     }
     private func syntheticRangePreviewFixture(calendar: String = "UTC", units: UnitPreference = .metric,
-                                              allSleepMetrics: Bool = false) throws
+                                              allSleepMetrics: Bool = false, includeWorkouts: Bool = false) throws
         -> ([HealthData], HealthRollupRangeRequest, ExportSettingsSnapshot, String, String, AppleExportOperationIdentitySource) {
         let zone = try XCTUnwrap(TimeZone(identifier: calendar))
         let context = AppleSleepCaptureContext(timeZone: zone, sleepDayAttribution: .morningEnds)
@@ -1835,7 +1843,7 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         let second = try XCTUnwrap(dates.date(byAdding: .day, value: 1, to: first))
         let end = first.addingTimeInterval(21_600)
         let duration = 28_097.375
-        let populated = HealthData(date: first, timeContext: timeContext, sleep: SleepData(
+        var populated = HealthData(date: first, timeContext: timeContext, sleep: SleepData(
             totalDuration: duration, deepSleep: allSleepMetrics ? 5_700.25 : 0,
             remSleep: allSleepMetrics ? 7_200.5 : 0, coreSleep: allSleepMetrics ? 15_196.625 : 0,
             awakeTime: allSleepMetrics ? 900.875 : 0, inBedTime: allSleepMetrics ? 28_998.25 : 0,
@@ -1847,14 +1855,23 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
             last.sleep = SleepData(totalDuration: duration, sessionStart: secondEnd.addingTimeInterval(-duration),
                 sessionEnd: secondEnd)
         }
+        if includeWorkouts {
+            populated.workouts = [WorkoutData(workoutType: .running, startTime: first.addingTimeInterval(32_400),
+                duration: 601.125, calories: 101.25, distance: 2_000.5, avgHeartRate: 120.5, maxHeartRate: 170.125,
+                minHeartRate: 105.25, avgRunningCadence: 161.5, avgPower: 180.375, maxPower: 227.25)]
+            last.workouts = [WorkoutData(workoutType: .cycling, startTime: second.addingTimeInterval(36_000),
+                duration: 1_804.25, calories: 204.75, distance: 9_000.5, avgHeartRate: 147.5, maxHeartRate: 173.25,
+                minHeartRate: 116.25, avgCyclingCadence: 93.5, avgPower: 200.875, maxPower: 253.75)]
+        }
         let records = [populated, last]
         let bounds = try HealthRollupRangeRequest(
             startDate: XCTUnwrap(dates.date(byAdding: .day, value: -1, to: first)),
             endDate: XCTUnwrap(dates.date(byAdding: .day, value: 1, to: second)), calendarTimeZoneIdentifier: zone.identifier)
+        var selections: Set<String> = allSleepMetrics ? ["sleep_total", "sleep_bedtime", "sleep_wake", "sleep_deep",
+            "sleep_rem", "sleep_core", "sleep_awake", "sleep_in_bed"] : ["sleep_total"]
+        if includeWorkouts { selections.insert("workouts") }
         var snapshot = try acceptedSnapshot(context: context, formats: Set(ExportFormat.allCases),
-            selectionIDs: allSleepMetrics ? ["sleep_total", "sleep_bedtime", "sleep_wake", "sleep_deep", "sleep_rem",
-                 "sleep_core", "sleep_awake", "sleep_in_bed"]
-                : ["sleep_total"], rangeSummary: true, unitPreference: units, registryVersion: 3)
+            selectionIDs: selections, rangeSummary: true, unitPreference: units, registryVersion: 3)
         snapshot.detailPolicy = .summary
         snapshot.summaryOnlyExport = true
         snapshot.organizeFormatsIntoFolders = true

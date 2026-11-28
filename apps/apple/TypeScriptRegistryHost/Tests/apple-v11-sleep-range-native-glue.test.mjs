@@ -13,7 +13,7 @@ assert.equal(sha256(archived), '5cccac1fdd0d719b1e4e1982e066f267c1cf81dacc3489d5
 assert.equal(sha256(bytes), '702a0bb99bf84f5ea7f32ae37a1134c70753ab8e9e23a6e83b467635827ba9ed');
 const { cases } = JSON.parse(bytes);
 
-async function verifyRangeCallable(script, sleepCases = []) {
+async function verifyRangeCallable(script, maintainedCases = []) {
   let callable;
   let activeToken;
   let rejectHash = false;
@@ -26,8 +26,9 @@ async function verifyRangeCallable(script, sleepCases = []) {
     },
     __healthmdAppleV11SleepRangeHash(token, hex) {
       assert.equal(token, activeToken);
-      assert.ok(hex.length < 2 * (sleepCases.length ? 24576 : 4096));
-      assert.match(hex, /^(?:[0-9a-f]{2})+$/u);
+      assert.ok(hex.length < 2 * (maintainedCases.length ? 131072 : 4096));
+      assert.ok(hex.length > 0 && hex.length % 2 === 0);
+      assert.doesNotMatch(hex, /[^0-9a-f]/u);
       const bytes = Buffer.from(hex, 'hex');
       const digest = sha256(bytes);
       offers.push({ byte_count: bytes.length, sha256: digest });
@@ -54,7 +55,7 @@ async function verifyRangeCallable(script, sleepCases = []) {
     assert.deepEqual(offers.map(value => value.sha256),
       entry.plan.items.flatMap(item => [item.sha256, item.artifact_id]));
   }
-  for (const entry of sleepCases) {
+  for (const entry of maintainedCases) {
     const result = JSON.parse(await send('duration-cohort', entry.request_utf8));
     assert.equal(result.total_byte_count, entry.items.reduce((sum, item) => sum + item.byte_count, 0));
     assert.deepEqual(result.items.map(({ content_base64: body, ...item }) => {
@@ -91,9 +92,13 @@ const clocks = readFileSync(new URL(
   '../../Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-sleep-clock-range-render-oracle-v1.json',
   import.meta.url));
 assert.equal(sha256(clocks), '8ad196b02eb0f44cedc0e1540b1ba014c02a8673d97567a4f1b4149fb86fbbc8');
-const cohort = [...JSON.parse(cohortBytes).cases, ...JSON.parse(clocks).cases];
-assert.equal(cohort.length, 4);
-for (const [type, script, sleepCases] of [['archived', archived, []], ['preview', preview, cohort]]) {
+const workouts = readFileSync(new URL(
+  '../../Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-workout-range-render-oracle-v1.json',
+  import.meta.url));
+assert.equal(sha256(workouts), '8c96cd673b2a7fa6d90cd542e1aaa71e1340d43ffdf2658971a53f24ab4de46a');
+const cohort = [...JSON.parse(cohortBytes).cases, ...JSON.parse(clocks).cases, ...JSON.parse(workouts).cases];
+assert.equal(cohort.length, 6);
+for (const [type, script, maintainedCases] of [['archived', archived, []], ['preview', preview, cohort]]) {
   test(`the ${type} iOS callable preserves Rust results and both ordered SHA offers per artifact`,
-    () => verifyRangeCallable(script, sleepCases));
+    () => verifyRangeCallable(script, maintainedCases));
 }

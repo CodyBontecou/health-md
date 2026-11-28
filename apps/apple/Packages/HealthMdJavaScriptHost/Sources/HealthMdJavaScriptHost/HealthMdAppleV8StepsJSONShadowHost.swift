@@ -164,8 +164,8 @@ public typealias HealthMdAppleV11SleepRangeCombinedPlanHostError = HealthMdApple
 
 /// Supplies exact preview artifacts for the bounded four-format Apple v11 sleep range.
 public final class HealthMdAppleV11SleepRangeCombinedPlanHost: Sendable {
-    public static let maximumRequestBytes = 16_384
-    public static let maximumResultBytes = 131_072
+    public static let maximumRequestBytes = 65_536
+    public static let maximumResultBytes = 524_288
     private let owner: AppleStepsJSONShadowOwner
 
     public init() throws {
@@ -329,7 +329,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
 
     var maximumHashBytes: Int {
         switch self {
-        case .v11SleepRangeCombined: 24_576
+        case .v11SleepRangeCombined: 131_072
         case .v11FullJSON: 4_096
         default: maximumResultBytes
         }
@@ -337,7 +337,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
 
     var bundlePin: (bytes: Int, sha256: String)? {
         switch self {
-        case .v11SleepRangeCombined: (86_272, "02199c3e53f96a224bd9f6f40a5636190452f59c79845048decbf852340e0c5e")
+        case .v11SleepRangeCombined: (97_023, "25b3f6ec3863d4a0a27a993a3c721fe3e25e6fca0f7579b5b8eef3c4a230d1e7")
         case .v11FullJSON: (41_765, "f28b1761a384aa703db18f2ca3e4140a932e56f2cffda071a5621957ed83f4f1")
         default: nil
         }

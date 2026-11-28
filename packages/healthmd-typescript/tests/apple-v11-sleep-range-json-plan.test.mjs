@@ -684,7 +684,7 @@ test('the combined range refuses unknown formats, malformed input and authority 
   }
   const paddedV2 = Buffer.from(combinedRequestBytes({ interface_version: 2 }).toString().padEnd(4097, ' '));
   await assert.rejects(planAppleV11SleepRangeCombined(paddedV2, unexpectedHash, active), failure('request_too_large'));
-  await assert.rejects(planAppleV11SleepRangeCombined(Buffer.alloc(16385), unexpectedHash, active), failure('request_too_large'));
+  await assert.rejects(planAppleV11SleepRangeCombined(Buffer.alloc(65537), unexpectedHash, active), failure('request_too_large'));
   const paddedV1 = Buffer.concat([combinedRequestBytes(), Buffer.alloc(1500, ' ')]);
   await assert.rejects(planAppleV11SleepRangeCombined(paddedV1, unexpectedHash, active), failure('request_too_large'));
   assert.equal(offers, 0);
@@ -1599,4 +1599,39 @@ test('sleep range refuses invalid authorities and day projections before hashing
       unexpectedHash, active), failure('invalid_request'));
   }
   assert.equal(offers, 0);
+});
+
+test('registry 3 workout and mixed rollups preserve all sealed Rust artifact bytes and identities', async () => {
+  const oracle = readFileSync(new URL(
+    '../../../apps/apple/Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-workout-range-render-oracle-v1.json',
+    import.meta.url));
+  assert.equal(sha(oracle), '8c96cd673b2a7fa6d90cd542e1aaa71e1340d43ffdf2658971a53f24ab4de46a');
+  const { cases } = JSON.parse(oracle);
+  assert.equal(cases.length, 2);
+  for (const { request_utf8, items } of cases) {
+    const request = Buffer.from(request_utf8);
+    const { plan, artifactBytes } = await planAppleV11SleepRangeCombined(request, hash, active);
+    assert.deepEqual(plan.items, items);
+    assert.deepEqual(artifactBytes.map(sha), items.map(item => item.sha256));
+    assert.deepEqual(artifactBytes.map(body => body.length), items.map(item => item.byte_count));
+  }
+  const { request_utf8 } = cases[0];
+  const first = JSON.parse(request_utf8);
+  const change = modify => {
+    const request = structuredClone(first);
+    modify(request);
+    return request;
+  };
+  for (const request of [
+    change(frame => { frame.registry_sha256 = cfg.registry_sha256; }),
+    change(frame => { frame.interface_version = 3; }),
+    change(frame => { frame.range_values.push(frame.range_values[0]); }),
+    change(frame => { frame.range_values[0].days_counted -= 1; }),
+    change(frame => { frame.range_values[0].statistics.sum.unit.id = 'minute'; }),
+    change(frame => { frame.range_values.find(row => row.rule === 'weighted_average').primary_value.number.bits = '0000000000000000'; }),
+    change(frame => { frame.source_days[0].sleep_hours_bits = {}; }),
+  ]) {
+    await assert.rejects(planAppleV11SleepRangeCombined(Buffer.from(JSON.stringify(request)),
+      () => assert.fail('invalid projection must not open a hash offer'), active), failure('invalid_request'));
+  }
 });

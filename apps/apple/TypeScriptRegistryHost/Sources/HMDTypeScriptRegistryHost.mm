@@ -26,9 +26,9 @@ static const NSUInteger HMDMaximumRequestBytes = 1024;
 static const NSUInteger HMDMaximumResponseBytes = 2 * 1024 * 1024;
 static const NSUInteger HMDFixtureMaximumMessageBytes = 4096;
 static const NSUInteger HMDArchiveEndpointAttentionMaximumRequestBytes = 12 * 1024;
-static const NSUInteger HMDAppleV11SleepRangeMaximumRequestBytes = 16 * 1024;
-static const NSUInteger HMDAppleV11SleepRangeMaximumResponseBytes = 128 * 1024;
-static const NSUInteger HMDAppleV11SleepRangeMaximumHashBytes = 24 * 1024;
+static const NSUInteger HMDAppleV11SleepRangeMaximumRequestBytes = 64 * 1024;
+static const NSUInteger HMDAppleV11SleepRangeMaximumResponseBytes = 512 * 1024;
+static const NSUInteger HMDAppleV11SleepRangeMaximumHashBytes = 128 * 1024;
 // Semantic frames may carry sleep and workout records and a 24-output result for 31 days.
 static const NSUInteger HMDAppleV11SleepSemanticsMaximumRequestBytes = 24 * 1024 + 6;
 static const NSUInteger HMDAppleV11SleepSemanticsMaximumResponseBytes = 512 * 1024;

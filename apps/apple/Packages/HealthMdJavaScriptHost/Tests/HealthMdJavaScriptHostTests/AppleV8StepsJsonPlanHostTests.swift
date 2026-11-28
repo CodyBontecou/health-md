@@ -1684,7 +1684,7 @@ private struct AppleV7WeeklyHostOracle: Decodable {
         try host.plan(requestJSON: "{\"request_id\":\"duplicate\"," + String(oracle.request_utf8.dropFirst()))
     }
     #expect(throws: HealthMdAppleV11SleepRangeCombinedPlanHostError.requestTooLarge) {
-        try host.plan(requestJSON: String(repeating: "é", count: 8_193))
+        try host.plan(requestJSON: String(repeating: "é", count: 32_769))
     }
     #expect(throws: CancellationError.self) {
         try host.plan(requestJSON: oracle.request_utf8, checkingCancellation: { true })
@@ -1774,8 +1774,9 @@ private struct AppleV7WeeklyHostOracle: Decodable {
 @Test(arguments: [
     ("apple-v11-sleep-duration-range-render-oracle-v1", "de0c4343bac514211da4c1d88ffb946d458fbef2b2e2477f0072f13d66b321d8"),
     ("apple-v11-sleep-clock-range-render-oracle-v1", "8ad196b02eb0f44cedc0e1540b1ba014c02a8673d97567a4f1b4149fb86fbbc8"),
+    ("apple-v11-workout-range-render-oracle-v1", "8c96cd673b2a7fa6d90cd542e1aaa71e1340d43ffdf2658971a53f24ab4de46a"),
 ])
-func maintainedAppleV11RangeCombinedMatchesRegistry3SleepArtifacts(fixtureName: String, digest: String) throws {
+func maintainedAppleV11RangeCombinedMatchesRegistry3Artifacts(fixtureName: String, digest: String) throws {
     struct Corpus: Decodable {
         struct Scenario: Decodable {
             struct Item: Decodable {
