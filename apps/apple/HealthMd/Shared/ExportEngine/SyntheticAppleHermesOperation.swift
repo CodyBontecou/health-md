@@ -35,7 +35,10 @@ nonisolated final class SyntheticAppleV11HermesOperation: @unchecked Sendable {
                         }
                     }
                     if let read {
-                        host.executeFileAppend(request, read: read, completion: complete)
+                        host.executeFileAppend(request, read: { destination, offset, length in
+                            guard let count = Int(exactly: length) else { return nil }
+                            return read(destination, offset, count)
+                        }, completion: complete)
                     } else {
                         host.executeRequest(request, completion: complete)
                     }
