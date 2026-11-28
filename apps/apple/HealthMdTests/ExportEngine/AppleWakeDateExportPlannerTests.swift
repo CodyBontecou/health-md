@@ -2,9 +2,7 @@ import Foundation
 import HealthKit
 import HealthMdCoreRust
 import XCTest
-#if os(iOS) && targetEnvironment(simulator)
 import os
-#endif
 @testable import HealthMd
 
 /// Real application planner → packaged Rust → public artifact bytes.
@@ -1673,29 +1671,7 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
 #if DEBUG && os(iOS) && targetEnvironment(simulator)
     func testSyntheticAppleV11RangePreviewSelectsHermesThroughActualPlanner() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW"] == "YES")
-        let zone = try XCTUnwrap(TimeZone(identifier: "UTC"))
-        let context = AppleSleepCaptureContext(timeZone: zone, sleepDayAttribution: .morningEnds)
-        let timeContext = ExportTimeContext(timeZone: zone, sleepDayAttribution: .morningEnds)
-        let formatter = ExportDateFormatting.utcISO8601Formatter()
-        let first = try XCTUnwrap(formatter.date(from: "2026-11-01T00:00:00Z"))
-        let second = first.addingTimeInterval(86_400)
-        let end = first.addingTimeInterval(21_600)
-        let duration = 28_097.375
-        let populated = HealthData(date: first, timeContext: timeContext, sleep: SleepData(
-            totalDuration: duration, sessionStart: end.addingTimeInterval(-duration), sessionEnd: end))
-        let records = [populated, HealthData(date: second, timeContext: timeContext)]
-        let bounds = try HealthRollupRangeRequest(startDate: first.addingTimeInterval(-86_400),
-            endDate: second.addingTimeInterval(86_400), calendarTimeZoneIdentifier: zone.identifier)
-        var snapshot = try acceptedSnapshot(context: context, formats: Set(ExportFormat.allCases),
-            selectionIDs: ["sleep_total"], rangeSummary: true, registryVersion: 3)
-        snapshot.detailPolicy = .summary
-        snapshot.summaryOnlyExport = true
-        snapshot.organizeFormatsIntoFolders = true
-        let requestID = "synthetic-v11-range-preview"
-        let sessionID = "synthetic-v11-range-preview-session"
-        let generatedAt = try XCTUnwrap(formatter.date(from: "2026-11-04T12:00:00Z"))
-        let identitySource = AppleExportOperationIdentitySource(makeRequestID: { requestID },
-            makeSessionID: { sessionID }, now: { generatedAt })
+        let (records, bounds, snapshot, requestID, sessionID, identitySource) = try syntheticRangePreviewFixture()
         let outcomes = OSAllocatedUnfairLock(initialState: [AppleV11RangePreviewOutcome]())
         let candidate = AppleV11SyntheticRangePreview(requestID: requestID, sessionID: sessionID,
             asyncRender: AppleV11SyntheticRangePreview.renderUsingHermes,
@@ -1719,6 +1695,96 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
         XCTAssertEqual(outcomes.withLock { $0 }, [.selectedSyntheticPlan])
     }
 #endif
+
+#if DEBUG && os(macOS)
+    func testSyntheticAppleV11RangePreviewSelectsBothStagesWithNativeFallback() async throws {
+        let (records, bounds, snapshot, requestID, sessionID, identitySource) = try syntheticRangePreviewFixture()
+        let native = try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
+            healthData: records, requestedRange: bounds, settingsSnapshot: snapshot,
+            planner: AppleLooseDailyExportPlanner(identitySource: identitySource))
+        XCTAssertEqual(native.count, ExportFormat.allCases.count)
+
+        let selected = AppleV11SyntheticRangePreview(requestID: requestID, sessionID: sessionID,
+            useTypeScriptSemantics: true, record: { _ in })
+        let renderRefused = AppleV11SyntheticRangePreview(requestID: requestID, sessionID: sessionID,
+            render: { _, _ in throw CocoaError(.featureUnsupported) }, useTypeScriptSemantics: true, record: { _ in })
+        let semanticRefused = AppleV11SyntheticRangePreview(requestID: requestID, sessionID: sessionID,
+            asyncRender: { _, _ in throw CancellationError() },
+            processSemantics: { _, _ in Data() }, record: { _ in })
+        for (candidate, expectedNativeRuns) in [(selected, 0), (renderRefused, 1), (semanticRefused, 1)] {
+            let executor = CountingPreviewCoreExecutor()
+            let planner = AppleLooseDailyExportPlanner(syntheticRangePreview: candidate,
+                identitySource: identitySource, coreExecutor: executor)
+            let preview = try await AppleLooseDailyExportPreviewPlanner.rangeArtifacts(
+                healthData: records, requestedRange: bounds, settingsSnapshot: snapshot, planner: planner)
+            XCTAssertEqual(preview, native)
+            XCTAssertEqual(executor.calls.withLock { $0.semantic }, expectedNativeRuns)
+            XCTAssertEqual(executor.calls.withLock { $0.render }, expectedNativeRuns)
+        }
+
+        let executor = CountingPreviewCoreExecutor()
+        let planner = AppleLooseDailyExportPlanner(syntheticRangePreview: selected,
+            identitySource: identitySource, coreExecutor: executor)
+        let export = try await planner.planRange(healthData: records, dailyOutputOwnerDates: [],
+            requestedRange: bounds, settingsSnapshot: snapshot, surface: .localVaultRangeWithoutSideEffects)
+        guard case .planned(let operation) = export else { return XCTFail("Expected native publication") }
+        XCTAssertEqual(operation.artifacts, native)
+        XCTAssertEqual(executor.calls.withLock { $0.semantic }, 1)
+        XCTAssertEqual(executor.calls.withLock { $0.render }, 1)
+    }
+
+    private nonisolated struct CountingPreviewCoreExecutor: AppleLooseDailyCoreExecuting {
+        let calls = OSAllocatedUnfairLock(initialState: (semantic: 0, render: 0))
+        let native = SystemAppleLooseDailyCoreExecutor()
+
+        func loadContext() async throws -> AppleLooseDailyCoreContext { try await native.loadContext() }
+
+        func loadContext(profile: CoreMetricRegistryProfile, expectedRegistryVersion: UInt32) async throws -> AppleLooseDailyCoreContext {
+            try await native.loadContext(profile: profile, expectedRegistryVersion: expectedRegistryVersion)
+        }
+
+        func processSemantic(configuration: Data, batches: [Data]) async throws -> Data {
+            calls.withLock { $0.semantic += 1 }
+            return try await native.processSemantic(configuration: configuration, batches: batches)
+        }
+
+        func render(configuration: Data, semanticResult: Data, batches: [Data]) async throws -> CoreArtifactPlan {
+            calls.withLock { $0.render += 1 }
+            return try await native.render(configuration: configuration, semanticResult: semanticResult, batches: batches)
+        }
+    }
+#endif
+
+#if DEBUG && (os(macOS) || (os(iOS) && targetEnvironment(simulator)))
+    private func syntheticRangePreviewFixture() throws
+        -> ([HealthData], HealthRollupRangeRequest, ExportSettingsSnapshot, String, String, AppleExportOperationIdentitySource) {
+        let zone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let context = AppleSleepCaptureContext(timeZone: zone, sleepDayAttribution: .morningEnds)
+        let timeContext = ExportTimeContext(timeZone: zone, sleepDayAttribution: .morningEnds)
+        let formatter = ExportDateFormatting.utcISO8601Formatter()
+        let first = try XCTUnwrap(formatter.date(from: "2026-11-01T00:00:00Z"))
+        let second = first.addingTimeInterval(86_400)
+        let end = first.addingTimeInterval(21_600)
+        let duration = 28_097.375
+        let populated = HealthData(date: first, timeContext: timeContext, sleep: SleepData(
+            totalDuration: duration, sessionStart: end.addingTimeInterval(-duration), sessionEnd: end))
+        let records = [populated, HealthData(date: second, timeContext: timeContext)]
+        let bounds = try HealthRollupRangeRequest(startDate: first.addingTimeInterval(-86_400),
+            endDate: second.addingTimeInterval(86_400), calendarTimeZoneIdentifier: zone.identifier)
+        var snapshot = try acceptedSnapshot(context: context, formats: Set(ExportFormat.allCases),
+            selectionIDs: ["sleep_total"], rangeSummary: true, registryVersion: 3)
+        snapshot.detailPolicy = .summary
+        snapshot.summaryOnlyExport = true
+        snapshot.organizeFormatsIntoFolders = true
+        let requestID = "synthetic-v11-range-preview"
+        let sessionID = "synthetic-v11-range-preview-session"
+        let generatedAt = try XCTUnwrap(formatter.date(from: "2026-11-04T12:00:00Z"))
+        let identitySource = AppleExportOperationIdentitySource(makeRequestID: { requestID },
+            makeSessionID: { sessionID }, now: { generatedAt })
+        return (records, bounds, snapshot, requestID, sessionID, identitySource)
+    }
+#endif
+
 
     func testWorkoutsReachEverySuccessorFormatWithExactNativeQuantities() async throws {
         let zone = try XCTUnwrap(TimeZone(identifier: "UTC"))

@@ -397,8 +397,9 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
     }
 
 #if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW))
-    convenience init(syntheticRangePreview: AppleV11SyntheticRangePreview, identitySource: AppleExportOperationIdentitySource) {
-        self.init(identitySource: identitySource)
+    convenience init(syntheticRangePreview: AppleV11SyntheticRangePreview, identitySource: AppleExportOperationIdentitySource,
+                     coreExecutor: any AppleLooseDailyCoreExecuting = SystemAppleLooseDailyCoreExecutor()) {
+        self.init(coreExecutor: coreExecutor, identitySource: identitySource)
         self.syntheticRangePreview = syntheticRangePreview
     }
 #endif
@@ -714,14 +715,7 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
                 captureContext: wakeDateContext,
                 includeArchiveExtensions: wakeDateContext == nil
             )
-            let semanticResult = try await coreExecutor.processSemantic(
-                configuration: semanticConfiguration,
-                batches: semanticBatches.map(\.data)
-            )
-
-            if wakeDateContext != nil {
-                sourceOutputKeys = try AppleWakeDateWorkoutProjection.selectedOutputKeys(from: semanticResult)
-            }
+            let semanticFrames = semanticBatches.map(\.data)
             var renderOptions = HealthMdRenderInputAdapter.Options(
                 requestID: identity.requestID,
                 formats: frozenSettings.exportFormats
@@ -788,38 +782,64 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
                 // `toJSONThrowing` through native profile-document capture.
                 presentationByOwnerDate = [:]
             }
-            let renderInput = try HealthMdRenderInputAdapter.encode(
-                semanticResult: semanticResult,
-                registry: context.registry,
-                calendarTimeZoneIdentifier: calendarTimeZoneIdentifier,
-                options: renderOptions,
-                presentationByOwnerDate: presentationByOwnerDate,
-                allowNativeProfileDocuments: requestedMode == .shadow || wakeDateContext != nil,
-                presentationCustomization: frozenSettings.formatCustomization,
-                captureContext: wakeDateContext
-            )
-            let selectedRangePreview: NativeExportArtifactPlan?
-#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW))
-            if surface == .preview, isRangeOnly, requestedMode == .rust, settingsSnapshot.detailPolicy == .summary,
-               let syntheticRangePreview {
-                selectedRangePreview = try await syntheticRangePreview.plan(
-                    configuration: renderInput.configuration, semanticResult: semanticResult, pin: pin
+            func encodeRenderInput(_ semanticResult: Data) throws -> HealthMdRenderInputAdapter.EncodedInput {
+                try HealthMdRenderInputAdapter.encode(
+                    semanticResult: semanticResult,
+                    registry: context.registry,
+                    calendarTimeZoneIdentifier: calendarTimeZoneIdentifier,
+                    options: renderOptions,
+                    presentationByOwnerDate: presentationByOwnerDate,
+                    allowNativeProfileDocuments: requestedMode == .shadow || wakeDateContext != nil,
+                    presentationCustomization: frozenSettings.formatCustomization,
+                    captureContext: wakeDateContext
                 )
+            }
+            let selectedPreview: (semantic: Data, input: HealthMdRenderInputAdapter.EncodedInput, plan: NativeExportArtifactPlan)?
+#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW))
+            let previewCandidate = surface == .preview && isRangeOnly && requestedMode == .rust
+                && settingsSnapshot.detailPolicy == .summary ? syntheticRangePreview : nil
+            // Candidate semantic bytes may reach only the candidate renderer. A refusal
+            // replays the captured configuration and frames through both native stages.
+            if let previewCandidate, previewCandidate.usesTypeScriptSemantics,
+               let semantic = try await previewCandidate.semanticResult(
+                   configuration: semanticConfiguration, batches: semanticFrames, pin: pin),
+               let input = try? encodeRenderInput(semantic),
+               let plan = try await previewCandidate.plan(configuration: input.configuration, semanticResult: semantic, pin: pin) {
+                selectedPreview = (semantic, input, plan)
             } else {
-                selectedRangePreview = nil
+                selectedPreview = nil
             }
 #else
-            selectedRangePreview = nil
+            selectedPreview = nil
+#endif
+            try Task.checkCancellation()
+            let semanticResult: Data
+            if let selectedPreview {
+                semanticResult = selectedPreview.semantic
+            } else {
+                semanticResult = try await coreExecutor.processSemantic(configuration: semanticConfiguration, batches: semanticFrames)
+            }
+            if wakeDateContext != nil {
+                sourceOutputKeys = try AppleWakeDateWorkoutProjection.selectedOutputKeys(from: semanticResult)
+            }
+            let renderInput = try selectedPreview?.input ?? encodeRenderInput(semanticResult)
+            let selectedRender: NativeExportArtifactPlan?
+#if DEBUG && (os(macOS) || HEALTHMD_V11_F_OBSERVER_PROBE || (os(iOS) && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW))
+            if let previewCandidate, !previewCandidate.usesTypeScriptSemantics {
+                selectedRender = try await previewCandidate.plan(
+                    configuration: renderInput.configuration, semanticResult: semanticResult, pin: pin)
+            } else {
+                selectedRender = selectedPreview?.plan
+            }
+#else
+            selectedRender = nil
 #endif
             let completePlan: NativeExportArtifactPlan
-            if let selectedRangePreview {
-                completePlan = selectedRangePreview
+            if let selectedRender {
+                completePlan = selectedRender
             } else {
-                let corePlan = try await coreExecutor.render(
-                    configuration: renderInput.configuration,
-                    semanticResult: semanticResult,
-                    batches: renderInput.batches
-                )
+                let corePlan = try await coreExecutor.render(configuration: renderInput.configuration,
+                    semanticResult: semanticResult, batches: renderInput.batches)
                 completePlan = try CoreArtifactPlanConverter.convert(corePlan, pin: pin)
             }
 #if os(macOS) && DEBUG

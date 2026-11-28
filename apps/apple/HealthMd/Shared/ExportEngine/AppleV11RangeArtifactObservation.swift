@@ -298,15 +298,19 @@ nonisolated struct AppleV11SyntheticRangePreview: Sendable {
     private let requestID: String
     private let sessionID: String
     typealias Render = @Sendable (String, @Sendable () -> Bool) async throws -> Data
+    typealias Semantics = @Sendable (Data, [Data]) async throws -> Data
     typealias Record = @Sendable (AppleV11RangePreviewOutcome) -> Void
 
     private let render: Render
+    private let processSemantics: Semantics?
     private let record: Record
 
-    init(requestID: String, sessionID: String, asyncRender: @escaping Render, record: @escaping Record) {
+    init(requestID: String, sessionID: String, asyncRender: @escaping Render,
+         processSemantics: Semantics? = nil, record: @escaping Record) {
         self.requestID = requestID
         self.sessionID = sessionID
         render = asyncRender
+        self.processSemantics = processSemantics
         self.record = record
     }
 
@@ -315,11 +319,58 @@ nonisolated struct AppleV11SyntheticRangePreview: Sendable {
         requestID: String,
         sessionID: String,
         render: @escaping AppleV11RangeArtifactObservation.Render = AppleV11RangeArtifactObservation.renderCombined,
+        useTypeScriptSemantics: Bool = false,
         record: @escaping Record
     ) {
-        self.init(requestID: requestID, sessionID: sessionID, asyncRender: { try render($0, $1) }, record: record)
+        self.init(requestID: requestID, sessionID: sessionID, asyncRender: { try render($0, $1) },
+            processSemantics: useTypeScriptSemantics ? Self.processUsingJavaScriptCore : nil, record: record)
+    }
+
+    private static func processUsingJavaScriptCore(_ configuration: Data, _ batches: [Data]) async throws -> Data {
+        let cancellation = HealthMdAppleV11SleepRangeCancellation()
+        let worker = Task.detached(priority: .utility) {
+            try Task.checkCancellation()
+            let host = try HealthMdAppleV11SleepRangeSessionHost(configuration: configuration)
+            defer { host.close() }
+            var result = Data()
+            for batch in batches {
+                try Task.checkCancellation()
+                result = try host.accept(batch, cancellation: cancellation)
+            }
+            try Task.checkCancellation()
+            return result
+        }
+        return try await withTaskCancellationHandler {
+            try await worker.value
+        } onCancel: {
+            cancellation.cancel()
+            worker.cancel()
+        }
     }
 #endif
+
+    var usesTypeScriptSemantics: Bool { processSemantics != nil }
+
+    func semanticResult(configuration: Data, batches: [Data], pin: AppleExportEnginePin) async throws -> Data? {
+        try Task.checkCancellation()
+        guard let processSemantics, pin.hasExplicitWakeDateContracts,
+              pin.registryVersion == HealthMdWorkoutRangeRegistryContract.registryVersion,
+              pin.registrySHA256 == HealthMdWorkoutRangeRegistryContract.registrySHA256,
+              pin.calendarTimeZoneIdentifier == "UTC", configuration.count <= 2_048,
+              (1...31).contains(batches.count), batches.allSatisfy({ $0.count <= 2_048 }),
+              let config = try? JSONSerialization.jsonObject(with: configuration) as? [String: Any],
+              config["session_id"] as? String == sessionID else { return nil }
+        do {
+            let result = try await processSemantics(configuration, batches)
+            try Task.checkCancellation()
+            return result
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            try Task.checkCancellation()
+            return nil
+        }
+    }
 
     func plan(configuration: Data, semanticResult: Data, pin: AppleExportEnginePin) async throws -> NativeExportArtifactPlan? {
         let cancellation = OSAllocatedUnfairLock(initialState: false)
