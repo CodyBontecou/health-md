@@ -153,13 +153,20 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
     }
 }
 
-#if DEBUG && targetEnvironment(simulator) && HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT
+#if DEBUG && targetEnvironment(simulator) && (HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT || HEALTHMD_SYNTHETIC_APPLE_FILE_BACKED_APPEND)
 @main
 private struct AppleDestinationTextFixtureApp: App {
     init() {
+        #if HEALTHMD_SYNTHETIC_APPLE_FILE_BACKED_APPEND
+        let bundle = "com.codybontecou.healthmd.file-append-fixture"
+        let optIn = "HEALTHMD_SYNTHETIC_APPLE_FILE_BACKED_APPEND"
+        #else
+        let bundle = "com.codybontecou.healthmd.destination-text-fixture"
+        let optIn = "HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT"
+        #endif
         precondition(TestMode.isUnitTesting
-            && Bundle.main.bundleIdentifier == "com.codybontecou.healthmd.destination-text-fixture"
-            && ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT"] == "YES")
+            && Bundle.main.bundleIdentifier == bundle
+            && ProcessInfo.processInfo.environment[optIn] == "YES")
     }
 
     var body: some Scene {

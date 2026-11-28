@@ -5,6 +5,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 FOUNDATION_EXPORT NSErrorDomain const HMDRegistryHostErrorDomain;
 typedef void (^HMDRegistryHostCompletion)(NSString *_Nullable exactResponse, NSError *_Nullable error);
+typedef NSData *_Nullable (^HMDAppleFileAppendRead)(BOOL destination, uint64_t offset, NSUInteger length);
 
 /// Read-only packaged React Native host. No generic native I/O or SDK bridge is exposed.
 /// One operation may be active. Invoke from a worker; completions run on a private serial queue.
@@ -49,6 +50,14 @@ typedef void (^HMDRegistryHostCompletion)(NSString *_Nullable exactResponse, NSE
 
 /// Uses the separately opted-in simulator XCTest bundle for destination text comparisons.
 + (nullable instancetype)syntheticAppleDestinationTextHost NS_SWIFT_NAME(syntheticAppleDestinationTextHost());
+
+/// Opens the fixed file-backed Append callable in its isolated simulator XCTest bundle.
++ (nullable instancetype)syntheticAppleFileBackedAppendHost NS_SWIFT_NAME(syntheticAppleFileBackedAppendHost());
+/// The pending operation owns this bounded read callback. It exposes no path, URL or writer.
+- (void)executeFileAppendRequest:(NSString *)request
+                            read:(HMDAppleFileAppendRead)read
+                      completion:(HMDRegistryHostCompletion)completion
+    NS_SWIFT_NAME(executeFileAppend(_:read:completion:));
 
 @end
 

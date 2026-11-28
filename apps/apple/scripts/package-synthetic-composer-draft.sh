@@ -64,6 +64,18 @@ else
     /bin/rm -f "${destination_text}" "${destination_text}.tmp"
 fi
 
+file_append="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/healthmd-apple-file-backed-append.ios.js"
+if [ "${CONFIGURATION}" = "Debug-iOS" ] &&
+   [ "${EFFECTIVE_PLATFORM_NAME}" = "-iphonesimulator" ] &&
+   [ "${HEALTHMD_SYNTHETIC_APPLE_FILE_BACKED_APPEND:-NO}" = "YES" ]; then
+    /bin/mkdir -p "$(dirname "${file_append}")"
+    /bin/cat "${SRCROOT}/Packages/HealthMdJavaScriptHost/Sources/HealthMdJavaScriptHost/Resources/apple-file-backed-append-swift-host.js" \
+        "${SRCROOT}/TypeScriptRegistryHost/JavaScript/apple-file-backed-append-native-glue.js" > "${file_append}.tmp"
+    /bin/mv "${file_append}.tmp" "${file_append}"
+else
+    /bin/rm -f "${file_append}" "${file_append}.tmp"
+fi
+
 surface="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/healthmd-automation-sentence-surface.ios.js"
 if [ "${CONFIGURATION}" = "Debug-iOS" ] &&
    [ "${EFFECTIVE_PLATFORM_NAME}" = "-iphonesimulator" ] &&

@@ -11,6 +11,8 @@
 #import <ReactCommon/TurboModule.h>
 #import <jsi/jsi.h>
 
+#include <charconv>
+#include <cmath>
 #include <memory>
 #include <string>
 #include <vector>
@@ -40,6 +42,12 @@ static const unsigned char HMDAppleDestinationTextBundleSHA256[CC_SHA256_DIGEST_
   0xdb, 0xec, 0xdb, 0x3d, 0xd5, 0xc4, 0xed, 0xf4, 0x28, 0xa9, 0x7b, 0xa0, 0xe5, 0x0c, 0xde, 0x31,
   0x09, 0x78, 0x45, 0x10, 0x02, 0x97, 0x5e, 0xd2, 0xd6, 0x51, 0x70, 0x70, 0x6d, 0x4f, 0x7d, 0x44,
 };
+static const NSUInteger HMDAppleFileBackedAppendBundleBytes = 6086;
+static const NSUInteger HMDAppleFileBackedAppendMaximumRead = 128 * 1024;
+static const unsigned char HMDAppleFileBackedAppendBundleSHA256[CC_SHA256_DIGEST_LENGTH] = {
+  0xa8, 0xf3, 0x6c, 0x6b, 0x60, 0x84, 0xa0, 0x4d, 0xce, 0xc3, 0x7a, 0x73, 0x46, 0x1e, 0x81, 0x81,
+  0x18, 0x65, 0xb2, 0x48, 0xdb, 0x3e, 0x6a, 0x9a, 0x06, 0xfc, 0x9e, 0x4e, 0x3c, 0x18, 0x6e, 0xc3,
+};
 // Semantic frames may carry sleep and workout records and a combined metric result for 31 days.
 static const NSUInteger HMDAppleV11SleepSemanticsMaximumRequestBytes = 128 * 1024 + 6;
 static const NSUInteger HMDAppleV11SleepSemanticsMaximumResponseBytes = 3 * 1024 * 1024;
@@ -57,6 +65,7 @@ typedef NS_ENUM(NSUInteger, HMDConformanceOperation) {
   HMDConformanceOperationAppleV11Daily,
   HMDConformanceOperationAppleV11Mixed,
   HMDConformanceOperationAppleDestinationText,
+  HMDConformanceOperationAppleFileBackedAppend,
   HMDConformanceOperationSharedSetupPreview,
   HMDConformanceOperationProfileOverlap,
   HMDConformanceOperationComposerDraft,
@@ -69,9 +78,32 @@ typedef NS_ENUM(NSUInteger, HMDAppleV11SyntheticScope) {
   HMDAppleV11SyntheticScopeDaily,
   HMDAppleV11SyntheticScopeMixed,
   HMDAppleV11SyntheticScopeDestinationText,
+  HMDAppleV11SyntheticScopeFileBackedAppend,
 };
 
 typedef void (^HMDPlanHashWitnessObserver)(NSArray<NSDictionary<NSString *, id> *> *);
+typedef NSData *_Nullable (^HMDAppleFileAppendReadForToken)(NSString *, BOOL, uint64_t, NSUInteger);
+
+static NSUInteger HMDPinnedBundleSize(HMDConformanceOperation operation)
+{
+  switch (operation) {
+    case HMDConformanceOperationAppleDestinationText: return HMDAppleDestinationTextBundleBytes;
+    case HMDConformanceOperationAppleFileBackedAppend: return HMDAppleFileBackedAppendBundleBytes;
+    default: return 0;
+  }
+}
+
+static BOOL HMDVerifyPinnedBundle(HMDConformanceOperation operation, NSData *data)
+{
+  const unsigned char *expected = nullptr;
+  if (operation == HMDConformanceOperationAppleDestinationText) expected = HMDAppleDestinationTextBundleSHA256;
+  if (operation == HMDConformanceOperationAppleFileBackedAppend) expected = HMDAppleFileBackedAppendBundleSHA256;
+  if (!expected) return YES;
+  unsigned char actual[CC_SHA256_DIGEST_LENGTH];
+  CC_SHA256(data.bytes, static_cast<CC_LONG>(data.length), actual);
+  return [[NSData dataWithBytes:actual length:sizeof(actual)]
+      isEqualToData:[NSData dataWithBytes:expected length:sizeof(actual)]];
+}
 
 static NSUInteger HMDPlanHashLimit(HMDConformanceOperation operation)
 {
@@ -128,6 +160,18 @@ static NSString *_Nullable HMDFixedRuntimeToken(facebook::jsi::Runtime &rt, cons
       ? [[NSString alloc] initWithBytes:utf8.data() length:utf8.size() encoding:NSUTF8StringEncoding] : nil;
 }
 
+static bool HMDFileAppendOffset(facebook::jsi::Runtime &rt, const facebook::jsi::Value &arg, uint64_t &offset)
+{
+  if (!arg.isString()) return false;
+  auto value = arg.getString(rt);
+  if (value.length(rt) == 0 || value.length(rt) > 20) return false;
+  const std::string digits = value.utf8(rt);
+  if (digits.size() != value.length(rt) || (digits.size() > 1 && digits.front() == '0')) return false;
+  const auto end = digits.data() + digits.size();
+  const auto result = std::from_chars(digits.data(), end, offset);
+  return result.ec == std::errc{} && result.ptr == end;
+}
+
 static NSError *HMDError(NSString *code)
 {
   return [NSError errorWithDomain:HMDRegistryHostErrorDomain code:1
@@ -164,6 +208,7 @@ protected:
 @property(nonatomic, copy) void (^deliver)(NSString *token, NSString *_Nullable response);
 @property(nonatomic, copy) void (^failed)(void);
 @property(nonatomic, copy) void (^failedOperation)(NSString *token);
+@property(nonatomic, copy, nullable) HMDAppleFileAppendReadForToken readFileAppend;
 @property(nonatomic, strong) RCTSource *packagedSource;
 @end
 
@@ -208,6 +253,39 @@ protected:
   if (operation == HMDConformanceOperationAppleV8DailyJson) completionName = "__healthmdAppleV8DailyJsonComplete";
   if (operation == HMDConformanceOperationAppleV11SleepSemantics) completionName = "__healthmdAppleV11SleepSemanticsComplete";
   if (operation == HMDConformanceOperationAppleDestinationText) completionName = "__healthmdAppleDestinationTextComplete";
+  if (operation == HMDConformanceOperationAppleFileBackedAppend) {
+    completionName = "__healthmdAppleFileBackedAppendComplete";
+    const char *readName = "__healthmdAppleFileBackedAppendRead";
+    runtime.global().setProperty(runtime, readName, jsi::Function::createFromHostFunction(
+        runtime, jsi::PropNameID::forAscii(runtime, readName), 4,
+        [weakSelf](jsi::Runtime &rt, const jsi::Value &, const jsi::Value *args, size_t count) -> jsi::Value {
+      HMDRegistryFactory *strongSelf = weakSelf;
+      if (!strongSelf || !strongSelf.readFileAppend || count != 4 || !args[1].isString() || !args[3].isNumber()) {
+        return jsi::Value::null();
+      }
+      NSString *token = HMDFixedRuntimeToken(rt, args[0]);
+      auto sideValue = args[1].getString(rt);
+      if (!token || sideValue.length(rt) > 11) return jsi::Value::null();
+      const std::string side = sideValue.utf8(rt);
+      const double length = args[3].getNumber();
+      uint64_t offset = 0;
+      if ((side != "destination" && side != "source") || !HMDFileAppendOffset(rt, args[2], offset)
+          || length < 1 || length > HMDAppleFileBackedAppendMaximumRead || length != std::floor(length)) {
+        return jsi::Value::null();
+      }
+      const NSUInteger countBytes = static_cast<NSUInteger>(length);
+      NSData *data = strongSelf.readFileAppend(token, side == "destination", offset, countBytes);
+      if (!data || data.length != countBytes) return jsi::Value::null();
+      const auto *bytes = static_cast<const unsigned char *>(data.bytes);
+      constexpr char digits[] = "0123456789abcdef";
+      std::string hex(countBytes * 2, '0');
+      for (NSUInteger index = 0; index < countBytes; ++index) {
+        hex[index * 2] = digits[bytes[index] >> 4];
+        hex[index * 2 + 1] = digits[bytes[index] & 15];
+      }
+      return jsi::String::createFromAscii(rt, hex);
+    }));
+  }
   if (operation == HMDConformanceOperationSharedSetupPreview) completionName = "__healthmdSharedSetupPreviewComplete";
   if (operation == HMDConformanceOperationProfileOverlap) completionName = "__healthmdProfileOverlapComplete";
   if (operation == HMDConformanceOperationComposerDraft) completionName = "__healthmdComposerDraftComplete";
@@ -331,6 +409,7 @@ protected:
 @property(nonatomic) NSUInteger planHashes;
 @property(nonatomic, strong) NSMutableArray<NSDictionary<NSString *, id> *> *planHashWitnesses;
 @property(nonatomic, copy) HMDRegistryHostCompletion completion;
+@property(nonatomic, copy, nullable) HMDAppleFileAppendRead fileAppendRead;
 @end
 @implementation HMDRegistryPending
 @end
@@ -512,6 +591,10 @@ protected:
       isTestHost = [bundle.bundleIdentifier isEqualToString:@"com.codybontecou.healthmd.destination-text-fixture"];
       optIn = @"HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT";
       break;
+    case HMDAppleV11SyntheticScopeFileBackedAppend:
+      isTestHost = [bundle.bundleIdentifier isEqualToString:@"com.codybontecou.healthmd.file-append-fixture"];
+      optIn = @"HEALTHMD_SYNTHETIC_APPLE_FILE_BACKED_APPEND";
+      break;
   }
   if (isTestHost
       && NSClassFromString(@"XCTestCase")
@@ -576,6 +659,13 @@ protected:
                                                     scope:HMDAppleV11SyntheticScopeDestinationText];
 }
 
++ (instancetype _Nullable)syntheticAppleFileBackedAppendHost
+{
+  return [self newSyntheticAppleV11PreviewHostForOperation:HMDConformanceOperationAppleFileBackedAppend
+                                                 resource:@"healthmd-apple-file-backed-append.ios"
+                                                    scope:HMDAppleV11SyntheticScopeFileBackedAppend];
+}
+
 - (void)callOperationWithToken:(NSString *)token request:(NSString *)request
 {
   NSString *module = @"RegistryCallable";
@@ -587,6 +677,7 @@ protected:
   if (_operation == HMDConformanceOperationAppleV11Daily) module = @"AppleV11DailyCallable";
   if (_operation == HMDConformanceOperationAppleV11Mixed) module = @"AppleV11MixedCallable";
   if (_operation == HMDConformanceOperationAppleDestinationText) module = @"AppleDestinationTextCallable";
+  if (_operation == HMDConformanceOperationAppleFileBackedAppend) module = @"AppleFileBackedAppendCallable";
   if (_operation == HMDConformanceOperationSharedSetupPreview) module = @"SharedSetupPreviewCallable";
   if (_operation == HMDConformanceOperationProfileOverlap) module = @"ProfileOverlapCallable";
   if (_operation == HMDConformanceOperationComposerDraft) module = @"ComposerDraftCallable";
@@ -596,6 +687,20 @@ protected:
 }
 
 - (void)executeRequest:(NSString *)request completion:(HMDRegistryHostCompletion)completion
+{
+  [self executeRequest:request fileAppendRead:nil completion:completion];
+}
+
+- (void)executeFileAppendRequest:(NSString *)request
+                            read:(HMDAppleFileAppendRead)read
+                      completion:(HMDRegistryHostCompletion)completion
+{
+  [self executeRequest:request fileAppendRead:read completion:completion];
+}
+
+- (void)executeRequest:(NSString *)request
+         fileAppendRead:(HMDAppleFileAppendRead _Nullable)read
+             completion:(HMDRegistryHostCompletion)completion
 {
   BOOL wrongThread = NSThread.isMainThread;
   NSUInteger maximumRequestBytes = _fixtureConformanceBundle ? HMDFixtureMaximumMessageBytes : HMDMaximumRequestBytes;
@@ -636,6 +741,9 @@ protected:
     if (wrongThread) { completion(nil, HMDError(@"host_worker_required")); return; }
     if (self->_disposed) { completion(nil, HMDError(@"host_disposed")); return; }
     if (self->_pending) { completion(nil, HMDError(@"host_busy")); return; }
+    if ((self->_operation == HMDConformanceOperationAppleFileBackedAppend) != (read != nil)) {
+      completion(nil, HMDError(@"invalid_request")); return;
+    }
     NSData *bytes = ownedRequest.length <= maximumRequestBytes
         ? [ownedRequest dataUsingEncoding:NSUTF8StringEncoding allowLossyConversion:NO] : nil;
     if (!bytes || bytes.length > maximumRequestBytes) {
@@ -644,6 +752,7 @@ protected:
     HMDRegistryPending *operation = [HMDRegistryPending new];
     operation.token = NSUUID.UUID.UUIDString;
     operation.completion = completion;
+    operation.fileAppendRead = read;
     if (self->_planHashWitnessObserver) {
       operation.planHashWitnesses = [NSMutableArray arrayWithCapacity:HMDPlanHashLimit(self->_operation)];
     }
@@ -686,6 +795,7 @@ protected:
   if (_operation == HMDConformanceOperationAppleV11Daily) resource = @"healthmd-apple-v11-daily-preview.ios";
   if (_operation == HMDConformanceOperationAppleV11Mixed) resource = @"healthmd-apple-v11-mixed-preview.ios";
   if (_operation == HMDConformanceOperationAppleDestinationText) resource = @"healthmd-apple-destination-text.ios";
+  if (_operation == HMDConformanceOperationAppleFileBackedAppend) resource = @"healthmd-apple-file-backed-append.ios";
   if (_operation == HMDConformanceOperationSharedSetupPreview) resource = @"healthmd-shared-setup-preview.ios";
   if (_operation == HMDConformanceOperationProfileOverlap) resource = @"healthmd-profile-overlap.ios";
   if (_operation == HMDConformanceOperationComposerDraft) resource = @"healthmd-automation-composer-draft.ios";
@@ -697,12 +807,12 @@ protected:
   NSNumber *fileSize = nil;
   NSNumber *regularFile = nil;
   NSNumber *symbolicLink = nil;
+  const NSUInteger pinnedSize = HMDPinnedBundleSize(_operation);
   if (![bundleURL getResourceValue:&fileSize forKey:NSURLFileSizeKey error:nil]
       || ![bundleURL getResourceValue:&regularFile forKey:NSURLIsRegularFileKey error:nil]
       || ![bundleURL getResourceValue:&symbolicLink forKey:NSURLIsSymbolicLinkKey error:nil]
       || !regularFile.boolValue || symbolicLink.boolValue || fileSize.unsignedLongLongValue == 0
-      || (_operation == HMDConformanceOperationAppleDestinationText
-          && fileSize.unsignedLongLongValue != HMDAppleDestinationTextBundleBytes)
+      || (pinnedSize && fileSize.unsignedLongLongValue != pinnedSize)
       || fileSize.unsignedLongLongValue > HMDMaximumBundleBytes) {
     [self enqueueFailureForEpoch:epoch]; return;
   }
@@ -715,13 +825,8 @@ protected:
         || source.length != source.data.length || ![source.url isEqual:bundleURL]) {
       [strongSelf enqueueFailureForEpoch:epoch]; return;
     }
-    if (strongSelf->_operation == HMDConformanceOperationAppleDestinationText) {
-      unsigned char digest[CC_SHA256_DIGEST_LENGTH];
-      CC_SHA256(source.data.bytes, static_cast<CC_LONG>(source.data.length), digest);
-      NSData *expected = [NSData dataWithBytes:HMDAppleDestinationTextBundleSHA256 length:sizeof(digest)];
-      if (![[NSData dataWithBytes:digest length:sizeof(digest)] isEqualToData:expected]) {
-        [strongSelf enqueueFailureForEpoch:epoch]; return;
-      }
+    if (!HMDVerifyPinnedBundle(strongSelf->_operation, source.data)) {
+      [strongSelf enqueueFailureForEpoch:epoch]; return;
     }
     dispatch_async(strongSelf->_stateQueue, ^{
       // Preload may finish after cancel/close; it must not recreate a retired runtime.
@@ -751,6 +856,26 @@ protected:
   factory.operation = _operation;
   const NSUInteger hashLimit = HMDPlanHashLimit(_operation);
   const HMDConformanceOperation conformanceOperation = _operation;
+  if (conformanceOperation == HMDConformanceOperationAppleFileBackedAppend) {
+    factory.readFileAppend = ^NSData *(NSString *token, BOOL destination, uint64_t offset, NSUInteger length) {
+      HMDTypeScriptRegistryHost *strongSelf = weakSelf;
+      if (!strongSelf) return nil;
+      __block HMDAppleFileAppendRead reader = nil;
+      dispatch_sync(strongSelf->_stateQueue, ^{
+        if ([strongSelf->_runtimeEpoch isEqualToString:epoch] && [strongSelf->_pending.token isEqualToString:token]) {
+          reader = strongSelf->_pending.fileAppendRead;
+        }
+      });
+      if (!reader) return nil;
+      NSData *data = reader(destination, offset, length);
+      __block BOOL stillPending = NO;
+      dispatch_sync(strongSelf->_stateQueue, ^{
+        stillPending = [strongSelf->_runtimeEpoch isEqualToString:epoch]
+            && [strongSelf->_pending.token isEqualToString:token];
+      });
+      return stillPending ? data : nil;
+    };
+  }
   if (hashLimit != 0) {
     factory.claimPlanHash = ^BOOL(NSString *token) {
       HMDTypeScriptRegistryHost *strongSelf = weakSelf;

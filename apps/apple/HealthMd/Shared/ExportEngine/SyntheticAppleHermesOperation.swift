@@ -1,4 +1,4 @@
-#if DEBUG && os(iOS) && targetEnvironment(simulator) && (HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW || HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT)
+#if DEBUG && os(iOS) && targetEnvironment(simulator) && (HEALTHMD_SYNTHETIC_APPLE_V11_RANGE_PREVIEW || HEALTHMD_SYNTHETIC_APPLE_DESTINATION_TEXT || HEALTHMD_SYNTHETIC_APPLE_FILE_BACKED_APPEND)
 import Foundation
 import os
 
@@ -17,7 +17,7 @@ nonisolated final class SyntheticAppleV11HermesOperation: @unchecked Sendable {
         self.host = host
     }
 
-    func execute(_ request: String) async throws -> Data {
+    func execute(_ request: String, read: (@Sendable (Bool, UInt64, Int) -> Data?)? = nil) async throws -> Data {
         try await withTaskCancellationHandler {
             let result: Data = try await withCheckedThrowingContinuation { continuation in
                 worker.async { [self] in
@@ -25,7 +25,7 @@ nonisolated final class SyntheticAppleV11HermesOperation: @unchecked Sendable {
                         continuation.resume(throwing: CancellationError())
                         return
                     }
-                    host.executeRequest(request) { response, error in
+                    let complete: HMDRegistryHostCompletion = { response, error in
                         if let error {
                             continuation.resume(throwing: error)
                         } else if let response {
@@ -33,6 +33,11 @@ nonisolated final class SyntheticAppleV11HermesOperation: @unchecked Sendable {
                         } else {
                             continuation.resume(throwing: SyntheticAppleV11HermesHostError.unavailable)
                         }
+                    }
+                    if let read {
+                        host.executeFileAppend(request, read: read, completion: complete)
+                    } else {
+                        host.executeRequest(request, completion: complete)
                     }
                 }
             }
