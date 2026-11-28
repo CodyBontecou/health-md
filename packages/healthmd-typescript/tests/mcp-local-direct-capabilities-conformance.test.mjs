@@ -5,6 +5,7 @@ import test from 'node:test';
 import {
   PrivateLocalDirectCapabilitiesScope,
   serveSyntheticLocalDirectCapabilities as serve,
+  serveSyntheticLocalReadOnlyDiscovery,
 } from '../dist/desktop/mcp-local-direct-capabilities-conformance.js';
 
 const marker = hasRead => Object.freeze({ version: 1, route: 'local_direct_mcp_capabilities', hasRead });
@@ -22,6 +23,50 @@ async function* chunks(rows, trailingLf = true) {
   const raw = Buffer.from(rows.map(row => JSON.stringify(row)).join('\n') + (trailingLf ? '\n' : ''));
   for (let at = 0; at < raw.length; at += 13) yield raw.subarray(at, at + 13);
 }
+
+test('LocalReadOnly capabilities and metric declarations match native wire with and without Apps', async () => {
+  const readOnly = Object.freeze({ ...marker(true), route: 'local_read_only_mcp_discovery' });
+  const withApps = { ...initialize, params: { ...initialize.params, capabilities: { extensions: {
+    'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] },
+  } } } };
+  // Independently captured from Rust's LocalReadOnly dispatcher using static Direct metadata.
+  const cases = [
+    [initialize, call(2), 2545, 'a48263d62d6501f8dadc48c6dfe7719c28b4b252867951e2e0b345f968dc366b', 'capabilities'],
+    [withApps, call(2), 2685, 'aa62914cefd4f6c3ace12f68dcc7a01b95d98917ab0dde18b052af664422eb57', 'capabilities'],
+    [initialize, call(2, 'healthmd_metrics'), 47062, '358568dc9aced47ffcb2b664eaa828e7bcb05d734aada3c9a63e86e29acbe632', 'metrics'],
+    [withApps, call(2, 'healthmd_metrics'), 47202, '1064c6071863ee74bfbb9cbdfe8b7ce3dd384b7f5f475dad8d9279097f70f223', 'metrics'],
+    [withApps, call(2, 'healthmd_pairing_start'), 879, 'c9fd6fa29cac671a271b031a260d4fe2c8c69d8bae5a687130321f4d9af2bba8', 'Unknown tool'],
+    [initialize, call(2, undefined, { unexpected: true }), 749, '8b79e46325e225bc47ce5c999874d0f2ee5029f9d18c7c4fe67062352800acd5', 'Invalid tool arguments'],
+  ];
+  for (const [init, request, size, sha256, outcome] of cases) {
+    const output = [];
+    await serveSyntheticLocalReadOnlyDiscovery(readOnly, chunks([init, notification, request]), async line => { output.push(line); });
+    assert.equal(output.length, 2);
+    assert.equal(Buffer.byteLength(output.join('')), size);
+    assert.equal(hash(output.join('')), sha256);
+    const reply = JSON.parse(output[1]);
+    if (outcome === 'capabilities') {
+      const capabilities = JSON.parse(reply.result.content[0].text);
+      assert.equal(capabilities.surface_profile, 'local_read_only');
+      for (const field of ['supports_local_pairing', 'supports_local_file_exports', 'supports_local_raw_exports']) {
+        assert.equal(capabilities[field], false);
+      }
+      assert.equal(capabilities.operations.length, 13);
+      assert.ok(capabilities.operations.every(tool => !/(pairing|export|healthmd_data_)/.test(tool)));
+      assert.ok(!capabilities.result_fallbacks.includes('png_pairing_qr'));
+    } else if (outcome === 'metrics') {
+      assert.equal(JSON.parse(reply.result.content[0].text).metrics.length, 230);
+    } else {
+      assert.deepEqual(reply.error, { code: -32602, message: outcome });
+    }
+  }
+
+  async function* unopened() { assert.fail('discovery input read without admitted scope'); }
+  for (const invalid of [marker(true), { ...readOnly }, Object.freeze({ ...readOnly, hasRead: false })]) {
+    await assert.rejects(serveSyntheticLocalReadOnlyDiscovery(invalid, unopened(),
+      async () => assert.fail('discovery written without admitted scope')), PrivateLocalDirectCapabilitiesScope);
+  }
+});
 
 test('reproduces the exact native LocalDirect transcript including nested compact JSON', async () => {
   const output = [];

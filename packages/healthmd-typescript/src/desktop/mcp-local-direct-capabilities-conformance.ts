@@ -2,6 +2,7 @@ import { losslessJson } from '../encoding/json.js';
 import type { JsonValue } from '../encoding/types.js';
 import { decodeUtf8, encodeUtf8 } from '../encoding/utf8.js';
 import { directCatalog } from '../generated/direct-catalog.js';
+import { catalogDeclarations } from '../operations/schema.js';
 import { localDirectPairingQrHtml } from '../generated/localdirect-pairing-qr.js';
 import { localDirectQueryVisualizationHtml } from '../generated/localdirect-query-visualization.js';
 import {
@@ -35,56 +36,62 @@ const object = (values: Record<string, JsonValue>): JsonValue => ({
 const version = '2025-11-25';
 const instructions = "For an unpaired iPhone, call healthmd_pairing_start. Its negotiated MCP App renders the native image/png QR inline; if the host does not support MCP Apps, render the returned image directly. Tell the user to scan it from Health.md's Direct CLI Access screen, and poll healthmd_pairing_status; never run healthmd setup codex, healthmd direct pair, or reconstruct terminal QR glyphs from an MCP client. External custom-URL opens are not pairing consent. Android pairing remains an explicit out-of-MCP `healthmd direct pair` workflow. Keep Health.md foreground on the paired phone. On iPhone, use fixed typed tools directly: healthmd_sleep_sessions for sleep, healthmd_workouts for workouts, and healthmd_metric_chart for metric series. On iPhone or Android, healthmd_export_raw captures the complete supported public and user-authorized corpus into a private job-bound artifact; traverse it only with healthmd_raw_artifact_read. No Health.md Mac app or health-data cloud is required.";
 
-const capabilities = object({
-  schema: text('healthmd.mcp_capabilities'),
-  schema_version: number(1),
-  surface_profile: text('local_direct'),
-  source_kind: text('paired_mobile'),
-  transport: text('authenticated_encrypted_mobile_direct'),
-  iphone_must_be_foreground: bool(true),
-  requires_foreground_source: bool(true),
-  supports_queries: bool(true),
-  supports_local_pairing: bool(true),
-  supports_local_file_exports: bool(true),
-  supports_local_raw_exports: bool(true),
-  raw_export: object({
-    scope: text('all_public_authorized'),
-    artifact_access: text('job_bound_bounded_base64_chunks'),
-    arbitrary_file_read: bool(false),
-    remote_available: bool(false),
-  }),
-  operations: list(directCatalog.map(tool => text(tool.name))),
-  query_tool_guidance: object({
-    typed_tools_are_preferred: bool(true),
-    sleep: text('healthmd_sleep_sessions'),
-    workouts: text('healthmd_workouts'),
-    metric_series: text('healthmd_metric_chart'),
-    coverage: text('healthmd_coverage'),
-    advanced_fallback: text('healthmd_query'),
-    schema_command: text('healthmd mcp schema <tool-name>'),
-    shell_extract_is_not_typed_query: bool(true),
-    minimal_sleep_arguments: object({
-      dates: object({
-        type: text('exact'),
-        range: object({ start_date: text('2026-07-22'), end_date: text('2026-07-28') }),
-      }),
-      all_pages: bool(true),
+function directCapabilities(profile: 'local_direct' | 'local_read_only'): JsonValue {
+  const local = profile === 'local_direct';
+  const fallbacks = ['authoritative_json', 'text', 'png_metric_chart', 'mcp_app_html'];
+  if (local) fallbacks.push('png_pairing_qr');
+  return object({
+    schema: text('healthmd.mcp_capabilities'),
+    schema_version: number(1),
+    surface_profile: text(profile),
+    source_kind: text('paired_mobile'),
+    transport: text('authenticated_encrypted_mobile_direct'),
+    iphone_must_be_foreground: bool(true),
+    requires_foreground_source: bool(true),
+    supports_queries: bool(true),
+    supports_local_pairing: bool(local),
+    supports_local_file_exports: bool(local),
+    supports_local_raw_exports: bool(local),
+    raw_export: object({
+      scope: text('all_public_authorized'),
+      artifact_access: text('job_bound_bounded_base64_chunks'),
+      arbitrary_file_read: bool(false),
+      remote_available: bool(false),
     }),
-    example_dates_are_illustrative: bool(true),
-  }),
-  query_limits: object({
-    maximum_days_per_request: number(366_000),
-    maximum_metric_ids: number(512),
-    maximum_page_items: number(1_000),
-    maximum_page_bytes: number(1_048_576),
-    maximum_all_pages: number(4_096),
-    maximum_aggregate_bytes: number(2_097_152),
-    all_available_is_logically_unbounded: bool(true),
-  }),
-  result_fallbacks: list([
-    'authoritative_json', 'text', 'png_metric_chart', 'mcp_app_html', 'png_pairing_qr',
-  ].map(text)),
-});
+    operations: list((local ? directCatalog : catalogDeclarations(profile)).map(tool => text(tool.name))),
+    query_tool_guidance: object({
+      typed_tools_are_preferred: bool(true),
+      sleep: text('healthmd_sleep_sessions'),
+      workouts: text('healthmd_workouts'),
+      metric_series: text('healthmd_metric_chart'),
+      coverage: text('healthmd_coverage'),
+      advanced_fallback: text('healthmd_query'),
+      schema_command: text('healthmd mcp schema <tool-name>'),
+      shell_extract_is_not_typed_query: bool(true),
+      minimal_sleep_arguments: object({
+        dates: object({
+          type: text('exact'),
+          range: object({ start_date: text('2026-07-22'), end_date: text('2026-07-28') }),
+        }),
+        all_pages: bool(true),
+      }),
+      example_dates_are_illustrative: bool(true),
+    }),
+    query_limits: object({
+      maximum_days_per_request: number(366_000),
+      maximum_metric_ids: number(512),
+      maximum_page_items: number(1_000),
+      maximum_page_bytes: number(1_048_576),
+      maximum_all_pages: number(4_096),
+      maximum_aggregate_bytes: number(2_097_152),
+      all_available_is_logically_unbounded: bool(true),
+    }),
+    result_fallbacks: list(fallbacks.map(text)),
+  });
+}
+
+const capabilities = directCapabilities('local_direct');
+const readOnlyCapabilities = directCapabilities('local_read_only');
 
 function member(value: JsonValue | undefined, key: string): JsonValue | undefined {
   if (value?.kind !== 'object') return undefined;
@@ -113,7 +120,7 @@ type Route = 'local_direct_mcp_doctor' | 'local_direct_mcp_capabilities' | 'loca
   'local_direct_mcp_period_comparison_ping_pending' |
   'local_direct_mcp_apps_metadata' | 'local_direct_mcp_apps_resource' | 'local_direct_mcp_apps_tools_list' |
   'local_direct_mcp_apps_period_comparison' | 'local_read_only_mcp_apps_tools_list' |
-  'local_read_only_mcp_apps_resources';
+  'local_read_only_mcp_apps_resources' | 'local_read_only_mcp_discovery';
 
 function callerReadScope(marker: unknown, expected: Route): boolean {
   try {
@@ -255,6 +262,16 @@ export async function serveSyntheticLocalReadOnlyAppsResources(
     throw new PrivateLocalDirectCapabilitiesScope();
   }
   await serveLocalDirect(true, input, writeLine, 'read_only_apps_resources');
+}
+
+/** Qualifies only the local read-only capabilities and metric declarations without a backend. */
+export async function serveSyntheticLocalReadOnlyDiscovery(
+  marker: unknown, input: AsyncIterable<Uint8Array>, writeLine: (line: string) => Promise<void>,
+): Promise<void> {
+  if (arguments.length !== 3 || !callerReadScope(marker, 'local_read_only_mcp_discovery')) {
+    throw new PrivateLocalDirectCapabilitiesScope();
+  }
+  await serveLocalDirect(true, input, writeLine, 'read_only_discovery');
 }
 
 /** Serves the reviewed no-UI fixture using a prior host scope marker. No operation backend is accepted. */
@@ -540,12 +557,13 @@ async function serveLocalDirect(
   input: AsyncIterable<Uint8Array>,
   writeLine: (line: string) => Promise<void>,
   scenario?: PeriodComparison | 'apps_metadata' | 'apps_resource' | 'apps_tools_list' |
-    'read_only_apps_tools_list' | 'read_only_apps_resources',
+    'read_only_apps_tools_list' | 'read_only_apps_resources' | 'read_only_discovery',
   metadata?: MetadataOperation,
 ): Promise<void> {
   let doctorRead = false;
   const readOnlyCatalog = scenario === 'read_only_apps_tools_list';
   const readOnlyResources = scenario === 'read_only_apps_resources';
+  const readOnlyDiscovery = scenario === 'read_only_discovery';
   const appsMetadata = typeof scenario === 'string';
   const comparison = typeof scenario === 'object' ? scenario : undefined;
   const appsComparison = comparison?.mode === 'page' && comparison.apps === true;
@@ -639,7 +657,7 @@ async function serveLocalDirect(
       initialized = true;
       return respond(id, { result: object({
         capabilities: initializeCapabilities(appsNegotiated),
-        instructions: text(readOnlyCatalog || readOnlyResources ? localReadOnlyInstructions : instructions),
+        instructions: text(readOnlyCatalog || readOnlyResources || readOnlyDiscovery ? localReadOnlyInstructions : instructions),
         protocolVersion: text(version),
         serverInfo: object({ name: text('healthmd-mcp'), version: text('0.1.0-alpha.7') }),
       }) });
@@ -722,22 +740,23 @@ async function serveLocalDirect(
       return respond(id, { result });
     }
     const tool = string(member(params, 'name'));
+    const metadataKind = readOnlyDiscovery && tool === 'healthmd_metrics' ? 'metrics' : metadata?.kind;
     let expectedTool = 'healthmd_capabilities';
-    if (metadata?.kind === 'metrics') expectedTool = 'healthmd_metrics';
-    else if (metadata?.kind === 'doctor') expectedTool = 'healthmd_doctor';
+    if (metadataKind === 'metrics') expectedTool = 'healthmd_metrics';
+    else if (metadataKind === 'doctor') expectedTool = 'healthmd_doctor';
     if (metadata !== undefined && tool !== expectedTool && directCatalog.some(declaration => declaration.name === tool)) {
       throw new PrivateLocalDirectCapabilitiesScope(); // Other legitimate operations remain outside this private factory.
     }
     if (tool !== expectedTool) return error(id, -32602, 'Unknown tool');
     if (!hasRead) return error(id, -32003, 'The caller lacks the required Health.md read scope.');
     if (!empty(member(params, 'arguments') ?? object({}))) return error(id, -32602, 'Invalid tool arguments');
-    let value = capabilities;
-    switch (metadata?.kind) {
+    let value = readOnlyDiscovery ? readOnlyCapabilities : capabilities;
+    switch (metadataKind) {
       case 'metrics':
         value = await localDirectMetrics();
         break;
       case 'doctor':
-        if (doctorRead) throw new PrivateLocalDirectCapabilitiesScope();
+        if (doctorRead || metadata?.kind !== 'doctor') throw new PrivateLocalDirectCapabilitiesScope();
         doctorRead = true;
         // Reflect on the native port only after initialization, read scope and empty arguments.
         value = await localDirectDoctor(metadata.port);
