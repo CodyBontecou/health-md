@@ -6,6 +6,9 @@ import { encodeUtf8 } from '../../encoding/utf8.js';
 import { calendarZoneTableIds } from '../../generated/calendar-zone-table-ids.js';
 import { renderPathCollisionKey } from '../../render/unicode.js';
 import type { CancellationProbe } from '../android-frozen-daily-shadow.types.js';
+import { dailyTextPresentation, fields, invalidDailyRequest as invalid, list, presentationSettings, string }
+  from './apple-v11-daily-presentation.js';
+import type { DailyFormat } from './apple-v11-daily-presentation.js';
 
 type Sha256 = (chunks: readonly Uint8Array[]) => Promise<string>;
 
@@ -13,27 +16,6 @@ const profile = 'apple_health_data_v11';
 const registry = '0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337';
 export const maximumAppleV11DailyJsonBytes = 2 * 1024 * 1024;
 const calendars = new Set(calendarZoneTableIds.map(([name]) => name));
-
-function invalid(): never {
-  throw Error('invalid_daily_json_request');
-}
-
-function fields(value: JsonValue | undefined, count: number) {
-  if (value?.kind !== 'object' || value.entries.length !== count) return invalid();
-  const members = new Map(value.entries.map(({ key, value }) => [key, value]));
-  if (members.size !== count) return invalid();
-  return members;
-}
-
-function string(value: JsonValue | undefined) {
-  if (value?.kind !== 'string') return invalid();
-  return value.value;
-}
-
-function list(value: JsonValue | undefined, limit: number) {
-  if (value?.kind !== 'array' || value.items.length > limit) return invalid();
-  return value.items;
-}
 
 function orderedMembers(root: Map<string, JsonValue>) {
   if (string(root.get('value_type')) !== 'object') return invalid();
@@ -123,15 +105,22 @@ function documentBytes(document: JsonValue | undefined, calendar: string, remain
   return encodeUtf8(chunks.join('')) ?? invalid();
 }
 
-function checkedPath(path: string) {
+const artifactFormat = {
+  csv: { extension: '.csv', media: 'text/csv; charset=utf-8' },
+  json: { extension: '.json', media: 'application/json' },
+  markdown: { extension: '.md', media: 'text/markdown; charset=utf-8' },
+  obsidian_bases: { extension: '.md', media: 'text/markdown; charset=utf-8' },
+};
+
+function checkedPath(path: string, format: DailyFormat) {
   const bytes = encodeUtf8(path);
-  if (bytes === undefined || bytes.length > 4_096 || !path.endsWith('.json') ||
+  if (bytes === undefined || bytes.length > 4_096 || !path.endsWith(artifactFormat[format].extension) ||
       /^[A-Za-z]:/u.test(path) || /[\\{}\u0000-\u001f\u007f-\u009f]/u.test(path) ||
       path.split('/').some(part => !part || part === '.' || part === '..')) return invalid();
   return renderPathCollisionKey(path) ?? invalid();
 }
 
-/** Plans JSON artifacts for trusted native daily presentation frames and resolved paths. */
+/** Plans artifacts for trusted native daily presentation frames and resolved paths. */
 export async function planAppleV11DailyJson(input: Uint8Array, sha256: Sha256, cancellation: CancellationProbe) {
   function checkpoint() {
     if (cancellation.isCancelled()) throw Error('cancelled');
@@ -153,37 +142,51 @@ export async function planAppleV11DailyJson(input: Uint8Array, sha256: Sha256, c
   checkpoint();
   const parsed = await losslessJson.parse(input, { maximumBytes: maximumAppleV11DailyJsonBytes, yieldToHost: async () => checkpoint() });
   if (!parsed.ok) return invalid();
-  const request = fields(parsed.value, 9);
+  const request = fields(parsed.value);
   const version = request.get('interface_version');
-  if (version?.kind !== 'number' || version.lexeme !== '1' ||
-      string(request.get('schema')) !== 'healthmd.apple_v11_daily_json_comparison' ||
+  const legacy = version?.kind === 'number' && version.lexeme === '1';
+  const combined = version?.kind === 'number' && version.lexeme === '2';
+  if (!(legacy || combined) || request.size !== (combined ? 10 : 9) ||
+      string(request.get('schema')) !== (legacy ? 'healthmd.apple_v11_daily_json_comparison' : 'healthmd.apple_v11_daily_comparison') ||
       string(request.get('profile')) !== profile || string(request.get('registry_sha256')) !== registry ||
       string(request.get('write_mode')) !== 'overwrite') return invalid();
   const calendar = string(request.get('calendar_timezone'));
   const requestId = string(request.get('request_id'));
   const sessionId = string(request.get('session_id'));
+  const settings = combined ? presentationSettings(request.get('presentation')) : undefined;
+  const formats: readonly DailyFormat[] = settings?.formats ?? ['json'];
   if (!calendars.has(calendar) || ![requestId, sessionId].every(id => /^[A-Za-z0-9_-]{1,128}$/u.test(id))) invalid();
   const paths = new Set<string>();
   let previousOwner = '';
   let total = 0;
-  const documents = list(request.get('days'), 31).map(raw => {
+  const documents: { path: string; bytes: Uint8Array; format: DailyFormat }[] = [];
+  for (const raw of list(request.get('days'), 31)) {
     checkpoint();
-    const day = fields(raw, 3);
+    const day = fields(raw, combined ? 4 : 3);
     const owner = string(day.get('owner_date'));
     if (!/^\d{4}-\d{2}-\d{2}$/u.test(owner) || !parseAgentDataStoredDate(owner) || owner <= previousOwner) invalid();
     previousOwner = owner;
-    const path = string(day.get('relative_path'));
-    const collision = checkedPath(path);
-    if (paths.has(collision)) invalid();
-    paths.add(collision);
-    const bytes = documentBytes(day.get('json_root'), calendar, maximumAppleV11DailyJsonBytes - total, checkpoint);
-    total += bytes.length;
-    return { path, bytes };
-  });
+    const presentation = settings && dailyTextPresentation(day.get('presentation'), owner, calendar, settings);
+    const resolved = combined ? fields(day.get('paths'), formats.length) : undefined;
+    const root = day.get('json_root');
+    if (!formats.includes('json') && root?.kind !== 'null') invalid();
+    for (const format of formats) {
+      const path = string(resolved ? resolved.get(format) : day.get('relative_path'));
+      const collision = checkedPath(path, format);
+      if (paths.has(collision)) invalid();
+      paths.add(collision);
+      const available = maximumAppleV11DailyJsonBytes - total;
+      const bytes = format === 'json' ? documentBytes(root, calendar, available, checkpoint)
+        : presentation ? encodeUtf8(await presentation(format, available, checkpoint)) ?? invalid() : invalid();
+      if (bytes.length > available) invalid();
+      total += bytes.length;
+      documents.push({ path, bytes, format });
+    }
+  }
 
   const items = [];
-  const media = 'application/json';
-  for (const { path, bytes } of documents) {
+  for (const { path, bytes, format } of documents) {
+    const { media } = artifactFormat[format];
     const contentDigest = await digest([bytes.slice()]);
     const identity = [encodeUtf8('healthmd.artifact_id.v1\0')!];
     for (const field of [requestId, sessionId, profile, path, media, 'overwrite', contentDigest]) {

@@ -529,15 +529,21 @@ private struct AppleV8PlanBody: Decodable {
     let total_byte_count: Int
 }
 
-@Test func packagedAppleV11DailyJsonMatchesNativePresentationAndClosesHashOffers() throws {
+@Test(arguments: [
+    ("apple-v11-daily-json-render-oracle-v1", "e2584b2ed605b8eb18b8638e387fd2c8b7150914d48525bdb2be37b0be66f2cb", 3),
+    ("apple-v11-daily-formats-oracle-v1", "87bb37c8094c27d20f7c95add79fae4e7b815025e81c0cb1871326e0c30c8bd2", 4),
+])
+func packagedAppleV11DailyPlanMatchesNativePresentationAndClosesHashOffers(
+    resource: String, digest: String, caseCount: Int
+) throws {
     let url = try #require(Bundle.module.url(
-        forResource: "apple-v11-daily-json-render-oracle-v1", withExtension: "json", subdirectory: "Fixtures"
+        forResource: resource, withExtension: "json", subdirectory: "Fixtures"
     ))
     let bytes = try Data(contentsOf: url)
-    try #require(sha256Hex(bytes) == "e2584b2ed605b8eb18b8638e387fd2c8b7150914d48525bdb2be37b0be66f2cb")
+    try #require(sha256Hex(bytes) == digest)
     let root = try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
     let cases = try #require(root["cases"] as? [[String: Any]])
-    try #require(cases.count == 3)
+    try #require(cases.count == caseCount)
     let host = try HealthMdAppleV11DailyJSONPlanHost()
     defer { host.close() }
     let first = try #require(cases[0]["request_utf8"] as? String)

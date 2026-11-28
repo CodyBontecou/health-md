@@ -2,7 +2,7 @@
 const {planAppleV11DailyJson, maximumAppleV11DailyJsonBytes} = modules["operations/internal/apple-v11-daily-json-plan.js"];
 const {encodeUtf8} = modules["encoding/utf8.js"];
 const {encodeBase64UrlNoPad} = modules["encoding/base64-url.js"];
-const maximumOffers = 62;
+const maximumOffers = 248;
 let active = false;
 let cancelled = false;
 let pending;

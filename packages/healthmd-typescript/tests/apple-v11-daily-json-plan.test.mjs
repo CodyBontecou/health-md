@@ -10,14 +10,21 @@ const fixture = readFileSync(new URL(
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 assert.equal(sha(fixture), 'e2584b2ed605b8eb18b8638e387fd2c8b7150914d48525bdb2be37b0be66f2cb');
 const { cases } = JSON.parse(fixture);
+const formatsFixture = readFileSync(new URL(
+  '../../../apps/apple/Packages/HealthMdJavaScriptHost/Tests/HealthMdJavaScriptHostTests/Fixtures/apple-v11-daily-formats-oracle-v1.json',
+  import.meta.url));
+assert.equal(sha(formatsFixture), '87bb37c8094c27d20f7c95add79fae4e7b815025e81c0cb1871326e0c30c8bd2');
+const formatCases = JSON.parse(formatsFixture).cases;
 const active = { isCancelled: () => false };
 const encode = value => Buffer.from(JSON.stringify(value));
 const valid = () => JSON.parse(cases[0].request_utf8);
 const hash = async chunks => sha(Buffer.concat(chunks));
 
-test('native Apple v11 ordered JSON preserves exact Rust bodies, paths, identities and hash order', async () => {
+test('native Apple v11 daily formats preserve exact Rust bodies, paths, identities and hash order', async () => {
   assert.deepEqual(cases.map(({ name }) => name), ['daily-complete-split', 'daily-fold-filtered', 'daily-empty']);
-  for (const { name, request_utf8, native } of cases) {
+  assert.deepEqual(formatCases.map(({ name }) => name),
+    ['daily-four-formats', 'daily-custom-without-metadata', 'daily-fold-organized', 'daily-four-empty']);
+  for (const { name, request_utf8, native } of [...cases, ...formatCases]) {
     const offers = [];
     const result = await planAppleV11DailyJson(Buffer.from(request_utf8), async chunks => {
       const digest = await hash(chunks);
@@ -33,6 +40,23 @@ test('native Apple v11 ordered JSON preserves exact Rust bodies, paths, identiti
     assert.deepEqual(result.plan, { ...header, items: expectedItems }, name);
     assert.deepEqual(result.artifactBytes.map(bytes => Buffer.from(bytes)), expectedBodies, name);
     assert.deepEqual(offers, expectedItems.flatMap(item => [item.sha256, item.artifact_id]), name);
+  }
+});
+
+test('combined daily planning refuses misplaced details, crossed paths and malformed settings before hashing', async () => {
+  const faults = [
+    body => { body.days[0].paths.markdown = body.days[0].paths.obsidian_bases; },
+    body => { body.days[0].paths.csv = 'Health/entry.md'; },
+    body => { body.days[0].presentation.native_details.csv_rows[0].date = '2027-02-01'; },
+    body => { body.presentation.formats = ['csv', 'json', 'json']; },
+    body => { body.presentation.markdown.custom_template = '{{#activity}}broken'; },
+    body => { body.days[0].presentation.metrics.push(body.days[0].presentation.metrics[0]); },
+  ];
+  const unexpected = () => assert.fail('invalid input reached hashing');
+  for (const change of faults) {
+    const request = JSON.parse(formatCases[0].request_utf8);
+    change(request);
+    await assert.rejects(planAppleV11DailyJson(encode(request), unexpected, active), { message: 'invalid_daily_json_request' });
   }
 });
 

@@ -1712,6 +1712,329 @@ function renderPathCollisionKey(value) {
 
 return Object.freeze(exports);
 })();
+modules["operations/internal/apple-v11-daily-presentation.js"] = (() => {
+const exports = Object.create(null);
+function require(name) { switch (name) {
+case "../../encoding/json.js": return modules["encoding/json.js"];
+case "../../encoding/numbers.js": return modules["encoding/numbers.js"];
+case "../../encoding/utf8.js": return modules["encoding/utf8.js"];
+default: throw new Error("host_unavailable");
+} }
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.invalidDailyRequest = invalidDailyRequest;
+exports.fields = fields;
+exports.string = string;
+exports.list = list;
+exports.presentationSettings = presentationSettings;
+exports.dailyTextPresentation = dailyTextPresentation;
+const json_js_1 = require("../../encoding/json.js");
+const numbers_js_1 = require("../../encoding/numbers.js");
+const utf8_js_1 = require("../../encoding/utf8.js");
+function invalidDailyRequest() {
+    throw Error('invalid_daily_json_request');
+}
+function fields(value, count) {
+    if (value?.kind !== 'object' || (count !== undefined && value.entries.length !== count))
+        return invalidDailyRequest();
+    const members = new Map(value.entries.map(({ key, value }) => [key, value]));
+    if (members.size !== value.entries.length)
+        return invalidDailyRequest();
+    return members;
+}
+function string(value) {
+    if (value?.kind !== 'string')
+        return invalidDailyRequest();
+    const bytes = (0, utf8_js_1.encodeUtf8)(value.value);
+    if (bytes === undefined || bytes.length > 65_536 || value.value.includes('\0'))
+        return invalidDailyRequest();
+    return value.value;
+}
+function list(value, limit) {
+    if (value?.kind !== 'array' || value.items.length > limit)
+        return invalidDailyRequest();
+    return value.items;
+}
+function flag(value) {
+    if (value?.kind !== 'boolean')
+        return invalidDailyRequest();
+    return value.value;
+}
+function uint(value, maximum = 0xffffffffn) {
+    if (value?.kind !== 'number')
+        return invalidDailyRequest();
+    const number = numbers_js_1.exactScalars.parseU64(value.lexeme);
+    if (number === undefined || number > maximum)
+        return invalidDailyRequest();
+    return value.lexeme;
+}
+function nullableText(value) {
+    return value?.kind === 'null' ? undefined : string(value);
+}
+const compare = numbers_js_1.exactScalars.compareStrings;
+const byOrder = (a, b) => a.ordinal - b.ordinal;
+const formats = ['csv', 'json', 'markdown', 'obsidian_bases'];
+const rawStatus = ['not_requested', 'complete', 'partial', 'legacy_unavailable'];
+const diagnosticKeys = ['raw_capture_status', 'raw_record_count', 'raw_query_failure_count',
+    'raw_integrity_warning_count', 'raw_record_schema', 'raw_record_schema_version'];
+function presentationSettings(value) {
+    const settings = fields(value, 9);
+    const requested = list(settings.get('formats'), 4).map(string);
+    const orderedFormats = formats.filter(format => requested.includes(format));
+    if (orderedFormats.length === 0 || orderedFormats.length !== requested.length)
+        invalidDailyRequest();
+    const status = string(settings.get('raw_capture_status'));
+    if (!rawStatus.includes(status))
+        invalidDailyRequest();
+    const frontmatter = fields(settings.get('frontmatter'), 5);
+    const markdown = fields(settings.get('markdown'), 5);
+    const dateKey = string(frontmatter.get('date_key'));
+    const typeKey = string(frontmatter.get('type_key'));
+    const custom = [...fields(settings.get('custom_frontmatter'))].map(([key, value]) => [key, string(value)])
+        .sort(([left], [right]) => compare(left, right));
+    const level = Number(uint(markdown.get('section_header_level'), 6n));
+    if (level === 0)
+        invalidDailyRequest();
+    return {
+        formats: orderedFormats, status, metadata: flag(settings.get('include_metadata')),
+        grouped: flag(settings.get('group_by_category')),
+        disabled: new Set(list(settings.get('disabled_frontmatter_keys'), 4_096).map(string)),
+        custom, placeholders: list(settings.get('placeholder_frontmatter'), 4_096).map(string),
+        dateKey: flag(frontmatter.get('include_date')) ? dateKey : undefined,
+        typeKey: flag(frontmatter.get('include_type')) ? typeKey : undefined,
+        typeValue: string(frontmatter.get('type_value')),
+        emoji: flag(markdown.get('use_emoji')), header: '#'.repeat(level),
+        bullet: string(markdown.get('bullet')), summary: flag(markdown.get('include_summary')),
+        template: nullableText(markdown.get('custom_template')),
+    };
+}
+function metric(value) {
+    const row = fields(value);
+    const human = row.get('human_presentation');
+    if (row.size !== (human === undefined ? 10 : 11))
+        invalidDailyRequest();
+    const display = string(row.get('display_value'));
+    const unit = string(row.get('unit'));
+    const prose = human === undefined ? undefined : fields(human, 2);
+    const facts = row.get('public_value');
+    if (facts === undefined)
+        return invalidDailyRequest();
+    return {
+        key: string(row.get('output_key')), frontmatter: string(row.get('frontmatter_key')),
+        category: string(row.get('category_id')), categoryLabel: string(row.get('category_label')), label: string(row.get('label')),
+        display, unit, facts, timestamp: nullableText(row.get('timestamp')) ?? '',
+        ordinal: Number(uint(row.get('ordinal'))),
+        humanDisplay: prose === undefined ? display : string(prose.get('display_value')),
+        humanUnit: prose === undefined ? unit : string(prose.get('unit')),
+    };
+}
+function block(value, name) {
+    const entry = fields(value, 3);
+    return { name: string(entry.get(name)), lines: list(entry.get('lines'), 4_096).map(string),
+        ordinal: Number(uint(entry.get('ordinal'))) };
+}
+function archive(value, status) {
+    if (value?.kind === 'null')
+        return [status, '0', '0', '0'];
+    const entry = fields(value, 6);
+    const capture = string(entry.get('capture_status'));
+    const schema = nullableText(entry.get('record_schema'));
+    const revision = entry.get('record_schema_version');
+    if (!rawStatus.includes(capture) || (schema === undefined) !== (revision?.kind === 'null'))
+        return invalidDailyRequest();
+    return [capture, ...['record_count', 'query_failure_count', 'integrity_warning_count']
+            .map(key => uint(entry.get(key), (1n << 64n) - 1n)), ...(schema === undefined ? [] : [schema, uint(revision)])];
+}
+function details(value, owner) {
+    if (value?.kind === 'null')
+        return { csv: [], markdown: [], bases: [] };
+    const native = fields(value, 4);
+    list(native.get('output_keys'), 4_096).map(string);
+    const csv = list(native.get('csv_rows'), 100_000).map(raw => {
+        const row = fields(raw, 7);
+        const cells = ['date', 'category', 'metric', 'value', 'unit', 'timestamp'].map(key => string(row.get(key)));
+        if (cells[0] !== owner)
+            invalidDailyRequest();
+        return { cells, ordinal: Number(uint(row.get('ordinal'))) };
+    }).sort((left, right) => byOrder(left, right) ||
+        compare(left.cells[1], right.cells[1]) || compare(left.cells[2], right.cells[2]));
+    return { csv, markdown: list(native.get('markdown_blocks'), 4_096).map(value => block(value, 'heading')),
+        bases: list(native.get('bases_frontmatter_blocks'), 4_096).map(value => block(value, 'key')) };
+}
+function orderBlocks(left, right) {
+    return byOrder(left, right) || compare(left.name, right.name);
+}
+const emoji = new Map([
+    ['sleep', '😴 '], ['activity', '🏃 '], ['heart', '❤️ '], ['vitals', '🩺 '], ['body', '📏 '],
+    ['nutrition', '🍎 '], ['mindfulness', '🧘 '], ['mobility', '🚶 '], ['hearing', '👂 '], ['workouts', '💪 '], ['medications', '💊 '],
+]);
+const categories = [
+    'sleep', 'activity', 'heart', 'vitals', 'body', 'nutrition', 'mindfulness', 'mobility', 'hearing',
+    'workouts', 'reproductive_health', 'cycling', 'vitamins', 'minerals', 'symptoms', 'medications', 'other',
+];
+function enabled(settings, row) {
+    return !settings.disabled.has(row.key) && !settings.disabled.has(row.frontmatter);
+}
+function yamlKey(key) {
+    return /^[A-Za-z0-9_-]*$/u.test(key) ? key
+        : '"' + key.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\n', '\\n').replaceAll('\r', '\\r') + '"';
+}
+function csvRow(cells) {
+    return cells.map(text => /[,"\r\n]/u.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text).join(',') + '\n';
+}
+function markdownLine(row, bullet) {
+    return `${bullet} **${row.label}:** ${row.humanDisplay}${row.humanUnit ? ' ' + row.humanUnit : ''}`;
+}
+function replaceBounded(text, token, replacement, limit) {
+    const parts = text.split(token);
+    if (text.length + (parts.length - 1) * (replacement.length - token.length) > limit)
+        invalidDailyRequest();
+    return parts.join(replacement);
+}
+function applyTemplate(template, owner, standard, groups, limit) {
+    let text = template;
+    for (const name of categories) {
+        const open = '{{#' + name + '}}', close = '{{/' + name + '}}';
+        let start = text.indexOf(open);
+        while (start !== -1) {
+            const end = text.indexOf(close, start + open.length);
+            if (end === -1)
+                invalidDailyRequest();
+            text = text.slice(0, start) + (groups.has(name) ? text.slice(start + open.length, end) : '') + text.slice(end + close.length);
+            start = text.indexOf(open);
+        }
+    }
+    text = replaceBounded(text, '{{date}}', owner, limit);
+    text = replaceBounded(text, '{{summary}}', '', limit);
+    text = replaceBounded(text, '{{metrics}}', standard, limit);
+    for (const key of [...groups.keys()].sort(compare)) {
+        const lines = groups.get(key).map(row => `- **${row.label}:** ${row.humanDisplay} ${row.humanUnit}`.replace(/\p{White_Space}+$/u, '')).join('\n');
+        text = replaceBounded(text, '{{' + key + '_metrics}}', lines, limit);
+    }
+    return text;
+}
+function dailyTextPresentation(value, owner, calendar, settings) {
+    const day = fields(value, 6);
+    const title = string(day.get('title'));
+    const metrics = list(day.get('metrics'), 4_096).map(metric).sort(byOrder);
+    if (new Set(metrics.map(row => row.ordinal)).size !== metrics.length ||
+        new Set(metrics.map(row => row.key)).size !== metrics.length ||
+        new Set(metrics.map(row => row.frontmatter)).size !== metrics.length)
+        invalidDailyRequest();
+    const diagnostics = archive(day.get('archive_diagnostics'), settings.status);
+    const native = details(day.get('native_details'), owner);
+    const fieldsOnly = list(day.get('bases_frontmatter_fields'), 4_096).map(raw => {
+        const field = fields(raw, 3);
+        return { name: string(field.get('key')), value: string(field.get('value')), ordinal: Number(uint(field.get('ordinal'))) };
+    }).sort(orderBlocks);
+    const frontmatterBlocks = list(day.get('bases_frontmatter_blocks'), 4_096).map(raw => ({ ...block(raw, 'key'), native: false }));
+    const context = [
+        ['calendar_timezone', calendar], ['timestamp_timezone', 'UTC'], ['sleep_day_attribution', 'morning_ends'],
+        ['sleep_owner_day_rule', 'session_end_date'], ['sleep_interval_clipping', 'none'],
+    ];
+    const selected = metrics.filter(row => enabled(settings, row)).sort((a, b) => compare(a.key, b.key));
+    const customKeys = new Set(settings.custom.map(([key]) => key));
+    const reserved = new Set(diagnosticKeys);
+    function frontmatter(bases) {
+        const lines = ['---', 'schema: healthmd.health_data', 'schema_version: 11', 'schema_profile: apple-v11', 'time_context:',
+            ...context.map(([key, value]) => '  ' + key + ': ' + value)];
+        if (settings.dateKey !== undefined)
+            lines.push(settings.dateKey + ': ' + owner);
+        if (settings.typeKey !== undefined)
+            lines.push(settings.typeKey + ': ' + settings.typeValue);
+        for (const [key, value] of settings.custom)
+            if (!reserved.has(key))
+                lines.push(key + ': ' + value);
+        for (const key of settings.placeholders)
+            if (!customKeys.has(key) && !reserved.has(key))
+                lines.push(key + ': ');
+        if (bases)
+            for (const field of fieldsOnly)
+                lines.push(field.name + ': ' + field.value);
+        diagnostics.forEach((value, index) => lines.push(diagnosticKeys[index] + ': ' + value));
+        for (const row of selected)
+            lines.push(row.frontmatter + ':' + (row.display.includes('\n') ? '\n' : ' ') + row.display);
+        const units = [['raw_record_count', 'records'], ['raw_query_failure_count', 'queries'], ['raw_integrity_warning_count', 'warnings'],
+            ...selected.filter(row => row.unit).map(row => [row.frontmatter, row.unit])];
+        units.sort(([lk, lv], [rk, rv]) => compare(lk, rk) || compare(lv, rv));
+        lines.push('units:');
+        let previous;
+        for (const [key, unit] of units) {
+            if (key !== previous)
+                lines.push('  ' + key + ': ' + unit);
+            previous = key;
+        }
+        if (bases) {
+            const blocks = [...frontmatterBlocks, ...native.bases.map(block => ({ ...block, native: true }))].sort(orderBlocks);
+            for (const block of blocks)
+                lines.push((block.native ? yamlKey(block.name) : block.name) + ':', ...block.lines);
+        }
+        return lines.join('\n') + '\n---\n' + (bases ? '' : '\n');
+    }
+    return async (format, limit, checkpoint) => {
+        if (format === 'obsidian_bases')
+            return frontmatter(true);
+        if (format === 'csv') {
+            const rows = [['schema', 'healthmd.health_data'], ['schema_version', '11'], ['schema_profile', 'apple-v11'],
+                ['unit_system', 'metric'], ...context.map(([key, value]) => ['time_context.' + key, value])];
+            return 'Date,Category,Metric,Value,Unit,Timestamp\n' +
+                rows.map(([key, value]) => csvRow([owner, 'Metadata', key, value, '', ''])).join('') +
+                csvRow([owner, 'Raw HealthKit', 'Raw Capture Status', settings.status, 'status', '']) +
+                metrics.map(row => csvRow([owner, row.categoryLabel, row.label, row.display, row.unit, row.timestamp])).join('') +
+                native.csv.map(({ cells }) => csvRow(cells)).join('');
+        }
+        let prefix;
+        if (settings.metadata) {
+            prefix = frontmatter(false);
+        }
+        else {
+            const chunks = [];
+            let size = 0;
+            const entries = selected.filter(row => row.category === 'sleep').map(row => ({ key: row.key, value: row.facts }));
+            await json_js_1.losslessJson.writeCanonical({ kind: 'object', entries }, { async write(bytes) {
+                    checkpoint();
+                    size += bytes.length;
+                    if (size > limit)
+                        invalidDailyRequest();
+                    chunks.push(bytes.slice());
+                } }, async () => checkpoint());
+            const facts = new Uint8Array(size);
+            let offset = 0;
+            for (const chunk of chunks) {
+                facts.set(chunk, offset);
+                offset += chunk.length;
+            }
+            prefix = '> Health.md sleep attribution: `morning_ends` (Morning ends); whole sessions by wake-up date.\n' +
+                `> Profile: \`apple-v11\`; calendar timezone: \`${calendar}\`; timestamp timezone: \`UTC\`; owner rule: \`session_end_date\`; clipping: \`none\`.\n\n` +
+                '> Sleep summary facts: `' + ((0, utf8_js_1.decodeUtf8)(facts) ?? invalidDailyRequest()).replaceAll('`', '\\u0060') + '`\n\n';
+        }
+        const groups = new Map();
+        for (const row of metrics) {
+            const group = groups.get(row.category);
+            if (group)
+                group.push(row);
+            else
+                groups.set(row.category, [row]);
+        }
+        let standard = '# Health Data — ' + title + '\n';
+        if (settings.summary && metrics.length > 0)
+            standard += '\n' + metrics.length + ' metrics recorded.\n';
+        const body = (heading, rows) => '\n' + settings.header + ' ' + heading + '\n' +
+            rows.map(row => markdownLine(row, settings.bullet) + '\n').join('');
+        if (settings.grouped) {
+            for (const [key, rows] of groups)
+                standard += body((settings.emoji ? emoji.get(key) ?? '' : '') + rows[0].categoryLabel, rows);
+        }
+        else {
+            standard += body('Metrics', metrics);
+        }
+        const text = settings.template === undefined ? standard : applyTemplate(settings.template, owner, standard, groups, limit);
+        return prefix + text + native.markdown.sort(orderBlocks).map(block => '\n' + settings.header + ' ' + block.name + '\n' + block.lines.map(line => line + '\n').join('')).join('');
+    };
+}
+
+return Object.freeze(exports);
+})();
 modules["operations/internal/apple-v11-daily-json-plan.js"] = (() => {
 const exports = Object.create(null);
 function require(name) { switch (name) {
@@ -1721,6 +2044,7 @@ case "../../encoding/numbers.js": return modules["encoding/numbers.js"];
 case "../../encoding/utf8.js": return modules["encoding/utf8.js"];
 case "../../generated/calendar-zone-table-ids.js": return modules["generated/calendar-zone-table-ids.js"];
 case "../../render/unicode.js": return modules["render/unicode.js"];
+case "./apple-v11-daily-presentation.js": return modules["operations/internal/apple-v11-daily-presentation.js"];
 default: throw new Error("host_unavailable");
 } }
 "use strict";
@@ -1733,43 +2057,23 @@ const numbers_js_1 = require("../../encoding/numbers.js");
 const utf8_js_1 = require("../../encoding/utf8.js");
 const calendar_zone_table_ids_js_1 = require("../../generated/calendar-zone-table-ids.js");
 const unicode_js_1 = require("../../render/unicode.js");
+const apple_v11_daily_presentation_js_1 = require("./apple-v11-daily-presentation.js");
 const profile = 'apple_health_data_v11';
 const registry = '0136dc5096e7cfc7030ec92286f1bbe9422e8b0bbbc0fa16924d45fe9124d337';
 exports.maximumAppleV11DailyJsonBytes = 2 * 1024 * 1024;
 const calendars = new Set(calendar_zone_table_ids_js_1.calendarZoneTableIds.map(([name]) => name));
-function invalid() {
-    throw Error('invalid_daily_json_request');
-}
-function fields(value, count) {
-    if (value?.kind !== 'object' || value.entries.length !== count)
-        return invalid();
-    const members = new Map(value.entries.map(({ key, value }) => [key, value]));
-    if (members.size !== count)
-        return invalid();
-    return members;
-}
-function string(value) {
-    if (value?.kind !== 'string')
-        return invalid();
-    return value.value;
-}
-function list(value, limit) {
-    if (value?.kind !== 'array' || value.items.length > limit)
-        return invalid();
-    return value.items;
-}
 function orderedMembers(root) {
-    if (string(root.get('value_type')) !== 'object')
-        return invalid();
+    if ((0, apple_v11_daily_presentation_js_1.string)(root.get('value_type')) !== 'object')
+        return (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
     const members = new Map();
-    for (const entry of list(root.get('entries'), 4_096)) {
-        const pair = fields(entry, 2);
-        const key = string(pair.get('key'));
+    for (const entry of (0, apple_v11_daily_presentation_js_1.list)(root.get('entries'), 4_096)) {
+        const pair = (0, apple_v11_daily_presentation_js_1.fields)(entry, 2);
+        const key = (0, apple_v11_daily_presentation_js_1.string)(pair.get('key'));
         const value = pair.get('value');
         // Public field keys are ASCII. Custom metadata with non-ASCII keys needs the
         // incumbent Rust lowercase table before it can join this comparison scope.
         if (!/^[\x01-\x7f]+$/u.test(key) || key.length > 65_536 || !value || members.has(key))
-            invalid();
+            (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
         members.set(key, value);
     }
     return members;
@@ -1777,37 +2081,37 @@ function orderedMembers(root) {
 function quoted(text) {
     const bytes = (0, utf8_js_1.encodeUtf8)(text);
     if (bytes === undefined || bytes.length > 65_536 || text.includes('\0'))
-        invalid();
+        (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
     return JSON.stringify(text).replaceAll('/', '\\/');
 }
 function render(value, append, depth = 0) {
     if (depth > 64 || value?.kind !== 'object')
-        return invalid();
-    const fieldsMap = fields(value, value.entries.length);
-    const kind = string(fieldsMap.get('value_type'));
+        return (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
+    const fieldsMap = (0, apple_v11_daily_presentation_js_1.fields)(value, value.entries.length);
+    const kind = (0, apple_v11_daily_presentation_js_1.string)(fieldsMap.get('value_type'));
     if (fieldsMap.size !== (kind === 'null' ? 1 : 2))
-        return invalid();
+        return (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
     if (kind === 'null')
         return append('null');
     if (kind === 'string')
-        return append(quoted(string(fieldsMap.get('value'))));
+        return append(quoted((0, apple_v11_daily_presentation_js_1.string)(fieldsMap.get('value'))));
     if (kind === 'boolean') {
         const token = fieldsMap.get('value');
         if (token?.kind !== 'boolean')
-            return invalid();
+            return (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
         return append(token.value ? 'true' : 'false');
     }
     if (kind === 'number') {
-        const decimal = string(fieldsMap.get('decimal'));
+        const decimal = (0, apple_v11_daily_presentation_js_1.string)(fieldsMap.get('decimal'));
         if (decimal.length > 64 || numbers_js_1.exactScalars.parseSerdeNumber(decimal) === undefined)
-            return invalid();
+            return (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
         return append(decimal);
     }
     const indent = '  '.repeat(depth);
     const prefix = indent + '  ';
     if (kind === 'array') {
         append('[\n');
-        for (const [index, item] of list(fieldsMap.get('items'), 100_000).entries()) {
+        for (const [index, item] of (0, apple_v11_daily_presentation_js_1.list)(fieldsMap.get('items'), 100_000).entries()) {
             append((index === 0 ? '' : ',\n') + prefix);
             render(item, append, depth + 1);
         }
@@ -1822,20 +2126,20 @@ function render(value, append, depth = 0) {
         }
         return append('\n' + indent + '}');
     }
-    return invalid();
+    return (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
 }
 function requireOrderedScalar(value, expected, kind = 'string') {
-    const token = fields(value, 2);
-    if (string(token.get('value_type')) !== kind ||
-        string(token.get(kind === 'number' ? 'decimal' : 'value')) !== expected)
-        invalid();
+    const token = (0, apple_v11_daily_presentation_js_1.fields)(value, 2);
+    if ((0, apple_v11_daily_presentation_js_1.string)(token.get('value_type')) !== kind ||
+        (0, apple_v11_daily_presentation_js_1.string)(token.get(kind === 'number' ? 'decimal' : 'value')) !== expected)
+        (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
 }
 function documentBytes(document, calendar, remaining, checkpoint) {
-    const root = orderedMembers(fields(document, 2));
+    const root = orderedMembers((0, apple_v11_daily_presentation_js_1.fields)(document, 2));
     requireOrderedScalar(root.get('schema'), 'healthmd.health_data');
     requireOrderedScalar(root.get('schema_version'), '11', 'number');
     requireOrderedScalar(root.get('schema_profile'), 'apple-v11');
-    const context = orderedMembers(fields(root.get('time_context'), 2));
+    const context = orderedMembers((0, apple_v11_daily_presentation_js_1.fields)(root.get('time_context'), 2));
     for (const [key, value] of Object.entries({
         calendar_timezone: calendar, timestamp_timezone: 'UTC', sleep_day_attribution: 'morning_ends',
         sleep_owner_day_rule: 'session_end_date', sleep_interval_clipping: 'none',
@@ -1846,21 +2150,27 @@ function documentBytes(document, calendar, remaining, checkpoint) {
         checkpoint();
         const bytes = (0, utf8_js_1.encodeUtf8)(text);
         if (bytes === undefined || bytes.length > remaining)
-            invalid();
+            (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
         remaining -= bytes.length;
         chunks.push(text);
     });
-    return (0, utf8_js_1.encodeUtf8)(chunks.join('')) ?? invalid();
+    return (0, utf8_js_1.encodeUtf8)(chunks.join('')) ?? (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
 }
-function checkedPath(path) {
+const artifactFormat = {
+    csv: { extension: '.csv', media: 'text/csv; charset=utf-8' },
+    json: { extension: '.json', media: 'application/json' },
+    markdown: { extension: '.md', media: 'text/markdown; charset=utf-8' },
+    obsidian_bases: { extension: '.md', media: 'text/markdown; charset=utf-8' },
+};
+function checkedPath(path, format) {
     const bytes = (0, utf8_js_1.encodeUtf8)(path);
-    if (bytes === undefined || bytes.length > 4_096 || !path.endsWith('.json') ||
+    if (bytes === undefined || bytes.length > 4_096 || !path.endsWith(artifactFormat[format].extension) ||
         /^[A-Za-z]:/u.test(path) || /[\\{}\u0000-\u001f\u007f-\u009f]/u.test(path) ||
         path.split('/').some(part => !part || part === '.' || part === '..'))
-        return invalid();
-    return (0, unicode_js_1.renderPathCollisionKey)(path) ?? invalid();
+        return (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
+    return (0, unicode_js_1.renderPathCollisionKey)(path) ?? (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
 }
-/** Plans JSON artifacts for trusted native daily presentation frames and resolved paths. */
+/** Plans artifacts for trusted native daily presentation frames and resolved paths. */
 async function planAppleV11DailyJson(input, sha256, cancellation) {
     function checkpoint() {
         if (cancellation.isCancelled())
@@ -1884,41 +2194,57 @@ async function planAppleV11DailyJson(input, sha256, cancellation) {
     checkpoint();
     const parsed = await json_js_1.losslessJson.parse(input, { maximumBytes: exports.maximumAppleV11DailyJsonBytes, yieldToHost: async () => checkpoint() });
     if (!parsed.ok)
-        return invalid();
-    const request = fields(parsed.value, 9);
+        return (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
+    const request = (0, apple_v11_daily_presentation_js_1.fields)(parsed.value);
     const version = request.get('interface_version');
-    if (version?.kind !== 'number' || version.lexeme !== '1' ||
-        string(request.get('schema')) !== 'healthmd.apple_v11_daily_json_comparison' ||
-        string(request.get('profile')) !== profile || string(request.get('registry_sha256')) !== registry ||
-        string(request.get('write_mode')) !== 'overwrite')
-        return invalid();
-    const calendar = string(request.get('calendar_timezone'));
-    const requestId = string(request.get('request_id'));
-    const sessionId = string(request.get('session_id'));
+    const legacy = version?.kind === 'number' && version.lexeme === '1';
+    const combined = version?.kind === 'number' && version.lexeme === '2';
+    if (!(legacy || combined) || request.size !== (combined ? 10 : 9) ||
+        (0, apple_v11_daily_presentation_js_1.string)(request.get('schema')) !== (legacy ? 'healthmd.apple_v11_daily_json_comparison' : 'healthmd.apple_v11_daily_comparison') ||
+        (0, apple_v11_daily_presentation_js_1.string)(request.get('profile')) !== profile || (0, apple_v11_daily_presentation_js_1.string)(request.get('registry_sha256')) !== registry ||
+        (0, apple_v11_daily_presentation_js_1.string)(request.get('write_mode')) !== 'overwrite')
+        return (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
+    const calendar = (0, apple_v11_daily_presentation_js_1.string)(request.get('calendar_timezone'));
+    const requestId = (0, apple_v11_daily_presentation_js_1.string)(request.get('request_id'));
+    const sessionId = (0, apple_v11_daily_presentation_js_1.string)(request.get('session_id'));
+    const settings = combined ? (0, apple_v11_daily_presentation_js_1.presentationSettings)(request.get('presentation')) : undefined;
+    const formats = settings?.formats ?? ['json'];
     if (!calendars.has(calendar) || ![requestId, sessionId].every(id => /^[A-Za-z0-9_-]{1,128}$/u.test(id)))
-        invalid();
+        (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
     const paths = new Set();
     let previousOwner = '';
     let total = 0;
-    const documents = list(request.get('days'), 31).map(raw => {
+    const documents = [];
+    for (const raw of (0, apple_v11_daily_presentation_js_1.list)(request.get('days'), 31)) {
         checkpoint();
-        const day = fields(raw, 3);
-        const owner = string(day.get('owner_date'));
+        const day = (0, apple_v11_daily_presentation_js_1.fields)(raw, combined ? 4 : 3);
+        const owner = (0, apple_v11_daily_presentation_js_1.string)(day.get('owner_date'));
         if (!/^\d{4}-\d{2}-\d{2}$/u.test(owner) || !(0, agent_data_time_js_1.parseAgentDataStoredDate)(owner) || owner <= previousOwner)
-            invalid();
+            (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
         previousOwner = owner;
-        const path = string(day.get('relative_path'));
-        const collision = checkedPath(path);
-        if (paths.has(collision))
-            invalid();
-        paths.add(collision);
-        const bytes = documentBytes(day.get('json_root'), calendar, exports.maximumAppleV11DailyJsonBytes - total, checkpoint);
-        total += bytes.length;
-        return { path, bytes };
-    });
+        const presentation = settings && (0, apple_v11_daily_presentation_js_1.dailyTextPresentation)(day.get('presentation'), owner, calendar, settings);
+        const resolved = combined ? (0, apple_v11_daily_presentation_js_1.fields)(day.get('paths'), formats.length) : undefined;
+        const root = day.get('json_root');
+        if (!formats.includes('json') && root?.kind !== 'null')
+            (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
+        for (const format of formats) {
+            const path = (0, apple_v11_daily_presentation_js_1.string)(resolved ? resolved.get(format) : day.get('relative_path'));
+            const collision = checkedPath(path, format);
+            if (paths.has(collision))
+                (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
+            paths.add(collision);
+            const available = exports.maximumAppleV11DailyJsonBytes - total;
+            const bytes = format === 'json' ? documentBytes(root, calendar, available, checkpoint)
+                : presentation ? (0, utf8_js_1.encodeUtf8)(await presentation(format, available, checkpoint)) ?? (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)() : (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
+            if (bytes.length > available)
+                (0, apple_v11_daily_presentation_js_1.invalidDailyRequest)();
+            total += bytes.length;
+            documents.push({ path, bytes, format });
+        }
+    }
     const items = [];
-    const media = 'application/json';
-    for (const { path, bytes } of documents) {
+    for (const { path, bytes, format } of documents) {
+        const { media } = artifactFormat[format];
         const contentDigest = await digest([bytes.slice()]);
         const identity = [(0, utf8_js_1.encodeUtf8)('healthmd.artifact_id.v1\0')];
         for (const field of [requestId, sessionId, profile, path, media, 'overwrite', contentDigest]) {
@@ -1970,7 +2296,7 @@ return (() => {
 const {planAppleV11DailyJson, maximumAppleV11DailyJsonBytes} = modules["operations/internal/apple-v11-daily-json-plan.js"];
 const {encodeUtf8} = modules["encoding/utf8.js"];
 const {encodeBase64UrlNoPad} = modules["encoding/base64-url.js"];
-const maximumOffers = 62;
+const maximumOffers = 248;
 let active = false;
 let cancelled = false;
 let pending;

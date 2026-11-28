@@ -315,14 +315,14 @@ private enum AppleStepsJSONProgram: CaseIterable {
         case .v8JSONMarkdown, .maintainedV7Range: 4
         case .v8SavedAllFourOverwrite, .v8SavedAllFourUTCDateOverwrite, .v11SleepRangeCombined: 8
         case .v11FullJSON: 11
-        case .v11DailyJSON: 62
+        case .v11DailyJSON: 248
         case .v8, .maintainedV7, .v8SavedBasesOverwrite, .v8NativeCsvOverwrite: 2
         }
     }
 
     func admitsCompletedHashes(_ count: Int, result: Data) -> Bool {
         guard self == .v11SleepRangeCombined || self == .v11DailyJSON else { return count == maximumHashCount }
-        let allowedCount = self == .v11DailyJSON ? 0...31 : 1...4
+        let allowedCount = self == .v11DailyJSON ? 0...124 : 1...4
         guard let plan = (try? JSONSerialization.jsonObject(with: result)) as? [String: Any],
               let items = plan["items"] as? [[String: Any]],
               allowedCount.contains(items.count) else { return false }
@@ -366,7 +366,7 @@ private enum AppleStepsJSONProgram: CaseIterable {
         switch self {
         case .v11SleepRangeCombined: (183_610, "5ae0d1f62f047c31a24b73b4c8afef917058fb2ef41a4040e7cec6a105e5effe")
         case .v11FullJSON: (41_765, "f28b1761a384aa703db18f2ca3e4140a932e56f2cffda071a5621957ed83f4f1")
-        case .v11DailyJSON: (822_995, "2daa045aeb1cfbdf3fd64c61b17dcbce52b83c6e725f4c1dd9359f1a9b25f2f1")
+        case .v11DailyJSON: (843_207, "afc18a540e7592bd28ef1f85325834e6e95b5ec755ef0f60021e080f79a7497a")
         default: nil
         }
     }
@@ -490,7 +490,7 @@ private final class AppleStepsJSONShadowOwner: @unchecked Sendable {
         }
         var hashes = 0
         var cancelledOffer = false
-        for _ in 0..<(program == .v11DailyJSON ? 256 : 32) {
+        for _ in 0..<(program == .v11DailyJSON ? 1024 : 32) {
             let status = state.objectForKeyedSubscript("status")?.toString()
             guard context.exception == nil else { throw HealthMdAppleV8StepsJSONShadowHostError.invalidResult }
             switch status {
