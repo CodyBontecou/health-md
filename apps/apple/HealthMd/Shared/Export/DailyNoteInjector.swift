@@ -94,6 +94,37 @@ struct DailyNoteInjector {
     @TaskLocal static var scopedPatchComparison: ScopedPatchComparison?
     #endif
 
+    #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON
+    nonisolated struct ScopedMergeComparison: Sendable {
+        let merge: @Sendable (HealthMdAppleScopedNoteMergeHost.Input) throws -> String
+        let record: @Sendable (ScopedPatchComparison.Outcome) -> Void
+
+        init(
+            merge: @escaping @Sendable (HealthMdAppleScopedNoteMergeHost.Input) throws -> String =
+                HealthMdAppleScopedNoteMergeHost.merge,
+            record: @escaping @Sendable (ScopedPatchComparison.Outcome) -> Void
+        ) {
+            self.merge = merge
+            self.record = record
+        }
+
+        func compare(
+            native: String, profile: HealthMdAppleScopedNoteMergeHost.Input.Profile, existing: String,
+            patch: String, injectSections: Bool
+        ) {
+            guard let candidate = try? merge(.init(
+                profile: profile, existing: existing, patch: patch, injectSections: injectSections
+            )) else {
+                record(.unavailable)
+                return
+            }
+            record(candidate.utf8.elementsEqual(native.utf8) ? .matched : .mismatch)
+        }
+    }
+
+    @TaskLocal static var scopedMergeComparison: ScopedMergeComparison?
+    #endif
+
     // MARK: - Injection Result
 
     enum InjectionResult {
@@ -650,9 +681,17 @@ struct DailyNoteInjector {
             scopedProfile = .appleHealthDataV8
         }
         if let scopedProfile {
-            return try HealthMdCoreService().mergeScopedNote(profile: scopedProfile, existing: existing,
-                patch: injectionContent.frontmatter + injectionContent.body,
+            let patch = injectionContent.frontmatter + injectionContent.body
+            let native = try HealthMdCoreService().mergeScopedNote(
+                profile: scopedProfile, existing: existing, patch: patch,
                 injectSections: settings.injectMarkdownSections)
+            #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON
+            if TestMode.isUnitTesting {
+                scopedMergeComparison?.compare(native: native, profile: injectionContent.isWakeDateCapture ? .v11 : .v8,
+                    existing: existing, patch: patch, injectSections: settings.injectMarkdownSections)
+            }
+            #endif
+            return native
         }
         if settings.injectMarkdownSections {
             switch MarkdownMerger.mergePreservingPreambleOutcome(

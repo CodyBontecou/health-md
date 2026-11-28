@@ -359,6 +359,10 @@ return Object.freeze({execute});`);
     ['render/internal/apple-scoped-note-patch.js'],
     '\nreturn Object.freeze({prepare: modules["render/internal/apple-scoped-note-patch.js"].prepareAppleScopedNotePatch});',
     conformance);
+  writeBundle('apple-scoped-note-merge-host.js', 'HealthMdAppleScopedNoteMergeHost',
+    ['render/internal/apple-scoped-note-merge.js'],
+    '\nreturn Object.freeze({merge: modules["render/internal/apple-scoped-note-merge.js"].mergeAppleScopedNote});',
+    conformance);
   const workoutEntry = readFileSync(join(packageRoot, 'scripts/apple-host-conformance/apple-v11-workout-range-semantics.js'), 'utf8');
   writeBundle('apple-v11-workout-range-semantics-host.js', 'HealthMdAppleV11WorkoutRangeSemanticsHost',
     ['operations/apple-v11-workout-range-semantics.js', 'encoding/utf8.js'], '\nreturn ' + workoutEntry, conformance);

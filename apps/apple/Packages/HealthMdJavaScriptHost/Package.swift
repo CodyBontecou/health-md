@@ -27,6 +27,7 @@ let package = Package(
             .copy("Resources/apple-markdown-update-host.js"),
             .copy("Resources/apple-drive-final-bytes-swift-host.js"),
             .copy("Resources/apple-scoped-note-patch-host.js"),
+            .copy("Resources/apple-scoped-note-merge-host.js"),
             .copy("Resources/apple-v11-f-full-json-shadow-host.js"),
             .copy("Resources/apple-v11-workout-range-semantics-host.js"),
         ]),

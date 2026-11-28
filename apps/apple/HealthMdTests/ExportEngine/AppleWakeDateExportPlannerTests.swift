@@ -60,6 +60,55 @@ final class AppleWakeDateExportPlannerTests: XCTestCase {
     }
     #endif
 
+    #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON
+    func testSyntheticScopedMergeComparesNativeFinalBytes() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["HEALTHMD_SYNTHETIC_APPLE_SCOPED_NOTE_COMPARISON"] == "YES")
+        typealias Comparison = DailyNoteInjector.ScopedMergeComparison
+        typealias Outcome = DailyNoteInjector.ScopedPatchComparison.Outcome
+        let zone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        let context = AppleSleepCaptureContext(timeZone: zone, sleepDayAttribution: .morningEnds)
+        let day = HealthData(date: ExportFixtures.referenceDate,
+            timeContext: ExportTimeContext(timeZone: zone, sleepDayAttribution: .morningEnds),
+            activity: ActivityData(steps: 42))
+        var snapshot = try acceptedSnapshot(context: context, formats: [.json, .obsidianBases, .markdown],
+            selectionIDs: ["steps"])
+        let resolution = try await AppleLooseDailyExportPlanner().plan(
+            healthData: day, settingsSnapshot: snapshot, surface: .localVaultWithoutSideEffects
+        )
+        guard case .planned(let operation) = resolution else {
+            return XCTFail("Expected an accepted native wake-date plan")
+        }
+        let existing = "---\r\nsteps: 1\r\ntitle: personal\r\n---\r\nPersonal preamble\r\n## Activity\r\nold\r\n## Journal\r\nkeep 🌊"
+        for injectSections in [false, true] {
+            snapshot.dailyNoteInjection.injectMarkdownSections = injectSections
+            let prepared = try await DailyNoteInjector.prepareWakeDateContent(
+                healthData: day, operation: operation, settingsSnapshot: snapshot
+            )
+            let native = try DailyNoteInjector.mergePrepared(prepared, existing: existing)
+            XCTAssertTrue(native.contains("title: personal\r\n"))
+            XCTAssertTrue(native.contains("## Journal\r\nkeep 🌊"))
+            XCTAssertEqual(native.contains("old\r\n"), !injectSections)
+            let outcomes = OSAllocatedUnfairLock(initialState: [Outcome]())
+            let record: @Sendable (Outcome) -> Void = { outcome in outcomes.withLock { $0.append(outcome) } }
+            for mode in [
+                Comparison(record: record),
+                Comparison(merge: { _ in "candidate mismatch" }, record: record),
+                Comparison(merge: { _ in throw CocoaError(.featureUnsupported) }, record: record),
+            ] {
+                let compared = try DailyNoteInjector.$scopedMergeComparison.withValue(mode) {
+                    try DailyNoteInjector.mergePrepared(prepared, existing: existing)
+                }
+                XCTAssertEqual(Data(compared.utf8), Data(native.utf8))
+            }
+            let refused = "---\nschema: healthmd.health_data\n---\n"
+            XCTAssertThrowsError(try DailyNoteInjector.$scopedMergeComparison.withValue(Comparison(record: record)) {
+                try DailyNoteInjector.mergePrepared(prepared, existing: refused)
+            })
+            XCTAssertEqual(outcomes.withLock { $0 }, [.matched, .mismatch, .unavailable])
+        }
+    }
+    #endif
+
     func testWakeDateAdmissionKeepsAppendUpdateAndDirectCompanionOptions() async throws {
         let context = AppleSleepCaptureContext(timeZone: .gmt, sleepDayAttribution: .morningEnds)
         let day = HealthData(date: ExportFixtures.referenceDate,
