@@ -26,18 +26,14 @@ internal fun rawManifestStatusControl(
     definitions: List<RawProviderTypeDefinition>,
     reports: Collection<RawTypeReport>,
 ): JSONArray? {
-    if (definitions.isEmpty() || definitions.size > 128 || reports.size > 128 ||
-        request.selectedMetricIds.size > 256 || definitions.sumOf { it.metricIds.size.toLong() } > 1024
-    ) return null
+    if (reports.size > 128) return null
+    val metrics = rawPreviewMetricRanks(request, definitions) ?: return null
     val types = (definitions.map { it.typeKey } + reports.map { it.typeKey }).distinct()
         .withIndex().associate { it.value to it.index }
-    val metrics = (request.selectedMetricIds + definitions.flatMap { it.metricIds })
-        .withIndex().associate { it.value to it.index }
-    if (metrics.size > 256) return null
     val inventory = JSONArray()
-    definitions.forEach { definition ->
+    definitions.forEachIndexed { rank, definition ->
         inventory.put(JSONArray().put(types.getValue(definition.typeKey))
-            .put(JSONArray(definition.metricIds.map(metrics::getValue))))
+            .put(JSONArray(metrics.inventory[rank])))
     }
     val outcomes = JSONArray()
     reports.forEach { report ->
@@ -45,7 +41,7 @@ internal fun rawManifestStatusControl(
     }
     return JSONArray().put("android-raw-manifest-status").put(providerStatus.name)
         .put(request.scope == RawSnapshotScope.SELECTED_RECORD_TYPES)
-        .put(JSONArray(request.selectedMetricIds.map(metrics::getValue))).put(inventory).put(outcomes)
+        .put(JSONArray(metrics.selected)).put(inventory).put(outcomes)
 }
 
 internal fun decodeRawPreviewManifestStatus(

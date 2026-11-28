@@ -13,6 +13,7 @@ import com.healthmd.rawexport.RawTypeStatus
 import com.healthmd.rawexport.SyntheticRawIntegrityRepository
 import com.healthmd.rawexport.isInHalfOpenRange
 import com.healthmd.rawexport.isInSyntheticPreviewRange
+import com.healthmd.rawexport.selectSyntheticRawTypeScope
 import com.healthmd.rawexport.withCanonicalIdentityAndHash
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.buildJsonObject
@@ -21,6 +22,7 @@ import kotlinx.serialization.json.put
 /** Fixed record values for the isolated raw preview, independent of device and saved providers. */
 internal object SyntheticRawPreviewRepository : SyntheticRawIntegrityRepository {
     private val steps = RawExportTypeCatalog.byKey.getValue("steps")
+    private val definitions = listOf(steps)
 
     override suspend fun capabilities() = RawProviderCapabilities(
         sdkVersion = "healthmd:synthetic-raw-preview",
@@ -29,23 +31,31 @@ internal object SyntheticRawPreviewRepository : SyntheticRawIntegrityRepository 
         historicalReadGranted = true,
     )
 
-    override fun typeDefinitions() = listOf(steps)
+    override fun typeDefinitions() = definitions
 
-    fun withRangeAdmission(host: RawPreviewHost): SyntheticRawIntegrityRepository =
+    fun withPreviewSelection(host: RawPreviewHost): SyntheticRawIntegrityRepository =
         object : SyntheticRawIntegrityRepository by this {
-            override fun stream(request: RawSnapshotRequest) = streamCandidates(request) {
+            override fun stream(request: RawSnapshotRequest) = streamCandidates(request, selected = {
+                0 in selectSyntheticRawTypeScope(host, request, definitions)
+            }) {
                 it.isInSyntheticPreviewRange(host, request, steps.rangeBehavior)
             }
         }
 
-    override fun stream(request: RawSnapshotRequest) = streamCandidates(request) {
+    override fun stream(request: RawSnapshotRequest) = streamCandidates(request, selected = {
+        RawExportTypeCatalog.isSelected(steps, request)
+    }) {
         it.isInHalfOpenRange(request, steps.rangeBehavior)
     }
 
-    private fun streamCandidates(request: RawSnapshotRequest, admit: suspend (RawRecord) -> Boolean) = flow {
-        val selected = RawExportTypeCatalog.isSelected(steps, request)
+    private fun streamCandidates(
+        request: RawSnapshotRequest,
+        selected: suspend () -> Boolean,
+        admit: suspend (RawRecord) -> Boolean,
+    ) = flow {
+        val inScope = selected()
         var count = 0L
-        if (selected) {
+        if (inScope) {
             val start = request.startTime
             val end = if (start.epochSecond <= Long.MAX_VALUE - 60 && start.epochSecond + 60 < request.endTime.epochSecond) {
                 RawInstant(start.epochSecond + 60, start.nano)
@@ -83,7 +93,7 @@ internal object SyntheticRawPreviewRepository : SyntheticRawIntegrityRepository 
         emit(RawExportItem.TypeReport(RawTypeReport(
             typeKey = steps.typeKey,
             wireType = steps.wireType,
-            status = if (selected) RawTypeStatus.EXPORTED else RawTypeStatus.NOT_SELECTED,
+            status = if (inScope) RawTypeStatus.EXPORTED else RawTypeStatus.NOT_SELECTED,
             recordCount = count,
             permission = steps.permission,
             rangeBehavior = steps.rangeBehavior,

@@ -35,6 +35,7 @@ import com.healthmd.rawexport.RawTypeStatus
 import com.healthmd.rawexport.decodeRawPreviewManifestStatus
 import com.healthmd.rawexport.decodeRawPreviewProviderTerminal
 import com.healthmd.rawexport.decodeRawRangeAdmission
+import com.healthmd.rawexport.decodeRawPreviewTypeScope
 import com.healthmd.rawexport.decodeRawPreviewReports
 import com.healthmd.rawexport.decodeRawPreviewManifestAccounting
 import com.healthmd.rawexport.RawAccountingRanks
@@ -451,6 +452,17 @@ class RawSnapshotProductIntegrationTest {
             """["ready",2,[10,13]]""", """["ready","3",[10,13]]""", """["selection-required",3,null]""",
         )) assertThat(decode(reply)).isNull()
         assertThat(decode("""["ready",3,[10,13]]""", missing = true)).isNull()
+    }
+
+    @Test
+    fun rawTypeScopeRejectsForeignDuplicateAndMissingRanks() {
+        fun decode(value: String, expected: Set<Int> = setOf(2, 0)) =
+            decodeRawPreviewTypeScope(Json.parseToJsonElement(value).jsonArray, expected)
+        assertThat(decode("[[2,0]]")).containsExactly(2, 0).inOrder()
+        assertThat(decode("[[]]", emptySet())).isEmpty()
+        for (reply in listOf("[[2,1]]", "[[2,2]]", "[[2]]", "[[2,0,1]]", """[["2",0]]""", "[2,0]")) {
+            assertThat(decode(reply)).isNull()
+        }
     }
 
     @Test

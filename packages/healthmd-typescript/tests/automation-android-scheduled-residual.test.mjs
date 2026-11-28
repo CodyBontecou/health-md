@@ -426,6 +426,23 @@ test('report selection returns the original source index and preserves first-on-
   assert.deepEqual(result[4], [2, 1, null]);
 });
 
+test('rank-only type scope captures only selected declarations and preserves inventory order', () => {
+  const run = (selectedScope, selected, definitions) => JSON.parse(compareAutomationComposerDraft(
+    '["android-raw-report-chunk-v1"]',
+    Buffer.from(JSON.stringify(['android-raw-type-scope-v1', selectedScope, selected, definitions])).toString('base64'),
+  ));
+  const inventory = [[2, [4, 9]], [0, []], [1, [3, 4]]];
+  assert.deepEqual(run(false, [], inventory), [[2, 0, 1]]);
+  assert.deepEqual(run(true, [4, 6], inventory), [[2, 1]]);
+  assert.deepEqual(run(true, [9], inventory), [[2]]);
+  assert.deepEqual(run(true, [6], inventory), [[]]);
+  assert.deepEqual(run(true, [], inventory), [[]]);
+  for (const [selected, definitions] of [
+    [[256], inventory], [['4'], inventory], [[4], [[2, [4]], [2, [9]]]], [[4], []],
+    [[4], Array.from({ length: 9 }, (_, i) => [i, Array(128).fill(4)])],
+  ]) assert.throws(() => run(true, selected, definitions));
+});
+
 test('existing typed issues suppress only the corresponding synthesized issue', () => {
   const tag = 'android-raw-report-issues';
   const frame = [tag, 'COMPLETE', false, [], [[0, []], [1, []]], [[1, 'READ_ERROR'], [0, 'READ_ERROR']]];

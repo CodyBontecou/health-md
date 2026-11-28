@@ -1154,6 +1154,7 @@ default: throw new Error("host_unavailable");
 } }
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.selectAndroidRawTypeScope = selectAndroidRawTypeScope;
 exports.compareAndroidRawManifest = compareAndroidRawManifest;
 exports.compareAndroidRawReportNormalization = compareAndroidRawReportNormalization;
 exports.compareAndroidRawReportIssues = compareAndroidRawReportIssues;
@@ -1178,6 +1179,23 @@ function isReport(value) {
     return Array.isArray(value) && value.length === 2 && isRank(value[0]) &&
         typeof value[1] === 'string' && reportPrecedence.has(value[1]);
 }
+function rawTypeSelection(selectedScope, selected) {
+    const selection = new Set(selected);
+    return (metrics) => !selectedScope || metrics.some(metric => selection.has(metric));
+}
+/** Select the declared type ranks to capture without moving provider names or metric IDs. */
+function selectAndroidRawTypeScope(request) {
+    if (request.length !== 4)
+        return undefined;
+    const [, selectedScope, selected, definitions] = request;
+    if (typeof selectedScope !== 'boolean' || !isMetricList(selected) ||
+        !Array.isArray(definitions) || definitions.length === 0 || definitions.length > 128 ||
+        !definitions.every(isDefinition) || definitions.reduce((count, [, metrics]) => count + metrics.length, 0) > 1024 ||
+        new Set(definitions.map(([type]) => type)).size !== definitions.length)
+        return undefined;
+    const includes = rawTypeSelection(selectedScope, selected);
+    return JSON.stringify([definitions.filter(([, metrics]) => includes(metrics)).map(([type]) => type)]);
+}
 /** Reduce stabilized provider reports to the native raw manifest terminal status. */
 function readFrame(request, reportLimit) {
     if (request.length !== 6)
@@ -1197,13 +1215,14 @@ function readFrame(request, reportLimit) {
 function finalStatus(providerStatus, selectedScope, selected, byType, reports) {
     if (providerStatus === 'FAILED' || providerStatus === 'PARTIAL')
         return providerStatus;
-    const selection = new Set(selected);
+    const includes = rawTypeSelection(selectedScope, selected);
     const knownMetrics = new Set([...byType.values()].flat());
     const unknownSelection = selectedScope && selected.some(metric => !knownMetrics.has(metric));
     const incomplete = reports.some(([type, status]) => {
         if (!selectedScope)
             return status === 'READ_ERROR' || status === 'HISTORY_PERMISSION_MISSING';
-        return status !== 'EXPORTED' && (byType.get(type)?.some(metric => selection.has(metric)) ?? false);
+        const metrics = byType.get(type);
+        return status !== 'EXPORTED' && metrics !== undefined && includes(metrics);
     });
     return unknownSelection || incomplete ? 'PARTIAL' : 'COMPLETE';
 }
@@ -1232,9 +1251,9 @@ function normalizeReports(frame, providerIssueTypes) {
             winners.set(type, index);
         }
     }
-    const selection = new Set(selected);
+    const includes = rawTypeSelection(selectedScope, selected);
     for (const [type, metrics] of definitions) {
-        const inScope = !selectedScope || metrics.some(metric => selection.has(metric));
+        const inScope = includes(metrics);
         const supplied = retained.get(type);
         if (inScope && (supplied === undefined || supplied === 'NOT_SELECTED')) {
             issues.push([supplied === undefined ? 'type_report_missing' : 'invalid_type_status', type]);
@@ -1304,6 +1323,8 @@ function compareAndroidRawReportChunk(control, chunk) {
     }
     if (!Array.isArray(frame))
         return undefined;
+    if (frame[0] === 'android-raw-type-scope-v1')
+        return selectAndroidRawTypeScope(frame);
     if (frame[0] === 'android-raw-report-selection-v1') {
         const result = readReportIssues(frame);
         return result && JSON.stringify(result);

@@ -249,7 +249,7 @@ class RawSnapshotExportRunner @Inject constructor(
             RawPreviewRequestDecision.READY -> Unit
         }
 
-        val syntheticRepository = host?.let(SyntheticRawPreviewRepository::withRangeAdmission)
+        val syntheticRepository = host?.let(SyntheticRawPreviewRepository::withPreviewSelection)
         val providerIds = if (syntheticRepository != null) listOf(HEALTH_CONNECT_PROVIDER_ID) else selectedProviderIds()
         if (providerIds.isEmpty()) {
             return refused(
