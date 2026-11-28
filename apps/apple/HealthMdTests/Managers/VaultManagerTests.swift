@@ -692,7 +692,7 @@ final class VaultManagerTests: XCTestCase {
 
     // MARK: - Durable exact artifact I/O
 
-    #if DEBUG && os(macOS)
+    #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON
     func testSyntheticFileBackedAppendComparesAgainstBothNativeWriters() throws {
         let source = Data([0xff, 0x00, 0xfe])
         let prefix = Data("synthetic".utf8)

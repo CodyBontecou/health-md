@@ -5,7 +5,7 @@ import Foundation
 import HealthMdCoreRust
 import SwiftUI
 import os.log
-#if DEBUG && os(macOS)
+#if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON
 import HealthMdJavaScriptHost
 import os
 #endif
@@ -153,7 +153,7 @@ nonisolated private struct AggregateFileWriteOutcome: Sendable {
     let action: String
 }
 
-#if DEBUG && os(macOS)
+#if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON
 nonisolated enum AppleSyntheticFileBackedAppendComparison: Equatable, Sendable {
     case matched
     case different
@@ -195,7 +195,7 @@ nonisolated private final class AggregateFileWriter: Sendable {
     )
     private let fileSystem: FileSystemAccessing
     private let fileCoordinator: FileCoordinating
-    #if DEBUG && os(macOS)
+    #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON
     private let appendComparison: (@Sendable (AppleSyntheticFileBackedAppendComparison) -> Void)?
 
     init(fileSystem: FileSystemAccessing, fileCoordinator: FileCoordinating,
@@ -381,7 +381,7 @@ nonisolated private final class AggregateFileWriter: Sendable {
             if request.behavior == .append, let existingData {
                 let artifactData = try Data(contentsOf: artifact.url)
                 let alreadyContains = AppleFileBackedAppendPolicy.alreadyContains(existing: existingData, incoming: artifactData)
-                #if DEBUG && os(macOS)
+                #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON
                 compareSecureAppend(existing: existingData, incoming: artifactData,
                                     sourceBytes: artifact.descriptor.byteCount, alreadyContains: alreadyContains,
                                     cancellationCheck: cancellationCheck)
@@ -411,7 +411,7 @@ nonisolated private final class AggregateFileWriter: Sendable {
                 }
                 action = "Appended to"
             } else {
-                #if DEBUG && os(macOS)
+                #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON
                 if request.behavior == .append {
                     compareSecureAppend(existing: nil, incoming: nil,
                                         sourceBytes: artifact.descriptor.byteCount, alreadyContains: false,
@@ -605,7 +605,7 @@ nonisolated private final class AggregateFileWriter: Sendable {
         let alreadyContains = try exists && request.behavior == .append && destinationAlreadyContains(
             request.fileURL, artifact: artifact, cancellationCheck: cancellationCheck
         )
-        #if DEBUG && os(macOS)
+        #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON
         if request.behavior == .append {
             compareOrdinaryAppend(destination: exists ? request.fileURL : nil, artifact: artifact,
                                   alreadyContains: alreadyContains, cancellationCheck: cancellationCheck)
@@ -655,7 +655,7 @@ nonisolated private final class AggregateFileWriter: Sendable {
         )
     }
 
-    #if DEBUG && os(macOS)
+    #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON
     private func compareSecureAppend(
         existing: Data?, incoming: Data?, sourceBytes: UInt64, alreadyContains: Bool,
         cancellationCheck: () throws -> Void
@@ -1906,7 +1906,7 @@ final class VaultManager: ObservableObject {
         loadSavedSettings()
     }
 
-    #if DEBUG && os(macOS)
+    #if DEBUG && os(macOS) && HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON
     /// Exercises the native writer in a directory owned solely by this synthetic invocation.
     static func compareSyntheticFileBackedAppend(
         existing: Data?, incoming: Data, secure: Bool

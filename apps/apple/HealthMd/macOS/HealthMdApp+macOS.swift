@@ -271,11 +271,14 @@ final class MacConnectedCorpusAwakeCoordinator {
 
 // MARK: - macOS Main App
 
-#if DEBUG && (HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW || HEALTHMD_SYNTHETIC_APPLE_V11_MIXED_PREVIEW)
+#if DEBUG && (HEALTHMD_SYNTHETIC_APPLE_V11_DAILY_PREVIEW || HEALTHMD_SYNTHETIC_APPLE_V11_MIXED_PREVIEW || HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON)
 @main
 private struct AppleV11SyntheticPreviewTestHost: App {
     init() {
-#if HEALTHMD_SYNTHETIC_APPLE_V11_MIXED_PREVIEW
+#if HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON
+        let bundleID = "com.healthmd.migration.appleappend.HealthMd_macOS"
+        let environmentKey = "HEALTHMD_SYNTHETIC_APPLE_APPEND_COMPARISON"
+#elseif HEALTHMD_SYNTHETIC_APPLE_V11_MIXED_PREVIEW
         let bundleID = "com.healthmd.migration.applev11mixedpreview.HealthMd_macOS"
         let environmentKey = "HEALTHMD_SYNTHETIC_APPLE_V11_MIXED_PREVIEW"
 #else
