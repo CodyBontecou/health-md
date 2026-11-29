@@ -22,3 +22,8 @@ No device HRV acquisition/export, sensor measurement, spreadsheet click-through,
 ## WHOOP inbound link — 2026-11-19
 
 - [x] One contextual sentence links to /blog/export-whoop-data/ from "Know which HRV you are exporting". WHOOP's Apple Health article (https://support.whoop.com/s/article/Apple-Health-Integration?language=en_US, read 2026-11-19) says Apple Health uses SDNN, WHOOP calculates RMSSD, and WHOOP does not export HRV to Apple Health. HRV export behavior unchanged; `updated` not bumped.
+
+## Respiratory rate inbound link — 2026-11-28
+
+- [x] One contextual sentence links to /blog/export-apple-health-respiratory-rate/ in Troubleshooting. No new factual claim about HRV. `updated` bumped.
+- [x] `related` now lists export-apple-health-respiratory-rate in place of apple-health-to-google-sheets (which keeps other inbound related links), so the new guide has an inbound related-guide link.

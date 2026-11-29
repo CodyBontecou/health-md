@@ -12,7 +12,7 @@ category: "Workflow guide"
 related:
   - export-apple-health-workouts
   - apple-health-to-excel
-  - export-garmin-connect-data
+  - export-nike-run-club-data
 draft: false
 tags:
   - strava
@@ -56,6 +56,10 @@ Per Strava's article (checked November 20, 2026), on the website:
 ## Can I export from the Strava app?
 
 No. Strava says exporting your data is only available on the Strava website. Use a browser on a computer.
+
+Using a Zepp or Amazfit watch? Connect Strava under **Profile → Add accounts** in the Zepp app; see the [Zepp and Amazfit export guide](/blog/export-zepp-amazfit-data/).
+
+Coming from Huawei Health? See [exporting Huawei Health data](/blog/export-huawei-health-data/) for its password-protected ZIP and Strava connection.
 
 ## Open Strava activities in Excel or Google Sheets
 

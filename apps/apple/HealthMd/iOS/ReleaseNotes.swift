@@ -63,48 +63,50 @@ enum HealthMdReleaseNotes {
         ) ?? Bundle.main.bundleURL
     }
 
-    static let notes: [HealthMdVersionNotes] = [
-        .init(
-            version: "4.0.0",
-            items: [
-                // GlassWhatsNewScreen renders only the rows, so each row title carries its message.
-                .list(
-                    title: "A redesigned Health.md",
-                    rows: [
-                        .init(
-                            symbolSystemName: "calendar",
-                            title: "Your Archive",
-                            description: "Each exported day fills a square on the calendar. Open a day to see the file each automation wrote."
-                        ),
-                        .init(
-                            symbolSystemName: "exclamationmark.triangle",
-                            title: "Needs attention",
-                            description: "Problems such as an unavailable folder, an offline Mac or a failing endpoint appear in one list, each with its fix."
-                        ),
-                        .init(
-                            symbolSystemName: "text.badge.checkmark",
-                            title: "Automations you can read",
-                            description: "Each saved export reads as a sentence, with a live preview of the file it will write."
-                        ),
-                        .init(
-                            symbolSystemName: "square.and.arrow.up",
-                            title: "Export now",
-                            description: "Export yesterday, the last 7 or 30 days, or any dates, and see what was written when it finishes."
-                        ),
-                        .init(
-                            symbolSystemName: "moon",
-                            title: "Choose your sleep day",
-                            description: "Keep the noon-to-noon window, or assign each night’s sleep to the day you wake up."
-                        ),
-                        .init(
-                            symbolSystemName: "slider.horizontal.3",
-                            title: "Detail by category",
-                            description: "Export detailed sleep while keeping other categories summarized."
-                        )
-                    ]
+    /// The 4.0 redesign notes. 4.0.1 repeats them so customers updating straight from 3.x still see them;
+    /// `ReviewManager.shouldPresentReleaseNotes` keeps anyone who saw them on 4.0.0 from seeing them again.
+    private static let redesignItems: [HealthMdVersionNotes.Item] = [
+        // GlassWhatsNewScreen renders only the rows, so each row title carries its message.
+        .list(
+            title: "A redesigned Health.md",
+            rows: [
+                .init(
+                    symbolSystemName: "calendar",
+                    title: "Your Archive",
+                    description: "Each exported day fills a square on the calendar. Open a day to see the file each automation wrote."
+                ),
+                .init(
+                    symbolSystemName: "exclamationmark.triangle",
+                    title: "Needs attention",
+                    description: "Problems such as an unavailable folder, an offline Mac or a failing endpoint appear in one list, each with its fix."
+                ),
+                .init(
+                    symbolSystemName: "text.badge.checkmark",
+                    title: "Automations you can read",
+                    description: "Each saved export reads as a sentence, with a live preview of the file it will write."
+                ),
+                .init(
+                    symbolSystemName: "square.and.arrow.up",
+                    title: "Export now",
+                    description: "Export yesterday, the last 7 or 30 days, or any dates, and see what was written when it finishes."
+                ),
+                .init(
+                    symbolSystemName: "moon",
+                    title: "Choose your sleep day",
+                    description: "Keep the noon-to-noon window, or assign each night’s sleep to the day you wake up."
+                ),
+                .init(
+                    symbolSystemName: "slider.horizontal.3",
+                    title: "Detail by category",
+                    description: "Export detailed sleep while keeping other categories summarized."
                 )
             ]
-        ),
+        )
+    ]
+
+    static let notes: [HealthMdVersionNotes] = [
+        .init(version: "4.0.1", items: redesignItems),
+        .init(version: "4.0.0", items: redesignItems),
         .init(
             version: "3.5.0",
             items: [
@@ -1112,14 +1114,7 @@ enum HealthMdReleaseNotes {
 }
 
 private struct HealthMdReleaseNotesSheet: ViewModifier {
-    private struct Introduction: Identifiable { let id = UUID() }
-
-    @Binding var reviewMilestonePending: Bool
-    let canPresentReview: Bool
-    @Environment(\.scenePhase) private var scenePhase
     @State private var presented: HealthMdVersionNotes?
-    @State private var introduction: Introduction?
-    @State private var pendingReleaseVersion: String?
 
     func body(content: Content) -> some View {
         content
@@ -1129,55 +1124,19 @@ private struct HealthMdReleaseNotesSheet: ViewModifier {
             }
             .sheet(
                 isPresented: Binding(get: { presented != nil }, set: { if !$0 { presented = nil } }),
-                onDismiss: releaseNotesDidDismiss
+                onDismiss: HealthMdReleaseNotes.markCurrentVersionAsSeen
             ) {
                 if let presented {
                     GlassWhatsNewScreen(notes: presented) { self.presented = nil }
                 }
             }
-            .sheet(item: $introduction) { _ in
-                ReviewIntroductionView()
-                    .presentationDetents([.large])
-            }
-            .onChange(of: reviewMilestonePending) { _, _ in presentIntroductionIfPossible() }
-            .onChange(of: pendingReleaseVersion) { _, _ in presentIntroductionIfPossible() }
-            .onChange(of: canPresentReview) { _, _ in presentIntroductionIfPossible() }
-            .onChange(of: scenePhase) { _, _ in presentIntroductionIfPossible() }
-    }
-
-    private func releaseNotesDidDismiss() {
-        HealthMdReleaseNotes.markCurrentVersionAsSeen()
-        pendingReleaseVersion = HealthMdReleaseNotes.currentAppVersion
-    }
-
-    private func presentIntroductionIfPossible() {
-        guard !TestMode.isUITesting else { return }
-        #if DEBUG
-        guard !MarketingCapture.isActive else { return }
-        #endif
-        guard canPresentReview, scenePhase == .active, introduction == nil,
-              reviewMilestonePending || pendingReleaseVersion != nil else { return }
-        // What's New owns the first sheet. Never compete with unseen release notes.
-        guard presented == nil,
-              !HealthMdReleaseNotes.isPresentationAllowed || HealthMdReleaseNotes.unseenCurrentNotes() == nil else { return }
-        let releaseVersion = pendingReleaseVersion
-        pendingReleaseVersion = nil
-        reviewMilestonePending = false
-        guard ReviewManager.shared.claimIntroduction(forRelease: releaseVersion) else { return }
-        introduction = Introduction()
     }
 }
 
 extension View {
-    /// Presents the glass What's New sheet once per release, then the review introduction
-    /// after an export milestone or a new release when nothing else is presenting.
-    func healthMdReleaseNotesSheet(
-        reviewMilestonePending: Binding<Bool> = .constant(false),
-        canPresentReview: Bool = true
-    ) -> some View {
-        modifier(HealthMdReleaseNotesSheet(
-            reviewMilestonePending: reviewMilestonePending,
-            canPresentReview: canPresentReview
-        ))
+    /// Presents the glass What's New sheet once per release. It never leads into a
+    /// review request; those follow a visible export success (`reviewPrompt`).
+    func healthMdReleaseNotesSheet() -> some View {
+        modifier(HealthMdReleaseNotesSheet())
     }
 }
