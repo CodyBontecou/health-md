@@ -236,6 +236,24 @@ class AutomationFactsTest {
         assertThat(hidden.toSet().intersect(exported)).isEmpty()
     }
 
+    /** A hidden field of a metric the profile doesn't export is never written, so it can't conflict. */
+    @Test
+    fun hiddenFieldsOfUnexportedMetricsDoNotConflict() {
+        val selected = setOf("steps")
+        // resting_heart_rate is hidden and on, with its default key.
+        val renamed = FrontmatterConfiguration().let { config ->
+            config.copy(fields = config.fields.map { if (it.originalKey == "steps") it.copy(customKey = "resting_heart_rate") else it })
+        }
+        assertThat(renamed.conflictingOutputKeys(selected)).isEmpty()
+        assertThat(renamed.keyConflicts(selected)).isEmpty()
+        assertThat(renamed.conflictingOutputKeys).containsExactly("resting_heart_rate")
+        // Once the profile exports the metric, its field is listed and the conflict shows.
+        assertThat(renamed.conflictingOutputKeys(setOf("steps", "resting_hr"))).containsExactly("resting_heart_rate")
+        // The date and reserved names still conflict.
+        val dated = renamed.copy(fields = renamed.fields.map { if (it.originalKey == "steps") it.copy(customKey = "date") else it })
+        assertThat(dated.conflictingOutputKeys(selected)).containsExactly("date")
+    }
+
     @Test
     fun composerSelectingAMetricEnablesItsFieldsAndKeepsOtherTrims() {
         val workoutKeys = HealthDataFields.frontmatterKeys("workouts").toSet()

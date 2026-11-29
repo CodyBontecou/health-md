@@ -38,7 +38,8 @@ fun FrontmatterCustomizationScreen(
     /**
      * The profile's metrics. When set, only their fields are listed (#465): the profile's metric
      * selection alone decides which metrics a note holds, so switching on a field of a metric it
-     * does not export could not add the metric. Null lists every field.
+     * does not export could not add the metric. Their key conflicts are left out too, since
+     * they're never written. Null lists and checks every field.
      */
     exportedMetricIds: Set<String>? = null,
 ) {
@@ -48,7 +49,7 @@ fun FrontmatterCustomizationScreen(
     var placeholderKey by remember { mutableStateOf("") }
 
     val normalizedConfiguration = remember(configuration) { configuration.withDefaultFields() }
-    val conflicts = normalizedConfiguration.conflictingOutputKeys
+    val conflicts = normalizedConfiguration.conflictingOutputKeys(exportedMetricIds)
     val reviewRequester = remember(initialFocusTag) { BringIntoViewRequester() }
     var reviewReady by remember(initialFocusTag) { mutableStateOf(false) }
     var reviewApplied by remember(initialFocusTag) { mutableStateOf(false) }

@@ -554,10 +554,19 @@ class FrontmatterConfiguration: ObservableObject, Codable {
     }
     
     /// Configuration validation only; user-defined keys are never included in error telemetry.
-    var conflictingOutputKeys: Set<String> { Set(keyConflicts.map(\.outputKey)) }
+    var conflictingOutputKeys: Set<String> { conflictingOutputKeys(exportedMetricIDs: nil) }
 
-    var keyConflicts: [FrontmatterKeyConflict] {
-        let entries = Dictionary(grouping: configuredOutputSources(), by: \.key)
+    var keyConflicts: [FrontmatterKeyConflict] { keyConflicts(exportedMetricIDs: nil) }
+
+    /// With `exportedMetricIDs`, fields of metrics the profile doesn't export are left out:
+    /// they're hidden in Format → Custom and never written, so they can't conflict (#465).
+    /// nil checks every enabled field.
+    func conflictingOutputKeys(exportedMetricIDs: Set<String>?) -> Set<String> {
+        Set(keyConflicts(exportedMetricIDs: exportedMetricIDs).map(\.outputKey))
+    }
+
+    func keyConflicts(exportedMetricIDs: Set<String>?) -> [FrontmatterKeyConflict] {
+        let entries = Dictionary(grouping: configuredOutputSources(exportedMetricIDs: exportedMetricIDs), by: \.key)
         return entries.keys.sorted().compactMap { key in
             let sources = entries[key, default: []].map(\.source)
             let reserved = Self.reservedNoteKeys.contains(key)
@@ -566,27 +575,30 @@ class FrontmatterConfiguration: ObservableObject, Codable {
         }
     }
 
-    func hasConflictingName(_ name: String, for originalKey: String) -> Bool {
+    func hasConflictingName(_ name: String, for originalKey: String, exportedMetricIDs: Set<String>? = nil) -> Bool {
         guard fields.first(where: { $0.originalKey == originalKey })?.isEnabled == true else { return false }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let key = trimmed.isEmpty ? originalKey : trimmed
-        return Self.reservedNoteKeys.contains(key) || configuredOutputKeys(excluding: originalKey).contains(key)
+        return Self.reservedNoteKeys.contains(key)
+            || configuredOutputSources(excluding: originalKey, exportedMetricIDs: exportedMetricIDs)
+                .contains { $0.key == key }
     }
 
     private static let reservedNoteKeys: Set<String> = [
         "healthmd_injection_kind", "healthmd_daily_injection_v1", "healthmd_daily_injection_v2"
     ]
 
-    private func configuredOutputKeys(excluding originalKey: String? = nil) -> [String] {
-        configuredOutputSources(excluding: originalKey).map(\.key)
-    }
-
-    private func configuredOutputSources(excluding originalKey: String? = nil)
+    private func configuredOutputSources(excluding originalKey: String? = nil, exportedMetricIDs: Set<String>? = nil)
         -> [(key: String, source: FrontmatterConflictSource)] {
         let configured = Set(fields.map(\.originalKey))
         // Missing legacy fields are enabled defaults, just as in the injector.
         let effectiveFields = fields + Self.defaultFields.filter { !configured.contains($0.originalKey) }
-        var entries = effectiveFields.filter { $0.isEnabled && $0.originalKey != originalKey }.map { field in
+        var entries = effectiveFields.filter { field in
+            field.isEnabled && field.originalKey != originalKey
+                && exportedMetricIDs.map {
+                    HealthMetricExportMapping.profileExportsFrontmatterField(field.originalKey, enabledMetricIDs: $0)
+                } ?? true
+        }.map { field in
             let key = field.customKey.trimmingCharacters(in: .whitespacesAndNewlines)
             return (key: key.isEmpty ? field.originalKey : key,
                 source: FrontmatterConflictSource(originalKey: field.originalKey,

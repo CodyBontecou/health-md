@@ -826,8 +826,9 @@ fun HealthMdNavigation(
                 FrontmatterCustomizationScreen(
                     configuration = settings.formatCustomization.frontmatterConfig,
                     initialFocusTag = focus,
-                    // A key-conflict review lists every field, so the conflicting key is reachable.
-                    exportedMetricIds = settings.metricSelection.enabledMetrics.takeIf { focus == null },
+                    // Export reports only conflicts between fields the profile writes (#465), so a
+                    // key-conflict review lists the conflicting key with the profile's fields.
+                    exportedMetricIds = settings.metricSelection.enabledMetrics,
                     onConfigurationChanged = { config ->
                         settingsViewModel.performConfigurationChange {
                             settingsViewModel.updateFormatCustomization(

@@ -26,8 +26,9 @@ private struct GlassFieldPage<Content: View>: View {
 struct GlassFrontmatterGroupScreen: View {
     @ObservedObject var config: FrontmatterConfiguration
     let group: FrontmatterFieldGroup
-    /// The profile's metrics. When set, only their fields are listed (#465); nil lists every
-    /// field, as the conflict review does so a conflicting key is always reachable.
+    /// The profile's metrics. When set, only their fields are listed and checked for key
+    /// conflicts (#465): a field the profile doesn't export is never written, so it can't
+    /// clash. nil lists and checks every field.
     var exportedMetricIDs: Set<String>? = nil
 
     @Environment(\.glassPalette) private var palette
@@ -68,7 +69,7 @@ struct GlassFrontmatterGroupScreen: View {
             .frame(minHeight: GlassMetrics.touchTarget)
             .glassSurface(cornerRadius: GlassMetrics.touchTarget / 2)
 
-            if !config.conflictingOutputKeys.isEmpty {
+            if !config.conflictingOutputKeys(exportedMetricIDs: exportedMetricIDs).isEmpty {
                 Text("Choose a unique, non-reserved field name.")
                     .glassFont(.rowSubtitle)
                     .foregroundStyle(Color.errorText)
@@ -93,11 +94,11 @@ struct GlassFrontmatterGroupScreen: View {
                 .autocorrectionDisabled()
             Button(String(localized: "Cancel"), role: .cancel) {}
             Button(String(localized: "Save Name")) { applyRename(renameText) }
-                .disabled(renameKey.map { config.hasConflictingName(renameText, for: $0) } ?? false)
+                .disabled(renameKey.map { config.hasConflictingName(renameText, for: $0, exportedMetricIDs: exportedMetricIDs) } ?? false)
             Button(String(localized: "Reset Name")) { applyRename(nil) }
         } message: {
             if let renameKey {
-                if config.hasConflictingName(renameText, for: renameKey) {
+                if config.hasConflictingName(renameText, for: renameKey, exportedMetricIDs: exportedMetricIDs) {
                     Text("Choose a unique, non-reserved field name.")
                 } else {
                     Text("Enter a custom name for \(renameKey).")
@@ -119,7 +120,7 @@ struct GlassFrontmatterGroupScreen: View {
                     if field.outputKey != field.originalKey {
                         Text(verbatim: field.originalKey).glassFont(.rowSubtitle).foregroundStyle(palette.muted)
                     }
-                    if field.isEnabled && config.hasConflictingName(field.customKey, for: field.originalKey) {
+                    if field.isEnabled && config.hasConflictingName(field.customKey, for: field.originalKey, exportedMetricIDs: exportedMetricIDs) {
                         Text("Choose a unique, non-reserved field name.")
                             .glassFont(.rowSubtitle).foregroundStyle(Color.errorText)
                     }
@@ -357,7 +358,9 @@ struct GlassFrontmatterConflictReviewSheet: View {
         GlassPageSheet {
             Group {
                 switch destination {
-                case .metrics(let group): GlassFrontmatterGroupScreen(config: customization.frontmatterConfig, group: group)
+                // Export reports only conflicts between fields the profile writes, so those fields are listed.
+                case .metrics(let group): GlassFrontmatterGroupScreen(config: customization.frontmatterConfig, group: group,
+                    exportedMetricIDs: profile.settings.metricSelection.enabledMetricIDs)
                 case .core: GlassFrontmatterCoreScreen(config: customization.frontmatterConfig)
                 case .custom: GlassUserFieldsScreen(config: customization.frontmatterConfig, kind: .custom)
                 case .placeholders: GlassUserFieldsScreen(config: customization.frontmatterConfig, kind: .placeholder)

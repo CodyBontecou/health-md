@@ -977,7 +977,7 @@ class ExportViewModel @Inject constructor(
     private fun rejectConflictingFrontmatter(settings: ExportSettings): Boolean {
         val usesFrontmatter = settings.dailyNoteInjection.enabled ||
             settings.exportFormats.any { it == ExportFormat.MARKDOWN || it == ExportFormat.OBSIDIAN_BASES }
-        val conflicts = settings.formatCustomization.frontmatterConfig.keyConflicts
+        val conflicts = settings.formatCustomization.frontmatterConfig.keyConflicts(settings.metricSelection.enabledMetrics)
         val conflict = settings.exportMode == ExportMode.COMPATIBILITY && usesFrontmatter && conflicts.isNotEmpty()
         if (conflict) _uiState.update {
             it.copy(frontmatterKeyConflict = true, frontmatterConflicts = conflicts,
