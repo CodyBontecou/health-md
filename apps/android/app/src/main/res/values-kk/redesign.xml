@@ -487,9 +487,34 @@
     <string name="export_result_retry_note">Аяқталған күндер аяқталған күйде қалады. Қайталау %1$s жазады.</string>
     <string name="export_result_show_in_files">«Файлдар» ішінде көрсету</string>
     <string name="export_result_open_in_obsidian">Obsidian ішінде ашу</string>
-    <string name="composer_fields_frontmatter_note">Осы автоматтандыру экспорттайтын көрсеткіштерді таңдайды. «Барлық параметрлер» → «Формат» тек олардың өріс атауларын береді және frontmatter-ге қайсысы кіретінін таңдайды.</string>
     <string name="frontmatter_fields_ownership_note">Тек экспортталатын көрсеткіштердің өрістері көрсетіледі; көрсеткіштерді «Көрсеткіштер» бөлімінде таңдаңыз. Мұнда өшірілген өріс frontmatter-ге кірмейді, ал оның деректері жазба мәтінінде қалады.</string>
-    <string name="composer_field_body_only">Тек мәтінде</string>
-    <string name="composer_field_add_to_frontmatter">Frontmatter-ге қосу</string>
-    <string name="composer_field_add_to_frontmatter_description">%1$s frontmatter-ге қосу. Сақтағанда оның өрістері қайта қосылады.</string>
+    <string name="composer_fields_frontmatter_note">Белгіленген көрсеткіштер осы жазбаға кіреді. Әрқайсысы Obsidian-да іздеуге болатын қасиет ретінде немесе тек мәтін ретінде сақталады. Өзгерту үшін қасиет атауын түртіңіз.</string>
+    <string name="composer_placement_property">Қасиет</string>
+    <string name="composer_placement_all_properties">Барлығы қасиет ретінде</string>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$d қасиет</item>
+        <item quantity="other">%1$d қасиет</item>
+    </plurals>
+    <string name="composer_placement_text_only">Тек мәтін</string>
+    <string name="composer_placement_text_only_pill">тек мәтін</string>
+    <string name="composer_placement_choose_fields">Өрістерді таңдау…</string>
+    <string name="composer_placement_opens_format">Форматты ашады</string>
+    <string name="composer_placement_property_description">%1$s %2$s қасиеті ретінде сақталады. Қасиетті немесе тек мәтінді таңдаңыз.</string>
+    <string name="composer_placement_text_only_description">%1$s тек мәтін ретінде сақталады. Қасиетті немесе тек мәтінді таңдаңыз.</string>
+    <string name="composer_key_conflict_title">Кілт бұрыннан қолданылуда</string>
+    <string name="composer_key_conflict_body">Форматта олардың бірінің атауын өзгертіңіз немесе көрсеткішті тек мәтін ретінде қалдырыңыз. Ештеңе сақталмады.</string>
+    <string name="composer_key_conflict_open_format">Форматты ашу</string>
+    <string name="composer_preview_on_save">Сақтағанда</string>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="one">%2$d қасиеттің %1$d-і</item>
+        <item quantity="other">%2$d қасиеттің %1$d-і</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="one">%1$s %3$d қасиеттің %2$d-і ретінде сақталады. Қасиетті немесе тек мәтінді таңдаңыз.</item>
+        <item quantity="other">%1$s %3$d қасиеттің %2$d-і ретінде сақталады. Қасиетті немесе тек мәтінді таңдаңыз.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="one">және тағы %1$d</item>
+        <item quantity="other">және тағы %1$d</item>
+    </plurals>
 </resources>

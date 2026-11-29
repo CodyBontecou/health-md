@@ -487,9 +487,34 @@
     <string name="export_result_retry_note">पूरी हो चुकी तारीखें पूरी ही रहती हैं। दोबारा कोशिश करने पर %1$s लिखा जाता है।</string>
     <string name="export_result_show_in_files">फ़ाइलें में दिखाएँ</string>
     <string name="export_result_open_in_obsidian">Obsidian में खोलें</string>
-    <string name="composer_fields_frontmatter_note">यह ऑटोमेशन जिन मेट्रिक्स को एक्सपोर्ट करता है, उन्हें चुनता है। सभी सेटिंग्स → फ़ॉर्मेट सिर्फ़ उनके फ़ील्ड के नाम तय करता है और चुनता है कि कौन-से फ़्रंटमैटर में जाएँ।</string>
     <string name="frontmatter_fields_ownership_note">सिर्फ़ उन मेट्रिक्स के फ़ील्ड दिखते हैं जिन्हें आप एक्सपोर्ट करते हैं; मेट्रिक्स, मेट्रिक्स में चुनें। यहाँ बंद किया गया फ़ील्ड फ़्रंटमैटर से बाहर रहता है, और उसका डेटा नोट के मुख्य भाग में रहता है।</string>
-    <string name="composer_field_body_only">सिर्फ़ मुख्य भाग</string>
-    <string name="composer_field_add_to_frontmatter">फ़्रंटमैटर में जोड़ें</string>
-    <string name="composer_field_add_to_frontmatter_description">%1$s को फ़्रंटमैटर में जोड़ें। सेव करने पर इसके फ़ील्ड फिर से चालू हो जाते हैं।</string>
+    <string name="composer_fields_frontmatter_note">चुने गए मेट्रिक्स इस नोट में जाते हैं। हर एक प्रॉपर्टी के रूप में सेव होता है जिसे आप Obsidian में खोज सकते हैं, या सिर्फ़ टेक्स्ट के रूप में। बदलने के लिए प्रॉपर्टी के नाम पर टैप करें।</string>
+    <string name="composer_placement_property">प्रॉपर्टी</string>
+    <string name="composer_placement_all_properties">सभी प्रॉपर्टी के रूप में</string>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$d प्रॉपर्टी</item>
+        <item quantity="other">%1$d प्रॉपर्टी</item>
+    </plurals>
+    <string name="composer_placement_text_only">सिर्फ़ टेक्स्ट</string>
+    <string name="composer_placement_text_only_pill">सिर्फ़ टेक्स्ट</string>
+    <string name="composer_placement_choose_fields">फ़ील्ड चुनें…</string>
+    <string name="composer_placement_opens_format">फ़ॉर्मेट खोलता है</string>
+    <string name="composer_placement_property_description">%1$s प्रॉपर्टी %2$s के रूप में सेव होता है। प्रॉपर्टी या सिर्फ़ टेक्स्ट चुनें।</string>
+    <string name="composer_placement_text_only_description">%1$s सिर्फ़ टेक्स्ट के रूप में सेव होता है। प्रॉपर्टी या सिर्फ़ टेक्स्ट चुनें।</string>
+    <string name="composer_key_conflict_title">की पहले से इस्तेमाल में है</string>
+    <string name="composer_key_conflict_body">फ़ॉर्मेट में इनमें से किसी एक का नाम बदलें, या मेट्रिक को सिर्फ़ टेक्स्ट रखें। कुछ भी सेव नहीं हुआ।</string>
+    <string name="composer_key_conflict_open_format">फ़ॉर्मेट खोलें</string>
+    <string name="composer_preview_on_save">सेव करने पर</string>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="one">%2$d में से %1$d प्रॉपर्टी</item>
+        <item quantity="other">%2$d में से %1$d प्रॉपर्टी</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="one">%1$s, %3$d में से %2$d प्रॉपर्टी के रूप में सेव होता है। प्रॉपर्टी या सिर्फ़ टेक्स्ट चुनें।</item>
+        <item quantity="other">%1$s, %3$d में से %2$d प्रॉपर्टी के रूप में सेव होता है। प्रॉपर्टी या सिर्फ़ टेक्स्ट चुनें।</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="one">और %1$d</item>
+        <item quantity="other">और %1$d</item>
+    </plurals>
 </resources>

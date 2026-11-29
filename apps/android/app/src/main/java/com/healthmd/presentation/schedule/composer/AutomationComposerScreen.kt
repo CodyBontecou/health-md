@@ -535,7 +535,7 @@ private fun ComposerPreviewCard(
                 }
                 if (rows.size > PREVIEW_CHANGE_LIMIT) {
                     Text(
-                        stringResource(R.string.composer_preview_more_changes, rows.size - PREVIEW_CHANGE_LIMIT),
+                        (rows.size - PREVIEW_CHANGE_LIMIT).let { pluralStringResource(R.plurals.composer_preview_more_changes, it, it) },
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.secondary,
                     )
@@ -691,7 +691,7 @@ private fun PlacementSlot(
     val description = when (state) {
         ComposerPlacement.Property -> stringResource(R.string.composer_placement_property_description, metricName, key)
         ComposerPlacement.TextOnly -> stringResource(R.string.composer_placement_text_only_description, metricName)
-        is ComposerPlacement.Partial -> stringResource(R.string.composer_placement_partial_description, metricName, state.on, state.total)
+        is ComposerPlacement.Partial -> pluralStringResource(R.plurals.composer_placement_partial_description, state.total, metricName, state.on, state.total)
     }
     Box {
         Row(
@@ -713,7 +713,7 @@ private fun PlacementSlot(
                 )
                 ComposerPlacement.TextOnly -> PlacementPill(stringResource(R.string.composer_placement_text_only_pill))
                 is ComposerPlacement.Partial -> PlacementPill(
-                    stringResource(R.string.composer_placement_partial_pill, state.on, state.total),
+                    pluralStringResource(R.plurals.composer_placement_partial_pill, state.total, state.on, state.total),
                 )
             }
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = colors.secondary, modifier = Modifier.size(14.dp))

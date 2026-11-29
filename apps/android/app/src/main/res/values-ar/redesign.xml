@@ -529,9 +529,50 @@
 <string name="export_result_retry_note">تبقى التواريخ المكتملة مكتملة. تكتب إعادة المحاولة %1$s.</string>
 <string name="export_result_show_in_files">عرض في الملفات</string>
 <string name="export_result_open_in_obsidian">فتح في Obsidian</string>
-    <string name="composer_fields_frontmatter_note">يختار المقاييس التي تصدّرها هذه الأتمتة. كل الإعدادات ← التنسيق يحدد فقط أسماء حقولها ويختار ما يدخل منها في الـ frontmatter.</string>
     <string name="frontmatter_fields_ownership_note">تظهر هنا فقط حقول المقاييس التي تصدّرها؛ اختر المقاييس من المقاييس. الحقل الذي توقفه هنا يبقى خارج الـ frontmatter، وتبقى بياناته في نص الملاحظة.</string>
-    <string name="composer_field_body_only">في النص فقط</string>
-    <string name="composer_field_add_to_frontmatter">أضف إلى الـ frontmatter</string>
-    <string name="composer_field_add_to_frontmatter_description">أضف %1$s إلى الـ frontmatter. تعود حقوله للعمل عند الحفظ.</string>
+    <string name="composer_fields_frontmatter_note">تدخل المقاييس المحددة في هذه الملاحظة. تُحفظ كل منها كخاصية يمكنك البحث عنها في Obsidian، أو كنص فقط. اضغط على اسم الخاصية لتغيير ذلك.</string>
+    <string name="composer_placement_property">خاصية</string>
+    <string name="composer_placement_all_properties">الكل كخصائص</string>
+    <plurals name="composer_placement_property_count">
+        <item quantity="zero">%1$d خاصية</item>
+        <item quantity="one">%1$d خاصية</item>
+        <item quantity="two">%1$d خاصيتان</item>
+        <item quantity="few">%1$d خصائص</item>
+        <item quantity="many">%1$d خاصية</item>
+        <item quantity="other">%1$d خاصية</item>
+    </plurals>
+    <string name="composer_placement_text_only">نص فقط</string>
+    <string name="composer_placement_text_only_pill">نص فقط</string>
+    <string name="composer_placement_choose_fields">اختيار الحقول…</string>
+    <string name="composer_placement_opens_format">يفتح التنسيق</string>
+    <string name="composer_placement_property_description">يُحفظ %1$s كخاصية %2$s. اختر خاصية أو نصًا فقط.</string>
+    <string name="composer_placement_text_only_description">يُحفظ %1$s كنص فقط. اختر خاصية أو نصًا فقط.</string>
+    <string name="composer_key_conflict_title">المفتاح مستخدم بالفعل</string>
+    <string name="composer_key_conflict_body">أعد تسمية أحدهما في التنسيق، أو أبقِ المقياس كنص فقط. لم يُحفظ أي شيء.</string>
+    <string name="composer_key_conflict_open_format">فتح التنسيق</string>
+    <string name="composer_preview_on_save">عند الحفظ</string>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="zero">%1$d من %2$d خصائص</item>
+        <item quantity="one">%1$d من %2$d خصائص</item>
+        <item quantity="two">%1$d من %2$d خصائص</item>
+        <item quantity="few">%1$d من %2$d خصائص</item>
+        <item quantity="many">%1$d من %2$d خصائص</item>
+        <item quantity="other">%1$d من %2$d خصائص</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="zero">يُحفظ %1$s كـ %2$d من %3$d خصائص. اختر خاصية أو نصًا فقط.</item>
+        <item quantity="one">يُحفظ %1$s كـ %2$d من %3$d خصائص. اختر خاصية أو نصًا فقط.</item>
+        <item quantity="two">يُحفظ %1$s كـ %2$d من %3$d خصائص. اختر خاصية أو نصًا فقط.</item>
+        <item quantity="few">يُحفظ %1$s كـ %2$d من %3$d خصائص. اختر خاصية أو نصًا فقط.</item>
+        <item quantity="many">يُحفظ %1$s كـ %2$d من %3$d خصائص. اختر خاصية أو نصًا فقط.</item>
+        <item quantity="other">يُحفظ %1$s كـ %2$d من %3$d خصائص. اختر خاصية أو نصًا فقط.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="zero">و%1$d أخرى</item>
+        <item quantity="one">و%1$d أخرى</item>
+        <item quantity="two">و%1$d أخرى</item>
+        <item quantity="few">و%1$d أخرى</item>
+        <item quantity="many">و%1$d أخرى</item>
+        <item quantity="other">و%1$d أخرى</item>
+    </plurals>
 </resources>

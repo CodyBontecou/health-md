@@ -510,9 +510,38 @@
     <string name="export_result_retry_note">Datele finalizate rămân finalizate. Reîncercarea scrie %1$s.</string>
     <string name="export_result_show_in_files">Afișați în Fișiere</string>
     <string name="export_result_open_in_obsidian">Deschideți în Obsidian</string>
-    <string name="composer_fields_frontmatter_note">Alege valorile pe care le exportă această automatizare. Toate setările → Format doar denumește câmpurile lor și alege care intră în frontmatter.</string>
     <string name="frontmatter_fields_ownership_note">Sunt listate doar câmpurile valorilor pe care le exporți; alege valorile în Valori. Un câmp dezactivat aici rămâne în afara frontmatter-ului, iar datele lui rămân în corpul notei.</string>
-    <string name="composer_field_body_only">Doar în corp</string>
-    <string name="composer_field_add_to_frontmatter">Adaugă în frontmatter</string>
-    <string name="composer_field_add_to_frontmatter_description">Adaugă %1$s în frontmatter. Câmpurile lui se reactivează la salvare.</string>
+    <string name="composer_fields_frontmatter_note">Valorile bifate intră în această notă. Fiecare este salvată ca proprietate pe care o poți căuta în Obsidian sau doar ca text. Atinge numele proprietății ca să schimbi.</string>
+    <string name="composer_placement_property">Proprietate</string>
+    <string name="composer_placement_all_properties">Toate ca proprietăți</string>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$d proprietate</item>
+        <item quantity="few">%1$d proprietăți</item>
+        <item quantity="other">%1$d de proprietăți</item>
+    </plurals>
+    <string name="composer_placement_text_only">Doar text</string>
+    <string name="composer_placement_text_only_pill">doar text</string>
+    <string name="composer_placement_choose_fields">Alege câmpurile…</string>
+    <string name="composer_placement_opens_format">Deschide Format</string>
+    <string name="composer_placement_property_description">%1$s este salvat ca proprietatea %2$s. Alege proprietate sau doar text.</string>
+    <string name="composer_placement_text_only_description">%1$s este salvat doar ca text. Alege proprietate sau doar text.</string>
+    <string name="composer_key_conflict_title">Cheia este deja folosită</string>
+    <string name="composer_key_conflict_body">Redenumește una dintre ele în Format sau păstrează valoarea doar ca text. Nu s-a salvat nimic.</string>
+    <string name="composer_key_conflict_open_format">Deschide Format</string>
+    <string name="composer_preview_on_save">La salvare</string>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="one">%1$d din %2$d proprietate</item>
+        <item quantity="few">%1$d din %2$d proprietăți</item>
+        <item quantity="other">%1$d din %2$d de proprietăți</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="one">%1$s este salvat ca %2$d din %3$d proprietate. Alege proprietate sau doar text.</item>
+        <item quantity="few">%1$s este salvat ca %2$d din %3$d proprietăți. Alege proprietate sau doar text.</item>
+        <item quantity="other">%1$s este salvat ca %2$d din %3$d de proprietăți. Alege proprietate sau doar text.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="one">și încă %1$d</item>
+        <item quantity="few">și încă %1$d</item>
+        <item quantity="other">și încă %1$d</item>
+    </plurals>
 </resources>

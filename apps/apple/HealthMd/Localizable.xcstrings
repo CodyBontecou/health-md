@@ -1,6 +1,258 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Property" : {
+      "comment" : "Composer placement menu: the metric is written as a frontmatter property",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Eigenschaft"}},
+        "es": {"stringUnit":{"state":"translated","value":"Propiedad"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Propriété"}},
+        "it": {"stringUnit":{"state":"translated","value":"Proprietà"}},
+        "ja": {"stringUnit":{"state":"translated","value":"プロパティ"}},
+        "ko": {"stringUnit":{"state":"translated","value":"속성"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Eigenschap"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Propriedade"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"属性"}}
+      }
+    },
+    "All as properties" : {
+      "comment" : "Composer placement menu for a metric with several fields: every field becomes a frontmatter property",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Alle als Eigenschaften"}},
+        "es": {"stringUnit":{"state":"translated","value":"Todo como propiedades"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Tout en propriétés"}},
+        "it": {"stringUnit":{"state":"translated","value":"Tutto come proprietà"}},
+        "ja": {"stringUnit":{"state":"translated","value":"すべてプロパティ"}},
+        "ko": {"stringUnit":{"state":"translated","value":"모두 속성으로"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Alles als eigenschappen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Tudo como propriedades"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"全部作为属性"}}
+      }
+    },
+    "%lld properties" : {
+      "comment" : "Composer placement menu subtitle: how many fields the metric has (always 2 or more)",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"%lld Eigenschaften"}},
+        "es": {"stringUnit":{"state":"translated","value":"%lld propiedades"}},
+        "fr": {"stringUnit":{"state":"translated","value":"%lld propriétés"}},
+        "it": {"stringUnit":{"state":"translated","value":"%lld proprietà"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%lld 個のプロパティ"}},
+        "ko": {"stringUnit":{"state":"translated","value":"속성 %lld개"}},
+        "nl": {"stringUnit":{"state":"translated","value":"%lld eigenschappen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%lld propriedades"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%lld 个属性"}}
+      }
+    },
+    "Text only" : {
+      "comment" : "Composer placement menu: the metric's values stay in the note body, not in frontmatter",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Nur Text"}},
+        "es": {"stringUnit":{"state":"translated","value":"Solo texto"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Texte seul"}},
+        "it": {"stringUnit":{"state":"translated","value":"Solo testo"}},
+        "ja": {"stringUnit":{"state":"translated","value":"テキストのみ"}},
+        "ko": {"stringUnit":{"state":"translated","value":"텍스트만"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Alleen tekst"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Só texto"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"仅文本"}}
+      }
+    },
+    "text only" : {
+      "comment" : "Composer row tag: the metric's values are in the note body only (lowercase pill)",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"nur Text"}},
+        "es": {"stringUnit":{"state":"translated","value":"solo texto"}},
+        "fr": {"stringUnit":{"state":"translated","value":"texte seul"}},
+        "it": {"stringUnit":{"state":"translated","value":"solo testo"}},
+        "ja": {"stringUnit":{"state":"translated","value":"テキストのみ"}},
+        "ko": {"stringUnit":{"state":"translated","value":"텍스트만"}},
+        "nl": {"stringUnit":{"state":"translated","value":"alleen tekst"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"só texto"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"仅文本"}}
+      }
+    },
+    "%lld of %lld properties" : {
+      "comment" : "Composer row tag: some of the metric's fields are frontmatter properties, e.g. 3 of 4",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"%lld von %lld Eigenschaften"}},
+        "es": {"stringUnit":{"state":"translated","value":"%lld de %lld propiedades"}},
+        "fr": {"stringUnit":{"state":"translated","value":"%lld propriétés sur %lld"}},
+        "it": {"stringUnit":{"state":"translated","value":"%lld di %lld proprietà"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%lld/%lld プロパティ"}},
+        "ko": {"stringUnit":{"state":"translated","value":"속성 %lld/%lld"}},
+        "nl": {"stringUnit":{"state":"translated","value":"%lld van %lld eigenschappen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%lld de %lld propriedades"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%lld/%lld 个属性"}}
+      }
+    },
+    "Choose fields…" : {
+      "comment" : "Composer placement menu: opens Format to choose the metric's fields one by one",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Felder auswählen…"}},
+        "es": {"stringUnit":{"state":"translated","value":"Elegir campos…"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Choisir les champs…"}},
+        "it": {"stringUnit":{"state":"translated","value":"Scegli i campi…"}},
+        "ja": {"stringUnit":{"state":"translated","value":"フィールドを選択…"}},
+        "ko": {"stringUnit":{"state":"translated","value":"필드 선택…"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Velden kiezen…"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Escolher campos…"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"选择字段…"}}
+      }
+    },
+    "Opens Format" : {
+      "comment" : "Composer placement menu subtitle under Choose fields…",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Öffnet Format"}},
+        "es": {"stringUnit":{"state":"translated","value":"Abre Formato"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Ouvre Format"}},
+        "it": {"stringUnit":{"state":"translated","value":"Apre Formato"}},
+        "ja": {"stringUnit":{"state":"translated","value":"形式を開きます"}},
+        "ko": {"stringUnit":{"state":"translated","value":"형식 열기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Opent Formaat"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Abre Formato"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"打开格式"}}
+      }
+    },
+    "%@ is saved as property %@" : {
+      "comment" : "Accessibility label of a composer row's placement control; first value is the metric name, second the property key",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"%1$@ wird als Eigenschaft %2$@ gespeichert"}},
+        "es": {"stringUnit":{"state":"translated","value":"%1$@ se guarda como propiedad %2$@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"%1$@ est enregistré comme propriété %2$@"}},
+        "it": {"stringUnit":{"state":"translated","value":"%1$@ viene salvato come proprietà %2$@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%1$@ はプロパティ %2$@ として保存されます"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%1$@은(는) 속성 %2$@(으)로 저장됩니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"%1$@ wordt opgeslagen als eigenschap %2$@"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%1$@ é salvo como propriedade %2$@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%1$@ 保存为属性 %2$@"}}
+      }
+    },
+    "%@ is saved as text only" : {
+      "comment" : "Accessibility label of a composer row's placement control; the value is the metric name",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"%@ wird nur als Text gespeichert"}},
+        "es": {"stringUnit":{"state":"translated","value":"%@ se guarda solo como texto"}},
+        "fr": {"stringUnit":{"state":"translated","value":"%@ est enregistré en texte seul"}},
+        "it": {"stringUnit":{"state":"translated","value":"%@ viene salvato solo come testo"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@ はテキストのみとして保存されます"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@은(는) 텍스트로만 저장됩니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"%@ wordt alleen als tekst opgeslagen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%@ é salvo só como texto"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%@ 仅保存为文本"}}
+      }
+    },
+    "%@ is saved as %lld of %lld properties" : {
+      "comment" : "Accessibility label of a composer row's placement control when some fields are on; metric name, fields on, fields total",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"%1$@ wird als %2$lld von %3$lld Eigenschaften gespeichert"}},
+        "es": {"stringUnit":{"state":"translated","value":"%1$@ se guarda como %2$lld de %3$lld propiedades"}},
+        "fr": {"stringUnit":{"state":"translated","value":"%1$@ est enregistré avec %2$lld propriétés sur %3$lld"}},
+        "it": {"stringUnit":{"state":"translated","value":"%1$@ viene salvato come %2$lld di %3$lld proprietà"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%1$@ は %3$lld 個中 %2$lld 個のプロパティとして保存されます"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%1$@은(는) 속성 %3$lld개 중 %2$lld개로 저장됩니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"%1$@ wordt opgeslagen als %2$lld van %3$lld eigenschappen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%1$@ é salvo como %2$lld de %3$lld propriedades"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%1$@ 保存为 %3$lld 个属性中的 %2$lld 个"}}
+      }
+    },
+    "Choose property or text only" : {
+      "comment" : "Accessibility hint of a composer row's placement control",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Eigenschaft oder nur Text wählen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Elige propiedad o solo texto"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Choisir propriété ou texte seul"}},
+        "it": {"stringUnit":{"state":"translated","value":"Scegli proprietà o solo testo"}},
+        "ja": {"stringUnit":{"state":"translated","value":"プロパティかテキストのみを選択"}},
+        "ko": {"stringUnit":{"state":"translated","value":"속성 또는 텍스트만 선택"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Kies eigenschap of alleen tekst"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Escolha propriedade ou só texto"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"选择属性或仅文本"}}
+      }
+    },
+    "Checked metrics go into this note. Each is saved as a property you can search in Obsidian, or as text only. Tap the property name to change it." : {
+      "comment" : "Footer under the composer's Fields in this note list",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Ausgewählte Metriken kommen in diese Notiz. Jede wird als Eigenschaft gespeichert, die du in Obsidian durchsuchen kannst, oder nur als Text. Tippe auf den Eigenschaftsnamen, um das zu ändern."}},
+        "es": {"stringUnit":{"state":"translated","value":"Las métricas marcadas van a esta nota. Cada una se guarda como una propiedad que puedes buscar en Obsidian o solo como texto. Toca el nombre de la propiedad para cambiarlo."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Les métriques cochées vont dans cette note. Chacune est enregistrée comme une propriété que vous pouvez rechercher dans Obsidian, ou en texte seul. Touchez le nom de la propriété pour le changer."}},
+        "it": {"stringUnit":{"state":"translated","value":"Le metriche selezionate finiscono in questa nota. Ognuna viene salvata come proprietà che puoi cercare in Obsidian, oppure solo come testo. Tocca il nome della proprietà per cambiarlo."}},
+        "ja": {"stringUnit":{"state":"translated","value":"チェックした指標がこのノートに入ります。それぞれ Obsidian で検索できるプロパティか、テキストのみとして保存されます。変更するにはプロパティ名をタップします。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"선택한 항목이 이 노트에 들어갑니다. 각 항목은 Obsidian에서 검색할 수 있는 속성 또는 텍스트로만 저장됩니다. 바꾸려면 속성 이름을 탭하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Aangevinkte meetwaarden komen in deze notitie. Elke meetwaarde wordt opgeslagen als eigenschap die je in Obsidian kunt doorzoeken, of alleen als tekst. Tik op de eigenschapsnaam om dit te wijzigen."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"As métricas marcadas vão para esta nota. Cada uma é salva como uma propriedade que você pode buscar no Obsidian, ou só como texto. Toque no nome da propriedade para mudar."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"勾选的指标会写入这条笔记。每项都保存为可在 Obsidian 中搜索的属性，或仅保存为文本。轻点属性名称即可更改。"}}
+      }
+    },
+    "Key already in use" : {
+      "comment" : "Composer alert title when saving would give two fields the same frontmatter key",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Schlüssel wird bereits verwendet"}},
+        "es": {"stringUnit":{"state":"translated","value":"La clave ya está en uso"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Clé déjà utilisée"}},
+        "it": {"stringUnit":{"state":"translated","value":"Chiave già in uso"}},
+        "ja": {"stringUnit":{"state":"translated","value":"このキーは既に使われています"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이미 사용 중인 키"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Sleutel al in gebruik"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Chave já em uso"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"键已被使用"}}
+      }
+    },
+    "Rename one of them in Format, or keep the metric as text only. Nothing was saved." : {
+      "comment" : "Composer alert message after the list of fields that share a frontmatter key",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Benenne eines davon unter Format um oder behalte die Metrik nur als Text. Es wurde nichts gespeichert."}},
+        "es": {"stringUnit":{"state":"translated","value":"Cambia el nombre de uno de ellos en Formato o deja la métrica solo como texto. No se ha guardado nada."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Renommez l’un d’eux dans Format, ou gardez la métrique en texte seul. Rien n’a été enregistré."}},
+        "it": {"stringUnit":{"state":"translated","value":"Rinomina uno dei due in Formato oppure tieni la metrica solo come testo. Non è stato salvato nulla."}},
+        "ja": {"stringUnit":{"state":"translated","value":"形式でいずれかの名前を変更するか、指標をテキストのみのままにしてください。何も保存されていません。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"형식에서 둘 중 하나의 이름을 바꾸거나 항목을 텍스트로만 유지하세요. 아무것도 저장되지 않았습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Wijzig de naam van een ervan onder Formaat, of houd de meetwaarde alleen als tekst. Er is niets opgeslagen."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Renomeie um deles em Formato ou mantenha a métrica só como texto. Nada foi salvo."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"请在“格式”中重命名其中一个，或将该指标保留为仅文本。未保存任何内容。"}}
+      }
+    },
+    "Open Format" : {
+      "comment" : "Composer alert button: opens Format to rename a conflicting key",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Format öffnen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Abrir Formato"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Ouvrir Format"}},
+        "it": {"stringUnit":{"state":"translated","value":"Apri Formato"}},
+        "ja": {"stringUnit":{"state":"translated","value":"形式を開く"}},
+        "ko": {"stringUnit":{"state":"translated","value":"형식 열기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Formaat openen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Abrir Formato"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"打开格式"}}
+      }
+    },
+    "On Save" : {
+      "comment" : "Heading of the composer preview's list of lines that Save adds or removes",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Beim Sichern"}},
+        "es": {"stringUnit":{"state":"translated","value":"Al guardar"}},
+        "fr": {"stringUnit":{"state":"translated","value":"À l’enregistrement"}},
+        "it": {"stringUnit":{"state":"translated","value":"Al salvataggio"}},
+        "ja": {"stringUnit":{"state":"translated","value":"保存時"}},
+        "ko": {"stringUnit":{"state":"translated","value":"저장 시"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Bij bewaren"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Ao salvar"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"保存时"}}
+      }
+    },
+    "and %lld more" : {
+      "comment" : "Composer preview: more changed lines than shown",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"und %lld weitere"}},
+        "es": {"stringUnit":{"state":"translated","value":"y %lld más"}},
+        "fr": {"stringUnit":{"state":"translated","value":"et %lld de plus"}},
+        "it": {"stringUnit":{"state":"translated","value":"e altre %lld"}},
+        "ja": {"stringUnit":{"state":"translated","value":"他 %lld 件"}},
+        "ko": {"stringUnit":{"state":"translated","value":"외 %lld개"}},
+        "nl": {"stringUnit":{"state":"translated","value":"en nog %lld"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"e mais %lld"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"还有 %lld 项"}}
+      }
+    },
     "Duplicated as “%@”" : {
       "comment" : "Brief confirmation after duplicating an automation; the interpolated value is the copy's name",
       "localizations" : {
