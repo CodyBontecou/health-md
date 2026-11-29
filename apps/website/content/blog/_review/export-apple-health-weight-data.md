@@ -16,3 +16,7 @@ Verified 2026-11-24 by Claude (agent), method: traced. Refreshed with an answer-
 - [x] Multiple sources and per-record units: each source writes its own records (sourceName attribute), and unit is a per-record attribute, so kg and lb rows can coexist. Stated as an expectation from the DTD attributes and Apple's source model; no frequency claim. Reading the file's own inline DTD follows the workout-distance guide.
 - [x] Scale apps: a reading never shared to Apple Health is absent from both Apple's archive and Health.md output, because both read Apple Health. Links to the existing Withings, RENPHO and Zepp/Amazfit guides. The Zepp guide states Health.md cannot export an unshared record.
 - [x] Internal links added both ways: this page to apple-health-xml-export, apple-health-to-excel, apple-health-export-xml-workout-distance, export-zepp-amazfit-data, Withings, RENPHO; apple-health-xml-export and export-zepp-amazfit-data gained a sentence linking here. Incoming links from Withings, RENPHO, OMRON, MyFitnessPal and Cronometer unchanged. Slug unchanged; CSV and JSON samples unchanged.
+
+## Steps inbound link — 2026-11-28
+
+- [x] One sentence ("Steps work the same way") links to /blog/export-apple-health-steps-data/, whose claims are ledgered in its own review file. No weight claim changed.
