@@ -59,6 +59,7 @@ Clinician Report currently offers these 11 measurement areas:
 - Heart rate and resting heart rate as two separate choices.
 - Weight and blood glucose.
 - Oxygen saturation (see [where Apple Watch blood oxygen readings are](/blog/export-apple-watch-blood-oxygen/)), respiratory rate and body temperature.
+- Hearing: for noise and headphone levels as files, see [exporting noise and headphone audio levels](/blog/export-apple-health-noise-levels/).
 - Sleep duration, steps and workouts.
 
 Choose only the areas needed for the document. The report has its own measurement selection; confirm it here rather than assuming your usual daily-export toggles define the report. Apple read authorization is still required for the selected data. Review permissions using [Apple's Health access instructions](https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios) if necessary.
