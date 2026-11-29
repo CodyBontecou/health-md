@@ -9,7 +9,7 @@ platform: apple
 related:
   - export-apple-health-steps-data
   - export-apple-health-heart-rate
-  - export-strava-data
+  - export-apple-watch-activity-rings
 draft: false
 verified: "2026-11-22"
 verified_by: "Claude (agent)"
@@ -30,6 +30,8 @@ Health.md offers weekly, yearly and Lifetime access, and eligible subscriptions 
 ## Where Apple Fitness workouts are stored
 
 Health.md reads workouts from Apple Health. It does not connect to the Fitness app directly, and it cannot recover a workout that was never saved to Health. If a workout from your Apple Watch or iPhone is listed in Health, Health.md can read it, subject to your read authorization.
+
+Outdoor walk, run and hiking workouts are also what Apple Watch uses for its VO2 max estimate; see [Apple Watch VO2 max (Cardio Fitness)](/blog/export-apple-watch-vo2-max/).
 
 ## Option 1: Apple's native export (export.zip)
 

@@ -1,68 +1,67 @@
 ---
-title: "Export Zepp and Amazfit data: downloads or Apple Health files"
-description: "Find Zepp's personal-data export, or save records already shared to Apple Health as daily CSV, JSON or notes. Check sharing, history and archive limits first."
-lead: "Start with Zepp's own download for account data. On iPhone, verify what reached Apple Health before making daily files with Health.md."
+title: "How to export Zepp and Amazfit data (GPX, archive, Apple Health)"
+description: "Zepp has no single Export button. Get one workout as GPX, request your full Zepp data, or send records to Apple Health and save daily files."
+lead: "Pick the route that matches the task: a GPX file for one workout, Zepp's personal-data request for the account, or Apple Health for daily files on iPhone."
 date: "2026-10-30"
-updated: "2026-10-30"
-verified: "2026-10-30"
-verified_by: "Codex (agent)"
+updated: "2026-11-28"
+verified: "2026-11-28"
+verified_by: "Claude (agent)"
 verified_method: traced
 platform: apple
 category: "Workflow guide"
 related:
-  - export-huawei-health-data
+  - export-strava-data
   - export-apple-health-workouts
-  - export-health-data-without-the-cloud
+  - export-huawei-health-data
 draft: false
 tags:
   - zepp
   - amazfit
   - apple-health
+  - gpx
   - csv
 ---
 
-To export Zepp or Amazfit data, choose between **Zepp's own personal-data download** and **daily files from records already shared to Apple Health**. You do not need Health.md for Zepp's download.
+**Zepp has no single Export button for everything. Pick the route that matches what you need.** For **one workout as a GPX file**, use your watch's on-watch export (older models) or connect Strava and download the activity there. For **all your account data**, request it from Zepp's privacy page. For **daily files on iPhone**, add Zepp as a data source in Apple Health, check the records arrived, then export a day with Health.md as Markdown, CSV or JSON.
 
-Health.md reads authorized Apple Health records and saves selected data to a folder as Markdown, CSV or JSON. It does not sign in to Zepp, import its archive or recover records that Zepp has not shared.
+| Task | Route | What you get | Source |
+| --- | --- | --- | --- |
+| One workout as GPX | Older watches (Stratos 3, Pace): export on the watch. Other watches: connect Strava, then download from Strava | A GPX file for that activity | [Amazfit support](https://support.amazfit.com/it/amazfit_stratos_3/docs/CQCWdRLxEoJhw8x9UcLcsMESnsq), [Strava guide](/blog/export-strava-data/) |
+| Full account data | Zepp's personal-data export | A download from Zepp; format and timing are not documented | [Zepp privacy support](https://www.zepp.com/privacy-support) |
+| Daily files on iPhone | Zepp to Apple Health, then Health.md | Markdown, CSV or JSON, one file per day | [Amazfit support](https://support.amazfit.com/en/amazfit_gts_2_mini/docs/N6cUdJxDRo6rbfxiLs1cJDBrnRd) |
 
-## Choose the route for your task
+No primary source documents a Zepp-app button that exports a GPX, TCX or FIT file for every watch. Check your watch's support page for what it offers.
 
-| Your task | Start with |
-| --- | --- |
-| Request personal data held by Zepp | Zepp's privacy-support export |
-| Keep an activity file for another training service | Your device's supported native activity export; check its available fields and formats |
-| Put shared iPhone health records beside daily notes or other health data | Verify Apple Health records, then make a small Health.md export |
+## Export one workout as a GPX file
 
-An account download, an activity file and a daily summary serve different purposes. A file from one route is not proof that another contains the same history, sensor samples or calculated scores.
+**Older watches (Amazfit Stratos 3, Pace).** Amazfit's [Stratos 3 support page](https://support.amazfit.com/it/amazfit_stratos_3/docs/CQCWdRLxEoJhw8x9UcLcsMESnsq) (in Italian) describes exporting an activity record as GPX: open the activity record on the watch, tap to enter it, swipe left and tap **Export**. Finish the export with the watch connected to a computer, then find the file in the GPX folder. Amazfit's English FAQ lists the same task for the [Stratos 3](https://support.amazfit.com/en/faq/992) and [Pace](https://support.amazfit.com/en/faq/658), but those pages load client-side, so this guide relies on the Stratos 3 page. Treat the route as belonging to those older models.
 
-## Request Zepp's personal-data export
+**Current watches.** Amazfit documents connecting Strava or Relive in the Zepp app: **Profile → Add accounts**, then choose Strava or Relive. Once an activity has synced to Strava, download it from there; see the [Strava export guide](/blog/export-strava-data/) for GPX and original-file steps. Whether an activity syncs with its route depends on the watch and the activity type.
 
-Zepp's [privacy-support page](https://www.zepp.com/privacy-support), checked **October 30, 2026**, provides an **Export data** option. It also documents **Profile → Setting → Exercising user rights** in the Zepp app. Follow the current prompts for your account and keep the original download.
+Renaming a daily summary or CSV to `.gpx`, `.fit` or `.tcx` does not make it a track file.
+
+## Request your full Zepp or Zepp Life data
+
+Zepp's [privacy-support page](https://www.zepp.com/privacy-support), checked **November 28, 2026**, provides an **Export data** option. In the Zepp app it documents **Profile → Setting → Exercising user rights**. Follow the current prompts for your account and keep the original download.
 
 That page distinguishes **Zepp** from **Zepp Life**, which has a separate **Profile → Setting → Account and Security** route. Check which app you use before following a menu path. Labels can vary by version or region.
 
-Inspect the resulting archive before planning a conversion. The support page does not specify a universal CSV schema or guarantee that every value visible in the app is included. This guide does not supply a parser for that archive.
+Zepp does not document the archive's format or how long it takes, and it does not promise that every value visible in the app is included. Inspect the download before planning a conversion. This guide does not supply a parser, and Health.md does not import it.
 
-Zepp's [September 2026 announcement](https://zepp.com/blog/your-data-your-storage-your-choice) describes cloud-sync controls in version 10.8.5 and places expanded export and restoration in future phases. Changing where new data is stored is a separate operation from downloading or restoring historical data. Do not assume announced future capabilities are available in your installed app.
+Zepp's [September 2026 announcement](https://zepp.com/blog/your-data-your-storage-your-choice) describes cloud-sync controls in version 10.8.5 and places expanded export and restoration in future phases. Changing where new data is stored is separate from downloading or restoring historical data. Do not assume announced capabilities are in your installed app.
 
-## Verify Amazfit records in Apple Health
+## Send Zepp data to Apple Health
 
-Amazfit's [Zepp sharing instructions](https://support.amazfit.com/en/amazfit_gts_2_mini/docs/N6cUdJxDRo6rbfxiLs1cJDBrnRd) document Apple Health sharing and adding Zepp as a data source. Those instructions belong to a specific device support page; they do not establish an identical field list or menu for every Amazfit device.
+Amazfit's [Zepp sharing instructions](https://support.amazfit.com/en/amazfit_gts_2_mini/docs/N6cUdJxDRo6rbfxiLs1cJDBrnRd) (GTS 2 mini page) say to add the Zepp app as a data source in Apple Health. They belong to one device's support page and do not establish an identical category list or menu for every Amazfit watch.
 
-1. Sync your watch with the Zepp app and enable its Apple Health connection where available.
-2. In Apple Health, review Zepp's permission to write the categories you want.
-3. Open a known day's relevant records and check that Zepp actually contributed data.
-4. Compare dates and available detail before choosing an export range.
+1. Sync your watch with the Zepp app and enable its Apple Health connection where your watch offers it.
+2. In Apple Health, open your profile, go to **Apps → Zepp** and turn on the categories you want. Apple's guide to [sharing health data](https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios) covers managing app access; labels vary by iOS version.
+3. Open a known day and check that Zepp records are there: steps, sleep, heart rate, weight or a workout.
+4. Compare dates and detail before choosing an export range.
 
-Check the representation you need, not just whether a connection switch is on. A visible workout does not establish that its route or continuous heart-rate stream was shared. A sleep entry does not establish that a proprietary sleep or recovery score is present. Do not assume enabling sharing backfills your complete Zepp history.
+Check the representation you need, not just whether a switch is on. A visible workout does not show that its route or continuous heart-rate stream was shared. A sleep entry does not show that a proprietary score such as sleep score or PAI is present. Enabling sharing does not backfill your complete Zepp history.
 
-### What about Android and Health Connect?
-
-This guide establishes the iPhone workflow. It does not establish current Zepp-to-Health Connect setup steps, outgoing categories or historical coverage. Older Google Fit instructions and a generic integration logo are insufficient to determine those details.
-
-If you already have relevant records in Health Connect, use the [Health Connect export guide](/health-connect-export/) for that separate workflow. Verify the actual source records first; a Google Fit connection alone does not prove that they reached Health Connect.
-
-## Make one daily file after checking the source
+## Make a daily file with Health.md
 
 Once the records you need are present, [get Health.md for iPhone](https://apps.apple.com/us/app/health-md/id6757763969) and follow [your first iPhone export](/docs/iphone-first-export/):
 
@@ -75,7 +74,13 @@ Markdown is the first-export default. Add CSV for tables or JSON for structured 
 
 The [fictional daily CSV](/docs/reference/generated/core/summary-day.csv) illustrates Health.md output, not a Zepp archive or proof that Amazfit shares every sample field. Filter the intended Category, Metric and Unit before treating Value as numeric; it also contains text and metadata. Missing data is unavailable, not zero.
 
-For session details and date assignment, use the [workout guide](/blog/export-apple-health-workouts/). For sleep and journal dates, use the [sleep guide](/blog/export-apple-health-sleep-data/). Daily summaries do not become GPX, FIT or TCX activity files by changing the extension.
+For a Zepp Life scale, see the [Apple Health weight export guide](/blog/export-apple-health-weight-data/). For session details and date assignment, use the [workout guide](/blog/export-apple-health-workouts/). For sleep and journal dates, use the [sleep guide](/blog/export-apple-health-sleep-data/). Daily summaries do not become GPX, FIT or TCX activity files by changing the extension.
+
+## Android and Health Connect
+
+This guide establishes the iPhone workflow. It does not establish current Zepp-to-Health Connect setup steps, outgoing categories or historical coverage. Older Google Fit instructions and a generic integration logo are insufficient to determine those details.
+
+If you already have relevant records in Health Connect, use the [Health Connect export guide](/health-connect-export/) for that separate workflow. Verify the actual source records first; a Google Fit connection alone does not prove that they reached Health Connect.
 
 ## Resolve a missing record at the right step
 
@@ -84,8 +89,8 @@ For session details and date assignment, use the [workout guide](/blog/export-ap
 - **Different totals or repeated records:** check multiple data sources, overlapping dates and re-exports before combining files.
 - **Missing proprietary scores or full history:** retain Zepp's original download and inspect its contents. Shared records do not reconstruct Zepp's calculations.
 
-## Keep track of where files go
+## Where your files go
 
-Core folder exports require no Health.md account and create no Health.md server copy by default. A synced destination and any downstream service have their own storage rules. Inspect files for detailed times, identifiers or locations before sharing them.
+Health.md's local folder export workflow saves files to a folder you choose. Core folder exports require no Health.md account and create no Health.md server copy by default. A synced destination and any downstream service have their own storage rules. Inspect files for detailed times, identifiers or locations before sharing them.
 
 The separate optional, single-owner Health.md Cloud pilot retains API exports intentionally uploaded to it; it has no public signup or automatic device sync and is not generally available. This folder workflow does not upload to that pilot. See the [retention policy](/privacy-policy.html#retention) and [local destination guide](/blog/export-health-data-without-the-cloud/) for storage and backup choices.
