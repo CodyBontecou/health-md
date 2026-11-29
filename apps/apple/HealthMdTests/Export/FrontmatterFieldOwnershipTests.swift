@@ -102,7 +102,7 @@ final class FrontmatterFieldOwnershipTests: XCTestCase {
             }
             let output = data.export(format: format, settings: custom)
             let keys = Set(frontmatterKeys(output))
-            XCTAssertEqual(keys.filter(Self.isWorkoutKey), ["workout_count", "workout_minutes"], "\(format)")
+            XCTAssertEqual(Set(keys.filter(Self.isWorkoutKey)), ["workout_count", "workout_minutes"], "\(format)")
             XCTAssertEqual(keys.subtracting(defaultKeys), [], "\(format) adds no key")
             let frontmatter = output.components(separatedBy: "\n---").first ?? output
             XCTAssertFalse(frontmatter.contains("    calories: "), "\(format) holds no unselected workout property")
