@@ -293,6 +293,40 @@ for (const [name, runner, refused, diagnostic] of [
       assert.deepEqual(emitted[1], { requested: first.requested });
     }
   });
+
+  test(`protected ${name} returns exact native continuation cursors at both live traversal limits`, () => {
+    const proofs = sourceRecordsContinuationProofs(['starting cursor', 'opaque/é\n', 'third/💚']);
+    const frame = { version: 3, role: 'mcp_local_read_only_source_records_traverse',
+      apps: false, initialRequested: proofs[0].requested };
+    for (const [maximumPages, maximumBytes, reason, requested] of [
+      [2, 2_097_152, 'maximum_pages', 2],
+      [3, 16_384 + 2_824 + 2_823, 'maximum_aggregate_bytes', 3],
+    ]) {
+      const attempts = proofs.slice(0, requested);
+      const input = { ...frame, limits: { maximumPages, maximumBytes } };
+      const reply = run([{ probe: 1 }, input, ...attempts, { close: true }], true, runner);
+      assert.ifError(reply.error);
+      assert.equal(reply.status, 0);
+      assert.equal(reply.stderr, '');
+      const output = reply.stdout.trim().split('\n').map(JSON.parse);
+      assert.equal(output.length, requested + 2);
+      assert.deepEqual(output.slice(1, -1), attempts.map(page => ({ requested: page.requested })));
+      const tool = JSON.parse(Buffer.from(output.at(-1).result, 'base64'));
+      assert.equal(tool.isError, false);
+      const aggregate = JSON.parse(tool.content[0].text);
+      assert.equal(aggregate.pages.length, 2);
+      assert.equal(aggregate.receipt.page_count, 2);
+      assert.equal(aggregate.receipt.traversal_complete, false);
+      assert.equal(aggregate.receipt.limit_reason, reason);
+      assert.equal(aggregate.receipt.next_cursor, 'third/💚');
+    }
+    const invalid = run([{ probe: 1 }, { ...frame, limits: { maximumPages: 0, maximumBytes: 2_097_152 } },
+      { close: true }], true, runner);
+    assert.ifError(invalid.error);
+    assert.equal(invalid.status, refused);
+    assert.equal(invalid.stderr, diagnostic);
+    assert.equal(invalid.stdout.trim().split('\n').length, 1);
+  });
 }
 
 test('Windows metadata replay replies before the native caller closes stdin', { timeout: 10_000 }, async t => {

@@ -1,4 +1,4 @@
-use std::{collections::HashSet, sync::Arc};
+use std::{borrow::Cow, collections::HashSet, sync::Arc};
 
 use serde_json::{Value, json};
 
@@ -183,6 +183,14 @@ pub struct QueryExecution<'a> {
     state: TraversalState,
 }
 
+/// Native accounting for a finished all-pages invocation, without assembling the response.
+#[doc(hidden)]
+pub struct SettledQueryPages<'a> {
+    pub pages: &'a [Value],
+    pub limit_reason: Option<&'static str>,
+    pub next_cursor: Option<&'a str>,
+}
+
 impl QueryExecution<'_> {
     pub fn all_pages(&self) -> bool {
         self.invocation.all_pages
@@ -192,28 +200,44 @@ impl QueryExecution<'_> {
         matches!(self.state, TraversalState::Reading).then_some(&self.invocation.query)
     }
 
-    pub fn complete_pages(&self) -> Option<&[Value]> {
-        matches!(self.state, TraversalState::Complete).then_some(self.pages.as_slice())
+    pub fn settled_pages(&self) -> Option<SettledQueryPages<'_>> {
+        if !self.invocation.all_pages {
+            return None;
+        }
+        let limit_reason = match self.state {
+            TraversalState::Complete => None,
+            TraversalState::Limited(reason) => Some(reason),
+            _ => return None,
+        };
+        Some(SettledQueryPages {
+            pages: &self.pages,
+            limit_reason,
+            next_cursor: limit_reason.and_then(|_| self.cursor()),
+        })
     }
 
     /// Fetch the next native page only if the private request equals the authorized query.
-    pub async fn read_page(&mut self, requested: &[u8]) -> Option<&Value> {
+    /// A page beyond the aggregate byte budget is returned to the private comparator only.
+    pub async fn read_page(&mut self, requested: &[u8]) -> Option<Cow<'_, Value>> {
         let pending = self.pending_query()?;
         if serde_json::to_vec(pending).ok()?.as_slice() != requested {
             return None;
         }
         let before = self.pages.len();
-        self.advance().await;
+        let excluded = self.advance().await;
         if matches!(self.state, TraversalState::Failed(_)) {
             return None;
         }
-        self.pages.get(before)
+        if let Some(page) = excluded {
+            return Some(Cow::Owned(page));
+        }
+        self.pages.get(before).map(Cow::Borrowed)
     }
 
     /// Continue from the last native page and assemble a native fallback.
     pub async fn finish(mut self) -> Result<QueryTraversal, BackendError> {
         while matches!(self.state, TraversalState::Reading) {
-            self.advance().await;
+            let _ = self.advance().await;
         }
         let limit_reason = match self.state {
             TraversalState::Complete => None,
@@ -221,13 +245,7 @@ impl QueryExecution<'_> {
             TraversalState::Failed(error) => return Err(error),
             TraversalState::Reading => unreachable!(),
         };
-        let continuation_cursor = limit_reason.and_then(|_| {
-            self.invocation
-                .query
-                .pointer("/page/cursor")
-                .and_then(Value::as_str)
-                .map(str::to_owned)
-        });
+        let continuation_cursor = limit_reason.and_then(|_| self.cursor()).map(str::to_owned);
         Ok(QueryTraversal {
             pages: self.pages,
             all_pages: self.invocation.all_pages,
@@ -237,12 +255,19 @@ impl QueryExecution<'_> {
         })
     }
 
-    async fn advance(&mut self) {
+    fn cursor(&self) -> Option<&str> {
+        self.invocation
+            .query
+            .pointer("/page/cursor")
+            .and_then(Value::as_str)
+    }
+
+    async fn advance(&mut self) -> Option<Value> {
         if self.invocation.all_pages
             && self.pages.len() >= self.operations.limits.maximum_traversal_pages
         {
             self.state = TraversalState::Limited("maximum_pages");
-            return;
+            return None;
         }
         let result = self
             .operations
@@ -259,7 +284,7 @@ impl QueryExecution<'_> {
             Ok(response) => response,
             Err(error) => {
                 self.state = TraversalState::Failed(error);
-                return;
+                return None;
             }
         };
         let Ok(encoded) = serde_json::to_vec(&response) else {
@@ -267,7 +292,7 @@ impl QueryExecution<'_> {
                 "healthmd_encoding_failed",
                 "The Health.md response could not be encoded.",
             ));
-            return;
+            return None;
         };
         let budget = self
             .operations
@@ -275,15 +300,15 @@ impl QueryExecution<'_> {
             .maximum_traversal_bytes
             .saturating_sub(16_384);
         if self.bytes.saturating_add(encoded.len()) > budget {
-            self.state = if !self.invocation.all_pages || self.pages.is_empty() {
-                TraversalState::Failed(BackendError::new(
+            if !self.invocation.all_pages || self.pages.is_empty() {
+                self.state = TraversalState::Failed(BackendError::new(
                     "healthmd_response_too_large",
                     "The response exceeded the bounded MCP aggregate limit.",
-                ))
-            } else {
-                TraversalState::Limited("maximum_aggregate_bytes")
-            };
-            return;
+                ));
+                return None;
+            }
+            self.state = TraversalState::Limited("maximum_aggregate_bytes");
+            return Some(response);
         }
         self.bytes += encoded.len();
         let cursor = response
@@ -295,6 +320,9 @@ impl QueryExecution<'_> {
             Some(cursor) if self.invocation.all_pages => {
                 if self.seen.insert(cursor.clone()) {
                     self.invocation.query["page"]["cursor"] = Value::String(cursor);
+                    if self.pages.len() >= self.operations.limits.maximum_traversal_pages {
+                        self.state = TraversalState::Limited("maximum_pages");
+                    }
                 } else {
                     self.state = TraversalState::Failed(BackendError::new(
                         "healthmd_protocol_error",
@@ -304,5 +332,6 @@ impl QueryExecution<'_> {
             }
             _ => self.state = TraversalState::Complete,
         }
+        None
     }
 }

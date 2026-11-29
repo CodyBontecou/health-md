@@ -133,6 +133,14 @@ impl Witness {
         backend: Arc<dyn HealthDataBackend>,
     ) -> Vec<u8> {
         let dispatcher = stdio_dispatcher(backend, StdioSurface::ReadOnly);
+        self.delivered_bytes_with_dispatcher(input, dispatcher).await
+    }
+
+    async fn delivered_bytes_with_dispatcher(
+        self,
+        input: &str,
+        dispatcher: Arc<healthmd_mcp::JsonRpcSession>,
+    ) -> Vec<u8> {
         let (input_reader, input_writer) = std::io::pipe().unwrap();
         let (output_reader, output_writer) = std::io::pipe().unwrap();
         let input_file = std::fs::File::from(OwnedPipeHandle::from(input_writer));
@@ -633,6 +641,26 @@ mod bound_source_records {
         AllPages,
         AllPagesApps,
         ResumedAllPages,
+        ResumedPageLimit,
+        ResumedByteLimit,
+    }
+
+    impl SourceRecordsCase {
+        fn fixture_limit(self) -> Option<(&'static str, healthmd_operations::OperationLimits)> {
+            let mut limits = healthmd_operations::OperationLimits::default();
+            match self {
+                Self::ResumedPageLimit => {
+                    limits.maximum_traversal_pages = 2;
+                    Some(("maximum_pages", limits))
+                }
+                Self::ResumedByteLimit => {
+                    limits.maximum_traversal_pages = 3;
+                    limits.maximum_traversal_bytes = 16_384 + 2824 + 2823;
+                    Some(("maximum_aggregate_bytes", limits))
+                }
+                _ => None,
+            }
+        }
     }
 
     struct ExecutableFixture {
@@ -735,7 +763,8 @@ mod bound_source_records {
         let rejected = case == SourceRecordsCase::Rejected;
         let continued = case == SourceRecordsCase::Continuation;
         let apps = case == SourceRecordsCase::AllPagesApps;
-        let resumed = case == SourceRecordsCase::ResumedAllPages;
+        let limit = case.fixture_limit();
+        let resumed = case == SourceRecordsCase::ResumedAllPages || limit.is_some();
         let all_pages = case == SourceRecordsCase::AllPages || apps || resumed;
         let cursors: &[Option<&str>] = if resumed {
             &[Some(RESUMED_CURSOR), Some(CURSOR), Some(THIRD_CURSOR)]
@@ -780,13 +809,25 @@ mod bound_source_records {
                 reply_sha256: "b40d850bf98cf7698c7ed7d09f2af33c640b9733961f10863cb1b1ee816325fa",
                 ..WITNESS
             },
-            SourceRecordsCase::ResumedAllPages => Witness {
+            SourceRecordsCase::ResumedAllPages
+            | SourceRecordsCase::ResumedPageLimit
+            | SourceRecordsCase::ResumedByteLimit => Witness {
                 calls: include_str!(
                     "../../tests/fixtures/mcp-local-read-only-source-records-resumed-all-pages-v1.ndjson"
                 ),
                 input_sha256: "d1c1286262a7f49236b3a06601e89fd061cf59461f06f92bd8123a6d90582f90",
-                reply_bytes: 10_813,
-                reply_sha256: "5443167619c6da32fefd6a9d04f8f62984993409d2654bd92830a3b2202a9710",
+                reply_bytes: match case {
+                    SourceRecordsCase::ResumedPageLimit => 7_737,
+                    SourceRecordsCase::ResumedByteLimit => 7_747,
+                    _ => 10_813,
+                },
+                reply_sha256: match case {
+                    SourceRecordsCase::ResumedPageLimit =>
+                        "b9d738f923c842d757115b3951a507dad44f0240778d680bfa04a35fbd2e21b3",
+                    SourceRecordsCase::ResumedByteLimit =>
+                        "ba818b2a26a5134193d5d5895854f36fec7016f7cbad6bd1dc72d41944868204",
+                    _ => "5443167619c6da32fefd6a9d04f8f62984993409d2654bd92830a3b2202a9710",
+                },
                 ..WITNESS
             },
         };
@@ -825,15 +866,21 @@ mod bound_source_records {
                 (requested, binding(index, "admitted_query_json_utf8"))
             })
             .collect();
+        let fetched = if case == SourceRecordsCase::ResumedPageLimit {
+            2
+        } else {
+            cursors.len()
+        };
+        let published_count = if limit.is_some() { 2 } else { cursors.len() };
         if all_pages {
-            queries.extend((1..cursors.len()).map(|index| {
+            queries.extend((1..fetched).map(|index| {
                 (
                     binding(index, "requested_query_json_utf8"),
                     binding(index, "admitted_query_json_utf8"),
                 )
             }));
         }
-        assert_eq!(queries.len(), cursors.len());
+        assert_eq!(queries.len(), fetched);
         let response: Value =
             serde_json::from_str(fixture["response_json_utf8"].as_str().unwrap()).unwrap();
         let response_page = |index| {
@@ -863,7 +910,7 @@ mod bound_source_records {
                 }
             })
             .collect();
-        let (reports, mut proofs) = mpsc::channel(cursors.len());
+        let (reports, mut proofs) = mpsc::channel(fetched);
         let history = &response["metadata"]["history_assessment"];
         let fixture_id = |key: &str| SwiftUuid(history[key].as_str().unwrap().parse().unwrap());
         let owner = fixture_id("trusted_peer_installation_id");
@@ -980,6 +1027,15 @@ mod bound_source_records {
             let native = async {
                 if let Some(executable) = executable {
                     executable.exchange(witness, &input, peer_id).await
+                } else if let Some((_, limits)) = limit {
+                    let surface = StdioSurface::ReadOnly;
+                    let application = Arc::new(healthmd_mcp::HealthMdApplication::new(
+                        Arc::new(backend), surface.profile(),
+                    ).with_limits(limits));
+                    let dispatcher = Arc::new(healthmd_mcp::JsonRpcSession::new(
+                        application.session(surface.caller()),
+                    ));
+                    witness.delivered_bytes_with_dispatcher(&input, dispatcher).await
                 } else {
                     witness
                         .delivered_bytes_using(&input, Arc::new(backend))
@@ -1016,10 +1072,12 @@ mod bound_source_records {
                     assert!(reply["result"].get("structuredContent").is_none());
                 }
                 assert_eq!(aggregate["schema"], "healthmd.mcp_query_pages");
-                assert_eq!(aggregate["receipt"]["page_count"], cursors.len());
-                assert_eq!(aggregate["receipt"]["traversal_complete"], true);
+                assert_eq!(aggregate["receipt"]["page_count"], published_count);
+                assert_eq!(aggregate["receipt"]["traversal_complete"], limit.is_none());
+                assert_eq!(aggregate["receipt"]["limit_reason"], json!(limit.map(|(reason, _)| reason)));
+                assert_eq!(aggregate["receipt"]["next_cursor"], json!(limit.map(|_| THIRD_CURSOR)));
                 let pages = aggregate["pages"].as_array().unwrap();
-                assert_eq!(pages.len(), cursors.len());
+                assert_eq!(pages.len(), published_count);
                 for (page_index, page) in pages.iter().enumerate() {
                     assert_eq!(page["next_cursor"], json!(next_cursor(page_index)));
                     published_pages.push(page.to_string());
@@ -1034,9 +1092,12 @@ mod bound_source_records {
             }
             published_pages.push(published.to_owned());
         }
-        assert_eq!(published_pages.len(), queries.len());
+        assert_eq!(published_pages.len(), published_count);
         if executable.is_some() {
             return (Value::Null, delivered);
+        }
+        if case == SourceRecordsCase::ResumedByteLimit {
+            published_pages.push(response_page(2).to_string());
         }
         if case == SourceRecordsCase::PageWithWrongProofPin {
             assert!(matches!(
@@ -1099,6 +1160,8 @@ mod bound_source_records {
         deliver(SourceRecordsCase::AllPages).await;
         deliver(SourceRecordsCase::AllPagesApps).await;
         deliver(SourceRecordsCase::ResumedAllPages).await;
+        deliver(SourceRecordsCase::ResumedPageLimit).await;
+        deliver(SourceRecordsCase::ResumedByteLimit).await;
     }
 
     #[cfg(unix)]
@@ -1126,6 +1189,8 @@ mod bound_source_records {
             Ok("page") => SourceRecordsCase::Page,
             Ok("rejected") => SourceRecordsCase::Rejected,
             Ok("resumed-aggregate") => SourceRecordsCase::ResumedAllPages,
+            Ok("resumed-page-limit") => SourceRecordsCase::ResumedPageLimit,
+            Ok("resumed-byte-limit") => SourceRecordsCase::ResumedByteLimit,
             Ok("aggregate") | Err(std::env::VarError::NotPresent) => {
                 SourceRecordsCase::AllPagesApps
             }
@@ -1134,7 +1199,7 @@ mod bound_source_records {
         let (frame, reference) = deliver(case).await;
         let (_, executable) = deliver_with_executable(case, Some(&fixture)).await;
         assert!(executable == reference);
-        if case == SourceRecordsCase::ResumedAllPages {
+        if case == SourceRecordsCase::ResumedAllPages || case.fixture_limit().is_some() {
             return;
         }
         let compared = replay(&pinned_installation(), frame, &CancellationToken::new())

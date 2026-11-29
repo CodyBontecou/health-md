@@ -37,10 +37,18 @@ const continuationOutcomes = [
 ];
 
 export async function presentLiveReadOnlySourceRecords(frame, requestPage) {
-  if (frame.role !== 'mcp_local_read_only_source_records_traverse' || frame.version !== 2 ||
-      Object.keys(frame).length !== 4 || typeof frame.apps !== 'boolean' ||
+  const bounded = frame.version === 3;
+  if (frame.role !== 'mcp_local_read_only_source_records_traverse' || (!bounded && frame.version !== 2) ||
+      Object.keys(frame).length !== (bounded ? 5 : 4) || typeof frame.apps !== 'boolean' ||
       !Object.hasOwn(frame, 'initialRequested') || typeof requestPage !== 'function') {
     throw Error('invalid live traversal');
+  }
+  const limits = frame.limits;
+  if (bounded && (limits === null || typeof limits !== 'object' || Array.isArray(limits) ||
+      Object.keys(limits).length !== 2 || !Number.isSafeInteger(limits.maximumPages) ||
+      limits.maximumPages < 1 || limits.maximumPages > 16 || !Number.isSafeInteger(limits.maximumBytes) ||
+      limits.maximumBytes < 16_385 || limits.maximumBytes > 2_097_152)) {
+    throw Error('invalid live traversal limits');
   }
   const initial = decodePrivateBase64(frame.initialRequested, 8192);
   const { presentBoundSourceRecordsTraversal } = await import('../mcp-local-read-only-source-records-conformance.js');
@@ -59,7 +67,7 @@ export async function presentLiveReadOnlySourceRecords(frame, requestPage) {
       response: decodePrivateBase64(proof.response, 65536),
       outcome: { schema: 'healthmd.native_validated_query_page' },
     });
-  });
+  }, bounded ? limits : undefined);
   if (result.length > 16 * 1024) throw Error('oversized live traversal');
   return { result: Buffer.from(result).toString('base64') };
 }

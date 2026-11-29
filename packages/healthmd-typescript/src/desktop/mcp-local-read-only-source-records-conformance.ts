@@ -65,6 +65,7 @@ function replaceCursor(request: JsonValue, cursor: string): JsonValue {
 export function prepareBoundSourceRecordsReader(
   marker: unknown, acquireResult: (requested: Uint8Array) => Promise<NativeBoundSourceRecordsQueryCapabilityV2>,
   allowContinuation = true,
+  limits?: Parameters<typeof collectQueryPages>[2],
 ): (args: JsonValue) => Promise<{
   read(cancel?: AgentDataQueryCancellation): Promise<SourceRecordsOutcome>;
   afterDelivery(outcome: SourceRecordsOutcome): Promise<(() => void) | undefined>;
@@ -132,7 +133,7 @@ export function prepareBoundSourceRecordsReader(
               await canonical(object({ request: pageRequest, detail_level: text('lossless') })), cancel);
             if (outcome.isError) throw new SourceRecordsPageRejected(outcome);
             return outcome.value;
-          });
+          }, limits);
           return { value, isError: false };
         } catch (failure) {
           if (failure instanceof SourceRecordsPageRejected) return failure.outcome;
@@ -157,6 +158,7 @@ export function prepareBoundSourceRecordsReader(
 export async function presentBoundSourceRecordsTraversal(
   requested: Uint8Array, apps: boolean,
   acquireResult: (requested: Uint8Array) => Promise<NativeBoundSourceRecordsQueryCapabilityV2>,
+  limits?: Parameters<typeof collectQueryPages>[2],
 ): Promise<Uint8Array> {
   const bytes = ownedBytes(requested, 8192);
   const parsed = await losslessJson.parse(bytes, { maximumBytes: 8192, yieldToHost });
@@ -164,7 +166,7 @@ export async function presentBoundSourceRecordsTraversal(
   const prepare = prepareBoundSourceRecordsReader(Object.freeze({
     schema: 'healthmd.private_local_read_only_source_records', schemaVersion: 2,
     hasRead: true, requestedQueryJsonUtf8: bytes,
-  }), acquireResult);
+  }), acquireResult, true, limits);
   const prepared = await prepare(object({
     request: parsed.value, detail_level: text('lossless'), all_pages: { kind: 'boolean', value: true },
   }));

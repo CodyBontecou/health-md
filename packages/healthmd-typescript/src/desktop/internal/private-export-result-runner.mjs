@@ -73,7 +73,7 @@ async function run() {
       case 'mcp_local_read_only_metadata_replay': {
         const { presentLiveReadOnlySourceRecords, replayLocalReadOnlyMetadata } =
           await import('./local-read-only-metadata-replay.mjs');
-        const run = frame.version === 2 ? presentLiveReadOnlySourceRecords : replayLocalReadOnlyMetadata;
+        const run = frame.version === 1 ? replayLocalReadOnlyMetadata : presentLiveReadOnlySourceRecords;
         await send(await run(frame, async requested => {
           await send({ requested: requested.toString('base64') });
           return receive();

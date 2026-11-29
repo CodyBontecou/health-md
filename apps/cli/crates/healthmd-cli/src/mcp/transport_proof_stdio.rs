@@ -17,7 +17,7 @@ use healthmd_client::{
         synthetic_query_proof::{Outcome, Pin as ProofPin, Proof},
     },
 };
-use healthmd_operations::service::QueryExecution;
+use healthmd_operations::{OperationLimits, service::{QueryExecution, SettledQueryPages}};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::{
@@ -62,6 +62,7 @@ pub enum SourceRecordsProofs {
     TwoPages([ProofPin; 2]),
     /// Ordered pins for the live invocation protocol. Legacy transcript replay uses fixed shapes.
     Traversal(Vec<ProofPin>),
+    BoundedTraversal { pins: Vec<ProofPin>, limits: OperationLimits },
 }
 
 fn replay_proofs(mut rows: impl Iterator<Item = Proof>, two_pages: bool) -> Option<Value> {
@@ -149,15 +150,23 @@ async fn serve<C: CredentialStore + 'static>(
         return Err(ServeError);
     }
     let live = matches!(mode, Mode::Presentation(_, true));
-    let (two_pages, live_pages, pins) = match fixture.proofs {
-        SourceRecordsProofs::Single(pin) => (false, None, vec![pin]),
-        SourceRecordsProofs::TwoPages(pins) => (true, live.then_some(pins.len()), Vec::from(pins)),
+    let (two_pages, live_pages, limits, pins) = match fixture.proofs {
+        SourceRecordsProofs::Single(pin) => (false, None, None, vec![pin]),
+        SourceRecordsProofs::TwoPages(pins) => (true, live.then_some(pins.len()), None, Vec::from(pins)),
         SourceRecordsProofs::Traversal(pins)
             if live && (1..=MAXIMUM_LIVE_PAGES).contains(&pins.len()) =>
         {
-            (false, Some(pins.len()), pins)
+            (false, Some(pins.len()), None, pins)
         }
-        SourceRecordsProofs::Traversal(_) => return Err(ServeError),
+        SourceRecordsProofs::BoundedTraversal { pins, limits }
+            if live && (1..=MAXIMUM_LIVE_PAGES).contains(&pins.len())
+                && (1..=MAXIMUM_LIVE_PAGES).contains(&limits.maximum_traversal_pages)
+                && (16_385..=OperationLimits::default().maximum_traversal_bytes)
+                    .contains(&limits.maximum_traversal_bytes) =>
+        {
+            (false, Some(pins.len()), Some(limits), pins)
+        }
+        _ => return Err(ServeError),
     };
     let (proof_sender, mut proofs) = mpsc::channel(pins.len() + 1);
     let client = client.with_synthetic_query_proofs(pins, proof_sender);
@@ -181,6 +190,7 @@ async fn serve<C: CredentialStore + 'static>(
             proofs: Mutex::new(Some(proofs)),
             two_pages,
             live_pages,
+            limits,
             status: Mutex::new(Skipped),
         });
         let app = Arc::new(
@@ -188,6 +198,7 @@ async fn serve<C: CredentialStore + 'static>(
                 Arc::new(backend),
                 StdioSurface::ReadOnly.profile(),
             )
+            .with_limits(limits.unwrap_or_default())
             .with_direct_query_presenter(presenter.clone()),
         );
         let dispatcher = Arc::new(healthmd_mcp::JsonRpcSession::new(
@@ -260,6 +271,7 @@ struct PinnedPresenter {
     proofs: Mutex<Option<mpsc::Receiver<Proof>>>,
     two_pages: bool,
     live_pages: Option<usize>,
+    limits: Option<OperationLimits>,
     status: Mutex<ResultComparison>,
 }
 
@@ -315,7 +327,7 @@ impl healthmd_mcp::application::DirectQueryPresenter for PinnedPresenter {
                 (Skipped, None)
             }
             Ok(reply) => {
-                let result = query.complete_pages().and_then(|pages| {
+                let result = query.settled_pages().and_then(|pages| {
                     self.validate_traversal(&reply, pages)
                 });
                 (if result.is_some() { Match } else { Mismatch }, result)
@@ -377,7 +389,7 @@ impl PinnedPresenter {
             .filter(|result| expected.matches(result))
     }
 
-    fn validate_traversal(&self, reply: &Value, pages: &[Value]) -> Option<Value> {
+    fn validate_traversal(&self, reply: &Value, pages: SettledQueryPages<'_>) -> Option<Value> {
         let bytes = decode_field(reply, "result", self.pin.terminal_bytes)?;
         let last = self
             .transcript
@@ -397,7 +409,15 @@ impl PinnedPresenter {
             return None;
         }
         let result = serde_json::from_slice::<Value>(&bytes).ok()?;
-        ExpectedPresentation::CompletePages(pages).matches(&result).then_some(result)
+        let body: Value = serde_json::from_str(result.pointer("/content/0/text")?.as_str()?).ok()?;
+        let receipt = body.get("receipt")?;
+        (result["isError"] == false
+            && body["schema"] == "healthmd.mcp_query_pages"
+            && body["pages"].as_array().map(Vec::as_slice) == Some(pages.pages)
+            && receipt["traversal_complete"] == pages.limit_reason.is_none()
+            && receipt["limit_reason"] == json!(pages.limit_reason)
+            && receipt["next_cursor"] == json!(pages.next_cursor))
+            .then_some(result)
     }
 
     async fn drive(
@@ -420,10 +440,17 @@ impl PinnedPresenter {
             .await
             .map_err(|_| ResultComparison::Unavailable)?;
         let deadline = Instant::now() + std::time::Duration::from_secs(25);
-        let frame = json!({
+        let mut frame = json!({
             "role": "mcp_local_read_only_source_records_traverse", "version": 2,
             "apps": self.pin.apps, "initialRequested": STANDARD.encode(initial),
         });
+        if let Some(limits) = self.limits {
+            frame["version"] = json!(3);
+            frame["limits"] = json!({
+                "maximumPages": limits.maximum_traversal_pages,
+                "maximumBytes": limits.maximum_traversal_bytes,
+            });
+        }
         let result = async {
             bounded(child.send(frame), deadline, cancellation).await?;
             for remaining in (0..live_pages).rev() {
@@ -438,8 +465,8 @@ impl PinnedPresenter {
                     page = query.read_page(&requested) => page.ok_or(ResultComparison::Unavailable)?,
                 };
                 let proof = proofs.try_recv().map_err(|_| ResultComparison::Unavailable)?;
-                let response = live_proof(proof, requested, page)?;
-                if query.complete_pages().is_some() != (remaining == 0) {
+                let response = live_proof(proof, requested, page.as_ref())?;
+                if query.settled_pages().is_some() != (remaining == 0) {
                     return Err(ResultComparison::Mismatch);
                 }
                 bounded(child.send(response), deadline, cancellation).await?;
