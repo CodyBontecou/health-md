@@ -24,7 +24,7 @@ struct AutomationFacts {
         )
         switch summary {
         // A profile without its own folder writes to the Settings folder, so name that one.
-        case .localFolder(let name): return name ?? coordinator.sharedFolderName ?? String(localized: "iPhone folder")
+        case .localFolder(let name): return name ?? coordinator.sharedFolderName ?? HostDevice.current.folderName
         case .googleDrive(let label): return label ?? "Google Drive"
         case .connectedMac: return String(localized: "Connected Mac")
         case .apiEndpoint(let url), .agentDataGateway(let url):
@@ -142,6 +142,31 @@ struct AutomationFacts {
         let isStandard = customization.frontmatterConfig == standard.frontmatterConfig
             && customization.markdownTemplate == standard.markdownTemplate
         return isStandard ? String(localized: "Standard") : String(localized: "Custom")
+    }
+}
+
+/// The brief confirmation Duplicate shows on the source page (Android: a tick and a snackbar),
+/// since the copy otherwise appears only in the list.
+struct AutomationDuplicateConfirmation: Equatable, Identifiable {
+    /// New for every Duplicate, so a repeat replays the haptic and restarts the timer.
+    let id: UUID
+    let copyID: UUID
+    let copyName: String
+
+    init(copy: ExportProfile, id: UUID = UUID()) {
+        self.id = id
+        copyID = copy.id
+        copyName = copy.name
+    }
+
+    /// How long the confirmation stays before it hides itself.
+    static let visibleDuration: Duration = .seconds(4)
+
+    var message: String {
+        String(
+            localized: "Duplicated as “\(copyName)”",
+            comment: "Brief confirmation after duplicating an automation; the interpolated value is the copy's name"
+        )
     }
 }
 
@@ -425,7 +450,7 @@ struct AutomationsScreen: View {
         let command = "healthmd export --profile"
         var text = AttributedString(String(localized: "Saved exports you can schedule, run from Shortcuts, or call with \(command)."))
         if let range = text.range(of: command) {
-            text[range].font = .system(size: 13, design: .monospaced)
+            text[range].font = .system(.footnote, design: .monospaced)
         }
         return text
     }
@@ -438,6 +463,7 @@ struct AutomationsScreen: View {
                             GlassPaneHeading(title: String(localized: "Automations"))
                         } else {
                             Text("Automations").glassFont(.largeTitle).foregroundStyle(palette.text)
+                                .lineLimit(1).minimumScaleFactor(0.5)
                         }
                         Spacer()
                         Button {
@@ -605,12 +631,12 @@ struct AutomationsScreen: View {
         let index = profileStore.profiles.firstIndex { $0.id == profile.id } ?? 0
         var line = AttributedString(sentence.values[.when] ?? "")
         line.foregroundColor = palette.sec
-        line.font = .system(size: 13)
+        line.font = .footnote
         var arrow = AttributedString(" → ")
         arrow.foregroundColor = palette.sec
         var destination = AttributedString(sentence.values[.where] ?? "")
         destination.foregroundColor = palette.text
-        destination.font = .system(size: 14, weight: .medium, design: .monospaced)
+        destination.font = .system(.subheadline, design: .monospaced).weight(.medium)
         line.append(arrow)
         line.append(destination)
         return VStack(alignment: .leading, spacing: 6) {
@@ -667,6 +693,8 @@ struct AutomationDetailScreen: View {
     @State private var pendingContextPeer: UUID?
     @State private var showContextBindingConfirmation = false
     @State private var contextBindingError: String?
+    @State private var duplicateConfirmation: AutomationDuplicateConfirmation?
+    @State private var openedCopyID: UUID?
 
     init(
         coordinator: ExportProfileCoordinator,
@@ -723,9 +751,12 @@ struct AutomationDetailScreen: View {
                     Button(String(localized: "Run now")) { onRun(profile.id) }
                     Button(String(localized: "Duplicate")) {
                         configurationProtection.performConfigurationChange {
-                            _ = coordinator.duplicateProfile(id: profile.id)
+                            if let copy = coordinator.duplicateProfile(id: profile.id) {
+                                duplicateConfirmation = AutomationDuplicateConfirmation(copy: copy)
+                            }
                         }
                     }
+                    .accessibilityIdentifier("glass.automation.duplicate")
                     if let entry {
                         Button(entry.isEnabled ? String(localized: "Pause") : String(localized: "Resume")) {
                             setEnabled(!entry.isEnabled, profileID: profile.id)
@@ -862,10 +893,36 @@ struct AutomationDetailScreen: View {
         .background(palette.bg.ignoresSafeArea())
         .navigationTitle(profile.name)
         .navigationBarTitleDisplayMode(.inline)
+        .overlay(alignment: .top) {
+            if let duplicateConfirmation {
+                duplicatedNotice(duplicateConfirmation)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: duplicateConfirmation)
+        .sensoryFeedback(.impact(weight: .light), trigger: duplicateConfirmation?.id) { _, new in new != nil }
+        .task(id: duplicateConfirmation?.id) {
+            guard let confirmation = duplicateConfirmation else { return }
+            AccessibilityNotification.Announcement(confirmation.message).post()
+            try? await Task.sleep(for: AutomationDuplicateConfirmation.visibleDuration)
+            if duplicateConfirmation?.id == confirmation.id { duplicateConfirmation = nil }
+        }
         .onAppear {
             contextBindingPeer = AppleContextPhoneClient.shared.boundPeer(profileID: profile.id)
         }
         .navigationDestination(item: $page) { GlassProfilePage(kind: $0, coordinator: coordinator, profile: profile) }
+        .navigationDestination(item: $openedCopyID) { copyID in
+            AutomationDetailScreen(
+                coordinator: coordinator,
+                profileID: copyID,
+                onRun: onRun,
+                onPreview: onPreview,
+                onSchedulesChanged: onSchedulesChanged,
+                showsComposerLink: showsComposerLink
+            )
+        }
         .navigationDestination(isPresented: $showSchedule) {
             GlassScheduleSheet(profile: profile, entry: entry, entryStore: entryStore) { updated in
                 _ = entryStore.upsert(updated)
@@ -903,6 +960,31 @@ struct AutomationDetailScreen: View {
             GlassSectionLabel(title: title).padding(.horizontal, 20)
             content()
         }
+    }
+
+    /// "Duplicated as “<name>”" with Open, which shows the copy (Android's snackbar action).
+    private func duplicatedNotice(_ confirmation: AutomationDuplicateConfirmation) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(palette.ok)
+                .accessibilityHidden(true)
+            Text(confirmation.message)
+                .glassFont(.caption)
+                .foregroundStyle(palette.text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("glass.automation.duplicated")
+            Button(String(localized: "Open")) {
+                self.duplicateConfirmation = nil
+                openedCopyID = confirmation.copyID
+            }
+            .buttonStyle(.plain)
+            .glassFont(.caption)
+            .foregroundStyle(palette.accent)
+            .frame(minHeight: GlassMetrics.touchTarget)
+            .accessibilityIdentifier("glass.automation.duplicated.open")
+        }
+        .padding(.horizontal, GlassMetrics.panelPadding)
+        .glassSurface(cornerRadius: GlassMetrics.panelSmallRadius)
     }
 
     private func requestContextBinding() {
@@ -966,14 +1048,40 @@ struct ComposerFieldList: View {
 
     private var fields: [HealthMetricDefinition] {
         let enabled = settings.metricSelection.enabledMetricIDs
-        return HealthMetrics.availableInCurrentBuild
-            .filter { enabled.contains($0.id) || pending[$0.id] != nil }
-            .prefix(Self.visibleRowCount)
-            .map { $0 }
+        return Self.visibleFields(
+            HealthMetrics.availableInCurrentBuild.filter { enabled.contains($0.id) || pending[$0.id] != nil },
+            limit: Self.visibleRowCount
+        )
+    }
+
+    /// Takes one field per category in turn (#345). In catalog order alone, a full Sleep
+    /// category (8 fields) filled every row and hid steps or resting heart rate.
+    static func visibleFields(_ listed: [HealthMetricDefinition], limit: Int) -> [HealthMetricDefinition] {
+        var queues: [HealthMetricCategory: ArraySlice<HealthMetricDefinition>] = [:]
+        var categories: [HealthMetricCategory] = []
+        for field in listed {
+            if queues[field.category] == nil { categories.append(field.category) }
+            queues[field.category, default: []].append(field)
+        }
+        var picked: [HealthMetricDefinition] = []
+        while picked.count < limit {
+            var tookAny = false
+            for category in categories where picked.count < limit {
+                guard let next = queues[category]?.popFirst() else { continue }
+                picked.append(next)
+                tookAny = true
+            }
+            if !tookAny { break }
+        }
+        // Rows keep the catalog order the metric picker uses.
+        let rank = Dictionary(listed.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return picked.sorted { rank[$0.id, default: 0] < rank[$1.id, default: 0] }
     }
 
     private func isOn(_ field: HealthMetricDefinition) -> Bool {
-        pending[field.id] ?? settings.metricSelection.enabledMetricIDs.contains(field.id)
+        // Checked only when the note will hold the field: selected here and not switched off
+        // in Format → Custom, which the export also requires.
+        pending[field.id] ?? settings.writesFrontmatter(forMetric: field.id)
     }
 
     /// The field's first frontmatter key, renamed if the profile customized it.
@@ -1029,11 +1137,21 @@ struct ComposerFieldList: View {
                 // element made VoiceOver announce each field twice.
                 .accessibilityLabel(field.localizedDisplayName)
                 .accessibilityValue(on ? String(localized: "On") : String(localized: "Off"))
+                .accessibilityIdentifier("glass.composer.field.\(field.id)")
             }
+            // The checks choose collected data; Format owns frontmatter properties (#353).
+            Rectangle().fill(palette.line).frame(height: 1)
+            Text(String(localized: "Picks the data this note collects. Frontmatter properties are set in All settings → Format."))
+                .glassFont(.rowSubtitle)
+                .foregroundStyle(palette.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 10)
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 6)
         .glassSurface()
+        // Contain keeps each row's own identifier; without it the list's id replaced them.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("glass.composer.preview")
     }
 }
@@ -1062,7 +1180,11 @@ struct ComposerDraft: Equatable {
             let state = MetricSelectionState()
             saved.metricSelection.apply(to: state)
             for (metricID, enabled) in fields { state.setMetric(metricID, enabled: enabled) }
-            settings.metricSelection = MetricSelectionSnapshot.from(state)
+            settings.setMetricSelection(MetricSelectionSnapshot.from(state))
+            // A metric already selected but with every field off in Format → Custom shows
+            // unchecked; checking it turns its fields on (setMetricSelection only does that
+            // for metrics it newly selects).
+            settings.enableFrontmatterFields(forMetrics: fields.filter(\.value).map(\.key))
         }
         if let note {
             settings.dailyNoteInjection.enabled = note
@@ -1074,7 +1196,7 @@ struct ComposerDraft: Equatable {
 
     /// A second toggle back to the saved value unstages the choice.
     mutating func toggleField(_ metricID: String, saved: ExportSettingsSnapshot) {
-        let wasOn = saved.metricSelection.enabledMetricIDs.contains(metricID)
+        let wasOn = saved.writesFrontmatter(forMetric: metricID)
         let next = !(fields[metricID] ?? wasOn)
         fields[metricID] = next == wasOn ? nil : next
     }

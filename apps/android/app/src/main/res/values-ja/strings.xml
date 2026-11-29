@@ -485,7 +485,7 @@
     <string name="automatic_export_title">自動エクスポート</string>
     <string name="automatic_export_subtitle">健康データを自動的にエクスポート</string>
     <string name="schedule_enable_scheduled_exports">スケジュールされたエクスポートを有効にする</string>
-    <string name="schedule_automatic_export_body">スケジュールされたエクスポートは、選択した Android エクスポート フォルダーに書き込みます。手動エクスポートは引き続き [エクスポート] タブから利用できます。</string>
+    <string name="schedule_automatic_export_body">スケジュールされたエクスポートは、選択した Android エクスポート フォルダーに書き込みます。手動エクスポートは引き続き「今すぐエクスポート」から利用できます。</string>
     <string name="schedule_exact_background_note">正確な時刻での実行には、Android の「アラームとリマインダー」へのアクセスを使用します。Health Connect のバックグラウンドアクセスも必要です。ネットワークが利用できない場合や端末の電源が切れている場合は、完了が遅れることがあります。</string>
     <string name="exact_timing_needed_title">正確な時刻での実行がオフです</string>
     <string name="exact_timing_needed_body">選択した時刻にエクスポートを開始するには、「アラームとリマインダー」を許可してください。許可しない場合、Android は遅延する可能性がある WorkManager を使用します。</string>
@@ -667,6 +667,7 @@
     <string name="date_format_display_us_long">US長形式（January 13, 2026）</string>
     <string name="date_format_display_eu_dot">EUドット区切り (13.01.2026)</string>
     <string name="date_format_display_eu_short">EU短形式（13/01/2026）</string>
+    <string name="date_format_display_eu_dash">EUハイフン区切り (13-01-2026)</string>
     <string name="date_format_display_eu_long">EU長形式（13 January 2026）</string>
     <string name="date_format_display_compact">コンパクト（20260113）</string>
     <string name="date_format_display_friendly">フレンドリー（Mon, Jan 13, 2026）</string>
@@ -1536,4 +1537,9 @@
     <string name="frontmatter_key_conflict_inline">一意で予約されていないフィールド名を選んでください。</string>
     <string name="frontmatter_key_conflict_message">フロントマターのキーが競合しています。「フロントマターフィールド」で、有効な各フィールドに一意で予約されていない名前を付けてください。デイリーノートは変更されていません。</string>
     <string name="automation_run_now_switch_failed">このオートメーションに切り替えられなかったため、実行されませんでした。開いてもう一度お試しください。</string>
+    <string name="trial_reminder_channel_name">サブスクリプションのリマインダー</string>
+    <string name="trial_reminder_channel_description">無料トライアルの請求前のリマインダー</string>
+    <string name="trial_reminder_title">Health.mdの無料トライアルがまもなく終了します</string>
+    <string name="trial_reminder_body">無料トライアルは%1$sに終了します。それまでにGoogle Playでキャンセルしない限り、%2$sが請求されます。</string>
+    <string name="trial_reminder_body_no_price">無料トライアルは%1$sに終了します。それまでにGoogle Playでキャンセルしない限り、サブスクリプションが開始されます。</string>
 </resources>

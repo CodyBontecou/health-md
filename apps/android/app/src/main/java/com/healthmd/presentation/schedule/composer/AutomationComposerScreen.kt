@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -66,6 +67,7 @@ import com.healthmd.presentation.common.LocalAppFolderName
 import com.healthmd.rawexport.ExportMode
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthMetrics
+import com.healthmd.domain.model.writesFrontmatter
 import com.healthmd.presentation.common.LocalConfigurationProtection
 import com.healthmd.presentation.export.ExportProfilesViewModel
 import com.healthmd.presentation.i18n.localizedDisplayName
@@ -497,7 +499,9 @@ private fun ComposerFields(
             }
         }
         fields.forEach { metric ->
-            val on = pending[metric.id] ?: saved.metricSelection.isEnabled(metric.id)
+            // Checked only when the note will hold the field: selected here and not switched off
+            // in Format → Custom, which the export also requires.
+            val on = pending[metric.id] ?: saved.writesFrontmatter(metric.id)
             HorizontalDivider(color = colors.gray.c400)
             Row(
                 Modifier
@@ -527,6 +531,14 @@ private fun ComposerFields(
                 }
             }
         }
+        // The checks choose collected data; Format owns frontmatter properties (#353).
+        HorizontalDivider(color = colors.gray.c400)
+        Text(
+            stringResource(R.string.composer_fields_frontmatter_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.secondary,
+            modifier = Modifier.padding(vertical = GeistSpacing.space3).testTag("composer.fields.frontmatterNote"),
+        )
     }
 }
 

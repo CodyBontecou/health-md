@@ -25,6 +25,8 @@ An Obsidian health journal does not have to start on an iPhone. Health.md for An
 
 The read happens on the Android device. The files go to a folder selected through Android's Storage Access Framework. Health.md does not require an account or relay the export through a Health.md health-data cloud.
 
+Coming from a Galaxy phone or watch? See how to [export Samsung Health data](/blog/export-samsung-health-data/) first, then confirm the records reached Health Connect.
+
 ## Get Health.md for Android
 
 Install Health.md on the Android phone that has access to your Health Connect records. Google Play is the current download destination:
@@ -80,6 +82,8 @@ You can enable more than one format. Start with a single day and a small metric 
 Health Connect and Apple Health overlap, but they are not identical databases. Health.md shares public fields only where the meanings are proven equivalent. Provider-specific fields remain provider-specific, and unsupported data is reported rather than invented.
 
 Daily sleep summaries use a local noon-to-noon journal window. On Tuesday morning, Monday night belongs to Monday's file even if bedtime was after midnight on Tuesday. Export **Yesterday**, or Monday and Tuesday for both sleep and activity. See the [sleep-date examples](/docs/sleep-date-attribution/#sleep-date-examples).
+
+Coming from Google Fit? Download a Takeout archive first, then see the [Google Fit export guide](/blog/export-google-fit-data/) before relying on Health Connect for history.
 
 ## Automate carefully
 

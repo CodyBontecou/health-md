@@ -271,6 +271,8 @@ struct GlassTemplateField: View {
     var tokens: [String] = []
     /// Shown when the field is empty, for templates whose empty value has a meaning.
     var placeholder: String?
+    /// The text field's accessibility identifier, for UI automation.
+    var identifier: String?
     @Environment(\.glassPalette) private var palette
 
     var body: some View {
@@ -283,6 +285,7 @@ struct GlassTemplateField: View {
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .frame(minHeight: GlassMetrics.touchTarget)
+                .accessibilityIdentifier(identifier ?? "")
             if !tokens.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -334,6 +337,8 @@ struct GlassMenuRow<Value: Hashable>: View {
     @Binding var selection: Value
     let options: [Value]
     let label: (Value) -> String
+    /// The picker's accessibility identifier, for UI automation.
+    var identifier: String?
     @Environment(\.glassPalette) private var palette
 
     var body: some View {
@@ -346,6 +351,7 @@ struct GlassMenuRow<Value: Hashable>: View {
             .pickerStyle(.menu)
             .labelsHidden()
             .tint(palette.accent)
+            .accessibilityIdentifier(identifier ?? "")
         }
         .padding(.horizontal, GlassMetrics.panelPadding)
         .frame(minHeight: GlassMetrics.rowMinHeight)

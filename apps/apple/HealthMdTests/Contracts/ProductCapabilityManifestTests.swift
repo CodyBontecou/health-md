@@ -102,6 +102,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
     }
 
     private static let sharedCapabilities: Set<String> = [
+        "support.native-review-introduction",
         "support.local-reporting-fallback",
         "account.clinic-sponsored-access",
         "export.coverage-calendar",
@@ -126,6 +127,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
         "core.shared-rust-metric-registry",
         "automation.cancel-active-export",
         "automation.discard-pending-recovery",
+        "automation.composer-field-checks",
         "direct.full_public_authorized_corpus",
         "direct-cli.shared-qr-pairing",
         "direct.full_public_authorized_corpus",
@@ -137,7 +139,6 @@ final class ProductCapabilityManifestTests: XCTestCase {
 
     private static let appleCapabilities: Set<String> = [
         "purchase.family-sharing",
-        "support.native-review-introduction",
         "apple.lossless-healthkit-archive",
         "apple.medication-dose-events",
         "apple.state-of-mind",
@@ -147,6 +148,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
         "authorization.history-window-detection",
         "automation.api-recovery-authority",
         "automation.include-today",
+        "export.scheduled-incremental-days",
         "automation.run-overlap-policy",
         "direct.cli_agent_push_wake",
         "export.range-summary",

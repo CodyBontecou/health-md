@@ -343,6 +343,7 @@
     <string name="date_format_display_us_long">Длинный формат США (январь 13, 2026)</string>
     <string name="date_format_display_eu_dot">Европейский с точками (13.01.2026)</string>
     <string name="date_format_display_eu_short">Короткий формат Европы (13/01/2026)</string>
+    <string name="date_format_display_eu_dash">EU через дефис (13-01-2026)</string>
     <string name="date_format_display_eu_long">Длинный формат Европы (13 января 2026 г.)</string>
     <string name="date_format_display_compact">Компактный (20260113)</string>
     <string name="date_format_display_friendly">Удобный (пн, янв. 13, 2026)</string>
@@ -644,7 +645,7 @@
     <string name="toggle_android_native_fields">Включить нативные поля здоровья Android</string>
     <string name="toggle_legacy_android_aliases">Дублировать устаревшие ключи и метки Android</string>
     <string name="schedule_enable_scheduled_exports">Включить запланированный экспорт</string>
-    <string name="schedule_automatic_export_body">Запланированный экспорт записывается в выбранную вами папку экспорта Android. Ручной экспорт остается доступным на вкладке «Экспорт».</string>
+    <string name="schedule_automatic_export_body">Запланированный экспорт записывается в выбранную вами папку экспорта Android. Ручной экспорт остается доступным через «Экспортировать».</string>
     <string name="schedule_frequency">Частота</string>
     <string name="schedule_time">Время</string>
     <string name="schedule_date_window">Даты</string>
@@ -1846,4 +1847,9 @@
     <string name="frontmatter_key_conflict_inline">Выберите уникальное незарезервированное название поля.</string>
     <string name="frontmatter_key_conflict_message">Конфликт ключей frontmatter. Задайте каждому включённому полю уникальное незарезервированное название в разделе «Frontmatter Поля». Ваша ежедневная заметка не изменена.</string>
     <string name="automation_run_now_switch_failed">Не удалось переключиться на эту автоматизацию, поэтому она не запущена. Откройте её и попробуйте снова.</string>
+    <string name="trial_reminder_channel_name">Напоминания о подписке</string>
+    <string name="trial_reminder_channel_description">Напоминание перед списанием оплаты за бесплатный пробный период</string>
+    <string name="trial_reminder_title">Пробный период Health.md скоро закончится</string>
+    <string name="trial_reminder_body">Ваш бесплатный пробный период закончится %1$s. С вас спишут %2$s, если вы не отмените подписку в Google Play до этого.</string>
+    <string name="trial_reminder_body_no_price">Ваш бесплатный пробный период закончится %1$s. Тогда начнётся подписка, если вы не отмените её в Google Play до этого.</string>
 </resources>

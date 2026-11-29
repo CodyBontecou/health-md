@@ -114,6 +114,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.healthmd.data.health.HealthCategoryPermissions
@@ -406,10 +407,14 @@ fun ExportScreen(
 
     // The flavor-owned prompter contains every store SDK reference. F-Droid never emits this
     // request, but an unavailable result also fails open without affecting export success.
+    // Collect only while started: the view model asks only when someone is listening, so a
+    // success that finishes in the background never prompts.
     val activity = context as? Activity
-    LaunchedEffect(Unit) {
-        viewModel.requestReview.collect {
-            activity?.let(viewModel::performReviewPrompt) ?: viewModel.onReviewRequestFailed()
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.requestReview.collect {
+                activity?.let(viewModel::performReviewPrompt) ?: viewModel.onReviewRequestFailed()
+            }
         }
     }
 
@@ -502,7 +507,11 @@ fun ExportScreen(
             !uiState.isExporting &&
             !uiState.isPreviewing
     val canRunExportAction = canUseExportControls && hasSelectedFormat
-    val canExportAction = canRunExportAction || (hitExportLimit && canUseExportControls)
+    val canExportAction = exportPrimaryActionEnabled(
+        hitExportLimit = hitExportLimit,
+        canRunExport = canRunExportAction,
+        isBusy = uiState.isExporting || uiState.isPreviewing,
+    )
     val canPreview = uiState.previewEnabled &&
             uiState.healthConnectAvailable &&
             !uiState.healthConnectNeedsSetup &&
@@ -579,13 +588,18 @@ fun ExportScreen(
     // cancelled runs go straight to the result below, which explains them.
     var sawExport by remember { mutableStateOf(false) }
     var finishedRun by remember { mutableStateOf<ExportResult?>(null) }
+    // Held with the run: the view model clears its folder URI when the success badge
+    // auto-dismisses, while the done moment stays up until it is closed.
+    var finishedFolderUri by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(uiState.isExporting, uiState.lastResult) {
         if (uiState.isExporting) {
             sawExport = true
             finishedRun = null
+            finishedFolderUri = null
         } else if (sawExport) {
             sawExport = false
             finishedRun = uiState.lastResult?.takeIf(::momentShowsDone)
+            finishedFolderUri = uiState.exportedFolderUri.takeIf { finishedRun != null }
         }
     }
     val doneRun = finishedRun
@@ -602,6 +616,12 @@ fun ExportScreen(
             onSeeInArchive = onSeeInArchive?.let { open -> { finishedRun = null; open() } },
             onClose = { finishedRun = null },
             doneSubtitle = doneRun?.let { momentDoneSubtitle(it, uiState.startDate, uiState.endDate) },
+            onShowInFiles = finishedFolderUri?.takeIf { uri ->
+                doneRun != null && ExportNowFlow.opensResultFolder(doneRun, uri)
+            }?.let { uri -> { openInFiles(uri) } },
+            onOpenInObsidian = finishedFolderUri?.takeIf { uri ->
+                doneRun != null && ExportNowFlow.opensResultInObsidian(doneRun, uri, obsidianInstalled)
+            }?.let { { openInObsidian(uiState.folderName) } },
         )
     }
 
@@ -676,8 +696,11 @@ fun ExportScreen(
                 viewModel.setDateRange(start, end)
             },
             onShowInFiles = folderUri?.takeIf {
-                sheetResult.target == ExportTarget.DEVICE_FOLDER && sheetResult.artifactCount > 0
+                ExportNowFlow.opensResultFolder(sheetResult, it)
             }?.let { uri -> { openInFiles(uri) } },
+            onOpenInObsidian = folderUri?.takeIf {
+                ExportNowFlow.opensResultInObsidian(sheetResult, it, obsidianInstalled)
+            }?.let { { openInObsidian(uiState.folderName) } },
             onDone = {
                 viewModel.dismissResult()
                 onBack?.invoke()
@@ -3124,6 +3147,17 @@ private fun ExportPreviewSideEffectAction.localizedAction(): String = stringReso
         ExportPreviewSideEffectAction.WRITE_INDIVIDUAL_ENTRY -> R.string.export_preview_action_write_individual_entry
     }
 )
+
+/**
+ * The sheet's primary action. Once the free exports are used it becomes Unlock, which only opens
+ * the paywall, so it must not wait on a destination, permissions, or a format: a locked user with
+ * nothing set up still needs a way to buy. Export itself keeps every readiness requirement.
+ */
+internal fun exportPrimaryActionEnabled(
+    hitExportLimit: Boolean,
+    canRunExport: Boolean,
+    isBusy: Boolean,
+): Boolean = if (hitExportLimit) !isBusy else canRunExport
 
 /** Ranges longer than this ask before exporting; raw snapshots are one artifact and do not. */
 internal const val LARGE_EXPORT_DAY_THRESHOLD = 90

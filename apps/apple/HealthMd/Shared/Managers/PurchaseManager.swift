@@ -132,13 +132,19 @@ nonisolated enum HealthMdPurchaseOption: String, CaseIterable, Identifiable, Sen
     var badge: String? { isFamilyPlan ? String(localized: "Family") : nil }
     var iconName: String { isFamilyPlan ? "person.3.fill" : "person.fill" }
 
-    /// PaywallG price-column suffix: only the weekly price carries one ("/wk"); the yearly
-    /// period is in the trial subtitle and one-time purchases say "charged today".
+    /// The billing period spelled out after every price, so no plan label leaves the
+    /// renewal term implicit (App Review guideline 3.1.2): "/week", "/year" or " one-time".
     var priceSuffix: String {
         switch self {
-        case .weekly, .familyWeekly: return String(localized: "/wk")
-        default: return ""
+        case .weekly, .familyWeekly: return String(localized: "/week")
+        case .yearly, .familyYearly: return String(localized: "/year")
+        case .individual, .family, .familyUpgrade: return String(localized: " one-time")
         }
+    }
+
+    /// A StoreKit display price with its billing period, e.g. "$29.99/year".
+    func priceLabel(displayPrice: String) -> String {
+        displayPrice + priceSuffix
     }
 }
 
@@ -652,6 +658,9 @@ final class PurchaseManager: ObservableObject {
                 includeHistoricalFallback: includeHistoricalFallback,
                 allowsServerVerification: allowsServerVerification
             )
+            #if os(iOS)
+            await self.refreshTrialReminder()
+            #endif
         }
         inFlightRefresh = InFlightRefresh(
             id: id,
@@ -1063,6 +1072,13 @@ final class PurchaseManager: ObservableObject {
                     return
                 }
                 await tx.finish()
+                #if os(iOS)
+                // The trial timeline promised a reminder before the first charge.
+                // The prompt waits on the user, so it must never hold up the purchase.
+                if TrialReminderNotification.isIntroductoryOffer(tx) {
+                    Task { await TrialReminderNotification.requestPermissionIfUndetermined() }
+                }
+                #endif
                 // Reconcile all current entitlements: an expired/upgraded subscription
                 // must never become a permanent unlock via a purchase callback.
                 await refreshStatus()
@@ -1339,6 +1355,15 @@ final class PurchaseManager: ObservableObject {
             }
         }
     }
+
+    #if os(iOS)
+    /// Schedules, replaces or removes the reminder before a renewing trial is billed.
+    private func refreshTrialReminder() async {
+        let prices = productsByID.mapValues(\.displayPrice)
+        let trial = await TrialReminderNotification.currentTrial { prices[$0] }
+        TrialReminderNotification.refresh(trial: trial)
+    }
+    #endif
 
     // MARK: - UserDefaults → Keychain Migration
 

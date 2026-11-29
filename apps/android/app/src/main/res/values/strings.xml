@@ -553,7 +553,7 @@
     <string name="automatic_export_title">Automatic Export</string>
     <string name="automatic_export_subtitle">Export your health data automatically</string>
     <string name="schedule_enable_scheduled_exports">Enable Scheduled Exports</string>
-    <string name="schedule_automatic_export_body">Scheduled exports write to your selected Android export folder. Manual exports stay available from the Export tab.</string>
+    <string name="schedule_automatic_export_body">Scheduled exports write to your selected Android export folder. Manual exports stay available from Export now.</string>
     <string name="schedule_exact_background_note">Exact timing uses Android’s Alarms &amp; reminders access. Health Connect background access is still required, and unavailable networks or a powered-off phone can delay completion.</string>
     <string name="exact_timing_needed_title">Exact Timing Is Off</string>
     <string name="exact_timing_needed_body">Allow Alarms &amp; reminders to trigger exports at the selected time. Without this access, Android uses a delayed WorkManager fallback.</string>
@@ -789,6 +789,7 @@
     <string name="date_format_display_us_long">US Long (January 13, 2026)</string>
     <string name="date_format_display_eu_dot">EU Dot (13.01.2026)</string>
     <string name="date_format_display_eu_short">EU Short (13/01/2026)</string>
+    <string name="date_format_display_eu_dash">EU Dash (13-01-2026)</string>
     <string name="date_format_display_eu_long">EU Long (13 January 2026)</string>
     <string name="date_format_display_compact">Compact (20260113)</string>
     <string name="date_format_display_friendly">Friendly (Mon, Jan 13, 2026)</string>
@@ -1783,4 +1784,9 @@
     <string name="frontmatter_key_conflict_inline">Choose a unique, non-reserved field name.</string>
     <string name="frontmatter_key_conflict_message">Frontmatter key conflict. Give each enabled field a unique, non-reserved name in Frontmatter Fields. Your daily note was not changed.</string>
     <string name="automation_run_now_switch_failed">Couldn’t switch to this automation, so it didn’t run. Open it and try again.</string>
+    <string name="trial_reminder_channel_name">Subscription reminders</string>
+    <string name="trial_reminder_channel_description">A reminder before a free trial is billed</string>
+    <string name="trial_reminder_title">Health.md trial ending soon</string>
+    <string name="trial_reminder_body">Your free trial ends %1$s. You’ll be billed %2$s unless you cancel in Google Play before then.</string>
+    <string name="trial_reminder_body_no_price">Your free trial ends %1$s. Your subscription starts then unless you cancel in Google Play before then.</string>
 </resources>

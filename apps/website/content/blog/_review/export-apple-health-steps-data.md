@@ -21,3 +21,20 @@ No device step acquisition/export, spreadsheet click-through, source-priority se
 ## Python analysis destination — 2026-10-27
 
 - [x] Related recommendations now include the executable daily CSV Python guide. Existing steps export behavior, producer fixtures and privacy evidence remain unchanged; the recipe is exercised by test/blog-python-recipe.test.mjs.
+
+## WHOOP inbound link — 2026-11-19
+
+- [x] One contextual sentence links to /blog/export-whoop-data/ from "Why steps can differ between views". Claims (WHOOP CSV lacks steps; WHOOP steps follow a wake-to-wake cycle) are sourced in the WHOOP guide's ledger (WHOOP support export table and WHOOP Community step-count announcement, read 2026-11-19). Steps export behavior unchanged; `updated` not bumped because no steps claim changed.
+
+## Native-first refresh — 2026-11-28
+
+Traced only: no device, real export or network fetch in this pass; no native code or fixture changed.
+
+- [x] Native route: Health → picture/initials → Export All Health Data producing export.zip, per Apple's Share your health data guide (https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios). No steps-only or per-category export is claimed to exist; the guide documents none. export.zip/export.xml names follow the existing XML guide's ledger.
+- [x] HKQuantityTypeIdentifierStepCount is Apple's step count identifier, cumulative count data: https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/stepcount.
+- [x] Fictional XML excerpt: two invented Record lines (iPhone-like and Watch-like sourceName, overlapping intervals, unit count). Only the DTD-declared Record attributes type, sourceName, unit, creationDate, startDate, endDate, value are used, from the DTD copies traced in `_review/apple-health-export-xml-workout-distance.md`. Labeled fictional; no real export was created or inspected; no frequency or totals of a real export claimed.
+- [x] Double counting: sources write their own, possibly overlapping, StepCount interval records, and Apple Health prioritizes sources for a data type (https://support.apple.com/en-us/108779). The page says a naive sum can exceed Health's number and makes no promise that Health.md matches the Health app or any other app.
+- [x] Health.md daily steps: `HealthKitManager.swift` fetchActivityData -> store.querySum(.stepCount) and `SystemHealthStoreAdapter.swift` querySum use a cumulativeSum statistics query over the selected day (ledgered above). HKStatisticsQuery documentation: https://developer.apple.com/documentation/healthkit/hkstatisticsquery.
+- [x] Removed the "5 free export actions, then lifetime unlock" sentence: current `docs-src/src/content/docs/paywall.md` describes a paywall with trial, subscription and Lifetime, not a free-export allowance. No price claim remains.
+- [x] CSV/JSON samples, filters, one file per day, missing is not zero, and no hourly rows with Detailed Time-Series are unchanged. Privacy section unchanged (local folder workflow; Cloud pilot separate, opt-in, single-owner, not generally available).
+- [x] Internal links: new outbound links to apple-health-xml-export, apple-health-export-xml-workout-distance and export-apple-health-weight-data. Inbound: one sentence added in apple-health-xml-export after the 25-steps example, and one in export-apple-health-weight-data. `related` is now apple-health-xml-export, apple-health-to-excel, export-apple-health-walking-asymmetry. `platform: apple` added. Protected pages untouched.

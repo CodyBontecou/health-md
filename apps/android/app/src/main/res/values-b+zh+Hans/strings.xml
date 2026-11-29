@@ -485,7 +485,7 @@
     <string name="automatic_export_title">自动导出</string>
     <string name="automatic_export_subtitle">自动导出您的健康数据</string>
     <string name="schedule_enable_scheduled_exports">启用计划导出</string>
-    <string name="schedule_automatic_export_body">计划导出写入您选择的 Android 导出文件夹。 “导出”选项卡中仍然可以进行手动导出。</string>
+    <string name="schedule_automatic_export_body">计划导出写入您选择的 Android 导出文件夹。仍可通过“立即导出”进行手动导出。</string>
     <string name="schedule_exact_background_note">精确计时会使用 Android 的“闹钟和提醒”权限。仍需授予 Health Connect 后台访问权限；网络不可用或手机关机时，导出可能延迟完成。</string>
     <string name="exact_timing_needed_title">精确计时已关闭</string>
     <string name="exact_timing_needed_body">允许“闹钟和提醒”权限，以便在所选时间触发导出。没有此权限时，Android 会改用可能延迟的 WorkManager。</string>
@@ -667,6 +667,7 @@
     <string name="date_format_display_us_long">美式长日期（2026年1月13日）</string>
     <string name="date_format_display_eu_dot">欧式点分隔 (13.01.2026)</string>
     <string name="date_format_display_eu_short">欧式短日期（13/01/2026）</string>
+    <string name="date_format_display_eu_dash">欧洲短横线格式 (13-01-2026)</string>
     <string name="date_format_display_eu_long">欧式长日期（2026年1月13日）</string>
     <string name="date_format_display_compact">紧凑格式（20260113）</string>
     <string name="date_format_display_friendly">易读格式（周一，2026年1月13日）</string>
@@ -1534,4 +1535,9 @@
     <string name="frontmatter_key_conflict_inline">请选择唯一且非保留的字段名称。</string>
     <string name="frontmatter_key_conflict_message">Frontmatter 键冲突。请在“Frontmatter 字段”中为每个已启用的字段设置唯一且非保留的名称。你的每日笔记未被更改。</string>
     <string name="automation_run_now_switch_failed">无法切换到此自动化，因此未运行。请打开它后重试。</string>
+    <string name="trial_reminder_channel_name">订阅提醒</string>
+    <string name="trial_reminder_channel_description">免费试用扣费前的提醒</string>
+    <string name="trial_reminder_title">Health.md 试用即将结束</string>
+    <string name="trial_reminder_body">你的免费试用将于 %1$s 结束。除非你在此之前于 Google Play 中取消，否则将收取 %2$s。</string>
+    <string name="trial_reminder_body_no_price">你的免费试用将于 %1$s 结束。除非你在此之前于 Google Play 中取消，否则订阅将随即开始。</string>
 </resources>

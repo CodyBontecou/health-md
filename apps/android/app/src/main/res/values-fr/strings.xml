@@ -421,6 +421,7 @@
     <string name="date_format_display_us_long">US long (janvier 13, 2026)</string>
     <string name="date_format_display_eu_dot">UE avec points (13.01.2026)</string>
     <string name="date_format_display_eu_short">EU court (13/01/2026)</string>
+    <string name="date_format_display_eu_dash">UE avec tirets (13-01-2026)</string>
     <string name="date_format_display_eu_long">EU long (13 janvier 2026)</string>
     <string name="date_format_display_compact">Compact (20260113)</string>
     <string name="date_format_display_friendly">Lisible (lun. 13 janv. 2026)</string>
@@ -634,7 +635,7 @@
     <string name="toggle_android_native_fields">Inclure les champs de santé natifs Android</string>
     <string name="toggle_legacy_android_aliases">Dupliquer les clés et étiquettes Android héritées</string>
     <string name="schedule_enable_scheduled_exports">Activer les exportations planifiées</string>
-    <string name="schedule_automatic_export_body">Les exportations planifiées écrivent dans votre dossier d\'exportation Android sélectionné. Les exportations manuelles restent disponibles depuis l\'onglet Exporter.</string>
+    <string name="schedule_automatic_export_body">Les exportations planifiées écrivent dans votre dossier d\'exportation Android sélectionné. Les exportations manuelles restent disponibles depuis Exporter maintenant.</string>
     <string name="schedule_frequency">Fréquence</string>
     <string name="schedule_time">Heure</string>
     <string name="schedule_date_window">Dates</string>
@@ -1781,4 +1782,9 @@
     <string name="frontmatter_key_conflict_inline">Choisissez un nom de champ unique et non réservé.</string>
     <string name="frontmatter_key_conflict_message">Conflit de clés du frontmatter. Dans Champs du frontmatter, attribuez à chaque champ activé un nom unique et non réservé. Votre note quotidienne n’a pas été modifiée.</string>
     <string name="automation_run_now_switch_failed">Impossible de passer à cette automatisation, elle n’a donc pas été exécutée. Ouvrez-la et réessayez.</string>
+    <string name="trial_reminder_channel_name">Rappels d’abonnement</string>
+    <string name="trial_reminder_channel_description">Un rappel avant la facturation d’un essai gratuit</string>
+    <string name="trial_reminder_title">L’essai Health.md se termine bientôt</string>
+    <string name="trial_reminder_body">Votre essai gratuit se termine le %1$s. %2$s vous seront facturés sauf si vous résiliez avant dans Google Play.</string>
+    <string name="trial_reminder_body_no_price">Votre essai gratuit se termine le %1$s. Votre abonnement commencera alors, sauf si vous résiliez avant dans Google Play.</string>
 </resources>
