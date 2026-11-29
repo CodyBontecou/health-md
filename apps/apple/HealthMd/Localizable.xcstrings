@@ -1,6 +1,31 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Duplicated as “%@”" : {
+      "comment" : "Brief confirmation after duplicating an automation; the interpolated value is the copy's name",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Dupliziert als „%@“"}},
+        "es": {"stringUnit":{"state":"translated","value":"Duplicada como «%@»"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Dupliquée sous « %@ »"}},
+        "it": {"stringUnit":{"state":"translated","value":"Duplicata come “%@”"}},
+        "ja": {"stringUnit":{"state":"translated","value":"「%@」として複製しました"}},
+        "ko": {"stringUnit":{"state":"translated","value":"“%@”(으)로 복제했습니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Gedupliceerd als ‘%@’"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Duplicada como “%@”"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"已创建副本“%@”"}}
+      }
+    },
+    "Reset export configuration?" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Reset export configuration?"}}, "de": {"stringUnit": {"state": "translated", "value": "Exportkonfiguration zurücksetzen?"}}, "es": {"stringUnit": {"state": "translated", "value": "¿Restablecer la configuración de exportación?"}}, "fr": {"stringUnit": {"state": "translated", "value": "Réinitialiser la configuration d’exportation ?"}}, "it": {"stringUnit": {"state": "translated", "value": "Ripristinare la configurazione di esportazione?"}}, "ja": {"stringUnit": {"state": "translated", "value": "書き出し設定をリセットしますか？"}}, "ko": {"stringUnit": {"state": "translated", "value": "내보내기 구성을 재설정할까요?"}}, "nl": {"stringUnit": {"state": "translated", "value": "Exportconfiguratie herstellen?"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Redefinir a configuração de exportação?"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "要重置导出配置吗？"}}}},
+    "Formats, metrics, file names, format customization, entries and daily notes return to their defaults for this automation. Its destination, subfolder and schedule stay the same." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Formats, metrics, file names, format customization, entries and daily notes return to their defaults for this automation. Its destination, subfolder and schedule stay the same."}}, "de": {"stringUnit": {"state": "translated", "value": "Formate, Metriken, Dateinamen, Formatanpassung, Einträge und Tagesnotizen werden für diese Automation auf die Standardwerte zurückgesetzt. Ziel, Unterordner und Zeitplan bleiben unverändert."}}, "es": {"stringUnit": {"state": "translated", "value": "Los formatos, las métricas, los nombres de archivo, la personalización del formato, las entradas y las notas diarias vuelven a sus valores predeterminados en esta automatización. Su destino, subcarpeta y programación no cambian."}}, "fr": {"stringUnit": {"state": "translated", "value": "Les formats, les mesures, les noms de fichiers, la personnalisation du format, les entrées et les notes quotidiennes reprennent leurs valeurs par défaut pour cette automatisation. Sa destination, son sous-dossier et sa planification restent inchangés."}}, "it": {"stringUnit": {"state": "translated", "value": "Formati, metriche, nomi dei file, personalizzazione del formato, voci e note giornaliere tornano ai valori predefiniti per questa automazione. Destinazione, sottocartella e programmazione restano invariate."}}, "ja": {"stringUnit": {"state": "translated", "value": "このオートメーションのフォーマット、指標、ファイル名、フォーマットのカスタマイズ、エントリ、デイリーノートがデフォルトに戻ります。保存先、サブフォルダ、スケジュールは変わりません。"}}, "ko": {"stringUnit": {"state": "translated", "value": "이 자동화의 형식, 지표, 파일 이름, 형식 사용자화, 항목 및 일일 노트가 기본값으로 돌아갑니다. 대상, 하위 폴더 및 일정은 그대로 유지됩니다."}}, "nl": {"stringUnit": {"state": "translated", "value": "Formaten, statistieken, bestandsnamen, formaataanpassing, items en dagnotities gaan voor deze automatisering terug naar de standaardwaarden. De bestemming, submap en planning blijven hetzelfde."}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Formatos, métricas, nomes de arquivo, personalização do formato, entradas e notas diárias voltam ao padrão nesta automação. O destino, a subpasta e o agendamento continuam os mesmos."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "此自动化的格式、指标、文件名、格式自定义、条目和每日笔记将恢复为默认值。其目标位置、子文件夹和计划保持不变。"}}}},
+    "Clear folder selection?" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Clear folder selection?"}}, "de": {"stringUnit": {"state": "translated", "value": "Ordnerauswahl löschen?"}}, "es": {"stringUnit": {"state": "translated", "value": "¿Borrar la selección de carpeta?"}}, "fr": {"stringUnit": {"state": "translated", "value": "Effacer la sélection de dossier ?"}}, "it": {"stringUnit": {"state": "translated", "value": "Cancellare la selezione della cartella?"}}, "ja": {"stringUnit": {"state": "translated", "value": "フォルダ選択をクリアしますか？"}}, "ko": {"stringUnit": {"state": "translated", "value": "폴더 선택을 지울까요?"}}, "nl": {"stringUnit": {"state": "translated", "value": "Mapselectie wissen?"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Limpar a seleção de pasta?"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "要清除文件夹选择吗？"}}}},
+    "Health.md stops writing to this folder until you choose one again. Files already in the folder are not deleted." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Health.md stops writing to this folder until you choose one again. Files already in the folder are not deleted."}}, "de": {"stringUnit": {"state": "translated", "value": "Health.md schreibt nicht mehr in diesen Ordner, bis du erneut einen auswählst. Dateien, die bereits im Ordner liegen, werden nicht gelöscht."}}, "es": {"stringUnit": {"state": "translated", "value": "Health.md deja de escribir en esta carpeta hasta que vuelvas a elegir una. Los archivos que ya están en la carpeta no se eliminan."}}, "fr": {"stringUnit": {"state": "translated", "value": "Health.md cesse d’écrire dans ce dossier jusqu’à ce que vous en choisissiez un à nouveau. Les fichiers déjà présents dans le dossier ne sont pas supprimés."}}, "it": {"stringUnit": {"state": "translated", "value": "Health.md smette di scrivere in questa cartella finché non ne scegli di nuovo una. I file già presenti nella cartella non vengono eliminati."}}, "ja": {"stringUnit": {"state": "translated", "value": "もう一度フォルダを選択するまで、Health.mdはこのフォルダに書き込みません。フォルダ内の既存のファイルは削除されません。"}}, "ko": {"stringUnit": {"state": "translated", "value": "폴더를 다시 선택할 때까지 Health.md는 이 폴더에 쓰지 않습니다. 폴더에 이미 있는 파일은 삭제되지 않습니다."}}, "nl": {"stringUnit": {"state": "translated", "value": "Health.md schrijft niet meer naar deze map totdat je er opnieuw een kiest. Bestanden die al in de map staan, worden niet verwijderd."}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "O Health.md deixa de gravar nesta pasta até você escolher uma novamente. Os arquivos que já estão na pasta não são apagados."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "在你重新选择文件夹之前，Health.md 不会再写入此文件夹。文件夹中已有的文件不会被删除。"}}}},
+    "Picks the data this note collects. Frontmatter properties are set in All settings → Format." : {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Wählt die Daten, die diese Notiz sammelt. Frontmatter-Eigenschaften legst du unter Alle Einstellungen → Format fest."}}, "es": {"stringUnit": {"state": "translated", "value": "Elige los datos que recoge esta nota. Las propiedades del frontmatter se configuran en Todos los ajustes → Formato."}}, "fr": {"stringUnit": {"state": "translated", "value": "Choisit les données que cette note collecte. Les propriétés du frontmatter se règlent dans Tous les réglages → Format."}}, "it": {"stringUnit": {"state": "translated", "value": "Sceglie i dati raccolti da questa nota. Le proprietà del frontmatter si impostano in Tutte le impostazioni → Formato."}}, "ja": {"stringUnit": {"state": "translated", "value": "このノートが収集するデータを選びます。フロントマターのプロパティは「すべての設定」→「形式」で設定します。"}}, "ko": {"stringUnit": {"state": "translated", "value": "이 노트가 수집할 데이터를 선택합니다. 프론트매터 속성은 모든 설정 → 형식에서 설정합니다."}}, "nl": {"stringUnit": {"state": "translated", "value": "Kiest de gegevens die deze notitie verzamelt. Frontmatter-eigenschappen stel je in bij Alle instellingen → Formaat."}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Escolhe os dados que esta nota coleta. As propriedades do frontmatter são definidas em Todos os ajustes → Formato."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "选择此笔记收集的数据。Frontmatter 属性在“所有设置”→“格式”中设置。"}}}},
+    "Only fields switched on here go into frontmatter. A field also needs its metric switched on to have data." : {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Nur hier eingeschaltete Felder kommen ins Frontmatter. Ein Feld hat außerdem nur Daten, wenn seine Metrik eingeschaltet ist."}}, "es": {"stringUnit": {"state": "translated", "value": "Solo los campos activados aquí se incluyen en el frontmatter. Un campo también necesita su métrica activada para tener datos."}}, "fr": {"stringUnit": {"state": "translated", "value": "Seuls les champs activés ici vont dans le frontmatter. Un champ n’a de données que si sa métrique est aussi activée."}}, "it": {"stringUnit": {"state": "translated", "value": "Solo i campi attivati qui finiscono nel frontmatter. Un campo ha dati solo se è attiva anche la sua metrica."}}, "ja": {"stringUnit": {"state": "translated", "value": "ここでオンにしたフィールドだけがフロントマターに入ります。データを含めるには、その指標もオンにする必要があります。"}}, "ko": {"stringUnit": {"state": "translated", "value": "여기서 켠 필드만 프론트매터에 들어갑니다. 데이터가 있으려면 해당 항목도 켜져 있어야 합니다."}}, "nl": {"stringUnit": {"state": "translated", "value": "Alleen velden die hier aanstaan komen in de frontmatter. Een veld bevat alleen gegevens als de bijbehorende meetwaarde ook aanstaat."}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Só os campos ativados aqui entram no frontmatter. Um campo também precisa da sua métrica ativada para ter dados."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "只有在此开启的字段才会写入 frontmatter。字段还需要开启对应的指标才会有数据。"}}}},
+    "This profile’s sleep day or time zone can’t be used for a new export, so its daily note can’t be previewed." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "This profile’s sleep day or time zone can’t be used for a new export, so its daily note can’t be previewed."}}, "de": {"stringUnit": {"state": "translated", "value": "Der Schlaftag oder die Zeitzone dieses Profils kann für einen neuen Export nicht verwendet werden, daher lässt sich seine Tagesnotiz nicht in der Vorschau anzeigen."}}, "es": {"stringUnit": {"state": "translated", "value": "El día de sueño o la zona horaria de este perfil no se pueden usar para una nueva exportación, así que no se puede previsualizar su nota diaria."}}, "fr": {"stringUnit": {"state": "translated", "value": "Le jour de sommeil ou le fuseau horaire de ce profil ne peut pas servir à un nouvel export ; l’aperçu de sa note quotidienne est donc impossible."}}, "it": {"stringUnit": {"state": "translated", "value": "Il giorno del sonno o il fuso orario di questo profilo non possono essere usati per una nuova esportazione, quindi non è possibile l’anteprima della sua nota giornaliera."}}, "ja": {"stringUnit": {"state": "translated", "value": "このプロファイルの睡眠日またはタイムゾーンは新しい書き出しに使用できないため、デイリーノートをプレビューできません。"}}, "ko": {"stringUnit": {"state": "translated", "value": "이 프로필의 수면 날짜 또는 시간대를 새 내보내기에 사용할 수 없어 일일 노트를 미리 볼 수 없습니다."}}, "nl": {"stringUnit": {"state": "translated", "value": "De slaapdag of tijdzone van dit profiel kan niet worden gebruikt voor een nieuwe export, dus de dagnotitie kan niet worden voorvertoond."}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "O dia de sono ou o fuso horário deste perfil não pode ser usado em uma nova exportação, então não é possível pré-visualizar a nota diária."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "此配置的睡眠日或时区无法用于新的导出，因此无法预览其每日笔记。"}}}},
+    "Apple Health data for this day couldn’t be read." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Apple Health data for this day couldn’t be read."}}, "de": {"stringUnit": {"state": "translated", "value": "Die Apple Health-Daten für diesen Tag konnten nicht gelesen werden."}}, "es": {"stringUnit": {"state": "translated", "value": "No se pudieron leer los datos de Apple Health de este día."}}, "fr": {"stringUnit": {"state": "translated", "value": "Impossible de lire les données Apple Santé de ce jour."}}, "it": {"stringUnit": {"state": "translated", "value": "Impossibile leggere i dati di Apple Salute per questo giorno."}}, "ja": {"stringUnit": {"state": "translated", "value": "この日のAppleヘルスケアのデータを読み取れませんでした。"}}, "ko": {"stringUnit": {"state": "translated", "value": "이 날의 Apple 건강 데이터를 읽을 수 없습니다."}}, "nl": {"stringUnit": {"state": "translated", "value": "De Apple Gezondheid-gegevens voor deze dag konden niet worden gelezen."}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Não foi possível ler os dados do Apple Saúde deste dia."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法读取这一天的 Apple 健康数据。"}}}},
+    "This daily note can’t be previewed here." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "This daily note can’t be previewed here."}}, "de": {"stringUnit": {"state": "translated", "value": "Diese Tagesnotiz kann hier nicht in der Vorschau angezeigt werden."}}, "es": {"stringUnit": {"state": "translated", "value": "Esta nota diaria no se puede previsualizar aquí."}}, "fr": {"stringUnit": {"state": "translated", "value": "L’aperçu de cette note quotidienne n’est pas disponible ici."}}, "it": {"stringUnit": {"state": "translated", "value": "L’anteprima di questa nota giornaliera non è disponibile qui."}}, "ja": {"stringUnit": {"state": "translated", "value": "このデイリーノートはここではプレビューできません。"}}, "ko": {"stringUnit": {"state": "translated", "value": "이 일일 노트는 여기에서 미리 볼 수 없습니다."}}, "nl": {"stringUnit": {"state": "translated", "value": "Deze dagnotitie kan hier niet worden voorvertoond."}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Esta nota diária não pode ser pré-visualizada aqui."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法在此预览这篇每日笔记。"}}}},
+    "This day’s daily note couldn’t be prepared for preview." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "This day’s daily note couldn’t be prepared for preview."}}, "de": {"stringUnit": {"state": "translated", "value": "Die Tagesnotiz für diesen Tag konnte nicht für die Vorschau vorbereitet werden."}}, "es": {"stringUnit": {"state": "translated", "value": "No se pudo preparar la nota diaria de este día para la vista previa."}}, "fr": {"stringUnit": {"state": "translated", "value": "Impossible de préparer l’aperçu de la note quotidienne de ce jour."}}, "it": {"stringUnit": {"state": "translated", "value": "Impossibile preparare l’anteprima della nota giornaliera di questo giorno."}}, "ja": {"stringUnit": {"state": "translated", "value": "この日のデイリーノートのプレビューを準備できませんでした。"}}, "ko": {"stringUnit": {"state": "translated", "value": "이 날의 일일 노트를 미리 보기용으로 준비할 수 없습니다."}}, "nl": {"stringUnit": {"state": "translated", "value": "De dagnotitie van deze dag kon niet worden voorbereid voor de voorvertoning."}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Não foi possível preparar a nota diária deste dia para pré-visualização."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法准备这一天的每日笔记预览。"}}}},
+    "Shown as a new note. If the note exists, these properties are added to it and the rest of the note is kept." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Shown as a new note. If the note exists, these properties are added to it and the rest of the note is kept."}}, "de": {"stringUnit": {"state": "translated", "value": "Als neue Notiz dargestellt. Wenn die Notiz existiert, werden diese Eigenschaften hinzugefügt und der Rest der Notiz bleibt erhalten."}}, "es": {"stringUnit": {"state": "translated", "value": "Se muestra como una nota nueva. Si la nota existe, estas propiedades se añaden y el resto de la nota se conserva."}}, "fr": {"stringUnit": {"state": "translated", "value": "Affichée comme une nouvelle note. Si la note existe, ces propriétés y sont ajoutées et le reste de la note est conservé."}}, "it": {"stringUnit": {"state": "translated", "value": "Mostrata come nuova nota. Se la nota esiste, queste proprietà vengono aggiunte e il resto della nota viene mantenuto."}}, "ja": {"stringUnit": {"state": "translated", "value": "新しいノートとして表示しています。ノートが既にある場合は、これらのプロパティが追加され、ノートの他の内容はそのまま残ります。"}}, "ko": {"stringUnit": {"state": "translated", "value": "새 노트로 표시됩니다. 노트가 이미 있으면 이 속성이 추가되고 노트의 나머지 내용은 유지됩니다."}}, "nl": {"stringUnit": {"state": "translated", "value": "Weergegeven als nieuwe notitie. Als de notitie bestaat, worden deze eigenschappen toegevoegd en blijft de rest van de notitie behouden."}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Exibida como uma nota nova. Se a nota existir, estas propriedades são adicionadas e o restante da nota é mantido."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "以新笔记显示。如果笔记已存在，会添加这些属性，并保留笔记的其余内容。"}}}},
     "By Year and Week" : {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Nach Jahr und Woche"}}, "es": {"stringUnit": {"state": "translated", "value": "Por año y semana"}}, "fr": {"stringUnit": {"state": "translated", "value": "Par année et semaine"}}, "it": {"stringUnit": {"state": "translated", "value": "Per anno e settimana"}}, "ja": {"stringUnit": {"state": "translated", "value": "年と週別"}}, "ko": {"stringUnit": {"state": "translated", "value": "연도 및 주별"}}, "nl": {"stringUnit": {"state": "translated", "value": "Op jaar en week"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Por ano e semana"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "按年份和周"}}}},
     "Supports {date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, and {weekYear}." : {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Unterstützt {date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week} und {weekYear}."}}, "es": {"stringUnit": {"state": "translated", "value": "Admite {date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week} y {weekYear}."}}, "fr": {"stringUnit": {"state": "translated", "value": "Prend en charge {date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week} et {weekYear}."}}, "it": {"stringUnit": {"state": "translated", "value": "Supporta {date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week} e {weekYear}."}}, "ja": {"stringUnit": {"state": "translated", "value": "{date}、{year}、{YR}、{month}、{day}、{weekday}、{monthName}、{quarter}、{week}、{weekYear}に対応しています。"}}, "ko": {"stringUnit": {"state": "translated", "value": "다음을 지원합니다: {date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}."}}, "nl": {"stringUnit": {"state": "translated", "value": "Ondersteunt {date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week} en {weekYear}."}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Aceita {date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week} e {weekYear}."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "支持 {date}、{year}、{YR}、{month}、{day}、{weekday}、{monthName}、{quarter}、{week} 和 {weekYear}。"}}}},
     "Templates accept {date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, and {weekYear}." : {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Vorlagen unterstützen {date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week} und {weekYear}."}}, "es": {"stringUnit": {"state": "translated", "value": "Las plantillas admiten {date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week} y {weekYear}."}}, "fr": {"stringUnit": {"state": "translated", "value": "Les modèles acceptent {date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week} et {weekYear}."}}, "it": {"stringUnit": {"state": "translated", "value": "I modelli accettano {date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week} e {weekYear}."}}, "ja": {"stringUnit": {"state": "translated", "value": "テンプレートには{date}、{year}、{month}、{day}、{weekday}、{monthName}、{quarter}、{week}、{weekYear}を使用できます。"}}, "ko": {"stringUnit": {"state": "translated", "value": "템플릿에서 {date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}를 사용할 수 있습니다."}}, "nl": {"stringUnit": {"state": "translated", "value": "Sjablonen ondersteunen {date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week} en {weekYear}."}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Os modelos aceitam {date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week} e {weekYear}."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "模板支持 {date}、{year}、{month}、{day}、{weekday}、{monthName}、{quarter}、{week} 和 {weekYear}。"}}}},
@@ -11,6 +36,7 @@
     "Frontmatter key conflict. Give each enabled field a unique, non-reserved name in Frontmatter Fields. Your daily note was not changed." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Frontmatter key conflict. Give each enabled field a unique, non-reserved name in Frontmatter Fields. Your daily note was not changed."}}, "de": {"stringUnit": {"state": "translated", "value": "Konflikt bei Frontmatter-Schlüsseln. Gib jedem aktivierten Feld unter „Frontmatter-Felder“ einen eindeutigen, nicht reservierten Namen. Deine Tagesnotiz wurde nicht geändert."}}, "es": {"stringUnit": {"state": "translated", "value": "Conflicto de claves de frontmatter. Asigna a cada campo activado un nombre único y no reservado en Campos de frontmatter. Tu nota diaria no se ha modificado."}}, "fr": {"stringUnit": {"state": "translated", "value": "Conflit de clés Frontmatter. Dans Champs Frontmatter, attribuez à chaque champ activé un nom unique et non réservé. Votre note quotidienne n’a pas été modifiée."}}, "it": {"stringUnit": {"state": "translated", "value": "Conflitto tra chiavi frontmatter. In Campi frontmatter, assegna a ogni campo abilitato un nome univoco e non riservato. La nota giornaliera non è stata modificata."}}, "ja": {"stringUnit": {"state": "translated", "value": "フロントマターのキーが競合しています。「フロントマターフィールド」で、有効な各フィールドに一意で予約されていない名前を付けてください。デイリーノートは変更されていません。"}}, "ko": {"stringUnit": {"state": "translated", "value": "프론트매터 키가 충돌합니다. 프론트매터 필드에서 활성화된 각 필드에 고유하며 예약되지 않은 이름을 지정하세요. 일일 노트는 변경되지 않았습니다."}}, "nl": {"stringUnit": {"state": "translated", "value": "Conflict tussen frontmatter-sleutels. Geef elk ingeschakeld veld in Frontmatter-velden een unieke, niet-gereserveerde naam. Je dagelijkse notitie is niet gewijzigd."}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Conflito de chaves do frontmatter. Em Campos de Frontmatter, dê a cada campo ativado um nome exclusivo e não reservado. Sua nota diária não foi alterada."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "Frontmatter 键冲突。请在“Frontmatter 字段”中为每个已启用的字段设置唯一且非保留的名称。你的每日笔记未被更改。"}}}},
     "Use https:// — plain http:// only reaches local network addresses." : {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Verwende https:// – einfaches http:// erreicht nur Adressen im lokalen Netzwerk."}}, "es": {"stringUnit": {"state": "translated", "value": "Usa https://: http:// solo llega a direcciones de la red local."}}, "fr": {"stringUnit": {"state": "translated", "value": "Utilisez https:// — http:// simple n’atteint que les adresses du réseau local."}}, "it": {"stringUnit": {"state": "translated", "value": "Usa https://: il semplice http:// raggiunge solo indirizzi della rete locale."}}, "ja": {"stringUnit": {"state": "translated", "value": "https:// を使ってください。http:// はローカルネットワークのアドレスにしか届きません。"}}, "ko": {"stringUnit": {"state": "translated", "value": "https://를 사용하세요. 일반 http://는 로컬 네트워크 주소에만 연결됩니다."}}, "nl": {"stringUnit": {"state": "translated", "value": "Gebruik https:// — gewoon http:// bereikt alleen adressen in het lokale netwerk."}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Use https:// — o http:// simples só alcança endereços da rede local."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "请使用 https://。普通 http:// 只能访问本地网络地址。"}}}},
     "%@ · every %@" : {"comment": "Schedule row: completed-day cadence, then the Refresh today interval", "localizations": {"de": {"stringUnit": {"state": "translated", "value": "%@ · alle %@"}}, "es": {"stringUnit": {"state": "translated", "value": "%@ · cada %@"}}, "fr": {"stringUnit": {"state": "translated", "value": "%@ · toutes les %@"}}, "it": {"stringUnit": {"state": "translated", "value": "%@ · ogni %@"}}, "ja": {"stringUnit": {"state": "translated", "value": "%@・%@ごと"}}, "ko": {"stringUnit": {"state": "translated", "value": "%@ · %@마다"}}, "nl": {"stringUnit": {"state": "translated", "value": "%@ · elke %@"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "%@ · a cada %@"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "%@ · 每 %@"}}}},
+    "Enter a filename such as {date} or {year}/{month}/{date}, without percent signs." : {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Gib einen Dateinamen wie {date} oder {year}/{month}/{date} ein, ohne Prozentzeichen."}}, "es": {"stringUnit": {"state": "translated", "value": "Introduce un nombre de archivo como {date} o {year}/{month}/{date}, sin signos de porcentaje."}}, "fr": {"stringUnit": {"state": "translated", "value": "Saisissez un nom de fichier comme {date} ou {year}/{month}/{date}, sans signes de pourcentage."}}, "it": {"stringUnit": {"state": "translated", "value": "Inserisci un nome file come {date} o {year}/{month}/{date}, senza segni di percentuale."}}, "ja": {"stringUnit": {"state": "translated", "value": "{date} や {year}/{month}/{date} のようなファイル名を、パーセント記号を使わずに入力してください。"}}, "ko": {"stringUnit": {"state": "translated", "value": "{date} 또는 {year}/{month}/{date}와 같은 파일 이름을 퍼센트 기호 없이 입력하세요."}}, "nl": {"stringUnit": {"state": "translated", "value": "Voer een bestandsnaam in zoals {date} of {year}/{month}/{date}, zonder procenttekens."}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Digite um nome de arquivo como {date} ou {year}/{month}/{date}, sem sinais de porcentagem."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "请输入文件名，例如 {date} 或 {year}/{month}/{date}，不要包含百分号。"}}}},
     "Enter a filename such as {date}, without slashes or percent signs." : {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Gib einen Dateinamen wie {date} ein, ohne Schrägstriche oder Prozentzeichen."}}, "es": {"stringUnit": {"state": "translated", "value": "Introduce un nombre de archivo como {date}, sin barras ni signos de porcentaje."}}, "fr": {"stringUnit": {"state": "translated", "value": "Saisissez un nom de fichier comme {date}, sans barres obliques ni signes de pourcentage."}}, "it": {"stringUnit": {"state": "translated", "value": "Inserisci un nome file come {date}, senza barre né segni di percentuale."}}, "ja": {"stringUnit": {"state": "translated", "value": "{date} のようなファイル名を、スラッシュやパーセント記号を使わずに入力してください。"}}, "ko": {"stringUnit": {"state": "translated", "value": "{date}와 같은 파일 이름을 슬래시나 퍼센트 기호 없이 입력하세요."}}, "nl": {"stringUnit": {"state": "translated", "value": "Voer een bestandsnaam in zoals {date}, zonder schuine strepen of procenttekens."}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Digite um nome de arquivo como {date}, sem barras nem sinais de porcentagem."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "请输入文件名，例如 {date}，不要包含斜杠或百分号。"}}}},
     "Enter a folder inside your vault, such as Daily." : {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Gib einen Ordner in deinem Vault ein, z. B. Daily."}}, "es": {"stringUnit": {"state": "translated", "value": "Introduce una carpeta dentro de tu bóveda, como Daily."}}, "fr": {"stringUnit": {"state": "translated", "value": "Saisissez un dossier dans votre coffre, comme Daily."}}, "it": {"stringUnit": {"state": "translated", "value": "Inserisci una cartella nel tuo vault, ad esempio Daily."}}, "ja": {"stringUnit": {"state": "translated", "value": "Daily のような、保管庫内のフォルダを入力してください。"}}, "ko": {"stringUnit": {"state": "translated", "value": "Daily와 같이 보관소 안의 폴더를 입력하세요."}}, "nl": {"stringUnit": {"state": "translated", "value": "Voer een map in je vault in, zoals Daily."}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Digite uma pasta dentro do seu cofre, como Daily."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "请输入保管库中的文件夹，例如 Daily。"}}}},
     "Paused · %@" : {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Pausiert · %@"}}, "es": {"stringUnit": {"state": "translated", "value": "En pausa · %@"}}, "fr": {"stringUnit": {"state": "translated", "value": "En pause · %@"}}, "it": {"stringUnit": {"state": "translated", "value": "In pausa · %@"}}, "ja": {"stringUnit": {"state": "translated", "value": "一時停止中 · %@"}}, "ko": {"stringUnit": {"state": "translated", "value": "일시 정지됨 · %@"}}, "nl": {"stringUnit": {"state": "translated", "value": "Gepauzeerd · %@"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Pausada · %@"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "已暂停 · %@"}}}},
@@ -1154,6 +1180,10 @@
       "pt-BR":{"stringUnit":{"state":"translated","value":"Permissões separadas da Apple"}},
       "zh-Hans":{"stringUnit":{"state":"translated","value":"单独的 Apple 权限"}}
     }},
+    "Exports failing" : {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Exporte schlagen fehl"}}, "es": {"stringUnit": {"state": "translated", "value": "Exportaciones con fallos"}}, "fr": {"stringUnit": {"state": "translated", "value": "Exportations en échec"}}, "it": {"stringUnit": {"state": "translated", "value": "Esportazioni in errore"}}, "ja": {"stringUnit": {"state": "translated", "value": "書き出しでエラー"}}, "ko": {"stringUnit": {"state": "translated", "value": "내보내기 오류"}}, "nl": {"stringUnit": {"state": "translated", "value": "Exports mislukken"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Exportações com falha"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "导出失败"}}}},
+    "Your free trial ends %@. Your subscription starts then unless you cancel in Settings before then." : {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Deine kostenlose Testphase endet am %@. Dann beginnt dein Abo, wenn du nicht vorher in den Einstellungen kündigst."}}, "es": {"stringUnit": {"state": "translated", "value": "Tu prueba gratuita termina el %@. Tu suscripción empezará entonces a menos que canceles antes en Ajustes."}}, "fr": {"stringUnit": {"state": "translated", "value": "Votre essai gratuit se termine le %@. Votre abonnement commencera alors, sauf si vous résiliez avant dans Réglages."}}, "it": {"stringUnit": {"state": "translated", "value": "La tua prova gratuita termina il %@. L’abbonamento inizierà allora se non annulli prima in Impostazioni."}}, "ja": {"stringUnit": {"state": "translated", "value": "無料トライアルは%@に終了します。それまでに設定でキャンセルしない限り、サブスクリプションが開始されます。"}}, "ko": {"stringUnit": {"state": "translated", "value": "무료 체험이 %@에 끝납니다. 그 전에 설정에서 취소하지 않으면 구독이 시작됩니다."}}, "nl": {"stringUnit": {"state": "translated", "value": "Je gratis proefperiode eindigt op %@. Dan start je abonnement, tenzij je vóór die tijd opzegt in Instellingen."}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Seu teste gratuito termina em %@. Sua assinatura começará então, a menos que cancele antes em Ajustes."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "你的免费试用将于 %@ 结束。除非你在此之前于“设置”中取消，否则订阅将随即开始。"}}}},
+    "Your free trial ends %@. You’ll be billed %@ unless you cancel in Settings before then." : {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Deine kostenlose Testphase endet am %1$@. Dir werden %2$@ berechnet, wenn du nicht vorher in den Einstellungen kündigst."}}, "es": {"stringUnit": {"state": "translated", "value": "Tu prueba gratuita termina el %1$@. Se te cobrará %2$@ a menos que canceles antes en Ajustes."}}, "fr": {"stringUnit": {"state": "translated", "value": "Votre essai gratuit se termine le %1$@. %2$@ vous seront facturés sauf si vous résiliez avant dans Réglages."}}, "it": {"stringUnit": {"state": "translated", "value": "La tua prova gratuita termina il %1$@. Ti verranno addebitati %2$@ se non annulli prima in Impostazioni."}}, "ja": {"stringUnit": {"state": "translated", "value": "無料トライアルは%1$@に終了します。それまでに設定でキャンセルしない限り、%2$@が請求されます。"}}, "ko": {"stringUnit": {"state": "translated", "value": "무료 체험이 %1$@에 끝납니다. 그 전에 설정에서 취소하지 않으면 %2$@이(가) 청구됩니다."}}, "nl": {"stringUnit": {"state": "translated", "value": "Je gratis proefperiode eindigt op %1$@. Je betaalt %2$@ tenzij je vóór die tijd opzegt in Instellingen."}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Seu teste gratuito termina em %1$@. Você será cobrado %2$@, a menos que cancele antes em Ajustes."}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "你的免费试用将于 %1$@ 结束。除非你在此之前于“设置”中取消，否则将收取 %2$@。"}}}},
+    "Health.md trial ending soon" : {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Health.md-Testphase endet bald"}}, "es": {"stringUnit": {"state": "translated", "value": "La prueba de Health.md termina pronto"}}, "fr": {"stringUnit": {"state": "translated", "value": "L’essai Health.md se termine bientôt"}}, "it": {"stringUnit": {"state": "translated", "value": "La prova di Health.md sta per finire"}}, "ja": {"stringUnit": {"state": "translated", "value": "Health.mdの無料トライアルがまもなく終了します"}}, "ko": {"stringUnit": {"state": "translated", "value": "Health.md 무료 체험이 곧 끝납니다"}}, "nl": {"stringUnit": {"state": "translated", "value": "Proefperiode van Health.md eindigt binnenkort"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "O teste do Health.md termina em breve"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "Health.md 试用即将结束"}}}},
     "Endpoint failing" : {"localizations":{
       "de":{"stringUnit":{"state":"translated","value":"Endpunkt schlägt fehl"}},
       "es":{"stringUnit":{"state":"translated","value":"Endpoint con fallos"}},
@@ -66874,6 +66904,65 @@
         }
       }
     },
+    "Health.md couldn't confirm your access while this device was locked. Unlock it and open Health.md to finish this export." : {
+      "comment" : "Message shown when a scheduled export is deferred because purchase status could not be read in the background",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md konnte deinen Zugriff nicht bestätigen, während dieses Gerät gesperrt war. Entsperre es und öffne Health.md, um diesen Export abzuschließen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md no pudo confirmar tu acceso mientras este dispositivo estaba bloqueado. Desbloquéalo y abre Health.md para terminar esta exportación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md n’a pas pu confirmer votre accès pendant que cet appareil était verrouillé. Déverrouillez-le et ouvrez Health.md pour terminer cette exportation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md non è riuscito a confermare il tuo accesso mentre questo dispositivo era bloccato. Sbloccalo e apri Health.md per completare questa esportazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスがロックされていたため、Health.mdはアクセス権を確認できませんでした。ロックを解除してHealth.mdを開き、このエクスポートを完了してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기가 잠겨 있어 Health.md에서 이용 권한을 확인하지 못했습니다. 잠금을 해제하고 Health.md를 열어 이 내보내기를 완료하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md kon je toegang niet bevestigen terwijl dit apparaat vergrendeld was. Ontgrendel het en open Health.md om deze export te voltooien."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Health.md não conseguiu confirmar seu acesso enquanto este dispositivo estava bloqueado. Desbloqueie-o e abra o Health.md para concluir esta exportação."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备锁定时，Health.md 无法确认你的访问权限。请解锁设备并打开 Health.md 以完成此次导出。"
+          }
+        }
+      }
+    },
     "Free export limit reached. Scheduled exports use the same %lld-export allowance as manual exports. Unlock Full Access to continue." : {
       "comment": "Message shown when a scheduled export cannot run because free quota is exhausted",
       "localizations": {
@@ -86276,7 +86365,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Manual IP / Tailscale"
+            "value" : "IP manual / Tailscale"
           }
         },
         "fr" : {
@@ -115736,6 +115825,65 @@
         }
       }
     },
+    "Settings…" : {
+      "comment" : "Mac menu bar item that opens the Settings window (⌘,)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instellingen…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurações…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置…"
+          }
+        }
+      }
+    },
     "SETTINGS" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -139829,19 +139977,6 @@
         "zh-Hans": {"stringUnit":{"state":"translated","value":"%@：样本结束边界 %@。保留更早的开始时间。"}}
       }
     },
-    "%lld out of 5 stars" : {
-      "localizations" : {
-        "de": {"stringUnit":{"state":"translated","value":"%lld von 5 Sternen"}},
-        "es": {"stringUnit":{"state":"translated","value":"%lld de 5 estrellas"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Note : %lld sur 5"}},
-        "it": {"stringUnit":{"state":"translated","value":"%lld su 5 stelle"}},
-        "ja": {"stringUnit":{"state":"translated","value":"5つ星中%lldつ星"}},
-        "ko": {"stringUnit":{"state":"translated","value":"별점 5점 만점에 %lld점"}},
-        "nl": {"stringUnit":{"state":"translated","value":"%lld van 5 sterren"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"%lld de 5 estrelas"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"%lld 星（满分 5 星）"}}
-      }
-    },
     "A Mac binding is saved. Refresh shortcuts require that same authenticated Mac." : {
       "localizations" : {
         "de": {"stringUnit":{"state":"translated","value":"Eine Mac-Bindung ist gespeichert. Aktualisierungskurzbefehle erfordern denselben authentifizierten Mac."}},
@@ -140011,19 +140146,6 @@
         "zh-Hans": {"stringUnit":{"state":"translated","value":"App Store"}}
       }
     },
-    "App Store Could Not Be Opened" : {
-      "localizations" : {
-        "de": {"stringUnit":{"state":"translated","value":"App Store konnte nicht geöffnet werden"}},
-        "es": {"stringUnit":{"state":"translated","value":"No se ha podido abrir el App Store"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Impossible d’ouvrir l’App Store"}},
-        "it": {"stringUnit":{"state":"translated","value":"Impossibile aprire App Store"}},
-        "ja": {"stringUnit":{"state":"translated","value":"App Storeを開けませんでした"}},
-        "ko": {"stringUnit":{"state":"translated","value":"App Store를 열 수 없음"}},
-        "nl": {"stringUnit":{"state":"translated","value":"App Store kon niet worden geopend"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Não foi possível abrir a App Store"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"无法打开 App Store"}}
-      }
-    },
     "Apple Ads measurement" : {
       "localizations" : {
         "de": {"stringUnit":{"state":"translated","value":"Erfolgsmessung für Apple Ads"}},
@@ -140074,19 +140196,6 @@
         "nl": {"stringUnit":{"state":"translated","value":"Aan deze Mac koppelen"}},
         "pt-BR": {"stringUnit":{"state":"translated","value":"Vincular a este Mac"}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"绑定到此 Mac"}}
-      }
-    },
-    "Built with the Health.md community" : {
-      "localizations" : {
-        "de": {"stringUnit":{"state":"translated","value":"Mit der Health.md-Community entwickelt"}},
-        "es": {"stringUnit":{"state":"translated","value":"Creado con la comunidad de Health.md"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Créé avec la communauté Health.md"}},
-        "it": {"stringUnit":{"state":"translated","value":"Realizzato con la community di Health.md"}},
-        "ja": {"stringUnit":{"state":"translated","value":"Health.mdコミュニティとともに開発"}},
-        "ko": {"stringUnit":{"state":"translated","value":"Health.md 커뮤니티와 함께 만들었습니다"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Gebouwd met de Health.md-community"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Criado com a comunidade Health.md"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"与 Health.md 社区共同打造"}}
       }
     },
     "Cancel Run" : {
@@ -140739,19 +140848,6 @@
         "zh-Hans": {"stringUnit":{"state":"translated","value":"完成模拟导出"}}
       }
     },
-    "Five-star App Store reviews · US" : {
-      "localizations" : {
-        "de": {"stringUnit":{"state":"translated","value":"Fünf-Sterne-Rezensionen im App Store · USA"}},
-        "es": {"stringUnit":{"state":"translated","value":"Reseñas de cinco estrellas en el App Store · EE. UU."}},
-        "fr": {"stringUnit":{"state":"translated","value":"Avis cinq étoiles sur l’App Store · États-Unis"}},
-        "it": {"stringUnit":{"state":"translated","value":"Recensioni a cinque stelle su App Store · USA"}},
-        "ja": {"stringUnit":{"state":"translated","value":"App Storeの5つ星レビュー · 米国"}},
-        "ko": {"stringUnit":{"state":"translated","value":"App Store 별점 5점 리뷰 · 미국"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Vijfsterrenrecensies in de App Store · VS"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Avaliações de cinco estrelas na App Store · EUA"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"App Store 五星评价 · 美国"}}
-      }
-    },
     "Frozen snapshot: %lld events. Health content: %@. ZIP is not encrypted." : {
       "localizations" : {
         "de": {"stringUnit":{"state":"translated","value":"Fixierter Schnappschuss: Anzahl der Ereignisse: %lld. Gesundheitsinhalte: %@. ZIP ist nicht verschlüsselt."}},
@@ -141103,19 +141199,6 @@
         "zh-Hans": {"stringUnit":{"state":"translated","value":"过去一小时"}}
       }
     },
-    "Leave a review to help more people make their health data their own." : {
-      "localizations" : {
-        "de": {"stringUnit":{"state":"translated","value":"Hilf mit einer Rezension mehr Menschen, ihre Gesundheitsdaten selbst in die Hand zu nehmen."}},
-        "es": {"stringUnit":{"state":"translated","value":"Deja una reseña para ayudar a más personas a tomar el control de sus datos de salud."}},
-        "fr": {"stringUnit":{"state":"translated","value":"Laissez un avis pour aider davantage de personnes à s’approprier leurs données de santé."}},
-        "it": {"stringUnit":{"state":"translated","value":"Lascia una recensione per aiutare più persone a prendere il controllo dei propri dati sanitari."}},
-        "ja": {"stringUnit":{"state":"translated","value":"より多くの人が自分の健康データを活用できるよう、レビューでご協力ください。"}},
-        "ko": {"stringUnit":{"state":"translated","value":"더 많은 사람이 자신의 건강 데이터를 직접 활용할 수 있도록 리뷰를 남겨 주세요."}},
-        "nl": {"stringUnit":{"state":"translated","value":"Schrijf een recensie en help meer mensen hun gezondheidsgegevens in eigen hand te nemen."}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Deixe uma avaliação para ajudar mais pessoas a assumir o controle dos próprios dados de saúde."}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"留下评价，帮助更多人掌握自己的健康数据。"}}
-      }
-    },
     "Lifetime access: %@" : {
       "localizations" : {
         "de": {"stringUnit":{"state":"translated","value":"Lebenslanger Zugriff: %@"}},
@@ -141389,19 +141472,6 @@
         "zh-Hans": {"stringUnit":{"state":"translated","value":"重新打开领取页面"}}
       }
     },
-    "Opens the App Store review page" : {
-      "localizations" : {
-        "de": {"stringUnit":{"state":"translated","value":"Öffnet die Rezensionsseite im App Store"}},
-        "es": {"stringUnit":{"state":"translated","value":"Abre la página de reseñas del App Store"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Ouvre la page des avis de l’App Store"}},
-        "it": {"stringUnit":{"state":"translated","value":"Apre la pagina delle recensioni su App Store"}},
-        "ja": {"stringUnit":{"state":"translated","value":"App Storeのレビューページを開きます"}},
-        "ko": {"stringUnit":{"state":"translated","value":"App Store 리뷰 페이지를 엽니다"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Opent de recensiepagina in de App Store"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Abre a página de avaliações da App Store"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"打开 App Store 评价页面"}}
-      }
-    },
     "Operation UUID (Optional)" : {
       "localizations" : {
         "de": {"stringUnit":{"state":"translated","value":"Vorgangs-UUID (optional)"}},
@@ -141478,19 +141548,6 @@
         "nl": {"stringUnit":{"state":"translated","value":"Lab voor export op een fysiek apparaat"}},
         "pt-BR": {"stringUnit":{"state":"translated","value":"Laboratório de exportação em dispositivo físico"}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"真机导出实验室"}}
-      }
-    },
-    "Please try again later. You can close this screen and keep using Health.md." : {
-      "localizations" : {
-        "de": {"stringUnit":{"state":"translated","value":"Bitte versuche es später erneut. Du kannst diesen Bildschirm schließen und Health.md weiter nutzen."}},
-        "es": {"stringUnit":{"state":"translated","value":"Inténtalo de nuevo más tarde. Puedes cerrar esta pantalla y seguir usando Health.md."}},
-        "fr": {"stringUnit":{"state":"translated","value":"Veuillez réessayer plus tard. Vous pouvez fermer cet écran et continuer à utiliser Health.md."}},
-        "it": {"stringUnit":{"state":"translated","value":"Riprova più tardi. Puoi chiudere questa schermata e continuare a usare Health.md."}},
-        "ja": {"stringUnit":{"state":"translated","value":"しばらくしてからもう一度お試しください。この画面を閉じてもHealth.mdを引き続き使用できます。"}},
-        "ko": {"stringUnit":{"state":"translated","value":"나중에 다시 시도해 주세요. 이 화면을 닫고 Health.md를 계속 사용할 수 있습니다."}},
-        "nl": {"stringUnit":{"state":"translated","value":"Probeer het later opnieuw. Je kunt dit scherm sluiten en Health.md blijven gebruiken."}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Tente novamente mais tarde. Você pode fechar esta tela e continuar usando o Health.md."}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"请稍后重试。你可以关闭此页面并继续使用 Health.md。"}}
       }
     },
     "Prepare Bundle" : {
@@ -141608,19 +141665,6 @@
         "nl": {"stringUnit":{"state":"translated","value":"Lees een opgeslagen bevestiging van contextvernieuwing en vraag een bijgewerkte status op bij de oorspronkelijke geauthenticeerde computer. Een verbroken verbinding betekent niet dat het proces voltooid is."}},
         "pt-BR": {"stringUnit":{"state":"translated","value":"Leia um comprovante salvo de atualização do contexto e solicite um status atualizado ao computador autenticado original. Desconexão não significa conclusão."}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"读取已保存的上下文刷新回执，并向原先通过身份验证的电脑请求更新状态。连接断开不代表已完成。"}}
-      }
-    },
-    "Read full reviews on the App Store" : {
-      "localizations" : {
-        "de": {"stringUnit":{"state":"translated","value":"Vollständige Rezensionen im App Store lesen"}},
-        "es": {"stringUnit":{"state":"translated","value":"Leer las reseñas completas en el App Store"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Lire les avis complets sur l’App Store"}},
-        "it": {"stringUnit":{"state":"translated","value":"Leggi le recensioni complete su App Store"}},
-        "ja": {"stringUnit":{"state":"translated","value":"App Storeでレビューの全文を読む"}},
-        "ko": {"stringUnit":{"state":"translated","value":"App Store에서 리뷰 전문 읽기"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Lees volledige recensies in de App Store"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Leia as avaliações completas na App Store"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"在 App Store 阅读完整评价"}}
       }
     },
     "Ready to export to the gateway" : {
@@ -141790,19 +141834,6 @@
         "nl": {"stringUnit":{"state":"translated","value":"Verzoek opgeslagen; contextvernieuwing is in afwachting. Gebruik 'Status van Mac-contextvernieuwing ophalen' met dit verzoek."}},
         "pt-BR": {"stringUnit":{"state":"translated","value":"Solicitação salva; a atualização do contexto está pendente. Use Obter status da atualização do contexto do Mac com esta solicitação."}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"请求已保存；上下文刷新待处理。请使用此请求执行“获取 Mac 上下文刷新状态”。"}}
-      }
-    },
-    "Requests Apple’s optional rating dialog" : {
-      "localizations" : {
-        "de": {"stringUnit":{"state":"translated","value":"Fordert Apples optionalen Bewertungsdialog an"}},
-        "es": {"stringUnit":{"state":"translated","value":"Solicita el diálogo opcional de valoración de Apple"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Demande l’affichage de la boîte de dialogue facultative de notation d’Apple"}},
-        "it": {"stringUnit":{"state":"translated","value":"Richiede la finestra facoltativa di valutazione di Apple"}},
-        "ja": {"stringUnit":{"state":"translated","value":"Appleの任意の評価ダイアログの表示をリクエストします"}},
-        "ko": {"stringUnit":{"state":"translated","value":"참여가 선택 사항인 Apple 평가 대화상자를 요청합니다"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Vraagt het optionele beoordelingsvenster van Apple aan"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Solicita a caixa de diálogo opcional de avaliação da Apple"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"请求显示 Apple 的可选评分对话框"}}
       }
     },
     "Review Health Access" : {
@@ -153990,6 +154021,671 @@
         "nl": {"stringUnit":{"state":"translated","value":"Exporteer je maanden of jaren? Gedetailleerde tijdreeksen behoudt metingen met tijdstempel zonder het bronarchief en is veel sneller en lichter voor lange periodes."}},
         "pt-BR": {"stringUnit":{"state":"translated","value":"Exportando meses ou anos? Séries temporais detalhadas mantém amostras com data e hora sem o arquivo de origem e é muito mais rápida e leve para períodos longos."}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"要导出数月或数年的数据？“详细时间序列”保留带时间戳的样本，但不包含源归档，在长时间范围内速度更快、文件更小。"}}
+      }
+    },
+    "A redesigned Health.md" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Health.md, neu gestaltet"}},
+        "es": {"stringUnit":{"state":"translated","value":"Un Health.md rediseñado"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Health.md repensé"}},
+        "it": {"stringUnit":{"state":"translated","value":"Health.md ridisegnato"}},
+        "ja": {"stringUnit":{"state":"translated","value":"Health.md を一新"}},
+        "ko": {"stringUnit":{"state":"translated","value":"새롭게 디자인된 Health.md"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Een vernieuwd Health.md"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Um Health.md redesenhado"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"全新设计的 Health.md"}}
+      }
+    },
+    "Automations you can read" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Lesbare Automationen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Automatizaciones fáciles de leer"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Des automatisations lisibles"}},
+        "it": {"stringUnit":{"state":"translated","value":"Automazioni facili da leggere"}},
+        "ja": {"stringUnit":{"state":"translated","value":"読んでわかるオートメーション"}},
+        "ko": {"stringUnit":{"state":"translated","value":"읽기 쉬운 자동화"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Leesbare automatiseringen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Automações fáceis de ler"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"一目了然的自动化"}}
+      }
+    },
+    "Choose your sleep day" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Wähle deinen Schlaftag"}},
+        "es": {"stringUnit":{"state":"translated","value":"Elige tu día del sueño"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Choisissez votre jour du sommeil"}},
+        "it": {"stringUnit":{"state":"translated","value":"Scegli il giorno del sonno"}},
+        "ja": {"stringUnit":{"state":"translated","value":"睡眠の日付を選択"}},
+        "ko": {"stringUnit":{"state":"translated","value":"수면 날짜 선택"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Kies je slaapdag"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Escolha seu dia do sono"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"选择睡眠日期"}}
+      }
+    },
+    "Detail by category" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Detailgrad je Kategorie"}},
+        "es": {"stringUnit":{"state":"translated","value":"Detalle por categoría"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Détail par catégorie"}},
+        "it": {"stringUnit":{"state":"translated","value":"Dettaglio per categoria"}},
+        "ja": {"stringUnit":{"state":"translated","value":"カテゴリ別の詳細度"}},
+        "ko": {"stringUnit":{"state":"translated","value":"카테고리별 세부 수준"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Detail per categorie"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Detalhe por categoria"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"按类别设置详细程度"}}
+      }
+    },
+    "Each exported day fills a square on the calendar. Open a day to see the file each automation wrote." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Jeder exportierte Tag füllt ein Feld im Kalender. Öffne einen Tag, um die Datei zu sehen, die jede Automation geschrieben hat."}},
+        "es": {"stringUnit":{"state":"translated","value":"Cada día exportado llena un cuadro del calendario. Abre un día para ver el archivo que escribió cada automatización."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Chaque jour exporté remplit une case du calendrier. Ouvrez un jour pour voir le fichier écrit par chaque automatisation."}},
+        "it": {"stringUnit":{"state":"translated","value":"Ogni giorno esportato riempie una casella del calendario. Apri un giorno per vedere il file scritto da ciascuna automazione."}},
+        "ja": {"stringUnit":{"state":"translated","value":"書き出した日ごとにカレンダーのマスが埋まります。日付を開くと、各オートメーションが書き出したファイルを確認できます。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"내보낸 날마다 캘린더 칸이 채워집니다. 날짜를 열면 각 자동화가 작성한 파일을 볼 수 있습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Elke geëxporteerde dag vult een vakje in de kalender. Open een dag om het bestand te zien dat elke automatisering heeft geschreven."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Cada dia exportado preenche um quadrado no calendário. Abra um dia para ver o arquivo que cada automação gravou."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"每导出一天，就会填满日历上的一格。打开某一天，即可查看每个自动化写入的文件。"}}
+      }
+    },
+    "Each saved export reads as a sentence, with a live preview of the file it will write." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Jeder gespeicherte Export liest sich wie ein Satz, mit einer Live-Vorschau der Datei, die er schreiben wird."}},
+        "es": {"stringUnit":{"state":"translated","value":"Cada exportación guardada se lee como una frase, con una vista previa en tiempo real del archivo que escribirá."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Chaque exportation enregistrée se lit comme une phrase, avec un aperçu en direct du fichier qu’elle écrira."}},
+        "it": {"stringUnit":{"state":"translated","value":"Ogni esportazione salvata si legge come una frase, con un’anteprima in tempo reale del file che scriverà."}},
+        "ja": {"stringUnit":{"state":"translated","value":"保存した各エクスポートが1つの文として表示され、書き出されるファイルをライブプレビューで確認できます。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"저장된 각 내보내기가 하나의 문장으로 표시되며, 작성될 파일을 실시간 미리보기로 확인할 수 있습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Elke bewaarde export leest als een zin, met een live voorvertoning van het bestand dat wordt geschreven."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Cada exportação salva aparece como uma frase, com uma pré-visualização ao vivo do arquivo que será gravado."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"每个已保存的导出都以一句话呈现，并实时预览将要写入的文件。"}}
+      }
+    },
+    "Export detailed sleep while keeping other categories summarized." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Exportiere Schlaf detailliert, während andere Kategorien zusammengefasst bleiben."}},
+        "es": {"stringUnit":{"state":"translated","value":"Exporta el sueño detallado y mantén resumidas las demás categorías."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Exportez le sommeil en détail tout en gardant les autres catégories résumées."}},
+        "it": {"stringUnit":{"state":"translated","value":"Esporta il sonno in dettaglio mantenendo riepilogate le altre categorie."}},
+        "ja": {"stringUnit":{"state":"translated","value":"睡眠は詳細に、ほかのカテゴリは概要のまま書き出せます。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"다른 카테고리는 요약으로 두고 수면만 상세하게 내보낼 수 있습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Exporteer slaap gedetailleerd en houd andere categorieën samengevat."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Exporte o sono detalhado e mantenha as outras categorias resumidas."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"详细导出睡眠数据，其他类别保持摘要。"}}
+      }
+    },
+    "Export yesterday, the last 7 or 30 days, or any dates, and see what was written when it finishes." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Exportiere gestern, die letzten 7 oder 30 Tage oder beliebige Daten und sieh nach Abschluss, was geschrieben wurde."}},
+        "es": {"stringUnit":{"state":"translated","value":"Exporta ayer, los últimos 7 o 30 días o cualquier fecha, y consulta lo que se escribió al terminar."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Exportez hier, les 7 ou 30 derniers jours ou les dates de votre choix, et voyez ce qui a été écrit une fois l’exportation terminée."}},
+        "it": {"stringUnit":{"state":"translated","value":"Esporta ieri, gli ultimi 7 o 30 giorni o qualsiasi data, e al termine vedi cosa è stato scritto."}},
+        "ja": {"stringUnit":{"state":"translated","value":"昨日、過去7日間または30日間、任意の日付を書き出し、完了時に書き出された内容を確認できます。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"어제, 최근 7일 또는 30일, 원하는 날짜를 내보내고 완료되면 작성된 내용을 확인하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Exporteer gisteren, de afgelopen 7 of 30 dagen of willekeurige datums, en zie na afloop wat er is geschreven."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Exporte ontem, os últimos 7 ou 30 dias ou qualquer data e veja o que foi gravado quando terminar."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"导出昨天、最近 7 天或 30 天，或任意日期，完成后即可查看写入的内容。"}}
+      }
+    },
+    "Keep the noon-to-noon window, or assign each night’s sleep to the day you wake up." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Behalte das Zeitfenster von Mittag bis Mittag oder ordne den Schlaf jeder Nacht dem Tag des Aufwachens zu."}},
+        "es": {"stringUnit":{"state":"translated","value":"Mantén el intervalo de mediodía a mediodía o asigna el sueño de cada noche al día en que te despiertas."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Gardez la plage de midi à midi ou attribuez le sommeil de chaque nuit au jour du réveil."}},
+        "it": {"stringUnit":{"state":"translated","value":"Mantieni l’intervallo da mezzogiorno a mezzogiorno o assegna il sonno di ogni notte al giorno in cui ti svegli."}},
+        "ja": {"stringUnit":{"state":"translated","value":"正午から翌日の正午までの時間枠をそのまま使うか、各夜の睡眠を起床した日に割り当てます。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"정오부터 다음 날 정오까지의 시간 범위를 유지하거나, 매일 밤의 수면을 깨어난 날에 배정하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Behoud het venster van middag tot middag, of wijs de slaap van elke nacht toe aan de dag waarop je wakker wordt."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Mantenha o intervalo de meio-dia a meio-dia ou atribua o sono de cada noite ao dia em que você acorda."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"保留从中午到次日中午的时间范围，或将每晚的睡眠归入你醒来的那一天。"}}
+      }
+    },
+    "Problems such as an unavailable folder, an offline Mac or a failing endpoint appear in one list, each with its fix." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Probleme wie ein nicht verfügbarer Ordner, ein Mac offline oder ein fehlschlagender Endpunkt erscheinen in einer Liste, jeweils mit ihrer Lösung."}},
+        "es": {"stringUnit":{"state":"translated","value":"Los problemas, como una carpeta no disponible, un Mac sin conexión o un endpoint con fallos, aparecen en una sola lista, cada uno con su solución."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Les problèmes, comme un dossier indisponible, un Mac hors ligne ou un point de terminaison en échec, apparaissent dans une seule liste, chacun avec sa solution."}},
+        "it": {"stringUnit":{"state":"translated","value":"I problemi, come una cartella non disponibile, un Mac offline o un endpoint in errore, compaiono in un unico elenco, ciascuno con la sua soluzione."}},
+        "ja": {"stringUnit":{"state":"translated","value":"フォルダを利用できない、Macがオフライン、エンドポイントでエラーなどの問題が、解決方法とともに1つのリストに表示されます。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"폴더를 사용할 수 없거나 Mac이 오프라인이거나 엔드포인트에 오류가 있는 등의 문제가 해결 방법과 함께 하나의 목록에 표시됩니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Problemen zoals een onbeschikbare map, een offline Mac of een mislukkend eindpunt staan in één lijst, elk met de oplossing."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Problemas como uma pasta indisponível, um Mac offline ou um endpoint com falha aparecem em uma única lista, cada um com sua solução."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"文件夹不可用、Mac 离线或端点故障等问题会集中列在一个列表中，并附有解决方法。"}}
+      }
+    },
+    "Your Archive" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Dein Archiv"}},
+        "es": {"stringUnit":{"state":"translated","value":"Tu archivo"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Vos archives"}},
+        "it": {"stringUnit":{"state":"translated","value":"Il tuo archivio"}},
+        "ja": {"stringUnit":{"state":"translated","value":"アーカイブ"}},
+        "ko": {"stringUnit":{"state":"translated","value":"내 아카이브"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je archief"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Seu arquivo"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"你的归档"}}
+      }
+    },
+    " one-time" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":" einmalig"}},
+        "es": {"stringUnit":{"state":"translated","value":" pago único"}},
+        "fr": {"stringUnit":{"state":"translated","value":" paiement unique"}},
+        "it": {"stringUnit":{"state":"translated","value":" una tantum"}},
+        "ja": {"stringUnit":{"state":"translated","value":"（買い切り）"}},
+        "ko": {"stringUnit":{"state":"translated","value":" (1회 결제)"}},
+        "nl": {"stringUnit":{"state":"translated","value":" eenmalig"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":" pagamento único"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"（一次性）"}}
+      }
+    },
+    "%@. Auto-renews; cancel anytime." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"%@. Automatische Verlängerung; jederzeit kündbar."}},
+        "es": {"stringUnit":{"state":"translated","value":"%@. Renovación automática; cancela cuando quieras."}},
+        "fr": {"stringUnit":{"state":"translated","value":"%@. Renouvellement automatique ; résiliable à tout moment."}},
+        "it": {"stringUnit":{"state":"translated","value":"%@. Rinnovo automatico; annulla quando vuoi."}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@。自動更新。いつでも解約できます。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@. 자동 갱신되며 언제든 해지할 수 있습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"%@. Automatische verlenging; altijd opzegbaar."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%@. Renovação automática; cancele quando quiser."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%@。自动续订，可随时取消。"}}
+      }
+    },
+    "Advertise this iPad on your local network" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Dieses iPad im lokalen Netzwerk anzeigen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Anunciar este iPad en tu red local"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Annoncer cet iPad sur votre réseau local"}},
+        "it": {"stringUnit":{"state":"translated","value":"Rendi visibile questo iPad sulla rete locale"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ローカルネットワークでこのiPadを公開"}},
+        "ko": {"stringUnit":{"state":"translated","value":"로컬 네트워크에 이 iPad 표시"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Deze iPad aankondigen op je lokale netwerk"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Anunciar este iPad na sua rede local"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"在本地网络上广播此 iPad"}}
+      }
+    },
+    "Applies to every automation on this iPad." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Gilt für alle Automationen auf diesem iPad."}},
+        "es": {"stringUnit":{"state":"translated","value":"Se aplica a todas las automatizaciones de este iPad."}},
+        "fr": {"stringUnit":{"state":"translated","value":"S’applique à toutes les automatisations de cet iPad."}},
+        "it": {"stringUnit":{"state":"translated","value":"Vale per tutte le automazioni su questo iPad."}},
+        "ja": {"stringUnit":{"state":"translated","value":"このiPadのすべてのオートメーションに適用されます。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이 iPad의 모든 자동화에 적용됩니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Geldt voor alle automatiseringen op deze iPad."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Vale para todas as automações deste iPad."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"适用于此 iPad 上的所有自动化。"}}
+      }
+    },
+    "Billed %@ a year. Cancel anytime." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"%@ pro Jahr. Jederzeit kündbar."}},
+        "es": {"stringUnit":{"state":"translated","value":"%@ al año. Cancela cuando quieras."}},
+        "fr": {"stringUnit":{"state":"translated","value":"%@ par an. Résiliable à tout moment."}},
+        "it": {"stringUnit":{"state":"translated","value":"%@ all’anno. Annulla quando vuoi."}},
+        "ja": {"stringUnit":{"state":"translated","value":"年額%@。いつでも解約できます。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"연 %@. 언제든 해지할 수 있습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"%@ per jaar. Altijd opzegbaar."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%@ por ano. Cancele quando quiser."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"每年 %@。可随时取消。"}}
+      }
+    },
+    "Billed yearly. Cancel anytime." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Jährliche Abrechnung. Jederzeit kündbar."}},
+        "es": {"stringUnit":{"state":"translated","value":"Cobro anual. Cancela cuando quieras."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Facturation annuelle. Résiliable à tout moment."}},
+        "it": {"stringUnit":{"state":"translated","value":"Addebito annuale. Annulla quando vuoi."}},
+        "ja": {"stringUnit":{"state":"translated","value":"年額で請求。いつでも解約できます。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"연간 결제. 언제든 해지할 수 있습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Jaarlijkse betaling. Altijd opzegbaar."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Cobrança anual. Cancele quando quiser."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"按年扣费。可随时取消。"}}
+      }
+    },
+    "Day 5 · Reminder before you're charged" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Tag 5 · Erinnerung vor der Abbuchung"}},
+        "es": {"stringUnit":{"state":"translated","value":"Día 5 · Recordatorio antes del cobro"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Jour 5 · Rappel avant le prélèvement"}},
+        "it": {"stringUnit":{"state":"translated","value":"Giorno 5 · Promemoria prima dell’addebito"}},
+        "ja": {"stringUnit":{"state":"translated","value":"5日目 · 請求前にリマインダー"}},
+        "ko": {"stringUnit":{"state":"translated","value":"5일차 · 결제 전 알림"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Dag 5 · Herinnering voordat je betaalt"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Dia 5 · Lembrete antes da cobrança"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"第 5 天 · 扣费前提醒"}}
+      }
+    },
+    "Day 7 · Billed %@ a year unless cancelled" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Tag 7 · %@ pro Jahr, sofern nicht gekündigt"}},
+        "es": {"stringUnit":{"state":"translated","value":"Día 7 · Se cobran %@ al año salvo que canceles"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Jour 7 · %@ par an facturés sauf résiliation"}},
+        "it": {"stringUnit":{"state":"translated","value":"Giorno 7 · Addebito di %@ all’anno, salvo annullamento"}},
+        "ja": {"stringUnit":{"state":"translated","value":"7日目 · 解約しない限り年額%@を請求"}},
+        "ko": {"stringUnit":{"state":"translated","value":"7일차 · 해지하지 않으면 연 %@ 청구"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Dag 7 · %@ per jaar, tenzij je opzegt"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Dia 7 · Cobrança de %@ por ano, a menos que cancele"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"第 7 天 · 除非取消，否则按每年 %@ 扣费"}}
+      }
+    },
+    "Day 7 · Billed yearly unless cancelled" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Tag 7 · Jährliche Abbuchung, sofern nicht gekündigt"}},
+        "es": {"stringUnit":{"state":"translated","value":"Día 7 · Cobro anual salvo que canceles"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Jour 7 · Facturation annuelle sauf résiliation"}},
+        "it": {"stringUnit":{"state":"translated","value":"Giorno 7 · Addebito annuale, salvo annullamento"}},
+        "ja": {"stringUnit":{"state":"translated","value":"7日目 · 解約しない限り年額で請求"}},
+        "ko": {"stringUnit":{"state":"translated","value":"7일차 · 해지하지 않으면 연간 결제"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Dag 7 · Jaarlijkse betaling, tenzij je opzegt"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Dia 7 · Cobrança anual, a menos que cancele"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"第 7 天 · 除非取消，否则按年扣费"}}
+      }
+    },
+    "Double tap to choose an Obsidian vault folder" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Doppeltippen, um einen Obsidian-Vault-Ordner auszuwählen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Toca dos veces para elegir una carpeta de bóveda de Obsidian"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Touchez deux fois pour choisir un dossier de coffre Obsidian"}},
+        "it": {"stringUnit":{"state":"translated","value":"Tocca due volte per scegliere una cartella vault di Obsidian"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ダブルタップしてObsidianのVaultフォルダを選択"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이중 탭하여 Obsidian 보관함 폴더 선택"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Dubbeltik om een Obsidian-vaultmap te kiezen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Toque duas vezes para escolher uma pasta de cofre do Obsidian"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"双击以选择 Obsidian 仓库文件夹"}}
+      }
+    },
+    "Double tap to connect or disconnect third-party health providers" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Doppeltippen, um Gesundheitsanbieter von Drittanbietern zu verbinden oder zu trennen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Toca dos veces para conectar o desconectar proveedores de salud de terceros"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Touchez deux fois pour connecter ou déconnecter des fournisseurs de santé tiers"}},
+        "it": {"stringUnit":{"state":"translated","value":"Tocca due volte per collegare o scollegare fornitori di salute di terze parti"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ダブルタップして他社のヘルスケアサービスを接続または接続解除"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이중 탭하여 타사 건강 서비스 연결 또는 연결 해제"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Dubbeltik om gezondheidsdiensten van derden te koppelen of te ontkoppelen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Toque duas vezes para conectar ou desconectar provedores de saúde de terceiros"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"双击以连接或断开第三方健康服务"}}
+      }
+    },
+    "Double tap to manage purchases and Family Sharing" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Doppeltippen, um Käufe und Familienfreigabe zu verwalten"}},
+        "es": {"stringUnit":{"state":"translated","value":"Toca dos veces para gestionar las compras y En familia"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Touchez deux fois pour gérer les achats et le partage familial"}},
+        "it": {"stringUnit":{"state":"translated","value":"Tocca due volte per gestire gli acquisti e In famiglia"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ダブルタップして購入とファミリー共有を管理"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이중 탭하여 구입 항목 및 가족 공유 관리"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Dubbeltik om aankopen en Delen met gezin te beheren"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Toque duas vezes para gerenciar compras e o Compartilhamento Familiar"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"双击以管理购买项目和家人共享"}}
+      }
+    },
+    "Double tap to open Diagnostics" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Doppeltippen, um die Diagnose zu öffnen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Toca dos veces para abrir Diagnóstico"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Touchez deux fois pour ouvrir Diagnostic"}},
+        "it": {"stringUnit":{"state":"translated","value":"Tocca due volte per aprire Diagnostica"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ダブルタップして診断を開く"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이중 탭하여 진단 열기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Dubbeltik om Diagnostiek te openen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Toque duas vezes para abrir Diagnóstico"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"双击以打开诊断"}}
+      }
+    },
+    "Double tap to open Discord" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Doppeltippen, um Discord zu öffnen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Toca dos veces para abrir Discord"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Touchez deux fois pour ouvrir Discord"}},
+        "it": {"stringUnit":{"state":"translated","value":"Tocca due volte per aprire Discord"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ダブルタップしてDiscordを開く"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이중 탭하여 Discord 열기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Dubbeltik om Discord te openen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Toque duas vezes para abrir o Discord"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"双击以打开 Discord"}}
+      }
+    },
+    "Double tap to open GitHub Issues" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Doppeltippen, um GitHub Issues zu öffnen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Toca dos veces para abrir GitHub Issues"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Touchez deux fois pour ouvrir GitHub Issues"}},
+        "it": {"stringUnit":{"state":"translated","value":"Tocca due volte per aprire GitHub Issues"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ダブルタップしてGitHub Issuesを開く"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이중 탭하여 GitHub Issues 열기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Dubbeltik om GitHub Issues te openen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Toque duas vezes para abrir o GitHub Issues"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"双击以打开 GitHub Issues"}}
+      }
+    },
+    "Double tap to open the Health.md privacy policy" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Doppeltippen, um die Datenschutzrichtlinie von Health.md zu öffnen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Toca dos veces para abrir la política de privacidad de Health.md"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Touchez deux fois pour ouvrir la politique de confidentialité de Health.md"}},
+        "it": {"stringUnit":{"state":"translated","value":"Tocca due volte per aprire l’informativa sulla privacy di Health.md"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ダブルタップしてHealth.mdのプライバシーポリシーを開く"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이중 탭하여 Health.md 개인정보 처리방침 열기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Dubbeltik om het privacybeleid van Health.md te openen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Toque duas vezes para abrir a política de privacidade do Health.md"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"双击以打开 Health.md 隐私政策"}}
+      }
+    },
+    "Double tap to review purchase verification for myself.md" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Doppeltippen, um die Kaufbestätigung für myself.md zu prüfen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Toca dos veces para revisar la verificación de compra de myself.md"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Touchez deux fois pour vérifier l’achat myself.md"}},
+        "it": {"stringUnit":{"state":"translated","value":"Tocca due volte per controllare la verifica dell’acquisto di myself.md"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ダブルタップしてmyself.mdの購入確認を表示"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이중 탭하여 myself.md 구입 확인 검토"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Dubbeltik om de aankoopverificatie voor myself.md te bekijken"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Toque duas vezes para revisar a verificação de compra do myself.md"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"双击以查看 myself.md 的购买验证"}}
+      }
+    },
+    "Double tap to send feedback by email" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Doppeltippen, um Feedback per E-Mail zu senden"}},
+        "es": {"stringUnit":{"state":"translated","value":"Toca dos veces para enviar comentarios por correo electrónico"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Touchez deux fois pour envoyer vos commentaires par e-mail"}},
+        "it": {"stringUnit":{"state":"translated","value":"Tocca due volte per inviare un feedback via email"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ダブルタップしてメールでフィードバックを送信"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이중 탭하여 이메일로 피드백 보내기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Dubbeltik om feedback per e-mail te sturen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Toque duas vezes para enviar feedback por e-mail"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"双击以通过电子邮件发送反馈"}}
+      }
+    },
+    "Stored in the iPad Keychain, never in your notes." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Im iPad-Schlüsselbund gespeichert, nie in deinen Notizen."}},
+        "es": {"stringUnit":{"state":"translated","value":"Se guarda en el llavero del iPad, nunca en tus notas."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Stocké dans le trousseau de l’iPad, jamais dans vos notes."}},
+        "it": {"stringUnit":{"state":"translated","value":"Salvato nel portachiavi dell’iPad, mai nelle tue note."}},
+        "ja": {"stringUnit":{"state":"translated","value":"iPadのキーチェーンに保存され、メモには保存されません。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"iPad 키체인에 저장되며 메모에는 저장되지 않습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Opgeslagen in de iPad-sleutelhanger, nooit in je notities."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Armazenado nas Chaves do iPad, nunca nas suas notas."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"存储在 iPad 钥匙串中，绝不会写入你的笔记。"}}
+      }
+    },
+    "Stored in the iPhone Keychain, never in your notes." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Im iPhone-Schlüsselbund gespeichert, nie in deinen Notizen."}},
+        "es": {"stringUnit":{"state":"translated","value":"Se guarda en el llavero del iPhone, nunca en tus notas."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Stocké dans le trousseau de l’iPhone, jamais dans vos notes."}},
+        "it": {"stringUnit":{"state":"translated","value":"Salvato nel portachiavi dell’iPhone, mai nelle tue note."}},
+        "ja": {"stringUnit":{"state":"translated","value":"iPhoneのキーチェーンに保存され、メモには保存されません。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"iPhone 키체인에 저장되며 메모에는 저장되지 않습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Opgeslagen in de iPhone-sleutelhanger, nooit in je notities."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Armazenado nas Chaves do iPhone, nunca nas suas notas."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"存储在 iPhone 钥匙串中，绝不会写入你的笔记。"}}
+      }
+    },
+    "The Mac writes files using the setup you choose on iPad." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Der Mac schreibt Dateien mit den Einstellungen, die du auf dem iPad auswählst."}},
+        "es": {"stringUnit":{"state":"translated","value":"El Mac escribe los archivos con la configuración que elijas en el iPad."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Le Mac écrit les fichiers selon la configuration choisie sur l’iPad."}},
+        "it": {"stringUnit":{"state":"translated","value":"Il Mac scrive i file usando la configurazione che scegli su iPad."}},
+        "ja": {"stringUnit":{"state":"translated","value":"MacはiPadで選択した設定に従ってファイルを書き込みます。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"Mac은 iPad에서 선택한 설정에 따라 파일을 저장합니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"De Mac schrijft bestanden met de instellingen die je op je iPad kiest."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"O Mac grava os arquivos usando a configuração que você escolhe no iPad."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"Mac 会按照你在 iPad 上选择的设置写入文件。"}}
+      }
+    },
+    "This automation writes somewhere this iPad can’t read, so the file isn’t shown here." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Diese Automation schreibt an einen Ort, den dieses iPad nicht lesen kann, daher wird die Datei hier nicht angezeigt."}},
+        "es": {"stringUnit":{"state":"translated","value":"Esta automatización escribe en un lugar que este iPad no puede leer, así que el archivo no se muestra aquí."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Cette automatisation écrit à un endroit que cet iPad ne peut pas lire ; le fichier n’est donc pas affiché ici."}},
+        "it": {"stringUnit":{"state":"translated","value":"Questa automazione scrive in un luogo che questo iPad non può leggere, quindi il file non viene mostrato qui."}},
+        "ja": {"stringUnit":{"state":"translated","value":"このオートメーションはこのiPadから読めない場所に書き出すため、ここにはファイルを表示できません。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이 자동화는 이 iPad이 읽을 수 없는 위치에 기록하므로 여기에서 파일을 표시할 수 없습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Deze automatisering schrijft naar een plek die deze iPad niet kan lezen, dus het bestand wordt hier niet getoond."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Esta automação grava em um local que este iPad não consegue ler, então o arquivo não é mostrado aqui."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"此自动化写入的位置这台 iPad 无法读取，因此这里不显示文件。"}}
+      }
+    },
+    "Today · Start free trial" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Heute · Kostenlose Testphase starten"}},
+        "es": {"stringUnit":{"state":"translated","value":"Hoy · Inicia la prueba gratuita"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Aujourd’hui · Début de l’essai gratuit"}},
+        "it": {"stringUnit":{"state":"translated","value":"Oggi · Inizia la prova gratuita"}},
+        "ja": {"stringUnit":{"state":"translated","value":"今日 · 無料トライアル開始"}},
+        "ko": {"stringUnit":{"state":"translated","value":"오늘 · 무료 체험 시작"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Vandaag · Start gratis proefperiode"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Hoje · Comece o teste grátis"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"今天 · 开始免费试用"}}
+      }
+    },
+    "Update Health.md on Mac to receive iPad-configured export jobs." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Aktualisiere Health.md auf dem Mac, um auf dem iPad konfigurierte Exportaufträge zu empfangen."}},
+        "es": {"stringUnit":{"state":"translated","value":"Actualiza Health.md en el Mac para recibir tareas de exportación configuradas en el iPad."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Mettez à jour Health.md sur Mac pour recevoir les tâches d’export configurées sur l’iPad."}},
+        "it": {"stringUnit":{"state":"translated","value":"Aggiorna Health.md sul Mac per ricevere le attività di esportazione configurate su iPad."}},
+        "ja": {"stringUnit":{"state":"translated","value":"iPadで設定したエクスポートジョブを受信するには、MacのHealth.mdをアップデートしてください。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"iPad에서 설정한 내보내기 작업을 받으려면 Mac의 Health.md를 업데이트하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Werk Health.md op de Mac bij om exporttaken te ontvangen die op de iPad zijn geconfigureerd."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Atualize o Health.md no Mac para receber tarefas de exportação configuradas no iPad."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"更新 Mac 上的 Health.md 以接收在 iPad 上配置的导出任务。"}}
+      }
+    },
+    "iPad folder" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"iPad-Ordner"}},
+        "es": {"stringUnit":{"state":"translated","value":"Carpeta del iPad"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Dossier de l’iPad"}},
+        "it": {"stringUnit":{"state":"translated","value":"Cartella iPad"}},
+        "ja": {"stringUnit":{"state":"translated","value":"iPadのフォルダ"}},
+        "ko": {"stringUnit":{"state":"translated","value":"iPad 폴더"}},
+        "nl": {"stringUnit":{"state":"translated","value":"iPad-map"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Pasta do iPad"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"iPad 文件夹"}}
+      }
+    },
+    "%lld changed · %@ · %lld unchanged" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"%lld geändert · %@ · %lld unverändert"}},
+        "es": {"stringUnit":{"state":"translated","value":"%lld cambiados · %@ · %lld sin cambios"}},
+        "fr": {"stringUnit":{"state":"translated","value":"%lld modifiés · %@ · %lld inchangés"}},
+        "it": {"stringUnit":{"state":"translated","value":"%lld modificati · %@ · %lld invariati"}},
+        "ja": {"stringUnit":{"state":"translated","value":"変更%lld件・%@・変更なし%lld日"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%lld개 변경 · %@ · %lld일 변경 없음"}},
+        "nl": {"stringUnit":{"state":"translated","value":"%lld gewijzigd · %@ · %lld ongewijzigd"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%lld alterados · %@ · %lld sem alteração"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%lld 天有更改 · %@ · %lld 天未更改"}}
+      }
+    },
+    "Updated %lld days (%@)" : {
+      "localizations" : {
+        "de": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld Tag aktualisiert (%@)"}},"other":{"stringUnit":{"state":"translated","value":"%lld Tage aktualisiert (%@)"}}}}},
+        "en": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"Updated %lld day (%@)"}},"other":{"stringUnit":{"state":"translated","value":"Updated %lld days (%@)"}}}}},
+        "es": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld día actualizado (%@)"}},"other":{"stringUnit":{"state":"translated","value":"%lld días actualizados (%@)"}}}}},
+        "fr": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld jour mis à jour (%@)"}},"other":{"stringUnit":{"state":"translated","value":"%lld jours mis à jour (%@)"}}}}},
+        "it": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld giorno aggiornato (%@)"}},"other":{"stringUnit":{"state":"translated","value":"%lld giorni aggiornati (%@)"}}}}},
+        "ja": {"stringUnit":{"state":"translated","value":"%lld日を更新（%@）"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%lld일 업데이트(%@)"}},
+        "nl": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld dag bijgewerkt (%@)"}},"other":{"stringUnit":{"state":"translated","value":"%lld dagen bijgewerkt (%@)"}}}}},
+        "pt-BR": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld dia atualizado (%@)"}},"other":{"stringUnit":{"state":"translated","value":"%lld dias atualizados (%@)"}}}}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"已更新 %lld 天（%@）"}}
+      }
+    },
+    "Each run also rewrites today and yesterday, any day whose file is missing, and every day after you change export settings." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Jeder Lauf schreibt außerdem heute und gestern neu, jeden Tag, dessen Datei fehlt, und nach einer Änderung der Exporteinstellungen jeden Tag."}},
+        "es": {"stringUnit":{"state":"translated","value":"Cada ejecución también reescribe hoy y ayer, cualquier día cuyo archivo falte y todos los días después de cambiar los ajustes de exportación."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Chaque exécution réécrit aussi aujourd’hui et hier, tout jour dont le fichier manque, et tous les jours après une modification des réglages d’export."}},
+        "it": {"stringUnit":{"state":"translated","value":"Ogni esecuzione riscrive anche oggi e ieri, ogni giorno il cui file manca e tutti i giorni dopo una modifica alle impostazioni di esportazione."}},
+        "ja": {"stringUnit":{"state":"translated","value":"各実行では今日と昨日、ファイルが見つからない日も書き直し、書き出し設定を変更した後はすべての日を書き直します。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"각 실행은 오늘과 어제, 파일이 없는 날도 다시 쓰며, 내보내기 설정을 변경한 후에는 모든 날을 다시 씁니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Elke run herschrijft ook vandaag en gisteren, elke dag waarvan het bestand ontbreekt, en elke dag nadat je de exportinstellingen wijzigt."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Cada execução também regrava hoje e ontem, qualquer dia cujo arquivo esteja faltando e todos os dias depois que você altera os ajustes de exportação."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"每次运行还会重写今天和昨天、文件缺失的日期，并在你更改导出设置后重写所有日期。"}}
+      }
+    },
+    "Exported all %lld days (%@)" : {
+      "localizations" : {
+        "de": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld Tag exportiert (%@)"}},"other":{"stringUnit":{"state":"translated","value":"Alle %lld Tage exportiert (%@)"}}}}},
+        "en": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"Exported %lld day (%@)"}},"other":{"stringUnit":{"state":"translated","value":"Exported all %lld days (%@)"}}}}},
+        "es": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"Se exportó %lld día (%@)"}},"other":{"stringUnit":{"state":"translated","value":"Se exportaron los %lld días (%@)"}}}}},
+        "fr": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld jour exporté (%@)"}},"other":{"stringUnit":{"state":"translated","value":"Les %lld jours ont été exportés (%@)"}}}}},
+        "it": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"Esportato %lld giorno (%@)"}},"other":{"stringUnit":{"state":"translated","value":"Esportati tutti i %lld giorni (%@)"}}}}},
+        "ja": {"stringUnit":{"state":"translated","value":"全%lld日を書き出しました（%@）"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%lld일 전체를 내보냄(%@)"}},
+        "nl": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld dag geëxporteerd (%@)"}},"other":{"stringUnit":{"state":"translated","value":"Alle %lld dagen geëxporteerd (%@)"}}}}},
+        "pt-BR": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld dia exportado (%@)"}},"other":{"stringUnit":{"state":"translated","value":"Todos os %lld dias exportados (%@)"}}}}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"已导出全部 %lld 天（%@）"}}
+      }
+    },
+    "Health changes were unavailable" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Health-Änderungen nicht verfügbar"}},
+        "es": {"stringUnit":{"state":"translated","value":"los cambios de Salud no estaban disponibles"}},
+        "fr": {"stringUnit":{"state":"translated","value":"les modifications Santé n’étaient pas disponibles"}},
+        "it": {"stringUnit":{"state":"translated","value":"le modifiche di Salute non erano disponibili"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ヘルスケアの変更を取得できなかったため"}},
+        "ko": {"stringUnit":{"state":"translated","value":"건강 변경 사항을 가져올 수 없음"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Gezondheid-wijzigingen waren niet beschikbaar"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"as alterações do Saúde não estavam disponíveis"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"无法获取健康数据的更改"}}
+      }
+    },
+    "Last run" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Letzter Lauf"}},
+        "es": {"stringUnit":{"state":"translated","value":"Última ejecución"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Dernière exécution"}},
+        "it": {"stringUnit":{"state":"translated","value":"Ultima esecuzione"}},
+        "ja": {"stringUnit":{"state":"translated","value":"前回の実行"}},
+        "ko": {"stringUnit":{"state":"translated","value":"마지막 실행"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Laatste run"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Última execução"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"上次运行"}}
+      }
+    },
+    "Next run exports every day in the window, then only days that changed" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Der nächste Lauf exportiert jeden Tag im Zeitraum, danach nur geänderte Tage"}},
+        "es": {"stringUnit":{"state":"translated","value":"La próxima ejecución exporta todos los días del periodo y después solo los días que cambien"}},
+        "fr": {"stringUnit":{"state":"translated","value":"La prochaine exécution exporte tous les jours de la période, puis seulement les jours modifiés"}},
+        "it": {"stringUnit":{"state":"translated","value":"La prossima esecuzione esporta ogni giorno del periodo, poi solo i giorni modificati"}},
+        "ja": {"stringUnit":{"state":"translated","value":"次回は期間内のすべての日を書き出し、その後は変更された日だけを書き出します"}},
+        "ko": {"stringUnit":{"state":"translated","value":"다음 실행에서 기간 내 모든 날을 내보낸 후 변경된 날만 내보냅니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"De volgende run exporteert elke dag in de periode, daarna alleen gewijzigde dagen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"A próxima execução exporta todos os dias do período e depois só os dias que mudarem"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"下次运行将导出期间内的每一天，之后只导出有变化的日期"}}
+      }
+    },
+    "Next run re-exports every day" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Nächster Lauf exportiert jeden Tag neu"}},
+        "es": {"stringUnit":{"state":"translated","value":"La próxima ejecución vuelve a exportar todos los días"}},
+        "fr": {"stringUnit":{"state":"translated","value":"La prochaine exécution réexporte tous les jours"}},
+        "it": {"stringUnit":{"state":"translated","value":"La prossima esecuzione riesporta ogni giorno"}},
+        "ja": {"stringUnit":{"state":"translated","value":"次回はすべての日を再書き出しします"}},
+        "ko": {"stringUnit":{"state":"translated","value":"다음 실행에서 모든 날을 다시 내보냅니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"De volgende run exporteert elke dag opnieuw"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"A próxima execução reexporta todos os dias"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"下次运行将重新导出每一天"}}
+      }
+    },
+    "No run yet" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Noch kein Lauf"}},
+        "es": {"stringUnit":{"state":"translated","value":"Aún no hay ejecuciones"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Aucune exécution pour l’instant"}},
+        "it": {"stringUnit":{"state":"translated","value":"Nessuna esecuzione"}},
+        "ja": {"stringUnit":{"state":"translated","value":"まだ実行されていません"}},
+        "ko": {"stringUnit":{"state":"translated","value":"아직 실행 없음"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Nog geen run"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Nenhuma execução ainda"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"尚未运行"}}
+      }
+    },
+    "Only update days that changed" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Nur geänderte Tage aktualisieren"}},
+        "es": {"stringUnit":{"state":"translated","value":"Actualizar solo los días que cambiaron"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Ne mettre à jour que les jours modifiés"}},
+        "it": {"stringUnit":{"state":"translated","value":"Aggiorna solo i giorni modificati"}},
+        "ja": {"stringUnit":{"state":"translated","value":"変更された日だけ更新"}},
+        "ko": {"stringUnit":{"state":"translated","value":"변경된 날만 업데이트"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Alleen gewijzigde dagen bijwerken"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Atualizar só os dias que mudaram"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"仅更新有变化的日期"}}
+      }
+    },
+    "Re-export everything" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Alles neu exportieren"}},
+        "es": {"stringUnit":{"state":"translated","value":"Volver a exportar todo"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Tout réexporter"}},
+        "it": {"stringUnit":{"state":"translated","value":"Riesporta tutto"}},
+        "ja": {"stringUnit":{"state":"translated","value":"すべて再書き出し"}},
+        "ko": {"stringUnit":{"state":"translated","value":"모두 다시 내보내기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Alles opnieuw exporteren"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Reexportar tudo"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"全部重新导出"}}
+      }
+    },
+    "Skips days whose Health data is unchanged since the last run" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Überspringt Tage, deren Health-Daten seit dem letzten Lauf unverändert sind"}},
+        "es": {"stringUnit":{"state":"translated","value":"Omite los días cuyos datos de Salud no cambiaron desde la última ejecución"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Ignore les jours dont les données Santé n’ont pas changé depuis la dernière exécution"}},
+        "it": {"stringUnit":{"state":"translated","value":"Salta i giorni i cui dati Salute non sono cambiati dall’ultima esecuzione"}},
+        "ja": {"stringUnit":{"state":"translated","value":"前回の実行以降ヘルスケアデータに変更がない日をスキップします"}},
+        "ko": {"stringUnit":{"state":"translated","value":"마지막 실행 이후 건강 데이터가 변경되지 않은 날은 건너뜁니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Slaat dagen over waarvan de Gezondheid-gegevens sinds de laatste run niet zijn gewijzigd"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Ignora os dias cujos dados do Saúde não mudaram desde a última execução"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"跳过自上次运行以来健康数据未更改的日期"}}
+      }
+    },
+    "The next run rewrites every day in the look-back window" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Der nächste Lauf schreibt jeden Tag im Rückblickzeitraum neu"}},
+        "es": {"stringUnit":{"state":"translated","value":"La próxima ejecución reescribe todos los días del periodo retrospectivo"}},
+        "fr": {"stringUnit":{"state":"translated","value":"La prochaine exécution réécrit tous les jours de la période rétrospective"}},
+        "it": {"stringUnit":{"state":"translated","value":"La prossima esecuzione riscrive ogni giorno del periodo retrospettivo"}},
+        "ja": {"stringUnit":{"state":"translated","value":"次回の実行で振り返り期間のすべての日を書き直します"}},
+        "ko": {"stringUnit":{"state":"translated","value":"다음 실행에서 되돌아보기 기간의 모든 날을 다시 씁니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"De volgende run herschrijft elke dag in de terugblikperiode"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"A próxima execução regrava todos os dias do período retroativo"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"下次运行将重写回顾期内的每一天"}}
+      }
+    },
+    "export settings changed" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Exporteinstellungen geändert"}},
+        "es": {"stringUnit":{"state":"translated","value":"los ajustes de exportación cambiaron"}},
+        "fr": {"stringUnit":{"state":"translated","value":"les réglages d’export ont changé"}},
+        "it": {"stringUnit":{"state":"translated","value":"le impostazioni di esportazione sono cambiate"}},
+        "ja": {"stringUnit":{"state":"translated","value":"書き出し設定が変更されたため"}},
+        "ko": {"stringUnit":{"state":"translated","value":"내보내기 설정이 변경됨"}},
+        "nl": {"stringUnit":{"state":"translated","value":"exportinstellingen gewijzigd"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"os ajustes de exportação mudaram"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"导出设置已更改"}}
+      }
+    },
+    "first run" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"erster Lauf"}},
+        "es": {"stringUnit":{"state":"translated","value":"primera ejecución"}},
+        "fr": {"stringUnit":{"state":"translated","value":"première exécution"}},
+        "it": {"stringUnit":{"state":"translated","value":"prima esecuzione"}},
+        "ja": {"stringUnit":{"state":"translated","value":"初回実行"}},
+        "ko": {"stringUnit":{"state":"translated","value":"첫 실행"}},
+        "nl": {"stringUnit":{"state":"translated","value":"eerste run"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"primeira execução"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"首次运行"}}
       }
     }
   },

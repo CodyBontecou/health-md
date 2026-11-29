@@ -294,12 +294,12 @@ struct PaywallView: View {
         #if DEBUG
         if MarketingCapture.usesStaticPurchasePrices {
             switch option {
-            case .individual: return "$49.99"
-            case .family: return "$89.99"
-            case .familyUpgrade: return "$40.00"
-            case .weekly: return "$0.99"
+            case .individual: return "$79.99"
+            case .family: return "$129.99"
+            case .familyUpgrade: return "$49.99"
+            case .weekly: return "$2.99"
             case .yearly: return "$29.99"
-            case .familyWeekly: return "$1.99"
+            case .familyWeekly: return "$4.99"
             case .familyYearly: return "$49.99"
             }
         }
@@ -309,15 +309,18 @@ struct PaywallView: View {
     }
 
     private func optionSubtitle(for option: HealthMdPurchaseOption) -> String {
-        guard isTrialEligible(option),
-              let price = displayPrice(for: option) else { return option.displaySubtitle }
+        guard let price = displayPrice(for: option) else { return option.displaySubtitle }
+        guard isTrialEligible(option) else {
+            // No trial: still state the price and its renewal period beside the button.
+            return String(localized: "\(option.priceLabel(displayPrice: price)). Auto-renews; cancel anytime.")
+        }
         return option == .weekly || option == .familyWeekly
             ? String(localized: "7 days free, then \(price) per week. Auto-renews; cancel anytime.")
             : String(localized: "7 days free, then \(price) per year. Auto-renews; cancel anytime.")
     }
 
     private func purchaseButtonPriceLabel(for option: HealthMdPurchaseOption) -> String? {
-        if let price = displayPrice(for: option) { return price + option.priceSuffix }
+        if let price = displayPrice(for: option) { return option.priceLabel(displayPrice: price) }
         if TestMode.isUITesting { return displayPrice(for: option) }
         #if DEBUG
         if MarketingCapture.usesStaticPurchasePrices { return displayPrice(for: option) }

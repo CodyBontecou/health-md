@@ -114,8 +114,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.healthmd.data.health.HealthCategoryPermissions
 import com.healthmd.data.health.HealthConnectFeatureAvailability
 import com.healthmd.data.health.HealthConnectIntentLauncher
 import com.healthmd.data.health.HealthConnectLaunchResult
@@ -125,6 +127,7 @@ import com.healthmd.data.health.grantedAllRequestedHealthPermissions
 import com.healthmd.data.health.grantedAnyRequestedHealthPermission
 import com.healthmd.data.health.tryLaunchHealthConnectPermissions
 import com.healthmd.domain.model.APIExportEndpoint
+import com.healthmd.domain.model.HealthAccessCategory
 import com.healthmd.domain.model.AgentDataGatewayEndpoint
 import com.healthmd.domain.model.AgentDataArtifactOutcome
 import com.healthmd.domain.model.ExportFailureReason
@@ -404,10 +407,14 @@ fun ExportScreen(
 
     // The flavor-owned prompter contains every store SDK reference. F-Droid never emits this
     // request, but an unavailable result also fails open without affecting export success.
+    // Collect only while started: the view model asks only when someone is listening, so a
+    // success that finishes in the background never prompts.
     val activity = context as? Activity
-    LaunchedEffect(Unit) {
-        viewModel.requestReview.collect {
-            activity?.let(viewModel::performReviewPrompt) ?: viewModel.onReviewRequestFailed()
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.requestReview.collect {
+                activity?.let(viewModel::performReviewPrompt) ?: viewModel.onReviewRequestFailed()
+            }
         }
     }
 
@@ -500,7 +507,11 @@ fun ExportScreen(
             !uiState.isExporting &&
             !uiState.isPreviewing
     val canRunExportAction = canUseExportControls && hasSelectedFormat
-    val canExportAction = canRunExportAction || (hitExportLimit && canUseExportControls)
+    val canExportAction = exportPrimaryActionEnabled(
+        hitExportLimit = hitExportLimit,
+        canRunExport = canRunExportAction,
+        isBusy = uiState.isExporting || uiState.isPreviewing,
+    )
     val canPreview = uiState.previewEnabled &&
             uiState.healthConnectAvailable &&
             !uiState.healthConnectNeedsSetup &&
@@ -577,13 +588,18 @@ fun ExportScreen(
     // cancelled runs go straight to the result below, which explains them.
     var sawExport by remember { mutableStateOf(false) }
     var finishedRun by remember { mutableStateOf<ExportResult?>(null) }
+    // Held with the run: the view model clears its folder URI when the success badge
+    // auto-dismisses, while the done moment stays up until it is closed.
+    var finishedFolderUri by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(uiState.isExporting, uiState.lastResult) {
         if (uiState.isExporting) {
             sawExport = true
             finishedRun = null
+            finishedFolderUri = null
         } else if (sawExport) {
             sawExport = false
             finishedRun = uiState.lastResult?.takeIf(::momentShowsDone)
+            finishedFolderUri = uiState.exportedFolderUri.takeIf { finishedRun != null }
         }
     }
     val doneRun = finishedRun
@@ -600,6 +616,12 @@ fun ExportScreen(
             onSeeInArchive = onSeeInArchive?.let { open -> { finishedRun = null; open() } },
             onClose = { finishedRun = null },
             doneSubtitle = doneRun?.let { momentDoneSubtitle(it, uiState.startDate, uiState.endDate) },
+            onShowInFiles = finishedFolderUri?.takeIf { uri ->
+                doneRun != null && ExportNowFlow.opensResultFolder(doneRun, uri)
+            }?.let { uri -> { openInFiles(uri) } },
+            onOpenInObsidian = finishedFolderUri?.takeIf { uri ->
+                doneRun != null && ExportNowFlow.opensResultInObsidian(doneRun, uri, obsidianInstalled)
+            }?.let { { openInObsidian(uiState.folderName) } },
         )
     }
 
@@ -674,8 +696,11 @@ fun ExportScreen(
                 viewModel.setDateRange(start, end)
             },
             onShowInFiles = folderUri?.takeIf {
-                sheetResult.target == ExportTarget.DEVICE_FOLDER && sheetResult.artifactCount > 0
+                ExportNowFlow.opensResultFolder(sheetResult, it)
             }?.let { uri -> { openInFiles(uri) } },
+            onOpenInObsidian = folderUri?.takeIf {
+                ExportNowFlow.opensResultInObsidian(sheetResult, it, obsidianInstalled)
+            }?.let { { openInObsidian(uiState.folderName) } },
             onDone = {
                 viewModel.dismissResult()
                 onBack?.invoke()
@@ -771,25 +796,44 @@ fun ExportScreen(
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             val healthConnected = uiState.hasPermissions
+            // "Connected" means every selected category is readable, not merely any permission.
+            val missingAccess = uiState.missingAccessCategories
+            val accessIncomplete = healthConnected && missingAccess.isNotEmpty()
+            val healthBadgeColor = when {
+                accessIncomplete -> AppColors.warning
+                healthConnected -> AppColors.success
+                else -> AppColors.textMuted
+            }
             GeistBadge(
-                borderColor = if (healthConnected) AppColors.successBorder else AppColors.borderDefault,
+                borderColor = when {
+                    accessIncomplete -> AppColors.warningBorder
+                    healthConnected -> AppColors.successBorder
+                    else -> AppColors.borderDefault
+                },
             ) {
                 Box(
                     modifier = Modifier
                         .size(8.dp)
                         .clip(CircleShape)
-                        .background(if (healthConnected) AppColors.success else AppColors.textMuted),
+                        .background(healthBadgeColor),
                 )
                 Spacer(modifier = Modifier.width(Spacing.xs))
                 Icon(
                     Icons.Filled.Favorite,
                     contentDescription = null,
-                    tint = if (healthConnected) AppColors.success else AppColors.textMuted,
+                    tint = healthBadgeColor,
                     modifier = Modifier.size(16.dp),
                 )
                 Spacer(modifier = Modifier.width(Spacing.xs))
                 Text(
-                    if (healthConnected) stringResource(R.string.status_connected) else stringResource(R.string.status_disconnected),
+                    when {
+                        accessIncomplete -> stringResource(
+                            R.string.health_access_missing_badge,
+                            healthAccessCategoryList(missingAccess),
+                        )
+                        healthConnected -> stringResource(R.string.status_connected)
+                        else -> stringResource(R.string.status_disconnected)
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Medium,
                     color = if (healthConnected) AppColors.textPrimary else AppColors.textMuted,
@@ -876,6 +920,33 @@ fun ExportScreen(
                     onClick = {
                         launchHealthPermissionRequest(
                             healthDataPermissionsToRequest,
+                            emptySet(),
+                        )
+                    },
+                )
+            }
+        } else if (uiState.missingAccessCategories.isNotEmpty()) {
+            val missingAccess = uiState.missingAccessCategories
+            GeistCard {
+                Text(
+                    stringResource(R.string.health_access_missing_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = AppColors.textPrimary,
+                )
+                Spacer(modifier = Modifier.height(Spacing.xs))
+                Text(
+                    stringResource(R.string.health_access_missing_message, healthAccessCategoryList(missingAccess)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AppColors.textSecondary,
+                )
+                Spacer(modifier = Modifier.height(Spacing.sm))
+                SecondaryButton(
+                    text = stringResource(R.string.health_access_missing_button),
+                    onClick = {
+                        launchHealthPermissionRequest(
+                            missingAccess.flatMapTo(LinkedHashSet()) {
+                                HealthCategoryPermissions.requestable(it, permissionPlan)
+                            },
                             emptySet(),
                         )
                     },
@@ -3077,6 +3148,17 @@ private fun ExportPreviewSideEffectAction.localizedAction(): String = stringReso
     }
 )
 
+/**
+ * The sheet's primary action. Once the free exports are used it becomes Unlock, which only opens
+ * the paywall, so it must not wait on a destination, permissions, or a format: a locked user with
+ * nothing set up still needs a way to buy. Export itself keeps every readiness requirement.
+ */
+internal fun exportPrimaryActionEnabled(
+    hitExportLimit: Boolean,
+    canRunExport: Boolean,
+    isBusy: Boolean,
+): Boolean = if (hitExportLimit) !isBusy else canRunExport
+
 /** Ranges longer than this ask before exporting; raw snapshots are one artifact and do not. */
 internal const val LARGE_EXPORT_DAY_THRESHOLD = 90
 
@@ -3117,4 +3199,23 @@ private fun AnnotatedString.withHangingIndents(column: TextUnit): AnnotatedStrin
         if (lineEnd == source.length) break
         lineStart = lineEnd + 1
     }
+}
+
+@Composable
+private fun healthAccessCategoryList(categories: Set<HealthAccessCategory>): String {
+    val separator = stringResource(R.string.health_access_category_separator)
+    return categories.map { stringResource(it.labelRes()) }.joinToString(separator)
+}
+
+private fun HealthAccessCategory.labelRes(): Int = when (this) {
+    HealthAccessCategory.SLEEP -> R.string.metric_category_sleep
+    HealthAccessCategory.ACTIVITY -> R.string.metric_category_activity
+    HealthAccessCategory.HEART -> R.string.metric_category_heart
+    HealthAccessCategory.VITALS -> R.string.metric_category_vitals
+    HealthAccessCategory.BODY -> R.string.metric_category_body
+    HealthAccessCategory.NUTRITION -> R.string.metric_category_nutrition
+    HealthAccessCategory.MOBILITY -> R.string.metric_category_mobility
+    HealthAccessCategory.REPRODUCTIVE_HEALTH -> R.string.metric_category_reproductive
+    HealthAccessCategory.MINDFULNESS -> R.string.metric_category_mindfulness
+    HealthAccessCategory.WORKOUTS -> R.string.metric_category_workouts
 }

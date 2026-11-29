@@ -42,8 +42,10 @@ import com.healthmd.distribution.DistributionWearSettingsCard
 import com.healthmd.domain.distribution.DistributionChannel
 import com.healthmd.presentation.common.AppSwitch
 import com.healthmd.presentation.common.ConfigurationProtectionTestTags
+import com.healthmd.presentation.common.FeedbackFallback
 import com.healthmd.presentation.common.FeedbackHelper
 import com.healthmd.presentation.common.LocalConfigurationProtection
+import com.healthmd.presentation.common.PlayStoreListing
 import com.healthmd.presentation.theme.GeistRadii
 import com.healthmd.presentation.theme.GeistSpacing
 import com.healthmd.presentation.theme.GeistType
@@ -78,6 +80,11 @@ fun AppSupportScreen(
     val protectionRequester = remember { BringIntoViewRequester() }
     var confirmingClear by remember { mutableStateOf(false) }
     var confirmingReplay by remember { mutableStateOf(false) }
+    var feedbackFallback by remember { mutableStateOf<FeedbackFallback?>(null) }
+
+    feedbackFallback?.let { fallback ->
+        FeedbackFallbackDialog(fallback = fallback, onDismiss = { feedbackFallback = null })
+    }
 
     LaunchedEffect(protectionSettingsRequestId) {
         val requestId = protectionSettingsRequestId ?: return@LaunchedEffect
@@ -183,15 +190,31 @@ fun AppSupportScreen(
         }
         SettingsGroup(title = stringResource(R.string.app_support_account), rows = accountRows)
 
+        // Play only: F-Droid users have no Play listing to rate. Opens the listing directly,
+        // never the quota-limited in-app review card.
+        val rateOnPlayRow: (@Composable (Shape) -> Unit)? = if (distributionPolicy.reviewPromptAvailable) {
+            { shape ->
+                SettingsRow(
+                    shape = shape,
+                    title = stringResource(R.string.app_support_rate_on_play),
+                    icon = Icons.Outlined.StarOutline,
+                    onClick = { PlayStoreListing.open(context) },
+                    external = true,
+                    modifier = Modifier.testTag("settings.rateOnPlay"),
+                )
+            }
+        } else {
+            null
+        }
         SettingsGroup(
             title = stringResource(R.string.app_support_help),
-            rows = listOf(
+            rows = listOfNotNull<@Composable (Shape) -> Unit>(
                 { shape ->
                     SettingsRow(
                         shape = shape,
                         title = stringResource(R.string.feedback_discord_title),
                         icon = Icons.Outlined.Groups,
-                        onClick = { FeedbackHelper.openDiscordCommunity(context) },
+                        onClick = { feedbackFallback = FeedbackHelper.openDiscordCommunity(context) },
                         external = true,
                     )
                 },
@@ -200,17 +223,18 @@ fun AppSupportScreen(
                         shape = shape,
                         title = stringResource(R.string.feedback_send_title),
                         icon = Icons.Outlined.Email,
-                        onClick = { FeedbackHelper.sendFeedbackEmail(context) },
+                        onClick = { feedbackFallback = FeedbackHelper.sendFeedbackEmail(context) },
                         external = true,
                     )
                 },
+                rateOnPlayRow,
                 { shape ->
                     SettingsRow(
                         shape = shape,
                         title = stringResource(R.string.app_support_report_bug),
                         icon = Icons.Outlined.BugReport,
                         trailing = "GitHub",
-                        onClick = { FeedbackHelper.openGitHubIssue(context) },
+                        onClick = { feedbackFallback = FeedbackHelper.openGitHubIssue(context) },
                         external = true,
                     )
                 },

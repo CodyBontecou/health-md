@@ -54,6 +54,8 @@ struct ArchiveScreen: View {
     var onOpenDay: (Date, UUID?) -> Void = { _, _ in }
 
     @Environment(\.glassPalette) private var palette
+    /// The same access the Automations cards read: without it no schedule runs.
+    @ObservedObject private var purchaseManager = PurchaseManager.shared
     @State private var month = Date()
     @State private var selectedDate = Calendar.current.startOfDay(for: Date())
     /// Archive B: the iPhone leads with a week strip and a readable day; Month shows
@@ -184,8 +186,9 @@ struct ArchiveScreen: View {
     private func titleRow(_ title: String, size: CGFloat, showsHeart: Bool) -> some View {
         HStack(alignment: .center) {
             Text(title)
-                .font(.system(size: size, weight: .bold))
+                .glassScaledFont(size, weight: .bold, relativeTo: .largeTitle)
                 .tracking(size >= 34 ? -0.6 : 0)
+                .lineLimit(1).minimumScaleFactor(0.5)
                 .foregroundStyle(palette.text)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
@@ -282,6 +285,7 @@ struct ArchiveScreen: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: compact ? 6 : 8) {
                 chip(String(localized: "All"), color: nil, id: nil, compact: compact)
+                    .accessibilityIdentifier("glass.archive.chip.all")
                 ForEach(model.profiles) { profile in
                     chip(
                         profile.isPaused && !compact
@@ -291,6 +295,9 @@ struct ArchiveScreen: View {
                         id: profile.id,
                         compact: compact
                     )
+                    // The automation's own name: stable across languages, unlike the localized
+                    // "· paused" title (UI tests filter the Archive by it).
+                    .accessibilityIdentifier("glass.archive.chip.\(profile.name)")
                 }
             }
             .padding(.horizontal, layout.isWide ? 22 : GlassMetrics.screenMargin)
@@ -699,9 +706,14 @@ struct ArchiveScreen: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(palette.muted)
                 Group {
-                    if let next {
-                        Text(verbatim: "\(next.profile.name) · \(ArchiveNextRun.whenText(next.date, now: model.now, calendar: calendar))")
-                    } else {
+                    switch ArchiveNextRun.line(hasScheduledRun: next != nil, hasPaidAccess: purchaseManager.isUnlocked) {
+                    case .scheduled:
+                        if let next {
+                            Text(verbatim: "\(next.profile.name) · \(ArchiveNextRun.whenText(next.date, now: model.now, calendar: calendar))")
+                        }
+                    case .needsSubscription:
+                        Text("Automatic notes need a subscription")
+                    case .nothingScheduled:
                         Text("Nothing scheduled")
                     }
                 }
@@ -1152,10 +1164,11 @@ struct EmptyArchiveCard: View {
                     .frame(width: 64, height: 64)
                     .accessibilityHidden(true)
                 Text("Your archive starts here")
-                    .font(.system(size: 20, weight: .bold))
+                    .glassScaledFont(20, weight: .bold, relativeTo: .title3)
+                    .multilineTextAlignment(.center)
                     .foregroundStyle(palette.text)
                 Text("Each day you export fills a square on the calendar. Two steps first:")
-                    .font(.system(size: 15))
+                    .glassScaledFont(15, relativeTo: .subheadline)
                     .lineSpacing(3)
                     .foregroundStyle(palette.sec)
                     .multilineTextAlignment(.center)
@@ -1229,8 +1242,8 @@ struct EmptyArchiveCard: View {
                     .background(RoundedRectangle(cornerRadius: GlassMetrics.iconTileRadius, style: .continuous).fill(tile))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.system(size: 16)).foregroundStyle(palette.text)
-                    Text(subtitle).font(.system(size: 12.5)).foregroundStyle(palette.muted)
+                    Text(title).glassScaledFont(16).foregroundStyle(palette.text)
+                    Text(subtitle).glassScaledFont(12.5, relativeTo: .footnote).foregroundStyle(palette.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let badge {

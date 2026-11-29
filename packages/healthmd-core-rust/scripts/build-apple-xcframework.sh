@@ -55,6 +55,19 @@ case $(uname -s) in
         ;;
 esac
 
+# Non-login shells (CI runners, Xcode build phases) often lack rustup's default
+# install directory on PATH; fall back to it rather than failing.
+if ! command -v rustup >/dev/null 2>&1; then
+    rustup_bin="${CARGO_HOME:-$HOME/.cargo}/bin"
+    if [ -x "$rustup_bin/rustup" ]; then
+        PATH="$rustup_bin:$PATH"
+        export PATH
+    else
+        echo "error: rustup not found on PATH or in $rustup_bin; install Rust with rustup" >&2
+        exit 127
+    fi
+fi
+
 for command_name in python3 rustup xcodebuild xcrun; do
     if ! command -v "$command_name" >/dev/null 2>&1; then
         echo "error: required command not found: $command_name" >&2
@@ -90,6 +103,8 @@ if [ "$mode" != assemble ]; then
     rustc_path=$(rustup which --toolchain "$toolchain" rustc)
     toolchain_bin=$(dirname -- "$rustc_path")
     cargo_path="$toolchain_bin/cargo"
+    . "$workspace_root/scripts/rustc-wrapper-guard.sh"
+    healthmd_guard_rustc_wrapper "$target_dir" "$cargo_path"
 fi
 source_revision=${HEALTHMD_CORE_SOURCE_REVISION:-$(git -C "$repo_root" rev-parse HEAD 2>/dev/null || printf development)}
 if [ "$source_revision" != development ] && [ -n "$(git -C "$repo_root" status --porcelain -- packages/healthmd-core-rust 2>/dev/null)" ]; then

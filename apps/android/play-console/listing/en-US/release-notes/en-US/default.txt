@@ -1,5 +1,7 @@
-v3.5.2 — Health.md, redesigned
-• Refreshed Archive, Automations and Settings, with your first automation created during setup.
-• New plans: weekly or yearly subscriptions with a 7-day free trial when eligible, or a one-time Lifetime purchase.
-• Your first export is free. Existing Lifetime and grandfathered access is preserved.
-• Accessible paywall, clearer purchase restore and reliability improvements.
+v3.5.7 — Fixes and restored tools
+• Health Connect shows Partly allowed when only some data types are allowed.
+• Open in Obsidian is back on the export result.
+• Reset export configuration is back on an automation's Output page.
+• An automation's Schedule page shows exact-timing, background and notification warnings.
+• Restore Purchase is available during setup.
+• TalkBack reads automation names while settings are locked.

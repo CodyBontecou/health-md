@@ -3,12 +3,12 @@ title: "How to export Apple Health HRV data"
 description: "Export Apple Health HRV to CSV or JSON with Health.md. Choose daily SDNN averages or timestamped samples, preserve milliseconds, and check dates, coverage, and duplicates."
 lead: "Enable Heart Rate Variability in Health.md, choose Summary for daily HRV averages or Detailed Time-Series for available timestamped SDNN samples, then preview and export one day."
 date: "2026-10-25"
-updated: "2026-10-25"
+updated: "2026-11-28"
 category: "Workflow guide"
 related:
   - export-apple-health-heart-rate
-  - export-apple-health-sleep-data
-  - apple-health-to-google-sheets
+  - export-apple-watch-ecg
+  - export-apple-health-respiratory-rate
 draft: false
 verified: "2026-10-25"
 verified_by: "Codex (agent)"
@@ -30,7 +30,7 @@ Health.md includes **5 free export actions**, followed by a single lifetime unlo
 
 Health.md's Apple HRV selection reads HealthKit's **SDNN** quantity type and exports its values in **milliseconds (ms)**. Apple describes SDNN as the standard deviation of intervals between normal heartbeats in its [HRV type documentation](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/heartratevariabilitysdnn).
 
-Keep that identity with the file. Do not rename an SDNN value as RMSSD or pool it with another device's HRV score merely because both say “HRV.” Heart rate in bpm is another metric, and an HRV value in milliseconds is not itself a raw sequence of beat-to-beat intervals or an ECG waveform.
+Keep that identity with the file. Do not rename an SDNN value as RMSSD or pool it with another device's HRV score merely because both say “HRV.” WHOOP, for example, calculates RMSSD and does not write HRV to Apple Health at all; its HRV stays in WHOOP's own CSV export, as the [WHOOP export guide](/blog/export-whoop-data/) explains. [Heart rate in bpm (a different metric)](/blog/export-apple-health-heart-rate/) is separate, and an HRV value in milliseconds is not itself a raw sequence of beat-to-beat intervals or an ECG waveform. For saved ECG waveforms, see [exporting an Apple Watch ECG](/blog/export-apple-watch-ecg/).
 
 | Goal | Data detail | Exported representation |
 | --- | --- | --- |
@@ -90,6 +90,8 @@ The [synthetic daily JSON](/docs/reference/generated/core/summary-day.json) has 
 JSON has nested objects and arrays rather than CSV columns. Missing `hrv` or an absent sample array is unavailable data, not a measured zero. The compatibility samples provide timestamps and values, not a guaranteed universal source UUID key. If original identity and exact source intervals matter, inspect the canonical archive and its capture status rather than assuming matching timestamp/value pairs prove duplicate source records.
 
 ## Troubleshooting
+
+Looking for another overnight Vitals metric? See the [Apple Watch respiratory rate guide](/blog/export-apple-health-respiratory-rate/).
 
 - **Daily HRV appears but no samples:** enable Detailed Time-Series and confirm Heart Rate Variability is selected. Summary alone does not request the HRV sample array.
 - **Heart rate appears but HRV does not:** check the separate HRV selection and SDNN records in Apple Health; bpm readings are not HRV measurements.

@@ -179,7 +179,7 @@ class ExportSchedulerGenerationTest {
         }
         assertThat(exportRequests).hasSize(1)
         val admitted = requireNotNull(
-            ScheduledExportOccurrence.fromWorkData(exportRequests.single().workSpec.input),
+            ScheduledExportOccurrence.fromWorkData(exportRequests.single().workSpec.input, stateStore::settingsSnapshotJson),
         )
         assertThat(admitted.generation).isEqualTo("generation-migrated")
         assertThat(admitted.triggerAtMillis).isEqualTo(dueAtMillis)
@@ -233,7 +233,7 @@ class ExportSchedulerGenerationTest {
         }
         assertThat(exportRequests).hasSize(1)
         val admitted = requireNotNull(
-            ScheduledExportOccurrence.fromWorkData(exportRequests.single().workSpec.input),
+            ScheduledExportOccurrence.fromWorkData(exportRequests.single().workSpec.input, stateStore::settingsSnapshotJson),
         )
         assertThat(admitted.generation).isEqualTo("generation-migrated")
         assertThat(admitted.triggerAtMillis).isEqualTo(dueAtMillis)
@@ -382,7 +382,7 @@ class ExportSchedulerGenerationTest {
         }
         assertThat(exportRequests).hasSize(1)
         val admitted = requireNotNull(
-            ScheduledExportOccurrence.fromWorkData(exportRequests.single().workSpec.input),
+            ScheduledExportOccurrence.fromWorkData(exportRequests.single().workSpec.input, stateStore::settingsSnapshotJson),
         )
         assertThat(admitted.generation).isEqualTo("generation-output-b")
         assertThat(admitted.triggerAtMillis).isEqualTo(dueAtMillis)
@@ -430,7 +430,7 @@ class ExportSchedulerGenerationTest {
         }
         assertThat(exportRequests).hasSize(1)
         val admitted = requireNotNull(
-            ScheduledExportOccurrence.fromWorkData(exportRequests.single().workSpec.input),
+            ScheduledExportOccurrence.fromWorkData(exportRequests.single().workSpec.input, stateStore::settingsSnapshotJson),
         )
         assertThat(admitted.generation).isEqualTo("generation-output-b")
         assertThat(admitted.triggerAtMillis).isEqualTo(dueAtMillis)
@@ -514,13 +514,15 @@ class ExportSchedulerGenerationTest {
 
         assertThat(handling.await()).isTrue()
         val export = requests.single { ExportScheduler.EXPORT_OCCURRENCE_TAG in it.tags }
-        val admitted = requireNotNull(ScheduledExportOccurrence.fromWorkData(export.workSpec.input))
+        val admitted = requireNotNull(ScheduledExportOccurrence.fromWorkData(export.workSpec.input, stateStore::settingsSnapshotJson))
         assertThat(admitted.settingsSnapshot?.filenameFormat).isEqualTo("material-c-{date}")
         assertThat(admitted.generation).isEqualTo("generation-output-c")
     }
 
     @Test
-    fun oversizedWorkDataIsRejectedBeforeReplacingTheActiveGeneration() = runTest {
+    fun snapshotLargerThanWorkManagerLimitArmsByReferenceAndRoundTrips() = runTest {
+        // Regression for Play crash "Data cannot occupy more than 10240 bytes when serialized":
+        // a large custom template used to crash reconcile on every boot/app update.
         val oldSettings = settings(ExportTarget.DEVICE_FOLDER)
         val oversizedSettings = oldSettings.copy(
             formatCustomization = oldSettings.formatCustomization.copy(
@@ -538,18 +540,23 @@ class ExportSchedulerGenerationTest {
             generations = listOf("generation-oversized"),
         )
 
-        val error = runCatching { scheduler.reconcile() }.exceptionOrNull()
+        scheduler.reconcile()
 
-        assertThat(error).isInstanceOf(ScheduledExportWorkDataTooLargeException::class.java)
-        assertThat(stateStore.load()).isEqualTo(active)
+        val replacement = requireNotNull(stateStore.load())
+        assertThat(replacement.generation).isEqualTo("generation-oversized")
+        assertThat(
+            requireNotNull(replacement.configuration.canonicalSettingsSnapshotJson).length,
+        ).isGreaterThan(10_240)
         assertThat(stateStore.loadTransition()).isNull()
-        assertThat(stateStore.loadAdmission()).isNull()
-        assertThat(requests).isEmpty()
-        verify(exactly = 0) {
-            workManager.cancelAllWorkByTag(
-                ExportScheduler.GENERATION_TAG_PREFIX + "generation-small",
-            )
-        }
+
+        val input = requests.single { ExportScheduler.FALLBACK_TRIGGER_TAG in it.tags }.workSpec.input
+        assertThat(input.getString(ScheduledExportOccurrence.KEY_SETTINGS_SNAPSHOT_JSON)).isNull()
+        assertThat(ScheduledExportOccurrence.settingsSnapshotReference(input))
+            .isEqualTo(replacement.configuration.settingsSnapshotSha256)
+        // An unresolvable reference fails closed; durable state resolves the exact snapshot.
+        assertThat(ScheduledExportOccurrence.fromWorkData(input)).isNull()
+        assertThat(ScheduledExportOccurrence.fromWorkData(input, stateStore::settingsSnapshotJson))
+            .isEqualTo(replacement)
     }
 
     @Test
@@ -786,6 +793,72 @@ class ExportSchedulerGenerationTest {
         assertThat(stateStore.load()?.settingsSnapshot?.providerCaptureAuthority).isEqualTo(accepted)
         assertThat(acceptances).isEqualTo(2)
     }
+
+    /**
+     * #440: a Night schedule was accepted, then the user switched sleep days to Morning. Re-freezing
+     * today's settings with the persisted Night pin is structurally invalid; that is a settings
+     * change, so boot reconciliation must mint a Morning generation instead of throwing.
+     */
+    @Test
+    fun switchingNightScheduleToMorningReplacesGenerationInsteadOfThrowing() = runTest {
+        val zone = ZoneId.of("UTC")
+        val current = settings(ExportTarget.DEVICE_FOLDER).copy(
+            exportFormat = com.healthmd.domain.model.ExportFormat.JSON,
+            exportFormats = setOf(com.healthmd.domain.model.ExportFormat.JSON),
+        )
+        val source = object : com.healthmd.domain.repository.HealthRepository by mockk(relaxed = true),
+            com.healthmd.domain.repository.RestorableHealthRepository {
+            override suspend fun captureProviderAuthority() =
+                com.healthmd.domain.model.HealthProviderCaptureAuthority(selectedProviderId = "whoop",
+                    providerIds = listOf("whoop"), connectionIds = mapOf("whoop" to "00000000-0000-4000-8000-000000000401"))
+                    .validatedCopy()
+            override suspend fun restoreProviderAuthority(authority: com.healthmd.domain.model.HealthProviderCaptureAuthority): com.healthmd.domain.repository.HealthRepository =
+                error("Reconciliation must not read health")
+        }
+        stateStore.markGenerationMigrationComplete()
+        scheduler(workManager(), { current }, generations = listOf("generation-night"), providerRepository = source)
+            .reconcile()
+        val night = requireNotNull(stateStore.load())
+        assertThat(night.settingsSnapshot?.sleepCaptureContext?.sleepDayAttribution)
+            .isEqualTo(com.healthmd.domain.model.SleepDayAttribution.NIGHT_BEGINS)
+
+        val morningScheduler = scheduler(
+            workManager(),
+            { current },
+            generations = listOf("generation-morning"),
+            attribution = com.healthmd.domain.model.SleepDayAttribution.MORNING_ENDS,
+            providerRepository = source,
+            pin = sleepPin(zone),
+            stateStore = ScheduledExportStateStore(context),
+        )
+        morningScheduler.reconcile()
+
+        val morning = requireNotNull(stateStore.load())
+        assertThat(morning.generation).isEqualTo("generation-morning")
+        assertThat(morning.settingsSnapshot?.sleepCaptureContext?.sleepDayAttribution)
+            .isEqualTo(com.healthmd.domain.model.SleepDayAttribution.MORNING_ENDS)
+        assertThat(morning.settingsSnapshot?.exportProfile)
+            .isEqualTo(com.healthmd.domain.exportengine.AndroidExportProfile.android_sleep_v6)
+    }
+
+    /** A structurally valid wake-date pin built from the shipped contract constants (no native core). */
+    private fun sleepPin(zone: ZoneId) = com.healthmd.domain.exportengine.ExportEnginePin(
+        engine = com.healthmd.domain.exportengine.ExportEngineMode.rust,
+        profile = com.healthmd.domain.exportengine.AndroidExportProfile.android_sleep_v6,
+        publicSchema = com.healthmd.domain.exportengine.ExportEnginePin.PUBLIC_SCHEMA,
+        publicSchemaVersion = com.healthmd.domain.exportengine.AndroidExportProfile.android_sleep_v6.publicSchemaVersion,
+        coreApiVersion = com.healthmd.core.HealthMdCoreService.EXPECTED_CORE_API_VERSION,
+        semanticInputVersion = 2u,
+        canonicalModelVersion = 2u,
+        renderInputVersion = 2u,
+        artifactPlanVersion = 2u,
+        registryVersion = 2u,
+        registrySha256 = com.healthmd.core.HEALTHMD_SLEEP_REGISTRY_SHA256,
+        semanticProfileRevision = com.healthmd.domain.exportengine.ExportEnginePin.EXPECTED_SEMANTIC_PROFILE_REVISION,
+        renderProfileRevision = 2u,
+        coreSourceRevision = "synthetic-issue-440",
+        ianaTimeZone = zone.id,
+    )
 
     private fun scheduler(
         workManager: WorkManager,

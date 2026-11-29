@@ -382,7 +382,9 @@ class ScheduleViewModel @Inject constructor(
             }
 
             if (state.isEnabled) {
-                exportScheduler.reconcile()
+                // Settings are already persisted; a reconcile failure must not crash the UI.
+                // refreshSchedulingState and the next app start retry it.
+                runCatching { exportScheduler.reconcile() }
             } else {
                 exportScheduler.cancel()
             }
@@ -506,7 +508,13 @@ data class ScheduleUiState(
     val exactTimingAvailable: Boolean = true,
     val requiresHealthConnectBackgroundAccess: Boolean = true,
     val healthProviderSelectionLoaded: Boolean = false,
-)
+) {
+    /**
+     * Whether schedules can run: paid access or the sponsored clinic destination. The
+     * Automations cards and the Archive's next-run card both read this one decision.
+     */
+    val hasScheduleAccess: Boolean get() = isPurchased || clinicDestinationAuthorized
+}
 
 private data class ScheduleCombinedState(
     val settings: com.healthmd.domain.model.ExportSettings,

@@ -105,25 +105,26 @@
     },
     {
       "id": "support.native-review-introduction",
-      "name": "Optional introduction to native store reviews",
-      "classification": "planned",
-      "summary": "An optional purple review introduction for established users after successful export milestones or major/minor release notes. Feedback and dismissal remain available to everyone. Cooldowns record introductions and request attempts, never submitted ratings. No health data or new analytics are collected. iPhone and iPad use StoreKit for rating entry; explicit written-review actions open the App Store. The macOS companion does not present mobile review introductions.",
+      "name": "Native store review requests",
+      "classification": "shared",
+      "summary": "Health.md asks the system review API directly (StoreKit on iPhone and iPad, Google Play In-App Review on the Play build), with no custom pre-prompt. Every full successful export counts, including scheduled, background and Shortcut exports; partial, failed and cancelled exports never count. Requests become eligible after 3 full successes on at least 2 distinct days and repeat only after 120 days and a new app version. Only the foreground app asks: after a visible manual success or a seen scheduled-export success (iOS: dismissing its result; Android: the next settled Archive visit after a scheduled full success, with paid access), when no paywall, error, partial notice, alert, dialog, onboarding or free-export upgrade flow is showing. Play requests also require a Google Play install. Cooldowns record request attempts, never submitted ratings; a failed Play request waits 7 days. No health data or new analytics are collected. The F-Droid build and the macOS companion never request reviews; Settings keeps an explicit review entry (iOS review screen; Android \"Rate Health.md on Google Play\" opens the Play listing).",
       "profiles": [],
       "platforms": {
         "apple": {
           "state": "available"
         },
         "android": {
-          "state": "planned",
-          "target": "Android review-introduction follow-up: adapt the optional purple introduction to Google Play review guidance, retain the 120-day attempt cooldown and F-Droid unavailable behavior, and wire release-note completion before enabling it."
+          "state": "available"
         }
       },
       "evidence": [
-        "apps/apple/HealthMd/iOS/Views/ReviewIntroductionView.swift",
-        "apps/apple/HealthMd/iOS/ReleaseNotes.swift",
         "apps/apple/HealthMd/Shared/Utilities/ReviewManager.swift",
-        "apps/apple/HealthMdTests/Utilities/ReviewIntroductionPolicyTests.swift",
-        "apps/android/app/src/main/java/com/healthmd/domain/export/ReviewPromptPolicy.kt"
+        "apps/apple/HealthMd/iOS/Views/ReviewPromptModifier.swift",
+        "apps/apple/HealthMdTests/Utilities/ReviewManagerTests.swift",
+        "apps/android/app/src/main/java/com/healthmd/domain/export/ReviewPromptPolicy.kt",
+        "apps/android/app/src/main/java/com/healthmd/presentation/review/ScheduledReviewMoment.kt",
+        "apps/android/app/src/test/java/com/healthmd/domain/export/ReviewPromptPolicyTest.kt",
+        "apps/android/app/src/test/java/com/healthmd/presentation/review/ScheduledReviewMomentTest.kt"
       ]
     },
     {
@@ -172,7 +173,7 @@
     {
       "id": "support.local-reporting-fallback",
       "name": "Local reporting fallback",
-      "classification": "planned",
+      "classification": "shared",
       "summary": "Explain unsuccessful feedback handoffs and offer editable, copyable report text without requiring another external app.",
       "profiles": [],
       "platforms": {
@@ -180,14 +181,15 @@
           "state": "available"
         },
         "android": {
-          "state": "planned",
-          "target": "Next Android support-settings update: replace the no-handler toast-only path with editable, copyable recipient/template/diagnostics text and injected ActivityNotFoundException regression coverage."
+          "state": "available"
         }
       },
       "evidence": [
         "apps/apple/docs/features/feedback-reporting.md",
         "apps/apple/HealthMd/Shared/Utilities/FeedbackReporter.swift",
-        "apps/android/app/src/main/java/com/healthmd/presentation/common/FeedbackHelper.kt"
+        "apps/android/app/src/main/java/com/healthmd/presentation/common/FeedbackHelper.kt",
+        "apps/android/app/src/main/java/com/healthmd/presentation/settings/FeedbackFallbackDialog.kt",
+        "apps/android/app/src/test/java/com/healthmd/presentation/common/FeedbackHelperFallbackTest.kt"
       ]
     },
     {
@@ -781,6 +783,29 @@
       ]
     },
     {
+      "id": "export.scheduled-incremental-days",
+      "name": "Scheduled exports rewrite only days that changed",
+      "classification": "planned",
+      "summary": "An opt-in per-profile schedule switch, 'Only update days that changed', makes each completed-day run rewrite only look-back days whose health data was added, edited or deleted since the last successful run, days whose daily file is missing, and a trailing safety window of today and yesterday; every other day in the window is left untouched so sync services do not re-upload identical notes. A change to output-affecting settings (template, formats, metrics, folder, destination, timezone, look-back) or lost change tokens fall back to one full export of the window, and a 'Re-export everything' action forces one. The v9 range summary is rebuilt from the full window whenever any day is written. On iPhone, change detection uses HealthKit anchored object queries with anchors saved per profile and data type only after the export succeeds; new profiles opt in and schedules saved before the switch existed keep re-exporting the whole window. Manual exports are unchanged.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "available"
+        },
+        "android": {
+          "state": "planned",
+          "target": "Use Health Connect changes tokens (getChangesToken/getChanges) per profile and record type with the same day mapping, settings fingerprint, missing-file check and safety window."
+        }
+      },
+      "evidence": [
+        "apps/apple/HealthMd/Shared/Export/Incremental/IncrementalScheduledExportPlanner.swift",
+        "apps/apple/HealthMd/Shared/Export/Incremental/IncrementalScheduledExportStore.swift",
+        "apps/apple/HealthMd/iOS/SchedulingManager.swift",
+        "apps/apple/HealthMdTests/Export/IncrementalScheduledExportTests.swift",
+        "apps/apple/docs/features/scheduled-exports.md"
+      ]
+    },
+    {
       "id": "automation.discard-pending-recovery",
       "name": "Discard pending scheduled recovery per profile",
       "classification": "shared",
@@ -1311,7 +1336,7 @@
       "id": "purchase.free-export-journey",
       "name": "First free export and paid access",
       "classification": "shared",
-      "summary": "On iOS/iPadOS and Google Play Android, onboarding configures the existing default automation as \"Daily note\" from shared metric packs (sleep, activity, heart, body, mind, nutrition, cycle; members are platform-specific), previews the past 7 days, and writes them as the first export for free. The 7-day trial and daily schedule are offered afterwards. Further exports and scheduled runs require active paid access. Setup, automation editing, previews, and existing files remain reachable. Historical usage is preserved through purchase, restore, and expiry. Eligible subscriptions retain store-backed trials. Free macOS companion and F-Droid Full Access are unchanged.",
+      "summary": "On iOS/iPadOS and Google Play Android, onboarding configures the existing default automation as \"Daily note\" from shared metric packs (sleep, activity, heart, body, mind, nutrition, cycle; members are platform-specific), previews the past 7 days, and writes them as the first export for free. The 7-day trial and daily schedule are offered afterwards. Further exports and scheduled runs require active paid access. Setup, automation editing, previews, and existing files remain reachable. Historical usage is preserved through purchase, restore, and expiry. Eligible subscriptions retain store-backed trials, and a local notification reminds the customer two days before a renewing seven-day trial is billed (iOS reads the StoreKit trial end and renewal state; Play Billing exposes neither on device, so Android anchors to the trial purchase time and cancels when a full snapshot shows no renewing subscription). Free macOS companion and F-Droid Full Access are unchanged.",
       "platforms": {
         "apple": {
           "state": "available"
@@ -1328,7 +1353,9 @@
         "apps/apple/docs/features/onboarding.md",
         "apps/apple/HealthMd/Shared/Models/OnboardingMetricPack.swift",
         "apps/android/docs/features/onboarding.md",
-        "apps/android/docs/features/lifetime-unlock.md"
+        "apps/android/docs/features/lifetime-unlock.md",
+        "apps/apple/HealthMd/Shared/Notifications/TrialReminderNotification.swift",
+        "apps/android/app/src/main/java/com/healthmd/data/billing/TrialReminder.kt"
       ],
       "profiles": []
     },
@@ -1397,6 +1424,51 @@
         "packages/healthmd-core-rust/crates/healthmd-core/src/render/mod.rs",
         "apps/apple/docs/features/folder-organization.md",
         "apps/android/docs/features/folder-organization.md"
+      ]
+    },
+    {
+      "id": "automation.composer-field-checks",
+      "name": "Composer field checks match the daily note",
+      "classification": "shared",
+      "summary": "A row in the automation composer's \"Fields in this note\" list is checked only when the note writes it: the metric is selected and at least one of its frontmatter fields is on in Format → Custom. Selecting a metric, from the composer or the metrics page, turns its frontmatter fields on; fields trimmed on metrics that stay selected are unchanged. Both platforms read metric → frontmatter keys from the shared metric registry.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "available"
+        },
+        "android": {
+          "state": "available"
+        }
+      },
+      "evidence": [
+        "apps/apple/HealthMd/Shared/Models/ExportSettingsSnapshot.swift",
+        "apps/apple/HealthMd/iOS/NewExperience/Automations/AutomationsScreens.swift",
+        "apps/android/app/src/main/java/com/healthmd/domain/model/MetricSelectionFrontmatter.kt",
+        "apps/android/app/src/main/java/com/healthmd/presentation/schedule/AutomationFacts.kt",
+        "packages/healthmd-core-rust/scripts/generate-registry-adapters.py"
+      ]
+    },
+    {
+      "id": "export.custom-date-property-pattern",
+      "name": "Date property format: EU Dash and custom pattern",
+      "classification": "planned",
+      "summary": "The frontmatter, JSON and CSV date value can use the EU Dash preset (dd-MM-yyyy, 13-01-2026) on both platforms. Apple also offers a Custom pattern built from the filename date placeholders ({day}-{month}-{year}); an empty or invalid pattern writes ISO 8601. Frozen Shared Setup v2 carries neither EU Dash nor custom patterns, so both platforms refuse to share a profile that uses them instead of substituting another format.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "available"
+        },
+        "android": {
+          "state": "planned",
+          "target": "Add a custom pattern field with live preview to Format Customization, persisted in ExportSettings and the export-settings snapshot, using the same placeholder grammar and ISO 8601 fallback as Apple."
+        }
+      },
+      "evidence": [
+        "apps/apple/HealthMd/Shared/Models/FormatPreferences.swift",
+        "apps/apple/HealthMd/iOS/NewExperience/Automations/GlassFormatCustomScreen.swift",
+        "apps/apple/HealthMdTests/Models/DatePropertyFormatTests.swift",
+        "apps/android/app/src/main/java/com/healthmd/domain/model/FormatPreferences.kt",
+        "apps/android/app/src/main/java/com/healthmd/sharedsetup/SharedSetupV2Mapper.kt"
       ]
     }
   ]

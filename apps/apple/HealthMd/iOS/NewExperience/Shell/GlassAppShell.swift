@@ -42,6 +42,9 @@ struct GlassAppShell: View {
     /// True while MomentGlass owns running progress or a finished export, so the
     /// parent does not draw another activity panel over it.
     @Binding var isShowingExportMoment: Bool
+    /// True while MomentGlass shows a finished export. Its card carries the file and
+    /// folder actions, so the parent holds back its completion toast meanwhile.
+    @Binding var isShowingExportResult: Bool
 
     @EnvironmentObject private var healthKitManager: HealthKitManager
     @EnvironmentObject private var syncService: SyncService
@@ -281,7 +284,10 @@ struct GlassAppShell: View {
                             .glassTheme()
                     }
                 } else {
-                    GlassAPIDestinationSheet(settings: apiExportSettings)
+                    GlassAPIDestinationSheet(
+                        settings: apiExportSettings,
+                        sharedWithProfileNames: profileCoordinator?.otherProfileNamesSharingActiveAPIEndpoint() ?? []
+                    )
                 }
             }
             .glassTheme()
@@ -361,6 +367,9 @@ struct GlassAppShell: View {
         .onChange(of: isExporting || momentDone != nil, initial: true) { _, isVisible in
             isShowingExportMoment = isVisible
         }
+        .onChange(of: momentDone != nil, initial: true) { _, isVisible in
+            isShowingExportResult = isVisible
+        }
         .onChange(of: presentFirstAutomationCreator) { _, requested in consumeFirstAutomationRequest(requested) }
         .onChange(of: classicExportRequest) { _, _ in onExport() }
         .onChange(of: gapBackfillRouter.pendingRequest, initial: true) { _, _ in consumeGapBackfillRequest() }
@@ -405,10 +414,26 @@ struct GlassAppShell: View {
                 onSeeArchive: {
                     momentDone = nil
                     tab.wrappedValue = .archive
-                }
+                },
+                destination: momentDestination(for: done),
+                onViewFile: vaultManager.lastExportPresentationTarget.map { target in
+                    { onPreviewExport(target) }
+                },
+                onBrowseFolder: showInFilesAction(for: done),
+                onDismiss: { momentDone = nil }
             )
             .transition(.opacity)
         }
+    }
+
+    /// The destination line in the done card: the written file for a local run.
+    private func momentDestination(for entry: ExportHistoryEntry) -> ExportMomentDestination {
+        let isLocal = entry.exportTarget == nil || entry.exportTarget == .localIPhoneFolder
+        return ExportMomentDestination(
+            target: entry.exportTarget,
+            fallbackName: entry.targetLabel,
+            fileName: isLocal ? vaultManager.lastExportPresentationTarget?.fileURL.lastPathComponent : nil
+        )
     }
 
     /// Opens the export folder for a local run; other destinations have no folder to show.
@@ -510,6 +535,7 @@ struct GlassAppShell: View {
                     onSchedulesChanged: { scheduleRevision += 1 },
                     onOpenExportSettings: { showClassicExport = true }
                 )
+                .environment(\.composerVaultManager, vaultManager)
             }
         case .settings:
             SettingsScreen(
@@ -542,6 +568,7 @@ struct GlassAppShell: View {
                     exportRequest = ExportNowRequest(profileID: profileID)
                 }
             )
+            .environment(\.composerVaultManager, vaultManager)
         }
     }
 
@@ -805,7 +832,7 @@ struct GlassAppShell: View {
     private func destinationLabel(for target: ExportTargetSelection, profile: ExportProfile?) -> String {
         switch target {
         case .localIPhoneFolder:
-            return vaultManager.hasVaultSelection ? vaultManager.vaultName : String(localized: "iPhone folder")
+            return vaultManager.hasVaultSelection ? vaultManager.vaultName : HostDevice.current.folderName
         case .connectedMac:
             return syncService.macDestinationStatus?.destinationPathForDisplay
                 ?? syncService.macDestinationStatus?.destinationDisplayName
@@ -846,6 +873,7 @@ struct GlassAppShell: View {
             ))
         }
         items.append(contentsOf: [ExportTargetSelection.apiEndpoint, .agentDataGateway].compactMap(endpointItem))
+        items.append(contentsOf: ArchiveAttention.fileFailureStreaks(exportHistory.history).map(fileFailureItem))
         let macProfiles = profiles.filter { $0.target == .connectedMac }
         if !macProfiles.isEmpty, syncService.connectionState != .connected {
             let mac = syncService.connectedPeerName
@@ -918,6 +946,20 @@ struct GlassAppShell: View {
             message: message,
             actionTitle: String(localized: "View endpoint"),
             action: { endpointSheet = EndpointSheetRequest(target: target) }
+        )
+    }
+
+    /// "Daily notes failed three times: Device locked. Unlock your iPhone, …"
+    private func fileFailureItem(_ streak: ArchiveAttention.FailureStreak) -> AttentionScreen.Item {
+        let name = streak.profileName ?? streak.target.title
+        let times = AttentionCountText.spelled(streak.count)
+        let reason = streak.reason.shortDescription
+        return .init(
+            id: "exports.\(streak.target.rawValue).\(streak.profileName ?? "")",
+            title: String(localized: "Exports failing"),
+            message: String(localized: "\(name) failed \(times) times: \(reason).") + " " + streak.reason.recoverySuggestion,
+            actionTitle: nil,
+            action: nil
         )
     }
 

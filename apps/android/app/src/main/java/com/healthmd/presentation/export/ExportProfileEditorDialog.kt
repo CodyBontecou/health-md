@@ -83,6 +83,7 @@ import com.healthmd.data.storage.FileExportManager
 import com.healthmd.domain.model.APIExportEndpoint
 import com.healthmd.domain.model.AgentDataGatewayEndpoint
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.withMetricSelection
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FolderOrganization
@@ -313,6 +314,10 @@ fun ExportProfileEditorDialog(
 
         if (rawSnapshot) {
             ProfileSection(stringResource(R.string.m3_profiles_editor_output)) {
+                ExportTypeChoice(
+                    selected = draft.settings.exportMode,
+                    onSelect = { value -> updateSettings { it.copy(exportMode = value) } },
+                )
                 RawSnapshotConfiguration(
                     settings = draft.settings,
                     onFormatChanged = { value -> updateSettings { it.copy(rawSnapshot = it.rawSnapshot.copy(format = value)) } },
@@ -327,6 +332,10 @@ fun ExportProfileEditorDialog(
             }
         } else {
             ProfileSection(stringResource(R.string.m3_profiles_editor_output)) {
+                ExportTypeChoice(
+                    selected = draft.settings.exportMode,
+                    onSelect = { value -> updateSettings { it.copy(exportMode = value) } },
+                )
                 Text(stringResource(R.string.automation_detail_formats), style = GeistType.label14, color = colors.secondary)
                 FormatChoice(
                     selected = draft.settings.exportFormats,
@@ -541,7 +550,7 @@ fun ExportProfileEditorDialog(
                     MetricSelectionScreen(
                         metricSelection = draft.settings.metricSelection,
                         onSelectionChanged = { selection ->
-                            updateSettings { it.copy(metricSelection = selection) }
+                            updateSettings { it.withMetricSelection(selection) }
                         },
                         onBack = { showMetricSelection = false },
                     )

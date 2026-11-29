@@ -135,7 +135,7 @@ class LargeDisplayAccessibilityTest(private val display: AccessibilityDisplayCas
     }
 
     private val trialOffers = listOf(
-        PurchaseOffer(PurchasePlan.WEEKLY.productId, "$0.99", PurchasePlan.WEEKLY, true),
+        PurchaseOffer(PurchasePlan.WEEKLY.productId, "$2.99", PurchasePlan.WEEKLY, true),
         PurchaseOffer(PurchasePlan.YEARLY.productId, "$29.99", PurchasePlan.YEARLY, true),
         PurchaseOffer(PurchasePlan.LIFETIME.productId, "$19.99", PurchasePlan.LIFETIME),
     )
@@ -217,7 +217,12 @@ class LargeDisplayAccessibilityTest(private val display: AccessibilityDisplayCas
                         subfolder = "health",
                         apiEndpoint = null,
                         metricCount = HealthPack.metricCount(packs),
+                        driveAvailable = false,
+                        driveDestination = null,
+                        driveConnecting = false,
+                        driveError = null,
                         onSelectDestination = {},
+                        onConnectDrive = {},
                         onPickFolder = {
                             actions += "folder"
                             folderName = "A long selected folder name for accessible exports"
@@ -251,8 +256,10 @@ class LargeDisplayAccessibilityTest(private val display: AccessibilityDisplayCas
                         trialOffer = null,
                         purchasesAvailable = false,
                         isBusy = false,
-                        purchaseFailed = false,
+                        isRestoring = false,
+                        errorMessage = null,
                         onStartTrial = {},
+                        onRestore = {},
                         onEnable = { actions += "daily" },
                         onNotNow = { actions += "manual" },
                     )

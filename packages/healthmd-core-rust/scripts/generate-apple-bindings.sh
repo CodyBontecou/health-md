@@ -35,6 +35,19 @@ if ! awk '
     exit 1
 fi
 
+# Non-login shells (CI runners, Xcode build phases) often lack rustup's default
+# install directory on PATH; fall back to it rather than failing.
+if ! command -v rustup >/dev/null 2>&1; then
+    rustup_bin="${CARGO_HOME:-$HOME/.cargo}/bin"
+    if [ -x "$rustup_bin/rustup" ]; then
+        PATH="$rustup_bin:$PATH"
+        export PATH
+    else
+        echo "error: rustup not found on PATH or in $rustup_bin; install Rust with rustup" >&2
+        exit 127
+    fi
+fi
+
 toolchain=$(awk -F'"' '/^[[:space:]]*channel[[:space:]]*=/ { print $2; exit }' "$workspace_root/rust-toolchain.toml")
 if [ -z "$toolchain" ]; then
     echo "error: unable to read pinned Rust toolchain" >&2
@@ -45,6 +58,8 @@ if ! rustup run "$toolchain" rustc --version >/dev/null 2>&1; then
 fi
 rustc_path=$(rustup which --toolchain "$toolchain" rustc)
 toolchain_bin=$(dirname -- "$rustc_path")
+. "$workspace_root/scripts/rustc-wrapper-guard.sh"
+healthmd_guard_rustc_wrapper "${CARGO_TARGET_DIR:-$workspace_root/target}" "$toolchain_bin/cargo"
 
 temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/healthmd-apple-bindings.XXXXXX")
 trap 'rm -rf "$temp_dir"' EXIT HUP INT TERM

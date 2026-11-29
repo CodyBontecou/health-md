@@ -31,6 +31,7 @@ struct ContentView: View {
     @State private var presentFirstAutomationCreator = false
     @State private var isExporting = false
     @State private var isShowingExportMoment = false
+    @State private var isShowingExportResult = false
     @State private var isTestExportWaitingForCompletion = false
     @State private var isRequestingHealthAuthorization = false
     @State private var isAssessingHistory = false
@@ -94,7 +95,7 @@ struct ContentView: View {
     @State private var activeMacExportStartDate: Date?
     @State private var activeMacExportEndDate: Date?
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
-    @State private var reviewMilestonePending = false
+    @State private var reviewPromptPending = false
     @ObservedObject private var purchaseManager = PurchaseManager.shared
     @ObservedObject private var clinicSponsorship = ClinicSponsorshipManager.shared
 
@@ -182,7 +183,8 @@ struct ContentView: View {
                     historyCheckAwaitsDecision: historyCheckAwaitsDecision,
                     onContinueWithoutHistoryVerification: historyContinuationAction,
                     onCancelHistoryVerification: historyCancellationAction,
-                    isShowingExportMoment: $isShowingExportMoment
+                    isShowingExportMoment: $isShowingExportMoment,
+                    isShowingExportResult: $isShowingExportResult
                 )
                 .tint(Color.accent)
                 .task { ensureProfileCoordinator() }
@@ -197,6 +199,11 @@ struct ContentView: View {
                 }
                 .onAppear {
                     if directCLIService.pendingPairingLink != nil { selectedTab = .sync }
+                }
+                .onChange(of: isShowingExportResult) { wasShowing, isShowing in
+                    // Leaving the done card closes the export it reported; the
+                    // held-back toast must not appear afterwards with the same news.
+                    if wasShowing, !isShowing, !isExporting { dismissStatus() }
                 }
                 .onChange(of: directCLIService.pendingPairingLink) { _, pairingLink in
                     if pairingLink != nil { selectedTab = .sync }
@@ -223,7 +230,9 @@ struct ContentView: View {
 
                 // Per-file writers publish intermediate status while a batch is still running.
                 // Keep the completion toast hidden until the whole export operation finishes.
+                // MomentGlass's done card carries the file, folder, and destination itself.
                 if !isExporting,
+                   !isShowingExportResult,
                    partialExportNotice == nil,
                    let status = vaultManager.lastExportStatus {
                     // Success cannot be derived from the status copy: the local
@@ -595,10 +604,13 @@ struct ContentView: View {
             invalidateExecutionHistory()
             saveDateRangeSelection()
         }
-        .healthMdReleaseNotesSheet(
-            reviewMilestonePending: $reviewMilestonePending,
-            canPresentReview: canPresentReviewIntroduction
-        )
+        .healthMdReleaseNotesSheet()
+        .reviewPrompt(pending: $reviewPromptPending, canPresent: canPresentReviewPrompt)
+        .onChange(of: schedulingManager.notificationExportResult) { previous, current in
+            // Dismissing a scheduled export's full-success result is a visible success.
+            guard current == nil, case .success? = previous?.status else { return }
+            markReviewMomentAfterVisibleSuccess()
+        }
         .onDisappear {
             invalidateExecutionHistory()
             historyProfilePublicationObserver.unbind()
@@ -610,14 +622,25 @@ struct ContentView: View {
         } // else (main app)
     }
 
-    private var canPresentReviewIntroduction: Bool {
-        hasCompletedOnboarding && selectedTab == .export && !isExporting
+    /// Nothing else is on screen: onboarding done, Archive showing, no export,
+    /// done card, paywall, upgrade prompt, error, partial notice, alert or sheet.
+    private var canPresentReviewPrompt: Bool {
+        hasCompletedOnboarding && selectedTab == .export && !isExporting && !isShowingExportMoment
             && !isAssessingHistory && !showFolderPicker && !showError
             && !showDestinationChangedAlert && !showPaywall
             && !showUpgradePromptPaywall && purchaseManager.pendingUpgradePrompt == nil
             && !presentFirstAutomationCreator && markdownPreview == nil && quickLookURL == nil
             && exportFolderBrowserPresentation == nil && !showExportProfiles && !showClinicianReport
             && partialExportNotice == nil && schedulingManager.notificationExportResult == nil
+    }
+
+    /// A visible full success may lead to a review request, but never inside the
+    /// free-export flow (an upgrade prompt is queued or the free exports are used up).
+    private func markReviewMomentAfterVisibleSuccess() {
+        guard scenePhase == .active,
+              purchaseManager.pendingUpgradePrompt == nil,
+              purchaseManager.canExport else { return }
+        reviewPromptPending = true
     }
 
     // MARK: - Marketing Capture
@@ -1103,6 +1126,13 @@ struct ContentView: View {
                 if purchaseManager.isUnlocked { return .started }
                 if let error = purchaseManager.purchaseError { return .failed(error) }
                 return .cancelled
+            },
+            restore: {
+                await purchaseManager.restore(source: .onboardingUnlock)
+                return OnboardingRestoreOutcome.resolve(
+                    isUnlocked: purchaseManager.isUnlocked,
+                    error: purchaseManager.purchaseError
+                )
             },
             finish: { enableDailySchedule in
                 configurationProtection.performConfigurationChange {
@@ -1931,6 +1961,14 @@ struct ContentView: View {
                 purchaseManager.recordExportUse(offerGuidance: result.isFullSuccess)
             }
 
+            // iPad "Auto-sync after export" (3.5 parity): push the written days to the connected Mac.
+            if AutoSyncAfterExportPolicy.shouldAutoSync(
+                successCount: result.successCount,
+                connectionState: syncService.connectionState
+            ) {
+                await autoSyncDates(dates)
+            }
+
             if result.wasCancelled {
                 if advancedSettings.dailyNotesOnlyModeEnabled {
                     exportStatusMessage = result.dailyNoteUpdateCount > 0
@@ -1962,9 +2000,7 @@ struct ContentView: View {
                 }
                 startStatusDismissTimer()
 
-                if ReviewManager.shared.recordSuccessfulExport(), purchaseManager.pendingUpgradePrompt == nil {
-                    reviewMilestonePending = true
-                }
+                markReviewMomentAfterVisibleSuccess()
             } else if result.isPartialSuccess {
                 let isCompletedDailyNoteSkip = advancedSettings.dailyNotesOnlyModeEnabled
                     && result.dailyNoteSkipCount > 0
@@ -2083,6 +2119,7 @@ struct ContentView: View {
             } else if result.isFullSuccess {
                 exportStatusMessage = "Uploaded \(result.totalFilesWritten) file(s) to Google Drive"
                 startStatusDismissTimer()
+                markReviewMomentAfterVisibleSuccess()
             } else if result.isPartialSuccess {
                 partialExportNotice = PartialExportNotice(result: result)
                 exportStatusMessage = "Google Drive export partially completed (partial_completion)."
@@ -2183,9 +2220,7 @@ struct ContentView: View {
                 vaultManager.lastExportStatus = "API export complete"
                 startStatusDismissTimer()
 
-                if ReviewManager.shared.recordSuccessfulExport(), purchaseManager.pendingUpgradePrompt == nil {
-                    reviewMilestonePending = true
-                }
+                markReviewMomentAfterVisibleSuccess()
             } else if result.isPartialSuccess {
                 partialExportNotice = PartialExportNotice(result: result)
                 let warning = result.hasDegradingPartialFailures ? result.partialFailureSummary : nil
@@ -2292,9 +2327,7 @@ struct ContentView: View {
                 vaultManager.recordSuccessfulExportStatus("Agent Data gateway export complete")
                 startStatusDismissTimer()
 
-                if ReviewManager.shared.recordSuccessfulExport(), purchaseManager.pendingUpgradePrompt == nil {
-                    reviewMilestonePending = true
-                }
+                markReviewMomentAfterVisibleSuccess()
             } else if result.isPartialSuccess {
                 partialExportNotice = PartialExportNotice(result: result)
                 let failedDatesStr = result.failedDateDetails.map { $0.dateString }.joined(separator: ", ")
@@ -3093,9 +3126,8 @@ struct ContentView: View {
             }
             startStatusDismissTimer()
 
-            if ReviewManager.shared.recordSuccessfulExport(), purchaseManager.pendingUpgradePrompt == nil {
-                reviewMilestonePending = true
-            }
+            // A success that carries degrading warnings is not a full success.
+            if exportResult.isFullSuccess { markReviewMomentAfterVisibleSuccess() }
         case .partialSuccess:
             let isCompletedDailyNoteSkip = completionSettings.dailyNotesOnlyModeEnabled
                 && result.dailyNoteSkipCount > 0
@@ -3326,6 +3358,9 @@ struct ContentView: View {
                 purchaseManager.recordExportUse()
                 exportProgress = 1.0
                 startStatusDismissTimer()
+                // Mirror a real full success: count it, then offer the review moment.
+                ReviewManager.shared.recordSuccessfulExport()
+                markReviewMomentAfterVisibleSuccess()
             }
         }
     }

@@ -48,10 +48,10 @@ class ProductCapabilityManifestTest {
                 "automation.include-today",
                 "automation.run-overlap-policy",
                 "direct.cli_agent_push_wake",
+                "export.custom-date-property-pattern",
                 "export.range-summary",
+                "export.scheduled-incremental-days",
                 "setup.share-portable-configuration",
-                "support.local-reporting-fallback",
-                "support.native-review-introduction",
             ),
             idsWithState(states, "planned"),
         )
@@ -134,6 +134,8 @@ class ProductCapabilityManifestTest {
 
     private companion object {
         val sharedCapabilities = setOf(
+            "support.native-review-introduction",
+            "support.local-reporting-fallback",
         "account.clinic-sponsored-access",
             "purchase.free-export-journey",
             "account.myself_lifetime_claim",
@@ -156,6 +158,7 @@ class ProductCapabilityManifestTest {
             "core.shared-rust-metric-registry",
             "automation.cancel-active-export",
             "automation.discard-pending-recovery",
+            "automation.composer-field-checks",
             "direct.full_public_authorized_corpus",
             "direct-cli.shared-qr-pairing",
             "direct.full_public_authorized_corpus",
@@ -189,7 +192,6 @@ class ProductCapabilityManifestTest {
         )
 
         val allCapabilities = sharedCapabilities + appleCapabilities + androidCapabilities + setOf(
-            "support.native-review-introduction",
             "account.clinic-sync-requests",
             "export.scheduled-receiver-coverage",
             "source.private-platform-database",
@@ -199,13 +201,14 @@ class ProductCapabilityManifestTest {
             "automation.run-overlap-policy",
             "direct.cli_agent_push_wake",
             "export.coverage-calendar",
+            "export.custom-date-property-pattern",
+            "export.scheduled-incremental-days",
             "export.range-summary",
             "setup.share-portable-configuration",
             "destination.google-drive",
             "account.myself_lifetime_claim",
             "core.shared-rust-profile-engine",
             "settings.sleep-attribution",
-            "support.local-reporting-fallback",
         )
     }
 }
