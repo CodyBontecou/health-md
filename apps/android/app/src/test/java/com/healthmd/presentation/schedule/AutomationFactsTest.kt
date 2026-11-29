@@ -342,6 +342,57 @@ class AutomationFactsTest {
         assertThat(applied.formatCustomization.frontmatterConfig.isFieldEnabled("sleep_bedtime")).isTrue()
     }
 
+    /** #514 review: a metric checked here reads as a property; Text only on it is kept on Save. */
+    @Test
+    fun composerTextOnlyOnANewlyCheckedMetricIsKept() {
+        val saved = savedWith(setOf("steps"), disabledKeys = HealthDataFields.frontmatterKeys("respiratory_rate").toSet())
+        val checked = ComposerDraft().toggleField("respiratory_rate", saved)
+        assertThat(checked.placement("respiratory_rate", saved)).isEqualTo(ComposerPlacement.Property)
+        val textOnly = checked.setPlacement("respiratory_rate", asProperty = false, saved = saved)
+        assertThat(textOnly.placement("respiratory_rate", saved)).isEqualTo(ComposerPlacement.TextOnly)
+        val applied = textOnly.applyTo(saved)
+        assertThat(applied.metricSelection.isEnabled("respiratory_rate")).isTrue()
+        assertThat(applied.frontmatterFieldCounts("respiratory_rate").first).isEqualTo(0)
+    }
+
+    /** #514 review: Property on In Bed Time leaves the keys it shares with Total Sleep alone. */
+    @Test
+    fun composerPropertyLeavesSharedKeysToFormat() {
+        val saved = savedWith(setOf("sleep_total", "sleep_in_bed"), disabledKeys = setOf("sleep_bedtime", "sleep_in_bed_hours"))
+        val applied = ComposerDraft().setPlacement("sleep_in_bed", asProperty = true, saved = saved).applyTo(saved)
+        val config = applied.formatCustomization.frontmatterConfig
+        assertThat(config.isFieldEnabled("sleep_in_bed_hours")).isTrue()
+        assertThat(config.isFieldEnabled("sleep_bedtime")).isFalse()
+    }
+
+    /** #514 review: Text only gives a key with no Format → Custom entry an entry that is off. */
+    @Test
+    fun composerTextOnlyCoversKeysWithoutAnEntry() {
+        val base = savedWith(setOf("steps"), disabledKeys = emptySet())
+        val config = base.formatCustomization.frontmatterConfig
+        val saved = base.copy(formatCustomization = base.formatCustomization.copy(frontmatterConfig = config.copy(
+            fields = config.fields.filter { it.originalKey != "steps" },
+        )))
+        assertThat(ComposerDraft().placement("steps", saved)).isEqualTo(ComposerPlacement.Property)
+        val draft = ComposerDraft().setPlacement("steps", asProperty = false, saved = saved)
+        assertThat(draft.applyTo(saved).frontmatterFieldCounts("steps").first).isEqualTo(0)
+        assertThat(draft.frontmatterChanges(saved).second).containsExactly("steps")
+    }
+
+    /** #514 review: a field joining a key that already clashed is a new conflict too. */
+    @Test
+    fun composerSaveReportsANewSourceOnAnExistingConflict() {
+        val rrKeys = HealthDataFields.frontmatterKeys("respiratory_rate").toSet()
+        val base = savedWith(setOf("steps", "sleep_total", "respiratory_rate"), disabledKeys = rrKeys)
+        val config = base.formatCustomization.frontmatterConfig
+        val renamed = setOf("steps", "sleep_total_hours", "respiratory_rate")
+        val saved = base.copy(formatCustomization = base.formatCustomization.copy(frontmatterConfig = config.copy(
+            fields = config.fields.map { if (it.originalKey in renamed) it.copy(customKey = "dup") else it },
+        )))
+        val draft = ComposerDraft().setPlacement("respiratory_rate", asProperty = true, saved = saved)
+        assertThat(draft.newKeyConflicts(saved).map { it.outputKey }).containsExactly("dup")
+    }
+
     /** #465 owner decision: a body-only metric goes back into frontmatter from the composer. */
     @Test
     fun composerAddToFrontmatterRestoresABodyOnlyMetricOnSave() {

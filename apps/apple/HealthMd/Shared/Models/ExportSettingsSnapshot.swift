@@ -1284,9 +1284,16 @@ extension ExportSettingsSnapshot {
         where Metrics.Element == String {
         let keys = Set(metricIDs.flatMap { HealthMetricExportMapping.frontmatterKeys(for: $0) })
         guard !keys.isEmpty else { return }
-        for index in formatCustomization.frontmatterConfig.fields.indices
-            where keys.contains(formatCustomization.frontmatterConfig.fields[index].originalKey) {
+        let config = formatCustomization.frontmatterConfig
+        for index in config.fields.indices where keys.contains(config.fields[index].originalKey) {
             formatCustomization.frontmatterConfig.fields[index].isEnabled = false
+        }
+        // A key with no entry counts as on (export, counts and conflict checks), so switching it
+        // off needs an entry of its own; it takes the key style a migrated field would.
+        let listed = Set(config.fields.map(\.originalKey))
+        for key in keys.subtracting(listed).sorted() {
+            formatCustomization.frontmatterConfig.fields.append(
+                CustomFrontmatterField(originalKey: key, customKey: config.keyStyle.apply(to: key), isEnabled: false))
         }
     }
 
@@ -1309,7 +1316,10 @@ extension ExportSettingsSnapshot {
         for metricID in metricSelection.enabledMetricIDs {
             for key in HealthMetricExportMapping.frontmatterKeys(for: metricID) {
                 let field = fields[key]
-                if field?.isEnabled ?? true { keys.insert(field?.outputKey ?? key) }
+                // As the exporter does: a key with no entry is on and takes the key style.
+                if field?.isEnabled ?? true {
+                    keys.insert(field?.outputKey ?? formatCustomization.frontmatterConfig.keyStyle.apply(to: key))
+                }
             }
         }
         return keys

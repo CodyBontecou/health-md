@@ -48,12 +48,31 @@ fun placementFrontmatterKeys(metricId: String): List<String> {
     return keys.filter { HealthDataFields.owningMetricIds(it).size <= 1 }.ifEmpty { keys }
 }
 
-/** Turns off the placement fields (see [placementFrontmatterKeys]) of the given metrics. */
+/**
+ * Turns on the placement fields (see [placementFrontmatterKeys]) of the given metrics, leaving
+ * keys shared with another metric to Format → Custom.
+ */
+fun ExportSettings.withPlacementFieldsEnabled(metricIds: Iterable<String>): ExportSettings {
+    val keys = metricIds.flatMapTo(mutableSetOf()) { placementFrontmatterKeys(it) }
+    val config = formatCustomization.frontmatterConfig
+    if (config.fields.none { !it.isEnabled && it.originalKey in keys }) return this
+    val fields = config.fields.map { if (it.originalKey in keys) it.copy(isEnabled = true) else it }
+    return copy(formatCustomization = formatCustomization.copy(frontmatterConfig = config.copy(fields = fields)))
+}
+
+/**
+ * Turns off the placement fields (see [placementFrontmatterKeys]) of the given metrics. A key
+ * with no entry counts as on (export, counts and conflict checks), so it gets an entry that is
+ * off, with the key style a migrated field would take.
+ */
 fun ExportSettings.withPlacementFieldsDisabled(metricIds: Iterable<String>): ExportSettings {
     val keys = metricIds.flatMapTo(mutableSetOf()) { placementFrontmatterKeys(it) }
     val config = formatCustomization.frontmatterConfig
-    if (config.fields.none { it.isEnabled && it.originalKey in keys }) return this
-    val fields = config.fields.map { if (it.originalKey in keys) it.copy(isEnabled = false) else it }
+    val listed = config.fields.map { it.originalKey }.toSet()
+    val missing = (keys - listed).sorted()
+    if (missing.isEmpty() && config.fields.none { it.isEnabled && it.originalKey in keys }) return this
+    val fields = config.fields.map { if (it.originalKey in keys) it.copy(isEnabled = false) else it } +
+        missing.map { CustomFrontmatterField(it, config.keyStyle.apply(it), isEnabled = false) }
     return copy(formatCustomization = formatCustomization.copy(frontmatterConfig = config.copy(fields = fields)))
 }
 

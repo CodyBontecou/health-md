@@ -6,11 +6,11 @@ import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportHistoryEntry
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
-import com.healthmd.domain.model.withFrontmatterFieldsEnabled
 import com.healthmd.domain.model.FrontmatterKeyConflict
 import com.healthmd.domain.model.writtenMetricFrontmatterKeys
 import com.healthmd.domain.model.frontmatterFieldCounts
 import com.healthmd.domain.model.withPlacementFieldsDisabled
+import com.healthmd.domain.model.withPlacementFieldsEnabled
 import com.healthmd.domain.model.withMetricSelection
 import com.healthmd.presentation.archive.ArchiveCoverage
 import com.healthmd.presentation.archive.ArchiveProfile
@@ -164,7 +164,7 @@ data class ComposerDraft(
         // The checks are the profile's metric selection, the one switch per metric (#465). A
         // newly selected metric also gets its Format → Custom fields switched on.
         val withFields = saved.withMetricSelection(selection)
-            .withFrontmatterFieldsEnabled(frontmatter.filter(selection::isEnabled))
+            .withPlacementFieldsEnabled(frontmatter.filter(selection::isEnabled))
             .withPlacementFieldsDisabled(textOnly.filter(selection::isEnabled))
         return withFields.copy(
             dailyNoteInjection = note?.let { saved.dailyNoteInjection.copy(enabled = it) } ?: saved.dailyNoteInjection,
@@ -194,7 +194,7 @@ data class ComposerDraft(
      */
     fun setPlacement(metricId: String, asProperty: Boolean, saved: ExportSettings): ComposerDraft {
         if (!(fields[metricId] ?: saved.metricSelection.isEnabled(metricId))) return this
-        val savedPlacement = ComposerPlacement.of(saved.frontmatterFieldCounts(metricId))
+        val savedPlacement = basePlacement(metricId, saved)
         return copy(
             frontmatter = if (asProperty && savedPlacement != ComposerPlacement.Property) frontmatter + metricId else frontmatter - metricId,
             textOnly = if (!asProperty && savedPlacement != ComposerPlacement.TextOnly) textOnly + metricId else textOnly - metricId,
@@ -205,8 +205,15 @@ data class ComposerDraft(
     fun placement(metricId: String, saved: ExportSettings): ComposerPlacement = when (metricId) {
         in frontmatter -> ComposerPlacement.Property
         in textOnly -> ComposerPlacement.TextOnly
-        else -> ComposerPlacement.of(saved.frontmatterFieldCounts(metricId))
+        else -> basePlacement(metricId, saved)
     }
+
+    /**
+     * Where the metric goes on Save without a placement choice: the staged checks applied, so a
+     * metric checked here (whose fields Save switches on) reads as a property.
+     */
+    private fun basePlacement(metricId: String, saved: ExportSettings): ComposerPlacement =
+        ComposerPlacement.of(copy(frontmatter = emptySet(), textOnly = emptySet()).applyTo(saved).frontmatterFieldCounts(metricId))
 
     /**
      * Key conflicts that saving the staged choices would add: present with them, absent from the
@@ -216,8 +223,12 @@ data class ComposerDraft(
     fun newKeyConflicts(saved: ExportSettings): List<FrontmatterKeyConflict> {
         fun conflicts(settings: ExportSettings) =
             settings.formatCustomization.frontmatterConfig.keyConflicts(settings.metricSelection.enabledMetrics)
-        val existing = conflicts(saved).map { it.outputKey }.toSet()
-        return conflicts(applyTo(saved)).filter { it.outputKey !in existing }
+        // A conflict is new when its key is new or a source joins a key that already clashed.
+        val existing = conflicts(saved).associate { it.outputKey to it.sources.toSet() }
+        return conflicts(applyTo(saved)).filter { conflict ->
+            val before = existing[conflict.outputKey] ?: return@filter true
+            conflict.sources.any { it !in before }
+        }
     }
 
     /** Frontmatter keys (as written) that Save adds to or removes from the note. */

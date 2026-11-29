@@ -1321,7 +1321,7 @@ struct ComposerDraft: Equatable {
     /// counts as neither, so either choice stages a change.
     mutating func setPlacement(_ metricID: String, asProperty: Bool, saved: ExportSettingsSnapshot) {
         guard fields[metricID] ?? saved.metricSelection.enabledMetricIDs.contains(metricID) else { return }
-        let savedPlacement = ComposerPlacement(counts: saved.frontmatterFieldCounts(forMetric: metricID))
+        let savedPlacement = basePlacement(metricID, saved: saved)
         frontmatter.remove(metricID)
         textOnly.remove(metricID)
         if asProperty, savedPlacement != .property { frontmatter.insert(metricID) }
@@ -1332,7 +1332,16 @@ struct ComposerDraft: Equatable {
     func placement(_ metricID: String, saved: ExportSettingsSnapshot) -> ComposerPlacement {
         if frontmatter.contains(metricID) { return .property }
         if textOnly.contains(metricID) { return .textOnly }
-        return ComposerPlacement(counts: saved.frontmatterFieldCounts(forMetric: metricID))
+        return basePlacement(metricID, saved: saved)
+    }
+
+    /// Where the metric goes on Save without a placement choice: the staged checks applied, so
+    /// a metric checked here (whose fields Save switches on) reads as a property.
+    private func basePlacement(_ metricID: String, saved: ExportSettingsSnapshot) -> ComposerPlacement {
+        var checksOnly = self
+        checksOnly.frontmatter = []
+        checksOnly.textOnly = []
+        return ComposerPlacement(counts: checksOnly.settings(from: saved).frontmatterFieldCounts(forMetric: metricID))
     }
 
     /// Key conflicts that saving the staged choices would add: present with them, absent from
@@ -1343,8 +1352,13 @@ struct ComposerDraft: Equatable {
             settings.formatCustomization.frontmatterConfig.keyConflicts(
                 exportedMetricIDs: settings.metricSelection.enabledMetricIDs)
         }
-        let existing = Set(conflicts(saved).map(\.outputKey))
-        return conflicts(settings(from: saved)).filter { !existing.contains($0.outputKey) }
+        // A conflict is new when its key is new or a source joins a key that already clashed.
+        var existing: [String: [FrontmatterConflictSource]] = [:]
+        for conflict in conflicts(saved) { existing[conflict.outputKey] = conflict.sources }
+        return conflicts(settings(from: saved)).filter { conflict in
+            guard let before = existing[conflict.outputKey] else { return true }
+            return conflict.sources.contains { !before.contains($0) }
+        }
     }
 
     /// Frontmatter keys (as written) that Save adds to or removes from the note.
