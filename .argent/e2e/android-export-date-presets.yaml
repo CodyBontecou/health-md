@@ -20,7 +20,7 @@ steps:
   - when: { visible: { text: Not now } }
     steps:
       - tap: { text: Not now }
-  - await: { visible: { text: See this day }, timeout: 8000 }
+  - await: { visible: { text: Next run }, timeout: 8000 }
   - await: { idle: true }
 
   - echo: Open the Export now sheet via Automations › Default › Run now (the floating Export now
