@@ -105,6 +105,8 @@ No. This is Apple Watch data stored in Apple Health. See [Apple Health vs Health
 
 No. Apple says blood oxygen measurements are not intended for medical use. Ask a clinician about your numbers.
 
+Related Watch metric: [noise and headphone audio levels](/blog/export-apple-health-noise-levels/).
+
 ## Keep your blood oxygen history as files you own
 
 Health.md writes your daily blood oxygen to files in a folder you choose. See the [Apple Health export overview](/apple-health-export/) for the iPhone and Mac export flow.

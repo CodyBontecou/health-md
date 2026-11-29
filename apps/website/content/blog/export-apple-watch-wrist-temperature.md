@@ -6,7 +6,7 @@ date: "2026-11-28"
 updated: "2026-11-28"
 category: "Export guide"
 related:
-  - export-apple-health-respiratory-rate
+  - export-apple-health-noise-levels
   - export-apple-watch-blood-oxygen
   - apple-health-xml-export
 draft: false
