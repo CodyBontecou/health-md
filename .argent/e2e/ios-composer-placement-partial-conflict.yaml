@@ -1,0 +1,419 @@
+version: 2
+requires:
+  platform: ios
+# Prototype A for the PR #471 review, the gaps closed after "what should Add to frontmatter do":
+# a metric with only some fields on shows "3 of 4 properties"; its menu offers All as
+# properties / Text only / Choose fields… (opens Format); the file preview lists what Save
+# adds ("On Save"); and Save stops with "Key already in use" when switching a metric back to
+# properties would reuse a key another field was renamed to.
+# Prerequisites: a FRESH install of the prototype's Debug HealthMd build on an iPhone simulator
+# (portrait). Synthetic UI-test mode (no HealthKit, test vault, fixture preview data); the
+# Default automation starts with every metric and field on.
+# Side effects (they persist, so reinstall before re-running): switches respiratory_rate_min
+# off and back on, saves Body Temperature as text only, renames the steps key to
+# body_temperature. The last Save is refused, so Body Temperature stays text only.
+# Coordinate exception: the runner's native tree does not carry these SwiftUI rows or the
+# composer's placement slots, so taps are raw gesture-tap points, each followed by an
+# accessibility-tree wait on the result, and waits stay raw await-ui-element steps. Slot taps
+# assume the composer scrolled to its end (two swipes); the slot is as wide as its label.
+steps:
+  - echo: Launch Health.md in synthetic UI-test mode. Expect Archive
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTHKIT_EXPORT_PREVIEW_FIXTURES
+          - "true"
+          - -UITEST_SUPPRESSED_UPGRADE_PROMPTS
+          - 1,3
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.archive.sentence
+      timeoutMs: 15000
+  - await: { idle: true }
+  # Coordinate: centre of glass.tab.automations (the recorder resolved it to the glass.archive container).
+  - tool: gesture-tap
+    args: { x: 0.405, y: 0.895 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.card
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Coordinate: the first (only) glass.automation.card.
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.27 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.editSentence
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Open the composer and scroll to its end. Expect the Respiratory Rate
+      placement slot showing its key
+  # Coordinate: centre of glass.automation.editSentence.
+  - tool: gesture-tap
+    args: { x: 0.206, y: 0.282 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.composer.file
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.75
+      toX: 0.5
+      toY: 0.25
+      momentum: false
+      durationMs: 400
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.75
+      toX: 0.5
+      toY: 0.25
+      momentum: false
+      durationMs: 400
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.composer.field.respiratory_rate.placement
+      expectedText: Respiratory Rate is saved as property respiratory_rate
+      textMatch: equals
+      timeoutMs: 5000
+  - echo: Open Respiratory Rate's menu (4 fields). Expect "All as properties", "Text
+      only" and "Choose fields…"
+  # Readiness: the second swipe bounces at the end; tap only once the list is still.
+  - await: { idle: true }
+  # Coordinate: Respiratory Rate's placement slot (showing its key).
+  - tool: gesture-tap
+    args: { x: 0.648, y: 0.514 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Choose fields
+        role: AXButton
+      timeoutMs: 5000
+  - await: { idle: true }
+  - tool: screenshot
+    args:
+      scale: 0.5
+  - echo: "Choose fields…: expect Customize format to open"
+  - tap:
+      text: Choose fields…
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.formatCustom.reset
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Coordinate: the "Vitals" row of Customize format.
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.496 }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        text: respiratory_rate_min
+        role: AXButton
+      expectedText: respiratory_rate_min 1
+      textMatch: equals
+      timeoutMs: 8000
+  - echo: Switch respiratory_rate_min off, so Respiratory Rate has 3 of its 4 fields
+      on
+  # Coordinate: the respiratory_rate_min switch, third row of Vitals.
+  - tool: gesture-tap
+    args: { x: 0.845, y: 0.357 }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        text: respiratory_rate_min
+        role: AXButton
+      expectedText: respiratory_rate_min 0
+      textMatch: equals
+      timeoutMs: 5000
+  - echo: Back to Customize format, then back to the composer. Expect Respiratory
+      Rate to read "3 of 4 properties"
+  - tap:
+      id: chevron.backward
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Vitals, 29 of 30
+        role: AXButton
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tap:
+      id: chevron.backward
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.composer.field.respiratory_rate.placement
+      expectedText: Respiratory Rate is saved as 3 of 4 properties
+      textMatch: equals
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tool: screenshot
+    args:
+      scale: 0.5
+  - echo: Open the partial row's menu and choose "All as properties". Expect the key
+      back in the slot and an On Save line for respiratory_rate_min
+  # Readiness: the second swipe bounces at the end; tap only once the list is still.
+  - await: { idle: true }
+  # Coordinate: Respiratory Rate's placement slot (showing "3 of 4 properties").
+  - tool: gesture-tap
+    args: { x: 0.639, y: 0.514 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: All as properties
+        role: AXButton
+      timeoutMs: 5000
+  - tap:
+      text: All as properties, 4 properties
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.composer.field.respiratory_rate.placement
+      expectedText: Respiratory Rate is saved as property respiratory_rate
+      textMatch: equals
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.composer.file.changes
+      expectedText: respiratory_rate_min
+      timeoutMs: 5000
+  - await: { idle: true }
+  - tool: screenshot
+    args:
+      scale: 0.5
+  - echo: "Conflict setup: set Body Temperature to Text only, then Save. Expect the
+      Default detail"
+  # Readiness: the second swipe bounces at the end; tap only once the list is still.
+  - await: { idle: true }
+  # Coordinate: Body Temperature's placement slot (key, with the On Save strip above).
+  - tool: gesture-tap
+    args: { x: 0.648, y: 0.63 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Text only
+        role: AXButton
+      timeoutMs: 5000
+  - tap:
+      text: Text only
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.composer.field.body_temperature.placement
+      expectedText: Body Temperature is saved as text only
+      textMatch: equals
+      timeoutMs: 5000
+  # Coordinate: centre of glass.composer.save.
+  - tool: gesture-tap
+    args: { x: 0.872, y: 0.096 }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.automation.formatCustom
+      expectedText: Format, Custom
+      textMatch: equals
+      timeoutMs: 8000
+  - echo: "Open Format → Activity and rename the steps key to body_temperature
+      (allowed: Body Temperature is text only)"
+  # Coordinate: centre of glass.automation.formatCustom on the detail.
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.686 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Activity, 31 of 31
+        role: AXButton
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Coordinate: the "Activity" row of Customize format.
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.386 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: steps
+        role: AXButton
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Coordinate: the steps field name (opens Rename Field), first row of Activity.
+  - tool: gesture-tap
+    args: { x: 0.3, y: 0.247 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Save Name
+        role: AXButton
+      timeoutMs: 5000
+  - tool: keyboard
+    args:
+      key: backspace
+  - tool: keyboard
+    args:
+      key: backspace
+  - tool: keyboard
+    args:
+      key: backspace
+  - tool: keyboard
+    args:
+      key: backspace
+  - tool: keyboard
+    args:
+      key: backspace
+  - tool: keyboard
+    args:
+      text: body_temperature
+  - tap:
+      text: Save Name
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: body_temperature
+        role: AXButton
+      timeoutMs: 5000
+  - echo: Back to the detail, reopen the composer and scroll to its end
+  - tap:
+      id: chevron.backward
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.formatCustom.reset
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tap:
+      id: chevron.backward
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.editSentence
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Coordinate: centre of glass.automation.editSentence.
+  - tool: gesture-tap
+    args: { x: 0.206, y: 0.282 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.composer.file
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.75
+      toX: 0.5
+      toY: 0.25
+      momentum: false
+      durationMs: 400
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.75
+      toX: 0.5
+      toY: 0.25
+      momentum: false
+      durationMs: 400
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.composer.field.body_temperature.placement
+      expectedText: Body Temperature is saved as text only
+      textMatch: equals
+      timeoutMs: 5000
+  - echo: Set Body Temperature to "All as properties" (its key now clashes with
+      renamed Steps), then Save. Expect the "Key already in use" alert and
+      nothing saved
+  # Readiness: the second swipe bounces at the end; tap only once the list is still.
+  - await: { idle: true }
+  # Coordinate: Body Temperature's placement slot (showing "text only").
+  - tool: gesture-tap
+    args: { x: 0.702, y: 0.566 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: All as properties
+        role: AXButton
+      timeoutMs: 5000
+  - tap:
+      text: All as properties
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.composer.field.body_temperature.placement
+      expectedText: Body Temperature is saved as property body_temperature
+      textMatch: equals
+      timeoutMs: 5000
+  # Coordinate: centre of glass.composer.save.
+  - tool: gesture-tap
+    args: { x: 0.872, y: 0.096 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Key already in use
+      timeoutMs: 5000
+  - await: { idle: true }
+  - tool: screenshot
+    args:
+      scale: 0.5
+  - echo: Cancel. Expect the alert gone, the composer still open with Body
+      Temperature still staged as a property
+  - tap:
+      text: Cancel
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Key already in use
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.composer.field.body_temperature.placement
+      expectedText: Body Temperature is saved as property body_temperature
+      textMatch: equals
+      timeoutMs: 5000

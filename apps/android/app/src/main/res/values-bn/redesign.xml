@@ -439,9 +439,34 @@
 <string name="export_result_retry_note">সম্পূর্ণ তারিখগুলো সম্পূর্ণই থাকবে। আবার চেষ্টা করলে %1$s লেখা হবে।</string>
 <string name="export_result_show_in_files">ফাইলসমূহে দেখুন</string>
 <string name="export_result_open_in_obsidian">Obsidian-এ খুলুন</string>
-    <string name="composer_fields_frontmatter_note">এই অটোমেশন যে মেট্রিকগুলো এক্সপোর্ট করে সেগুলো বেছে নেয়। সব সেটিংস → ফরম্যাট শুধু সেগুলোর ফিল্ডের নাম দেয় এবং কোনগুলো ফ্রন্টম্যাটারে যাবে তা বেছে নেয়।</string>
     <string name="frontmatter_fields_ownership_note">শুধু আপনি যে মেট্রিকগুলো এক্সপোর্ট করেন সেগুলোর ফিল্ড দেখানো হয়; মেট্রিক বেছে নিন মেট্রিকে। এখানে বন্ধ করা ফিল্ড ফ্রন্টম্যাটারে যায় না, আর তার ডেটা নোটের মূল অংশে থাকে।</string>
-    <string name="composer_field_body_only">শুধু মূল অংশে</string>
-    <string name="composer_field_add_to_frontmatter">ফ্রন্টম্যাটারে যোগ করুন</string>
-    <string name="composer_field_add_to_frontmatter_description">%1$s ফ্রন্টম্যাটারে যোগ করুন। সংরক্ষণ করলে এর ফিল্ডগুলো আবার চালু হয়।</string>
+    <string name="composer_fields_frontmatter_note">চিহ্নিত মেট্রিকগুলো এই নোটে যায়। প্রতিটি একটি প্রপার্টি হিসেবে সেভ হয় যা আপনি Obsidian-এ খুঁজতে পারেন, অথবা শুধু টেক্সট হিসেবে। বদলাতে প্রপার্টির নামে ট্যাপ করুন।</string>
+    <string name="composer_placement_property">প্রপার্টি</string>
+    <string name="composer_placement_all_properties">সবগুলো প্রপার্টি হিসেবে</string>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$dটি প্রপার্টি</item>
+        <item quantity="other">%1$dটি প্রপার্টি</item>
+    </plurals>
+    <string name="composer_placement_text_only">শুধু টেক্সট</string>
+    <string name="composer_placement_text_only_pill">শুধু টেক্সট</string>
+    <string name="composer_placement_choose_fields">ফিল্ড বেছে নিন…</string>
+    <string name="composer_placement_opens_format">ফরম্যাট খোলে</string>
+    <string name="composer_placement_property_description">%1$s প্রপার্টি %2$s হিসেবে সেভ হয়। প্রপার্টি অথবা শুধু টেক্সট বেছে নিন।</string>
+    <string name="composer_placement_text_only_description">%1$s শুধু টেক্সট হিসেবে সেভ হয়। প্রপার্টি অথবা শুধু টেক্সট বেছে নিন।</string>
+    <string name="composer_key_conflict_title">কী আগে থেকেই ব্যবহৃত</string>
+    <string name="composer_key_conflict_body">ফরম্যাটে এগুলোর একটির নাম বদলান, অথবা মেট্রিকটি শুধু টেক্সট হিসেবে রাখুন। কিছুই সেভ হয়নি।</string>
+    <string name="composer_key_conflict_open_format">ফরম্যাট খুলুন</string>
+    <string name="composer_preview_on_save">সেভ করার সময়</string>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="one">%2$dটির মধ্যে %1$dটি প্রপার্টি</item>
+        <item quantity="other">%2$dটির মধ্যে %1$dটি প্রপার্টি</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="one">%1$s, %3$dটির মধ্যে %2$dটি প্রপার্টি হিসেবে সেভ হয়। প্রপার্টি অথবা শুধু টেক্সট বেছে নিন।</item>
+        <item quantity="other">%1$s, %3$dটির মধ্যে %2$dটি প্রপার্টি হিসেবে সেভ হয়। প্রপার্টি অথবা শুধু টেক্সট বেছে নিন।</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="one">এবং আরও %1$dটি</item>
+        <item quantity="other">এবং আরও %1$dটি</item>
+    </plurals>
 </resources>

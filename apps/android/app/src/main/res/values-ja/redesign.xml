@@ -432,9 +432,30 @@
     <string name="export_result_retry_note">完了した日付はそのまま保持されます。再試行では %1$s を書き込みます。</string>
     <string name="export_result_show_in_files">「ファイル」で表示</string>
     <string name="export_result_open_in_obsidian">Obsidianで開く</string>
-    <string name="composer_fields_frontmatter_note">このオートメーションが書き出す指標を選びます。「すべての設定」→「形式」では、フィールド名と、どのフィールドをフロントマターに入れるかだけを設定します。</string>
     <string name="frontmatter_fields_ownership_note">書き出す指標のフィールドだけが表示されます。指標は「指標」で選びます。ここでオフにしたフィールドはフロントマターに入りませんが、データはノート本文に残ります。</string>
-    <string name="composer_field_body_only">本文のみ</string>
-    <string name="composer_field_add_to_frontmatter">フロントマターに追加</string>
-    <string name="composer_field_add_to_frontmatter_description">%1$sをフロントマターに追加します。保存するとフィールドが再びオンになります。</string>
+    <string name="composer_fields_frontmatter_note">チェックした指標がこのノートに入ります。それぞれ Obsidian で検索できるプロパティか、テキストのみとして保存されます。変更するにはプロパティ名をタップします。</string>
+    <string name="composer_placement_property">プロパティ</string>
+    <string name="composer_placement_all_properties">すべてプロパティ</string>
+    <plurals name="composer_placement_property_count">
+        <item quantity="other">%1$d 個のプロパティ</item>
+    </plurals>
+    <string name="composer_placement_text_only">テキストのみ</string>
+    <string name="composer_placement_text_only_pill">テキストのみ</string>
+    <string name="composer_placement_choose_fields">フィールドを選択…</string>
+    <string name="composer_placement_opens_format">形式を開きます</string>
+    <string name="composer_placement_property_description">%1$s はプロパティ %2$s として保存されます。プロパティかテキストのみを選択します。</string>
+    <string name="composer_placement_text_only_description">%1$s はテキストのみとして保存されます。プロパティかテキストのみを選択します。</string>
+    <string name="composer_key_conflict_title">このキーは既に使われています</string>
+    <string name="composer_key_conflict_body">形式でいずれかの名前を変更するか、指標をテキストのみのままにしてください。何も保存されていません。</string>
+    <string name="composer_key_conflict_open_format">形式を開く</string>
+    <string name="composer_preview_on_save">保存時</string>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="other">%1$d/%2$d プロパティ</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="other">%1$s は %3$d 個中 %2$d 個のプロパティとして保存されます。プロパティかテキストのみを選択します。</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="other">他 %1$d 件</item>
+    </plurals>
 </resources>

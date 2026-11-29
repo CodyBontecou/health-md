@@ -71,6 +71,9 @@ struct ComposerFilePreview: View {
     let entry: ScheduledExportEntry?
     var showsLiveSuffix = false
     var lineLimit = 12
+    /// Frontmatter keys the composer's staged choices add or remove on Save. The changed
+    /// lines are usually below the first dozen, so they are shown under the file.
+    var changes: (added: [String], removed: [String]) = ([], [])
 
     @Environment(\.glassPalette) private var palette
     @EnvironmentObject private var healthKitManager: HealthKitManager
@@ -83,7 +86,12 @@ struct ComposerFilePreview: View {
     private struct Rendered: Equatable {
         let lines: [ComposerPreviewPlan.Line]
         let isTruncated: Bool
+        /// Every line of the rendered file, to find the lines Save adds.
+        let allLines: [String]
     }
+
+    /// At most this many changed keys are listed; the rest are counted.
+    private static let changeLimit = 4
 
     private struct LoadKey: Equatable {
         let settings: ExportSettingsSnapshot
@@ -144,6 +152,7 @@ struct ComposerFilePreview: View {
             .padding(.bottom, 10)
             content
                 .padding(.bottom, settings.dailyNoteInjection.enabled ? 8 : 14)
+            changesOnSave
             if settings.dailyNoteInjection.enabled {
                 // The preview can't read the note on disk (a profile may write to another
                 // folder), so say what it shows. Export Preview merges into the existing note.
@@ -162,6 +171,58 @@ struct ComposerFilePreview: View {
         .task(id: LoadKey(settings: settings, date: target.date, isAuthorized: healthKitManager.isAuthorized)) {
             await load()
         }
+    }
+
+    /// "On Save" lines: an added key with its rendered line (number and value), a removed key
+    /// struck through. Added keys with no value that day are listed by name.
+    @ViewBuilder private var changesOnSave: some View {
+        let rows = changeRows
+        if !rows.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(String(localized: "On Save"))
+                    .glassFont(.caption)
+                    .foregroundStyle(palette.muted)
+                ForEach(rows.prefix(Self.changeLimit), id: \.self) { row in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(verbatim: row.added ? "+" : "−")
+                            .foregroundStyle(row.added ? palette.accent : palette.muted)
+                        Text(verbatim: row.text)
+                            .foregroundStyle(row.added ? palette.text : palette.muted)
+                            .strikethrough(!row.added, color: palette.muted)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                    .font(.system(size: 13, design: .monospaced))
+                }
+                if rows.count > Self.changeLimit {
+                    Text(String(localized: "and \(rows.count - Self.changeLimit) more"))
+                        .glassFont(.rowSubtitle)
+                        .foregroundStyle(palette.muted)
+                }
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(palette.accent.opacity(0.06))
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("glass.composer.file.changes")
+        }
+    }
+
+    private struct ChangeRow: Hashable {
+        let added: Bool
+        let text: String
+    }
+
+    private var changeRows: [ChangeRow] {
+        let lines = rendered?.allLines ?? []
+        let added = changes.added.map { key -> ChangeRow in
+            if let index = lines.firstIndex(where: { $0.hasPrefix("\(key):") }) {
+                return ChangeRow(added: true, text: "\(index + 1)  \(lines[index])")
+            }
+            return ChangeRow(added: true, text: key)
+        }
+        return added + changes.removed.map { ChangeRow(added: false, text: $0) }
     }
 
     @ViewBuilder private var content: some View {
@@ -259,7 +320,8 @@ struct ComposerFilePreview: View {
             return
         }
         let result = ComposerPreviewPlan.lines(of: text, limit: lineLimit)
-        rendered = Rendered(lines: result.lines, isTruncated: result.isTruncated)
+        rendered = Rendered(lines: result.lines, isTruncated: result.isTruncated,
+                            allLines: text.components(separatedBy: "\n"))
     }
 
     /// The daily note this profile writes, built as Export Preview builds it (#345). The

@@ -533,9 +533,42 @@
     <string name="export_result_retry_note">Готові дати залишаться готовими. Повторна спроба запише %1$s.</string>
     <string name="export_result_show_in_files">Показати у «Файлах»</string>
     <string name="export_result_open_in_obsidian">Відкрити в Obsidian</string>
-    <string name="composer_fields_frontmatter_note">Вибирає показники, які експортує ця автоматизація. «Усі налаштування» → «Формат» лише задає назви їхніх полів і вибирає, які потраплять у frontmatter.</string>
     <string name="frontmatter_fields_ownership_note">Показано лише поля показників, які ви експортуєте; показники вибирають у розділі «Показники». Поле, вимкнене тут, не потрапляє у frontmatter, а його дані лишаються в тексті нотатки.</string>
-    <string name="composer_field_body_only">Лише в тексті</string>
-    <string name="composer_field_add_to_frontmatter">Додати у frontmatter</string>
-    <string name="composer_field_add_to_frontmatter_description">Додати %1$s у frontmatter. Його поля знову ввімкнуться під час збереження.</string>
+    <string name="composer_fields_frontmatter_note">Позначені показники потрапляють у цю нотатку. Кожен зберігається як властивість, за якою можна шукати в Obsidian, або лише як текст. Торкніться назви властивості, щоб змінити це.</string>
+    <string name="composer_placement_property">Властивість</string>
+    <string name="composer_placement_all_properties">Усі як властивості</string>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$d властивість</item>
+        <item quantity="few">%1$d властивості</item>
+        <item quantity="many">%1$d властивостей</item>
+        <item quantity="other">%1$d властивості</item>
+    </plurals>
+    <string name="composer_placement_text_only">Лише текст</string>
+    <string name="composer_placement_text_only_pill">лише текст</string>
+    <string name="composer_placement_choose_fields">Вибрати поля…</string>
+    <string name="composer_placement_opens_format">Відкриває «Формат»</string>
+    <string name="composer_placement_property_description">%1$s зберігається як властивість %2$s. Виберіть властивість або лише текст.</string>
+    <string name="composer_placement_text_only_description">%1$s зберігається лише як текст. Виберіть властивість або лише текст.</string>
+    <string name="composer_key_conflict_title">Ключ уже використовується</string>
+    <string name="composer_key_conflict_body">Перейменуйте одне з них у «Форматі» або залиште показник лише текстом. Нічого не збережено.</string>
+    <string name="composer_key_conflict_open_format">Відкрити «Формат»</string>
+    <string name="composer_preview_on_save">Під час збереження</string>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="one">%1$d з %2$d властивості</item>
+        <item quantity="few">%1$d з %2$d властивостей</item>
+        <item quantity="many">%1$d з %2$d властивостей</item>
+        <item quantity="other">%1$d з %2$d властивостей</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="one">%1$s зберігається як %2$d з %3$d властивості. Виберіть властивість або лише текст.</item>
+        <item quantity="few">%1$s зберігається як %2$d з %3$d властивостей. Виберіть властивість або лише текст.</item>
+        <item quantity="many">%1$s зберігається як %2$d з %3$d властивостей. Виберіть властивість або лише текст.</item>
+        <item quantity="other">%1$s зберігається як %2$d з %3$d властивостей. Виберіть властивість або лише текст.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="one">і ще %1$d</item>
+        <item quantity="few">і ще %1$d</item>
+        <item quantity="many">і ще %1$d</item>
+        <item quantity="other">і ще %1$d</item>
+    </plurals>
 </resources>

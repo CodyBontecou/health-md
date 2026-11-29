@@ -510,9 +510,38 @@
     <string name="export_result_retry_note">Les dates terminées le restent. La nouvelle tentative écrit %1$s.</string>
     <string name="export_result_show_in_files">Afficher dans Fichiers</string>
     <string name="export_result_open_in_obsidian">Ouvrir dans Obsidian</string>
-    <string name="composer_fields_frontmatter_note">Choisit les métriques que cette automatisation exporte. Tous les réglages → Format ne fait que nommer leurs champs et choisir ceux qui vont dans le frontmatter.</string>
     <string name="frontmatter_fields_ownership_note">Seuls les champs des métriques exportées sont listés ; choisissez les métriques dans Métriques. Un champ désactivé ici reste hors du frontmatter, et ses données restent dans le corps de la note.</string>
-    <string name="composer_field_body_only">Corps uniquement</string>
-    <string name="composer_field_add_to_frontmatter">Ajouter au frontmatter</string>
-    <string name="composer_field_add_to_frontmatter_description">Ajouter %1$s au frontmatter. Ses champs sont réactivés à l’enregistrement.</string>
+    <string name="composer_fields_frontmatter_note">Les métriques cochées vont dans cette note. Chacune est enregistrée comme une propriété que vous pouvez rechercher dans Obsidian, ou en texte seul. Touchez le nom de la propriété pour le changer.</string>
+    <string name="composer_placement_property">Propriété</string>
+    <string name="composer_placement_all_properties">Tout en propriétés</string>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$d propriété</item>
+        <item quantity="many">%1$d propriétés</item>
+        <item quantity="other">%1$d propriétés</item>
+    </plurals>
+    <string name="composer_placement_text_only">Texte seul</string>
+    <string name="composer_placement_text_only_pill">texte seul</string>
+    <string name="composer_placement_choose_fields">Choisir les champs…</string>
+    <string name="composer_placement_opens_format">Ouvre Format</string>
+    <string name="composer_placement_property_description">%1$s est enregistré comme propriété %2$s. Choisissez propriété ou texte seul.</string>
+    <string name="composer_placement_text_only_description">%1$s est enregistré en texte seul. Choisissez propriété ou texte seul.</string>
+    <string name="composer_key_conflict_title">Clé déjà utilisée</string>
+    <string name="composer_key_conflict_body">Renommez l’un d’eux dans Format, ou gardez la métrique en texte seul. Rien n’a été enregistré.</string>
+    <string name="composer_key_conflict_open_format">Ouvrir Format</string>
+    <string name="composer_preview_on_save">À l’enregistrement</string>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="one">%1$d propriété sur %2$d</item>
+        <item quantity="many">%1$d propriétés sur %2$d</item>
+        <item quantity="other">%1$d propriétés sur %2$d</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="one">%1$s est enregistré avec %2$d propriété sur %3$d. Choisissez propriété ou texte seul.</item>
+        <item quantity="many">%1$s est enregistré avec %2$d propriétés sur %3$d. Choisissez propriété ou texte seul.</item>
+        <item quantity="other">%1$s est enregistré avec %2$d propriétés sur %3$d. Choisissez propriété ou texte seul.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="one">et %1$d de plus</item>
+        <item quantity="many">et %1$d de plus</item>
+        <item quantity="other">et %1$d de plus</item>
+    </plurals>
 </resources>

@@ -439,9 +439,34 @@
 <string name="export_result_retry_note">ਪੂਰੀਆਂ ਤਾਰੀਖਾਂ ਪੂਰੀਆਂ ਹੀ ਰਹਿੰਦੀਆਂ ਹਨ। ਮੁੜ ਕੋਸ਼ਿਸ਼ %1$s ਲਿਖਦੀ ਹੈ।</string>
 <string name="export_result_show_in_files">ਫਾਈਲਾਂ ਵਿੱਚ ਦਿਖਾਓ</string>
 <string name="export_result_open_in_obsidian">Obsidian ਵਿੱਚ ਖੋਲ੍ਹੋ</string>
-    <string name="composer_fields_frontmatter_note">ਇਹ ਆਟੋਮੇਸ਼ਨ ਜਿਹੜੇ ਮੈਟ੍ਰਿਕ ਐਕਸਪੋਰਟ ਕਰਦੀ ਹੈ, ਉਹ ਚੁਣਦਾ ਹੈ। ਸਾਰੀਆਂ ਸੈਟਿੰਗਾਂ → ਫਾਰਮੈਟ ਸਿਰਫ਼ ਉਹਨਾਂ ਦੇ ਖੇਤਰਾਂ ਦੇ ਨਾਂ ਰੱਖਦਾ ਹੈ ਅਤੇ ਚੁਣਦਾ ਹੈ ਕਿ ਕਿਹੜੇ ਫਰੰਟਮੈਟਰ ਵਿੱਚ ਜਾਣ।</string>
     <string name="frontmatter_fields_ownership_note">ਸਿਰਫ਼ ਉਹਨਾਂ ਮੈਟ੍ਰਿਕਾਂ ਦੇ ਖੇਤਰ ਦਿਖਦੇ ਹਨ ਜੋ ਤੁਸੀਂ ਐਕਸਪੋਰਟ ਕਰਦੇ ਹੋ; ਮੈਟ੍ਰਿਕ, ਮੈਟ੍ਰਿਕ ਵਿੱਚ ਚੁਣੋ। ਇੱਥੇ ਬੰਦ ਕੀਤਾ ਖੇਤਰ ਫਰੰਟਮੈਟਰ ਤੋਂ ਬਾਹਰ ਰਹਿੰਦਾ ਹੈ, ਅਤੇ ਉਸਦਾ ਡਾਟਾ ਨੋਟ ਦੇ ਮੁੱਖ ਹਿੱਸੇ ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ।</string>
-    <string name="composer_field_body_only">ਸਿਰਫ਼ ਮੁੱਖ ਹਿੱਸਾ</string>
-    <string name="composer_field_add_to_frontmatter">ਫਰੰਟਮੈਟਰ ਵਿੱਚ ਜੋੜੋ</string>
-    <string name="composer_field_add_to_frontmatter_description">%1$s ਨੂੰ ਫਰੰਟਮੈਟਰ ਵਿੱਚ ਜੋੜੋ। ਸੇਵ ਕਰਨ ’ਤੇ ਇਸਦੇ ਖੇਤਰ ਦੁਬਾਰਾ ਚਾਲੂ ਹੋ ਜਾਂਦੇ ਹਨ।</string>
+    <string name="composer_fields_frontmatter_note">ਚੁਣੇ ਹੋਏ ਮੈਟ੍ਰਿਕ ਇਸ ਨੋਟ ਵਿੱਚ ਜਾਂਦੇ ਹਨ। ਹਰ ਇੱਕ ਪ੍ਰਾਪਰਟੀ ਵਜੋਂ ਸੇਵ ਹੁੰਦਾ ਹੈ ਜਿਸਨੂੰ ਤੁਸੀਂ Obsidian ਵਿੱਚ ਖੋਜ ਸਕਦੇ ਹੋ, ਜਾਂ ਸਿਰਫ਼ ਟੈਕਸਟ ਵਜੋਂ। ਬਦਲਣ ਲਈ ਪ੍ਰਾਪਰਟੀ ਦੇ ਨਾਂ ਉੱਤੇ ਟੈਪ ਕਰੋ।</string>
+    <string name="composer_placement_property">ਪ੍ਰਾਪਰਟੀ</string>
+    <string name="composer_placement_all_properties">ਸਾਰੀਆਂ ਪ੍ਰਾਪਰਟੀਆਂ ਵਜੋਂ</string>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$d ਪ੍ਰਾਪਰਟੀ</item>
+        <item quantity="other">%1$d ਪ੍ਰਾਪਰਟੀਆਂ</item>
+    </plurals>
+    <string name="composer_placement_text_only">ਸਿਰਫ਼ ਟੈਕਸਟ</string>
+    <string name="composer_placement_text_only_pill">ਸਿਰਫ਼ ਟੈਕਸਟ</string>
+    <string name="composer_placement_choose_fields">ਖੇਤਰ ਚੁਣੋ…</string>
+    <string name="composer_placement_opens_format">ਫਾਰਮੈਟ ਖੋਲ੍ਹਦਾ ਹੈ</string>
+    <string name="composer_placement_property_description">%1$s ਪ੍ਰਾਪਰਟੀ %2$s ਵਜੋਂ ਸੇਵ ਹੁੰਦਾ ਹੈ। ਪ੍ਰਾਪਰਟੀ ਜਾਂ ਸਿਰਫ਼ ਟੈਕਸਟ ਚੁਣੋ।</string>
+    <string name="composer_placement_text_only_description">%1$s ਸਿਰਫ਼ ਟੈਕਸਟ ਵਜੋਂ ਸੇਵ ਹੁੰਦਾ ਹੈ। ਪ੍ਰਾਪਰਟੀ ਜਾਂ ਸਿਰਫ਼ ਟੈਕਸਟ ਚੁਣੋ।</string>
+    <string name="composer_key_conflict_title">ਕੁੰਜੀ ਪਹਿਲਾਂ ਹੀ ਵਰਤੋਂ ਵਿੱਚ ਹੈ</string>
+    <string name="composer_key_conflict_body">ਫਾਰਮੈਟ ਵਿੱਚ ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਇੱਕ ਦਾ ਨਾਂ ਬਦਲੋ, ਜਾਂ ਮੈਟ੍ਰਿਕ ਨੂੰ ਸਿਰਫ਼ ਟੈਕਸਟ ਰੱਖੋ। ਕੁਝ ਵੀ ਸੇਵ ਨਹੀਂ ਹੋਇਆ।</string>
+    <string name="composer_key_conflict_open_format">ਫਾਰਮੈਟ ਖੋਲ੍ਹੋ</string>
+    <string name="composer_preview_on_save">ਸੇਵ ਕਰਨ ਉੱਤੇ</string>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="one">%2$d ਵਿੱਚੋਂ %1$d ਪ੍ਰਾਪਰਟੀ</item>
+        <item quantity="other">%2$d ਵਿੱਚੋਂ %1$d ਪ੍ਰਾਪਰਟੀਆਂ</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="one">%1$s, %3$d ਵਿੱਚੋਂ %2$d ਪ੍ਰਾਪਰਟੀ ਵਜੋਂ ਸੇਵ ਹੁੰਦਾ ਹੈ। ਪ੍ਰਾਪਰਟੀ ਜਾਂ ਸਿਰਫ਼ ਟੈਕਸਟ ਚੁਣੋ।</item>
+        <item quantity="other">%1$s, %3$d ਵਿੱਚੋਂ %2$d ਪ੍ਰਾਪਰਟੀਆਂ ਵਜੋਂ ਸੇਵ ਹੁੰਦਾ ਹੈ। ਪ੍ਰਾਪਰਟੀ ਜਾਂ ਸਿਰਫ਼ ਟੈਕਸਟ ਚੁਣੋ।</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="one">ਅਤੇ %1$d ਹੋਰ</item>
+        <item quantity="other">ਅਤੇ %1$d ਹੋਰ</item>
+    </plurals>
 </resources>

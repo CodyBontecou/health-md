@@ -1,0 +1,236 @@
+version: 2
+requires:
+  platform: android
+# android-composer-placement-partial-conflict: Android twin of
+# ios-composer-placement-partial-conflict (PR #514).
+#  1. Partial: Light Sleep owns two fields (sleep_core_hours, sleep_light_hours). With
+#     sleep_light_hours switched off in Format › Frontmatter Fields, its composer row reads
+#     "1 of 2 properties" and its menu offers All as properties / Text only / Choose fields….
+#     All as properties lists sleep_light_hours under On Save; Save restores it.
+#  2. Conflict: Deep Sleep is saved as text only, then a static custom field named
+#     sleep_deep_hours is added (allowed: Deep Sleep writes no sleep_deep_hours). Switching Deep
+#     Sleep back to Property and saving is refused with "Key already in use", naming the custom
+#     field. Cancel keeps the composer open; nothing is saved.
+#  3. Cleanup: discard, delete the custom field, switch Deep Sleep back to Property and save.
+#
+# Prerequisite (fragment), on the isolated QA app com.healthmd.android.e2e (playE2e) built from
+# PR #514: start it in test mode just before the run:
+#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED true \
+#     --es UITEST_HAS_COMPLETED_ONBOARDING true
+# The Default automation exports the sleep metrics with every Format › Frontmatter field on and
+# no static custom fields.
+# Side effects: none once it passes (step 3 restores every change). A run that stops midway can
+# leave sleep_light_hours off, Deep Sleep text only or the custom field in place.
+# Authored from the app's strings and proved by full runner replays: Argent's describe tree is
+# stale on pushed screens on this Pixel (as in android-composer-placement-menu). Navigation back
+# uses the system Back button: the Format screens' top bar scrolls away with their content.
+executionPrerequisite: "QA app com.healthmd.android.e2e (a build of PR #514) just started in test mode, unlocked (adb command in the header); its Default automation exports the sleep metrics with every Format › Frontmatter field on and no static custom fields; Archive showing."
+steps:
+  - echo: QA app on Archive. Open Automations, then the Default automation
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 10000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }
+  - await: { idle: true }
+
+  # ---- 1. Partial ----
+  - echo: "Partial setup: Format › Frontmatter Fields, search sleep_light, switch sleep_light_hours off"
+  - tap: { text: { matches: '^Format$' } }
+  - await: { visible: { text: Format Customization }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to:
+      target: { text: Frontmatter Fields }
+  - tap: { text: Frontmatter Fields }
+  - await: { visible: { text: Static custom fields }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to:
+      target: { text: "Metric fields, Search" }
+  - type:
+      into: { text: "Metric fields, Search" }
+      text: sleep_light
+  - tool: button
+    args: { button: back }
+  - await: { visible: { text: { matches: '^sleep_light_hours$' } }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^sleep_light_hours$' } }
+  # The switch's Disabled state is a semantics state, not runner text; the composer's
+  # "1 of 2 properties" below is the check that the switch flipped.
+  - await: { idle: true }
+
+  - echo: Back to the detail, then the composer. Expect Light Sleep to read "1 of 2 properties"
+  - tool: button
+    args: { button: back }
+  # Back lands on Format Customization scrolled to this row, with its title off screen.
+  - await: { visible: { text: "Rename fields, add YAML values" }, timeout: 8000 }
+  - await: { idle: true }
+  - tool: button
+    args: { button: back }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Edit sentence }
+  - await: { visible: { text: Fields in this note }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to:
+      target: { text: Light Sleep is saved as 1 of 2 properties }
+  - await: { idle: true }
+  - tool: screenshot
+    args: { scale: 0.5 }
+
+  - echo: Open Light Sleep's menu. Expect All as properties, Text only and Choose fields…
+  - tap: { text: Light Sleep is saved as 1 of 2 properties }
+  - await: { visible: { text: All as properties }, timeout: 5000 }
+  - assert: { visible: { text: Choose fields… } }
+  - await: { idle: true }
+  - tool: screenshot
+    args: { scale: 0.5 }
+
+  - echo: Choose All as properties. Expect its key back and an On Save line for sleep_light_hours
+  - tap: { text: All as properties }
+  # Staging a placement re-renders the preview and can scroll the composer back up.
+  - scroll-to:
+      target: { text: Light Sleep is saved as property sleep_core_hours }
+  - await: { visible: { text: Light Sleep is saved as property sleep_core_hours }, timeout: 5000 }
+  - scroll-to:
+      target: { text: On Save }
+      direction: up
+  - await: { idle: true }
+  - assert: { visible: { text: sleep_light_hours } }
+  - tool: screenshot
+    args: { scale: 0.5 }
+
+  - echo: Save. Expect the Default detail, Light Sleep's fields all on again
+  - tap: { text: { matches: '^Save$' } }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }
+  - await: { idle: true }
+
+  # ---- 2. Conflict ----
+  - echo: "Conflict setup: set Deep Sleep to Text only and save"
+  - tap: { text: Edit sentence }
+  - await: { visible: { text: Fields in this note }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to:
+      target: { text: Deep Sleep is saved as property sleep_deep_hours }
+  - await: { idle: true }
+  - tap: { text: Deep Sleep is saved as property sleep_deep_hours }
+  - await: { visible: { text: Text only }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Text only$' } }
+  # Staging a placement re-renders the preview and can scroll the composer back up.
+  - scroll-to:
+      target: { text: Deep Sleep is saved as text only }
+  - await: { visible: { text: Deep Sleep is saved as text only }, timeout: 5000 }
+  - tap: { text: { matches: '^Save$' } }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Add a static custom field named sleep_deep_hours (allowed while Deep Sleep is text only)
+  - tap: { text: { matches: '^Format$' } }
+  - await: { visible: { text: Format Customization }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to:
+      target: { text: Frontmatter Fields }
+  - tap: { text: Frontmatter Fields }
+  - await: { visible: { text: Static custom fields }, timeout: 8000 }
+  - await: { idle: true }
+  - type:
+      into: { text: "Static custom fields, Key" }
+      text: sleep_deep_hours
+  - type:
+      into: { text: "Static custom fields, Value" }
+      text: x
+  # No system Back here: the keyboard is already closed after typing, so Back would leave
+  # Frontmatter Fields.
+  - await: { idle: true }
+  - scroll-to:
+      target: { text: Add Custom Field }
+  - tap: { text: Add Custom Field }
+  - await: { visible: { text: Delete custom field sleep_deep_hours }, timeout: 5000 }
+
+  - echo: Back to the composer; set Deep Sleep to Property and Save. Expect "Key already in use" naming the custom field
+  - tool: button
+    args: { button: back }
+  # Back lands on Format Customization scrolled to this row, with its title off screen.
+  - await: { visible: { text: "Rename fields, add YAML values" }, timeout: 8000 }
+  - await: { idle: true }
+  - tool: button
+    args: { button: back }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Edit sentence }
+  - await: { visible: { text: Fields in this note }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to:
+      target: { text: Deep Sleep is saved as text only }
+  - await: { idle: true }
+  - tap: { text: Deep Sleep is saved as text only }
+  - await: { visible: { text: Text only }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Property' } }
+  # Staging a placement re-renders the preview and can scroll the composer back up.
+  - scroll-to:
+      target: { text: Deep Sleep is saved as property sleep_deep_hours }
+  - await: { visible: { text: Deep Sleep is saved as property sleep_deep_hours }, timeout: 5000 }
+  - tap: { text: { matches: '^Save$' } }
+  - await: { visible: { text: Key already in use }, timeout: 5000 }
+  - assert: { visible: { text: Static custom fields } }
+  - await: { idle: true }
+  - tool: screenshot
+    args: { scale: 0.5 }
+
+  - echo: Cancel. Expect the composer still open with Deep Sleep staged as a property
+  - tap: { text: Cancel }
+  - await: { hidden: { text: Key already in use }, timeout: 5000 }
+  - assert: { visible: { text: Deep Sleep is saved as property sleep_deep_hours } }
+
+  # ---- 3. Cleanup ----
+  - echo: "Cleanup: discard the staged change, delete the custom field, set Deep Sleep back to Property and save"
+  - tool: button
+    args: { button: back }
+  - await: { visible: { text: Discard }, timeout: 5000 }
+  - tap: { text: Discard }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Format$' } }
+  - await: { visible: { text: Format Customization }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to:
+      target: { text: Frontmatter Fields }
+  - tap: { text: Frontmatter Fields }
+  - await: { visible: { text: Static custom fields }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to:
+      target: { text: Delete custom field sleep_deep_hours }
+  - tap: { text: Delete custom field sleep_deep_hours }
+  - await: { hidden: { text: Delete custom field sleep_deep_hours }, timeout: 5000 }
+  - tool: button
+    args: { button: back }
+  # Back lands on Format Customization scrolled to this row, with its title off screen.
+  - await: { visible: { text: "Rename fields, add YAML values" }, timeout: 8000 }
+  - await: { idle: true }
+  - tool: button
+    args: { button: back }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Edit sentence }
+  - await: { visible: { text: Fields in this note }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to:
+      target: { text: Deep Sleep is saved as text only }
+  - await: { idle: true }
+  - tap: { text: Deep Sleep is saved as text only }
+  - await: { visible: { text: Text only }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Property' } }
+  # Staging a placement re-renders the preview and can scroll the composer back up.
+  - scroll-to:
+      target: { text: Deep Sleep is saved as property sleep_deep_hours }
+  - await: { visible: { text: Deep Sleep is saved as property sleep_deep_hours }, timeout: 5000 }
+  - tap: { text: { matches: '^Save$' } }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }

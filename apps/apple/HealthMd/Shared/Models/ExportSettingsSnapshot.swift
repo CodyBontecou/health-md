@@ -1110,6 +1110,13 @@ struct FrontmatterConfigurationSnapshot: Codable, Equatable {
         config.customTypeValue = customTypeValue
         config.keyStyle = keyStyle
     }
+
+    /// The same key-conflict check Format → Custom and the export preflight run (#465).
+    func keyConflicts(exportedMetricIDs: Set<String>?) -> [FrontmatterKeyConflict] {
+        let config = FrontmatterConfiguration()
+        apply(to: config)
+        return config.keyConflicts(exportedMetricIDs: exportedMetricIDs)
+    }
 }
 
 // MARK: - Individual Tracking Snapshot
@@ -1270,6 +1277,52 @@ extension ExportSettingsSnapshot {
             where keys.contains(formatCustomization.frontmatterConfig.fields[index].originalKey) {
             formatCustomization.frontmatterConfig.fields[index].isEnabled = true
         }
+    }
+
+    /// Switches the metrics' Format → Custom fields off, so they stay in the note as text only.
+    mutating func disableFrontmatterFields<Metrics: Sequence>(forMetrics metricIDs: Metrics)
+        where Metrics.Element == String {
+        let keys = Set(metricIDs.flatMap { HealthMetricExportMapping.frontmatterKeys(for: $0) })
+        guard !keys.isEmpty else { return }
+        let config = formatCustomization.frontmatterConfig
+        for index in config.fields.indices where keys.contains(config.fields[index].originalKey) {
+            formatCustomization.frontmatterConfig.fields[index].isEnabled = false
+        }
+        // A key with no entry counts as on (export, counts and conflict checks), so switching it
+        // off needs an entry of its own; it takes the key style a migrated field would.
+        let listed = Set(config.fields.map(\.originalKey))
+        for key in keys.subtracting(listed).sorted() {
+            formatCustomization.frontmatterConfig.fields.append(
+                CustomFrontmatterField(originalKey: key, customKey: config.keyStyle.apply(to: key), isEnabled: false))
+        }
+    }
+
+    /// How many of the metric's Format → Custom fields are on (a field missing from the list
+    /// counts as on), out of how many it has.
+    func frontmatterFieldCounts(forMetric metricID: String) -> (on: Int, total: Int) {
+        let keys = HealthMetricExportMapping.frontmatterKeys(for: metricID)
+        let fields = formatCustomization.frontmatterConfig.fields
+        let on = keys.filter { key in fields.first { $0.originalKey == key }?.isEnabled ?? true }.count
+        return (on, keys.count)
+    }
+
+    /// The frontmatter keys, as written (renamed), that the profile's selected metrics produce.
+    var writtenMetricFrontmatterKeys: Set<String> {
+        let fields = Dictionary(
+            formatCustomization.frontmatterConfig.fields.map { ($0.originalKey, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        var keys = Set<String>()
+        for metricID in metricSelection.enabledMetricIDs {
+            for key in HealthMetricExportMapping.frontmatterKeys(for: metricID) {
+                let field = fields[key]
+                // As the exporter does: a key with no entry is on and takes the key style.
+                if field?.isEnabled ?? true {
+                    keys.insert(field?.outputKey ?? formatCustomization.frontmatterConfig.keyStyle.apply(to: key))
+                }
+            }
+        }
+        return keys
     }
 
     /// Whether the metric reaches a daily note's frontmatter: it is selected and at least one

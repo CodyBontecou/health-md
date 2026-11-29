@@ -6,7 +6,11 @@ import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportHistoryEntry
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
-import com.healthmd.domain.model.withFrontmatterFieldsEnabled
+import com.healthmd.domain.model.FrontmatterKeyConflict
+import com.healthmd.domain.model.writtenMetricFrontmatterKeys
+import com.healthmd.domain.model.frontmatterFieldCounts
+import com.healthmd.domain.model.withPlacementFieldsDisabled
+import com.healthmd.domain.model.withPlacementFieldsEnabled
 import com.healthmd.domain.model.withMetricSelection
 import com.healthmd.presentation.archive.ArchiveCoverage
 import com.healthmd.presentation.archive.ArchiveProfile
@@ -146,9 +150,11 @@ data class ComposerDraft(
      * frontmatter on Save ("Add to frontmatter", the #353 recovery path kept by #465).
      */
     val frontmatter: Set<String> = emptySet(),
+    /** Selected metrics written as properties whose fields go to text only on Save. */
+    val textOnly: Set<String> = emptySet(),
     val note: Boolean? = null,
 ) {
-    val isEmpty: Boolean get() = fields.isEmpty() && frontmatter.isEmpty() && note == null
+    val isEmpty: Boolean get() = fields.isEmpty() && frontmatter.isEmpty() && textOnly.isEmpty() && note == null
 
     fun applyTo(saved: ExportSettings): ExportSettings {
         var selection = saved.metricSelection
@@ -158,7 +164,8 @@ data class ComposerDraft(
         // The checks are the profile's metric selection, the one switch per metric (#465). A
         // newly selected metric also gets its Format → Custom fields switched on.
         val withFields = saved.withMetricSelection(selection)
-            .withFrontmatterFieldsEnabled(frontmatter.filter(selection::isEnabled))
+            .withPlacementFieldsEnabled(frontmatter.filter(selection::isEnabled))
+            .withPlacementFieldsDisabled(textOnly.filter(selection::isEnabled))
         return withFields.copy(
             dailyNoteInjection = note?.let { saved.dailyNoteInjection.copy(enabled = it) } ?: saved.dailyNoteInjection,
         )
@@ -172,18 +179,87 @@ data class ComposerDraft(
             fields = if (next == wasOn) fields - metricId else fields + (metricId to next),
             // An unchecked metric has no fields to restore.
             frontmatter = if (next) frontmatter else frontmatter - metricId,
+            textOnly = if (next) textOnly else textOnly - metricId,
         )
     }
 
     /** Stages switching a selected, body-only metric's fields back on in Format → Custom. */
-    fun addToFrontmatter(metricId: String, saved: ExportSettings): ComposerDraft {
+    fun addToFrontmatter(metricId: String, saved: ExportSettings): ComposerDraft =
+        setPlacement(metricId, asProperty = true, saved = saved)
+
+    /**
+     * Stages where a selected metric goes: every field a property, or note text only. Choosing
+     * what is already saved unstages it; a metric saved with only some fields on counts as
+     * neither, so either choice stages a change (iOS `ComposerDraft.setPlacement`).
+     */
+    fun setPlacement(metricId: String, asProperty: Boolean, saved: ExportSettings): ComposerDraft {
         if (!(fields[metricId] ?: saved.metricSelection.isEnabled(metricId))) return this
-        return copy(frontmatter = frontmatter + metricId)
+        val savedPlacement = basePlacement(metricId, saved)
+        return copy(
+            frontmatter = if (asProperty && savedPlacement != ComposerPlacement.Property) frontmatter + metricId else frontmatter - metricId,
+            textOnly = if (!asProperty && savedPlacement != ComposerPlacement.TextOnly) textOnly + metricId else textOnly - metricId,
+        )
+    }
+
+    /** Where the metric goes once saved: the staged choice, else the saved fields. */
+    fun placement(metricId: String, saved: ExportSettings): ComposerPlacement = when (metricId) {
+        in frontmatter -> ComposerPlacement.Property
+        in textOnly -> ComposerPlacement.TextOnly
+        else -> basePlacement(metricId, saved)
+    }
+
+    /**
+     * Where the metric goes on Save without a placement choice: the staged checks applied, so a
+     * metric checked here (whose fields Save switches on) reads as a property.
+     */
+    private fun basePlacement(metricId: String, saved: ExportSettings): ComposerPlacement =
+        ComposerPlacement.of(copy(frontmatter = emptySet(), textOnly = emptySet()).applyTo(saved).frontmatterFieldCounts(metricId))
+
+    /**
+     * Key conflicts that saving the staged choices would add: present with them, absent from the
+     * saved settings. Conflicts the profile already had stay with Format → Custom and the export
+     * preflight, so Save never blocks on something it didn't cause.
+     */
+    fun newKeyConflicts(saved: ExportSettings): List<FrontmatterKeyConflict> {
+        fun conflicts(settings: ExportSettings) =
+            settings.formatCustomization.frontmatterConfig.keyConflicts(settings.metricSelection.enabledMetrics)
+        // A conflict is new when its key is new or a source joins a key that already clashed.
+        val existing = conflicts(saved).associate { it.outputKey to it.sources.toSet() }
+        return conflicts(applyTo(saved)).filter { conflict ->
+            val before = existing[conflict.outputKey] ?: return@filter true
+            conflict.sources.any { it !in before }
+        }
+    }
+
+    /** Frontmatter keys (as written) that Save adds to or removes from the note. */
+    fun frontmatterChanges(saved: ExportSettings): Pair<List<String>, List<String>> {
+        if (isEmpty) return emptyList<String>() to emptyList()
+        val before = saved.writtenMetricFrontmatterKeys
+        val after = applyTo(saved).writtenMetricFrontmatterKeys
+        return (after - before).sorted() to (before - after).sorted()
     }
 
     fun toggleNote(saved: ExportSettings): ComposerDraft {
         val wasOn = saved.dailyNoteInjection.enabled
         val next = !(note ?: wasOn)
         return copy(note = if (next == wasOn) null else next)
+    }
+}
+
+/** Where a selected metric's values go in the note (iOS `ComposerPlacement`). */
+sealed interface ComposerPlacement {
+    /** Every field is a frontmatter property. */
+    data object Property : ComposerPlacement
+    /** No field is on: the values are in the note body only. */
+    data object TextOnly : ComposerPlacement
+    /** Some of the metric's fields are on. */
+    data class Partial(val on: Int, val total: Int) : ComposerPlacement
+
+    companion object {
+        fun of(counts: Pair<Int, Int>): ComposerPlacement = when (counts.first) {
+            counts.second -> Property
+            0 -> TextOnly
+            else -> Partial(counts.first, counts.second)
+        }
     }
 }

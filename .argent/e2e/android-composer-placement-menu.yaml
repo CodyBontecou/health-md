@@ -1,0 +1,83 @@
+version: 2
+requires:
+  platform: android
+# android-composer-placement-menu: Android twin of ios-composer-placement-menu for the PR #471
+# review's prototype A. A selected metric's row shows where it goes (its property key, or
+# "text only") and a menu changes it; staged changes are listed under "On Save" in the preview.
+# In Bed Time is the case to watch on Android: it shares sleep_bedtime and sleep_wake with Total
+# Sleep, so its slot shows the key it owns alone (sleep_in_bed_hours), and Text only on it must
+# leave Total Sleep a property.
+#
+# Prerequisite (fragment), on the isolated QA app com.healthmd.android.e2e (playE2e) built from
+# the prototype: start it in test mode just before the run:
+#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED true \
+#     --es UITEST_HAS_COMPLETED_ONBOARDING true
+# The Default automation exports the sleep metrics with every Format › Frontmatter field on.
+# Side effects: none. The test stages Text only, then stages Property again (which unstages it)
+# and leaves the composer without saving.
+# Authored from the app's strings and proved by full runner replays: Argent's describe tree is
+# stale on pushed screens on this Pixel (as in android-composer-add-to-frontmatter), so live
+# recording could not confirm waits there. The opening steps were recorded live.
+executionPrerequisite: "QA app com.healthmd.android.e2e (a build of the #471 prototype A) just started in test mode, unlocked (adb command in the header); its Default automation exports the sleep metrics with every Format › Frontmatter field on; Archive showing."
+steps:
+  - echo: QA app on Archive. Open Automations, then the Default automation
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 10000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Open the composer. Expect each row to show its property key; In Bed Time shows sleep_in_bed_hours
+  - tap: { text: Edit sentence }
+  - await: { visible: { text: Fields in this note }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to:
+      target: { text: In Bed Time is saved as property sleep_in_bed_hours }
+  - await: { idle: true }
+  - assert: { visible: { text: Total Sleep is saved as property sleep_total_hours } }
+  - tool: screenshot
+    args: { scale: 0.5 }
+
+  - echo: Open In Bed Time's menu. Expect Property (checked) and Text only
+  - tap: { text: In Bed Time is saved as property sleep_in_bed_hours }
+  - await: { visible: { text: Text only }, timeout: 5000 }
+  - await: { idle: true }
+  - tool: screenshot
+    args: { scale: 0.5 }
+
+  - echo: Choose Text only. Expect In Bed Time text only and Total Sleep still a property (shared keys untouched)
+  - tap: { text: { matches: '^Text only$' } }
+  - await: { visible: { text: In Bed Time is saved as text only }, timeout: 5000 }
+  - assert: { visible: { text: Total Sleep is saved as property sleep_total_hours } }
+
+  - echo: Scroll up to the preview. Expect an On Save line removing sleep_in_bed_hours
+  - scroll-to:
+      target: { text: On Save }
+      direction: up
+  - await: { idle: true }
+  - assert: { visible: { text: On Save } }
+  - assert: { visible: { text: sleep_in_bed_hours } }
+  - tool: screenshot
+    args: { scale: 0.5 }
+
+  - echo: Switch In Bed Time back to Property. Expect the key again and the On Save strip gone
+  - scroll-to:
+      target: { text: In Bed Time is saved as text only }
+  - await: { idle: true }
+  - tap: { text: In Bed Time is saved as text only }
+  - await: { visible: { text: Text only }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Property' } }
+  - await: { visible: { text: In Bed Time is saved as property sleep_in_bed_hours }, timeout: 5000 }
+  - await: { hidden: { text: On Save }, timeout: 5000 }
+
+  - echo: Nothing is staged now, so Back leaves without the unsaved-changes dialog. Expect the Default detail
+  - tap: { text: Back }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }

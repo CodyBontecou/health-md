@@ -1035,9 +1035,12 @@ struct ComposerFieldList: View {
     let pending: [String: Bool]
     let onShowMetrics: () -> Void
     let onToggle: (String) -> Void
-    /// Metrics staged to go back into frontmatter on Save.
-    var restoring: Set<String> = []
-    var onAddToFrontmatter: (String) -> Void = { _ in }
+    /// Where a selected metric goes once saved (staged choice, else saved fields).
+    var placement: (String) -> ComposerPlacement = { _ in .property }
+    /// Stages a selected metric's placement: every field a property (true) or text only (false).
+    var onSetPlacement: (String, Bool) -> Void = { _, _ in }
+    /// Opens Format → Custom to choose a metric's fields one by one.
+    var onChooseFields: (String) -> Void = { _ in }
 
     @Environment(\.glassPalette) private var palette
 
@@ -1086,20 +1089,91 @@ struct ComposerFieldList: View {
         pending[field.id] ?? settings.metricSelection.enabledMetricIDs.contains(field.id)
     }
 
-    /// A selected metric whose fields are all switched off in Format → Custom: exported, but
-    /// only into the note body. Its row offers "Add to frontmatter" (#353, #465).
-    private func isBodyOnly(_ field: HealthMetricDefinition) -> Bool {
-        pending[field.id] == nil && !restoring.contains(field.id)
-            && settings.metricSelection.enabledMetricIDs.contains(field.id)
-            && !settings.writesFrontmatter(forMetric: field.id)
-    }
-
     /// The field's first frontmatter key, renamed if the profile customized it.
     private func key(_ field: HealthMetricDefinition) -> String? {
-        if isBodyOnly(field) { return nil }
         guard let canonical = HealthMetricExportMapping.frontmatterKeys(for: field.id).first else { return nil }
         return settings.formatCustomization.frontmatterConfig.fields
             .first { $0.originalKey == canonical }?.outputKey ?? canonical
+    }
+
+    /// The trailing slot of a selected metric: where its values go, as a menu. It shows the
+    /// property key, "text only", or "2 of 4 properties" when only some fields are on.
+    @ViewBuilder
+    private func placementMenu(field: HealthMetricDefinition, key: String) -> some View {
+        let state = placement(field.id)
+        let total = HealthMetricExportMapping.frontmatterKeys(for: field.id).count
+        Menu {
+            // Title + subtitle: the key on its own line, so iOS does not hyphenate it
+            // inside a long "Property: <key>" title. A metric with several fields names
+            // the count instead, since all of them come back.
+            Button { onSetPlacement(field.id, true) } label: {
+                if state == .property { Image(systemName: "checkmark") }
+                Text(total > 1 ? String(localized: "All as properties") : String(localized: "Property"))
+                if total > 1 {
+                    Text(String(localized: "\(total) properties"))
+                } else {
+                    Text(verbatim: key)
+                }
+            }
+            Button { onSetPlacement(field.id, false) } label: {
+                if state == .textOnly { Image(systemName: "checkmark") }
+                Text(String(localized: "Text only"))
+            }
+            if total > 1 {
+                Divider()
+                Button { onChooseFields(field.id) } label: {
+                    if case .partial = state { Image(systemName: "checkmark") }
+                    Text(String(localized: "Choose fields…"))
+                    Text(String(localized: "Opens Format"))
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                switch state {
+                case .property:
+                    // Middle truncation keeps the key's distinctive end ("average_…_rate")
+                    // if it still does not fit after the name wraps.
+                    Text(verbatim: key)
+                        .font(.system(size: 11.5, design: .monospaced))
+                        .foregroundStyle(palette.muted)
+                        .truncationMode(.middle)
+                case .textOnly:
+                    pill(String(localized: "text only"))
+                case let .partial(on, total):
+                    pill(String(localized: "\(on) of \(total) properties"))
+                }
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(palette.muted.opacity(0.7))
+            }
+            .lineLimit(1)
+            .frame(minHeight: 46)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        // The key wins the row's width; the metric name wraps to a second line instead.
+        .layoutPriority(1)
+        .accessibilityLabel(accessibilityPlacement(field: field, key: key, state: state))
+        .accessibilityHint(String(localized: "Choose property or text only"))
+        .accessibilityIdentifier("glass.composer.field.\(field.id).placement")
+    }
+
+    private func pill(_ text: String) -> some View {
+        Text(text)
+            .glassFont(.caption)
+            .foregroundStyle(palette.muted)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .overlay(Capsule().strokeBorder(palette.track, lineWidth: 1))
+    }
+
+    private func accessibilityPlacement(field: HealthMetricDefinition, key: String, state: ComposerPlacement) -> String {
+        switch state {
+        case .property: String(localized: "\(field.localizedDisplayName) is saved as property \(key)")
+        case .textOnly: String(localized: "\(field.localizedDisplayName) is saved as text only")
+        case let .partial(on, total):
+            String(localized: "\(field.localizedDisplayName) is saved as \(on) of \(total) properties")
+        }
     }
 
     var body: some View {
@@ -1116,18 +1190,39 @@ struct ComposerFieldList: View {
             ForEach(fields, id: \.id) { field in
                 let on = isOn(field)
                 Rectangle().fill(palette.line).frame(height: 1)
-                Button { onToggle(field.id) } label: {
-                    HStack(spacing: 12) {
+                // Prototype A (#471 review): one row shape for every metric. The check is the
+                // metric selection; the trailing slot says where a selected metric goes (its
+                // property key, or "text only") and opens a menu to change it.
+                HStack(spacing: 12) {
+                    Button { onToggle(field.id) } label: {
                         Text(field.localizedDisplayName)
                             .glassFont(.body)
                             .foregroundStyle(palette.text)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        if let key = key(field) {
+                            .frame(minHeight: 46)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    // Label the Button itself: wrapping it in a separate accessibility
+                    // element made VoiceOver announce each field twice.
+                    .accessibilityLabel(field.localizedDisplayName)
+                    .accessibilityValue(on ? String(localized: "On") : String(localized: "Off"))
+                    .accessibilityIdentifier("glass.composer.field.\(field.id)")
+                    if let key = key(field) {
+                        if on {
+                            placementMenu(field: field, key: key)
+                        } else {
                             Text(verbatim: key)
                                 .font(.system(size: 11.5, design: .monospaced))
-                                .foregroundStyle(palette.muted)
+                                .foregroundStyle(palette.muted.opacity(0.6))
                                 .lineLimit(1)
+                                .truncationMode(.middle)
+                                .layoutPriority(1)
                         }
+                    }
+                    Button { onToggle(field.id) } label: {
                         ZStack {
                             Circle()
                                 .fill(on ? palette.accent : Color.clear)
@@ -1139,35 +1234,16 @@ struct ComposerFieldList: View {
                             }
                         }
                         .frame(width: 24, height: 24)
-                    }
-                    .frame(minHeight: 46)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                // Label the Button itself: wrapping it in a separate accessibility
-                // element made VoiceOver announce each field twice.
-                .accessibilityLabel(field.localizedDisplayName)
-                .accessibilityValue(on ? String(localized: "On") : String(localized: "Off"))
-                .accessibilityIdentifier("glass.composer.field.\(field.id)")
-                if isBodyOnly(field) {
-                    // Its own button, not a second check: the check stays the one switch per metric.
-                    Button { onAddToFrontmatter(field.id) } label: {
-                        (Text(String(localized: "Body only")).foregroundColor(palette.muted)
-                            + Text(verbatim: " · ").foregroundColor(palette.muted)
-                            + Text(String(localized: "Add to frontmatter")).foregroundColor(palette.accent))
-                            .glassFont(.caption)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .frame(minHeight: GlassMetrics.touchTarget)
-                            .contentShape(Rectangle())
+                        .frame(minWidth: 32, minHeight: 46)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(String(localized: "Add \(field.localizedDisplayName) to frontmatter. Its fields switch back on when you save."))
-                    .accessibilityIdentifier("glass.composer.field.\(field.id).addToFrontmatter")
+                    .accessibilityHidden(true)
                 }
             }
             // The checks are the profile's metric selection, the one switch per metric (#465).
             Rectangle().fill(palette.line).frame(height: 1)
-            Text(String(localized: "Picks the metrics this automation exports. All settings → Format only names their fields and chooses which go into frontmatter."))
+            Text(String(localized: "Checked metrics go into this note. Each is saved as a property you can search in Obsidian, or as text only. Tap the property name to change it."))
                 .glassFont(.rowSubtitle)
                 .foregroundStyle(palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1199,9 +1275,11 @@ struct ComposerDraft: Equatable {
     /// Selected metrics placed in the body only whose Format → Custom fields go back into
     /// frontmatter on Save ("Add to frontmatter", the #353 recovery path kept by #465).
     var frontmatter: Set<String> = []
+    /// Selected metrics written as properties whose fields go to text only on Save.
+    var textOnly: Set<String> = []
     var note: Bool?
 
-    var isEmpty: Bool { fields.isEmpty && frontmatter.isEmpty && note == nil }
+    var isEmpty: Bool { fields.isEmpty && frontmatter.isEmpty && textOnly.isEmpty && note == nil }
 
     func settings(from saved: ExportSettingsSnapshot) -> ExportSettingsSnapshot {
         var settings = saved
@@ -1214,6 +1292,8 @@ struct ComposerDraft: Equatable {
         }
         let restored = frontmatter.intersection(settings.metricSelection.enabledMetricIDs)
         if !restored.isEmpty { settings.enableFrontmatterFields(forMetrics: restored) }
+        let demoted = textOnly.intersection(settings.metricSelection.enabledMetricIDs)
+        if !demoted.isEmpty { settings.disableFrontmatterFields(forMetrics: demoted) }
         if let note {
             settings.dailyNoteInjection.enabled = note
             // As the daily-note page does when the note is switched off.
@@ -1228,13 +1308,65 @@ struct ComposerDraft: Equatable {
         let next = !(fields[metricID] ?? wasOn)
         fields[metricID] = next == wasOn ? nil : next
         // An unchecked metric has no fields to restore.
-        if !next { frontmatter.remove(metricID) }
+        if !next { frontmatter.remove(metricID); textOnly.remove(metricID) }
     }
 
     /// Stages switching a selected, body-only metric's fields back on in Format → Custom.
     mutating func addToFrontmatter(_ metricID: String, saved: ExportSettingsSnapshot) {
+        setPlacement(metricID, asProperty: true, saved: saved)
+    }
+
+    /// Stages where a selected metric goes: every field a property, or note text only.
+    /// Choosing what is already saved unstages it. A metric saved with only some fields on
+    /// counts as neither, so either choice stages a change.
+    mutating func setPlacement(_ metricID: String, asProperty: Bool, saved: ExportSettingsSnapshot) {
         guard fields[metricID] ?? saved.metricSelection.enabledMetricIDs.contains(metricID) else { return }
-        frontmatter.insert(metricID)
+        let savedPlacement = basePlacement(metricID, saved: saved)
+        frontmatter.remove(metricID)
+        textOnly.remove(metricID)
+        if asProperty, savedPlacement != .property { frontmatter.insert(metricID) }
+        if !asProperty, savedPlacement != .textOnly { textOnly.insert(metricID) }
+    }
+
+    /// Where the metric goes once saved: the staged choice, else the saved fields.
+    func placement(_ metricID: String, saved: ExportSettingsSnapshot) -> ComposerPlacement {
+        if frontmatter.contains(metricID) { return .property }
+        if textOnly.contains(metricID) { return .textOnly }
+        return basePlacement(metricID, saved: saved)
+    }
+
+    /// Where the metric goes on Save without a placement choice: the staged checks applied, so
+    /// a metric checked here (whose fields Save switches on) reads as a property.
+    private func basePlacement(_ metricID: String, saved: ExportSettingsSnapshot) -> ComposerPlacement {
+        var checksOnly = self
+        checksOnly.frontmatter = []
+        checksOnly.textOnly = []
+        return ComposerPlacement(counts: checksOnly.settings(from: saved).frontmatterFieldCounts(forMetric: metricID))
+    }
+
+    /// Key conflicts that saving the staged choices would add: present with them, absent from
+    /// the saved settings. Conflicts the profile already had stay with Format → Custom and the
+    /// export preflight, so Save never blocks on something it didn't cause.
+    func newKeyConflicts(saved: ExportSettingsSnapshot) -> [FrontmatterKeyConflict] {
+        func conflicts(_ settings: ExportSettingsSnapshot) -> [FrontmatterKeyConflict] {
+            settings.formatCustomization.frontmatterConfig.keyConflicts(
+                exportedMetricIDs: settings.metricSelection.enabledMetricIDs)
+        }
+        // A conflict is new when its key is new or a source joins a key that already clashed.
+        var existing: [String: [FrontmatterConflictSource]] = [:]
+        for conflict in conflicts(saved) { existing[conflict.outputKey] = conflict.sources }
+        return conflicts(settings(from: saved)).filter { conflict in
+            guard let before = existing[conflict.outputKey] else { return true }
+            return conflict.sources.contains { !before.contains($0) }
+        }
+    }
+
+    /// Frontmatter keys (as written) that Save adds to or removes from the note.
+    func frontmatterChanges(saved: ExportSettingsSnapshot) -> (added: [String], removed: [String]) {
+        guard !isEmpty else { return ([], []) }
+        let before = saved.writtenMetricFrontmatterKeys
+        let after = settings(from: saved).writtenMetricFrontmatterKeys
+        return (after.subtracting(before).sorted(), before.subtracting(after).sorted())
     }
 
     mutating func toggleNote(saved: ExportSettingsSnapshot) {
@@ -1242,6 +1374,23 @@ struct ComposerDraft: Equatable {
         let next = !(note ?? wasOn)
         note = next == wasOn ? nil : next
     }
+}
+
+/// Where a selected metric's values go in the note.
+enum ComposerPlacement: Equatable {
+    /// Every field is a frontmatter property.
+    case property
+    /// No field is on: the values are in the note body only.
+    case textOnly
+    /// Some of the metric's fields are on.
+    case partial(on: Int, total: Int)
+
+    init(counts: (on: Int, total: Int)) {
+        if counts.on == counts.total { self = .property }
+        else if counts.on == 0 { self = .textOnly }
+        else { self = .partial(on: counts.on, total: counts.total) }
+    }
+
 }
 
 /// ComposeGlass, ComposeGermanG, ComposeLargeTextG and DuoInnerComposeG.
@@ -1266,6 +1415,8 @@ struct ComposerScreen: View {
     @State private var page: GlassProfilePageKind?
     /// Field checks and the note switch, staged until Save.
     @State private var draft = ComposerDraft()
+    /// Key conflicts the staged choices would add; Save and Run now stop and show them.
+    @State private var blockingConflicts: [FrontmatterKeyConflict] = []
 
     init(
         coordinator: ExportProfileCoordinator,
@@ -1321,6 +1472,18 @@ struct ComposerScreen: View {
             }
         }
         .navigationDestination(item: $page) { GlassProfilePage(kind: $0, coordinator: coordinator, profile: profile) }
+        .alert(
+            String(localized: "Key already in use"),
+            isPresented: Binding(get: { !blockingConflicts.isEmpty }, set: { if !$0 { blockingConflicts = [] } })
+        ) {
+            Button(String(localized: "Open Format")) {
+                configurationProtection.performConfigurationChange { page = .formatCustom }
+            }
+            Button(String(localized: "Cancel"), role: .cancel) {}
+        } message: {
+            Text(blockingConflicts.map(\.localDescription).joined(separator: "\n\n")
+                + "\n\n" + String(localized: "Rename one of them in Format, or keep the metric as text only. Nothing was saved."))
+        }
         .navigationDestination(isPresented: $showSchedule) {
             GlassScheduleSheet(profile: profile, entry: entry, entryStore: entryStore) { updated in
                 _ = entryStore.upsert(updated)
@@ -1339,6 +1502,12 @@ struct ComposerScreen: View {
         }
         configurationProtection.performConfigurationChange {
             guard let current = profileStore.profile(id: profile.id) else { return }
+            // A property switched back on may reuse a key another field was renamed to.
+            let conflicts = draft.newKeyConflicts(saved: current.settings)
+            guard conflicts.isEmpty else {
+                blockingConflicts = conflicts
+                return
+            }
             coordinator.saveSettings(draft.settings(from: current.settings), for: current)
             draft = ComposerDraft()
             dismiss()
@@ -1372,7 +1541,11 @@ struct ComposerScreen: View {
                         onSchedule: { showSchedule = true }
                     )
                 } else {
-                    ComposerFilePreview(settings: draftSettings, entry: entry)
+                    ComposerFilePreview(
+                        settings: draftSettings,
+                        entry: entry,
+                        changes: draft.frontmatterChanges(saved: profile.settings)
+                    )
                     ComposerFieldList(
                         settings: profile.settings,
                         pending: draft.fields,
@@ -1384,11 +1557,14 @@ struct ComposerScreen: View {
                                 draft.toggleField(metricID, saved: profile.settings)
                             }
                         },
-                        restoring: draft.frontmatter,
-                        onAddToFrontmatter: { metricID in
+                        placement: { draft.placement($0, saved: profile.settings) },
+                        onSetPlacement: { metricID, asProperty in
                             configurationProtection.performConfigurationChange {
-                                draft.addToFrontmatter(metricID, saved: profile.settings)
+                                draft.setPlacement(metricID, asProperty: asProperty, saved: profile.settings)
                             }
+                        },
+                        onChooseFields: { _ in
+                            configurationProtection.performConfigurationChange { page = .formatCustom }
                         }
                     )
                     allSettingsRow(profile)
@@ -1397,6 +1573,11 @@ struct ComposerScreen: View {
                     Button(String(localized: "Run now")) {
                         configurationProtection.performConfigurationChange {
                             guard let current = profileStore.profile(id: profile.id) else { return }
+                            let conflicts = draft.newKeyConflicts(saved: current.settings)
+                            guard conflicts.isEmpty else {
+                                blockingConflicts = conflicts
+                                return
+                            }
                             coordinator.saveSettings(draft.settings(from: current.settings), for: current)
                             draft = ComposerDraft()
                             onRun(profile.id)
