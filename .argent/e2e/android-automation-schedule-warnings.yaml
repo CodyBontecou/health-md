@@ -76,8 +76,8 @@ steps:
   - scroll-to: { target: { text: Background timing } }
   - await: { hidden: { text: Exact Timing Is Off }, timeout: 5000 }
   - assert: { hidden: { text: Allow Exact Timing } }
-  - tap: { text: Back }
+  - tap: { text: { matches: '^Back$' } }
   - await: { visible: { text: Edit sentence }, timeout: 5000 }
   - await: { idle: true }
-  - tap: { text: Back }
+  - tap: { text: { matches: '^Back$' } }
   - await: { visible: { text: New automation }, timeout: 5000 }

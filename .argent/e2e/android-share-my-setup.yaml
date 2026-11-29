@@ -18,7 +18,7 @@ steps:
   - when: { visible: { text: Not now } }
     steps:
       - tap: { text: Not now }
-  - await: { visible: { text: See this day }, timeout: 8000 }
+  - await: { visible: { text: Next run }, timeout: 8000 }
   - await: { idle: true }
   - tap: { text: Settings }
   - await: { visible: { text: Destinations }, timeout: 8000 }

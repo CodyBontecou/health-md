@@ -27,7 +27,9 @@ steps:
   - when: { visible: { text: Not now } }
     steps:
       - tap: { text: Not now }
-  - await: { visible: { text: See this day }, timeout: 8000 }
+  # "Next run" is always on the Archive; "See this day" only shows when the selected day has an
+  # export, so it failed on a day with none (e.g. 2026-11-29: "Not due").
+  - await: { visible: { text: Next run }, timeout: 8000 }
   - await: { idle: true }
   - tap: { text: Automations }
   - await: { visible: { text: New automation }, timeout: 8000 }
@@ -61,7 +63,9 @@ steps:
 
   - echo: "Duplicate it (3.5: Duplicate profile), go back. Expect QA Temp 2 on the list"
   - tap: { text: Duplicate }
-  - tap: { text: Back }
+  # Anchored: a loose "Back" also matched a heads-up notification ("Back up your whole journal…")
+  # and opened the Play Store on 2026-11-29.
+  - tap: { text: { matches: '^Back$' } }
   - await: { visible: { text: New automation }, timeout: 5000 }
   - await: { idle: true }
   - scroll-to: { target: { text: QA Temp 2 } }
