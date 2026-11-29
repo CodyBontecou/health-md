@@ -9,7 +9,7 @@ platform: apple
 related:
   - export-apple-health-steps-data
   - export-apple-health-heart-rate
-  - export-strava-data
+  - export-apple-watch-activity-rings
 draft: false
 verified: "2026-11-22"
 verified_by: "Claude (agent)"
@@ -30,6 +30,8 @@ Health.md offers weekly, yearly and Lifetime access, and eligible subscriptions 
 ## Where Apple Fitness workouts are stored
 
 Health.md reads workouts from Apple Health. It does not connect to the Fitness app directly, and it cannot recover a workout that was never saved to Health. If a workout from your Apple Watch or iPhone is listed in Health, Health.md can read it, subject to your read authorization.
+
+Outdoor walk, run and hiking workouts are also what Apple Watch uses for its VO2 max estimate; see [Apple Watch VO2 max (Cardio Fitness)](/blog/export-apple-watch-vo2-max/).
 
 ## Option 1: Apple's native export (export.zip)
 
@@ -157,3 +159,5 @@ The core local folder export requires no Health.md account and creates no Health
 The separate opt-in, single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it, has no public signup and no automatic device sync, and is not generally available. This folder workflow does not upload to that pilot. See [retention and destination boundaries](/privacy-policy.html#retention).
 
 For spreadsheet analysis, continue with [Apple Health to Excel](/blog/apple-health-to-excel/) or [Google Sheets](/blog/apple-health-to-google-sheets/), adapting the metric filters and keeping sessions separate. For Android data, use the [Health Connect export guide](/health-connect-export/); its source semantics and archive capabilities must not be assumed identical to Apple's.
+
+Recording workouts on a Garmin watch? See how to [export Garmin data](/blog/export-garmin-connect-data/): Garmin's own archive, CSV and FIT files, plus the Apple Health route.

@@ -39,6 +39,8 @@ This is a document workflow in **Settings**, rather than another format in the d
 
 If you only need a PDF of a completed **Apple Blood Pressure Log**, Apple provides its own **Export PDF** option. Check [Apple's log instructions](https://support.apple.com/en-nz/122995) for requirements and availability. You do not need Health.md for that workflow; the steps below create a separately selected report in Health.md.
 
+For the medication dose log rather than the list, see [how to export your Apple Health medication log](/blog/export-apple-health-medications/).
+
 Clinician Report is available on **iPhone and Android**; the Apple PDF workflow described here is on iPhone, not the Mac app. Android uses Health Connect and its own native controls; start from Settings → Clinician Report and the [report documentation](/docs/clinician-report/).
 
 ## 1. Open Clinician Report and choose a period
@@ -56,7 +58,7 @@ Clinician Report currently offers these 11 measurement areas:
 - Blood pressure.
 - Heart rate and resting heart rate as two separate choices.
 - Weight and blood glucose.
-- Oxygen saturation, respiratory rate and body temperature.
+- Oxygen saturation (see [where Apple Watch blood oxygen readings are](/blog/export-apple-watch-blood-oxygen/)), respiratory rate and body temperature.
 - Sleep duration, steps and workouts.
 
 Choose only the areas needed for the document. The report has its own measurement selection; confirm it here rather than assuming your usual daily-export toggles define the report. Apple read authorization is still required for the selected data. Review permissions using [Apple's Health access instructions](https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios) if necessary.
