@@ -31,7 +31,7 @@ Apple's [sleep tracking guide](https://support.apple.com/guide/watch/track-your-
 
 Apple states: "Vitals app measurements are not intended for medical use," and "Respiratory Rate measurements are not intended for medical use."
 
-Related Vitals metrics, per Apple's list: heart rate, wrist temperature (see the [wrist temperature guide](/blog/export-apple-watch-wrist-temperature/)), blood oxygen and sleep duration. Apple says Series 12 and Ultra 4 show heart rate variability in place of sleep duration. For HRV exports see the [HRV guide](/blog/export-apple-health-hrv/).
+Related Vitals metrics, per Apple's list: heart rate, wrist temperature (see the [wrist temperature guide](/blog/export-apple-watch-wrist-temperature/)), blood oxygen (see the [blood oxygen guide](/blog/export-apple-watch-blood-oxygen/)) and sleep duration. Apple says Series 12 and Ultra 4 show heart rate variability in place of sleep duration. For HRV exports see the [HRV guide](/blog/export-apple-health-hrv/).
 
 ## Where to see it
 
