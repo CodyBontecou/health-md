@@ -122,9 +122,9 @@
         "apps/apple/HealthMd/iOS/Views/ReviewPromptModifier.swift",
         "apps/apple/HealthMdTests/Utilities/ReviewManagerTests.swift",
         "apps/android/app/src/main/java/com/healthmd/domain/export/ReviewPromptPolicy.kt",
-      "apps/android/app/src/main/java/com/healthmd/presentation/review/ScheduledReviewMoment.kt",
+        "apps/android/app/src/main/java/com/healthmd/presentation/review/ScheduledReviewMoment.kt",
         "apps/android/app/src/test/java/com/healthmd/domain/export/ReviewPromptPolicyTest.kt",
-      "apps/android/app/src/test/java/com/healthmd/presentation/review/ScheduledReviewMomentTest.kt"
+        "apps/android/app/src/test/java/com/healthmd/presentation/review/ScheduledReviewMomentTest.kt"
       ]
     },
     {
