@@ -51,14 +51,36 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
         healthmd_installed_mcp_transport_proof_fixture
     ))]
     if read_only {
-        #[cfg(healthmd_installed_mcp_transport_publication_fixture)]
+        #[cfg(healthmd_installed_mcp_transport_presentation_fixture)]
+        let status = mcp::serve_with_transport_presentation_fixture(
+            options,
+            configure(client),
+            installation,
+            source_records_transcript(),
+            source_records_presentation_pin(),
+        )
+        .await?;
+        #[cfg(all(
+            not(healthmd_installed_mcp_transport_presentation_fixture),
+            healthmd_installed_mcp_transport_publication_fixture
+        ))]
         let serve = mcp::serve_with_transport_publication_fixture;
-        #[cfg(not(healthmd_installed_mcp_transport_publication_fixture))]
+        #[cfg(not(any(
+            healthmd_installed_mcp_transport_presentation_fixture,
+            healthmd_installed_mcp_transport_publication_fixture
+        )))]
         let serve = mcp::serve_with_transport_proof_fixture;
+        #[cfg(not(healthmd_installed_mcp_transport_presentation_fixture))]
         let status = serve(options, configure(client), installation, source_records_transcript()).await?;
+        let mode = if cfg!(healthmd_installed_mcp_transport_presentation_fixture) {
+            "presentation"
+        } else if cfg!(healthmd_installed_mcp_transport_publication_fixture) {
+            "publication"
+        } else {
+            "shadow"
+        };
         eprintln!(
-            "healthmd MCP transport proof {}: {}",
-            if cfg!(healthmd_installed_mcp_transport_publication_fixture) { "publication" } else { "shadow" },
+            "healthmd MCP transport proof {mode}: {}",
             comparison_status(status).unwrap_or("skipped")
         );
         return Ok(());

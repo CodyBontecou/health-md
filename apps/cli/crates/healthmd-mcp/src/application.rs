@@ -29,10 +29,26 @@ pub trait DirectQueryPlanner: Send + Sync {
     ) -> Option<healthmd_operations::QueryInvocation>;
 }
 
+/// A private presenter may render an already authorized query outcome.
+#[cfg(feature = "private-direct-query-planner")]
+#[doc(hidden)]
+#[async_trait::async_trait]
+pub trait DirectQueryPresenter: Send + Sync {
+    async fn present(
+        &self,
+        outcome: &Value,
+        is_error: bool,
+        ui_enabled: bool,
+        cancellation: &CancellationToken,
+    ) -> Option<Value>;
+}
+
 pub struct HealthMdApplication {
     operations: HealthOperations,
     #[cfg(feature = "private-direct-query-planner")]
     direct_query_planner: Option<Arc<dyn DirectQueryPlanner>>,
+    #[cfg(feature = "private-direct-query-planner")]
+    direct_query_presenter: Option<Arc<dyn DirectQueryPresenter>>,
 }
 
 impl HealthMdApplication {
@@ -41,7 +57,19 @@ impl HealthMdApplication {
             operations: HealthOperations::new(backend, profile),
             #[cfg(feature = "private-direct-query-planner")]
             direct_query_planner: None,
+            #[cfg(feature = "private-direct-query-planner")]
+            direct_query_presenter: None,
         }
+    }
+
+    #[cfg(feature = "private-direct-query-planner")]
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_direct_query_presenter(mut self, presenter: Arc<dyn DirectQueryPresenter>) -> Self {
+        if self.profile() == SurfaceProfile::LocalReadOnly {
+            self.direct_query_presenter = Some(presenter);
+        }
+        self
     }
 
     #[cfg(feature = "private-direct-query-planner")]
@@ -348,32 +376,44 @@ impl HealthMdSession {
             None => catalog::query_invocation(name, arguments)
                 .map_err(|_| ApplicationError::invalid_params("Invalid tool arguments"))?,
         };
-        let value = tokio::select! {
+        let (value, is_error) = tokio::select! {
             result = self.application.operations.query(context, invocation) => match result {
-                Ok(value) => value,
+                Ok(value) => (value, false),
                 Err(error) => {
                     let value = if error.code == "healthmd_request_cancelled" {
                         result::cancelled(None)
                     } else {
                         result::backend_error(&error)
                     };
-                    return Ok(result::query_tool_result(
-                        value,
-                        true,
-                        self.ui_enabled(),
-                        false,
-                    ));
+                    (value, true)
                 }
             },
             () = context.cancellation.cancelled() => return Ok(result::query_tool_result(
                 result::cancelled(None), true, self.ui_enabled(), false,
             )),
         };
+        #[cfg(feature = "private-direct-query-planner")]
+        if name == "healthmd_query"
+            && let Some(presenter) = &self.application.direct_query_presenter
+        {
+            let ui = self.ui_enabled();
+            let candidate = presenter
+                .present(&value, is_error, ui, &context.cancellation)
+                .await;
+            if context.cancellation.is_cancelled() {
+                return Ok(result::query_tool_result(
+                    result::cancelled(None), true, self.ui_enabled(), false,
+                ));
+            }
+            if let Some(candidate) = candidate.filter(|_| self.ui_enabled() == ui) {
+                return Ok(candidate);
+            }
+        }
         Ok(result::query_tool_result(
             value,
-            false,
+            is_error,
             self.ui_enabled(),
-            !self.ui_enabled() && name == "healthmd_metric_chart",
+            !is_error && !self.ui_enabled() && name == "healthmd_metric_chart",
         ))
     }
 
@@ -1462,6 +1502,56 @@ mod tests {
         assert_eq!(text["status"], "cancelled");
         assert_eq!(text["operation_outcome"], "cancelled");
         assert_eq!(result["isError"], true);
+    }
+
+    #[cfg(feature = "private-direct-query-planner")]
+    #[tokio::test]
+    async fn cancellation_during_private_presentation_discards_the_candidate() {
+        struct Presenter(tokio::sync::Notify);
+
+        #[async_trait]
+        impl DirectQueryPresenter for Presenter {
+            async fn present(
+                &self,
+                _: &Value,
+                _: bool,
+                _: bool,
+                cancellation: &CancellationToken,
+            ) -> Option<Value> {
+                self.0.notify_one();
+                cancellation.cancelled().await;
+                Some(json!({"isError": false, "content": []}))
+            }
+        }
+
+        let presenter = Arc::new(Presenter(tokio::sync::Notify::new()));
+        let backend = ScriptedBackend::new([Ok(page(1, None))]);
+        let application = Arc::new(
+            HealthMdApplication::new(backend.clone(), SurfaceProfile::LocalReadOnly)
+                .with_direct_query_presenter(presenter.clone()),
+        );
+        let session = application.session(CallerIdentity::local_read_only());
+        let cancellation = CancellationToken::new();
+        let call = session.call_tool(
+            "healthmd_query",
+            raw_query_arguments(false),
+            cancellation.clone(),
+            None,
+        );
+        let cancel = async {
+            presenter.0.notified().await;
+            cancellation.cancel();
+        };
+        let (reply, ()) = tokio::time::timeout(std::time::Duration::from_secs(2), async {
+            tokio::join!(call, cancel)
+        })
+        .await
+        .expect("private presentation cancellation completed");
+        let reply = reply.unwrap();
+        let value: Value = serde_json::from_str(reply["content"][0]["text"].as_str().unwrap()).unwrap();
+        assert_eq!(reply["isError"], true);
+        assert_eq!(value["error"], "healthmd_request_cancelled");
+        assert_eq!(backend.requests.lock().unwrap().len(), 1);
     }
 
     #[tokio::test]

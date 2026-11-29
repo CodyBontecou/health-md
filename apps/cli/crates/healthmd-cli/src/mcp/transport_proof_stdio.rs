@@ -2,7 +2,7 @@ use std::{
     io::{self, Read},
     pin::Pin,
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
     task::{Context, Poll},
@@ -39,6 +39,18 @@ pub struct SourceRecordsTranscript {
     pub stdout_bytes: usize,
     pub stdout_sha256: &'static str,
     pub proofs: SourceRecordsProofs,
+}
+
+pub struct SourceRecordsPresentationPin {
+    pub terminal_bytes: usize,
+    pub terminal_sha256: &'static str,
+    pub apps: bool,
+}
+
+enum Mode {
+    Shadow,
+    Publication,
+    Presentation(SourceRecordsPresentationPin),
 }
 
 pub enum SourceRecordsProofs {
@@ -88,7 +100,7 @@ pub async fn serve_with_transport_proof_fixture<C: CredentialStore + 'static>(
     installation: Option<PrivateAgentDataRunner>,
     fixture: SourceRecordsTranscript,
 ) -> Result<ResultComparison, ServeError> {
-    serve(options, client, installation, fixture, false).await
+    serve(options, client, installation, fixture, Mode::Shadow).await
 }
 
 /// Select only a sealed, exact synthetic reply before writing its terminal line.
@@ -98,7 +110,28 @@ pub async fn serve_with_transport_publication_fixture<C: CredentialStore + 'stat
     installation: Option<PrivateAgentDataRunner>,
     fixture: SourceRecordsTranscript,
 ) -> Result<ResultComparison, ServeError> {
-    serve(options, client, installation, fixture, true).await
+    serve(options, client, installation, fixture, Mode::Publication).await
+}
+
+/// Use the sealed TypeScript presentation or render the already fetched outcome natively.
+pub async fn serve_with_transport_presentation_fixture<C: CredentialStore + 'static>(
+    options: ServeOptions,
+    client: DirectClient<C>,
+    installation: Option<PrivateAgentDataRunner>,
+    fixture: SourceRecordsTranscript,
+    pin: SourceRecordsPresentationPin,
+) -> Result<ResultComparison, ServeError> {
+    if !(1..=MAXIMUM_OUTPUT).contains(&pin.terminal_bytes) {
+        return Err(ServeError);
+    }
+    serve(
+        options,
+        client,
+        installation,
+        fixture,
+        Mode::Presentation(pin),
+    )
+    .await
 }
 
 async fn serve<C: CredentialStore + 'static>(
@@ -106,13 +139,14 @@ async fn serve<C: CredentialStore + 'static>(
     client: DirectClient<C>,
     installation: Option<PrivateAgentDataRunner>,
     fixture: SourceRecordsTranscript,
-    publication: bool,
+    mode: Mode,
 ) -> Result<ResultComparison, ServeError> {
     use ResultComparison::{Match, Mismatch, Skipped, Unavailable};
 
     if fixture.stdin.is_empty()
         || fixture.stdin.len() > MAXIMUM_INPUT
-        || (publication && !(1..=MAXIMUM_OUTPUT).contains(&fixture.stdout_bytes))
+        || (matches!(mode, Mode::Publication)
+            && !(1..=MAXIMUM_OUTPUT).contains(&fixture.stdout_bytes))
     {
         return Err(ServeError);
     }
@@ -121,7 +155,6 @@ async fn serve<C: CredentialStore + 'static>(
     let client = client.with_synthetic_query_proofs(pins, proof_sender);
     options.wake_timeout_seconds = Some(0);
     let backend = DirectIphoneBackend::with_synthetic_client(&options, client)?;
-    let dispatcher = stdio_dispatcher(Arc::new(backend), StdioSurface::ReadOnly);
     let (sender, lines) = mpsc::channel(32);
     let (input_result, input) = tokio::sync::oneshot::channel();
     let matched_input = Arc::new(AtomicBool::new(false));
@@ -131,7 +164,39 @@ async fn serve<C: CredentialStore + 'static>(
         read_stdio(io::BufReader::new(&mut reader), sender, None);
         let _ = input_result.send(reader.matched());
     });
-    if publication {
+    if let Mode::Presentation(pin) = mode {
+        let presenter = Arc::new(PinnedPresenter {
+            pin,
+            matched_input,
+            installation,
+            transcript: fixture.stdin,
+            proofs: Mutex::new(Some(proofs)),
+            two_pages,
+            status: Mutex::new(Skipped),
+        });
+        let app = Arc::new(
+            healthmd_mcp::HealthMdApplication::new(
+                Arc::new(backend),
+                StdioSurface::ReadOnly.profile(),
+            )
+            .with_direct_query_presenter(presenter.clone()),
+        );
+        let dispatcher = Arc::new(healthmd_mcp::JsonRpcSession::new(
+            app.session(StdioSurface::ReadOnly.caller()),
+        ));
+        dispatch_stdio(
+            dispatcher,
+            lines,
+            BufWriter::new(tokio::io::stdout()),
+            None,
+            None,
+            None,
+        )
+        .await;
+        return Ok(*presenter.status.lock().map_err(|_| ServeError)?);
+    }
+    let dispatcher = stdio_dispatcher(Arc::new(backend), StdioSurface::ReadOnly);
+    if matches!(mode, Mode::Publication) {
         let (native, forwarded) = tokio::io::duplex(8192);
         let (_, forwarded) = tokio::join!(
             dispatch_stdio(dispatcher, lines, BufWriter::new(native), None, None, None),
@@ -176,6 +241,96 @@ async fn serve<C: CredentialStore + 'static>(
         Ok(_) => Mismatch,
         Err(_) => Unavailable,
     })
+}
+
+struct PinnedPresenter {
+    pin: SourceRecordsPresentationPin,
+    matched_input: Arc<AtomicBool>,
+    installation: Option<PrivateAgentDataRunner>,
+    transcript: &'static [u8],
+    proofs: Mutex<Option<mpsc::Receiver<Proof>>>,
+    two_pages: bool,
+    status: Mutex<ResultComparison>,
+}
+
+#[async_trait::async_trait]
+impl healthmd_mcp::application::DirectQueryPresenter for PinnedPresenter {
+    async fn present(
+        &self,
+        outcome: &Value,
+        is_error: bool,
+        ui_enabled: bool,
+        cancellation: &CancellationToken,
+    ) -> Option<Value> {
+        use ResultComparison::{Match, Mismatch, Skipped, Unavailable};
+        if ui_enabled != self.pin.apps
+            || !self.matched_input.load(Ordering::Acquire)
+            || cancellation.is_cancelled()
+        {
+            return None;
+        }
+        let mut received = self.proofs.lock().ok()?.take()?;
+        let captured = std::iter::from_fn(|| received.try_recv().ok());
+        let candidate = if let (Some(installation), Some(proofs)) =
+            (&self.installation, replay_proofs(captured, self.two_pages))
+        {
+            Some(presentation(installation, self.transcript, proofs, cancellation).await)
+        } else {
+            None
+        };
+        let (status, result) = match candidate {
+            _ if cancellation.is_cancelled() || !self.matched_input.load(Ordering::Acquire) => {
+                (Skipped, None)
+            }
+            Some(Ok(reply)) => {
+                let result = decode_terminal(&reply, self.pin.terminal_bytes)
+                    .filter(|bytes| bytes.len() == self.pin.terminal_bytes)
+                    .filter(|bytes| {
+                        healthmd_protocol::transfer::sha256_hex(bytes) == self.pin.terminal_sha256
+                    })
+                    .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+                    .and_then(|mut terminal| terminal.as_object_mut()?.remove("result"))
+                    .filter(|result| result["isError"] == is_error)
+                    .filter(|result| {
+                        result
+                            .pointer("/content/0/text")
+                            .and_then(Value::as_str)
+                            .and_then(|text| serde_json::from_str::<Value>(text).ok())
+                            .as_ref()
+                            == Some(outcome)
+                    });
+                (if result.is_some() { Match } else { Mismatch }, result)
+            }
+            _ => (Unavailable, None),
+        };
+        *self.status.lock().ok()? = status;
+        result
+    }
+}
+
+async fn presentation(
+    runner: &PrivateAgentDataRunner,
+    input: &[u8],
+    proofs: Value,
+    cancellation: &CancellationToken,
+) -> Result<Value, healthmd_client::ClientError> {
+    let frame = json!({
+        "role": "mcp_local_read_only_source_records_publish", "version": 1,
+        "transcript": STANDARD.encode(input), "sourceRecords": proofs,
+    });
+    replay(runner, frame, cancellation).await
+}
+
+fn decode_terminal(reply: &Value, bytes: usize) -> Option<Vec<u8>> {
+    let encoded = reply
+        .as_object()
+        .filter(|row| row.len() == 1)?
+        .get("terminal")?
+        .as_str()?;
+    if encoded.len() != bytes.div_ceil(3) * 4 {
+        return None;
+    }
+    STANDARD.decode(encoded).ok()
 }
 
 struct Publication {
@@ -253,24 +408,12 @@ impl Publication {
         let Some(proofs) = replay_proofs(captured, self.two_pages) else {
             return (Unavailable, None);
         };
-        let frame = json!({
-            "role": "mcp_local_read_only_source_records_publish", "version": 1,
-            "transcript": STANDARD.encode(self.input), "sourceRecords": proofs,
-        });
-        let Ok(reply) = replay(runner, frame, &CancellationToken::new()).await else {
+        let Ok(reply) = presentation(runner, self.input, proofs, &CancellationToken::new()).await
+        else {
             return (Unavailable, None);
         };
-        let Some(terminal) = reply
-            .as_object()
-            .filter(|row| row.len() == 1)
-            .and_then(|row| row.get("terminal"))
-            .and_then(Value::as_str)
-            .filter(|encoded| encoded.len() == native.len().div_ceil(3) * 4)
-        else {
-            return (Mismatch, None);
-        };
-        match STANDARD.decode(terminal) {
-            Ok(bytes) if bytes == native => (Match, Some(bytes)),
+        match decode_terminal(&reply, native.len()) {
+            Some(bytes) if bytes == native => (Match, Some(bytes)),
             _ => (Mismatch, None),
         }
     }
