@@ -24,7 +24,7 @@ steps:
   - when: { visible: { text: Not now } }
     steps:
       - tap: { text: Not now }
-  - await: { visible: { text: See this day }, timeout: 8000 }
+  - await: { visible: { text: Next run }, timeout: 8000 }
   - await: { idle: true }
   - tap: { text: Automations }
   - await: { visible: { text: New automation }, timeout: 8000 }
@@ -64,7 +64,7 @@ steps:
   - scroll-to: { target: { text: When a file exists } }
   - scroll-to: { target: { text: Append } }
   - tap: { text: { matches: '^Append$' } }
-  - tap: { text: Back }
+  - tap: { text: { matches: '^Back$' } }
   - await: { visible: { text: Duplicate }, timeout: 5000 }
   - await: { idle: true }
   - await: { visible: { text: Append }, timeout: 5000 }
@@ -79,7 +79,7 @@ steps:
   - await: { visible: { text: "Its destination, subfolder and schedule stay the same." }, timeout: 3000 }
   - tap: { text: Reset to Defaults }
   - await: { hidden: { text: "Reset export configuration?" }, timeout: 5000 }
-  - tap: { text: Back }
+  - tap: { text: { matches: '^Back$' } }
   - await: { visible: { text: Duplicate }, timeout: 5000 }
   - await: { idle: true }
   - await: { visible: { text: Overwrite }, timeout: 5000 }

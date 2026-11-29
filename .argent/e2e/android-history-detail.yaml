@@ -21,7 +21,7 @@ steps:
   - when: { visible: { text: Not now } }
     steps:
       - tap: { text: Not now }
-  - await: { visible: { text: See this day }, timeout: 8000 }
+  - await: { visible: { text: Next run }, timeout: 8000 }
   - await: { idle: true }
   - tap: { text: Automations }
   - await: { visible: { text: New automation }, timeout: 8000 }
@@ -42,7 +42,9 @@ steps:
   - assert: { visible: { text: Range } }
   - assert: { visible: { text: Days } }
   - assert: { visible: { text: Destination type } }
-  - assert: { visible: { text: Target } }
+  # The target row reads "Export Folder" for device-folder exports and "Target" otherwise
+  # (HistoryScreen.kt), so either label is the 3.5 target row.
+  - assert: { visible: { text: { matches: '^(Target|Export Folder)$' } } }
   - scroll-to: { target: { text: Retry Export } }
   - await: { visible: { text: Retry Export }, timeout: 3000 }
 

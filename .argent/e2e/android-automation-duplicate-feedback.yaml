@@ -54,7 +54,7 @@ steps:
   - await: { visible: { text: Edit sentence }, timeout: 5000 }
   - await: { hidden: { text: { matches: '^Default 2$' } }, timeout: 5000 }
   - await: { idle: true }
-  - tap: { text: Back }
+  - tap: { text: { matches: '^Back$' } }
   - await: { visible: { text: New automation }, timeout: 5000 }
   - await: { idle: true }
   - assert: { hidden: { text: Default 2 } }
