@@ -15,6 +15,8 @@ import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthDataFields
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.writesFrontmatter
+import com.healthmd.domain.model.frontmatterFieldCounts
+import com.healthmd.domain.model.placementFrontmatterKeys
 import com.healthmd.data.export.DailyNoteInjector
 import com.healthmd.export.ExportFixtures
 import com.healthmd.domain.model.UnitPreference
@@ -278,6 +280,66 @@ class AutomationFactsTest {
         val unchecked = ComposerDraft().toggleField("workouts", saved).applyTo(saved)
         assertThat(unchecked.metricSelection.isEnabled("workouts")).isFalse()
         assertThat(unchecked.formatCustomization).isEqualTo(saved.formatCustomization)
+    }
+
+    /**
+     * #471 review: a metric with only some fields on is partial; either composer choice stages a
+     * change from it, and Text only switches every field off on Save (iOS parity).
+     */
+    @Test
+    fun composerPlacementHandlesPartialMetricsAndTextOnly() {
+        val saved = savedWith(setOf("respiratory_rate"), disabledKeys = setOf("respiratory_rate_min"))
+        assertThat(ComposerDraft().placement("respiratory_rate", saved)).isEqualTo(ComposerPlacement.Partial(3, 4))
+
+        val all = ComposerDraft().setPlacement("respiratory_rate", asProperty = true, saved = saved)
+        assertThat(all.placement("respiratory_rate", saved)).isEqualTo(ComposerPlacement.Property)
+        assertThat(all.applyTo(saved).frontmatterFieldCounts("respiratory_rate").first).isEqualTo(4)
+        assertThat(all.frontmatterChanges(saved).first).containsExactly("respiratory_rate_min")
+
+        val none = ComposerDraft().setPlacement("respiratory_rate", asProperty = false, saved = saved)
+        assertThat(none.applyTo(saved).frontmatterFieldCounts("respiratory_rate").first).isEqualTo(0)
+        assertThat(none.frontmatterChanges(saved).second).hasSize(3)
+
+        // Choosing what is saved unstages it.
+        assertThat(ComposerDraft().setPlacement("respiratory_rate", asProperty = false, saved = none.applyTo(saved)).isEmpty).isTrue()
+    }
+
+    /**
+     * #471 review: switching a field back on can reuse a key another field was renamed to. Save
+     * reports that new conflict; a conflict the profile already had does not block it.
+     */
+    @Test
+    fun composerSaveReportsOnlyConflictsItWouldAdd() {
+        val rrKeys = HealthDataFields.frontmatterKeys("respiratory_rate").toSet()
+        val base = savedWith(setOf("steps", "respiratory_rate"), disabledKeys = rrKeys)
+        // Steps is renamed to Respiratory Rate's first key while that metric is text only: no clash yet.
+        val config = base.formatCustomization.frontmatterConfig
+        val saved = base.copy(formatCustomization = base.formatCustomization.copy(frontmatterConfig = config.copy(
+            fields = config.fields.map { if (it.originalKey == "steps") it.copy(customKey = "respiratory_rate") else it },
+        )))
+        assertThat(ComposerDraft().newKeyConflicts(saved)).isEmpty()
+
+        val draft = ComposerDraft().setPlacement("respiratory_rate", asProperty = true, saved = saved)
+        assertThat(draft.newKeyConflicts(saved).map { it.outputKey }).containsExactly("respiratory_rate")
+
+        // The same clash already saved is left to Format → Custom and the export preflight.
+        val alreadyClashing = draft.applyTo(saved)
+        assertThat(ComposerDraft().toggleNote(alreadyClashing).newKeyConflicts(alreadyClashing)).isEmpty()
+    }
+
+    /**
+     * #471 review on the Pixel: sleep_bedtime and sleep_wake belong to Total Sleep and In Bed
+     * Time. Placement acts on the keys a metric owns alone, so Text only on one leaves the other
+     * whole.
+     */
+    @Test
+    fun composerPlacementLeavesSharedKeysToFormat() {
+        val saved = savedWith(setOf("sleep_total", "sleep_in_bed"), disabledKeys = emptySet())
+        assertThat(placementFrontmatterKeys("sleep_in_bed")).containsExactly("sleep_in_bed_hours")
+        val applied = ComposerDraft().setPlacement("sleep_in_bed", asProperty = false, saved = saved).applyTo(saved)
+        assertThat(ComposerDraft().placement("sleep_in_bed", applied)).isEqualTo(ComposerPlacement.TextOnly)
+        assertThat(ComposerDraft().placement("sleep_total", applied)).isEqualTo(ComposerPlacement.Property)
+        assertThat(applied.formatCustomization.frontmatterConfig.isFieldEnabled("sleep_bedtime")).isTrue()
     }
 
     /** #465 owner decision: a body-only metric goes back into frontmatter from the composer. */

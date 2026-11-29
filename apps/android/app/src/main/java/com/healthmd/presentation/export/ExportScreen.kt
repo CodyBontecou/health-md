@@ -160,7 +160,7 @@ import java.time.format.FormatStyle
 import java.text.NumberFormat
 
 @Composable
-private fun frontmatterConflictDetails(conflicts: List<FrontmatterKeyConflict>): String {
+internal fun frontmatterConflictDetails(conflicts: List<FrontmatterKeyConflict>): String {
     val paragraphs = mutableListOf<String>()
     for (conflict in conflicts) {
         val heading = stringResource(if (conflict.isReserved) R.string.frontmatter_conflict_reserved_key

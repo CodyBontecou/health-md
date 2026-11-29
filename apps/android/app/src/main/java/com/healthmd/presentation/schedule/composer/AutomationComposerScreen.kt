@@ -75,6 +75,15 @@ import com.healthmd.presentation.i18n.localizedDisplayName
 import com.healthmd.presentation.schedule.AutomationPage
 import com.healthmd.presentation.schedule.AutomationSentence
 import com.healthmd.presentation.schedule.ComposerDraft
+import com.healthmd.presentation.export.frontmatterConflictDetails
+import com.healthmd.presentation.schedule.ComposerPlacement
+import com.healthmd.domain.model.placementFrontmatterKeys
+import com.healthmd.domain.model.FrontmatterKeyConflict
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.filled.ArrowDropDown
 import com.healthmd.presentation.theme.GeistRadii
 import com.healthmd.presentation.theme.GeistSizes
 import com.healthmd.presentation.theme.GeistSpacing
@@ -128,18 +137,26 @@ fun AutomationComposerScreen(
     val settings = draft.applyTo(saved.settings)
     val rawSnapshot = settings.exportMode == ExportMode.RAW_SNAPSHOT
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
+    /** Key conflicts the staged choices would add; Save stops and shows them. */
+    var blockingConflicts by remember { mutableStateOf(emptyList<FrontmatterKeyConflict>()) }
 
     LaunchedEffect(settings) { previewViewModel.preview(settings) }
     val preview by previewViewModel.state.collectAsStateWithLifecycle()
 
     val save = {
         guarded {
-            if (!draft.isEmpty) {
-                val staged = draft
-                profilesViewModel.saveDraft(profileId) { it.copy(settings = staged.applyTo(it.settings)) }
-                draft = ComposerDraft()
+            // A property switched back on may reuse a key another field was renamed to.
+            val conflicts = draft.newKeyConflicts(saved.settings)
+            if (conflicts.isNotEmpty()) {
+                blockingConflicts = conflicts
+            } else {
+                if (!draft.isEmpty) {
+                    val staged = draft
+                    profilesViewModel.saveDraft(profileId) { it.copy(settings = staged.applyTo(it.settings)) }
+                    draft = ComposerDraft()
+                }
+                onBack()
             }
-            onBack()
         }
     }
     val leave = { if (draft.isEmpty) onBack() else confirmLeave = true }
@@ -214,14 +231,18 @@ fun AutomationComposerScreen(
                 if (!rawSnapshot) ComposerFields(
                     saved = saved.settings,
                     pending = draft.fields,
-                    restoring = draft.frontmatter,
+                    placement = { id -> draft.placement(id, saved.settings) },
                     onToggle = { id -> guarded { draft = draft.toggleField(id, saved.settings) } },
-                    onAddToFrontmatter = { id -> guarded { draft = draft.addToFrontmatter(id, saved.settings) } },
+                    onSetPlacement = { id, asProperty ->
+                        guarded { draft = draft.setPlacement(id, asProperty, saved.settings) }
+                    },
+                    onChooseFields = { guarded { onOpenPage(AutomationPage.FRONTMATTER) } },
                     onAllMetrics = { guarded { onOpenPage(AutomationPage.METRICS) } },
                 )
                 AllSettingsRow(onClick = onAllSettings)
             }
-            val previewCard: @Composable () -> Unit = { ComposerPreviewCard(preview) }
+            val changes = draft.frontmatterChanges(saved.settings)
+            val previewCard: @Composable () -> Unit = { ComposerPreviewCard(preview, changes) }
             if (twoPane) {
                 Row(
                     Modifier.fillMaxSize().padding(horizontal = GeistSpacing.space4),
@@ -257,6 +278,29 @@ fun AutomationComposerScreen(
         }
     }
 
+    if (blockingConflicts.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { blockingConflicts = emptyList() },
+            title = { Text(stringResource(R.string.composer_key_conflict_title)) },
+            text = {
+                Text(
+                    frontmatterConflictDetails(blockingConflicts) + "\n\n" +
+                        stringResource(R.string.composer_key_conflict_body),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    blockingConflicts = emptyList()
+                    guarded { onOpenPage(AutomationPage.FRONTMATTER) }
+                }) { Text(stringResource(R.string.composer_key_conflict_open_format)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { blockingConflicts = emptyList() }) { Text(stringResource(android.R.string.cancel)) }
+            },
+            modifier = Modifier.testTag("composer.keyConflict"),
+        )
+    }
+
     if (confirmLeave) {
         AlertDialog(
             onDismissRequest = { confirmLeave = false },
@@ -284,12 +328,17 @@ private val ComposerDraftSaver = androidx.compose.runtime.saveable.Saver<Compose
     save = { draft ->
         ArrayList(
             listOf(draft.note?.toString().orEmpty()) +
-                draft.fields.map { (id, on) -> "${if (on) '1' else '0'}$id" },
+                draft.fields.map { (id, on) -> "${if (on) '1' else '0'}$id" } +
+                draft.frontmatter.map { "p$it" } +
+                draft.textOnly.map { "t$it" },
         )
     },
     restore = { saved ->
+        val entries = saved.drop(1)
         ComposerDraft(
-            fields = saved.drop(1).associate { it.drop(1) to (it.first() == '1') },
+            fields = entries.filter { it.first() == '0' || it.first() == '1' }.associate { it.drop(1) to (it.first() == '1') },
+            frontmatter = entries.filter { it.first() == 'p' }.map { it.drop(1) }.toSet(),
+            textOnly = entries.filter { it.first() == 't' }.map { it.drop(1) }.toSet(),
             note = saved.firstOrNull()?.takeIf { it.isNotEmpty() }?.toBooleanStrict(),
         )
     },
@@ -379,7 +428,11 @@ private fun ComposerTokenList(values: ComposerValues, onToken: (ComposerToken) -
 }
 
 @Composable
-private fun ComposerPreviewCard(state: ComposerPreviewState) {
+private fun ComposerPreviewCard(
+    state: ComposerPreviewState,
+    /** Frontmatter keys Save adds and removes; the changed lines are usually below the first dozen. */
+    changes: Pair<List<String>, List<String>> = emptyList<String>() to emptyList(),
+) {
     val colors = LocalGeistColors.current
     Column(
         Modifier
@@ -451,6 +504,44 @@ private fun ComposerPreviewCard(state: ComposerPreviewState) {
                 }
             }
         }
+        val lines = (state as? ComposerPreviewState.File)?.file?.content?.lines().orEmpty()
+        val rows = changes.first.map { key ->
+            val index = lines.indexOfFirst { it.startsWith("$key:") }
+            true to if (index >= 0) "${index + 1}  ${lines[index]}" else key
+        } + changes.second.map { false to it }
+        if (rows.isNotEmpty()) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = GeistSpacing.space3)
+                    .clip(RoundedCornerShape(GeistRadii.medium))
+                    .background(colors.brandPrimary.copy(alpha = 0.06f))
+                    .padding(horizontal = GeistSpacing.space3, vertical = GeistSpacing.space2)
+                    .testTag("composer.preview.changes"),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(stringResource(R.string.composer_preview_on_save), style = GeistType.label12, color = colors.secondary)
+                rows.take(PREVIEW_CHANGE_LIMIT).forEach { (added, text) ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(GeistSpacing.space2)) {
+                        Text(if (added) "+" else "−", style = GeistType.label12Mono, color = if (added) colors.brandPrimary else colors.secondary)
+                        Text(
+                            text,
+                            style = GeistType.label12Mono.copy(textDecoration = if (added) null else TextDecoration.LineThrough),
+                            color = if (added) colors.primary else colors.secondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (rows.size > PREVIEW_CHANGE_LIMIT) {
+                    Text(
+                        stringResource(R.string.composer_preview_more_changes, rows.size - PREVIEW_CHANGE_LIMIT),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.secondary,
+                    )
+                }
+            }
+        }
         Text(
             stringResource(if (state == ComposerPreviewState.RangeArtifactOnly) R.string.raw_snapshot_one_artifact_note else R.string.composer_preview_note),
             style = MaterialTheme.typography.bodySmall,
@@ -461,6 +552,7 @@ private fun ComposerPreviewCard(state: ComposerPreviewState) {
 }
 
 private const val PREVIEW_LINES = 12
+private const val PREVIEW_CHANGE_LIMIT = 4
 
 @Composable
 private fun PreviewMessage(text: String) {
@@ -472,15 +564,20 @@ private fun PreviewMessage(text: String) {
 private fun ComposerFields(
     saved: ExportSettings,
     pending: Map<String, Boolean>,
-    restoring: Set<String>,
+    /** Where a selected metric goes once saved (staged choice, else saved fields). */
+    placement: (String) -> ComposerPlacement,
     onToggle: (String) -> Unit,
-    onAddToFrontmatter: (String) -> Unit,
+    /** Stages every field a property (true) or text only (false). */
+    onSetPlacement: (String, Boolean) -> Unit,
+    /** Opens Format → Custom to choose fields one by one. */
+    onChooseFields: () -> Unit,
     onAllMetrics: () -> Unit,
 ) {
     val colors = LocalGeistColors.current
     val fields = HealthMetrics.allMetrics
         .filter { saved.metricSelection.isEnabled(it.id) || pending.containsKey(it.id) }
         .take(VISIBLE_FIELD_COUNT)
+    val config = saved.formatCustomization.frontmatterConfig
     Column(
         Modifier
             .fillMaxWidth()
@@ -504,17 +601,22 @@ private fun ComposerFields(
             }
         }
         fields.forEach { metric ->
-            // The profile's metric selection alone decides what the note holds (#465). A selected
-            // metric whose fields are all off in Format → Custom says it is in the body only.
+            // The check is the profile's metric selection, the one switch per metric (#465). The
+            // trailing slot says where a selected metric goes and opens a menu to change it.
             val on = pending[metric.id] ?: saved.metricSelection.isEnabled(metric.id)
-            val bodyOnly = pending[metric.id] == null && metric.id !in restoring && on &&
-                !saved.writesFrontmatter(metric.id)
+            // The keys this metric owns alone: In Bed Time shows sleep_in_bed_hours, not the
+            // sleep_bedtime it shares with Total Sleep.
+            val keys = placementFrontmatterKeys(metric.id)
+            val key = keys.firstOrNull()?.let { original ->
+                config.fields.find { it.originalKey == original }?.outputKey ?: config.keyStyle.apply(original)
+            }
             HorizontalDivider(color = colors.gray.c400)
             Row(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = GeistSizes.minimumTouchTarget)
-                    .toggleable(value = on, role = Role.Checkbox) { onToggle(metric.id) },
+                    .toggleable(value = on, role = Role.Checkbox) { onToggle(metric.id) }
+                    .testTag("composer.field.${metric.id}"),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(GeistSpacing.space3),
             ) {
@@ -522,8 +624,30 @@ private fun ComposerFields(
                     metric.localizedDisplayName(),
                     style = MaterialTheme.typography.bodyLarge,
                     color = colors.primary,
+                    maxLines = 2,
                     modifier = Modifier.weight(1f),
                 )
+                if (key != null) {
+                    if (on) {
+                        PlacementSlot(
+                            metricName = metric.localizedDisplayName(),
+                            metricId = metric.id,
+                            key = key,
+                            total = keys.size,
+                            state = placement(metric.id),
+                            onSetPlacement = { asProperty -> onSetPlacement(metric.id, asProperty) },
+                            onChooseFields = onChooseFields,
+                        )
+                    } else {
+                        Text(
+                            key,
+                            style = GeistType.label12Mono,
+                            color = colors.secondary.copy(alpha = 0.6f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
                 Box(
                     Modifier
                         .size(24.dp)
@@ -537,36 +661,7 @@ private fun ComposerFields(
                     if (on) Icon(Icons.Filled.Check, contentDescription = null, tint = colors.brandOnPrimary, modifier = Modifier.size(14.dp))
                 }
             }
-            if (bodyOnly) {
-                // Its own control, not a second check: the check stays the one switch per metric.
-                val description = stringResource(
-                    R.string.composer_field_add_to_frontmatter_description,
-                    metric.localizedDisplayName(),
-                )
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = GeistSizes.minimumTouchTarget)
-                        .clickable(role = Role.Button) { onAddToFrontmatter(metric.id) }
-                        .semantics(mergeDescendants = true) { contentDescription = description }
-                        .testTag("composer.field.addToFrontmatter.${metric.id}"),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(R.string.composer_field_body_only) + " · ",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.secondary,
-                        modifier = Modifier.testTag("composer.field.bodyOnly.${metric.id}"),
-                    )
-                    Text(
-                        stringResource(R.string.composer_field_add_to_frontmatter),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.brandPrimary,
-                    )
-                }
-            }
         }
-        // The checks are the profile's metric selection; Format only names and places fields (#465).
         HorizontalDivider(color = colors.gray.c400)
         Text(
             stringResource(R.string.composer_fields_frontmatter_note),
@@ -574,6 +669,114 @@ private fun ComposerFields(
             color = colors.secondary,
             modifier = Modifier.padding(vertical = GeistSpacing.space3).testTag("composer.fields.frontmatterNote"),
         )
+    }
+}
+
+/**
+ * A selected metric's trailing slot: its property key, "text only", or "2 of 4 properties" when
+ * only some fields are on. Tapping it opens Property / Text only / Choose fields… (iOS parity).
+ */
+@Composable
+private fun PlacementSlot(
+    metricName: String,
+    metricId: String,
+    key: String,
+    total: Int,
+    state: ComposerPlacement,
+    onSetPlacement: (Boolean) -> Unit,
+    onChooseFields: () -> Unit,
+) {
+    val colors = LocalGeistColors.current
+    var expanded by remember { mutableStateOf(false) }
+    val description = when (state) {
+        ComposerPlacement.Property -> stringResource(R.string.composer_placement_property_description, metricName, key)
+        ComposerPlacement.TextOnly -> stringResource(R.string.composer_placement_text_only_description, metricName)
+        is ComposerPlacement.Partial -> stringResource(R.string.composer_placement_partial_description, metricName, state.on, state.total)
+    }
+    Box {
+        Row(
+            Modifier
+                .heightIn(min = GeistSizes.minimumTouchTarget)
+                .clickable(role = Role.Button) { expanded = true }
+                .semantics(mergeDescendants = true) { contentDescription = description }
+                .testTag("composer.field.placement.$metricId"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            when (state) {
+                ComposerPlacement.Property -> Text(
+                    key,
+                    style = GeistType.label12Mono,
+                    color = colors.secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                ComposerPlacement.TextOnly -> PlacementPill(stringResource(R.string.composer_placement_text_only_pill))
+                is ComposerPlacement.Partial -> PlacementPill(
+                    stringResource(R.string.composer_placement_partial_pill, state.on, state.total),
+                )
+            }
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = colors.secondary, modifier = Modifier.size(14.dp))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = {
+                    Column {
+                        Text(stringResource(if (total > 1) R.string.composer_placement_all_properties else R.string.composer_placement_property))
+                        Text(
+                            if (total > 1) pluralStringResource(R.plurals.composer_placement_property_count, total, total) else key,
+                            style = if (total > 1) MaterialTheme.typography.bodySmall else GeistType.label12Mono,
+                            color = colors.secondary,
+                        )
+                    }
+                },
+                leadingIcon = { PlacementCheck(state == ComposerPlacement.Property) },
+                onClick = { expanded = false; onSetPlacement(true) },
+                modifier = Modifier.testTag("composer.field.placement.property"),
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.composer_placement_text_only)) },
+                leadingIcon = { PlacementCheck(state == ComposerPlacement.TextOnly) },
+                onClick = { expanded = false; onSetPlacement(false) },
+                modifier = Modifier.testTag("composer.field.placement.textOnly"),
+            )
+            if (total > 1) {
+                HorizontalDivider()
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(stringResource(R.string.composer_placement_choose_fields))
+                            Text(stringResource(R.string.composer_placement_opens_format), style = MaterialTheme.typography.bodySmall, color = colors.secondary)
+                        }
+                    },
+                    leadingIcon = { PlacementCheck(state is ComposerPlacement.Partial) },
+                    onClick = { expanded = false; onChooseFields() },
+                    modifier = Modifier.testTag("composer.field.placement.chooseFields"),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlacementPill(text: String) {
+    val colors = LocalGeistColors.current
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = colors.secondary,
+        maxLines = 1,
+        modifier = Modifier
+            .border(1.dp, colors.gray.c600, RoundedCornerShape(GeistRadii.full))
+            .padding(horizontal = GeistSpacing.space2, vertical = 2.dp),
+    )
+}
+
+/** A fixed-width slot so menu items line up whether or not they are checked. */
+@Composable
+private fun PlacementCheck(checked: Boolean) {
+    Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+        if (checked) Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
     }
 }
 

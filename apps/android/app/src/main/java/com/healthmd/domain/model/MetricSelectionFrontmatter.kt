@@ -35,3 +35,40 @@ fun ExportSettings.writesFrontmatter(metricId: String): Boolean {
     val config = formatCustomization.frontmatterConfig
     return keys.any { config.isFieldEnabled(it) }
 }
+
+
+/**
+ * The fields the composer's placement (property / text only) acts on for [metricId]: the keys it
+ * owns alone. sleep_bedtime and sleep_wake belong to both Total Sleep and In Bed Time on Android,
+ * so "Text only" on one must not switch off the other's fields; shared keys stay with Format →
+ * Custom. A metric that owns no key alone falls back to all of its keys.
+ */
+fun placementFrontmatterKeys(metricId: String): List<String> {
+    val keys = HealthDataFields.frontmatterKeys(metricId)
+    return keys.filter { HealthDataFields.owningMetricIds(it).size <= 1 }.ifEmpty { keys }
+}
+
+/** Turns off the placement fields (see [placementFrontmatterKeys]) of the given metrics. */
+fun ExportSettings.withPlacementFieldsDisabled(metricIds: Iterable<String>): ExportSettings {
+    val keys = metricIds.flatMapTo(mutableSetOf()) { placementFrontmatterKeys(it) }
+    val config = formatCustomization.frontmatterConfig
+    if (config.fields.none { it.isEnabled && it.originalKey in keys }) return this
+    val fields = config.fields.map { if (it.originalKey in keys) it.copy(isEnabled = false) else it }
+    return copy(formatCustomization = formatCustomization.copy(frontmatterConfig = config.copy(fields = fields)))
+}
+
+/** How many of [metricId]'s placement fields are on (missing counts as on), out of how many. */
+fun ExportSettings.frontmatterFieldCounts(metricId: String): Pair<Int, Int> {
+    val keys = placementFrontmatterKeys(metricId)
+    val config = formatCustomization.frontmatterConfig
+    return keys.count { config.isFieldEnabled(it) } to keys.size
+}
+
+/** The frontmatter keys, as written (renamed), that the selected metrics produce. */
+val ExportSettings.writtenMetricFrontmatterKeys: Set<String>
+    get() {
+        val config = formatCustomization.frontmatterConfig
+        return metricSelection.enabledMetrics.flatMapTo(mutableSetOf()) { id ->
+            HealthDataFields.frontmatterKeys(id).mapNotNull { config.outputKey(it) }
+        }
+    }

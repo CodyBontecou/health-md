@@ -493,7 +493,26 @@
     <string name="export_result_retry_note">Completed dates stay completed. Retry writes %1$s.</string>
     <string name="export_result_show_in_files">Show in Files</string>
     <string name="export_result_open_in_obsidian">Open in Obsidian</string>
-    <string name="composer_fields_frontmatter_note">Picks the metrics this automation exports. All settings → Format only names their fields and chooses which go into frontmatter.</string>
+    <string name="composer_fields_frontmatter_note">Checked metrics go into this note. Each is saved as a property you can search in Obsidian, or as text only. Tap the property name to change it.</string>
+    <string name="composer_placement_property">Property</string>
+    <string name="composer_placement_all_properties">All as properties</string>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$d property</item>
+        <item quantity="other">%1$d properties</item>
+    </plurals>
+    <string name="composer_placement_text_only">Text only</string>
+    <string name="composer_placement_text_only_pill">text only</string>
+    <string name="composer_placement_partial_pill">%1$d of %2$d properties</string>
+    <string name="composer_placement_choose_fields">Choose fields…</string>
+    <string name="composer_placement_opens_format">Opens Format</string>
+    <string name="composer_placement_property_description">%1$s is saved as property %2$s. Choose property or text only.</string>
+    <string name="composer_placement_text_only_description">%1$s is saved as text only. Choose property or text only.</string>
+    <string name="composer_placement_partial_description">%1$s is saved as %2$d of %3$d properties. Choose property or text only.</string>
+    <string name="composer_key_conflict_title">Key already in use</string>
+    <string name="composer_key_conflict_body">Rename one of them in Format, or keep the metric as text only. Nothing was saved.</string>
+    <string name="composer_key_conflict_open_format">Open Format</string>
+    <string name="composer_preview_on_save">On Save</string>
+    <string name="composer_preview_more_changes">and %1$d more</string>
     <string name="frontmatter_fields_ownership_note">Only fields of the metrics you export are listed; choose metrics in Metrics. A field switched off here stays out of frontmatter, and its data stays in the note body.</string>
     <string name="composer_field_body_only">Body only</string>
     <string name="composer_field_add_to_frontmatter">Add to frontmatter</string>

@@ -271,6 +271,60 @@ final class AutomationSentenceTests: XCTestCase {
         XCTAssertTrue(other.isEmpty)
     }
 
+    /// #471 review: a metric with only some fields on is "partial"; either composer choice
+    /// stages a change from it, and Text only switches every field off on Save.
+    func testComposerPlacementHandlesPartialMetricsAndTextOnly() {
+        var saved = settings(formats: [], metricCount: 0, note: true)
+        saved.metricSelection.enabledMetricIDs = ["respiratory_rate"]
+        func setField(_ key: String, on: Bool, in settings: inout ExportSettingsSnapshot) {
+            let index = settings.formatCustomization.frontmatterConfig.fields.firstIndex { $0.originalKey == key }!
+            settings.formatCustomization.frontmatterConfig.fields[index].isEnabled = on
+        }
+        setField("respiratory_rate_min", on: false, in: &saved)
+        XCTAssertEqual(ComposerDraft().placement("respiratory_rate", saved: saved), .partial(on: 3, total: 4))
+
+        var all = ComposerDraft()
+        all.setPlacement("respiratory_rate", asProperty: true, saved: saved)
+        XCTAssertEqual(all.placement("respiratory_rate", saved: saved), .property)
+        XCTAssertEqual(all.settings(from: saved).frontmatterFieldCounts(forMetric: "respiratory_rate").on, 4)
+        XCTAssertEqual(all.frontmatterChanges(saved: saved).added, ["respiratory_rate_min"])
+
+        var none = ComposerDraft()
+        none.setPlacement("respiratory_rate", asProperty: false, saved: saved)
+        XCTAssertEqual(none.settings(from: saved).frontmatterFieldCounts(forMetric: "respiratory_rate").on, 0)
+        XCTAssertEqual(none.frontmatterChanges(saved: saved).removed.count, 3)
+
+        // Choosing what is saved unstages it.
+        var back = ComposerDraft()
+        back.setPlacement("respiratory_rate", asProperty: false, saved: none.settings(from: saved))
+        XCTAssertTrue(back.isEmpty)
+    }
+
+    /// #471 review: switching a field back on can reuse a key another field was renamed to.
+    /// Save reports that new conflict; a conflict the profile already had does not block it.
+    func testComposerSaveReportsOnlyConflictsItWouldAdd() {
+        var saved = settings(formats: [], metricCount: 0, note: true)
+        saved.metricSelection.enabledMetricIDs = ["steps", "sleep_total"]
+        let fields = saved.formatCustomization.frontmatterConfig.fields
+        let sleepKey = HealthMetricExportMapping.frontmatterKeys(for: "sleep_total").first!
+        let stepsIndex = fields.firstIndex { $0.originalKey == "steps" }!
+        let sleepIndex = fields.firstIndex { $0.originalKey == sleepKey }!
+        // Steps is renamed to Total Sleep's key while Total Sleep is text only: no clash yet.
+        saved.formatCustomization.frontmatterConfig.fields[stepsIndex].customKey = sleepKey
+        saved.formatCustomization.frontmatterConfig.fields[sleepIndex].isEnabled = false
+        XCTAssertTrue(ComposerDraft().newKeyConflicts(saved: saved).isEmpty)
+
+        var draft = ComposerDraft()
+        draft.setPlacement("sleep_total", asProperty: true, saved: saved)
+        XCTAssertEqual(draft.newKeyConflicts(saved: saved).map(\.outputKey), [sleepKey])
+
+        // The same clash already saved is left to Format → Custom and the export preflight.
+        let alreadyClashing = draft.settings(from: saved)
+        var unrelated = ComposerDraft()
+        unrelated.toggleNote(saved: alreadyClashing)
+        XCTAssertTrue(unrelated.newKeyConflicts(saved: alreadyClashing).isEmpty)
+    }
+
     /// #465: Format → Custom lists only the fields of the profile's metrics (and fields no metric
     /// owns), so it cannot add or keep a metric the profile does not export.
     func testFormatCustomListsOnlyTheProfileMetricsFields() {
