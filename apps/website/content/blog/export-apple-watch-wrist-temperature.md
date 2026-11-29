@@ -7,7 +7,7 @@ updated: "2026-11-28"
 category: "Export guide"
 related:
   - export-apple-health-respiratory-rate
-  - export-apple-health-sleep-data
+  - export-apple-watch-blood-oxygen
   - apple-health-xml-export
 draft: false
 verified: "2026-11-28"
