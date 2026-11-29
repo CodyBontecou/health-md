@@ -153,6 +153,26 @@ export function prepareBoundSourceRecordsReader(
   };
 }
 
+/** Present an admitted all-pages invocation without opening a second MCP session. */
+export async function presentBoundSourceRecordsTraversal(
+  requested: Uint8Array, apps: boolean,
+  acquireResult: (requested: Uint8Array) => Promise<NativeBoundSourceRecordsQueryCapabilityV2>,
+): Promise<Uint8Array> {
+  const bytes = ownedBytes(requested, 8192);
+  const parsed = await losslessJson.parse(bytes, { maximumBytes: 8192, yieldToHost });
+  if (!parsed.ok) return unavailable();
+  const prepare = prepareBoundSourceRecordsReader(Object.freeze({
+    schema: 'healthmd.private_local_read_only_source_records', schemaVersion: 2,
+    hasRead: true, requestedQueryJsonUtf8: bytes,
+  }), acquireResult);
+  const prepared = await prepare(object({
+    request: parsed.value, detail_level: text('lossless'), all_pages: { kind: 'boolean', value: true },
+  }));
+  if (!prepared) return unavailable();
+  const outcome = await prepared.read();
+  return canonical(await presentQueryToolResult(outcome.value, { isError: outcome.isError, apps }));
+}
+
 /** Fixed synthetic LocalReadOnly transcript. The host supplies one already admitted V2 native result. */
 export async function serveSyntheticLocalReadOnlySourceRecords(
   marker: unknown,

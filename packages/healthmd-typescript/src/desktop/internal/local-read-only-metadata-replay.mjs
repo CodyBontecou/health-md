@@ -36,6 +36,34 @@ const continuationOutcomes = [
     { bytes: 2_815, output: 7_861, schema: 'healthmd.native_validated_query_page' }]]),
 ];
 
+export async function presentLiveReadOnlySourceRecords(frame, requestPage) {
+  if (frame.role !== 'mcp_local_read_only_source_records_traverse' || frame.version !== 2 ||
+      Object.keys(frame).length !== 4 || typeof frame.apps !== 'boolean' ||
+      !Object.hasOwn(frame, 'initialRequested') || typeof requestPage !== 'function') {
+    throw Error('invalid live traversal');
+  }
+  const initial = decodePrivateBase64(frame.initialRequested, 8192);
+  const { presentBoundSourceRecordsTraversal } = await import('../mcp-local-read-only-source-records-conformance.js');
+  const result = await presentBoundSourceRecordsTraversal(initial, frame.apps, async requested => {
+    const proof = await requestPage(Buffer.from(requested));
+    if (proof === null || typeof proof !== 'object' || Array.isArray(proof) ||
+        Object.keys(proof).length !== 3 || !Object.hasOwn(proof, 'requested') ||
+        !Object.hasOwn(proof, 'admitted') || !Object.hasOwn(proof, 'response')) {
+      throw Error('invalid source records proof');
+    }
+    const echoed = decodePrivateBase64(proof.requested, 8192);
+    if (!echoed.equals(requested)) throw Error('crossed source records proof');
+    return sourceRecordsCapability({
+      requested: echoed,
+      admitted: decodePrivateBase64(proof.admitted, 8192),
+      response: decodePrivateBase64(proof.response, 65536),
+      outcome: { schema: 'healthmd.native_validated_query_page' },
+    });
+  });
+  if (result.length > 16 * 1024) throw Error('oversized live traversal');
+  return { result: Buffer.from(result).toString('base64') };
+}
+
 export async function replayLocalReadOnlyMetadata(frame, requestPage) {
   const live = frame.role === 'mcp_local_read_only_source_records_traverse';
   const publish = live || frame.role === 'mcp_local_read_only_source_records_publish';

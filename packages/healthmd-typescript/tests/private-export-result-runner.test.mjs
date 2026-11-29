@@ -22,22 +22,20 @@ function run(frames, permissions = true, executableEntry = entry) {
   ], { input: frames.map(frame => JSON.stringify(frame) + '\n').join(''), encoding: 'utf8', timeout: 10_000 });
 }
 
-function sourceRecordsContinuationProofs() {
+function sourceRecordsContinuationProofs(cursors = [null, 'opaque/é\n']) {
   const fixture = JSON.parse(readFileSync(new URL('./fixtures/private-bound-source-records-native-v2.json', import.meta.url)));
-  const cursor = 'opaque/é\n';
   const base64 = value => Buffer.from(value).toString('base64');
-  const continuedQuery = value => JSON.stringify(JSON.parse(value), (key, item) =>
+  const continuedQuery = (value, cursor) => cursor === null ? value : JSON.stringify(JSON.parse(value), (key, item) =>
     key === 'page' ? { cursor, ...item } : item);
   const page = next_cursor => {
     const payload = { ...JSON.parse(fixture.response_json_utf8), next_cursor };
     return JSON.stringify(Object.fromEntries(Object.keys(payload).sort().map(key => [key, payload[key]])));
   };
-  return [
-    { requested: base64(fixture.requested_query_json_utf8), admitted: base64(fixture.admitted_query_json_utf8),
-      response: base64(page(cursor)) },
-    { requested: base64(continuedQuery(fixture.requested_query_json_utf8)),
-      admitted: base64(continuedQuery(fixture.admitted_query_json_utf8)), response: base64(page(null)) },
-  ];
+  return cursors.map((cursor, index) => ({
+    requested: base64(continuedQuery(fixture.requested_query_json_utf8, cursor)),
+    admitted: base64(continuedQuery(fixture.admitted_query_json_utf8, cursor)),
+    response: base64(page(cursors[index + 1] ?? null)),
+  }));
 }
 
 for (const [name, runner, refused, diagnostic] of [
@@ -238,6 +236,62 @@ for (const [name, runner, refused, diagnostic] of [
     child.stdin.end('{"close":true}\n');
     assert.equal((await replies.next()).done, true);
     assert.deepEqual(await exited, [0, null]);
+  });
+
+  test(`protected ${name} traverses native-bound requests without replaying MCP input`, { timeout: 10_000 }, async t => {
+    for (const apps of [true, false]) {
+      const proofs = apps ? sourceRecordsContinuationProofs() :
+        sourceRecordsContinuationProofs(['starting cursor', 'opaque/é\n', 'third/💚']);
+      const child = spawn(process.execPath, ['--permission', '--allow-fs-read=' + dist + '*', runner]);
+      t.after(() => child.kill());
+      const exited = once(child, 'close');
+      const replies = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+      const send = value => child.stdin.write(JSON.stringify(value) + '\n');
+      const next = async () => JSON.parse((await replies.next()).value);
+      send({ probe: 1 });
+      assert.equal((await next()).version, 1);
+      send({ role: 'mcp_local_read_only_source_records_traverse', version: 2,
+        apps, initialRequested: proofs[0].requested });
+      for (const proof of proofs) {
+        assert.deepEqual(await next(), { requested: proof.requested });
+        send(proof);
+      }
+      const reply = await next();
+      assert.deepEqual(Object.keys(reply), ['result']);
+      const result = Buffer.from(reply.result, 'base64').toString('utf8');
+      if (apps) {
+        const terminal = `{"id":5,"jsonrpc":"2.0","result":${result}}\n`;
+        assert.equal(Buffer.byteLength(terminal), 12663);
+        assert.equal(createHash('sha256').update(terminal).digest('hex'),
+          '0313a161fce0020c108f03323be1ba3c3a0b64db76daea74ab29175acb940791');
+      } else {
+        const tool = JSON.parse(result);
+        assert.equal(tool.isError, false);
+        assert.equal(tool.structuredContent, undefined);
+        const aggregate = JSON.parse(tool.content[0].text);
+        assert.equal(aggregate.receipt.page_count, 3);
+        assert.equal(aggregate.receipt.traversal_complete, true);
+        assert.deepEqual(aggregate.pages.map(page => page.next_cursor), ['opaque/é\n', 'third/💚', null]);
+      }
+      child.stdin.end('{"close":true}\n');
+      assert.equal((await replies.next()).done, true);
+      assert.deepEqual(await exited, [0, null]);
+    }
+  });
+
+  test(`protected ${name} refuses a live traversal proof for a different request`, () => {
+    const [first, second] = sourceRecordsContinuationProofs();
+    const frame = { version: 2, role: 'mcp_local_read_only_source_records_traverse',
+      apps: true, initialRequested: first.requested };
+    for (const proof of [second, { ...first, admitted: second.admitted }]) {
+      const result = run([{ probe: 1 }, frame, proof, { close: true }], true, runner);
+      assert.ifError(result.error);
+      assert.equal(result.status, refused);
+      assert.equal(result.stderr, diagnostic);
+      const emitted = result.stdout.trim().split('\n').map(JSON.parse);
+      assert.equal(emitted.length, 2);
+      assert.deepEqual(emitted[1], { requested: first.requested });
+    }
   });
 }
 

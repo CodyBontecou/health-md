@@ -311,7 +311,7 @@ impl healthmd_mcp::application::DirectQueryPresenter for PinnedPresenter {
             }
             Ok(reply) => {
                 let result = query.complete_pages().and_then(|pages| {
-                    self.validate(&reply, ExpectedPresentation::CompletePages(pages))
+                    self.validate_traversal(&reply, pages)
                 });
                 (if result.is_some() { Match } else { Mismatch }, result)
             }
@@ -372,6 +372,29 @@ impl PinnedPresenter {
             .filter(|result| expected.matches(result))
     }
 
+    fn validate_traversal(&self, reply: &Value, pages: &[Value]) -> Option<Value> {
+        let bytes = decode_field(reply, "result", self.pin.terminal_bytes)?;
+        let last = self
+            .transcript
+            .strip_suffix(b"\n")?
+            .rsplit(|byte| *byte == b'\n')
+            .next()?;
+        let request: Value = serde_json::from_slice(last).ok()?;
+        // The native dispatcher owns the envelope. Hash it with the original candidate bytes.
+        let mut terminal = b"{\"id\":".to_vec();
+        serde_json::to_writer(&mut terminal, request.get("id")?).ok()?;
+        terminal.extend_from_slice(b",\"jsonrpc\":\"2.0\",\"result\":");
+        terminal.extend_from_slice(&bytes);
+        terminal.extend_from_slice(b"}\n");
+        if terminal.len() != self.pin.terminal_bytes
+            || healthmd_protocol::transfer::sha256_hex(&terminal) != self.pin.terminal_sha256
+        {
+            return None;
+        }
+        let result = serde_json::from_slice::<Value>(&bytes).ok()?;
+        ExpectedPresentation::CompletePages(pages).matches(&result).then_some(result)
+    }
+
     async fn drive(
         &self,
         runner: &PrivateAgentDataRunner,
@@ -392,8 +415,8 @@ impl PinnedPresenter {
             .map_err(|_| ResultComparison::Unavailable)?;
         let deadline = Instant::now() + std::time::Duration::from_secs(25);
         let frame = json!({
-            "role": "mcp_local_read_only_source_records_traverse", "version": 1,
-            "transcript": STANDARD.encode(self.transcript), "initialRequested": STANDARD.encode(initial),
+            "role": "mcp_local_read_only_source_records_traverse", "version": 2,
+            "apps": self.pin.apps, "initialRequested": STANDARD.encode(initial),
         });
         let result = async {
             bounded(child.send(frame), deadline, cancellation).await?;
@@ -521,15 +544,20 @@ async fn presentation(
 }
 
 fn decode_terminal(reply: &Value, bytes: usize) -> Option<Vec<u8>> {
+    let value = decode_field(reply, "terminal", bytes)?;
+    (value.len() == bytes).then_some(value)
+}
+
+fn decode_field(reply: &Value, field: &str, maximum: usize) -> Option<Vec<u8>> {
     let encoded = reply
         .as_object()
         .filter(|row| row.len() == 1)?
-        .get("terminal")?
+        .get(field)?
         .as_str()?;
-    if encoded.len() != bytes.div_ceil(3) * 4 {
+    if encoded.len() > maximum.div_ceil(3) * 4 {
         return None;
     }
-    STANDARD.decode(encoded).ok()
+    STANDARD.decode(encoded).ok().filter(|bytes| bytes.len() <= maximum)
 }
 
 struct Publication {
