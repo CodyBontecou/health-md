@@ -36,8 +36,9 @@ const continuationOutcomes = [
     { bytes: 2_815, output: 7_861, schema: 'healthmd.native_validated_query_page' }]]),
 ];
 
-export async function replayLocalReadOnlyMetadata(frame) {
-  const publish = frame.role === 'mcp_local_read_only_source_records_publish';
+export async function replayLocalReadOnlyMetadata(frame, requestPage) {
+  const live = frame.role === 'mcp_local_read_only_source_records_traverse';
+  const publish = live || frame.role === 'mcp_local_read_only_source_records_publish';
   if ((!publish && frame.role !== 'mcp_local_read_only_metadata_replay') || frame.version !== 1 ||
       !Object.hasOwn(frame, 'transcript')) {
     throw Error('invalid metadata replay');
@@ -51,15 +52,17 @@ export async function replayLocalReadOnlyMetadata(frame) {
   const twoPages = continuation || aggregateBytes !== undefined;
   const withSourceRecords = twoPages || digest === sourceRecordsWitness;
   if (publish && !withSourceRecords) throw Error('invalid source records publication');
+  if (live && (aggregateBytes === undefined || typeof requestPage !== 'function' ||
+      !Object.hasOwn(frame, 'initialRequested'))) throw Error('invalid live traversal');
   if (Object.keys(frame).length !== (withSource ? 5 : withDoctor || withSourceRecords ? 4 : 3) ||
       (withDoctor && !Object.hasOwn(frame, 'doctorProofs')) ||
-      (withSourceRecords && !Object.hasOwn(frame, 'sourceRecords')) ||
+      (withSourceRecords && !live && !Object.hasOwn(frame, 'sourceRecords')) ||
       (withSource && !Object.hasOwn(frame, 'statusProofs'))) throw Error('invalid metadata replay');
   const doctorProofs = withDoctor ? admitProofs(frame.doctorProofs, withSource ? 1 : 2,
     { source: 'unpaired', wake: 'disabled_wait_only' }) : [];
   const statusProofs = withSource ? admitProofs(frame.statusProofs, 2,
     { source: 'unpaired', deviceSelection: 'unspecified' }) : [];
-  const sourceRecords = twoPages ? admitSourceRecordsContinuation(frame.sourceRecords)
+  const sourceRecords = live ? [] : twoPages ? admitSourceRecordsContinuation(frame.sourceRecords)
     : withSourceRecords ? [admitSourceRecords(frame.sourceRecords, sourceRecordsPins, sourceRecordsOutcomes)] : [];
   const firstPageBytes = sourceRecords[0]?.outcome.output;
   const outputLimit = aggregateBytes ?? sourceRecords.at(-1)?.outcome.output ??
@@ -99,14 +102,28 @@ export async function replayLocalReadOnlyMetadata(frame) {
     return proof;
   };
   if (withSourceRecords) {
+    const requestedQueryJsonUtf8 = live ? admitQueryBytes(frame.initialRequested, sourceRecordsPins.requested)
+      : sourceRecords[0].requested;
     const scope = Object.freeze({ schema: 'healthmd.private_local_read_only_source_records', schemaVersion: twoPages ? 2 : 1,
-      hasRead: true, requestedQueryJsonUtf8: sourceRecords[0].requested });
+      hasRead: true, requestedQueryJsonUtf8 });
+    let livePages = 0;
     await session.serveSyntheticLocalReadOnlyMetadataWithSourceRecords(scope, stream, write, async requested => {
-      const proof = consume(sourceRecords);
+      let proof;
+      if (live) {
+        const index = livePages++;
+        if (index >= continuationOutcomes.length) throw Error('unexpected live page');
+        const pins = index === 0 ? sourceRecordsPins : continuationPins;
+        const expected = checkQueryBytes(Buffer.from(requested), pins.requested);
+        proof = admitSourceRecords(await requestPage(expected), pins, continuationOutcomes[index]);
+      } else {
+        proof = consume(sourceRecords);
+      }
       if (twoPages && !proof.requested.equals(requested)) throw Error('crossed source records proof');
       return sourceRecordsCapability(proof);
     });
-    if (sourceRecords.length !== 0 || bytes !== outputLimit) throw Error('incomplete source records replay');
+    if (sourceRecords.length !== 0 || bytes !== outputLimit || (live && livePages !== continuationOutcomes.length)) {
+      throw Error('incomplete source records replay');
+    }
   } else if (withSource) {
     const scope = Object.freeze({ version: 1, route: 'local_read_only_mcp_metadata_with_unpaired_source', hasRead: true });
     await session.serveSyntheticLocalReadOnlyMetadataWithUnpairedSource(scope, stream, write, Object.freeze({
@@ -151,17 +168,24 @@ function admitSourceRecordsContinuation(proofs) {
   ];
 }
 
+function checkQueryBytes(bytes, [length, digest]) {
+  if (bytes.length !== length || createHash('sha256').update(bytes).digest('hex') !== digest) {
+    throw Error('invalid source records proof');
+  }
+  return bytes;
+}
+
+function admitQueryBytes(encoded, pin) {
+  return checkQueryBytes(Buffer.from(decodePrivateBase64(encoded, pin[0])), pin);
+}
+
 function admitSourceRecords(proof, pins, outcomes) {
   if (proof === null || typeof proof !== 'object' || Array.isArray(proof) || Object.keys(proof).length !== 3) {
     throw Error('invalid source records proof');
   }
-  const queries = Object.fromEntries(Object.entries(pins).map(([key, [length, digest]]) => {
+  const queries = Object.fromEntries(Object.entries(pins).map(([key, pin]) => {
     if (!Object.hasOwn(proof, key)) throw Error('invalid source records proof');
-    const bytes = Buffer.from(decodePrivateBase64(proof[key], length));
-    if (bytes.length !== length || createHash('sha256').update(bytes).digest('hex') !== digest) {
-      throw Error('invalid source records proof');
-    }
-    return [key, bytes];
+    return [key, admitQueryBytes(proof[key], pin)];
   }));
   if (!Object.hasOwn(proof, 'response')) throw Error('missing source records outcome');
   const maximumBytes = Math.max(...Array.from(outcomes.values(), row => row.bytes));

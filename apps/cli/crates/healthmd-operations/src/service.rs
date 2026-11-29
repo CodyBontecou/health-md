@@ -132,9 +132,18 @@ impl HealthOperations {
     pub async fn query_traversal(
         &self,
         context: &CallContext,
-        mut invocation: QueryInvocation,
+        invocation: QueryInvocation,
     ) -> Result<QueryTraversal, BackendError> {
-        let mut pages = Vec::new();
+        self.start_query(context, invocation).finish().await
+    }
+
+    /// Retain native progress while a private client requests each cursor.
+    #[doc(hidden)]
+    pub fn start_query<'a>(
+        &'a self,
+        context: &'a CallContext,
+        invocation: QueryInvocation,
+    ) -> QueryExecution<'a> {
         let mut seen = HashSet::new();
         if let Some(cursor) = invocation
             .query
@@ -143,85 +152,157 @@ impl HealthOperations {
         {
             seen.insert(cursor.to_owned());
         }
-        let mut bytes = 0_usize;
-        let mut traversal_complete = true;
-        let mut continuation_cursor = None;
-        let mut limit_reason = None;
-        let page_budget = self.limits.maximum_traversal_bytes.saturating_sub(16_384);
+        QueryExecution {
+            operations: self,
+            context,
+            invocation,
+            pages: Vec::new(),
+            seen,
+            bytes: 0,
+            state: TraversalState::Reading,
+        }
+    }
+}
 
-        loop {
-            if invocation.all_pages && pages.len() >= self.limits.maximum_traversal_pages {
-                traversal_complete = false;
-                continuation_cursor = invocation
-                    .query
-                    .pointer("/page/cursor")
-                    .and_then(Value::as_str)
-                    .map(str::to_owned);
-                limit_reason = Some("maximum_pages");
-                break;
-            }
-            let requested_cursor = invocation
+enum TraversalState {
+    Reading,
+    Complete,
+    Limited(&'static str),
+    Failed(BackendError),
+}
+
+/// One authorized query and its retained pages. Every native request advances this state once.
+#[doc(hidden)]
+pub struct QueryExecution<'a> {
+    operations: &'a HealthOperations,
+    context: &'a CallContext,
+    invocation: QueryInvocation,
+    pages: Vec<Value>,
+    seen: HashSet<String>,
+    bytes: usize,
+    state: TraversalState,
+}
+
+impl QueryExecution<'_> {
+    pub fn all_pages(&self) -> bool {
+        self.invocation.all_pages
+    }
+
+    pub fn pending_query(&self) -> Option<&Value> {
+        matches!(self.state, TraversalState::Reading).then_some(&self.invocation.query)
+    }
+
+    pub fn complete_pages(&self) -> Option<&[Value]> {
+        matches!(self.state, TraversalState::Complete).then_some(self.pages.as_slice())
+    }
+
+    /// Fetch the next native page only if the private request equals the authorized query.
+    pub async fn read_page(&mut self, requested: &[u8]) -> Option<&Value> {
+        let pending = self.pending_query()?;
+        if serde_json::to_vec(pending).ok()?.as_slice() != requested {
+            return None;
+        }
+        let before = self.pages.len();
+        self.advance().await;
+        if matches!(self.state, TraversalState::Failed(_)) {
+            return None;
+        }
+        self.pages.get(before)
+    }
+
+    /// Continue from the last native page and assemble a native fallback.
+    pub async fn finish(mut self) -> Result<QueryTraversal, BackendError> {
+        while matches!(self.state, TraversalState::Reading) {
+            self.advance().await;
+        }
+        let limit_reason = match self.state {
+            TraversalState::Complete => None,
+            TraversalState::Limited(reason) => Some(reason),
+            TraversalState::Failed(error) => return Err(error),
+            TraversalState::Reading => unreachable!(),
+        };
+        let continuation_cursor = limit_reason.and_then(|_| {
+            self.invocation
                 .query
                 .pointer("/page/cursor")
                 .and_then(Value::as_str)
-                .map(str::to_owned);
-            let response = self
-                .backend
-                .query_page(
-                    context,
-                    QueryPageRequest {
-                        query: invocation.query.clone(),
-                        detail_level: invocation.detail_level,
-                    },
-                )
-                .await?;
-            let page_bytes = serde_json::to_vec(&response)
-                .map_err(|_| {
-                    BackendError::new(
-                        "healthmd_encoding_failed",
-                        "The Health.md response could not be encoded.",
-                    )
-                })?
-                .len();
-            if bytes.saturating_add(page_bytes) > page_budget {
-                if !invocation.all_pages || pages.is_empty() {
-                    return Err(BackendError::new(
-                        "healthmd_response_too_large",
-                        "The response exceeded the bounded MCP aggregate limit.",
-                    ));
-                }
-                traversal_complete = false;
-                continuation_cursor = requested_cursor;
-                limit_reason = Some("maximum_aggregate_bytes");
-                break;
-            }
-            bytes += page_bytes;
-            let cursor = response
-                .get("next_cursor")
-                .and_then(Value::as_str)
-                .map(str::to_owned);
-            pages.push(response);
-            if !invocation.all_pages || cursor.is_none() {
-                break;
-            }
-            let Some(cursor) = cursor else {
-                break;
-            };
-            if !seen.insert(cursor.clone()) {
-                return Err(BackendError::new(
-                    "healthmd_protocol_error",
-                    "The Health.md source returned an invalid pagination cursor cycle.",
-                ));
-            }
-            invocation.query["page"]["cursor"] = Value::String(cursor);
-        }
-
+                .map(str::to_owned)
+        });
         Ok(QueryTraversal {
-            pages,
-            all_pages: invocation.all_pages,
-            traversal_complete,
+            pages: self.pages,
+            all_pages: self.invocation.all_pages,
+            traversal_complete: limit_reason.is_none(),
             continuation_cursor,
             limit_reason,
         })
+    }
+
+    async fn advance(&mut self) {
+        if self.invocation.all_pages
+            && self.pages.len() >= self.operations.limits.maximum_traversal_pages
+        {
+            self.state = TraversalState::Limited("maximum_pages");
+            return;
+        }
+        let result = self
+            .operations
+            .backend
+            .query_page(
+                self.context,
+                QueryPageRequest {
+                    query: self.invocation.query.clone(),
+                    detail_level: self.invocation.detail_level,
+                },
+            )
+            .await;
+        let response = match result {
+            Ok(response) => response,
+            Err(error) => {
+                self.state = TraversalState::Failed(error);
+                return;
+            }
+        };
+        let Ok(encoded) = serde_json::to_vec(&response) else {
+            self.state = TraversalState::Failed(BackendError::new(
+                "healthmd_encoding_failed",
+                "The Health.md response could not be encoded.",
+            ));
+            return;
+        };
+        let budget = self
+            .operations
+            .limits
+            .maximum_traversal_bytes
+            .saturating_sub(16_384);
+        if self.bytes.saturating_add(encoded.len()) > budget {
+            self.state = if !self.invocation.all_pages || self.pages.is_empty() {
+                TraversalState::Failed(BackendError::new(
+                    "healthmd_response_too_large",
+                    "The response exceeded the bounded MCP aggregate limit.",
+                ))
+            } else {
+                TraversalState::Limited("maximum_aggregate_bytes")
+            };
+            return;
+        }
+        self.bytes += encoded.len();
+        let cursor = response
+            .get("next_cursor")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        self.pages.push(response);
+        match cursor {
+            Some(cursor) if self.invocation.all_pages => {
+                if self.seen.insert(cursor.clone()) {
+                    self.invocation.query["page"]["cursor"] = Value::String(cursor);
+                } else {
+                    self.state = TraversalState::Failed(BackendError::new(
+                        "healthmd_protocol_error",
+                        "The Health.md source returned an invalid pagination cursor cycle.",
+                    ));
+                }
+            }
+            _ => self.state = TraversalState::Complete,
+        }
     }
 }

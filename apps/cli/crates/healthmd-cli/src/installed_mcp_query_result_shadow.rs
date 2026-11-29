@@ -58,6 +58,7 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
             installation,
             source_records_transcript(),
             source_records_presentation_pin(),
+            cfg!(healthmd_installed_mcp_live_traversal_fixture),
         )
         .await?;
         #[cfg(all(
@@ -72,7 +73,12 @@ pub(super) async fn serve(options: ServeOptions, read_only: bool) -> Result<(), 
         let serve = mcp::serve_with_transport_proof_fixture;
         #[cfg(not(healthmd_installed_mcp_transport_presentation_fixture))]
         let status = serve(options, configure(client), installation, source_records_transcript()).await?;
-        let mode = if cfg!(healthmd_installed_mcp_transport_presentation_fixture) {
+        let mode = if cfg!(all(
+            healthmd_installed_mcp_transport_presentation_fixture,
+            healthmd_installed_mcp_live_traversal_fixture,
+        )) {
+            "traversal"
+        } else if cfg!(healthmd_installed_mcp_transport_presentation_fixture) {
             "presentation"
         } else if cfg!(healthmd_installed_mcp_transport_publication_fixture) {
             "publication"

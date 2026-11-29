@@ -640,6 +640,7 @@ mod bound_source_records {
         crossed_input: bool,
         publication: bool,
         presentation: bool,
+        traversal: bool,
     }
 
     impl ExecutableFixture {
@@ -682,7 +683,9 @@ mod bound_source_records {
                     exited.stderr,
                     format!(
                         "healthmd MCP transport proof {}: {status}\n",
-                        if self.presentation {
+                        if self.traversal {
+                            "traversal"
+                        } else if self.presentation {
                             "presentation"
                         } else if self.publication {
                             "publication"
@@ -1109,6 +1112,7 @@ mod bound_source_records {
             crossed_input: std::env::var_os("HEALTHMD_TEST_SOURCE_RECORDS_CROSSED_INPUT").is_some(),
             publication: std::env::var_os("HEALTHMD_TEST_SOURCE_RECORDS_PUBLICATION").is_some(),
             presentation: std::env::var_os("HEALTHMD_TEST_SOURCE_RECORDS_PRESENTATION").is_some(),
+            traversal: std::env::var_os("HEALTHMD_TEST_SOURCE_RECORDS_TRAVERSAL").is_some(),
         };
         let case = match std::env::var("HEALTHMD_TEST_SOURCE_RECORDS_CASE").as_deref() {
             Ok("page") => SourceRecordsCase::Page,

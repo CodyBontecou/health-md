@@ -34,6 +34,15 @@ pub trait DirectQueryPlanner: Send + Sync {
 #[doc(hidden)]
 #[async_trait::async_trait]
 pub trait DirectQueryPresenter: Send + Sync {
+    async fn traverse(
+        &self,
+        _query: &mut healthmd_operations::service::QueryExecution<'_>,
+        _ui_enabled: bool,
+        _cancellation: &CancellationToken,
+    ) -> Option<Value> {
+        None
+    }
+
     async fn present(
         &self,
         outcome: &Value,
@@ -385,15 +394,25 @@ impl HealthMdSession {
             None => catalog::query_invocation(name, arguments)
                 .map_err(|_| ApplicationError::invalid_params("Invalid tool arguments"))?,
         };
+        #[cfg(feature = "private-direct-query-planner")]
+        let presenter = self.application.direct_query_presenter.as_ref()
+            .filter(|_| name == "healthmd_query");
+        #[allow(unused_mut)]
+        let mut execution = self.application.operations.start_query(context, invocation);
+        #[cfg(feature = "private-direct-query-planner")]
+        if execution.all_pages() && let Some(presenter) = presenter {
+            let ui = self.ui_enabled();
+            let candidate = presenter.traverse(&mut execution, ui, &context.cancellation).await;
+            if let Some(value) = self.finish_private_presentation(candidate, ui, &context.cancellation) {
+                return Ok(value);
+            }
+        }
         let traversal = tokio::select! {
-            result = self.application.operations.query_traversal(context, invocation) => result,
+            result = execution.finish() => result,
             () = context.cancellation.cancelled() => return Ok(result::query_tool_result(
                 result::cancelled(None), true, self.ui_enabled(), false,
             )),
         };
-        #[cfg(feature = "private-direct-query-planner")]
-        let presenter = self.application.direct_query_presenter.as_ref()
-            .filter(|_| name == "healthmd_query");
         #[cfg(feature = "private-direct-query-planner")]
         let presenter = if let (Some(presenter), Some(pages)) = (
             presenter,
@@ -1539,6 +1558,62 @@ mod tests {
         assert_eq!(text["status"], "cancelled");
         assert_eq!(text["operation_outcome"], "cancelled");
         assert_eq!(result["isError"], true);
+    }
+
+    #[cfg(feature = "private-direct-query-planner")]
+    #[tokio::test]
+    async fn interrupted_private_cursor_traversal_resumes_after_the_retained_page() {
+        struct Presenter;
+
+        #[async_trait]
+        impl DirectQueryPresenter for Presenter {
+            async fn traverse(
+                &self,
+                execution: &mut healthmd_operations::service::QueryExecution<'_>,
+                _: bool,
+                _: &CancellationToken,
+            ) -> Option<Value> {
+                let initial = serde_json::to_vec(execution.pending_query().unwrap()).unwrap();
+                let first = execution.read_page(&initial).await.unwrap();
+                assert_eq!(first["next_cursor"], "retained");
+                let mut crossed = execution.pending_query().unwrap().clone();
+                crossed["page"]["cursor"] = json!("other");
+                assert!(execution.read_page(&serde_json::to_vec(&crossed).unwrap()).await.is_none());
+                None
+            }
+
+            async fn present(
+                &self,
+                _: &Value,
+                _: bool,
+                _: bool,
+                _: &CancellationToken,
+            ) -> Option<Value> {
+                None
+            }
+        }
+
+        let backend = ScriptedBackend::new([Ok(page(1, Some("retained"))), Ok(page(2, None))]);
+        let application = Arc::new(
+            HealthMdApplication::new(backend.clone(), SurfaceProfile::LocalReadOnly)
+                .with_direct_query_presenter(Arc::new(Presenter)),
+        );
+        let reply = application
+            .session(CallerIdentity::local_read_only())
+            .call_tool(
+                "healthmd_query",
+                raw_query_arguments(true),
+                CancellationToken::new(),
+                None,
+            )
+            .await
+            .unwrap();
+        let body: Value = serde_json::from_str(reply["content"][0]["text"].as_str().unwrap()).unwrap();
+        assert_eq!(body["receipt"]["page_count"], 2);
+        let requests = backend.requests.lock().unwrap();
+        assert_eq!(requests.len(), 2);
+        assert_eq!(requests[0].query["page"]["cursor"], Value::Null);
+        assert_eq!(requests[1].query["page"]["cursor"], "retained");
     }
 
     #[cfg(feature = "private-direct-query-planner")]

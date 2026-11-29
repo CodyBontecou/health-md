@@ -1,4 +1,5 @@
 use std::{
+    future::Future,
     io::{self, Read},
     pin::Pin,
     sync::{
@@ -16,11 +17,13 @@ use healthmd_client::{
         synthetic_query_proof::{Outcome, Pin as ProofPin, Proof},
     },
 };
+use healthmd_operations::service::QueryExecution;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::{
     io::{AsyncBufReadExt, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader, BufWriter},
     sync::mpsc,
+    time::{Instant, timeout_at},
 };
 use tokio_util::sync::CancellationToken;
 
@@ -50,7 +53,7 @@ pub struct SourceRecordsPresentationPin {
 enum Mode {
     Shadow,
     Publication,
-    Presentation(SourceRecordsPresentationPin),
+    Presentation(SourceRecordsPresentationPin, bool),
 }
 
 pub enum SourceRecordsProofs {
@@ -120,6 +123,7 @@ pub async fn serve_with_transport_presentation_fixture<C: CredentialStore + 'sta
     installation: Option<PrivateAgentDataRunner>,
     fixture: SourceRecordsTranscript,
     pin: SourceRecordsPresentationPin,
+    live_traversal: bool,
 ) -> Result<ResultComparison, ServeError> {
     if !(1..=MAXIMUM_OUTPUT).contains(&pin.terminal_bytes) {
         return Err(ServeError);
@@ -129,7 +133,7 @@ pub async fn serve_with_transport_presentation_fixture<C: CredentialStore + 'sta
         client,
         installation,
         fixture,
-        Mode::Presentation(pin),
+        Mode::Presentation(pin, live_traversal),
     )
     .await
 }
@@ -164,7 +168,7 @@ async fn serve<C: CredentialStore + 'static>(
         read_stdio(io::BufReader::new(&mut reader), sender, None);
         let _ = input_result.send(reader.matched());
     });
-    if let Mode::Presentation(pin) = mode {
+    if let Mode::Presentation(pin, live_traversal) = mode {
         let presenter = Arc::new(PinnedPresenter {
             pin,
             matched_input,
@@ -172,6 +176,7 @@ async fn serve<C: CredentialStore + 'static>(
             transcript: fixture.stdin,
             proofs: Mutex::new(Some(proofs)),
             two_pages,
+            live_traversal,
             status: Mutex::new(Skipped),
         });
         let app = Arc::new(
@@ -250,6 +255,7 @@ struct PinnedPresenter {
     transcript: &'static [u8],
     proofs: Mutex<Option<mpsc::Receiver<Proof>>>,
     two_pages: bool,
+    live_traversal: bool,
     status: Mutex<ResultComparison>,
 }
 
@@ -283,6 +289,38 @@ impl ExpectedPresentation<'_> {
 
 #[async_trait::async_trait]
 impl healthmd_mcp::application::DirectQueryPresenter for PinnedPresenter {
+    async fn traverse(
+        &self,
+        query: &mut QueryExecution<'_>,
+        ui_enabled: bool,
+        cancellation: &CancellationToken,
+    ) -> Option<Value> {
+        use ResultComparison::{Match, Mismatch, Skipped, Unavailable};
+        if !self.live_traversal || !self.two_pages || !self.eligible(ui_enabled, cancellation) {
+            return None;
+        }
+        let mut proofs = self.proofs.lock().ok()?.take()?;
+        let comparison = if let Some(runner) = &self.installation {
+            self.drive(runner, query, &mut proofs, cancellation).await
+        } else {
+            Err(Unavailable)
+        };
+        let (status, result) = match comparison {
+            _ if cancellation.is_cancelled() || !self.matched_input.load(Ordering::Acquire) => {
+                (Skipped, None)
+            }
+            Ok(reply) => {
+                let result = query.complete_pages().and_then(|pages| {
+                    self.validate(&reply, ExpectedPresentation::CompletePages(pages))
+                });
+                (if result.is_some() { Match } else { Mismatch }, result)
+            }
+            Err(status) => (status, None),
+        };
+        *self.status.lock().ok()? = status;
+        result
+    }
+
     async fn present(
         &self,
         outcome: &Value,
@@ -304,7 +342,7 @@ impl healthmd_mcp::application::DirectQueryPresenter for PinnedPresenter {
         ui_enabled: bool,
         cancellation: &CancellationToken,
     ) -> Option<Value> {
-        if !self.two_pages || pages.len() != 2 {
+        if self.live_traversal || !self.two_pages || pages.len() != 2 {
             return None;
         }
         self.select(
@@ -317,6 +355,83 @@ impl healthmd_mcp::application::DirectQueryPresenter for PinnedPresenter {
 }
 
 impl PinnedPresenter {
+    fn eligible(&self, ui_enabled: bool, cancellation: &CancellationToken) -> bool {
+        ui_enabled == self.pin.apps
+            && self.matched_input.load(Ordering::Acquire)
+            && !cancellation.is_cancelled()
+    }
+
+    fn validate(&self, reply: &Value, expected: ExpectedPresentation<'_>) -> Option<Value> {
+        decode_terminal(reply, self.pin.terminal_bytes)
+            .filter(|bytes| bytes.len() == self.pin.terminal_bytes)
+            .filter(|bytes| {
+                healthmd_protocol::transfer::sha256_hex(bytes) == self.pin.terminal_sha256
+            })
+            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+            .and_then(|mut terminal| terminal.as_object_mut()?.remove("result"))
+            .filter(|result| expected.matches(result))
+    }
+
+    async fn drive(
+        &self,
+        runner: &PrivateAgentDataRunner,
+        query: &mut QueryExecution<'_>,
+        proofs: &mut mpsc::Receiver<Proof>,
+        cancellation: &CancellationToken,
+    ) -> Result<Value, ResultComparison> {
+        let initial = query
+            .pending_query()
+            .and_then(|value| serde_json::to_vec(value).ok())
+            .ok_or(ResultComparison::Unavailable)?;
+        let mut child = runner
+            .start_cancellable(
+                Instant::now() + std::time::Duration::from_secs(20),
+                cancellation,
+            )
+            .await
+            .map_err(|_| ResultComparison::Unavailable)?;
+        let deadline = Instant::now() + std::time::Duration::from_secs(25);
+        let frame = json!({
+            "role": "mcp_local_read_only_source_records_traverse", "version": 1,
+            "transcript": STANDARD.encode(self.transcript), "initialRequested": STANDARD.encode(initial),
+        });
+        let result = async {
+            bounded(child.send(frame), deadline, cancellation).await?;
+            for _ in 0..2 {
+                let request = bounded(child.receive(), deadline, cancellation).await?;
+                if !self.matched_input.load(Ordering::Acquire) {
+                    return Err(ResultComparison::Skipped);
+                }
+                let requested = requested_bytes(&request)?;
+                let page = tokio::select! {
+                    biased;
+                    () = cancellation.cancelled() => return Err(ResultComparison::Skipped),
+                    page = query.read_page(&requested) => page.ok_or(ResultComparison::Unavailable)?,
+                };
+                let proof = proofs.try_recv().map_err(|_| ResultComparison::Unavailable)?;
+                let response = live_proof(proof, requested, page)?;
+                bounded(child.send(response), deadline, cancellation).await?;
+            }
+            if query.complete_pages().is_none() {
+                return Err(ResultComparison::Mismatch);
+            }
+            bounded(child.receive(), deadline, cancellation).await
+        }.await;
+        match result {
+            Ok(reply) => {
+                child
+                    .close_cancellable(deadline, cancellation)
+                    .await
+                    .map_err(|_| ResultComparison::Unavailable)?;
+                Ok(reply)
+            }
+            Err(status) => {
+                let _ = child.terminate().await;
+                Err(status)
+            }
+        }
+    }
+
     async fn select(
         &self,
         expected: ExpectedPresentation<'_>,
@@ -324,10 +439,7 @@ impl PinnedPresenter {
         cancellation: &CancellationToken,
     ) -> Option<Value> {
         use ResultComparison::{Match, Mismatch, Skipped, Unavailable};
-        if ui_enabled != self.pin.apps
-            || !self.matched_input.load(Ordering::Acquire)
-            || cancellation.is_cancelled()
-        {
+        if !self.eligible(ui_enabled, cancellation) {
             return None;
         }
         let mut received = self.proofs.lock().ok()?.take()?;
@@ -344,14 +456,7 @@ impl PinnedPresenter {
                 (Skipped, None)
             }
             Some(Ok(reply)) => {
-                let result = decode_terminal(&reply, self.pin.terminal_bytes)
-                    .filter(|bytes| bytes.len() == self.pin.terminal_bytes)
-                    .filter(|bytes| {
-                        healthmd_protocol::transfer::sha256_hex(bytes) == self.pin.terminal_sha256
-                    })
-                    .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
-                    .and_then(|mut terminal| terminal.as_object_mut()?.remove("result"))
-                    .filter(|result| expected.matches(result));
+                let result = self.validate(&reply, expected);
                 (if result.is_some() { Match } else { Mismatch }, result)
             }
             _ => (Unavailable, None),
@@ -359,6 +464,47 @@ impl PinnedPresenter {
         *self.status.lock().ok()? = status;
         result
     }
+}
+
+async fn bounded<T>(
+    io: impl Future<Output = Result<T, healthmd_client::ClientError>>,
+    deadline: Instant,
+    cancellation: &CancellationToken,
+) -> Result<T, ResultComparison> {
+    tokio::select! {
+        biased;
+        () = cancellation.cancelled() => Err(ResultComparison::Skipped),
+        result = timeout_at(deadline, io) => result
+            .map_err(|_| ResultComparison::Unavailable)?
+            .map_err(|_| ResultComparison::Unavailable),
+    }
+}
+
+fn requested_bytes(frame: &Value) -> Result<Vec<u8>, ResultComparison> {
+    let request = frame
+        .as_object()
+        .filter(|row| row.len() == 1)
+        .and_then(|row| row.get("requested"))
+        .and_then(Value::as_str)
+        .filter(|encoded| encoded.len() <= MAXIMUM_INPUT.div_ceil(3) * 4)
+        .ok_or(ResultComparison::Mismatch)?;
+    STANDARD
+        .decode(request)
+        .map_err(|_| ResultComparison::Mismatch)
+}
+
+fn live_proof(proof: Proof, requested: Vec<u8>, page: &Value) -> Result<Value, ResultComparison> {
+    let Outcome::Page(response) = proof.outcome else {
+        return Err(ResultComparison::Mismatch);
+    };
+    if proof.requested != requested || serde_json::to_vec(page).ok().as_deref() != Some(&response) {
+        return Err(ResultComparison::Mismatch);
+    }
+    Ok(json!({
+        "requested": STANDARD.encode(requested),
+        "admitted": STANDARD.encode(proof.admitted),
+        "response": STANDARD.encode(response),
+    }))
 }
 
 async fn presentation(

@@ -68,10 +68,14 @@ async function run() {
         }
         return;
       }
+      case 'mcp_local_read_only_source_records_traverse':
       case 'mcp_local_read_only_source_records_publish':
       case 'mcp_local_read_only_metadata_replay': {
         const { replayLocalReadOnlyMetadata } = await import('./local-read-only-metadata-replay.mjs');
-        await send(await replayLocalReadOnlyMetadata(frame));
+        await send(await replayLocalReadOnlyMetadata(frame, async requested => {
+          await send({ requested: requested.toString('base64') });
+          return receive();
+        }));
         const close = await receive();
         if (Object.keys(close).length !== 1 || close.close !== true || !(await lines.next()).done) {
           throw Error('invalid native metadata close');

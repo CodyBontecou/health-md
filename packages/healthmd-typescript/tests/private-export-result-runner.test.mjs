@@ -22,6 +22,24 @@ function run(frames, permissions = true, executableEntry = entry) {
   ], { input: frames.map(frame => JSON.stringify(frame) + '\n').join(''), encoding: 'utf8', timeout: 10_000 });
 }
 
+function sourceRecordsContinuationProofs() {
+  const fixture = JSON.parse(readFileSync(new URL('./fixtures/private-bound-source-records-native-v2.json', import.meta.url)));
+  const cursor = 'opaque/é\n';
+  const base64 = value => Buffer.from(value).toString('base64');
+  const continuedQuery = value => JSON.stringify(JSON.parse(value), (key, item) =>
+    key === 'page' ? { cursor, ...item } : item);
+  const page = next_cursor => {
+    const payload = { ...JSON.parse(fixture.response_json_utf8), next_cursor };
+    return JSON.stringify(Object.fromEntries(Object.keys(payload).sort().map(key => [key, payload[key]])));
+  };
+  return [
+    { requested: base64(fixture.requested_query_json_utf8), admitted: base64(fixture.admitted_query_json_utf8),
+      response: base64(page(cursor)) },
+    { requested: base64(continuedQuery(fixture.requested_query_json_utf8)),
+      admitted: base64(continuedQuery(fixture.admitted_query_json_utf8)), response: base64(page(null)) },
+  ];
+}
+
 for (const [name, runner, refused, diagnostic] of [
   ['Unix', unixEntry, 2, 'Private Agent Data runner unavailable.\n'],
   ['Windows', entry, 1, ''],
@@ -174,21 +192,8 @@ for (const [name, runner, refused, diagnostic] of [
     ['all-pages-apps', 13700, 'b40d850bf98cf7698c7ed7d09f2af33c640b9733961f10863cb1b1ee816325fa'],
   ]) test(`protected ${name} requires both ordered native ${mode} proofs`, () => {
     const input = readFileSync(new URL(`./fixtures/mcp-local-read-only-source-records-${mode}-v1.ndjson`, import.meta.url));
-    const fixture = JSON.parse(readFileSync(new URL('./fixtures/private-bound-source-records-native-v2.json', import.meta.url)));
-    const cursor = 'opaque/é\n';
     const base64 = value => Buffer.from(value).toString('base64');
-    const continuedQuery = value => JSON.stringify(JSON.parse(value), (key, item) =>
-      key === 'page' ? { cursor, ...item } : item);
-    const page = next_cursor => {
-      const payload = { ...JSON.parse(fixture.response_json_utf8), next_cursor };
-      return JSON.stringify(Object.fromEntries(Object.keys(payload).sort().map(key => [key, payload[key]])));
-    };
-    const proofs = [
-      { requested: base64(fixture.requested_query_json_utf8), admitted: base64(fixture.admitted_query_json_utf8),
-        response: base64(page(cursor)) },
-      { requested: base64(continuedQuery(fixture.requested_query_json_utf8)),
-        admitted: base64(continuedQuery(fixture.admitted_query_json_utf8)), response: base64(page(null)) },
-    ];
+    const proofs = sourceRecordsContinuationProofs();
     const request = { version: 1, role: 'mcp_local_read_only_metadata_replay', transcript: base64(input) };
     const exchange = frame => [{ probe: 1 }, frame, { close: true }];
     const result = run(exchange({ ...request, sourceRecords: proofs }), true, runner);
@@ -205,6 +210,34 @@ for (const [name, runner, refused, diagnostic] of [
       assert.equal(outcome.stderr, diagnostic);
       assert.equal(outcome.stdout.trim().split('\n').length, 1);
     }
+  });
+
+  test(`protected ${name} requests live source-record pages in native cursor order`, { timeout: 10_000 }, async t => {
+    const transcript = readFileSync(new URL('./fixtures/mcp-local-read-only-source-records-all-pages-apps-v1.ndjson', import.meta.url));
+    const proofs = sourceRecordsContinuationProofs();
+    const child = spawn(process.execPath, ['--permission', '--allow-fs-read=' + dist + '*', runner]);
+    t.after(() => child.kill());
+    const exited = once(child, 'close');
+    const replies = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+    const send = value => child.stdin.write(JSON.stringify(value) + '\n');
+    const next = async () => JSON.parse((await replies.next()).value);
+    send({ probe: 1 });
+    assert.equal((await next()).version, 1);
+    send({ role: 'mcp_local_read_only_source_records_traverse', version: 1,
+      transcript: transcript.toString('base64'), initialRequested: proofs[0].requested });
+    for (const proof of proofs) {
+      assert.deepEqual(await next(), { requested: proof.requested });
+      send(proof);
+    }
+    const result = await next();
+    assert.deepEqual(Object.keys(result), ['terminal']);
+    const terminal = Buffer.from(result.terminal, 'base64');
+    assert.equal(terminal.length, 12663);
+    assert.equal(createHash('sha256').update(terminal).digest('hex'),
+      '0313a161fce0020c108f03323be1ba3c3a0b64db76daea74ab29175acb940791');
+    child.stdin.end('{"close":true}\n');
+    assert.equal((await replies.next()).done, true);
+    assert.deepEqual(await exited, [0, null]);
   });
 }
 

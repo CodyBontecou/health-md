@@ -100,9 +100,13 @@ async function run() {
     await send({ version: 1, loadedLibraries: process.report.getReport().sharedObjects });
     const initial = await receive();
     if (initial.role === 'mcp_local_read_only_metadata_replay' ||
-        initial.role === 'mcp_local_read_only_source_records_publish') {
+        initial.role === 'mcp_local_read_only_source_records_publish' ||
+        initial.role === 'mcp_local_read_only_source_records_traverse') {
       const { replayLocalReadOnlyMetadata } = await import('./local-read-only-metadata-replay.mjs');
-      await send(await replayLocalReadOnlyMetadata(initial));
+      await send(await replayLocalReadOnlyMetadata(initial, async requested => {
+        await send({ requested: requested.toString('base64') });
+        return receive();
+      }));
       const close = await receive();
       if (Object.keys(close).length !== 1 || close.close !== true || !(await lines.next()).done) {
         throw Error('invalid native close');
