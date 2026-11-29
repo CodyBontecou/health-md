@@ -15,7 +15,8 @@ from pathlib import Path
 import concurrent.futures
 import argparse
 
-REPLICATE_API_TOKEN = "r8_ZBpLVcLMRT9JY1bKXHberPB4e3EgCQu2tlnVA"
+# Read from the environment only; never commit a token to this file.
+REPLICATE_API_TOKEN = os.environ.get("REPLICATE_API_TOKEN", "").strip()
 MODEL = "black-forest-labs/flux-kontext-pro"
 
 SCREENSHOTS_DIR = Path(__file__).parent
@@ -278,6 +279,10 @@ def main():
     parser.add_argument("slugs", nargs="*", default=list(PROMPTS.keys()),
                         help="Screenshot slugs to process (default: all)")
     args = parser.parse_args()
+
+    if not REPLICATE_API_TOKEN:
+        sys.exit("REPLICATE_API_TOKEN is not set. Export a Replicate API token "
+                 "(https://replicate.com/account/api-tokens) before running this script.")
     
     slugs = [s for s in args.slugs if s in PROMPTS]
     if not slugs:
