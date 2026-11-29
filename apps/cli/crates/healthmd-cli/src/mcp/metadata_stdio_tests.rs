@@ -621,6 +621,8 @@ mod bound_source_records {
         reply_sha256: "b07d9c03ad7636d1a2d3c84b1f26fb4553c2aa2cd4b5189b2c3e0953b6644ad2",
     };
     const CURSOR: &str = "opaque/é\n";
+    const RESUMED_CURSOR: &str = "starting cursor";
+    const THIRD_CURSOR: &str = "third/💚";
 
     #[derive(Clone, Copy, PartialEq, Eq)]
     enum SourceRecordsCase {
@@ -630,6 +632,7 @@ mod bound_source_records {
         Continuation,
         AllPages,
         AllPagesApps,
+        ResumedAllPages,
     }
 
     struct ExecutableFixture {
@@ -732,8 +735,16 @@ mod bound_source_records {
         let rejected = case == SourceRecordsCase::Rejected;
         let continued = case == SourceRecordsCase::Continuation;
         let apps = case == SourceRecordsCase::AllPagesApps;
-        let all_pages = case == SourceRecordsCase::AllPages || apps;
-        let two_pages = continued || all_pages;
+        let resumed = case == SourceRecordsCase::ResumedAllPages;
+        let all_pages = case == SourceRecordsCase::AllPages || apps || resumed;
+        let cursors: &[Option<&str>] = if resumed {
+            &[Some(RESUMED_CURSOR), Some(CURSOR), Some(THIRD_CURSOR)]
+        } else if continued || all_pages {
+            &[None, Some(CURSOR)]
+        } else {
+            &[None]
+        };
+        let next_cursor = |index| cursors.get(index + 1).copied().flatten();
         let witness = match case {
             SourceRecordsCase::Page | SourceRecordsCase::PageWithWrongProofPin => WITNESS,
             SourceRecordsCase::Rejected => Witness {
@@ -769,6 +780,15 @@ mod bound_source_records {
                 reply_sha256: "b40d850bf98cf7698c7ed7d09f2af33c640b9733961f10863cb1b1ee816325fa",
                 ..WITNESS
             },
+            SourceRecordsCase::ResumedAllPages => Witness {
+                calls: include_str!(
+                    "../../tests/fixtures/mcp-local-read-only-source-records-resumed-all-pages-v1.ndjson"
+                ),
+                input_sha256: "d1c1286262a7f49236b3a06601e89fd061cf59461f06f92bd8123a6d90582f90",
+                reply_bytes: 10_813,
+                reply_sha256: "5443167619c6da32fefd6a9d04f8f62984993409d2654bd92830a3b2202a9710",
+                ..WITNESS
+            },
         };
         let input = witness.input();
         let fixture_text = include_str!(
@@ -781,11 +801,11 @@ mod bound_source_records {
         let fixture: Value = serde_json::from_str(fixture_text).unwrap();
         let binding = |index: usize, key: &str| {
             let raw = fixture[key].as_str().unwrap();
-            if index == 0 {
+            let Some(cursor) = cursors[index] else {
                 return raw.to_owned();
-            }
+            };
             let mut query: Value = serde_json::from_str(raw).unwrap();
-            query["page"]["cursor"] = json!(CURSOR);
+            query["page"]["cursor"] = json!(cursor);
             query.to_string()
         };
         let mut queries: Vec<_> = input
@@ -806,22 +826,20 @@ mod bound_source_records {
             })
             .collect();
         if all_pages {
-            queries.push((
-                binding(1, "requested_query_json_utf8"),
-                binding(1, "admitted_query_json_utf8"),
-            ));
+            queries.extend((1..cursors.len()).map(|index| {
+                (
+                    binding(index, "requested_query_json_utf8"),
+                    binding(index, "admitted_query_json_utf8"),
+                )
+            }));
         }
-        assert_eq!(queries.len(), if two_pages { 2 } else { 1 });
+        assert_eq!(queries.len(), cursors.len());
         let response: Value =
             serde_json::from_str(fixture["response_json_utf8"].as_str().unwrap()).unwrap();
         let response_page = |index| {
             let mut page = response.clone();
-            if two_pages {
-                page["next_cursor"] = if index == 0 {
-                    json!(CURSOR)
-                } else {
-                    Value::Null
-                };
+            if cursors.len() > 1 {
+                page["next_cursor"] = json!(next_cursor(index));
             }
             page
         };
@@ -845,7 +863,7 @@ mod bound_source_records {
                 }
             })
             .collect();
-        let (reports, mut proofs) = mpsc::channel(2);
+        let (reports, mut proofs) = mpsc::channel(cursors.len());
         let history = &response["metadata"]["history_assessment"];
         let fixture_id = |key: &str| SwiftUuid(history[key].as_str().unwrap().parse().unwrap());
         let owner = fixture_id("trusted_peer_installation_id");
@@ -998,32 +1016,18 @@ mod bound_source_records {
                     assert!(reply["result"].get("structuredContent").is_none());
                 }
                 assert_eq!(aggregate["schema"], "healthmd.mcp_query_pages");
-                assert_eq!(aggregate["receipt"]["page_count"], 2);
+                assert_eq!(aggregate["receipt"]["page_count"], cursors.len());
                 assert_eq!(aggregate["receipt"]["traversal_complete"], true);
                 let pages = aggregate["pages"].as_array().unwrap();
-                assert_eq!(pages.len(), 2);
+                assert_eq!(pages.len(), cursors.len());
                 for (page_index, page) in pages.iter().enumerate() {
-                    assert_eq!(
-                        page["next_cursor"],
-                        if page_index == 0 {
-                            json!(CURSOR)
-                        } else {
-                            Value::Null
-                        }
-                    );
+                    assert_eq!(page["next_cursor"], json!(next_cursor(page_index)));
                     published_pages.push(page.to_string());
                 }
                 continue;
             } else if continued {
                 let page: Value = serde_json::from_str(published).unwrap();
-                assert_eq!(
-                    page["next_cursor"],
-                    if index == 0 {
-                        json!(CURSOR)
-                    } else {
-                        Value::Null
-                    }
-                );
+                assert_eq!(page["next_cursor"], json!(next_cursor(index)));
                 assert!(page.get("next_cursor").is_some());
             } else {
                 assert!(published == fixture["response_json_utf8"].as_str().unwrap());
@@ -1069,7 +1073,10 @@ mod bound_source_records {
             proofs.try_recv(),
             Err(mpsc::error::TryRecvError::Disconnected)
         ));
-        let proofs = if two_pages {
+        if resumed {
+            return (Value::Null, delivered);
+        }
+        let proofs = if cursors.len() > 1 {
             json!(frames)
         } else {
             frames.pop().unwrap()
@@ -1091,6 +1098,7 @@ mod bound_source_records {
         deliver(SourceRecordsCase::Continuation).await;
         deliver(SourceRecordsCase::AllPages).await;
         deliver(SourceRecordsCase::AllPagesApps).await;
+        deliver(SourceRecordsCase::ResumedAllPages).await;
     }
 
     #[cfg(unix)]
@@ -1117,6 +1125,7 @@ mod bound_source_records {
         let case = match std::env::var("HEALTHMD_TEST_SOURCE_RECORDS_CASE").as_deref() {
             Ok("page") => SourceRecordsCase::Page,
             Ok("rejected") => SourceRecordsCase::Rejected,
+            Ok("resumed-aggregate") => SourceRecordsCase::ResumedAllPages,
             Ok("aggregate") | Err(std::env::VarError::NotPresent) => {
                 SourceRecordsCase::AllPagesApps
             }
@@ -1125,6 +1134,9 @@ mod bound_source_records {
         let (frame, reference) = deliver(case).await;
         let (_, executable) = deliver_with_executable(case, Some(&fixture)).await;
         assert!(executable == reference);
+        if case == SourceRecordsCase::ResumedAllPages {
+            return;
+        }
         let compared = replay(&pinned_installation(), frame, &CancellationToken::new())
             .await
             .unwrap();

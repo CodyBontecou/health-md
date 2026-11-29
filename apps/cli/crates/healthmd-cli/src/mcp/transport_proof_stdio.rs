@@ -36,6 +36,7 @@ use crate::mcp_export_shadow::{ResultComparison, replay};
 
 const MAXIMUM_INPUT: usize = 4096;
 const MAXIMUM_OUTPUT: usize = 16 * 1024;
+const MAXIMUM_LIVE_PAGES: usize = 16;
 
 pub struct SourceRecordsTranscript {
     pub stdin: &'static [u8],
@@ -59,15 +60,8 @@ enum Mode {
 pub enum SourceRecordsProofs {
     Single(ProofPin),
     TwoPages([ProofPin; 2]),
-}
-
-impl SourceRecordsProofs {
-    fn into_pins(self) -> (bool, Vec<ProofPin>) {
-        match self {
-            Self::Single(pin) => (false, vec![pin]),
-            Self::TwoPages(pins) => (true, Vec::from(pins)),
-        }
-    }
+    /// Ordered pins for the live invocation protocol. Legacy transcript replay uses fixed shapes.
+    Traversal(Vec<ProofPin>),
 }
 
 fn replay_proofs(mut rows: impl Iterator<Item = Proof>, two_pages: bool) -> Option<Value> {
@@ -154,7 +148,17 @@ async fn serve<C: CredentialStore + 'static>(
     {
         return Err(ServeError);
     }
-    let (two_pages, pins) = fixture.proofs.into_pins();
+    let live = matches!(mode, Mode::Presentation(_, true));
+    let (two_pages, live_pages, pins) = match fixture.proofs {
+        SourceRecordsProofs::Single(pin) => (false, None, vec![pin]),
+        SourceRecordsProofs::TwoPages(pins) => (true, live.then_some(pins.len()), Vec::from(pins)),
+        SourceRecordsProofs::Traversal(pins)
+            if live && (1..=MAXIMUM_LIVE_PAGES).contains(&pins.len()) =>
+        {
+            (false, Some(pins.len()), pins)
+        }
+        SourceRecordsProofs::Traversal(_) => return Err(ServeError),
+    };
     let (proof_sender, mut proofs) = mpsc::channel(pins.len() + 1);
     let client = client.with_synthetic_query_proofs(pins, proof_sender);
     options.wake_timeout_seconds = Some(0);
@@ -168,7 +172,7 @@ async fn serve<C: CredentialStore + 'static>(
         read_stdio(io::BufReader::new(&mut reader), sender, None);
         let _ = input_result.send(reader.matched());
     });
-    if let Mode::Presentation(pin, live_traversal) = mode {
+    if let Mode::Presentation(pin, _) = mode {
         let presenter = Arc::new(PinnedPresenter {
             pin,
             matched_input,
@@ -176,7 +180,7 @@ async fn serve<C: CredentialStore + 'static>(
             transcript: fixture.stdin,
             proofs: Mutex::new(Some(proofs)),
             two_pages,
-            live_traversal,
+            live_pages,
             status: Mutex::new(Skipped),
         });
         let app = Arc::new(
@@ -255,7 +259,7 @@ struct PinnedPresenter {
     transcript: &'static [u8],
     proofs: Mutex<Option<mpsc::Receiver<Proof>>>,
     two_pages: bool,
-    live_traversal: bool,
+    live_pages: Option<usize>,
     status: Mutex<ResultComparison>,
 }
 
@@ -296,12 +300,13 @@ impl healthmd_mcp::application::DirectQueryPresenter for PinnedPresenter {
         cancellation: &CancellationToken,
     ) -> Option<Value> {
         use ResultComparison::{Match, Mismatch, Skipped, Unavailable};
-        if !self.live_traversal || !self.two_pages || !self.eligible(ui_enabled, cancellation) {
+        let live_pages = self.live_pages?;
+        if !self.eligible(ui_enabled, cancellation) {
             return None;
         }
         let mut proofs = self.proofs.lock().ok()?.take()?;
         let comparison = if let Some(runner) = &self.installation {
-            self.drive(runner, query, &mut proofs, cancellation).await
+            self.drive(runner, query, &mut proofs, live_pages, cancellation).await
         } else {
             Err(Unavailable)
         };
@@ -342,7 +347,7 @@ impl healthmd_mcp::application::DirectQueryPresenter for PinnedPresenter {
         ui_enabled: bool,
         cancellation: &CancellationToken,
     ) -> Option<Value> {
-        if self.live_traversal || !self.two_pages || pages.len() != 2 {
+        if self.live_pages.is_some() || !self.two_pages || pages.len() != 2 {
             return None;
         }
         self.select(
@@ -400,6 +405,7 @@ impl PinnedPresenter {
         runner: &PrivateAgentDataRunner,
         query: &mut QueryExecution<'_>,
         proofs: &mut mpsc::Receiver<Proof>,
+        live_pages: usize,
         cancellation: &CancellationToken,
     ) -> Result<Value, ResultComparison> {
         let initial = query
@@ -420,7 +426,7 @@ impl PinnedPresenter {
         });
         let result = async {
             bounded(child.send(frame), deadline, cancellation).await?;
-            for _ in 0..2 {
+            for remaining in (0..live_pages).rev() {
                 let request = bounded(child.receive(), deadline, cancellation).await?;
                 if !self.matched_input.load(Ordering::Acquire) {
                     return Err(ResultComparison::Skipped);
@@ -433,10 +439,10 @@ impl PinnedPresenter {
                 };
                 let proof = proofs.try_recv().map_err(|_| ResultComparison::Unavailable)?;
                 let response = live_proof(proof, requested, page)?;
+                if query.complete_pages().is_some() != (remaining == 0) {
+                    return Err(ResultComparison::Mismatch);
+                }
                 bounded(child.send(response), deadline, cancellation).await?;
-            }
-            if query.complete_pages().is_none() {
-                return Err(ResultComparison::Mismatch);
             }
             bounded(child.receive(), deadline, cancellation).await
         }.await;
