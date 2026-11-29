@@ -279,4 +279,30 @@ class AutomationFactsTest {
         assertThat(unchecked.metricSelection.isEnabled("workouts")).isFalse()
         assertThat(unchecked.formatCustomization).isEqualTo(saved.formatCustomization)
     }
+
+    /** #465 owner decision: a body-only metric goes back into frontmatter from the composer. */
+    @Test
+    fun composerAddToFrontmatterRestoresABodyOnlyMetricOnSave() {
+        val stepsKeys = HealthDataFields.frontmatterKeys("steps").toSet()
+        val saved = savedWith(setOf("steps", "workouts"), disabledKeys = stepsKeys + "workout_calories")
+        assertThat(saved.writesFrontmatter("steps")).isFalse()
+
+        val draft = ComposerDraft().addToFrontmatter("steps", saved)
+        assertThat(draft.isEmpty).isFalse()
+        val applied = draft.applyTo(saved)
+        assertThat(applied.writesFrontmatter("steps")).isTrue()
+        assertThat(applied.metricSelection).isEqualTo(saved.metricSelection)
+        // Only the restored metric's fields change; other trims stay.
+        val calories = applied.formatCustomization.frontmatterConfig.fields.first { it.originalKey == "workout_calories" }
+        assertThat(calories.isEnabled).isFalse()
+
+        // Unchecking the metric drops the staged restore, and the toggle back unstages it fully.
+        val unchecked = draft.toggleField("steps", saved)
+        assertThat(unchecked.frontmatter).isEmpty()
+        assertThat(unchecked.applyTo(saved).formatCustomization).isEqualTo(saved.formatCustomization)
+        assertThat(unchecked.toggleField("steps", saved).isEmpty).isTrue()
+
+        // A metric the profile does not export cannot be staged.
+        assertThat(ComposerDraft().addToFrontmatter("resting_hr", saved).isEmpty).isTrue()
+    }
 }

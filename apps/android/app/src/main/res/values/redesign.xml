@@ -496,4 +496,6 @@
     <string name="composer_fields_frontmatter_note">Picks the metrics this automation exports. All settings → Format only names their fields and chooses which go into frontmatter.</string>
     <string name="frontmatter_fields_ownership_note">Only fields of the metrics you export are listed; choose metrics in Metrics. A field switched off here stays out of frontmatter, and its data stays in the note body.</string>
     <string name="composer_field_body_only">Body only</string>
+    <string name="composer_field_add_to_frontmatter">Add to frontmatter</string>
+    <string name="composer_field_add_to_frontmatter_description">Add %1$s to frontmatter. Its fields switch back on when you save.</string>
 </resources>

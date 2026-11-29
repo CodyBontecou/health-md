@@ -490,4 +490,6 @@
     <string name="composer_fields_frontmatter_note">Осы автоматтандыру экспорттайтын көрсеткіштерді таңдайды. «Барлық параметрлер» → «Формат» тек олардың өріс атауларын береді және frontmatter-ге қайсысы кіретінін таңдайды.</string>
     <string name="frontmatter_fields_ownership_note">Тек экспортталатын көрсеткіштердің өрістері көрсетіледі; көрсеткіштерді «Көрсеткіштер» бөлімінде таңдаңыз. Мұнда өшірілген өріс frontmatter-ге кірмейді, ал оның деректері жазба мәтінінде қалады.</string>
     <string name="composer_field_body_only">Тек мәтінде</string>
+    <string name="composer_field_add_to_frontmatter">Frontmatter-ге қосу</string>
+    <string name="composer_field_add_to_frontmatter_description">%1$s frontmatter-ге қосу. Сақтағанда оның өрістері қайта қосылады.</string>
 </resources>

@@ -442,4 +442,6 @@
     <string name="composer_fields_frontmatter_note">ਇਹ ਆਟੋਮੇਸ਼ਨ ਜਿਹੜੇ ਮੈਟ੍ਰਿਕ ਐਕਸਪੋਰਟ ਕਰਦੀ ਹੈ, ਉਹ ਚੁਣਦਾ ਹੈ। ਸਾਰੀਆਂ ਸੈਟਿੰਗਾਂ → ਫਾਰਮੈਟ ਸਿਰਫ਼ ਉਹਨਾਂ ਦੇ ਖੇਤਰਾਂ ਦੇ ਨਾਂ ਰੱਖਦਾ ਹੈ ਅਤੇ ਚੁਣਦਾ ਹੈ ਕਿ ਕਿਹੜੇ ਫਰੰਟਮੈਟਰ ਵਿੱਚ ਜਾਣ।</string>
     <string name="frontmatter_fields_ownership_note">ਸਿਰਫ਼ ਉਹਨਾਂ ਮੈਟ੍ਰਿਕਾਂ ਦੇ ਖੇਤਰ ਦਿਖਦੇ ਹਨ ਜੋ ਤੁਸੀਂ ਐਕਸਪੋਰਟ ਕਰਦੇ ਹੋ; ਮੈਟ੍ਰਿਕ, ਮੈਟ੍ਰਿਕ ਵਿੱਚ ਚੁਣੋ। ਇੱਥੇ ਬੰਦ ਕੀਤਾ ਖੇਤਰ ਫਰੰਟਮੈਟਰ ਤੋਂ ਬਾਹਰ ਰਹਿੰਦਾ ਹੈ, ਅਤੇ ਉਸਦਾ ਡਾਟਾ ਨੋਟ ਦੇ ਮੁੱਖ ਹਿੱਸੇ ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ।</string>
     <string name="composer_field_body_only">ਸਿਰਫ਼ ਮੁੱਖ ਹਿੱਸਾ</string>
+    <string name="composer_field_add_to_frontmatter">ਫਰੰਟਮੈਟਰ ਵਿੱਚ ਜੋੜੋ</string>
+    <string name="composer_field_add_to_frontmatter_description">%1$s ਨੂੰ ਫਰੰਟਮੈਟਰ ਵਿੱਚ ਜੋੜੋ। ਸੇਵ ਕਰਨ ’ਤੇ ਇਸਦੇ ਖੇਤਰ ਦੁਬਾਰਾ ਚਾਲੂ ਹੋ ਜਾਂਦੇ ਹਨ।</string>
 </resources>

@@ -1035,6 +1035,9 @@ struct ComposerFieldList: View {
     let pending: [String: Bool]
     let onShowMetrics: () -> Void
     let onToggle: (String) -> Void
+    /// Metrics staged to go back into frontmatter on Save.
+    var restoring: Set<String> = []
+    var onAddToFrontmatter: (String) -> Void = { _ in }
 
     @Environment(\.glassPalette) private var palette
 
@@ -1083,14 +1086,17 @@ struct ComposerFieldList: View {
         pending[field.id] ?? settings.metricSelection.enabledMetricIDs.contains(field.id)
     }
 
-    /// The field's first frontmatter key, renamed if the profile customized it. A selected metric
-    /// whose fields are all switched off in Format → Custom says it is in the body only.
+    /// A selected metric whose fields are all switched off in Format → Custom: exported, but
+    /// only into the note body. Its row offers "Add to frontmatter" (#353, #465).
+    private func isBodyOnly(_ field: HealthMetricDefinition) -> Bool {
+        pending[field.id] == nil && !restoring.contains(field.id)
+            && settings.metricSelection.enabledMetricIDs.contains(field.id)
+            && !settings.writesFrontmatter(forMetric: field.id)
+    }
+
+    /// The field's first frontmatter key, renamed if the profile customized it.
     private func key(_ field: HealthMetricDefinition) -> String? {
-        if pending[field.id] == nil,
-           settings.metricSelection.enabledMetricIDs.contains(field.id),
-           !settings.writesFrontmatter(forMetric: field.id) {
-            return String(localized: "Body only")
-        }
+        if isBodyOnly(field) { return nil }
         guard let canonical = HealthMetricExportMapping.frontmatterKeys(for: field.id).first else { return nil }
         return settings.formatCustomization.frontmatterConfig.fields
             .first { $0.originalKey == canonical }?.outputKey ?? canonical
@@ -1143,6 +1149,21 @@ struct ComposerFieldList: View {
                 .accessibilityLabel(field.localizedDisplayName)
                 .accessibilityValue(on ? String(localized: "On") : String(localized: "Off"))
                 .accessibilityIdentifier("glass.composer.field.\(field.id)")
+                if isBodyOnly(field) {
+                    // Its own button, not a second check: the check stays the one switch per metric.
+                    Button { onAddToFrontmatter(field.id) } label: {
+                        (Text(String(localized: "Body only")).foregroundColor(palette.muted)
+                            + Text(verbatim: " · ").foregroundColor(palette.muted)
+                            + Text(String(localized: "Add to frontmatter")).foregroundColor(palette.accent))
+                            .glassFont(.caption)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(minHeight: GlassMetrics.touchTarget)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(String(localized: "Add \(field.localizedDisplayName) to frontmatter. Its fields switch back on when you save."))
+                    .accessibilityIdentifier("glass.composer.field.\(field.id).addToFrontmatter")
+                }
             }
             // The checks are the profile's metric selection, the one switch per metric (#465).
             Rectangle().fill(palette.line).frame(height: 1)
@@ -1175,9 +1196,12 @@ extension ExportProfile {
 struct ComposerDraft: Equatable {
     /// Field checks keyed by metric ID.
     var fields: [String: Bool] = [:]
+    /// Selected metrics placed in the body only whose Format → Custom fields go back into
+    /// frontmatter on Save ("Add to frontmatter", the #353 recovery path kept by #465).
+    var frontmatter: Set<String> = []
     var note: Bool?
 
-    var isEmpty: Bool { fields.isEmpty && note == nil }
+    var isEmpty: Bool { fields.isEmpty && frontmatter.isEmpty && note == nil }
 
     func settings(from saved: ExportSettingsSnapshot) -> ExportSettingsSnapshot {
         var settings = saved
@@ -1188,6 +1212,8 @@ struct ComposerDraft: Equatable {
             // A newly selected metric also gets its frontmatter fields switched on.
             settings.setMetricSelection(MetricSelectionSnapshot.from(state))
         }
+        let restored = frontmatter.intersection(settings.metricSelection.enabledMetricIDs)
+        if !restored.isEmpty { settings.enableFrontmatterFields(forMetrics: restored) }
         if let note {
             settings.dailyNoteInjection.enabled = note
             // As the daily-note page does when the note is switched off.
@@ -1201,6 +1227,14 @@ struct ComposerDraft: Equatable {
         let wasOn = saved.metricSelection.enabledMetricIDs.contains(metricID)
         let next = !(fields[metricID] ?? wasOn)
         fields[metricID] = next == wasOn ? nil : next
+        // An unchecked metric has no fields to restore.
+        if !next { frontmatter.remove(metricID) }
+    }
+
+    /// Stages switching a selected, body-only metric's fields back on in Format → Custom.
+    mutating func addToFrontmatter(_ metricID: String, saved: ExportSettingsSnapshot) {
+        guard fields[metricID] ?? saved.metricSelection.enabledMetricIDs.contains(metricID) else { return }
+        frontmatter.insert(metricID)
     }
 
     mutating func toggleNote(saved: ExportSettingsSnapshot) {
@@ -1348,6 +1382,12 @@ struct ComposerScreen: View {
                         onToggle: { metricID in
                             configurationProtection.performConfigurationChange {
                                 draft.toggleField(metricID, saved: profile.settings)
+                            }
+                        },
+                        restoring: draft.frontmatter,
+                        onAddToFrontmatter: { metricID in
+                            configurationProtection.performConfigurationChange {
+                                draft.addToFrontmatter(metricID, saved: profile.settings)
                             }
                         }
                     )

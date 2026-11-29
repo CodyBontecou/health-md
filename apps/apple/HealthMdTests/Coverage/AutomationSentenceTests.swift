@@ -235,6 +235,42 @@ final class AutomationSentenceTests: XCTestCase {
         XCTAssertNil(draft.fields["steps"], "A second tap back to the saved selection unstages it")
     }
 
+    /// #465 owner decision: a body-only metric goes back into frontmatter from the composer in
+    /// one tap ("Add to frontmatter"), without a second on/off switch.
+    func testComposerAddToFrontmatterRestoresABodyOnlyMetricOnSave() {
+        var saved = settings(formats: [], metricCount: 0, note: true)
+        saved.metricSelection.enabledMetricIDs = ["steps", "workouts"]
+        let stepsKeys = Set(HealthMetricExportMapping.frontmatterKeys(for: "steps"))
+        for index in saved.formatCustomization.frontmatterConfig.fields.indices {
+            let key = saved.formatCustomization.frontmatterConfig.fields[index].originalKey
+            if stepsKeys.contains(key) || key == "workout_calories" {
+                saved.formatCustomization.frontmatterConfig.fields[index].isEnabled = false
+            }
+        }
+        XCTAssertFalse(saved.writesFrontmatter(forMetric: "steps"))
+
+        var draft = ComposerDraft()
+        draft.addToFrontmatter("steps", saved: saved)
+        XCTAssertFalse(draft.isEmpty)
+        let next = draft.settings(from: saved)
+        XCTAssertTrue(next.writesFrontmatter(forMetric: "steps"))
+        XCTAssertEqual(next.metricSelection, saved.metricSelection)
+        XCTAssertEqual(next.formatCustomization.frontmatterConfig.fields.first { $0.originalKey == "workout_calories" }?.isEnabled,
+            false, "Only the restored metric's fields change")
+
+        // Unchecking the metric drops the staged restore; toggling back unstages everything.
+        draft.toggleField("steps", saved: saved)
+        XCTAssertTrue(draft.frontmatter.isEmpty)
+        XCTAssertEqual(draft.settings(from: saved).formatCustomization, saved.formatCustomization)
+        draft.toggleField("steps", saved: saved)
+        XCTAssertTrue(draft.isEmpty)
+
+        // A metric the profile does not export cannot be staged.
+        var other = ComposerDraft()
+        other.addToFrontmatter("resting_heart_rate", saved: saved)
+        XCTAssertTrue(other.isEmpty)
+    }
+
     /// #465: Format → Custom lists only the fields of the profile's metrics (and fields no metric
     /// owns), so it cannot add or keep a metric the profile does not export.
     func testFormatCustomListsOnlyTheProfileMetricsFields() {

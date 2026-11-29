@@ -435,4 +435,6 @@
     <string name="composer_fields_frontmatter_note">このオートメーションが書き出す指標を選びます。「すべての設定」→「形式」では、フィールド名と、どのフィールドをフロントマターに入れるかだけを設定します。</string>
     <string name="frontmatter_fields_ownership_note">書き出す指標のフィールドだけが表示されます。指標は「指標」で選びます。ここでオフにしたフィールドはフロントマターに入りませんが、データはノート本文に残ります。</string>
     <string name="composer_field_body_only">本文のみ</string>
+    <string name="composer_field_add_to_frontmatter">フロントマターに追加</string>
+    <string name="composer_field_add_to_frontmatter_description">%1$sをフロントマターに追加します。保存するとフィールドが再びオンになります。</string>
 </resources>

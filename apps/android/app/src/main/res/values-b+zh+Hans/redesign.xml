@@ -435,4 +435,6 @@
     <string name="composer_fields_frontmatter_note">选择此自动化导出的指标。“所有设置”→“格式”只设置这些指标的字段名称，以及哪些字段写入 frontmatter。</string>
     <string name="frontmatter_fields_ownership_note">这里只列出你导出的指标的字段；请在“指标”中选择指标。在此关闭的字段不会写入 frontmatter，其数据仍保留在笔记正文中。</string>
     <string name="composer_field_body_only">仅正文</string>
+    <string name="composer_field_add_to_frontmatter">添加到 frontmatter</string>
+    <string name="composer_field_add_to_frontmatter_description">将%1$s添加到 frontmatter。保存后其字段会重新开启。</string>
 </resources>

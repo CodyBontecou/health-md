@@ -490,4 +490,6 @@
     <string name="composer_fields_frontmatter_note">यह ऑटोमेशन जिन मेट्रिक्स को एक्सपोर्ट करता है, उन्हें चुनता है। सभी सेटिंग्स → फ़ॉर्मेट सिर्फ़ उनके फ़ील्ड के नाम तय करता है और चुनता है कि कौन-से फ़्रंटमैटर में जाएँ।</string>
     <string name="frontmatter_fields_ownership_note">सिर्फ़ उन मेट्रिक्स के फ़ील्ड दिखते हैं जिन्हें आप एक्सपोर्ट करते हैं; मेट्रिक्स, मेट्रिक्स में चुनें। यहाँ बंद किया गया फ़ील्ड फ़्रंटमैटर से बाहर रहता है, और उसका डेटा नोट के मुख्य भाग में रहता है।</string>
     <string name="composer_field_body_only">सिर्फ़ मुख्य भाग</string>
+    <string name="composer_field_add_to_frontmatter">फ़्रंटमैटर में जोड़ें</string>
+    <string name="composer_field_add_to_frontmatter_description">%1$s को फ़्रंटमैटर में जोड़ें। सेव करने पर इसके फ़ील्ड फिर से चालू हो जाते हैं।</string>
 </resources>

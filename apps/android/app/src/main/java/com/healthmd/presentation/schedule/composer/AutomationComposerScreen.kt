@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -213,7 +214,9 @@ fun AutomationComposerScreen(
                 if (!rawSnapshot) ComposerFields(
                     saved = saved.settings,
                     pending = draft.fields,
+                    restoring = draft.frontmatter,
                     onToggle = { id -> guarded { draft = draft.toggleField(id, saved.settings) } },
+                    onAddToFrontmatter = { id -> guarded { draft = draft.addToFrontmatter(id, saved.settings) } },
                     onAllMetrics = { guarded { onOpenPage(AutomationPage.METRICS) } },
                 )
                 AllSettingsRow(onClick = onAllSettings)
@@ -469,7 +472,9 @@ private fun PreviewMessage(text: String) {
 private fun ComposerFields(
     saved: ExportSettings,
     pending: Map<String, Boolean>,
+    restoring: Set<String>,
     onToggle: (String) -> Unit,
+    onAddToFrontmatter: (String) -> Unit,
     onAllMetrics: () -> Unit,
 ) {
     val colors = LocalGeistColors.current
@@ -502,7 +507,8 @@ private fun ComposerFields(
             // The profile's metric selection alone decides what the note holds (#465). A selected
             // metric whose fields are all off in Format → Custom says it is in the body only.
             val on = pending[metric.id] ?: saved.metricSelection.isEnabled(metric.id)
-            val bodyOnly = pending[metric.id] == null && on && !saved.writesFrontmatter(metric.id)
+            val bodyOnly = pending[metric.id] == null && metric.id !in restoring && on &&
+                !saved.writesFrontmatter(metric.id)
             HorizontalDivider(color = colors.gray.c400)
             Row(
                 Modifier
@@ -518,14 +524,6 @@ private fun ComposerFields(
                     color = colors.primary,
                     modifier = Modifier.weight(1f),
                 )
-                if (bodyOnly) {
-                    Text(
-                        stringResource(R.string.composer_field_body_only),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.secondary,
-                        modifier = Modifier.testTag("composer.field.bodyOnly.${metric.id}"),
-                    )
-                }
                 Box(
                     Modifier
                         .size(24.dp)
@@ -537,6 +535,34 @@ private fun ComposerFields(
                     contentAlignment = Alignment.Center,
                 ) {
                     if (on) Icon(Icons.Filled.Check, contentDescription = null, tint = colors.brandOnPrimary, modifier = Modifier.size(14.dp))
+                }
+            }
+            if (bodyOnly) {
+                // Its own control, not a second check: the check stays the one switch per metric.
+                val description = stringResource(
+                    R.string.composer_field_add_to_frontmatter_description,
+                    metric.localizedDisplayName(),
+                )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = GeistSizes.minimumTouchTarget)
+                        .clickable(role = Role.Button) { onAddToFrontmatter(metric.id) }
+                        .semantics(mergeDescendants = true) { contentDescription = description }
+                        .testTag("composer.field.addToFrontmatter.${metric.id}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.composer_field_body_only) + " · ",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.secondary,
+                        modifier = Modifier.testTag("composer.field.bodyOnly.${metric.id}"),
+                    )
+                    Text(
+                        stringResource(R.string.composer_field_add_to_frontmatter),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.brandPrimary,
+                    )
                 }
             }
         }

@@ -513,4 +513,6 @@
     <string name="composer_fields_frontmatter_note">Elige las métricas que exporta esta automatización. Todos los ajustes → Formato solo nombra sus campos y decide cuáles van al frontmatter.</string>
     <string name="frontmatter_fields_ownership_note">Solo se muestran los campos de las métricas que exportas; elige las métricas en Métricas. Un campo desactivado aquí queda fuera del frontmatter y sus datos siguen en el cuerpo de la nota.</string>
     <string name="composer_field_body_only">Solo en el cuerpo</string>
+    <string name="composer_field_add_to_frontmatter">Añadir al frontmatter</string>
+    <string name="composer_field_add_to_frontmatter_description">Añadir %1$s al frontmatter. Sus campos se vuelven a activar al guardar.</string>
 </resources>
