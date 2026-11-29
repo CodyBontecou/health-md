@@ -14,6 +14,66 @@ pub struct HealthOperations {
     limits: OperationLimits,
 }
 
+/// Native-validated pages and traversal limits, before result assembly.
+#[doc(hidden)]
+pub struct QueryTraversal {
+    pages: Vec<Value>,
+    all_pages: bool,
+    traversal_complete: bool,
+    continuation_cursor: Option<String>,
+    limit_reason: Option<&'static str>,
+}
+
+impl QueryTraversal {
+    /// The complete pages of a successful explicit traversal, in native order.
+    pub fn complete_pages(&self) -> Option<&[Value]> {
+        (self.all_pages && self.traversal_complete).then_some(&self.pages)
+    }
+
+    /// Assemble the native outcome without fetching any pages again.
+    pub fn into_outcome(self) -> Result<Value, BackendError> {
+        let Self {
+            pages,
+            all_pages,
+            traversal_complete,
+            continuation_cursor,
+            limit_reason,
+        } = self;
+        if all_pages {
+            let item_count: usize = pages
+                .iter()
+                .filter_map(|page| page.get("items").and_then(Value::as_array))
+                .map(Vec::len)
+                .sum();
+            let packet_fact_count: usize = pages
+                .iter()
+                .filter_map(|page| page.pointer("/packet/facts").and_then(Value::as_array))
+                .map(Vec::len)
+                .sum();
+            Ok(json!({
+                "schema": "healthmd.mcp_query_pages",
+                "schema_version": 1,
+                "pages": pages,
+                "receipt": {
+                    "page_count": pages.len(),
+                    "item_count": item_count,
+                    "packet_fact_count": packet_fact_count,
+                    "traversal_complete": traversal_complete,
+                    "next_cursor": continuation_cursor,
+                    "limit_reason": limit_reason
+                }
+            }))
+        } else {
+            pages.into_iter().next().ok_or_else(|| {
+                BackendError::new(
+                    "healthmd_protocol_error",
+                    "The Health.md source returned no query page.",
+                )
+            })
+        }
+    }
+}
+
 impl HealthOperations {
     pub fn new(backend: Arc<dyn HealthDataBackend>, profile: SurfaceProfile) -> Self {
         Self {
@@ -61,8 +121,19 @@ impl HealthOperations {
     pub async fn query(
         &self,
         context: &CallContext,
-        mut invocation: QueryInvocation,
+        invocation: QueryInvocation,
     ) -> Result<Value, BackendError> {
+        self.query_traversal(context, invocation)
+            .await?
+            .into_outcome()
+    }
+
+    #[doc(hidden)]
+    pub async fn query_traversal(
+        &self,
+        context: &CallContext,
+        mut invocation: QueryInvocation,
+    ) -> Result<QueryTraversal, BackendError> {
         let mut pages = Vec::new();
         let mut seen = HashSet::new();
         if let Some(cursor) = invocation
@@ -145,37 +216,12 @@ impl HealthOperations {
             invocation.query["page"]["cursor"] = Value::String(cursor);
         }
 
-        if invocation.all_pages {
-            let item_count: usize = pages
-                .iter()
-                .filter_map(|page| page.get("items").and_then(Value::as_array))
-                .map(Vec::len)
-                .sum();
-            let packet_fact_count: usize = pages
-                .iter()
-                .filter_map(|page| page.pointer("/packet/facts").and_then(Value::as_array))
-                .map(Vec::len)
-                .sum();
-            Ok(json!({
-                "schema": "healthmd.mcp_query_pages",
-                "schema_version": 1,
-                "pages": pages,
-                "receipt": {
-                    "page_count": pages.len(),
-                    "item_count": item_count,
-                    "packet_fact_count": packet_fact_count,
-                    "traversal_complete": traversal_complete,
-                    "next_cursor": continuation_cursor,
-                    "limit_reason": limit_reason
-                }
-            }))
-        } else {
-            pages.into_iter().next().ok_or_else(|| {
-                BackendError::new(
-                    "healthmd_protocol_error",
-                    "The Health.md source returned no query page.",
-                )
-            })
-        }
+        Ok(QueryTraversal {
+            pages,
+            all_pages: invocation.all_pages,
+            traversal_complete,
+            continuation_cursor,
+            limit_reason,
+        })
     }
 }

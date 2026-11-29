@@ -253,12 +253,73 @@ struct PinnedPresenter {
     status: Mutex<ResultComparison>,
 }
 
+enum ExpectedPresentation<'a> {
+    Single { outcome: &'a Value, is_error: bool },
+    CompletePages(&'a [Value]),
+}
+
+impl ExpectedPresentation<'_> {
+    fn matches(&self, result: &Value) -> bool {
+        let Some(body) = result
+            .pointer("/content/0/text")
+            .and_then(Value::as_str)
+            .and_then(|text| serde_json::from_str::<Value>(text).ok())
+        else {
+            return false;
+        };
+        match self {
+            Self::Single { outcome, is_error } => {
+                result["isError"] == *is_error && &body == *outcome
+            }
+            Self::CompletePages(pages) => {
+                result["isError"] == false
+                    && body["schema"] == "healthmd.mcp_query_pages"
+                    && body["receipt"]["traversal_complete"] == true
+                    && body["pages"].as_array().map(Vec::as_slice) == Some(*pages)
+            }
+        }
+    }
+}
+
 #[async_trait::async_trait]
 impl healthmd_mcp::application::DirectQueryPresenter for PinnedPresenter {
     async fn present(
         &self,
         outcome: &Value,
         is_error: bool,
+        ui_enabled: bool,
+        cancellation: &CancellationToken,
+    ) -> Option<Value> {
+        self.select(
+            ExpectedPresentation::Single { outcome, is_error },
+            ui_enabled,
+            cancellation,
+        )
+        .await
+    }
+
+    async fn present_complete_pages(
+        &self,
+        pages: &[Value],
+        ui_enabled: bool,
+        cancellation: &CancellationToken,
+    ) -> Option<Value> {
+        if !self.two_pages || pages.len() != 2 {
+            return None;
+        }
+        self.select(
+            ExpectedPresentation::CompletePages(pages),
+            ui_enabled,
+            cancellation,
+        )
+        .await
+    }
+}
+
+impl PinnedPresenter {
+    async fn select(
+        &self,
+        expected: ExpectedPresentation<'_>,
         ui_enabled: bool,
         cancellation: &CancellationToken,
     ) -> Option<Value> {
@@ -290,15 +351,7 @@ impl healthmd_mcp::application::DirectQueryPresenter for PinnedPresenter {
                     })
                     .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
                     .and_then(|mut terminal| terminal.as_object_mut()?.remove("result"))
-                    .filter(|result| result["isError"] == is_error)
-                    .filter(|result| {
-                        result
-                            .pointer("/content/0/text")
-                            .and_then(Value::as_str)
-                            .and_then(|text| serde_json::from_str::<Value>(text).ok())
-                            .as_ref()
-                            == Some(outcome)
-                    });
+                    .filter(|result| expected.matches(result));
                 (if result.is_some() { Match } else { Mismatch }, result)
             }
             _ => (Unavailable, None),

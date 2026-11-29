@@ -41,6 +41,15 @@ pub trait DirectQueryPresenter: Send + Sync {
         ui_enabled: bool,
         cancellation: &CancellationToken,
     ) -> Option<Value>;
+
+    async fn present_complete_pages(
+        &self,
+        _pages: &[Value],
+        _ui_enabled: bool,
+        _cancellation: &CancellationToken,
+    ) -> Option<Value> {
+        None
+    }
 }
 
 pub struct HealthMdApplication {
@@ -376,37 +385,50 @@ impl HealthMdSession {
             None => catalog::query_invocation(name, arguments)
                 .map_err(|_| ApplicationError::invalid_params("Invalid tool arguments"))?,
         };
-        let (value, is_error) = tokio::select! {
-            result = self.application.operations.query(context, invocation) => match result {
-                Ok(value) => (value, false),
-                Err(error) => {
-                    let value = if error.code == "healthmd_request_cancelled" {
-                        result::cancelled(None)
-                    } else {
-                        result::backend_error(&error)
-                    };
-                    (value, true)
-                }
-            },
+        let traversal = tokio::select! {
+            result = self.application.operations.query_traversal(context, invocation) => result,
             () = context.cancellation.cancelled() => return Ok(result::query_tool_result(
                 result::cancelled(None), true, self.ui_enabled(), false,
             )),
         };
         #[cfg(feature = "private-direct-query-planner")]
-        if name == "healthmd_query"
-            && let Some(presenter) = &self.application.direct_query_presenter
-        {
+        let presenter = self.application.direct_query_presenter.as_ref()
+            .filter(|_| name == "healthmd_query");
+        #[cfg(feature = "private-direct-query-planner")]
+        let presenter = if let (Some(presenter), Some(pages)) = (
+            presenter,
+            traversal.as_ref().ok().and_then(|traversal| traversal.complete_pages()),
+        ) {
+            let ui = self.ui_enabled();
+            let candidate = presenter
+                .present_complete_pages(pages, ui, &context.cancellation)
+                .await;
+            if let Some(value) = self.finish_private_presentation(candidate, ui, &context.cancellation) {
+                return Ok(value);
+            }
+            None
+        } else {
+            presenter
+        };
+        let (value, is_error) = match traversal.and_then(|traversal| traversal.into_outcome()) {
+            Ok(value) => (value, false),
+            Err(error) => {
+                let value = if error.code == "healthmd_request_cancelled" {
+                    result::cancelled(None)
+                } else {
+                    result::backend_error(&error)
+                };
+                (value, true)
+            }
+        };
+        #[cfg(feature = "private-direct-query-planner")]
+        if let Some(presenter) = presenter {
             let ui = self.ui_enabled();
             let candidate = presenter
                 .present(&value, is_error, ui, &context.cancellation)
                 .await;
-            if context.cancellation.is_cancelled() {
-                return Ok(result::query_tool_result(
-                    result::cancelled(None), true, self.ui_enabled(), false,
-                ));
-            }
-            if let Some(candidate) = candidate.filter(|_| self.ui_enabled() == ui) {
-                return Ok(candidate);
+            if let Some(value) = self.finish_private_presentation(candidate, ui, &context.cancellation) {
+                return Ok(value);
             }
         }
         Ok(result::query_tool_result(
@@ -415,6 +437,21 @@ impl HealthMdSession {
             self.ui_enabled(),
             !is_error && !self.ui_enabled() && name == "healthmd_metric_chart",
         ))
+    }
+
+    #[cfg(feature = "private-direct-query-planner")]
+    fn finish_private_presentation(
+        &self,
+        candidate: Option<Value>,
+        ui: bool,
+        cancellation: &CancellationToken,
+    ) -> Option<Value> {
+        if cancellation.is_cancelled() {
+            return Some(result::query_tool_result(
+                result::cancelled(None), true, self.ui_enabled(), false,
+            ));
+        }
+        candidate.filter(|_| self.ui_enabled() == ui)
     }
 
     async fn start_pairing(
@@ -1502,6 +1539,66 @@ mod tests {
         assert_eq!(text["status"], "cancelled");
         assert_eq!(text["operation_outcome"], "cancelled");
         assert_eq!(result["isError"], true);
+    }
+
+    #[cfg(feature = "private-direct-query-planner")]
+    #[tokio::test]
+    async fn private_aggregate_uses_validated_pages_and_falls_back_without_refetching() {
+        struct Presenter(bool);
+
+        #[async_trait]
+        impl DirectQueryPresenter for Presenter {
+            async fn present(
+                &self,
+                _: &Value,
+                _: bool,
+                _: bool,
+                _: &CancellationToken,
+            ) -> Option<Value> {
+                panic!("the aggregate candidate is offered the individual pages");
+            }
+
+            async fn present_complete_pages(
+                &self,
+                pages: &[Value],
+                _: bool,
+                _: &CancellationToken,
+            ) -> Option<Value> {
+                assert_eq!(pages, [page(1, Some("bound-cursor")), page(2, None)]);
+                self.0.then(|| json!({"assembled_by": "candidate_fixture"}))
+            }
+        }
+
+        for selected in [true, false] {
+            let backend =
+                ScriptedBackend::new([Ok(page(1, Some("bound-cursor"))), Ok(page(2, None))]);
+            let application = Arc::new(
+                HealthMdApplication::new(backend.clone(), SurfaceProfile::LocalReadOnly)
+                    .with_direct_query_presenter(Arc::new(Presenter(selected))),
+            );
+            let reply = application
+                .session(CallerIdentity::local_read_only())
+                .call_tool(
+                    "healthmd_query",
+                    raw_query_arguments(true),
+                    CancellationToken::new(),
+                    None,
+                )
+                .await
+                .unwrap();
+            if selected {
+                assert_eq!(reply, json!({"assembled_by": "candidate_fixture"}));
+            } else {
+                let body: Value =
+                    serde_json::from_str(reply["content"][0]["text"].as_str().unwrap()).unwrap();
+                assert_eq!(body["receipt"]["page_count"], 2);
+                assert_eq!(body["receipt"]["item_count"], 3);
+                assert_eq!(body["receipt"]["traversal_complete"], true);
+            }
+            let requests = backend.requests.lock().unwrap();
+            assert_eq!(requests.len(), 2);
+            assert_eq!(requests[1].query["page"]["cursor"], "bound-cursor");
+        }
     }
 
     #[cfg(feature = "private-direct-query-planner")]
