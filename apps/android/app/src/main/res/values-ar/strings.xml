@@ -1044,7 +1044,7 @@
     <string name="folder_structure_template_label">قالب مجلد مخصص</string>
     <string name="path_preview_label">معاينة المسار</string>
     <string name="frontmatter_customization_title">حقول Frontmatter</string>
-    <string name="frontmatter_customization_subtitle">أعد تسمية الحقول، وأضف قيم YAML، واختر المقاييس التي ستظهر.</string>
+    <string name="frontmatter_customization_subtitle">أعد تسمية الحقول، وأضف قيم YAML، واختر ما يدخل منها في الـ frontmatter.</string>
     <string name="frontmatter_key_style_section">نمط المفاتيح</string>
     <string name="frontmatter_date_type_section">التاريخ والنوع</string>
     <string name="frontmatter_include_date">تضمين التاريخ</string>

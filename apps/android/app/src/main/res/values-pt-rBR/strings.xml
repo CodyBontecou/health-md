@@ -984,7 +984,7 @@
     <string name="folder_structure_template_label">Modelo de pasta personalizado</string>
     <string name="path_preview_label">Prévia do caminho</string>
     <string name="frontmatter_customization_title">Campos do frontmatter</string>
-    <string name="frontmatter_customization_subtitle">Renomeie campos, adicione valores YAML e escolha quais métricas aparecem.</string>
+    <string name="frontmatter_customization_subtitle">Renomeie campos, adicione valores YAML e escolha quais entram no frontmatter.</string>
     <string name="frontmatter_key_style_section">Estilo da chave</string>
     <string name="frontmatter_date_type_section">Data e tipo</string>
     <string name="frontmatter_include_date">Incluir data</string>

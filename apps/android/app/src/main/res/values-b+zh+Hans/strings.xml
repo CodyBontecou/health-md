@@ -879,7 +879,7 @@
     <string name="folder_structure_template_label">自定义文件夹模板</string>
     <string name="path_preview_label">路径预览</string>
     <string name="frontmatter_customization_title">Frontmatter 元数据字段</string>
-    <string name="frontmatter_customization_subtitle">重命名字段、添加 YAML 值并选择显示哪些指标。</string>
+    <string name="frontmatter_customization_subtitle">重命名字段、添加 YAML 值，并选择哪些字段写入 frontmatter。</string>
     <string name="frontmatter_key_style_section">键名样式</string>
     <string name="frontmatter_date_type_section">日期和类型</string>
     <string name="frontmatter_include_date">包含日期</string>

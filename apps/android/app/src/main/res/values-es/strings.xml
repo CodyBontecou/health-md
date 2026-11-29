@@ -984,7 +984,7 @@
     <string name="folder_structure_template_label">Plantilla de carpeta personalizada</string>
     <string name="path_preview_label">Vista previa de la ruta</string>
     <string name="frontmatter_customization_title">Campos del frontmatter</string>
-    <string name="frontmatter_customization_subtitle">Renombra los campos, añade valores YAML y elige qué métricas aparecen.</string>
+    <string name="frontmatter_customization_subtitle">Renombra los campos, añade valores YAML y elige cuáles van al frontmatter.</string>
     <string name="frontmatter_key_style_section">Estilo de las claves</string>
     <string name="frontmatter_date_type_section">Fecha y tipo</string>
     <string name="frontmatter_include_date">Incluir fecha</string>

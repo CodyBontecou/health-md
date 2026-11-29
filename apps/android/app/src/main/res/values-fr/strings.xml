@@ -984,7 +984,7 @@
     <string name="folder_structure_template_label">Modèle de dossier personnalisé</string>
     <string name="path_preview_label">Aperçu du chemin</string>
     <string name="frontmatter_customization_title">Champs du frontmatter</string>
-    <string name="frontmatter_customization_subtitle">Renommez les champs, ajoutez des valeurs YAML et choisissez les métriques à afficher.</string>
+    <string name="frontmatter_customization_subtitle">Renommez les champs, ajoutez des valeurs YAML et choisissez ceux qui vont dans le frontmatter.</string>
     <string name="frontmatter_key_style_section">Style de clé</string>
     <string name="frontmatter_date_type_section">Date et type</string>
     <string name="frontmatter_include_date">Inclure la date</string>

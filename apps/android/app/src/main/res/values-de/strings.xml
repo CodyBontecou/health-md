@@ -964,7 +964,7 @@
     <string name="folder_structure_template_label">Benutzerdefinierte Ordnervorlage</string>
     <string name="path_preview_label">Pfadvorschau</string>
     <string name="frontmatter_customization_title">Frontmatter-Felder</string>
-    <string name="frontmatter_customization_subtitle">Benennen Sie Felder um, fügen Sie YAML-Werte hinzu und wählen Sie aus, welche Metriken angezeigt werden.</string>
+    <string name="frontmatter_customization_subtitle">Benennen Sie Felder um, fügen Sie YAML-Werte hinzu und legen Sie fest, welche ins Frontmatter kommen.</string>
     <string name="frontmatter_key_style_section">Schlüsselstil</string>
     <string name="frontmatter_date_type_section">Datum und Typ</string>
     <string name="frontmatter_include_date">Datum einschließen</string>

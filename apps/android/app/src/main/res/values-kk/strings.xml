@@ -899,7 +899,7 @@
     <string name="folder_structure_template_label">Арнаулы қалта үлгісі</string>
     <string name="path_preview_label">Жолды алдын ала қарау</string>
     <string name="frontmatter_customization_title">Frontmatter өрістері</string>
-    <string name="frontmatter_customization_subtitle">Өрістердің атын өзгертіңіз, YAML мәндерін қосыңыз және көрсетілетін көрсеткіштерді таңдаңыз.</string>
+    <string name="frontmatter_customization_subtitle">Өрістердің атын өзгертіңіз, YAML мәндерін қосыңыз және frontmatter-ге қай өрістер кіретінін таңдаңыз.</string>
     <string name="frontmatter_key_style_section">Кілт стилі</string>
     <string name="frontmatter_date_type_section">Күн мен түр</string>
     <string name="frontmatter_include_date">Күнді қосу</string>

@@ -984,7 +984,7 @@
     <string name="folder_structure_template_label">Șablon de dosar personalizat</string>
     <string name="path_preview_label">Previzualizarea căii</string>
     <string name="frontmatter_customization_title">Câmpuri Frontmatter</string>
-    <string name="frontmatter_customization_subtitle">Redenumiți câmpurile, adăugați valori YAML și alegeți ce metrici apar.</string>
+    <string name="frontmatter_customization_subtitle">Redenumiți câmpurile, adăugați valori YAML și alegeți care intră în frontmatter.</string>
     <string name="frontmatter_key_style_section">Stilul cheilor</string>
     <string name="frontmatter_date_type_section">Dată și tip</string>
     <string name="frontmatter_include_date">Includeți data</string>

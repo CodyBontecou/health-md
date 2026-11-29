@@ -937,7 +937,7 @@
     <string name="folder_structure_template_label">কাস্টম ফোল্ডার টেমপ্লেট</string>
     <string name="path_preview_label">পথের পূর্বরূপ</string>
     <string name="frontmatter_customization_title">ফ্রন্টম্যাটার ফিল্ডস</string>
-    <string name="frontmatter_customization_subtitle">ক্ষেত্রগুলির পুনঃনামকরণ করুন, YAML মান যোগ করুন এবং কোন মেট্রিক্স প্রদর্শিত হবে তা চয়ন করুন।</string>
+    <string name="frontmatter_customization_subtitle">ক্ষেত্রগুলির পুনঃনামকরণ করুন, YAML মান যোগ করুন এবং কোন ফিল্ড ফ্রন্টম্যাটারে যাবে তা বেছে নিন।</string>
     <string name="frontmatter_key_style_section">কী-এর শৈলী</string>
     <string name="frontmatter_date_type_section">তারিখ এবং প্রকার</string>
     <string name="frontmatter_include_date">তারিখ অন্তর্ভুক্ত করুন</string>

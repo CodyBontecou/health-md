@@ -964,7 +964,7 @@
     <string name="folder_structure_template_label">Aangepast mapsjabloon</string>
     <string name="path_preview_label">Padvoorbeeld</string>
     <string name="frontmatter_customization_title">Frontmatter-velden</string>
-    <string name="frontmatter_customization_subtitle">Hernoem velden, voeg YAML-waarden toe en kies welke metingen worden weergegeven.</string>
+    <string name="frontmatter_customization_subtitle">Hernoem velden, voeg YAML-waarden toe en kies welke in de frontmatter komen.</string>
     <string name="frontmatter_key_style_section">Sleutelstijl</string>
     <string name="frontmatter_date_type_section">Datum en type</string>
     <string name="frontmatter_include_date">Datum opnemen</string>
