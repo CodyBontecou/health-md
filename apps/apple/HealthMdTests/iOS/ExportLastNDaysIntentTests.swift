@@ -127,6 +127,45 @@ final class ExportIntentRunnerTests: XCTestCase {
         XCTAssertEqual(harness.notificationScheduler.immediateRequests[request.id], request)
     }
 
+    /// #414: a locked background Shortcut run for a paid owner whose access
+    /// can't be confirmed yet is deferred like a locked Health read, not
+    /// reported as the free-export limit.
+    func testUnresolvedEntitlementDefersShortcutInsteadOfReportingPaywall() async throws {
+        let requestedDates = [date(2026, 5, 12, hour: 13)]
+        let harness = RunnerHarness(
+            result: ExportOrchestrator.ExportResult(successCount: 1, totalCount: 1, failedDateDetails: [])
+        )
+        harness.exportAccess = .entitlementUnresolved
+
+        let outcome = await ExportIntentRunner.run(dates: requestedDates, dependencies: harness.dependencies)
+
+        guard case .pending(let reason) = outcome else {
+            return XCTFail("Expected pending outcome, got \(outcome)")
+        }
+        XCTAssertEqual(reason, ExportFailureReason.deviceLocked.shortDescription)
+        XCTAssertFalse(ExportIntentRunner.dialog(for: outcome).contains("Free export limit"))
+        XCTAssertEqual(harness.exportDatesCount, 0, "Nothing exports before access is confirmed")
+        XCTAssertEqual(harness.recordExportUseCount, 0)
+        XCTAssertTrue(harness.recordedResults.isEmpty)
+        let request = try XCTUnwrap(try harness.pendingStore.loadAll().first)
+        XCTAssertEqual(request.source, .shortcut)
+        XCTAssertEqual(request.dates, [calendar.startOfDay(for: requestedDates[0])])
+        XCTAssertEqual(harness.notificationScheduler.immediateRequests[request.id], request)
+    }
+
+    func testConfirmedNoAccessStillReportsPaywallForShortcut() async throws {
+        let harness = RunnerHarness(
+            result: ExportOrchestrator.ExportResult(successCount: 1, totalCount: 1, failedDateDetails: [])
+        )
+        harness.exportAccess = .limitReached
+
+        let outcome = await ExportIntentRunner.run(dates: [Date()], dependencies: harness.dependencies)
+
+        guard case .paywall = outcome else { return XCTFail("Expected paywall, got \(outcome)") }
+        XCTAssertEqual(harness.exportDatesCount, 0)
+        XCTAssertTrue(try harness.pendingStore.loadAll().isEmpty)
+    }
+
     func testLockedShortcutExportReturnsPendingDialogCopy() {
         XCTAssertEqual(
             ExportIntentRunner.dialog(for: .pending(reason: "Device locked")),
@@ -367,6 +406,7 @@ final class ExportIntentRunnerTests: XCTestCase {
         var recordedResults: [ExportOrchestrator.ExportResult] = []
         var recordExportUseCount = 0
         var updateScheduleLastExportCount = 0
+        var exportAccess: ScheduledExportAccessDecision = .allowed
         var startVaultAccessCount = 0
         var stopVaultAccessCount = 0
         var exportDatesCount = 0
@@ -395,7 +435,7 @@ final class ExportIntentRunnerTests: XCTestCase {
         var dependencies: ExportIntentRunner.Dependencies {
             ExportIntentRunner.Dependencies(
                 refreshPurchaseStatus: {},
-                canExport: { true },
+                exportAccess: { [weak self] in self?.exportAccess ?? .allowed },
 
                 hasVaultAccess: { [weak self] in
                     self?.destinationEvents.append("hasAccess")
