@@ -48,7 +48,7 @@ steps:
   - await: { visible: { text: Prevents accidental changes. }, timeout: 5000 }
   - await: { idle: true }
   - tap: { text: { matches: '^Lock configuration$' } }
-  - tap: { text: Back }
+  - tap: { text: { matches: '^Back$' } }
   - await: { visible: { text: { matches: '^Off$' }, after: { text: Lock configuration } }, timeout: 5000 }
 
   - echo: "Automations: both 3.5 profiles, Default and Upgrade JSON with its 7:00 schedule"
@@ -69,5 +69,5 @@ steps:
   - await: { visible: { text: Prevents accidental changes. }, timeout: 5000 }
   - await: { idle: true }
   - tap: { text: { matches: '^Lock configuration$' } }
-  - tap: { text: Back }
+  - tap: { text: { matches: '^Back$' } }
   - await: { visible: { text: { matches: '^On$' }, after: { text: Lock configuration } }, timeout: 5000 }

@@ -67,6 +67,7 @@ Each guide below covers one kind of data. The identifier names come from Apple's
 | Weight | [`HKQuantityTypeIdentifierBodyMass`](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/bodymass) | [Finding weight in export.xml](/blog/export-apple-health-weight-data/) |
 | Sleep | [`HKCategoryTypeIdentifierSleepAnalysis`](https://developer.apple.com/documentation/healthkit/hkcategorytypeidentifier/sleepanalysis) | [Export Apple Health sleep data](/blog/export-apple-health-sleep-data/) |
 | Walking asymmetry | `HKQuantityTypeIdentifier` names for mobility metrics | [Walking asymmetry guide](/blog/export-apple-health-walking-asymmetry/) |
+| Noise and headphone levels | `HKQuantityTypeIdentifierEnvironmentalAudioExposure`, `HKQuantityTypeIdentifierHeadphoneAudioExposure` | [Export noise and headphone levels](/blog/export-apple-health-noise-levels/) |
 
 </div>
 
