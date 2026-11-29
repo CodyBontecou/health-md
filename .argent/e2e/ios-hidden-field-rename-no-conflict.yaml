@@ -1,0 +1,230 @@
+version: 2
+requires:
+  platform: ios
+# #465 / PR #471: Format → Custom hides fields of metrics the automation doesn't export, and
+# those hidden fields no longer count in key-conflict checks. The Default automation turns off
+# every Heart metric, which hides resting_heart_rate. In Format → Custom → Activity, renaming
+# steps to active_calories (a listed field) is still blocked: Save Name is disabled and the alert
+# stays open. Renaming it to resting_heart_rate (the hidden field's key) saves.
+# Prerequisites: a Debug HealthMd build installed on an iPhone simulator. Synthetic UI-test mode
+# (no HealthKit, test vault, fixture data); UI-test mode resets the automations at launch, so the
+# Default automation starts with every metric selected and default field names.
+# Side effects: none outside the UI-test sandbox (the metric and name changes are reset by the
+# next --uitesting launch; nothing is exported).
+# The SwiftUI alert's message line does not re-render while typing, so the control check is that
+# the disabled Save Name leaves the alert open, not the alert's message text.
+# Coordinate exceptions: on this simulator the runner's native tree does not carry these SwiftUI
+# rows (the recorder derived either the screen container or a role-only AXScrollArea), so taps
+# are raw gesture-tap points measured from the accessibility tree; each is followed by a raw
+# await-ui-element on the element it opens. Waits stay raw for the same reason.
+steps:
+  - echo: Launch Health.md in synthetic UI-test mode. Expect Archive
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTHKIT_EXPORT_PREVIEW_FIXTURES
+          - "true"
+          - -UITEST_SUPPRESSED_UPGRADE_PROMPTS
+          - 1,3
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.archive.sentence
+      timeoutMs: 15000
+  - await: { idle: true }
+  - echo: Open the Automations tab. Expect the automation list
+  # Coordinate: centre of glass.tab.automations (the recorder resolved the Archive container).
+  - tool: gesture-tap
+    args: { x: 0.405, y: 0.895 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.card
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Open the Default automation. Expect its Metrics row
+  # Coordinate: the first (only) glass.automation.card.
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.27 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.metrics
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Open Metrics. Expect the Heart category toggle, all enabled
+  # Coordinate: centre of glass.automation.metrics.
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.521 }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.metrics.categoryToggle.Heart
+      expectedText: All enabled
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Turn off every Heart metric, which hides resting_heart_rate in Format →
+      Custom. Expect the Heart toggle to read All disabled
+  # Coordinate: centre of glass.metrics.categoryToggle.Heart.
+  - tool: gesture-tap
+    args: { x: 0.1095, y: 0.535 }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.metrics.categoryToggle.Heart
+      expectedText: All disabled
+      timeoutMs: 5000
+  - echo: Tap Done. Expect the automation's Format row
+  # Coordinate: centre of glass.metrics.done (toolbar button).
+  - tool: gesture-tap
+    args: { x: 0.8685, y: 0.0965 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.formatCustom
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Open Format. Expect Customize format with the note that metrics are chosen
+      in Metrics
+  # Coordinate: centre of glass.automation.formatCustom.
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.6865 }
+  - tool: await-ui-element
+    args:
+      condition: exists
+      selector:
+        identifier: glass.formatCustom.frontmatterOwnership
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Open the Activity fields. Expect the steps and active_calories fields
+  # Coordinate: the Activity row, third in the field-group list once Heart is hidden.
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.3865 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: active_calories
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: "Control: tap steps to rename it. Expect the Rename Field alert"
+  # Coordinate: the key label of the first row (steps).
+  - tool: gesture-tap
+    args: { x: 0.3, y: 0.2475 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Rename Field
+      timeoutMs: 8000
+  - echo: Clear the name and type active_calories, a field that is listed. Expect
+      the text field to hold it
+  - tool: run-sequence
+    args:
+      steps:
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { text: active_calories }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        role: TextField
+      expectedText: active_calories
+      textMatch: equals
+      timeoutMs: 5000
+  - echo: Tap Save Name with the clashing name. Expect nothing to happen (Save Name
+      is disabled because a listed field already uses the key), so the alert stays open
+  - tap:
+      text: Save Name
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Rename Field
+      timeoutMs: 3000
+  - echo: Clear the name and type resting_heart_rate, the key of a field this
+      automation doesn't export. Expect the text field to hold it
+  - tool: run-sequence
+    args:
+      steps:
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { key: backspace }
+        - tool: keyboard
+          args: { text: resting_heart_rate }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        role: TextField
+      expectedText: resting_heart_rate
+      textMatch: equals
+      timeoutMs: 5000
+  - echo: "#465: save the hidden field's key. Expect the alert to close and the steps
+      row to read resting_heart_rate"
+  - tap:
+      text: Save Name
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Rename Field
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: resting_heart_rate
+      timeoutMs: 5000
