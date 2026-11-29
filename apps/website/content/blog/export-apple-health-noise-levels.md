@@ -22,7 +22,7 @@ tags:
   - export
 ---
 
-**Your noise and headphone levels are in the Health app on iPhone, in the Hearing category** (Browse → Hearing). Apple's own export is all-or-nothing: **Share/Export All Health Data** produces an `export.zip` whose `export.xml` holds `HKQuantityTypeIdentifierEnvironmentalAudioExposure` (Environmental Sound Levels) and `HKQuantityTypeIdentifierHeadphoneAudioExposure` (Headphone Audio Levels) records. There is no per-metric CSV export in Health. To get one file per day with the daily average dB instead, use Health.md, as described in [Option 2](#option-2-daily-files-with-healthmd).
+**Your noise and headphone levels are in the Health app on iPhone, in the Hearing category** (Browse → Hearing). Apple's own export is all-or-nothing: **Share/Export All Health Data** produces an `export.zip` whose `export.xml` holds `HKQuantityTypeIdentifierEnvironmentalAudioExposure` (Environmental Sound Levels) and `HKQuantityTypeIdentifierHeadphoneAudioExposure` (Headphone Audio Levels) records. There is no per-metric CSV export in Health. To get one file per day with the daily average dB instead, use Health.md, as described in [Option 2](#section-option-2-daily-files-with-health-md).
 
 ## Where hearing data lives in Apple Health
 
