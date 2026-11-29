@@ -113,7 +113,8 @@ extension ExportDataSnapshot {
             lines.append(contentsOf: WorkoutFrontmatterDetailBuilder.lines(
                 for: workouts,
                 converter: converter,
-                timeZone: calendarTimeZone
+                timeZone: calendarTimeZone,
+                gate: config.workoutRecordGate
             ))
         }
 
@@ -124,11 +125,15 @@ extension ExportDataSnapshot {
 
     /// Structured child lines frozen for the Rust Bases renderer without including the key or
     /// document delimiters. HealthKit access and locale/unit resolution remain native.
-    func workoutFrontmatterDetailLines() -> [String] {
+    /// Each record is trimmed to the properties `gate` switches on (#465).
+    func workoutFrontmatterDetailLines(
+        gate: WorkoutRecordFrontmatterProjection.Gate = .all
+    ) -> [String] {
         WorkoutFrontmatterDetailBuilder.lines(
             for: workouts,
             converter: converter,
-            timeZone: calendarTimeZone
+            timeZone: calendarTimeZone,
+            gate: gate
         )
     }
 
@@ -179,15 +184,31 @@ extension ExportDataSnapshot {
     }
 }
 
+/// `workout_details` ("Night begins"). Lines owned by a Workouts field that is off are left out
+/// (#465); the owners match `WorkoutRecordFrontmatterProjection` and the contract's
+/// `apple.workout_details_properties`.
 private enum WorkoutFrontmatterDetailBuilder {
-    static func lines(for workouts: [WorkoutData], converter: UnitConverter, timeZone: TimeZone) -> [String] {
+    typealias Owners = WorkoutRecordFrontmatterProjection
+
+    static func lines(
+        for workouts: [WorkoutData],
+        converter: UnitConverter,
+        timeZone: TimeZone,
+        gate: WorkoutRecordFrontmatterProjection.Gate
+    ) -> [String] {
         workouts.enumerated().flatMap { index, workout in
-            lines(for: workout, index: index + 1, converter: converter, timeZone: timeZone)
+            lines(for: workout, index: index + 1, converter: converter, timeZone: timeZone, gate: gate)
         }
     }
 
-    private static func lines(for workout: WorkoutData, index: Int, converter: UnitConverter, timeZone: TimeZone) -> [String] {
-        let zones = workout.heartRateZones()
+    private static func lines(
+        for workout: WorkoutData,
+        index: Int,
+        converter: UnitConverter,
+        timeZone: TimeZone,
+        gate: WorkoutRecordFrontmatterProjection.Gate
+    ) -> [String] {
+        let zones = gate.keeps(Owners.heartRate) ? workout.heartRateZones() : []
         var lines: [String] = []
 
         lines.append("  - index: \(index)")
@@ -217,7 +238,7 @@ private enum WorkoutFrontmatterDetailBuilder {
             lines.append("    is_indoor: \(isIndoor)")
             lines.append("    location_type: \(isIndoor ? "indoor" : "outdoor")")
         }
-        if let distance = workout.distance, distance > 0 {
+        if let distance = workout.distance, distance > 0, gate.keeps(Owners.distance) {
             lines.append("    distance_m: \(Int(distance.rounded()))")
             lines.append("    distance_km: \(String(format: "%.2f", distance / 1000.0))")
             lines.append("    distance_mi: \(String(format: "%.2f", distance / 1609.344))")
@@ -231,37 +252,37 @@ private enum WorkoutFrontmatterDetailBuilder {
             lines.append("    speed_kmh: \(String(format: "%.1f", speedKmh(meters: distance, duration: workout.duration)))")
             lines.append("    speed_mph: \(String(format: "%.1f", speedMph(meters: distance, duration: workout.duration)))")
         }
-        if let calories = workout.calories, calories > 0 {
+        if let calories = workout.calories, calories > 0, gate.keeps(Owners.calories) {
             lines.append("    calories: \(Int(calories.rounded()))")
         }
-        if let avgHR = workout.avgHeartRate {
+        if let avgHR = workout.avgHeartRate, gate.keeps(Owners.heartRateAvg) {
             lines.append("    hr_avg: \(Int(avgHR.rounded()))")
         }
-        if let maxHR = workout.maxHeartRate {
+        if let maxHR = workout.maxHeartRate, gate.keeps(Owners.heartRateMax) {
             lines.append("    hr_max: \(Int(maxHR.rounded()))")
         }
-        if let minHR = workout.minHeartRate {
+        if let minHR = workout.minHeartRate, gate.keeps(Owners.heartRateMin) {
             lines.append("    hr_min: \(Int(minHR.rounded()))")
         }
-        if let cadence = workout.avgRunningCadence {
+        if let cadence = workout.avgRunningCadence, gate.keeps(Owners.runningCadence) {
             lines.append("    cadence_avg_spm: \(Int(cadence.rounded()))")
         }
-        if let stride = workout.avgStrideLength {
+        if let stride = workout.avgStrideLength, gate.keeps(Owners.strideLength) {
             lines.append("    stride_length_avg_m: \(String(format: "%.2f", stride))")
         }
-        if let groundContact = workout.avgGroundContactTime {
+        if let groundContact = workout.avgGroundContactTime, gate.keeps(Owners.groundContact) {
             lines.append("    ground_contact_avg_ms: \(Int(groundContact.rounded()))")
         }
-        if let verticalOscillation = workout.avgVerticalOscillation {
+        if let verticalOscillation = workout.avgVerticalOscillation, gate.keeps(Owners.verticalOscillation) {
             lines.append("    vertical_oscillation_avg_cm: \(String(format: "%.1f", verticalOscillation))")
         }
-        if let cadence = workout.avgCyclingCadence {
+        if let cadence = workout.avgCyclingCadence, gate.keeps(Owners.cyclingCadence) {
             lines.append("    cadence_avg_rpm: \(Int(cadence.rounded()))")
         }
-        if let avgPower = workout.avgPower {
+        if let avgPower = workout.avgPower, gate.keeps(Owners.powerAvg) {
             lines.append("    power_avg_w: \(Int(avgPower.rounded()))")
         }
-        if let maxPower = workout.maxPower {
+        if let maxPower = workout.maxPower, gate.keeps(Owners.powerMax) {
             lines.append("    power_max_w: \(Int(maxPower.rounded()))")
         }
         if let elevation = workout.elevationGainMeters {
@@ -279,7 +300,7 @@ private enum WorkoutFrontmatterDetailBuilder {
         if !workout.route.isEmpty {
             lines.append("    route_points: \(workout.route.count)")
         }
-        appendSampleCounts(for: workout, lines: &lines)
+        appendSampleCounts(for: workout, gate: gate, lines: &lines)
 
         if !zones.isEmpty {
             lines.append("    heart_rate_zones:")
@@ -307,6 +328,7 @@ private enum WorkoutFrontmatterDetailBuilder {
             },
             workout: workout,
             converter: converter,
+            gate: gate,
             lines: &lines
         )
         appendIntervals(
@@ -324,6 +346,7 @@ private enum WorkoutFrontmatterDetailBuilder {
             },
             workout: workout,
             converter: converter,
+            gate: gate,
             lines: &lines
         )
 
@@ -353,21 +376,25 @@ private enum WorkoutFrontmatterDetailBuilder {
         let avgCadence: Double?
     }
 
-    private static func appendSampleCounts(for workout: WorkoutData, lines: inout [String]) {
-        let rows: [(String, Int)] = [
-            ("heart_rate", workout.timeSeries.heartRate.count),
-            ("speed", workout.timeSeries.speed.count),
-            ("power", workout.timeSeries.power.count),
-            ("cadence", workout.timeSeries.cadence.count),
-            ("stride_length", workout.timeSeries.strideLength.count),
-            ("ground_contact", workout.timeSeries.groundContactTime.count),
-            ("vertical_oscillation", workout.timeSeries.verticalOscillation.count),
-            ("altitude", workout.timeSeries.altitude.count)
-        ].filter { $0.1 > 0 }
+    private static func appendSampleCounts(
+        for workout: WorkoutData,
+        gate: WorkoutRecordFrontmatterProjection.Gate,
+        lines: inout [String]
+    ) {
+        let rows: [(String, Int, [String])] = [
+            ("heart_rate", workout.timeSeries.heartRate.count, Owners.heartRate),
+            ("speed", workout.timeSeries.speed.count, Owners.distance),
+            ("power", workout.timeSeries.power.count, Owners.power),
+            ("cadence", workout.timeSeries.cadence.count, Owners.cadence),
+            ("stride_length", workout.timeSeries.strideLength.count, Owners.strideLength),
+            ("ground_contact", workout.timeSeries.groundContactTime.count, Owners.groundContact),
+            ("vertical_oscillation", workout.timeSeries.verticalOscillation.count, Owners.verticalOscillation),
+            ("altitude", workout.timeSeries.altitude.count, [])
+        ].filter { $0.1 > 0 && gate.keeps($0.2) }
 
         guard !rows.isEmpty else { return }
         lines.append("    sample_counts:")
-        for (key, count) in rows {
+        for (key, count, _) in rows {
             lines.append("      \(key): \(count)")
         }
     }
@@ -378,6 +405,7 @@ private enum WorkoutFrontmatterDetailBuilder {
         intervals: [WorkoutIntervalFrontmatter],
         workout: WorkoutData,
         converter _: UnitConverter,
+        gate: WorkoutRecordFrontmatterProjection.Gate,
         lines: inout [String]
     ) {
         guard !intervals.isEmpty else { return }
@@ -390,7 +418,7 @@ private enum WorkoutFrontmatterDetailBuilder {
             lines.append("        time_sec: \(Int(interval.duration.rounded()))")
             lines.append("        duration: \(yamlQuoted(formatDurationClock(interval.duration)))")
 
-            if let distance = interval.distanceMeters, distance > 0 {
+            if let distance = interval.distanceMeters, distance > 0, gate.keeps(Owners.distance) {
                 lines.append("        distance_m: \(Int(distance.rounded()))")
                 lines.append("        distance_km: \(String(format: "%.2f", distance / 1000.0))")
                 lines.append("        distance_mi: \(String(format: "%.2f", distance / 1609.344))")
@@ -410,16 +438,16 @@ private enum WorkoutFrontmatterDetailBuilder {
             }
 
             let avgHR = interval.fallbackAvgHeartRate ?? stats.avgHeartRate
-            if let avgHR {
+            if let avgHR, gate.keeps(Owners.heartRateAvg) {
                 lines.append("        hr_avg: \(Int(avgHR.rounded()))")
             }
-            if let maxHR = stats.maxHeartRate {
+            if let maxHR = stats.maxHeartRate, gate.keeps(Owners.heartRateMax) {
                 lines.append("        hr_max: \(Int(maxHR.rounded()))")
             }
-            if let avgPower = stats.avgPower {
+            if let avgPower = stats.avgPower, gate.keeps(Owners.powerAvg) {
                 lines.append("        power_avg_w: \(Int(avgPower.rounded()))")
             }
-            if let avgCadence = stats.avgCadence {
+            if let avgCadence = stats.avgCadence, gate.keeps(Owners.cadence) {
                 lines.append("        cadence_avg_\(cadenceUnit(for: workout.workoutType)): \(Int(avgCadence.rounded()))")
             }
         }

@@ -120,6 +120,93 @@ class NativeBasesFrontmatterOwnershipTest {
         assertThat(markdownBlocks(hidden)).isEqualTo(1)
     }
 
+    private val richWorkout = root("""{"workouts":[{"type":"Running","startTimeISO":"2026-11-01T01:00:00Z",
+        "endTimeISO":"2026-11-01T01:30:00Z","duration":1800.0,"durationFormatted":"30m","calories":300.5,
+        "distance":5000.25,"distanceFormatted":"5.00 km","avgHeartRate":150.5,"maxHeartRate":170.5,
+        "avgRunningCadence":172.5,"avgPower":250.5,"elevationGainMeters":40.5,"heartRateSamples":[{"value":150.5}],
+        "laps":[{"index":1,"startTimeISO":"2026-11-01T01:00:00Z","endTimeISO":"2026-11-01T01:15:00Z","duration":900.0,"distance":2500.0}],
+        "splits":[{"index":1,"startTimeISO":"2026-11-01T01:00:00Z","endTimeISO":"2026-11-01T01:06:00Z","duration":360.0,"avgHeartRate":148.5}],
+        "timeSeries":{"heartRate":[{"value":150.5}],"stepsCadence":[{"value":172.5}],"altitude":[{"value":12.5}]}}]}""")
+    private val workoutSelected = listOf("workout_count", "workout_minutes", "workouts")
+
+    private fun workoutRecord(isEnabled: (String) -> Boolean): JsonObject {
+        val line = bases(adapter.workoutDetails(richWorkout, date, workoutSelected, isEnabled)).getValue("native_workout_details").single()
+        return Json.parseToJsonElement(line.removePrefix("  - ")).jsonObject.getValue("sample").jsonObject
+    }
+
+    /** #465: the default configuration writes each record whole, byte for byte as before. */
+    @Test
+    fun workoutRecordsAreWholeWithEveryWorkoutFieldOn() {
+        val details = adapter.workoutDetails(richWorkout, date, workoutSelected)
+        val csvValue = details.getValue("csv_rows").jsonArray.single().jsonObject.getValue("value").jsonPrimitive.content
+        assertThat(bases(details).getValue("native_workout_details")).containsExactly("  - $csvValue")
+    }
+
+    /** #465: one Workouts field off keeps the block and drops only what that field owns. */
+    @Test
+    fun oneWorkoutFieldOffRemovesOnlyItsPropertiesFromEachRecord() {
+        val details = adapter.workoutDetails(richWorkout, date, workoutSelected, off("workout_calories"))
+        val record = workoutRecord(off("workout_calories"))
+        assertThat(record.keys).doesNotContain("calories")
+        assertThat(record.keys).containsAtLeast("avgHeartRate", "distance", "avgPower", "type", "duration", "laps", "timeSeries")
+        // CSV and the Markdown body keep the whole record.
+        assertThat(details.getValue("csv_rows").jsonArray.single().jsonObject.getValue("value").jsonPrimitive.content)
+            .contains("\"calories\":300.5")
+    }
+
+    @Test
+    fun eachWorkoutFieldRemovesItsPropertiesEverywhereInTheRecord() {
+        val projection = WorkoutRecordFrontmatterProjection
+        var record = workoutRecord(off("workout_avg_heart_rate"))
+        assertThat(record.keys).doesNotContain("avgHeartRate")
+        assertThat(record.keys).containsAtLeast("maxHeartRate", "heartRateSamples")
+        assertThat(record.getValue("splits").jsonArray.single().jsonObject.keys).doesNotContain("avgHeartRate")
+        assertThat(record.getValue("timeSeries").jsonObject.keys).contains("heartRate")
+
+        record = workoutRecord(off(*projection.heartRate.toTypedArray()))
+        assertThat(record.keys).containsNoneOf("avgHeartRate", "maxHeartRate", "heartRateSamples")
+        assertThat(record.getValue("timeSeries").jsonObject.keys).containsExactly("stepsCadence", "altitude")
+
+        // Android lists no mile field, so workout_distance_km alone owns distance.
+        record = workoutRecord(off("workout_distance_km"))
+        assertThat(record.keys).containsNoneOf("distance", "distanceFormatted")
+        assertThat(record.getValue("laps").jsonArray.single().jsonObject.keys)
+            .containsExactly("index", "startTimeISO", "endTimeISO", "duration")
+
+        record = workoutRecord(off("workout_running_cadence"))
+        assertThat(record.keys).doesNotContain("avgRunningCadence")
+        assertThat(record.getValue("timeSeries").jsonObject.keys).containsExactly("heartRate", "altitude")
+
+        // Only workout_count on: the record describes the workout and nothing else.
+        record = workoutRecord { it == "workout_count" }
+        assertThat(record.keys).containsExactly("type", "startTimeISO", "endTimeISO", "duration", "durationFormatted",
+            "elevationGainMeters", "laps", "splits", "timeSeries")
+        assertThat(record.getValue("timeSeries").jsonObject.keys).containsExactly("altitude")
+    }
+
+    @Test
+    fun workoutRecordTablesMatchTheSharedContractAndNameRealFields() {
+        var directory: java.io.File? = java.io.File(requireNotNull(System.getProperty("user.dir"))).absoluteFile
+        var contract: java.io.File? = null
+        while (directory != null && contract == null) {
+            contract = java.io.File(directory, "packages/contracts/sleep-attribution/v1/native-frontmatter-owners.json")
+                .takeIf { it.isFile }
+            directory = directory.parentFile
+        }
+        val record = Json.parseToJsonElement(requireNotNull(contract).readText()).jsonObject.getValue("workout_record").jsonObject
+        fun listMap(element: kotlinx.serialization.json.JsonElement) =
+            element.jsonObject.mapValues { entry -> entry.value.jsonArray.map { it.jsonPrimitive.content } }
+        val projection = WorkoutRecordFrontmatterProjection
+        assertThat(projection.recordProperties).isEqualTo(listMap(record.getValue("properties")))
+        assertThat(projection.timeSeries).isEqualTo(listMap(record.getValue("time_series")))
+        assertThat(projection.intervalArrays).containsExactlyElementsIn(record.getValue("interval_arrays").jsonArray.map { it.jsonPrimitive.content })
+        // Owners are Workouts fields; the ones Android does not list are Apple-only metrics.
+        val owners = (projection.recordProperties.values + projection.timeSeries.values).flatten().toSet()
+        assertThat(owners.filter(NativeFrontmatterOwners::isWorkoutField)).containsExactlyElementsIn(owners)
+        assertThat(owners - HealthDataFields.allKeys.toSet()).containsExactly("workout_distance_mi",
+            "workout_running_stride_length", "workout_running_ground_contact", "workout_running_vertical_oscillation")
+    }
+
     /** The Kotlin table and Apple's WakeDateNativeFrontmatterOwners.swift share one contract file. */
     @Test
     fun ownerTablesMatchTheSharedContractAndNameRealFields() {

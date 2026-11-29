@@ -937,7 +937,7 @@
     <string name="folder_structure_template_label">ਕਸਟਮ ਫੋਲਡਰ ਟੈਮਪਲੇਟ</string>
     <string name="path_preview_label">ਮਾਰਗ ਝਲਕ</string>
     <string name="frontmatter_customization_title">ਫਰੰਟਮੈਟਰ ਫੀਲਡਸ</string>
-    <string name="frontmatter_customization_subtitle">ਖੇਤਰਾਂ ਦਾ ਨਾਮ ਬਦਲੋ, YAML ਮੁੱਲ ਜੋੜੋ, ਅਤੇ ਚੁਣੋ ਕਿ ਕਿਹੜੇ ਮੈਟ੍ਰਿਕਸ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ।</string>
+    <string name="frontmatter_customization_subtitle">ਖੇਤਰਾਂ ਦਾ ਨਾਮ ਬਦਲੋ, YAML ਮੁੱਲ ਜੋੜੋ, ਅਤੇ ਚੁਣੋ ਕਿ ਕਿਹੜੇ ਖੇਤਰ ਫਰੰਟਮੈਟਰ ਵਿੱਚ ਜਾਂਦੇ ਹਨ।</string>
     <string name="frontmatter_key_style_section">ਕੁੰਜੀ ਸ਼ੈਲੀ</string>
     <string name="frontmatter_date_type_section">ਮਿਤੀ ਅਤੇ ਕਿਸਮ</string>
     <string name="frontmatter_include_date">ਮਿਤੀ ਸ਼ਾਮਲ ਕਰੋ</string>

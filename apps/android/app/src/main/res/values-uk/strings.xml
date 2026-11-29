@@ -1004,7 +1004,7 @@
     <string name="folder_structure_template_label">Власний шаблон структури папок</string>
     <string name="path_preview_label">Попередній перегляд шляху</string>
     <string name="frontmatter_customization_title">Поля Frontmatter</string>
-    <string name="frontmatter_customization_subtitle">Перейменуйте поля, додайте значення YAML і виберіть, які показники відображатимуться.</string>
+    <string name="frontmatter_customization_subtitle">Перейменуйте поля, додайте значення YAML і виберіть, які з них потраплять у frontmatter.</string>
     <string name="frontmatter_key_style_section">Стиль ключів</string>
     <string name="frontmatter_date_type_section">Дата і тип</string>
     <string name="frontmatter_include_date">Включити дату</string>

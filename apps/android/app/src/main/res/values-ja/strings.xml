@@ -879,7 +879,7 @@
     <string name="folder_structure_template_label">カスタムフォルダーテンプレート</string>
     <string name="path_preview_label">パスのプレビュー</string>
     <string name="frontmatter_customization_title">フロントマターのフィールド</string>
-    <string name="frontmatter_customization_subtitle">フィールドの名前を変更し、YAML 値を追加し、表示するメトリックを選択します。</string>
+    <string name="frontmatter_customization_subtitle">フィールドの名前を変更し、YAML 値を追加し、フロントマターに入れるフィールドを選択します。</string>
     <string name="frontmatter_key_style_section">キーのスタイル</string>
     <string name="frontmatter_date_type_section">日付とタイプ</string>
     <string name="frontmatter_include_date">日付を含める</string>

@@ -361,6 +361,28 @@ final class DailyNoteInjectorTests: XCTestCase {
         XCTAssertTrue(FrontmatterConfiguration.keyConflictMessage.contains("not changed"))
     }
 
+    /// A hidden field of a metric the profile doesn't export is never written, so it can't block
+    /// a rename, show a conflict or stop an export. Unscoped checks still see every field.
+    func testHiddenFieldsOfUnexportedMetricsDoNotConflict() {
+        let config = FrontmatterConfiguration()
+        let selected: Set<String> = ["steps"]
+        // resting_heart_rate is hidden and on, with its default key.
+        XCTAssertFalse(config.hasConflictingName("resting_heart_rate", for: "steps", exportedMetricIDs: selected))
+        XCTAssertTrue(config.hasConflictingName("resting_heart_rate", for: "steps"))
+
+        let index = config.fields.firstIndex { $0.originalKey == "steps" }!
+        config.fields[index].customKey = "resting_heart_rate"
+        XCTAssertTrue(config.conflictingOutputKeys(exportedMetricIDs: selected).isEmpty)
+        XCTAssertTrue(config.keyConflicts(exportedMetricIDs: selected).isEmpty)
+        XCTAssertEqual(config.conflictingOutputKeys, ["resting_heart_rate"])
+        // Once the profile exports the metric, its field is listed and the conflict shows.
+        XCTAssertEqual(config.conflictingOutputKeys(exportedMetricIDs: ["steps", "resting_heart_rate"]), ["resting_heart_rate"])
+        // Fields no metric owns, the date and reserved names still conflict.
+        config.fields[index].customKey = "date"
+        XCTAssertEqual(config.conflictingOutputKeys(exportedMetricIDs: selected), ["date"])
+        XCTAssertTrue(config.hasConflictingName("healthmd_injection_kind", for: "steps", exportedMetricIDs: selected))
+    }
+
     func testConflictDetailsIdentifyFieldsAndEditorDestinationsWithoutChangingDiagnostics() throws {
         let collision = try XCTUnwrap(Self.edgeCaseCustomizations.first { $0.0 == "collision" })
         let conflict = try XCTUnwrap(collision.1.frontmatterConfig.keyConflicts.first)

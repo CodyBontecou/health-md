@@ -1511,7 +1511,8 @@ struct ContentView: View {
         if restoreInteractiveCorpusExportIfNeeded() { return }
         guard !isExporting else { return }
 
-        let conflicts = advancedSettings.formatCustomization.frontmatterConfig.keyConflicts
+        let conflicts = advancedSettings.formatCustomization.frontmatterConfig.keyConflicts(
+            exportedMetricIDs: advancedSettings.metricSelection.enabledMetrics)
         if (advancedSettings.dailyNoteInjection.enabled || advancedSettings.exportFormats.contains(.markdown)
             || advancedSettings.exportFormats.contains(.obsidianBases)), !conflicts.isEmpty {
             presentExportConfigurationError(FrontmatterConfiguration.keyConflictMessage)

@@ -62,26 +62,38 @@ data class FrontmatterConfiguration(
     val keyStyle: FrontmatterKeyStyle = FrontmatterKeyStyle.SNAKE_CASE,
 ) {
     /** Shared by the editor and manual export preflight; keys stay out of diagnostics. */
-    val conflictingOutputKeys: Set<String> get() = keyConflicts.map { it.outputKey }.toSet()
+    val conflictingOutputKeys: Set<String> get() = conflictingOutputKeys(exportedMetricIds = null)
 
-    val keyConflicts: List<FrontmatterKeyConflict>
-        get() {
-            val entries = mutableListOf<Pair<String, FrontmatterConflictSource>>()
-            val configured = fields.map { it.originalKey }.toSet()
-            val effective = fields + defaultFields.filter { it.originalKey !in configured }
-                .map { it.copy(customKey = keyStyle.apply(it.originalKey)) }
-            effective.filter { it.isEnabled }.forEach {
-                entries += it.outputKey to FrontmatterConflictSource(it.originalKey, FrontmatterConflictSection.METRIC)
-            }
-            if (includeDate) entries += customDateKey to FrontmatterConflictSource("date", FrontmatterConflictSection.DATE)
-            if (includeType) entries += customTypeKey to FrontmatterConflictSource("type", FrontmatterConflictSection.TYPE)
-            customFields.keys.sorted().forEach { entries += it to FrontmatterConflictSource(it, FrontmatterConflictSection.CUSTOM) }
-            placeholderFields.forEach { entries += it to FrontmatterConflictSource(it, FrontmatterConflictSection.PLACEHOLDER) }
-            val reserved = setOf("healthmd_injection_kind", "healthmd_daily_injection_v1", "healthmd_daily_injection_v2")
-            return entries.groupBy({ it.first }, { it.second }).toSortedMap().mapNotNull { (key, sources) ->
-                if (sources.size > 1 || key in reserved) FrontmatterKeyConflict(key, sources, key in reserved) else null
-            }
+    val keyConflicts: List<FrontmatterKeyConflict> get() = keyConflicts(exportedMetricIds = null)
+
+    /**
+     * With [exportedMetricIds], fields of metrics the profile doesn't export are left out: they're
+     * hidden in Format → Custom and never written, so they can't conflict (#465). Null checks
+     * every enabled field.
+     */
+    fun conflictingOutputKeys(exportedMetricIds: Set<String>?): Set<String> =
+        keyConflicts(exportedMetricIds).map { it.outputKey }.toSet()
+
+    fun keyConflicts(exportedMetricIds: Set<String>?): List<FrontmatterKeyConflict> {
+        val entries = mutableListOf<Pair<String, FrontmatterConflictSource>>()
+        val configured = fields.map { it.originalKey }.toSet()
+        val effective = fields + defaultFields.filter { it.originalKey !in configured }
+            .map { it.copy(customKey = keyStyle.apply(it.originalKey)) }
+        effective.filter {
+            it.isEnabled && (exportedMetricIds == null ||
+                HealthDataFields.profileExportsFrontmatterField(it.originalKey, exportedMetricIds))
+        }.forEach {
+            entries += it.outputKey to FrontmatterConflictSource(it.originalKey, FrontmatterConflictSection.METRIC)
         }
+        if (includeDate) entries += customDateKey to FrontmatterConflictSource("date", FrontmatterConflictSection.DATE)
+        if (includeType) entries += customTypeKey to FrontmatterConflictSource("type", FrontmatterConflictSection.TYPE)
+        customFields.keys.sorted().forEach { entries += it to FrontmatterConflictSource(it, FrontmatterConflictSection.CUSTOM) }
+        placeholderFields.forEach { entries += it to FrontmatterConflictSource(it, FrontmatterConflictSection.PLACEHOLDER) }
+        val reserved = setOf("healthmd_injection_kind", "healthmd_daily_injection_v1", "healthmd_daily_injection_v2")
+        return entries.groupBy({ it.first }, { it.second }).toSortedMap().mapNotNull { (key, sources) ->
+            if (sources.size > 1 || key in reserved) FrontmatterKeyConflict(key, sources, key in reserved) else null
+        }
+    }
 
     fun outputKey(originalKey: String): String? {
         // Older saved configurations may not contain fields added in newer app versions.

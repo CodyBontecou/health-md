@@ -937,7 +937,7 @@
     <string name="folder_structure_template_label">कस्टम फ़ोल्डर टेम्पलेट</string>
     <string name="path_preview_label">पथ पूर्वावलोकन</string>
     <string name="frontmatter_customization_title">फ्रंटमैटर फ़ील्ड्स</string>
-    <string name="frontmatter_customization_subtitle">फ़ील्ड का नाम बदलें, YAML मान जोड़ें, और चुनें कि कौन से मीट्रिक दिखाई देंगे।</string>
+    <string name="frontmatter_customization_subtitle">फ़ील्ड का नाम बदलें, YAML मान जोड़ें, और चुनें कि कौन से फ़ील्ड फ़्रंटमैटर में जाएँ।</string>
     <string name="frontmatter_key_style_section">कुंजी शैली</string>
     <string name="frontmatter_date_type_section">दिनांक और प्रकार</string>
     <string name="frontmatter_include_date">दिनांक शामिल करें</string>

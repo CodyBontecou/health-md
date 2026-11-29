@@ -151,6 +151,7 @@ This makes Bases export useful for hybrid workflows where Health.md fills Apple 
 - If you select both Markdown and Bases, point your Base at `*-bases.md` files to avoid mixing human-readable notes with database records.
 - Keep field names stable once you have built a Base; renaming properties later means updating your Base columns.
 - Keep `workout_details` enabled if you want rich per-workout presentation data instead of only aggregate workout summaries.
+- Each `workout_details` record follows the other Workouts switches: with **workout_calories** off it has no `calories` line, with the heart rate fields off it has no heart rate values or zones, and so on. The record keeps the lines that describe the workout (type, times, duration, elevation, metadata). Markdown, CSV and JSON keep every value.
 - Read `raw_capture_status` before treating a date as source-complete.
 - Join exact source records from JSON/CSV by UUID; do not expect canonical payloads in Bases.
 - Add placeholder fields for metrics that do not come from Apple Health but belong in the same dashboard.

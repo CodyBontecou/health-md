@@ -1037,7 +1037,7 @@
     <string name="path_preview_label">Path preview</string>
 
     <string name="frontmatter_customization_title">Frontmatter Fields</string>
-    <string name="frontmatter_customization_subtitle">Rename fields, add YAML values, and choose which metrics appear.</string>
+    <string name="frontmatter_customization_subtitle">Rename fields, add YAML values, and choose which go into frontmatter.</string>
     <string name="frontmatter_key_style_section">Key style</string>
     <string name="frontmatter_date_type_section">Date and type</string>
     <string name="frontmatter_include_date">Include date</string>

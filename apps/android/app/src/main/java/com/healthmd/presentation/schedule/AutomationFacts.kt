@@ -8,7 +8,6 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.withFrontmatterFieldsEnabled
 import com.healthmd.domain.model.withMetricSelection
-import com.healthmd.domain.model.writesFrontmatter
 import com.healthmd.presentation.archive.ArchiveCoverage
 import com.healthmd.presentation.archive.ArchiveProfile
 import com.healthmd.presentation.archive.CoverageStatus
@@ -142,20 +141,24 @@ object ProfileScheduleForm {
 data class ComposerDraft(
     /** Field checks keyed by metric ID. */
     val fields: Map<String, Boolean> = emptyMap(),
+    /**
+     * Selected metrics placed in the body only whose Format → Custom fields go back into
+     * frontmatter on Save ("Add to frontmatter", the #353 recovery path kept by #465).
+     */
+    val frontmatter: Set<String> = emptySet(),
     val note: Boolean? = null,
 ) {
-    val isEmpty: Boolean get() = fields.isEmpty() && note == null
+    val isEmpty: Boolean get() = fields.isEmpty() && frontmatter.isEmpty() && note == null
 
     fun applyTo(saved: ExportSettings): ExportSettings {
         var selection = saved.metricSelection
         fields.forEach { (id, enabled) ->
             if (selection.isEnabled(id) != enabled) selection = selection.toggle(id)
         }
-        // A metric already selected but with every field off in Format → Custom shows unchecked;
-        // checking it turns its fields on (withMetricSelection only does that for metrics it
-        // newly selects).
+        // The checks are the profile's metric selection, the one switch per metric (#465). A
+        // newly selected metric also gets its Format → Custom fields switched on.
         val withFields = saved.withMetricSelection(selection)
-            .withFrontmatterFieldsEnabled(fields.filterValues { it }.keys)
+            .withFrontmatterFieldsEnabled(frontmatter.filter(selection::isEnabled))
         return withFields.copy(
             dailyNoteInjection = note?.let { saved.dailyNoteInjection.copy(enabled = it) } ?: saved.dailyNoteInjection,
         )
@@ -163,9 +166,19 @@ data class ComposerDraft(
 
     /** A second toggle back to the saved value unstages the choice. */
     fun toggleField(metricId: String, saved: ExportSettings): ComposerDraft {
-        val wasOn = saved.writesFrontmatter(metricId)
+        val wasOn = saved.metricSelection.isEnabled(metricId)
         val next = !(fields[metricId] ?: wasOn)
-        return copy(fields = if (next == wasOn) fields - metricId else fields + (metricId to next))
+        return copy(
+            fields = if (next == wasOn) fields - metricId else fields + (metricId to next),
+            // An unchecked metric has no fields to restore.
+            frontmatter = if (next) frontmatter else frontmatter - metricId,
+        )
+    }
+
+    /** Stages switching a selected, body-only metric's fields back on in Format → Custom. */
+    fun addToFrontmatter(metricId: String, saved: ExportSettings): ComposerDraft {
+        if (!(fields[metricId] ?: saved.metricSelection.isEnabled(metricId))) return this
+        return copy(frontmatter = frontmatter + metricId)
     }
 
     fun toggleNote(saved: ExportSettings): ComposerDraft {

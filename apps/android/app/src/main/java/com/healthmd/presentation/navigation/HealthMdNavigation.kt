@@ -822,9 +822,13 @@ fun HealthMdNavigation(
             composable("${SubRoutes.FRONTMATTER_CUSTOMIZATION}?focus={focus}",
                 arguments = listOf(navArgument("focus") { type = NavType.StringType; nullable = true; defaultValue = null }),
             ) { entry ->
+                val focus = entry.arguments?.getString("focus")
                 FrontmatterCustomizationScreen(
                     configuration = settings.formatCustomization.frontmatterConfig,
-                    initialFocusTag = entry.arguments?.getString("focus"),
+                    initialFocusTag = focus,
+                    // Export reports only conflicts between fields the profile writes (#465), so a
+                    // key-conflict review lists the conflicting key with the profile's fields.
+                    exportedMetricIds = settings.metricSelection.enabledMetrics,
                     onConfigurationChanged = { config ->
                         settingsViewModel.performConfigurationChange {
                             settingsViewModel.updateFormatCustomization(
