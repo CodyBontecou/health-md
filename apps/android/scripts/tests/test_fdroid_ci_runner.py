@@ -71,10 +71,11 @@ class FdroidListingTest(unittest.TestCase):
     LISTING = ROOT / "apps/android/fastlane/metadata/android"
 
     def test_upstream_fastlane_listing_is_complete(self) -> None:
+        # Portable CI checks out sources without *.png, so images are checked by
+        # validate-fdroid-metadata.sh in the release job instead.
         english = self.LISTING / "en-US"
-        for name in ("title.txt", "short_description.txt", "full_description.txt", "images/icon.png"):
+        for name in ("title.txt", "short_description.txt", "full_description.txt"):
             self.assertTrue((english / name).stat().st_size > 0, name)
-        self.assertTrue(list((english / "images/phoneScreenshots").glob("*.png")))
         self.assertLessEqual(len((english / "short_description.txt").read_text().strip()), 80)
         self.assertFalse((ROOT / "apps/android/fdroid/metadata").exists(),
                          "listing moved to fastlane/metadata/android")
