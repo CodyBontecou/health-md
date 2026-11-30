@@ -4,6 +4,9 @@ All notable changes to Health.md will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Clinical Health Records are back on iPhone and iPad: allergies, conditions, immunizations, lab results, medications, procedures, vital signs, clinical notes and coverage, plus CDA documents and verifiable clinical records (Apple's shareable vaccine and lab records). They are opt-in: Apple's Health Records prompt appears only after you turn on Clinical Records or Clinical Documents in an automation's metrics, never in the general Apple Health permission request.
+
 ## [4.0.2] - 2026-11-30
 
 ### Added

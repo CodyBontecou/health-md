@@ -1,0 +1,257 @@
+# Clinical Health Records are opt-in (restored Health Records access).
+# Path: Automations → Default → Metrics. Clinical Records is listed under Extra
+# permissions with nothing enabled by default (0 of 9). Turning on one clinical metric
+# and leaving Metrics asks Apple Health for it, and Apple's separate Health Records
+# sheet appears ("How Sharing Health Records Works", then "Share Health Records … grant
+# “Health.md” access to the requested health records"). The sheet is cancelled.
+#
+# Prerequisites
+# - Debug-iOS HealthMd build with the health-records entitlements installed on an
+#   iPhone simulator (iPhone 18 Pro layout). Build it with local ad-hoc signing
+#   (CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual): with CODE_SIGNING_ALLOWED=NO the
+#   simulator app carries no entitlements and HealthKit refuses the request.
+# - UI-test launch state (--uitesting): onboarding skipped, synthetic TestVault,
+#   purchase unlocked, one Default automation. The HealthKit store is the REAL one, so
+#   the simulator needs health services running (a slimmed pool simulator:
+#   `simslim enable <udid> health`).
+# - Health Records authorization for Health.md must be undetermined (fresh install or
+#   cancelled before): an earlier grant or denial suppresses Apple's sheet.
+# - The Default automation starts with Clinical Records 0 of 9 (this test restores it).
+# - Health.md's ordinary Apple Health request (the 200+ topic "Health Access" sheet) is
+#   already answered; otherwise it appears on leaving Metrics in place of the clinical
+#   sheet. A rebuild/xcodebuild-test install can reset it.
+# - Health.md's notification permission is already answered: a fresh install asks at
+#   launch and the system alert hides the Archive tabs (answer it once, or pre-set it
+#   with Argent's settings-permissions).
+# - No clinical records are needed; the sheet shows "No Accounts Added". Exporting real
+#   records needs a provider account, which the simulator can't add without portal
+#   credentials, so that part is covered by on-device QA, not this test.
+#
+# Side effects
+# - None left behind: the test turns Allergy Records back off at the end (UI-test state
+#   persists across --uitesting launches). Apple's sheet is cancelled, so no Health
+#   permission is granted and authorization stays undetermined for the next run.
+#
+# Regression covered by the cleanup: with no clinical metric selected, leaving Metrics
+# must NOT show the Health Records sheet. Before the fix, the default Workouts metric
+# pulled every clinical type into the request through its associated-sample
+# dependencies, so the sheet came back (and onboarding's request would have shown it).
+#
+# Coordinate exceptions
+# - SwiftUI controls have no backing UIView, so the simulator runner tree carries none
+#   of this app's ids or text (same as v4-parity-ios-metrics / ios-composer-placement-menu).
+#   Taps are describe-derived points for the iPhone 18 Pro layout, each named by an echo
+#   and followed by a raw await-ui-element on the accessibility tree.
+# - Apple's Health Records sheet is a remote view service that the runner cannot
+#   target either, so its Next/Cancel taps are points too.
+# - scroll-to needs the runner tree; two raw momentum-free swipes bring Extra
+#   permissions on screen.
+version: 2
+requires:
+  platform: ios
+steps:
+  - echo: Launch Health.md in UI-test mode (real HealthKit store, onboarding
+      skipped, test vault, unlocked). Expect Archive
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_SUPPRESSED_UPGRADE_PROMPTS
+          - 1,3
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.tab.automations
+      timeoutMs: 15000
+  - await: { idle: true }
+
+  - echo: Open the Automations tab (glass.tab.automations; point tap). Expect the
+      Default automation card
+  # Point = centre of glass.tab.automations (the recorder resolved it to the glass.archive container).
+  - tap: { x: 0.405, y: 0.895 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.card
+      timeoutMs: 8000
+  - await: { idle: true }
+
+  - echo: Open the Default automation (glass.automation.card; point tap). Expect its
+      Metrics row
+  # Point = the first (only) glass.automation.card.
+  - tap: { x: 0.5, y: 0.27 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.metrics
+      timeoutMs: 8000
+  - await: { idle: true }
+
+  - echo: Open Metrics (glass.automation.metrics; point tap). Expect the Metrics page
+  # Point = centre of glass.automation.metrics.
+  - tap: { x: 0.5, y: 0.521 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.metrics.expandAll
+      timeoutMs: 8000
+  - await: { idle: true }
+
+  - echo: Scroll to Extra permissions (raw momentum-free swipes). Expect Clinical
+      Records listed and fully off (0 of 9)
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.8
+      toX: 0.5
+      toY: 0.2
+      momentum: false
+      durationMs: 400
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.8
+      toX: 0.5
+      toY: 0.4
+      momentum: false
+      durationMs: 400
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.metrics.category.Clinical Records
+      expectedText: 0 of 9
+      timeoutMs: 5000
+
+  - echo: Expand Clinical Records (glass.metrics.category.Clinical Records; point
+      tap). Expect the Allergy Records toggle
+  # Point = centre of glass.metrics.category.Clinical Records after the swipes.
+  - tap: { x: 0.5, y: 0.86 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.metrics.metric.clinical_allergy_records
+      timeoutMs: 5000
+
+  - echo: Turn on Allergy Records (glass.metrics.metric.clinical_allergy_records;
+      point tap). Expect the category count 1 of 9
+  # Point = the switch at the trailing edge of glass.metrics.metric.clinical_allergy_records.
+  - tap: { x: 0.84, y: 0.913 }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.metrics.category.Clinical Records
+      expectedText: 1 of 9
+      timeoutMs: 5000
+
+  - echo: Tap Done (glass.metrics.done; point tap). Leaving Metrics requests the
+      enabled types; expect Apple's separate Health Records sheet
+  # Point = centre of glass.metrics.done.
+  - tap: { x: 0.868, y: 0.096 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: How Sharing Health Records Works
+      timeoutMs: 15000
+
+  - echo: Apple's Health Records intro. Tap Next (point tap). Expect Apple's Share
+      Health Records screen naming Health.md
+  # Point = centre of Apple's Next button (remote view service, not in the runner tree).
+  - tap: { x: 0.5, y: 0.926 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: grant “Health.md” access to the requested health records
+      timeoutMs: 8000
+
+  - echo: Cancel Apple's sheet without granting (point tap). Expect the Default
+      automation with 217 metrics (216 defaults + Allergy Records)
+  # Point = centre of Apple's Cancel (X) button.
+  - tap: { x: 0.906, y: 0.114 }
+  # The page under the sheet is in the accessibility tree too, so wait for the sheet
+  # itself to go before reading the page or tapping it.
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: grant “Health.md” access to the requested health records
+      timeoutMs: 8000
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.automation.metrics
+      expectedText: "217"
+      timeoutMs: 8000
+
+  - echo: "Cleanup: reopen Metrics (glass.automation.metrics; point tap). Expect the
+      Metrics page"
+  # Point = centre of glass.automation.metrics.
+  - tap: { x: 0.5, y: 0.521 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.metrics.expandAll
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.8
+      toX: 0.5
+      toY: 0.2
+      momentum: false
+      durationMs: 400
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.8
+      toX: 0.5
+      toY: 0.4
+      momentum: false
+      durationMs: 400
+  - echo: "Cleanup: expand Clinical Records and turn Allergy Records off (point taps).
+      Expect 0 of 9"
+  # Point = centre of glass.metrics.category.Clinical Records after the swipes.
+  - tap: { x: 0.5, y: 0.86 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.metrics.metric.clinical_allergy_records
+      timeoutMs: 5000
+  # Point = the switch at the trailing edge of glass.metrics.metric.clinical_allergy_records.
+  - tap: { x: 0.84, y: 0.913 }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.metrics.category.Clinical Records
+      expectedText: 0 of 9
+      timeoutMs: 5000
+  - echo: "Tap Done with no clinical metric selected (point tap). Expect NO Health
+      Records sheet: straight back to the automation with 216 metrics"
+  # Point = centre of glass.metrics.done.
+  - tap: { x: 0.868, y: 0.096 }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.automation.metrics
+      expectedText: "216"
+      timeoutMs: 8000

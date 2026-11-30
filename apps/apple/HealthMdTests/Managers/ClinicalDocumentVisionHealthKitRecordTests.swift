@@ -535,11 +535,27 @@ final class ClinicalDocumentVisionCapabilityTests: XCTestCase {
     }
 
     @MainActor
-    func testOrdinaryClinicalAuthorizationExcludesDocumentVisionAndVerifiableFlows() async throws {
+    func testBroadAuthorizationNeverRequestsClinicalRecords() async throws {
         let store = FakeHealthStore()
         store.authRequestStatus = .shouldRequest
         let manager = manager(store: store)
         try await manager.requestAuthorization()
+
+        XCTAssertTrue(store.authRequested)
+        XCTAssertTrue(Set(store.requestedReadTypes.map(\.identifier))
+            .isDisjoint(with: HealthKitRecordCatalog.clinicalTypeIdentifiers))
+    }
+
+    @MainActor
+    func testOrdinaryClinicalAuthorizationExcludesDocumentVisionAndVerifiableFlows() async throws {
+        let store = FakeHealthStore()
+        store.authRequestStatus = .shouldRequest
+        let manager = manager(store: store)
+        try await manager.requestAuthorization(forMetricIDs: [
+            "clinical_allergy_records",
+            "cda_documents",
+            "verifiable_clinical_records",
+        ])
 
         XCTAssertTrue(store.requestedReadTypes.contains {
             $0.identifier == HealthKitRecordCatalog.clinicalAllergyIdentifier

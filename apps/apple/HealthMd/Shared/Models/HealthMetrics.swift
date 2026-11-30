@@ -111,10 +111,11 @@ enum HealthMetricCategory: String, CaseIterable, Codable, Identifiable {
 
     /// True when the category uses a separate HealthKit authorization flow and
     /// should not be enabled by broad "select all" or onboarding permission
-    /// requests. Documents use one-time user-selection queries; vision and
-    /// medications use HealthKit per-object selectors.
+    /// requests. Clinical records use Apple's separate Health Records sheet,
+    /// documents use one-time user-selection queries, and vision and medications
+    /// use HealthKit per-object selectors.
     var requiresSeparateAuthorization: Bool {
-        self == .clinicalDocuments || self == .vision || self == .medications
+        self == .clinicalRecords || self == .clinicalDocuments || self == .vision || self == .medications
     }
 
     /// Default export selection: all normal HealthKit categories are enabled;
