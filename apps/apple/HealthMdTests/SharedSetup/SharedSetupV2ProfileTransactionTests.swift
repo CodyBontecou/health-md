@@ -1051,7 +1051,7 @@ final class SharedSetupV2ProfileTransactionTests: XCTestCase {
         var events: [String] = []
         let dependencies = ExportIntentRunner.Dependencies(
             refreshPurchaseStatus: { events.append("purchase") },
-            canExport: { true },
+            exportAccess: { .allowed },
 
             hasVaultAccess: {
                 events.append("vault")

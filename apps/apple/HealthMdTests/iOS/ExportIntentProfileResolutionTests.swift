@@ -136,7 +136,7 @@ final class ExportIntentProfileResolutionTests: XCTestCase {
         let profile = store.add(name: "Mac", settings: makeSnapshot(), target: .connectedMac)
         let recorder = ProfileRunRecorder()
         var dependencies = recorder.makeDependencies(defaults: defaults)
-        dependencies.canExport = { false }
+        dependencies.exportAccess = { .limitReached }
         ProfileResolutionRetainer.retained.append(dependencies)
 
         let outcome = await ExportIntentRunner.run(
@@ -159,7 +159,7 @@ final class ExportIntentProfileResolutionTests: XCTestCase {
         var vaultEvents: [String] = []
         let ghostDependencies = ExportIntentRunner.Dependencies(
                 refreshPurchaseStatus: {},
-                canExport: { true },
+                exportAccess: { .allowed },
                 hasVaultAccess: {
                     vaultEvents.append("hasAccess")
                     return true
@@ -301,9 +301,24 @@ final class ExportIntentProfileResolutionTests: XCTestCase {
         store.add(name: "API", settings: makeSnapshot(), target: .apiEndpoint)
         let recorder = ProfileRunRecorder()
         var dependencies = apiDependencies(recorder: recorder)
-        dependencies.canExport = { false }
+        dependencies.exportAccess = { .limitReached }
         let outcome = await ExportIntentRunner.run(dates: [Date()], dependencies: dependencies)
         guard case .paywall = outcome else { return XCTFail("Expected quota gate") }
+        XCTAssertTrue(recorder.apiDates.isEmpty)
+        XCTAssertEqual(recorder.exportUseCount, 0)
+    }
+
+    /// #414: API runs can't be queued as pending folder work, so an
+    /// unconfirmed entitlement fails without uploading or showing the paywall.
+    func testAPIUnresolvedEntitlementFailsWithoutUploadOrPaywall() async {
+        let store = ProfileResolutionRetainer.retain(ExportProfileStore(userDefaults: defaults))
+        store.add(name: "API", settings: makeSnapshot(), target: .apiEndpoint)
+        let recorder = ProfileRunRecorder()
+        var dependencies = apiDependencies(recorder: recorder)
+        dependencies.exportAccess = { .entitlementUnresolved }
+        let outcome = await ExportIntentRunner.run(dates: [Date()], dependencies: dependencies)
+        guard case .failure(let reason) = outcome else { return XCTFail("Expected deferral failure, got \(outcome)") }
+        XCTAssertEqual(reason, ExportFailureReason.deviceLocked.shortDescription)
         XCTAssertTrue(recorder.apiDates.isEmpty)
         XCTAssertEqual(recorder.exportUseCount, 0)
     }
@@ -427,7 +442,7 @@ private final class ProfileRunRecorder {
     func makeDependencies(defaults: UserDefaults) -> ExportIntentRunner.Dependencies {
         let dependencies = ExportIntentRunner.Dependencies(
             refreshPurchaseStatus: {},
-            canExport: { true },
+            exportAccess: { .allowed },
             hasVaultAccess: { true },
             requiresVaultReselection: { false },
             refreshVaultAccess: {},

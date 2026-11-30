@@ -962,6 +962,17 @@ final class PurchaseManager: ObservableObject {
             return canExport ? .allowed : .limitReached
         }
         await statusRefresher(self)
+        return exportAccessDecision(jobID: jobID, now: now)
+    }
+
+    /// The admission decision from the state the latest refresh left, for
+    /// callers that run their own refresh first (Shortcuts and App Intents).
+    /// Same rules as `scheduledExportAccess`: a paid owner whose access can't
+    /// be confirmed yet is `.entitlementUnresolved`, never `.limitReached`.
+    func exportAccessDecision(jobID: UUID? = nil, now: Date = Date()) -> ScheduledExportAccessDecision {
+        guard refreshesBeforeScheduledAdmission else {
+            return canExport ? .allowed : .limitReached
+        }
         let quotaAllows = jobID.map(canExport(jobID:)) ?? canExport
         if quotaAllows || hasValidLastKnownEntitlement(now: now) { return .allowed }
         if entitlementReadIsReliable() { return .limitReached }

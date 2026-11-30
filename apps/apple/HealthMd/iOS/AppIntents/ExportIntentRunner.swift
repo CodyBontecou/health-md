@@ -69,7 +69,10 @@ enum ExportIntentRunner {
 
     struct Dependencies {
         var refreshPurchaseStatus: () async -> Void
-        var canExport: () -> Bool
+        /// Admission after `refreshPurchaseStatus`. A paid owner whose access
+        /// can't be confirmed in a locked background run is
+        /// `.entitlementUnresolved`, never the free-export limit.
+        var exportAccess: () -> ScheduledExportAccessDecision
         var clinicExportAccess: (String) async -> Bool = { endpoint in
             await ClinicSponsorshipManager.shared.authorizeExport(endpoint: endpoint)
         }
@@ -127,8 +130,8 @@ enum ExportIntentRunner {
                 refreshPurchaseStatus: {
                     await PurchaseManager.shared.refreshStatus()
                 },
-                canExport: {
-                    PurchaseManager.shared.canExport
+                exportAccess: {
+                    PurchaseManager.shared.exportAccessDecision()
                 },
 
                 hasVaultAccess: {
@@ -344,8 +347,23 @@ enum ExportIntentRunner {
         let clinicAllowed = if let endpoint = apiDestination?.endpointURL.absoluteString {
             await dependencies.clinicExportAccess(endpoint)
         } else { false }
-        guard dependencies.canExport() || clinicAllowed else {
+        let access: ScheduledExportAccessDecision = clinicAllowed ? .allowed : dependencies.exportAccess()
+        switch access {
+        case .allowed:
+            break
+        case .limitReached:
             return .paywall
+        case .entitlementUnresolved:
+            // #414: StoreKit can be unreadable in a locked background run before
+            // this device has a confirmed entitlement on record. Defer like a
+            // locked Health read instead of telling a paid owner they hit the
+            // free limit. API runs can't be queued as pending folder work.
+            let reason = ExportFailureReason.deviceLocked.shortDescription
+            guard !isAPIExport else { return .failure(reason: reason) }
+            guard await createPendingShortcutRequest(dates: dates, reason: reason, dependencies: dependencies) else {
+                return .failure(reason: reason)
+            }
+            return .pending(reason: reason)
         }
 
         let settings = runProfile.map(dependencies.makeSettingsForProfile)
