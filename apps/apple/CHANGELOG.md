@@ -4,10 +4,18 @@ All notable changes to Health.md will be documented in this file.
 
 ## [Unreleased]
 
+## [4.0.2] - 2026-11-30
+
 ### Added
 - Date property format: a new EU Dash preset (13-01-2026), and a Custom pattern built from the filename placeholders, such as `{day}-{month}-{year}`, with a live preview. It sets the frontmatter `date` value and the date in JSON and CSV exports. An empty or invalid pattern writes the ISO date (2026-01-13), and existing settings don't change (#452).
 
+### Changed
+- Scheduled exports can update only the days whose Health data changed since the last run (#457).
+- The automation's metric selection alone decides which metrics go into a note. Customize format names each metric's fields and, per metric, chooses whether they go into frontmatter as a property or stay as text in the note (#465, #471, #514).
+- Spanish translation completed and refreshed (#344).
+
 ### Fixed
+- Paid owners no longer see "Free Export Limit Reached" from a scheduled export or Shortcut. A background purchase check that comes back empty keeps a saved Lifetime or subscription entitlement (#429), Shortcuts use the same access rules as scheduled exports (#515), and when access can't be confirmed in the background the export waits and asks you to open Health.md instead (#414, #516).
 - Customize format: the "Workout Details and Metadata" switch is back in the Markdown body section, so you can turn the workout Details and Metadata tables off again (#167). A choice made before 4.0 is kept.
 
 ## [4.0.1] - 2026-11-22
