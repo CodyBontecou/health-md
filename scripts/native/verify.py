@@ -105,7 +105,10 @@ def build_plan(root, selected):
         ])
     if 'android' in selected:
         steps.append(('android-toolchain', root / 'apps/android', ['./gradlew', '--version']))
+        # Both distribution flavors compile here; the full four-ABI F-Droid release
+        # build and its artifact verifier run in Android release qualification.
         steps.append(('android', root / 'apps/android', ['./gradlew', ':app:assemblePlayDebug',
+                     ':app:assembleFdroidDebug',
                      '-Phealthmd.ciAbi=arm64-v8a', '--max-workers=2', '--console=plain', '--no-daemon']))
     return steps
 
