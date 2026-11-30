@@ -231,6 +231,7 @@ That local-first shape matters for health data. You can back up the vault, sync 
 - If Obsidian does not see the files, confirm the destination folder is inside the vault Obsidian is opening on that device.
 - If you use scheduled exports, remember that iOS background refresh is opportunistic. Treat the scheduled time as a target, not a guarantee.
 - If you need database-style views, enable Obsidian Bases or keep Markdown frontmatter enabled so properties are queryable.
+- If you log moods in Apple Health, see [how to export State of Mind](/blog/export-apple-health-state-of-mind/) for mood journaling with emotion labels and associations.
 
 ## What to read next
 

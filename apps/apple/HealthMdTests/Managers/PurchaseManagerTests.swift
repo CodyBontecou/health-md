@@ -124,6 +124,26 @@ final class PurchaseManagerTests: XCTestCase {
         XCTAssertEqual(decision, .entitlementUnresolved)
     }
 
+    /// #414: Shortcuts run their own refresh, then read this decision. It must
+    /// apply the scheduled-admission rules without refreshing again.
+    func testExportAccessDecisionAppliesAdmissionRulesWithoutRefreshing() {
+        var refreshes = 0
+        var reliable = false
+        let manager = makeScheduledManager(reliable: { reliable }) { _ in refreshes += 1 }
+        manager.setUnlocked(false)
+        manager.setFreeExportsUsed(PurchaseManager.freeExportLimit)
+
+        XCTAssertEqual(manager.exportAccessDecision(), .entitlementUnresolved,
+                       "No reliable read yet: a paid owner must not be told they hit the limit")
+        reliable = true
+        XCTAssertEqual(manager.exportAccessDecision(), .limitReached)
+        reliable = false
+        manager.recordStoreKitEntitlementForTesting(productID: PurchaseManager.productID)
+        manager.setUnlocked(false)
+        XCTAssertEqual(manager.exportAccessDecision(), .allowed, "A cached Lifetime entitlement admits the run")
+        XCTAssertEqual(refreshes, 0)
+    }
+
     func testReliableNegativeReadRevokesLastKnownEntitlement() async {
         let owner = makeScheduledManager(reliable: { true }) {
             $0.recordStoreKitEntitlementForTesting(productID: PurchaseManager.productID)

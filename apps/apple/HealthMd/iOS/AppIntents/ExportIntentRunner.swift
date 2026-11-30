@@ -69,11 +69,10 @@ enum ExportIntentRunner {
 
     struct Dependencies {
         var refreshPurchaseStatus: () async -> Void
-        var canExport: () -> Bool
-        /// True when the refresh found no access but couldn't prove it is
-        /// absent (a background launch). The run defers instead of reporting
-        /// the free-export limit to an owner StoreKit didn't report.
-        var entitlementAbsenceUnconfirmed: () -> Bool = { false }
+        /// Admission after `refreshPurchaseStatus`. A paid owner whose access
+        /// can't be confirmed in a locked background run is
+        /// `.entitlementUnresolved`, never the free-export limit.
+        var exportAccess: () -> ScheduledExportAccessDecision
         var clinicExportAccess: (String) async -> Bool = { endpoint in
             await ClinicSponsorshipManager.shared.authorizeExport(endpoint: endpoint)
         }
@@ -131,11 +130,8 @@ enum ExportIntentRunner {
                 refreshPurchaseStatus: {
                     await PurchaseManager.shared.refreshStatus()
                 },
-                canExport: {
-                    PurchaseManager.shared.canExport
-                },
-                entitlementAbsenceUnconfirmed: {
-                    PurchaseManager.shared.isEntitlementAbsenceUnconfirmed
+                exportAccess: {
+                    PurchaseManager.shared.exportAccessDecision()
                 },
 
                 hasVaultAccess: {
@@ -351,14 +347,20 @@ enum ExportIntentRunner {
         let clinicAllowed = if let endpoint = apiDestination?.endpointURL.absoluteString {
             await dependencies.clinicExportAccess(endpoint)
         } else { false }
-        guard dependencies.canExport() || clinicAllowed else {
-            guard dependencies.entitlementAbsenceUnconfirmed() else { return .paywall }
-            // Same deferral as a locked Health store: the person opens the app,
-            // where a foreground read settles access before the export runs.
-            logger.info("Shortcut export deferred — entitlement could not be confirmed")
+        let access: ScheduledExportAccessDecision = clinicAllowed ? .allowed : dependencies.exportAccess()
+        switch access {
+        case .allowed:
+            break
+        case .limitReached:
+            return .paywall
+        case .entitlementUnresolved:
+            // #414: StoreKit can return nothing in a background run before
+            // this device has a confirmed entitlement on record. Defer like a
+            // locked Health read instead of telling a paid owner they hit the
+            // free limit. API runs can't be queued as pending folder work.
             let reason = entitlementUnresolvedReason
-            guard !isAPIExport,
-                  await createPendingShortcutRequest(dates: dates, reason: reason, dependencies: dependencies) else {
+            guard !isAPIExport else { return .failure(reason: reason) }
+            guard await createPendingShortcutRequest(dates: dates, reason: reason, dependencies: dependencies) else {
                 return .failure(reason: reason)
             }
             return .pending(reason: reason)
