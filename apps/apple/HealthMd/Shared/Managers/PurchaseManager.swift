@@ -60,6 +60,7 @@ final class PurchaseManager: ObservableObject {
     func restore(source: PurchasePresentationSource? = nil) async {}
     func refreshStatus(includeHistoricalFallback: Bool = false, allowsServerVerification: Bool = true) async { isUnlocked = true }
     func scheduledExportAccess(jobID: UUID?, now: Date = Date()) async -> ScheduledExportAccessDecision { .allowed }
+    var isEntitlementAbsenceUnconfirmed: Bool { false }
     func attemptSilentServerVerification() async {}
     static func isLegacyUnlock(originalPurchaseDate: Date) -> Bool { true }
     static func preferredEntitlementProductID<S: Sequence>(from productIDs: S) -> String? where S.Element == String { nil }
@@ -310,6 +311,15 @@ final class PurchaseManager: ObservableObject {
     /// Whether a negative entitlement read can be trusted. StoreKit's local
     /// transaction store may be unreadable while the device is locked.
     private let entitlementReadIsReliable: @MainActor () -> Bool
+    /// Whether the app is running for the person (not a background launch).
+    /// StoreKit can return no entitlements on a background launch even with
+    /// the device unlocked, so only a foreground read can prove that access
+    /// is absent when nothing is cached yet.
+    private let entitlementReadIsInForeground: @MainActor () -> Bool
+    /// Foreground state when the latest refresh started. A refresh begun in a
+    /// background launch stays a background read even if the app comes to the
+    /// foreground before it finishes, or a foreground caller joins it.
+    private var latestRefreshStartedInForeground = true
     /// False in UI-test, IAP-review and static-price modes, whose configured
     /// purchase state must not be overwritten by a live StoreKit read.
     private let refreshesBeforeScheduledAdmission: Bool
@@ -327,6 +337,7 @@ final class PurchaseManager: ObservableObject {
         }
         self.statusRefresher = { await $0.refreshStatus(allowsServerVerification: false) }
         self.entitlementReadIsReliable = Self.liveEntitlementReadIsReliable
+        self.entitlementReadIsInForeground = Self.liveEntitlementReadIsInForeground
         self.refreshesBeforeScheduledAdmission = Self.usesLiveStoreKit
         self.refreshWork = nil
         migrateUserDefaultsToKeychain()
@@ -367,6 +378,7 @@ final class PurchaseManager: ObservableObject {
         productLoader: @MainActor @escaping ([String]) async throws -> [Product] = { _ in [] },
         statusRefresher: (@MainActor (PurchaseManager) async -> Void)? = nil,
         entitlementReadIsReliable: @MainActor @escaping () -> Bool = { true },
+        entitlementReadIsInForeground: @MainActor @escaping () -> Bool = { true },
         refreshWork: (@MainActor (PurchaseManager, Bool, Bool) async -> Void)? = nil
     ) {
         self.keychain = keychain
@@ -374,6 +386,7 @@ final class PurchaseManager: ObservableObject {
         self.productLoader = productLoader
         self.statusRefresher = statusRefresher ?? { await $0.refreshStatus(allowsServerVerification: false) }
         self.entitlementReadIsReliable = entitlementReadIsReliable
+        self.entitlementReadIsInForeground = entitlementReadIsInForeground
         self.refreshesBeforeScheduledAdmission = true
         self.refreshWork = refreshWork
         migrateUserDefaultsToKeychain()
@@ -385,6 +398,21 @@ final class PurchaseManager: ObservableObject {
         #else
         return true
         #endif
+    }
+
+    private static func liveEntitlementReadIsInForeground() -> Bool {
+        #if os(iOS)
+        // `.inactive` covers a foreground launch before it becomes active.
+        return UIApplication.shared.applicationState != .background
+        #else
+        return true
+        #endif
+    }
+
+    /// A negative read proves absence only when it was reliable and taken in
+    /// the foreground from start to finish.
+    private var negativeReadProvesAbsence: Bool {
+        entitlementReadIsReliable() && latestRefreshStartedInForeground && entitlementReadIsInForeground()
     }
 
     private static var isIAPReviewCapture: Bool {
@@ -647,6 +675,7 @@ final class PurchaseManager: ObservableObject {
         }
         nextRefreshID &+= 1
         let id = nextRefreshID
+        latestRefreshStartedInForeground = entitlementReadIsInForeground()
         let task = Task { @MainActor [weak self] () -> Void in
             guard let self else { return }
             if let refreshWork = self.refreshWork {
@@ -827,17 +856,19 @@ final class PurchaseManager: ObservableObject {
     /// covers a cancelled subscription) or on evidence that it was revoked —
     /// a refund or a family-sharing removal — seen by a reliable read.
     ///
-    /// With nothing valid cached, a reliable read (device unlocked) records a
-    /// confirmed "none"; an unreliable one locks without recording anything.
+    /// With nothing valid cached, a reliable foreground read records a
+    /// confirmed "none". A background read locks without recording anything:
+    /// it can come back empty for an owner whose entitlement was never cached
+    /// (for example the first background run after updating to this build),
+    /// and a recorded "none" would turn later deferrals into limit notices.
     private func concludeNoEntitlement(cachedEntitlementRevoked: Bool) {
-        let reliable = entitlementReadIsReliable()
-        if case .entitlement(let cached) = lastKnownAccess(), cached.isValid(at: Date()),
-           !(reliable && cachedEntitlementRevoked) {
+        let revoked = entitlementReadIsReliable() && cachedEntitlementRevoked
+        if case .entitlement(let cached) = lastKnownAccess(), cached.isValid(at: Date()), !revoked {
             restoreLastKnownEntitlement(cached)
             return
         }
         isUnlocked = false
-        if reliable { recordConfirmedNoEntitlement() }
+        if revoked || negativeReadProvesAbsence { recordConfirmedNoEntitlement() }
     }
 
     /// True when StoreKit history shows the cached product was revoked and
@@ -954,9 +985,9 @@ final class PurchaseManager: ObservableObject {
     /// refresh restores a cached entitlement when StoreKit can't be read.
     ///
     /// When nothing grants access, the limit is reported only if absence is
-    /// known: the read was reliable, or the last reliable read on this device
-    /// found no access. Otherwise (no reliable read yet, or a cached
-    /// subscription that may have renewed) the caller defers.
+    /// known: a reliable foreground read found none, or one did earlier on
+    /// this device. Otherwise (no such read yet, or a cached subscription
+    /// that may have renewed) the caller defers.
     func scheduledExportAccess(jobID: UUID?, now: Date = Date()) async -> ScheduledExportAccessDecision {
         guard refreshesBeforeScheduledAdmission else {
             return canExport ? .allowed : .limitReached
@@ -975,9 +1006,20 @@ final class PurchaseManager: ObservableObject {
         }
         let quotaAllows = jobID.map(canExport(jobID:)) ?? canExport
         if quotaAllows || hasValidLastKnownEntitlement(now: now) { return .allowed }
-        if entitlementReadIsReliable() { return .limitReached }
-        if case .confirmedNone = lastKnownAccess() { return .limitReached }
-        return .entitlementUnresolved
+        return isEntitlementAbsenceUnconfirmed ? .entitlementUnresolved : .limitReached
+    }
+
+    /// True when the last refresh found no access but that absence is not
+    /// known (see `scheduledExportAccess`). Background callers that read
+    /// `canExport` after `refreshStatus()` use this to defer rather than
+    /// show a limit or upgrade message to an owner StoreKit didn't report.
+    var isEntitlementAbsenceUnconfirmed: Bool {
+        guard refreshesBeforeScheduledAdmission, !canExport, !hasValidLastKnownEntitlement() else {
+            return false
+        }
+        if negativeReadProvesAbsence { return false }
+        if case .confirmedNone = lastKnownAccess() { return false }
+        return true
     }
 
     // MARK: - Product Loading
