@@ -205,10 +205,7 @@
     <string name="archive_profile_automation">Automation %1$s</string>
     <string name="archive_edit">Bearbeiten</string>
     <string name="archive_sentence_none">Noch läuft nichts nach Zeitplan. Manuell ausgeführte Exporte erscheinen trotzdem im Archiv.</string>
-    <plurals name="archive_sentence_counts">
-        <item quantity="one">%1$d aktiv und %2$d pausiert. „Alle“ zählt einen Tag als vollständig, wenn jede fällige aktive Automation ihn abgedeckt hat.</item>
-        <item quantity="other">%1$d aktiv und %2$d pausiert. „Alle“ zählt einen Tag als vollständig, wenn jede fällige aktive Automation ihn abgedeckt hat.</item>
-    </plurals>
+    <string name="archive_sentence_counts">%1$d aktiv und %2$d pausiert. „Alle“ zählt einen Tag als vollständig, wenn jede fällige aktive Automation ihn abgedeckt hat.</string>
     <string name="archive_sentence_paused_suffix">%1$s Pausiert.</string>
     <string name="archive_paused_note">%1$s ist pausiert. Tage während der Pause zählen nicht als Lücken.</string>
     <string name="archive_resume">Fortsetzen</string>

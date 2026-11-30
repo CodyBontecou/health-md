@@ -198,9 +198,7 @@
     <string name="archive_profile_automation">%1$s オートメーション</string>
     <string name="archive_edit">編集</string>
     <string name="archive_sentence_none">スケジュールで実行するものはまだありません。手動で実行したエクスポートもアーカイブに表示されます。</string>
-    <plurals name="archive_sentence_counts">
-        <item quantity="other">%1$d 件が実行中、%2$d 件が一時停止中です。「すべて」では、その日に予定されていた実行中のオートメーションがすべてその日をカバーした場合に完了と数えます。</item>
-    </plurals>
+    <string name="archive_sentence_counts">%1$d 件が実行中、%2$d 件が一時停止中です。「すべて」では、その日に予定されていた実行中のオートメーションがすべてその日をカバーした場合に完了と数えます。</string>
     <string name="archive_sentence_paused_suffix">%1$s 一時停止中。</string>
     <string name="archive_paused_note">%1$s は一時停止中です。一時停止中の日は欠落に数えません。</string>
     <string name="archive_resume">再開</string>

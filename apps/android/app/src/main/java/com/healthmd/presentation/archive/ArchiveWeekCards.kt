@@ -581,7 +581,7 @@ internal fun ArchiveSentenceCard(
                 if (automation.isPaused) stringResource(R.string.archive_sentence_paused_suffix, text) else text
             }
             running + paused == 0 -> stringResource(R.string.archive_sentence_none)
-            else -> pluralStringResource(R.plurals.archive_sentence_counts, running, running, paused)
+            else -> stringResource(R.string.archive_sentence_counts, running, paused)
         }
         Text(sentence, style = MaterialTheme.typography.bodyLarge, color = colors.secondary)
     }

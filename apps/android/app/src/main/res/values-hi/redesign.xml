@@ -205,10 +205,7 @@
     <string name="archive_profile_automation">%1$s ऑटोमेशन</string>
     <string name="archive_edit">संपादित करें</string>
     <string name="archive_sentence_none">अभी कुछ भी शेड्यूल पर नहीं चलता। आपके मैन्युअल निर्यात भी संग्रह में दिखते हैं।</string>
-    <plurals name="archive_sentence_counts">
-        <item quantity="one">%1$d चालू हैं और %2$d रोके गए हैं। “सभी” किसी दिन को तब पूर्ण मानता है जब उस दिन के लिए नियत हर चालू ऑटोमेशन ने उसे कवर किया हो।</item>
-        <item quantity="other">%1$d चालू हैं और %2$d रोके गए हैं। “सभी” किसी दिन को तब पूर्ण मानता है जब उस दिन के लिए नियत हर चालू ऑटोमेशन ने उसे कवर किया हो।</item>
-    </plurals>
+    <string name="archive_sentence_counts">%1$d चालू हैं और %2$d रोके गए हैं। “सभी” किसी दिन को तब पूर्ण मानता है जब उस दिन के लिए नियत हर चालू ऑटोमेशन ने उसे कवर किया हो।</string>
     <string name="archive_sentence_paused_suffix">%1$s रोका गया।</string>
     <string name="archive_paused_note">%1$s रोका गया है। रोके जाने के दौरान के दिन अंतराल में नहीं गिने जाते।</string>
     <string name="archive_resume">फिर शुरू करें</string>

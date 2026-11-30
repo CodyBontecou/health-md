@@ -198,9 +198,7 @@
     <string name="archive_profile_automation">%1$s 自动化</string>
     <string name="archive_edit">编辑</string>
     <string name="archive_sentence_none">尚无定时运行的自动化。手动运行的导出仍会显示在归档中。</string>
-    <plurals name="archive_sentence_counts">
-        <item quantity="other">%1$d 个运行中，%2$d 个已暂停。当所有到期且运行中的自动化都覆盖某天时，“全部”才将该天计为完整。</item>
-    </plurals>
+    <string name="archive_sentence_counts">%1$d 个运行中，%2$d 个已暂停。当所有到期且运行中的自动化都覆盖某天时，“全部”才将该天计为完整。</string>
     <string name="archive_sentence_paused_suffix">%1$s 已暂停。</string>
     <string name="archive_paused_note">%1$s 已暂停。暂停期间的日期不计为缺口。</string>
     <string name="archive_resume">恢复</string>

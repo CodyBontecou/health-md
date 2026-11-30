@@ -22,6 +22,7 @@ import com.healthmd.R
 import com.healthmd.presentation.common.ConfigurationProtectionTestTags
 import com.healthmd.presentation.common.ConfigurationProtectionUi
 import com.healthmd.presentation.common.LocalConfigurationProtection
+import com.healthmd.presentation.export.DateFieldValueStyle
 import com.healthmd.presentation.export.DateRangeOption
 import com.healthmd.presentation.export.DateRangeSelectionSection
 import com.healthmd.presentation.export.ExportDateControlTags
@@ -34,6 +35,7 @@ import com.healthmd.presentation.theme.AppColors
 import com.healthmd.presentation.theme.GeistAdaptiveLayout
 import com.healthmd.presentation.theme.GeistDarkColors
 import com.healthmd.presentation.theme.GeistLightColors
+import com.healthmd.presentation.theme.GeistMono
 import com.healthmd.presentation.theme.GeistType
 import com.healthmd.presentation.theme.Spacing
 import org.junit.Assert.assertEquals
@@ -55,6 +57,12 @@ class SecondaryControlsAccessibilityTest(display: AccessibilityDisplayCase) : Ac
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
         fun displays() = accessibilityDisplays()
+
+        /** Near the leading edge, where the field's label starts. */
+        private const val LABEL_EDGE = 0.1f
+
+        /** Past the middle, over the displayed date. */
+        private const val VALUE_MIDDLE = 0.6f
     }
 
     private val presets = listOf(
@@ -170,21 +178,21 @@ class SecondaryControlsAccessibilityTest(display: AccessibilityDisplayCase) : Ac
         capture("secondary-custom-end")
         assertDateFieldsShareTheWidth()
         // Both the label edge and the displayed value activate the single field button.
-        tapDateField(ExportDateControlTags.START_DATE, 0.1f)
+        tapDateField(ExportDateControlTags.START_DATE, LABEL_EDGE)
         compose.runOnIdle {
             assertEquals(listOf("start"), calls)
             assertEquals(LocalDate.of(2024, 10, 1), start.value)
             assertEquals(LocalDate.of(2025, 12, 31), end.value)
         }
         assertDateRow(ExportDateControlTags.START_DATE, R.string.date_from_label, start.value)
-        tapDateField(ExportDateControlTags.END_DATE, 0.1f)
+        tapDateField(ExportDateControlTags.END_DATE, LABEL_EDGE)
         compose.runOnIdle {
             assertEquals(listOf("start", "end"), calls)
             assertEquals(LocalDate.of(2026, 1, 1), end.value)
         }
         assertDateRow(ExportDateControlTags.END_DATE, R.string.date_to_label, end.value)
-        tapDateField(ExportDateControlTags.START_DATE, 0.6f)
-        tapDateField(ExportDateControlTags.END_DATE, 0.6f)
+        tapDateField(ExportDateControlTags.START_DATE, VALUE_MIDDLE)
+        tapDateField(ExportDateControlTags.END_DATE, VALUE_MIDDLE)
         compose.runOnIdle { assertEquals(listOf("start", "end", "start", "end"), calls) }
     }
 
@@ -339,6 +347,9 @@ class SecondaryControlsAccessibilityTest(display: AccessibilityDisplayCase) : Ac
             .assertContentDescriptionEquals("${text(labelId)}, ${mediumDate(date)}")
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.EditableText))
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Focused))
+        // Dates are tabular data and render in Geist Mono (apps/android/AGENTS.md). The field's
+        // text is cleared from the semantics tree, so the style it draws with is checked directly.
+        assertEquals(GeistMono, DateFieldValueStyle.fontFamily)
         // Accessibility services read the merged tree: the field exposes no child stops there.
         compose.onAllNodes(hasAnyAncestor(hasTestTag(tag))).assertCountEquals(0)
     }
@@ -356,9 +367,14 @@ class SecondaryControlsAccessibilityTest(display: AccessibilityDisplayCase) : Ac
         }
     }
 
+    /**
+     * Taps [fraction] of the way across the field from its leading edge, where the label starts.
+     * Arabic lays the field out right to left, so the fraction is mirrored there.
+     */
     private fun tapDateField(tag: String, fraction: Float) {
+        val fromLeft = if (display.language == "ar") 1f - fraction else fraction
         compose.onNodeWithTag(tag).performScrollTo().assertFullyVisible().performTouchInput {
-            click(Offset(width * fraction, height * 0.5f))
+            click(Offset(width * fromLeft, height * 0.5f))
         }
     }
 

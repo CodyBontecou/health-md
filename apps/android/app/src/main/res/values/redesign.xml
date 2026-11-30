@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="nav_archive">Archive</string>
     <string name="nav_automations">Automations</string>
     <string name="export_now_title">Export now</string>
@@ -205,10 +205,7 @@
     <string name="archive_profile_automation">%1$s automation</string>
     <string name="archive_edit">Edit</string>
     <string name="archive_sentence_none">Nothing runs on a schedule yet. Exports you run yourself still appear in the Archive.</string>
-    <plurals name="archive_sentence_counts">
-        <item quantity="one">%1$d running and %2$d paused. “All” counts a day complete when every running automation that was due covered it.</item>
-        <item quantity="other">%1$d running and %2$d paused. “All” counts a day complete when every running automation that was due covered it.</item>
-    </plurals>
+    <string name="archive_sentence_counts" tools:ignore="PluralsCandidate">%1$d running and %2$d paused. “All” counts a day complete when every running automation that was due covered it.</string>
     <string name="archive_sentence_paused_suffix">%1$s Paused.</string>
     <string name="archive_paused_note">%1$s is paused. Days while paused are not counted as gaps.</string>
     <string name="archive_resume">Resume</string>

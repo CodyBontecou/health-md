@@ -219,12 +219,7 @@
     <string name="archive_profile_automation">Автоматизація %1$s</string>
     <string name="archive_edit">Змінити</string>
     <string name="archive_sentence_none">Поки нічого не запускається за розкладом. Ручні експорти теж з’являються в архіві.</string>
-    <plurals name="archive_sentence_counts">
-        <item quantity="one">Працюють: %1$d, призупинено: %2$d. «Усі» вважає день повним, коли його охопили всі активні автоматизації, заплановані на цей день.</item>
-        <item quantity="few">Працюють: %1$d, призупинено: %2$d. «Усі» вважає день повним, коли його охопили всі активні автоматизації, заплановані на цей день.</item>
-        <item quantity="many">Працюють: %1$d, призупинено: %2$d. «Усі» вважає день повним, коли його охопили всі активні автоматизації, заплановані на цей день.</item>
-        <item quantity="other">Працюють: %1$d, призупинено: %2$d. «Усі» вважає день повним, коли його охопили всі активні автоматизації, заплановані на цей день.</item>
-    </plurals>
+    <string name="archive_sentence_counts">Працюють: %1$d, призупинено: %2$d. «Усі» вважає день повним, коли його охопили всі активні автоматизації, заплановані на цей день.</string>
     <string name="archive_sentence_paused_suffix">%1$s Призупинено.</string>
     <string name="archive_paused_note">%1$s призупинено. Дні під час паузи не вважаються пропусками.</string>
     <string name="archive_resume">Відновити</string>

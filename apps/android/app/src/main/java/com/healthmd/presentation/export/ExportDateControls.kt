@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -42,6 +43,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.healthmd.R
@@ -251,6 +253,9 @@ internal fun DateRangeSelectionSection(
     }
 }
 
+/** Dates are tabular data, so the From/To value renders in Geist Mono (apps/android/AGENTS.md). */
+internal val DateFieldValueStyle: TextStyle = GeistType.label14Mono
+
 /** An outlined, read-only date field (`rounded.xs`, 56dp) that opens the date picker. */
 @Composable
 private fun DateField(
@@ -275,7 +280,7 @@ private fun DateField(
             onValueChange = {},
             readOnly = true,
             label = { Text(label) },
-            textStyle = GeistType.label16,
+            textStyle = DateFieldValueStyle,
             shape = RoundedCornerShape(GeistRadii.extraSmall),
             colors = OutlinedTextFieldDefaults.colors(
                 unfocusedBorderColor = colors.gray.c700,
@@ -284,7 +289,9 @@ private fun DateField(
                 unfocusedTextColor = colors.primary,
                 focusedTextColor = colors.primary,
             ),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            // The overlay below is the only keyboard/D-pad stop: a focusable read-only field
+            // would be a silent stop where Enter does nothing.
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).focusProperties { canFocus = false },
         )
         // The field never takes typing: the whole field is one button that opens the picker.
         Box(

@@ -205,10 +205,7 @@
 <string name="archive_profile_automation">%1$s অটোমেশন</string>
 <string name="archive_edit">সম্পাদনা</string>
 <string name="archive_sentence_none">এখনও কিছুই সময়সূচি অনুযায়ী চলে না। নিজে চালানো রপ্তানিও আর্কাইভে দেখা যায়।</string>
-<plurals name="archive_sentence_counts">
-    <item quantity="one">%1$dটি চালু এবং %2$dটি বিরতিতে। নির্ধারিত প্রতিটি চালু অটোমেশন কোনো দিন কভার করলে “সব” সেই দিনটিকে সম্পূর্ণ গণ্য করে।</item>
-    <item quantity="other">%1$dটি চালু এবং %2$dটি বিরতিতে। নির্ধারিত প্রতিটি চালু অটোমেশন কোনো দিন কভার করলে “সব” সেই দিনটিকে সম্পূর্ণ গণ্য করে।</item>
-</plurals>
+<string name="archive_sentence_counts">%1$dটি চালু এবং %2$dটি বিরতিতে। নির্ধারিত প্রতিটি চালু অটোমেশন কোনো দিন কভার করলে “সব” সেই দিনটিকে সম্পূর্ণ গণ্য করে।</string>
 <string name="archive_sentence_paused_suffix">%1$s বিরতিতে।</string>
 <string name="archive_paused_note">%1$s বিরতিতে আছে। বিরতির দিনগুলো ফাঁক হিসেবে গণনা হয় না।</string>
 <string name="archive_resume">আবার চালু করুন</string>

@@ -212,11 +212,7 @@
     <string name="archive_profile_automation">Automatisation %1$s</string>
     <string name="archive_edit">Modifier</string>
     <string name="archive_sentence_none">Rien n’est encore planifié. Les exports manuels apparaissent tout de même dans l’archive.</string>
-    <plurals name="archive_sentence_counts">
-        <item quantity="one">%1$d active et %2$d en pause. « Tout » compte un jour comme complet lorsque chaque automatisation active prévue l’a couvert.</item>
-        <item quantity="many">%1$d actives et %2$d en pause. « Tout » compte un jour comme complet lorsque chaque automatisation active prévue l’a couvert.</item>
-        <item quantity="other">%1$d actives et %2$d en pause. « Tout » compte un jour comme complet lorsque chaque automatisation active prévue l’a couvert.</item>
-    </plurals>
+    <string name="archive_sentence_counts">%1$d actives et %2$d en pause. « Tout » compte un jour comme complet lorsque chaque automatisation active prévue l’a couvert.</string>
     <string name="archive_sentence_paused_suffix">%1$s En pause.</string>
     <string name="archive_paused_note">%1$s est en pause. Les jours pendant la pause ne comptent pas comme des lacunes.</string>
     <string name="archive_resume">Reprendre</string>

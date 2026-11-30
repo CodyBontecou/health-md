@@ -233,14 +233,7 @@
 <string name="archive_profile_automation">أتمتة %1$s</string>
 <string name="archive_edit">تعديل</string>
 <string name="archive_sentence_none">لا شيء يعمل وفق جدول بعد. تظل عمليات التصدير التي تشغّلها بنفسك ظاهرة في الأرشيف.</string>
-<plurals name="archive_sentence_counts">
-    <item quantity="zero">%1$d قيد التشغيل و%2$d متوقفة مؤقتًا. يعدّ «الكل» اليوم مكتملًا عندما تغطيه كل أتمتة قيد التشغيل كانت مستحقة.</item>
-    <item quantity="one">%1$d قيد التشغيل و%2$d متوقفة مؤقتًا. يعدّ «الكل» اليوم مكتملًا عندما تغطيه كل أتمتة قيد التشغيل كانت مستحقة.</item>
-    <item quantity="two">%1$d قيد التشغيل و%2$d متوقفة مؤقتًا. يعدّ «الكل» اليوم مكتملًا عندما تغطيه كل أتمتة قيد التشغيل كانت مستحقة.</item>
-    <item quantity="few">%1$d قيد التشغيل و%2$d متوقفة مؤقتًا. يعدّ «الكل» اليوم مكتملًا عندما تغطيه كل أتمتة قيد التشغيل كانت مستحقة.</item>
-    <item quantity="many">%1$d قيد التشغيل و%2$d متوقفة مؤقتًا. يعدّ «الكل» اليوم مكتملًا عندما تغطيه كل أتمتة قيد التشغيل كانت مستحقة.</item>
-    <item quantity="other">%1$d قيد التشغيل و%2$d متوقفة مؤقتًا. يعدّ «الكل» اليوم مكتملًا عندما تغطيه كل أتمتة قيد التشغيل كانت مستحقة.</item>
-</plurals>
+<string name="archive_sentence_counts">%1$d قيد التشغيل و%2$d متوقفة مؤقتًا. يعدّ «الكل» اليوم مكتملًا عندما تغطيه كل أتمتة قيد التشغيل كانت مستحقة.</string>
 <string name="archive_sentence_paused_suffix">%1$s متوقفة مؤقتًا.</string>
 <string name="archive_paused_note">%1$s متوقفة مؤقتًا. لا تُحسب أيام التوقف المؤقت كفجوات.</string>
 <string name="archive_resume">استئناف</string>

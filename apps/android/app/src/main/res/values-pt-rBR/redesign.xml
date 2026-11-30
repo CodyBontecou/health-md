@@ -212,11 +212,7 @@
     <string name="archive_profile_automation">Automação %1$s</string>
     <string name="archive_edit">Editar</string>
     <string name="archive_sentence_none">Ainda não há nada agendado. As exportações que você executa manualmente também aparecem no Arquivo.</string>
-    <plurals name="archive_sentence_counts">
-        <item quantity="one">%1$d em execução e %2$d pausadas. “Tudo” conta um dia como completo quando todas as automações ativas previstas para esse dia o cobriram.</item>
-        <item quantity="many">%1$d em execução e %2$d pausadas. “Tudo” conta um dia como completo quando todas as automações ativas previstas para esse dia o cobriram.</item>
-        <item quantity="other">%1$d em execução e %2$d pausadas. “Tudo” conta um dia como completo quando todas as automações ativas previstas para esse dia o cobriram.</item>
-    </plurals>
+    <string name="archive_sentence_counts">%1$d em execução e %2$d pausadas. “Tudo” conta um dia como completo quando todas as automações ativas previstas para esse dia o cobriram.</string>
     <string name="archive_sentence_paused_suffix">%1$s Pausada.</string>
     <string name="archive_paused_note">%1$s está pausada. Os dias em pausa não contam como lacunas.</string>
     <string name="archive_resume">Retomar</string>

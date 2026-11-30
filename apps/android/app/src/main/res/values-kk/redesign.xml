@@ -205,10 +205,7 @@
     <string name="archive_profile_automation">%1$s автоматтандыруы</string>
     <string name="archive_edit">Өңдеу</string>
     <string name="archive_sentence_none">Әзірге кесте бойынша ештеңе іске қосылмайды. Қолмен орындалған экспорттар да Мұрағатта көрсетіледі.</string>
-    <plurals name="archive_sentence_counts">
-        <item quantity="one">Жұмыс істеп тұрғаны: %1$d, кідіртілгені: %2$d. «Барлығы» сол күнге жоспарланған барлық белсенді автоматтандырулар оны қамтығанда күнді толық деп санайды.</item>
-        <item quantity="other">Жұмыс істеп тұрғаны: %1$d, кідіртілгені: %2$d. «Барлығы» сол күнге жоспарланған барлық белсенді автоматтандырулар оны қамтығанда күнді толық деп санайды.</item>
-    </plurals>
+    <string name="archive_sentence_counts">Жұмыс істеп тұрғаны: %1$d, кідіртілгені: %2$d. «Барлығы» сол күнге жоспарланған барлық белсенді автоматтандырулар оны қамтығанда күнді толық деп санайды.</string>
     <string name="archive_sentence_paused_suffix">%1$s Кідіртілген.</string>
     <string name="archive_paused_note">%1$s кідіртілген. Кідіріс кезіндегі күндер олқылық болып саналмайды.</string>
     <string name="archive_resume">Жалғастыру</string>
