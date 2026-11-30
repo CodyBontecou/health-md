@@ -13,7 +13,7 @@ HealthKit permission controls which Apple Health values Health.md may read on iP
 
 Health.md uses public HealthKit/WorkoutKit APIs only. Normal local exports do not upload health data to a Health.md server.
 
-> **Current App Store availability:** Clinical Health Records access is temporarily removed. Current builds do not include the `health-records` or `verifiable-health-records` managed entitlements, do not show Apple's clinical-records prompt, and do not offer Clinical Records or Clinical Documents in metric selection. Ordinary Apple Health data remains available.
+> **Clinical Health Records:** the iOS/iPadOS app declares the `health-records` and Apple-approved `verifiable-health-records` entitlements. Clinical Records and Clinical Documents are opt-in categories: Apple's separate Health Records prompt appears only after you enable one of their metrics, never in the general **Grant Access** request. Apple offers Health Records only in supported regions; where `HKHealthStore.supportsHealthRecords()` is false the categories report `unsupported`.
 
 ## Standard setup
 
@@ -42,7 +42,8 @@ Some selected data is not covered by onboarding's standard read sheet:
 |---|---|
 | Medications | Apple's per-medication selector on iOS 26+; only selected medications are read. |
 | Vision prescriptions | Apple's per-object selector on supported runtimes. |
-| Clinical records and CDA/verifiable documents | Unavailable in current App Store builds; their dormant query paths remain source-gated for a future reviewed release. |
+| Clinical records | Apple's separate Health Records sheet, requested only when a Clinical Records metric is enabled (iOS/iPadOS only). |
+| CDA and verifiable clinical documents | Apple's one-time document/record selector, opt-in (iOS/iPadOS only). |
 | WorkoutKit schedules | Separate read-only capability path, no ordinary HealthKit prompt. |
 
 Available special categories are opt-in and excluded from broad Select All/default category enablement. Unsupported runtime APIs are reported `unsupported`; ungranted/unprompted special access is `skipped` rather than successful empty.
@@ -72,7 +73,7 @@ When canonical archive capture is off, output says `raw_capture_status: not_requ
 | Ordinary metric missing | Permission off, metric off, no data, or read hidden | Check Health app, selection, and manifest. |
 | Empty query despite known data | HealthKit may be hiding denied read access | Revisit Apple Health permissions; Health.md cannot distinguish denial. |
 | Medication/Vision locked | Unsupported OS or selector incomplete | Use supported OS and complete separate selection. |
-| Clinical record metric unavailable | Clinical Health Records are omitted from this App Store build | Use an ordinary Apple Health metric; clinical access may return in a future reviewed release. |
+| Clinical record metric unavailable | Health Records are unsupported in this region/device, or you are on watchOS/macOS | Enable it on an iPhone or iPad in a supported region; clinical records are never read on Mac directly. |
 | Archive partial | One requested branch failed/skipped/unsupported/cancelled | Inspect manifest and retry recoverable paths. |
 | Scheduled export cannot read | Device locked/protected | Unlock and use pending recovery. |
 
@@ -80,12 +81,12 @@ When canonical archive capture is off, output says `raw_capture_status: not_requ
 
 - **Suggested title:** Understand Apple Health Permissions and Empty Results
 - **Hook:** “A missing sample can mean no data, no selection, or a privacy-hidden denial.”
-- **Demo flow:** ordinary authorization, metric selection, available medication/vision selectors, and manifest outcomes; explain that clinical/document authorization requires a separately qualified clinical build, not the default build.
+- **Demo flow:** ordinary authorization, metric selection, available medication/vision selectors, and manifest outcomes; show the opt-in Clinical Records prompt and a clinical export.
 
 ## Implementation notes
 
 - `HealthKitRecordCatalog` derives standard authorization from reviewed runtime-available descriptors.
-- `HealthKitManager` keeps standard, medication, vision, document, verifiable, and WorkoutKit paths separate; the document/clinical paths are source-gated off in current App Store builds.
+- `HealthKitManager` keeps standard, medication, vision, document, verifiable, and WorkoutKit paths separate; the document/clinical paths are compiled in only for the iOS app (`HEALTHMD_HEALTH_RECORDS_ACCESS`, `HEALTHMD_VERIFIABLE_HEALTH_RECORDS_ENTITLEMENT`), and clinical types are excluded from the broad authorization request.
 - Errors are isolated and safely described without logging clinical content/PHI.
 - macOS does not query HealthKit; iPhone prepares local/API/Connected Mac records.
 

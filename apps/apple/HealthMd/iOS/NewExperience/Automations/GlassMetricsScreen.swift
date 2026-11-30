@@ -252,6 +252,7 @@ struct GlassMetricsScreen: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(isExpanded ? .isSelected : [])
+            .accessibilityIdentifier("glass.metrics.category.\(category.rawValue)")
         }
         if isExpanded {
             ForEach(metrics(in: category), id: \.id) { metricToggle($0) }
@@ -297,6 +298,7 @@ struct GlassMetricsScreen: View {
             Text(metric.localizedDisplayName).glassFont(.body).foregroundStyle(palette.sec)
         }
         .toggleStyle(GlassToggleStyle())
+        .accessibilityIdentifier("glass.metrics.metric.\(metric.id)")
         .disabled(!metric.availability.isAvailableOnCurrentPlatform)
         .padding(.horizontal, GlassMetrics.panelPadding)
     }

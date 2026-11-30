@@ -43,7 +43,7 @@ Version 8 carries forward the complete lossless source representation and v7 sum
 
 **Data Detail defaults to Summary for new installs.** Detailed Time-Series may add existing optional sample arrays while still reporting `raw_capture_status: not_requested`; that status describes only canonical archive capture. Lossless Health Records adds both readable selected series and the canonical source archive. Historical `includeGranularData` values migrate exactly: `true` becomes Lossless and `false` or missing becomes Summary. New durable settings use independent compatibility-detail and HealthKit-source-archive policies.
 
-Clinical Health Records access is temporarily absent from current App Store builds. Those builds omit the managed entitlements, privacy prompt, metric-selection categories, direct-query catalog entries, and clinical capture. The v8 schema retains its clinical/FHIR/CDA/verifiable variants so historical files stay decodable and the capability can return in a future schema-compatible release.
+Clinical Health Records are captured by the iOS/iPadOS app as opt-in categories, using the v8 schema's existing clinical/FHIR/CDA/verifiable variants unchanged. macOS and watchOS builds do not query them. Builds from 3.0.3 until their return omitted them; files written then simply contain no clinical records.
 
 ## Version 12 compatibility detail successor
 
@@ -179,7 +179,7 @@ This is public-API completeness, not access to Apple's private database. Health.
 Most selected HealthKit types use the normal read-authorization flow. Some types behave differently:
 
 - medications and vision prescriptions use Apple's per-object selectors and are opt-in;
-- clinical records, CDA documents, and verifiable clinical records are source-gated off in current App Store builds;
+- clinical records, CDA documents, and verifiable clinical records are iOS/iPadOS-only and opt-in;
 - WorkoutKit schedules use a separate read-only capability path with no HealthKit authorization prompt;
 - unavailable runtime APIs are `unsupported`; deliberately unrequested special access is `skipped` rather than a false successful-empty result.
 

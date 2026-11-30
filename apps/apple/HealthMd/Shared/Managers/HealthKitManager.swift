@@ -525,10 +525,12 @@ final class HealthKitManager: ObservableObject {
 
     /// Authorization is resolved from the same reviewed catalog that plans archive
     /// queries. The resolver applies deployment guards and drops unsupported nil types.
+    /// Clinical record types are never part of the broad request: Apple shows them
+    /// in a separate Health Records sheet, so they are requested only when the user
+    /// enables a Clinical Records metric (`requestAuthorization(forMetricIDs:)`).
     private var allReadTypes: Set<HKObjectType> {
-        let resolvedCatalogTypes = HealthKitRecordCatalog.resolvedAuthorizationObjectTypes()
-        let catalogTypes = store.supportsHealthRecords ? resolvedCatalogTypes : Set(
-            resolvedCatalogTypes.filter {
+        let catalogTypes = Set(
+            HealthKitRecordCatalog.resolvedAuthorizationObjectTypes().filter {
                 !HealthKitRecordCatalog.clinicalTypeIdentifiers.contains($0.identifier)
             }
         )

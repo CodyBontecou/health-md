@@ -1029,14 +1029,15 @@ enum HealthKitRecordCatalog {
         }
     }
 
-    /// These public sample families use user-selection or per-object access.
-    /// They may be inspected for workout association only when their metric is
-    /// itself selected; selecting Workouts must never open an unrelated selector.
+    /// These public sample families use user-selection, per-object, or Apple's
+    /// separate Health Records access. They may be inspected for workout
+    /// association only when their metric is itself selected; selecting Workouts
+    /// must never open an unrelated selector or the Health Records sheet.
     nonisolated static func requiresDirectSelectionForWorkoutAssociation(
         _ kind: HealthKitRecordKind
     ) -> Bool {
         switch kind {
-        case .document, .visionPrescription, .medicationDoseEvent:
+        case .clinical, .document, .visionPrescription, .medicationDoseEvent:
             return true
         default:
             return false
