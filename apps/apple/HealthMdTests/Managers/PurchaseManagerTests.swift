@@ -328,6 +328,39 @@ final class PurchaseManagerTests: XCTestCase {
         XCTAssertFalse(resolved.isEntitlementAbsenceUnconfirmed)
     }
 
+    /// The foreground state is captured when the read starts: a refresh begun
+    /// in a background launch must not record "none" because the app came to
+    /// the foreground before StoreKit answered.
+    func testRefreshStartedInBackgroundStaysABackgroundRead() async {
+        var foreground = false
+        let manager = PurchaseManager(
+            keychain: keychain,
+            defaults: defaults,
+            entitlementReadIsReliable: { true },
+            entitlementReadIsInForeground: { foreground },
+            refreshWork: { manager, _, _ in
+                foreground = true
+                manager.concludeNoEntitlementForTesting()
+            }
+        )
+        LifecycleHarness.retain(manager)
+        manager.setFreeExportsUsed(PurchaseManager.freeExportLimit)
+
+        let decision = await manager.scheduledExportAccess(jobID: UUID())
+        XCTAssertEqual(decision, .entitlementUnresolved)
+
+        // Nothing was recorded, so a later background run still defers.
+        let later = makeScheduledManager(reliable: { true }, foreground: { false }) {
+            $0.concludeNoEntitlementForTesting()
+        }
+        let laterDecision = await later.scheduledExportAccess(jobID: UUID())
+        XCTAssertEqual(laterDecision, .entitlementUnresolved)
+
+        // A refresh that starts in the foreground does prove absence.
+        let foregroundDecision = await manager.scheduledExportAccess(jobID: UUID())
+        XCTAssertEqual(foregroundDecision, .limitReached)
+    }
+
     /// Resolution order: refresh first, then the cached entitlement, and only
     /// then a limit, which needs a reliable foreground read or a recorded "none".
     func testScheduledAccessResolutionOrder() async {

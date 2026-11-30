@@ -316,6 +316,10 @@ final class PurchaseManager: ObservableObject {
     /// the device unlocked, so only a foreground read can prove that access
     /// is absent when nothing is cached yet.
     private let entitlementReadIsInForeground: @MainActor () -> Bool
+    /// Foreground state when the latest refresh started. A refresh begun in a
+    /// background launch stays a background read even if the app comes to the
+    /// foreground before it finishes, or a foreground caller joins it.
+    private var latestRefreshStartedInForeground = true
     /// False in UI-test, IAP-review and static-price modes, whose configured
     /// purchase state must not be overwritten by a live StoreKit read.
     private let refreshesBeforeScheduledAdmission: Bool
@@ -406,9 +410,9 @@ final class PurchaseManager: ObservableObject {
     }
 
     /// A negative read proves absence only when it was reliable and taken in
-    /// the foreground.
+    /// the foreground from start to finish.
     private var negativeReadProvesAbsence: Bool {
-        entitlementReadIsReliable() && entitlementReadIsInForeground()
+        entitlementReadIsReliable() && latestRefreshStartedInForeground && entitlementReadIsInForeground()
     }
 
     private static var isIAPReviewCapture: Bool {
@@ -671,6 +675,7 @@ final class PurchaseManager: ObservableObject {
         }
         nextRefreshID &+= 1
         let id = nextRefreshID
+        latestRefreshStartedInForeground = entitlementReadIsInForeground()
         let task = Task { @MainActor [weak self] () -> Void in
             guard let self else { return }
             if let refreshWork = self.refreshWork {

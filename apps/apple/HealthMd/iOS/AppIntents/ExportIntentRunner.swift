@@ -498,7 +498,12 @@ enum ExportIntentRunner {
         )
     }
 
-    static let entitlementUnresolvedReason = "Health.md couldn't confirm your access in the background"
+    static var entitlementUnresolvedReason: String {
+        String(
+            localized: "Health.md couldn't confirm your access in the background",
+            comment: "Shortcut result reason when an export is deferred because purchase status could not be confirmed in the background"
+        )
+    }
 
     private static func createPendingShortcutRequest(
         dates: [Date],
