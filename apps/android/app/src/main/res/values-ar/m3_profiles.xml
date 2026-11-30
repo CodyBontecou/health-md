@@ -14,7 +14,14 @@
     <string name="m3_profiles_status_inactive">غير نشط</string>
     <string name="m3_profiles_overlap_title">عمليات تصدير متداخلة</string>
     <string name="m3_profiles_overlap_body">يكتب الملفات نفسها التي يكتبها %1$s. التشغيل اللاحق يستبدل السابق. خصّص لكل ملف شخصي مجلدًا أو قالب اسم ملف خاصًا به لإبقائهما منفصلين.</string>
-    <string name="m3_profiles_metrics_enabled">مفعّل: %1$d</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="zero">مفعّل: %1$d</item>
+        <item quantity="one">مفعّل: %1$d</item>
+        <item quantity="two">مفعّل: %1$d</item>
+        <item quantity="few">مفعّل: %1$d</item>
+        <item quantity="many">مفعّل: %1$d</item>
+        <item quantity="other">مفعّل: %1$d</item>
+    </plurals>
     <string name="m3_profiles_detailed">السلاسل الزمنية التفصيلية</string>
     <string name="m3_profiles_on">تشغيل</string>
     <string name="m3_profiles_off">إيقاف</string>
@@ -43,7 +50,6 @@
     <string name="m3_profiles_editor_folder">المجلد</string>
     <string name="m3_profiles_editor_folder_current">المجلد الافتراضي (الإعدادات › الخزنة على هذا الجهاز)</string>
     <string name="m3_profiles_editor_folder_reset">استخدام المجلد الافتراضي</string>
-    <string name="m3_profiles_editor_endpoint_invalid">أدخل عنوان URL صالحًا لنقطة نهاية http(s) قبل الحفظ.</string>
     <string name="m3_profiles_editor_gateway_invalid">أدخل عنوان URL صالحًا لبوابة http(s) قبل الحفظ.</string>
     <string name="m3_profiles_editor_output">المخرجات</string>
     <string name="m3_profiles_editor_filename_template">قالب اسم الملف</string>

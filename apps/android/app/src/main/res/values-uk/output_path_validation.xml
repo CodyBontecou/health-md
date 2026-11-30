@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_output_path_invalid">Вкажіть папку всередині сховища та ім’я файлу без скісних рисок, знаків відсотка й посилань на батьківський каталог.</string>
+</resources>

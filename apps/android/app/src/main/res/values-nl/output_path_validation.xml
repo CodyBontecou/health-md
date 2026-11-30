@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_output_path_invalid">Voer een map in je vault in en een bestandsnaam zonder schuine strepen, procenttekens of verwijzingen naar bovenliggende mappen.</string>
+</resources>

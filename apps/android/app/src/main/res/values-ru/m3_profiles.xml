@@ -14,7 +14,12 @@
     <string name="m3_profiles_status_inactive">Не активен</string>
     <string name="m3_profiles_overlap_title">Пересекающиеся экспорты</string>
     <string name="m3_profiles_overlap_body">Записывает те же файлы, что и %1$s. Более поздний запуск перезаписывает предыдущий. Назначьте каждому профилю свою папку или шаблон имени файла, чтобы разделить их.</string>
-    <string name="m3_profiles_metrics_enabled">Включено: %1$d</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">Включено: %1$d</item>
+        <item quantity="few">Включено: %1$d</item>
+        <item quantity="many">Включено: %1$d</item>
+        <item quantity="other">Включено: %1$d</item>
+    </plurals>
     <string name="m3_profiles_detailed">Подробные временные ряды</string>
     <string name="m3_profiles_on">Вкл.</string>
     <string name="m3_profiles_off">Выкл.</string>
@@ -43,7 +48,6 @@
     <string name="m3_profiles_editor_folder">Папка</string>
     <string name="m3_profiles_editor_folder_current">Папка по умолчанию (Параметры › Хранилище на этом устройстве)</string>
     <string name="m3_profiles_editor_folder_reset">Использовать папку по умолчанию</string>
-    <string name="m3_profiles_editor_endpoint_invalid">Перед сохранением введите действительный URL конечной точки http(s).</string>
     <string name="m3_profiles_editor_gateway_invalid">Перед сохранением введите действительный URL шлюза http(s).</string>
     <string name="m3_profiles_editor_output">Вывод</string>
     <string name="m3_profiles_editor_filename_template">Шаблон имени файла</string>

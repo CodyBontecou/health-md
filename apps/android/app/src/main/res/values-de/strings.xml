@@ -745,7 +745,6 @@
     <string name="raw_snapshot_notification_message">Rohdaten-Snapshot für den Zeitraum bis %1$s: %2$s</string>
     <string name="raw_snapshot_status_complete">abgeschlossen</string>
     <string name="raw_snapshot_status_failed">fehlgeschlagen</string>
-    <string name="onboarding_health_connected">Health Connect verbunden</string>
     <string name="onboarding_continue">Weiter</string>
     <string name="onboarding_skip">Überspringen</string>
     <string name="onboarding_back">Zurück</string>
@@ -765,7 +764,10 @@
     <string name="onboarding_packs_body">Health.md fragt bei Health Connect nur diese Daten an. Sie können jederzeit weitere hinzufügen.</string>
     <string name="onboarding_packs_select_all">Alle auswählen</string>
     <string name="onboarding_packs_deselect_all">Alle abwählen</string>
-    <string name="onboarding_packs_selected">%1$d von %2$d Paketen</string>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">%1$d von %2$d Paket</item>
+        <item quantity="other">%1$d von %2$d Paketen</item>
+    </plurals>
     <string name="onboarding_packs_none">Wählen Sie mindestens ein Paket aus</string>
     <string name="onboarding_packs_next_hint">Als Nächstes fragt Health Connect</string>
     <string name="onboarding_packs_unavailable">Auf diesem Smartphone nicht verfügbar</string>
@@ -808,7 +810,10 @@
     <string name="onboarding_folder_body">Eine Datei pro Tag in Ihrem Ordner %1$s.</string>
     <string name="onboarding_folder_preview_label">Ordnervorschau</string>
     <string name="onboarding_folder_preview_new">Neu</string>
-    <string name="onboarding_folder_preview_more">… %1$d weitere</string>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… %1$d weitere</item>
+        <item quantity="other">… %1$d weitere</item>
+    </plurals>
     <string name="onboarding_folder_local">Lokaler Ordner</string>
     <string name="onboarding_folder_local_detail">Ihr Obsidian-Vault oder ein beliebiger Ordner auf diesem Smartphone</string>
     <string name="onboarding_folder_recommended">Empfohlen</string>
@@ -1578,7 +1583,6 @@
     <string name="myself_claim_browser_unavailable">Der Browser konnte nicht geöffnet werden. Aktiviere einen Browser und prüfe den Kauf erneut.</string>
     <string name="google_drive_destination_label">Google Drive</string>
     <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_description">Choose a writable Drive folder for direct device-to-Google exports.</string>
     <string name="google_drive_connect">Connect Google Drive</string>
     <string name="google_drive_reauthorize">Reauthorize</string>
     <string name="google_drive_disconnect">Disconnect</string>

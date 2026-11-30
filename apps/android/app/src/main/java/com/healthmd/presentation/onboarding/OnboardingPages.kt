@@ -246,7 +246,7 @@ internal fun PacksStep(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                stringResource(R.string.onboarding_packs_selected, selected.size, HealthPack.entries.size),
+                pluralStringResource(R.plurals.onboarding_packs_selected, HealthPack.entries.size, selected.size, HealthPack.entries.size),
                 style = GeistType.copy14,
                 color = colors.secondary,
             )
@@ -657,7 +657,7 @@ private fun FolderPreview(folderName: String?, subfolder: String) {
                 if (back == 0) Text(stringResource(R.string.onboarding_folder_preview_new), style = GeistType.label12, color = colors.green.c500)
             }
         }
-        Text(stringResource(R.string.onboarding_folder_preview_more, 4), style = GeistType.copy13Mono, color = dim,
+        Text(pluralStringResource(R.plurals.onboarding_folder_preview_more, 4, 4), style = GeistType.copy13Mono, color = dim,
             modifier = Modifier.padding(start = 54.dp))
     }
 }

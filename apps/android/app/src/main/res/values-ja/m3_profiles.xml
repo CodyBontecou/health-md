@@ -14,7 +14,9 @@
     <string name="m3_profiles_status_inactive">無効</string>
     <string name="m3_profiles_overlap_title">重複する書き出し</string>
     <string name="m3_profiles_overlap_body">%1$s と同じファイルに書き込みます。後の実行が前の実行を上書きします。区別するには、プロファイルごとにフォルダかファイル名テンプレートを分けてください。</string>
-    <string name="m3_profiles_metrics_enabled">%1$d 件有効</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="other">%1$d 件有効</item>
+    </plurals>
     <string name="m3_profiles_detailed">詳細な時系列データ</string>
     <string name="m3_profiles_on">オン</string>
     <string name="m3_profiles_off">オフ</string>
@@ -43,7 +45,6 @@
     <string name="m3_profiles_editor_folder">フォルダ</string>
     <string name="m3_profiles_editor_folder_current">デフォルトのフォルダ（設定 › このデバイスの Vault）</string>
     <string name="m3_profiles_editor_folder_reset">デフォルトのフォルダを使う</string>
-    <string name="m3_profiles_editor_endpoint_invalid">保存する前に有効な http(s) エンドポイント URL を入力してください。</string>
     <string name="m3_profiles_editor_gateway_invalid">保存する前に有効な http(s) ゲートウェイ URL を入力してください。</string>
     <string name="m3_profiles_editor_output">出力</string>
     <string name="m3_profiles_editor_filename_template">ファイル名テンプレート</string>

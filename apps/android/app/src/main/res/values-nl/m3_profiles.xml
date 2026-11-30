@@ -14,7 +14,10 @@
     <string name="m3_profiles_status_inactive">Niet actief</string>
     <string name="m3_profiles_overlap_title">Overlappende exports</string>
     <string name="m3_profiles_overlap_body">Schrijft dezelfde bestanden als %1$s. De latere run overschrijft de eerdere. Geef elk profiel een eigen map of bestandsnaamsjabloon om ze gescheiden te houden.</string>
-    <string name="m3_profiles_metrics_enabled">%1$d ingeschakeld</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">%1$d ingeschakeld</item>
+        <item quantity="other">%1$d ingeschakeld</item>
+    </plurals>
     <string name="m3_profiles_detailed">Gedetailleerde tijdreeksen</string>
     <string name="m3_profiles_on">Aan</string>
     <string name="m3_profiles_off">Uit</string>
@@ -43,7 +46,6 @@
     <string name="m3_profiles_editor_folder">Map</string>
     <string name="m3_profiles_editor_folder_current">Standaardmap (Instellingen › Vault op dit apparaat)</string>
     <string name="m3_profiles_editor_folder_reset">Standaardmap gebruiken</string>
-    <string name="m3_profiles_editor_endpoint_invalid">Voer vóór het opslaan een geldige http(s)-eindpunt-URL in.</string>
     <string name="m3_profiles_editor_gateway_invalid">Voer vóór het opslaan een geldige http(s)-gateway-URL in.</string>
     <string name="m3_profiles_editor_output">Uitvoer</string>
     <string name="m3_profiles_editor_filename_template">Bestandsnaamsjabloon</string>

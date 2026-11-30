@@ -219,7 +219,12 @@
     <string name="archive_profile_automation">Автоматизация %1$s</string>
     <string name="archive_edit">Изменить</string>
     <string name="archive_sentence_none">Пока ничего не запускается по расписанию. Ручные экспорты тоже появляются в архиве.</string>
-    <string name="archive_sentence_counts">Работают: %1$d, приостановлены: %2$d. «Все» считает день полным, когда его охватили все работающие автоматизации, запланированные на этот день.</string>
+    <plurals name="archive_sentence_counts">
+        <item quantity="one">Работают: %1$d, приостановлены: %2$d. «Все» считает день полным, когда его охватили все работающие автоматизации, запланированные на этот день.</item>
+        <item quantity="few">Работают: %1$d, приостановлены: %2$d. «Все» считает день полным, когда его охватили все работающие автоматизации, запланированные на этот день.</item>
+        <item quantity="many">Работают: %1$d, приостановлены: %2$d. «Все» считает день полным, когда его охватили все работающие автоматизации, запланированные на этот день.</item>
+        <item quantity="other">Работают: %1$d, приостановлены: %2$d. «Все» считает день полным, когда его охватили все работающие автоматизации, запланированные на этот день.</item>
+    </plurals>
     <string name="archive_sentence_paused_suffix">%1$s Приостановлено.</string>
     <string name="archive_paused_note">%1$s приостановлена. Дни во время паузы не считаются пропусками.</string>
     <string name="archive_resume">Возобновить</string>
@@ -523,7 +528,12 @@
     <string name="export_now_setup_api">Настройте конечную точку API для отправки этого экспорта.</string>
     <string name="export_now_setup_gateway">Настройте шлюз Agent Data для загрузки этого экспорта.</string>
     <string name="moment_replay">Повторить</string>
-    <string name="export_result_title">Записано дней: %1$d из %2$d</string>
+    <plurals name="export_result_title">
+        <item quantity="one">Записано дней: %1$d из %2$d</item>
+        <item quantity="few">Записано дней: %1$d из %2$d</item>
+        <item quantity="many">Записано дней: %1$d из %2$d</item>
+        <item quantity="other">Записано дней: %1$d из %2$d</item>
+    </plurals>
     <string name="export_result_days">Дни</string>
     <string name="export_result_complete">Завершено</string>
     <string name="export_result_not_written">Не записано</string>

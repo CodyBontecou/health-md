@@ -591,7 +591,7 @@ private fun ProfileDetailDialog(
                 ProfileFactRow(
                     shape,
                     stringResource(R.string.automation_detail_metrics),
-                    stringResource(R.string.m3_profiles_metrics_enabled, snapshot.enabledMetricCount),
+                    pluralStringResource(R.plurals.m3_profiles_metrics_enabled, snapshot.enabledMetricCount, snapshot.enabledMetricCount),
                 )
             }
             add { shape ->

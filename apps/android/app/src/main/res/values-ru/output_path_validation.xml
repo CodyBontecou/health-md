@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_output_path_invalid">Укажите папку внутри хранилища и имя файла без косых черт, знаков процента и ссылок на родительский каталог.</string>
+</resources>

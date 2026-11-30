@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_output_path_invalid">Vault 内のフォルダと、スラッシュ、パーセント記号、親ディレクトリへの参照を含まないファイル名を入力してください。</string>
+</resources>

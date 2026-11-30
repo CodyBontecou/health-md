@@ -219,7 +219,12 @@
     <string name="archive_profile_automation">Автоматизація %1$s</string>
     <string name="archive_edit">Змінити</string>
     <string name="archive_sentence_none">Поки нічого не запускається за розкладом. Ручні експорти теж з’являються в архіві.</string>
-    <string name="archive_sentence_counts">Працюють: %1$d, призупинено: %2$d. «Усі» вважає день повним, коли його охопили всі активні автоматизації, заплановані на цей день.</string>
+    <plurals name="archive_sentence_counts">
+        <item quantity="one">Працюють: %1$d, призупинено: %2$d. «Усі» вважає день повним, коли його охопили всі активні автоматизації, заплановані на цей день.</item>
+        <item quantity="few">Працюють: %1$d, призупинено: %2$d. «Усі» вважає день повним, коли його охопили всі активні автоматизації, заплановані на цей день.</item>
+        <item quantity="many">Працюють: %1$d, призупинено: %2$d. «Усі» вважає день повним, коли його охопили всі активні автоматизації, заплановані на цей день.</item>
+        <item quantity="other">Працюють: %1$d, призупинено: %2$d. «Усі» вважає день повним, коли його охопили всі активні автоматизації, заплановані на цей день.</item>
+    </plurals>
     <string name="archive_sentence_paused_suffix">%1$s Призупинено.</string>
     <string name="archive_paused_note">%1$s призупинено. Дні під час паузи не вважаються пропусками.</string>
     <string name="archive_resume">Відновити</string>
@@ -523,7 +528,12 @@
     <string name="export_now_setup_api">Налаштуйте кінцеву точку API для надсилання цього експорту.</string>
     <string name="export_now_setup_gateway">Налаштуйте шлюз Agent Data для завантаження цього експорту.</string>
     <string name="moment_replay">Повторити</string>
-    <string name="export_result_title">Записано днів: %1$d з %2$d</string>
+    <plurals name="export_result_title">
+        <item quantity="one">Записано днів: %1$d з %2$d</item>
+        <item quantity="few">Записано днів: %1$d з %2$d</item>
+        <item quantity="many">Записано днів: %1$d з %2$d</item>
+        <item quantity="other">Записано днів: %1$d з %2$d</item>
+    </plurals>
     <string name="export_result_days">Дні</string>
     <string name="export_result_complete">Завершено</string>
     <string name="export_result_not_written">Не записано</string>

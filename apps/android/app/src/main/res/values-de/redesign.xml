@@ -205,7 +205,10 @@
     <string name="archive_profile_automation">Automation %1$s</string>
     <string name="archive_edit">Bearbeiten</string>
     <string name="archive_sentence_none">Noch läuft nichts nach Zeitplan. Manuell ausgeführte Exporte erscheinen trotzdem im Archiv.</string>
-    <string name="archive_sentence_counts">%1$d aktiv und %2$d pausiert. „Alle“ zählt einen Tag als vollständig, wenn jede fällige aktive Automation ihn abgedeckt hat.</string>
+    <plurals name="archive_sentence_counts">
+        <item quantity="one">%1$d aktiv und %2$d pausiert. „Alle“ zählt einen Tag als vollständig, wenn jede fällige aktive Automation ihn abgedeckt hat.</item>
+        <item quantity="other">%1$d aktiv und %2$d pausiert. „Alle“ zählt einen Tag als vollständig, wenn jede fällige aktive Automation ihn abgedeckt hat.</item>
+    </plurals>
     <string name="archive_sentence_paused_suffix">%1$s Pausiert.</string>
     <string name="archive_paused_note">%1$s ist pausiert. Tage während der Pause zählen nicht als Lücken.</string>
     <string name="archive_resume">Fortsetzen</string>
@@ -477,7 +480,10 @@
     <string name="export_now_setup_api">Richten Sie den API-Endpunkt ein, an den dieser Export sendet.</string>
     <string name="export_now_setup_gateway">Richten Sie das Agent Data Gateway ein, an das dieser Export hochlädt.</string>
     <string name="moment_replay">Erneut abspielen</string>
-    <string name="export_result_title">%1$d von %2$d Tagen geschrieben</string>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d von %2$d Tag geschrieben</item>
+        <item quantity="other">%1$d von %2$d Tagen geschrieben</item>
+    </plurals>
     <string name="export_result_days">Tage</string>
     <string name="export_result_complete">Vollständig</string>
     <string name="export_result_not_written">Nicht geschrieben</string>

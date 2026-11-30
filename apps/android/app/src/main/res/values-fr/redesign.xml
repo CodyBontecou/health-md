@@ -212,7 +212,11 @@
     <string name="archive_profile_automation">Automatisation %1$s</string>
     <string name="archive_edit">Modifier</string>
     <string name="archive_sentence_none">Rien n’est encore planifié. Les exports manuels apparaissent tout de même dans l’archive.</string>
-    <string name="archive_sentence_counts">%1$d actives et %2$d en pause. « Tout » compte un jour comme complet lorsque chaque automatisation active prévue l’a couvert.</string>
+    <plurals name="archive_sentence_counts">
+        <item quantity="one">%1$d active et %2$d en pause. « Tout » compte un jour comme complet lorsque chaque automatisation active prévue l’a couvert.</item>
+        <item quantity="many">%1$d actives et %2$d en pause. « Tout » compte un jour comme complet lorsque chaque automatisation active prévue l’a couvert.</item>
+        <item quantity="other">%1$d actives et %2$d en pause. « Tout » compte un jour comme complet lorsque chaque automatisation active prévue l’a couvert.</item>
+    </plurals>
     <string name="archive_sentence_paused_suffix">%1$s En pause.</string>
     <string name="archive_paused_note">%1$s est en pause. Les jours pendant la pause ne comptent pas comme des lacunes.</string>
     <string name="archive_resume">Reprendre</string>
@@ -500,7 +504,11 @@
     <string name="export_now_setup_api">Configurez le point de terminaison API auquel cet export envoie les données.</string>
     <string name="export_now_setup_gateway">Configurez la passerelle Agent Data vers laquelle cet export charge les fichiers.</string>
     <string name="moment_replay">Rejouer</string>
-    <string name="export_result_title">%1$d jours sur %2$d écrits</string>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d sur %2$d jour écrit</item>
+        <item quantity="many">%1$d sur %2$d jours écrits</item>
+        <item quantity="other">%1$d sur %2$d jours écrits</item>
+    </plurals>
     <string name="export_result_days">Jours</string>
     <string name="export_result_complete">Complet</string>
     <string name="export_result_not_written">Non écrit</string>

@@ -233,7 +233,14 @@
 <string name="archive_profile_automation">أتمتة %1$s</string>
 <string name="archive_edit">تعديل</string>
 <string name="archive_sentence_none">لا شيء يعمل وفق جدول بعد. تظل عمليات التصدير التي تشغّلها بنفسك ظاهرة في الأرشيف.</string>
-<string name="archive_sentence_counts">%1$d قيد التشغيل و%2$d متوقفة مؤقتًا. يعدّ «الكل» اليوم مكتملًا عندما تغطيه كل أتمتة قيد التشغيل كانت مستحقة.</string>
+<plurals name="archive_sentence_counts">
+    <item quantity="zero">%1$d قيد التشغيل و%2$d متوقفة مؤقتًا. يعدّ «الكل» اليوم مكتملًا عندما تغطيه كل أتمتة قيد التشغيل كانت مستحقة.</item>
+    <item quantity="one">%1$d قيد التشغيل و%2$d متوقفة مؤقتًا. يعدّ «الكل» اليوم مكتملًا عندما تغطيه كل أتمتة قيد التشغيل كانت مستحقة.</item>
+    <item quantity="two">%1$d قيد التشغيل و%2$d متوقفة مؤقتًا. يعدّ «الكل» اليوم مكتملًا عندما تغطيه كل أتمتة قيد التشغيل كانت مستحقة.</item>
+    <item quantity="few">%1$d قيد التشغيل و%2$d متوقفة مؤقتًا. يعدّ «الكل» اليوم مكتملًا عندما تغطيه كل أتمتة قيد التشغيل كانت مستحقة.</item>
+    <item quantity="many">%1$d قيد التشغيل و%2$d متوقفة مؤقتًا. يعدّ «الكل» اليوم مكتملًا عندما تغطيه كل أتمتة قيد التشغيل كانت مستحقة.</item>
+    <item quantity="other">%1$d قيد التشغيل و%2$d متوقفة مؤقتًا. يعدّ «الكل» اليوم مكتملًا عندما تغطيه كل أتمتة قيد التشغيل كانت مستحقة.</item>
+</plurals>
 <string name="archive_sentence_paused_suffix">%1$s متوقفة مؤقتًا.</string>
 <string name="archive_paused_note">%1$s متوقفة مؤقتًا. لا تُحسب أيام التوقف المؤقت كفجوات.</string>
 <string name="archive_resume">استئناف</string>
@@ -519,7 +526,14 @@
 <string name="export_now_setup_api">اضبط نقطة نهاية API التي يرسل إليها هذا التصدير.</string>
 <string name="export_now_setup_gateway">اضبط بوابة Agent Data التي يرفع إليها هذا التصدير.</string>
 <string name="moment_replay">إعادة العرض</string>
-<string name="export_result_title">كُتب %1$d من %2$d يومًا</string>
+<plurals name="export_result_title">
+    <item quantity="zero">كُتب %1$d من %2$d يوم</item>
+    <item quantity="one">كُتب %1$d من %2$d يوم</item>
+    <item quantity="two">كُتب %1$d من %2$d يومين</item>
+    <item quantity="few">كُتب %1$d من %2$d أيام</item>
+    <item quantity="many">كُتب %1$d من %2$d يومًا</item>
+    <item quantity="other">كُتب %1$d من %2$d يوم</item>
+</plurals>
 <string name="export_result_days">الأيام</string>
 <string name="export_result_complete">مكتمل</string>
 <string name="export_result_not_written">لم يُكتب</string>

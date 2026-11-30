@@ -205,7 +205,10 @@
     <string name="archive_profile_automation">Automatisering %1$s</string>
     <string name="archive_edit">Bewerken</string>
     <string name="archive_sentence_none">Er wordt nog niets volgens een planning uitgevoerd. Handmatige exports verschijnen wel in het archief.</string>
-    <string name="archive_sentence_counts">%1$d actief en %2$d gepauzeerd. ‘Alles’ telt een dag als volledig wanneer elke actieve automatisering die gepland stond die dag dekte.</string>
+    <plurals name="archive_sentence_counts">
+        <item quantity="one">%1$d actief en %2$d gepauzeerd. ‘Alles’ telt een dag als volledig wanneer elke actieve automatisering die gepland stond die dag dekte.</item>
+        <item quantity="other">%1$d actief en %2$d gepauzeerd. ‘Alles’ telt een dag als volledig wanneer elke actieve automatisering die gepland stond die dag dekte.</item>
+    </plurals>
     <string name="archive_sentence_paused_suffix">%1$s Gepauzeerd.</string>
     <string name="archive_paused_note">%1$s is gepauzeerd. Dagen tijdens de pauze tellen niet als gaten.</string>
     <string name="archive_resume">Hervatten</string>
@@ -477,7 +480,10 @@
     <string name="export_now_setup_api">Stel het API-endpoint in waar deze export naar verzendt.</string>
     <string name="export_now_setup_gateway">Stel de Agent Data-gateway in waar deze export naar uploadt.</string>
     <string name="moment_replay">Opnieuw afspelen</string>
-    <string name="export_result_title">%1$d van %2$d dagen geschreven</string>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d van %2$d dag geschreven</item>
+        <item quantity="other">%1$d van %2$d dagen geschreven</item>
+    </plurals>
     <string name="export_result_days">Dagen</string>
     <string name="export_result_complete">Volledig</string>
     <string name="export_result_not_written">Niet geschreven</string>

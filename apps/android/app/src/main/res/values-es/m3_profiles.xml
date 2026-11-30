@@ -14,7 +14,11 @@
     <string name="m3_profiles_status_inactive">Inactivo</string>
     <string name="m3_profiles_overlap_title">Exportaciones superpuestas</string>
     <string name="m3_profiles_overlap_body">Escribe los mismos archivos que %1$s. La ejecución posterior sobrescribe la anterior. Da a cada perfil su propia carpeta o plantilla de nombre de archivo para mantenerlos separados.</string>
-    <string name="m3_profiles_metrics_enabled">%1$d activadas</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">%1$d activada</item>
+        <item quantity="many">%1$d activadas</item>
+        <item quantity="other">%1$d activadas</item>
+    </plurals>
     <string name="m3_profiles_detailed">Series temporales detalladas</string>
     <string name="m3_profiles_on">Sí</string>
     <string name="m3_profiles_off">No</string>
@@ -43,7 +47,6 @@
     <string name="m3_profiles_editor_folder">Carpeta</string>
     <string name="m3_profiles_editor_folder_current">Carpeta predeterminada (Configuración › Bóveda en este dispositivo)</string>
     <string name="m3_profiles_editor_folder_reset">Usar la carpeta predeterminada</string>
-    <string name="m3_profiles_editor_endpoint_invalid">Introduce una URL de endpoint http(s) válida antes de guardar.</string>
     <string name="m3_profiles_editor_gateway_invalid">Introduce una URL de gateway http(s) válida antes de guardar.</string>
     <string name="m3_profiles_editor_output">Salida</string>
     <string name="m3_profiles_editor_filename_template">Plantilla de nombre de archivo</string>

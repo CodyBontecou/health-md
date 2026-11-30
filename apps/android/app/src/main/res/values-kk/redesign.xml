@@ -205,7 +205,10 @@
     <string name="archive_profile_automation">%1$s автоматтандыруы</string>
     <string name="archive_edit">Өңдеу</string>
     <string name="archive_sentence_none">Әзірге кесте бойынша ештеңе іске қосылмайды. Қолмен орындалған экспорттар да Мұрағатта көрсетіледі.</string>
-    <string name="archive_sentence_counts">Жұмыс істеп тұрғаны: %1$d, кідіртілгені: %2$d. «Барлығы» сол күнге жоспарланған барлық белсенді автоматтандырулар оны қамтығанда күнді толық деп санайды.</string>
+    <plurals name="archive_sentence_counts">
+        <item quantity="one">Жұмыс істеп тұрғаны: %1$d, кідіртілгені: %2$d. «Барлығы» сол күнге жоспарланған барлық белсенді автоматтандырулар оны қамтығанда күнді толық деп санайды.</item>
+        <item quantity="other">Жұмыс істеп тұрғаны: %1$d, кідіртілгені: %2$d. «Барлығы» сол күнге жоспарланған барлық белсенді автоматтандырулар оны қамтығанда күнді толық деп санайды.</item>
+    </plurals>
     <string name="archive_sentence_paused_suffix">%1$s Кідіртілген.</string>
     <string name="archive_paused_note">%1$s кідіртілген. Кідіріс кезіндегі күндер олқылық болып саналмайды.</string>
     <string name="archive_resume">Жалғастыру</string>
@@ -477,7 +480,10 @@
     <string name="export_now_setup_api">Осы экспорт жіберілетін API соңғы нүктесін реттеңіз.</string>
     <string name="export_now_setup_gateway">Осы экспорт жүктелетін Agent Data шлюзін реттеңіз.</string>
     <string name="moment_replay">Қайталау</string>
-    <string name="export_result_title">Жазылған күндер: %1$d / %2$d</string>
+    <plurals name="export_result_title">
+        <item quantity="one">Жазылған күндер: %1$d / %2$d</item>
+        <item quantity="other">Жазылған күндер: %1$d / %2$d</item>
+    </plurals>
     <string name="export_result_days">Күндер</string>
     <string name="export_result_complete">Аяқталды</string>
     <string name="export_result_not_written">Жазылмаған</string>

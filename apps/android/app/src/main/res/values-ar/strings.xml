@@ -789,7 +789,6 @@
     <string name="raw_snapshot_notification_message">نطاق اللقطة الخام المنتهي في %1$s: %2$s</string>
     <string name="raw_snapshot_status_complete">مكتمل</string>
     <string name="raw_snapshot_status_failed">فاشل</string>
-    <string name="onboarding_health_connected">تم ربط Health Connect</string>
     <string name="onboarding_continue">متابعة</string>
     <string name="onboarding_skip">تخطي</string>
     <string name="onboarding_back">العودة</string>
@@ -809,7 +808,14 @@
     <string name="onboarding_packs_body">لا يطلب Health.md من Health Connect سوى هذه البيانات. يمكنك إضافة المزيد في أي وقت.</string>
     <string name="onboarding_packs_select_all">تحديد الكل</string>
     <string name="onboarding_packs_deselect_all">إلغاء تحديد الكل</string>
-    <string name="onboarding_packs_selected">%1$d من %2$d حزم</string>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="zero">%1$d من %2$d حزمة</item>
+        <item quantity="one">%1$d من %2$d حزمة</item>
+        <item quantity="two">%1$d من %2$d حزمتين</item>
+        <item quantity="few">%1$d من %2$d حزم</item>
+        <item quantity="many">%1$d من %2$d حزمة</item>
+        <item quantity="other">%1$d من %2$d حزمة</item>
+    </plurals>
     <string name="onboarding_packs_none">اختر حزمة واحدة على الأقل</string>
     <string name="onboarding_packs_next_hint">سيطلب Health Connect الإذن بعد ذلك</string>
     <string name="onboarding_packs_unavailable">غير متاحة على هذا الهاتف</string>
@@ -860,7 +866,14 @@
     <string name="onboarding_folder_body">ملف واحد لكل يوم في مجلد %1$s.</string>
     <string name="onboarding_folder_preview_label">معاينة المجلد</string>
     <string name="onboarding_folder_preview_new">جديد</string>
-    <string name="onboarding_folder_preview_more">… %1$d أخرى</string>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="zero">… %1$d أخرى</item>
+        <item quantity="one">… %1$d أخرى</item>
+        <item quantity="two">… %1$d أخرى</item>
+        <item quantity="few">… %1$d أخرى</item>
+        <item quantity="many">… %1$d أخرى</item>
+        <item quantity="other">… %1$d أخرى</item>
+    </plurals>
     <string name="onboarding_folder_local">مجلد محلي</string>
     <string name="onboarding_folder_local_detail">خزنة Obsidian الخاصة بك، أو أي مجلد على هذا الهاتف</string>
     <string name="onboarding_folder_recommended">موصى به</string>
@@ -1795,7 +1808,6 @@
     <string name="myself_claim_browser_unavailable">تعذّر فتح المتصفح. فعّل متصفحاً وأعد التحقق من الشراء للمتابعة.</string>
     <string name="google_drive_destination_label">Google Drive</string>
     <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_description">Choose a writable Drive folder for direct device-to-Google exports.</string>
     <string name="google_drive_connect">Connect Google Drive</string>
     <string name="google_drive_reauthorize">Reauthorize</string>
     <string name="google_drive_disconnect">Disconnect</string>

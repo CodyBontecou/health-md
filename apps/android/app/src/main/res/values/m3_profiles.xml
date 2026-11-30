@@ -14,7 +14,10 @@
     <string name="m3_profiles_status_inactive">Not active</string>
     <string name="m3_profiles_overlap_title">Overlapping exports</string>
     <string name="m3_profiles_overlap_body">Writes the same files as %1$s. The later run overwrites the earlier one. Give each profile its own folder or filename template to keep them separate.</string>
-    <string name="m3_profiles_metrics_enabled">%1$d enabled</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">%1$d enabled</item>
+        <item quantity="other">%1$d enabled</item>
+    </plurals>
     <string name="m3_profiles_detailed">Detailed time-series</string>
     <string name="m3_profiles_on">On</string>
     <string name="m3_profiles_off">Off</string>
@@ -43,7 +46,6 @@
     <string name="m3_profiles_editor_folder">Folder</string>
     <string name="m3_profiles_editor_folder_current">Default folder (Settings › Vault on this device)</string>
     <string name="m3_profiles_editor_folder_reset">Use default folder</string>
-    <string name="m3_profiles_editor_endpoint_invalid">Enter a valid http(s) endpoint URL before saving.</string>
     <string name="m3_profiles_editor_gateway_invalid">Enter a valid http(s) gateway URL before saving.</string>
     <string name="m3_profiles_editor_output">Output</string>
     <string name="m3_profiles_editor_filename_template">Filename template</string>

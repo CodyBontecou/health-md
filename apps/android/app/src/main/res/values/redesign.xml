@@ -205,7 +205,10 @@
     <string name="archive_profile_automation">%1$s automation</string>
     <string name="archive_edit">Edit</string>
     <string name="archive_sentence_none">Nothing runs on a schedule yet. Exports you run yourself still appear in the Archive.</string>
-    <string name="archive_sentence_counts">%1$d running and %2$d paused. “All” counts a day complete when every running automation that was due covered it.</string>
+    <plurals name="archive_sentence_counts">
+        <item quantity="one">%1$d running and %2$d paused. “All” counts a day complete when every running automation that was due covered it.</item>
+        <item quantity="other">%1$d running and %2$d paused. “All” counts a day complete when every running automation that was due covered it.</item>
+    </plurals>
     <string name="archive_sentence_paused_suffix">%1$s Paused.</string>
     <string name="archive_paused_note">%1$s is paused. Days while paused are not counted as gaps.</string>
     <string name="archive_resume">Resume</string>
@@ -483,7 +486,10 @@
     <string name="export_now_setup_api">Set up the API endpoint this export sends to.</string>
     <string name="export_now_setup_gateway">Set up the Agent Data gateway this export uploads to.</string>
     <string name="moment_replay">Replay</string>
-    <string name="export_result_title">%1$d of %2$d days written</string>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d of %2$d day written</item>
+        <item quantity="other">%1$d of %2$d days written</item>
+    </plurals>
     <string name="export_result_days">Days</string>
     <string name="export_result_complete">Complete</string>
     <string name="export_result_not_written">Not written</string>

@@ -212,7 +212,11 @@
     <string name="archive_profile_automation">Automatizarea %1$s</string>
     <string name="archive_edit">Editați</string>
     <string name="archive_sentence_none">Încă nu există rulări programate. Exporturile pe care le rulați manual apar și ele în Arhivă.</string>
-    <string name="archive_sentence_counts">%1$d active și %2$d întrerupte. „Toate” consideră o zi completă când fiecare automatizare activă programată pentru acea zi a acoperit-o.</string>
+    <plurals name="archive_sentence_counts">
+        <item quantity="one">Active: %1$d, întrerupte: %2$d. „Toate” consideră o zi completă când fiecare automatizare activă programată pentru acea zi a acoperit-o.</item>
+        <item quantity="few">Active: %1$d, întrerupte: %2$d. „Toate” consideră o zi completă când fiecare automatizare activă programată pentru acea zi a acoperit-o.</item>
+        <item quantity="other">Active: %1$d, întrerupte: %2$d. „Toate” consideră o zi completă când fiecare automatizare activă programată pentru acea zi a acoperit-o.</item>
+    </plurals>
     <string name="archive_sentence_paused_suffix">%1$s Întreruptă.</string>
     <string name="archive_paused_note">%1$s este întreruptă. Zilele din timpul întreruperii nu se consideră goluri.</string>
     <string name="archive_resume">Reluați</string>
@@ -500,7 +504,11 @@
     <string name="export_now_setup_api">Configurați endpointul API către care trimite acest export.</string>
     <string name="export_now_setup_gateway">Configurați gateway-ul Agent Data în care se încarcă acest export.</string>
     <string name="moment_replay">Reluați</string>
-    <string name="export_result_title">%1$d din %2$d zile scrise</string>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d din %2$d zi scrisă</item>
+        <item quantity="few">%1$d din %2$d zile scrise</item>
+        <item quantity="other">%1$d din %2$d de zile scrise</item>
+    </plurals>
     <string name="export_result_days">Zile</string>
     <string name="export_result_complete">Complet</string>
     <string name="export_result_not_written">Nescris</string>
