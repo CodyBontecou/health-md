@@ -25,11 +25,12 @@ for target in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
   grep -Fq "$target" "$recipe"
 done
 for locale in en-US de-DE; do
-  test -s "fdroid/metadata/$locale/title.txt"
-  test -s "fdroid/metadata/$locale/short_description.txt"
-  test -s "fdroid/metadata/$locale/full_description.txt"
+  test -s "fastlane/metadata/android/$locale/title.txt"
+  test -s "fastlane/metadata/android/$locale/short_description.txt"
+  test -s "fastlane/metadata/android/$locale/full_description.txt"
 done
-find fdroid/metadata/en-US/images/phoneScreenshots -type f -name '*.png' | grep -q .
+test -s fastlane/metadata/android/en-US/images/icon.png
+find fastlane/metadata/android/en-US/images/phoneScreenshots -type f -name '*.png' | grep -q .
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/healthmd-fdroid-metadata.XXXXXX")
 trap 'rm -rf "$work"' EXIT
@@ -55,7 +56,9 @@ mkdir -p "$repo"
   cp -R "$config_source" ./config
   mkdir -p metadata/com.healthmd.android
   cp "$OLDPWD/$recipe" metadata/com.healthmd.android.yml
-  cp -R "$OLDPWD/fdroid/metadata/." metadata/com.healthmd.android/
+  # fdroidserver reads the listing from fastlane/ in the build subdir; copy it here only so
+  # fdroid lint checks summary/description lengths.
+  cp -R "$OLDPWD/fastlane/metadata/android/." metadata/com.healthmd.android/
   ANDROID_HOME=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}} "$fdroid" readmeta
   ANDROID_HOME=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}} "$fdroid" lint com.healthmd.android
 )

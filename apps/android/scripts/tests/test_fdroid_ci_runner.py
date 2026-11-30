@@ -65,6 +65,21 @@ class FdroidReleaseGateTest(unittest.TestCase):
             self.assertIn(path, upload)
 
 
+class FdroidListingTest(unittest.TestCase):
+    """fdroiddata accepts only the recipe; the listing must ship in the upstream source."""
+
+    LISTING = ROOT / "apps/android/fastlane/metadata/android"
+
+    def test_upstream_fastlane_listing_is_complete(self) -> None:
+        english = self.LISTING / "en-US"
+        for name in ("title.txt", "short_description.txt", "full_description.txt", "images/icon.png"):
+            self.assertTrue((english / name).stat().st_size > 0, name)
+        self.assertTrue(list((english / "images/phoneScreenshots").glob("*.png")))
+        self.assertLessEqual(len((english / "short_description.txt").read_text().strip()), 80)
+        self.assertFalse((ROOT / "apps/android/fdroid/metadata").exists(),
+                         "listing moved to fastlane/metadata/android")
+
+
 class FdroidRecipeTest(unittest.TestCase):
     def test_current_version_matches_the_newest_tagged_build(self) -> None:
         recipe = RECIPE.read_text()

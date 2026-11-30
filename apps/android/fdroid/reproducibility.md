@@ -33,7 +33,7 @@ A matching checksum demonstrates deterministic upstream unsigned APKs for the pi
 Use two fresh fdroiddata workspaces with fdroidserver 2.4.5. In each workspace:
 
 1. copy `com.healthmd.android.yml` to `metadata/com.healthmd.android.yml`;
-2. copy this repository's `metadata/<locale>` directories to `metadata/com.healthmd.android/<locale>`;
+2. (optional, for `fdroid lint` length checks) copy `apps/android/fastlane/metadata/android/<locale>` to `metadata/com.healthmd.android/<locale>`; fdroidserver otherwise reads it from the source checkout;
 3. run `fdroid readmeta` and `fdroid lint com.healthmd.android`;
 4. run `fdroid build --server --verbose com.healthmd.android:53`;
 5. run `fdroid scanner --json unsigned/com.healthmd.android_53.apk`;
