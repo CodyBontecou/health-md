@@ -152,6 +152,29 @@ final class ExportIntentProfileResolutionTests: XCTestCase {
         XCTAssertTrue(recorder.restored)
     }
 
+    /// #414: a Shortcut run whose background purchase read could not confirm
+    /// access defers like a locked Health store instead of the paywall copy.
+    func testUnconfirmedEntitlementDefersShortcutInsteadOfPaywall() async throws {
+        let recorder = ProfileRunRecorder()
+        let pendingStore = InMemoryPendingExportStore()
+        var dependencies = recorder.makeDependencies(defaults: defaults)
+        dependencies.canExport = { false }
+        dependencies.entitlementAbsenceUnconfirmed = { true }
+        dependencies.pendingExportStore = pendingStore
+        ProfileResolutionRetainer.retained.append(dependencies)
+
+        let outcome = await ExportIntentRunner.run(dates: [Date()], dependencies: dependencies)
+
+        guard case .pending(let reason) = outcome else {
+            return XCTFail("expected a deferred export, got \(outcome)")
+        }
+        XCTAssertEqual(reason, ExportIntentRunner.entitlementUnresolvedReason)
+        XCTAssertFalse(ExportIntentRunner.dialog(for: outcome).contains("limit"))
+        XCTAssertEqual(try pendingStore.loadAll().count, 1)
+        XCTAssertTrue(recorder.seenFilenameFormats.isEmpty, "nothing exports before access is confirmed")
+        XCTAssertEqual(recorder.exportUseCount, 0)
+    }
+
     func testProfileNotFoundShortCircuitsBeforeVaultAccess() async {
         let store = ProfileResolutionRetainer.retain(ExportProfileStore(userDefaults: defaults))
         store.add(name: "Daily", settings: makeSnapshot(), target: .localIPhoneFolder)

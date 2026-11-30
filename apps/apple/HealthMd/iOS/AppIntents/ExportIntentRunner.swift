@@ -70,6 +70,10 @@ enum ExportIntentRunner {
     struct Dependencies {
         var refreshPurchaseStatus: () async -> Void
         var canExport: () -> Bool
+        /// True when the refresh found no access but couldn't prove it is
+        /// absent (a background launch). The run defers instead of reporting
+        /// the free-export limit to an owner StoreKit didn't report.
+        var entitlementAbsenceUnconfirmed: () -> Bool = { false }
         var clinicExportAccess: (String) async -> Bool = { endpoint in
             await ClinicSponsorshipManager.shared.authorizeExport(endpoint: endpoint)
         }
@@ -129,6 +133,9 @@ enum ExportIntentRunner {
                 },
                 canExport: {
                     PurchaseManager.shared.canExport
+                },
+                entitlementAbsenceUnconfirmed: {
+                    PurchaseManager.shared.isEntitlementAbsenceUnconfirmed
                 },
 
                 hasVaultAccess: {
@@ -345,7 +352,16 @@ enum ExportIntentRunner {
             await dependencies.clinicExportAccess(endpoint)
         } else { false }
         guard dependencies.canExport() || clinicAllowed else {
-            return .paywall
+            guard dependencies.entitlementAbsenceUnconfirmed() else { return .paywall }
+            // Same deferral as a locked Health store: the person opens the app,
+            // where a foreground read settles access before the export runs.
+            logger.info("Shortcut export deferred — entitlement could not be confirmed")
+            let reason = entitlementUnresolvedReason
+            guard !isAPIExport,
+                  await createPendingShortcutRequest(dates: dates, reason: reason, dependencies: dependencies) else {
+                return .failure(reason: reason)
+            }
+            return .pending(reason: reason)
         }
 
         let settings = runProfile.map(dependencies.makeSettingsForProfile)
@@ -481,6 +497,8 @@ enum ExportIntentRunner {
             reason: reason
         )
     }
+
+    static let entitlementUnresolvedReason = "Health.md couldn't confirm your access in the background"
 
     private static func createPendingShortcutRequest(
         dates: [Date],
