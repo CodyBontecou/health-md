@@ -1,21 +1,21 @@
 # Health.md paid-access rollout
 
-> Source integration is authorized for main. Apple, Android production, website and Worker releases remain on hold. Android 3.5.0 Internal Testing preparation and Pixel 7 license-test QA are authorized. The owner applied the Apple Lifetime launch prices (readback November 3, 2026; see [Apple Lifetime cutover](#apple-lifetime-cutover--november-3-2026)). Both stores have since raised their prices; see [Current US prices](#current-us-prices-checked-2026-11-26). Future price targets in historical proposals are not authorization to apply them. Apple physical-device and multi-account Family Sharing acceptance are deferred.
+> Source integration is authorized for main. Apple, Android production, website and Worker releases remain on hold. Android 3.5.0 Internal Testing preparation and Pixel 7 license-test QA are authorized. The owner applied the Apple Lifetime launch prices (readback November 3, 2026; see [Apple Lifetime cutover](#apple-lifetime-cutover--november-3-2026)). Both stores have since raised their prices; see [Current US prices](#current-us-prices-2026-11-30). Future price targets in historical proposals are not authorization to apply them. Apple physical-device and multi-account Family Sharing acceptance are deferred.
 
 > Unpublished candidate update: custom in-app analytics and attribution have been removed. Historical analytics below describe earlier builds/services. Essential services remain. Apple Lifetime prices moved to the launch targets on the owner's instruction; Google Play Lifetime was unchanged at that point. Android subscription activation and Internal Testing preparation are recorded below; no production app, website or Worker release is included.
 
-## Current US prices (checked 2026-11-26)
+## Current US prices (2026-11-30)
 
-Verified live on November 26, 2026 from App Store Connect and the Google Play Publisher API (US storefront). Prices were raised in the stores after the launch; the launch targets and cutovers below are kept as the dated record.
+Verified live on November 26, 2026 from App Store Connect and the Google Play Publisher API (US storefront), when Lifetime was $79.99 Individual / $129.99 Family. On November 30, 2026 the owner lowered Lifetime in both stores to $49.99 Individual and $99.99 Family (Apple only); the other prices are unchanged. Prices were raised in the stores after the launch; the launch targets and cutovers below are kept as the dated record.
 
 | Product | Apple | Google Play |
 |---|---:|---:|
 | Individual Weekly | $2.99 | $2.99 |
 | Individual Yearly | $29.99 | $29.99 |
-| Individual Lifetime | $79.99 | $79.99 |
+| Individual Lifetime | $49.99 | $49.99 |
 | Family Weekly | $4.99 | — |
 | Family Yearly | $49.99 | — |
-| Family Lifetime | $129.99 | — |
+| Family Lifetime | $99.99 | — |
 | Family Upgrade | $49.99 | — |
 
 Google Play has no Family plans.
@@ -43,7 +43,7 @@ The approved US Family Upgrade launch target is **$40.00**, the difference betwe
 
 Eligible subscriptions have a **seven-day free trial**, then auto-renew at the displayed localized price and cadence. Trial eligibility comes from the store; returning/ineligible users see the paid terms without a trial promise. Lifetime is charged immediately and has no trial. Monthly products are not offered.
 
-Apple's Lifetime products moved to these launch prices; see [Apple Lifetime cutover](#apple-lifetime-cutover--november-3-2026). Google Play's existing lifetime product was held at $19.99 US, with its regional prices unchanged, until the subscription-containing Android app was in production and the owner approved that cutover. Both stores have since raised their prices; see [Current US prices](#current-us-prices-checked-2026-11-26). Draft/unsubmitted subscription product prices may be configured in advance; do not activate, submit, publish, release, or raise existing live prices as a side effect of setup.
+Apple's Lifetime products moved to these launch prices; see [Apple Lifetime cutover](#apple-lifetime-cutover--november-3-2026). Google Play's existing lifetime product was held at $19.99 US, with its regional prices unchanged, until the subscription-containing Android app was in production and the owner approved that cutover. Both stores have since raised their prices; see [Current US prices](#current-us-prices-2026-11-30). Draft/unsubmitted subscription product prices may be configured in advance; do not activate, submit, publish, release, or raise existing live prices as a side effect of setup.
 
 These base-price decisions do not approve a new regional pricing algorithm. `docs/pricing-20261025.md` retains the earlier production schedules; a local StoreKit catalog describes launch/test targets and does not change live prices.
 
@@ -63,7 +63,7 @@ Each schedule lists 175 manual territory prices with no start or end date. The r
 
 On the owner's instruction, the protected [Android Promote production workflow](https://github.com/CodyBontecou/health-md/actions/runs/41649394400) promoted the exact Internal Testing artifact for `android/v3.5.0+45` (`a296ffeae821b6f94291ac8fed605d3f32153c5a`, version 3.5.0, code 45) to the production track at full rollout and submitted it for review. Its verification step read back `RELEASE_LIFECYCLE_STATE_IN_REVIEW`; the promotion receipt is retained with that run. Managed publishing is on: Play Console showed production last published on October 9, 2026 (1.9.3, free exports plus a $19.99 Lifetime only), with an approved but unpublished 1.9.4 under Changes ready to publish. An approved 3.5.0 therefore stays unpublished until the owner, or an agent on the owner's instruction, publishes it from Publishing overview.
 
-The owner accepted the remaining code-45 qualification gaps recorded in the [Android billing guide](../../../android/GOOGLE_PLAY_BILLING_SETUP.md) and [PR #289](https://github.com/CodyBontecou/health-md/pull/289): genuine pre-cutoff grandfathered installations, older paid Lifetime owner upgrades, and injected ownership-query failures were not exercised on a device. After 3.5.0 is approved and published, raise `health_md_premium_lifetime` to $49.99 US using Play's automatic conversion for other countries (owner decision, replacing the current regional prices); record that readback here when it lands. (As of 2026-11-26, Play Lifetime is live at $79.99 US; see [Current US prices](#current-us-prices-checked-2026-11-26).)
+The owner accepted the remaining code-45 qualification gaps recorded in the [Android billing guide](../../../android/GOOGLE_PLAY_BILLING_SETUP.md) and [PR #289](https://github.com/CodyBontecou/health-md/pull/289): genuine pre-cutoff grandfathered installations, older paid Lifetime owner upgrades, and injected ownership-query failures were not exercised on a device. After 3.5.0 is approved and published, raise `health_md_premium_lifetime` to $49.99 US using Play's automatic conversion for other countries (owner decision, replacing the current regional prices); record that readback here when it lands. (As of 2026-11-26, Play Lifetime is live at $79.99 US; see [Current US prices](#current-us-prices-2026-11-30).)
 
 ## Entitlement preservation
 
