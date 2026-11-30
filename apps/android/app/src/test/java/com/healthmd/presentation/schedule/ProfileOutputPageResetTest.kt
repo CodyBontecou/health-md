@@ -4,7 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import com.healthmd.testing.createHostComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -36,7 +36,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w400dp-h2000dp", application = Application::class)
 class ProfileOutputPageResetTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createHostComposeRule()
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     private val customized = ExportProfileEditorDraft(

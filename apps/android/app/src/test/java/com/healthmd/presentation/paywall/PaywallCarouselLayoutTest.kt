@@ -22,7 +22,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import com.healthmd.testing.createHostComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -44,7 +44,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w800dp-h1000dp", application = Application::class)
 class PaywallCarouselLayoutTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createHostComposeRule()
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val offers = listOf(
         PurchaseOffer("yearly", "$29.99", PurchasePlan.YEARLY, hasSevenDayTrial = true),
