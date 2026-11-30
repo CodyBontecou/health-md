@@ -131,8 +131,6 @@
     <string name="date_option_yesterday">Кеше</string>
     <string name="date_option_all_time">Барлық уақыт</string>
     <string name="date_option_custom">Арнаулы</string>
-    <string name="date_start_label">Басталу күні</string>
-    <string name="date_end_label">Аяқталу күні</string>
     <string name="section_export_format">Экспорт пішімі</string>
     <string name="export_folder_label">Экспорт қалтасы</string>
     <string name="export_folder_placeholder">Қалта таңдаңыз</string>

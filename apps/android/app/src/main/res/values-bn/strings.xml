@@ -135,8 +135,6 @@
     <string name="date_option_yesterday">গতকাল</string>
     <string name="date_option_all_time">সব সময়</string>
     <string name="date_option_custom">কাস্টম</string>
-    <string name="date_start_label">শুরুর তারিখ</string>
-    <string name="date_end_label">শেষ তারিখ</string>
     <!-- Export format -->
     <string name="section_export_format">রপ্তানি ফরম্যাট</string>
     <!-- Export folder -->

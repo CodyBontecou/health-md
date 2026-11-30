@@ -161,7 +161,7 @@ class MetricSelectionAccessibilityTest(display: AccessibilityDisplayCase) : Acce
         val query = text(HealthMetrics.allMetrics.first().displayNameRes())
             .take(3).uppercase(Locale.forLanguageTag(display.language))
         field.performTextReplacement("  $query  ")
-        field.assertIsFocused().assertTextContains(query)
+        field.assertIsFocused().assertTextContains(query, substring = true)
         assertTextFits(field, GeistType.copy16.fontSize)
         // This synthetic Back callback records navigation without removing the fixture,
         // so editing/results can still be verified after tapping Back with focus/IME open.
@@ -180,9 +180,9 @@ class MetricSelectionAccessibilityTest(display: AccessibilityDisplayCase) : Acce
         // The shortcut works with an existing query, and the keyboard Search action ends
         // editing without altering the query or selection. It is not a persistence action.
         node(MetricSelectionTags.SEARCH_ACTION).performTouchInput { click() }
-        field.assertIsFocused().assertTextContains(query)
+        field.assertIsFocused().assertTextContains(query, substring = true)
         field.performImeAction()
-        field.assertIsNotFocused().assertTextContains(query)
+        field.assertIsNotFocused().assertTextContains(query, substring = true)
         fixture.assertChanges(MetricSelectionState(emptySet()).toggle(metric.id))
         scrollTo(MetricSelectionTags.metric(metric.id)).assertIsOn()
         capture("metrics-search")

@@ -467,8 +467,6 @@
     <string name="date_option_yesterday">Ayer</string>
     <string name="date_option_all_time">Todo el historial</string>
     <string name="date_option_custom">Personalizado</string>
-    <string name="date_start_label">Fecha de inicio</string>
-    <string name="date_end_label">Fecha de finalización</string>
     <string name="export_preview_api_destination">Endpoint de API</string>
     <string name="export_diagnostics_title_partial">Exportación parcial</string>
     <string name="export_diagnostics_title_failed">Exportación fallida</string>

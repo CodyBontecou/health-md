@@ -467,8 +467,6 @@
     <string name="date_option_yesterday">Hier</string>
     <string name="date_option_all_time">Depuis toujours</string>
     <string name="date_option_custom">Personnalisé</string>
-    <string name="date_start_label">Date de début</string>
-    <string name="date_end_label">Date de fin</string>
     <string name="export_preview_api_destination">Point de terminaison API</string>
     <string name="export_diagnostics_title_partial">Exportation partielle</string>
     <string name="export_diagnostics_title_failed">Échec de l\'exportation</string>

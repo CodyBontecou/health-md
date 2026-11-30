@@ -474,8 +474,6 @@
     <string name="date_option_yesterday">Вчера</string>
     <string name="date_option_all_time">Все время</string>
     <string name="date_option_custom">Пользовательский</string>
-    <string name="date_start_label">Дата начала</string>
-    <string name="date_end_label">Дата окончания</string>
     <string name="export_preview_api_destination">Конечная точка API</string>
     <string name="export_diagnostics_title_partial">Частичный экспорт</string>
     <string name="export_diagnostics_title_failed">Экспорт не удался</string>

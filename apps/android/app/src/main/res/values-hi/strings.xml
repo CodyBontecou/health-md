@@ -135,8 +135,6 @@
     <string name="date_option_yesterday">कल</string>
     <string name="date_option_all_time">पूरी अवधि</string>
     <string name="date_option_custom">कस्टम</string>
-    <string name="date_start_label">आरंभ तिथि</string>
-    <string name="date_end_label">समाप्ति तिथि</string>
     <!-- Export format -->
     <string name="section_export_format">निर्यात प्रारूप</string>
     <!-- Export folder -->

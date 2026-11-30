@@ -142,7 +142,7 @@ class SecondaryControlsAccessibilityTest(display: AccessibilityDisplayCase) : Ac
                 end.assertDoesNotExist()
             }
         }
-        compose.onNodeWithText(text(R.string.section_date_range)).performScrollTo().assertFullyVisible()
+        compose.onNodeWithText(text(R.string.export_dates_heading)).performScrollTo().assertFullyVisible()
         settleAndCapture("secondary-dates")
     }
 
@@ -164,30 +164,27 @@ class SecondaryControlsAccessibilityTest(display: AccessibilityDisplayCase) : Ac
             }
         }
 
-        assertDateRow(ExportDateControlTags.START_DATE, R.string.date_start_label, start.value)
+        assertDateRow(ExportDateControlTags.START_DATE, R.string.date_from_label, start.value)
         capture("secondary-custom-start")
-        assertDateRow(ExportDateControlTags.END_DATE, R.string.date_end_label, end.value)
+        assertDateRow(ExportDateControlTags.END_DATE, R.string.date_to_label, end.value)
         capture("secondary-custom-end")
-        // Both the label and the displayed value activate their single containing button.
-        actualText(ExportDateControlTags.START_DATE, text(R.string.date_start_label))
-            .performScrollTo().assertFullyVisible().performTouchInput { click() }
+        assertDateFieldsShareTheWidth()
+        // Both the label edge and the displayed value activate the single field button.
+        tapDateField(ExportDateControlTags.START_DATE, 0.1f)
         compose.runOnIdle {
             assertEquals(listOf("start"), calls)
             assertEquals(LocalDate.of(2024, 10, 1), start.value)
             assertEquals(LocalDate.of(2025, 12, 31), end.value)
         }
-        assertDateRow(ExportDateControlTags.START_DATE, R.string.date_start_label, start.value)
-        actualText(ExportDateControlTags.END_DATE, text(R.string.date_end_label))
-            .performScrollTo().assertFullyVisible().performTouchInput { click() }
+        assertDateRow(ExportDateControlTags.START_DATE, R.string.date_from_label, start.value)
+        tapDateField(ExportDateControlTags.END_DATE, 0.1f)
         compose.runOnIdle {
             assertEquals(listOf("start", "end"), calls)
             assertEquals(LocalDate.of(2026, 1, 1), end.value)
         }
-        assertDateRow(ExportDateControlTags.END_DATE, R.string.date_end_label, end.value)
-        actualText(ExportDateControlTags.START_DATE, compactDate(start.value))
-            .performScrollTo().assertFullyVisible().performTouchInput { click() }
-        actualText(ExportDateControlTags.END_DATE, compactDate(end.value))
-            .performScrollTo().assertFullyVisible().performTouchInput { click() }
+        assertDateRow(ExportDateControlTags.END_DATE, R.string.date_to_label, end.value)
+        tapDateField(ExportDateControlTags.START_DATE, 0.6f)
+        tapDateField(ExportDateControlTags.END_DATE, 0.6f)
         compose.runOnIdle { assertEquals(listOf("start", "end", "start", "end"), calls) }
     }
 
@@ -211,8 +208,8 @@ class SecondaryControlsAccessibilityTest(display: AccessibilityDisplayCase) : Ac
         compose.onAllNodes(hasClickAction()).assertCountEquals(1)
         assertTextFits(title, GeistType.heading16.fontSize)
         assertTextFits(clearText, GeistType.heading14.fontSize)
-        assertReadableSecondary(title)
-        assertReadableSecondary(clearText)
+        assertReadableAccent(title)
+        assertReadableAccent(clearText)
 
         val titleBounds = title.getUnclippedBoundsInRoot()
         val clearBounds = clear.getUnclippedBoundsInRoot()
@@ -319,42 +316,50 @@ class SecondaryControlsAccessibilityTest(display: AccessibilityDisplayCase) : Ac
                 .assertTextEquals(text(id))
             if (option == selected) button.assertIsSelected() else button.assertIsNotSelected()
             val label = actualText(tag, text(id))
-            assertTextFits(label, GeistType.heading16.fontSize)
+            assertTextFits(label, GeistType.button14.fontSize)
+            // The board/iOS redesign uses one connected segmented row with no selection check:
+            // each label stays whole inside its own segment, and segments stay inside the row.
             val buttonBounds = button.getUnclippedBoundsInRoot()
             val labelBounds = label.getUnclippedBoundsInRoot()
-            assertTrue("The selected check never consumes label width",
-                labelBounds.right - labelBounds.left >= buttonBounds.right - buttonBounds.left - Spacing.sm * 2 - 1.dp)
-            if (GeistAdaptiveLayout.stackActions(display.width - 64f, display.fontScale)) {
-                val group = compose.onNodeWithTag(ExportDateControlTags.PRESETS).getUnclippedBoundsInRoot()
-                assertEquals("Crowded presets use the whole card width", group.left, buttonBounds.left)
-                assertEquals(group.right, buttonBounds.right)
-            }
+            assertTrue("The label stays inside its segment",
+                labelBounds.left >= buttonBounds.left - 1.dp && labelBounds.right <= buttonBounds.right + 1.dp)
+            val group = compose.onNodeWithTag(ExportDateControlTags.PRESETS).getUnclippedBoundsInRoot()
+            assertTrue("Segments stay inside the row",
+                buttonBounds.left >= group.left - 1.dp && buttonBounds.right <= group.right + 1.dp)
         }
     }
 
+    /**
+     * The redesigned From/To control is an outlined field. It is one button that announces its
+     * label and date, never a read-only text field or a second accessibility stop.
+     */
     private fun assertDateRow(tag: String, labelId: Int, date: LocalDate) {
-        val row = compose.onNodeWithTag(tag).performScrollTo().assertFullyVisible().assertMinimumTouchTarget()
+        compose.onNodeWithTag(tag).performScrollTo().assertFullyVisible().assertMinimumTouchTarget()
             .assertHasClickAction().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-            .assertTextEquals(text(labelId), compactDate(date))
-        val label = actualText(tag, text(labelId))
-        val value = actualText(tag, compactDate(date))
-        assertTextFits(label, GeistType.heading20.fontSize)
-        assertTextFits(value, GeistType.label20Mono.fontSize)
-        val valueLayout = textLayout(value)
-        assertEquals(GeistType.label20Mono.fontFamily, valueLayout.layoutInput.style.fontFamily)
-        assertEquals(if (display.language == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr,
-            valueLayout.layoutInput.layoutDirection)
-        val rowBounds = row.getUnclippedBoundsInRoot()
-        val labelBounds = label.getUnclippedBoundsInRoot()
-        val valueBounds = value.getUnclippedBoundsInRoot()
-        assertTrue("The date label gets the full row width",
-            labelBounds.right - labelBounds.left >= rowBounds.right - rowBounds.left - 1.dp)
-        assertTrue("The value has its own reading width, not the label's leftover width",
-            valueBounds.right - valueBounds.left >= rowBounds.right - rowBounds.left - Spacing.md * 2 - 1.dp)
-        assertTrue("Label and date value do not collide",
-            valueBounds.top - labelBounds.bottom >= Spacing.xs - 1.dp)
-        compose.onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true)
-            .assertCountEquals(0)
+            .assertContentDescriptionEquals("${text(labelId)}, ${mediumDate(date)}")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.EditableText))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Focused))
+        // Accessibility services read the merged tree: the field exposes no child stops there.
+        compose.onAllNodes(hasAnyAncestor(hasTestTag(tag))).assertCountEquals(0)
+    }
+
+    private fun assertDateFieldsShareTheWidth() {
+        val start = compose.onNodeWithTag(ExportDateControlTags.START_DATE).getUnclippedBoundsInRoot()
+        val end = compose.onNodeWithTag(ExportDateControlTags.END_DATE).getUnclippedBoundsInRoot()
+        assertEquals("From and To get equal widths", (start.right - start.left).value, (end.right - end.left).value, 1f)
+        if (start.top == end.top) {
+            assertTrue("Side-by-side fields do not overlap",
+                maxOf(start.left, end.left) >= minOf(start.right, end.right))
+        } else {
+            assertEquals("Stacked fields share the full width", start.left, end.left)
+            assertTrue("Stacked fields do not overlap", end.top >= start.bottom)
+        }
+    }
+
+    private fun tapDateField(tag: String, fraction: Float) {
+        compose.onNodeWithTag(tag).performScrollTo().assertFullyVisible().performTouchInput {
+            click(Offset(width * fraction, height * 0.5f))
+        }
     }
 
     private fun actualText(tag: String, label: String) = compose.onNode(
@@ -363,8 +368,8 @@ class SecondaryControlsAccessibilityTest(display: AccessibilityDisplayCase) : Ac
         useUnmergedTree = true,
     )
 
-    private fun compactDate(date: LocalDate): String = date.format(
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(Locale.forLanguageTag(display.language)),
+    private fun mediumDate(date: LocalDate): String = date.format(
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag(display.language)),
     )
 
     private fun textLayout(node: SemanticsNodeInteraction): TextLayoutResult {
@@ -373,11 +378,11 @@ class SecondaryControlsAccessibilityTest(display: AccessibilityDisplayCase) : Ac
         return results.single()
     }
 
-    private fun assertReadableSecondary(node: SemanticsNodeInteraction) {
+    private fun assertReadableAccent(node: SemanticsNodeInteraction) {
         val colors = if (display.dark) GeistDarkColors else GeistLightColors
         val foreground = textLayout(node).layoutInput.style.color
-        assertEquals("Enabled helper actions use the secondary token, not disabled gray", colors.secondary, foreground)
-        assertTrue("Secondary text meets AA on the actual synthetic background", contrast(foreground, colors.background100) >= 4.5)
+        assertEquals("The history heading and its enabled Clear action use the accent token, not disabled gray", colors.accent, foreground)
+        assertTrue("Accent text meets AA on the actual synthetic background", contrast(foreground, colors.background100) >= 4.5)
     }
 
     private fun contrast(first: Color, second: Color): Double {

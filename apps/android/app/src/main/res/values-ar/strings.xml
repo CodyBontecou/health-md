@@ -488,8 +488,6 @@
     <string name="date_option_yesterday">أمس</string>
     <string name="date_option_all_time">كل المدة</string>
     <string name="date_option_custom">مخصص</string>
-    <string name="date_start_label">تاريخ البدء</string>
-    <string name="date_end_label">تاريخ الانتهاء</string>
     <string name="export_preview_api_destination">نقطة نهاية API</string>
     <string name="export_diagnostics_title_partial">التصدير الجزئي</string>
     <string name="export_diagnostics_title_failed">فشل التصدير</string>

@@ -467,8 +467,6 @@
     <string name="date_option_yesterday">Ieri</string>
     <string name="date_option_all_time">Întreaga perioadă</string>
     <string name="date_option_custom">Personalizat</string>
-    <string name="date_start_label">Data de începere</string>
-    <string name="date_end_label">Data de încheiere</string>
     <string name="export_preview_api_destination">Punct final API</string>
     <string name="export_diagnostics_title_partial">Export parțial</string>
     <string name="export_diagnostics_title_failed">Exportul nu a reușit</string>

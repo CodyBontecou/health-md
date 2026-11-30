@@ -152,8 +152,6 @@
     <string name="date_option_yesterday">Yesterday</string>
     <string name="date_option_all_time">All Time</string>
     <string name="date_option_custom">Custom</string>
-    <string name="date_start_label">Start Date</string>
-    <string name="date_end_label">End Date</string>
 
     <!-- Export format -->
     <string name="section_export_format">Export Format</string>

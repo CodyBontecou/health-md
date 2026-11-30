@@ -474,8 +474,6 @@
     <string name="date_option_yesterday">Учора</string>
     <string name="date_option_all_time">За весь час</string>
     <string name="date_option_custom">Власний діапазон</string>
-    <string name="date_start_label">Дата початку</string>
-    <string name="date_end_label">Дата закінчення</string>
     <string name="export_preview_api_destination">Кінцева точка API</string>
     <string name="export_diagnostics_title_partial">Частковий експорт</string>
     <string name="export_diagnostics_title_failed">Помилка експорту</string>

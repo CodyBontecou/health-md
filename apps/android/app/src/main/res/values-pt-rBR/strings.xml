@@ -467,8 +467,6 @@
     <string name="date_option_yesterday">Ontem</string>
     <string name="date_option_all_time">Todo o período</string>
     <string name="date_option_custom">Personalizado</string>
-    <string name="date_start_label">Data inicial</string>
-    <string name="date_end_label">Data final</string>
     <string name="export_preview_api_destination">Endpoint da API</string>
     <string name="export_diagnostics_title_partial">Exportação parcial</string>
     <string name="export_diagnostics_title_failed">Falha na exportação</string>

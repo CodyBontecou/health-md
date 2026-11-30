@@ -460,8 +460,6 @@
     <string name="date_option_yesterday">Gestern</string>
     <string name="date_option_all_time">Gesamter Zeitraum</string>
     <string name="date_option_custom">Benutzerdefiniert</string>
-    <string name="date_start_label">Startdatum</string>
-    <string name="date_end_label">Enddatum</string>
     <string name="export_preview_api_destination">API-Endpunkt</string>
     <string name="export_diagnostics_title_partial">Teilweiser Export</string>
     <string name="export_diagnostics_title_failed">Export fehlgeschlagen</string>

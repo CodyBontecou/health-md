@@ -135,8 +135,6 @@
     <string name="date_option_yesterday">ਕੱਲ੍ਹ</string>
     <string name="date_option_all_time">ਸਾਰੀ ਮਿਆਦ</string>
     <string name="date_option_custom">ਕਸਟਮ</string>
-    <string name="date_start_label">ਸ਼ੁਰੂਆਤੀ ਤਾਰੀਖ</string>
-    <string name="date_end_label">ਸਮਾਪਤੀ ਮਿਤੀ</string>
     <!-- Export format -->
     <string name="section_export_format">ਨਿਰਯਾਤ ਫਾਰਮੇਟ</string>
     <!-- Export folder -->

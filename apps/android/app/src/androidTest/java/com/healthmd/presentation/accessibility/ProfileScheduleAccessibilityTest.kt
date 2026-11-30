@@ -555,7 +555,7 @@ class ProfileScheduleAccessibilityTest(display: AccessibilityDisplayCase) : Acce
         awaitNativeControlVisible(item, "popup option $label in $tag")
         item.assertMinimumTouchTarget().assertInNativeOwner()
         val copy = compose.onNode(hasText(label) and hasAnyAncestor(isPopup()), useUnmergedTree = true)
-        assertTextFits(copy, GeistType.button14.fontSize)
+        assertTextFits(copy, GeistType.label16.fontSize)
         assertAnchorLocals(copy)
         if (captureName != null) captureContent(captureName, tag + ProfileScheduleTags.MENU)
         item.performTouchInput { click() }

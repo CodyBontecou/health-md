@@ -62,7 +62,6 @@ import java.util.Locale
 
 @Composable
 internal fun WelcomeStep(onStart: () -> Unit, onUseSharedSetup: () -> Unit) {
-    val reading = LocalOnboardingReadingLayout.current
     val colors = LocalGeistColors.current
     OnboardingStepScaffold(
         step = OnboardingStep.WELCOME,
@@ -77,6 +76,8 @@ internal fun WelcomeStep(onStart: () -> Unit, onUseSharedSetup: () -> Unit) {
             OnboardingSecondaryButton(stringResource(R.string.shared_setup_use), onUseSharedSetup)
         },
     ) {
+        // Read inside the scaffold: it provides the reading layout for this step.
+        val reading = LocalOnboardingReadingLayout.current
         if (!reading) WelcomeHero()
         OnboardingTitle(
             stringResource(R.string.onboarding_welcome_title_lead),
@@ -193,7 +194,6 @@ internal fun PacksStep(
     onBack: () -> Unit,
 ) {
     val colors = LocalGeistColors.current
-    val reading = LocalOnboardingReadingLayout.current
     val available = HealthPack.entries.filterNot { it in unavailable }
     val allOn = selected.containsAll(available) && available.isNotEmpty()
     val count = HealthPack.metricCount(selected)
@@ -201,15 +201,21 @@ internal fun PacksStep(
         step = OnboardingStep.PACKS,
         onBack = onBack,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(horizontal = GeistSpacing.space1)) {
-                Text(
-                    if (selected.isEmpty()) stringResource(R.string.onboarding_packs_none)
-                    else pluralStringResource(R.plurals.onboarding_packs_metrics_selected, count, count),
-                    style = GeistType.label14,
-                    color = colors.primary,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(stringResource(R.string.onboarding_packs_next_hint), style = GeistType.copy14, color = colors.secondary)
+            val summary = if (selected.isEmpty()) stringResource(R.string.onboarding_packs_none)
+            else pluralStringResource(R.plurals.onboarding_packs_metrics_selected, count, count)
+            val hint = stringResource(R.string.onboarding_packs_next_hint)
+            if (LocalOnboardingReadingLayout.current) {
+                // Large text or a small window: side by side, the unweighted hint would squeeze the
+                // summary into a tall column and push Continue below the screen.
+                Column(Modifier.fillMaxWidth().padding(horizontal = GeistSpacing.space1)) {
+                    Text(summary, style = GeistType.label14, color = colors.primary)
+                    Text(hint, style = GeistType.copy14, color = colors.secondary)
+                }
+            } else {
+                Row(Modifier.fillMaxWidth().padding(horizontal = GeistSpacing.space1)) {
+                    Text(summary, style = GeistType.label14, color = colors.primary, modifier = Modifier.weight(1f))
+                    Text(hint, style = GeistType.copy14, color = colors.secondary)
+                }
             }
             OnboardingPrimaryButton(
                 text = stringResource(R.string.onboarding_continue),
@@ -218,6 +224,8 @@ internal fun PacksStep(
             )
         },
     ) {
+        // Read inside the scaffold: it provides the reading layout for this step.
+        val reading = LocalOnboardingReadingLayout.current
         OnboardingTitle(stringResource(R.string.onboarding_packs_title_lead), stringResource(R.string.onboarding_packs_title_accent))
         OnboardingBodyText(stringResource(R.string.onboarding_packs_body))
         Row(
@@ -331,7 +339,6 @@ internal fun HealthStep(
     onBack: () -> Unit,
 ) {
     val colors = LocalGeistColors.current
-    val reading = LocalOnboardingReadingLayout.current
     OnboardingStepScaffold(
         step = OnboardingStep.HEALTH,
         onBack = onBack,
@@ -351,6 +358,8 @@ internal fun HealthStep(
             OnboardingSecondaryButton(stringResource(R.string.onboarding_skip_for_now), onSkip)
         },
     ) {
+        // Read inside the scaffold: it provides the reading layout for this step.
+        val reading = LocalOnboardingReadingLayout.current
         if (!reading) {
             Row(
                 Modifier.fillMaxWidth().height(150.dp).testTag(OnboardingTestTags.HERO).clearAndSetSemantics { },
@@ -444,7 +453,6 @@ internal fun FolderStep(
     onBack: () -> Unit,
 ) {
     val colors = LocalGeistColors.current
-    val reading = LocalOnboardingReadingLayout.current
     val usesDrive = destination == OnboardingDestination.GOOGLE_DRIVE && driveAvailable
     val usesFolder = destination != OnboardingDestination.API_ENDPOINT && !usesDrive
     OnboardingStepScaffold(
@@ -468,6 +476,8 @@ internal fun FolderStep(
             )
         },
     ) {
+        // Read inside the scaffold: it provides the reading layout for this step.
+        val reading = LocalOnboardingReadingLayout.current
         OnboardingTitle(stringResource(R.string.onboarding_folder_title_lead), stringResource(R.string.onboarding_folder_title_accent))
         OnboardingBodyText(
             when {

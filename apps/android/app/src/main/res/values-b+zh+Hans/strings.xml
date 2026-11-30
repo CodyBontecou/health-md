@@ -128,8 +128,6 @@
     <string name="date_option_yesterday">昨天</string>
     <string name="date_option_all_time">所有时间</string>
     <string name="date_option_custom">自定义</string>
-    <string name="date_start_label">开始日期</string>
-    <string name="date_end_label">结束日期</string>
     <string name="section_export_format">导出格式</string>
     <string name="export_folder_label">导出文件夹</string>
     <string name="export_folder_placeholder">选择一个文件夹</string>

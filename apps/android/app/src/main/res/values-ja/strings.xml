@@ -128,8 +128,6 @@
     <string name="date_option_yesterday">昨日</string>
     <string name="date_option_all_time">全期間</string>
     <string name="date_option_custom">カスタム</string>
-    <string name="date_start_label">開始日</string>
-    <string name="date_end_label">終了日</string>
     <string name="section_export_format">エクスポート形式</string>
     <string name="export_folder_label">エクスポートフォルダ</string>
     <string name="export_folder_placeholder">フォルダを選択</string>

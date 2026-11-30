@@ -38,8 +38,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.healthmd.R
@@ -259,7 +261,15 @@ private fun DateField(
 ) {
     val colors = LocalGeistColors.current
     val value = formatMediumDate(date)
-    Box(modifier) {
+    // One accessibility node for the whole field: a button announcing its label and date. The
+    // read-only text field is visual only, so it is never a separate, non-editable stop.
+    Box(
+        modifier.clearAndSetSemantics {
+            role = Role.Button
+            contentDescription = "$label, $value"
+            onClick(label = label) { onClick(); true }
+        },
+    ) {
         OutlinedTextField(
             value = value,
             onValueChange = {},
@@ -281,8 +291,7 @@ private fun DateField(
             Modifier
                 .matchParentSize()
                 .clip(RoundedCornerShape(GeistRadii.extraSmall))
-                .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-                .semantics { contentDescription = "$label, $value" },
+                .clickable(onClick = onClick),
         )
     }
 }
