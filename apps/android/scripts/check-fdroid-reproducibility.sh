@@ -30,7 +30,8 @@ host_rustup_home=${RUSTUP_HOME:-$HOME/.rustup}
 work=$(mktemp -d "${TMPDIR:-/tmp}/healthmd-fdroid-repro.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$output_dir"
-source_epoch=$(git -C "$repo_root" show -s --format=%ct "$source_ref")
+# ^{commit}: an annotated tag would otherwise print its tag message as well.
+source_epoch=$(git -C "$repo_root" show -s --format=%ct "$source_ref^{commit}")
 
 for run in 1 2; do
   checkout="$work/source-$run"
