@@ -207,6 +207,42 @@ final class AutomationSentenceTests: XCTestCase {
         XCTAssertEqual(draft.settings(from: saved), saved)
     }
 
+    /// #557: the inline editor's format chips stage until Save, keep at least one format,
+    /// and unstage when the set returns to the saved one.
+    func testComposerDraftStagesFormatsAndKeepsTheLastOne() {
+        let saved = settings(formats: [.markdown], metricCount: 3, note: false)
+        var draft = ComposerDraft()
+        draft.toggleFormat(.markdown, saved: saved)
+        XCTAssertTrue(draft.isEmpty, "The only format cannot be switched off.")
+        draft.toggleFormat(.json, saved: saved)
+        XCTAssertEqual(draft.settings(from: saved).exportFormats, [.markdown, .json])
+        draft.toggleFormat(.markdown, saved: saved)
+        XCTAssertEqual(draft.settings(from: saved).exportFormats, [.json])
+        draft.toggleFormat(.markdown, saved: saved)
+        draft.toggleFormat(.json, saved: saved)
+        XCTAssertTrue(draft.isEmpty)
+        XCTAssertEqual(draft.settings(from: saved), saved)
+    }
+
+    /// #557: the time slider moves in quarter hours and changes only the time of the schedule.
+    func testInlineTimeSliderSnapsToQuarterHours() {
+        XCTAssertEqual(ComposerInlineEdit.timeStop(hour: 13, minute: 39), 54)
+        XCTAssertEqual(ComposerInlineEdit.time(atStop: 54).hour, 13)
+        XCTAssertEqual(ComposerInlineEdit.time(atStop: 54).minute, 30)
+        XCTAssertEqual(ComposerInlineEdit.time(atStop: ComposerInlineEdit.timeStops.upperBound).hour, 23)
+        XCTAssertEqual(ComposerInlineEdit.time(atStop: ComposerInlineEdit.timeStops.upperBound).minute, 45)
+        XCTAssertEqual(ComposerInlineEdit.time(atStop: 500).minute, 45, "Out-of-range stops clamp")
+
+        let entry = ScheduledExportEntry(profileID: UUID(), isEnabled: true, frequency: .weekly, preferredHour: 7, preferredMinute: 30, lookbackDays: 3)
+        let moved = ComposerInlineEdit.entry(entry, settingTimeStop: 72)
+        XCTAssertEqual(moved.preferredHour, 18)
+        XCTAssertEqual(moved.preferredMinute, 0)
+        XCTAssertEqual(moved.frequency, .weekly)
+        XCTAssertEqual(moved.lookbackDays, 3)
+        XCTAssertEqual(ComposerInlineEdit.entry(entry, settingLookback: 99).lookbackDays, ExportSchedule.maximumLookbackDays)
+        XCTAssertEqual(ComposerInlineEdit.entry(entry, settingLookback: 0).lookbackDays, ExportSchedule.minimumLookbackDays)
+    }
+
     /// #465: the composer's checks are the profile's metric selection, the one switch per metric.
     /// A metric selected with every field off in Format → Custom stays checked (it is exported
     /// and shown in the body); unchecking it removes the metric, and checking a metric that is
