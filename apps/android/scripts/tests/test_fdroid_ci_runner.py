@@ -103,6 +103,9 @@ class FdroidRecipeTest(unittest.TestCase):
         self.assertIn("apt-get install -y build-essential\n", recipe)
         # The buildserver release no longer ships OpenJDK 17; take it from bookworm.
         self.assertIn("apt-get install -y -t bookworm openjdk-17-jdk-headless", recipe)
+        # fdroidserver runs Gradle with its original PATH, so the rustup toolchain the build
+        # step installs must be reachable from /usr/local/bin for prepareRust*.
+        self.assertIn("ln -s /home/vagrant/.cargo/bin/{cargo,cargo-ndk,rustc,rustup} /usr/local/bin/", recipe)
         # The Wear module shares the application ID and declares versionCode 1_000_039, so
         # checkupdates must read the phone app's build file explicitly.
         self.assertIn("UpdateCheckData: apps/android/app/build.gradle.kts|", recipe)
