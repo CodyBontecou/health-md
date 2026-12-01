@@ -51,6 +51,13 @@ class CoordinatorTests(unittest.TestCase):
             self.assertEqual(verify.select_platforms([path]), ['android', 'apple'])
         self.assertEqual(verify.select_platforms(['docs/qa/testing.md', 'apps/cli/a.rs']), [])
 
+    def test_android_build_compiles_both_distribution_flavors(self):
+        android = [command for name, _, command in verify.build_plan(verify.ROOT, ['android'])
+                   if name == 'android']
+        self.assertEqual(len(android), 1)
+        self.assertIn(':app:assemblePlayDebug', android[0])
+        self.assertIn(':app:assembleFdroidDebug', android[0])
+
     def test_apple_build_schemes_name_existing_app_targets(self):
         import xml.etree.ElementTree as ET
         project = verify.ROOT / 'apps/apple/HealthMd.xcodeproj'

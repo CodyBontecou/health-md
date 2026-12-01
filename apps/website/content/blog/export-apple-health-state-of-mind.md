@@ -7,7 +7,7 @@ updated: "2026-11-30"
 category: "Workflow guide"
 platform: apple
 related:
-  - export-apple-health-data-to-obsidian
+  - export-apple-health-cycle-tracking
   - export-apple-health-sleep-data
   - apple-health-xml-export
 draft: false

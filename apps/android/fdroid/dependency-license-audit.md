@@ -1,6 +1,6 @@
 # F-Droid dependency and asset license audit
 
-**Scope:** `fdroidRelease` production runtime/source boundary for Android 1.8.1 (version code 30). Re-run this review whenever the F-Droid runtime classpath, Rust `Cargo.lock`, fonts, native libraries, or report renderer changes.
+**Scope:** `fdroidRelease` production runtime/source boundary for Android 3.5.7 (version code 53); originally reviewed for 1.8.1 and re-reviewed on 2026-11-30. Re-run this review whenever the F-Droid runtime classpath, Rust `Cargo.lock`, fonts, native libraries, or report renderer changes.
 
 ## Application and shared source
 
@@ -28,6 +28,10 @@ The exact resolved graph is produced by:
 | Kotlin standard library and kotlinx serialization/coroutines | Apache-2.0 |
 | Dagger/Hilt | Apache-2.0 |
 | Guava | Apache-2.0 |
+| OkHttp and Okio | Apache-2.0 |
+| Tink (via AndroidX Security) and Gson | Apache-2.0 |
+| Annotation-only artifacts: AutoValue annotations, Error Prone annotations, JSpecify, J2ObjC annotations, `jakarta.inject`/`javax.inject`, JSR-305 | Apache-2.0 / BSD-3-Clause |
+| Checker Framework qualifiers | MIT |
 | ZXing Core | Apache-2.0; decoder library only, with no Google Play services or network scanner dependency |
 | Timber | Apache-2.0 |
 | PDFBox-Android and Apache PDFBox transitive code | Apache-2.0; retained notice at `app/src/main/assets/licenses/pdfbox-android-notice.txt` |
@@ -64,6 +68,8 @@ No crate has an unspecified license in the locked graph. The F-Droid recipe pins
 - Play Install Referrer (`com.android.installreferrer`);
 - Play In-App Review (`com.google.android.play:review`);
 - Google Play services Wearable/Data Layer (`play-services-wearable`);
+- Google Play services Auth (`play-services-auth`) and any other `com.google.android.gms:` artifact;
+- Firebase, including Firebase Cloud Messaging push for Direct CLI wake (`com.google.firebase`);
 - Play-only OAuth callback and Wear services.
 
 The F-Droid source set also omits direct vendor-provider definitions/adapters, provider-specific Direct CLI request rules, and Health.md attribution/onboarding telemetry implementations. Vendor names and package IDs can still appear in the shared Health Connect record-source attribution map so an exported on-device record truthfully identifies the app that wrote it; those labels do not provide a cloud adapter, OAuth flow, package query, or network path. A broad `com.google.*` prohibition is intentionally not used.

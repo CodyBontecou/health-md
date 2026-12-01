@@ -29,6 +29,8 @@ forbidden_coordinates=(
   'com.google.android.gms:play-services-wearable'
   'com.google.android.gms:play-services-auth'
   'project :wearable-contract'
+  'com.google.firebase:'
+  'com.google.android.gms:'
 )
 for coordinate in "${forbidden_coordinates[@]}"; do
   if grep -Fq "$coordinate" "$report"; then
@@ -58,6 +60,8 @@ forbidden_manifest_values=(
   'com.google.android.gms.wearable'
   'WearPhoneDataLayerService'
   'OAuthCallbackActivity'
+  'com.google.firebase'
+  'com.google.android.c2dm'
 )
 for value in "${forbidden_manifest_values[@]}"; do
   if grep -Fq "$value" "$manifest"; then
@@ -79,8 +83,10 @@ forbidden_packages=(
   'com.google.android.play.core.review'
   'com/google/android/gms/wearable'
   'com.google.android.gms.wearable'
-  'com/google/android/gms/auth'
+  'com/google/android/gms/'
   'com.google.android.gms.auth'
+  'com/google/firebase'
+  'com.google.firebase'
   'com/healthmd/data/attribution'
   'com.healthmd.data.attribution'
   'com/healthmd/data/onboardinganalytics'
