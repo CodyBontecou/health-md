@@ -86,8 +86,9 @@ class FdroidRecipeTest(unittest.TestCase):
         recipe = RECIPE.read_text()
         builds = re.findall(r"- versionName: (\S+)\n\s+versionCode: (\d+)\n\s+commit: (\S+)", recipe)
         self.assertTrue(builds, "recipe declares no builds")
-        for name, _code, commit in builds:
-            self.assertEqual(f"android/v{name}", commit)
+        for _name, _code, commit in builds:
+            # fdroiddata requires the full commit hash of the android/v<versionName> tag.
+            self.assertRegex(commit, r"^[0-9a-f]{40}$")
         name, code, _commit = builds[-1]
         self.assertIn(f"CurrentVersion: {name}\n", recipe)
         self.assertIn(f"CurrentVersionCode: {code}\n", recipe)
