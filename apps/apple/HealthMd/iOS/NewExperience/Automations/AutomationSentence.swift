@@ -412,6 +412,8 @@ struct AutomationSentenceView: View {
     let sentence: AutomationSentence
     var style: GlassTextStyle = .sentence
     var onToken: ((AutomationSentence.Token) -> Void)?
+    /// The choice open in the composer's inline editor, drawn filled.
+    var selectedToken: AutomationSentence.Token?
 
     @Environment(\.glassPalette) private var palette
 
@@ -427,6 +429,8 @@ struct AutomationSentenceView: View {
                     if let onToken {
                         Button { onToken(token) } label: { tokenPill(token, value) }
                             .buttonStyle(.plain)
+                            .accessibilityAddTraits(selectedToken == token ? .isSelected : [])
+                            .accessibilityIdentifier("glass.sentence.token.\(token.rawValue)")
                     } else {
                         tokenLabel(token, value)
                     }
@@ -460,11 +464,12 @@ struct AutomationSentenceView: View {
 
     /// Editable choices are tinted pills.
     private func tokenPill(_ token: AutomationSentence.Token, _ value: String) -> some View {
-        tokenText(token, value)
-            .foregroundStyle(palette.text)
+        let isSelected = selectedToken == token
+        return tokenText(token, value)
+            .foregroundStyle(isSelected ? palette.accentInk : palette.text)
             .padding(.horizontal, 12)
             .padding(.vertical, 2)
-            .background(Capsule().fill(palette.tint))
+            .background(Capsule().fill(isSelected ? palette.accent : palette.tint))
             .overlay(Capsule().strokeBorder(palette.edge, lineWidth: 1))
             .contentShape(Capsule())
     }
