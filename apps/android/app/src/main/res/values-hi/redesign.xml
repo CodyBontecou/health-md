@@ -501,7 +501,14 @@
     <string name="composer_placement_text_only">सिर्फ़ टेक्स्ट</string>
     <string name="composer_placement_text_only_pill">सिर्फ़ टेक्स्ट</string>
     <string name="composer_placement_choose_fields">फ़ील्ड चुनें…</string>
-    <string name="composer_placement_opens_format">फ़ॉर्मेट खोलता है</string>
+    <string name="metrics_fields_row">फ़ील्ड</string>
+    <string name="metrics_fields_count">%2$d में से %1$d</string>
+    <string name="metric_fields_title">%1$s फ़ील्ड</string>
+    <string name="metric_fields_footnote">बंद किए गए फ़ील्ड प्रॉपर्टी के रूप में नहीं लिखे जाते। फ़ील्ड के नाम फ़ॉर्मेट → फ्रंटमैटर फ़ील्ड्स में बदलें।</string>
+    <string name="metric_fields_all">सभी फ़ील्ड</string>
+    <string name="metric_fields_none">कोई फ़ील्ड नहीं</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">बिना स्विच वाले फ़ील्ड कई फ़ील्ड वाले मेट्रिक के हैं। इनमें से कौन-से एक्सपोर्ट हों, यह मेट्रिक्स में चुनें।</string>
+    <string name="composer_placement_opens_metric_fields">मेट्रिक के फ़ील्ड खोलता है</string>
     <string name="composer_placement_property_description">%1$s प्रॉपर्टी %2$s के रूप में सेव होता है। प्रॉपर्टी या सिर्फ़ टेक्स्ट चुनें।</string>
     <string name="composer_placement_text_only_description">%1$s सिर्फ़ टेक्स्ट के रूप में सेव होता है। प्रॉपर्टी या सिर्फ़ टेक्स्ट चुनें।</string>
     <string name="composer_key_conflict_title">की पहले से इस्तेमाल में है</string>

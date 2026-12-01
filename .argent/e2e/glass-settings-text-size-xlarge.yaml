@@ -1,0 +1,53 @@
+version: 2
+requires:
+  platform: ios
+# Issue #555: glass body/row text follows Apple's text-style sizes (body 17, footnote 13,
+# subheadline 15). Opens Settings at the xLarge Dynamic Type size (one step above the default,
+# as the reporter uses) and checks that the Destinations and Data rows render with unbroken titles.
+#
+# Prerequisites: an iPhone simulator (recorded on iPhone 17, iOS 27) with a Debug build of
+# Health.md installed. xLarge comes from the -UIPreferredContentSizeCategoryName launch
+# argument, so the simulator's own content size is left alone.
+# Side effects: none persisted. --uitesting resets UI-test profile state.
+#
+# Coordinate exception: the simulator runner tree carries none of this SwiftUI app's
+# accessibility ids (the recorder resolved the Settings tab tap to the wrong id, and every
+# glass.* wait below is unmatched there), as in v4-parity-dynamic-type.yaml. The tab tap is a
+# point and every check is a raw await-ui-element on the accessibility tree.
+steps:
+  - echo: Launch Health.md in UI-test mode at the xLarge text size. Expect Archive
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UIPreferredContentSizeCategoryName
+          - UICTContentSizeCategoryXL
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.archive.attention
+      timeoutMs: 15000
+  - await: { idle: true }
+  - echo: On Archive. Point tap on the Settings tab (glass.tab.settings). Expect the plan row and an unbroken vault row title
+  - tap: { x: 0.613, y: 0.895 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.settings.plan
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.settings.folder
+      expectedText: Vault on this iPhone
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.settings.healthPermissions

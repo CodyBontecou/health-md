@@ -1261,17 +1261,17 @@ extension ExportSettingsSnapshot {
     /// a note writes a field only when its metric is selected *and* the field is on in
     /// Format → Custom, so a field switched off there earlier silently dropped a metric the
     /// user had just picked. Fields of metrics that stay on, or are turned off, are unchanged,
-    /// so Format → Custom still trims a metric's fields (for example Workouts' 16).
+    /// so Metrics → a metric's fields still trims them (for example Workouts' 17, #546).
     mutating func setMetricSelection(_ selection: MetricSelectionSnapshot) {
         let newlyEnabled = selection.enabledMetricIDs.subtracting(metricSelection.enabledMetricIDs)
         metricSelection = selection
         enableFrontmatterFields(forMetrics: newlyEnabled)
     }
 
-    /// Turns on every Format → Custom field of the given metrics.
+    /// Turns on every Format → Custom field of the given metrics, structured blocks included.
     mutating func enableFrontmatterFields<Metrics: Sequence>(forMetrics metricIDs: Metrics)
         where Metrics.Element == String {
-        let keys = Set(metricIDs.flatMap { HealthMetricExportMapping.frontmatterKeys(for: $0) })
+        let keys = Set(metricIDs.flatMap { HealthMetricExportMapping.ownedFrontmatterFieldKeys(for: $0) })
         guard !keys.isEmpty else { return }
         for index in formatCustomization.frontmatterConfig.fields.indices
             where keys.contains(formatCustomization.frontmatterConfig.fields[index].originalKey) {
@@ -1282,7 +1282,7 @@ extension ExportSettingsSnapshot {
     /// Switches the metrics' Format → Custom fields off, so they stay in the note as text only.
     mutating func disableFrontmatterFields<Metrics: Sequence>(forMetrics metricIDs: Metrics)
         where Metrics.Element == String {
-        let keys = Set(metricIDs.flatMap { HealthMetricExportMapping.frontmatterKeys(for: $0) })
+        let keys = Set(metricIDs.flatMap { HealthMetricExportMapping.ownedFrontmatterFieldKeys(for: $0) })
         guard !keys.isEmpty else { return }
         let config = formatCustomization.frontmatterConfig
         for index in config.fields.indices where keys.contains(config.fields[index].originalKey) {
@@ -1298,12 +1298,35 @@ extension ExportSettingsSnapshot {
     }
 
     /// How many of the metric's Format → Custom fields are on (a field missing from the list
-    /// counts as on), out of how many it has.
+    /// counts as on), out of how many it has, structured blocks included.
     func frontmatterFieldCounts(forMetric metricID: String) -> (on: Int, total: Int) {
-        let keys = HealthMetricExportMapping.frontmatterKeys(for: metricID)
-        let fields = formatCustomization.frontmatterConfig.fields
-        let on = keys.filter { key in fields.first { $0.originalKey == key }?.isEnabled ?? true }.count
+        let keys = HealthMetricExportMapping.ownedFrontmatterFieldKeys(for: metricID)
+        let on = keys.filter { isFrontmatterFieldEnabled($0) }.count
         return (on, keys.count)
+    }
+
+    /// Whether a Format → Custom field is on. A key with no entry counts as on, as the
+    /// exporter treats it.
+    func isFrontmatterFieldEnabled(_ key: String) -> Bool {
+        formatCustomization.frontmatterConfig.fields.first { $0.originalKey == key }?.isEnabled ?? true
+    }
+
+    /// The key a Format → Custom field is written as: its rename, else the key style applied.
+    func frontmatterOutputKey(_ key: String) -> String {
+        let config = formatCustomization.frontmatterConfig
+        return config.fields.first { $0.originalKey == key }?.outputKey ?? config.keyStyle.apply(to: key)
+    }
+
+    /// Switches one Format → Custom field on or off (#546: Metrics → a metric's fields). A key
+    /// with no entry gets one, so switching it off sticks.
+    mutating func setFrontmatterField(_ key: String, enabled: Bool) {
+        let config = formatCustomization.frontmatterConfig
+        if let index = config.fields.firstIndex(where: { $0.originalKey == key }) {
+            formatCustomization.frontmatterConfig.fields[index].isEnabled = enabled
+        } else if !enabled {
+            formatCustomization.frontmatterConfig.fields.append(
+                CustomFrontmatterField(originalKey: key, customKey: config.keyStyle.apply(to: key), isEnabled: false))
+        }
     }
 
     /// The frontmatter keys, as written (renamed), that the profile's selected metrics produce.

@@ -38,10 +38,19 @@ struct AutomationFacts {
 
     /// The editable sentence of a profile with staged, unsaved settings.
     func composerSentence(_ profile: ExportProfile, settings: ExportSettingsSnapshot) -> AutomationSentence {
+        composerSentence(profile, settings: settings, entry: entry(profile))
+    }
+
+    /// The editable sentence with a staged schedule too (the composer's inline editor).
+    func composerSentence(
+        _ profile: ExportProfile,
+        settings: ExportSettingsSnapshot,
+        entry: ScheduledExportEntry?
+    ) -> AutomationSentence {
         .make(
             settings: settings,
             sends: profile.target == .apiEndpoint || profile.target == .agentDataGateway,
-            entry: entry(profile),
+            entry: entry,
             destination: destination(profile),
             style: .composer,
             availableMetricCount: AutomationSentence.availableMetricCount
@@ -1039,7 +1048,7 @@ struct ComposerFieldList: View {
     var placement: (String) -> ComposerPlacement = { _ in .property }
     /// Stages a selected metric's placement: every field a property (true) or text only (false).
     var onSetPlacement: (String, Bool) -> Void = { _, _ in }
-    /// Opens Format → Custom to choose a metric's fields one by one.
+    /// Opens the metric's fields page (#546) to choose its fields one by one.
     var onChooseFields: (String) -> Void = { _ in }
 
     @Environment(\.glassPalette) private var palette
@@ -1101,7 +1110,7 @@ struct ComposerFieldList: View {
     @ViewBuilder
     private func placementMenu(field: HealthMetricDefinition, key: String) -> some View {
         let state = placement(field.id)
-        let total = HealthMetricExportMapping.frontmatterKeys(for: field.id).count
+        let total = HealthMetricExportMapping.ownedFrontmatterFieldKeys(for: field.id).count
         Menu {
             // Title + subtitle: the key on its own line, so iOS does not hyphenate it
             // inside a long "Property: <key>" title. A metric with several fields names
@@ -1124,7 +1133,6 @@ struct ComposerFieldList: View {
                 Button { onChooseFields(field.id) } label: {
                     if case .partial = state { Image(systemName: "checkmark") }
                     Text(String(localized: "Choose fields…"))
-                    Text(String(localized: "Opens Format"))
                 }
             }
         } label: {
@@ -1278,8 +1286,10 @@ struct ComposerDraft: Equatable {
     /// Selected metrics written as properties whose fields go to text only on Save.
     var textOnly: Set<String> = []
     var note: Bool?
+    /// Formats picked in the composer's inline editor (#557); nil keeps the saved ones.
+    var formats: Set<ExportFormat>?
 
-    var isEmpty: Bool { fields.isEmpty && frontmatter.isEmpty && textOnly.isEmpty && note == nil }
+    var isEmpty: Bool { fields.isEmpty && frontmatter.isEmpty && textOnly.isEmpty && note == nil && formats == nil }
 
     func settings(from saved: ExportSettingsSnapshot) -> ExportSettingsSnapshot {
         var settings = saved
@@ -1299,7 +1309,21 @@ struct ComposerDraft: Equatable {
             // As the daily-note page does when the note is switched off.
             if !note { settings.dailyNoteInjection.dailyNotesOnly = false }
         }
+        if let formats { settings.exportFormats = formats }
         return settings
+    }
+
+    /// Switches one format in or out. The last format stays, since a run must write
+    /// something; returning to the saved set unstages the choice.
+    mutating func toggleFormat(_ format: ExportFormat, saved: ExportSettingsSnapshot) {
+        var next = formats ?? saved.exportFormats
+        if next.contains(format) {
+            guard next.count > 1 else { return }
+            next.remove(format)
+        } else {
+            next.insert(format)
+        }
+        formats = next == saved.exportFormats ? nil : next
     }
 
     /// A second toggle back to the saved value unstages the choice.
@@ -1413,10 +1437,16 @@ struct ComposerScreen: View {
     @EnvironmentObject private var schedulingManager: SchedulingManager
     @State private var showSchedule = false
     @State private var page: GlassProfilePageKind?
+    /// The metric whose fields page "Choose fields…" opened (#546).
+    @State private var fieldsMetricID: String?
     /// Field checks and the note switch, staged until Save.
     @State private var draft = ComposerDraft()
     /// Key conflicts the staged choices would add; Save and Run now stop and show them.
     @State private var blockingConflicts: [FrontmatterKeyConflict] = []
+    /// The choice open in the inline editor under the file (#557), if any.
+    @State private var inlineToken: AutomationSentence.Token?
+    /// Schedule time and look-back moved in the inline editor, staged until Save.
+    @State private var stagedEntry: ScheduledExportEntry?
 
     init(
         coordinator: ExportProfileCoordinator,
@@ -1441,11 +1471,15 @@ struct ComposerScreen: View {
     }
 
     private func content(_ profile: ExportProfile) -> some View {
-        let entry = entryStore.entries.first { $0.profileID == profile.id }
+        let savedEntry = entryStore.entries.first { $0.profileID == profile.id }
+        let entry = stagedEntry ?? savedEntry
         let draftSettings = draft.settings(from: profile.settings)
-        let sentence = AutomationFacts(coordinator: coordinator).composerSentence(profile, settings: draftSettings)
+        let sentence = AutomationFacts(coordinator: coordinator).composerSentence(profile, settings: draftSettings, entry: entry)
         return HStack(alignment: .top, spacing: 0) {
             composerColumn(profile: profile, entry: entry, sentence: sentence, draftSettings: draftSettings)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    inlineEditor(profile: profile, entry: entry, draftSettings: draftSettings)
+                }
             if horizontalSizeClass == .regular {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
@@ -1472,6 +1506,9 @@ struct ComposerScreen: View {
             }
         }
         .navigationDestination(item: $page) { GlassProfilePage(kind: $0, coordinator: coordinator, profile: profile) }
+        .navigationDestination(item: $fieldsMetricID) {
+            GlassMetricFieldsScreen(coordinator: coordinator, profile: profile, metricID: $0).glassTheme()
+        }
         .alert(
             String(localized: "Key already in use"),
             isPresented: Binding(get: { !blockingConflicts.isEmpty }, set: { if !$0 { blockingConflicts = [] } })
@@ -1485,18 +1522,89 @@ struct ComposerScreen: View {
                 + "\n\n" + String(localized: "Rename one of them in Format, or keep the metric as text only. Nothing was saved."))
         }
         .navigationDestination(isPresented: $showSchedule) {
+            // Opens on the staged time and look-back; its autosave writes them with its own edits.
             GlassScheduleSheet(profile: profile, entry: entry, entryStore: entryStore) { updated in
                 _ = entryStore.upsert(updated)
+                stagedEntry = nil
                 schedulingManager.refreshScheduledAutomation()
                 onSchedulesChanged()
             }
             .glassTheme()
         }
+        .animation(.snappy(duration: 0.25), value: inlineToken)
+    }
+
+    /// The tray under the file for the tapped choice (#557).
+    @ViewBuilder private func inlineEditor(
+        profile: ExportProfile,
+        entry: ScheduledExportEntry?,
+        draftSettings: ExportSettingsSnapshot
+    ) -> some View {
+        if let token = inlineToken {
+            ComposerInlineEditor(
+                token: token,
+                settings: draftSettings,
+                entry: entry,
+                destination: AutomationFacts(coordinator: coordinator).destination(profile),
+                onEntry: { updated in
+                    configurationProtection.performConfigurationChange {
+                        let saved = entryStore.entries.first { $0.profileID == profile.id }
+                        stagedEntry = updated == saved ? nil : updated
+                    }
+                },
+                onToggleFormat: { format in
+                    configurationProtection.performConfigurationChange {
+                        draft.toggleFormat(format, saved: profile.settings)
+                    }
+                },
+                onSetNote: { isOn in
+                    configurationProtection.performConfigurationChange {
+                        if draftSettings.dailyNoteInjection.enabled != isOn { draft.toggleNote(saved: profile.settings) }
+                    }
+                },
+                onMore: { openFullPage(token) },
+                onClose: { inlineToken = nil }
+            )
+            .padding(.horizontal, GlassMetrics.screenMargin)
+            .padding(.bottom, 8)
+            // The rows scrolled under the tray must not show through its glass.
+            .background(alignment: .bottom) { palette.bg.ignoresSafeArea(edges: .bottom) }
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+
+    /// The page or sheet that holds every option of a choice.
+    private func openFullPage(_ token: AutomationSentence.Token) {
+        configurationProtection.performConfigurationChange {
+            switch token {
+            case .when, .range: showSchedule = true
+            case .metrics: page = .metrics
+            case .where: page = .output
+            // The full pages save as they go, so a choice staged here would hide theirs.
+            case .formats:
+                draft.formats = nil
+                page = .formats
+            case .note:
+                draft.note = nil
+                page = .dailyNotes
+            }
+        }
+    }
+
+    private var hasStagedChanges: Bool { !draft.isEmpty || stagedEntry != nil }
+
+    /// Commits the inline editor's staged schedule; the schedule sheet saves its own.
+    private func saveStagedEntry() {
+        guard let stagedEntry else { return }
+        _ = entryStore.upsert(stagedEntry)
+        self.stagedEntry = nil
+        schedulingManager.refreshScheduledAutomation()
+        onSchedulesChanged()
     }
 
     /// Sheet choices save in their sheets; Save commits the staged field checks and note.
     private func save(_ profile: ExportProfile) {
-        guard !draft.isEmpty else {
+        guard hasStagedChanges else {
             dismiss()
             return
         }
@@ -1508,8 +1616,9 @@ struct ComposerScreen: View {
                 blockingConflicts = conflicts
                 return
             }
-            coordinator.saveSettings(draft.settings(from: current.settings), for: current)
+            if !draft.isEmpty { coordinator.saveSettings(draft.settings(from: current.settings), for: current) }
             draft = ComposerDraft()
+            saveStagedEntry()
             dismiss()
         }
     }
@@ -1525,7 +1634,11 @@ struct ComposerScreen: View {
                 if dynamicTypeSize.isAccessibilitySize {
                     listLayout(sentence)
                 } else {
-                    AutomationSentenceView(sentence: sentence) { handle($0, profile: profile) }
+                    AutomationSentenceView(
+                        sentence: sentence,
+                        onToken: { handle($0, profile: profile) },
+                        selectedToken: inlineToken
+                    )
                         // DuoInnerComposeG pads its narrower card by 18.
                         .padding(horizontalSizeClass == .regular ? 18 : 20)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1541,6 +1654,7 @@ struct ComposerScreen: View {
                         onSchedule: { showSchedule = true }
                     )
                 } else {
+                    // The "text" of the editor: it re-renders as the tray below changes a choice.
                     ComposerFilePreview(
                         settings: draftSettings,
                         entry: entry,
@@ -1563,8 +1677,9 @@ struct ComposerScreen: View {
                                 draft.setPlacement(metricID, asProperty: asProperty, saved: profile.settings)
                             }
                         },
-                        onChooseFields: { _ in
-                            configurationProtection.performConfigurationChange { page = .formatCustom }
+                        onChooseFields: { metricID in
+                            // #546: a metric's fields are chosen beside it in Metrics, not in Format.
+                            configurationProtection.performConfigurationChange { fieldsMetricID = metricID }
                         }
                     )
                     allSettingsRow(profile)
@@ -1578,8 +1693,9 @@ struct ComposerScreen: View {
                                 blockingConflicts = conflicts
                                 return
                             }
-                            coordinator.saveSettings(draft.settings(from: current.settings), for: current)
+                            if !draft.isEmpty { coordinator.saveSettings(draft.settings(from: current.settings), for: current) }
                             draft = ComposerDraft()
+                            saveStagedEntry()
                             onRun(profile.id)
                         }
                     }
@@ -1676,17 +1792,11 @@ struct ComposerScreen: View {
         }
     }
 
+    /// Tapping a choice opens its control in the tray under the file (#557) instead of
+    /// pushing a page; tapping it again closes the tray. The tray links to the full page.
     private func handle(_ token: AutomationSentence.Token, profile: ExportProfile) {
         configurationProtection.performConfigurationChange {
-            switch token {
-            case .when, .range:
-                showSchedule = true
-            case .metrics: page = .metrics
-            case .where: page = .output
-            case .formats: page = .formats
-            // ComposeGlass switches the note in place; Save commits it.
-            case .note: draft.toggleNote(saved: profile.settings)
-            }
+            inlineToken = inlineToken == token ? nil : token
         }
     }
 }

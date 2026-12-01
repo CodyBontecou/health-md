@@ -26,6 +26,7 @@ description: "Control output formatting without changing the collected data. Sel
 <p>Tapping <em>Frontmatter Fields</em> opens a dedicated editor:</p>
 <ul>
 <li>Toggle individual built-in fields (date, weekday, totalSteps, etc.)</li>
+<li>A metric with several fields, such as Workouts (count, minutes, calories, heart rate…), has its fields chosen in the automation's <em>Metrics</em> page, under the metric's <em>Fields</em> row. The editor lists them only to rename them.</li>
 <li>Rename a field, useful if your Obsidian setup expects different keys</li>
 <li>Add custom fields with static values (e.g. <code>type: health</code>)</li>
 <li>Add placeholder fields that resolve at export time (e.g. <code>weather: {weather}</code>)</li>

@@ -551,7 +551,14 @@
     <string name="composer_placement_text_only">Лише текст</string>
     <string name="composer_placement_text_only_pill">лише текст</string>
     <string name="composer_placement_choose_fields">Вибрати поля…</string>
-    <string name="composer_placement_opens_format">Відкриває «Формат»</string>
+    <string name="metrics_fields_row">Поля</string>
+    <string name="metrics_fields_count">%1$d з %2$d</string>
+    <string name="metric_fields_title">Поля: %1$s</string>
+    <string name="metric_fields_footnote">Вимкнені поля не записуються як властивості. Перейменувати поля можна у «Формат → Поля Frontmatter».</string>
+    <string name="metric_fields_all">Усі поля</string>
+    <string name="metric_fields_none">Без полів</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">Поля без перемикача належать показнику з кількома полями. Які з них експортувати, вибирають у розділі «Показники».</string>
+    <string name="composer_placement_opens_metric_fields">Відкриває поля показника</string>
     <string name="composer_placement_property_description">%1$s зберігається як властивість %2$s. Виберіть властивість або лише текст.</string>
     <string name="composer_placement_text_only_description">%1$s зберігається лише як текст. Виберіть властивість або лише текст.</string>
     <string name="composer_key_conflict_title">Ключ уже використовується</string>

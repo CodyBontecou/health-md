@@ -111,6 +111,8 @@ fun AutomationComposerScreen(
     onBack: () -> Unit,
     /** Pushes one of the automation's settings pages. */
     onOpenPage: (AutomationPage) -> Unit,
+    /** Pushes "<Metric> fields" for one metric (#546). */
+    onOpenFields: (String) -> Unit,
     onOpenSchedule: () -> Unit,
     /** "All settings": returns to the automation's detail, or opens it. */
     onAllSettings: () -> Unit,
@@ -236,7 +238,7 @@ fun AutomationComposerScreen(
                     onSetPlacement = { id, asProperty ->
                         guarded { draft = draft.setPlacement(id, asProperty, saved.settings) }
                     },
-                    onChooseFields = { guarded { onOpenPage(AutomationPage.FRONTMATTER) } },
+                    onChooseFields = { id -> guarded { onOpenFields(id) } },
                     onAllMetrics = { guarded { onOpenPage(AutomationPage.METRICS) } },
                 )
                 AllSettingsRow(onClick = onAllSettings)
@@ -569,8 +571,8 @@ private fun ComposerFields(
     onToggle: (String) -> Unit,
     /** Stages every field a property (true) or text only (false). */
     onSetPlacement: (String, Boolean) -> Unit,
-    /** Opens Format → Custom to choose fields one by one. */
-    onChooseFields: () -> Unit,
+    /** Opens "<Metric> fields" in Metrics to choose the metric's fields one by one (#546). */
+    onChooseFields: (String) -> Unit,
     onAllMetrics: () -> Unit,
 ) {
     val colors = LocalGeistColors.current
@@ -636,7 +638,7 @@ private fun ComposerFields(
                             total = keys.size,
                             state = placement(metric.id),
                             onSetPlacement = { asProperty -> onSetPlacement(metric.id, asProperty) },
-                            onChooseFields = onChooseFields,
+                            onChooseFields = { onChooseFields(metric.id) },
                         )
                     } else {
                         Text(
@@ -746,7 +748,7 @@ private fun PlacementSlot(
                     text = {
                         Column {
                             Text(stringResource(R.string.composer_placement_choose_fields))
-                            Text(stringResource(R.string.composer_placement_opens_format), style = MaterialTheme.typography.bodySmall, color = colors.secondary)
+                            Text(stringResource(R.string.composer_placement_opens_metric_fields), style = MaterialTheme.typography.bodySmall, color = colors.secondary)
                         }
                     },
                     leadingIcon = { PlacementCheck(state is ComposerPlacement.Partial) },
