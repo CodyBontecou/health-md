@@ -84,6 +84,13 @@ struct GlassFrontmatterGroupScreen: View {
                 .glassFont(.rowSubtitle)
                 .foregroundStyle(palette.muted)
                 .padding(.horizontal, 20)
+            if fields.contains(where: { HealthMetricExportMapping.isChosenInMetrics(frontmatterKey: $0.originalKey) }) {
+                Text("Fields without a switch belong to a metric with several fields. Choose which of them are exported in Metrics.")
+                    .glassFont(.rowSubtitle)
+                    .foregroundStyle(palette.muted)
+                    .padding(.horizontal, 20)
+                    .accessibilityIdentifier("glass.formatCustom.group.chosenInMetrics")
+            }
         }
         .alert(
             String(localized: "Rename Field"),
@@ -132,9 +139,19 @@ struct GlassFrontmatterGroupScreen: View {
             .accessibilityLabel(Text(verbatim: field.outputKey))
             .accessibilityHint(Text("Rename \(field.originalKey)"))
 
-            Toggle(isOn: binding(field)) { EmptyView() }
-                .toggleStyle(GlassToggleStyle(labelsHidden: true))
-                .accessibilityLabel(Text(verbatim: field.outputKey))
+            if HealthMetricExportMapping.isChosenInMetrics(frontmatterKey: field.originalKey) {
+                // #546: a metric with several fields has them switched on and off in Metrics only.
+                if !field.isEnabled {
+                    Text("Off")
+                        .glassFont(.rowSubtitle)
+                        .foregroundStyle(palette.muted)
+                        .accessibilityIdentifier("glass.formatCustom.field.\(field.originalKey).off")
+                }
+            } else {
+                Toggle(isOn: binding(field)) { EmptyView() }
+                    .toggleStyle(GlassToggleStyle(labelsHidden: true))
+                    .accessibilityLabel(Text(verbatim: field.outputKey))
+            }
         }
         .padding(.horizontal, GlassMetrics.panelPadding)
         .frame(minHeight: GlassMetrics.rowMinHeight)

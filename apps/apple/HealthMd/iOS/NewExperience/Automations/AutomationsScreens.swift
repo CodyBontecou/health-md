@@ -1048,7 +1048,7 @@ struct ComposerFieldList: View {
     var placement: (String) -> ComposerPlacement = { _ in .property }
     /// Stages a selected metric's placement: every field a property (true) or text only (false).
     var onSetPlacement: (String, Bool) -> Void = { _, _ in }
-    /// Opens Format → Custom to choose a metric's fields one by one.
+    /// Opens the metric's fields page (#546) to choose its fields one by one.
     var onChooseFields: (String) -> Void = { _ in }
 
     @Environment(\.glassPalette) private var palette
@@ -1110,7 +1110,7 @@ struct ComposerFieldList: View {
     @ViewBuilder
     private func placementMenu(field: HealthMetricDefinition, key: String) -> some View {
         let state = placement(field.id)
-        let total = HealthMetricExportMapping.frontmatterKeys(for: field.id).count
+        let total = HealthMetricExportMapping.ownedFrontmatterFieldKeys(for: field.id).count
         Menu {
             // Title + subtitle: the key on its own line, so iOS does not hyphenate it
             // inside a long "Property: <key>" title. A metric with several fields names
@@ -1133,7 +1133,6 @@ struct ComposerFieldList: View {
                 Button { onChooseFields(field.id) } label: {
                     if case .partial = state { Image(systemName: "checkmark") }
                     Text(String(localized: "Choose fields…"))
-                    Text(String(localized: "Opens Format"))
                 }
             }
         } label: {
@@ -1438,6 +1437,8 @@ struct ComposerScreen: View {
     @EnvironmentObject private var schedulingManager: SchedulingManager
     @State private var showSchedule = false
     @State private var page: GlassProfilePageKind?
+    /// The metric whose fields page "Choose fields…" opened (#546).
+    @State private var fieldsMetricID: String?
     /// Field checks and the note switch, staged until Save.
     @State private var draft = ComposerDraft()
     /// Key conflicts the staged choices would add; Save and Run now stop and show them.
@@ -1505,6 +1506,9 @@ struct ComposerScreen: View {
             }
         }
         .navigationDestination(item: $page) { GlassProfilePage(kind: $0, coordinator: coordinator, profile: profile) }
+        .navigationDestination(item: $fieldsMetricID) {
+            GlassMetricFieldsScreen(coordinator: coordinator, profile: profile, metricID: $0).glassTheme()
+        }
         .alert(
             String(localized: "Key already in use"),
             isPresented: Binding(get: { !blockingConflicts.isEmpty }, set: { if !$0 { blockingConflicts = [] } })
@@ -1673,8 +1677,9 @@ struct ComposerScreen: View {
                                 draft.setPlacement(metricID, asProperty: asProperty, saved: profile.settings)
                             }
                         },
-                        onChooseFields: { _ in
-                            configurationProtection.performConfigurationChange { page = .formatCustom }
+                        onChooseFields: { metricID in
+                            // #546: a metric's fields are chosen beside it in Metrics, not in Format.
+                            configurationProtection.performConfigurationChange { fieldsMetricID = metricID }
                         }
                     )
                     allSettingsRow(profile)

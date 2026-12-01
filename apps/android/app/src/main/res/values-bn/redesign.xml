@@ -453,7 +453,14 @@
     <string name="composer_placement_text_only">শুধু টেক্সট</string>
     <string name="composer_placement_text_only_pill">শুধু টেক্সট</string>
     <string name="composer_placement_choose_fields">ফিল্ড বেছে নিন…</string>
-    <string name="composer_placement_opens_format">ফরম্যাট খোলে</string>
+    <string name="metrics_fields_row">ফিল্ড</string>
+    <string name="metrics_fields_count">%2$d-এর মধ্যে %1$d</string>
+    <string name="metric_fields_title">%1$s ফিল্ড</string>
+    <string name="metric_fields_footnote">বন্ধ করা ফিল্ড প্রপার্টি হিসেবে লেখা হয় না। ফিল্ডের নাম বদলান ফরম্যাট → ফ্রন্টম্যাটার ফিল্ডসে।</string>
+    <string name="metric_fields_all">সব ফিল্ড</string>
+    <string name="metric_fields_none">কোনো ফিল্ড নয়</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">সুইচ ছাড়া ফিল্ডগুলো একাধিক ফিল্ডওয়ালা মেট্রিকের। এর কোনগুলো এক্সপোর্ট হবে তা মেট্রিকে বেছে নিন।</string>
+    <string name="composer_placement_opens_metric_fields">মেট্রিকের ফিল্ড খোলে</string>
     <string name="composer_placement_property_description">%1$s প্রপার্টি %2$s হিসেবে সেভ হয়। প্রপার্টি অথবা শুধু টেক্সট বেছে নিন।</string>
     <string name="composer_placement_text_only_description">%1$s শুধু টেক্সট হিসেবে সেভ হয়। প্রপার্টি অথবা শুধু টেক্সট বেছে নিন।</string>
     <string name="composer_key_conflict_title">কী আগে থেকেই ব্যবহৃত</string>

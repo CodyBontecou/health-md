@@ -1,0 +1,161 @@
+version: 2
+requires:
+  platform: ios
+# #546: a metric with several fields has them chosen in one place, beside the metric in the
+# automation's Metrics page. Workouts gets a "Fields · 17 of 17" row; its page switches each
+# workout field; Format → Custom then lists those fields for renaming only (no switch, "Off" when
+# switched off) and agrees with Metrics on the count.
+# Prerequisites: a FRESH install of a Debug HealthMd build on an iPhone simulator (recorded on an
+# iPhone 18 Pro, iOS 27.2): `xcrun simctl uninstall <udid> com.codybontecou.obsidianhealth`, then
+# `xcrun simctl install <udid> HealthMd.app`. Synthetic UI-test mode (no HealthKit, test vault,
+# fixture preview data); the Default automation exists on first launch with every metric and
+# field on, which the first Fields check (17 of 17) asserts.
+# Side effects: switches workout_calories off in the Default automation. Automations persist
+# across launches in UI-test mode, so reinstall before a re-run.
+# Coordinate exception: on this simulator the runner's native tree does not carry these SwiftUI
+# rows (the recorder resolved them to a bare AXScrollArea role, the wrong container, or kept the
+# point), so taps are raw gesture-tap points, each preceded by an accessibility-tree wait on the
+# element it hits, and waits stay raw await-ui-element steps on that tree (as in
+# ios-format-custom-narrow-profile and frontmatter-ownership-iphone).
+steps:
+  - echo: Launch Health.md in synthetic UI-test mode. Expect Archive
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTHKIT_EXPORT_PREVIEW_FIXTURES
+          - "true"
+          - -UITEST_SUPPRESSED_UPGRADE_PROMPTS
+          - 1,3
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.archive.sentence
+      timeoutMs: 15000
+  - await: { idle: true }
+
+  - echo: Open the Automations tab, then the Default automation. Expect its detail
+  # Coordinate: centre of glass.tab.automations (the recorder resolved it to the glass.archive container).
+  - tool: gesture-tap
+    args: { x: 0.405, y: 0.895 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.card
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Coordinate: the first (only) glass.automation.card.
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.27 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.editSentence
+      timeoutMs: 8000
+  - await: { idle: true }
+
+  - echo: Open Metrics and search Workouts. Expect the Workouts metric with a Fields row, 17 of 17 (#546)
+  # Coordinate: centre of glass.automation.metrics on the detail.
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.521 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.metrics.expandAll
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tap:
+      text: Search, e.g. Sleep or Steps
+  - tool: keyboard
+    args:
+      text: Workouts
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.metrics.fields.workouts
+      expectedText: 17 of 17
+      timeoutMs: 5000
+
+  - echo: Open Workouts fields. Expect a switch per workout field, all on
+  # Coordinate: centre of glass.metrics.fields.workouts (waited for above).
+  - tool: gesture-tap
+    args: { x: 0.52, y: 0.476 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.metricFields.field.workout_calories
+      timeoutMs: 8000
+  - await: { idle: true }
+
+  - echo: Switch workout_calories off. Expect 16 of 17
+  # Coordinate: the switch of glass.metricFields.field.workout_calories (waited for above).
+  - tool: gesture-tap
+    args: { x: 0.85, y: 0.324 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Fields · 16 of 17
+      timeoutMs: 5000
+
+  - echo: Back to Metrics. Expect the Workouts Fields row to read 16 of 17 (saved)
+  # Coordinate: the navigation bar's back button.
+  - tool: gesture-tap
+    args: { x: 0.094, y: 0.096 }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.metrics.fields.workouts
+      expectedText: 16 of 17
+      timeoutMs: 5000
+  - await: { idle: true }
+
+  - echo: Done, then open Format. Expect Workouts at 16 of 17 there too
+  # Coordinate: centre of glass.metrics.done; the recorder resolved its role to another button.
+  - tool: gesture-tap
+    args: { x: 0.868, y: 0.096 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.formatCustom
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Coordinate: centre of glass.automation.formatCustom on the detail.
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.686 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Workouts, 16 of 17
+      timeoutMs: 8000
+  - await: { idle: true }
+
+  - echo: Open the Workouts group. Expect rename-only rows with workout_calories marked Off
+  # Coordinate: centre of the "Workouts, 16 of 17" row (waited for above).
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.825 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.formatCustom.field.workout_calories.off
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tool: screenshot

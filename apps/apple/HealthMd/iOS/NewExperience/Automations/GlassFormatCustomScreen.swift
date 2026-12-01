@@ -200,19 +200,29 @@ struct GlassFormatCustomScreen: View {
             .glassFont(.rowSubtitle)
             .foregroundStyle(palette.muted)
             .padding(.horizontal, 20)
-        // Metrics are chosen per profile only; these switches place their fields (#465).
+        // Metrics are chosen per profile only; these switches place their fields (#465). A
+        // metric with several fields has them chosen in Metrics too (#546); here they are renamed.
         Text(String(localized: "Only this automation's metrics are listed; choose metrics in Metrics. A field switched off here stays out of frontmatter, and its data stays in the note body."))
             .glassFont(.rowSubtitle)
             .foregroundStyle(palette.muted)
             .padding(.horizontal, 20)
             .accessibilityIdentifier("glass.formatCustom.frontmatterOwnership")
+        Text(String(localized: "A metric with several fields, such as Workouts, has its fields chosen in Metrics. Here you rename them."))
+            .glassFont(.rowSubtitle)
+            .foregroundStyle(palette.muted)
+            .padding(.horizontal, 20)
+            .accessibilityIdentifier("glass.formatCustom.fieldsChosenInMetrics")
 
         // 3.5 parity: bulk field actions from the classic Frontmatter Fields menu.
         GlassPanel {
             fieldAction(String(localized: "Enable All Fields"), systemImage: "checkmark.circle",
-                        identifier: "glass.formatCustom.enableAllFields") { config.setAllFieldsEnabled(true) }
+                        identifier: "glass.formatCustom.enableAllFields") {
+                config.setAllFieldsEnabled(true, skippingFieldsChosenInMetrics: true)
+            }
             fieldAction(String(localized: "Disable All Fields"), systemImage: "circle",
-                        identifier: "glass.formatCustom.disableAllFields") { config.setAllFieldsEnabled(false) }
+                        identifier: "glass.formatCustom.disableAllFields") {
+                config.setAllFieldsEnabled(false, skippingFieldsChosenInMetrics: true)
+            }
             fieldAction(String(localized: "Reset Names"), systemImage: "arrow.counterclockwise",
                         identifier: "glass.formatCustom.resetFieldNames") { config.resetFieldNames() }
         }

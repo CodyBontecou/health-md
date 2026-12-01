@@ -501,7 +501,14 @@
     <string name="composer_placement_text_only">Alleen tekst</string>
     <string name="composer_placement_text_only_pill">alleen tekst</string>
     <string name="composer_placement_choose_fields">Velden kiezen…</string>
-    <string name="composer_placement_opens_format">Opent Formaat</string>
+    <string name="metrics_fields_row">Velden</string>
+    <string name="metrics_fields_count">%1$d van %2$d</string>
+    <string name="metric_fields_title">Velden van %1$s</string>
+    <string name="metric_fields_footnote">Uitgeschakelde velden worden niet als eigenschappen geschreven. Wijzig veldnamen onder Formaat → Frontmatter-velden.</string>
+    <string name="metric_fields_all">Alle velden</string>
+    <string name="metric_fields_none">Geen velden</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">Velden zonder schakelaar horen bij een meetwaarde met meerdere velden. Kies bij Meetwaarden welke worden geëxporteerd.</string>
+    <string name="composer_placement_opens_metric_fields">Opent de velden van de meetwaarde</string>
     <string name="composer_placement_property_description">%1$s wordt opgeslagen als eigenschap %2$s. Kies eigenschap of alleen tekst.</string>
     <string name="composer_placement_text_only_description">%1$s wordt alleen als tekst opgeslagen. Kies eigenschap of alleen tekst.</string>
     <string name="composer_key_conflict_title">Sleutel al in gebruik</string>
