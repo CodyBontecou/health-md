@@ -49,12 +49,17 @@ enum NativeExportDateRangeResolver {
     }
 
     enum ResolutionError: LocalizedError, Equatable {
-        case incompleteDiscovery
+        /// `failedMetricNames` names the metrics whose earliest-date query
+        /// failed; empty when the failure has no metric to name.
+        case incompleteDiscovery(failedMetricNames: [String])
         case noHealthData
         case selectionChanged
 
         var errorDescription: String? {
             switch self {
+            case .incompleteDiscovery(let names) where !names.isEmpty:
+                let list = names.formatted(.list(type: .and))
+                return "The earliest date could not be determined for \(list). No All Time export was started. Try again or choose an explicit date range."
             case .incompleteDiscovery:
                 return "The earliest date could not be determined for every selected metric. No All Time export was started. Try again or choose an explicit date range."
             case .noHealthData:
@@ -111,23 +116,30 @@ enum NativeExportDateRangeResolver {
     ) throws -> ExportDateRange {
         // A failed query could hide older data, so it blocks All Time. Metrics
         // with no queryable history (clinical records, attachments, types this
-        // OS or build lacks) are not failures: they are exported for whatever
-        // range the other metrics establish, as before range admission existed.
-        // Completion never proves unrestricted access; history assessment
-        // records that separately.
+        // OS or build lacks, and types HealthKit reports unauthorized or
+        // unavailable, which discovery lists separately) are not failures: they
+        // are exported for whatever range the other metrics establish, as
+        // before range admission existed. Completion never proves unrestricted
+        // access; history assessment records that separately.
         guard discovery.failedTypeIdentifiers.isEmpty else {
-            throw ResolutionError.incompleteDiscovery
+            throw ResolutionError.incompleteDiscovery(
+                failedMetricNames: metricNames(discovery.failedMetricIDs))
         }
         guard let earliestDate = discovery.earliestDate else {
             throw ResolutionError.noHealthData
         }
         guard earliestDate <= referenceDate else {
-            throw ResolutionError.incompleteDiscovery
+            throw ResolutionError.incompleteDiscovery(failedMetricNames: [])
         }
         return ExportDateRange(
             startDate: calendar.startOfDay(for: earliestDate),
             endDate: calendar.startOfDay(for: referenceDate)
         )
+    }
+
+    /// Display names for metric IDs, in the order given; unknown IDs keep their ID.
+    static func metricNames(_ metricIDs: [String]) -> [String] {
+        metricIDs.map { id in HealthMetrics.all.first { $0.id == id }?.name ?? id }
     }
 }
 

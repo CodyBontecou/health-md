@@ -56,7 +56,62 @@ final class NativeExportDateRangeResolverTests: XCTestCase {
             _ = try await resolve(makeRequest(metricIDs: ["steps", "heart_rate_avg"]), store: store)
             XCTFail("A best-effort earliest date must not qualify All Time")
         } catch {
-            XCTAssertEqual(error as? Resolver.ResolutionError, .incompleteDiscovery)
+            XCTAssertEqual(error as? Resolver.ResolutionError,
+                           .incompleteDiscovery(failedMetricNames: ["Average Heart Rate"]))
+            XCTAssertTrue(error.localizedDescription.contains("Average Heart Rate"),
+                          "The error names the metric whose discovery failed")
+        }
+    }
+
+    // Issue #548: on a real iPhone, types the app never requested or may not
+    // read fail with HealthKit authorization errors. They have no queryable
+    // history and must not block All Time for the readable metrics.
+    func testUnauthorizedOrUnavailableTypesDoNotBlockAllTime() async throws {
+        let codes: [HKError.Code] = [.errorAuthorizationNotDetermined, .errorAuthorizationDenied,
+                                     .errorRequiredAuthorizationDenied, .errorHealthDataUnavailable,
+                                     .errorHealthDataRestricted, .errorNoData]
+        for code in codes {
+            let store = FakeHealthStore()
+            let stepType = try XCTUnwrap(HKObjectType.quantityType(forIdentifier: .stepCount))
+            let heartType = try XCTUnwrap(HKObjectType.quantityType(forIdentifier: .heartRate))
+            store.earliestSampleDates[stepType.identifier] = earliestDate
+            store.errorsForEarliestSampleDates[heartType.identifier] = NSError(
+                domain: HKError.errorDomain, code: code.rawValue)
+
+            let range = try await resolve(makeRequest(metricIDs: ["steps", "heart_rate_avg"]), store: store)
+
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = timeZone
+            XCTAssertEqual(range.startDate, calendar.startOfDay(for: earliestDate), "code \(code.rawValue)")
+            XCTAssertEqual(range.endDate, calendar.startOfDay(for: referenceDate), "code \(code.rawValue)")
+        }
+    }
+
+    func testOnlyUnauthorizedTypesReportNoReadableData() async {
+        let store = FakeHealthStore()
+        store.errorsForEarliestSampleDates[HKQuantityTypeIdentifier.stepCount.rawValue] = NSError(
+            domain: HKError.errorDomain, code: HKError.Code.errorAuthorizationNotDetermined.rawValue)
+        do {
+            _ = try await resolve(makeRequest(), store: store)
+            XCTFail("An unauthorized type alone has no All Time range")
+        } catch {
+            XCTAssertEqual(error as? Resolver.ResolutionError, .noHealthData)
+        }
+    }
+
+    func testRealHealthKitFailureStillBlocksAllTime() async throws {
+        // A locked database could hide older data: retrying may change the answer.
+        let store = FakeHealthStore()
+        let stepType = try XCTUnwrap(HKObjectType.quantityType(forIdentifier: .stepCount))
+        store.earliestSampleDates[stepType.identifier] = earliestDate
+        store.errorsForEarliestSampleDates[HKQuantityTypeIdentifier.heartRate.rawValue] = NSError(
+            domain: HKError.errorDomain, code: HKError.Code.errorDatabaseInaccessible.rawValue)
+        do {
+            _ = try await resolve(makeRequest(metricIDs: ["steps", "heart_rate_avg"]), store: store)
+            XCTFail("A failed query must not qualify All Time")
+        } catch {
+            XCTAssertEqual(error as? Resolver.ResolutionError,
+                           .incompleteDiscovery(failedMetricNames: ["Average Heart Rate"]))
         }
     }
 
@@ -107,10 +162,22 @@ final class NativeExportDateRangeResolverTests: XCTestCase {
     }
 
     func testIncompleteAndFutureDatedDiscoveriesRejectAllTime() {
-        assertRejected(makeDiscovery(failedTypeIdentifiers: ["synthetic.type"]), as: .incompleteDiscovery)
+        let unnamed = Resolver.ResolutionError.incompleteDiscovery(failedMetricNames: [])
+        assertRejected(makeDiscovery(failedTypeIdentifiers: ["synthetic.type"]), as: unnamed)
         assertRejected(makeDiscovery(failedTypeIdentifiers: ["synthetic.type"], unresolvedMetricIDs: ["future_metric"]),
-                       as: .incompleteDiscovery)
-        assertRejected(makeDiscovery(earliestDate: referenceDate.addingTimeInterval(86_400)), as: .incompleteDiscovery)
+                       as: unnamed)
+        assertRejected(makeDiscovery(failedTypeIdentifiers: ["synthetic.type"], failedMetricIDs: ["steps"]),
+                       as: .incompleteDiscovery(failedMetricNames: ["Steps"]))
+        assertRejected(makeDiscovery(earliestDate: referenceDate.addingTimeInterval(86_400)), as: unnamed)
+    }
+
+    func testUnavailableTypesAloneDoNotRejectAllTime() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let range = try Resolver.allTimeRange(
+            from: makeDiscovery(unavailableTypeIdentifiers: [HKQuantityTypeIdentifier.heartRate.rawValue]),
+            referenceDate: referenceDate, calendar: calendar)
+        XCTAssertEqual(range.startDate, calendar.startOfDay(for: earliestDate))
     }
 
     func testExplicitRangesRemainUnchangedWithoutHistoryOrDiscoveryChecks() async throws {
@@ -243,14 +310,18 @@ final class NativeExportDateRangeResolverTests: XCTestCase {
     private func makeDiscovery(
         earliestDate: Date? = nil,
         failedTypeIdentifiers: [String] = [],
-        unresolvedMetricIDs: [String] = []
+        unresolvedMetricIDs: [String] = [],
+        failedMetricIDs: [String] = [],
+        unavailableTypeIdentifiers: [String] = []
     ) -> HealthKitEarliestDataDiscovery {
         HealthKitEarliestDataDiscovery(
             earliestDate: earliestDate ?? self.earliestDate,
             queriedTypeIdentifiers: ["synthetic.type"],
             snapshotOnlyTypeIdentifiers: [],
             failedTypeIdentifiers: failedTypeIdentifiers,
-            unresolvedMetricIDs: unresolvedMetricIDs
+            unresolvedMetricIDs: unresolvedMetricIDs,
+            failedMetricIDs: failedMetricIDs,
+            unavailableTypeIdentifiers: unavailableTypeIdentifiers
         )
     }
 

@@ -3859,6 +3859,35 @@ final class HealthKitManagerObserverTests: XCTestCase {
     }
 
     @MainActor
+    func test_earliestDiscovery_unauthorizedTypeHasNoHistoryInsteadOfFailing() async {
+        let store = FakeHealthStore()
+        let readableDate = Date(timeIntervalSince1970: 1_600_000_000)
+        store.earliestSampleDates[HKQuantityTypeIdentifier.stepCount.rawValue] = readableDate
+        store.errorsForEarliestSampleDates[HKQuantityTypeIdentifier.heartRate.rawValue] = NSError(
+            domain: HKError.errorDomain, code: HKError.Code.errorAuthorizationNotDetermined.rawValue)
+        let sut = makeSUT(store: store)
+
+        let discovery = await sut.discoverEarliestHealthDataDate(enabledMetricIDs: ["steps", "heart_rate_avg"])
+
+        XCTAssertEqual(discovery.earliestDate, readableDate)
+        XCTAssertTrue(discovery.failedTypeIdentifiers.isEmpty)
+        XCTAssertTrue(discovery.isQueryComplete)
+        XCTAssertEqual(discovery.unavailableTypeIdentifiers, [HKQuantityTypeIdentifier.heartRate.rawValue])
+    }
+
+    @MainActor
+    func test_earliestDiscovery_failedTypeNamesItsSelectedMetrics() async {
+        let store = FakeHealthStore()
+        store.errorsForEarliestSampleDates[HKQuantityTypeIdentifier.heartRate.rawValue] = HealthKitFixtures.genericQueryError
+        let sut = makeSUT(store: store)
+
+        let discovery = await sut.discoverEarliestHealthDataDate(enabledMetricIDs: ["steps", "heart_rate_avg"])
+
+        XCTAssertEqual(discovery.failedMetricIDs, ["heart_rate_avg"])
+        XCTAssertTrue(discovery.unavailableTypeIdentifiers.isEmpty)
+    }
+
+    @MainActor
     func test_activitySummaryUsesDedicatedEarliestDateAPI() async {
         let store = FakeHealthStore()
         let expected = Date(timeIntervalSince1970: 1_250_000_000)
