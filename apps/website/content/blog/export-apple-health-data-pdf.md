@@ -32,6 +32,7 @@ This is a document workflow in **Settings**, rather than another format in the d
 | --- | --- |
 | Read or share a selected health summary | Clinician Report PDF, generated on iPhone. |
 | Analyze daily values in a spreadsheet | [CSV export](/apple-health-to-csv/), followed by the Excel or Sheets workflow. |
+| Export blood glucose readings as files | [Blood glucose CSV/JSON guide](/blog/export-apple-health-blood-glucose/). |
 | Inspect blood-pressure statistics or paired readings | [Blood-pressure CSV/JSON walkthrough](/blog/export-apple-health-blood-pressure/). |
 | Preserve selected public source records for software | JSON/CSV with the appropriate [data-detail settings](/docs/format/). |
 | Keep recurring daily files | The regular export and [scheduling workflow](/docs/scheduling/). PDF reports are not a scheduled export format. |

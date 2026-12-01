@@ -92,7 +92,23 @@ class FdroidRecipeTest(unittest.TestCase):
         name, code, _commit = builds[-1]
         self.assertIn(f"CurrentVersion: {name}\n", recipe)
         self.assertIn(f"CurrentVersionCode: {code}\n", recipe)
-        self.assertIn("AutoUpdateMode: Version android/v%v", recipe)
+        # Current fdroiddata schema: AutoUpdateMode is "Version"; the tag pattern lives in UpdateCheckMode.
+        self.assertIn("AutoUpdateMode: Version\n", recipe)
+        self.assertIn("UpdateCheckMode: Tags ^android/v", recipe)
+        # The repo-wide source scan must not see Wear (Play services), Apple or website files.
+        for path in ("apps/android/wear", "apps/apple", "apps/website"):
+            self.assertIn(f"      - {path}\n", recipe)
+        self.assertIn("""prebuild: sed -i -e '/include(":wear")/d' settings.gradle.kts""", recipe)
+        # Rust build scripts (cargo-ndk install, proc-macro2, serde) need a host C linker.
+        self.assertIn("apt-get install -y build-essential\n", recipe)
+        # The buildserver release no longer ships OpenJDK 17; take it from bookworm.
+        self.assertIn("apt-get install -y -t bookworm openjdk-17-jdk-headless", recipe)
+        # fdroidserver runs Gradle with its original PATH, so the rustup toolchain the build
+        # step installs must be reachable from /usr/local/bin for prepareRust*.
+        self.assertIn("ln -s /home/vagrant/.cargo/bin/{cargo,cargo-ndk,rustc,rustup} /usr/local/bin/", recipe)
+        # The Wear module shares the application ID and declares versionCode 1_000_039, so
+        # checkupdates must read the phone app's build file explicitly.
+        self.assertIn("UpdateCheckData: apps/android/app/build.gradle.kts|", recipe)
 
 
 if __name__ == "__main__":
