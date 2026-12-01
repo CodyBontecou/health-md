@@ -20,7 +20,7 @@ Repo: https://github.com/CodyBontecou/health-md.git
 Builds:
   - versionName: 3.5.8
     versionCode: 54
-    commit: android/v3.5.8
+    commit: 5f397fd687dcc5269fcca25501702caee97e10f3
     subdir: apps/android
     output: app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk
     srclibs:
