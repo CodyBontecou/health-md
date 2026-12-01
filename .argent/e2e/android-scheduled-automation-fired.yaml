@@ -32,9 +32,11 @@ steps:
   - tap: { text: Automations }
   - await: { visible: { text: New automation }, timeout: 8000 }
   - await: { idle: true }
-  - assert: { visible: { text: Every evening at } }
+  # The period word follows the preferred time (morning 5-11, afternoon 12-16, evening 17-20,
+  # night otherwise), and that time is set a few minutes ahead of each run.
+  - assert: { visible: { text: { matches: 'Every (morning|afternoon|evening|night) at ' } } }
 
-  - echo: Default reads 'Every evening at ...'. Open History; expect a Scheduled run
+  - echo: Default reads 'Every <period> at ...'. Open History; expect a Scheduled run
   - tap: { text: History }
   - await: { visible: { text: { matches: '^Success · ' } }, timeout: 8000 }
   - await: { idle: true }
