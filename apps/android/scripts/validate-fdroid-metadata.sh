@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 fdroid=${FDROID_BIN:-fdroid}
-fdroiddata_commit=59141b3e3cce28d11481c57e5be5f4f8166d027f
+fdroiddata_commit=30841f5604adee630503e3111c9d746d7edf0416
 command -v "$fdroid" >/dev/null 2>&1 || [[ -x "$fdroid" ]] || {
   echo "fdroidserver 2.4.5 is required (set FDROID_BIN)" >&2
   exit 1
