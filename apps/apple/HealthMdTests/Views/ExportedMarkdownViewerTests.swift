@@ -143,6 +143,97 @@ final class ExportedMarkdownViewerTests: XCTestCase {
         XCTAssertEqual(values[1] as? String, "NO DATA")
     }
 
+    /// Synthetic reference exports (apps/apple/docs/reference/generated/core).
+    private static func referenceExport(_ name: String) throws -> String {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // Views
+            .deletingLastPathComponent() // HealthMdTests
+            .deletingLastPathComponent() // apps/apple
+            .appendingPathComponent("docs/reference/generated/core/\(name)")
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+
+    func testObsidianPageShowsOneSummaryCardPerMetricWithData() async throws {
+        let webView = try await loadObsidianPage()
+        let result = try await webView.callAsyncJavaScript(
+            """
+            window.renderHealthMdNote(payload);
+            const pills = Array.from(document.querySelectorAll('.health-md-summary-card .health-md-summary-pill'), e => e.textContent);
+            return [pills, document.querySelectorAll('.hm-summary-grid .health-md-error').length];
+            """,
+            arguments: ["payload": ["source": try Self.referenceExport("summary-day.md"), "theme": "light", "strings": [:]]],
+            contentWorld: .page
+        ) as? [Any]
+        let values = try XCTUnwrap(result)
+        let pills = try XCTUnwrap(values[0] as? [String])
+        // heart rate, steps, sleep, active calories, HRV, blood oxygen, respiratory rate
+        XCTAssertEqual(pills.count, 7, "\(pills)")
+        XCTAssertTrue(pills.contains("SLEEP"))
+        XCTAssertTrue(pills.contains("ACTIVITY"))
+        XCTAssertEqual(values[1] as? Int, 0, "Cards without data are dropped, not shown as errors")
+    }
+
+    func testObsidianPageDoesNotRepeatTitlesTheChartDrawsItself() async throws {
+        let webView = try await loadObsidianPage()
+        let result = try await webView.callAsyncJavaScript(
+            """
+            window.renderHealthMdNote(payload);
+            const titles = Array.from(document.querySelectorAll('.hm-block-title'), e => e.textContent);
+            return [titles, document.querySelectorAll('canvas').length];
+            """,
+            arguments: ["payload": ["source": try Self.referenceExport("summary-day.md"), "theme": "light", "strings": [:]]],
+            contentWorld: .page
+        ) as? [Any]
+        let values = try XCTUnwrap(result)
+        let titles = try XCTUnwrap(values[0] as? [String])
+        XCTAssertFalse(titles.contains("Mood day timeline"), "The mood chart draws its own title: \(titles)")
+        XCTAssertTrue(titles.contains("Heart range"), "\(titles)")
+    }
+
+    func testObsidianPageClipsEmptyCanvasSpaceUnderShortWorkoutLog() async throws {
+        let webView = try await loadObsidianPage()
+        let result = try await webView.callAsyncJavaScript(
+            """
+            window.renderHealthMdNote(payload);
+            const canvas = Array.from(document.querySelectorAll('.hm-block')).find(b => (b.querySelector('.hm-block-title') || {}).textContent === 'Workout log').querySelector('canvas');
+            return [canvas.parentElement.getBoundingClientRect().height, canvas.getBoundingClientRect().height];
+            """,
+            arguments: ["payload": ["source": try Self.referenceExport("summary-day-bases.md"), "theme": "light", "strings": [:]]],
+            contentWorld: .page
+        ) as? [Any]
+        let values = try XCTUnwrap(result)
+        let shown = try XCTUnwrap(values[0] as? Double)
+        let canvasHeight = try XCTUnwrap(values[1] as? Double)
+        XCTAssertLessThan(shown, canvasHeight - 24, "Three workouts leave most of the 240pt canvas empty")
+        XCTAssertGreaterThan(shown, 3 * 28, "Every workout row stays visible")
+    }
+
+    func testObsidianPageUsesAppBackgroundAndKeepsScrollOnThemeChange() async throws {
+        let webView = try await loadObsidianPage()
+        let result = try await webView.callAsyncJavaScript(
+            """
+            window.renderHealthMdNote(payload);
+            const target = Math.min(400, document.documentElement.scrollHeight - window.innerHeight);
+            window.scrollTo(0, target);
+            window.setHealthMdNoteTheme('dark', '#0e0e11');
+            return [target, window.scrollY, getComputedStyle(document.body).backgroundColor, getComputedStyle(document.documentElement).backgroundColor];
+            """,
+            arguments: ["payload": ["source": try Self.referenceExport("summary-day.md"), "theme": "light", "background": "#f2f2f5", "strings": [:]]],
+            contentWorld: .page
+        ) as? [Any]
+        let values = try XCTUnwrap(result)
+        let target = try XCTUnwrap(values[0] as? Double)
+        XCTAssertGreaterThan(target, 100, "The note must be long enough to scroll")
+        XCTAssertEqual(try XCTUnwrap(values[1] as? Double), target, accuracy: 1, "Theme change keeps the reader's place")
+        XCTAssertEqual(values[2] as? String, "rgb(14, 14, 17)")
+        XCTAssertEqual(values[3] as? String, "rgb(14, 14, 17)")
+    }
+
+    func testObsidianBackgroundHexResolvesAppPalette() {
+        XCTAssertEqual(ObsidianPluginNotePreview.hex(GlassPalette.light.bg, isDark: false), "#f2f2f5")
+        XCTAssertEqual(ObsidianPluginNotePreview.hex(GlassPalette.dark.bg, isDark: true), "#0e0e11")
+    }
+
     private func loadObsidianPage() async throws -> WKWebView {
         let pageURL = try XCTUnwrap(ObsidianPluginNotePreview.pageURL, "The page must ship in the app bundle")
         let configuration = WKWebViewConfiguration()

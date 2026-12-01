@@ -139,9 +139,14 @@ struct ExportedMarkdownViewer: View {
             if displayMode == .preview, document.hasRichPreview {
                 ExportedMarkdownRenderedView(blocks: document.blocks)
             } else if displayMode == .obsidian, document.hasRichPreview {
-                ObsidianPluginNotePreview(source: document.source, isDark: colorScheme == .dark)
-                    .background(pageBackground)
-                    .accessibilityIdentifier(AccessibilityID.ExportedFile.obsidian)
+                ObsidianPluginNotePreview(
+                    source: document.source,
+                    isDark: colorScheme == .dark,
+                    backgroundHex: ObsidianPluginNotePreview.hex(pageBackground, isDark: colorScheme == .dark)
+                )
+                .background(pageBackground)
+                .ignoresSafeArea(.container, edges: .bottom)
+                .accessibilityIdentifier(AccessibilityID.ExportedFile.obsidian)
             } else {
                 ScrollView([.horizontal, .vertical]) {
                     Text(document.source.isEmpty ? "This file is empty." : document.source)
@@ -543,6 +548,9 @@ struct ObsidianPluginNotePreview: UIViewRepresentable {
 
     let source: String
     let isDark: Bool
+    /// The viewer's page colour as `#rrggbb`, so the note and its charts sit on the
+    /// same background as the rest of the app.
+    var backgroundHex: String?
 
     static var pageURL: URL? {
         Bundle.main.url(forResource: pageResource, withExtension: "html")
@@ -561,7 +569,7 @@ struct ObsidianPluginNotePreview: UIViewRepresentable {
         webView.scrollView.backgroundColor = .clear
         webView.navigationDelegate = context.coordinator
         context.coordinator.webView = webView
-        context.coordinator.update(source: source, isDark: isDark)
+        context.coordinator.update(source: source, isDark: isDark, background: backgroundHex)
         if let pageURL = Self.pageURL {
             webView.loadFileURL(pageURL, allowingReadAccessTo: pageURL.deletingLastPathComponent())
         }
@@ -569,7 +577,17 @@ struct ObsidianPluginNotePreview: UIViewRepresentable {
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {
-        context.coordinator.update(source: source, isDark: isDark)
+        context.coordinator.update(source: source, isDark: isDark, background: backgroundHex)
+    }
+
+    /// `#rrggbb` for an opaque colour resolved in the given appearance.
+    static func hex(_ color: Color, isDark: Bool) -> String? {
+        let traits = UITraitCollection(userInterfaceStyle: isDark ? .dark : .light)
+        let resolved = UIColor(color).resolvedColor(with: traits)
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        guard resolved.getRed(&red, green: &green, blue: &blue, alpha: &alpha), alpha >= 0.999 else { return nil }
+        func byte(_ value: CGFloat) -> Int { Int((min(max(value, 0), 1) * 255).rounded()) }
+        return String(format: "#%02x%02x%02x", byte(red), byte(green), byte(blue))
     }
 
     static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
@@ -582,24 +600,29 @@ struct ObsidianPluginNotePreview: UIViewRepresentable {
         weak var webView: WKWebView?
         private var source = ""
         private var isDark = false
+        private var background: String?
         private var renderedSource: String?
-        private var renderedDark: Bool?
+        private var renderedTheme: String?
         private var pageLoaded = false
 
-        func update(source: String, isDark: Bool) {
+        func update(source: String, isDark: Bool, background: String?) {
             self.source = source
             self.isDark = isDark
+            self.background = background
             renderIfNeeded()
         }
+
+        private var themeKey: String { "\(isDark ? "dark" : "light") \(background ?? "")" }
 
         private func renderIfNeeded() {
             guard pageLoaded, let webView else { return }
             if renderedSource != source {
                 renderedSource = source
-                renderedDark = isDark
+                renderedTheme = themeKey
                 let payload: [String: Any] = [
                     "source": source,
                     "theme": isDark ? "dark" : "light",
+                    "background": background ?? "",
                     "strings": Self.localizedStrings,
                 ]
                 webView.callAsyncJavaScript(
@@ -609,11 +632,11 @@ struct ObsidianPluginNotePreview: UIViewRepresentable {
                     in: .page,
                     completionHandler: nil
                 )
-            } else if renderedDark != isDark {
-                renderedDark = isDark
+            } else if renderedTheme != themeKey {
+                renderedTheme = themeKey
                 webView.callAsyncJavaScript(
-                    "window.setHealthMdNoteTheme(theme);",
-                    arguments: ["theme": isDark ? "dark" : "light"],
+                    "window.setHealthMdNoteTheme(theme, background);",
+                    arguments: ["theme": isDark ? "dark" : "light", "background": background ?? ""],
                     in: nil,
                     in: .page,
                     completionHandler: nil

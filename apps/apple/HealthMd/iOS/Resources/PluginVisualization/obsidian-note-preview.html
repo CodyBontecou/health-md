@@ -41,8 +41,12 @@
       --font-smallest: 12px;
       --radius-m: 8px;
     }
+    /* The app passes its own page colour so the note sits on the same background
+       as the rest of the viewer; the plugin's "auto" theme reads it from here. */
+    body.hm-app-background { --background-primary: var(--hm-app-background); }
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; }
+    html { background: var(--hm-app-background, transparent); }
     body {
       background: var(--background-primary);
       color: var(--text-normal);
@@ -54,6 +58,9 @@
     .hm-note-subtitle { margin: 0 0 20px; color: var(--text-muted); font-size: 0.875em; }
     .hm-block { margin: 0 0 24px; }
     .hm-block-title { margin: 0 0 8px; font-size: 1.05em; font-weight: 600; }
+    .hm-block-note { margin: 0 0 8px; color: var(--text-muted); font-size: 0.85em; }
+    .hm-summary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .hm-canvas-clip { overflow: hidden; }
     .hm-block .health-md-container { position: relative; width: 100%; }
     .hm-block canvas { display: block; max-width: 100%; }
     .hm-message { color: var(--text-muted); font-size: 0.95em; }
@@ -130,6 +137,8 @@
 
       // Charts shown when the note embeds no health-viz block of its own: the plugin
       // views that read a single Markdown/Bases day, each only when the day has its data.
+      // The summary card shows one metric per card, so it is drawn once for every metric
+      // the plugin's catalog offers, and cards without data are dropped (renderSummaryCards).
       var DEFAULT_VIEWS = [
         { type: "summary-card", when: function () { return true; } },
         { type: "activity-rings", when: function (d) { var a = d.activity || {}; return a.activeCalories != null || a.exerciseMinutes != null || a.standHours != null || a.steps != null; } },
@@ -180,11 +189,60 @@
         root.createEl("p", { cls: cls || "hm-message", text: text });
       }
 
+      function sameText(a, b) {
+        return String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+      }
+
+      // Some plugin renderers draw their own title (the mood charts, on the canvas). Drop
+      // the page's heading when the chart already shows the same title.
+      function dropHeadingIfChartHasTitle(heading, container, drawnTexts, label) {
+        if (!heading) return;
+        var shown = drawnTexts.some(function (text) { return sameText(text, label); }) ||
+          Array.prototype.some.call(container.querySelectorAll("*"), function (element) {
+            return element.children.length === 0 && sameText(element.textContent || "", label);
+          });
+        if (shown) heading.remove();
+      }
+
+      // Renderers fill the whole canvas with the theme background and leave the rows they
+      // don't need empty (a short workout log in a tall canvas). Clip that empty band so
+      // the next chart follows directly; nothing the renderer drew is cut.
+      function clipEmptyCanvasBottom(canvas, cssHeight, clip) {
+        try {
+          var context = canvas.getContext("2d");
+          var w = canvas.width, h = canvas.height;
+          if (!context || !w || !h) return;
+          var pixels = context.getImageData(0, 0, w, h).data;
+          var bg = [pixels[0], pixels[1], pixels[2], pixels[3]];
+          var lastRow = -1;
+          for (var y = h - 1; y >= 0 && lastRow === -1; y--) {
+            for (var x = 0; x < w; x++) {
+              var i = (y * w + x) * 4;
+              if (Math.abs(pixels[i] - bg[0]) > 8 || Math.abs(pixels[i + 1] - bg[1]) > 8 ||
+                  Math.abs(pixels[i + 2] - bg[2]) > 8 || Math.abs(pixels[i + 3] - bg[3]) > 8) {
+                lastRow = y;
+                break;
+              }
+            }
+          }
+          if (lastRow < 0) return;
+          var usedHeight = Math.ceil((lastRow + 1) * cssHeight / h) + 12;
+          if (cssHeight - usedHeight >= 24) clip.style.height = usedHeight + "px";
+        } catch (error) {
+          // Leave the canvas at full height when its pixels can't be read.
+        }
+      }
+
       function renderBlock(root, config, day) {
         var visualizations = api();
         var block = root.createDiv({ cls: "hm-block" });
         var entry = catalogEntry(config.type);
-        if (entry) block.createEl("h2", { cls: "hm-block-title", text: entry.label });
+        var heading = entry ? block.createEl("h2", { cls: "hm-block-title", text: entry.label }) : null;
+        // The plugin's catalog marks charts that need sample rows Markdown/Bases notes
+        // don't carry; say so instead of leaving a sparse chart unexplained.
+        if (entry && entry.exportNote && (entry.exportSources || []).indexOf("daily-markdown") === -1) {
+          block.createEl("p", { cls: "hm-block-note", text: entry.exportNote });
+        }
         if (!config.type) {
           block.createEl("p", { cls: "health-md-error", text: "Missing type. Example: type: heart-terrain" });
           return;
@@ -202,28 +260,79 @@
         try {
           if (html) {
             html(data, container, config, theme, context);
+            if (entry) dropHeadingIfChartHasTitle(heading, container, [], entry.label);
             return;
           }
           if (!canvasRenderer) {
             container.createEl("p", { cls: "health-md-error", text: "Unknown chart type: " + config.type });
             return;
           }
-          var canvas = container.createEl("canvas");
+          var clip = container.createDiv({ cls: "hm-canvas-clip" });
+          var canvas = clip.createEl("canvas");
           var stats = container.createDiv({ cls: "health-md-stats" });
           var defaultWidth = Number(config.width) || SETTINGS.defaultWidth;
           var width = Math.min(container.clientWidth || defaultWidth, defaultWidth);
           var height = Number(config.height) || (entry && entry.defaultHeight) || SETTINGS.defaultHeight;
           var ctx = visualizations.setupCanvas(canvas, width, height);
+          var drawnTexts = [];
+          var fillText = ctx.fillText;
+          ctx.fillText = function (text) {
+            drawnTexts.push(String(text));
+            return fillText.apply(this, arguments);
+          };
           canvasRenderer(ctx, data, width, height, config, theme, stats, { add: function () {} }, context);
+          ctx.fillText = fillText;
+          if (entry) dropHeadingIfChartHasTitle(heading, container, drawnTexts, entry.label);
+          if (!config.height) clipEmptyCanvasBottom(canvas, height, clip);
         } catch (error) {
           container.empty();
           container.createEl("p", { cls: "health-md-error", text: (error && error.message) || String(error) });
         }
       }
 
+      // Default view: one summary card per metric the plugin's summary card offers, keeping
+      // only the cards the plugin could fill from this day.
+      function renderSummaryCards(root, day) {
+        var visualizations = api();
+        var entry = catalogEntry("summary-card");
+        var html = visualizations.htmlRenderers["summary-card"];
+        var metricParam = entry && (entry.params || []).filter(function (param) { return param.key === "metric"; })[0];
+        if (!html || !metricParam || !metricParam.options) return 0;
+        var block = root.createDiv({ cls: "hm-block" });
+        block.createEl("h2", { cls: "hm-block-title", text: entry.label });
+        var grid = block.createDiv({ cls: "hm-summary-grid" });
+        var shown = 0;
+        metricParam.options.forEach(function (option) {
+          var config = { type: "summary-card", metric: option.value };
+          var cell = grid.createDiv({ cls: "health-md-container" });
+          try {
+            html([day], cell, config, visualizations.resolveTheme(SETTINGS, config), { rollups: [] });
+          } catch (error) {
+            cell.remove();
+            return;
+          }
+          if (cell.querySelector(".health-md-error") || !cell.firstChild) cell.remove();
+          else shown++;
+        });
+        if (!shown) block.remove();
+        return shown ? 1 : 0;
+      }
+
       function render() {
         var root = document.getElementById("note");
+        // Redrawing (theme or width change) empties the page; keep the reader's place.
+        var scrollX = window.scrollX, scrollY = window.scrollY;
+        root.style.minHeight = root.offsetHeight ? root.offsetHeight + "px" : "";
         root.empty();
+        try {
+          renderNote(root);
+        } finally {
+          root.style.minHeight = "";
+          window.scrollTo(scrollX, scrollY);
+        }
+      }
+
+      function renderNote(root) {
         state.lastWidth = root.clientWidth;
         if (!api() || typeof api().parseMarkdownNote !== "function") {
           message(state.strings.unavailable || "Visualizations are unavailable.", "health-md-error");
@@ -240,21 +349,33 @@
           ? state.blocks
           : DEFAULT_VIEWS.filter(function (view) { return view.when(day) && catalogEntry(view.type); })
               .map(function (view) { return { type: view.type }; });
-        configs.forEach(function (config) { renderBlock(root, config, day); });
-        document.body.setAttribute("data-rendered-blocks", String(configs.length));
+        var rendered = 0;
+        configs.forEach(function (config) {
+          if (!state.blocks.length && config.type === "summary-card") {
+            rendered += renderSummaryCards(root, day);
+            return;
+          }
+          renderBlock(root, config, day);
+          rendered++;
+        });
+        document.body.setAttribute("data-rendered-blocks", String(rendered));
       }
 
-      function applyTheme(theme) {
+      function applyTheme(theme, background) {
         var dark = theme === "dark";
         document.body.classList.toggle("theme-dark", dark);
         document.body.classList.toggle("theme-light", !dark);
+        var valid = typeof background === "string" && /^#[0-9a-fA-F]{6}$/.test(background);
+        document.documentElement.style.setProperty("--hm-app-background", valid ? background : "");
+        document.body.style.setProperty("--hm-app-background", valid ? background : "");
+        document.body.classList.toggle("hm-app-background", valid);
       }
 
-      // Called by the app: { source, theme: "light" | "dark", strings: { ... } }.
+      // Called by the app: { source, theme: "light" | "dark", background: "#rrggbb", strings: { ... } }.
       window.renderHealthMdNote = function (payload) {
         payload = payload || {};
         state.strings = payload.strings || {};
-        applyTheme(payload.theme);
+        applyTheme(payload.theme, payload.background);
         var source = typeof payload.source === "string" ? payload.source : "";
         var day = null;
         try {
@@ -268,8 +389,8 @@
         return state.day ? (state.blocks.length || -1) : 0;
       };
 
-      window.setHealthMdNoteTheme = function (theme) {
-        applyTheme(theme);
+      window.setHealthMdNoteTheme = function (theme, background) {
+        applyTheme(theme, background);
         if (state.day) render();
       };
 
