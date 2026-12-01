@@ -32,6 +32,12 @@ object TestMode {
     const val KEY_PURCHASE_UNLOCKED = "UITEST_PURCHASE_UNLOCKED"
     const val KEY_FREE_EXPORTS_USED = "UITEST_FREE_EXPORTS_USED"
     const val KEY_STATIC_PURCHASE_PRICES = "UITEST_STATIC_PURCHASE_PRICES"
+    const val KEY_SHOW_RELEASE_NOTES = "UITEST_SHOW_RELEASE_NOTES"
+    const val KEY_RELEASE_NOTES_LAST_SEEN = "UITEST_RELEASE_NOTES_LAST_SEEN"
+    const val KEY_RELEASE_NOTES_CURRENT_VERSION = "UITEST_RELEASE_NOTES_CURRENT_VERSION"
+    const val KEY_RESET_CHANGELOG_MEDIA = "UITEST_RESET_CHANGELOG_MEDIA"
+    const val KEY_CHANGELOG_FIXTURE = "UITEST_CHANGELOG_FIXTURE"
+    const val KEY_COLOR_SCHEME = "UITEST_COLOR_SCHEME"
 
     /** One launch's deterministic configuration. Unset optional values leave stored state alone. */
     data class Scenario(
@@ -43,6 +49,21 @@ object TestMode {
         val purchaseUnlocked: Boolean? = null,
         val freeExportsUsed: Int? = null,
         val staticPurchasePrices: Boolean = false,
+        /** Lets the What's new sheet present in this debuggable build (normally suppressed). */
+        val showsReleaseNotes: Boolean = false,
+        /** The seen version an upgrade starts from (e.g. `4.0.0`); null starts from none seen. */
+        val releaseNotesLastSeenVersion: String? = null,
+        /**
+         * The running version the changelog is read against, in place of the build's versionName;
+         * the synthetic media fixture pins its own versions (e.g. `4.0.2`).
+         */
+        val releaseNotesCurrentVersion: String? = null,
+        /** Clears the persisted changelog Media switch so the authors' defaults apply. */
+        val resetsChangelogMediaPreference: Boolean = false,
+        /** Replaces the bundled changelog with the synthetic one that has media of every kind. */
+        val usesChangelogFixture: Boolean = false,
+        /** Forces the changelog sheet's appearance, `light` or `dark`, for screenshots. */
+        val changelogColorScheme: String? = null,
     ) {
         /** The persisted onboarding flag this launch starts from. */
         val onboardingCompleted: Boolean get() = hasCompletedOnboarding && !showsOnboarding
@@ -92,6 +113,13 @@ object TestMode {
             purchaseUnlocked = values[KEY_PURCHASE_UNLOCKED].asFlag(),
             freeExportsUsed = values[KEY_FREE_EXPORTS_USED]?.trim()?.toIntOrNull()?.coerceAtLeast(0),
             staticPurchasePrices = values[KEY_STATIC_PURCHASE_PRICES].asFlag() == true,
+            showsReleaseNotes = values[KEY_SHOW_RELEASE_NOTES].asFlag() == true,
+            releaseNotesLastSeenVersion = values[KEY_RELEASE_NOTES_LAST_SEEN]?.trim()?.takeIf { it.isNotEmpty() },
+            releaseNotesCurrentVersion = values[KEY_RELEASE_NOTES_CURRENT_VERSION]?.trim()?.takeIf { it.isNotEmpty() },
+            resetsChangelogMediaPreference = values[KEY_SHOW_RELEASE_NOTES].asFlag() == true &&
+                values[KEY_RESET_CHANGELOG_MEDIA].asFlag() != false,
+            usesChangelogFixture = values[KEY_CHANGELOG_FIXTURE]?.trim()?.lowercase() == "media",
+            changelogColorScheme = values[KEY_COLOR_SCHEME]?.trim()?.lowercase()?.takeIf { it == "light" || it == "dark" },
         )
     }
 

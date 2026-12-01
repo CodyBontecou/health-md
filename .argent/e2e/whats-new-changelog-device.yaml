@@ -1,0 +1,190 @@
+version: 2
+requires:
+  platform: ios
+# PHONE-SAFE COPY of whats-new-changelog.yaml for the owner's physical iPhone (real Health.md
+# data). The simulator test launches with --uitesting, whose configureTestMode() clears export
+# profiles, scheduled exports, destinations and the chosen vault folder and rewrites onboarding,
+# purchase and HealthKit state. That must never run on a real install, so this copy:
+#   - drops --uitesting and every -UITEST_* argument;
+#   - simulates the upgrade with the argument-domain default -Notelet.LatestSeenAppVersion 4.0.0
+#     (volatile, not written by the launch; dismissing the sheet stores the real current version,
+#     exactly as a real update would);
+#   - keeps only part 1 (shipped CHANGELOG.md). Part 2's media fixture and forced dark scheme are
+#     --uitesting-only, so the dark pass is the same test run with the phone in system Dark mode.
+# Prerequisites: Debug-iOS build of this branch (MARKETING_VERSION 4.1.x) installed over the
+# owner's Health.md on their iPhone, onboarding already completed, phone unlocked, English UI.
+# Side effects: Notelet.LatestSeenAppVersion ends as the installed version (the sheet will not
+# show again on a normal launch); nothing is exported, no profile/vault/HealthKit state changes.
+# Selectors: on a physical iPhone the runner tree is the accessibility (describe) tree, so the
+# SwiftUI ids are reachable and every tap/scroll uses an id; no coordinate steps. (The first
+# replay with the simulator's coordinates mis-hit on the 13 Pro Max: the real install's App &
+# support list is longer, so the y=0.653 tap opened the "Replay onboarding?" popover instead of
+# What's new. Never tap settings.replayOnboarding on the owner's phone.)
+steps:
+  - echo: Launch as an upgrade from 4.0.0 with the shipped CHANGELOG.md (system appearance).
+      Expect the What's new sheet with 4.0.2 expanded and no Media switch
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - -Notelet.LatestSeenAppVersion
+          - 4.0.0
+          - -AppleLanguages
+          - (en)
+          - -AppleLocale
+          - en_US
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.title
+      timeoutMs: 15000
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: whatsNew.subtitle
+      expectedText: Health.md updated
+      textMatch: equals
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.version.4.0.2
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.entry.4.0.2.0.0
+  # The shipped 4.0.x releases have no media, so the Media switch must not render.
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: whatsNew.mediaSwitch
+  - tool: screenshot
+  - echo: Tap the 4.0.2 version header; expect its entries to collapse
+  - tap: { id: whatsNew.version.4.0.2 }
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: whatsNew.entry.4.0.2.0.0
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.version.4.0.1
+  - echo: Tap the 4.0.2 header again; expect its entries back
+  - tap: { id: whatsNew.version.4.0.2 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.entry.4.0.2.0.0
+  - echo: Tap Full changelog; expect the Changelog view
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.fullChangelog
+  - tap: { id: whatsNew.fullChangelog }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: whatsNew.title
+      expectedText: Changelog
+      textMatch: equals
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: whatsNew.fullChangelog
+  - echo: Full changelog opens with only the newest version expanded; collapse 4.0.2
+      and expect older versions (3.5.0) listed
+  - tap: { id: whatsNew.version.4.0.2 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.version.3.5.0
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.continue
+  - echo: Tap Done; expect the sheet to close onto Archive
+  - tap: { id: whatsNew.continue }
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: whatsNew.continue
+      timeoutMs: 8000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.tab.settings
+  - echo: Open Settings; expect the Settings screen
+  - tap: { id: glass.tab.settings }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.settings.plan
+  - echo: Scroll Settings to App & support and open it; expect the App & support
+      screen
+  - scroll-to: { target: { id: glass.settings.appSupport } }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.settings.appSupport
+  - tap: { id: glass.settings.appSupport }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: sharedSetup.share
+  - scroll-to: { target: { id: settings.whatsNew } }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: settings.whatsNew
+  - echo: Tap What's new in App & support; expect the full Changelog sheet
+  - tap: { id: settings.whatsNew }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: whatsNew.title
+      expectedText: Changelog
+      textMatch: equals
+      timeoutMs: 8000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.entry.4.0.2.0.0
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.continue
+  - echo: Tap Done; expect App & support again
+  - tap: { id: whatsNew.continue }
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: whatsNew.continue
+      timeoutMs: 8000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: settings.whatsNew

@@ -24,6 +24,7 @@ struct GlassAppSupportScreen: View {
     @State private var showDebugAlert = false
     @State private var isRunningDebug = false
     @State private var confirmingReplay = false
+    @State private var showChangelog = false
     #if DEBUG
     @State private var showFeedbackPasteCheck = false
     @State private var feedbackPasteCheckText = ""
@@ -104,6 +105,14 @@ struct GlassAppSupportScreen: View {
                             showsDivider: true
                         ) { feedbackReporter.open(.github) }
                         .accessibilityIdentifier("feedback.reportBug")
+                        GlassSettingsRow(
+                            title: String(localized: "What’s new"),
+                            hint: String(localized: "Double tap to read the changelog"),
+                            systemImage: "text.alignleft",
+                            tile: .settingsTilePurple,
+                            showsDivider: true
+                        ) { showChangelog = true }
+                        .accessibilityIdentifier("settings.whatsNew")
                         #if DEBUG
                         if TestMode.rejectsFeedbackHandoffs {
                             GlassSettingsRow(title: "QA paste check", showsDivider: true) {
@@ -165,6 +174,14 @@ struct GlassAppSupportScreen: View {
         .navigationTitle(String(localized: "App & support"))
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("glass.appSupport")
+        .sheet(isPresented: $showChangelog) {
+            // The full history; nothing here changes the seen version used by the launch sheet.
+            ChangelogSheet(
+                mode: .full,
+                whatsNewReleases: [],
+                allReleases: HealthMdReleaseNotes.historyReleases()
+            ) { showChangelog = false }
+        }
         .sheet(isPresented: $showMailCompose, onDismiss: feedbackReporter.mailSheetDismissed) {
             #if DEBUG
             if TestMode.simulatesFailedMailSheet {

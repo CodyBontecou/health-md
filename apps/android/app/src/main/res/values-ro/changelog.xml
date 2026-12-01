@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app changelog sheet (What’s new) chrome. The changelog text itself comes from CHANGELOG.md. -->
+<resources>
+    <string name="changelog_app_updated">%1$s a fost actualizat</string>
+    <string name="changelog_title">Jurnal de modificări</string>
+    <string name="changelog_media">Media</string>
+    <string name="changelog_added">Adăugat</string>
+    <string name="changelog_changed">Modificat</string>
+    <string name="changelog_fixed">Remediat</string>
+    <string name="changelog_removed">Eliminat</string>
+    <string name="changelog_security">Securitate</string>
+    <string name="changelog_show_video">Arată videoclipul</string>
+    <string name="changelog_hide_video">Ascunde videoclipul</string>
+    <string name="changelog_show_gif">Arată GIF-ul</string>
+    <string name="changelog_hide_gif">Ascunde GIF-ul</string>
+    <string name="changelog_show_image">Arată imaginea</string>
+    <string name="changelog_hide_image">Ascunde imaginea</string>
+    <string name="changelog_badge_video">VIDEO</string>
+    <string name="changelog_badge_image">IMAGINE</string>
+    <string name="changelog_full">Jurnal complet de modificări</string>
+    <string name="changelog_done">Gata</string>
+    <string name="changelog_play">Redă</string>
+    <string name="changelog_pause">Pauză</string>
+    <string name="changelog_settings_subtitle">Citește jurnalul de modificări</string>
+</resources>

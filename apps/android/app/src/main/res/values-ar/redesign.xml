@@ -303,7 +303,6 @@
 <string name="day_page_automation">الأتمتة</string>
 <string name="day_page_no_viewer">لا يوجد تطبيق على هذا الهاتف يستطيع فتح هذا الملف.</string>
 <string name="whats_new_title">ما الجديد</string>
-<string name="whats_new_version">Health.md %1$s</string>
 <string name="whats_new_continue">متابعة</string>
 <string name="automations_no_schedule">بلا جدول</string>
 <string name="automation_section_automation">الأتمتة</string>
