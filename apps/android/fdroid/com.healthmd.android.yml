@@ -26,7 +26,7 @@ Builds:
     subdir: apps/android
     sudo:
       - apt-get update
-      - apt-get install -y build-essential
+      - apt-get install -y build-essential openjdk-17-jdk-headless
     gradle:
       - fdroid
     output: app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk
@@ -49,5 +49,6 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^android/v[0-9]+\.[0-9]+\.[0-9]+$
+UpdateCheckData: apps/android/app/build.gradle.kts|versionCode\D+(\d+)|.|versionName\W+([^"]+)
 CurrentVersion: 3.5.8
 CurrentVersionCode: 54
