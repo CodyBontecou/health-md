@@ -1242,8 +1242,8 @@ struct EmptyArchiveCard: View {
                     .background(RoundedRectangle(cornerRadius: GlassMetrics.iconTileRadius, style: .continuous).fill(tile))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).glassScaledFont(16).foregroundStyle(palette.text)
-                    Text(subtitle).glassScaledFont(12.5, relativeTo: .footnote).foregroundStyle(palette.muted)
+                    Text(title).glassFont(.body).foregroundStyle(palette.text)
+                    Text(subtitle).glassFont(.rowSubtitle).foregroundStyle(palette.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let badge {
