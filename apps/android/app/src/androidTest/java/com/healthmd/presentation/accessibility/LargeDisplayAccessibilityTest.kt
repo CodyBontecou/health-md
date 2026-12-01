@@ -267,7 +267,9 @@ class LargeDisplayAccessibilityTest(private val display: AccessibilityDisplayCas
             }
         }
 
-        scrollAndTap(R.string.shared_setup_use)
+        // Onboarding v2 pins Use shared setup in the Welcome footer, so it is reachable without scrolling.
+        assertTextDoesNotOverflow(R.string.shared_setup_use)
+        tap(R.string.shared_setup_use)
         tap(R.string.onboarding_get_started)
         compose.onNodeWithContentDescription(text(R.string.onboarding_back)).assertFullyVisible()
         compose.onNodeWithTag(OnboardingTestTags.PRIMARY_ACTION).assertFullyVisible()

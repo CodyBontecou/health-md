@@ -81,8 +81,8 @@ android {
         applicationId = "com.healthmd.android"
         minSdk = 28
         targetSdk = 36
-        versionCode = 53
-        versionName = "3.5.7"
+        versionCode = 54
+        versionName = "3.5.8"
 
         // Explicit opt-in; absent or malformed values keep claim entry points disabled.
         buildConfigField("boolean", "MYSELF_CLAIM_ENABLED", "false")
@@ -240,6 +240,16 @@ androidComponents {
 }
 
 // Changing opt-in native QA must invalidate test receipts, including rebuilt bytes at the same path.
+// F-Droid reproducibility: AGP merges the libraries' ART baseline profiles into
+// assets/dexopt/baseline.prof non-deterministically, so two clean builds of the
+// same tag differ. The F-Droid release omits the profile (a small first-launch
+// optimization); Play keeps it.
+tasks.configureEach {
+    if (name.contains("FdroidRelease") && name.contains("ArtProfile")) {
+        enabled = false
+    }
+}
+
 tasks.withType<Test>().configureEach {
     val hostCoreLibrary = providers.environmentVariable("HEALTHMD_HOST_CORE_LIBRARY")
     inputs.property("healthmdHostCoreLibrary", hostCoreLibrary.orElse(""))

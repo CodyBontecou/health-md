@@ -51,6 +51,9 @@ object SubRoutes {
     const val CLINIC_ACCESS = "clinic-access"
     const val ONBOARDING = "onboarding"
     const val METRIC_SELECTION = "metric_selection"
+    /** "<Metric> fields" for the current settings (#546). */
+    const val METRIC_FIELDS = "metric_fields/{metricId}"
+    fun metricFields(metricId: String): String = "metric_fields/$metricId"
     const val FORMAT_CUSTOMIZATION = "format_customization"
     const val FRONTMATTER_CUSTOMIZATION = "frontmatter_customization"
     const val DAILY_NOTE_INJECTION = "daily_note_injection"

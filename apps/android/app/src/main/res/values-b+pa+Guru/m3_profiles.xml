@@ -14,7 +14,10 @@
     <string name="m3_profiles_status_inactive">ਸਰਗਰਮ ਨਹੀਂ</string>
     <string name="m3_profiles_overlap_title">ਓਵਰਲੈਪ ਹੋਣ ਵਾਲੇ ਐਕਸਪੋਰਟ</string>
     <string name="m3_profiles_overlap_body">%1$s ਵਾਂਗ ਉਹੀ ਫ਼ਾਈਲਾਂ ਲਿਖਦਾ ਹੈ। ਬਾਅਦ ਵਾਲੀ ਰਨ ਪਹਿਲਾਂ ਵਾਲੀ ਨੂੰ ਓਵਰਰਾਈਟ ਕਰ ਦਿੰਦੀ ਹੈ। ਇਨ੍ਹਾਂ ਨੂੰ ਵੱਖ ਰੱਖਣ ਲਈ ਹਰ ਪ੍ਰੋਫ਼ਾਈਲ ਨੂੰ ਆਪਣਾ ਫੋਲਡਰ ਜਾਂ ਫ਼ਾਈਲ ਨਾਮ ਟੈਂਪਲੇਟ ਦਿਓ।</string>
-    <string name="m3_profiles_metrics_enabled">%1$d ਚਾਲੂ</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">%1$d ਚਾਲੂ</item>
+        <item quantity="other">%1$d ਚਾਲੂ</item>
+    </plurals>
     <string name="m3_profiles_detailed">ਵਿਸਤ੍ਰਿਤ ਟਾਈਮ-ਸੀਰੀਜ਼</string>
     <string name="m3_profiles_on">ਚਾਲੂ</string>
     <string name="m3_profiles_off">ਬੰਦ</string>
@@ -43,7 +46,6 @@
     <string name="m3_profiles_editor_folder">ਫੋਲਡਰ</string>
     <string name="m3_profiles_editor_folder_current">ਡਿਫ਼ੌਲਟ ਫੋਲਡਰ (ਸੈਟਿੰਗਜ਼ › ਇਸ ਡਿਵਾਈਸ ਉੱਤੇ ਵੌਲਟ)</string>
     <string name="m3_profiles_editor_folder_reset">ਡਿਫ਼ੌਲਟ ਫੋਲਡਰ ਵਰਤੋ</string>
-    <string name="m3_profiles_editor_endpoint_invalid">ਸੰਭਾਲਣ ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ ਵੈਧ http(s) ਐਂਡਪੁਆਇੰਟ URL ਦਾਖਲ ਕਰੋ।</string>
     <string name="m3_profiles_editor_gateway_invalid">ਸੰਭਾਲਣ ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ ਵੈਧ http(s) ਗੇਟਵੇ URL ਦਾਖਲ ਕਰੋ।</string>
     <string name="m3_profiles_editor_output">ਆਉਟਪੁੱਟ</string>
     <string name="m3_profiles_editor_filename_template">ਫ਼ਾਈਲ ਨਾਮ ਟੈਂਪਲੇਟ</string>

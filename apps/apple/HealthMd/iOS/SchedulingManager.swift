@@ -118,8 +118,8 @@ class SchedulingManager: ObservableObject {
         comment: "Message shown when a scheduled export cannot run because free quota is exhausted"
     )
     private static let entitlementUnresolvedMessage = String(
-        localized: "Health.md couldn't confirm your access while this device was locked. Unlock it and open Health.md to finish this export.",
-        comment: "Message shown when a scheduled export is deferred because purchase status could not be read in the background"
+        localized: "Health.md couldn't confirm your access in the background. Open Health.md to finish this export.",
+        comment: "Message shown when a scheduled export is deferred because purchase status could not be confirmed in the background"
     )
 
     /// Background task identifier - must match Info.plist entry

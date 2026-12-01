@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_output_path_invalid">Saisissez un dossier dans votre coffre et un nom de fichier sans barres obliques, signes de pourcentage ni références au dossier parent.</string>
+</resources>

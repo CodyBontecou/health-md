@@ -422,7 +422,9 @@
     <string name="export_now_setup_api">设置此次导出发送到的 API 端点。</string>
     <string name="export_now_setup_gateway">设置此次导出上传到的 Agent Data 网关。</string>
     <string name="moment_replay">重播</string>
-    <string name="export_result_title">已写入 %1$d 天，共 %2$d 天</string>
+    <plurals name="export_result_title">
+        <item quantity="other">已写入 %1$d 天，共 %2$d 天</item>
+    </plurals>
     <string name="export_result_days">天数</string>
     <string name="export_result_complete">完整</string>
     <string name="export_result_not_written">未写入</string>
@@ -442,7 +444,14 @@
     <string name="composer_placement_text_only">仅文本</string>
     <string name="composer_placement_text_only_pill">仅文本</string>
     <string name="composer_placement_choose_fields">选择字段…</string>
-    <string name="composer_placement_opens_format">打开格式</string>
+    <string name="metrics_fields_row">字段</string>
+    <string name="metrics_fields_count">%1$d / %2$d</string>
+    <string name="metric_fields_title">%1$s字段</string>
+    <string name="metric_fields_footnote">关闭的字段不会写为属性。请在“格式 → Frontmatter 元数据字段”中重命名字段。</string>
+    <string name="metric_fields_all">全部字段</string>
+    <string name="metric_fields_none">不含字段</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">没有开关的字段属于含多个字段的指标。请在“指标”中选择导出其中哪些字段。</string>
+    <string name="composer_placement_opens_metric_fields">打开该指标的字段</string>
     <string name="composer_placement_property_description">%1$s 保存为属性 %2$s。选择属性或仅文本。</string>
     <string name="composer_placement_text_only_description">%1$s 仅保存为文本。选择属性或仅文本。</string>
     <string name="composer_key_conflict_title">键已被使用</string>

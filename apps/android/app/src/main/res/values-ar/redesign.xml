@@ -519,7 +519,14 @@
 <string name="export_now_setup_api">اضبط نقطة نهاية API التي يرسل إليها هذا التصدير.</string>
 <string name="export_now_setup_gateway">اضبط بوابة Agent Data التي يرفع إليها هذا التصدير.</string>
 <string name="moment_replay">إعادة العرض</string>
-<string name="export_result_title">كُتب %1$d من %2$d يومًا</string>
+<plurals name="export_result_title">
+    <item quantity="zero">كُتب %1$d من %2$d يوم</item>
+    <item quantity="one">كُتب %1$d من %2$d يوم</item>
+    <item quantity="two">كُتب %1$d من %2$d يومين</item>
+    <item quantity="few">كُتب %1$d من %2$d أيام</item>
+    <item quantity="many">كُتب %1$d من %2$d يومًا</item>
+    <item quantity="other">كُتب %1$d من %2$d يوم</item>
+</plurals>
 <string name="export_result_days">الأيام</string>
 <string name="export_result_complete">مكتمل</string>
 <string name="export_result_not_written">لم يُكتب</string>
@@ -544,7 +551,14 @@
     <string name="composer_placement_text_only">نص فقط</string>
     <string name="composer_placement_text_only_pill">نص فقط</string>
     <string name="composer_placement_choose_fields">اختيار الحقول…</string>
-    <string name="composer_placement_opens_format">يفتح التنسيق</string>
+    <string name="metrics_fields_row">الحقول</string>
+    <string name="metrics_fields_count">%1$d من %2$d</string>
+    <string name="metric_fields_title">حقول %1$s</string>
+    <string name="metric_fields_footnote">الحقول المتوقفة لا تُكتب كخصائص. أعد تسمية الحقول في التنسيق ← حقول Frontmatter.</string>
+    <string name="metric_fields_all">كل الحقول</string>
+    <string name="metric_fields_none">بلا حقول</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">الحقول التي بلا مفتاح تتبع مقياسًا له عدة حقول. اختر أيها يُصدَّر من المقاييس.</string>
+    <string name="composer_placement_opens_metric_fields">يفتح حقول المقياس</string>
     <string name="composer_placement_property_description">يُحفظ %1$s كخاصية %2$s. اختر خاصية أو نصًا فقط.</string>
     <string name="composer_placement_text_only_description">يُحفظ %1$s كنص فقط. اختر خاصية أو نصًا فقط.</string>
     <string name="composer_key_conflict_title">المفتاح مستخدم بالفعل</string>

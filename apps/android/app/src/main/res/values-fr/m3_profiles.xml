@@ -14,7 +14,11 @@
     <string name="m3_profiles_status_inactive">Inactif</string>
     <string name="m3_profiles_overlap_title">Exports qui se chevauchent</string>
     <string name="m3_profiles_overlap_body">Écrit les mêmes fichiers que %1$s. L\'exécution la plus récente écrase la précédente. Donnez à chaque profil son propre dossier ou modèle de nom de fichier pour les séparer.</string>
-    <string name="m3_profiles_metrics_enabled">%1$d activées</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">%1$d activée</item>
+        <item quantity="many">%1$d activées</item>
+        <item quantity="other">%1$d activées</item>
+    </plurals>
     <string name="m3_profiles_detailed">Séries temporelles détaillées</string>
     <string name="m3_profiles_on">Activé</string>
     <string name="m3_profiles_off">Désactivé</string>
@@ -43,7 +47,6 @@
     <string name="m3_profiles_editor_folder">Dossier</string>
     <string name="m3_profiles_editor_folder_current">Dossier par défaut (Paramètres › Coffre sur cet appareil)</string>
     <string name="m3_profiles_editor_folder_reset">Utiliser le dossier par défaut</string>
-    <string name="m3_profiles_editor_endpoint_invalid">Saisissez une URL de point de terminaison http(s) valide avant d\'enregistrer.</string>
     <string name="m3_profiles_editor_gateway_invalid">Saisissez une URL de passerelle http(s) valide avant d\'enregistrer.</string>
     <string name="m3_profiles_editor_output">Sortie</string>
     <string name="m3_profiles_editor_filename_template">Modèle de nom de fichier</string>

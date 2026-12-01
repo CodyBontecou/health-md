@@ -523,7 +523,12 @@
     <string name="export_now_setup_api">Настройте конечную точку API для отправки этого экспорта.</string>
     <string name="export_now_setup_gateway">Настройте шлюз Agent Data для загрузки этого экспорта.</string>
     <string name="moment_replay">Повторить</string>
-    <string name="export_result_title">Записано дней: %1$d из %2$d</string>
+    <plurals name="export_result_title">
+        <item quantity="one">Записано дней: %1$d из %2$d</item>
+        <item quantity="few">Записано дней: %1$d из %2$d</item>
+        <item quantity="many">Записано дней: %1$d из %2$d</item>
+        <item quantity="other">Записано дней: %1$d из %2$d</item>
+    </plurals>
     <string name="export_result_days">Дни</string>
     <string name="export_result_complete">Завершено</string>
     <string name="export_result_not_written">Не записано</string>
@@ -546,7 +551,14 @@
     <string name="composer_placement_text_only">Только текст</string>
     <string name="composer_placement_text_only_pill">только текст</string>
     <string name="composer_placement_choose_fields">Выбрать поля…</string>
-    <string name="composer_placement_opens_format">Открывает «Формат»</string>
+    <string name="metrics_fields_row">Поля</string>
+    <string name="metrics_fields_count">%1$d из %2$d</string>
+    <string name="metric_fields_title">Поля: %1$s</string>
+    <string name="metric_fields_footnote">Выключенные поля не записываются как свойства. Переименовать поля можно в «Формат → Frontmatter Поля».</string>
+    <string name="metric_fields_all">Все поля</string>
+    <string name="metric_fields_none">Без полей</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">Поля без переключателя относятся к показателю с несколькими полями. Какие из них экспортировать, выбирается в разделе «Показатели».</string>
+    <string name="composer_placement_opens_metric_fields">Открывает поля показателя</string>
     <string name="composer_placement_property_description">%1$s сохраняется как свойство %2$s. Выберите свойство или только текст.</string>
     <string name="composer_placement_text_only_description">%1$s сохраняется только как текст. Выберите свойство или только текст.</string>
     <string name="composer_key_conflict_title">Ключ уже используется</string>

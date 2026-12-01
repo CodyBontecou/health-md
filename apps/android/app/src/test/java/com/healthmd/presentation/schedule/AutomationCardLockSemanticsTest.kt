@@ -8,7 +8,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createComposeRule
+import com.healthmd.testing.createHostComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.assertCountEquals
@@ -36,7 +36,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w400dp-h2000dp", application = Application::class)
 class AutomationCardLockSemanticsTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createHostComposeRule()
 
     private fun profile(id: String, name: String) = ExportProfile(
         id = id,

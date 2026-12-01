@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="nav_archive">Archive</string>
     <string name="nav_automations">Automations</string>
     <string name="export_now_title">Export now</string>
@@ -205,7 +205,7 @@
     <string name="archive_profile_automation">%1$s automation</string>
     <string name="archive_edit">Edit</string>
     <string name="archive_sentence_none">Nothing runs on a schedule yet. Exports you run yourself still appear in the Archive.</string>
-    <string name="archive_sentence_counts">%1$d running and %2$d paused. “All” counts a day complete when every running automation that was due covered it.</string>
+    <string name="archive_sentence_counts" tools:ignore="PluralsCandidate">%1$d running and %2$d paused. “All” counts a day complete when every running automation that was due covered it.</string>
     <string name="archive_sentence_paused_suffix">%1$s Paused.</string>
     <string name="archive_paused_note">%1$s is paused. Days while paused are not counted as gaps.</string>
     <string name="archive_resume">Resume</string>
@@ -483,7 +483,10 @@
     <string name="export_now_setup_api">Set up the API endpoint this export sends to.</string>
     <string name="export_now_setup_gateway">Set up the Agent Data gateway this export uploads to.</string>
     <string name="moment_replay">Replay</string>
-    <string name="export_result_title">%1$d of %2$d days written</string>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d of %2$d day written</item>
+        <item quantity="other">%1$d of %2$d days written</item>
+    </plurals>
     <string name="export_result_days">Days</string>
     <string name="export_result_complete">Complete</string>
     <string name="export_result_not_written">Not written</string>
@@ -503,7 +506,14 @@
     <string name="composer_placement_text_only">Text only</string>
     <string name="composer_placement_text_only_pill">text only</string>
     <string name="composer_placement_choose_fields">Choose fields…</string>
-    <string name="composer_placement_opens_format">Opens Format</string>
+    <string name="metrics_fields_row">Fields</string>
+    <string name="metrics_fields_count" tools:ignore="PluralsCandidate">%1$d of %2$d</string>
+    <string name="metric_fields_title">%1$s fields</string>
+    <string name="metric_fields_footnote">Fields switched off aren\'t written as properties. Rename fields in Format → Frontmatter Fields.</string>
+    <string name="metric_fields_all">All fields</string>
+    <string name="metric_fields_none">No fields</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">Fields without a switch belong to a metric with several fields. Choose which of them are exported in Metrics.</string>
+    <string name="composer_placement_opens_metric_fields">Opens the metric\'s fields</string>
     <string name="composer_placement_property_description">%1$s is saved as property %2$s. Choose property or text only.</string>
     <string name="composer_placement_text_only_description">%1$s is saved as text only. Choose property or text only.</string>
     <string name="composer_key_conflict_title">Key already in use</string>

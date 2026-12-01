@@ -1,7 +1,7 @@
-v3.5.7 — Fixes and restored tools
-• Health Connect shows Partly allowed when only some data types are allowed.
-• Open in Obsidian is back on the export result.
-• Reset export configuration is back on an automation's Output page.
-• An automation's Schedule page shows exact-timing, background and notification warnings.
-• Restore Purchase is available during setup.
-• TalkBack reads automation names while settings are locked.
+v3.5.8 — Lighter scheduled exports and steadier large exports
+• Scheduled exports only rewrite days whose Health Connect data changed.
+• The note composer shows where each metric goes, with a property or text-only choice.
+• Your profile decides which metrics go into each note.
+• Date properties gain an EU dash format and custom patterns.
+• Refreshed Spanish translation.
+• Fixes for crashes, out-of-memory errors and freezes in large exports, folder writes and widgets.

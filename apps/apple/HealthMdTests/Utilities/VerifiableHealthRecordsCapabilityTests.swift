@@ -2,8 +2,9 @@
 //  VerifiableHealthRecordsCapabilityTests.swift
 //  HealthMdTests
 //
-//  Prevents Clinical Health Records access from returning to App Store builds
-//  without an explicit source, entitlement, privacy, and signing review.
+//  Keeps Clinical Health Records signing, privacy text, and source gates in
+//  agreement: the iOS app ships them together, every other HealthKit target
+//  (watch, widgets) must never declare the managed entitlement.
 //
 
 import Foundation
@@ -19,7 +20,7 @@ final class HealthRecordsCapabilityTests: XCTestCase {
             .deletingLastPathComponent()  // app/
     }()
 
-    func testIOSAppRetainsBaseHealthKitButOmitsHealthRecordsAccess() throws {
+    func testIOSAppDeclaresBaseHealthKitAndHealthRecordsAccess() throws {
         let entitlements = try plistDictionary("HealthMd/HealthMd.entitlements")
 
         XCTAssertEqual(
@@ -27,15 +28,17 @@ final class HealthRecordsCapabilityTests: XCTestCase {
             true,
             "The iOS app must retain ordinary HealthKit access."
         )
-        XCTAssertNil(
-            entitlements["com.apple.developer.healthkit.access"],
-            "App Store builds must not request health-records or verifiable-health-records."
+        XCTAssertEqual(
+            entitlements["com.apple.developer.healthkit.access"] as? [String],
+            ["health-records", "verifiable-health-records"],
+            "The iOS app must request exactly health-records and the Apple-approved verifiable-health-records."
         )
     }
 
-    func testEveryShippingHealthKitTargetOmitsManagedHealthRecordsAccess() throws {
+    func testNonAppHealthKitTargetsOmitManagedHealthRecordsAccess() throws {
+        // watchOS has no Health Records API; a stray (even empty) access key on these
+        // targets makes their provisioning profiles disagree with the app's.
         let entitlementPaths = [
-            "HealthMd/HealthMd.entitlements",
             "HealthMdWatch/HealthMdWatch.entitlements",
             "HealthMdWidgets/HealthMdWidgets.entitlements",
             "HealthMdWatchWidgets/HealthMdWatchWidgets.entitlements",
@@ -50,26 +53,26 @@ final class HealthRecordsCapabilityTests: XCTestCase {
         }
     }
 
-    func testIOSAppOmitsClinicalRecordsPrivacyDescription() throws {
+    func testIOSAppDeclaresClinicalRecordsPrivacyDescription() throws {
         let info = try plistDictionary("HealthMd/Info.plist")
-        XCTAssertNil(
-            info["NSHealthClinicalHealthRecordsShareUsageDescription"],
-            "The Clinical Health Records usage description must stay absent while access is disabled."
+        let clinical = try XCTUnwrap(
+            info["NSHealthClinicalHealthRecordsShareUsageDescription"] as? String,
+            "Requesting clinical types without this description terminates the app."
         )
+        XCTAssertFalse(clinical.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         XCTAssertNotNil(
             info["NSHealthShareUsageDescription"],
             "Ordinary Apple Health read access still requires its privacy description."
         )
     }
 
-    func testEveryIOSAppBuildConfigurationOmitsHealthRecordsSourceFlags() throws {
+    func testEveryIOSAppBuildConfigurationEnablesHealthRecordsSourceFlags() throws {
         let project = try source("HealthMd.xcodeproj/project.pbxproj")
-        let appConfigurations = project
-            .components(separatedBy: "isa = XCBuildConfiguration;")
-            .filter {
-                $0.contains("INFOPLIST_FILE = HealthMd/Info.plist;")
-                    || $0.contains("INFOPLIST_FILE = \"$(HEALTHMD_IOS_INFO_PLIST)\";")
-            }
+        let configurations = project.components(separatedBy: "isa = XCBuildConfiguration;")
+        let appConfigurations = configurations.filter {
+            $0.contains("INFOPLIST_FILE = HealthMd/Info.plist;")
+                || $0.contains("INFOPLIST_FILE = \"$(HEALTHMD_IOS_INFO_PLIST)\";")
+        }
 
         XCTAssertEqual(
             appConfigurations.count,
@@ -88,32 +91,51 @@ final class HealthRecordsCapabilityTests: XCTestCase {
                 configuration.contains("CODE_SIGN_ENTITLEMENTS = HealthMd/HealthMd.entitlements;"),
                 "Every iOS app configuration must sign with HealthMd/HealthMd.entitlements."
             )
-            XCTAssertFalse(
+            XCTAssertTrue(
                 configuration.contains("HEALTHMD_HEALTH_RECORDS_ACCESS"),
-                "Clinical Health Records source must stay disabled in every iOS app configuration."
+                "Clinical Health Records source must be enabled in every iOS app configuration."
             )
-            XCTAssertFalse(
+            XCTAssertTrue(
                 configuration.contains("HEALTHMD_VERIFIABLE_HEALTH_RECORDS_ENTITLEMENT"),
-                "Verifiable Health Records source must stay disabled in every iOS app configuration."
+                "Verifiable Health Records source must be enabled in every iOS app configuration."
             )
+        }
+
+        // Only configurations signed with the app entitlements may switch the source on.
+        for configuration in configurations
+        where !configuration.contains("CODE_SIGN_ENTITLEMENTS = HealthMd/HealthMd.entitlements;") {
+            XCTAssertFalse(configuration.contains("HEALTHMD_HEALTH_RECORDS_ACCESS"))
+            XCTAssertFalse(configuration.contains("HEALTHMD_VERIFIABLE_HEALTH_RECORDS_ENTITLEMENT"))
         }
     }
 
     @MainActor
-    func testProductionHealthStoreAdapterReportsClinicalRecordsUnavailable() {
+    func testProductionHealthStoreAdapterMatchesBuildGate() {
+        #if os(iOS)
+        XCTAssertTrue(ClinicalHealthRecordsBuildConfiguration.isEnabled)
+        #else
         XCTAssertFalse(ClinicalHealthRecordsBuildConfiguration.isEnabled)
-        XCTAssertFalse(HealthMetricCategory.availableCases.contains(.clinicalRecords))
-        XCTAssertFalse(HealthMetricCategory.availableCases.contains(.clinicalDocuments))
-        XCTAssertTrue(HealthMetrics.availableMetricIDsInCurrentBuild.isDisjoint(with: [
-            "clinical_lab_result_records",
-            "cda_documents",
-            "verifiable_clinical_records",
-        ]))
+        #endif
+        let enabled = ClinicalHealthRecordsBuildConfiguration.isEnabled
+        XCTAssertEqual(HealthMetricCategory.availableCases.contains(.clinicalRecords), enabled)
+        XCTAssertEqual(HealthMetricCategory.availableCases.contains(.clinicalDocuments), enabled)
+        XCTAssertEqual(
+            HealthMetrics.availableMetricIDsInCurrentBuild.isSuperset(of: [
+                "clinical_lab_result_records",
+                "cda_documents",
+                "verifiable_clinical_records",
+            ]),
+            enabled
+        )
 
         let store = SystemHealthStoreAdapter()
-        XCTAssertFalse(store.supportsHealthRecords)
-        XCTAssertFalse(store.supportsCDADocuments)
-        XCTAssertFalse(store.supportsVerifiableClinicalRecords)
+        XCTAssertEqual(store.supportsCDADocuments, enabled)
+        XCTAssertEqual(store.supportsVerifiableClinicalRecords, enabled)
+        if !enabled {
+            XCTAssertFalse(store.supportsHealthRecords)
+        }
+        // With the gate on, supportsHealthRecords still defers to
+        // HKHealthStore.supportsHealthRecords(), which depends on device region.
     }
 
     private func projectFile(_ relativePath: String) -> URL {

@@ -104,6 +104,25 @@ else
     release_flag=""
 fi
 
+# Panic locations and debug information embed absolute source paths: the checkout
+# and the Cargo registry under the builder's home directory. Remap both so the
+# libraries do not depend on (or disclose) where they were built, which F-Droid's
+# two-clean-clone reproducibility check requires. CARGO_ENCODED_RUSTFLAGS takes
+# precedence over RUSTFLAGS and tolerates spaces in paths, so carry RUSTFLAGS over.
+cargo_home=${CARGO_HOME:-$HOME/.cargo}
+unit_separator=$(printf '\037')
+encoded_rustflags=${CARGO_ENCODED_RUSTFLAGS:-}
+if [ -z "$encoded_rustflags" ] && [ -n "${RUSTFLAGS:-}" ]; then
+    for flag in $RUSTFLAGS; do
+        encoded_rustflags="${encoded_rustflags:+$encoded_rustflags$unit_separator}$flag"
+    done
+fi
+for remap in "--remap-path-prefix=$repo_root=/healthmd" "--remap-path-prefix=$cargo_home=/cargo"; do
+    encoded_rustflags="${encoded_rustflags:+$encoded_rustflags$unit_separator}$remap"
+done
+export CARGO_ENCODED_RUSTFLAGS="$encoded_rustflags"
+unset RUSTFLAGS
+
 cd "$workspace_root"
 . "$workspace_root/scripts/rustc-wrapper-guard.sh"
 healthmd_guard_rustc_wrapper "${CARGO_TARGET_DIR:-$workspace_root/target}" "$toolchain_cargo"

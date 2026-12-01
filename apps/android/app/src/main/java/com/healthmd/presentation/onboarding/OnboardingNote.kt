@@ -121,7 +121,7 @@ object OnboardingNoteParser {
     }
 
     private fun stripFrontmatter(markdown: String): String {
-        val text = markdown.trimStart('﻿')
+        val text = markdown.trimStart('\uFEFF')
         if (!text.startsWith("---")) return text
         val end = text.indexOf("\n---", startIndex = 3)
         return if (end < 0) text else text.substring((end + 4).coerceAtMost(text.length))

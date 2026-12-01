@@ -6,6 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -123,10 +126,12 @@ class DirectCliScreenTest {
             }
         }
 
-        compose.onNodeWithTag(DirectCliTestTags.PAIRED_LISTENER)
-            .assertTextContains(
-                context.getString(R.string.direct_cli_paired_listener, "Test CLI"),
-            )
+        // The paired listener is a non-clickable ToolRow (Material 3 redesign), so its title is a
+        // child text node rather than merged into the tagged row.
+        compose.onNode(
+            hasAnyAncestor(hasTestTag(DirectCliTestTags.PAIRED_LISTENER)) and
+                hasText(context.getString(R.string.direct_cli_paired_listener, "Test CLI")),
+        ).assertExists()
         compose.onNodeWithTag(DirectCliTestTags.SAVE_ENDPOINT)
             .performScrollTo()
             .assertIsEnabled()

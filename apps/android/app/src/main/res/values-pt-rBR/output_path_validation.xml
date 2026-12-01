@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_output_path_invalid">Informe uma pasta dentro do seu cofre e um nome de arquivo sem barras, sinais de porcentagem ou referências ao diretório pai.</string>
+</resources>

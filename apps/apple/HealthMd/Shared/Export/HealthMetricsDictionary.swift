@@ -337,6 +337,32 @@ enum HealthMetricExportMapping {
         let owners = owningMetricIDs(forFrontmatterKey: key)
         return owners.isEmpty || !owners.isDisjoint(with: enabledMetricIDs)
     }
+
+    // MARK: Field choice (#546)
+
+    /// Every Format → Custom field a metric owns: its flat values, then its structured blocks
+    /// (Workouts' `workout_details`).
+    static func ownedFrontmatterFieldKeys(for metricID: String) -> [String] {
+        let flat = frontmatterKeys(for: metricID)
+        let blocks = additionalFrontmatterKeyOwners
+            .filter { $0.value == metricID && !flat.contains($0.key) }
+            .map(\.key)
+            .sorted()
+        return flat + blocks
+    }
+
+    /// Whether the automation's Metrics page chooses this metric's fields one by one (#546).
+    /// A metric with several fields (Workouts' 17, a vital's value/avg/min/max) is picked and
+    /// trimmed in one place; Format → Custom only renames those fields.
+    static func hasFieldChoice(_ metricID: String) -> Bool {
+        ownedFrontmatterFieldKeys(for: metricID).count > 1
+    }
+
+    /// Whether this Format → Custom field is switched on and off in Metrics instead of in
+    /// Format → Custom: a metric owning it has field choice.
+    static func isChosenInMetrics(frontmatterKey key: String) -> Bool {
+        owningMetricIDs(forFrontmatterKey: key).contains { hasFieldChoice($0) }
+    }
 }
 
 // MARK: - Data Dictionary

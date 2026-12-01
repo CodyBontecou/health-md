@@ -236,7 +236,7 @@ internal fun ExportResultContent(
                 .padding(horizontal = GeistSpacing.space4),
         ) {
             Text(
-                stringResource(R.string.export_result_title, result.successCount, result.totalCount),
+                pluralStringResource(R.plurals.export_result_title, result.totalCount, result.successCount, result.totalCount),
                 style = GeistType.heading24,
                 color = colors.primary,
                 modifier = Modifier.padding(top = GeistSpacing.space2).semantics { heading() },

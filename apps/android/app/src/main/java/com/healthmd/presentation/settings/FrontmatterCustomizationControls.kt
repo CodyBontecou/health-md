@@ -64,9 +64,11 @@ internal object FrontmatterCustomizationTags {
     const val PLACEHOLDER_ADD = "frontmatter.placeholder.add"
     const val OWNERSHIP_NOTE = "frontmatter.ownershipNote"
     const val SEARCH = "frontmatter.search"
+    const val METRICS_CHOICE_NOTE = "frontmatter.metricsChoiceNote"
     fun style(style: FrontmatterKeyStyle) = "frontmatter.style.${style.name}"
     fun metric(key: String) = "frontmatter.metric.$key"
     fun outputKey(key: String) = "frontmatter.output.$key"
+    fun off(key: String) = "frontmatter.metric.$key.off"
     fun custom(key: String) = "frontmatter.custom.entry.$key"
     fun placeholder(key: String) = "frontmatter.placeholder.entry.$key"
     fun delete(entry: String) = "$entry.delete"
@@ -297,7 +299,10 @@ internal fun FrontmatterCustomizationTextField(
     }
 }
 
-/** A metric's tonal list-group row: its whole-row switch, then its output-key input. */
+/**
+ * A metric's tonal list-group row: its whole-row switch (or, for a field chosen in Metrics, its
+ * key and an "Off" label), then its output-key input.
+ */
 @Composable
 internal fun FrontmatterCustomizationMetric(
     field: CustomFrontmatterField,
@@ -305,14 +310,35 @@ internal fun FrontmatterCustomizationMetric(
     onEnabledChanged: (Boolean) -> Unit,
     onCustomKeyChanged: (String) -> Unit,
     hasKeyConflict: Boolean = false,
+    /** Switched in Metrics ([com.healthmd.domain.model.MetricFieldChoice]): no switch, "Off" when off. */
+    chosenInMetrics: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     FrontmatterCustomizationGroupRow(shape, modifier = modifier, contentPadding = false) {
-        FrontmatterCustomizationToggle(
-            label = field.originalKey, checked = field.isEnabled, onCheckedChange = onEnabledChanged,
-            tag = FrontmatterCustomizationTags.metric(field.originalKey),
-            textStyle = GeistType.copy14Mono, fullWidthLabel = true,
-        )
+        if (chosenInMetrics) {
+            // Switched on and off with its metric in Metrics (#546); listed here for renaming.
+            val colors = LocalGeistColors.current
+            val tag = FrontmatterCustomizationTags.metric(field.originalKey)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = GroupRowMinHeight).testTag(tag)
+                    .padding(horizontal = GeistSpacing.space4, vertical = GeistSpacing.space2),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(GeistSpacing.space3),
+            ) {
+                Text(field.originalKey, style = GeistType.copy14Mono, color = colors.primary,
+                    modifier = Modifier.weight(1f).testTag(FrontmatterCustomizationTags.label(tag)))
+                if (!field.isEnabled) {
+                    Text(stringResource(R.string.settings_status_off), style = GeistType.copy13, color = colors.secondary,
+                        modifier = Modifier.testTag(FrontmatterCustomizationTags.off(field.originalKey)))
+                }
+            }
+        } else {
+            FrontmatterCustomizationToggle(
+                label = field.originalKey, checked = field.isEnabled, onCheckedChange = onEnabledChanged,
+                tag = FrontmatterCustomizationTags.metric(field.originalKey),
+                textStyle = GeistType.copy14Mono, fullWidthLabel = true,
+            )
+        }
         FrontmatterCustomizationTextField(
             label = stringResource(R.string.frontmatter_output_key), value = field.customKey,
             onValueChange = onCustomKeyChanged, enabled = field.isEnabled,

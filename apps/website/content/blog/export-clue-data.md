@@ -41,7 +41,7 @@ The outgoing scope described is period timing and flow. **Clue's “heavy” and
 
 The guide describes transferring period points tracked after permission is granted, rather than automatically copying earlier history. Keep the native download for original history; do not delete and re-enter old records just to test this workflow. Inspect a known day's actual Apple Health records and source before relying on the shared route.
 
-This page follows **Clue to Apple Health**. Clue's older FAQ and its [October 26 release notes](https://support.helloclue.com/hc/en-us/articles/18141097264413-What-s-new-in-the-Clue-app) differ on reverse importing: the release notes describe importing periods into Clue. Do not treat the older reverse-import limitation as current proof of unavailability. Importing into Clue is separate from exporting daily files here.
+This page follows **Clue to Apple Health**. Clue's older FAQ and its [October 26 release notes](https://support.helloclue.com/hc/en-us/articles/18141097264413-What-s-new-in-the-Clue-app) differ on reverse importing: the release notes describe importing periods into Clue. Do not treat the older reverse-import limitation as current proof of unavailability. Importing into Clue is separate from exporting daily files here. For Apple's own Cycle Tracking logs and its PDF and XML options, see [export Apple Health Cycle Tracking data](/blog/export-apple-health-cycle-tracking/).
 
 Wearable records arriving in Clue do not establish that symptoms, notes, predictions or those same wearable records are written back to Apple Health. This guide does not establish Clue-to-Health Connect export on Android.
 

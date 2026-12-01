@@ -63,7 +63,7 @@ enum HealthMdReleaseNotes {
         ) ?? Bundle.main.bundleURL
     }
 
-    /// The 4.0 redesign notes. 4.0.1 repeats them so customers updating straight from 3.x still see them;
+    /// The 4.0 redesign notes. 4.0.1 and 4.0.2 repeat them so customers updating straight from 3.x still see them;
     /// `ReviewManager.shouldPresentReleaseNotes` keeps anyone who saw them on 4.0.0 from seeing them again.
     private static let redesignItems: [HealthMdVersionNotes.Item] = [
         // GlassWhatsNewScreen renders only the rows, so each row title carries its message.
@@ -105,6 +105,7 @@ enum HealthMdReleaseNotes {
     ]
 
     static let notes: [HealthMdVersionNotes] = [
+        .init(version: "4.0.2", items: redesignItems),
         .init(version: "4.0.1", items: redesignItems),
         .init(version: "4.0.0", items: redesignItems),
         .init(

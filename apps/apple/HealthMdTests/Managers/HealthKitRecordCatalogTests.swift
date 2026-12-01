@@ -423,15 +423,15 @@ final class HealthKitRecordCatalogTests: XCTestCase {
         let workoutOnly = HealthKitRecordCatalog.attributedSelectionPlan(
             enabledMetricIDs: ["workouts"]
         )
-        let specialIdentifiers: Set<String> = [
+        let specialIdentifiers: Set<String> = HealthKitRecordCatalog.clinicalTypeIdentifiers.union([
             HealthKitRecordCatalog.cdaDocumentIdentifier,
             HealthKitRecordCatalog.verifiableClinicalRecordIdentifier,
             HealthKitRecordCatalog.visionPrescriptionIdentifier,
             HealthKitRecordCatalog.medicationDoseEventIdentifier,
-        ]
+        ])
         XCTAssertTrue(Set(workoutOnly.map(\.objectTypeIdentifier)).isDisjoint(with: specialIdentifiers))
 
-        for metricID in ["cda_documents", "vision_prescriptions", "medications"] {
+        for metricID in ["clinical_allergy_records", "cda_documents", "vision_prescriptions", "medications"] {
             let plan = HealthKitRecordCatalog.attributedSelectionPlan(
                 enabledMetricIDs: ["workouts", metricID]
             )
@@ -445,6 +445,16 @@ final class HealthKitRecordCatalogTests: XCTestCase {
                 } ?? false
             )
         }
+
+        // Workouts is on by default: the default selection must never pull
+        // Apple's Health Records sheet into a selection-scoped request.
+        let defaultAuthorization = HealthKitRecordCatalog.authorizationDescriptors(
+            enabledMetricIDs: MetricSelectionState().enabledMetrics
+        )
+        XCTAssertTrue(
+            Set(defaultAuthorization.map(\.objectTypeIdentifier))
+                .isDisjoint(with: HealthKitRecordCatalog.clinicalTypeIdentifiers)
+        )
 
         let verifiablePlan = HealthKitRecordCatalog.attributedSelectionPlan(
             enabledMetricIDs: ["workouts", "verifiable_clinical_records"]

@@ -69,13 +69,15 @@ final class PurchaseManagerTests: XCTestCase {
 
     private func makeScheduledManager(
         reliable: @escaping @MainActor () -> Bool,
+        foreground: @escaping @MainActor () -> Bool = { true },
         refresh: @escaping @MainActor (PurchaseManager) -> Void
     ) -> PurchaseManager {
         let manager = PurchaseManager(
             keychain: keychain,
             defaults: defaults,
             statusRefresher: { refresh($0) },
-            entitlementReadIsReliable: reliable
+            entitlementReadIsReliable: reliable,
+            entitlementReadIsInForeground: foreground
         )
         LifecycleHarness.retain(manager)
         return manager
@@ -314,6 +316,123 @@ final class PurchaseManagerTests: XCTestCase {
         let locked = makeScheduledManager(reliable: { false }) { $0.concludeNoEntitlementForTesting() }
         let decision = await locked.scheduledExportAccess(jobID: UUID())
         XCTAssertEqual(decision, .limitReached)
+    }
+
+    /// #414: a lifetime owner got a "no access" notice, then "Export Completed".
+    /// The first background run after updating has no cached entitlement, and
+    /// StoreKit can return nothing on a background launch of an unlocked
+    /// device. That read must defer, not report the limit or record "none".
+    func testBackgroundEmptyReadWithoutCacheDefersAndRecordsNothing() async {
+        let background = makeScheduledManager(reliable: { true }, foreground: { false }) {
+            $0.concludeNoEntitlementForTesting()
+        }
+        background.setFreeExportsUsed(PurchaseManager.freeExportLimit)
+        let decision = await background.scheduledExportAccess(jobID: UUID())
+        XCTAssertEqual(decision, .entitlementUnresolved)
+        XCTAssertTrue(background.isEntitlementAbsenceUnconfirmed)
+
+        // A later background run must still defer: nothing proved absence.
+        let again = makeScheduledManager(reliable: { false }, foreground: { false }) {
+            $0.concludeNoEntitlementForTesting()
+        }
+        let secondDecision = await again.scheduledExportAccess(jobID: UUID())
+        XCTAssertEqual(secondDecision, .entitlementUnresolved,
+                       "A background empty read must not be recorded as a confirmed \"none\"")
+
+        // The deferred export then runs once StoreKit reports the lifetime purchase.
+        let resolved = makeScheduledManager(reliable: { true }, foreground: { false }) {
+            $0.recordStoreKitEntitlementForTesting(productID: PurchaseManager.productID)
+        }
+        let resolvedDecision = await resolved.scheduledExportAccess(jobID: UUID())
+        XCTAssertEqual(resolvedDecision, .allowed)
+        XCTAssertFalse(resolved.isEntitlementAbsenceUnconfirmed)
+    }
+
+    /// The foreground state is captured when the read starts: a refresh begun
+    /// in a background launch must not record "none" because the app came to
+    /// the foreground before StoreKit answered.
+    func testRefreshStartedInBackgroundStaysABackgroundRead() async {
+        var foreground = false
+        let manager = PurchaseManager(
+            keychain: keychain,
+            defaults: defaults,
+            entitlementReadIsReliable: { true },
+            entitlementReadIsInForeground: { foreground },
+            refreshWork: { manager, _, _ in
+                foreground = true
+                manager.concludeNoEntitlementForTesting()
+            }
+        )
+        LifecycleHarness.retain(manager)
+        manager.setFreeExportsUsed(PurchaseManager.freeExportLimit)
+
+        let decision = await manager.scheduledExportAccess(jobID: UUID())
+        XCTAssertEqual(decision, .entitlementUnresolved)
+
+        // Nothing was recorded, so a later background run still defers.
+        let later = makeScheduledManager(reliable: { true }, foreground: { false }) {
+            $0.concludeNoEntitlementForTesting()
+        }
+        let laterDecision = await later.scheduledExportAccess(jobID: UUID())
+        XCTAssertEqual(laterDecision, .entitlementUnresolved)
+
+        // A refresh that starts in the foreground does prove absence.
+        let foregroundDecision = await manager.scheduledExportAccess(jobID: UUID())
+        XCTAssertEqual(foregroundDecision, .limitReached)
+    }
+
+    /// Resolution order: refresh first, then the cached entitlement, and only
+    /// then a limit, which needs a reliable foreground read or a recorded "none".
+    func testScheduledAccessResolutionOrder() async {
+        var events: [String] = []
+        let manager = makeScheduledManager(
+            reliable: { events.append("reliable"); return true },
+            foreground: { events.append("foreground"); return true }
+        ) { manager in
+            events.append("refresh")
+            manager.concludeNoEntitlementForTesting()
+        }
+        manager.setFreeExportsUsed(PurchaseManager.freeExportLimit)
+        let decision = await manager.scheduledExportAccess(jobID: UUID())
+        XCTAssertEqual(decision, .limitReached)
+        XCTAssertEqual(events.first, "refresh", "Admission must not read access before the refresh")
+    }
+
+    func testFreeUserConfirmedInForegroundSeesTheLimitInBackground() async {
+        let foreground = makeScheduledManager(reliable: { true }) { $0.concludeNoEntitlementForTesting() }
+        foreground.setFreeExportsUsed(PurchaseManager.freeExportLimit)
+        let first = await foreground.scheduledExportAccess(jobID: UUID())
+        XCTAssertEqual(first, .limitReached)
+
+        let background = makeScheduledManager(reliable: { true }, foreground: { false }) {
+            $0.concludeNoEntitlementForTesting()
+        }
+        let decision = await background.scheduledExportAccess(jobID: UUID())
+        XCTAssertEqual(decision, .limitReached)
+        XCTAssertFalse(background.isEntitlementAbsenceUnconfirmed)
+    }
+
+    func testBackgroundReadStillHonorsARevocation() async {
+        makeManager().recordStoreKitEntitlementForTesting(productID: PurchaseManager.productID)
+        let refunded = makeScheduledManager(reliable: { true }, foreground: { false }) {
+            $0.concludeNoEntitlementForTesting(cachedEntitlementRevoked: true)
+        }
+        refunded.setFreeExportsUsed(PurchaseManager.freeExportLimit)
+        let decision = await refunded.scheduledExportAccess(jobID: UUID())
+        XCTAssertEqual(decision, .limitReached)
+        XCTAssertFalse(refunded.hasValidLastKnownEntitlement())
+    }
+
+    func testBackgroundEmptyReadKeepsCachedLifetimeOwner() async {
+        makeManager().recordStoreKitEntitlementForTesting(productID: PurchaseManager.productID)
+        let background = makeScheduledManager(reliable: { true }, foreground: { false }) {
+            $0.concludeNoEntitlementForTesting()
+        }
+        background.setFreeExportsUsed(PurchaseManager.freeExportLimit)
+        let decision = await background.scheduledExportAccess(jobID: UUID())
+        XCTAssertEqual(decision, .allowed)
+        XCTAssertTrue(background.canExport)
+        XCTAssertFalse(background.isEntitlementAbsenceUnconfirmed)
     }
 
     func testPurchaseAfterConfirmedNoneReplacesTheMarker() async {

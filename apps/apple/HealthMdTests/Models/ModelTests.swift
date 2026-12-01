@@ -919,17 +919,27 @@ final class AdvancedExportSettingsMigrationTests: XCTestCase {
         XCTAssertEqual(settings.metricSelection.enabledMetrics, ["steps"])
     }
 
-    func testMigration_removesClinicalHealthRecordSelectionsWhileBuildDisabled() throws {
+    /// Clinical Health Records are compiled in only for the iOS app
+    /// (`HEALTHMD_HEALTH_RECORDS_ACCESS`). Saved selections survive where the
+    /// build supports them and are dropped where it does not (macOS).
+    func testMigration_clinicalHealthRecordSelectionsFollowBuildGate() throws {
         let (defaults, suiteName) = makeIsolatedDefaults()
         defer { cleanup(defaults, suiteName: suiteName) }
 
-        let selection = MetricSelectionState()
-        selection.deselectAll()
-        selection.enabledMetrics = [
+        // Skip the one-time legacy verifiable-records opt-out so only the build
+        // gate decides what survives.
+        defaults.set(
+            true,
+            forKey: "advancedExportSettings.verifiableClinicalRecordsOptInMigration.v1"
+        )
+        let clinicalIDs: Set<String> = [
             "clinical_lab_result_records",
             "cda_documents",
             "verifiable_clinical_records",
         ]
+        let selection = MetricSelectionState()
+        selection.deselectAll()
+        selection.enabledMetrics = clinicalIDs
         selection.enabledCategories = [
             HealthMetricCategory.clinicalRecords.rawValue,
             HealthMetricCategory.clinicalDocuments.rawValue,
@@ -941,36 +951,29 @@ final class AdvancedExportSettingsMigrationTests: XCTestCase {
         )
 
         let settings = LifecycleHarness.retain(AdvancedExportSettings(userDefaults: defaults))
+        let enabled = ClinicalHealthRecordsBuildConfiguration.isEnabled
 
-        XCTAssertFalse(settings.metricSelection.isMetricEnabled("clinical_lab_result_records"))
-        XCTAssertFalse(settings.metricSelection.isMetricEnabled("cda_documents"))
-        XCTAssertFalse(settings.metricSelection.isMetricEnabled("verifiable_clinical_records"))
-        XCTAssertFalse(settings.metricSelection.isCategoryEnabled(.clinicalRecords))
-        XCTAssertFalse(settings.metricSelection.isCategoryEnabled(.clinicalDocuments))
-        XCTAssertTrue(defaults.bool(
-            forKey: "advancedExportSettings.verifiableClinicalRecordsOptInMigration.v1"
-        ))
+        for id in clinicalIDs {
+            XCTAssertEqual(settings.metricSelection.isMetricEnabled(id), enabled, id)
+            XCTAssertTrue(HealthMetrics.all.contains { $0.id == id }, "\(id) stays in the schema")
+            XCTAssertEqual(HealthMetrics.availableMetricIDsInCurrentBuild.contains(id), enabled, id)
+        }
+        XCTAssertEqual(settings.metricSelection.isCategoryEnabled(.clinicalRecords), enabled)
+        XCTAssertEqual(settings.metricSelection.isCategoryEnabled(.clinicalDocuments), enabled)
 
         let persistedData = try XCTUnwrap(defaults.data(
             forKey: "advancedExportSettings.metricSelection"
         ))
         let persisted = try JSONDecoder().decode(MetricSelectionState.self, from: persistedData)
         LifecycleHarness.retain(persisted)
-        XCTAssertTrue(persisted.enabledMetrics.isDisjoint(with: [
-            "clinical_lab_result_records",
-            "cda_documents",
-            "verifiable_clinical_records",
-        ]))
+        XCTAssertEqual(persisted.enabledMetrics.isSuperset(of: clinicalIDs), enabled)
+        XCTAssertEqual(persisted.enabledMetrics.isDisjoint(with: clinicalIDs), !enabled)
     }
 
-    func testBuildGateOverridesLegacyVerifiableRecordsOptInButKeepsSchemaDefinition() throws {
+    func testLegacyVerifiableRecordsOptInMigrationStillRequiresFreshOptIn() throws {
         let (defaults, suiteName) = makeIsolatedDefaults()
         defer { cleanup(defaults, suiteName: suiteName) }
 
-        defaults.set(
-            true,
-            forKey: "advancedExportSettings.verifiableClinicalRecordsOptInMigration.v1"
-        )
         let selection = MetricSelectionState()
         selection.deselectAll()
         selection.enabledMetrics = ["verifiable_clinical_records"]
@@ -983,13 +986,23 @@ final class AdvancedExportSettingsMigrationTests: XCTestCase {
         let settings = LifecycleHarness.retain(AdvancedExportSettings(userDefaults: defaults))
 
         XCTAssertFalse(settings.metricSelection.isMetricEnabled("verifiable_clinical_records"))
-        XCTAssertTrue(HealthMetrics.all.contains { $0.id == "verifiable_clinical_records" })
-        XCTAssertFalse(HealthMetrics.availableMetricIDsInCurrentBuild.contains(
-            "verifiable_clinical_records"
+        XCTAssertTrue(defaults.bool(
+            forKey: "advancedExportSettings.verifiableClinicalRecordsOptInMigration.v1"
         ))
     }
 
-    func testMigrationRemovesUnavailableIndividualTrackingButPreservesUnknownFutureIDs() throws {
+    func testClinicalRecordsAreOptInAndNeverDefaultSelected() {
+        XCTAssertTrue(HealthMetricCategory.clinicalRecords.requiresSeparateAuthorization)
+        XCTAssertTrue(HealthMetricCategory.clinicalDocuments.requiresSeparateAuthorization)
+        XCTAssertFalse(HealthMetricCategory.clinicalRecords.isEnabledByDefault)
+        XCTAssertFalse(HealthMetricCategory.clinicalDocuments.isEnabledByDefault)
+
+        let fresh = LifecycleHarness.retain(MetricSelectionState())
+        XCTAssertFalse(fresh.isCategoryEnabled(.clinicalRecords))
+        XCTAssertTrue(fresh.enabledMetrics.isDisjoint(with: Set(HealthMetrics.clinicalRecords.map(\.id))))
+    }
+
+    func testMigrationIndividualTrackingFollowsBuildGateAndPreservesUnknownFutureIDs() throws {
         let (defaults, suiteName) = makeIsolatedDefaults()
         defer { cleanup(defaults, suiteName: suiteName) }
 
@@ -1008,20 +1021,20 @@ final class AdvancedExportSettingsMigrationTests: XCTestCase {
         )
 
         let settings = LifecycleHarness.retain(AdvancedExportSettings(userDefaults: defaults))
+        let enabled = ClinicalHealthRecordsBuildConfiguration.isEnabled
 
         XCTAssertNotNil(settings.individualTracking.metricConfigs["steps"])
-        XCTAssertNil(settings.individualTracking.metricConfigs["clinical_lab_result_records"])
-        XCTAssertNil(settings.individualTracking.metricConfigs["cda_documents"])
+        XCTAssertEqual(settings.individualTracking.metricConfigs["clinical_lab_result_records"] != nil, enabled)
+        XCTAssertEqual(settings.individualTracking.metricConfigs["cda_documents"] != nil, enabled)
         XCTAssertNotNil(settings.individualTracking.metricConfigs["future_metric"])
-        XCTAssertEqual(settings.individualTracking.totalEnabledCount, 1)
 
         let persistedData = try XCTUnwrap(defaults.data(
             forKey: "advancedExportSettings.individualTracking"
         ))
         let persisted = try JSONDecoder().decode(IndividualTrackingSettings.self, from: persistedData)
         LifecycleHarness.retain(persisted)
-        XCTAssertNil(persisted.metricConfigs["clinical_lab_result_records"])
-        XCTAssertNil(persisted.metricConfigs["cda_documents"])
+        XCTAssertEqual(persisted.metricConfigs["clinical_lab_result_records"] != nil, enabled)
+        XCTAssertEqual(persisted.metricConfigs["cda_documents"] != nil, enabled)
         XCTAssertNotNil(persisted.metricConfigs["future_metric"])
     }
 

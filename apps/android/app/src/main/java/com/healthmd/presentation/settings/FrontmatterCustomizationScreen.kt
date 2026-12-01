@@ -12,15 +12,19 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.runtime.*
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import com.healthmd.R
 import com.healthmd.domain.model.CustomFrontmatterField
 import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthDataFields
+import com.healthmd.domain.model.MetricFieldChoice
 import com.healthmd.presentation.common.SecondaryButton
 import com.healthmd.presentation.common.SubScreenTopBar
 import com.healthmd.presentation.theme.GeistSizes
@@ -28,7 +32,7 @@ import com.healthmd.presentation.theme.GeistSpacing
 import com.healthmd.presentation.theme.GeistType
 import com.healthmd.presentation.theme.LocalGeistColors
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
 @Composable
 fun FrontmatterCustomizationScreen(
     configuration: FrontmatterConfiguration,
@@ -63,7 +67,7 @@ fun FrontmatterCustomizationScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().imePadding().semantics { testTagsAsResourceId = true }, contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier.widthIn(max = GeistSizes.readableContentMaxWidth).fillMaxSize()
                 .testTag(FrontmatterCustomizationTags.BODY)
@@ -252,6 +256,14 @@ fun FrontmatterCustomizationScreen(
                     modifier = Modifier.fillMaxWidth().padding(top = GeistSpacing.space4)
                         .testTag(FrontmatterCustomizationTags.OWNERSHIP_NOTE),
                 )
+                // Fields of a metric with several are switched with the metric, in Metrics (#546).
+                Text(
+                    stringResource(R.string.frontmatter_fields_chosen_in_metrics_note),
+                    style = GeistType.copy13,
+                    color = LocalGeistColors.current.secondary,
+                    modifier = Modifier.fillMaxWidth().padding(top = GeistSpacing.space2)
+                        .testTag(FrontmatterCustomizationTags.METRICS_CHOICE_NOTE),
+                )
                 val metricGroup = stringResource(R.string.frontmatter_metric_fields_section)
                 val filteredFields = normalizedConfiguration.fields.filter { field ->
                     (exportedMetricIds == null || HealthDataFields.profileExportsFrontmatterField(field.originalKey, exportedMetricIds)) &&
@@ -275,6 +287,7 @@ fun FrontmatterCustomizationScreen(
                                     field = field,
                                     shape = shape,
                                     hasKeyConflict = field.isEnabled && field.outputKey in conflicts,
+                                    chosenInMetrics = MetricFieldChoice.isChosenInMetrics(field.originalKey),
                                     modifier = Modifier.reviewTarget(FrontmatterCustomizationTags.outputKey(field.originalKey)),
                                     onEnabledChanged = { enabled ->
                                         onConfigurationChanged(normalizedConfiguration.updateField(field.originalKey) { it.copy(isEnabled = enabled) })
