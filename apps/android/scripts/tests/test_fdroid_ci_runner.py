@@ -100,7 +100,9 @@ class FdroidRecipeTest(unittest.TestCase):
             self.assertIn(f"      - {path}\n", recipe)
         self.assertIn("""prebuild: sed -i -e '/include(":wear")/d' settings.gradle.kts""", recipe)
         # Rust build scripts (cargo-ndk install, proc-macro2, serde) need a host C linker.
-        self.assertIn("apt-get install -y build-essential openjdk-17-jdk-headless", recipe)
+        self.assertIn("apt-get install -y build-essential\n", recipe)
+        # The buildserver release no longer ships OpenJDK 17; take it from bookworm.
+        self.assertIn("apt-get install -y -t bookworm openjdk-17-jdk-headless", recipe)
         # The Wear module shares the application ID and declares versionCode 1_000_039, so
         # checkupdates must read the phone app's build file explicitly.
         self.assertIn("UpdateCheckData: apps/android/app/build.gradle.kts|", recipe)
