@@ -519,6 +519,9 @@ struct ExportNowSheet: View {
     private func selectAllTime() {
         // Admission resolves the selected metrics without mutating saved date preferences.
         // Choosing it again looks it up again rather than repeating an old failure.
+        // When All Time is already selected the lookup's id wouldn't change, so
+        // bump the attempt to run it (a resolved range is reused, not re-queried).
+        if dateRangePreset == .allTime { allTimeAttempt += 1 }
         allTimeFailure = nil
         dateRangePreset = .allTime
     }

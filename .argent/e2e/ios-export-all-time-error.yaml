@@ -7,7 +7,8 @@ requires:
 #
 # Prerequisites: a Debug HealthMd build installed on an iPhone simulator. Synthetic UI-test
 # mode (no HealthKit, test vault). `-UITEST_EARLIEST_STEP_DISCOVERY fail` makes every earliest
-# Steps query fail, so Retry runs the lookup again and fails again (the inline error returns).
+# Steps query fail, so Retry, and tapping the selected All Time chip again, run the lookup
+# again and fail again (the inline error returns).
 # Side effects: none (nothing is exported).
 # Coordinate exception: on this simulator the runner's native tree does not carry the glass
 # SwiftUI controls (the recorder derived the Archive container or the sheet's scroll area for
@@ -97,6 +98,28 @@ steps:
       selector:
         identifier: glass.exportNow.allTime.chooseDates
       timeoutMs: 10000
+  - echo: Tap the already-selected All Time chip again. Expect the lookup to run again
+      and the inline error back, not an endless "Finding your earliest Health data…"
+      with a disabled CTA (review of #548)
+  # Coordinate: centre of glass.exportNow.allTime, below the error panel (not in the runner
+  # tree). Before the fix this tap cleared the error without starting a lookup, so the
+  # error panel and its Choose dates button never came back.
+  - tap:
+      x: 0.333
+      y: 0.449
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.exportNow.allTime.chooseDates
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.exportNow.allTime.error
+      expectedText: Steps
+      timeoutMs: 5000
   - echo: Tap Choose dates. Expect the error gone and the editable custom range (1 day)
   # Coordinate: centre of glass.exportNow.allTime.chooseDates (not in the runner tree).
   - tap:
