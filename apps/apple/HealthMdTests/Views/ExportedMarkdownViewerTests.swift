@@ -1,4 +1,5 @@
 #if os(iOS)
+import WebKit
 import XCTest
 @testable import HealthMd
 
@@ -73,6 +74,112 @@ final class ExportedMarkdownViewerTests: XCTestCase {
                 ExportedMarkdownBlock(id: 1, kind: .paragraph, text: "A second paragraph.")
             ]
         )
+    }
+
+    // MARK: - Obsidian tab
+
+    private static let syntheticDailyNote = """
+    ---
+    schema: healthmd.health_data
+    schema_version: 11
+    schema_profile: apple-v11
+    time_context:
+      calendar_timezone: GMT
+      timestamp_timezone: UTC
+      sleep_day_attribution: morning_ends
+      sleep_owner_day_rule: session_end_date
+      sleep_interval_clipping: none
+    date: 2026-03-15
+    type: health-data
+    raw_capture_status: not_requested
+    steps: 4321
+    active_calories: 412
+    exercise_minutes: 31
+    heart_rate_min: 55
+    heart_rate_max: 70
+    average_heart_rate: 61.5
+    ---
+
+    # Health Data — 2026-03-15
+    """
+
+    func testObsidianPageRendersSyntheticNoteWithBundledPlugin() async throws {
+        let webView = try await loadObsidianPage()
+        let result = try await webView.callAsyncJavaScript(
+            "const r = window.renderHealthMdNote(payload); return [r, document.body.getAttribute('data-rendered-blocks'), document.querySelectorAll('canvas').length, document.querySelector('.hm-note-title').textContent];",
+            arguments: ["payload": ["source": Self.syntheticDailyNote, "theme": "dark", "strings": [:]]],
+            contentWorld: .page
+        ) as? [Any]
+        let values = try XCTUnwrap(result)
+        XCTAssertEqual(values[0] as? Int, -1, "No health-viz blocks: the default plugin views render")
+        let blockCount = Int(try XCTUnwrap(values[1] as? String)) ?? 0
+        XCTAssertGreaterThanOrEqual(blockCount, 3, "summary card, activity rings and heart range")
+        XCTAssertGreaterThanOrEqual(values[2] as? Int ?? 0, 2)
+        XCTAssertEqual(values[3] as? String, "2026-03-15")
+    }
+
+    func testObsidianPageRendersHealthVizBlocksFromTheNote() async throws {
+        let webView = try await loadObsidianPage()
+        let note = Self.syntheticDailyNote + "\n\n```health-viz\ntype: activity-rings\nheight: 240\n```\n"
+        let result = try await webView.callAsyncJavaScript(
+            "return [window.renderHealthMdNote(payload), document.querySelectorAll('.health-md-error').length];",
+            arguments: ["payload": ["source": note, "theme": "light", "strings": [:]]],
+            contentWorld: .page
+        ) as? [Any]
+        let values = try XCTUnwrap(result)
+        XCTAssertEqual(values[0] as? Int, 1)
+        XCTAssertEqual(values[1] as? Int, 0)
+    }
+
+    func testObsidianPageExplainsNonHealthNotes() async throws {
+        let webView = try await loadObsidianPage()
+        let result = try await webView.callAsyncJavaScript(
+            "return [window.renderHealthMdNote(payload), document.getElementById('note').textContent];",
+            arguments: ["payload": ["source": "# Shopping list\n\n- milk", "theme": "light", "strings": ["noData": "NO DATA"]]],
+            contentWorld: .page
+        ) as? [Any]
+        let values = try XCTUnwrap(result)
+        XCTAssertEqual(values[0] as? Int, 0)
+        XCTAssertEqual(values[1] as? String, "NO DATA")
+    }
+
+    private func loadObsidianPage() async throws -> WKWebView {
+        let pageURL = try XCTUnwrap(ObsidianPluginNotePreview.pageURL, "The page must ship in the app bundle")
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 800), configuration: configuration)
+        let delegate = PageLoadDelegate()
+        webView.navigationDelegate = delegate
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            delegate.continuation = continuation
+            webView.loadFileURL(pageURL, allowingReadAccessTo: pageURL.deletingLastPathComponent())
+        }
+        let ready = try await webView.callAsyncJavaScript(
+            "return typeof window.HealthMdPluginVisualizations.parseMarkdownNote === 'function';",
+            contentWorld: .page
+        ) as? Bool
+        XCTAssertEqual(ready, true)
+        return webView
+    }
+}
+
+@MainActor
+private final class PageLoadDelegate: NSObject, WKNavigationDelegate {
+    var continuation: CheckedContinuation<Void, Error>?
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        continuation?.resume()
+        continuation = nil
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        continuation?.resume(throwing: error)
+        continuation = nil
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        continuation?.resume(throwing: error)
+        continuation = nil
     }
 }
 #endif

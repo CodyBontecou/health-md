@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <!--
+    Renders one exported Health.md note the way the Health.md Visualizations
+    Obsidian plugin would. Parsing and drawing come from the generated plugin
+    bundle (healthmd-plugin-visualizations.js) and stylesheet
+    (healthmd-plugin-styles.css); this page only supplies the Obsidian host:
+    theme variables, the DOM helpers Obsidian adds to elements, and the
+    health-viz block layout. Regenerate the bundle with the website
+    visualizations:sync script; never copy renderer code here.
+  -->
+  <link rel="stylesheet" href="healthmd-plugin-styles.css">
+  <style>
+    body.theme-light {
+      color-scheme: light;
+      --background-primary: #ffffff;
+      --background-secondary: #f6f6f6;
+      --background-modifier-border: #e0e0e0;
+      --text-normal: #222222;
+      --text-muted: #5c5c5c;
+      --text-faint: #999999;
+      --text-error: #e93147;
+      --interactive-accent: #8a5cf5;
+      --font-smallest: 12px;
+      --radius-m: 8px;
+    }
+    body.theme-dark {
+      color-scheme: dark;
+      --background-primary: #1e1e1e;
+      --background-secondary: #262626;
+      --background-modifier-border: #363636;
+      --text-normal: #dadada;
+      --text-muted: #b3b3b3;
+      --text-faint: #666666;
+      --text-error: #fb464c;
+      --interactive-accent: #a882ff;
+      --font-smallest: 12px;
+      --radius-m: 8px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: var(--background-primary);
+      color: var(--text-normal);
+      font: 16px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+    main { padding: 16px; }
+    .hm-note-title { margin: 0 0 4px; font-size: 1.6em; line-height: 1.25; }
+    .hm-note-subtitle { margin: 0 0 20px; color: var(--text-muted); font-size: 0.875em; }
+    .hm-block { margin: 0 0 24px; }
+    .hm-block-title { margin: 0 0 8px; font-size: 1.05em; font-weight: 600; }
+    .hm-block .health-md-container { position: relative; width: 100%; }
+    .hm-block canvas { display: block; max-width: 100%; }
+    .hm-message { color: var(--text-muted); font-size: 0.95em; }
+    .health-md-error { color: var(--text-error); }
+  </style>
+</head>
+<body class="theme-light">
+  <main id="note" aria-live="polite"></main>
+  <script src="healthmd-plugin-visualizations.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      window.activeDocument = document;
+      window.activeWindow = window;
+
+      // Obsidian augments HTMLElement with these helpers; plugin renderers use them.
+      function applyElementOptions(element, options) {
+        options = options || {};
+        if (options.cls) element.className = Array.isArray(options.cls) ? options.cls.join(" ") : options.cls;
+        if (options.text !== undefined) element.textContent = options.text;
+        if (options.title !== undefined) element.title = options.title;
+        if (options.attr) {
+          Object.keys(options.attr).forEach(function (key) { element.setAttribute(key, options.attr[key]); });
+        }
+        return element;
+      }
+      var proto = Element.prototype;
+      if (!proto.empty) proto.empty = function () { this.replaceChildren(); return this; };
+      if (!proto.addClass) proto.addClass = function () { this.classList.add.apply(this.classList, arguments); return this; };
+      if (!proto.removeClass) proto.removeClass = function () { this.classList.remove.apply(this.classList, arguments); return this; };
+      if (!proto.toggleClass) proto.toggleClass = function (cls, value) { this.classList.toggle(cls, value); return this; };
+      if (!proto.hasClass) proto.hasClass = function (cls) { return this.classList.contains(cls); };
+      if (!proto.setText) proto.setText = function (text) { this.textContent = text; return this; };
+      if (!proto.setAttr) proto.setAttr = function (key, value) { this.setAttribute(key, value); return this; };
+      if (!proto.createEl) {
+        proto.createEl = function (tagName, options, callback) {
+          var element = applyElementOptions(document.createElement(tagName), options);
+          this.appendChild(element);
+          if (typeof callback === "function") callback(element);
+          return element;
+        };
+      }
+      if (!proto.createDiv) proto.createDiv = function (options, callback) { return this.createEl("div", options, callback); };
+      if (!proto.createSpan) proto.createSpan = function (options, callback) { return this.createEl("span", options, callback); };
+      if (!window.createEl) window.createEl = function (tagName, options) { return applyElementOptions(document.createElement(tagName), options); };
+      if (!window.createDiv) window.createDiv = function (options) { return window.createEl("div", options); };
+      if (!window.createSpan) window.createSpan = function (options) { return window.createEl("span", options); };
+
+      // Plugin defaults (health-md-visualizations src/main.ts DEFAULT_SETTINGS), except map
+      // tiles: the preview stays offline, so workout maps draw routes without a basemap.
+      var SETTINGS = {
+        dataFolder: "Health",
+        filePattern: "*",
+        dataFormat: "auto",
+        dataFolderGranularity: "flat",
+        dataFolderCustomPathTemplate: "",
+        theme: "auto",
+        defaultWidth: 800,
+        defaultHeight: 400,
+        colorScheme: "default",
+        colorAccent: "#2dd4bf",
+        colorSecondary: "#f59e0b",
+        colorHeart: "#ef4444",
+        colorSleepDeep: "#312e81",
+        colorSleepRem: "#7c3aed",
+        colorSleepCore: "#2dd4bf",
+        colorSleepAwake: "#f59e0b",
+        unitSystem: "auto",
+        dataPointClickAction: "pin",
+        mapTilesEnabled: false,
+        mapTileUrl: "",
+        mapTileAttribution: ""
+      };
+
+      // Charts shown when the note embeds no health-viz block of its own: the plugin
+      // views that read a single Markdown/Bases day, each only when the day has its data.
+      var DEFAULT_VIEWS = [
+        { type: "summary-card", when: function () { return true; } },
+        { type: "activity-rings", when: function (d) { var a = d.activity || {}; return a.activeCalories != null || a.exerciseMinutes != null || a.standHours != null || a.steps != null; } },
+        { type: "sleep-schedule", when: function (d) { return !!(d.sleep && d.sleep.bedtime && d.sleep.wakeTime); } },
+        { type: "sleep-quality-bars", when: function (d) { var s = d.sleep || {}; return !!(s.deepSleep || s.remSleep || s.coreSleep || s.lightSleep || s.totalDuration); } },
+        { type: "heart-range", when: function (d) { var h = d.heart || {}; return h.heartRateMin != null || h.heartRateMax != null || h.averageHeartRate != null; } },
+        { type: "oxygen-range", when: function (d) { var v = d.vitals || {}; return v.bloodOxygenMin != null || v.bloodOxygenAvg != null || v.bloodOxygenPercent != null; } },
+        { type: "workout-log", when: function (d) { return !!(d.workouts && d.workouts.length); } },
+        { type: "mood-day-timeline", when: function (d) { return !!(d.mood && d.mood.entries && d.mood.entries.length); } }
+      ];
+
+      var state = { day: null, blocks: [], strings: {}, lastWidth: 0 };
+
+      function api() { return window.HealthMdPluginVisualizations; }
+
+      function catalogEntry(type) {
+        var list = (api() && api().catalog) || [];
+        for (var i = 0; i < list.length; i++) if (list[i].type === type) return list[i];
+        return null;
+      }
+
+      // Same rules as the plugin's renderer.ts parseConfig.
+      function parseConfig(source) {
+        var config = { type: "" };
+        source.split("\n").forEach(function (line) {
+          var trimmed = line.trim();
+          if (!trimmed || trimmed.charAt(0) === "#") return;
+          var colon = trimmed.indexOf(":");
+          if (colon === -1) return;
+          var key = trimmed.slice(0, colon).trim();
+          var value = trimmed.slice(colon + 1).trim();
+          var num = Number(value);
+          config[key] = isNaN(num) ? value : num;
+        });
+        return config;
+      }
+
+      function healthVizBlocks(source) {
+        var blocks = [];
+        var pattern = /^```health-viz[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$/gm;
+        var match;
+        while ((match = pattern.exec(source)) !== null) blocks.push(parseConfig(match[1]));
+        return blocks;
+      }
+
+      function message(text, cls) {
+        var root = document.getElementById("note");
+        root.createEl("p", { cls: cls || "hm-message", text: text });
+      }
+
+      function renderBlock(root, config, day) {
+        var visualizations = api();
+        var block = root.createDiv({ cls: "hm-block" });
+        var entry = catalogEntry(config.type);
+        if (entry) block.createEl("h2", { cls: "hm-block-title", text: entry.label });
+        if (!config.type) {
+          block.createEl("p", { cls: "health-md-error", text: "Missing type. Example: type: heart-terrain" });
+          return;
+        }
+        var data = [day];
+        var context = { rollups: [] };
+        var theme = visualizations.resolveTheme(SETTINGS, config);
+        var html = visualizations.htmlRenderers[config.type];
+        var canvasRenderer = visualizations.renderers[config.type];
+        if ((visualizations.rollupOnlyIds || []).indexOf(config.type) !== -1) {
+          block.createEl("p", { cls: "hm-message", text: state.strings.rollupOnly || "This chart needs Health.md roll-up summaries." });
+          return;
+        }
+        var container = block.createDiv({ cls: "health-md-container" });
+        try {
+          if (html) {
+            html(data, container, config, theme, context);
+            return;
+          }
+          if (!canvasRenderer) {
+            container.createEl("p", { cls: "health-md-error", text: "Unknown chart type: " + config.type });
+            return;
+          }
+          var canvas = container.createEl("canvas");
+          var stats = container.createDiv({ cls: "health-md-stats" });
+          var defaultWidth = Number(config.width) || SETTINGS.defaultWidth;
+          var width = Math.min(container.clientWidth || defaultWidth, defaultWidth);
+          var height = Number(config.height) || (entry && entry.defaultHeight) || SETTINGS.defaultHeight;
+          var ctx = visualizations.setupCanvas(canvas, width, height);
+          canvasRenderer(ctx, data, width, height, config, theme, stats, { add: function () {} }, context);
+        } catch (error) {
+          container.empty();
+          container.createEl("p", { cls: "health-md-error", text: (error && error.message) || String(error) });
+        }
+      }
+
+      function render() {
+        var root = document.getElementById("note");
+        root.empty();
+        state.lastWidth = root.clientWidth;
+        if (!api() || typeof api().parseMarkdownNote !== "function") {
+          message(state.strings.unavailable || "Visualizations are unavailable.", "health-md-error");
+          return;
+        }
+        var day = state.day;
+        if (!day) {
+          message(state.strings.noData || "This file has no Health.md data to visualize.");
+          return;
+        }
+        root.createEl("h1", { cls: "hm-note-title", text: day.date });
+        if (state.strings.subtitle) root.createEl("p", { cls: "hm-note-subtitle", text: state.strings.subtitle });
+        var configs = state.blocks.length
+          ? state.blocks
+          : DEFAULT_VIEWS.filter(function (view) { return view.when(day) && catalogEntry(view.type); })
+              .map(function (view) { return { type: view.type }; });
+        configs.forEach(function (config) { renderBlock(root, config, day); });
+        document.body.setAttribute("data-rendered-blocks", String(configs.length));
+      }
+
+      function applyTheme(theme) {
+        var dark = theme === "dark";
+        document.body.classList.toggle("theme-dark", dark);
+        document.body.classList.toggle("theme-light", !dark);
+      }
+
+      // Called by the app: { source, theme: "light" | "dark", strings: { ... } }.
+      window.renderHealthMdNote = function (payload) {
+        payload = payload || {};
+        state.strings = payload.strings || {};
+        applyTheme(payload.theme);
+        var source = typeof payload.source === "string" ? payload.source : "";
+        var day = null;
+        try {
+          day = api() && api().parseMarkdownNote ? api().parseMarkdownNote(source) : null;
+        } catch (error) {
+          day = null;
+        }
+        state.day = day;
+        state.blocks = day ? healthVizBlocks(source) : [];
+        render();
+        return state.day ? (state.blocks.length || -1) : 0;
+      };
+
+      window.setHealthMdNoteTheme = function (theme) {
+        applyTheme(theme);
+        if (state.day) render();
+      };
+
+      var resizeTimer = 0;
+      window.addEventListener("resize", function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function () {
+          var root = document.getElementById("note");
+          if (state.day && root.clientWidth !== state.lastWidth) render();
+        }, 80);
+      });
+    })();
+  </script>
+</body>
+</html>
