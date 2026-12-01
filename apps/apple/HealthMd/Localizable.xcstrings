@@ -1,6 +1,90 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ fields" : {
+      "comment" : "Title of a metric's fields page in Metrics, e.g. Workouts fields",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"%@-Felder"}},
+        "es": {"stringUnit":{"state":"translated","value":"Campos de %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Champs de %@"}},
+        "it": {"stringUnit":{"state":"translated","value":"Campi di %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@のフィールド"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@ 필드"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Velden van %@"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Campos de %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%@字段"}}
+      }
+    },
+    "All fields" : {
+      "comment" : "Metrics fields page: switch every field of the metric on",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Alle Felder"}},
+        "es": {"stringUnit":{"state":"translated","value":"Todos los campos"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Tous les champs"}},
+        "it": {"stringUnit":{"state":"translated","value":"Tutti i campi"}},
+        "ja": {"stringUnit":{"state":"translated","value":"すべてのフィールド"}},
+        "ko": {"stringUnit":{"state":"translated","value":"모든 필드"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Alle velden"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Todos os campos"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"全部字段"}}
+      }
+    },
+    "No fields" : {
+      "comment" : "Metrics fields page: switch every field of the metric off",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Keine Felder"}},
+        "es": {"stringUnit":{"state":"translated","value":"Ningún campo"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Aucun champ"}},
+        "it": {"stringUnit":{"state":"translated","value":"Nessun campo"}},
+        "ja": {"stringUnit":{"state":"translated","value":"フィールドなし"}},
+        "ko": {"stringUnit":{"state":"translated","value":"필드 없음"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Geen velden"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Nenhum campo"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"不选字段"}}
+      }
+    },
+    "Fields switched off aren't written as properties. Rename fields in Format → Custom." : {
+      "comment" : "Footnote on a metric's fields page in Metrics",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Ausgeschaltete Felder werden nicht als Eigenschaften geschrieben. Felder benennst du unter Format → Eigene um."}},
+        "es": {"stringUnit":{"state":"translated","value":"Los campos desactivados no se escriben como propiedades. Cambia el nombre de los campos en Formato → Personalizado."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Les champs désactivés ne sont pas écrits comme propriétés. Renommez les champs dans Format → Personnalisé."}},
+        "it": {"stringUnit":{"state":"translated","value":"I campi disattivati non vengono scritti come proprietà. Rinomina i campi in Formato → Personalizzato."}},
+        "ja": {"stringUnit":{"state":"translated","value":"オフにしたフィールドはプロパティとして書き込まれません。フィールド名は「フォーマット → カスタム」で変更します。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"끈 필드는 속성으로 기록되지 않습니다. 필드 이름은 형식 → 사용자 지정에서 바꾸세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Velden die uitstaan worden niet als eigenschappen geschreven. Hernoem velden bij Formaat → Aangepast."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Campos desativados não são gravados como propriedades. Renomeie campos em Formato → Personalizado."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"关闭的字段不会作为属性写入。请在“格式 → 自定义”中重命名字段。"}}
+      }
+    },
+    "A metric with several fields, such as Workouts, has its fields chosen in Metrics. Here you rename them." : {
+      "comment" : "Format \u2192 Custom note: multi-field metrics are chosen in Metrics",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Bei einer Metrik mit mehreren Feldern, etwa Trainings, wählst du die Felder unter Metriken. Hier benennst du sie um."}},
+        "es": {"stringUnit":{"state":"translated","value":"Los campos de una métrica con varios campos, como Entrenamientos, se eligen en Métricas. Aquí les cambias el nombre."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Les champs d'une métrique qui en a plusieurs, comme Entraînements, se choisissent dans Métriques. Ici, vous les renommez."}},
+        "it": {"stringUnit":{"state":"translated","value":"I campi di una metrica con più campi, come Allenamenti, si scelgono in Metriche. Qui li rinomini."}},
+        "ja": {"stringUnit":{"state":"translated","value":"ワークアウトのように複数のフィールドがある指標は、「指標」でフィールドを選びます。ここでは名前を変更します。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"운동처럼 필드가 여러 개인 항목은 항목에서 필드를 선택합니다. 여기서는 이름을 바꿉니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Bij een meetwaarde met meerdere velden, zoals Workouts, kies je de velden bij Meetwaarden. Hier hernoem je ze."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Os campos de uma métrica com vários campos, como Exercícios, são escolhidos em Métricas. Aqui você os renomeia."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"像“锻炼”这样有多个字段的指标，请在“指标”中选择字段。此处用于重命名。"}}
+      }
+    },
+    "Fields without a switch belong to a metric with several fields. Choose which of them are exported in Metrics." : {
+      "comment" : "Format \u2192 Custom group page note for fields chosen in Metrics",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Felder ohne Schalter gehören zu einer Metrik mit mehreren Feldern. Welche davon exportiert werden, wählst du unter Metriken."}},
+        "es": {"stringUnit":{"state":"translated","value":"Los campos sin interruptor pertenecen a una métrica con varios campos. Elige cuáles se exportan en Métricas."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Les champs sans interrupteur appartiennent à une métrique qui en a plusieurs. Choisissez ceux qui sont exportés dans Métriques."}},
+        "it": {"stringUnit":{"state":"translated","value":"I campi senza interruttore appartengono a una metrica con più campi. Scegli quali esportare in Metriche."}},
+        "ja": {"stringUnit":{"state":"translated","value":"スイッチのないフィールドは、複数のフィールドがある指標のものです。書き出すフィールドは「指標」で選びます。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"스위치가 없는 필드는 필드가 여러 개인 항목에 속합니다. 내보낼 필드는 항목에서 선택하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Velden zonder schakelaar horen bij een meetwaarde met meerdere velden. Kies bij Meetwaarden welke worden geëxporteerd."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Campos sem botão pertencem a uma métrica com vários campos. Escolha quais são exportados em Métricas."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"没有开关的字段属于有多个字段的指标。请在“指标”中选择要导出的字段。"}}
+      }
+    },
     "Property" : {
       "comment" : "Composer placement menu: the metric is written as a frontmatter property",
       "localizations" : {
@@ -97,20 +181,6 @@
         "nl": {"stringUnit":{"state":"translated","value":"Velden kiezen…"}},
         "pt-BR": {"stringUnit":{"state":"translated","value":"Escolher campos…"}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"选择字段…"}}
-      }
-    },
-    "Opens Format" : {
-      "comment" : "Composer placement menu subtitle under Choose fields…",
-      "localizations" : {
-        "de": {"stringUnit":{"state":"translated","value":"Öffnet Format"}},
-        "es": {"stringUnit":{"state":"translated","value":"Abre Formato"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Ouvre Format"}},
-        "it": {"stringUnit":{"state":"translated","value":"Apre Formato"}},
-        "ja": {"stringUnit":{"state":"translated","value":"形式を開きます"}},
-        "ko": {"stringUnit":{"state":"translated","value":"형식 열기"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Opent Formaat"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Abre Formato"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"打开格式"}}
       }
     },
     "%@ is saved as property %@" : {

@@ -68,6 +68,7 @@ import com.healthmd.presentation.schedule.AutomationRoutes
 import com.healthmd.presentation.schedule.automationProfilePages
 import com.healthmd.presentation.schedule.composer.AutomationComposerScreen
 import com.healthmd.presentation.common.GeistCard
+import com.healthmd.presentation.metrics.MetricFieldsScreen
 import com.healthmd.presentation.metrics.MetricSelectionScreen
 import com.healthmd.presentation.common.ConfigurationProtectionToast
 import com.healthmd.presentation.common.ConfigurationProtectionUi
@@ -737,6 +738,7 @@ fun HealthMdNavigation(
                         profileId = profileId,
                         onBack = { navController.popBackStack() },
                         onOpenPage = { page -> navController.navigate(AutomationRoutes.page(profileId, page)) { launchSingleTop = true } },
+                        onOpenFields = { metricId -> navController.navigate(AutomationRoutes.metricFields(profileId, metricId)) { launchSingleTop = true } },
                         onOpenSchedule = { navController.navigate(AutomationRoutes.schedule(profileId)) { launchSingleTop = true } },
                         // Opened from the detail, "All settings" returns to it; from the Archive it opens it.
                         onAllSettings = {
@@ -802,6 +804,23 @@ fun HealthMdNavigation(
                     onSelectionChanged = {
                         settingsViewModel.performConfigurationChange {
                             settingsViewModel.updateMetricSelection(it)
+                        }
+                    },
+                    onBack = { navController.popBackStack() },
+                    fieldsConfiguration = settings.formatCustomization.frontmatterConfig,
+                    onOpenFields = { navController.navigate(SubRoutes.metricFields(it)) { launchSingleTop = true } },
+                )
+            }
+            composable(SubRoutes.METRIC_FIELDS) { entry ->
+                val metricId = entry.arguments?.getString("metricId") ?: return@composable
+                MetricFieldsScreen(
+                    metricId = metricId,
+                    configuration = settings.formatCustomization.frontmatterConfig,
+                    onConfigurationChanged = { config ->
+                        settingsViewModel.performConfigurationChange {
+                            settingsViewModel.updateFormatCustomization(
+                                settings.formatCustomization.copy(frontmatterConfig = config)
+                            )
                         }
                     },
                     onBack = { navController.popBackStack() },

@@ -24,13 +24,14 @@ requires:
 # QA package, so main shows both schedules as "off · Try free". A real 3.5 buyer keeps access
 # through Play (see ledger A-SCH-16).
 steps:
-  - echo: First launch of main over 3.5.0. Expect Archive (no onboarding, no paywall) and the
-      3.5 profile schedule as the next run
+  - echo: First launch of main over 3.5.0. Expect Archive (no onboarding, no paywall) and, with
+      no Play purchase for the QA package, no next run
   - launch: com.healthmd.android.upgradeqa
   - await: { visible: { text: Archive }, timeout: 20000 }
   - await: { idle: true }
-  # The time uses a narrow no-break space before AM/PM, so match the hour and minute only.
-  - await: { text: { in: { text: Upgrade JSON · }, contains: "7:00" }, timeout: 5000 }
+  # Schedules need access, and Play Billing doesn't know the QA package, so since #393 the Archive
+  # names no next run. The 3.5 schedule itself is checked on Automations below (Daily at 7:00).
+  - await: { visible: { text: Automatic notes need a subscription }, timeout: 5000 }
 
   - echo: "Automations: the 3.5 configuration lock is still on (the lock layer hides the cards)"
   - tap: { text: Automations }

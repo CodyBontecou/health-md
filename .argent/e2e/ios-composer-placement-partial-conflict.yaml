@@ -3,7 +3,7 @@ requires:
   platform: ios
 # Prototype A for the PR #471 review, the gaps closed after "what should Add to frontmatter do":
 # a metric with only some fields on shows "3 of 4 properties"; its menu offers All as
-# properties / Text only / Choose fields… (opens Format); the file preview lists what Save
+# properties / Text only / Choose fields… (opens the metric's fields page, #546); the file preview lists what Save
 # adds ("On Save"); and Save stops with "Key already in use" when switching a metric back to
 # properties would reuse a key another field was renamed to.
 # Prerequisites: a FRESH install of the prototype's Debug HealthMd build on an iPhone simulator
@@ -115,54 +115,32 @@ steps:
   - tool: screenshot
     args:
       scale: 0.5
-  - echo: "Choose fields…: expect Customize format to open"
+  - echo: "Choose fields…: expect the Respiratory Rate fields page to open (#546)"
   - tap:
       text: Choose fields…
   - tool: await-ui-element
     args:
-      condition: visible
-      selector:
-        identifier: glass.formatCustom.reset
-      timeoutMs: 8000
-  - await: { idle: true }
-  # Coordinate: the "Vitals" row of Customize format.
-  - tool: gesture-tap
-    args: { x: 0.5, y: 0.496 }
-  - tool: await-ui-element
-    args:
       condition: text
       selector:
-        text: respiratory_rate_min
-        role: AXButton
+        identifier: glass.metricFields.field.respiratory_rate_min
       expectedText: respiratory_rate_min 1
       textMatch: equals
       timeoutMs: 8000
+  - await: { idle: true }
   - echo: Switch respiratory_rate_min off, so Respiratory Rate has 3 of its 4 fields
       on
-  # Coordinate: the respiratory_rate_min switch, third row of Vitals.
+  # Coordinate: the respiratory_rate_min switch, third row of the fields page.
   - tool: gesture-tap
-    args: { x: 0.845, y: 0.357 }
+    args: { x: 0.85, y: 0.324 }
   - tool: await-ui-element
     args:
       condition: text
       selector:
-        text: respiratory_rate_min
-        role: AXButton
+        identifier: glass.metricFields.field.respiratory_rate_min
       expectedText: respiratory_rate_min 0
       textMatch: equals
       timeoutMs: 5000
-  - echo: Back to Customize format, then back to the composer. Expect Respiratory
-      Rate to read "3 of 4 properties"
-  - tap:
-      id: chevron.backward
-  - tool: await-ui-element
-    args:
-      condition: visible
-      selector:
-        text: Vitals, 29 of 30
-        role: AXButton
-      timeoutMs: 8000
-  - await: { idle: true }
+  - echo: Back to the composer. Expect Respiratory Rate to read "3 of 4 properties"
   - tap:
       id: chevron.backward
   - tool: await-ui-element

@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
@@ -66,6 +67,8 @@ internal object MetricSelectionTags {
     fun metricName(id: String) = "metrics.metric.$id.name"
     fun metricUnit(id: String) = "metrics.metric.$id.unit"
     fun metricIndicator(id: String) = "metrics.metric.$id.indicator"
+    fun fields(id: String) = "metrics.fields.$id"
+    fun fieldsCount(id: String) = "metrics.fields.$id.count"
 }
 
 @Composable
@@ -234,6 +237,37 @@ internal fun MetricSelectionCheckbox(
                 indicator()
             }
         }
+    }
+}
+
+/**
+ * "Fields  N of M" under an enabled metric with field choice (#546): opens "<Metric> fields",
+ * where its frontmatter fields are switched on and off.
+ */
+@Composable
+internal fun MetricSelectionFieldsRow(
+    metric: HealthMetricDefinition,
+    count: String,
+    onClick: () -> Unit,
+    shape: Shape = RoundedCornerShape(GeistRadii.extraSmall),
+) {
+    val colors = LocalGeistColors.current
+    val action = stringResource(R.string.metric_fields_title, metric.localizedDisplayName())
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = GeistSizes.minimumTouchTarget)
+            .testTag(MetricSelectionTags.fields(metric.id)).clip(shape)
+            .background(colors.background200)
+            .clickable(role = Role.Button, onClickLabel = action, onClick = onClick)
+            .padding(start = GeistSpacing.space6, end = GeistSpacing.space2, top = GeistSpacing.space2, bottom = GeistSpacing.space2),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(GeistSpacing.space2),
+    ) {
+        Text(stringResource(R.string.metrics_fields_row), style = GeistType.copy14, color = colors.primary,
+            modifier = Modifier.weight(1f))
+        Text(count, style = GeistType.label14Mono, color = colors.secondary,
+            modifier = Modifier.testTag(MetricSelectionTags.fieldsCount(metric.id)))
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.secondary,
+            modifier = Modifier.size(GeistSpacing.space6))
     }
 }
 

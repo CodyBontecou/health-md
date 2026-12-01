@@ -58,6 +58,8 @@ import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.withMetricSelection
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportTarget
+import com.healthmd.domain.model.MetricFieldChoice
+import com.healthmd.domain.model.withFieldSwitches
 import com.healthmd.domain.model.RawSnapshotSettings
 import com.healthmd.domain.model.FolderOrganization
 import com.healthmd.domain.model.SleepDayAttribution
@@ -68,6 +70,7 @@ import com.healthmd.presentation.common.SubScreen
 import com.healthmd.presentation.export.ExportProfileEditorDraft
 import com.healthmd.presentation.export.ExportProfilesViewModel
 import com.healthmd.presentation.i18n.localizedDisplayName
+import com.healthmd.presentation.metrics.MetricFieldsScreen
 import com.healthmd.presentation.metrics.MetricSelectionScreen
 import com.healthmd.presentation.settings.DailyNoteInjectionScreen
 import com.healthmd.presentation.settings.ExportDetailOverridesSection
@@ -109,8 +112,11 @@ enum class AutomationPage(val key: String) {
 object AutomationRoutes {
     const val PAGE = "automation/{profileId}/page/{page}"
     const val SCHEDULE = "automation/{profileId}/schedule"
+    /** "<Metric> fields": which of one metric's frontmatter fields are written (#546). */
+    const val METRIC_FIELDS = "automation/{profileId}/fields/{metricId}"
 
     fun page(profileId: String, page: AutomationPage): String = "automation/$profileId/page/${page.key}"
+    fun metricFields(profileId: String, metricId: String): String = "automation/$profileId/fields/$metricId"
     fun schedule(profileId: String): String = "automation/$profileId/schedule"
 }
 
@@ -140,9 +146,17 @@ fun NavGraphBuilder.automationProfilePages(
                     navController.navigate(AutomationRoutes.page(profileId, next))
                 }
             },
+            onOpenFields = { metricId ->
+                navController.navigate(AutomationRoutes.metricFields(profileId, metricId)) { launchSingleTop = true }
+            },
             sleepDayAttribution = sleepDayAttribution(),
             onSleepDayAttributionChanged = onSleepDayAttributionChanged,
         )
+    }
+    composable(AutomationRoutes.METRIC_FIELDS) { entry ->
+        val profileId = entry.arguments?.getString("profileId") ?: return@composable
+        val metricId = entry.arguments?.getString("metricId") ?: return@composable
+        AutomationMetricFieldsPage(profileId = profileId, metricId = metricId, onBack = { navController.popBackStack() })
     }
     composable(AutomationRoutes.SCHEDULE) { entry ->
         val profileId = entry.arguments?.getString("profileId") ?: return@composable
@@ -250,6 +264,8 @@ fun AutomationProfilePage(
     onOpenPage: (AutomationPage) -> Unit,
     sleepDayAttribution: SleepDayAttribution,
     onSleepDayAttributionChanged: (SleepDayAttribution) -> Unit,
+    /** Opens "<Metric> fields" for one metric (#546). */
+    onOpenFields: (String) -> Unit = {},
     profilesViewModel: ExportProfilesViewModel = hiltViewModel(),
 ) {
     val uiState by profilesViewModel.uiState.collectAsStateWithLifecycle()
@@ -271,7 +287,14 @@ fun AutomationProfilePage(
             val state = rememberProfileAutosave(key, stored.settings.metricSelection) { value ->
                 saveDraft { it.copy(settings = it.settings.withMetricSelection(value)) }
             }
-            MetricSelectionScreen(metricSelection = state.value, onSelectionChanged = { state.value = it }, onBack = onBack)
+            // Fields counts follow the stored profile, which the fields page saves to.
+            val liveFields = remember(row.profile, uiState.currentSettings) {
+                ExportProfilesViewModel.initialEditDraft(row.profile, uiState.currentSettings).settings.formatCustomization.frontmatterConfig
+            }
+            MetricSelectionScreen(
+                metricSelection = state.value, onSelectionChanged = { state.value = it }, onBack = onBack,
+                fieldsConfiguration = liveFields, onOpenFields = onOpenFields,
+            )
         }
         AutomationPage.FORMAT -> {
             val state = rememberProfileAutosave(key, stored.settings.formatCustomization) { value ->
@@ -899,5 +922,47 @@ private fun UrlField(value: String, label: String, error: String?, onValueChange
         colors = settingsTextFieldColors(),
         shape = settingsTextFieldShape,
         modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/**
+ * "<Metric> fields" for one automation (#546). The page holds only the switches changed here and
+ * applies them onto the stored profile when it saves, so a metric turned on in Metrics a moment
+ * earlier (which turns all of its fields on) is never undone by a stale copy.
+ */
+@Composable
+fun AutomationMetricFieldsPage(
+    profileId: String,
+    metricId: String,
+    onBack: () -> Unit,
+    profilesViewModel: ExportProfilesViewModel = hiltViewModel(),
+) {
+    val uiState by profilesViewModel.uiState.collectAsStateWithLifecycle()
+    val row = uiState.rows.firstOrNull { it.profile.id == profileId }
+    if (row == null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = LocalGeistColors.current.brandPrimary)
+        }
+        return
+    }
+    val state = rememberProfileAutosave("$profileId/fields/$metricId", emptyMap<String, Boolean>()) { switches ->
+        profilesViewModel.saveDraft(profileId) { draft ->
+            val settings = draft.settings
+            val config = settings.formatCustomization.frontmatterConfig.withFieldSwitches(switches)
+            draft.copy(settings = settings.copy(formatCustomization = settings.formatCustomization.copy(frontmatterConfig = config)))
+        }
+    }
+    val stored = remember(row.profile, uiState.currentSettings) {
+        ExportProfilesViewModel.initialEditDraft(row.profile, uiState.currentSettings).settings.formatCustomization.frontmatterConfig
+    }
+    val shown = stored.withFieldSwitches(state.value)
+    MetricFieldsScreen(
+        metricId = metricId,
+        configuration = shown,
+        onConfigurationChanged = { edited ->
+            // Only the switches flipped here, so other fields always follow the stored profile.
+            state.value = state.value + MetricFieldChoice.switches(edited, metricId).filter { (key, on) -> shown.isFieldEnabled(key) != on }
+        },
+        onBack = onBack,
     )
 }

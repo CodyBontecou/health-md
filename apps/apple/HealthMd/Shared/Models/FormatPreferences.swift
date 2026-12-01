@@ -638,10 +638,15 @@ class FrontmatterConfiguration: ObservableObject, Codable {
     }
     
     /// Turns every health metric field on or off (3.5 "Enable All Fields" /
-    /// "Disable All Fields"). Core, custom and placeholder fields are unchanged.
-    func setAllFieldsEnabled(_ isEnabled: Bool) {
+    /// "Disable All Fields"). Core, custom and placeholder fields are unchanged. The 4.0 Format
+    /// page skips fields chosen in Metrics (#546), so a metric's fields have one switch.
+    func setAllFieldsEnabled(_ isEnabled: Bool, skippingFieldsChosenInMetrics: Bool = false) {
         var updated = fields
-        for i in updated.indices { updated[i].isEnabled = isEnabled }
+        for i in updated.indices {
+            if skippingFieldsChosenInMetrics,
+               HealthMetricExportMapping.isChosenInMetrics(frontmatterKey: updated[i].originalKey) { continue }
+            updated[i].isEnabled = isEnabled
+        }
         fields = updated
     }
 
