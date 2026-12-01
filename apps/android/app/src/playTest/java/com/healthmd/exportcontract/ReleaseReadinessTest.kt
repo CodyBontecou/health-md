@@ -25,8 +25,8 @@ class ReleaseReadinessTest {
     fun appVersion_isPreparedForCurrentRelease() {
         val buildGradle = readRepoFile("app/build.gradle.kts")
 
-        assertTrue(buildGradle.contains("versionCode = 53"))
-        assertTrue(buildGradle.contains("versionName = \"3.5.7\""))
+        assertTrue(buildGradle.contains("versionCode = 54"))
+        assertTrue(buildGradle.contains("versionName = \"3.5.8\""))
     }
 
     @Test
@@ -41,8 +41,8 @@ class ReleaseReadinessTest {
 
         releaseNotesByPath.forEach { (path, releaseNotes) ->
             assertTrue("Expected $path to match the canonical Play release notes", releaseNotes == canonicalReleaseNotes)
-            assertTrue(releaseNotes.startsWith("v3.5.7 —"))
-            assertTrue(releaseNotes.contains("Restore Purchase is available during setup"))
+            assertTrue(releaseNotes.startsWith("v3.5.8 —"))
+            assertTrue(releaseNotes.contains("only rewrite days whose Health Connect data changed"))
             // FreemiumPolicy.FREE_EXPORT_LIMIT is 1: the notes must not claim the allowance is gone.
             assertTrue(!releaseNotes.contains("free-export allowance is retired"))
             assertTrue("Launch notes must not promise an unapproved Lifetime price", !releaseNotes.contains("$49.99"))
@@ -60,8 +60,8 @@ class ReleaseReadinessTest {
         val wearManifest = readRepoFile("wear/src/main/AndroidManifest.xml")
         val wearCapabilities = readRepoFile("wear/src/main/res/values/wear.xml")
 
-        assertTrue(releaseScope.contains("\"releaseVersionName\": \"3.5.7\""))
-        assertTrue(releaseScope.contains("\"versionCode\": 53"))
+        assertTrue(releaseScope.contains("\"releaseVersionName\": \"3.5.8\""))
+        assertTrue(releaseScope.contains("\"versionCode\": 54"))
         assertTrue(releaseScope.contains("\"status\": \"deferred\""))
         assertTrue(releaseScope.contains("\"published\": false"))
         assertTrue(releaseScope.contains("\"runtimeAdvertisedByPhone\": false"))
