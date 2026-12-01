@@ -506,7 +506,14 @@
     <string name="composer_placement_text_only">Text only</string>
     <string name="composer_placement_text_only_pill">text only</string>
     <string name="composer_placement_choose_fields">Choose fields…</string>
-    <string name="composer_placement_opens_format">Opens Format</string>
+    <string name="metrics_fields_row">Fields</string>
+    <string name="metrics_fields_count" tools:ignore="PluralsCandidate">%1$d of %2$d</string>
+    <string name="metric_fields_title">%1$s fields</string>
+    <string name="metric_fields_footnote">Fields switched off aren\'t written as properties. Rename fields in Format → Frontmatter Fields.</string>
+    <string name="metric_fields_all">All fields</string>
+    <string name="metric_fields_none">No fields</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">Fields without a switch belong to a metric with several fields. Choose which of them are exported in Metrics.</string>
+    <string name="composer_placement_opens_metric_fields">Opens the metric\'s fields</string>
     <string name="composer_placement_property_description">%1$s is saved as property %2$s. Choose property or text only.</string>
     <string name="composer_placement_text_only_description">%1$s is saved as text only. Choose property or text only.</string>
     <string name="composer_key_conflict_title">Key already in use</string>

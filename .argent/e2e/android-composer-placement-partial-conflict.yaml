@@ -4,7 +4,7 @@ requires:
 # android-composer-placement-partial-conflict: Android twin of
 # ios-composer-placement-partial-conflict (PR #514).
 #  1. Partial: Light Sleep owns two fields (sleep_core_hours, sleep_light_hours). With
-#     sleep_light_hours switched off in Format › Frontmatter Fields, its composer row reads
+#     sleep_light_hours switched off in Metrics › Light Sleep › Fields (#546), its composer row reads
 #     "1 of 2 properties" and its menu offers All as properties / Text only / Choose fields….
 #     All as properties lists sleep_light_hours under On Save; Save restores it.
 #  2. Conflict: Deep Sleep is saved as text only, then a static custom field named
@@ -41,37 +41,25 @@ steps:
   - await: { idle: true }
 
   # ---- 1. Partial ----
-  - echo: "Partial setup: Format › Frontmatter Fields, search sleep_light, switch sleep_light_hours off"
-  - tap: { text: { matches: '^Format$' } }
-  - await: { visible: { text: Format Customization }, timeout: 8000 }
+  - echo: "Partial setup: Metrics › Light Sleep Fields, switch sleep_light_hours off (#546: a metric's fields are chosen in Metrics)"
+  - tap: { text: Metrics }
+  - await: { visible: { id: metrics.header }, timeout: 8000 }
   - await: { idle: true }
   - scroll-to:
-      target: { text: Frontmatter Fields }
-  - tap: { text: Frontmatter Fields }
-  - await: { visible: { text: Static custom fields }, timeout: 8000 }
+      target: { id: metrics.fields.sleep_light }
+  - tap: { id: metrics.fields.sleep_light }
+  - await: { visible: { id: metricFields.all }, timeout: 8000 }
   - await: { idle: true }
+  - tap: { id: metricFields.sleep_light_hours }
+  - await: { idle: true }
+  - tap: { id: metricFields.back }
+  - await: { visible: { id: metrics.back }, timeout: 8000 }
   - scroll-to:
-      target: { text: "Metric fields, Search" }
-  - type:
-      into: { text: "Metric fields, Search" }
-      text: sleep_light
-  - tool: button
-    args: { button: back }
-  - await: { visible: { text: { matches: '^sleep_light_hours$' } }, timeout: 5000 }
-  - await: { idle: true }
-  - tap: { text: { matches: '^sleep_light_hours$' } }
-  # The switch's Disabled state is a semantics state, not runner text; the composer's
-  # "1 of 2 properties" below is the check that the switch flipped.
-  - await: { idle: true }
+      target: { id: metrics.fields.sleep_light }
+  - await: { text: { in: { id: metrics.fields.sleep_light.count }, equals: 1 of 2 }, timeout: 5000 }
 
   - echo: Back to the detail, then the composer. Expect Light Sleep to read "1 of 2 properties"
-  - tool: button
-    args: { button: back }
-  # Back lands on Format Customization scrolled to this row, with its title off screen.
-  - await: { visible: { text: "Rename fields, add YAML values" }, timeout: 8000 }
-  - await: { idle: true }
-  - tool: button
-    args: { button: back }
+  - tap: { id: metrics.back }
   - await: { visible: { text: Edit sentence }, timeout: 8000 }
   - await: { idle: true }
   - tap: { text: Edit sentence }

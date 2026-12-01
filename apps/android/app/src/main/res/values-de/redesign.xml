@@ -501,7 +501,14 @@
     <string name="composer_placement_text_only">Nur Text</string>
     <string name="composer_placement_text_only_pill">nur Text</string>
     <string name="composer_placement_choose_fields">Felder auswählen…</string>
-    <string name="composer_placement_opens_format">Öffnet Format</string>
+    <string name="metrics_fields_row">Felder</string>
+    <string name="metrics_fields_count">%1$d von %2$d</string>
+    <string name="metric_fields_title">%1$s: Felder</string>
+    <string name="metric_fields_footnote">Ausgeschaltete Felder werden nicht als Eigenschaften geschrieben. Felder benennst du unter Format → Frontmatter-Felder um.</string>
+    <string name="metric_fields_all">Alle Felder</string>
+    <string name="metric_fields_none">Keine Felder</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">Felder ohne Schalter gehören zu einer Metrik mit mehreren Feldern. Welche davon exportiert werden, wählst du unter Metriken.</string>
+    <string name="composer_placement_opens_metric_fields">Öffnet die Felder der Metrik</string>
     <string name="composer_placement_property_description">%1$s wird als Eigenschaft %2$s gespeichert. Eigenschaft oder nur Text wählen.</string>
     <string name="composer_placement_text_only_description">%1$s wird nur als Text gespeichert. Eigenschaft oder nur Text wählen.</string>
     <string name="composer_key_conflict_title">Schlüssel wird bereits verwendet</string>

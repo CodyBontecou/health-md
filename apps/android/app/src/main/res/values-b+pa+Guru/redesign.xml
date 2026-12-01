@@ -453,7 +453,14 @@
     <string name="composer_placement_text_only">ਸਿਰਫ਼ ਟੈਕਸਟ</string>
     <string name="composer_placement_text_only_pill">ਸਿਰਫ਼ ਟੈਕਸਟ</string>
     <string name="composer_placement_choose_fields">ਖੇਤਰ ਚੁਣੋ…</string>
-    <string name="composer_placement_opens_format">ਫਾਰਮੈਟ ਖੋਲ੍ਹਦਾ ਹੈ</string>
+    <string name="metrics_fields_row">ਖੇਤਰ</string>
+    <string name="metrics_fields_count">%2$d ਵਿੱਚੋਂ %1$d</string>
+    <string name="metric_fields_title">%1$s ਖੇਤਰ</string>
+    <string name="metric_fields_footnote">ਬੰਦ ਕੀਤੇ ਖੇਤਰ ਪ੍ਰਾਪਰਟੀ ਵਜੋਂ ਨਹੀਂ ਲਿਖੇ ਜਾਂਦੇ। ਖੇਤਰਾਂ ਦੇ ਨਾਂ ਫਾਰਮੈਟ → ਫਰੰਟਮੈਟਰ ਫੀਲਡਸ ਵਿੱਚ ਬਦਲੋ।</string>
+    <string name="metric_fields_all">ਸਾਰੇ ਖੇਤਰ</string>
+    <string name="metric_fields_none">ਕੋਈ ਖੇਤਰ ਨਹੀਂ</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">ਬਿਨਾਂ ਸਵਿੱਚ ਵਾਲੇ ਖੇਤਰ ਕਈ ਖੇਤਰਾਂ ਵਾਲੇ ਮੈਟ੍ਰਿਕ ਦੇ ਹਨ। ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕਿਹੜੇ ਐਕਸਪੋਰਟ ਹੋਣ, ਇਹ ਮੈਟ੍ਰਿਕ ਵਿੱਚ ਚੁਣੋ।</string>
+    <string name="composer_placement_opens_metric_fields">ਮੈਟ੍ਰਿਕ ਦੇ ਖੇਤਰ ਖੋਲ੍ਹਦਾ ਹੈ</string>
     <string name="composer_placement_property_description">%1$s ਪ੍ਰਾਪਰਟੀ %2$s ਵਜੋਂ ਸੇਵ ਹੁੰਦਾ ਹੈ। ਪ੍ਰਾਪਰਟੀ ਜਾਂ ਸਿਰਫ਼ ਟੈਕਸਟ ਚੁਣੋ।</string>
     <string name="composer_placement_text_only_description">%1$s ਸਿਰਫ਼ ਟੈਕਸਟ ਵਜੋਂ ਸੇਵ ਹੁੰਦਾ ਹੈ। ਪ੍ਰਾਪਰਟੀ ਜਾਂ ਸਿਰਫ਼ ਟੈਕਸਟ ਚੁਣੋ।</string>
     <string name="composer_key_conflict_title">ਕੁੰਜੀ ਪਹਿਲਾਂ ਹੀ ਵਰਤੋਂ ਵਿੱਚ ਹੈ</string>

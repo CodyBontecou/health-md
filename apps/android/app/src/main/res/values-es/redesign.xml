@@ -526,7 +526,14 @@
     <string name="composer_placement_text_only">Solo texto</string>
     <string name="composer_placement_text_only_pill">solo texto</string>
     <string name="composer_placement_choose_fields">Elegir campos…</string>
-    <string name="composer_placement_opens_format">Abre Formato</string>
+    <string name="metrics_fields_row">Campos</string>
+    <string name="metrics_fields_count">%1$d de %2$d</string>
+    <string name="metric_fields_title">Campos de %1$s</string>
+    <string name="metric_fields_footnote">Los campos desactivados no se escriben como propiedades. Cambia el nombre de los campos en Formato → Campos del frontmatter.</string>
+    <string name="metric_fields_all">Todos los campos</string>
+    <string name="metric_fields_none">Ningún campo</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">Los campos sin interruptor pertenecen a una métrica con varios campos. Elige en Métricas cuáles se exportan.</string>
+    <string name="composer_placement_opens_metric_fields">Abre los campos de la métrica</string>
     <string name="composer_placement_property_description">%1$s se guarda como propiedad %2$s. Elige propiedad o solo texto.</string>
     <string name="composer_placement_text_only_description">%1$s se guarda solo como texto. Elige propiedad o solo texto.</string>
     <string name="composer_key_conflict_title">La clave ya está en uso</string>
