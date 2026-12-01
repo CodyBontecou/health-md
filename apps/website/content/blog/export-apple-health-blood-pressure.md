@@ -29,6 +29,7 @@ You can export blood-pressure data already stored in Apple Health to CSV or JSON
 | Sort or chart exported values | CSV, following the steps below. |
 | Process paired readings with separate numeric fields | JSON, with Detailed Time-Series enabled. |
 | Share a PDF of a completed Apple Blood Pressure Log | Apple's built-in **Export PDF** option. See [Apple's log instructions](https://support.apple.com/en-nz/122995) for requirements and availability. |
+| Export blood glucose instead | [Apple Health blood glucose guide](/blog/export-apple-health-blood-glucose/). |
 | Create a selected, multi-measurement PDF in Health.md | [Clinician Report walkthrough](/blog/export-apple-health-data-pdf/). |
 
 Apple's log PDF and Health.md's data exports are different workflows. This guide covers files for your own inspection or processing; it does not interpret readings or recommend treatment. For Apple's full XML archive, see the [general Apple Health export guide](/apple-health-export/).
