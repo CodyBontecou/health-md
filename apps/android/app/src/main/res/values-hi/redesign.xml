@@ -477,7 +477,10 @@
     <string name="export_now_setup_api">वह API एंडपॉइंट सेट करें जिस पर यह निर्यात भेजा जाएगा।</string>
     <string name="export_now_setup_gateway">वह Agent Data गेटवे सेट करें जिस पर यह निर्यात अपलोड होगा।</string>
     <string name="moment_replay">फिर चलाएँ</string>
-    <string name="export_result_title">%2$d में से %1$d दिन लिखे गए</string>
+    <plurals name="export_result_title">
+        <item quantity="one">%2$d में से %1$d दिन लिखे गए</item>
+        <item quantity="other">%2$d में से %1$d दिन लिखे गए</item>
+    </plurals>
     <string name="export_result_days">दिन</string>
     <string name="export_result_complete">पूर्ण</string>
     <string name="export_result_not_written">नहीं लिखा गया</string>

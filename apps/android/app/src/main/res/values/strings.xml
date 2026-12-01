@@ -152,8 +152,6 @@
     <string name="date_option_yesterday">Yesterday</string>
     <string name="date_option_all_time">All Time</string>
     <string name="date_option_custom">Custom</string>
-    <string name="date_start_label">Start Date</string>
-    <string name="date_end_label">End Date</string>
 
     <!-- Export format -->
     <string name="section_export_format">Export Format</string>
@@ -800,7 +798,6 @@
 
     <!-- Onboarding -->
 
-    <string name="onboarding_health_connected">Health Connect linked</string>
 
 
 
@@ -826,7 +823,10 @@
     <string name="onboarding_packs_body">Health.md asks Health Connect only for these. You can add more anytime.</string>
     <string name="onboarding_packs_select_all">Select all</string>
     <string name="onboarding_packs_deselect_all">Deselect all</string>
-    <string name="onboarding_packs_selected">%1$d of %2$d packs</string>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">%1$d of %2$d pack</item>
+        <item quantity="other">%1$d of %2$d packs</item>
+    </plurals>
     <string name="onboarding_packs_none">Pick at least one pack</string>
     <string name="onboarding_packs_next_hint">Health Connect asks next</string>
     <string name="onboarding_packs_unavailable">Not available on this phone</string>
@@ -871,7 +871,10 @@
     <string name="onboarding_folder_body">One file per day, in your %1$s folder.</string>
     <string name="onboarding_folder_preview_label">Folder preview</string>
     <string name="onboarding_folder_preview_new">New</string>
-    <string name="onboarding_folder_preview_more">… %1$d more</string>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… %1$d more</item>
+        <item quantity="other">… %1$d more</item>
+    </plurals>
     <string name="onboarding_folder_local">Local folder</string>
     <string name="onboarding_folder_local_detail">Your Obsidian vault, or any folder on this phone</string>
     <string name="onboarding_folder_recommended">Recommended</string>
@@ -1683,7 +1686,6 @@
     <string name="myself_claim_browser_unavailable">The claim browser could not open. Enable a browser, then verify your purchase again to continue.</string>
     <string name="google_drive_destination_label">Google Drive</string>
     <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_description">Choose a writable Drive folder for direct device-to-Google exports.</string>
     <string name="google_drive_connect">Connect Google Drive</string>
     <string name="google_drive_reauthorize">Reauthorize</string>
     <string name="google_drive_disconnect">Disconnect</string>

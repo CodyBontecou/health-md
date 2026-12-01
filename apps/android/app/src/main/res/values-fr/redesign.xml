@@ -500,7 +500,11 @@
     <string name="export_now_setup_api">Configurez le point de terminaison API auquel cet export envoie les données.</string>
     <string name="export_now_setup_gateway">Configurez la passerelle Agent Data vers laquelle cet export charge les fichiers.</string>
     <string name="moment_replay">Rejouer</string>
-    <string name="export_result_title">%1$d jours sur %2$d écrits</string>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d sur %2$d jour écrit</item>
+        <item quantity="many">%1$d sur %2$d jours écrits</item>
+        <item quantity="other">%1$d sur %2$d jours écrits</item>
+    </plurals>
     <string name="export_result_days">Jours</string>
     <string name="export_result_complete">Complet</string>
     <string name="export_result_not_written">Non écrit</string>

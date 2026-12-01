@@ -14,7 +14,10 @@
     <string name="m3_profiles_status_inactive">সক্রিয় নয়</string>
     <string name="m3_profiles_overlap_title">ওভারল্যাপ করা এক্সপোর্ট</string>
     <string name="m3_profiles_overlap_body">%1$s-এর মতো একই ফাইল লেখে। পরের রান আগেরটিকে ওভাররাইট করে। আলাদা রাখতে প্রতিটি প্রোফাইলকে নিজস্ব ফোল্ডার বা ফাইলের নামের টেমপ্লেট দিন।</string>
-    <string name="m3_profiles_metrics_enabled">%1$dটি চালু</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">%1$dটি চালু</item>
+        <item quantity="other">%1$dটি চালু</item>
+    </plurals>
     <string name="m3_profiles_detailed">বিস্তারিত টাইম-সিরিজ</string>
     <string name="m3_profiles_on">চালু</string>
     <string name="m3_profiles_off">বন্ধ</string>
@@ -43,7 +46,6 @@
     <string name="m3_profiles_editor_folder">ফোল্ডার</string>
     <string name="m3_profiles_editor_folder_current">ডিফল্ট ফোল্ডার (সেটিংস › এই ডিভাইসের ভল্ট)</string>
     <string name="m3_profiles_editor_folder_reset">ডিফল্ট ফোল্ডার ব্যবহার করুন</string>
-    <string name="m3_profiles_editor_endpoint_invalid">সংরক্ষণের আগে একটি বৈধ http(s) এন্ডপয়েন্ট URL লিখুন।</string>
     <string name="m3_profiles_editor_gateway_invalid">সংরক্ষণের আগে একটি বৈধ http(s) গেটওয়ে URL লিখুন।</string>
     <string name="m3_profiles_editor_output">আউটপুট</string>
     <string name="m3_profiles_editor_filename_template">ফাইলের নামের টেমপ্লেট</string>

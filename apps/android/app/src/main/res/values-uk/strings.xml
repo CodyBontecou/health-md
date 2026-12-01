@@ -474,8 +474,6 @@
     <string name="date_option_yesterday">Учора</string>
     <string name="date_option_all_time">За весь час</string>
     <string name="date_option_custom">Власний діапазон</string>
-    <string name="date_start_label">Дата початку</string>
-    <string name="date_end_label">Дата закінчення</string>
     <string name="export_preview_api_destination">Кінцева точка API</string>
     <string name="export_diagnostics_title_partial">Частковий експорт</string>
     <string name="export_diagnostics_title_failed">Помилка експорту</string>
@@ -767,7 +765,6 @@
     <string name="raw_snapshot_notification_message">Необроблений знімок за діапазон до %1$s: %2$s</string>
     <string name="raw_snapshot_status_complete">повний</string>
     <string name="raw_snapshot_status_failed">помилка</string>
-    <string name="onboarding_health_connected">Health Connect пов’язано</string>
     <string name="onboarding_continue">Продовжити</string>
     <string name="onboarding_skip">Пропустити</string>
     <string name="onboarding_back">Назад</string>
@@ -787,7 +784,12 @@
     <string name="onboarding_packs_body">Health.md запитує в Health Connect лише ці дані. Додати інші можна будь-коли.</string>
     <string name="onboarding_packs_select_all">Вибрати всі</string>
     <string name="onboarding_packs_deselect_all">Скасувати вибір</string>
-    <string name="onboarding_packs_selected">Наборів: %1$d з %2$d</string>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">Наборів: %1$d з %2$d</item>
+        <item quantity="few">Наборів: %1$d з %2$d</item>
+        <item quantity="many">Наборів: %1$d з %2$d</item>
+        <item quantity="other">Наборів: %1$d з %2$d</item>
+    </plurals>
     <string name="onboarding_packs_none">Виберіть принаймні один набір</string>
     <string name="onboarding_packs_next_hint">Далі — запит Health Connect</string>
     <string name="onboarding_packs_unavailable">Недоступно на цьому телефоні</string>
@@ -834,7 +836,12 @@
     <string name="onboarding_folder_body">Один файл на день у папці %1$s.</string>
     <string name="onboarding_folder_preview_label">Попередній перегляд папки</string>
     <string name="onboarding_folder_preview_new">Новий</string>
-    <string name="onboarding_folder_preview_more">… ще %1$d</string>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… ще %1$d</item>
+        <item quantity="few">… ще %1$d</item>
+        <item quantity="many">… ще %1$d</item>
+        <item quantity="other">… ще %1$d</item>
+    </plurals>
     <string name="onboarding_folder_local">Локальна папка</string>
     <string name="onboarding_folder_local_detail">Ваше сховище Obsidian або будь-яка папка на цьому телефоні</string>
     <string name="onboarding_folder_recommended">Рекомендовано</string>
@@ -1692,7 +1699,6 @@
     <string name="myself_claim_browser_unavailable">Не вдалося відкрити браузер. Увімкніть браузер і знову перевірте покупку.</string>
     <string name="google_drive_destination_label">Google Drive</string>
     <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_description">Choose a writable Drive folder for direct device-to-Google exports.</string>
     <string name="google_drive_connect">Connect Google Drive</string>
     <string name="google_drive_reauthorize">Reauthorize</string>
     <string name="google_drive_disconnect">Disconnect</string>

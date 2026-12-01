@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_output_path_invalid">अपने वॉल्ट के अंदर कोई फ़ोल्डर और ऐसा फ़ाइल नाम डालें जिसमें स्लैश, प्रतिशत चिह्न या पैरेंट डायरेक्टरी के संदर्भ न हों।</string>
+</resources>

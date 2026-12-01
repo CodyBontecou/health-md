@@ -14,7 +14,9 @@
     <string name="m3_profiles_status_inactive">未启用</string>
     <string name="m3_profiles_overlap_title">导出重叠</string>
     <string name="m3_profiles_overlap_body">与 %1$s 写入相同的文件。后一次运行会覆盖前一次。为每个配置文件设置独立的文件夹或文件名模板，以便将它们分开。</string>
-    <string name="m3_profiles_metrics_enabled">已启用 %1$d 项</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="other">已启用 %1$d 项</item>
+    </plurals>
     <string name="m3_profiles_detailed">详细时间序列</string>
     <string name="m3_profiles_on">开</string>
     <string name="m3_profiles_off">关</string>
@@ -43,7 +45,6 @@
     <string name="m3_profiles_editor_folder">文件夹</string>
     <string name="m3_profiles_editor_folder_current">默认文件夹（设置 › 此设备上的文件库）</string>
     <string name="m3_profiles_editor_folder_reset">使用默认文件夹</string>
-    <string name="m3_profiles_editor_endpoint_invalid">保存前请输入有效的 http(s) 端点 URL。</string>
     <string name="m3_profiles_editor_gateway_invalid">保存前请输入有效的 http(s) 网关 URL。</string>
     <string name="m3_profiles_editor_output">输出</string>
     <string name="m3_profiles_editor_filename_template">文件名模板</string>

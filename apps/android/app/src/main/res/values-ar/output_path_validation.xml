@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_output_path_invalid">أدخل مجلدًا داخل خزنتك واسم ملف بلا شرطات مائلة أو علامات نسبة مئوية أو إشارات إلى المجلد الأصل.</string>
+</resources>

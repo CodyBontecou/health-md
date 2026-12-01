@@ -477,7 +477,10 @@
     <string name="export_now_setup_api">Stel het API-endpoint in waar deze export naar verzendt.</string>
     <string name="export_now_setup_gateway">Stel de Agent Data-gateway in waar deze export naar uploadt.</string>
     <string name="moment_replay">Opnieuw afspelen</string>
-    <string name="export_result_title">%1$d van %2$d dagen geschreven</string>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d van %2$d dag geschreven</item>
+        <item quantity="other">%1$d van %2$d dagen geschreven</item>
+    </plurals>
     <string name="export_result_days">Dagen</string>
     <string name="export_result_complete">Volledig</string>
     <string name="export_result_not_written">Niet geschreven</string>

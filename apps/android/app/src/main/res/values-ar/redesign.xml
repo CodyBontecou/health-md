@@ -519,7 +519,14 @@
 <string name="export_now_setup_api">اضبط نقطة نهاية API التي يرسل إليها هذا التصدير.</string>
 <string name="export_now_setup_gateway">اضبط بوابة Agent Data التي يرفع إليها هذا التصدير.</string>
 <string name="moment_replay">إعادة العرض</string>
-<string name="export_result_title">كُتب %1$d من %2$d يومًا</string>
+<plurals name="export_result_title">
+    <item quantity="zero">كُتب %1$d من %2$d يوم</item>
+    <item quantity="one">كُتب %1$d من %2$d يوم</item>
+    <item quantity="two">كُتب %1$d من %2$d يومين</item>
+    <item quantity="few">كُتب %1$d من %2$d أيام</item>
+    <item quantity="many">كُتب %1$d من %2$d يومًا</item>
+    <item quantity="other">كُتب %1$d من %2$d يوم</item>
+</plurals>
 <string name="export_result_days">الأيام</string>
 <string name="export_result_complete">مكتمل</string>
 <string name="export_result_not_written">لم يُكتب</string>

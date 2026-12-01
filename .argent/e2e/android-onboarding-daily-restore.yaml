@@ -1,4 +1,4 @@
-version: 1
+version: 2
 requires:
   platform: android
 # android-onboarding-daily-restore (owner decision "add restore to paywall"): in 3.5.0 the
@@ -9,19 +9,23 @@ requires:
 # (testTag onboarding.dailyError). Against Play in the QA package there is nothing to restore, so
 # the expected feedback is the existing "no previous purchase"/restore-failed billing message.
 #
-# Prerequisite (fragment): the isolated QA app com.healthmd.android.e2e (playE2e), started LOCKED
-# in onboarding just before the run:
-#   adb shell am force-stop com.healthmd.android.e2e
+# Prerequisite (fragment): the isolated QA app com.healthmd.android.e2e (playE2e) with its data
+# cleared, started LOCKED in onboarding just before the run:
+#   adb shell pm clear com.healthmd.android.e2e
 #   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
 #     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED false \
 #     --es UITEST_SHOW_ONBOARDING true --es UITEST_STATIC_PURCHASE_PRICES true \
 #     --es UITEST_FREE_EXPORTS_USED 1
-# The used free export makes the First note step's primary action a plain Continue (no export,
-# no folder picker), whatever earlier runs left behind.
-# Side effects: a Play purchase query (read-only); nothing is purchased, exported or scheduled.
-# Leaves the app on the Make it daily step. Authored from the app's strings and test tags and
-# proved by full runner replays (Argent's live describe tree is stale on this Pixel; argent 0.33).
-executionPrerequisite: "QA app com.healthmd.android.e2e just started LOCKED in onboarding (UITEST_SHOW_ONBOARDING true, UITEST_PURCHASE_UNLOCKED false, UITEST_FREE_EXPORTS_USED 1; adb command in the header); Welcome step with Get started showing."
+# Clearing the data means no folder is chosen, so the first-note step ("Your week, in notes.")
+# offers Choose a folder to save / Continue without saving, and the test continues without
+# saving: no export, no folder picker. (Before 2026-11-30 the test relied on a folder left over
+# from earlier runs and the "free export already used" variant of that step.)
+# Side effects: clears the QA app's data; a Play purchase query (read-only); nothing is
+# purchased, exported or scheduled. Leaves the app on the Make it daily step.
+# Authoring note: re-recorded 2026-11-30 on a pool API 35 emulator. Argent's live describe tree
+# stayed stale after the first pushed step (screenshots confirmed each state), so the waits are
+# proved by full runner replays, as before (argent 0.33).
+executionPrerequisite: "QA app com.healthmd.android.e2e with cleared data (pm clear), just started LOCKED in onboarding (UITEST_SHOW_ONBOARDING true, UITEST_PURCHASE_UNLOCKED false; adb commands in the header); Welcome step with Get started showing."
 steps:
   - echo: Welcome. Get started, expect the packs step
   - await: { visible: { text: Get started }, timeout: 8000 }
@@ -40,13 +44,13 @@ steps:
   - await: { visible: { text: Local folder }, timeout: 8000 }
   - await: { idle: true }
 
-  - echo: Folder. Skip choosing a folder, expect the first note step
+  - echo: Folder. Skip choosing a folder, expect the first note step without a folder
   - tap: { text: { matches: '^Skip$' } }
-  - await: { visible: { text: Your free export has already been used. }, timeout: 15000 }
+  - await: { visible: { text: Continue without saving }, timeout: 15000 }
   - await: { idle: true }
 
-  - echo: First note (free export used). Continue, expect Make it daily with Restore Purchase
-  - tap: { id: onboarding.primaryAction }
+  - echo: First note, no folder chosen. Continue without saving, expect Make it daily with Restore Purchase
+  - tap: { text: Continue without saving }
   - await: { visible: { text: Make it daily? }, timeout: 8000 }
   - await: { idle: true }
   - assert: { visible: { id: onboarding.restore } }

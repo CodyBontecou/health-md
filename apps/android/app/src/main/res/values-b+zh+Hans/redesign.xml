@@ -422,7 +422,9 @@
     <string name="export_now_setup_api">设置此次导出发送到的 API 端点。</string>
     <string name="export_now_setup_gateway">设置此次导出上传到的 Agent Data 网关。</string>
     <string name="moment_replay">重播</string>
-    <string name="export_result_title">已写入 %1$d 天，共 %2$d 天</string>
+    <plurals name="export_result_title">
+        <item quantity="other">已写入 %1$d 天，共 %2$d 天</item>
+    </plurals>
     <string name="export_result_days">天数</string>
     <string name="export_result_complete">完整</string>
     <string name="export_result_not_written">未写入</string>

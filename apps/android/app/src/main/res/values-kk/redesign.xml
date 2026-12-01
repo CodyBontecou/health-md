@@ -477,7 +477,10 @@
     <string name="export_now_setup_api">Осы экспорт жіберілетін API соңғы нүктесін реттеңіз.</string>
     <string name="export_now_setup_gateway">Осы экспорт жүктелетін Agent Data шлюзін реттеңіз.</string>
     <string name="moment_replay">Қайталау</string>
-    <string name="export_result_title">Жазылған күндер: %1$d / %2$d</string>
+    <plurals name="export_result_title">
+        <item quantity="one">Жазылған күндер: %1$d / %2$d</item>
+        <item quantity="other">Жазылған күндер: %1$d / %2$d</item>
+    </plurals>
     <string name="export_result_days">Күндер</string>
     <string name="export_result_complete">Аяқталды</string>
     <string name="export_result_not_written">Жазылмаған</string>

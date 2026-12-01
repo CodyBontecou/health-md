@@ -429,7 +429,10 @@
 <string name="export_now_setup_api">ਉਹ API ਐਂਡਪੌਇੰਟ ਸੈੱਟ ਕਰੋ ਜਿਸ ਨੂੰ ਇਹ ਨਿਰਯਾਤ ਭੇਜਦਾ ਹੈ।</string>
 <string name="export_now_setup_gateway">ਉਹ Agent Data ਗੇਟਵੇਅ ਸੈੱਟ ਕਰੋ ਜਿਸ ਉੱਤੇ ਇਹ ਨਿਰਯਾਤ ਅੱਪਲੋਡ ਕਰਦਾ ਹੈ।</string>
 <string name="moment_replay">ਮੁੜ ਚਲਾਓ</string>
-<string name="export_result_title">%2$d ਵਿੱਚੋਂ %1$d ਦਿਨ ਲਿਖੇ ਗਏ</string>
+<plurals name="export_result_title">
+    <item quantity="one">%2$d ਵਿੱਚੋਂ %1$d ਦਿਨ ਲਿਖੇ ਗਏ</item>
+    <item quantity="other">%2$d ਵਿੱਚੋਂ %1$d ਦਿਨ ਲਿਖੇ ਗਏ</item>
+</plurals>
 <string name="export_result_days">ਦਿਨ</string>
 <string name="export_result_complete">ਪੂਰਾ</string>
 <string name="export_result_not_written">ਨਹੀਂ ਲਿਖਿਆ ਗਿਆ</string>

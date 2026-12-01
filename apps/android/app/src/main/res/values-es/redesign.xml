@@ -500,7 +500,11 @@
     <string name="export_now_setup_api">Configura el endpoint de API al que envía esta exportación.</string>
     <string name="export_now_setup_gateway">Configura la pasarela Agent Data a la que sube esta exportación.</string>
     <string name="moment_replay">Repetir</string>
-    <string name="export_result_title">%1$d de %2$d días escritos</string>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d de %2$d día escrito</item>
+        <item quantity="many">%1$d de %2$d días escritos</item>
+        <item quantity="other">%1$d de %2$d días escritos</item>
+    </plurals>
     <string name="export_result_days">Días</string>
     <string name="export_result_complete">Completo</string>
     <string name="export_result_not_written">Sin escribir</string>

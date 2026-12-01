@@ -41,6 +41,7 @@ class FormatCustomizationAccessibilityTest(display: AccessibilityDisplayCase) : 
                 DateFormatPreference.US_LONG to text(R.string.date_format_display_us_long),
                 DateFormatPreference.EU_DOT to text(R.string.date_format_display_eu_dot),
                 DateFormatPreference.EU_SHORT to text(R.string.date_format_display_eu_short),
+                DateFormatPreference.EU_DASH to text(R.string.date_format_display_eu_dash),
                 DateFormatPreference.EU_LONG to text(R.string.date_format_display_eu_long),
                 DateFormatPreference.COMPACT to text(R.string.date_format_display_compact),
                 DateFormatPreference.FRIENDLY to text(R.string.date_format_display_friendly),
@@ -48,7 +49,7 @@ class FormatCustomizationAccessibilityTest(display: AccessibilityDisplayCase) : 
             selected = { it.dateFormat },
             change = { before, option -> before.copy(dateFormat = option) },
         )
-        compose.runOnIdle { assertEquals(14, fixture.changes.size) }
+        compose.runOnIdle { assertEquals(18, fixture.changes.size) }
     }
 
     @Test

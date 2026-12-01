@@ -1,0 +1,43 @@
+version: 2
+requires:
+  platform: android
+# android-onboarding-packs-large-text (PR #535 review): at 2x text the onboarding Packs footer
+# stacks the selection summary above the "Health Connect asks next" hint (reading layout), so
+# Continue stays on screen and advances to the Health Connect step. Before the fix the
+# unweighted hint squeezed the summary into a tall column and pushed Continue off small screens.
+# The stacked order itself is asserted by the instrumented onboarding display matrix; this test
+# checks the real app's footer at large text end to end.
+#
+# Prerequisite (fragment): device font scale 2.0, and the isolated QA app
+# com.healthmd.android.e2e (playE2e) started LOCKED in onboarding just before the run:
+#   adb shell settings put system font_scale 2.0
+#   adb shell am force-stop com.healthmd.android.e2e
+#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED false \
+#     --es UITEST_SHOW_ONBOARDING true --es UITEST_STATIC_PURCHASE_PRICES true \
+#     --es UITEST_FREE_EXPORTS_USED 1
+# Afterwards restore the font scale: adb shell settings put system font_scale 1.0
+# Side effects: none in the app (nothing is granted, exported or purchased); leaves the app on
+# the Health Connect step. The font scale is a device-wide setting: use an emulator, not the
+# owner's phone.
+# Authoring note: recorded on a pool API 35 emulator (1080x2400). The live describe tree stayed
+# stale after Continue (screenshot showed the Health Connect step), as on other pushed onboarding
+# steps; the final wait is the one android-onboarding-daily-restore uses and is proved by the
+# runner replay.
+executionPrerequisite: "Device font scale 2.0 (adb shell settings put system font_scale 2.0); QA app com.healthmd.android.e2e just started LOCKED in onboarding (adb command in the header); Welcome step with Get started showing."
+steps:
+  - echo: Welcome at 2x text. Get started, expect the Packs step
+  - await: { visible: { text: Get started }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Get started }
+  - await: { visible: { text: Health Connect asks next }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Packs footer at 2x. Expect the summary, the hint and Continue all on screen
+  - await: { visible: { text: metrics selected }, timeout: 5000 }
+  - await: { visible: { id: onboarding.primaryAction }, timeout: 5000 }
+
+  - echo: Continue, expect the Health Connect step
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: Continue to Health Connect }, timeout: 8000 }
+  - await: { idle: true }

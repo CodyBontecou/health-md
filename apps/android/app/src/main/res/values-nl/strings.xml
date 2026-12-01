@@ -460,8 +460,6 @@
     <string name="date_option_yesterday">Gisteren</string>
     <string name="date_option_all_time">Altijd</string>
     <string name="date_option_custom">Aangepast</string>
-    <string name="date_start_label">Startdatum</string>
-    <string name="date_end_label">Einddatum</string>
     <string name="export_preview_api_destination">API-endpoint</string>
     <string name="export_diagnostics_title_partial">Gedeeltelijke export</string>
     <string name="export_diagnostics_title_failed">Export mislukt</string>
@@ -745,7 +743,6 @@
     <string name="raw_snapshot_notification_message">Ruwe snapshot voor het bereik tot %1$s: %2$s</string>
     <string name="raw_snapshot_status_complete">voltooid</string>
     <string name="raw_snapshot_status_failed">mislukt</string>
-    <string name="onboarding_health_connected">Health Connect gekoppeld</string>
     <string name="onboarding_continue">Verder</string>
     <string name="onboarding_skip">Overslaan</string>
     <string name="onboarding_back">Terug</string>
@@ -765,7 +762,10 @@
     <string name="onboarding_packs_body">Health.md vraagt Health Connect alleen om deze gegevens. Je kunt er altijd meer toevoegen.</string>
     <string name="onboarding_packs_select_all">Alles selecteren</string>
     <string name="onboarding_packs_deselect_all">Alles deselecteren</string>
-    <string name="onboarding_packs_selected">%1$d van %2$d pakketten</string>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">%1$d van %2$d pakket</item>
+        <item quantity="other">%1$d van %2$d pakketten</item>
+    </plurals>
     <string name="onboarding_packs_none">Kies minstens één pakket</string>
     <string name="onboarding_packs_next_hint">Daarna vraagt Health Connect om toestemming</string>
     <string name="onboarding_packs_unavailable">Niet beschikbaar op deze telefoon</string>
@@ -808,7 +808,10 @@
     <string name="onboarding_folder_body">Eén bestand per dag, in je map %1$s.</string>
     <string name="onboarding_folder_preview_label">Mapvoorbeeld</string>
     <string name="onboarding_folder_preview_new">Nieuw</string>
-    <string name="onboarding_folder_preview_more">… nog %1$d</string>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… nog %1$d</item>
+        <item quantity="other">… nog %1$d</item>
+    </plurals>
     <string name="onboarding_folder_local">Lokale map</string>
     <string name="onboarding_folder_local_detail">Je Obsidian-vault of een andere map op deze telefoon</string>
     <string name="onboarding_folder_recommended">Aanbevolen</string>
@@ -1578,7 +1581,6 @@
     <string name="myself_claim_browser_unavailable">De browser kon niet worden geopend. Schakel een browser in en controleer de aankoop opnieuw.</string>
     <string name="google_drive_destination_label">Google Drive</string>
     <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_description">Choose a writable Drive folder for direct device-to-Google exports.</string>
     <string name="google_drive_connect">Connect Google Drive</string>
     <string name="google_drive_reauthorize">Reauthorize</string>
     <string name="google_drive_disconnect">Disconnect</string>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_output_path_invalid">请输入文件库中的文件夹，以及不含斜杠、百分号或上级目录引用的文件名。</string>
+</resources>

@@ -14,7 +14,10 @@
     <string name="m3_profiles_status_inactive">Белсенді емес</string>
     <string name="m3_profiles_overlap_title">Қабаттасатын экспорттар</string>
     <string name="m3_profiles_overlap_body">%1$s жазатын файлдарды жазады. Кейінгі іске қосу алдыңғысын қайта жазады. Оларды бөлек ұстау үшін әр профильге жеке қалта немесе файл атауы үлгісін беріңіз.</string>
-    <string name="m3_profiles_metrics_enabled">Қосылған: %1$d</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">Қосылған: %1$d</item>
+        <item quantity="other">Қосылған: %1$d</item>
+    </plurals>
     <string name="m3_profiles_detailed">Толық уақыт қатарлары</string>
     <string name="m3_profiles_on">Қосулы</string>
     <string name="m3_profiles_off">Өшірулі</string>
@@ -43,7 +46,6 @@
     <string name="m3_profiles_editor_folder">Қалта</string>
     <string name="m3_profiles_editor_folder_current">Әдепкі қалта (Параметрлер › Осы құрылғыдағы қойма)</string>
     <string name="m3_profiles_editor_folder_reset">Әдепкі қалтаны пайдалану</string>
-    <string name="m3_profiles_editor_endpoint_invalid">Сақтау алдында жарамды http(s) соңғы нүкте URL мекенжайын енгізіңіз.</string>
     <string name="m3_profiles_editor_gateway_invalid">Сақтау алдында жарамды http(s) шлюз URL мекенжайын енгізіңіз.</string>
     <string name="m3_profiles_editor_output">Шығыс</string>
     <string name="m3_profiles_editor_filename_template">Файл атауы үлгісі</string>

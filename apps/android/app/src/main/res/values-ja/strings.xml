@@ -128,8 +128,6 @@
     <string name="date_option_yesterday">昨日</string>
     <string name="date_option_all_time">全期間</string>
     <string name="date_option_custom">カスタム</string>
-    <string name="date_start_label">開始日</string>
-    <string name="date_end_label">終了日</string>
     <string name="section_export_format">エクスポート形式</string>
     <string name="export_folder_label">エクスポートフォルダ</string>
     <string name="export_folder_placeholder">フォルダを選択</string>
@@ -669,7 +667,6 @@
     <string name="bullet_display_dash">ダッシュ（-）</string>
     <string name="bullet_display_asterisk">アスタリスク（*）</string>
     <string name="bullet_display_plus">プラス（+）</string>
-    <string name="onboarding_health_connected">Health Connect リンクされました</string>
     <string name="onboarding_continue">続行</string>
     <string name="onboarding_skip">スキップ</string>
     <string name="onboarding_back">戻る</string>
@@ -689,7 +686,9 @@
     <string name="onboarding_packs_body">Health.md が Health Connect に求めるのはこれらのデータだけです。後からいつでも追加できます。</string>
     <string name="onboarding_packs_select_all">すべて選択</string>
     <string name="onboarding_packs_deselect_all">すべて選択解除</string>
-    <string name="onboarding_packs_selected">%2$d 個中 %1$d 個のパック</string>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="other">%2$d 個中 %1$d 個のパック</item>
+    </plurals>
     <string name="onboarding_packs_none">パックを 1 つ以上選んでください</string>
     <string name="onboarding_packs_next_hint">次に Health Connect が確認します</string>
     <string name="onboarding_packs_unavailable">このスマートフォンでは利用できません</string>
@@ -730,7 +729,9 @@
     <string name="onboarding_folder_body">1 日 1 ファイルを %1$s フォルダに保存します。</string>
     <string name="onboarding_folder_preview_label">フォルダプレビュー</string>
     <string name="onboarding_folder_preview_new">新規</string>
-    <string name="onboarding_folder_preview_more">… ほか %1$d 件</string>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="other">… ほか %1$d 件</item>
+    </plurals>
     <string name="onboarding_folder_local">ローカルフォルダ</string>
     <string name="onboarding_folder_local_detail">Obsidian の Vault、またはこのスマートフォン上の任意のフォルダ</string>
     <string name="onboarding_folder_recommended">おすすめ</string>
@@ -1399,7 +1400,6 @@
     <string name="myself_claim_browser_unavailable">ブラウザを開けませんでした。ブラウザを有効にして購入を再確認してください。</string>
     <string name="google_drive_destination_label">Google Drive</string>
     <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_description">Choose a writable Drive folder for direct device-to-Google exports.</string>
     <string name="google_drive_connect">Connect Google Drive</string>
     <string name="google_drive_reauthorize">Reauthorize</string>
     <string name="google_drive_disconnect">Disconnect</string>

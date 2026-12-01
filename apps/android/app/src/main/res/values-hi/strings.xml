@@ -135,8 +135,6 @@
     <string name="date_option_yesterday">कल</string>
     <string name="date_option_all_time">पूरी अवधि</string>
     <string name="date_option_custom">कस्टम</string>
-    <string name="date_start_label">आरंभ तिथि</string>
-    <string name="date_end_label">समाप्ति तिथि</string>
     <!-- Export format -->
     <string name="section_export_format">निर्यात प्रारूप</string>
     <!-- Export folder -->
@@ -717,7 +715,6 @@
     <string name="bullet_display_asterisk">तारा (*)</string>
     <string name="bullet_display_plus">प्लस (+)</string>
     <!-- Onboarding -->
-    <string name="onboarding_health_connected">Health Connect जुड़ा हुआ</string>
     <string name="onboarding_continue">जारी रखें</string>
     <string name="onboarding_skip">छोड़ें</string>
     <string name="onboarding_back">वापस</string>
@@ -737,7 +734,10 @@
     <string name="onboarding_packs_body">Health.md, Health Connect से केवल इन्हीं की अनुमति मांगता है। आप कभी भी और जोड़ सकते हैं।</string>
     <string name="onboarding_packs_select_all">सभी चुनें</string>
     <string name="onboarding_packs_deselect_all">सभी का चयन हटाएँ</string>
-    <string name="onboarding_packs_selected">%2$d में से %1$d पैक</string>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">%2$d में से %1$d पैक</item>
+        <item quantity="other">%2$d में से %1$d पैक</item>
+    </plurals>
     <string name="onboarding_packs_none">कम से कम एक पैक चुनें</string>
     <string name="onboarding_packs_next_hint">आगे Health Connect अनुमति मांगेगा</string>
     <string name="onboarding_packs_unavailable">इस फ़ोन पर उपलब्ध नहीं</string>
@@ -780,7 +780,10 @@
     <string name="onboarding_folder_body">हर दिन एक फ़ाइल, आपके %1$s फ़ोल्डर में।</string>
     <string name="onboarding_folder_preview_label">फ़ोल्डर प्रीव्यू</string>
     <string name="onboarding_folder_preview_new">नया</string>
-    <string name="onboarding_folder_preview_more">… %1$d और</string>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… %1$d और</item>
+        <item quantity="other">… %1$d और</item>
+    </plurals>
     <string name="onboarding_folder_local">लोकल फ़ोल्डर</string>
     <string name="onboarding_folder_local_detail">आपका Obsidian वॉल्ट, या इस फ़ोन का कोई भी फ़ोल्डर</string>
     <string name="onboarding_folder_recommended">सुझाया गया</string>
@@ -1552,7 +1555,6 @@
     <string name="myself_claim_browser_unavailable">ब्राउज़र नहीं खुल सका। ब्राउज़र चालू करके खरीद की पुष्टि फिर करें।</string>
     <string name="google_drive_destination_label">Google Drive</string>
     <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_description">Choose a writable Drive folder for direct device-to-Google exports.</string>
     <string name="google_drive_connect">Connect Google Drive</string>
     <string name="google_drive_reauthorize">Reauthorize</string>
     <string name="google_drive_disconnect">Disconnect</string>

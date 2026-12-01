@@ -500,7 +500,11 @@
     <string name="export_now_setup_api">Configure o endpoint de API para o qual esta exportação envia dados.</string>
     <string name="export_now_setup_gateway">Configure o gateway Agent Data para o qual esta exportação envia dados.</string>
     <string name="moment_replay">Repetir</string>
-    <string name="export_result_title">%1$d de %2$d dias gravados</string>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d de %2$d dia gravado</item>
+        <item quantity="many">%1$d de %2$d dias gravados</item>
+        <item quantity="other">%1$d de %2$d dias gravados</item>
+    </plurals>
     <string name="export_result_days">Dias</string>
     <string name="export_result_complete">Completo</string>
     <string name="export_result_not_written">Não gravado</string>
