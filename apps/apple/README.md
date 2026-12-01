@@ -96,9 +96,9 @@ Fresh capture uses a dedicated encrypted-context transfer mode: HealthKit stays 
 
 ## Pricing
 
-Health.md includes **5 free export actions** so you can verify permissions, folder access, formats, and your Obsidian workflow.
+Health.md includes **one free export action** so you can verify permissions, folder access, formats, and your Obsidian workflow.
 
-Unlimited exports are unlocked with a **one-time Full Access purchase** through StoreKit. No subscription. No recurring charge. Health.md offers an Individual Lifetime option and a higher-priced Family Lifetime option that uses Apple Family Sharing. The live prices are shown by the App Store inside the app.
+Unlimited exports and scheduled automations need **Full Access** through StoreKit: weekly or yearly subscriptions (eligible yearly plans start with a seven-day free trial) or a one-time Lifetime purchase, each for an Individual or, through Apple Family Sharing, a Family. Existing paid and grandfathered access is kept. The live prices are shown by the App Store inside the app. Details: [Full Access unlock](docs/features/full-access-unlock.md).
 
 The free counter tracks export actions, not files: exporting Markdown + JSON + CSV for a date range still counts as one export action.
 
