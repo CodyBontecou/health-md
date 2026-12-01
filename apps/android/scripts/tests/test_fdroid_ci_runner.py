@@ -99,6 +99,8 @@ class FdroidRecipeTest(unittest.TestCase):
         for path in ("apps/android/wear", "apps/apple", "apps/website"):
             self.assertIn(f"      - {path}\n", recipe)
         self.assertIn("""prebuild: sed -i -e '/include(":wear")/d' settings.gradle.kts""", recipe)
+        # Rust build scripts (cargo-ndk install, proc-macro2, serde) need a host C linker.
+        self.assertIn("apt-get install -y build-essential", recipe)
 
 
 if __name__ == "__main__":

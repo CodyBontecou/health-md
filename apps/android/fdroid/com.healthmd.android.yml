@@ -1,11 +1,9 @@
 AntiFeatures:
   NonFreeDep:
-    en-US: Health Connect availability depends on the proprietary Android 
-      system/provider component. Health.md itself and the AndroidX client are 
-      free software.
-    de-DE: Health Connect benötigt eine proprietäre Android-System- 
-      beziehungsweise Anbieterkomponente. Health.md und die 
-      AndroidX-Clientbibliothek sind freie Software.
+    en-US: Health Connect availability depends on the proprietary Android system/provider
+      component. Health.md itself and the AndroidX client are free software.
+    de-DE: Health Connect benötigt eine proprietäre Android-System- beziehungsweise
+      Anbieterkomponente. Health.md und die AndroidX-Clientbibliothek sind freie Software.
 Categories:
   - Health Manager
   - Sports & Health
@@ -26,6 +24,9 @@ Builds:
     versionCode: 54
     commit: 5f397fd687dcc5269fcca25501702caee97e10f3
     subdir: apps/android
+    sudo:
+      - apt-get update
+      - apt-get install -y build-essential
     gradle:
       - fdroid
     output: app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk
