@@ -1,6 +1,6 @@
 # F-Droid dependency and asset license audit
 
-**Scope:** `fdroidRelease` production runtime/source boundary for Android 3.5.7 (version code 53); originally reviewed for 1.8.1 and re-reviewed on 2026-11-30. Re-run this review whenever the F-Droid runtime classpath, Rust `Cargo.lock`, fonts, native libraries, or report renderer changes.
+**Scope:** `fdroidRelease` production runtime/source boundary for Android 3.5.8 (version code 54); originally reviewed for 1.8.1, re-reviewed on 2026-11-30 for 3.5.7, and unchanged in 3.5.8 (no runtime dependency or `Cargo.lock` changes). Re-run this review whenever the F-Droid runtime classpath, Rust `Cargo.lock`, fonts, native libraries, or report renderer changes.
 
 ## Application and shared source
 

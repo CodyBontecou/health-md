@@ -7,7 +7,7 @@ This directory is the upstream review copy for `com.healthmd.android`. The canon
 - [`dependency-license-audit.md`](dependency-license-audit.md) records the production source/dependency and bundled-asset licensing boundary.
 - [`reproducibility.md`](reproducibility.md) documents clean fdroidserver recipe validation and two-build comparison.
 
-The initial submission recipe is pinned to `android/v3.5.7` (version code 53), the release that is also on Google Play. Once the app is listed, `AutoUpdateMode`/`UpdateCheckMode` make F-Droid build each later `android/v*` tag itself, so this copy only needs editing when the build recipe changes. Every Android release tag must also pass the `F-Droid clean release build` job in `.github/workflows/android-release.yml`, and `make verify-native` compiles the F-Droid flavor alongside Play. Before opening the fdroiddata merge request:
+The initial submission recipe is pinned to `android/v3.5.8` (version code 54), the first release that carries the upstream Fastlane listing and reproducible native builds. Once the app is listed, `AutoUpdateMode`/`UpdateCheckMode` make F-Droid build each later `android/v*` tag itself, so this copy only needs editing when the build recipe changes. Every Android release tag must also pass the `F-Droid clean release build` job in `.github/workflows/android-release.yml`, and `make verify-native` compiles the F-Droid flavor alongside Play. Before opening the fdroiddata merge request:
 
 1. verify that the tag's version name/code equal the recipe;
 2. run the clean F-Droid CI gate and `scripts/verify-fdroid-artifact.sh`;
