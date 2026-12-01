@@ -1,0 +1,38 @@
+version: 2
+requires:
+  platform: ios
+# ios-export-all-time-preview: Export now › Custom › All Time › Preview on a physical iPhone
+# with real Health history (#548). A user's 4.0 phone hit
+# NativeExportDateRangeResolver.ResolutionError.incompleteDiscovery here ("The earliest date
+# could not be determined for every selected metric…") and Preview showed only that error.
+# This test expects the preview to build. Recorded on an iPhone 13 Pro Max whose history
+# resolves (Aug 2018 – today), so it passes there; it fails on a phone whose earliest-date
+# discovery has a failing metric until #548 is fixed.
+#
+# Prerequisites: Health.md (glass UI) installed with Apple Health access and at least one
+# automation preselected in Export now.
+# Side effects: none. Preview only; nothing is exported and saved date preferences are kept.
+steps:
+  - echo: Start Health.md on a physical iPhone with real Health history. Expect Archive
+  - launch: com.codybontecou.obsidianhealth
+  - await: { visible: { id: glass.archive }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: On Archive. Open Export now. Expect the export sheet
+  - tap: { id: glass.exportNow }
+  - await: { visible: { id: glass.exportNow.confirm }, timeout: 10000 }
+  - await: { idle: true }
+  - echo: On Export now. Choose Custom. Expect the From/To pickers and the Today / All Time chips
+  - tap: { id: glass.exportNow.range.3 }
+  - await: { visible: { text: All Time, role: button }, timeout: 5000 }
+  - echo: "Custom shown. Tap All Time, then Preview. Expect the export preview (bug #548
+      shows the incompleteDiscovery error instead)"
+  - tap: { text: All Time }
+  - tap: { id: glass.exportNow.preview }
+  - await: { visible: { id: exportPreview.exportButton }, timeout: 10000 }
+  - echo: On Preview. Expect the All Time preview to build (file content shown, no error)
+  - await: { visible: { id: exportPreview.fileContent }, timeout: 120000 }
+  - await: { idle: true }
+  - echo: Preview built. Go Back. Expect Export now again; nothing exported
+  - tap: { text: Back }
+  - await: { visible: { id: glass.exportNow.confirm }, timeout: 10000 }
+  - await: { idle: true }
