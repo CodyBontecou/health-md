@@ -58,14 +58,15 @@ enum NativeExportDateRangeResolver {
         var errorDescription: String? {
             switch self {
             case .incompleteDiscovery(let names) where !names.isEmpty:
+                // Names and list joining follow the app's language (#548: pt-PT).
                 let list = names.formatted(.list(type: .and))
-                return "The earliest date could not be determined for \(list). No All Time export was started. Try again or choose an explicit date range."
+                return String(localized: "The earliest date could not be determined for \(list). No All Time export was started. Try again or choose an explicit date range.")
             case .incompleteDiscovery:
-                return "The earliest date could not be determined for every selected metric. No All Time export was started. Try again or choose an explicit date range."
+                return String(localized: "The earliest date could not be determined for every selected metric. No All Time export was started. Try again or choose an explicit date range.")
             case .noHealthData:
-                return "No readable historical data was found for the selected metrics. Choose an explicit date range or review Health permissions."
+                return String(localized: "No readable historical data was found for the selected metrics. Choose an explicit date range or review Health permissions.")
             case .selectionChanged:
-                return "The export selection changed while All Time was being checked. Tap Export again to check the current selection."
+                return String(localized: "The export selection changed while All Time was being checked. Tap Export again to check the current selection.")
             }
         }
     }
@@ -137,9 +138,10 @@ enum NativeExportDateRangeResolver {
         )
     }
 
-    /// Display names for metric IDs, in the order given; unknown IDs keep their ID.
+    /// Display names for metric IDs in the app's language, in the order given;
+    /// unknown IDs keep their ID.
     static func metricNames(_ metricIDs: [String]) -> [String] {
-        metricIDs.map { id in HealthMetrics.all.first { $0.id == id }?.name ?? id }
+        metricIDs.map { id in HealthMetrics.all.first { $0.id == id }?.localizedDisplayName ?? id }
     }
 }
 

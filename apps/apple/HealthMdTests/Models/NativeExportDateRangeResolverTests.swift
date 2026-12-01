@@ -87,6 +87,54 @@ final class NativeExportDateRangeResolverTests: XCTestCase {
         }
     }
 
+    // Issue #548 reporter: new iPhone, fresh 4.0 install. Onboarding asks Apple Health
+    // only for the chosen packs, so every other type the selection plan queries (types
+    // outside the packs, correlations HealthKit won't authorize directly) reports
+    // errorAuthorizationNotDetermined. All Time must still resolve from the readable ones,
+    // for the packs alone and for the full default metric selection.
+    func testFreshInstallWithOnlyOnboardingPacksAuthorizedResolvesAllTime() async throws {
+        let packMetricIDs = OnboardingMetricPack.metricIDs(for: OnboardingMetricPack.defaultSelection)
+        let authorized = Set(HealthKitRecordCatalog.authorizationDescriptors(enabledMetricIDs: packMetricIDs)
+            .compactMap { HealthKitRecordCatalog.resolveObjectType($0)?.identifier })
+        let defaultMetricIDs = Set(HealthMetrics.all.filter(\.isEnabledByDefault).map(\.id))
+        for metricIDs in [packMetricIDs, defaultMetricIDs] {
+            let store = FakeHealthStore()
+            store.earliestSampleDateQuery = { [earliestDate] type in
+                guard authorized.contains(type.identifier) else {
+                    throw NSError(domain: HKError.errorDomain,
+                                  code: HKError.Code.errorAuthorizationNotDetermined.rawValue)
+                }
+                return type.identifier == HKQuantityTypeIdentifier.stepCount.rawValue ? earliestDate : nil
+            }
+
+            let range = try await resolve(makeRequest(metricIDs: metricIDs), store: store)
+
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = timeZone
+            XCTAssertEqual(range.startDate, calendar.startOfDay(for: earliestDate), "\(metricIDs.count) metrics")
+            XCTAssertEqual(range.endDate, calendar.startOfDay(for: referenceDate), "\(metricIDs.count) metrics")
+        }
+    }
+
+    // Issue #548 reporter runs iOS in pt-PT. The admitted range depends only on the
+    // export time zone (Gregorian day boundaries), never on the locale or the
+    // device calendar's regional settings.
+    func testAllTimeRangeDoesNotDependOnLocaleOrRegionalCalendar() throws {
+        let lisbon = TimeZone(identifier: "Europe/Lisbon")!
+        var reference = Calendar(identifier: .gregorian)
+        reference.timeZone = lisbon
+        let expected = try Resolver.allTimeRange(from: makeDiscovery(), referenceDate: referenceDate,
+                                                 calendar: reference)
+        for (localeID, firstWeekday) in [("pt_PT", 2), ("en_US", 1), ("ar_SA", 7)] {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = lisbon
+            calendar.locale = Locale(identifier: localeID)
+            calendar.firstWeekday = firstWeekday
+            XCTAssertEqual(try Resolver.allTimeRange(from: makeDiscovery(), referenceDate: referenceDate,
+                                                     calendar: calendar), expected, localeID)
+        }
+    }
+
     func testOnlyUnauthorizedTypesReportNoReadableData() async {
         let store = FakeHealthStore()
         store.errorsForEarliestSampleDates[HKQuantityTypeIdentifier.stepCount.rawValue] = NSError(
