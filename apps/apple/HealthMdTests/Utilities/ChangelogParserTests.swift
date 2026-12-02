@@ -133,6 +133,32 @@ nonisolated final class ChangelogParserTests: XCTestCase {
         XCTAssertEqual(ChangelogVersion.history(in: releases, current: "3.0.0").map(\.version), [])
     }
 
+    func testNotesWrittenAheadStayHiddenUntilThatVersionRuns() {
+        // Next release's notes sit undated under their own version, above the running one.
+        let releases = ChangelogParser.parse("""
+        ## [4.1.0]
+        ### Added
+        - Clinical Health Records.
+
+        ## [4.0.2] - 2026-11-30
+        ### Fixed
+        - Paid owners.
+
+        ## [4.0.1] - 2026-11-22
+        ### Fixed
+        - Watch labels.
+        """)
+        XCTAssertEqual(releases.map(\.version), ["4.1.0", "4.0.2", "4.0.1"])
+        XCTAssertNil(releases[0].date, "The date is optional")
+        // Running 4.0.2: the 4.1.0 notes are in neither the launch sheet nor the full history.
+        XCTAssertEqual(ChangelogVersion.unseen(in: releases, lastSeen: "4.0.0", current: "4.0.2").map(\.version), ["4.0.2", "4.0.1"])
+        XCTAssertEqual(ChangelogVersion.unseen(in: releases, lastSeen: nil, current: "4.0.2").map(\.version), ["4.0.2"])
+        XCTAssertEqual(ChangelogVersion.history(in: releases, current: "4.0.2").map(\.version), ["4.0.2", "4.0.1"])
+        // Once 4.1.0 runs they show, still undated.
+        XCTAssertEqual(ChangelogVersion.unseen(in: releases, lastSeen: "4.0.2", current: "4.1.0").map(\.version), ["4.1.0"])
+        XCTAssertEqual(ChangelogVersion.history(in: releases, current: "4.1.0").map(\.version), ["4.1.0", "4.0.2", "4.0.1"])
+    }
+
     func testLocalizedChangelogNamesFallBackToEnglish() {
         XCTAssertEqual(
             ChangelogLoader.candidateNames(preferredLanguages: ["pt-BR", "de-DE", "en-US", "fr"]),
@@ -149,6 +175,7 @@ nonisolated final class ChangelogParserTests: XCTestCase {
         let releases = ChangelogParser.parse(text)
         XCTAssertGreaterThan(releases.count, 10)
         XCTAssertTrue(releases.allSatisfy { !$0.sections.isEmpty })
+        XCTAssertFalse(text.contains("## [Unreleased]"), "Notes go under their version heading; the app hides newer versions")
         XCTAssertFalse(releases.contains { $0.sections.contains { $0.entries.contains { $0.text.contains("(#") } } })
     }
 }

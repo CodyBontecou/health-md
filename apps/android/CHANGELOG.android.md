@@ -6,6 +6,9 @@ Each entry comes from that version's Google Play release notes
 (`app/src/main/play/release-notes/en-US/default.txt`).
 An entry ending in `<!-- play -->` is Google Play only (purchases, subscriptions, the paywall):
 the F-Droid build has no paywall, so its What's new leaves those entries out.
+Notes for the next release go straight under `## [X.Y.Z]` (date optional, no `[Unreleased]`
+section): the app hides entries newer than its own version. CI requires an entry for the current
+`versionName` with at least one note that is not Play only (`scripts/ci/check_changelog_versions.py`).
 
 ## [3.5.8] - 2026-11-30
 

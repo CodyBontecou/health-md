@@ -2,14 +2,18 @@ version: 2
 requires:
   platform: ios
 # Health.md text changelog (What's New). Part 1 uses the shipped CHANGELOG.md in light mode:
-# the sheet after an update from 4.0.0 (versions since then, Unreleased never shown, no Media
-# switch without media), collapsing/expanding a version, "Full changelog", and the same full
-# history from Settings > App & support > What's new. Part 2 uses the Debug-only synthetic
-# changelog (-UITEST_CHANGELOG_FIXTURE media) in dark mode: a collapsed video, an open GIF-style
-# clip, a per-item toggle, and the Media switch overriding every item both ways.
+# the sheet after an update from 4.0.0 (versions since then up to the running one, nothing newer
+# than the running version, no Media switch without media), collapsing/expanding a version,
+# "Full changelog", and the same full history from Settings > App & support > What's new.
+# Part 2 uses the Debug-only synthetic changelog (-UITEST_CHANGELOG_FIXTURE media) in dark mode:
+# a collapsed video, an open GIF-style clip, a per-item toggle, and the Media switch overriding
+# every item both ways.
 #
-# Prerequisites: a Debug-iOS build of Health.md (MARKETING_VERSION 4.1.x or later, CHANGELOG.md
-# with released 4.0.1/4.0.2) installed on an iPhone simulator, en_US, no system alert on screen.
+# Prerequisites: a Debug-iOS build of Health.md installed on an iPhone simulator, en_US, no system
+# alert on screen. CHANGELOG.md has no [Unreleased] section: every entry sits under its version
+# (date optional) and the app hides entries newer than MARKETING_VERSION. Part 1's ids name 4.0.2
+# as the newest shown version, which holds for a 4.0.2 build; a 4.1.0 build also shows the
+# `## [4.1.0]` entry (expanded, above 4.0.2), so part 1 must be re-recorded for 4.1.0.
 # Launch arguments: --uitesting (deterministic test mode; no HealthKit/StoreKit/network),
 # -UITEST_SHOW_RELEASE_NOTES true + -UITEST_RELEASE_NOTES_LAST_SEEN 4.0.0 (sets Notelet's
 # seen-version key to 4.0.0 so the sheet presents as an upgrade), -UITEST_COLOR_SCHEME

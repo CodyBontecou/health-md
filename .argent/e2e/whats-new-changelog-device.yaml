@@ -11,7 +11,10 @@ requires:
 #     exactly as a real update would);
 #   - keeps only part 1 (shipped CHANGELOG.md). Part 2's media fixture and forced dark scheme are
 #     --uitesting-only, so the dark pass is the same test run with the phone in system Dark mode.
-# Prerequisites: Debug-iOS build of this branch (MARKETING_VERSION 4.1.x) installed over the
+# Changelog entries newer than MARKETING_VERSION are hidden; the ids below name 4.0.2 as the newest
+# shown version, which holds for a 4.0.2 build; a 4.1.0 build also shows its `## [4.1.0]` entry,
+# so re-record for 4.1.0.
+# Prerequisites: Debug-iOS build of this branch installed over the
 # owner's Health.md on their iPhone, onboarding already completed, phone unlocked, English UI.
 # Side effects: Notelet.LatestSeenAppVersion ends as the installed version (the sheet will not
 # show again on a normal launch); nothing is exported, no profile/vault/HealthKit state changes.

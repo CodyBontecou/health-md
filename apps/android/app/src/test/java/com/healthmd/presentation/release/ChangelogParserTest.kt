@@ -161,6 +161,34 @@ class ChangelogParserTest {
     }
 
     @Test
+    fun `notes written ahead stay hidden until that version runs`() {
+        // Next release's notes sit undated under their own version, above the running one.
+        val releases = ChangelogParser.parse(
+            """
+            ## [3.6.0]
+            ### Added
+            - Next.
+
+            ## [3.5.8] - 2026-11-30
+            ### Fixed
+            - Eight.
+
+            ## [3.5.7] - 2026-11-21
+            ### Fixed
+            - Seven.
+            """.trimIndent(),
+        )
+        assertThat(releases.map { it.version }).containsExactly("3.6.0", "3.5.8", "3.5.7").inOrder()
+        assertThat(releases.first().date).isNull()
+        assertThat(ChangelogVersion.unseen(releases, lastSeen = "3.5.6", current = "3.5.8").map { it.version })
+            .containsExactly("3.5.8", "3.5.7").inOrder()
+        assertThat(ChangelogVersion.history(releases, current = "3.5.8").map { it.version })
+            .containsExactly("3.5.8", "3.5.7").inOrder()
+        assertThat(ChangelogVersion.unseen(releases, lastSeen = "3.5.8", current = "3.6.0").map { it.version })
+            .containsExactly("3.6.0")
+    }
+
+    @Test
     fun `android seen key maps to its version name`() {
         assertThat(ChangelogVersion.versionName("3.5.8+54")).isEqualTo("3.5.8")
         assertThat(ChangelogVersion.versionName("3.5.8-e2e+54")).isEqualTo("3.5.8")
@@ -201,8 +229,11 @@ class ChangelogParserTest {
         // Without it the launch sheet never shows after an update and Settings stops at an older version.
         val gradle = File(shippedChangelog().parentFile, "app/build.gradle.kts").readText()
         val versionName = requireNotNull(Regex("""versionName = "([^"]+)"""").find(gradle)).groupValues[1]
-        val releases = ChangelogParser.parse(shippedChangelog().readText())
-        assertThat(releases.first().version).isEqualTo(versionName)
+        val text = shippedChangelog().readText()
+        assertThat(text).doesNotContain("## [Unreleased]")
+        val releases = ChangelogParser.parse(text)
+        // Notes for a newer version may be written ahead (hidden until it runs).
+        assertThat(releases.map { it.version }).contains(versionName)
         assertThat(ChangelogVersion.unseen(releases, lastSeen = null, current = versionName).map { it.version })
             .containsExactly(versionName)
     }
@@ -258,7 +289,7 @@ class ChangelogParserTest {
         // The F-Droid launch sheet still has the running version.
         val gradle = File(shippedChangelog().parentFile, "app/build.gradle.kts").readText()
         val versionName = requireNotNull(Regex("""versionName = "([^"]+)"""").find(gradle)).groupValues[1]
-        assertThat(ChangelogParser.parse(text, includePlayOnly = false).first().version).isEqualTo(versionName)
+        assertThat(ChangelogParser.parse(text, includePlayOnly = false).map { it.version }).contains(versionName)
     }
 
     @Test

@@ -8,7 +8,10 @@ import java.time.LocalDate
 // own `apps/android/CHANGELOG.android.md` (Android versionName values) in the same Keep a Changelog
 // shape; keep the parser rules in step with the Swift version.
 
-/** One shipped version from `CHANGELOG.md` (Keep a Changelog shape). */
+/**
+ * One version from `CHANGELOG.md` (Keep a Changelog shape). It may be newer than the running app
+ * (notes written ahead); [ChangelogVersion] hides those.
+ */
 data class ChangelogRelease(
     val version: String,
     /** The `YYYY-MM-DD` date from the heading, when present and valid. */

@@ -2,7 +2,8 @@ import Foundation
 
 // MARK: - Model
 
-/// One shipped version from `CHANGELOG.md` (Keep a Changelog shape).
+/// One version from `CHANGELOG.md` (Keep a Changelog shape). It may be newer than the running app
+/// (notes written ahead); `ChangelogVersion` hides those.
 nonisolated struct ChangelogRelease: Equatable, Identifiable {
     let version: String
     /// The `YYYY-MM-DD` date from the heading, when present and valid.
@@ -84,7 +85,8 @@ nonisolated enum ChangelogParser {
 
     // MARK: Heading
 
-    /// `[4.0.2] - 2026-11-30`, `4.0.2 - 2026-11-30`, `[4.0.2]`, `[Unreleased]`.
+    /// `[4.0.2] - 2026-11-30`, `4.0.2 - 2026-11-30`, `[4.0.2]` (undated: notes written ahead of the
+    /// release); nil for a legacy `[Unreleased]` heading or junk.
     static func parseHeading(_ heading: String) -> (version: String, date: DateComponents?)? {
         var rest = heading.trimmingCharacters(in: .whitespaces)
         var version: String
