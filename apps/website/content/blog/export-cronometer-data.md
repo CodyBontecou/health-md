@@ -12,7 +12,7 @@ category: "Workflow guide"
 related:
   - apple-health-to-excel
   - export-myfitnesspal-data
-  - export-dexcom-data
+  - export-apple-health-nutrition-data
 draft: false
 tags:
   - cronometer
@@ -98,6 +98,8 @@ For this example, filter **Category = Nutrition**, **Metric = Protein** and **Un
 The [fictional Apple JSON](/docs/reference/generated/core/summary-day.json) and separate [fictional Android CSV excerpt](/assets/samples/health-connect-summary-excerpt.csv) illustrate their respective outputs. The Android excerpt contains activity examples, not a Cronometer meal export. Do not transfer the Apple row filter to another schema without inspecting its actual labels and units.
 
 For spreadsheet setup, follow [Apple Health to Excel](/blog/apple-health-to-excel/), adapting the filter to the metric you verified. Keep native diary rows, meal-group subtotals and daily health-store totals separate; summing them together can count the same intake more than once. Check overlapping re-exports and retain the intended version of each day's file.
+
+For the full list of nutrition, vitamin and mineral fields and their units, see [exporting Apple Health nutrition data](/blog/export-apple-health-nutrition-data/).
 
 ## Explain differences before combining data
 

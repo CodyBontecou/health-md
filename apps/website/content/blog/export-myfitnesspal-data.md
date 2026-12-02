@@ -93,6 +93,7 @@ Continue if the records you need are already visible in the phone's health store
 4. Preview, export and open the saved file. Compare its date, values, units and destination with the source before extending the range.
 
 Use [your first iPhone export](/docs/iphone-first-export/) or the [Android guide](/docs/android/) for setup and platform history access. Daily exports produce separate files for the selected days. Daily nutrition totals summarize returned health-store records; they do not recreate MyFitnessPal's native files, account-specific calorie adjustments or meal times that were not shared.
+ To see which nutrition fields Apple Health can hold and how Health.md writes them, read [exporting Apple Health nutrition data](/blog/export-apple-health-nutrition-data/).
 
 Other apps can contribute records to the same store, so the result is not automatically MyFitnessPal-only. Platform fields and optional detail can differ. Check the [format reference](/docs/format/) and actual output instead of assuming Apple and Android write identical data.
 

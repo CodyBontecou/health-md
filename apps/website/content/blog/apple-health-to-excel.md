@@ -30,6 +30,8 @@ tags:
 
 Health.md does not convert an existing Apple XML archive, and it does not export an Excel workbook directly. It reads authorized data on your iPhone and writes CSV.
 
+For calories, macros, water and caffeine specifically, see [exporting Apple Health nutrition data](/blog/export-apple-health-nutrition-data/).
+
 ## If you already have export.zip
 
 Apple's [Health sharing guide](https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios) documents **Export All Health Data**, which produces an XML archive. Unzip a copy and keep the original. The records live in `export.xml`; see [Apple Health XML export](/blog/apple-health-xml-export/) for what the archive holds and how its records map to a table.
