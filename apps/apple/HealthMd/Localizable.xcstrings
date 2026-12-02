@@ -1,6 +1,76 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Obsidian" : {
+      "comment" : "Exported file viewer: segment that renders the note with the Health.md Obsidian plugin. Product name; do not translate.",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Obsidian"}},
+        "es": {"stringUnit":{"state":"translated","value":"Obsidian"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Obsidian"}},
+        "it": {"stringUnit":{"state":"translated","value":"Obsidian"}},
+        "ja": {"stringUnit":{"state":"translated","value":"Obsidian"}},
+        "ko": {"stringUnit":{"state":"translated","value":"Obsidian"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Obsidian"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Obsidian"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"Obsidian"}}
+      }
+    },
+    "Rendered by the Health.md Visualizations plugin for Obsidian." : {
+      "comment" : "Exported file viewer, Obsidian tab: caption under the date",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Dargestellt vom Health.md-Visualisierungs-Plug-in für Obsidian."}},
+        "es": {"stringUnit":{"state":"translated","value":"Representado por el plugin de visualizaciones de Health.md para Obsidian."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Rendu par le plugin de visualisations Health.md pour Obsidian."}},
+        "it": {"stringUnit":{"state":"translated","value":"Visualizzato dal plugin di visualizzazioni Health.md per Obsidian."}},
+        "ja": {"stringUnit":{"state":"translated","value":"Obsidian 用 Health.md 可視化プラグインで表示しています。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"Obsidian용 Health.md 시각화 플러그인으로 표시합니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Weergegeven door de Health.md-visualisatieplug-in voor Obsidian."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Exibido pelo plugin de visualizações do Health.md para Obsidian."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"由 Obsidian 的 Health.md 可视化插件呈现。"}}
+      }
+    },
+    "This file has no Health.md data to visualize." : {
+      "comment" : "Exported file viewer, Obsidian tab: the file is not a Health.md data note",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Diese Datei enthält keine Health.md-Daten zum Visualisieren."}},
+        "es": {"stringUnit":{"state":"translated","value":"Este archivo no tiene datos de Health.md para visualizar."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Ce fichier ne contient aucune donnée Health.md à visualiser."}},
+        "it": {"stringUnit":{"state":"translated","value":"Questo file non contiene dati Health.md da visualizzare."}},
+        "ja": {"stringUnit":{"state":"translated","value":"このファイルには可視化できる Health.md のデータがありません。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이 파일에는 시각화할 Health.md 데이터가 없습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Dit bestand bevat geen Health.md-gegevens om te visualiseren."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Este arquivo não tem dados do Health.md para visualizar."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"此文件没有可可视化的 Health.md 数据。"}}
+      }
+    },
+    "Visualizations are unavailable." : {
+      "comment" : "Exported file viewer, Obsidian tab: the bundled plugin failed to load",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Visualisierungen sind nicht verfügbar."}},
+        "es": {"stringUnit":{"state":"translated","value":"Las visualizaciones no están disponibles."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Les visualisations ne sont pas disponibles."}},
+        "it": {"stringUnit":{"state":"translated","value":"Le visualizzazioni non sono disponibili."}},
+        "ja": {"stringUnit":{"state":"translated","value":"可視化を利用できません。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"시각화를 사용할 수 없습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Visualisaties zijn niet beschikbaar."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"As visualizações não estão disponíveis."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"可视化不可用。"}}
+      }
+    },
+    "This chart needs Health.md roll-up summaries." : {
+      "comment" : "Exported file viewer, Obsidian tab: a health-viz block in the note asks for a roll-up-only chart",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Dieses Diagramm benötigt Health.md-Zusammenfassungen."}},
+        "es": {"stringUnit":{"state":"translated","value":"Este gráfico necesita resúmenes agregados de Health.md."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Ce graphique nécessite des résumés agrégés Health.md."}},
+        "it": {"stringUnit":{"state":"translated","value":"Questo grafico richiede i riepiloghi aggregati di Health.md."}},
+        "ja": {"stringUnit":{"state":"translated","value":"このグラフには Health.md の集計サマリーが必要です。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이 차트에는 Health.md 집계 요약이 필요합니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Deze grafiek heeft Health.md-samenvattingen nodig."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Este gráfico precisa dos resumos agregados do Health.md."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"此图表需要 Health.md 汇总摘要。"}}
+      }
+    },
     "%@ fields" : {
       "comment" : "Title of a metric's fields page in Metrics, e.g. Workouts fields",
       "localizations" : {
