@@ -176,7 +176,7 @@ fun DayPageScreen(
                         DayFileViewPicker(view, onSelect = { view = it })
                     }
                     DayPageFileCard(lane, file, emptyMessage(lane, isLoading), showsLines = !showsObsidian)
-                    if (showsObsidian && file != null) {
+                    if (showsObsidian) {
                         ObsidianNotePreview(
                             source = file.source,
                             isDark = colors.isDark,
