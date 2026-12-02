@@ -1487,7 +1487,7 @@
       },
       "evidence": [
         "apps/apple/HealthMd/iOS/Views/ExportedMarkdownViewer.swift",
-        "apps/apple/HealthMd/iOS/Resources/PluginVisualization/obsidian-note-preview.html",
+        "packages/obsidian-note-preview/obsidian-note-preview.html",
         "apps/apple/HealthMdTests/Views/ExportedMarkdownViewerTests.swift",
         "apps/website/scripts/build-plugin-visualizations.mjs",
         "apps/android/app/src/main/java/com/healthmd/presentation/archive/ObsidianNotePreview.kt",

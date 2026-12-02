@@ -225,9 +225,10 @@ android {
 }
 
 // The Archive day page's Obsidian tab loads the same offline page, generated plugin bundle
-// and plugin stylesheet as the iOS exported-file viewer. They are packaged from the Apple
-// resources at build time (not copied into this tree), so `visualizations:sync` in
-// apps/website updates both apps. See apps/website/VISUALIZATION_BUNDLE.md.
+// and plugin stylesheet as the iOS exported-file viewer. Both apps read them from
+// packages/obsidian-note-preview (not copied into this tree), so `visualizations:sync` in
+// apps/website updates both. The F-Droid recipe keeps packages/ while it removes apps/apple
+// and apps/website. See apps/website/VISUALIZATION_BUNDLE.md.
 abstract class ObsidianNotePreviewAssetsTask : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NAME_ONLY)
@@ -248,7 +249,7 @@ abstract class ObsidianNotePreviewAssetsTask : DefaultTask() {
     }
 }
 
-val obsidianNotePreviewSources = rootProject.file("../apple/HealthMd/iOS/Resources/PluginVisualization")
+val obsidianNotePreviewSources = rootProject.file("../../packages/obsidian-note-preview")
 val obsidianNotePreviewAssets = tasks.register<ObsidianNotePreviewAssetsTask>("obsidianNotePreviewAssets") {
     pageFiles.from(
         listOf(

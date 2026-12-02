@@ -6,15 +6,17 @@ The website visualizer must use the same rendering code as the Health.md Obsidia
 
 Plugin source lives in the external [`CodyBontecou/health-md-visualizations`](https://github.com/CodyBontecou/health-md-visualizations) repository. CI pins the revision in `external-sources.json`.
 
-The website bundle and shipped Apple bundle are generated from that plugin source:
+The website bundle and the bundle the apps ship are generated from that plugin source:
 
 ```text
 apps/website/assets/healthmd-plugin-visualizations.js
-apps/apple/HealthMd/iOS/Resources/PluginVisualization/healthmd-plugin-visualizations.js
-apps/apple/HealthMd/iOS/Resources/PluginVisualization/healthmd-plugin-styles.css
+packages/obsidian-note-preview/healthmd-plugin-visualizations.js
+packages/obsidian-note-preview/healthmd-plugin-styles.css
 ```
 
-The iOS exported-file viewer's **Obsidian** tab (`obsidian-note-preview.html`) uses the bundle's `parseMarkdownNote` (the plugin's `src/parsers/markdown-parser.ts`), its renderers and the copied plugin `styles.css` to draw an exported Markdown or Bases note as the plugin would. The page itself only supplies the Obsidian host shims, so plugin changes reach the app when the bundle is regenerated.
+The **Obsidian** tab (iOS exported-file viewer, Android Archive day page) loads `packages/obsidian-note-preview/obsidian-note-preview.html`, which uses the bundle's `parseMarkdownNote` (the plugin's `src/parsers/markdown-parser.ts`), its renderers and the copied plugin `styles.css` to draw an exported Markdown or Bases note as the plugin would. The page itself only supplies the Obsidian host shims, so plugin changes reach both apps when the bundle is regenerated.
+
+The three files live once, in `packages/obsidian-note-preview`. The iOS resources (`apps/apple/HealthMd/iOS/Resources/PluginVisualization`) hold symlinks to them, which Xcode resolves when it copies bundle resources; the Android `obsidianNotePreviewAssets` Gradle task packages them as assets. They are outside `apps/apple` and `apps/website` because the F-Droid recipe removes those directories before it builds.
 
 Do **not** hand-edit either generated bundle. They are generated from the plugin's `src/canvas-utils.ts` and selected files under `src/visualizations/`. `visualizations:sync` also regenerates the website JSON samples and matching Apple JavaScript wrappers for daily-v8 and roll-up previews.
 

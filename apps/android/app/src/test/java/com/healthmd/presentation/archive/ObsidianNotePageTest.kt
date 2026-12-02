@@ -84,10 +84,10 @@ class ObsidianNotePageTest {
         assertFalse(script.contains("renderHealthMdNote"))
     }
 
-    /** The assets come from the iOS resources the website `visualizations:sync` regenerates. */
+    /** One copy of the page, bundle and styles serves both apps; `visualizations:sync` writes it. */
     @Test
-    fun sharedPageAndBundleArePackagedFromTheAppleResources() {
-        val directory = File(repositoryRoot(), "apps/apple/HealthMd/iOS/Resources/PluginVisualization")
+    fun sharedPageAndBundleArePackagedFromTheSharedPackage() {
+        val directory = File(repositoryRoot(), SHARED_DIRECTORY)
         val page = File(directory, "obsidian-note-preview.html").readText()
         assertTrue(page.contains("window.renderHealthMdNote"))
         assertTrue(page.contains("window.setHealthMdNoteTheme"))
@@ -100,11 +100,45 @@ class ObsidianNotePageTest {
         assertTrue(File(directory, "healthmd-plugin-styles.css").isFile)
 
         val gradle = File(repositoryRoot(), "apps/android/app/build.gradle.kts").readText()
-        assertTrue(gradle.contains("../apple/HealthMd/iOS/Resources/PluginVisualization"))
-        listOf("obsidian-note-preview.html", "healthmd-plugin-visualizations.js", "healthmd-plugin-styles.css").forEach {
-            assertTrue("$it is packaged", gradle.contains("\"$it\""))
-        }
+        assertTrue(gradle.contains("rootProject.file(\"../../$SHARED_DIRECTORY\")"))
+        PACKAGED_FILES.forEach { assertTrue("$it is packaged", gradle.contains("\"$it\"")) }
         assertTrue(gradle.contains("resolve(\"${ObsidianNotePage.ASSET_DIRECTORY}\")"))
+
+        // The sync script writes the generated files there, not into a per-app copy.
+        val sync = File(repositoryRoot(), "apps/website/scripts/build-plugin-visualizations.mjs").readText()
+        assertTrue(sync.contains("\"packages\",\n  \"obsidian-note-preview\""))
+    }
+
+    /**
+     * The F-Droid recipe deletes some directories before it builds (`rm:`). The assets must
+     * survive that, or `:app:assembleFdroidRelease` fails in obsidianNotePreviewAssets.
+     */
+    @Test
+    fun fdroidRecipeKeepsTheSharedAssets() {
+        val recipe = File(repositoryRoot(), "apps/android/fdroid/com.healthmd.android.yml").readLines()
+        val removed = mutableListOf<String>()
+        var inRm = false
+        for (line in recipe) {
+            when {
+                line.trim() == "rm:" -> inRm = true
+                inRm && line.trimStart().startsWith("- ") -> removed += line.trim().removePrefix("- ").trim().trimEnd('/')
+                inRm -> inRm = false
+            }
+        }
+        assertTrue("the recipe removes apps/apple", "apps/apple" in removed)
+        PACKAGED_FILES.forEach { name ->
+            val path = "$SHARED_DIRECTORY/$name"
+            removed.forEach { gone ->
+                assertFalse("$path is deleted by the F-Droid rm: $gone", path == gone || path.startsWith("$gone/"))
+            }
+            val file = File(repositoryRoot(), path)
+            assertTrue("$path is a real file, not a link into a removed directory", file.isFile && !java.nio.file.Files.isSymbolicLink(file.toPath()))
+        }
+    }
+
+    private companion object {
+        const val SHARED_DIRECTORY = "packages/obsidian-note-preview"
+        val PACKAGED_FILES = listOf("obsidian-note-preview.html", "healthmd-plugin-visualizations.js", "healthmd-plugin-styles.css")
     }
 
     private fun repositoryRoot(): File {

@@ -20,17 +20,18 @@ if (actualRevision !== sourceRevision) throw new Error("Plugin checkout must mat
 execFileSync("git", ["diff", "--exit-code", "HEAD", "--", "src", "styles.css"], { cwd: pluginRepo, stdio: "pipe" });
 const pluginSrc = path.join(pluginRepo, "src");
 const bundleOutfile = path.join(websiteRoot, "assets", "healthmd-plugin-visualizations.js");
-const appleBundleOutfile = path.join(
+// The Obsidian note preview (iOS exported-file viewer, Android Archive day page) loads these
+// from packages/obsidian-note-preview; the iOS resources link to them, and the Android build
+// packages them as assets. The F-Droid recipe keeps packages/ (it removes apps/apple).
+const sharedBundleOutfile = path.join(
   websiteRoot,
   "..",
-  "apple",
-  "HealthMd",
-  "iOS",
-  "Resources",
-  "PluginVisualization",
+  "..",
+  "packages",
+  "obsidian-note-preview",
   "healthmd-plugin-visualizations.js"
 );
-const appleStylesOutfile = path.join(path.dirname(appleBundleOutfile), "healthmd-plugin-styles.css");
+const sharedStylesOutfile = path.join(path.dirname(sharedBundleOutfile), "healthmd-plugin-styles.css");
 const catalogOutfile = path.join(websiteRoot, "assets", "visualizations-catalog.json");
 const pluginCssOutfile = path.join(websiteRoot, "assets", "healthmd-plugin-visualizations.css");
 const sourceRepository = "https://github.com/CodyBontecou/health-md-visualizations";
@@ -275,18 +276,18 @@ window.HealthMdPluginVisualizations = {
     },
   });
   await normalizeSourceMap(`${bundleOutfile}.map`);
-  await fs.copyFile(bundleOutfile, appleBundleOutfile);
+  await fs.copyFile(bundleOutfile, sharedBundleOutfile);
   const pluginStyles = await fs.readFile(path.join(pluginRepo, "styles.css"), "utf8");
   await fs.writeFile(
-    appleStylesOutfile,
+    sharedStylesOutfile,
     `/* Generated from health-md-visualizations/styles.css at ${sourceRevision}. Do not edit directly. */\n${pluginStyles}`,
     "utf8"
   );
 
   console.log(`Bundled ${metadata.catalog.length} plugin visualizations from ${pluginRepo}`);
   console.log(`Wrote ${path.relative(websiteRoot, bundleOutfile)}`);
-  console.log(`Wrote ${path.relative(websiteRoot, appleBundleOutfile)}`);
-  console.log(`Wrote ${path.relative(websiteRoot, appleStylesOutfile)}`);
+  console.log(`Wrote ${path.relative(websiteRoot, sharedBundleOutfile)}`);
+  console.log(`Wrote ${path.relative(websiteRoot, sharedStylesOutfile)}`);
   console.log(`Wrote ${path.relative(websiteRoot, catalogOutfile)}`);
   console.log(`Wrote ${path.relative(websiteRoot, pluginCssOutfile)}`);
 } finally {
