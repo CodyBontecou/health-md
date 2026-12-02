@@ -246,6 +246,12 @@
     <string name="day_page_open_file">打开文件</string>
     <string name="day_page_automation">自动化</string>
     <string name="day_page_no_viewer">这部手机上没有可打开此文件的应用。</string>
+    <string name="day_page_view_source">来源</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="day_page_obsidian_subtitle">由 Obsidian 的 Health.md 可视化插件呈现。</string>
+    <string name="day_page_obsidian_no_data">此文件没有可可视化的 Health.md 数据。</string>
+    <string name="day_page_obsidian_unavailable">可视化不可用。</string>
+    <string name="day_page_obsidian_rollup_only">此图表需要 Health.md 汇总摘要。</string>
     <string name="whats_new_title">更新内容</string>
     <string name="whats_new_version">Health.md %1$s</string>
     <string name="whats_new_continue">继续</string>

@@ -246,6 +246,12 @@
     <string name="day_page_open_file">ファイルを開く</string>
     <string name="day_page_automation">オートメーション</string>
     <string name="day_page_no_viewer">このファイルを開けるアプリがスマートフォンにありません。</string>
+    <string name="day_page_view_source">ソース</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="day_page_obsidian_subtitle">Obsidian 用 Health.md 可視化プラグインで表示しています。</string>
+    <string name="day_page_obsidian_no_data">このファイルには可視化できる Health.md のデータがありません。</string>
+    <string name="day_page_obsidian_unavailable">可視化を利用できません。</string>
+    <string name="day_page_obsidian_rollup_only">このグラフには Health.md の集計サマリーが必要です。</string>
     <string name="whats_new_title">新機能</string>
     <string name="whats_new_version">Health.md %1$s</string>
     <string name="whats_new_continue">続行</string>

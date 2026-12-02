@@ -282,6 +282,12 @@
     <string name="day_page_open_file">Відкрити файл</string>
     <string name="day_page_automation">Автоматизація</string>
     <string name="day_page_no_viewer">На телефоні немає застосунку, який може відкрити цей файл.</string>
+    <string name="day_page_view_source">Джерело</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="day_page_obsidian_subtitle">Показано плагіном візуалізацій Health.md для Obsidian.</string>
+    <string name="day_page_obsidian_no_data">У цьому файлі немає даних Health.md для візуалізації.</string>
+    <string name="day_page_obsidian_unavailable">Візуалізації недоступні.</string>
+    <string name="day_page_obsidian_rollup_only">Для цієї діаграми потрібні зведені підсумки Health.md.</string>
     <string name="whats_new_title">Що нового</string>
     <string name="whats_new_version">Health.md %1$s</string>
     <string name="whats_new_continue">Продовжити</string>

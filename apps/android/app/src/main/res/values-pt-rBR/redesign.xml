@@ -272,6 +272,12 @@
     <string name="day_page_open_file">Abrir arquivo</string>
     <string name="day_page_automation">Automação</string>
     <string name="day_page_no_viewer">Nenhum app neste celular pode abrir este arquivo.</string>
+    <string name="day_page_view_source">Fonte</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="day_page_obsidian_subtitle">Exibido pelo plugin de visualizações do Health.md para Obsidian.</string>
+    <string name="day_page_obsidian_no_data">Este arquivo não tem dados do Health.md para visualizar.</string>
+    <string name="day_page_obsidian_unavailable">As visualizações não estão disponíveis.</string>
+    <string name="day_page_obsidian_rollup_only">Este gráfico precisa dos resumos agregados do Health.md.</string>
     <string name="whats_new_title">Novidades</string>
     <string name="whats_new_version">Health.md %1$s</string>
     <string name="whats_new_continue">Continuar</string>

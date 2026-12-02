@@ -26,3 +26,9 @@
 # decode or encode JPEG 2000, so these absent optional classes are safe to leave unresolved.
 -dontwarn com.gemalto.jp2.JP2Decoder
 -dontwarn com.gemalto.jp2.JP2Encoder
+
+# The Archive day page's Obsidian tab: the offline note page reports its height through
+# @JavascriptInterface methods, which R8 must keep by name.
+-keepclassmembers class com.healthmd.presentation.archive.** {
+    @android.webkit.JavascriptInterface <methods>;
+}
