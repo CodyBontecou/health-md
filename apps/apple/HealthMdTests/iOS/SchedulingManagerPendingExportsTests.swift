@@ -239,11 +239,13 @@ final class SchedulingManagerPendingExportsTests: XCTestCase {
         let store = TestPendingExportStore(requests: [request])
         let notificationScheduler = InspectableExportNotificationScheduler()
         var exportRunCount = 0
+        var diagnosticReads = 0
         let manager = makeManager(
             store: store,
             notificationScheduler: notificationScheduler,
             quotaAccess: { _ in .entitlementUnresolved },
-            quotaRecorder: { _ in XCTFail("A deferred scheduled export must not consume quota") }
+            quotaRecorder: { _ in XCTFail("A deferred scheduled export must not consume quota") },
+            accessDiagnostic: { diagnosticReads += 1; return "unresolved_cause=protected_data_unavailable" }
         ) { dates, _ in
             exportRunCount += 1
             return ExportOrchestrator.ExportResult(
@@ -265,6 +267,7 @@ final class SchedulingManagerPendingExportsTests: XCTestCase {
         if case .failure(let reason) = manager.notificationExportResult?.status {
             XCTAssertFalse(reason.contains("Free export limit reached"))
         }
+        XCTAssertGreaterThan(diagnosticReads, 0, "#526: the reason a scheduled export was deferred is logged")
     }
 
     func testPreviouslyUnlockedOwnerRunsScheduledExportWhenBackgroundRefreshFindsNothing() async throws {
@@ -1702,6 +1705,7 @@ final class SchedulingManagerPendingExportsTests: XCTestCase {
         now: Date? = nil,
         quotaAccess: @MainActor @escaping (UUID?) async -> ScheduledExportAccessDecision = { _ in .allowed },
         quotaRecorder: @MainActor @escaping (UUID?) throws -> Void = { _ in },
+        accessDiagnostic: @MainActor @escaping () -> String = { "test" },
         exportRunner: @MainActor @escaping ([Date], PendingExportSource) async -> ExportOrchestrator.ExportResult
     ) -> SchedulingManager {
         let resolvedSchedule = schedule ?? ExportSchedule(isEnabled: true, frequency: .daily, preferredHour: 8)
@@ -1731,6 +1735,7 @@ final class SchedulingManagerPendingExportsTests: XCTestCase {
                 await exportRunner(dates, .scheduled)
             },
             scheduledExportQuotaAccess: quotaAccess,
+            scheduledExportAccessDiagnostic: accessDiagnostic,
             scheduledExportQuotaRecorder: quotaRecorder,
             now: { resolvedNow },
             scheduledEntryStore: ScheduledExportEntryStore(userDefaults: entryDefaults ?? .standard),
