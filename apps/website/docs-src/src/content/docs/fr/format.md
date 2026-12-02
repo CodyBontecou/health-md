@@ -20,7 +20,7 @@ description: "Contrôlez la mise en forme des sorties sans modifier les données
 
 ## Champs du frontmatter
 <p>Touchez <em>Champs du frontmatter</em> pour ouvrir un éditeur dédié :</p>
-<ul><li>activez ou désactivez les champs intégrés (date, weekday, totalSteps, etc.) ;</li><li>une métrique à plusieurs champs, comme Workouts (nombre, minutes, calories, fréquence cardiaque…), a ses champs choisis dans la page <em>Metrics</em> de l’automatisation, sur la ligne <em>Fields</em> de la métrique. L’éditeur les liste uniquement pour les renommer ;</li><li>renommez un champ si votre configuration Obsidian attend d’autres clés ;</li><li>ajoutez des champs personnalisés avec des valeurs statiques (par ex. <code>type: health</code>) ;</li><li>ajoutez des champs substituables résolus lors de l’export (par ex. <code>weather: {weather}</code>).</li></ul>
+<ul><li>activez ou désactivez les champs intégrés (date, weekday, totalSteps, etc.) ;</li><li>renommez un champ si votre configuration Obsidian attend d’autres clés ;</li><li>ajoutez des champs personnalisés avec des valeurs statiques (par ex. <code>type: health</code>) ;</li><li>ajoutez des champs substituables résolus lors de l’export (par ex. <code>weather: {weather}</code>).</li></ul>
 
 ## Modèle Markdown
 <p>Touchez <em>Modèle Markdown</em> pour ouvrir un éditeur proposant plusieurs styles intégrés (Compact, Sections, Detailed) et un mode entièrement personnalisé. Le bloc d’aperçu affiche le résultat avec les données du jour.</p>

@@ -26,7 +26,6 @@ description: "Steuern Sie die Ausgabeformatierung, ohne die Datenerfassung zu ä
 <p>Durch Tippen auf <em>frontmatter-Felder</em> öffnen Sie einen eigenen Editor:</p>
 <ul>
 <li>Aktivieren oder deaktivieren Sie einzelne integrierte Felder (date, weekday, totalSteps usw.).</li>
-<li>Eine Metrik mit mehreren Feldern, etwa Workouts (Anzahl, Minuten, Kalorien, Herzfrequenz …), wählt ihre Felder auf der Seite <em>Metrics</em> der Automatisierung in der Zeile <em>Fields</em> der Metrik. Der Editor listet sie nur zum Umbenennen auf.</li>
 <li>Benennen Sie ein Feld um, falls Ihre Obsidian-Konfiguration andere Schlüssel erwartet.</li>
 <li>Fügen Sie eigene Felder mit statischen Werten hinzu, etwa <code>type: health</code>.</li>
 <li>Fügen Sie Platzhalterfelder hinzu, die beim Export aufgelöst werden, etwa <code>weather: {weather}</code>.</li>

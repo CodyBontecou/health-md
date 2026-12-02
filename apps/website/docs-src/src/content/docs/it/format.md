@@ -26,7 +26,6 @@ description: "Controlla la formattazione dell'output senza modificare i dati rac
 <p>Toccando <em>Campi del frontmatter</em> si apre un editor dedicato:</p>
 <ul>
 <li>Attiva o disattiva singolarmente i campi integrati (data, giorno della settimana, totalSteps e così via)</li>
-<li>Una metrica con più campi, come Workouts (conteggio, minuti, calorie, frequenza cardiaca…), ha i suoi campi scelti nella pagina <em>Metrics</em> dell’automazione, nella riga <em>Fields</em> della metrica. L’editor li elenca solo per rinominarli.</li>
 <li>Rinomina un campo, utile se la tua configurazione di Obsidian richiede chiavi diverse</li>
 <li>Aggiungi campi personalizzati con valori statici (ad es. <code>type: health</code>)</li>
 <li>Aggiungi campi segnaposto che vengono risolti al momento dell'esportazione (ad es. <code>weather: {weather}</code>)</li>

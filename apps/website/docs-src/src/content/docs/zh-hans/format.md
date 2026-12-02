@@ -26,7 +26,6 @@ description: "在不更改采集内容的情况下控制输出格式。选择文
 <p>轻点<em>Frontmatter 字段</em>可打开专用编辑器：</p>
 <ul>
 <li>单独切换内置字段（date、weekday、totalSteps 等）</li>
-<li>包含多个字段的指标（例如 Workouts：次数、分钟、卡路里、心率……）在自动化的 <em>Metrics</em> 页面中、该指标的 <em>Fields</em> 行里选择字段。编辑器列出它们仅用于重命名。</li>
 <li>重命名字段——适用于 Obsidian 配置需要不同键名的情况</li>
 <li>添加具有固定值的自定义字段（例如 <code>type: health</code>）</li>
 <li>添加在导出时解析的占位符字段（例如 <code>weather: {weather}</code>）</li>
