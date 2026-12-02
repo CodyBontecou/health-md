@@ -30,6 +30,7 @@ const appleBundleOutfile = path.join(
   "PluginVisualization",
   "healthmd-plugin-visualizations.js"
 );
+const appleStylesOutfile = path.join(path.dirname(appleBundleOutfile), "healthmd-plugin-styles.css");
 const catalogOutfile = path.join(websiteRoot, "assets", "visualizations-catalog.json");
 const pluginCssOutfile = path.join(websiteRoot, "assets", "healthmd-plugin-visualizations.css");
 const sourceRepository = "https://github.com/CodyBontecou/health-md-visualizations";
@@ -190,6 +191,7 @@ await Promise.all([
   assertFile(path.join(pluginSrc, "canvas-utils.ts")),
   assertFile(path.join(pluginSrc, "visualization-catalog.ts")),
   assertFile(path.join(pluginSrc, "parsers", "json-parser.ts")),
+  assertFile(path.join(pluginSrc, "parsers", "markdown-parser.ts")),
   assertFile(path.join(pluginSrc, "parsers", "rollup-parser.ts")),
   assertFile(path.join(pluginSrc, "visualizations", "index.ts")),
 ]);
@@ -227,8 +229,9 @@ try {
   const entry = path.join(tmpDir, "healthmd-viz-entry.ts");
   const sourceLabel = "health-md-visualizations src/visualizations";
   await fs.writeFile(entry, `
-import { COLOR_SCHEMES, resolveTheme } from ${importPath(path.join(pluginSrc, "canvas-utils.ts"))};
+import { COLOR_SCHEMES, resolveTheme, setupCanvas } from ${importPath(path.join(pluginSrc, "canvas-utils.ts"))};
 import { parseJSON } from ${importPath(path.join(pluginSrc, "parsers", "json-parser.ts"))};
+import { parseMarkdown } from ${importPath(path.join(pluginSrc, "parsers", "markdown-parser.ts"))};
 import { parseRollupJSON } from ${importPath(path.join(pluginSrc, "parsers", "rollup-parser.ts"))};
 import { VISUALIZATIONS, HTML_VISUALIZATIONS } from ${importPath(path.join(pluginSrc, "visualizations", "index.ts"))};
 
@@ -243,10 +246,13 @@ window.HealthMdPluginVisualizations = {
   generatedBy: "website/scripts/build-plugin-visualizations.mjs",
   colorSchemes: COLOR_SCHEMES,
   resolveTheme,
+  setupCanvas,
   renderers: VISUALIZATIONS,
   htmlRenderers: HTML_VISUALIZATIONS,
   parseHealthDay: (value: unknown) => parseJSON(typeof value === "string" ? value : JSON.stringify(value)),
   parseRollup: (value: unknown) => parseRollupJSON(typeof value === "string" ? value : JSON.stringify(value)),
+  // The plugin's own Markdown/Bases note parser, used by the app's Obsidian file preview.
+  parseMarkdownNote: (content: string) => parseMarkdown(String(content)),
   categories: ${JSON.stringify(metadata.categories)},
   catalog: ${JSON.stringify(metadata.catalog)},
   rollupOnlyIds: ${JSON.stringify(metadata.rollupOnlyIds)}
@@ -270,10 +276,17 @@ window.HealthMdPluginVisualizations = {
   });
   await normalizeSourceMap(`${bundleOutfile}.map`);
   await fs.copyFile(bundleOutfile, appleBundleOutfile);
+  const pluginStyles = await fs.readFile(path.join(pluginRepo, "styles.css"), "utf8");
+  await fs.writeFile(
+    appleStylesOutfile,
+    `/* Generated from health-md-visualizations/styles.css at ${sourceRevision}. Do not edit directly. */\n${pluginStyles}`,
+    "utf8"
+  );
 
   console.log(`Bundled ${metadata.catalog.length} plugin visualizations from ${pluginRepo}`);
   console.log(`Wrote ${path.relative(websiteRoot, bundleOutfile)}`);
   console.log(`Wrote ${path.relative(websiteRoot, appleBundleOutfile)}`);
+  console.log(`Wrote ${path.relative(websiteRoot, appleStylesOutfile)}`);
   console.log(`Wrote ${path.relative(websiteRoot, catalogOutfile)}`);
   console.log(`Wrote ${path.relative(websiteRoot, pluginCssOutfile)}`);
 } finally {

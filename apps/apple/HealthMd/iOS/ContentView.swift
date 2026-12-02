@@ -3387,10 +3387,33 @@ struct ContentView: View {
             }
 
             let fileURL = folderURL.appendingPathComponent("2026-03-28.md")
+            // Synthetic, current-schema frontmatter so the viewer's Obsidian tab has data
+            // for the bundled plugin to chart.
             let markdown = """
             ---
-            schema_version: 7
+            schema: healthmd.health_data
+            schema_version: 11
+            schema_profile: apple-v11
+            time_context:
+              calendar_timezone: GMT
+              timestamp_timezone: UTC
+              sleep_day_attribution: morning_ends
+              sleep_owner_day_rule: session_end_date
+              sleep_interval_clipping: none
             date: 2026-03-28
+            type: health-data
+            raw_capture_status: not_requested
+            steps: 12500
+            active_calories: 540
+            exercise_minutes: 42
+            stand_hours: 10
+            heart_rate_min: 52
+            heart_rate_max: 148
+            average_heart_rate: 71
+            sleep_total_hours: 7.5
+            sleep_deep_hours: 1.2
+            sleep_rem_hours: 1.8
+            sleep_core_hours: 4.5
             ---
 
             # Health.md UI test export

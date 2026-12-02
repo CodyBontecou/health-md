@@ -72,6 +72,39 @@ final class PluginVisualizationResourceTests: XCTestCase {
         XCTAssertTrue(preview.contains("<script src=\"health-rollups.js\"></script>"))
     }
 
+    func testObsidianNotePreviewUsesGeneratedPluginParserStylesAndNoNetwork() throws {
+        let root = try repositoryRoot()
+        let resources = root.appendingPathComponent(
+            "apps/apple/HealthMd/iOS/Resources/PluginVisualization"
+        )
+        let bundle = try String(
+            contentsOf: resources.appendingPathComponent("healthmd-plugin-visualizations.js"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(bundle.contains("parseMarkdownNote:"), "The bundle must expose the plugin's own Markdown parser")
+        XCTAssertTrue(bundle.contains("setupCanvas:"))
+
+        let styles = try String(
+            contentsOf: resources.appendingPathComponent("healthmd-plugin-styles.css"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(styles.hasPrefix(
+            "/* Generated from health-md-visualizations/styles.css at \(pinnedPluginRevision). Do not edit directly. */\n"
+        ))
+        XCTAssertTrue(styles.contains(".health-md-container"))
+
+        let page = try String(
+            contentsOf: resources.appendingPathComponent("obsidian-note-preview.html"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(page.contains("<script src=\"healthmd-plugin-visualizations.js\"></script>"))
+        XCTAssertTrue(page.contains("<link rel=\"stylesheet\" href=\"healthmd-plugin-styles.css\">"))
+        XCTAssertTrue(page.contains("default-src 'none'"), "The preview must not load remote content")
+        XCTAssertFalse(page.contains("health-sample.js"), "A file preview must never mix in sample data")
+        XCTAssertFalse(page.contains("http://") || page.contains("https://"))
+        XCTAssertTrue(page.contains("mapTilesEnabled: false"))
+    }
+
     private func assertWrappedResource(_ resource: URL, prefix: String, matches jsonFile: URL) throws {
         let wrapped = try String(contentsOf: resource, encoding: .utf8)
         let json = try String(contentsOf: jsonFile, encoding: .utf8)
