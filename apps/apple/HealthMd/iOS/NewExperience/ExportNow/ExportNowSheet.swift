@@ -58,6 +58,36 @@ enum ExportNowWillWrite {
     }
 }
 
+/// ExportNowG's metrics row: "32 metrics: Activity, Heart, Sleep, …". Pure. Counts what the
+/// export reads, the same way MetricsG does: selected metrics this build can export.
+enum ExportNowMetricsSummary {
+    /// Categories named before the list is cut off with "…".
+    static let maxCategories = 3
+
+    static func enabledCount(_ selection: MetricSelectionSnapshot) -> Int {
+        selection.enabledMetricIDs.intersection(HealthMetrics.availableMetricIDsInCurrentBuild).count
+    }
+
+    /// Categories with at least one selected metric, in MetricsG's order.
+    static func categories(_ selection: MetricSelectionSnapshot) -> [HealthMetricCategory] {
+        let enabled = selection.enabledMetricIDs.intersection(HealthMetrics.availableMetricIDsInCurrentBuild)
+        let byCategory = HealthMetrics.byCategory
+        return HealthMetricCategory.availableCases.filter { category in
+            (byCategory[category] ?? []).contains { enabled.contains($0.id) }
+        }
+    }
+
+    static func text(_ selection: MetricSelectionSnapshot) -> String {
+        let count = enabledCount(selection)
+        guard count > 0 else { return String(localized: "No metrics selected") }
+        let names = categories(selection).map(\.displayName)
+        var list = names.prefix(maxCategories).joined(separator: ", ")
+        if names.count > maxCategories { list += ", …" }
+        let countText = String(localized: "\(count) metrics")
+        return list.isEmpty ? countText : "\(countText): \(list)"
+    }
+}
+
 /// ExportNowG. Runs through the same `exportData` path as the existing Export tab. It closes
 /// before exporting so the paywall and error sheets owned by `ContentView` can present.
 struct ExportNowSheet: View {
@@ -69,6 +99,8 @@ struct ExportNowSheet: View {
     @Binding var dateRangePreset: ExportDateRangePreset
     let destinationLabel: String
     let activeProfileID: UUID?
+    /// Owns the profiles; the metrics row reads and edits the active one's selection.
+    let profileCoordinator: ExportProfileCoordinator?
     let onSelectProfile: (UUID) -> Void
     /// ExportPreviewG, pushed inside this sheet. It gets the action its Export runs.
     let preview: (_ onExport: @escaping () -> Void) -> AnyView
@@ -80,6 +112,8 @@ struct ExportNowSheet: View {
     @EnvironmentObject private var healthKitManager: HealthKitManager
     @State private var range: ExportNowRange = .yesterday
     @State private var showPreview = false
+    /// The profile whose MetricsG is pushed from the metrics row.
+    @State private var metricsProfileID: UUID?
     /// Display-only All Time range; the export itself resolves again when it starts.
     @State private var allTimeDisplayRange: NativeExportDateRangeResolver.ResolvedRange?
 
@@ -110,6 +144,11 @@ struct ExportNowSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: GlassMetrics.sectionGap) {
                     if profiles.count > 1 { profileChips }
+                    ExportNowMetricsRow(
+                        coordinator: profileCoordinator,
+                        liveSelection: advancedSettings.metricSelection,
+                        onEdit: { metricsProfileID = $0 }
+                    )
                     rangeSection
                     summaryToggle
                     willWrite
@@ -151,6 +190,15 @@ struct ExportNowSheet: View {
             .navigationDestination(isPresented: $showPreview) {
                 // Export from the preview runs the same checks as this sheet's button.
                 preview(exportTapped)
+            }
+            .navigationDestination(item: $metricsProfileID) { profileID in
+                // MetricsG saves to the profile and, for the active one, to the live
+                // settings the export reads, so the row and the export both follow.
+                if let profileCoordinator,
+                   let profile = profileCoordinator.profileStore.profiles.first(where: { $0.id == profileID }) {
+                    GlassMetricsScreen(coordinator: profileCoordinator, profile: profile)
+                        .glassTheme()
+                }
             }
         }
         .glassSheet(palette: palette)
@@ -401,6 +449,86 @@ struct ExportNowSheet: View {
     private func closeAndExport() {
         dismiss()
         onExport()
+    }
+}
+
+/// ExportNowG's metrics row: what the export will contain, for the active profile. It
+/// observes the profile store, so switching the profile chip or editing in MetricsG
+/// updates it. Without a profile it describes the live selection and offers no Edit.
+private struct ExportNowMetricsRow: View {
+    let coordinator: ExportProfileCoordinator?
+    @ObservedObject var liveSelection: MetricSelectionState
+    let onEdit: (UUID) -> Void
+
+    @Environment(\.glassPalette) private var palette
+
+    var body: some View {
+        if let coordinator {
+            ProfileObserver(store: coordinator.profileStore) { active in
+                content(for: active)
+            }
+        } else {
+            content(for: nil)
+        }
+    }
+
+    private func content(for profile: ExportProfile?) -> some View {
+        let selection = profile?.settings.metricSelection ?? MetricSelectionSnapshot.from(liveSelection)
+        let summary = ExportNowMetricsSummary.text(selection)
+        let isEmpty = ExportNowMetricsSummary.enabledCount(selection) == 0
+        let label = VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Metrics").glassFont(.caption).foregroundStyle(palette.muted)
+                Spacer(minLength: 8)
+                if profile != nil {
+                    Text(verbatim: String(localized: "Edit") + " →")
+                        .glassFont(.caption)
+                        .foregroundStyle(palette.accent)
+                }
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                if isEmpty {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(palette.coral)
+                        .accessibilityHidden(true)
+                }
+                Text(summary)
+                    .glassFont(.body)
+                    .foregroundStyle(isEmpty ? palette.coral : palette.text)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(GlassMetrics.panelPadding)
+        .frame(maxWidth: .infinity, minHeight: GlassMetrics.touchTarget, alignment: .leading)
+        .contentShape(Rectangle())
+        .glassSurface(cornerRadius: GlassMetrics.panelSmallRadius)
+
+        return Group {
+            if let profile {
+                Button { onEdit(profile.id) } label: { label }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(String(localized: "Metrics"))
+                    .accessibilityValue(summary)
+                    .accessibilityAddTraits(.isButton)
+            } else {
+                label
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(String(localized: "Metrics"))
+                    .accessibilityValue(summary)
+            }
+        }
+        .accessibilityIdentifier("glass.exportNow.metrics")
+    }
+
+    /// Re-renders on every profile store change and hands over the active profile.
+    private struct ProfileObserver<Content: View>: View {
+        @ObservedObject var store: ExportProfileStore
+        @ViewBuilder let content: (ExportProfile?) -> Content
+
+        var body: some View {
+            content(store.profiles.first { $0.id == store.activeProfileID })
+        }
     }
 }
 #endif
