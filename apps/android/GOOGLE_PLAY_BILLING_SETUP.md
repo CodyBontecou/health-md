@@ -6,9 +6,9 @@ This guide covers the `play` Android variant. F-Droid does not compile Billing a
 
 **Signal candidate:** Android 3.5.0 build 46 adds the three-slide Signal paywall (archive, eligible trial, plans) on top of the build-45 entitlement fixes. Build 45 was uploaded to Internal Testing through the [protected workflow](https://github.com/CodyBontecou/health-md/actions/runs/41232644269). Build 46 must pass the updated carousel/accessibility checks and exact-tag release workflow before its Internal Testing upload is considered complete. Real Play prices, purchase sheets, and lifecycle behavior must be checked on the Play-installed replacement; synthetic UI offers do not qualify billing. Production promotion and the Lifetime price cutover remain separate.
 
-### Current US prices (checked 2026-11-26)
+### Current US prices (2026-11-30)
 
-Verified live on November 26, 2026 through the Google Play Publisher API (US): **Weekly $2.99**, **Yearly $29.99**, **Lifetime $79.99**. Android has no Family plans. These prices were raised in the store after the launch; the launch targets, hold and cutover described below are kept as the dated record.
+**Weekly $2.99**, **Yearly $29.99**, **Lifetime $49.99**. Weekly and Yearly were verified live on November 26, 2026 through the Google Play Publisher API (US), when Lifetime was $79.99; the owner lowered Lifetime to $49.99 on November 30, 2026. Android has no Family plans. These prices were raised in the store after the launch; the launch targets, hold and cutover described below are kept as the dated record.
 
 At launch the approved US Individual targets were **$0.99 weekly**, **$29.99 yearly**, and **$49.99 Lifetime**, while Lifetime was held at **$19.99 US** under the hold below (Apple moved its Lifetime to $49.99 US, observed November 3, 2026). Eligible subscriptions include a **seven-day free trial**. Lifetime is charged immediately. Android offers no Family plans and no monthly subscription. The cross-platform decision and Apple setup are recorded in the [paid-access rollout](../apple/docs/experiments/subscription-pricing-rollout.md).
 
@@ -18,11 +18,11 @@ At launch the approved US Individual targets were **$0.99 weekly**, **$29.99 yea
 
 Configure draft products in Google Play Console under Monetize → Products:
 
-| Product ID | Type | Base-plan period | Launch target (US) | Live US price (2026-11-26) |
+| Product ID | Type | Base-plan period | Launch target (US) | Live US price (2026-11-30) |
 |---|---|---|---:|---:|
 | `health_md_premium_weekly` | Auto-renewing subscription | `P1W` | $0.99 | $2.99 |
 | `health_md_premium_yearly` | Auto-renewing subscription | `P1Y` | $29.99 | $29.99 |
-| `health_md_premium_lifetime` | Non-consumable INAPP | — | $49.99 | $79.99 |
+| `health_md_premium_lifetime` | Non-consumable INAPP | — | $49.99 | $49.99 |
 
 On October 30, 2026 (October 31 UTC), the owner-authorized Android Internal Testing and Pixel 7 license-test preparation activated both subscription products: `health_md_premium_weekly` has active base plan `weekly` at US $0.99, and `health_md_premium_yearly` has active base plan `yearly` at US $29.99. Both `trial-7d` offers are **Active**. Fresh Console readback showed one active base plan and one offer per product. Each plan/offer retains its 175-country/region configuration. Trial eligibility remains **New customer acquisition → Never had any subscription** in this app, with one **Free trial → 7 days** phase before the recurring base price. Activation makes these products purchasable; it does not establish successful purchase qualification or publish a new app binary.
 
