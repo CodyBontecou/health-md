@@ -11,9 +11,10 @@ requires:
 #
 # Prerequisites: a Debug-iOS build of Health.md installed on an iPhone simulator, en_US, no system
 # alert on screen. CHANGELOG.md has no [Unreleased] section: every entry sits under its version
-# (date optional) and the app hides entries newer than MARKETING_VERSION. Part 1's ids name 4.0.2
-# as the newest shown version, which holds for a 4.0.2 build; a 4.1.0 build also shows the
-# `## [4.1.0]` entry (expanded, above 4.0.2), so part 1 must be re-recorded for 4.1.0.
+# (date optional) and the app hides entries newer than MARKETING_VERSION. Part 1's ids name 4.1.0
+# (the running MARKETING_VERSION) as the newest shown version and 4.0.2 as the next one. When
+# MARKETING_VERSION moves, replace 4.1.0 with the new version and 4.0.2 with the previous one in
+# part 1 (the coordinate taps hit the top header, so they don't change). Part 2's fixture is fixed.
 # Launch arguments: --uitesting (deterministic test mode; no HealthKit/StoreKit/network),
 # -UITEST_SHOW_RELEASE_NOTES true + -UITEST_RELEASE_NOTES_LAST_SEEN 4.0.0 (sets Notelet's
 # seen-version key to 4.0.0 so the sheet presents as an upgrade), -UITEST_COLOR_SCHEME
@@ -32,7 +33,7 @@ requires:
 # animation lands on a moving target and is dropped.
 steps:
   - echo: Launch as an upgrade from 4.0.0 with the shipped CHANGELOG.md, light.
-      Expect the What's new sheet with 4.0.2 expanded and no Media switch
+      Expect the What's new sheet with 4.1.0 expanded and no Media switch
   - launch:
       native: com.codybontecou.obsidianhealth
       ios:
@@ -70,22 +71,22 @@ steps:
     args:
       condition: visible
       selector:
-        identifier: whatsNew.version.4.0.2
+        identifier: whatsNew.version.4.1.0
   - tool: await-ui-element
     args:
       condition: visible
       selector:
-        identifier: whatsNew.entry.4.0.2.0.0
-  # The shipped 4.0.x releases have no media, so the Media switch must not render.
+        identifier: whatsNew.entry.4.1.0.0.0
+  # The shipped 4.0.x/4.1.0 releases have no media, so the Media switch must not render.
   - tool: await-ui-element
     args:
       condition: hidden
       selector:
         identifier: whatsNew.mediaSwitch
   - tool: screenshot
-  - echo: Tap the 4.0.2 version header; expect its entries to collapse
+  - echo: Tap the 4.1.0 version header; expect its entries to collapse
   - await: { idle: true }
-  # Coordinate exception (see header): centre of whatsNew.version.4.0.2.
+  # Coordinate exception (see header): centre of whatsNew.version.4.1.0.
   - tap:
       x: 0.5
       y: 0.228
@@ -93,15 +94,15 @@ steps:
     args:
       condition: hidden
       selector:
-        identifier: whatsNew.entry.4.0.2.0.0
+        identifier: whatsNew.entry.4.1.0.0.0
   - tool: await-ui-element
     args:
       condition: visible
       selector:
-        identifier: whatsNew.version.4.0.1
-  - echo: Tap the 4.0.2 header again; expect its entries back
+        identifier: whatsNew.version.4.0.2
+  - echo: Tap the 4.1.0 header again; expect its entries back
   - await: { idle: true }
-  # Coordinate exception (see header): centre of whatsNew.version.4.0.2.
+  # Coordinate exception (see header): centre of whatsNew.version.4.1.0.
   - tap:
       x: 0.5
       y: 0.228
@@ -109,7 +110,7 @@ steps:
     args:
       condition: visible
       selector:
-        identifier: whatsNew.entry.4.0.2.0.0
+        identifier: whatsNew.entry.4.1.0.0.0
   - echo: Tap Full changelog; expect the Changelog view
   - tool: await-ui-element
     args:
@@ -133,10 +134,10 @@ steps:
       condition: hidden
       selector:
         identifier: whatsNew.fullChangelog
-  - echo: Full changelog opens with only the newest version expanded; collapse 4.0.2
+  - echo: Full changelog opens with only the newest version expanded; collapse 4.1.0
       and expect older versions (3.5.0) listed
   - await: { idle: true }
-  # Coordinate exception (see header): centre of whatsNew.version.4.0.2.
+  # Coordinate exception (see header): centre of whatsNew.version.4.1.0.
   - tap:
       x: 0.5
       y: 0.228
@@ -203,14 +204,21 @@ steps:
       condition: visible
       selector:
         identifier: sharedSetup.share
-  # Raw swipe: same reason as above.
+  # Raw swipes: same reason as above. Two flings pin the list to its end, so the What's new
+  # row's position depends only on the rows below it (Help us grow, Diagnostics, Replay
+  # onboarding and the debug-only Developer section), not on rows added above it.
   - tool: gesture-swipe
     args:
       fromX: 0.5
-      fromY: 0.7
+      fromY: 0.75
       toX: 0.5
-      toY: 0.3
-      momentum: false
+      toY: 0.25
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.75
+      toX: 0.5
+      toY: 0.25
   - tool: await-ui-element
     args:
       condition: visible
@@ -218,10 +226,11 @@ steps:
         identifier: settings.whatsNew
   - echo: Tap What's new in App & support; expect the full Changelog sheet
   - await: { idle: true }
-  # Coordinate exception (see header): centre of settings.whatsNew after the swipe.
+  # Coordinate exception (see header): centre of settings.whatsNew with the list scrolled to
+  # its end. If rows are added below What's new, re-measure with describe.
   - tap:
       x: 0.5
-      y: 0.653
+      y: 0.468
   - tool: await-ui-element
     args:
       condition: text
@@ -234,7 +243,7 @@ steps:
     args:
       condition: visible
       selector:
-        identifier: whatsNew.entry.4.0.2.0.0
+        identifier: whatsNew.entry.4.1.0.0.0
   - tool: await-ui-element
     args:
       condition: visible
