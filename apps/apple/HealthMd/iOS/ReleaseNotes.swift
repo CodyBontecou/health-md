@@ -23,8 +23,9 @@ enum HealthMdReleaseNotes {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
 
-    /// Every released version in the bundled changelog for the reader's language, newest first.
-    /// `## [Unreleased]` is never included.
+    /// Every version in the bundled changelog for the reader's language, newest first, including
+    /// notes written ahead for a version newer than the running one (callers filter those out).
+    /// A legacy `## [Unreleased]` heading is skipped.
     static func allReleases() -> [ChangelogRelease] {
         #if DEBUG
         if TestMode.usesChangelogFixture { return ChangelogParser.parse(ChangelogUITestFixture.markdown) }

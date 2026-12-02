@@ -11,7 +11,10 @@ requires:
 #     exactly as a real update would);
 #   - keeps only part 1 (shipped CHANGELOG.md). Part 2's media fixture and forced dark scheme are
 #     --uitesting-only, so the dark pass is the same test run with the phone in system Dark mode.
-# Prerequisites: Debug-iOS build of this branch (MARKETING_VERSION 4.1.x) installed over the
+# Changelog entries newer than MARKETING_VERSION are hidden; the ids below name 4.1.0 (the running
+# MARKETING_VERSION) as the newest shown version and 4.0.2 as the next one. When MARKETING_VERSION
+# moves, replace 4.1.0 with the new version and 4.0.2 with the previous one.
+# Prerequisites: Debug-iOS build of this branch installed over the
 # owner's Health.md on their iPhone, onboarding already completed, phone unlocked, English UI.
 # Side effects: Notelet.LatestSeenAppVersion ends as the installed version (the sheet will not
 # show again on a normal launch); nothing is exported, no profile/vault/HealthKit state changes.
@@ -22,7 +25,7 @@ requires:
 # What's new. Never tap settings.replayOnboarding on the owner's phone.)
 steps:
   - echo: Launch as an upgrade from 4.0.0 with the shipped CHANGELOG.md (system appearance).
-      Expect the What's new sheet with 4.0.2 expanded and no Media switch
+      Expect the What's new sheet with 4.1.0 expanded and no Media switch
   - launch:
       native: com.codybontecou.obsidianhealth
       ios:
@@ -51,38 +54,38 @@ steps:
     args:
       condition: visible
       selector:
-        identifier: whatsNew.version.4.0.2
+        identifier: whatsNew.version.4.1.0
   - tool: await-ui-element
     args:
       condition: visible
       selector:
-        identifier: whatsNew.entry.4.0.2.0.0
-  # The shipped 4.0.x releases have no media, so the Media switch must not render.
+        identifier: whatsNew.entry.4.1.0.0.0
+  # The shipped 4.0.x/4.1.0 releases have no media, so the Media switch must not render.
   - tool: await-ui-element
     args:
       condition: hidden
       selector:
         identifier: whatsNew.mediaSwitch
   - tool: screenshot
-  - echo: Tap the 4.0.2 version header; expect its entries to collapse
-  - tap: { id: whatsNew.version.4.0.2 }
+  - echo: Tap the 4.1.0 version header; expect its entries to collapse
+  - tap: { id: whatsNew.version.4.1.0 }
   - tool: await-ui-element
     args:
       condition: hidden
       selector:
-        identifier: whatsNew.entry.4.0.2.0.0
+        identifier: whatsNew.entry.4.1.0.0.0
   - tool: await-ui-element
     args:
       condition: visible
       selector:
-        identifier: whatsNew.version.4.0.1
-  - echo: Tap the 4.0.2 header again; expect its entries back
-  - tap: { id: whatsNew.version.4.0.2 }
+        identifier: whatsNew.version.4.0.2
+  - echo: Tap the 4.1.0 header again; expect its entries back
+  - tap: { id: whatsNew.version.4.1.0 }
   - tool: await-ui-element
     args:
       condition: visible
       selector:
-        identifier: whatsNew.entry.4.0.2.0.0
+        identifier: whatsNew.entry.4.1.0.0.0
   - echo: Tap Full changelog; expect the Changelog view
   - tool: await-ui-element
     args:
@@ -102,9 +105,9 @@ steps:
       condition: hidden
       selector:
         identifier: whatsNew.fullChangelog
-  - echo: Full changelog opens with only the newest version expanded; collapse 4.0.2
+  - echo: Full changelog opens with only the newest version expanded; collapse 4.1.0
       and expect older versions (3.5.0) listed
-  - tap: { id: whatsNew.version.4.0.2 }
+  - tap: { id: whatsNew.version.4.1.0 }
   - tool: await-ui-element
     args:
       condition: visible
@@ -169,7 +172,7 @@ steps:
     args:
       condition: visible
       selector:
-        identifier: whatsNew.entry.4.0.2.0.0
+        identifier: whatsNew.entry.4.1.0.0.0
   - tool: await-ui-element
     args:
       condition: visible

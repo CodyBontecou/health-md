@@ -52,10 +52,35 @@ final class GlassLegacyScreensCopyTests: XCTestCase {
         let releases = HealthMdReleaseNotes.allReleases()
         XCTAssertFalse(releases.isEmpty, "CHANGELOG.md must be bundled as an app resource")
         XCTAssertFalse(releases.contains { $0.version.lowercased() == "unreleased" })
-        XCTAssertNotEqual(
-            ChangelogVersion.compare(releases[0].version, HealthMdReleaseNotes.currentAppVersion),
-            .orderedDescending,
-            "The newest released changelog version cannot be newer than the app"
+        // Notes for a newer version may be written ahead (hidden until it runs), but the running
+        // version needs its own entry, or the sheet never shows after the update.
+        let current = HealthMdReleaseNotes.currentAppVersion
+        XCTAssertTrue(
+            releases.contains { ChangelogVersion.compare($0.version, current) == .orderedSame },
+            "CHANGELOG.md has no `## [\(current)]` entry; add release notes for \(current) (date optional)"
+        )
+        XCTAssertEqual(HealthMdReleaseNotes.historyReleases(version: current).first?.version, current)
+    }
+
+    func testReleaseNotesHideNotesWrittenAheadOfTheRunningVersion() {
+        let releases = ChangelogParser.parse("""
+        ## [4.1.0]
+        ### Added
+        - Next.
+        ## [4.0.2] - 2026-11-30
+        ### Fixed
+        - Two.
+        ## [3.5.0] - 2026-10-30
+        ### Changed
+        - Five.
+        """)
+        XCTAssertEqual(
+            HealthMdReleaseNotes.unseenReleases(version: "4.0.2", latestSeenVersion: "3.5.0", releases: releases).map(\.version),
+            ["4.0.2"]
+        )
+        XCTAssertEqual(
+            HealthMdReleaseNotes.unseenReleases(version: "4.1.0", latestSeenVersion: "4.0.2", releases: releases).map(\.version),
+            ["4.1.0"]
         )
     }
 }
