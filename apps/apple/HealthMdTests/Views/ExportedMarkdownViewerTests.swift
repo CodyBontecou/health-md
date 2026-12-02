@@ -229,6 +229,120 @@ final class ExportedMarkdownViewerTests: XCTestCase {
         XCTAssertEqual(values[3] as? String, "rgb(14, 14, 17)")
     }
 
+    /// Markdown exports list workouts only in the body; Bases exports carry `workout_details`.
+    func testObsidianPageReadsWorkoutsFromMarkdownBody() async throws {
+        let webView = try await loadObsidianPage()
+        let blocks = "\n\n```health-viz\ntype: workout-heart-rate\n```\n\n```health-viz\ntype: workout-log\n```\n"
+        let result = try await webView.callAsyncJavaScript(
+            """
+            const texts = [];
+            const original = CanvasRenderingContext2D.prototype.fillText;
+            CanvasRenderingContext2D.prototype.fillText = function (text) { texts.push(String(text)); return original.apply(this, arguments); };
+            try {
+              window.renderHealthMdNote({ source: payload.source + payload.blocks, theme: "light", strings: {} });
+              const blocks = texts.slice();
+              texts.length = 0;
+              window.renderHealthMdNote({ source: payload.source, theme: "light", strings: {} });
+              const titles = Array.from(document.querySelectorAll('.hm-block-title'), e => e.textContent);
+              return [blocks, titles, texts];
+            } finally {
+              CanvasRenderingContext2D.prototype.fillText = original;
+            }
+            """,
+            arguments: ["payload": [
+                "source": try Self.referenceExport("summary-day.md"),
+                "blocks": blocks,
+            ]],
+            contentWorld: .page
+        ) as? [Any]
+        let values = try XCTUnwrap(result)
+        let blockTexts = try XCTUnwrap(values[0] as? [String])
+        XCTAssertFalse(blockTexts.contains("No workout found"), "\(blockTexts)")
+        XCTAssertFalse(blockTexts.contains("No workouts in range"), "\(blockTexts)")
+        let titles = try XCTUnwrap(values[1] as? [String])
+        XCTAssertTrue(titles.contains("Workout log"), "Default views include the body's workouts: \(titles)")
+        let defaultTexts = try XCTUnwrap(values[2] as? [String])
+        for label in ["Run", "Swim", "Bike"] {
+            XCTAssertTrue(defaultTexts.contains(label), "Workout log row \(label) missing: \(defaultTexts)")
+        }
+    }
+
+    func testObsidianPageDrawsSleepStageLabelsReadablyInDarkMode() async throws {
+        let webView = try await loadObsidianPage()
+        let result = try await webView.callAsyncJavaScript(
+            """
+            const labels = {};
+            const original = CanvasRenderingContext2D.prototype.fillText;
+            CanvasRenderingContext2D.prototype.fillText = function (text) {
+              if (["Core", "REM", "Deep"].includes(String(text)) && this.textAlign === "center") labels[text] = String(this.fillStyle);
+              return original.apply(this, arguments);
+            };
+            try {
+              window.renderHealthMdNote(payload);
+            } finally {
+              CanvasRenderingContext2D.prototype.fillText = original;
+            }
+            return labels;
+            """,
+            arguments: ["payload": [
+                "source": try Self.referenceExport("summary-day.md") + "\n\n```health-viz\ntype: sleep-quality-bars\n```\n",
+                "theme": "dark", "background": "#0e0e11", "strings": [:],
+            ]],
+            contentWorld: .page
+        ) as? [String: String]
+        let labels = try XCTUnwrap(result)
+        XCTAssertEqual(Set(labels.keys), ["Core", "REM", "Deep"])
+        for (label, fill) in labels {
+            XCTAssertTrue(fill.hasPrefix("rgba(255, 255, 255"), "\(label) is drawn in \(fill) on a dark fill")
+        }
+    }
+
+    func testObsidianPageFitsOrLeavesOutSingleDayCharts() async throws {
+        let webView = try await loadObsidianPage()
+        let blocks = ["vitals-rings", "heart-terrain", "sleep-polar"]
+            .map { "\n\n```health-viz\ntype: \($0)\n```\n" }.joined()
+        let result = try await webView.callAsyncJavaScript(
+            """
+            window.renderHealthMdNote(payload);
+            const omitted = Array.from(document.querySelectorAll('[data-omitted]'), e => e.getAttribute('data-omitted'));
+            const polar = document.querySelector('.hm-canvas-centered');
+            const box = polar.getBoundingClientRect();
+            const main = document.getElementById('note').getBoundingClientRect();
+            return [omitted, box.width, box.left - main.left, main.right - box.right];
+            """,
+            arguments: ["payload": [
+                "source": try Self.referenceExport("summary-day.md") + blocks,
+                "theme": "light", "strings": ["multiDayOnly": "MULTI", "needsSamples": "SAMPLES"],
+            ]],
+            contentWorld: .page
+        ) as? [Any]
+        let values = try XCTUnwrap(result)
+        XCTAssertEqual(values[0] as? [String], ["vitals-rings", "heart-terrain"],
+                       "One sample can't make terrain; rings compare days")
+        let width = try XCTUnwrap(values[1] as? Double)
+        XCTAssertGreaterThan(width, 250, "Sleep polar fills the phone width, not a third of it")
+        let left = try XCTUnwrap(values[2] as? Double), right = try XCTUnwrap(values[3] as? Double)
+        XCTAssertEqual(left, right, accuracy: 2, "Sleep polar is centred")
+    }
+
+    func testObsidianPageClipsResizedCanvasToItsDrawnHeight() async throws {
+        let webView = try await loadObsidianPage()
+        let result = try await webView.callAsyncJavaScript(
+            """
+            window.renderHealthMdNote(payload);
+            const block = Array.from(document.querySelectorAll('.hm-block')).find(b => (b.querySelector('.hm-block-title') || {}).textContent === 'Sleep schedule');
+            const canvas = block.querySelector('canvas');
+            return [canvas.parentElement.getBoundingClientRect().height, canvas.getBoundingClientRect().height];
+            """,
+            arguments: ["payload": ["source": try Self.referenceExport("summary-day.md"), "theme": "light", "strings": [:]]],
+            contentWorld: .page
+        ) as? [Any]
+        let values = try XCTUnwrap(result)
+        let shown = try XCTUnwrap(values[0] as? Double)
+        let canvasHeight = try XCTUnwrap(values[1] as? Double)
+        XCTAssertLessThanOrEqual(shown, canvasHeight, "No empty band under the sleep schedule")
+    }
+
     func testObsidianBackgroundHexResolvesAppPalette() {
         XCTAssertEqual(ObsidianPluginNotePreview.hex(GlassPalette.light.bg, isDark: false), "#f2f2f5")
         XCTAssertEqual(ObsidianPluginNotePreview.hex(GlassPalette.dark.bg, isDark: true), "#0e0e11")

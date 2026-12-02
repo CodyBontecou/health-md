@@ -650,6 +650,8 @@ struct ObsidianPluginNotePreview: UIViewRepresentable {
                 "noData": String(localized: "This file has no Health.md data to visualize."),
                 "unavailable": String(localized: "Visualizations are unavailable."),
                 "rollupOnly": String(localized: "This chart needs Health.md roll-up summaries."),
+                "multiDayOnly": String(localized: "This chart compares several days; this note has one."),
+                "needsSamples": String(localized: "This chart needs sample rows this note doesn’t include."),
             ]
         }
 
