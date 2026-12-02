@@ -4,6 +4,8 @@ Changes to the Health.md Android app, by its own version (`versionName`). The ap
 entries in What's new; the iPhone, iPad, Mac and Watch apps keep `apps/apple/CHANGELOG.md`.
 Each entry comes from that version's Google Play release notes
 (`app/src/main/play/release-notes/en-US/default.txt`).
+An entry ending in `<!-- play -->` is Google Play only (purchases, subscriptions, the paywall):
+the F-Droid build has no paywall, so its What's new leaves those entries out.
 
 ## [3.5.8] - 2026-11-30
 
@@ -23,7 +25,7 @@ Each entry comes from that version's Google Play release notes
 
 ### Added
 - An automation's Schedule page shows exact-timing, background and notification warnings.
-- Restore Purchase is available during setup.
+- Restore Purchase is available during setup. <!-- play -->
 
 ### Changed
 - Health Connect shows Partly allowed when only some data types are allowed.
@@ -68,23 +70,23 @@ Each entry comes from that version's Google Play release notes
 
 ### Changed
 - Refreshed Archive, Automations and Settings, with your first automation created during setup.
-- Your first export is free. Existing Lifetime and grandfathered access is preserved.
-- Accessible paywall, clearer purchase restore and reliability improvements.
+- Your first export is free. Existing Lifetime and grandfathered access is preserved. <!-- play -->
+- Accessible paywall, clearer purchase restore and reliability improvements. <!-- play -->
 
 ## [3.5.1] - 2026-11-10
 
 ### Added
-- New Signal paywall introduces your archive, trial, and plan choices.
+- New Signal paywall introduces your archive, trial, and plan choices. <!-- play -->
 
 ### Changed
-- Improved purchase restoration and revoked-access handling.
+- Improved purchase restoration and revoked-access handling. <!-- play -->
 
 ## [3.5.0] - 2026-10-30
 
 ### Added
-- Choose weekly or yearly subscriptions with a 7-day free trial when eligible, or a one-time Lifetime purchase.
+- Choose weekly or yearly subscriptions with a 7-day free trial when eligible, or a one-time Lifetime purchase. <!-- play -->
 
 ### Changed
-- Existing Lifetime and grandfathered access is preserved.
-- Active access is required before setup and exports; the free-export allowance is retired.
-- Clearer purchase status, scheduling guidance, and renewal terms.
+- Existing Lifetime and grandfathered access is preserved. <!-- play -->
+- Active access is required before setup and exports; the free-export allowance is retired. <!-- play -->
+- Clearer purchase status, scheduling guidance, and renewal terms. <!-- play -->

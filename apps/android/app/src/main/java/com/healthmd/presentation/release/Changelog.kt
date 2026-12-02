@@ -53,7 +53,14 @@ data class ChangelogMedia(
  * It never throws: unknown lines are ignored, so malformed input yields fewer entries, not a crash.
  */
 object ChangelogParser {
-    fun parse(markdown: String): List<ChangelogRelease> {
+    /** Ends an entry that applies only to the Google Play build (purchases, subscriptions, paywall). */
+    const val PLAY_ONLY_MARKER = "<!-- play -->"
+
+    /**
+     * [includePlayOnly] keeps entries marked [PLAY_ONLY_MARKER]; F-Droid builds pass false because
+     * they have no paywall. Sections and releases left empty are omitted.
+     */
+    fun parse(markdown: String, includePlayOnly: Boolean = true): List<ChangelogRelease> {
         val releases = mutableListOf<ChangelogRelease>()
         var current: ReleaseBuilder? = null
 
@@ -67,7 +74,7 @@ object ChangelogParser {
             val trimmed = line.trimSpaces()
             if (trimmed.startsWith("## ") && !trimmed.startsWith("### ")) {
                 finishRelease()
-                current = ReleaseBuilder(trimmed.removePrefix("## "))
+                current = ReleaseBuilder(trimmed.removePrefix("## "), includePlayOnly)
                 continue
             }
             if (current == null) continue
@@ -203,6 +210,7 @@ object ChangelogParser {
      * and removes inline-code backticks and `**bold**` markers.
      */
     fun displayText(text: String): String = text
+        .replace(PLAY_ONLY_MARKER, "")
         .replace(linkPattern, "$1")
         .replace(refPattern, "")
         .replace("**", "")
@@ -221,7 +229,7 @@ object ChangelogParser {
         val entries = mutableListOf<EntryBuilder>()
     }
 
-    private class ReleaseBuilder(heading: String) {
+    private class ReleaseBuilder(heading: String, private val includePlayOnly: Boolean) {
         private val parsed = parseHeading(heading)
         private val sections = mutableListOf<SectionBuilder>()
         private var openEntry: EntryBuilder? = null
@@ -265,6 +273,7 @@ object ChangelogParser {
             val merged = mutableListOf<ChangelogSection>()
             for (section in sections) {
                 val entries = section.entries.mapNotNull { entry ->
+                    if (!includePlayOnly && entry.text.contains(PLAY_ONLY_MARKER)) return@mapNotNull null
                     val text = displayText(entry.text)
                     if (text.isEmpty()) null else ChangelogEntry(text, entry.media)
                 }
@@ -351,14 +360,14 @@ object ChangelogLoader {
     }
 
     /** The first bundled changelog that exists for the reader's languages, parsed; empty if none. */
-    fun load(assets: AssetManager, preferredLanguages: List<String>): List<ChangelogRelease> {
+    fun load(assets: AssetManager, preferredLanguages: List<String>, includePlayOnly: Boolean): List<ChangelogRelease> {
         for (name in candidateNames(preferredLanguages)) {
             val text = try {
                 assets.open("$ASSET_DIR/$name.md").bufferedReader().use { it.readText() }
             } catch (_: IOException) {
                 continue
             }
-            return ChangelogParser.parse(text)
+            return ChangelogParser.parse(text, includePlayOnly)
         }
         return emptyList()
     }

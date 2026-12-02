@@ -208,6 +208,60 @@ class ChangelogParserTest {
     }
 
     @Test
+    fun `play-only entries are hidden outside the Play build`() {
+        val markdown = """
+            ## [2.0.0] - 2026-02-01
+
+            ### Added
+            - Shared feature.
+            - Restore your purchase. <!-- play -->
+
+            ## [1.0.0] - 2026-01-01
+
+            ### Added
+            - Subscriptions with a free trial. <!-- play -->
+        """.trimIndent()
+
+        val play = ChangelogParser.parse(markdown)
+        assertThat(play.map { it.version }).containsExactly("2.0.0", "1.0.0").inOrder()
+        assertThat(play[0].sections[0].entries.map { it.text })
+            .containsExactly("Shared feature.", "Restore your purchase.").inOrder()
+
+        // A release left with no entries is omitted.
+        val fdroid = ChangelogParser.parse(markdown, includePlayOnly = false)
+        assertThat(fdroid.map { it.version }).containsExactly("2.0.0")
+        assertThat(fdroid[0].sections[0].entries.map { it.text }).containsExactly("Shared feature.")
+    }
+
+    @Test
+    fun `shipped changelog has no purchase or subscription notes for F-Droid`() {
+        // F-Droid has full access with no paywall or purchase code (REVIEW.md).
+        val text = shippedChangelog().readText()
+        val purchaseWords = listOf(
+            "purchase", "paywall", "subscription", "trial", "lifetime", "grandfathered", "renewal",
+            "free export", "first export is free", "active access", "revoked-access", "plan choices",
+        )
+        fun entries(includePlayOnly: Boolean) = ChangelogParser.parse(text, includePlayOnly)
+            .flatMap { release -> release.sections.flatMap { it.entries } }
+            .map { it.text }
+
+        val fdroid = entries(includePlayOnly = false)
+        assertThat(fdroid).isNotEmpty()
+        val leaked = fdroid.filter { entry -> purchaseWords.any { entry.contains(it, ignoreCase = true) } }
+        assertThat(leaked).isEmpty()
+
+        // Play keeps them, with the marker removed from the display text.
+        val play = entries(includePlayOnly = true)
+        assertThat(play.any { it.contains("paywall", ignoreCase = true) }).isTrue()
+        assertThat(play.none { it.contains("<!--") }).isTrue()
+
+        // The F-Droid launch sheet still has the running version.
+        val gradle = File(shippedChangelog().parentFile, "app/build.gradle.kts").readText()
+        val versionName = requireNotNull(Regex("""versionName = "([^"]+)"""").find(gradle)).groupValues[1]
+        assertThat(ChangelogParser.parse(text, includePlayOnly = false).first().version).isEqualTo(versionName)
+    }
+
+    @Test
     fun `ui test fixture has every media kind and test mode reads its keys`() {
         val fixture = ChangelogParser.parse(ChangelogUITestFixture.MARKDOWN)
         assertThat(fixture.map { it.version }).containsExactly("4.0.2", "4.0.1").inOrder()

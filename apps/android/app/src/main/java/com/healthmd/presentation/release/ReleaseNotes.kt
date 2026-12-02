@@ -3,6 +3,7 @@ package com.healthmd.presentation.release
 import android.content.Context
 import android.content.res.Resources
 import androidx.core.content.pm.PackageInfoCompat
+import com.healthmd.BuildConfig
 import com.healthmd.testing.ChangelogUITestFixture
 import com.healthmd.testing.TestMode
 
@@ -52,7 +53,8 @@ object AppChangelog {
         if (TestMode.scenario?.usesChangelogFixture == true) return ChangelogParser.parse(ChangelogUITestFixture.MARKDOWN)
         val locales = Resources.getSystem().configuration.locales
         val languages = (0 until locales.size()).map { locales[it].toLanguageTag() }
-        return ChangelogLoader.load(context.assets, languages)
+        // F-Droid has no paywall: leave out the Play-only purchase and subscription notes.
+        return ChangelogLoader.load(context.assets, languages, includePlayOnly = BuildConfig.FLAVOR == "play")
     }
 
     /** Releases since [lastPresentedVersionKey], up to the running version, newest first. */
