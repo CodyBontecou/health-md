@@ -155,3 +155,5 @@ Strava's article covers exporting your own data. Don't assume another athlete's 
 ### Can I re-import an export into another app?
 
 Use the other app's importer and check which formats it accepts. Strava's files are standard formats, but we can't promise any app reads them fully.
+
+Runs recorded on Apple Watch also store running power and form metrics in Apple Health; see [how to export them](/blog/export-apple-watch-running-power/).

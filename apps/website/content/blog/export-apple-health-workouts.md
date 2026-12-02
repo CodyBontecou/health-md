@@ -33,6 +33,8 @@ Health.md reads workouts from Apple Health. It does not connect to the Fitness a
 
 Outdoor walk, run and hiking workouts are also what Apple Watch uses for its VO2 max estimate; see [Apple Watch VO2 max (Cardio Fitness)](/blog/export-apple-watch-vo2-max/).
 
+For running power, stride length, ground contact time and vertical oscillation from Outdoor Run workouts, see [exporting Apple Watch running power and form metrics](/blog/export-apple-watch-running-power/).
+
 ## Option 1: Apple's native export (export.zip)
 
 Apple's [Share your health data guide](https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios) describes the export:
