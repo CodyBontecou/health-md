@@ -7,7 +7,7 @@ updated: "2026-11-22"
 category: "Workflow guide"
 platform: apple
 related:
-  - export-apple-health-steps-data
+  - export-apple-watch-running-power
   - export-apple-health-heart-rate
   - export-apple-watch-activity-rings
 draft: false
