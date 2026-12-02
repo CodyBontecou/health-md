@@ -21,7 +21,7 @@ After the release implementation is committed, run:
 
 ```bash
 cd apps/android
-FDROID_SOURCE_REF=android/v1.8.1 ./scripts/check-fdroid-reproducibility.sh
+FDROID_SOURCE_REF=android/v3.5.8 ./scripts/check-fdroid-reproducibility.sh
 ```
 
 The script creates two independent clones and Gradle homes, sets `SOURCE_DATE_EPOCH` from the exact commit, builds `assembleFdroidRelease` twice without `local.properties`, runs artifact/dependency/manifest checks, and compares SHA-256 hashes. It retains both APKs, hashes, and an optional diffoscope report under `app/build/reports/fdroid-reproducibility/`.
@@ -33,10 +33,10 @@ A matching checksum demonstrates deterministic upstream unsigned APKs for the pi
 Use two fresh fdroiddata workspaces with fdroidserver 2.4.5. In each workspace:
 
 1. copy `com.healthmd.android.yml` to `metadata/com.healthmd.android.yml`;
-2. copy this repository's `metadata/<locale>` directories to `metadata/com.healthmd.android/<locale>`;
+2. (optional, for `fdroid lint` length checks) copy `apps/android/fastlane/metadata/android/<locale>` to `metadata/com.healthmd.android/<locale>`; fdroidserver otherwise reads it from the source checkout;
 3. run `fdroid readmeta` and `fdroid lint com.healthmd.android`;
-4. run `fdroid build --server --verbose com.healthmd.android:30`;
-5. run `fdroid scanner --json unsigned/com.healthmd.android_30.apk`;
+4. run `fdroid build --server --verbose com.healthmd.android:54`;
+5. run `fdroid scanner --json unsigned/com.healthmd.android_54.apk`;
 6. inspect package/version/minSdk/targetSdk and compare the two unsigned APK SHA-256 values.
 
 Example orchestration (run once per disposable workspace/container):
@@ -46,11 +46,11 @@ python3 -m venv .venv
 .venv/bin/pip install 'fdroidserver==2.4.5'
 .venv/bin/fdroid readmeta
 .venv/bin/fdroid lint com.healthmd.android
-.venv/bin/fdroid build --server --verbose com.healthmd.android:30
-.venv/bin/fdroid scanner --json --exit-code unsigned/com.healthmd.android_30.apk \
-  > unsigned/com.healthmd.android_30.scanner.json
-sha256sum unsigned/com.healthmd.android_30.apk \
-  > unsigned/com.healthmd.android_30.apk.sha256
+.venv/bin/fdroid build --server --verbose com.healthmd.android:54
+.venv/bin/fdroid scanner --json --exit-code unsigned/com.healthmd.android_54.apk \
+  > unsigned/com.healthmd.android_54.scanner.json
+sha256sum unsigned/com.healthmd.android_54.apk \
+  > unsigned/com.healthmd.android_54.apk.sha256
 ```
 
 The canonical acceptance evidence is two clean `fdroid build --server` logs from the tagged source, not a build tree reused from Android Studio.

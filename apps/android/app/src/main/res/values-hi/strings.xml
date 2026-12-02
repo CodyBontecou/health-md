@@ -135,8 +135,6 @@
     <string name="date_option_yesterday">कल</string>
     <string name="date_option_all_time">पूरी अवधि</string>
     <string name="date_option_custom">कस्टम</string>
-    <string name="date_start_label">आरंभ तिथि</string>
-    <string name="date_end_label">समाप्ति तिथि</string>
     <!-- Export format -->
     <string name="section_export_format">निर्यात प्रारूप</string>
     <!-- Export folder -->
@@ -545,10 +543,6 @@
     <string name="scheduled_recovery_result_blocked">निर्धारित पुनर्प्राप्ति अभी तैयार नहीं है।</string>
     <string name="not_now">अभी नहीं</string>
     <!-- Release notes -->
-    <string name="release_notes_highlight_feedback">डेस्कटॉप के छोटे कनेक्शन टूटने के बाद Direct CLI सेशन अपने आप फिर जुड़ जाते हैं, इसलिए निर्यात भरोसेमंद ढंग से पूरे होते हैं।</string>
-    <string name="release_notes_highlight_export_parity">डेस्कटॉप की वेक विंडो कमांड आपके ऐप खोलकर कनेक्ट होने तक 120 सेकंड तक प्रतीक्षा करती हैं, बिना किसी पुश नोटिफिकेशन के।</string>
-    <string name="release_notes_highlight_templates">पता, पोर्ट और 20-अंकों वाले कोड से मैनुअल पेयरिंग अब भी काम करती है, पुराने CLI वर्शन के साथ भी।</string>
-    <string name="release_notes_highlight_workouts">सेटअप, एक्सपोर्ट, शेड्यूल और कनेक्शन में विश्वसनीयता और संगतता सुधार शामिल हैं।</string>
     <!-- Notifications -->
     <string name="notification_channel_scheduled_exports_name">निर्धारित निर्यात</string>
     <string name="notification_channel_scheduled_exports_description">जब निर्धारित स्वास्थ्य निर्यात पूरे हों या विफल हों तो सूचनाएं</string>
@@ -717,7 +711,6 @@
     <string name="bullet_display_asterisk">तारा (*)</string>
     <string name="bullet_display_plus">प्लस (+)</string>
     <!-- Onboarding -->
-    <string name="onboarding_health_connected">Health Connect जुड़ा हुआ</string>
     <string name="onboarding_continue">जारी रखें</string>
     <string name="onboarding_skip">छोड़ें</string>
     <string name="onboarding_back">वापस</string>
@@ -737,7 +730,10 @@
     <string name="onboarding_packs_body">Health.md, Health Connect से केवल इन्हीं की अनुमति मांगता है। आप कभी भी और जोड़ सकते हैं।</string>
     <string name="onboarding_packs_select_all">सभी चुनें</string>
     <string name="onboarding_packs_deselect_all">सभी का चयन हटाएँ</string>
-    <string name="onboarding_packs_selected">%2$d में से %1$d पैक</string>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">%2$d में से %1$d पैक</item>
+        <item quantity="other">%2$d में से %1$d पैक</item>
+    </plurals>
     <string name="onboarding_packs_none">कम से कम एक पैक चुनें</string>
     <string name="onboarding_packs_next_hint">आगे Health Connect अनुमति मांगेगा</string>
     <string name="onboarding_packs_unavailable">इस फ़ोन पर उपलब्ध नहीं</string>
@@ -780,7 +776,10 @@
     <string name="onboarding_folder_body">हर दिन एक फ़ाइल, आपके %1$s फ़ोल्डर में।</string>
     <string name="onboarding_folder_preview_label">फ़ोल्डर प्रीव्यू</string>
     <string name="onboarding_folder_preview_new">नया</string>
-    <string name="onboarding_folder_preview_more">… %1$d और</string>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… %1$d और</item>
+        <item quantity="other">… %1$d और</item>
+    </plurals>
     <string name="onboarding_folder_local">लोकल फ़ोल्डर</string>
     <string name="onboarding_folder_local_detail">आपका Obsidian वॉल्ट, या इस फ़ोन का कोई भी फ़ोल्डर</string>
     <string name="onboarding_folder_recommended">सुझाया गया</string>
@@ -957,7 +956,6 @@
     <string name="disabled">अक्षम</string>
 
     <!-- Canonical localization additions -->
-    <string name="release_notes_highlight_widgets">Direct CLI स्क्रीन में इसका QR कोड स्कैन करके Health.md डेस्कटॉप CLI से जोड़ें।</string>
     <string name="direct_cli_title">Direct CLI</string>
     <string name="direct_cli_intro_title">एन्क्रिप्टेड डेस्कटॉप निर्यात</string>
     <string name="direct_cli_intro_body">CLI आपके कंप्यूटर पर कनेक्शन की प्रतीक्षा करता है। Health.md सीधे कनेक्ट होकर बिना किसी क्लाउड रिले के निर्यात भेजता है।</string>
@@ -1552,7 +1550,6 @@
     <string name="myself_claim_browser_unavailable">ब्राउज़र नहीं खुल सका। ब्राउज़र चालू करके खरीद की पुष्टि फिर करें।</string>
     <string name="google_drive_destination_label">Google Drive</string>
     <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_description">Choose a writable Drive folder for direct device-to-Google exports.</string>
     <string name="google_drive_connect">Connect Google Drive</string>
     <string name="google_drive_reauthorize">Reauthorize</string>
     <string name="google_drive_disconnect">Disconnect</string>

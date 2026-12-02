@@ -128,8 +128,6 @@
     <string name="date_option_yesterday">昨日</string>
     <string name="date_option_all_time">全期間</string>
     <string name="date_option_custom">カスタム</string>
-    <string name="date_start_label">開始日</string>
-    <string name="date_end_label">終了日</string>
     <string name="section_export_format">エクスポート形式</string>
     <string name="export_folder_label">エクスポートフォルダ</string>
     <string name="export_folder_placeholder">フォルダを選択</string>
@@ -515,10 +513,6 @@
     <string name="scheduled_recovery_result_complete">スケジュールされたリカバリが完了しました。</string>
     <string name="scheduled_recovery_result_blocked">スケジュールされたリカバリはまだ準備ができていません。</string>
     <string name="not_now">後で</string>
-    <string name="release_notes_highlight_feedback">Direct CLIセッションは、デスクトップとの接続が短時間切れた後に自動的に再接続され、エクスポートが確実に完了します。</string>
-    <string name="release_notes_highlight_export_parity">デスクトップのウェイクウィンドウコマンドは、アプリを開いて接続するまで最大120秒待機します。プッシュ通知は使いません。</string>
-    <string name="release_notes_highlight_templates">アドレス、ポート、20桁のコードによる手動ペアリングも、以前のCLIバージョンを含めて引き続き利用できます。</string>
-    <string name="release_notes_highlight_workouts">セットアップ、エクスポート、スケジュール、接続の信頼性と互換性を改善しました。</string>
     <string name="notification_channel_scheduled_exports_name">スケジュール済みエクスポート</string>
     <string name="notification_channel_scheduled_exports_description">スケジュール済みヘルスエクスポートの完了または失敗時の通知</string>
     <string name="export_notification_title_complete">エクスポート完了</string>
@@ -669,7 +663,6 @@
     <string name="bullet_display_dash">ダッシュ（-）</string>
     <string name="bullet_display_asterisk">アスタリスク（*）</string>
     <string name="bullet_display_plus">プラス（+）</string>
-    <string name="onboarding_health_connected">Health Connect リンクされました</string>
     <string name="onboarding_continue">続行</string>
     <string name="onboarding_skip">スキップ</string>
     <string name="onboarding_back">戻る</string>
@@ -689,7 +682,9 @@
     <string name="onboarding_packs_body">Health.md が Health Connect に求めるのはこれらのデータだけです。後からいつでも追加できます。</string>
     <string name="onboarding_packs_select_all">すべて選択</string>
     <string name="onboarding_packs_deselect_all">すべて選択解除</string>
-    <string name="onboarding_packs_selected">%2$d 個中 %1$d 個のパック</string>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="other">%2$d 個中 %1$d 個のパック</item>
+    </plurals>
     <string name="onboarding_packs_none">パックを 1 つ以上選んでください</string>
     <string name="onboarding_packs_next_hint">次に Health Connect が確認します</string>
     <string name="onboarding_packs_unavailable">このスマートフォンでは利用できません</string>
@@ -730,7 +725,9 @@
     <string name="onboarding_folder_body">1 日 1 ファイルを %1$s フォルダに保存します。</string>
     <string name="onboarding_folder_preview_label">フォルダプレビュー</string>
     <string name="onboarding_folder_preview_new">新規</string>
-    <string name="onboarding_folder_preview_more">… ほか %1$d 件</string>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="other">… ほか %1$d 件</item>
+    </plurals>
     <string name="onboarding_folder_local">ローカルフォルダ</string>
     <string name="onboarding_folder_local_detail">Obsidian の Vault、またはこのスマートフォン上の任意のフォルダ</string>
     <string name="onboarding_folder_recommended">おすすめ</string>
@@ -899,7 +896,6 @@
     <string name="disabled">無効</string>
 
     <!-- Direct CLI, API exports, providers, history, and export preview -->
-    <string name="release_notes_highlight_widgets">Direct CLI画面でQRコードをスキャンして、Health.mdデスクトップCLIとペアリングできます。</string>
     <string name="direct_cli_title">Direct CLI</string>
     <string name="direct_cli_intro_title">暗号化されたデスクトップ向けエクスポート</string>
     <string name="direct_cli_intro_body">CLI はパソコン上で待機します。Health.md が直接接続し、クラウド中継を使わずにエクスポートを送信します。</string>
@@ -1399,7 +1395,6 @@
     <string name="myself_claim_browser_unavailable">ブラウザを開けませんでした。ブラウザを有効にして購入を再確認してください。</string>
     <string name="google_drive_destination_label">Google Drive</string>
     <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_description">Choose a writable Drive folder for direct device-to-Google exports.</string>
     <string name="google_drive_connect">Connect Google Drive</string>
     <string name="google_drive_reauthorize">Reauthorize</string>
     <string name="google_drive_disconnect">Disconnect</string>

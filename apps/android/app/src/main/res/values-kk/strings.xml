@@ -131,8 +131,6 @@
     <string name="date_option_yesterday">Кеше</string>
     <string name="date_option_all_time">Барлық уақыт</string>
     <string name="date_option_custom">Арнаулы</string>
-    <string name="date_start_label">Басталу күні</string>
-    <string name="date_end_label">Аяқталу күні</string>
     <string name="section_export_format">Экспорт пішімі</string>
     <string name="export_folder_label">Экспорт қалтасы</string>
     <string name="export_folder_placeholder">Қалта таңдаңыз</string>
@@ -525,10 +523,6 @@
     <string name="scheduled_recovery_result_complete">Жоспарланған қалпына келтіру аяқталды.</string>
     <string name="scheduled_recovery_result_blocked">Жоспарланған қалпына келтіру әлі дайын емес.</string>
     <string name="not_now">Қазір емес</string>
-    <string name="release_notes_highlight_feedback">Десктоптың қысқа үзілістерінен кейін Direct CLI сессиялары автоматты түрде қайта қосылады, сондықтан экспорттар сенімді аяқталады.</string>
-    <string name="release_notes_highlight_export_parity">Десктоптың ояну терезесі командалары қосымшаны ашып, қосылуыңызды 120 секундқа дейін күтеді, push-хабарламаларсыз.</string>
-    <string name="release_notes_highlight_templates">Мекенжай, порт және 20 таңбалы код арқылы қолмен жұптау әлі жұмыс істейді, ескі CLI нұсқаларымен де.</string>
-    <string name="release_notes_highlight_workouts">Баптау, экспорттар, кестелер және қосылымдар үшін сенімділік пен үйлесімділік түзетулері қамтылған.</string>
     <string name="notification_channel_scheduled_exports_name">Жоспарланған экспорттар</string>
     <string name="notification_channel_scheduled_exports_description">Жоспарланған денсаулық экспорттары аяқталғанда немесе сәтсіз болғанда көрсетілетін хабарландырулар</string>
     <string name="export_notification_title_complete">Экспорт аяқталды</string>
@@ -680,7 +674,6 @@
     <string name="bullet_display_dash">Сызықша (-)</string>
     <string name="bullet_display_asterisk">Жұлдызша (*)</string>
     <string name="bullet_display_plus">Плюс (+)</string>
-    <string name="onboarding_health_connected">Health Connect қосылды</string>
     <string name="onboarding_continue">Жалғастыру</string>
     <string name="onboarding_skip">Өткізіп жіберу</string>
     <string name="onboarding_back">Артқа</string>
@@ -700,7 +693,10 @@
     <string name="onboarding_packs_body">Health.md Health Connect-тен тек осыларды сұрайды. Кез келген уақытта қосымша қоса аласыз.</string>
     <string name="onboarding_packs_select_all">Барлығын таңдау</string>
     <string name="onboarding_packs_deselect_all">Барлық таңдауды алу</string>
-    <string name="onboarding_packs_selected">%2$d топтаманың %1$d таңдалды</string>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">%2$d топтаманың %1$d таңдалды</item>
+        <item quantity="other">%2$d топтаманың %1$d таңдалды</item>
+    </plurals>
     <string name="onboarding_packs_none">Кемінде бір топтаманы таңдаңыз</string>
     <string name="onboarding_packs_next_hint">Келесіде Health Connect рұқсат сұрайды</string>
     <string name="onboarding_packs_unavailable">Бұл телефонда қолжетімсіз</string>
@@ -743,7 +739,10 @@
     <string name="onboarding_folder_body">Күніне бір файл, %1$s қалтаңызда.</string>
     <string name="onboarding_folder_preview_label">Қалтаны алдын ала қарау</string>
     <string name="onboarding_folder_preview_new">Жаңа</string>
-    <string name="onboarding_folder_preview_more">… тағы %1$d</string>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… тағы %1$d</item>
+        <item quantity="other">… тағы %1$d</item>
+    </plurals>
     <string name="onboarding_folder_local">Жергілікті қалта</string>
     <string name="onboarding_folder_local_detail">Obsidian қоймаңыз немесе осы телефондағы кез келген қалта</string>
     <string name="onboarding_folder_recommended">Ұсынылады</string>
@@ -919,7 +918,6 @@
     <string name="disabled">Өшірулі</string>
 
     <!-- Direct CLI, API export, providers, billing, history, and accessibility -->
-    <string name="release_notes_highlight_widgets">Direct CLI экранында оның QR кодын сканерлеп, Health.md десктоп CLI-мен жұптаңыз.</string>
     <string name="direct_cli_title">Direct CLI</string>
     <string name="direct_cli_intro_title">Компьютерге шифрланған экспорттар</string>
     <string name="direct_cli_intro_body">CLI компьютеріңізде қосылымды күтеді. Health.md тікелей қосылып, экспортты бұлттық делдалсыз жібереді.</string>
@@ -1519,7 +1517,6 @@
     <string name="myself_claim_browser_unavailable">Браузер ашылмады. Браузерді қосып, сатып алуды қайта тексеріңіз.</string>
     <string name="google_drive_destination_label">Google Drive</string>
     <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_description">Choose a writable Drive folder for direct device-to-Google exports.</string>
     <string name="google_drive_connect">Connect Google Drive</string>
     <string name="google_drive_reauthorize">Reauthorize</string>
     <string name="google_drive_disconnect">Disconnect</string>

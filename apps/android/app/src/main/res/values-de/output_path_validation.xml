@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_output_path_invalid">Gib einen Ordner in deinem Vault und einen Dateinamen ohne Schrägstriche, Prozentzeichen oder Verweise auf übergeordnete Verzeichnisse ein.</string>
+</resources>

@@ -488,8 +488,6 @@
     <string name="date_option_yesterday">أمس</string>
     <string name="date_option_all_time">كل المدة</string>
     <string name="date_option_custom">مخصص</string>
-    <string name="date_start_label">تاريخ البدء</string>
-    <string name="date_end_label">تاريخ الانتهاء</string>
     <string name="export_preview_api_destination">نقطة نهاية API</string>
     <string name="export_diagnostics_title_partial">التصدير الجزئي</string>
     <string name="export_diagnostics_title_failed">فشل التصدير</string>
@@ -686,10 +684,6 @@
     <string name="scheduled_recovery_result_complete">اكتملت استعادة عمليات التصدير المجدولة.</string>
     <string name="scheduled_recovery_result_blocked">استعادة عمليات التصدير المجدولة غير جاهزة بعد.</string>
     <string name="not_now">ليس الآن</string>
-    <string name="release_notes_highlight_feedback">تعيد جلسات Direct CLI الاتصال تلقائيًا بعد انقطاعات قصيرة لسطح المكتب، فتكتمل عمليات التصدير بموثوقية.</string>
-    <string name="release_notes_highlight_export_parity">تنتظر أوامر نافذة الاستيقاظ من سطح المكتب حتى 120 ثانية لتفتح التطبيق وتتصل، دون أي إشعارات فورية.</string>
-    <string name="release_notes_highlight_templates">لا يزال الربط اليدوي عبر العنوان والمنفذ والرمز المكوّن من 20 رقمًا يعمل، بما في ذلك مع إصدارات CLI الأقدم.</string>
-    <string name="release_notes_highlight_workouts">يتضمن إصلاحات للموثوقية والتوافق في الإعداد والتصدير والجداول والاتصالات.</string>
     <string name="export_notification_background_permission_required">تحتاج عمليات التصدير المجدولة إلى وصول Health Connect في الخلفية. افتح قسم «الجدولة» في Health.md لتفعيله.</string>
     <string name="paywall_restoring">جارٍ الاستعادة\u2026</string>
     <string name="debug_purchase_title">عناصر تحكم تصحيح الأخطاء</string>
@@ -789,7 +783,6 @@
     <string name="raw_snapshot_notification_message">نطاق اللقطة الخام المنتهي في %1$s: %2$s</string>
     <string name="raw_snapshot_status_complete">مكتمل</string>
     <string name="raw_snapshot_status_failed">فاشل</string>
-    <string name="onboarding_health_connected">تم ربط Health Connect</string>
     <string name="onboarding_continue">متابعة</string>
     <string name="onboarding_skip">تخطي</string>
     <string name="onboarding_back">العودة</string>
@@ -809,7 +802,14 @@
     <string name="onboarding_packs_body">لا يطلب Health.md من Health Connect سوى هذه البيانات. يمكنك إضافة المزيد في أي وقت.</string>
     <string name="onboarding_packs_select_all">تحديد الكل</string>
     <string name="onboarding_packs_deselect_all">إلغاء تحديد الكل</string>
-    <string name="onboarding_packs_selected">%1$d من %2$d حزم</string>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="zero">%1$d من %2$d حزمة</item>
+        <item quantity="one">%1$d من %2$d حزمة</item>
+        <item quantity="two">%1$d من %2$d حزمتين</item>
+        <item quantity="few">%1$d من %2$d حزم</item>
+        <item quantity="many">%1$d من %2$d حزمة</item>
+        <item quantity="other">%1$d من %2$d حزمة</item>
+    </plurals>
     <string name="onboarding_packs_none">اختر حزمة واحدة على الأقل</string>
     <string name="onboarding_packs_next_hint">سيطلب Health Connect الإذن بعد ذلك</string>
     <string name="onboarding_packs_unavailable">غير متاحة على هذا الهاتف</string>
@@ -860,7 +860,14 @@
     <string name="onboarding_folder_body">ملف واحد لكل يوم في مجلد %1$s.</string>
     <string name="onboarding_folder_preview_label">معاينة المجلد</string>
     <string name="onboarding_folder_preview_new">جديد</string>
-    <string name="onboarding_folder_preview_more">… %1$d أخرى</string>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="zero">… %1$d أخرى</item>
+        <item quantity="one">… %1$d أخرى</item>
+        <item quantity="two">… %1$d أخرى</item>
+        <item quantity="few">… %1$d أخرى</item>
+        <item quantity="many">… %1$d أخرى</item>
+        <item quantity="other">… %1$d أخرى</item>
+    </plurals>
     <string name="onboarding_folder_local">مجلد محلي</string>
     <string name="onboarding_folder_local_detail">خزنة Obsidian الخاصة بك، أو أي مجلد على هذا الهاتف</string>
     <string name="onboarding_folder_recommended">موصى به</string>
@@ -1064,7 +1071,6 @@
     <string name="disabled">معطّل</string>
 
     <!-- Canonical localization additions -->
-    <string name="release_notes_highlight_widgets">اربط CLI سطح المكتب Health.md بمسح رمز الاستجابة السريعة الخاص به مباشرةً من شاشة Direct CLI.</string>
     <string name="direct_cli_title">Direct CLI</string>
     <string name="direct_cli_intro_title">عمليات تصدير سطح المكتب المشفّرة</string>
     <string name="direct_cli_intro_body">ينتظر CLI الاتصالات على جهاز الكمبيوتر لديك. يتصل Health.md به مباشرةً ويرسل التصدير من دون وسيط سحابي.</string>
@@ -1795,7 +1801,6 @@
     <string name="myself_claim_browser_unavailable">تعذّر فتح المتصفح. فعّل متصفحاً وأعد التحقق من الشراء للمتابعة.</string>
     <string name="google_drive_destination_label">Google Drive</string>
     <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_description">Choose a writable Drive folder for direct device-to-Google exports.</string>
     <string name="google_drive_connect">Connect Google Drive</string>
     <string name="google_drive_reauthorize">Reauthorize</string>
     <string name="google_drive_disconnect">Disconnect</string>

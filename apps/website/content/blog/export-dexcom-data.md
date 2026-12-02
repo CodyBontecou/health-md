@@ -11,7 +11,7 @@ platform: apple
 category: "Workflow guide"
 related:
   - apple-health-to-excel
-  - export-apple-health-data-to-obsidian
+  - export-apple-health-blood-glucose
   - export-health-data-without-the-cloud
 draft: false
 tags:
@@ -75,7 +75,7 @@ Dexcom says these instructions also apply to G7 15 Day. They are not universal m
 
 **Apple Health receives the G7 information after a three-hour delay, not in real time.** Health.md cannot remove that upstream delay. Additional export timing can make a saved file older still.
 
-Before continuing, inspect a completed day's Blood Glucose records in Apple Health. Check the source, timestamps and units against the data you expected. A sharing switch alone does not establish that older history was copied, and a missing value is not a zero reading.
+For the Apple Health Blood Glucose type regardless of source app, see the [general glucose export guide](/blog/export-apple-health-blood-glucose/). Before continuing, inspect a completed day's Blood Glucose records in Apple Health. Check the source, timestamps and units against the data you expected. A sharing switch alone does not establish that older history was copied, and a missing value is not a zero reading.
 
 ## Save a daily file with Health.md
 

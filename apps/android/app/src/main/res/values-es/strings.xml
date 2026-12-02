@@ -467,8 +467,6 @@
     <string name="date_option_yesterday">Ayer</string>
     <string name="date_option_all_time">Todo el historial</string>
     <string name="date_option_custom">Personalizado</string>
-    <string name="date_start_label">Fecha de inicio</string>
-    <string name="date_end_label">Fecha de finalización</string>
     <string name="export_preview_api_destination">Endpoint de API</string>
     <string name="export_diagnostics_title_partial">Exportación parcial</string>
     <string name="export_diagnostics_title_failed">Exportación fallida</string>
@@ -656,10 +654,6 @@
     <string name="scheduled_recovery_result_complete">Recuperación programada completada.</string>
     <string name="scheduled_recovery_result_blocked">La recuperación programada aún no está lista.</string>
     <string name="not_now">Ahora no</string>
-    <string name="release_notes_highlight_feedback">Las instantáneas programadas incluyen los días de retrospectiva que elijas y la actualización de hoy.</string>
-    <string name="release_notes_highlight_export_parity">Desbloquea exportaciones programadas atascadas con Descartar recuperación pendiente en la programación del perfil.</string>
-    <string name="release_notes_highlight_templates">Tu perfil, las credenciales de API y el historial de exportaciones se conservan al descartar la recuperación pendiente.</string>
-    <string name="release_notes_highlight_workouts">Si se interrumpe la limpieza de la recuperación, se restablece la próxima ejecución programada sin iniciar ninguna exportación.</string>
     <string name="export_notification_background_permission_required">Las exportaciones programadas necesitan acceso en segundo plano a Health Connect. Abra Health.md &gt; Programación para habilitarlo.</string>
     <string name="paywall_restoring">Restaurando\u2026</string>
     <string name="debug_purchase_title">Controles de depuración</string>
@@ -756,7 +750,6 @@
     <string name="raw_snapshot_notification_message">Intervalo de la instantánea bruta que finaliza el %1$s: %2$s</string>
     <string name="raw_snapshot_status_complete">completo</string>
     <string name="raw_snapshot_status_failed">fallido</string>
-    <string name="onboarding_health_connected">Health Connect vinculado</string>
     <string name="onboarding_continue">Continuar</string>
     <string name="onboarding_skip">Omitir</string>
     <string name="onboarding_back">Atrás</string>
@@ -776,7 +769,11 @@
     <string name="onboarding_packs_body">Health.md solo pide estos datos a Health Connect. Puedes añadir más cuando quieras.</string>
     <string name="onboarding_packs_select_all">Seleccionar todo</string>
     <string name="onboarding_packs_deselect_all">Deseleccionar todo</string>
-    <string name="onboarding_packs_selected">%1$d de %2$d paquetes</string>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">%1$d de %2$d paquete</item>
+        <item quantity="many">%1$d de %2$d paquetes</item>
+        <item quantity="other">%1$d de %2$d paquetes</item>
+    </plurals>
     <string name="onboarding_packs_none">Elige al menos un paquete</string>
     <string name="onboarding_packs_next_hint">Después, Health Connect te pedirá permiso</string>
     <string name="onboarding_packs_unavailable">No disponible en este teléfono</string>
@@ -821,7 +818,11 @@
     <string name="onboarding_folder_body">Un archivo por día, en tu carpeta %1$s.</string>
     <string name="onboarding_folder_preview_label">Vista previa de carpeta</string>
     <string name="onboarding_folder_preview_new">Nuevo</string>
-    <string name="onboarding_folder_preview_more">… %1$d más</string>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… %1$d más</item>
+        <item quantity="many">… %1$d más</item>
+        <item quantity="other">… %1$d más</item>
+    </plurals>
     <string name="onboarding_folder_local">Carpeta local</string>
     <string name="onboarding_folder_local_detail">Tu bóveda de Obsidian o cualquier carpeta de este teléfono</string>
     <string name="onboarding_folder_recommended">Recomendado</string>
@@ -1003,7 +1004,6 @@
     <string name="enabled">Activado</string>
     <string name="disabled">Desactivado</string>
     <!-- Direct CLI, API, provider, history, scheduling, widget, and accessibility additions. -->
-    <string name="release_notes_highlight_widgets">Las exportaciones programadas de instantáneas brutas de la API usan el formato bruto de tu perfil para endpoints de API y carpetas.</string>
     <string name="direct_cli_title">Direct CLI</string>
     <string name="direct_cli_intro_title">Exportaciones de escritorio cifradas</string>
     <string name="direct_cli_intro_body">La CLI está a la escucha en tu computadora. Health.md se conecta directamente y envía la exportación sin intermediarios en la nube.</string>
@@ -1632,7 +1632,6 @@
     <string name="myself_claim_browser_unavailable">No se pudo abrir el navegador. Habilita uno y vuelve a verificar la compra.</string>
     <string name="google_drive_destination_label">Google Drive</string>
     <string name="google_drive_title">Subir a Google Drive</string>
-    <string name="google_drive_description">Elige una carpeta de Drive con permiso de escritura para exportar directamente desde el dispositivo a Google.</string>
     <string name="google_drive_connect">Conectar Google Drive</string>
     <string name="google_drive_reauthorize">Volver a autorizar</string>
     <string name="google_drive_disconnect">Desconectar</string>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app changelog sheet (What’s new) chrome. The changelog text itself comes from CHANGELOG.md. -->
+<resources>
+    <string name="changelog_app_updated">%1$s 已更新</string>
+    <string name="changelog_title">更新日志</string>
+    <string name="changelog_media">媒体</string>
+    <string name="changelog_added">新增</string>
+    <string name="changelog_changed">变更</string>
+    <string name="changelog_fixed">修复</string>
+    <string name="changelog_removed">移除</string>
+    <string name="changelog_security">安全</string>
+    <string name="changelog_show_video">显示视频</string>
+    <string name="changelog_hide_video">隐藏视频</string>
+    <string name="changelog_show_gif">显示 GIF</string>
+    <string name="changelog_hide_gif">隐藏 GIF</string>
+    <string name="changelog_show_image">显示图片</string>
+    <string name="changelog_hide_image">隐藏图片</string>
+    <string name="changelog_badge_video">视频</string>
+    <string name="changelog_badge_image">图片</string>
+    <string name="changelog_full">完整更新日志</string>
+    <string name="changelog_done">完成</string>
+    <string name="changelog_play">播放</string>
+    <string name="changelog_pause">暂停</string>
+    <string name="changelog_settings_subtitle">阅读更新日志</string>
+</resources>

@@ -467,8 +467,6 @@
     <string name="date_option_yesterday">Ontem</string>
     <string name="date_option_all_time">Todo o período</string>
     <string name="date_option_custom">Personalizado</string>
-    <string name="date_start_label">Data inicial</string>
-    <string name="date_end_label">Data final</string>
     <string name="export_preview_api_destination">Endpoint da API</string>
     <string name="export_diagnostics_title_partial">Exportação parcial</string>
     <string name="export_diagnostics_title_failed">Falha na exportação</string>
@@ -656,10 +654,6 @@
     <string name="scheduled_recovery_result_complete">Recuperação das exportações agendadas concluída.</string>
     <string name="scheduled_recovery_result_blocked">A recuperação das exportações agendadas ainda não está pronta.</string>
     <string name="not_now">Agora não</string>
-    <string name="release_notes_highlight_feedback">As sessões de CLI direto reconectam automaticamente após quedas breves do desktop, então as exportações terminam de forma confiável.</string>
-    <string name="release_notes_highlight_export_parity">Os comandos de janela de ativação do desktop esperam até 120 segundos você abrir o app e conectar, sem notificações push.</string>
-    <string name="release_notes_highlight_templates">O pareamento manual com endereço, porta e código de 20 dígitos continua funcionando, inclusive com versões mais antigas da CLI.</string>
-    <string name="release_notes_highlight_workouts">Inclui correções de confiabilidade e compatibilidade na configuração, nas exportações, nos agendamentos e nas conexões.</string>
     <string name="export_notification_background_permission_required">As exportações agendadas precisam de acesso em segundo plano do Health Connect. Abra Health.md &gt; Agendamento para ativá-lo.</string>
     <string name="paywall_restoring">Restaurando…</string>
     <string name="debug_purchase_title">Controles de depuração</string>
@@ -756,7 +750,6 @@
     <string name="raw_snapshot_notification_message">Intervalo do Raw Snapshot com término em %1$s: %2$s</string>
     <string name="raw_snapshot_status_complete">concluído</string>
     <string name="raw_snapshot_status_failed">com falha</string>
-    <string name="onboarding_health_connected">Health Connect conectado</string>
     <string name="onboarding_continue">Continuar</string>
     <string name="onboarding_skip">Pular</string>
     <string name="onboarding_back">Voltar</string>
@@ -776,7 +769,11 @@
     <string name="onboarding_packs_body">O Health.md pede ao Health Connect apenas estes dados. Você pode adicionar mais quando quiser.</string>
     <string name="onboarding_packs_select_all">Selecionar tudo</string>
     <string name="onboarding_packs_deselect_all">Desmarcar tudo</string>
-    <string name="onboarding_packs_selected">%1$d de %2$d pacotes</string>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">%1$d de %2$d pacote</item>
+        <item quantity="many">%1$d de %2$d pacotes</item>
+        <item quantity="other">%1$d de %2$d pacotes</item>
+    </plurals>
     <string name="onboarding_packs_none">Escolha pelo menos um pacote</string>
     <string name="onboarding_packs_next_hint">Em seguida, o Health Connect vai pedir permissão</string>
     <string name="onboarding_packs_unavailable">Indisponível neste celular</string>
@@ -821,7 +818,11 @@
     <string name="onboarding_folder_body">Um arquivo por dia, na sua pasta %1$s.</string>
     <string name="onboarding_folder_preview_label">Pré-visualização da pasta</string>
     <string name="onboarding_folder_preview_new">Novo</string>
-    <string name="onboarding_folder_preview_more">… mais %1$d</string>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… mais %1$d</item>
+        <item quantity="many">… mais %1$d</item>
+        <item quantity="other">… mais %1$d</item>
+    </plurals>
     <string name="onboarding_folder_local">Pasta local</string>
     <string name="onboarding_folder_local_detail">Seu cofre do Obsidian ou qualquer pasta neste celular</string>
     <string name="onboarding_folder_recommended">Recomendado</string>
@@ -1003,7 +1004,6 @@
     <string name="enabled">Ativado</string>
     <string name="disabled">Desativado</string>
     <!-- Direct CLI, API, provider, history, scheduling, widget, and accessibility additions. -->
-    <string name="release_notes_highlight_widgets">Pare o CLI de desktop do Health.md escaneando o código QR dele direto na tela do CLI direto.</string>
     <string name="direct_cli_title">Direct CLI</string>
     <string name="direct_cli_intro_title">Exportações de desktop criptografadas</string>
     <string name="direct_cli_intro_body">A CLI escuta em seu computador. Health.md se conecta diretamente e envia a exportação sem retransmissão na nuvem.</string>
@@ -1632,7 +1632,6 @@
     <string name="myself_claim_browser_unavailable">Não foi possível abrir o navegador. Ative um navegador e verifique a compra novamente.</string>
     <string name="google_drive_destination_label">Google Drive</string>
     <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_description">Choose a writable Drive folder for direct device-to-Google exports.</string>
     <string name="google_drive_connect">Connect Google Drive</string>
     <string name="google_drive_reauthorize">Reauthorize</string>
     <string name="google_drive_disconnect">Disconnect</string>

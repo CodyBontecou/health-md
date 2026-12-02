@@ -14,7 +14,10 @@
     <string name="m3_profiles_status_inactive">सक्रिय नहीं</string>
     <string name="m3_profiles_overlap_title">ओवरलैप होने वाले एक्सपोर्ट</string>
     <string name="m3_profiles_overlap_body">%1$s जैसी ही फ़ाइलें लिखता है। बाद वाला रन पहले वाले को ओवरराइट कर देता है। इन्हें अलग रखने के लिए हर प्रोफ़ाइल को अपना फ़ोल्डर या फ़ाइल नाम टेम्पलेट दें।</string>
-    <string name="m3_profiles_metrics_enabled">%1$d चालू</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">%1$d चालू</item>
+        <item quantity="other">%1$d चालू</item>
+    </plurals>
     <string name="m3_profiles_detailed">विस्तृत टाइम-सीरीज़</string>
     <string name="m3_profiles_on">चालू</string>
     <string name="m3_profiles_off">बंद</string>
@@ -43,7 +46,6 @@
     <string name="m3_profiles_editor_folder">फ़ोल्डर</string>
     <string name="m3_profiles_editor_folder_current">डिफ़ॉल्ट फ़ोल्डर (सेटिंग्स › इस डिवाइस का वॉल्ट)</string>
     <string name="m3_profiles_editor_folder_reset">डिफ़ॉल्ट फ़ोल्डर इस्तेमाल करें</string>
-    <string name="m3_profiles_editor_endpoint_invalid">सहेजने से पहले एक मान्य http(s) एंडपॉइंट URL दर्ज करें।</string>
     <string name="m3_profiles_editor_gateway_invalid">सहेजने से पहले एक मान्य http(s) गेटवे URL दर्ज करें।</string>
     <string name="m3_profiles_editor_output">आउटपुट</string>
     <string name="m3_profiles_editor_filename_template">फ़ाइल नाम टेम्पलेट</string>

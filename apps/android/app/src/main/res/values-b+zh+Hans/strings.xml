@@ -128,8 +128,6 @@
     <string name="date_option_yesterday">昨天</string>
     <string name="date_option_all_time">所有时间</string>
     <string name="date_option_custom">自定义</string>
-    <string name="date_start_label">开始日期</string>
-    <string name="date_end_label">结束日期</string>
     <string name="section_export_format">导出格式</string>
     <string name="export_folder_label">导出文件夹</string>
     <string name="export_folder_placeholder">选择一个文件夹</string>
@@ -515,10 +513,6 @@
     <string name="scheduled_recovery_result_complete">计划恢复已完成。</string>
     <string name="scheduled_recovery_result_blocked">计划的恢复尚未准备好。</string>
     <string name="not_now">暂不</string>
-    <string name="release_notes_highlight_feedback">Direct CLI 会话在桌面短暂断开后会自动重新连接，因此导出能够可靠完成。</string>
-    <string name="release_notes_highlight_export_parity">桌面唤醒窗口命令最多等待 120 秒，供您打开应用并连接，不使用任何推送通知。</string>
-    <string name="release_notes_highlight_templates">通过地址、端口和 20 位配对码手动配对仍然可用，旧版 CLI 同样支持。</string>
-    <string name="release_notes_highlight_workouts">包含针对设置、导出、计划和连接的可靠性与兼容性修复。</string>
     <string name="notification_channel_scheduled_exports_name">计划导出</string>
     <string name="notification_channel_scheduled_exports_description">计划的健康导出完成或失败时的通知</string>
     <string name="export_notification_title_complete">导出完成</string>
@@ -669,7 +663,6 @@
     <string name="bullet_display_dash">破折号 (-)</string>
     <string name="bullet_display_asterisk">星号 (*)</string>
     <string name="bullet_display_plus">加号 (+)</string>
-    <string name="onboarding_health_connected">Health Connect 已链接</string>
     <string name="onboarding_continue">继续</string>
     <string name="onboarding_skip">跳过</string>
     <string name="onboarding_back">后退</string>
@@ -689,7 +682,9 @@
     <string name="onboarding_packs_body">Health.md 仅向 Health Connect 请求这些数据。你可以随时添加更多。</string>
     <string name="onboarding_packs_select_all">全选</string>
     <string name="onboarding_packs_deselect_all">取消全选</string>
-    <string name="onboarding_packs_selected">已选 %1$d 个数据包，共 %2$d 个</string>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="other">已选 %1$d 个数据包，共 %2$d 个</item>
+    </plurals>
     <string name="onboarding_packs_none">请至少选择一个数据包</string>
     <string name="onboarding_packs_next_hint">接下来 Health Connect 会请求授权</string>
     <string name="onboarding_packs_unavailable">此手机不支持</string>
@@ -730,7 +725,9 @@
     <string name="onboarding_folder_body">每天一个文件，保存在你的 %1$s 文件夹中。</string>
     <string name="onboarding_folder_preview_label">文件夹预览</string>
     <string name="onboarding_folder_preview_new">新</string>
-    <string name="onboarding_folder_preview_more">… 另外 %1$d 个</string>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="other">… 另外 %1$d 个</item>
+    </plurals>
     <string name="onboarding_folder_local">本地文件夹</string>
     <string name="onboarding_folder_local_detail">你的 Obsidian 文件库，或此手机上的任意文件夹</string>
     <string name="onboarding_folder_recommended">推荐</string>
@@ -899,7 +896,6 @@
     <string name="disabled">已禁用</string>
 
     <!-- Direct CLI、API 导出、提供商、历史记录和导出预览 -->
-    <string name="release_notes_highlight_widgets">在 Direct CLI 界面扫描二维码，即可与 Health.md 桌面 CLI 配对。</string>
     <string name="direct_cli_title">Direct CLI</string>
     <string name="direct_cli_intro_title">加密的桌面导出</string>
     <string name="direct_cli_intro_body">CLI 在您的电脑上监听。Health.md 会直接连接并发送导出，无需云端中转。</string>
@@ -1397,7 +1393,6 @@
     <string name="myself_claim_browser_unavailable">无法打开浏览器。请启用浏览器并重新验证购买。</string>
     <string name="google_drive_destination_label">Google Drive</string>
     <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_description">Choose a writable Drive folder for direct device-to-Google exports.</string>
     <string name="google_drive_connect">Connect Google Drive</string>
     <string name="google_drive_reauthorize">Reauthorize</string>
     <string name="google_drive_disconnect">Disconnect</string>

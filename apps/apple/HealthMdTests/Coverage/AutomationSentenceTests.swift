@@ -207,6 +207,42 @@ final class AutomationSentenceTests: XCTestCase {
         XCTAssertEqual(draft.settings(from: saved), saved)
     }
 
+    /// #557: the inline editor's format chips stage until Save, keep at least one format,
+    /// and unstage when the set returns to the saved one.
+    func testComposerDraftStagesFormatsAndKeepsTheLastOne() {
+        let saved = settings(formats: [.markdown], metricCount: 3, note: false)
+        var draft = ComposerDraft()
+        draft.toggleFormat(.markdown, saved: saved)
+        XCTAssertTrue(draft.isEmpty, "The only format cannot be switched off.")
+        draft.toggleFormat(.json, saved: saved)
+        XCTAssertEqual(draft.settings(from: saved).exportFormats, [.markdown, .json])
+        draft.toggleFormat(.markdown, saved: saved)
+        XCTAssertEqual(draft.settings(from: saved).exportFormats, [.json])
+        draft.toggleFormat(.markdown, saved: saved)
+        draft.toggleFormat(.json, saved: saved)
+        XCTAssertTrue(draft.isEmpty)
+        XCTAssertEqual(draft.settings(from: saved), saved)
+    }
+
+    /// #557: the time slider moves in quarter hours and changes only the time of the schedule.
+    func testInlineTimeSliderSnapsToQuarterHours() {
+        XCTAssertEqual(ComposerInlineEdit.timeStop(hour: 13, minute: 39), 54)
+        XCTAssertEqual(ComposerInlineEdit.time(atStop: 54).hour, 13)
+        XCTAssertEqual(ComposerInlineEdit.time(atStop: 54).minute, 30)
+        XCTAssertEqual(ComposerInlineEdit.time(atStop: ComposerInlineEdit.timeStops.upperBound).hour, 23)
+        XCTAssertEqual(ComposerInlineEdit.time(atStop: ComposerInlineEdit.timeStops.upperBound).minute, 45)
+        XCTAssertEqual(ComposerInlineEdit.time(atStop: 500).minute, 45, "Out-of-range stops clamp")
+
+        let entry = ScheduledExportEntry(profileID: UUID(), isEnabled: true, frequency: .weekly, preferredHour: 7, preferredMinute: 30, lookbackDays: 3)
+        let moved = ComposerInlineEdit.entry(entry, settingTimeStop: 72)
+        XCTAssertEqual(moved.preferredHour, 18)
+        XCTAssertEqual(moved.preferredMinute, 0)
+        XCTAssertEqual(moved.frequency, .weekly)
+        XCTAssertEqual(moved.lookbackDays, 3)
+        XCTAssertEqual(ComposerInlineEdit.entry(entry, settingLookback: 99).lookbackDays, ExportSchedule.maximumLookbackDays)
+        XCTAssertEqual(ComposerInlineEdit.entry(entry, settingLookback: 0).lookbackDays, ExportSchedule.minimumLookbackDays)
+    }
+
     /// #465: the composer's checks are the profile's metric selection, the one switch per metric.
     /// A metric selected with every field off in Format → Custom stays checked (it is exported
     /// and shown in the body); unchecking it removes the metric, and checking a metric that is
@@ -410,6 +446,76 @@ final class AutomationSentenceTests: XCTestCase {
         let fields = next.formatCustomization.frontmatterConfig.fields
         XCTAssertEqual(fields.first { $0.originalKey == "steps" }?.isEnabled, true)
         XCTAssertEqual(fields.first { $0.originalKey == "workout_running_cadence" }?.isEnabled, false)
+    }
+
+    /// #546: a metric with several fields has them chosen in Metrics; Workouts' structured
+    /// block is one of its fields there, and single-field metrics keep their Format switch.
+    func testFieldChoiceCoversMultiFieldMetricsAndWorkoutDetails() {
+        let workoutKeys = HealthMetricExportMapping.ownedFrontmatterFieldKeys(for: "workouts")
+        XCTAssertEqual(workoutKeys.first, "workout_count")
+        XCTAssertEqual(workoutKeys.last, "workout_details")
+        XCTAssertEqual(workoutKeys.count, HealthMetricExportMapping.frontmatterKeys(for: "workouts").count + 1)
+        XCTAssertTrue(HealthMetricExportMapping.hasFieldChoice("workouts"))
+        XCTAssertTrue(HealthMetricExportMapping.hasFieldChoice("respiratory_rate"))
+        XCTAssertFalse(HealthMetricExportMapping.hasFieldChoice("steps"))
+        XCTAssertTrue(HealthMetricExportMapping.isChosenInMetrics(frontmatterKey: "workout_calories"))
+        XCTAssertTrue(HealthMetricExportMapping.isChosenInMetrics(frontmatterKey: "workout_details"))
+        XCTAssertFalse(HealthMetricExportMapping.isChosenInMetrics(frontmatterKey: "steps"))
+        XCTAssertFalse(HealthMetricExportMapping.isChosenInMetrics(frontmatterKey: "my_custom_key"))
+    }
+
+    /// #546: the Metrics fields page writes the same Format → Custom switches as before, one
+    /// field at a time, so existing automations keep their output and nothing else changes.
+    func testMetricFieldsPageSwitchesOnlyTheChosenField() {
+        var saved = settings(formats: [], metricCount: 0, note: true)
+        saved.metricSelection.enabledMetricIDs = ["workouts", "steps"]
+        let before = saved
+        saved.setFrontmatterField("workout_calories", enabled: false)
+        XCTAssertFalse(saved.isFrontmatterFieldEnabled("workout_calories"))
+        let total = HealthMetricExportMapping.ownedFrontmatterFieldKeys(for: "workouts").count
+        XCTAssertEqual(saved.frontmatterFieldCounts(forMetric: "workouts").on, total - 1)
+        XCTAssertEqual(saved.frontmatterFieldCounts(forMetric: "workouts").total, total)
+        let changed = zip(before.formatCustomization.frontmatterConfig.fields, saved.formatCustomization.frontmatterConfig.fields)
+            .filter { $0 != $1 }.map(\.0.originalKey)
+        XCTAssertEqual(changed, ["workout_calories"])
+
+        // A key with no entry counts as on; switching it off adds an entry in the key style.
+        saved.formatCustomization.frontmatterConfig.fields.removeAll { $0.originalKey == "workout_max_power" }
+        saved.formatCustomization.frontmatterConfig.keyStyle = .camelCase
+        XCTAssertTrue(saved.isFrontmatterFieldEnabled("workout_max_power"))
+        XCTAssertEqual(saved.frontmatterOutputKey("workout_max_power"), "workoutMaxPower")
+        saved.setFrontmatterField("workout_max_power", enabled: false)
+        XCTAssertFalse(saved.isFrontmatterFieldEnabled("workout_max_power"))
+        XCTAssertEqual(saved.frontmatterOutputKey("workout_max_power"), "workoutMaxPower")
+        saved.setFrontmatterField("workout_max_power", enabled: true)
+        XCTAssertTrue(saved.isFrontmatterFieldEnabled("workout_max_power"))
+    }
+
+    /// #546: Format → Custom's Enable/Disable All Fields leave fields chosen in Metrics alone.
+    func testFormatBulkActionsSkipFieldsChosenInMetrics() {
+        let config = FrontmatterConfiguration()
+        config.setAllFieldsEnabled(false, skippingFieldsChosenInMetrics: true)
+        XCTAssertTrue(config.fields.first { $0.originalKey == "workout_count" }!.isEnabled)
+        XCTAssertTrue(config.fields.first { $0.originalKey == "workout_details" }!.isEnabled)
+        XCTAssertFalse(config.fields.first { $0.originalKey == "steps" }!.isEnabled)
+        let index = config.fields.firstIndex { $0.originalKey == "workout_count" }!
+        config.fields[index].isEnabled = false
+        config.setAllFieldsEnabled(true, skippingFieldsChosenInMetrics: true)
+        XCTAssertFalse(config.fields[index].isEnabled)
+        XCTAssertTrue(config.fields.first { $0.originalKey == "steps" }!.isEnabled)
+    }
+
+    /// #546: Text only and All as properties cover a metric's structured block too, so the
+    /// composer and the Metrics fields page count the same fields.
+    func testComposerPlacementCoversWorkoutDetails() {
+        var saved = settings(formats: [], metricCount: 0, note: true)
+        saved.metricSelection.enabledMetricIDs = ["workouts"]
+        saved.disableFrontmatterFields(forMetrics: ["workouts"])
+        XCTAssertFalse(saved.isFrontmatterFieldEnabled("workout_details"))
+        XCTAssertEqual(ComposerDraft().placement("workouts", saved: saved), .textOnly)
+        saved.enableFrontmatterFields(forMetrics: ["workouts"])
+        XCTAssertTrue(saved.isFrontmatterFieldEnabled("workout_details"))
+        XCTAssertEqual(ComposerDraft().placement("workouts", saved: saved), .property)
     }
 
     /// #345: a full Sleep category must not hide the profile's quantity metrics.

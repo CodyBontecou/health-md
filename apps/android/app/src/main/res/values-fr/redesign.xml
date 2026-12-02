@@ -273,7 +273,6 @@
     <string name="day_page_automation">Automatisation</string>
     <string name="day_page_no_viewer">Aucune app sur ce téléphone ne peut ouvrir ce fichier.</string>
     <string name="whats_new_title">Nouveautés</string>
-    <string name="whats_new_version">Health.md %1$s</string>
     <string name="whats_new_continue">Continuer</string>
     <string name="automations_no_schedule">Aucune planification</string>
     <string name="automation_section_automation">Automatisation</string>
@@ -500,7 +499,11 @@
     <string name="export_now_setup_api">Configurez le point de terminaison API auquel cet export envoie les données.</string>
     <string name="export_now_setup_gateway">Configurez la passerelle Agent Data vers laquelle cet export charge les fichiers.</string>
     <string name="moment_replay">Rejouer</string>
-    <string name="export_result_title">%1$d jours sur %2$d écrits</string>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d sur %2$d jour écrit</item>
+        <item quantity="many">%1$d sur %2$d jours écrits</item>
+        <item quantity="other">%1$d sur %2$d jours écrits</item>
+    </plurals>
     <string name="export_result_days">Jours</string>
     <string name="export_result_complete">Complet</string>
     <string name="export_result_not_written">Non écrit</string>
@@ -522,7 +525,14 @@
     <string name="composer_placement_text_only">Texte seul</string>
     <string name="composer_placement_text_only_pill">texte seul</string>
     <string name="composer_placement_choose_fields">Choisir les champs…</string>
-    <string name="composer_placement_opens_format">Ouvre Format</string>
+    <string name="metrics_fields_row">Champs</string>
+    <string name="metrics_fields_count">%1$d sur %2$d</string>
+    <string name="metric_fields_title">Champs : %1$s</string>
+    <string name="metric_fields_footnote">Les champs désactivés ne sont pas écrits comme propriétés. Renommez les champs dans Format → Champs du frontmatter.</string>
+    <string name="metric_fields_all">Tous les champs</string>
+    <string name="metric_fields_none">Aucun champ</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">Les champs sans interrupteur appartiennent à une métrique à plusieurs champs. Choisissez dans Métriques lesquels sont exportés.</string>
+    <string name="composer_placement_opens_metric_fields">Ouvre les champs de la métrique</string>
     <string name="composer_placement_property_description">%1$s est enregistré comme propriété %2$s. Choisissez propriété ou texte seul.</string>
     <string name="composer_placement_text_only_description">%1$s est enregistré en texte seul. Choisissez propriété ou texte seul.</string>
     <string name="composer_key_conflict_title">Clé déjà utilisée</string>

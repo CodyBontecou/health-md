@@ -8,7 +8,7 @@ category: "Export guide"
 related:
   - apple-health-export-xml-workout-distance
   - export-health-data-without-the-cloud
-  - health-md-vs-health-auto-export
+  - export-apple-health-state-of-mind
 draft: false
 verified: "2026-11-28"
 verified_by: "Codex (agent)"
@@ -121,6 +121,10 @@ No. Renaming changes the filename, not the XML structure. Use a compatible parse
 ### Why don't my converted totals match the Health app?
 
 Records can overlap across sources, and a row is an interval, not a daily total. Summing every converted row can count the same activity more than once. Compare one metric on one known date, and see the de-duplication caution in step 3.
+
+### Does the export include my mood logs?
+
+Check by searching `export.xml` for `StateOfMind`; some users report State of Mind entries missing. See [exporting State of Mind](/blog/export-apple-health-state-of-mind/) for the check and a fresh-export route that keeps labels and associations.
 
 ### Is there an Apple Health export viewer?
 

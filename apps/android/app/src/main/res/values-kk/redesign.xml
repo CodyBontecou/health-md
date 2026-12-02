@@ -263,7 +263,6 @@
     <string name="day_page_automation">Автоматтандыру</string>
     <string name="day_page_no_viewer">Бұл телефонда осы файлды ашатын қолданба жоқ.</string>
     <string name="whats_new_title">Жаңалықтар</string>
-    <string name="whats_new_version">Health.md %1$s</string>
     <string name="whats_new_continue">Жалғастыру</string>
     <string name="automations_no_schedule">Кесте жоқ</string>
     <string name="automation_section_automation">Автоматтандыру</string>
@@ -477,7 +476,10 @@
     <string name="export_now_setup_api">Осы экспорт жіберілетін API соңғы нүктесін реттеңіз.</string>
     <string name="export_now_setup_gateway">Осы экспорт жүктелетін Agent Data шлюзін реттеңіз.</string>
     <string name="moment_replay">Қайталау</string>
-    <string name="export_result_title">Жазылған күндер: %1$d / %2$d</string>
+    <plurals name="export_result_title">
+        <item quantity="one">Жазылған күндер: %1$d / %2$d</item>
+        <item quantity="other">Жазылған күндер: %1$d / %2$d</item>
+    </plurals>
     <string name="export_result_days">Күндер</string>
     <string name="export_result_complete">Аяқталды</string>
     <string name="export_result_not_written">Жазылмаған</string>
@@ -498,7 +500,14 @@
     <string name="composer_placement_text_only">Тек мәтін</string>
     <string name="composer_placement_text_only_pill">тек мәтін</string>
     <string name="composer_placement_choose_fields">Өрістерді таңдау…</string>
-    <string name="composer_placement_opens_format">Форматты ашады</string>
+    <string name="metrics_fields_row">Өрістер</string>
+    <string name="metrics_fields_count">%1$d / %2$d</string>
+    <string name="metric_fields_title">%1$s өрістері</string>
+    <string name="metric_fields_footnote">Өшірілген өрістер қасиет ретінде жазылмайды. Өрістердің атауын Формат → Frontmatter өрістері бөлімінде өзгертіңіз.</string>
+    <string name="metric_fields_all">Барлық өрістер</string>
+    <string name="metric_fields_none">Өрістер жоқ</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">Қосқышы жоқ өрістер бірнеше өрісі бар көрсеткішке тиесілі. Олардың қайсысы экспортталатынын «Көрсеткіштер» бөлімінде таңдаңыз.</string>
+    <string name="composer_placement_opens_metric_fields">Көрсеткіш өрістерін ашады</string>
     <string name="composer_placement_property_description">%1$s %2$s қасиеті ретінде сақталады. Қасиетті немесе тек мәтінді таңдаңыз.</string>
     <string name="composer_placement_text_only_description">%1$s тек мәтін ретінде сақталады. Қасиетті немесе тек мәтінді таңдаңыз.</string>
     <string name="composer_key_conflict_title">Кілт бұрыннан қолданылуда</string>

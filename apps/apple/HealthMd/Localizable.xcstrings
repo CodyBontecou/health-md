@@ -1,6 +1,440 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Obsidian" : {
+      "comment" : "Exported file viewer: segment that renders the note with the Health.md Obsidian plugin. Product name; do not translate.",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Obsidian"}},
+        "es": {"stringUnit":{"state":"translated","value":"Obsidian"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Obsidian"}},
+        "it": {"stringUnit":{"state":"translated","value":"Obsidian"}},
+        "ja": {"stringUnit":{"state":"translated","value":"Obsidian"}},
+        "ko": {"stringUnit":{"state":"translated","value":"Obsidian"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Obsidian"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Obsidian"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"Obsidian"}}
+      }
+    },
+    "Rendered by the Health.md Visualizations plugin for Obsidian." : {
+      "comment" : "Exported file viewer, Obsidian tab: caption under the date",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Dargestellt vom Health.md-Visualisierungs-Plug-in für Obsidian."}},
+        "es": {"stringUnit":{"state":"translated","value":"Representado por el plugin de visualizaciones de Health.md para Obsidian."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Rendu par le plugin de visualisations Health.md pour Obsidian."}},
+        "it": {"stringUnit":{"state":"translated","value":"Visualizzato dal plugin di visualizzazioni Health.md per Obsidian."}},
+        "ja": {"stringUnit":{"state":"translated","value":"Obsidian 用 Health.md 可視化プラグインで表示しています。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"Obsidian용 Health.md 시각화 플러그인으로 표시합니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Weergegeven door de Health.md-visualisatieplug-in voor Obsidian."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Exibido pelo plugin de visualizações do Health.md para Obsidian."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"由 Obsidian 的 Health.md 可视化插件呈现。"}}
+      }
+    },
+    "This file has no Health.md data to visualize." : {
+      "comment" : "Exported file viewer, Obsidian tab: the file is not a Health.md data note",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Diese Datei enthält keine Health.md-Daten zum Visualisieren."}},
+        "es": {"stringUnit":{"state":"translated","value":"Este archivo no tiene datos de Health.md para visualizar."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Ce fichier ne contient aucune donnée Health.md à visualiser."}},
+        "it": {"stringUnit":{"state":"translated","value":"Questo file non contiene dati Health.md da visualizzare."}},
+        "ja": {"stringUnit":{"state":"translated","value":"このファイルには可視化できる Health.md のデータがありません。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이 파일에는 시각화할 Health.md 데이터가 없습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Dit bestand bevat geen Health.md-gegevens om te visualiseren."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Este arquivo não tem dados do Health.md para visualizar."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"此文件没有可可视化的 Health.md 数据。"}}
+      }
+    },
+    "Visualizations are unavailable." : {
+      "comment" : "Exported file viewer, Obsidian tab: the bundled plugin failed to load",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Visualisierungen sind nicht verfügbar."}},
+        "es": {"stringUnit":{"state":"translated","value":"Las visualizaciones no están disponibles."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Les visualisations ne sont pas disponibles."}},
+        "it": {"stringUnit":{"state":"translated","value":"Le visualizzazioni non sono disponibili."}},
+        "ja": {"stringUnit":{"state":"translated","value":"可視化を利用できません。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"시각화를 사용할 수 없습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Visualisaties zijn niet beschikbaar."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"As visualizações não estão disponíveis."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"可视化不可用。"}}
+      }
+    },
+    "This chart needs Health.md roll-up summaries." : {
+      "comment" : "Exported file viewer, Obsidian tab: a health-viz block in the note asks for a roll-up-only chart",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Dieses Diagramm benötigt Health.md-Zusammenfassungen."}},
+        "es": {"stringUnit":{"state":"translated","value":"Este gráfico necesita resúmenes agregados de Health.md."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Ce graphique nécessite des résumés agrégés Health.md."}},
+        "it": {"stringUnit":{"state":"translated","value":"Questo grafico richiede i riepiloghi aggregati di Health.md."}},
+        "ja": {"stringUnit":{"state":"translated","value":"このグラフには Health.md の集計サマリーが必要です。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이 차트에는 Health.md 집계 요약이 필요합니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Deze grafiek heeft Health.md-samenvattingen nodig."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Este gráfico precisa dos resumos agregados do Health.md."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"此图表需要 Health.md 汇总摘要。"}}
+      }
+    },
+    "%@ fields" : {
+      "comment" : "Title of a metric's fields page in Metrics, e.g. Workouts fields",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"%@-Felder"}},
+        "es": {"stringUnit":{"state":"translated","value":"Campos de %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Champs de %@"}},
+        "it": {"stringUnit":{"state":"translated","value":"Campi di %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@のフィールド"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@ 필드"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Velden van %@"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Campos de %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%@字段"}}
+      }
+    },
+    "All fields" : {
+      "comment" : "Metrics fields page: switch every field of the metric on",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Alle Felder"}},
+        "es": {"stringUnit":{"state":"translated","value":"Todos los campos"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Tous les champs"}},
+        "it": {"stringUnit":{"state":"translated","value":"Tutti i campi"}},
+        "ja": {"stringUnit":{"state":"translated","value":"すべてのフィールド"}},
+        "ko": {"stringUnit":{"state":"translated","value":"모든 필드"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Alle velden"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Todos os campos"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"全部字段"}}
+      }
+    },
+    "No fields" : {
+      "comment" : "Metrics fields page: switch every field of the metric off",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Keine Felder"}},
+        "es": {"stringUnit":{"state":"translated","value":"Ningún campo"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Aucun champ"}},
+        "it": {"stringUnit":{"state":"translated","value":"Nessun campo"}},
+        "ja": {"stringUnit":{"state":"translated","value":"フィールドなし"}},
+        "ko": {"stringUnit":{"state":"translated","value":"필드 없음"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Geen velden"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Nenhum campo"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"不选字段"}}
+      }
+    },
+    "Fields switched off aren't written as properties. Rename fields in Format → Custom." : {
+      "comment" : "Footnote on a metric's fields page in Metrics",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Ausgeschaltete Felder werden nicht als Eigenschaften geschrieben. Felder benennst du unter Format → Eigene um."}},
+        "es": {"stringUnit":{"state":"translated","value":"Los campos desactivados no se escriben como propiedades. Cambia el nombre de los campos en Formato → Personalizado."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Les champs désactivés ne sont pas écrits comme propriétés. Renommez les champs dans Format → Personnalisé."}},
+        "it": {"stringUnit":{"state":"translated","value":"I campi disattivati non vengono scritti come proprietà. Rinomina i campi in Formato → Personalizzato."}},
+        "ja": {"stringUnit":{"state":"translated","value":"オフにしたフィールドはプロパティとして書き込まれません。フィールド名は「フォーマット → カスタム」で変更します。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"끈 필드는 속성으로 기록되지 않습니다. 필드 이름은 형식 → 사용자 지정에서 바꾸세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Velden die uitstaan worden niet als eigenschappen geschreven. Hernoem velden bij Formaat → Aangepast."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Campos desativados não são gravados como propriedades. Renomeie campos em Formato → Personalizado."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"关闭的字段不会作为属性写入。请在“格式 → 自定义”中重命名字段。"}}
+      }
+    },
+    "A metric with several fields, such as Workouts, has its fields chosen in Metrics. Here you rename them." : {
+      "comment" : "Format \u2192 Custom note: multi-field metrics are chosen in Metrics",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Bei einer Metrik mit mehreren Feldern, etwa Trainings, wählst du die Felder unter Metriken. Hier benennst du sie um."}},
+        "es": {"stringUnit":{"state":"translated","value":"Los campos de una métrica con varios campos, como Entrenamientos, se eligen en Métricas. Aquí les cambias el nombre."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Les champs d'une métrique qui en a plusieurs, comme Entraînements, se choisissent dans Métriques. Ici, vous les renommez."}},
+        "it": {"stringUnit":{"state":"translated","value":"I campi di una metrica con più campi, come Allenamenti, si scelgono in Metriche. Qui li rinomini."}},
+        "ja": {"stringUnit":{"state":"translated","value":"ワークアウトのように複数のフィールドがある指標は、「指標」でフィールドを選びます。ここでは名前を変更します。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"운동처럼 필드가 여러 개인 항목은 항목에서 필드를 선택합니다. 여기서는 이름을 바꿉니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Bij een meetwaarde met meerdere velden, zoals Workouts, kies je de velden bij Meetwaarden. Hier hernoem je ze."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Os campos de uma métrica com vários campos, como Exercícios, são escolhidos em Métricas. Aqui você os renomeia."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"像“锻炼”这样有多个字段的指标，请在“指标”中选择字段。此处用于重命名。"}}
+      }
+    },
+    "Fields without a switch belong to a metric with several fields. Choose which of them are exported in Metrics." : {
+      "comment" : "Format \u2192 Custom group page note for fields chosen in Metrics",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Felder ohne Schalter gehören zu einer Metrik mit mehreren Feldern. Welche davon exportiert werden, wählst du unter Metriken."}},
+        "es": {"stringUnit":{"state":"translated","value":"Los campos sin interruptor pertenecen a una métrica con varios campos. Elige cuáles se exportan en Métricas."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Les champs sans interrupteur appartiennent à une métrique qui en a plusieurs. Choisissez ceux qui sont exportés dans Métriques."}},
+        "it": {"stringUnit":{"state":"translated","value":"I campi senza interruttore appartengono a una metrica con più campi. Scegli quali esportare in Metriche."}},
+        "ja": {"stringUnit":{"state":"translated","value":"スイッチのないフィールドは、複数のフィールドがある指標のものです。書き出すフィールドは「指標」で選びます。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"스위치가 없는 필드는 필드가 여러 개인 항목에 속합니다. 내보낼 필드는 항목에서 선택하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Velden zonder schakelaar horen bij een meetwaarde met meerdere velden. Kies bij Meetwaarden welke worden geëxporteerd."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Campos sem botão pertencem a uma métrica com vários campos. Escolha quais são exportados em Métricas."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"没有开关的字段属于有多个字段的指标。请在“指标”中选择要导出的字段。"}}
+      }
+    },
+    "%@ updated" : {
+      "comment" : "Changelog sheet header; the value is the app name, e.g. Health.md updated",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"%@ aktualisiert"}},
+        "es": {"stringUnit":{"state":"translated","value":"%@ actualizado"}},
+        "fr": {"stringUnit":{"state":"translated","value":"%@ mis à jour"}},
+        "it": {"stringUnit":{"state":"translated","value":"%@ aggiornato"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@ をアップデートしました"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@ 업데이트됨"}},
+        "nl": {"stringUnit":{"state":"translated","value":"%@ bijgewerkt"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%@ atualizado"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%@ 已更新"}}
+      }
+    },
+    "What’s new" : {
+      "comment" : "Changelog sheet title and the App & support row that opens the changelog",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Neuigkeiten"}},
+        "es": {"stringUnit":{"state":"translated","value":"Novedades"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Nouveautés"}},
+        "it": {"stringUnit":{"state":"translated","value":"Novità"}},
+        "ja": {"stringUnit":{"state":"translated","value":"新機能"}},
+        "ko": {"stringUnit":{"state":"translated","value":"새로운 기능"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Wat is er nieuw"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Novidades"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"新功能"}}
+      }
+    },
+    "Changelog" : {
+      "comment" : "Title of the full changelog sheet",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Änderungsprotokoll"}},
+        "es": {"stringUnit":{"state":"translated","value":"Registro de cambios"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Journal des modifications"}},
+        "it": {"stringUnit":{"state":"translated","value":"Registro delle modifiche"}},
+        "ja": {"stringUnit":{"state":"translated","value":"変更履歴"}},
+        "ko": {"stringUnit":{"state":"translated","value":"변경 내역"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Wijzigingslogboek"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Registro de alterações"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"更新日志"}}
+      }
+    },
+    "Media" : {
+      "comment" : "Changelog sheet switch that shows or hides every video and image",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Medien"}},
+        "es": {"stringUnit":{"state":"translated","value":"Multimedia"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Médias"}},
+        "it": {"stringUnit":{"state":"translated","value":"Contenuti multimediali"}},
+        "ja": {"stringUnit":{"state":"translated","value":"メディア"}},
+        "ko": {"stringUnit":{"state":"translated","value":"미디어"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Media"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Mídia"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"媒体"}}
+      }
+    },
+    "Full changelog" : {
+      "comment" : "Changelog sheet link that opens every version",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Vollständiges Änderungsprotokoll"}},
+        "es": {"stringUnit":{"state":"translated","value":"Registro de cambios completo"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Journal des modifications complet"}},
+        "it": {"stringUnit":{"state":"translated","value":"Registro delle modifiche completo"}},
+        "ja": {"stringUnit":{"state":"translated","value":"すべての変更履歴"}},
+        "ko": {"stringUnit":{"state":"translated","value":"전체 변경 내역"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Volledig wijzigingslogboek"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Registro de alterações completo"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"完整更新日志"}}
+      }
+    },
+    "Added" : {
+      "comment" : "Changelog section label: new features",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Neu"}},
+        "es": {"stringUnit":{"state":"translated","value":"Añadido"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Ajouts"}},
+        "it": {"stringUnit":{"state":"translated","value":"Aggiunte"}},
+        "ja": {"stringUnit":{"state":"translated","value":"追加"}},
+        "ko": {"stringUnit":{"state":"translated","value":"추가됨"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Toegevoegd"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Adicionado"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"新增"}}
+      }
+    },
+    "Changed" : {
+      "comment" : "Changelog section label: changes to existing features",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Geändert"}},
+        "es": {"stringUnit":{"state":"translated","value":"Cambios"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Modifications"}},
+        "it": {"stringUnit":{"state":"translated","value":"Modifiche"}},
+        "ja": {"stringUnit":{"state":"translated","value":"変更"}},
+        "ko": {"stringUnit":{"state":"translated","value":"변경됨"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Gewijzigd"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Alterado"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"变更"}}
+      }
+    },
+    "Fixed" : {
+      "comment" : "Changelog section label: bug fixes",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Behoben"}},
+        "es": {"stringUnit":{"state":"translated","value":"Correcciones"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Corrections"}},
+        "it": {"stringUnit":{"state":"translated","value":"Correzioni"}},
+        "ja": {"stringUnit":{"state":"translated","value":"修正"}},
+        "ko": {"stringUnit":{"state":"translated","value":"수정됨"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Opgelost"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Corrigido"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"修复"}}
+      }
+    },
+    "Removed" : {
+      "comment" : "Changelog section label: removed features",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Entfernt"}},
+        "es": {"stringUnit":{"state":"translated","value":"Eliminado"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Suppressions"}},
+        "it": {"stringUnit":{"state":"translated","value":"Rimozioni"}},
+        "ja": {"stringUnit":{"state":"translated","value":"削除"}},
+        "ko": {"stringUnit":{"state":"translated","value":"제거됨"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Verwijderd"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Removido"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"移除"}}
+      }
+    },
+    "Security" : {
+      "comment" : "Changelog section label: security changes",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Sicherheit"}},
+        "es": {"stringUnit":{"state":"translated","value":"Seguridad"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Sécurité"}},
+        "it": {"stringUnit":{"state":"translated","value":"Sicurezza"}},
+        "ja": {"stringUnit":{"state":"translated","value":"セキュリティ"}},
+        "ko": {"stringUnit":{"state":"translated","value":"보안"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Beveiliging"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Segurança"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"安全"}}
+      }
+    },
+    "Show video" : {
+      "comment" : "Changelog entry toggle that shows its video",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Video anzeigen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Mostrar vídeo"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Afficher la vidéo"}},
+        "it": {"stringUnit":{"state":"translated","value":"Mostra video"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ビデオを表示"}},
+        "ko": {"stringUnit":{"state":"translated","value":"동영상 보기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Video tonen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Mostrar vídeo"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"显示视频"}}
+      }
+    },
+    "Hide video" : {
+      "comment" : "Changelog entry toggle that hides its video",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Video ausblenden"}},
+        "es": {"stringUnit":{"state":"translated","value":"Ocultar vídeo"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Masquer la vidéo"}},
+        "it": {"stringUnit":{"state":"translated","value":"Nascondi video"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ビデオを隠す"}},
+        "ko": {"stringUnit":{"state":"translated","value":"동영상 숨기기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Video verbergen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Ocultar vídeo"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"隐藏视频"}}
+      }
+    },
+    "Show GIF" : {
+      "comment" : "Changelog entry toggle that shows its animation",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"GIF anzeigen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Mostrar GIF"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Afficher le GIF"}},
+        "it": {"stringUnit":{"state":"translated","value":"Mostra GIF"}},
+        "ja": {"stringUnit":{"state":"translated","value":"GIFを表示"}},
+        "ko": {"stringUnit":{"state":"translated","value":"GIF 보기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"GIF tonen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Mostrar GIF"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"显示 GIF"}}
+      }
+    },
+    "Hide GIF" : {
+      "comment" : "Changelog entry toggle that hides its animation",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"GIF ausblenden"}},
+        "es": {"stringUnit":{"state":"translated","value":"Ocultar GIF"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Masquer le GIF"}},
+        "it": {"stringUnit":{"state":"translated","value":"Nascondi GIF"}},
+        "ja": {"stringUnit":{"state":"translated","value":"GIFを隠す"}},
+        "ko": {"stringUnit":{"state":"translated","value":"GIF 숨기기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"GIF verbergen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Ocultar GIF"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"隐藏 GIF"}}
+      }
+    },
+    "Show image" : {
+      "comment" : "Changelog entry toggle that shows its image",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Bild anzeigen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Mostrar imagen"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Afficher l’image"}},
+        "it": {"stringUnit":{"state":"translated","value":"Mostra immagine"}},
+        "ja": {"stringUnit":{"state":"translated","value":"画像を表示"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이미지 보기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Afbeelding tonen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Mostrar imagem"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"显示图片"}}
+      }
+    },
+    "Hide image" : {
+      "comment" : "Changelog entry toggle that hides its image",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Bild ausblenden"}},
+        "es": {"stringUnit":{"state":"translated","value":"Ocultar imagen"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Masquer l’image"}},
+        "it": {"stringUnit":{"state":"translated","value":"Nascondi immagine"}},
+        "ja": {"stringUnit":{"state":"translated","value":"画像を隠す"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이미지 숨기기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Afbeelding verbergen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Ocultar imagem"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"隐藏图片"}}
+      }
+    },
+    "VIDEO" : {
+      "comment" : "Changelog media badge on a video",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"VIDEO"}},
+        "es": {"stringUnit":{"state":"translated","value":"VÍDEO"}},
+        "fr": {"stringUnit":{"state":"translated","value":"VIDÉO"}},
+        "it": {"stringUnit":{"state":"translated","value":"VIDEO"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ビデオ"}},
+        "ko": {"stringUnit":{"state":"translated","value":"동영상"}},
+        "nl": {"stringUnit":{"state":"translated","value":"VIDEO"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"VÍDEO"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"视频"}}
+      }
+    },
+    "IMAGE" : {
+      "comment" : "Changelog media badge on an image",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"BILD"}},
+        "es": {"stringUnit":{"state":"translated","value":"IMAGEN"}},
+        "fr": {"stringUnit":{"state":"translated","value":"IMAGE"}},
+        "it": {"stringUnit":{"state":"translated","value":"IMMAGINE"}},
+        "ja": {"stringUnit":{"state":"translated","value":"画像"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이미지"}},
+        "nl": {"stringUnit":{"state":"translated","value":"AFBEELDING"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"IMAGEM"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"图片"}}
+      }
+    },
+    "Play" : {
+      "comment" : "Accessibility hint on a changelog video that is paused",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Abspielen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Reproducir"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Lire"}},
+        "it": {"stringUnit":{"state":"translated","value":"Riproduci"}},
+        "ja": {"stringUnit":{"state":"translated","value":"再生"}},
+        "ko": {"stringUnit":{"state":"translated","value":"재생"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Afspelen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Reproduzir"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"播放"}}
+      }
+    },
+    "Double tap to read the changelog" : {
+      "comment" : "Accessibility hint on the App & support What's new row",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Doppeltippen, um das Änderungsprotokoll zu lesen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Toca dos veces para leer el registro de cambios"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Touchez deux fois pour lire le journal des modifications"}},
+        "it": {"stringUnit":{"state":"translated","value":"Tocca due volte per leggere il registro delle modifiche"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ダブルタップして変更履歴を読みます"}},
+        "ko": {"stringUnit":{"state":"translated","value":"두 번 탭하여 변경 내역 읽기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Tik twee keer om het wijzigingslogboek te lezen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Toque duas vezes para ler o registro de alterações"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"轻点两下以阅读更新日志"}}
+      }
+    },
     "Property" : {
       "comment" : "Composer placement menu: the metric is written as a frontmatter property",
       "localizations" : {
@@ -97,20 +531,6 @@
         "nl": {"stringUnit":{"state":"translated","value":"Velden kiezen…"}},
         "pt-BR": {"stringUnit":{"state":"translated","value":"Escolher campos…"}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"选择字段…"}}
-      }
-    },
-    "Opens Format" : {
-      "comment" : "Composer placement menu subtitle under Choose fields…",
-      "localizations" : {
-        "de": {"stringUnit":{"state":"translated","value":"Öffnet Format"}},
-        "es": {"stringUnit":{"state":"translated","value":"Abre Formato"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Ouvre Format"}},
-        "it": {"stringUnit":{"state":"translated","value":"Apre Formato"}},
-        "ja": {"stringUnit":{"state":"translated","value":"形式を開きます"}},
-        "ko": {"stringUnit":{"state":"translated","value":"형식 열기"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Opent Formaat"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Abre Formato"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"打开格式"}}
       }
     },
     "%@ is saved as property %@" : {
@@ -67159,61 +67579,120 @@
         }
       }
     },
-    "Health.md couldn't confirm your access while this device was locked. Unlock it and open Health.md to finish this export." : {
-      "comment" : "Message shown when a scheduled export is deferred because purchase status could not be read in the background",
+    "Health.md couldn't confirm your access in the background. Open Health.md to finish this export." : {
+      "comment" : "Message shown when a scheduled export is deferred because purchase status could not be confirmed in the background",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Health.md konnte deinen Zugriff nicht bestätigen, während dieses Gerät gesperrt war. Entsperre es und öffne Health.md, um diesen Export abzuschließen."
+            "value" : "Health.md konnte deinen Zugriff im Hintergrund nicht bestätigen. Öffne Health.md, um diesen Export abzuschließen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Health.md no pudo confirmar tu acceso mientras este dispositivo estaba bloqueado. Desbloquéalo y abre Health.md para terminar esta exportación."
+            "value" : "Health.md no pudo confirmar tu acceso en segundo plano. Abre Health.md para terminar esta exportación."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Health.md n’a pas pu confirmer votre accès pendant que cet appareil était verrouillé. Déverrouillez-le et ouvrez Health.md pour terminer cette exportation."
+            "value" : "Health.md n’a pas pu confirmer votre accès en arrière-plan. Ouvrez Health.md pour terminer cette exportation."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Health.md non è riuscito a confermare il tuo accesso mentre questo dispositivo era bloccato. Sbloccalo e apri Health.md per completare questa esportazione."
+            "value" : "Health.md non è riuscito a confermare il tuo accesso in background. Apri Health.md per completare questa esportazione."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このデバイスがロックされていたため、Health.mdはアクセス権を確認できませんでした。ロックを解除してHealth.mdを開き、このエクスポートを完了してください。"
+            "value" : "Health.mdはバックグラウンドでアクセス権を確認できませんでした。Health.mdを開いて、このエクスポートを完了してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 기기가 잠겨 있어 Health.md에서 이용 권한을 확인하지 못했습니다. 잠금을 해제하고 Health.md를 열어 이 내보내기를 완료하세요."
+            "value" : "Health.md에서 백그라운드로 이용 권한을 확인하지 못했습니다. Health.md를 열어 이 내보내기를 완료하세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Health.md kon je toegang niet bevestigen terwijl dit apparaat vergrendeld was. Ontgrendel het en open Health.md om deze export te voltooien."
+            "value" : "Health.md kon je toegang op de achtergrond niet bevestigen. Open Health.md om deze export te voltooien."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Health.md não conseguiu confirmar seu acesso enquanto este dispositivo estava bloqueado. Desbloqueie-o e abra o Health.md para concluir esta exportação."
+            "value" : "O Health.md não conseguiu confirmar seu acesso em segundo plano. Abra o Health.md para concluir esta exportação."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此设备锁定时，Health.md 无法确认你的访问权限。请解锁设备并打开 Health.md 以完成此次导出。"
+            "value" : "Health.md 无法在后台确认你的访问权限。请打开 Health.md 以完成此次导出。"
+          }
+        }
+      }
+    },
+    "Health.md couldn't confirm your access in the background" : {
+      "comment" : "Shortcut result reason when an export is deferred because purchase status could not be confirmed in the background",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md konnte deinen Zugriff im Hintergrund nicht bestätigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md no pudo confirmar tu acceso en segundo plano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md n’a pas pu confirmer votre accès en arrière-plan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md non è riuscito a confermare il tuo accesso in background"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.mdはバックグラウンドでアクセス権を確認できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md에서 백그라운드로 이용 권한을 확인하지 못했습니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md kon je toegang op de achtergrond niet bevestigen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Health.md não conseguiu confirmar seu acesso em segundo plano"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md 无法在后台确认你的访问权限"
           }
         }
       }

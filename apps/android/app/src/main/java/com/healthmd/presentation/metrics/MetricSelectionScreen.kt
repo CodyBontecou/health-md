@@ -12,16 +12,20 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.healthmd.R
+import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthMetrics
+import com.healthmd.domain.model.MetricFieldChoice
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.presentation.common.AdaptiveActionPair
 import com.healthmd.presentation.common.SecondaryButton
@@ -35,12 +39,19 @@ import com.healthmd.presentation.theme.LocalGeistColors
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 
-/** Callers retain configuration protection and persistence; this screen only emits selections. */
+/**
+ * Callers retain configuration protection and persistence; this screen only emits selections.
+ * With [fieldsConfiguration], an enabled metric that has field choice ([MetricFieldChoice]) shows
+ * a Fields row ("N of M") under it, which calls [onOpenFields] with the metric's id (#546).
+ */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun MetricSelectionScreen(
     metricSelection: MetricSelectionState,
     onSelectionChanged: (MetricSelectionState) -> Unit,
     onBack: () -> Unit,
+    fieldsConfiguration: FrontmatterConfiguration? = null,
+    onOpenFields: (String) -> Unit = {},
 ) {
     val colors = LocalGeistColors.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -58,7 +69,8 @@ fun MetricSelectionScreen(
         NumberFormat.getIntegerInstance(locale).apply { isGroupingUsed = false }
     }
 
-    Column(Modifier.fillMaxSize().imePadding()) {
+    // Test tags double as resource ids so device automation can target rows (#546).
+    Column(Modifier.fillMaxSize().imePadding().semantics { testTagsAsResourceId = true }) {
         // The sub-screen top bar reduced to its compact navigation (DESIGN.md metric selection):
         // the growing title/search/actions join the list so they cannot consume its height, and
         // Search brings its editor back even from the end of the list.
@@ -178,8 +190,15 @@ fun MetricSelectionScreen(
                     }
                     if (filteredMetrics.isEmpty() && normalizedQuery.isNotBlank()) return@forEach
                     val isExpanded = category in expandedCategories
+                    // A metric's Fields row joins its list group right under the metric.
+                    val showsFields: (String) -> Boolean = { id ->
+                        fieldsConfiguration != null && metricSelection.isEnabled(id) && MetricFieldChoice.hasFieldChoice(id)
+                    }
+                    val rows = if (isExpanded) filteredMetrics.flatMap { metric ->
+                        listOf(metric to false) + if (showsFields(metric.id)) listOf(metric to true) else emptyList()
+                    } else emptyList()
                     // One list group per category: the tonal header, its tri-state row, then metrics.
-                    val groupSize = 2 + if (isExpanded) filteredMetrics.size else 0
+                    val groupSize = 2 + rows.size
 
                     // Separate lazy items also keep each action scrollable in short windows.
                     item(key = MetricSelectionTags.expansion(category)) {
@@ -204,8 +223,21 @@ fun MetricSelectionScreen(
                             shape = groupRowShape(1, groupSize),
                         )
                     }
-                    if (isExpanded) {
-                        itemsIndexed(filteredMetrics, key = { _, metric -> MetricSelectionTags.metric(metric.id) }) { index, metric ->
+                    itemsIndexed(
+                        rows,
+                        key = { _, (metric, isFields) ->
+                            if (isFields) MetricSelectionTags.fields(metric.id) else MetricSelectionTags.metric(metric.id)
+                        },
+                    ) { index, (metric, isFields) ->
+                        if (isFields && fieldsConfiguration != null) {
+                            val (on, total) = MetricFieldChoice.enabledCount(fieldsConfiguration, metric.id)
+                            MetricSelectionFieldsRow(
+                                metric = metric,
+                                count = stringResource(R.string.metrics_fields_count, on, total),
+                                onClick = { onOpenFields(metric.id) },
+                                shape = groupRowShape(index + 2, groupSize),
+                            )
+                        } else {
                             MetricSelectionCheckbox(
                                 metric = metric,
                                 checked = metricSelection.isEnabled(metric.id),

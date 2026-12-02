@@ -1,0 +1,169 @@
+version: 2
+requires:
+  platform: android
+# android-metrics-workout-fields (#546): a metric with several frontmatter fields has them chosen
+# in the automation's Metrics page, not one by one in Format › Frontmatter Fields.
+#  1. Metrics: the enabled Workouts metric shows a "Fields" row reading "12 of 12". It opens
+#     "Workouts fields"; switching workout_calories off reads "11 of 12" back in Metrics.
+#  2. Format › Frontmatter Fields lists workout_calories for renaming with a muted "Off" label and
+#     no switch, under the note that points to Metrics.
+#  3. Composer: Light Sleep (two fields it owns alone) → menu → "Choose fields…" opens
+#     "Light Sleep fields" (it used to open Format).
+#  4. Cleanup: Workouts fields → "All fields", back to "12 of 12".
+#
+# Prerequisite (fragment), on the isolated QA app com.healthmd.android.e2e (playE2e) built from
+# the #546 branch: Settings › App & support › Lock configuration off, then start it in test mode
+# just before the run:
+#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED true \
+#     --es UITEST_HAS_COMPLETED_ONBOARDING true
+# The Default automation exports every metric (106) with every Workouts and Light Sleep field on.
+# Side effects: none once it passes (step 4 switches workout_calories back on). A run that stops
+# midway can leave workout_calories off.
+# Coordinate exceptions: none. The opening steps were recorded live; the rest was authored from
+# the app's test tags and strings and proved by full runner replays, because Argent's describe
+# tree is stale on pushed screens on this Pixel (as in android-composer-placement-menu).
+# Navigation back from Format uses the system Back button: its top bar scrolls away with content.
+executionPrerequisite: "QA app com.healthmd.android.e2e (a build of #546) just started in test mode, unlocked, Lock configuration off (adb command in the header); its Default automation exports every metric with every Workouts and Light Sleep frontmatter field on; Archive showing."
+steps:
+  - echo: QA app on Archive. Open Automations, then the Default automation
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 10000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }
+  - await: { idle: true }
+
+  # ---- 1. Metrics → Workouts fields ----
+  - echo: On the Default detail. Open Metrics; expect Workouts' Fields row reading 12 of 12
+  - tap: { text: Metrics }
+  - await: { visible: { id: metrics.header }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to:
+      target: { id: metrics.fields.workouts }
+  - assert: { text: { in: { id: metrics.fields.workouts.count }, equals: 12 of 12 } }
+  - tool: screenshot
+    args: { scale: 0.5 }
+
+  - echo: Open the Fields row. Expect "Workouts fields" with one switch per field, All/No fields and the footnote
+  - tap: { id: metrics.fields.workouts }
+  - await: { visible: { id: metricFields.all }, timeout: 8000 }
+  - await: { idle: true }
+  - assert: { visible: { text: Workouts fields } }
+  - assert: { visible: { id: metricFields.none } }
+  - assert: { visible: { id: metricFields.workout_count } }
+  - assert: { visible: { id: metricFields.workout_calories } }
+  - scroll-to:
+      target: { id: metricFields.footnote }
+  - assert: { visible: { text: Fields switched off aren't written as properties } }
+  - scroll-to:
+      target: { id: metricFields.workout_calories }
+      direction: up
+
+  - echo: Switch workout_calories off, then go back. Expect the Fields row to read 11 of 12
+  - tap: { id: metricFields.workout_calories }
+  - await: { idle: true }
+  - tool: screenshot
+    args: { scale: 0.5 }
+  - tap: { id: metricFields.back }
+  # Metrics keeps its scroll position, so its title may be off screen; its Back is not.
+  - await: { visible: { id: metrics.back }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to:
+      target: { id: metrics.fields.workouts }
+  - await: { text: { in: { id: metrics.fields.workouts.count }, equals: 11 of 12 }, timeout: 5000 }
+
+  # ---- 2. Format › Frontmatter Fields: no switch, "Off" ----
+  - echo: Back to the detail, then Format › Frontmatter Fields. Expect workout_calories listed with Off
+  - tap: { id: metrics.back }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Format$' } }
+  - await: { visible: { text: Format Customization }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to:
+      target: { text: Frontmatter Fields }
+  - tap: { text: Frontmatter Fields }
+  - await: { visible: { text: Static custom fields }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to:
+      target: { id: frontmatter.metricsChoiceNote }
+  - assert: { visible: { text: Choose which of them are exported in Metrics } }
+  # The metric field list is long (161 keys); scroll-to gives up after 25 scrolls, so it
+  # walks there through fixed registry keys.
+  - scroll-to:
+      target: { id: frontmatter.output.blood_glucose_avg }
+  - scroll-to:
+      target: { id: frontmatter.output.vitamin_k_ug }
+  - scroll-to:
+      target: { id: frontmatter.metric.workout_calories.off }
+  - await: { visible: { id: frontmatter.metric.workout_calories.off }, timeout: 5000 }
+  - await: { idle: true }
+  - assert: { visible: { id: frontmatter.output.workout_calories } }
+  - tool: screenshot
+    args: { scale: 0.5 }
+
+  # ---- 3. Composer "Choose fields…" ----
+  - echo: Back to the detail, open the composer, and choose Light Sleep's "Choose fields…". Expect "Light Sleep fields"
+  - tool: button
+    args: { button: back }
+  # Back lands on Format Customization scrolled to this row, with its title off screen.
+  - await: { visible: { text: "Rename fields, add YAML values" }, timeout: 8000 }
+  - await: { idle: true }
+  - tool: button
+    args: { button: back }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Edit sentence }
+  - await: { visible: { text: Fields in this note }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to:
+      target: { text: Light Sleep is saved as property sleep_core_hours }
+  - await: { idle: true }
+  - tap: { text: Light Sleep is saved as property sleep_core_hours }
+  - await: { visible: { text: Choose fields… }, timeout: 5000 }
+  - assert: { visible: { text: "Opens the metric's fields" } }
+  - await: { idle: true }
+  - tap: { text: Choose fields… }
+  - await: { visible: { id: metricFields.all }, timeout: 8000 }
+  - await: { idle: true }
+  - assert: { visible: { text: Light Sleep fields } }
+  - assert: { visible: { id: metricFields.sleep_core_hours } }
+  - assert: { visible: { id: metricFields.sleep_light_hours } }
+  - tool: screenshot
+    args: { scale: 0.5 }
+
+  - echo: Back to the composer (nothing staged), then Back to the detail
+  - tap: { id: metricFields.back }
+  - await: { visible: { text: Fields in this note }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Back }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }
+  - await: { idle: true }
+
+  # ---- 4. Cleanup ----
+  - echo: "Cleanup: Metrics › Workouts fields › All fields. Expect 12 of 12 again"
+  - tap: { text: Metrics }
+  - await: { visible: { id: metrics.header }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to:
+      target: { id: metrics.fields.workouts }
+  - tap: { id: metrics.fields.workouts }
+  - await: { visible: { id: metricFields.all }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: metricFields.all }
+  - await: { idle: true }
+  - tap: { id: metricFields.back }
+  # Metrics keeps its scroll position, so its title may be off screen; its Back is not.
+  - await: { visible: { id: metrics.back }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to:
+      target: { id: metrics.fields.workouts }
+  - await: { text: { in: { id: metrics.fields.workouts.count }, equals: 12 of 12 }, timeout: 5000 }
+  - tap: { id: metrics.back }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }

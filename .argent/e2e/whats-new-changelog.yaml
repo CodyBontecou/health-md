@@ -1,0 +1,389 @@
+version: 2
+requires:
+  platform: ios
+# Health.md text changelog (What's New). Part 1 uses the shipped CHANGELOG.md in light mode:
+# the sheet after an update from 4.0.0 (versions since then up to the running one, nothing newer
+# than the running version, no Media switch without media), collapsing/expanding a version,
+# "Full changelog", and the same full history from Settings > App & support > What's new.
+# Part 2 uses the Debug-only synthetic changelog (-UITEST_CHANGELOG_FIXTURE media) in dark mode:
+# a collapsed video, an open GIF-style clip, a per-item toggle, and the Media switch overriding
+# every item both ways.
+#
+# Prerequisites: a Debug-iOS build of Health.md installed on an iPhone simulator, en_US, no system
+# alert on screen. CHANGELOG.md has no [Unreleased] section: every entry sits under its version
+# (date optional) and the app hides entries newer than MARKETING_VERSION. Part 1's ids name 4.1.0
+# (the running MARKETING_VERSION) as the newest shown version and 4.0.2 as the next one. When
+# MARKETING_VERSION moves, replace 4.1.0 with the new version and 4.0.2 with the previous one in
+# part 1 (the coordinate taps hit the top header, so they don't change). Part 2's fixture is fixed.
+# Launch arguments: --uitesting (deterministic test mode; no HealthKit/StoreKit/network),
+# -UITEST_SHOW_RELEASE_NOTES true + -UITEST_RELEASE_NOTES_LAST_SEEN 4.0.0 (sets Notelet's
+# seen-version key to 4.0.0 so the sheet presents as an upgrade), -UITEST_COLOR_SCHEME
+# light|dark (forces the sheet's appearance), -UITEST_PURCHASE_UNLOCKED true.
+# Side effects: UI-test mode rewrites onboarding/profile state and the seen-version key in the
+# simulator's app defaults, clears and then sets the persisted Media switch
+# (changelog.showsMedia = true at the end); nothing is exported.
+#
+# Coordinate exceptions: the sheet and the glass tab bar / settings rows are SwiftUI elements
+# that exist only in the accessibility tree, not in the runner's native view tree (the recorder
+# resolved every tap there to the hosting scroll view, `whatsNew.list`, or a bare role), so taps
+# use the centre of the element's describe frame on an iPhone 18 Pro (402x874 pt). Each tap is
+# preceded by a visible check on the target's identifier and followed by a check of its effect.
+# The waits stay raw `tool: await-ui-element` steps for the same reason. Scrolls are raw swipes.
+# Each coordinate tap waits for the screen to go idle first: a tap during the sheet or scroll
+# animation lands on a moving target and is dropped.
+steps:
+  - echo: Launch as an upgrade from 4.0.0 with the shipped CHANGELOG.md, light.
+      Expect the What's new sheet with 4.1.0 expanded and no Media switch
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_SHOW_RELEASE_NOTES
+          - "true"
+          - -UITEST_RELEASE_NOTES_LAST_SEEN
+          - 4.0.0
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_COLOR_SCHEME
+          - light
+          - -UITEST_SUPPRESSED_UPGRADE_PROMPTS
+          - 1,3
+          - -AppleLanguages
+          - (en)
+          - -AppleLocale
+          - en_US
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.title
+      timeoutMs: 15000
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: whatsNew.subtitle
+      expectedText: Health.md updated
+      textMatch: equals
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.version.4.1.0
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.entry.4.1.0.0.0
+  # The shipped 4.0.x/4.1.0 releases have no media, so the Media switch must not render.
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: whatsNew.mediaSwitch
+  - tool: screenshot
+  - echo: Tap the 4.1.0 version header; expect its entries to collapse
+  - await: { idle: true }
+  # Coordinate exception (see header): centre of whatsNew.version.4.1.0.
+  - tap:
+      x: 0.5
+      y: 0.228
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: whatsNew.entry.4.1.0.0.0
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.version.4.0.2
+  - echo: Tap the 4.1.0 header again; expect its entries back
+  - await: { idle: true }
+  # Coordinate exception (see header): centre of whatsNew.version.4.1.0.
+  - tap:
+      x: 0.5
+      y: 0.228
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.entry.4.1.0.0.0
+  - echo: Tap Full changelog; expect the Changelog view
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.fullChangelog
+  - await: { idle: true }
+  # Coordinate exception (see header): centre of whatsNew.fullChangelog.
+  - tap:
+      x: 0.5
+      y: 0.927
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: whatsNew.title
+      expectedText: Changelog
+      textMatch: equals
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: whatsNew.fullChangelog
+  - echo: Full changelog opens with only the newest version expanded; collapse 4.1.0
+      and expect older versions (3.5.0) listed
+  - await: { idle: true }
+  # Coordinate exception (see header): centre of whatsNew.version.4.1.0.
+  - tap:
+      x: 0.5
+      y: 0.228
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.version.3.5.0
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.continue
+  - echo: Tap Done; expect the sheet to close onto Archive
+  - await: { idle: true }
+  # Coordinate exception (see header): centre of whatsNew.continue (Done) in the full view.
+  - tap:
+      x: 0.5
+      y: 0.923
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: whatsNew.continue
+      timeoutMs: 8000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.tab.settings
+  - echo: Open Settings; expect the Settings screen
+  - await: { idle: true }
+  # Coordinate exception (see header): centre of glass.tab.settings.
+  - tap:
+      x: 0.613
+      y: 0.895
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.settings.plan
+  - echo: Scroll Settings to App & support and open it; expect the App & support
+      screen
+  # Raw swipe: the settings scroll view has no runner-tree targets for scroll-to.
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.7
+      toX: 0.5
+      toY: 0.3
+      momentum: false
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.settings.appSupport
+  - await: { idle: true }
+  # Coordinate exception (see header): centre of glass.settings.appSupport after the swipe.
+  - tap:
+      x: 0.5
+      y: 0.796
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: sharedSetup.share
+  # Raw swipes: same reason as above. Two flings pin the list to its end, so the What's new
+  # row's position depends only on the rows below it (Help us grow, Diagnostics, Replay
+  # onboarding and the debug-only Developer section), not on rows added above it.
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.75
+      toX: 0.5
+      toY: 0.25
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.75
+      toX: 0.5
+      toY: 0.25
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: settings.whatsNew
+  - echo: Tap What's new in App & support; expect the full Changelog sheet
+  - await: { idle: true }
+  # Coordinate exception (see header): centre of settings.whatsNew with the list scrolled to
+  # its end. If rows are added below What's new, re-measure with describe.
+  - tap:
+      x: 0.5
+      y: 0.468
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: whatsNew.title
+      expectedText: Changelog
+      textMatch: equals
+      timeoutMs: 8000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.entry.4.1.0.0.0
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.continue
+  - echo: Tap Done; expect App & support again
+  - await: { idle: true }
+  # Coordinate exception (see header): centre of whatsNew.continue (Done).
+  - tap:
+      x: 0.5
+      y: 0.923
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: whatsNew.continue
+      timeoutMs: 8000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: settings.whatsNew
+  - echo: Relaunch in dark mode with the synthetic media changelog (debug fixture).
+      Expect a Media switch, a collapsed video and an open GIF-style clip
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_SHOW_RELEASE_NOTES
+          - "true"
+          - -UITEST_CHANGELOG_FIXTURE
+          - media
+          - -UITEST_RELEASE_NOTES_LAST_SEEN
+          - 4.0.0
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_COLOR_SCHEME
+          - dark
+          - -UITEST_SUPPRESSED_UPGRADE_PROMPTS
+          - 1,3
+          - -AppleLanguages
+          - (en)
+          - -AppleLocale
+          - en_US
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.mediaSwitch
+      timeoutMs: 15000
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: whatsNew.mediaToggle.4.0.2.0.0
+      expectedText: Show video · 0:04
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.media.4.0.2.0.1
+  - echo: Tap the video's "Show video" toggle; expect the video box and a "Hide
+      video" toggle
+  - await: { idle: true }
+  # Coordinate exception (see header): centre of whatsNew.mediaToggle.4.0.2.0.0.
+  - tap:
+      x: 0.298
+      y: 0.336
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.media.4.0.2.0.0
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: whatsNew.mediaToggle.4.0.2.0.0
+      expectedText: Hide video
+  - tool: screenshot
+  - echo: Turn the Media switch off; expect every media box hidden, including the
+      one opened by hand
+  - await: { idle: true }
+  # Coordinate exception (see header): the switch knob inside whatsNew.mediaSwitch.
+  - tap:
+      x: 0.866
+      y: 0.148
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: whatsNew.media.4.0.2.0.0
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: whatsNew.media.4.0.2.0.1
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: whatsNew.mediaToggle.4.0.2.0.1
+      expectedText: Show GIF
+  - echo: Turn the Media switch on; expect the media boxes shown again
+  - await: { idle: true }
+  # Coordinate exception (see header): the switch knob inside whatsNew.mediaSwitch.
+  - tap:
+      x: 0.866
+      y: 0.148
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.media.4.0.2.0.0
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.media.4.0.2.0.1
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: whatsNew.continue
+  - echo: Tap Continue; expect the sheet to close onto Archive
+  - await: { idle: true }
+  # Coordinate exception (see header): centre of whatsNew.continue in What's new.
+  - tap:
+      x: 0.5
+      y: 0.866
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: whatsNew.continue
+      timeoutMs: 8000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.tab.archive

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_output_path_invalid">আপনার ভল্টের ভেতরের একটি ফোল্ডার এবং স্ল্যাশ, শতাংশ চিহ্ন বা প্যারেন্ট ডিরেক্টরির উল্লেখ ছাড়া একটি ফাইলের নাম লিখুন।</string>
+</resources>

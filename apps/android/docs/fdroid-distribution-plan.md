@@ -3,12 +3,12 @@
 ## Status
 
 - **Plan status:** implemented upstream; physical-device, tagged reproducibility, and fdroiddata publication gates remain pending
-- **Implementation target:** Android 1.8.1 (`versionCode 30`)
+- **Implementation target:** first fdroiddata submission builds Android 3.5.8 (`versionCode 54`); the flavor was implemented in 1.8.1
 - **Scope:** Android phone application distribution
 - **Primary goal:** maintain one Android source tree that produces a Google Play build and an official F-Droid-compatible build without changing Health.md export or direct-protocol contracts
 - **Out of scope for the first F-Droid release:** F-Droid distribution of the Wear OS companion
 
-The flavor architecture, compile-time exclusions, unsigned artifact verification, metadata, scanner CI, licensing, channel documentation, website disclosures, unit/lint suites, and Play/F-Droid connected emulator suites are implemented. Do not call the release reproducible or published until `android/v1.8.1` exists and the physical-device, two-clean-clone, and two-buildserver gates below pass.
+The flavor architecture, compile-time exclusions, unsigned artifact verification, metadata, scanner CI, licensing, channel documentation, website disclosures, unit/lint suites, and Play/F-Droid connected emulator suites are implemented. Do not call the release reproducible or published until the physical-device, two-clean-clone (`android/v3.5.8`), and two-buildserver gates below pass and the fdroiddata merge request is merged. F-Droid CI was paused from 2026-10-18 and resumed on 2026-11-30 as a release gate (`android-release.yml`) plus F-Droid flavor compilation in `make verify-native`; the portable two-minute CI does not compile native flavors.
 
 ## Outcome
 

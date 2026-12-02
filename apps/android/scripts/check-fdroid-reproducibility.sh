@@ -21,10 +21,17 @@ command -v cargo-ndk >/dev/null
 rustup run 1.88.0 rustc --version | grep -Fq 'rustc 1.88.0'
 cargo ndk --version | grep -Fq 'cargo-ndk 4.1.2'
 
+# Resolve the host Rust toolchain before each build replaces HOME with a clean one:
+# expanding ${CARGO_HOME:-$HOME/.cargo} in the same command prefix as
+# HOME="$home" would point at the empty build home and lose cargo-ndk.
+host_cargo_home=${CARGO_HOME:-$HOME/.cargo}
+host_rustup_home=${RUSTUP_HOME:-$HOME/.rustup}
+
 work=$(mktemp -d "${TMPDIR:-/tmp}/healthmd-fdroid-repro.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$output_dir"
-source_epoch=$(git -C "$repo_root" show -s --format=%ct "$source_ref")
+# ^{commit}: an annotated tag would otherwise print its tag message as well.
+source_epoch=$(git -C "$repo_root" show -s --format=%ct "$source_ref^{commit}")
 
 for run in 1 2; do
   checkout="$work/source-$run"
@@ -37,9 +44,10 @@ for run in 1 2; do
   (
     cd "$checkout/apps/android"
     HOME="$home" \
+    PATH="$host_cargo_home/bin:$PATH" \
     GRADLE_USER_HOME="$home/.gradle" \
-    CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" \
-    RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" \
+    CARGO_HOME="$host_cargo_home" \
+    RUSTUP_HOME="$host_rustup_home" \
     ANDROID_SDK_ROOT="$sdk_root" \
     ANDROID_HOME="$sdk_root" \
     ANDROID_NDK_HOME="$sdk_root/ndk/27.1.12297006" \

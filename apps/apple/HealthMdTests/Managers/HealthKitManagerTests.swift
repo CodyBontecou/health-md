@@ -80,7 +80,11 @@ final class HealthKitManagerAuthTests: XCTestCase {
     func test_requestAuth_usesAvailabilityFilteredCatalogTypes() async throws {
         let store = FakeHealthStore()
         let sut = makeSUT(store: store)
-        let expected = HealthKitRecordCatalog.resolvedAuthorizationObjectTypes()
+        // Clinical record types use Apple's separate Health Records sheet and are
+        // requested only when a Clinical Records metric is enabled.
+        let expected = HealthKitRecordCatalog.resolvedAuthorizationObjectTypes().filter {
+            !HealthKitRecordCatalog.clinicalTypeIdentifiers.contains($0.identifier)
+        }
 
         try await sut.requestAuthorization()
 

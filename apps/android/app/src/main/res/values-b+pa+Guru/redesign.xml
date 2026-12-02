@@ -254,7 +254,6 @@
 <string name="day_page_automation">ਆਟੋਮੇਸ਼ਨ</string>
 <string name="day_page_no_viewer">ਇਸ ਫ਼ੋਨ ਦੀ ਕੋਈ ਐਪ ਇਹ ਫ਼ਾਈਲ ਨਹੀਂ ਖੋਲ੍ਹ ਸਕਦੀ।</string>
 <string name="whats_new_title">ਨਵਾਂ ਕੀ ਹੈ</string>
-<string name="whats_new_version">Health.md %1$s</string>
 <string name="whats_new_continue">ਜਾਰੀ ਰੱਖੋ</string>
 <string name="automations_no_schedule">ਕੋਈ ਸਮਾਂ-ਸੂਚੀ ਨਹੀਂ</string>
 <string name="automation_section_automation">ਆਟੋਮੇਸ਼ਨ</string>
@@ -429,7 +428,10 @@
 <string name="export_now_setup_api">ਉਹ API ਐਂਡਪੌਇੰਟ ਸੈੱਟ ਕਰੋ ਜਿਸ ਨੂੰ ਇਹ ਨਿਰਯਾਤ ਭੇਜਦਾ ਹੈ।</string>
 <string name="export_now_setup_gateway">ਉਹ Agent Data ਗੇਟਵੇਅ ਸੈੱਟ ਕਰੋ ਜਿਸ ਉੱਤੇ ਇਹ ਨਿਰਯਾਤ ਅੱਪਲੋਡ ਕਰਦਾ ਹੈ।</string>
 <string name="moment_replay">ਮੁੜ ਚਲਾਓ</string>
-<string name="export_result_title">%2$d ਵਿੱਚੋਂ %1$d ਦਿਨ ਲਿਖੇ ਗਏ</string>
+<plurals name="export_result_title">
+    <item quantity="one">%2$d ਵਿੱਚੋਂ %1$d ਦਿਨ ਲਿਖੇ ਗਏ</item>
+    <item quantity="other">%2$d ਵਿੱਚੋਂ %1$d ਦਿਨ ਲਿਖੇ ਗਏ</item>
+</plurals>
 <string name="export_result_days">ਦਿਨ</string>
 <string name="export_result_complete">ਪੂਰਾ</string>
 <string name="export_result_not_written">ਨਹੀਂ ਲਿਖਿਆ ਗਿਆ</string>
@@ -450,7 +452,14 @@
     <string name="composer_placement_text_only">ਸਿਰਫ਼ ਟੈਕਸਟ</string>
     <string name="composer_placement_text_only_pill">ਸਿਰਫ਼ ਟੈਕਸਟ</string>
     <string name="composer_placement_choose_fields">ਖੇਤਰ ਚੁਣੋ…</string>
-    <string name="composer_placement_opens_format">ਫਾਰਮੈਟ ਖੋਲ੍ਹਦਾ ਹੈ</string>
+    <string name="metrics_fields_row">ਖੇਤਰ</string>
+    <string name="metrics_fields_count">%2$d ਵਿੱਚੋਂ %1$d</string>
+    <string name="metric_fields_title">%1$s ਖੇਤਰ</string>
+    <string name="metric_fields_footnote">ਬੰਦ ਕੀਤੇ ਖੇਤਰ ਪ੍ਰਾਪਰਟੀ ਵਜੋਂ ਨਹੀਂ ਲਿਖੇ ਜਾਂਦੇ। ਖੇਤਰਾਂ ਦੇ ਨਾਂ ਫਾਰਮੈਟ → ਫਰੰਟਮੈਟਰ ਫੀਲਡਸ ਵਿੱਚ ਬਦਲੋ।</string>
+    <string name="metric_fields_all">ਸਾਰੇ ਖੇਤਰ</string>
+    <string name="metric_fields_none">ਕੋਈ ਖੇਤਰ ਨਹੀਂ</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">ਬਿਨਾਂ ਸਵਿੱਚ ਵਾਲੇ ਖੇਤਰ ਕਈ ਖੇਤਰਾਂ ਵਾਲੇ ਮੈਟ੍ਰਿਕ ਦੇ ਹਨ। ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕਿਹੜੇ ਐਕਸਪੋਰਟ ਹੋਣ, ਇਹ ਮੈਟ੍ਰਿਕ ਵਿੱਚ ਚੁਣੋ।</string>
+    <string name="composer_placement_opens_metric_fields">ਮੈਟ੍ਰਿਕ ਦੇ ਖੇਤਰ ਖੋਲ੍ਹਦਾ ਹੈ</string>
     <string name="composer_placement_property_description">%1$s ਪ੍ਰਾਪਰਟੀ %2$s ਵਜੋਂ ਸੇਵ ਹੁੰਦਾ ਹੈ। ਪ੍ਰਾਪਰਟੀ ਜਾਂ ਸਿਰਫ਼ ਟੈਕਸਟ ਚੁਣੋ।</string>
     <string name="composer_placement_text_only_description">%1$s ਸਿਰਫ਼ ਟੈਕਸਟ ਵਜੋਂ ਸੇਵ ਹੁੰਦਾ ਹੈ। ਪ੍ਰਾਪਰਟੀ ਜਾਂ ਸਿਰਫ਼ ਟੈਕਸਟ ਚੁਣੋ।</string>
     <string name="composer_key_conflict_title">ਕੁੰਜੀ ਪਹਿਲਾਂ ਹੀ ਵਰਤੋਂ ਵਿੱਚ ਹੈ</string>

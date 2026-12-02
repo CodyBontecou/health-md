@@ -12,7 +12,11 @@ struct GlassMetricsScreen: View {
 
     @Environment(\.glassPalette) private var palette
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var configurationProtection: ConfigurationProtectionManager
     @ObservedObject private var healthKitManager = HealthKitManager.shared
+    @ObservedObject private var profileStore: ExportProfileStore
+    /// The metric whose fields page is open (#546).
+    @State private var fieldsMetricID: String?
     @StateObject private var state: MetricSelectionState
     @State private var expanded: Set<HealthMetricCategory> = []
     @State private var query = ""
@@ -27,6 +31,7 @@ struct GlassMetricsScreen: View {
     init(coordinator: ExportProfileCoordinator, profile: ExportProfile) {
         self.coordinator = coordinator
         self.profile = profile
+        _profileStore = ObservedObject(wrappedValue: coordinator.profileStore)
         let state = MetricSelectionState()
         profile.settings.metricSelection.apply(to: state)
         _state = StateObject(wrappedValue: state)
@@ -47,6 +52,10 @@ struct GlassMetricsScreen: View {
                 save: { value in coordinator.saveSettings(for: profile) { $0.setMetricSelection(value) } }
             )
             .accessibilityIdentifier("glass.metrics")
+            .navigationDestination(item: $fieldsMetricID) { metricID in
+                GlassMetricFieldsScreen(coordinator: coordinator, profile: profile, metricID: metricID)
+                    .glassTheme()
+            }
     }
 
     private var page: some View {
@@ -252,6 +261,7 @@ struct GlassMetricsScreen: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(isExpanded ? .isSelected : [])
+            .accessibilityIdentifier("glass.metrics.category.\(category.rawValue)")
         }
         if isExpanded {
             ForEach(metrics(in: category), id: \.id) { metricToggle($0) }
@@ -289,7 +299,7 @@ struct GlassMetricsScreen: View {
         standardMetrics.filter { $0.localizedDisplayName.localizedCaseInsensitiveContains(normalizedQuery) }
     }
 
-    private func metricToggle(_ metric: HealthMetricDefinition) -> some View {
+    @ViewBuilder private func metricToggle(_ metric: HealthMetricDefinition) -> some View {
         Toggle(isOn: Binding(
             get: { state.isMetricEnabled(metric.id) },
             set: { state.setMetric(metric.id, enabled: $0) }
@@ -297,8 +307,60 @@ struct GlassMetricsScreen: View {
             Text(metric.localizedDisplayName).glassFont(.body).foregroundStyle(palette.sec)
         }
         .toggleStyle(GlassToggleStyle())
+        .accessibilityIdentifier("glass.metrics.metric.\(metric.id)")
         .disabled(!metric.availability.isAvailableOnCurrentPlatform)
         .padding(.horizontal, GlassMetrics.panelPadding)
+        if state.isMetricEnabled(metric.id), HealthMetricExportMapping.hasFieldChoice(metric.id) {
+            fieldsRow(metric)
+        }
+    }
+
+    // MARK: - A metric's fields (#546)
+
+    /// Under a selected metric with several fields: how many of them the note writes, opening
+    /// the page that chooses them. Format → Custom no longer switches these fields.
+    private func fieldsRow(_ metric: HealthMetricDefinition) -> some View {
+        let counts = fieldCounts(metric.id)
+        return Button {
+            openFields(metric.id)
+        } label: {
+            GlassRow(title: String(localized: "Fields")) {
+                Text(verbatim: String(localized: "\(counts.on) of \(counts.total)"))
+                    .font(.system(size: 15))
+                    .foregroundStyle(palette.muted)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(palette.muted)
+                    .accessibilityHidden(true)
+            }
+            .padding(.leading, 16)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "\(metric.localizedDisplayName) fields"))
+        .accessibilityValue(String(localized: "\(counts.on) of \(counts.total)"))
+        .accessibilityIdentifier("glass.metrics.fields.\(metric.id)")
+    }
+
+    /// The saved field switches. A metric selected here but not saved yet gets every field on
+    /// when it is saved, so it counts as all on.
+    private func fieldCounts(_ metricID: String) -> (on: Int, total: Int) {
+        let saved = (profileStore.profile(id: profile.id) ?? profile).settings
+        guard saved.metricSelection.enabledMetricIDs.contains(metricID) else {
+            let total = HealthMetricExportMapping.ownedFrontmatterFieldKeys(for: metricID).count
+            return (total, total)
+        }
+        return saved.frontmatterFieldCounts(forMetric: metricID)
+    }
+
+    /// Saves the selection first: turning a metric on turns its fields on, and that must not
+    /// land after the choices made on the fields page.
+    private func openFields(_ metricID: String) {
+        // While settings are locked the selection cannot have changed; the page still opens
+        // to show the fields, and its own switches are refused there.
+        if !configurationProtection.isEnabled {
+            coordinator.saveSettings(for: profile) { $0.setMetricSelection(MetricSelectionSnapshot.from(state)) }
+        }
+        fieldsMetricID = metricID
     }
 
     // MARK: - Extra permissions

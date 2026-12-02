@@ -3,7 +3,9 @@ requires:
   platform: android
 # PARTIAL (navigation only). Pixel QA path for the EU Dash date preset (#452) on the separate
 # com.healthmd.android.e2e QA app (assemblePlayE2e), so the main com.healthmd.android install is
-# untouched. Needs an onboarded "Default" automation.
+# untouched. Needs an onboarded "Default" automation with a schedule (running or paused), so the
+# Archive shows its "… counts a day complete …" sentence above the tab bar; android-automation-
+# schedule-warnings leaves Default that way.
 # Known gap: the Format Customization screen is not in the Argent accessibility tree on this
 #   device (describe stays on the previous screen), so the EU Dash selection and its checked state
 #   were verified with `adb shell uiautomator dump` + `input tap` outside this test (see PR
@@ -29,8 +31,8 @@ steps:
         text: New automation
   - await: { idle: true }
   - echo: Open the Default automation. Expect its settings
-  - tap:
-      text: Writes 106 metrics to HealthMD-E2E-QA
+  # The card's title, not its summary: the summary sentence changes with the schedule and folder.
+  - tap: { text: { matches: '^Default$' } }
   - tool: await-ui-element
     args:
       condition: visible

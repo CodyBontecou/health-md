@@ -14,7 +14,11 @@
     <string name="m3_profiles_status_inactive">Inactiv</string>
     <string name="m3_profiles_overlap_title">Exporturi suprapuse</string>
     <string name="m3_profiles_overlap_body">Scrie aceleași fișiere ca %1$s. Rularea ulterioară o suprascrie pe cea anterioară. Dă fiecărui profil propriul folder sau șablon de nume de fișier pentru a le păstra separate.</string>
-    <string name="m3_profiles_metrics_enabled">%1$d activate</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">%1$d activată</item>
+        <item quantity="few">%1$d activate</item>
+        <item quantity="other">%1$d de activate</item>
+    </plurals>
     <string name="m3_profiles_detailed">Serii temporale detaliate</string>
     <string name="m3_profiles_on">Activat</string>
     <string name="m3_profiles_off">Dezactivat</string>
@@ -43,7 +47,6 @@
     <string name="m3_profiles_editor_folder">Folder</string>
     <string name="m3_profiles_editor_folder_current">Folderul implicit (Setări › Seif pe acest dispozitiv)</string>
     <string name="m3_profiles_editor_folder_reset">Folosește folderul implicit</string>
-    <string name="m3_profiles_editor_endpoint_invalid">Introdu un URL de endpoint http(s) valid înainte de salvare.</string>
     <string name="m3_profiles_editor_gateway_invalid">Introdu un URL de gateway http(s) valid înainte de salvare.</string>
     <string name="m3_profiles_editor_output">Ieșire</string>
     <string name="m3_profiles_editor_filename_template">Șablon nume fișier</string>

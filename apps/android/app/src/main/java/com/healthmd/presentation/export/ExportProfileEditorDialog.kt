@@ -97,6 +97,7 @@ import com.healthmd.presentation.common.SecondaryButton
 import com.healthmd.presentation.common.dialogNavigationBarsPadding
 import com.healthmd.presentation.i18n.localizedDescription
 import com.healthmd.presentation.i18n.localizedDisplayName
+import com.healthmd.presentation.metrics.MetricFieldsScreen
 import com.healthmd.presentation.metrics.MetricSelectionScreen
 import com.healthmd.presentation.settings.ExportDetailOverridesSection
 import com.healthmd.presentation.settings.SettingsRow
@@ -138,6 +139,7 @@ fun ExportProfileEditorDialog(
     val colors = LocalGeistColors.current
     var draft by rememberSaveable(stateSaver = ExportProfileEditorDraftSaver) { mutableStateOf(initial) }
     var showMetricSelection by rememberSaveable { mutableStateOf(false) }
+    var fieldsMetricId by rememberSaveable { mutableStateOf<String?>(null) }
     val endpointsViewModel: APIEndpointsViewModel = hiltViewModel()
     val endpointSheet by endpointsViewModel.sheet.collectAsStateWithLifecycle()
     endpointSheet?.let { sheet ->
@@ -535,7 +537,8 @@ fun ExportProfileEditorDialog(
     if (showMetricSelection) {
         // Full-screen overlay reusing the shipped metric-selection surface against the draft.
         Dialog(
-            onDismissRequest = { showMetricSelection = false },
+            // Back from "<Metric> fields" returns to the metrics list.
+            onDismissRequest = { if (fieldsMetricId != null) fieldsMetricId = null else showMetricSelection = false },
             properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
             EdgeToEdgeDialogWindow(fullScreenPage = true)
@@ -547,13 +550,29 @@ fun ExportProfileEditorDialog(
                         .dialogNavigationBarsPadding()
                         .imePadding(),
                 ) {
-                    MetricSelectionScreen(
-                        metricSelection = draft.settings.metricSelection,
-                        onSelectionChanged = { selection ->
-                            updateSettings { it.withMetricSelection(selection) }
-                        },
-                        onBack = { showMetricSelection = false },
-                    )
+                    val fieldsMetric = fieldsMetricId
+                    if (fieldsMetric != null) {
+                        MetricFieldsScreen(
+                            metricId = fieldsMetric,
+                            configuration = draft.settings.formatCustomization.frontmatterConfig,
+                            onConfigurationChanged = { config ->
+                                updateSettings {
+                                    it.copy(formatCustomization = it.formatCustomization.copy(frontmatterConfig = config))
+                                }
+                            },
+                            onBack = { fieldsMetricId = null },
+                        )
+                    } else {
+                        MetricSelectionScreen(
+                            metricSelection = draft.settings.metricSelection,
+                            onSelectionChanged = { selection ->
+                                updateSettings { it.withMetricSelection(selection) }
+                            },
+                            onBack = { showMetricSelection = false },
+                            fieldsConfiguration = draft.settings.formatCustomization.frontmatterConfig,
+                            onOpenFields = { fieldsMetricId = it },
+                        )
+                    }
                 }
             }
         }

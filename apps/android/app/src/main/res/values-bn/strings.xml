@@ -135,8 +135,6 @@
     <string name="date_option_yesterday">গতকাল</string>
     <string name="date_option_all_time">সব সময়</string>
     <string name="date_option_custom">কাস্টম</string>
-    <string name="date_start_label">শুরুর তারিখ</string>
-    <string name="date_end_label">শেষ তারিখ</string>
     <!-- Export format -->
     <string name="section_export_format">রপ্তানি ফরম্যাট</string>
     <!-- Export folder -->
@@ -545,10 +543,6 @@
     <string name="scheduled_recovery_result_blocked">নির্ধারিত পুনরুদ্ধার এখনও প্রস্তুত নয়।</string>
     <string name="not_now">এখন না</string>
     <!-- Release notes -->
-    <string name="release_notes_highlight_feedback">ডেস্কটপ সংযোগ সংক্ষিপ্তভাবে বিচ্ছিন্ন হলে Direct CLI সেশন স্বয়ংক্রিয়ভাবে পুনরায় সংযুক্ত হয়, তাই রপ্তানি নির্ভরযোগ্যভাবে সম্পন্ন হয়।</string>
-    <string name="release_notes_highlight_export_parity">ডেস্কটপের ওয়েক উইন্ডো কমান্ড আপনার অ্যাপ খুলে সংযোগ করার জন্য ১২০ সেকেন্ড পর্যন্ত অপেক্ষা করে, কোনো পুশ নোটিফিকেশন ছাড়াই।</string>
-    <string name="release_notes_highlight_templates">ঠিকানা, পোর্ট এবং ২০-সংখ্যার কোড দিয়ে ম্যানুয়াল জুড়ি এখনও কাজ করে, পুরোনো CLI সংস্করণেও।</string>
-    <string name="release_notes_highlight_workouts">সেটআপ, এক্সপোর্ট, সময়সূচি ও সংযোগজুড়ে নির্ভরযোগ্যতা এবং সামঞ্জস্যের সংশোধন অন্তর্ভুক্ত।</string>
     <!-- Notifications -->
     <string name="notification_channel_scheduled_exports_name">নির্ধারিত রপ্তানি</string>
     <string name="notification_channel_scheduled_exports_description">নির্ধারিত স্বাস্থ্য রপ্তানি সম্পূর্ণ বা ব্যর্থ হলে বিজ্ঞপ্তি</string>
@@ -717,7 +711,6 @@
     <string name="bullet_display_asterisk">তারকা (*)</string>
     <string name="bullet_display_plus">প্লাস (+)</string>
     <!-- Onboarding -->
-    <string name="onboarding_health_connected">Health Connect সংযুক্ত</string>
     <string name="onboarding_continue">চালিয়ে যান</string>
     <string name="onboarding_skip">এড়িয়ে যান</string>
     <string name="onboarding_back">ফিরে যান</string>
@@ -737,7 +730,10 @@
     <string name="onboarding_packs_body">Health.md, Health Connect-এর কাছে শুধু এগুলোর অনুমতি চায়। আপনি যেকোনো সময় আরও যোগ করতে পারেন।</string>
     <string name="onboarding_packs_select_all">সব বেছে নিন</string>
     <string name="onboarding_packs_deselect_all">সব বাদ দিন</string>
-    <string name="onboarding_packs_selected">%2$dটির মধ্যে %1$dটি প্যাক</string>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">%2$dটির মধ্যে %1$dটি প্যাক</item>
+        <item quantity="other">%2$dটির মধ্যে %1$dটি প্যাক</item>
+    </plurals>
     <string name="onboarding_packs_none">অন্তত একটি প্যাক বেছে নিন</string>
     <string name="onboarding_packs_next_hint">এরপর Health Connect অনুমতি চাইবে</string>
     <string name="onboarding_packs_unavailable">এই ফোনে উপলভ্য নয়</string>
@@ -780,7 +776,10 @@
     <string name="onboarding_folder_body">প্রতিদিন একটি ফাইল, আপনার %1$s ফোল্ডারে।</string>
     <string name="onboarding_folder_preview_label">ফোল্ডারের প্রিভিউ</string>
     <string name="onboarding_folder_preview_new">নতুন</string>
-    <string name="onboarding_folder_preview_more">… আরও %1$dটি</string>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… আরও %1$dটি</item>
+        <item quantity="other">… আরও %1$dটি</item>
+    </plurals>
     <string name="onboarding_folder_local">লোকাল ফোল্ডার</string>
     <string name="onboarding_folder_local_detail">আপনার Obsidian ভল্ট, বা এই ফোনের যেকোনো ফোল্ডার</string>
     <string name="onboarding_folder_recommended">প্রস্তাবিত</string>
@@ -957,7 +956,6 @@
     <string name="disabled">অক্ষম</string>
 
     <!-- Canonical localization additions -->
-    <string name="release_notes_highlight_widgets">Direct CLI স্ক্রিন থেকে সরাসরি তার QR কোড স্ক্যান করে Health.md ডেস্কটপ CLI-এর সাথে জুড়ুন।</string>
     <string name="direct_cli_title">Direct CLI</string>
     <string name="direct_cli_intro_title">এনক্রিপ্টেড ডেস্কটপ এক্সপোর্ট</string>
     <string name="direct_cli_intro_body">CLI আপনার কম্পিউটারে সংযোগের অপেক্ষায় থাকে। Health.md সরাসরি সংযোগ করে এবং কোনো ক্লাউড রিলে ছাড়াই রপ্তানি পাঠায়।</string>
@@ -1552,7 +1550,6 @@
     <string name="myself_claim_browser_unavailable">ব্রাউজার খোলা যায়নি। একটি ব্রাউজার চালু করে কেনাকাটা আবার যাচাই করুন।</string>
     <string name="google_drive_destination_label">Google Drive</string>
     <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_description">Choose a writable Drive folder for direct device-to-Google exports.</string>
     <string name="google_drive_connect">Connect Google Drive</string>
     <string name="google_drive_reauthorize">Reauthorize</string>
     <string name="google_drive_disconnect">Disconnect</string>

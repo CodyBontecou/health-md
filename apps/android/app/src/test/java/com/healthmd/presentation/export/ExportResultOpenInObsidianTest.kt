@@ -3,7 +3,7 @@ package com.healthmd.presentation.export
 import android.app.Application
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import com.healthmd.testing.createHostComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,7 +30,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w400dp-h2000dp", application = Application::class)
 class ExportResultOpenInObsidianTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createHostComposeRule()
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val folder = "content://com.android.externalstorage.documents/tree/primary%3AVault"
     private val partial = ExportResult(successCount = 5, totalCount = 7, artifactCount = 5)

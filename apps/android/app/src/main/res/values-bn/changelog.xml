@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app changelog sheet (What’s new) chrome. The changelog text itself comes from CHANGELOG.md. -->
+<resources>
+    <string name="changelog_app_updated">%1$s আপডেট হয়েছে</string>
+    <string name="changelog_title">পরিবর্তনের তালিকা</string>
+    <string name="changelog_media">মিডিয়া</string>
+    <string name="changelog_added">যোগ করা হয়েছে</string>
+    <string name="changelog_changed">পরিবর্তিত</string>
+    <string name="changelog_fixed">ঠিক করা হয়েছে</string>
+    <string name="changelog_removed">সরানো হয়েছে</string>
+    <string name="changelog_security">নিরাপত্তা</string>
+    <string name="changelog_show_video">ভিডিও দেখান</string>
+    <string name="changelog_hide_video">ভিডিও লুকান</string>
+    <string name="changelog_show_gif">GIF দেখান</string>
+    <string name="changelog_hide_gif">GIF লুকান</string>
+    <string name="changelog_show_image">ছবি দেখান</string>
+    <string name="changelog_hide_image">ছবি লুকান</string>
+    <string name="changelog_badge_video">ভিডিও</string>
+    <string name="changelog_badge_image">ছবি</string>
+    <string name="changelog_full">পরিবর্তনের সম্পূর্ণ তালিকা</string>
+    <string name="changelog_done">সম্পন্ন</string>
+    <string name="changelog_play">চালান</string>
+    <string name="changelog_pause">বিরতি</string>
+    <string name="changelog_settings_subtitle">পরিবর্তনের তালিকা পড়ুন</string>
+</resources>

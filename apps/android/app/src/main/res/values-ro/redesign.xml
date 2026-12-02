@@ -212,7 +212,7 @@
     <string name="archive_profile_automation">Automatizarea %1$s</string>
     <string name="archive_edit">Editați</string>
     <string name="archive_sentence_none">Încă nu există rulări programate. Exporturile pe care le rulați manual apar și ele în Arhivă.</string>
-    <string name="archive_sentence_counts">%1$d active și %2$d întrerupte. „Toate” consideră o zi completă când fiecare automatizare activă programată pentru acea zi a acoperit-o.</string>
+    <string name="archive_sentence_counts">Active: %1$d, întrerupte: %2$d. „Toate” consideră o zi completă când fiecare automatizare activă programată pentru acea zi a acoperit-o.</string>
     <string name="archive_sentence_paused_suffix">%1$s Întreruptă.</string>
     <string name="archive_paused_note">%1$s este întreruptă. Zilele din timpul întreruperii nu se consideră goluri.</string>
     <string name="archive_resume">Reluați</string>
@@ -273,7 +273,6 @@
     <string name="day_page_automation">Automatizare</string>
     <string name="day_page_no_viewer">Nicio aplicație de pe acest telefon nu poate deschide acest fișier.</string>
     <string name="whats_new_title">Noutăți</string>
-    <string name="whats_new_version">Health.md %1$s</string>
     <string name="whats_new_continue">Continuați</string>
     <string name="automations_no_schedule">Fără program</string>
     <string name="automation_section_automation">Automatizare</string>
@@ -500,7 +499,11 @@
     <string name="export_now_setup_api">Configurați endpointul API către care trimite acest export.</string>
     <string name="export_now_setup_gateway">Configurați gateway-ul Agent Data în care se încarcă acest export.</string>
     <string name="moment_replay">Reluați</string>
-    <string name="export_result_title">%1$d din %2$d zile scrise</string>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d din %2$d zi scrisă</item>
+        <item quantity="few">%1$d din %2$d zile scrise</item>
+        <item quantity="other">%1$d din %2$d de zile scrise</item>
+    </plurals>
     <string name="export_result_days">Zile</string>
     <string name="export_result_complete">Complet</string>
     <string name="export_result_not_written">Nescris</string>
@@ -522,7 +525,14 @@
     <string name="composer_placement_text_only">Doar text</string>
     <string name="composer_placement_text_only_pill">doar text</string>
     <string name="composer_placement_choose_fields">Alege câmpurile…</string>
-    <string name="composer_placement_opens_format">Deschide Format</string>
+    <string name="metrics_fields_row">Câmpuri</string>
+    <string name="metrics_fields_count">%1$d din %2$d</string>
+    <string name="metric_fields_title">Câmpuri: %1$s</string>
+    <string name="metric_fields_footnote">Câmpurile dezactivate nu sunt scrise ca proprietăți. Redenumește câmpurile în Format → Câmpuri Frontmatter.</string>
+    <string name="metric_fields_all">Toate câmpurile</string>
+    <string name="metric_fields_none">Niciun câmp</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">Câmpurile fără comutator aparțin unei valori cu mai multe câmpuri. Alege în Valori care dintre ele se exportă.</string>
+    <string name="composer_placement_opens_metric_fields">Deschide câmpurile valorii</string>
     <string name="composer_placement_property_description">%1$s este salvat ca proprietatea %2$s. Alege proprietate sau doar text.</string>
     <string name="composer_placement_text_only_description">%1$s este salvat doar ca text. Alege proprietate sau doar text.</string>
     <string name="composer_key_conflict_title">Cheia este deja folosită</string>

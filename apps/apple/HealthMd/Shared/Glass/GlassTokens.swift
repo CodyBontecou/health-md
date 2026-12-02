@@ -102,6 +102,10 @@ enum GlassMetrics {
 }
 
 /// Type scale from `tokens.json`. Sizes scale with Dynamic Type.
+///
+/// Text that sits where system apps put a text style (rows, body copy, subtitles, chips) uses
+/// that style's default size, so it matches iOS Settings at every Dynamic Type size:
+/// body 17 (`.body`), rowSubtitle/monoBody 13 (`.footnote`), chip 15 (`.subheadline`).
 enum GlassTextStyle {
     case largeTitle, screenTitle, navTitle, body, rowSubtitle, caption, chip, heroNumber, sentence, monoBody
 
@@ -110,10 +114,10 @@ enum GlassTextStyle {
         case .largeTitle: return 34
         case .screenTitle: return 30
         case .navTitle: return 17
-        case .body: return 16
-        case .rowSubtitle, .monoBody: return 12.5
+        case .body: return 17
+        case .rowSubtitle, .monoBody: return 13
         case .caption: return 13
-        case .chip: return 14
+        case .chip: return 15
         case .heroNumber: return 56
         case .sentence: return 24
         }

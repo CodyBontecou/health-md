@@ -247,7 +247,6 @@
     <string name="day_page_automation">オートメーション</string>
     <string name="day_page_no_viewer">このファイルを開けるアプリがスマートフォンにありません。</string>
     <string name="whats_new_title">新機能</string>
-    <string name="whats_new_version">Health.md %1$s</string>
     <string name="whats_new_continue">続行</string>
     <string name="automations_no_schedule">スケジュールなし</string>
     <string name="automation_section_automation">オートメーション</string>
@@ -422,7 +421,9 @@
     <string name="export_now_setup_api">このエクスポートの送信先 API エンドポイントを設定してください。</string>
     <string name="export_now_setup_gateway">このエクスポートのアップロード先 Agent Data ゲートウェイを設定してください。</string>
     <string name="moment_replay">もう一度再生</string>
-    <string name="export_result_title">%2$d 日中 %1$d 日を書き込みました</string>
+    <plurals name="export_result_title">
+        <item quantity="other">%2$d 日中 %1$d 日を書き込みました</item>
+    </plurals>
     <string name="export_result_days">日数</string>
     <string name="export_result_complete">完了</string>
     <string name="export_result_not_written">未書き込み</string>
@@ -442,7 +443,14 @@
     <string name="composer_placement_text_only">テキストのみ</string>
     <string name="composer_placement_text_only_pill">テキストのみ</string>
     <string name="composer_placement_choose_fields">フィールドを選択…</string>
-    <string name="composer_placement_opens_format">形式を開きます</string>
+    <string name="metrics_fields_row">フィールド</string>
+    <string name="metrics_fields_count">%1$d / %2$d</string>
+    <string name="metric_fields_title">%1$sのフィールド</string>
+    <string name="metric_fields_footnote">オフにしたフィールドはプロパティとして書き出されません。フィールド名は「形式 → フロントマターのフィールド」で変更します。</string>
+    <string name="metric_fields_all">すべてのフィールド</string>
+    <string name="metric_fields_none">フィールドなし</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">スイッチのないフィールドは、複数のフィールドを持つ指標のものです。どれを書き出すかは「指標」で選びます。</string>
+    <string name="composer_placement_opens_metric_fields">指標のフィールドを開きます</string>
     <string name="composer_placement_property_description">%1$s はプロパティ %2$s として保存されます。プロパティかテキストのみを選択します。</string>
     <string name="composer_placement_text_only_description">%1$s はテキストのみとして保存されます。プロパティかテキストのみを選択します。</string>
     <string name="composer_key_conflict_title">このキーは既に使われています</string>

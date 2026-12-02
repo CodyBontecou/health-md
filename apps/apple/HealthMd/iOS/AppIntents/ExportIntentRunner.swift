@@ -354,11 +354,11 @@ enum ExportIntentRunner {
         case .limitReached:
             return .paywall
         case .entitlementUnresolved:
-            // #414: StoreKit can be unreadable in a locked background run before
+            // #414: StoreKit can return nothing in a background run before
             // this device has a confirmed entitlement on record. Defer like a
             // locked Health read instead of telling a paid owner they hit the
             // free limit. API runs can't be queued as pending folder work.
-            let reason = ExportFailureReason.deviceLocked.shortDescription
+            let reason = entitlementUnresolvedReason
             guard !isAPIExport else { return .failure(reason: reason) }
             guard await createPendingShortcutRequest(dates: dates, reason: reason, dependencies: dependencies) else {
                 return .failure(reason: reason)
@@ -497,6 +497,13 @@ enum ExportIntentRunner {
             dailyNoteUpdateCount: result.dailyNoteUpdateCount,
             dailyNoteSkipCount: result.dailyNoteSkipCount,
             reason: reason
+        )
+    }
+
+    static var entitlementUnresolvedReason: String {
+        String(
+            localized: "Health.md couldn't confirm your access in the background",
+            comment: "Shortcut result reason when an export is deferred because purchase status could not be confirmed in the background"
         )
     }
 

@@ -474,8 +474,6 @@
     <string name="date_option_yesterday">Вчера</string>
     <string name="date_option_all_time">Все время</string>
     <string name="date_option_custom">Пользовательский</string>
-    <string name="date_start_label">Дата начала</string>
-    <string name="date_end_label">Дата окончания</string>
     <string name="export_preview_api_destination">Конечная точка API</string>
     <string name="export_diagnostics_title_partial">Частичный экспорт</string>
     <string name="export_diagnostics_title_failed">Экспорт не удался</string>
@@ -666,10 +664,6 @@
     <string name="scheduled_recovery_result_complete">Плановое восстановление завершено.</string>
     <string name="scheduled_recovery_result_blocked">Плановое восстановление еще не готово.</string>
     <string name="not_now">Не сейчас</string>
-    <string name="release_notes_highlight_feedback">Сессии Direct CLI автоматически переподключаются после кратких разрывов связи с компьютером, поэтому экспорты надёжно завершаются.</string>
-    <string name="release_notes_highlight_export_parity">Команды окна пробуждения на компьютере ждут до 120 секунд, пока вы откроете приложение и подключитесь, — без push-уведомлений.</string>
-    <string name="release_notes_highlight_templates">Ручное сопряжение по адресу, порту и 20-значному коду по-прежнему работает, в том числе со старыми версиями CLI.</string>
-    <string name="release_notes_highlight_workouts">Включены исправления надёжности и совместимости для настройки, экспорта, расписаний и подключений.</string>
     <string name="export_notification_background_permission_required">Для запланированного экспорта требуется фоновый доступ Health Connect. Откройте Health.md &gt; Расписание, чтобы включить его.</string>
     <string name="paywall_restoring">Восстановление\u2026</string>
     <string name="debug_purchase_title">Элементы управления отладкой</string>
@@ -767,7 +761,6 @@
     <string name="raw_snapshot_notification_message">Диапазон необработанных снимков, заканчивающийся %1$s: %2$s</string>
     <string name="raw_snapshot_status_complete">полный</string>
     <string name="raw_snapshot_status_failed">ошибка</string>
-    <string name="onboarding_health_connected">Health Connect связан</string>
     <string name="onboarding_continue">Продолжить</string>
     <string name="onboarding_skip">Пропустить</string>
     <string name="onboarding_back">Назад</string>
@@ -787,7 +780,12 @@
     <string name="onboarding_packs_body">Health.md запрашивает у Health Connect только эти данные. Добавить другие можно в любое время.</string>
     <string name="onboarding_packs_select_all">Выбрать все</string>
     <string name="onboarding_packs_deselect_all">Снять выбор</string>
-    <string name="onboarding_packs_selected">Наборов: %1$d из %2$d</string>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">Наборов: %1$d из %2$d</item>
+        <item quantity="few">Наборов: %1$d из %2$d</item>
+        <item quantity="many">Наборов: %1$d из %2$d</item>
+        <item quantity="other">Наборов: %1$d из %2$d</item>
+    </plurals>
     <string name="onboarding_packs_none">Выберите хотя бы один набор</string>
     <string name="onboarding_packs_next_hint">Далее — запрос Health Connect</string>
     <string name="onboarding_packs_unavailable">Недоступно на этом телефоне</string>
@@ -834,7 +832,12 @@
     <string name="onboarding_folder_body">Один файл в день в папке %1$s.</string>
     <string name="onboarding_folder_preview_label">Предпросмотр папки</string>
     <string name="onboarding_folder_preview_new">Новый</string>
-    <string name="onboarding_folder_preview_more">… ещё %1$d</string>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… ещё %1$d</item>
+        <item quantity="few">… ещё %1$d</item>
+        <item quantity="many">… ещё %1$d</item>
+        <item quantity="other">… ещё %1$d</item>
+    </plurals>
     <string name="onboarding_folder_local">Локальная папка</string>
     <string name="onboarding_folder_local_detail">Ваше хранилище Obsidian или любая папка на этом телефоне</string>
     <string name="onboarding_folder_recommended">Рекомендуется</string>
@@ -1024,7 +1027,6 @@
     <string name="disabled">Отключено</string>
 
     <!-- Direct CLI, API export, providers, billing, history, and accessibility -->
-    <string name="release_notes_highlight_widgets">Свяжите настольный CLI Health.md, отсканировав его QR-код прямо на экране Direct CLI.</string>
     <string name="direct_cli_title">Direct CLI</string>
     <string name="direct_cli_intro_title">Зашифрованный экспорт на компьютер</string>
     <string name="direct_cli_intro_body">CLI ожидает подключения на вашем компьютере. Health.md подключается напрямую и передаёт экспорт без облачного посредника.</string>
@@ -1692,7 +1694,6 @@
     <string name="myself_claim_browser_unavailable">Не удалось открыть браузер. Включите браузер и снова проверьте покупку.</string>
     <string name="google_drive_destination_label">Google Drive</string>
     <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_description">Choose a writable Drive folder for direct device-to-Google exports.</string>
     <string name="google_drive_connect">Connect Google Drive</string>
     <string name="google_drive_reauthorize">Reauthorize</string>
     <string name="google_drive_disconnect">Disconnect</string>

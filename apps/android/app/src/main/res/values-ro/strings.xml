@@ -467,8 +467,6 @@
     <string name="date_option_yesterday">Ieri</string>
     <string name="date_option_all_time">Întreaga perioadă</string>
     <string name="date_option_custom">Personalizat</string>
-    <string name="date_start_label">Data de începere</string>
-    <string name="date_end_label">Data de încheiere</string>
     <string name="export_preview_api_destination">Punct final API</string>
     <string name="export_diagnostics_title_partial">Export parțial</string>
     <string name="export_diagnostics_title_failed">Exportul nu a reușit</string>
@@ -656,10 +654,6 @@
     <string name="scheduled_recovery_result_complete">Recuperarea exporturilor programate s-a încheiat.</string>
     <string name="scheduled_recovery_result_blocked">Recuperarea exporturilor programate nu este încă disponibilă.</string>
     <string name="not_now">Nu acum</string>
-    <string name="release_notes_highlight_feedback">Sesiunile CLI direct se reconectează automat după deconectări scurte ale desktopului, astfel încât exporturile se finalizează fiabil.</string>
-    <string name="release_notes_highlight_export_parity">Comenzile cu fereastră de activare de pe desktop așteaptă până la 120 de secunde să deschizi aplicația și să te conectezi, fără notificări push.</string>
-    <string name="release_notes_highlight_templates">Asocierea manuală cu adresă, port și cod din 20 de cifre funcționează în continuare, inclusiv cu versiuni CLI mai vechi.</string>
-    <string name="release_notes_highlight_workouts">Include remedieri de fiabilitate și compatibilitate pentru configurare, exporturi, programări și conexiuni.</string>
     <string name="export_notification_background_permission_required">Exporturile programate necesită acces în fundal la Health Connect. Deschideți Health.md &gt; Programare pentru a-l activa.</string>
     <string name="paywall_restoring">Se restabilește\u2026</string>
     <string name="debug_purchase_title">Controale de depanare</string>
@@ -756,7 +750,6 @@
     <string name="raw_snapshot_notification_message">Interval Raw Snapshot cu data finală %1$s: %2$s</string>
     <string name="raw_snapshot_status_complete">finalizat</string>
     <string name="raw_snapshot_status_failed">eșuat</string>
-    <string name="onboarding_health_connected">Health Connect conectat</string>
     <string name="onboarding_continue">Continuați</string>
     <string name="onboarding_skip">Omiteți</string>
     <string name="onboarding_back">Înapoi</string>
@@ -776,7 +769,11 @@
     <string name="onboarding_packs_body">Health.md solicită din Health Connect doar aceste date. Puteți adăuga mai multe oricând.</string>
     <string name="onboarding_packs_select_all">Selectați tot</string>
     <string name="onboarding_packs_deselect_all">Deselectați tot</string>
-    <string name="onboarding_packs_selected">%1$d din %2$d pachete</string>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">%1$d din %2$d pachet</item>
+        <item quantity="few">%1$d din %2$d pachete</item>
+        <item quantity="other">%1$d din %2$d de pachete</item>
+    </plurals>
     <string name="onboarding_packs_none">Alegeți cel puțin un pachet</string>
     <string name="onboarding_packs_next_hint">Urmează solicitarea Health Connect</string>
     <string name="onboarding_packs_unavailable">Indisponibil pe acest telefon</string>
@@ -821,7 +818,11 @@
     <string name="onboarding_folder_body">Un fișier pe zi, în dosarul %1$s.</string>
     <string name="onboarding_folder_preview_label">Previzualizare dosar</string>
     <string name="onboarding_folder_preview_new">Nou</string>
-    <string name="onboarding_folder_preview_more">… încă %1$d</string>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… încă %1$d</item>
+        <item quantity="few">… încă %1$d</item>
+        <item quantity="other">… încă %1$d</item>
+    </plurals>
     <string name="onboarding_folder_local">Dosar local</string>
     <string name="onboarding_folder_local_detail">Seiful Obsidian sau orice dosar de pe acest telefon</string>
     <string name="onboarding_folder_recommended">Recomandat</string>
@@ -1003,7 +1004,6 @@
     <string name="enabled">Activat</string>
     <string name="disabled">Dezactivat</string>
     <!-- Direct CLI, API, provider, history, scheduling, widget, and accessibility additions. -->
-    <string name="release_notes_highlight_widgets">Asociază CLI-ul desktop Health.md scanând codul QR al acestuia direct din ecranul CLI direct.</string>
     <string name="direct_cli_title">Direct CLI</string>
     <string name="direct_cli_intro_title">Exporturi desktop criptate</string>
     <string name="direct_cli_intro_body">CLI-ul ascultă pe computer. Health.md se conectează direct și trimite exportul fără un serviciu intermediar în cloud.</string>
@@ -1632,7 +1632,6 @@
     <string name="myself_claim_browser_unavailable">Browserul nu a putut fi deschis. Activează un browser și verifică din nou achiziția.</string>
     <string name="google_drive_destination_label">Google Drive</string>
     <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_description">Choose a writable Drive folder for direct device-to-Google exports.</string>
     <string name="google_drive_connect">Connect Google Drive</string>
     <string name="google_drive_reauthorize">Reauthorize</string>
     <string name="google_drive_disconnect">Disconnect</string>

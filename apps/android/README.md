@@ -23,7 +23,7 @@ Both variants use the same application ID (`com.healthmd.android`), version, Hea
 
 | Capability | Google Play | F-Droid |
 | --- | --- | --- |
-| Access model | 5 free manual exports, then one-time Play purchase | Full access included; no purchase or restore UI |
+| Access model | One free manual export, then a Play subscription (weekly or yearly, seven-day trial) or Lifetime purchase | Full access included; no purchase or restore UI |
 | Health sources | Health Connect plus optional direct Fitbit, Oura, WHOOP, and Withings providers | Health Connect only |
 | Wear OS companion | Deferred; not in the current Play release | Unavailable |
 | Review, attribution, onboarding telemetry | Play review and bounded first-party telemetry are available/configuration-gated | Not compiled in; no Health.md telemetry or telemetry identity/state |
@@ -147,7 +147,7 @@ cloud service. See [Android desktop destination strategy](docs/android-desktop-d
 
 ## Access and pricing
 
-The **Google Play build** includes 5 free manual export actions. Unlimited manual exports, scheduling, automation, recovery, and Direct CLI export are unlocked with a one-time lifetime purchase through Google Play Billing. No subscription. The free counter tracks export actions, not files.
+The **Google Play build** includes one free manual export action. Unlimited manual exports, scheduling, automation, recovery, and Direct CLI export need paid access through Google Play Billing: an Individual weekly or yearly subscription (eligible subscriptions include a seven-day store-backed trial) or a one-time Lifetime purchase. Existing paid and grandfathered permanent access is kept. The free counter tracks export actions, not files. Details: [Lifetime unlock](docs/features/lifetime-unlock.md).
 
 The **F-Droid build** includes full access with no payment, counter, paywall, purchase, or restore flow. This channel difference does not change export bytes or public protocols.
 
@@ -295,7 +295,7 @@ The same names may be supplied as environment variables. Release builds require 
 
 ### Google Play release
 
-The current release is phone-only. Play publication is owned by protected workflows, not local Gradle, Fastlane, browser, or script mutation commands. `.github/workflows/android-release.yml` builds the exact annotated-tag phone source and uploads it to Internal Testing; `.github/workflows/android-promote-production.yml` promotes that exact version code to production and submits it for review. The Wear module is not built or uploaded by either workflow.
+The current release is phone-only. Play publication is owned by protected workflows, not local Gradle, Fastlane, browser, or script mutation commands. `.github/workflows/android-release.yml` builds the exact annotated-tag phone source and uploads it to Internal Testing (`.github/workflows/android-play-release.yml` does the same for a `main` dispatch that supplies the version as inputs); `.github/workflows/android-promote-production.yml` promotes that exact version code to production and submits it for review. The Wear module is not built or uploaded by either workflow.
 
 ```bash
 ./gradlew :app:bundlePlayRelease
