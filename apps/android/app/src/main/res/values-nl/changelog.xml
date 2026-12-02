@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app changelog sheet (What’s new) chrome. The changelog text itself comes from CHANGELOG.md. -->
+<resources>
+    <string name="changelog_app_updated">%1$s bijgewerkt</string>
+    <string name="changelog_title">Wijzigingslogboek</string>
+    <string name="changelog_media">Media</string>
+    <string name="changelog_added">Toegevoegd</string>
+    <string name="changelog_changed">Gewijzigd</string>
+    <string name="changelog_fixed">Opgelost</string>
+    <string name="changelog_removed">Verwijderd</string>
+    <string name="changelog_security">Beveiliging</string>
+    <string name="changelog_show_video">Video tonen</string>
+    <string name="changelog_hide_video">Video verbergen</string>
+    <string name="changelog_show_gif">GIF tonen</string>
+    <string name="changelog_hide_gif">GIF verbergen</string>
+    <string name="changelog_show_image">Afbeelding tonen</string>
+    <string name="changelog_hide_image">Afbeelding verbergen</string>
+    <string name="changelog_badge_video">VIDEO</string>
+    <string name="changelog_badge_image">AFBEELDING</string>
+    <string name="changelog_full">Volledig wijzigingslogboek</string>
+    <string name="changelog_done">Gereed</string>
+    <string name="changelog_play">Afspelen</string>
+    <string name="changelog_pause">Pauzeren</string>
+    <string name="changelog_settings_subtitle">Lees het wijzigingslogboek</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app changelog sheet (What’s new) chrome. The changelog text itself comes from CHANGELOG.md. -->
+<resources>
+    <string name="changelog_app_updated">%1$s updated</string>
+    <string name="changelog_title">Changelog</string>
+    <string name="changelog_media">Media</string>
+    <string name="changelog_added">Added</string>
+    <string name="changelog_changed">Changed</string>
+    <string name="changelog_fixed">Fixed</string>
+    <string name="changelog_removed">Removed</string>
+    <string name="changelog_security">Security</string>
+    <string name="changelog_show_video">Show video</string>
+    <string name="changelog_hide_video">Hide video</string>
+    <string name="changelog_show_gif">Show GIF</string>
+    <string name="changelog_hide_gif">Hide GIF</string>
+    <string name="changelog_show_image">Show image</string>
+    <string name="changelog_hide_image">Hide image</string>
+    <string name="changelog_badge_video">VIDEO</string>
+    <string name="changelog_badge_image">IMAGE</string>
+    <string name="changelog_full">Full changelog</string>
+    <string name="changelog_done">Done</string>
+    <string name="changelog_play">Play</string>
+    <string name="changelog_pause">Pause</string>
+    <string name="changelog_settings_subtitle">Read the changelog</string>
+</resources>

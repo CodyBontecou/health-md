@@ -239,6 +239,72 @@ androidComponents {
     }
 }
 
+// In-app changelog (What's new): the Android app's own apps/android/CHANGELOG.android.md (its
+// versionName values), plus optional localized CHANGELOG.android.<lang>.md files, copied into
+// assets/changelog/ as CHANGELOG.md / CHANGELOG.<lang>.md at build time. Media referenced by the
+// changelog (`![alt](path "flags")`) is looked up by file name in the release-media folders and
+// bundled under assets/changelog/media/. Debuggable builds also bundle every shipped release clip for the
+// UI-test fixture (TestMode UITEST_CHANGELOG_FIXTURE=media); release builds carry only what the
+// changelog references.
+abstract class ChangelogAssetsTask : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val changelogFiles: ConfigurableFileCollection
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val mediaFiles: ConfigurableFileCollection
+
+    @get:Input
+    abstract val includeAllMedia: Property<Boolean>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val root = outputDir.get().asFile.resolve("changelog")
+        root.deleteRecursively()
+        val mediaDir = root.resolve("media").apply { mkdirs() }
+        val mediaRef = Regex("""^\s+!\[[^\]]*\]\(([^\s)"]+)""")
+        val referenced = mutableSetOf<String>()
+        changelogFiles.files.filter { it.isFile }.sortedBy { it.name }.forEach { file ->
+            // CHANGELOG.android.md -> CHANGELOG.md, CHANGELOG.android.de.md -> CHANGELOG.de.md.
+            file.copyTo(root.resolve(file.name.replaceFirst("CHANGELOG.android.", "CHANGELOG.")), overwrite = true)
+            file.readLines().forEach { line ->
+                mediaRef.find(line)?.let { referenced += it.groupValues[1].substringAfterLast('/') }
+            }
+        }
+        mediaFiles.files.filter { it.isFile }.sortedBy { it.name }.forEach { file ->
+            if (includeAllMedia.get() || file.name in referenced) {
+                file.copyTo(mediaDir.resolve(file.name), overwrite = true)
+            }
+        }
+    }
+}
+
+val changelogSourceDir = rootProject.projectDir
+val changelogMediaDirs = listOf(
+    rootProject.file("changelog-media"),
+    rootProject.file("../apple/HealthMd/iOS/Resources/ReleaseNotes"),
+    rootProject.file("../apple/changelog-media"),
+)
+fun registerChangelogAssets(name: String, allMedia: Boolean) = tasks.register<ChangelogAssetsTask>(name) {
+    changelogFiles.from(fileTree(changelogSourceDir) { include("CHANGELOG.android.md", "CHANGELOG.android.*.md") })
+    changelogMediaDirs.forEach { dir -> mediaFiles.from(fileTree(dir) { include("*.mp4", "*.gif", "*.png", "*.jpg", "*.jpeg", "*.webp") }) }
+    includeAllMedia.set(allMedia)
+    outputDir.set(layout.buildDirectory.dir("generated/changelog/$name"))
+}
+val changelogAssetsRelease = registerChangelogAssets("changelogAssetsRelease", allMedia = false)
+val changelogAssetsDebuggable = registerChangelogAssets("changelogAssetsDebuggable", allMedia = true)
+
+androidComponents {
+    onVariants { variant ->
+        val task = if (variant.buildType == "release") changelogAssetsRelease else changelogAssetsDebuggable
+        variant.sources.assets?.addGeneratedSourceDirectory(task, ChangelogAssetsTask::outputDir)
+    }
+}
+
 // Changing opt-in native QA must invalidate test receipts, including rebuilt bytes at the same path.
 // F-Droid reproducibility: AGP merges the libraries' ART baseline profiles into
 // assets/dexopt/baseline.prof non-deterministically, so two clean builds of the

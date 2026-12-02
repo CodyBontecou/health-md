@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		CC1A00022F70000000000002 /* CHANGELOG.md in Resources */ = {isa = PBXBuildFile; fileRef = CC1A00012F70000000000001 /* CHANGELOG.md */; };
 		A7D2B0022F6E400100A5E002 /* WatchDashboardMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7D2B0012F6E400100A5E001 /* WatchDashboardMetrics.swift */; };
 		A7D2B0032F6E400100A5E003 /* WatchDashboardMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7D2B0012F6E400100A5E001 /* WatchDashboardMetrics.swift */; };
 		A7D2B0042F6E400100A5E004 /* WatchHealthSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0C92EF568620D0B32D839B /* WatchHealthSnapshot.swift */; };
@@ -147,6 +148,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		CC1A00012F70000000000001 /* CHANGELOG.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CHANGELOG.md; sourceTree = "<group>"; };
 		A7D2B0012F6E400100A5E001 /* WatchDashboardMetrics.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchDashboardMetrics.swift; sourceTree = "<group>"; };
 		A7D2B0052F6E400100A5E005 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		C11C00000000000000000002 /* GoogleDrive.Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = GoogleDrive.Debug.xcconfig; path = Config/GoogleDrive.Debug.xcconfig; sourceTree = SOURCE_ROOT; };
@@ -454,6 +456,7 @@
 		624B99E62F15D70300F9103F = {
 			isa = PBXGroup;
 			children = (
+				CC1A00012F70000000000001 /* CHANGELOG.md */,
 				C11C00000000000000000001 /* NativeLicensing.xcconfig */,
 				C11C00000000000000000002 /* GoogleDrive.Debug.xcconfig */,
 				C11C00000000000000000003 /* GoogleDrive.Release.xcconfig */,
@@ -809,6 +812,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CC1A00022F70000000000002 /* CHANGELOG.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

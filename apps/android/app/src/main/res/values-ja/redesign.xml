@@ -247,7 +247,6 @@
     <string name="day_page_automation">オートメーション</string>
     <string name="day_page_no_viewer">このファイルを開けるアプリがスマートフォンにありません。</string>
     <string name="whats_new_title">新機能</string>
-    <string name="whats_new_version">Health.md %1$s</string>
     <string name="whats_new_continue">続行</string>
     <string name="automations_no_schedule">スケジュールなし</string>
     <string name="automation_section_automation">オートメーション</string>

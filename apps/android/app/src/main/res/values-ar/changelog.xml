@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app changelog sheet (What’s new) chrome. The changelog text itself comes from CHANGELOG.md. -->
+<resources>
+    <string name="changelog_app_updated">تم تحديث %1$s</string>
+    <string name="changelog_title">سجل التغييرات</string>
+    <string name="changelog_media">الوسائط</string>
+    <string name="changelog_added">أُضيف</string>
+    <string name="changelog_changed">تغيّر</string>
+    <string name="changelog_fixed">أُصلح</string>
+    <string name="changelog_removed">أُزيل</string>
+    <string name="changelog_security">الأمان</string>
+    <string name="changelog_show_video">عرض الفيديو</string>
+    <string name="changelog_hide_video">إخفاء الفيديو</string>
+    <string name="changelog_show_gif">عرض GIF</string>
+    <string name="changelog_hide_gif">إخفاء GIF</string>
+    <string name="changelog_show_image">عرض الصورة</string>
+    <string name="changelog_hide_image">إخفاء الصورة</string>
+    <string name="changelog_badge_video">فيديو</string>
+    <string name="changelog_badge_image">صورة</string>
+    <string name="changelog_full">سجل التغييرات الكامل</string>
+    <string name="changelog_done">تم</string>
+    <string name="changelog_play">تشغيل</string>
+    <string name="changelog_pause">إيقاف مؤقت</string>
+    <string name="changelog_settings_subtitle">اقرأ سجل التغييرات</string>
+</resources>
