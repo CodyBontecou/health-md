@@ -24,6 +24,8 @@ requires:
 # use the centre of the element's describe frame on an iPhone 18 Pro (402x874 pt). Each tap is
 # preceded by a visible check on the target's identifier and followed by a check of its effect.
 # The waits stay raw `tool: await-ui-element` steps for the same reason. Scrolls are raw swipes.
+# Each coordinate tap waits for the screen to go idle first: a tap during the sheet or scroll
+# animation lands on a moving target and is dropped.
 steps:
   - echo: Launch as an upgrade from 4.0.0 with the shipped CHANGELOG.md, light.
       Expect the What's new sheet with 4.0.2 expanded and no Media switch
@@ -78,6 +80,7 @@ steps:
         identifier: whatsNew.mediaSwitch
   - tool: screenshot
   - echo: Tap the 4.0.2 version header; expect its entries to collapse
+  - await: { idle: true }
   # Coordinate exception (see header): centre of whatsNew.version.4.0.2.
   - tap:
       x: 0.5
@@ -93,6 +96,7 @@ steps:
       selector:
         identifier: whatsNew.version.4.0.1
   - echo: Tap the 4.0.2 header again; expect its entries back
+  - await: { idle: true }
   # Coordinate exception (see header): centre of whatsNew.version.4.0.2.
   - tap:
       x: 0.5
@@ -108,6 +112,7 @@ steps:
       condition: visible
       selector:
         identifier: whatsNew.fullChangelog
+  - await: { idle: true }
   # Coordinate exception (see header): centre of whatsNew.fullChangelog.
   - tap:
       x: 0.5
@@ -126,6 +131,7 @@ steps:
         identifier: whatsNew.fullChangelog
   - echo: Full changelog opens with only the newest version expanded; collapse 4.0.2
       and expect older versions (3.5.0) listed
+  - await: { idle: true }
   # Coordinate exception (see header): centre of whatsNew.version.4.0.2.
   - tap:
       x: 0.5
@@ -141,6 +147,7 @@ steps:
       selector:
         identifier: whatsNew.continue
   - echo: Tap Done; expect the sheet to close onto Archive
+  - await: { idle: true }
   # Coordinate exception (see header): centre of whatsNew.continue (Done) in the full view.
   - tap:
       x: 0.5
@@ -157,6 +164,7 @@ steps:
       selector:
         identifier: glass.tab.settings
   - echo: Open Settings; expect the Settings screen
+  - await: { idle: true }
   # Coordinate exception (see header): centre of glass.tab.settings.
   - tap:
       x: 0.613
@@ -181,6 +189,7 @@ steps:
       condition: visible
       selector:
         identifier: glass.settings.appSupport
+  - await: { idle: true }
   # Coordinate exception (see header): centre of glass.settings.appSupport after the swipe.
   - tap:
       x: 0.5
@@ -204,6 +213,7 @@ steps:
       selector:
         identifier: settings.whatsNew
   - echo: Tap What's new in App & support; expect the full Changelog sheet
+  - await: { idle: true }
   # Coordinate exception (see header): centre of settings.whatsNew after the swipe.
   - tap:
       x: 0.5
@@ -227,6 +237,7 @@ steps:
       selector:
         identifier: whatsNew.continue
   - echo: Tap Done; expect App & support again
+  - await: { idle: true }
   # Coordinate exception (see header): centre of whatsNew.continue (Done).
   - tap:
       x: 0.5
@@ -285,6 +296,7 @@ steps:
         identifier: whatsNew.media.4.0.2.0.1
   - echo: Tap the video's "Show video" toggle; expect the video box and a "Hide
       video" toggle
+  - await: { idle: true }
   # Coordinate exception (see header): centre of whatsNew.mediaToggle.4.0.2.0.0.
   - tap:
       x: 0.298
@@ -303,6 +315,7 @@ steps:
   - tool: screenshot
   - echo: Turn the Media switch off; expect every media box hidden, including the
       one opened by hand
+  - await: { idle: true }
   # Coordinate exception (see header): the switch knob inside whatsNew.mediaSwitch.
   - tap:
       x: 0.866
@@ -324,6 +337,7 @@ steps:
         identifier: whatsNew.mediaToggle.4.0.2.0.1
       expectedText: Show GIF
   - echo: Turn the Media switch on; expect the media boxes shown again
+  - await: { idle: true }
   # Coordinate exception (see header): the switch knob inside whatsNew.mediaSwitch.
   - tap:
       x: 0.866
@@ -344,6 +358,7 @@ steps:
       selector:
         identifier: whatsNew.continue
   - echo: Tap Continue; expect the sheet to close onto Archive
+  - await: { idle: true }
   # Coordinate exception (see header): centre of whatsNew.continue in What's new.
   - tap:
       x: 0.5
