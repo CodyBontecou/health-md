@@ -68,6 +68,26 @@ val instrumentedTestBuildType = providers.gradleProperty("healthmdInstrumentedTe
     .getOrElse("debug")
     .also { require(it in setOf("debug", "e2e")) }
 
+// Dispatch-driven Play releases (.github/workflows/android-play-release.yml) take the Play
+// identity from workflow inputs instead of a bump commit: -Phealthmd.playVersionCode=<code>
+// -Phealthmd.playVersionName=<MAJOR.MINOR.PATCH>, both or neither. Without them every build keeps
+// the committed literals in defaultConfig. Those literals must stay the first lower-case version
+// assignments in this file: F-Droid UpdateCheckData, release-tag validation and
+// verify-phone-only-artifact.sh read the first match.
+val playReleaseCode = providers.gradleProperty("healthmd.playVersionCode").orNull?.also {
+    require(Regex("[1-9][0-9]{0,9}").matches(it) && it.toLong() <= 2_100_000_000L) {
+        "healthmd.playVersionCode must be an integer from 1 to 2100000000"
+    }
+}?.toInt()
+val playReleaseName = providers.gradleProperty("healthmd.playVersionName").orNull?.also {
+    require(Regex("(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)").matches(it)) {
+        "healthmd.playVersionName must be MAJOR.MINOR.PATCH"
+    }
+}
+require((playReleaseCode == null) == (playReleaseName == null)) {
+    "Set healthmd.playVersionCode and healthmd.playVersionName together"
+}
+
 val ciAbi = providers.gradleProperty("healthmd.ciAbi").orNull?.also {
     require(it in setOf("arm64-v8a", "x86_64")) { "healthmd.ciAbi must be arm64-v8a or x86_64" }
 }
@@ -83,6 +103,9 @@ android {
         targetSdk = 36
         versionCode = 54
         versionName = "3.5.8"
+        // Play release dispatch override; see playReleaseCode above.
+        playReleaseCode?.let { versionCode = it }
+        playReleaseName?.let { versionName = it }
 
         // Explicit opt-in; absent or malformed values keep claim entry points disabled.
         buildConfigField("boolean", "MYSELF_CLAIM_ENABLED", "false")
