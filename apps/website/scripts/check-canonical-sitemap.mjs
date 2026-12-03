@@ -12,6 +12,9 @@
 // - Every sitemap URL is served with 200 and equals its page's own canonical; no URL
 //   appears twice across sitemaps; robots.txt only names sitemaps that exist.
 // - Internal <a> links do not point at URLs that Vercel redirects.
+// - No page links Cloudflare's /cdn-cgi/l/email-protection, and every email address
+//   or mailto: link sits inside <!--email_off-->...<!--/email_off--> so Cloudflare's
+//   Email Address Obfuscation leaves it alone (it otherwise links that 404ing path).
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -43,6 +46,19 @@ function decodeEntities(value) {
     .replace(/&amp;/g, '&')
     .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
     .replace(/&#(\d+);/g, (_, decimal) => String.fromCodePoint(Number(decimal)));
+}
+
+const EMAIL_OFF_REGION = /<!--\s*email_off\s*-->[\s\S]*?<!--\s*\/email_off\s*-->/gi;
+const EMAIL_ADDRESS = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/g;
+
+// Returns the email addresses and mailto: links Cloudflare would rewrite.
+export function unprotectedEmails(html) {
+  const exposed = html.replace(EMAIL_OFF_REGION, '');
+  const found = [
+    ...[...exposed.matchAll(/mailto:[^"'\s>]*/gi)].map(([match]) => match),
+    ...[...exposed.matchAll(EMAIL_ADDRESS)].map(([match]) => match),
+  ];
+  return [...new Set(found)];
 }
 
 export function parseHead(html) {
@@ -119,7 +135,15 @@ export async function checkCanonicalSitemap({ dist = DIST, vercelConfig } = {}) 
 
   for (const file of (await walk(dist)).filter((candidate) => candidate.endsWith('.html'))) {
     const html = await fs.readFile(file, 'utf8');
-    pages.set(pageURL(dist, file), { file: path.relative(dist, file), ...parseHead(html) });
+    const relative = path.relative(dist, file);
+    pages.set(pageURL(dist, file), { file: relative, ...parseHead(html) });
+    if (/cdn-cgi\/l\/email-protection/i.test(html)) {
+      failures.push(`${relative}: links /cdn-cgi/l/email-protection; wrap the email in <!--email_off--> instead`);
+    }
+    const emails = unprotectedEmails(html);
+    if (emails.length > 0) {
+      failures.push(`${relative}: ${emails.join(', ')} outside <!--email_off--> (Cloudflare rewrites it to /cdn-cgi/l/email-protection)`);
+    }
   }
   if (pages.size === 0) throw new Error(`No HTML files found in ${dist}`);
 
