@@ -34,6 +34,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.healthmd.BuildConfig
@@ -46,6 +48,9 @@ import com.healthmd.presentation.common.FeedbackFallback
 import com.healthmd.presentation.common.FeedbackHelper
 import com.healthmd.presentation.common.LocalConfigurationProtection
 import com.healthmd.presentation.common.PlayStoreListing
+import com.healthmd.presentation.release.AppChangelog
+import com.healthmd.presentation.release.ChangelogSheet
+import com.healthmd.presentation.release.ChangelogSheetMode
 import com.healthmd.presentation.theme.GeistRadii
 import com.healthmd.presentation.theme.GeistSpacing
 import com.healthmd.presentation.theme.GeistType
@@ -59,7 +64,7 @@ import kotlinx.coroutines.launch
  * privacy, help, and the Android device and about sections. The lock's navigation request
  * scrolls here and is consumed, or the blocked-change toast would keep redirecting.
  */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun AppSupportScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
@@ -81,6 +86,18 @@ fun AppSupportScreen(
     var confirmingClear by remember { mutableStateOf(false) }
     var confirmingReplay by remember { mutableStateOf(false) }
     var feedbackFallback by remember { mutableStateOf<FeedbackFallback?>(null) }
+    var showChangelog by remember { mutableStateOf(false) }
+
+    if (showChangelog) {
+        // The full history; nothing here changes the seen version used by the launch sheet.
+        val history = remember { AppChangelog.history(context) }
+        ChangelogSheet(
+            mode = ChangelogSheetMode.FULL,
+            whatsNewReleases = emptyList(),
+            allReleases = history,
+            onDismiss = { showChangelog = false },
+        )
+    }
 
     feedbackFallback?.let { fallback ->
         FeedbackFallbackDialog(fallback = fallback, onDismiss = { feedbackFallback = null })
@@ -98,6 +115,8 @@ fun AppSupportScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing.md)
             .padding(bottom = Spacing.xl)
+            // Test tags as resource-ids only in debuggable (debug / e2e QA) builds.
+            .then(if (BuildConfig.DEBUG) Modifier.semantics { testTagsAsResourceId = true } else Modifier)
             .testTag("settings.appSupport.page"),
     ) {
         SettingsGroup(
@@ -236,6 +255,16 @@ fun AppSupportScreen(
                         trailing = "GitHub",
                         onClick = { feedbackFallback = FeedbackHelper.openGitHubIssue(context) },
                         external = true,
+                    )
+                },
+                { shape ->
+                    SettingsRow(
+                        shape = shape,
+                        title = stringResource(R.string.whats_new_title),
+                        subtitle = stringResource(R.string.changelog_settings_subtitle),
+                        icon = Icons.Outlined.NewReleases,
+                        onClick = { showChangelog = true },
+                        modifier = Modifier.testTag("settings.whatsNew"),
                     )
                 },
                 { shape ->

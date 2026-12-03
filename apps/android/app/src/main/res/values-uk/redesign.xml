@@ -283,7 +283,6 @@
     <string name="day_page_automation">Автоматизація</string>
     <string name="day_page_no_viewer">На телефоні немає застосунку, який може відкрити цей файл.</string>
     <string name="whats_new_title">Що нового</string>
-    <string name="whats_new_version">Health.md %1$s</string>
     <string name="whats_new_continue">Продовжити</string>
     <string name="automations_no_schedule">Без розкладу</string>
     <string name="automation_section_automation">Автоматизація</string>

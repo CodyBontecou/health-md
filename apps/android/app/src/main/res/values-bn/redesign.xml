@@ -254,7 +254,6 @@
 <string name="day_page_automation">অটোমেশন</string>
 <string name="day_page_no_viewer">এই ফোনের কোনো অ্যাপ এই ফাইল খুলতে পারে না।</string>
 <string name="whats_new_title">নতুন কী আছে</string>
-<string name="whats_new_version">Health.md %1$s</string>
 <string name="whats_new_continue">চালিয়ে যান</string>
 <string name="automations_no_schedule">সময়সূচি নেই</string>
 <string name="automation_section_automation">অটোমেশন</string>

@@ -1,0 +1,152 @@
+# #588 (v3 parity, iOS): Export now shows the active profile's metrics at a glance.
+# Opens Export now, checks the metrics row (count + categories), edits the selection in
+# the existing Metrics page (Sleep off, then Select none) and checks the row each time.
+#
+# Prerequisites
+# - Debug build of HealthMd installed on an iPhone simulator (recorded on iPhone 17,
+#   portrait). UI-test launch state (--uitesting, -UITEST_*): onboarding skipped,
+#   synthetic TestVault, purchase unlocked, Health authorized, one Default profile
+#   with the default metric selection.
+#
+# Side effects
+# - Ends with Select all on the Default profile (UI-test launches keep the saved
+#   selection, so the test restores a full selection to stay repeatable). The start
+#   check passes for the default selection and for Select all.
+#
+# Coordinate exceptions
+# - SwiftUI controls have no backing UIView, so the runner tree carries none of this
+#   app's ids (see v4-parity-ios-metrics.yaml). Every wait is a raw await-ui-element on
+#   the accessibility tree, and taps on glass.exportNow, glass.exportNow.metrics,
+#   glass.metrics.categoryToggle.Sleep and the Select none / Select all chips are describe-derived
+#   points for the iPhone 17 portrait layout, each followed by a check.
+version: 2
+requires:
+  platform: ios
+steps:
+  - echo: Launch Health.md in UI-test mode (synthetic TestVault, unlocked, Health
+      authorized, one Default profile). Expect Archive
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.exportNow
+      timeoutMs: 15000
+  - await: { idle: true }
+  - echo: Open Export now (glass.exportNow; point tap). Expect the sheet with the
+      metrics row (glass.exportNow.metrics) showing the default selection
+  # Point = centre of glass.exportNow (floating tab bar accessory) from describe.
+  - tap: { x: 0.817, y: 0.8955 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.exportNow.metrics
+      timeoutMs: 10000
+  - await: { idle: true }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.exportNow.metrics
+      expectedText: "metrics: Sleep, Activity, Heart, …"
+  - echo: Tap the metrics row (glass.exportNow.metrics; point tap). Expect the
+      Metrics page (glass.metrics.expandAll chip)
+  # Point = centre of glass.exportNow.metrics from describe.
+  - tap: { x: 0.5, y: 0.201 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.metrics.expandAll
+      timeoutMs: 10000
+  - await: { idle: true }
+  - echo: Turn off every Sleep metric (glass.metrics.categoryToggle.Sleep; point
+      tap). Expect Sleep at 0 of 8
+  # Point = centre of glass.metrics.categoryToggle.Sleep from describe.
+  - tap: { x: 0.1095, y: 0.444 }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.metrics.category.Sleep
+      expectedText: 0 of 8
+  - echo: Go back to Export now (back button). Expect the metrics row without
+      Sleep, now led by Activity
+  - tap: { id: chevron.backward }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.exportNow.metrics
+      expectedText: "metrics: Activity, Heart, Respiratory, …"
+      timeoutMs: 10000
+  - await: { idle: true }
+  - echo: Open the metrics row again (point tap). Expect the Metrics page
+  # Point = centre of glass.exportNow.metrics from describe.
+  - tap: { x: 0.5, y: 0.201 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.metrics.expandAll
+      timeoutMs: 10000
+  - await: { idle: true }
+  - echo: Choose Select none (chip; point tap). Expect Activity at 0 of 28
+  # Point = centre of the "Select none" chip from describe.
+  - tap: { x: 0.7875, y: 0.3735 }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.metrics.category.Activity
+      expectedText: 0 of 28
+  - echo: Go back to Export now. Expect the metrics row to say No metrics selected
+  - tap: { id: chevron.backward }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.exportNow.metrics
+      expectedText: No metrics selected
+      timeoutMs: 10000
+  - await: { idle: true }
+  - echo: Restore the selection. Open the metrics row (point tap) and choose Select
+      all. Expect Sleep at 8 of 8
+  # Point = centre of glass.exportNow.metrics from describe.
+  - tap: { x: 0.5, y: 0.201 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.metrics.expandAll
+      timeoutMs: 10000
+  - await: { idle: true }
+  # Point = centre of the "Select all" chip from describe.
+  - tap: { x: 0.512, y: 0.3735 }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.metrics.category.Sleep
+      expectedText: 8 of 8
+  - echo: Go back to Export now. Expect the row to lead with Sleep again
+  - tap: { id: chevron.backward }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.exportNow.metrics
+      expectedText: "metrics: Sleep, Activity, Heart, …"
+      timeoutMs: 10000

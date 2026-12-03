@@ -513,10 +513,6 @@
     <string name="scheduled_recovery_result_complete">计划恢复已完成。</string>
     <string name="scheduled_recovery_result_blocked">计划的恢复尚未准备好。</string>
     <string name="not_now">暂不</string>
-    <string name="release_notes_highlight_feedback">Direct CLI 会话在桌面短暂断开后会自动重新连接，因此导出能够可靠完成。</string>
-    <string name="release_notes_highlight_export_parity">桌面唤醒窗口命令最多等待 120 秒，供您打开应用并连接，不使用任何推送通知。</string>
-    <string name="release_notes_highlight_templates">通过地址、端口和 20 位配对码手动配对仍然可用，旧版 CLI 同样支持。</string>
-    <string name="release_notes_highlight_workouts">包含针对设置、导出、计划和连接的可靠性与兼容性修复。</string>
     <string name="notification_channel_scheduled_exports_name">计划导出</string>
     <string name="notification_channel_scheduled_exports_description">计划的健康导出完成或失败时的通知</string>
     <string name="export_notification_title_complete">导出完成</string>
@@ -900,7 +896,6 @@
     <string name="disabled">已禁用</string>
 
     <!-- Direct CLI、API 导出、提供商、历史记录和导出预览 -->
-    <string name="release_notes_highlight_widgets">在 Direct CLI 界面扫描二维码，即可与 Health.md 桌面 CLI 配对。</string>
     <string name="direct_cli_title">Direct CLI</string>
     <string name="direct_cli_intro_title">加密的桌面导出</string>
     <string name="direct_cli_intro_body">CLI 在您的电脑上监听。Health.md 会直接连接并发送导出，无需云端中转。</string>

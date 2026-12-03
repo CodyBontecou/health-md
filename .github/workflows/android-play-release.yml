@@ -1,0 +1,742 @@
+# Dispatch-driven phone release to Google Play Internal Testing (isobot Play release contract v1).
+#
+# isobot (the owner's release bot) dispatches this workflow from main with the Play version as
+# inputs, so a release needs no version-bump commit or pre-created tag. It reuses the tag-triggered
+# android-release.yml boundaries: the same exact-SHA portable CI qualification, F-Droid clean build,
+# protected google-play-qa signing job, protected google-play Workload Identity upload job, upload
+# tool, and SHA-bound intent/receipt artifacts. Only the version source differs: the committed
+# build.gradle.kts literals are overridden with -Phealthmd.playVersionCode/-Phealthmd.playVersionName.
+#
+# After the upload it creates the annotated android/v<version_name> tag at the dispatched SHA
+# (never moving an existing tag). The tag records Play-Version-Code/Play-Version-Name trailers that
+# android-announce.yml reads. GITHUB_TOKEN pushes do not trigger android-release.yml.
+#
+# Promotion to production is not part of this workflow: isobot performs it through the Play API.
+# Configuration: .github/workflows/README.md ("Dispatch-driven Play release").
+
+name: Android Play release
+run-name: "Android Play release ${{ inputs.version_name }} (${{ inputs.version_code }}) ${{ inputs.isobot_id }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'Play versionCode (positive integer, higher than any code on Play)'
+        required: true
+        type: string
+      version_name:
+        description: 'versionName, MAJOR.MINOR.PATCH'
+        required: true
+        type: string
+      release_notes:
+        description: 'en-US "What''s new" text, at most 500 characters (empty = committed default notes)'
+        required: false
+        default: ''
+        type: string
+      isobot_id:
+        description: 'Opaque isobot id, used only in the run name'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-play-release
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: Validate dispatch inputs and source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      release_sha: ${{ steps.identity.outputs.release_sha }}
+      version: ${{ steps.identity.outputs.version }}
+      version_code: ${{ steps.identity.outputs.version_code }}
+      tag: ${{ steps.identity.outputs.tag }}
+    steps:
+      - name: Check out dispatched commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate inputs, default-branch ref, and phone-only scope
+        id: identity
+        shell: bash
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: |
+          set -euo pipefail
+          [[ -n "$DEFAULT_BRANCH" && "$GITHUB_REF" == "refs/heads/$DEFAULT_BRANCH" ]] || {
+            echo "::error::dispatch from the default branch ($DEFAULT_BRANCH), not $GITHUB_REF"; exit 1;
+          }
+          if [[ ! "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]] || (( VERSION_CODE > 2100000000 )); then
+            echo '::error::version_code must be a positive integer <= 2100000000'; exit 1
+          fi
+          [[ "$VERSION_NAME" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || {
+            echo '::error::version_name must be MAJOR.MINOR.PATCH'; exit 1;
+          }
+          notes_length=$(python3 -I -c 'import os; print(len(os.environ["RELEASE_NOTES"].rstrip("\n")))')
+          (( notes_length <= 500 )) || {
+            echo "::error::release_notes has $notes_length characters; Google Play allows 500"; exit 1;
+          }
+          tag="android/v$VERSION_NAME"
+          # The repository's phone policy (shared with the tag release and production promotion)
+          # also caps versionCode below 1000000.
+          python3 apps/android/scripts/validate-phone-release-tag.py "$tag" "$VERSION_NAME" "$VERSION_CODE"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch --force --no-tags origin "+refs/heads/$DEFAULT_BRANCH:refs/remotes/origin/$DEFAULT_BRANCH"
+          git merge-base --is-ancestor "$GITHUB_SHA" "refs/remotes/origin/$DEFAULT_BRANCH"
+          # Version equality with release-scope.json is not required: the inputs own the version.
+          jq -e '
+            .schemaVersion == 1 and
+            .googlePlay.phone.status == "release_candidate" and
+            .googlePlay.phone.testingTrack == "internal" and
+            .googlePlay.wear.status == "deferred" and
+            .googlePlay.wear.published == false and
+            .googlePlay.wear.runtimeAdvertisedByPhone == false
+          ' apps/android/release-scope.json >/dev/null
+          if ! grep -Eq "^## +\[?v?${VERSION_NAME//./\\.}\]?([[:space:]]|$)" apps/android/CHANGELOG.android.md; then
+            echo "::warning::apps/android/CHANGELOG.android.md has no $VERSION_NAME entry; the in-app What's new sheet will not show for this release"
+          fi
+          {
+            echo "release_sha=$GITHUB_SHA"
+            echo "version=$VERSION_NAME"
+            echo "version_code=$VERSION_CODE"
+            echo "tag=$tag"
+          } >> "$GITHUB_OUTPUT"
+
+  qualify:
+    name: Qualify exact Android release SHA
+    needs: resolve
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    uses: ./.github/workflows/android-ci.yml
+    with:
+      release_sha: ${{ needs.resolve.outputs.release_sha }}
+
+  # Same F-Droid clean-build gate as android-release.yml (kept identical; see
+  # test_android_play_release_dispatch.py). It builds the committed F-Droid version.
+  fdroid-release:
+    name: F-Droid clean release build
+    needs: resolve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.resolve.outputs.release_sha }}
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: platform-tools
+
+      - name: Restore pinned Rust tools without compiled project outputs
+        uses: ./.github/actions/android-native-cache
+        with:
+          cache-targets: none
+
+      - name: Require a clean F-Droid build environment and pinned NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e local.properties
+          test -z "${HEALTHMD_ANDROID_KEYSTORE_PATH:-}"
+          sdkmanager "ndk;27.1.12297006"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.1.12297006" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/27.1.12297006" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-read-only: true
+
+      - name: Validate wrapper
+        uses: gradle/actions/wrapper-validation@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          min-wrapper-count: 1
+
+      - name: Build, test, and verify the unsigned F-Droid APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
+          export SOURCE_DATE_EPOCH
+          ./gradlew --no-daemon --max-workers=2 --no-build-cache --no-configuration-cache \
+            :app:testFdroidDebugUnitTest :app:assembleFdroidRelease --stacktrace
+          ./scripts/verify-fdroid-artifact.sh
+
+      - name: Validate F-Droid metadata and scan the release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/fdroidserver"
+          "$RUNNER_TEMP/fdroidserver/bin/pip" install --disable-pip-version-check 'fdroidserver==2.4.5'
+          FDROID_BIN="$RUNNER_TEMP/fdroidserver/bin/fdroid" \
+            ./scripts/validate-fdroid-metadata.sh
+          mkdir -p app/build/reports
+          set +e
+          "$RUNNER_TEMP/fdroidserver/bin/fdroid" scanner --json --exit-code \
+            app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk \
+            > app/build/reports/fdroid-scanner-findings.json \
+            2> app/build/reports/fdroid-scanner.log
+          scanner_status=$?
+          set -e
+          if [[ -s app/build/reports/fdroid-scanner-findings.json ]]; then
+            findings=$(cat app/build/reports/fdroid-scanner-findings.json)
+          else
+            findings='{}'
+          fi
+          jq -n --argjson exitCode "$scanner_status" --argjson findings "$findings" \
+            '{fdroidserverVersion:"2.4.5", exitCode:$exitCode, findings:$findings}' \
+            > app/build/reports/fdroid-scanner.json
+          test "$scanner_status" -eq 0
+
+      - name: Retain unsigned F-Droid evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: android-fdroid-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          path: |
+            apps/android/app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk
+            apps/android/app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk.sha256
+            apps/android/app/build/reports/fdroid-release-runtime-classpath.txt
+            apps/android/app/build/reports/fdroid-scanner.json
+            apps/android/app/build/reports/fdroid-scanner.log
+            apps/android/app/build/test-results/testFdroidDebugUnitTest/
+
+  build-signed-phone:
+    needs: [resolve, qualify, fdroid-release]
+    name: Build registered-signer phone bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: google-play-qa
+    permissions:
+      contents: read
+    outputs:
+      release_sha: ${{ steps.version.outputs.release_sha }}
+      version: ${{ steps.version.outputs.version }}
+      version_code: ${{ steps.version.outputs.version_code }}
+      aab_sha256: ${{ steps.artifact.outputs.aab_sha256 }}
+      upload_certificate_sha1: ${{ steps.artifact.outputs.upload_certificate_sha1 }}
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.resolve.outputs.release_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: platform-tools
+
+      - name: Install pinned Google Play metadata validator
+        shell: bash
+        run: |
+          set -euo pipefail
+          download="$RUNNER_TEMP/gplay-download"
+          curl -fsSL https://github.com/tamtom/play-console-cli/releases/download/v0.8.0/gplay-linux-amd64 -o "$download"
+          echo 'ea9d812878dcc61faa0401a306f3f648ab6779d87358e07afb8590e9c96a313a  '"$download" \
+            | sha256sum --check --strict
+          install -m 0755 "$download" "$RUNNER_TEMP/gplay"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Validate phone listing metadata
+        run: ./scripts/validate-play-listing.sh
+
+      - name: Set up pinned Rust Android toolchain
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.88.0 --profile minimal
+          rustup target add --toolchain 1.88.0 \
+            aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
+          rustup run 1.88.0 cargo install cargo-ndk --version 4.1.2 --locked
+
+      - name: Install pinned Android NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          android_sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          test -n "$android_sdk"
+          sdkmanager 'ndk;27.1.12297006'
+          echo "ANDROID_NDK_HOME=$android_sdk/ndk/27.1.12297006" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$android_sdk/ndk/27.1.12297006" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-read-only: true
+
+      - name: Validate wrapper
+        uses: gradle/actions/wrapper-validation@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          min-wrapper-count: 1
+
+      - name: Validate dispatched version, source, and phone-only scope
+        id: version
+        shell: bash
+        env:
+          RELEASE_SHA: ${{ needs.resolve.outputs.release_sha }}
+          RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          VERSION_CODE: ${{ needs.resolve.outputs.version_code }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+          test "$RELEASE_SHA" = "$GITHUB_SHA"
+          python3 scripts/validate-phone-release-tag.py "$RELEASE_TAG" "$VERSION" "$VERSION_CODE"
+          jq -e '
+            .schemaVersion == 1 and
+            .googlePlay.phone.status == "release_candidate" and
+            .googlePlay.phone.testingTrack == "internal" and
+            .googlePlay.wear.status == "deferred" and
+            .googlePlay.wear.published == false and
+            .googlePlay.wear.runtimeAdvertisedByPhone == false
+          ' release-scope.json >/dev/null
+          {
+            echo "release_sha=$RELEASE_SHA"
+            echo "version=$VERSION"
+            echo "version_code=$VERSION_CODE"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Configure ephemeral signing credentials
+        shell: bash
+        env:
+          ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_RELEASE_KEYSTORE_BASE64 RELEASE_STORE_PASSWORD RELEASE_KEY_ALIAS RELEASE_KEY_PASSWORD; do
+            test -n "${!name:-}"
+          done
+          signing_key="$RUNNER_TEMP/health-md-release.jks"
+          printf '%s' "$ANDROID_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$signing_key"
+          chmod 600 "$signing_key"
+          {
+            printf 'RELEASE_STORE_FILE=%s\n' "$signing_key"
+            printf 'RELEASE_STORE_PASSWORD=%s\n' "$RELEASE_STORE_PASSWORD"
+            printf 'RELEASE_KEY_ALIAS=%s\n' "$RELEASE_KEY_ALIAS"
+            printf 'RELEASE_KEY_PASSWORD=%s\n' "$RELEASE_KEY_PASSWORD"
+          } > local.properties
+          chmod 600 local.properties
+
+      - name: Verify bindings and prepare source-built Rust core
+        run: >-
+          ./gradlew --no-daemon
+          :healthmd-core:checkHealthMdCoreKotlinBindings
+          :healthmd-core:prepareRustRelease
+          --stacktrace
+
+      - name: Build signed phone app bundle
+        env:
+          CAMPAIGN_ATTRIBUTION_ENDPOINT_URL: ${{ secrets.CAMPAIGN_ATTRIBUTION_ENDPOINT_URL }}
+          CAMPAIGN_ATTRIBUTION_INGEST_TOKEN: ${{ secrets.CAMPAIGN_ATTRIBUTION_INGEST_TOKEN }}
+          PLAY_VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          PLAY_VERSION_NAME: ${{ steps.version.outputs.version }}
+        run: >-
+          ./gradlew --no-daemon :app:bundlePlayRelease
+          "-Phealthmd.playVersionCode=$PLAY_VERSION_CODE"
+          "-Phealthmd.playVersionName=$PLAY_VERSION_NAME"
+          --stacktrace
+
+      - name: Inspect phone bundle ABIs, identity, and deferred-Wear boundary
+        env:
+          EXPECTED_PHONE_VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          EXPECTED_PHONE_VERSION_NAME: ${{ steps.version.outputs.version }}
+        run: |
+          ../../packages/healthmd-core-rust/scripts/inspect-android-aab.sh app/build/outputs/bundle/playRelease/app-play-release.aab
+          ./scripts/verify-phone-only-artifact.sh app/build/outputs/bundle/playRelease/app-play-release.aab
+
+      - name: Verify AAB uses the registered Play upload certificate
+        id: artifact
+        shell: bash
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          aab=app/build/outputs/bundle/playRelease/app-play-release.aab
+          keystore="$RUNNER_TEMP/health-md-release.jks"
+          signer_der="$RUNNER_TEMP/phone-aab-signer.der"
+          expected_sha1='805f26eafd9ed5c37fc72a65636cffa4d101812f'
+          keystore_sha1=$(keytool -exportcert -keystore "$keystore" \
+            -storepass "$RELEASE_STORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" \
+            -keypass "$RELEASE_KEY_PASSWORD" 2>/dev/null | sha1sum | awk '{print $1}')
+          jarsigner -verify "$aab" >/dev/null 2>&1
+          keytool -printcert -jarfile "$aab" -rfc 2>/dev/null \
+            | awk '/-----BEGIN CERTIFICATE-----/{capture=1} capture{print} /-----END CERTIFICATE-----/{exit}' \
+            | openssl x509 -outform DER 2>/dev/null > "$signer_der"
+          aab_signer_sha1=$(sha1sum "$signer_der" | awk '{print $1}')
+          test "$keystore_sha1" = "$expected_sha1"
+          test "$aab_signer_sha1" = "$expected_sha1"
+          {
+            echo "aab_sha256=$(sha256sum "$aab" | awk '{print $1}')"
+            echo "upload_certificate_sha1=$aab_signer_sha1"
+          } >> "$GITHUB_OUTPUT"
+          rm -f "$signer_der"
+
+      - name: Remove ephemeral signing credentials after inspection
+        if: ${{ always() }}
+        shell: bash
+        run: rm -f local.properties "$RUNNER_TEMP/health-md-release.jks" "$RUNNER_TEMP/phone-aab-signer.der"
+
+      - name: Retain signed phone bundle with native debug symbols
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: healthmd-android-phone-${{ steps.version.outputs.version }}-attempt-${{ github.run_attempt }}
+          retention-days: 90
+          if-no-files-found: error
+          path: apps/android/app/build/outputs/bundle/playRelease/app-play-release.aab
+
+      - name: Signed phone bundle summary
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          AAB_SHA256: ${{ steps.artifact.outputs.aab_sha256 }}
+        run: |
+          {
+            echo '## Registered-signer Android phone bundle'
+            echo
+            echo "- Version: $VERSION (from dispatch inputs)"
+            echo "- Version code: $VERSION_CODE"
+            echo "- AAB SHA-256: $AAB_SHA256"
+            echo '- Signing boundary: protected google-play-qa environment'
+            echo '- Wear OS artifact: not built'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish-internal:
+    needs: [resolve, build-signed-phone]
+    name: Publish phone internal release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: google-play
+    # Serialize the Play mutation with the tag release, promotion and screenshot workflows.
+    concurrency:
+      group: android-google-play-mutation
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - name: Checkout exact release source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.resolve.outputs.release_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Java certificate tools
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download exact signed phone bundle
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4
+        with:
+          name: healthmd-android-phone-${{ needs.build-signed-phone.outputs.version }}-attempt-${{ github.run_attempt }}
+          path: apps/android/app/build/outputs/bundle/playRelease
+
+      - name: Verify transferred artifact, signer, source, and phone-only scope
+        shell: bash
+        env:
+          RELEASE_SHA: ${{ needs.resolve.outputs.release_sha }}
+          VERSION: ${{ needs.build-signed-phone.outputs.version }}
+          VERSION_CODE: ${{ needs.build-signed-phone.outputs.version_code }}
+          INPUT_VERSION: ${{ needs.resolve.outputs.version }}
+          INPUT_VERSION_CODE: ${{ needs.resolve.outputs.version_code }}
+          EXPECTED_AAB_SHA256: ${{ needs.build-signed-phone.outputs.aab_sha256 }}
+          EXPECTED_UPLOAD_CERTIFICATE_SHA1: ${{ needs.build-signed-phone.outputs.upload_certificate_sha1 }}
+        run: |
+          set -euo pipefail
+          aab=app/build/outputs/bundle/playRelease/app-play-release.aab
+          signer_der="$RUNNER_TEMP/phone-aab-signer.der"
+          registered_sha1='805f26eafd9ed5c37fc72a65636cffa4d101812f'
+          [[ "$EXPECTED_AAB_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$EXPECTED_UPLOAD_CERTIFICATE_SHA1" =~ ^[0-9a-f]{40}$ ]]
+          test "$(sha256sum "$aab" | awk '{print $1}')" = "$EXPECTED_AAB_SHA256"
+          test "$EXPECTED_UPLOAD_CERTIFICATE_SHA1" = "$registered_sha1"
+          jarsigner -verify "$aab" >/dev/null 2>&1
+          keytool -printcert -jarfile "$aab" -rfc 2>/dev/null \
+            | awk '/-----BEGIN CERTIFICATE-----/{capture=1} capture{print} /-----END CERTIFICATE-----/{exit}' \
+            | openssl x509 -outform DER 2>/dev/null > "$signer_der"
+          test "$(sha1sum "$signer_der" | awk '{print $1}')" = "$registered_sha1"
+          rm -f "$signer_der"
+          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+          test "$RELEASE_SHA" = "${{ needs.build-signed-phone.outputs.release_sha }}"
+          test "$VERSION" = "$INPUT_VERSION"
+          test "$VERSION_CODE" = "$INPUT_VERSION_CODE"
+          jq -e '
+            .schemaVersion == 1 and
+            .googlePlay.phone.status == "release_candidate" and
+            .googlePlay.phone.testingTrack == "internal" and
+            .googlePlay.wear.status == "deferred" and
+            .googlePlay.wear.published == false and
+            .googlePlay.wear.runtimeAdvertisedByPhone == false
+          ' release-scope.json >/dev/null
+
+      - name: Select en-US release notes
+        id: notes
+        shell: bash
+        env:
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${RELEASE_NOTES//[[:space:]]/}" ]]; then
+            notes="$RUNNER_TEMP/play-release-notes-en-US.txt"
+            printf '%s\n' "$RELEASE_NOTES" > "$notes"
+            source=dispatch-input
+          else
+            notes="$GITHUB_WORKSPACE/apps/android/play-console/listing/en-US/release-notes/en-US/default.txt"
+            source=committed-default
+          fi
+          test -s "$notes"
+          {
+            echo "path=$notes"
+            echo "source=$source"
+            echo "sha256=$(sha256sum "$notes" | awk '{print $1}')"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Create immutable phone upload intent receipt
+        shell: bash
+        env:
+          VERSION: ${{ needs.build-signed-phone.outputs.version }}
+          VERSION_CODE: ${{ needs.build-signed-phone.outputs.version_code }}
+          AAB_SHA256: ${{ needs.build-signed-phone.outputs.aab_sha256 }}
+          UPLOAD_CERTIFICATE_SHA1: ${{ needs.build-signed-phone.outputs.upload_certificate_sha1 }}
+          RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+          RELEASE_SHA: ${{ needs.resolve.outputs.release_sha }}
+          WORKFLOW_SHA: ${{ github.sha }}
+          WORKFLOW_REF: ${{ github.ref }}
+          ISOBOT_ID: ${{ inputs.isobot_id }}
+          NOTES_SOURCE: ${{ steps.notes.outputs.source }}
+          NOTES_SHA256: ${{ steps.notes.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          upload_tool="$GITHUB_WORKSPACE/apps/android/scripts/upload-google-play-phone-release.sh"
+          test -f "$upload_tool"
+          jq -n --arg repository "$GITHUB_REPOSITORY" \
+            --arg workflow '.github/workflows/android-play-release.yml' \
+            --arg workflowSha "$WORKFLOW_SHA" --arg workflowRef "$WORKFLOW_REF" \
+            --arg uploadToolSha256 "$(sha256sum "$upload_tool" | awk '{print $1}')" \
+            --arg tag "$RELEASE_TAG" --arg sha "$RELEASE_SHA" --arg version "$VERSION" \
+            --argjson runId "$GITHUB_RUN_ID" --argjson runAttempt "$GITHUB_RUN_ATTEMPT" \
+            --argjson code "$VERSION_CODE" --arg aab "$AAB_SHA256" \
+            --arg uploadCertificateSha1 "$UPLOAD_CERTIFICATE_SHA1" \
+            --arg isobotId "$ISOBOT_ID" \
+            --arg notesSource "$NOTES_SOURCE" --arg notesSha256 "$NOTES_SHA256" \
+            --arg preparedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{
+              schemaVersion:1,repository:$repository,workflow:$workflow,
+              workflowSha:$workflowSha,workflowRef:$workflowRef,uploadToolSha256:$uploadToolSha256,
+              versionSource:"dispatch-inputs",isobotId:$isobotId,
+              runId:$runId,runAttempt:$runAttempt,tag:$tag,tagCreatedAfterUpload:true,headSha:$sha,
+              versionName:$version,phoneVersionCode:$code,phoneTrack:"internal",
+              releaseStatus:"completed",phoneAabSha256:$aab,wearIncluded:false,
+              releaseNotesLanguage:"en-US",releaseNotesSource:$notesSource,
+              releaseNotesSha256:$notesSha256,
+              signingEnvironment:"google-play-qa",mutationEnvironment:"google-play",
+              uploadCertificateSha1:$uploadCertificateSha1,
+              uploadPrepared:true,preparedAtUtc:$preparedAt
+            }' > "$RUNNER_TEMP/phone-upload-intent.json"
+
+      - name: Retain immutable phone upload intent receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: healthmd-android-phone-upload-${{ needs.build-signed-phone.outputs.version }}-${{ needs.resolve.outputs.release_sha }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/phone-upload-intent.json
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Authenticate to Google Play with protected Workload Identity
+        id: play-auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+
+      - name: Upload phone bundle to Internal Testing
+        env:
+          CONFIRM_PLAY_PHONE_UPLOAD: com.healthmd.android:internal:${{ needs.build-signed-phone.outputs.version_code }}
+          PHONE_VERSION_CODE: ${{ needs.build-signed-phone.outputs.version_code }}
+          PHONE_PLAY_TRACK: internal
+          PLAY_RELEASE_STATUS: completed
+          PLAY_RELEASE_NOTES: ${{ steps.notes.outputs.path }}
+          PLAY_UPLOAD_RECEIPT_PATH: ${{ runner.temp }}/phone-upload-receipt.json
+          PLAY_ACCESS_TOKEN: ${{ steps.play-auth.outputs.access_token }}
+          PLAY_RELEASE_ROOT: ${{ github.workspace }}/apps/android
+        run: >-
+          "$GITHUB_WORKSPACE/apps/android/scripts/upload-google-play-phone-release.sh"
+
+      - name: Retain verified phone upload receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: healthmd-android-phone-upload-result-${{ needs.build-signed-phone.outputs.version }}-${{ needs.resolve.outputs.release_sha }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/phone-upload-receipt.json
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Write isobot play-release record
+        shell: bash
+        env:
+          VERSION: ${{ needs.build-signed-phone.outputs.version }}
+          VERSION_CODE: ${{ needs.build-signed-phone.outputs.version_code }}
+          RELEASE_SHA: ${{ needs.resolve.outputs.release_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          jq -e --argjson code "$VERSION_CODE" '.versionCode == $code and .track == "internal" and .editCommitted == true' \
+            "$RUNNER_TEMP/phone-upload-receipt.json" >/dev/null
+          mkdir -p "$RUNNER_TEMP/play-release"
+          jq -n --arg packageName com.healthmd.android --argjson versionCode "$VERSION_CODE" \
+            --arg versionName "$VERSION" --arg sha "$RELEASE_SHA" \
+            '{packageName:$packageName,versionCode:$versionCode,versionName:$versionName,track:"internal",sha:$sha}' \
+            > "$RUNNER_TEMP/play-release/play-release.json"
+
+      - name: Retain isobot play-release record
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: play-release
+          path: ${{ runner.temp }}/play-release/play-release.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 90
+          compression-level: 0
+
+      - name: Remove temporary signer material
+        if: ${{ always() }}
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/phone-aab-signer.der"
+
+      - name: Release summary
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          VERSION: ${{ needs.build-signed-phone.outputs.version }}
+          VERSION_CODE: ${{ needs.build-signed-phone.outputs.version_code }}
+          RELEASE_SHA: ${{ needs.resolve.outputs.release_sha }}
+          NOTES_SOURCE: ${{ steps.notes.outputs.source }}
+          ISOBOT_ID: ${{ inputs.isobot_id }}
+        run: |
+          {
+            echo '## Android phone internal release (dispatch)'
+            echo
+            echo "- Version: $VERSION"
+            echo "- Version code: $VERSION_CODE"
+            echo "- Source SHA: $RELEASE_SHA"
+            echo "- Release notes (en-US): ${NOTES_SOURCE:-not selected}"
+            echo "- isobot id: ${ISOBOT_ID:-none}"
+            echo '- Signing boundary: google-play-qa (registered upload certificate)'
+            echo '- Mutation boundary: google-play (short-lived Workload Identity token)'
+            echo '- Track: internal (phone), status completed'
+            echo '- Wear OS artifact: deferred and not uploaded'
+            echo '- Production promotion: not part of this workflow'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  tag-release:
+    needs: [resolve, publish-internal]
+    name: Tag the uploaded release source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout exact release source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.resolve.outputs.release_sha }}
+
+      - name: Create annotated release tag unless it exists
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+          RELEASE_SHA: ${{ needs.resolve.outputs.release_sha }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          VERSION_CODE: ${{ needs.resolve.outputs.version_code }}
+        run: |
+          set -euo pipefail
+          tagged_sha() {
+            local refs
+            refs=$(git ls-remote origin "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}")
+            # An annotated tag lists its peeled commit as ^{}; a lightweight tag only itself.
+            printf '%s\n' "$refs" | awk '/\^\{\}$/{peeled=$1} !/\^\{\}$/{direct=$1} END{print (peeled != "" ? peeled : direct)}'
+          }
+          existing=$(tagged_sha)
+          if [[ -z "$existing" ]]; then
+            test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+            git tag -a "$RELEASE_TAG" "$RELEASE_SHA" -F - <<EOF
+          Health.md Android $VERSION ($VERSION_CODE)
+
+          Uploaded to Google Play internal by android-play-release.yml: $run_url
+
+          Play-Version-Code: $VERSION_CODE
+          Play-Version-Name: $VERSION
+          EOF
+            # GITHUB_TOKEN pushes do not start android-release.yml for this tag.
+            if git push origin "refs/tags/$RELEASE_TAG"; then
+              result="created at $RELEASE_SHA"
+            else
+              existing=$(tagged_sha)
+              [[ -n "$existing" ]] || { echo "::error::could not push $RELEASE_TAG"; exit 1; }
+            fi
+          fi
+          if [[ -n "$existing" ]]; then
+            if [[ "$existing" == "$RELEASE_SHA" ]]; then
+              result="already existed at $RELEASE_SHA"
+            else
+              result="already exists at $existing, not $RELEASE_SHA; left unchanged"
+              echo "::warning::$RELEASE_TAG $result"
+            fi
+          fi
+          echo "- Release tag: \`$RELEASE_TAG\` $result" >> "$GITHUB_STEP_SUMMARY"

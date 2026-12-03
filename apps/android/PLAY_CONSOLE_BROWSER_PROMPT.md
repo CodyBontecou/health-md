@@ -102,7 +102,7 @@ Report whether the current evidence-video URL resolves. Do not submit the declar
 
 Release pages are inspection-only here. Never upload an AAB, create/edit a release, change a testing or production track, promote an artifact, change rollout, or submit review from the browser.
 
-The only supported AAB upload is `.github/workflows/android-release.yml`, which requires an exact annotated/main-reachable SHA and uploads the phone artifact to Internal Testing. The only supported production mutation is `.github/workflows/android-promote-production.yml`, which promotes the exact phone version code and submits it for review. Neither workflow uploads or promotes Wear. Report current release state and stop.
+The only supported AAB upload is `.github/workflows/android-release.yml`, which requires an exact annotated/main-reachable SHA and uploads the phone artifact to Internal Testing, or its dispatch-driven counterpart `.github/workflows/android-play-release.yml`, which takes the version from inputs on `main` and uploads the same way. The only supported production mutation is `.github/workflows/android-promote-production.yml`, which promotes the exact phone version code and submits it for review. Neither workflow uploads or promotes Wear. Report current release state and stop.
 
 ### Working order
 

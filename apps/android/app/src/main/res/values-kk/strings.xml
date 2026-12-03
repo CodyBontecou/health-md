@@ -523,10 +523,6 @@
     <string name="scheduled_recovery_result_complete">Жоспарланған қалпына келтіру аяқталды.</string>
     <string name="scheduled_recovery_result_blocked">Жоспарланған қалпына келтіру әлі дайын емес.</string>
     <string name="not_now">Қазір емес</string>
-    <string name="release_notes_highlight_feedback">Десктоптың қысқа үзілістерінен кейін Direct CLI сессиялары автоматты түрде қайта қосылады, сондықтан экспорттар сенімді аяқталады.</string>
-    <string name="release_notes_highlight_export_parity">Десктоптың ояну терезесі командалары қосымшаны ашып, қосылуыңызды 120 секундқа дейін күтеді, push-хабарламаларсыз.</string>
-    <string name="release_notes_highlight_templates">Мекенжай, порт және 20 таңбалы код арқылы қолмен жұптау әлі жұмыс істейді, ескі CLI нұсқаларымен де.</string>
-    <string name="release_notes_highlight_workouts">Баптау, экспорттар, кестелер және қосылымдар үшін сенімділік пен үйлесімділік түзетулері қамтылған.</string>
     <string name="notification_channel_scheduled_exports_name">Жоспарланған экспорттар</string>
     <string name="notification_channel_scheduled_exports_description">Жоспарланған денсаулық экспорттары аяқталғанда немесе сәтсіз болғанда көрсетілетін хабарландырулар</string>
     <string name="export_notification_title_complete">Экспорт аяқталды</string>
@@ -922,7 +918,6 @@
     <string name="disabled">Өшірулі</string>
 
     <!-- Direct CLI, API export, providers, billing, history, and accessibility -->
-    <string name="release_notes_highlight_widgets">Direct CLI экранында оның QR кодын сканерлеп, Health.md десктоп CLI-мен жұптаңыз.</string>
     <string name="direct_cli_title">Direct CLI</string>
     <string name="direct_cli_intro_title">Компьютерге шифрланған экспорттар</string>
     <string name="direct_cli_intro_body">CLI компьютеріңізде қосылымды күтеді. Health.md тікелей қосылып, экспортты бұлттық делдалсыз жібереді.</string>

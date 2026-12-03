@@ -61,6 +61,8 @@ final class PurchaseManager: ObservableObject {
     func refreshStatus(includeHistoricalFallback: Bool = false, allowsServerVerification: Bool = true) async { isUnlocked = true }
     func scheduledExportAccess(jobID: UUID?, now: Date = Date()) async -> ScheduledExportAccessDecision { .allowed }
     var isEntitlementAbsenceUnconfirmed: Bool { false }
+    var entitlementUnresolvedCause: EntitlementUnresolvedCause? { nil }
+    var entitlementResolutionDiagnostic: String { "macos_free_companion" }
     func attemptSilentServerVerification() async {}
     static func isLegacyUnlock(originalPurchaseDate: Date) -> Bool { true }
     static func preferredEntitlementProductID<S: Sequence>(from productIDs: S) -> String? where S.Element == String { nil }
@@ -1022,6 +1024,37 @@ final class PurchaseManager: ObservableObject {
         return true
     }
 
+    /// Why the last refresh left access unconfirmed, for scheduled-export
+    /// logs. Nil when access is granted or its absence is known.
+    var entitlementUnresolvedCause: EntitlementUnresolvedCause? {
+        guard isEntitlementAbsenceUnconfirmed else { return nil }
+        if !entitlementReadIsReliable() { return .protectedDataUnavailable }
+        if !latestRefreshStartedInForeground || !entitlementReadIsInForeground() { return .backgroundRead }
+        // Reliable foreground reads prove absence, so this is unreachable today;
+        // kept so a future rule change can't log a misleading cause.
+        return .unknown
+    }
+
+    /// One-line summary of the inputs behind the latest admission decision,
+    /// for logs. Holds no product identifiers, dates or health data.
+    var entitlementResolutionDiagnostic: String {
+        let lastKnown: String
+        switch lastKnownAccess() {
+        case .unknown: lastKnown = "unknown"
+        case .confirmedNone: lastKnown = "confirmed_none"
+        case .entitlement(let cached): lastKnown = cached.isValid(at: Date()) ? "entitlement" : "entitlement_term_passed"
+        }
+        return [
+            "unresolved_cause=\(entitlementUnresolvedCause?.rawValue ?? "none")",
+            "protected_data=\(entitlementReadIsReliable() ? "available" : "unavailable")",
+            "refresh_started_in_foreground=\(latestRefreshStartedInForeground)",
+            "foreground=\(entitlementReadIsInForeground())",
+            "unlocked=\(isUnlocked)",
+            "free_exports_remaining=\(freeExportsRemaining)",
+            "last_known=\(lastKnown)",
+        ].joined(separator: " ")
+    }
+
     // MARK: - Product Loading
 
     /// Reloads StoreKit products when a paywall appears or when the user asks to retry.
@@ -1638,4 +1671,14 @@ enum ScheduledExportAccessDecision: Equatable, Sendable {
     case limitReached
     /// The entitlement could not be confirmed right now; defer the export.
     case entitlementUnresolved
+}
+
+/// Why access could not be confirmed for a background export. Logged so a
+/// deferred scheduled export can be explained from diagnostics.
+enum EntitlementUnresolvedCause: String, Equatable, Sendable {
+    /// The device is locked, so StoreKit and the Keychain can't be trusted.
+    case protectedDataUnavailable = "protected_data_unavailable"
+    /// StoreKit can return no entitlements on a background launch.
+    case backgroundRead = "background_read"
+    case unknown
 }

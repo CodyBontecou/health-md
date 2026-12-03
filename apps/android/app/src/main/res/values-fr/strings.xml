@@ -654,10 +654,6 @@
     <string name="scheduled_recovery_result_complete">Récupération planifiée terminée.</string>
     <string name="scheduled_recovery_result_blocked">La récupération planifiée n\'est pas encore prête.</string>
     <string name="not_now">Pas maintenant</string>
-    <string name="release_notes_highlight_feedback">Les sessions CLI direct se reconnectent automatiquement après de brèves déconnexions du bureau ; les exports se terminent donc de façon fiable.</string>
-    <string name="release_notes_highlight_export_parity">Les commandes à fenêtre d’éveil du bureau patientent jusqu’à 120 secondes pendant que vous ouvrez l’app et vous connectez, sans notifications push.</string>
-    <string name="release_notes_highlight_templates">Le jumelage manuel avec l’adresse, le port et le code à 20 chiffres fonctionne toujours, y compris avec les anciennes versions du CLI.</string>
-    <string name="release_notes_highlight_workouts">Inclut des correctifs de fiabilité et de compatibilité pour la configuration, les exports, les planifications et les connexions.</string>
     <string name="export_notification_background_permission_required">Les exportations planifiées nécessitent un accès en arrière-plan à Health Connect. Ouvrez Health.md &gt; Planification pour l\'activer.</string>
     <string name="paywall_restoring">Restauration…</string>
     <string name="debug_purchase_title">Contrôles de débogage</string>
@@ -1008,7 +1004,6 @@
     <string name="enabled">Activé</string>
     <string name="disabled">Désactivé</string>
     <!-- Direct CLI, API, provider, history, scheduling, widget, and accessibility additions. -->
-    <string name="release_notes_highlight_widgets">Jumellez le CLI de bureau Health.md en scannant son code QR directement dans l’écran CLI direct.</string>
     <string name="direct_cli_title">Direct CLI</string>
     <string name="direct_cli_intro_title">Exportations de bureau chiffrées</string>
     <string name="direct_cli_intro_body">La CLI est en écoute sur votre ordinateur. Health.md se connecte directement et envoie l\'exportation sans relais dans le cloud.</string>

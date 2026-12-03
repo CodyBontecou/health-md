@@ -96,6 +96,9 @@ class MainActivity : ComponentActivity() {
         TestMode.configure(intent.extras)?.let { scenario ->
             // Seed before navigation resolves its start route; only the isolated e2e app gets here.
             runBlocking { TestModeSeeder.seed(scenario, settingsRepository, entitlementRepository.get()) }
+            if (scenario.resetsChangelogMediaPreference) {
+                com.healthmd.presentation.release.ChangelogMediaPreference.clear(this)
+            }
         }
         StaticPurchasePreview.configure(
             intent.getBooleanExtra(StaticPurchasePreview.EXTRA, false) ||

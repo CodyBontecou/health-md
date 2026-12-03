@@ -644,10 +644,6 @@
     <string name="scheduled_recovery_result_complete">Wiederherstellung geplanter Exporte abgeschlossen.</string>
     <string name="scheduled_recovery_result_blocked">Die Wiederherstellung geplanter Exporte ist noch nicht möglich.</string>
     <string name="not_now">Jetzt nicht</string>
-    <string name="release_notes_highlight_feedback">Direct-CLI-Sitzungen verbinden sich nach kurzen Verbindungsabbrüchen am Desktop automatisch neu, sodass Exporte zuverlässig abgeschlossen werden.</string>
-    <string name="release_notes_highlight_export_parity">Wake-Window-Befehle des Desktops warten bis zu 120 Sekunden, bis Sie die App öffnen und sich verbinden — ganz ohne Push-Benachrichtigungen.</string>
-    <string name="release_notes_highlight_templates">Manuelles Koppeln mit Computeradresse, Port und 20-stelligem Code funktioniert weiterhin, auch mit älteren CLI-Versionen.</string>
-    <string name="release_notes_highlight_workouts">Enthält Zuverlässigkeits- und Kompatibilitätskorrekturen für Einrichtung, Exporte, Zeitpläne und Verbindungen.</string>
     <string name="export_notification_background_permission_required">Geplante Exporte benötigen Health Connect-Hintergrundzugriff. Öffnen Sie Health.md &gt; Zeitplan, um ihn zu aktivieren.</string>
     <string name="paywall_restoring">Wird wiederhergestellt…</string>
     <string name="debug_purchase_title">Debug-Steuerelemente</string>
@@ -986,7 +982,6 @@
     <string name="enabled">Aktiviert</string>
     <string name="disabled">Deaktiviert</string>
     <!-- Direct CLI, API, provider, history, scheduling, widget, and accessibility additions. -->
-    <string name="release_notes_highlight_widgets">Koppeln Sie die Health.md-Desktop-CLI, indem Sie ihren QR-Code direkt im Direct-CLI-Bildschirm scannen.</string>
     <string name="direct_cli_title">Direct CLI</string>
     <string name="direct_cli_intro_title">Verschlüsselte Desktop-Exporte</string>
     <string name="direct_cli_intro_body">Die CLI lauscht auf Ihrem Computer. Health.md stellt eine direkte Verbindung her und sendet den Export ohne Umweg über die Cloud.</string>
