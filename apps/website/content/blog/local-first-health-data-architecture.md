@@ -76,5 +76,5 @@ A local-first design is strongest when those answers are part of the public cont
 
 <div class="cta-row">
 <a class="button" href="/docs/">Read the product docs</a>
-<a class="button secondary" href="/privacy-policy/">Review the privacy policy</a>
+<a class="button secondary" href="/privacy-policy.html">Review the privacy policy</a>
 </div>
