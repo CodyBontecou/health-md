@@ -22,7 +22,7 @@ O agendamento é vinculado separadamente à identidade estável do perfil. Troca
 ## Executar e agendar com segurança
 
 - Um perfil pode ter seu próprio agendamento recorrente, inclusive a cadência personalizada oferecida pelo app.
-- Os direitos de cada plataforma continuam valendo: a cota gratuita da Apple pode incluir ações agendadas, enquanto o agendamento no Android exige a compra vitalícia.
+- O acesso continua valendo: no iPhone, iPad e Google Play, exportações manuais e agendadas exigem um teste, uma assinatura ou uma compra vitalícia ativos.
 - O Health.md avisa quando perfis podem gravar os mesmos caminhos gerados no mesmo destino. O aviso não altera silenciosamente nenhum perfil nem agendamento.
 - Parar ou cancelar afeta somente a tentativa atual. As datas concluídas permanecem concluídas, as pendentes podem ser tentadas novamente e o agendamento continua ativado.
 - Se o perfil indicado não existir, o Health.md falha de forma segura. Ele nunca usa o perfil ativo nem outro destino como alternativa.

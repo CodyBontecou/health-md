@@ -26,7 +26,7 @@ This guide uses manual file uploads. It does not configure a live Apple Health c
 
 <a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a>
 
-Health.md includes **5 free export actions**, followed by a single lifetime unlock. A manual iPhone export does not require a Mac. You also need access to ChatGPT with file uploads; available tools and limits can vary by account and workspace.
+Health.md offers weekly or yearly subscriptions, with a **7-day free trial** for eligible subscribers, or a one-time Lifetime purchase. A manual iPhone export does not require a Mac. You also need access to ChatGPT with file uploads; available tools and limits can vary by account and workspace.
 
 ## Before uploading: review the destination
 

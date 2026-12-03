@@ -36,7 +36,7 @@ Your steps total should be **249,630** across 28 recorded days. Average sleep sh
 
 <a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a>
 
-Health.md includes **5 free export actions**, followed by a single lifetime unlock. You do not need a Mac to create the manual iPhone export. Use a computer and a Google account for the browser-based Sheets steps below.
+Health.md offers weekly or yearly subscriptions, with a **7-day free trial** for eligible subscribers, or a one-time Lifetime purchase. You do not need a Mac to create the manual iPhone export. Use a computer and a Google account for the browser-based Sheets steps below.
 
 ## Step 1: Export one day as CSV
 

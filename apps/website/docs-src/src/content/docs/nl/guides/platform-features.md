@@ -81,8 +81,8 @@ Sommige gegevens worden bewust **niet als gelijkwaardig behandeld** tussen platf
 
 | Functie | iPhone / iPad | Mac | Android | Wear OS |
 |---|---|---|---|---|
-| Gratis laag | ✓ 5 handmatige of geplande exportacties | — | ✓ 5 handmatige exportacties | — |
-| Ontgrendeling | ✓ eenmalige aankoop voor levenslang (individueel / gezin) | ◐ dezelfde Apple-ontgrendeling | ✓ eenmalige aankoop voor levenslang, planning inbegrepen | — |
+| Gratis proefperiode | ✓ 7 dagen voor wie in aanmerking komt | — | ✓ 7 dagen voor wie in aanmerking komt | — |
+| Toegang | ✓ wekelijks, jaarlijks of levenslang (individueel / gezin) | ✓ inbegrepen, geen facturering | ✓ wekelijks, jaarlijks of levenslang (individueel); F-Droid inbegrepen | — |
 | Privacy met lokale verwerking | ✓ standaard geen cloudkopie | ✓ | ✓ | △ gepland |
 | Verslag voor de zorgverlener (één PDF voor afspraken) | ✓ | — | ✓ | — |
 

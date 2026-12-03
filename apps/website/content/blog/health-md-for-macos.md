@@ -35,7 +35,7 @@ This is a direct iPhone workflow. It does not import an existing Apple `export.x
 - Both Health.md apps open and able to connect. Start with nearby devices and local network access; a cellular connection alone cannot discover a nearby Mac.
 - A writable destination folder on the Mac. This can be a local folder or a folder inside your Obsidian vault.
 
-Health.md offers free export actions followed by a lifetime unlock. Check the installed app's purchase screen for its current allowance and local price; [purchase and restore documentation](/docs/paywall/) explains access. No Health.md account is required for this core export workflow.
+The Mac companion includes access without billing. On iPhone and iPad, Health.md offers weekly or yearly subscriptions, with a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase; [purchase and restore documentation](/docs/paywall/) explains access. No Health.md account is required for this core export workflow.
 
 <figure>
 <img alt="Health.md Mac sync with iPhone" decoding="async" height="750" src="/assets/screenshots/optimized/macos-sync-with-iphone-1200.webp" width="1200"/>

@@ -22,7 +22,7 @@ Ein Zeitplan ist separat an die stabile Identität des Profils gebunden. Das Wec
 ## Sicher ausführen und planen
 
 - Jedes Profil kann einen eigenen wiederkehrenden Zeitplan einschließlich der angebotenen benutzerdefinierten Frequenz haben.
-- Plattformberechtigungen gelten weiterhin: Apples kostenlose Freigrenze kann geplante Aktionen umfassen, während die Android-Zeitplanung die dauerhafte Freischaltung erfordert.
+- Der Zugang gilt weiterhin: Auf iPhone, iPad und Google Play erfordern manuelle und geplante Exporte eine aktive Testphase, ein Abo oder einen Lifetime-Kauf.
 - Health.md warnt, wenn Profile dieselben erzeugten Pfade am selben Ziel beschreiben könnten. Die Warnung ändert weder Profil noch Zeitplan unbemerkt.
 - Stoppen oder Abbrechen betrifft nur den aktuellen Versuch. Abgeschlossene Tage bleiben erhalten, offene Tage können erneut versucht werden und der Zeitplan bleibt aktiviert.
 - Fehlt das referenzierte Profil, bricht Health.md sicher ab. Es fällt nie auf das aktive Profil oder ein anderes Ziel zurück.

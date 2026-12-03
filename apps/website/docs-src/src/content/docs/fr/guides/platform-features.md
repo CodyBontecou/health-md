@@ -81,8 +81,8 @@ Certaines données ne sont volontairement **pas traitées comme équivalentes** 
 
 | Fonctionnalité | iPhone / iPad | Mac | Android | Wear OS |
 |---|---|---|---|---|
-| Offre gratuite | ✓ 5 actions d’export manuelles ou planifiées | — | ✓ 5 actions d’export manuelles | — |
-| Déverrouillage | ✓ achat à vie unique (individuel / familial) | ◐ même déverrouillage Apple | ✓ achat à vie unique, planification incluse | — |
+| Essai gratuit | ✓ 7 jours pour les abonnés éligibles | — | ✓ 7 jours pour les abonnés éligibles | — |
+| Accès | ✓ hebdomadaire, annuel ou à vie (individuel / familial) | ✓ inclus, sans facturation | ✓ hebdomadaire, annuel ou à vie (individuel) ; F-Droid inclus | — |
 | Confidentialité à traitement local | ✓ aucune copie cloud par défaut | ✓ | ✓ | △ prévu |
 | Rapport clinicien (un PDF pour les rendez-vous) | ✓ | — | ✓ | — |
 
