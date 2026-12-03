@@ -4,6 +4,7 @@ description: "Stel Health.md in voor Android. Exporteer Health Connect gegevens,
 ---
 
 <div class="docs-hero">
+  <div class="docs-hero-copy">
  <p class="docs-eyebrow"> Health Connect naar privébestanden </p>
  <p> Health.md voor Android leest Health Connect op het apparaat en schrijft Markdown , Obsidian Bases, JSON of CSV naar mappen die u kiest. Voor deze workflow voor het exporteren van mappen is geen Health.md account vereist. De toegangsopties voor Google Play en de inbegrepen toegang voor F-Droid worden hieronder beschreven. </p>
  <div class="docs-actions">
@@ -12,6 +13,7 @@ description: "Stel Health.md in voor Android. Exporteer Health Connect gegevens,
  <a class="docs-button-secondary" href="/nl/docs/export/"> Lees exportdocumenten </a>
  </div>
  <p id="distribution-status"> F-Droid cataloguspublicatie is in behandeling. Download de huidige Android-release op Google Play . </p>
+  </div>
  </div>
 
 <div class="reference-stats">

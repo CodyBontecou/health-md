@@ -4,6 +4,7 @@ description: "Configure Health.md para Android. Exporte datos Health Connect , s
 ---
 
 <div class="docs-hero">
+  <div class="docs-hero-copy">
  <p class="docs-eyebrow"> Health Connect a archivos privados </p>
  <p> Health.md para Android lee Health Connect en el dispositivo y escribe Markdown , Obsidian Bases, JSON o CSV en las carpetas que elijas. Este flujo de trabajo de exportación de carpetas no requiere una cuenta Health.md . Las opciones de acceso Google Play y el acceso incluido F-Droid se describen a continuación. </p>
  <div class="docs-actions">
@@ -12,6 +13,7 @@ description: "Configure Health.md para Android. Exporte datos Health Connect , s
  <a class="docs-button-secondary" href="/es/docs/export/"> Leer documentos de exportación </a>
  </div>
  <p id="distribution-status"> F-Droid está pendiente de publicación del catálogo. Obtenga la versión actual de Android en Google Play . </p>
+  </div>
  </div>
 
 <div class="reference-stats">

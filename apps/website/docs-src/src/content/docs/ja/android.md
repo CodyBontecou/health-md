@@ -4,6 +4,7 @@ description: "Android 用にHealth.mdセットアップします。 Health Conne
 ---
 
 <div class="docs-hero">
+  <div class="docs-hero-copy">
  <p class="docs-eyebrow"> Health Connectプライベート ファイルへ</p>
  <p> Android のHealth.mdはデバイス上のHealth Connectを読み取り、 Markdown 、 Obsidian Bases、JSON、または CSV を選択したフォルダーに書き込みます。このフォルダー エクスポート ワークフローには、 Health.mdアカウントは必要ありません。 Google Playアクセス オプションとF-Droidに含まれるアクセスについては、以下で説明します。 </p>
  <div class="docs-actions">
@@ -12,6 +13,7 @@ description: "Android 用にHealth.mdセットアップします。 Health Conne
  <a class="docs-button-secondary" href="/ja/docs/export/">エクスポート ドキュメントの読み取り</a>
  </div>
  <p id="distribution-status"> F-Droidカタログの発行は保留中です。 Google Playで現在の Android リリースを入手してください。 </p>
+  </div>
  </div>
 
 <div class="reference-stats">

@@ -21,6 +21,19 @@ marked.setOptions({
   breaks: false,
 });
 
+// Markdown tables scroll inside their own region so a wide table never makes
+// the whole article scroll sideways on a phone.
+marked.use({
+  renderer: {
+    table(token) {
+      const table = marked.Renderer.prototype.table.call(this, token);
+      const headers = token.header.map((cell) => cell.text.replace(/[`*_]/g, '').trim()).filter(Boolean);
+      const label = headers.length ? `Table: ${headers.join(', ')}` : 'Table';
+      return `<div class="article-table-scroll" role="region" aria-label="${escapeHtml(label)}" tabindex="0">\n${table}</div>\n`;
+    },
+  },
+});
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;')
