@@ -41,7 +41,7 @@ The Health app has no sleep-only export. **Export All Health Data** writes your 
 
 </div>
 
-The native archive is free and complete. Use Health.md when you want one readable file per night, with stages kept separate, in a folder you choose. It includes **5 free export actions**, followed by a single lifetime unlock. For the general spreadsheet workflow, use the [Apple Health to CSV guide](/apple-health-to-csv/).
+The native archive is free and complete. Use Health.md when you want one readable file per night, with stages kept separate, in a folder you choose. It offers weekly or yearly subscriptions, with a **7-day free trial** for eligible subscribers, or a one-time Lifetime purchase. For the general spreadsheet workflow, use the [Apple Health to CSV guide](/apple-health-to-csv/).
 
 ## Where sleep lives in the native export.xml
 
