@@ -21,7 +21,7 @@ description: "Controle a formatação da saída sem alterar o que é coletado. E
 
 ## Campos do frontmatter
 <p>Toque em <em>Campos do frontmatter</em> para abrir um editor dedicado:</p>
-<ul><li>Ative campos integrados individualmente (data, dia da semana, totalSteps etc.)</li><li>Renomeie um campo — útil se sua configuração do Obsidian espera outras chaves</li><li>Adicione campos personalizados com valores estáticos (por exemplo, <code>type: health</code>)</li><li>Adicione campos de espaço reservado resolvidos na exportação (por exemplo, <code>weather: {weather}</code>)</li></ul>
+<ul><li>Ative campos integrados individualmente (data, dia da semana, totalSteps etc.)</li><li>Em uma métrica com vários campos, como Exercícios (contagem, minutos, calorias, frequência cardíaca…), os campos são escolhidos na página <em>Métricas</em> da automação, na linha <em>Campos</em> da métrica. O editor os lista apenas para renomeá-los.</li><li>Renomeie um campo — útil se sua configuração do Obsidian espera outras chaves</li><li>Adicione campos personalizados com valores estáticos (por exemplo, <code>type: health</code>)</li><li>Adicione campos de espaço reservado resolvidos na exportação (por exemplo, <code>weather: {weather}</code>)</li></ul>
 
 ## Modelo Markdown
 <p>Toque em <em>Modelo Markdown</em> para abrir um editor com estilos integrados — Compacto, Seções e Detalhado — e um modo totalmente personalizado. A prévia mostra o resultado com os dados de hoje.</p>
