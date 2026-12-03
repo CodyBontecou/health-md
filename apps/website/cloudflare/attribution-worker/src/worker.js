@@ -10,11 +10,37 @@ import { handleWebFunnel } from "./web-funnel.js";
 // Known date-style YouTube links predate the current campaign-token format.
 // Recover their content intent without inventing store/install attribution.
 const LEGACY_GUIDE_REDIRECTS = Object.freeze({
+  "/v/ig-csv": "/apple-health-to-csv/",
   "/v/yt-csv-0702": "/apple-health-to-csv/",
   "/v/yt-obsidian-0702": "/blog/export-apple-health-data-to-obsidian/",
   "/v/yt-obsidian-0703": "/blog/export-apple-health-data-to-obsidian/",
   "/v/yt-obsidian-070312": "/blog/export-apple-health-data-to-obsidian/",
+  "/v/yt-privacy-0702": "/blog/export-health-data-without-the-cloud/",
 });
+
+// Any other /v/ link (retired, mistyped or malformed) still reaches the site
+// instead of a 404. The visitor-supplied slug is never stored or reflected.
+const RETIRED_SHORTLINK_DESTINATION = "/";
+const RETIRED_SHORTLINK_CAMPAIGN = "retired_shortlink";
+
+// Fixed UTM tags let the website counters attribute the visit to a campaign
+// (assets/seo-funnel.js) without a click row or store attribution.
+function shortlinkRedirect(destination, slug, campaignToken) {
+  const location = new URL(destination, "https://healthmd.app");
+  const [platform = "web", angle = "homepage"] = slug ? slug.split("-") : [];
+  location.searchParams.set("utm_source", platform);
+  location.searchParams.set("utm_medium", "campaign_shortlink");
+  location.searchParams.set("utm_campaign", campaignToken);
+  location.searchParams.set("utm_content", angle);
+  return new Response(null, {
+    status: 301,
+    headers: {
+      location: location.href,
+      "cache-control": "public, max-age=3600",
+      "referrer-policy": "no-referrer",
+    },
+  });
+}
 
 function referrerHost(request) {
   const raw = request.headers.get("referer") || request.headers.get("referrer");
@@ -193,20 +219,21 @@ export default {
 
     const legacyPath = url.pathname.replace(/\/$/, "");
     if (Object.hasOwn(LEGACY_GUIDE_REDIRECTS, legacyPath)) {
-      return new Response(null, {
-        status: 301,
-        headers: {
-          location: new URL(LEGACY_GUIDE_REDIRECTS[legacyPath], "https://healthmd.app").href,
-          "cache-control": "public, max-age=3600",
-          "referrer-policy": "no-referrer",
-        },
-      });
+      const legacySlug = legacyPath.slice("/v/".length);
+      return shortlinkRedirect(
+        LEGACY_GUIDE_REDIRECTS[legacyPath],
+        legacySlug,
+        `legacy_${legacySlug.replaceAll("-", "_")}`,
+      );
     }
 
     const slug = slugFromRequest(request);
     const link = parseCampaignSlug(slug);
     if (!link) {
-      return new Response("Unknown Health.md campaign link. Use /v/<platform-angle-###>.", {
+      if (url.pathname.startsWith("/v/")) {
+        return shortlinkRedirect(RETIRED_SHORTLINK_DESTINATION, null, RETIRED_SHORTLINK_CAMPAIGN);
+      }
+      return new Response("Not found.", {
         status: 404,
         headers: {
           "content-type": "text/plain; charset=utf-8",
