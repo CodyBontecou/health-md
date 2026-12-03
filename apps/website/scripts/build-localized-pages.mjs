@@ -222,6 +222,8 @@ function localizeLandingRoutes(html, locale, catalog) {
     .replace(/href="\/docs\//g, `href="${routePath('docsHome', locale)}`)
     .replaceAll('href="/privacy-policy.html"', `href="${routePath('privacy', legalLocale)}"`)
     .replaceAll('href="/terms-of-service.html"', `href="${routePath('terms', legalLocale)}"`)
+    // A localized App Store URL already has a query (?l=xx), so the reviews link's own query joins it with &.
+    .replaceAll(`${APP_STORE_URL}?`, `${config.marketplace.appleUrl}${config.marketplace.appleUrl.includes('?') ? '&' : '?'}`)
     .replaceAll(APP_STORE_URL, config.marketplace.appleUrl)
     .replaceAll(PLAY_STORE_URL, config.marketplace.googleUrl)
     .replaceAll(`href="${config.marketplace.appleUrl}"`, `href="${htmlAttribute(config.marketplace.appleUrl)}"`)

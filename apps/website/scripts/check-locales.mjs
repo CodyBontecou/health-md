@@ -278,6 +278,7 @@ for (const locale of landingLocales) {
   assert.ok(html.includes(locale.assets.appStoreBadge));
   assert.ok(html.includes(locale.assets.playStoreBadge));
   assert.ok(html.includes(`href="${locale.marketplace.appleUrl.replaceAll('&', '&amp;')}"`));
+  assert.ok(!/href="https:\/\/[^"]*\?[^"]*\?/.test(html), `${locale.code}: a store link has two ? query separators`);
   assert.ok(html.includes(`href="${locale.marketplace.googleUrl.replaceAll('&', '&amp;')}"`));
   assert.ok(html.includes(locale.assets.scheduleScreenshot));
   assert.ok(
