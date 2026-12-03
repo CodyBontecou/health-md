@@ -90,7 +90,7 @@ test("landing closes with a localized download decision and compact footer", () 
   const footer = index.slice(index.indexOf('<footer class="site-footer">'));
 
   assert.match(downloadSection, /Take your health data with you\./);
-  assert.match(downloadSection, /Google Play offers free manual exports, then a one-time lifetime purchase\. F-Droid catalog publication is pending\./);
+  assert.match(downloadSection, /Google Play offers weekly or yearly subscriptions, with a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase\. F-Droid catalog publication is pending\./);
   assert.match(downloadSection, /class="download-actions" aria-label="Download Health\.md"/);
   assert.equal((downloadSection.match(/class="hero-store-badge /g) ?? []).length, 3);
   assert.match(downloadSection, /href="https:\/\/apps\.apple\.com\/us\/app\/health-md\/id6757763969"/);
