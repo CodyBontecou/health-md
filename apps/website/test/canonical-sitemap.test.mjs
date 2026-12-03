@@ -145,6 +145,29 @@ test('internal links must not point at redirected URLs', async (t) => {
   assert.match(text, /link https:\/\/www\.healthmd\.app\/guide\/ is redirected from https:\/\/www\.healthmd\.app/);
 });
 
+test('email addresses must be shielded from Cloudflare email obfuscation', async (t) => {
+  const dist = await fixture(t, {
+    'index.html': page({
+      canonical: `${ORIGIN}/`,
+      alternates: [['es', `${ORIGIN}/es/`], ['x-default', `${ORIGIN}/`]],
+      body: '<!--email_off--><a href="mailto:help@example.com">help@example.com</a><!--/email_off-->',
+    }),
+    'es/index.html': page({
+      canonical: `${ORIGIN}/es/`,
+      alternates: [['en', `${ORIGIN}/`]],
+      body: '<a href="/cdn-cgi/l/email-protection#abc">[email&#160;protected]</a>',
+    }),
+    'guide/index.html': page({
+      canonical: `${ORIGIN}/guide/`,
+      body: '<a href="mailto:help@example.com">Support</a> or write to legal@example.com',
+    }),
+  });
+  const failures = (await check(dist)).failures;
+  assert.equal(failures.length, 3, failures.join('\n'));
+  assert.match(failures.join('\n'), /es\/index\.html: links \/cdn-cgi\/l\/email-protection/);
+  assert.match(failures.join('\n'), /guide\/index\.html: mailto:help@example\.com, help@example\.com, legal@example\.com outside <!--email_off-->/);
+});
+
 test('redirect rules mirror the checked-in vercel.json', async () => {
   const rules = vercelRules(JSON.parse(await readFile(path.join(ROOT, 'vercel.json'), 'utf8')));
   assert.equal(rules.trailingSlash, true);
