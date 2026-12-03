@@ -26,6 +26,7 @@ description: "Bepaal de opmaak van de uitvoer zonder te wijzigen welke gegevens 
 <p>Als je op <em>Frontmattervelden</em> tikt, wordt een afzonderlijke editor geopend:</p>
 <ul>
 <li>Schakel ingebouwde velden afzonderlijk in of uit (date, weekday, totalSteps enzovoort)</li>
+<li>Bij een meetwaarde met meerdere velden, zoals Workouts (aantal, minuten, calorieën, hartslag…), kies je de velden op de pagina <em>Meetwaarden</em> van de automatisering, in de rij <em>Velden</em> van die meetwaarde. De editor toont ze alleen om ze te hernoemen.</li>
 <li>Wijzig een veldnaam als je Obsidian-configuratie andere sleutels verwacht</li>
 <li>Voeg aangepaste velden met statische waarden toe, bijvoorbeeld <code>type: health</code></li>
 <li>Voeg velden met plaatshouders toe die tijdens de export worden ingevuld, bijvoorbeeld <code>weather: {weather}</code></li>
