@@ -76,3 +76,23 @@ test('published long guides have one matching link per main section and retain e
   }
   assert.ok(longGuides > 0 && shortGuides > 0);
 });
+
+test('markdown tables render inside a labelled horizontal scroll region', async () => {
+  const outputRoot = await mkdtemp(path.join(os.tmpdir(), 'healthmd-blog-tables-'));
+  try {
+    await buildBlog({ outputRoot });
+    const html = await readFile(path.join(outputRoot, 'blog', 'export-apple-watch-activity-rings', 'index.html'), 'utf8');
+    const tables = elements(html).filter(element => element.name === 'table');
+    assert.ok(tables.length > 0);
+    for (const table of tables) {
+      const wrapper = table.parent;
+      assert.equal(wrapper.name, 'div');
+      assert.equal(wrapper.attribs.class, 'article-table-scroll');
+      assert.equal(wrapper.attribs.role, 'region');
+      assert.equal(wrapper.attribs.tabindex, '0');
+      assert.match(wrapper.attribs['aria-label'], /^Table: Ring, /);
+    }
+  } finally {
+    await rm(outputRoot, { recursive: true, force: true });
+  }
+});

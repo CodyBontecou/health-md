@@ -4,6 +4,7 @@ description: "为 Android 设置Health.md 。导出Health Connect数据，选择
 ---
 
 <div class="docs-hero">
+  <div class="docs-hero-copy">
  <p class="docs-eyebrow"> Health Connect到私有文件</p>
  <p> Health.md for Android 读取设备上的Health Connect并将Markdown 、 Obsidian Bases、JSON 或 CSV 写入您选择的文件夹。此文件夹导出工作流程不需要Health.md帐户。 Google Play访问选项和F-Droid包含的访问如下所述。 </p>
  <div class="docs-actions">
@@ -12,6 +13,7 @@ description: "为 Android 设置Health.md 。导出Health Connect数据，选择
  <a class="docs-button-secondary" href="/zh-hans/docs/export/">阅读导出文档</a>
  </div>
  <p id="distribution-status"> F-Droid目录发布待定。在Google Play上获取当前的 Android 版本。 </p>
+  </div>
  </div>
 
 <div class="reference-stats">

@@ -5,6 +5,7 @@ description: "Android용 Health.md 설정하세요. Health Connect 데이터를 
 
 비공개 파일에
  <div class="docs-hero">
+  <div class="docs-hero-copy">
  <p class="docs-eyebrow"> Health Connect Android용 </p>
  <p> Health.md 기기에서 Health Connect 읽고 선택한 폴더에 Markdown , Obsidian 기본, JSON 또는 CSV를 씁니다. 이 폴더 내보내기 워크플로에는 Health.md 계정이 필요하지 않습니다. Google Play 액세스 옵션 및 F-Droid 포함 액세스는 아래에 설명되어 있습니다. </p>
  <div class="docs-actions">
@@ -13,6 +14,7 @@ description: "Android용 Health.md 설정하세요. Health Connect 데이터를 
  <a class="docs-button-secondary" href="/ko/docs/export/"> 내보내기 문서 읽기 </a>
  </div>
  <p id="distribution-status"> F-Droid 카탈로그 게시가 보류 중입니다. Google Play 에서 최신 Android 릴리스를 다운로드하세요. </p>
+  </div>
  </div>
 
 <div class="reference-stats">
