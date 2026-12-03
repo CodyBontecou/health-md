@@ -98,7 +98,7 @@ Keep the starter intact as a reference. Use a separate vault for your measuremen
 <a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Export your own data with Health.md</a>
 </div>
 
-The app includes 5 free export actions, then a one-time lifetime unlock. The starter vault remains free.
+The app offers weekly or yearly subscriptions, with a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase. The starter vault remains free.
 
 ### The quick workflow
 

@@ -142,4 +142,4 @@ No. Lossless Health Records is Health.md's separate, Apple-only representation o
 
 A local converter can process it on your computer. An online service may handle the file differently; check whether it uploads or retains data before choosing it. This Health.md page has no file upload or XML processing tool.
 
-If selected days and metrics are what you need, [try Health.md for iPhone](https://apps.apple.com/us/app/health-md/id6757763969). It includes five export actions followed by a lifetime unlock; see [purchase details](/docs/paywall/). For Android data, use the separate [Health Connect export guide](/health-connect-export/).
+If selected days and metrics are what you need, [try Health.md for iPhone](https://apps.apple.com/us/app/health-md/id6757763969). It offers weekly or yearly subscriptions, with a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase; see [purchase details](/docs/paywall/). For Android data, use the separate [Health Connect export guide](/health-connect-export/).

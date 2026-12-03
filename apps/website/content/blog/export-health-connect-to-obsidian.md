@@ -36,7 +36,7 @@ Install Health.md on the Android phone that has access to your Health Connect re
 <a class="button secondary" href="/docs/android/#distribution-status">Check F-Droid publication status</a>
 </div>
 
-Google Play offers free manual export actions followed by a one-time lifetime unlock, with no subscription. Check the installed app's purchase screen for its current allowance and access terms. F-Droid catalog publication is pending. Its build is configured for unlimited Health Connect exports without billing. The channels use different signing keys: switching requires uninstalling and does not migrate app state or purchases. See the [Android channel comparison](/health-connect-export/#android-channels) before choosing.
+Google Play offers weekly or yearly subscriptions, with a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase. Check the installed app's purchase screen for current prices and access terms. F-Droid catalog publication is pending. Its build is configured for unlimited Health Connect exports without billing. The channels use different signing keys: switching requires uninstalling and does not migrate app state or purchases. See the [Android channel comparison](/health-connect-export/#android-channels) before choosing.
 
 Want to inspect output first? [Download the synthetic Android CSV excerpt](/assets/samples/health-connect-summary-excerpt.csv). It contains fictional steps and walking distance rows, not a person's health records or a complete export. It is a CSV example for inspecting values and units; choose Markdown or Obsidian Bases for notes in your vault.
 
@@ -89,7 +89,7 @@ Coming from Google Fit? Download a Takeout archive first, then see the [Google F
 
 Android schedules use an exact alarm when you grant Alarms & reminders access, with durable WorkManager work as a fallback. Without exact-alarm access, the chosen time is a target rather than a guarantee. Health.md records history and can recover missed dates.
 
-Scheduling requires the lifetime unlock in the Google Play build and is included in the F-Droid build. Both channels support the Health Connect folder workflow described here; direct cloud-provider integrations have separate channel limits.
+Scheduling requires active access (an eligible trial, a subscription, or Lifetime) in the Google Play build and is included in the F-Droid build. Both channels support the Health Connect folder workflow described here; direct cloud-provider integrations have separate channel limits.
 
 After the first successful note, add more metrics, a schedule, or a second profile. Keep the initial workflow small enough that an empty permission, inaccessible folder, or late source sync is easy to diagnose.
 

@@ -129,13 +129,13 @@ test('homepage footer links the landing pages', () => {
   }
 });
 
-test('CSV hero explains the free allowance and lifetime unlock before the download CTA', () => {
+test('CSV hero explains the trial, subscriptions and Lifetime before the download CTA', () => {
   const hero = sources['apple-health-to-csv'].match(/<section class="about-hero"[\s\S]*?<\/section>/)?.[0];
   assert.ok(hero, 'hero exists');
   const beforeCta = hero.slice(0, hero.indexOf('class="hero-actions"'));
-  assert.match(beforeCta, /5 free export actions/);
-  assert.match(beforeCta, /one-time lifetime unlock/i);
-  assert.match(beforeCta, /no subscription/i);
+  assert.match(beforeCta, /7-day free trial/);
+  assert.match(beforeCta, /weekly or yearly subscription/i);
+  assert.match(beforeCta, /one-time Lifetime purchase/i);
 });
 
 test('CSV comparison distinguishes XML conversion from finished App Store exporters', () => {
@@ -211,7 +211,7 @@ test('CSV guide uses a standalone article column rather than the shared sidebar 
   assert.match(styles, /\.csv-layout p code\s*\{\s*overflow-wrap: anywhere;/, 'long inline headers wrap on narrow screens');
 });
 
-test('CSV FAQ answers match structured data and explain action accounting', () => {
+test('CSV FAQ answers match structured data and explain the paid offer', () => {
   const html = sources['apple-health-to-csv'];
   const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
   const faq = graph.find((entry) => entry['@type'] === 'FAQPage');
@@ -220,5 +220,6 @@ test('CSV FAQ answers match structured data and explain action accounting', () =
     assert.ok(visible.includes(`<p>${question.acceptedAnswer.text}</p>`), `visible answer matches: ${question.name}`);
   }
   const pricing = faq.mainEntity.find((entry) => entry.name === 'Is it free?').acceptedAnswer.text;
-  assert.match(pricing, /One action can include multiple dates and formats/);
+  assert.match(pricing, /7-day free trial/);
+  assert.match(pricing, /Lifetime has no trial/);
 });

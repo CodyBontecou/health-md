@@ -22,7 +22,7 @@ Une planification est liée séparément à l’identité stable du profil. Chan
 ## Exécuter et planifier en toute sécurité
 
 - Un profil peut disposer de sa propre planification récurrente, y compris la cadence personnalisée proposée par l’app.
-- Les droits de chaque plateforme s’appliquent toujours : l’allocation gratuite Apple peut inclure des actions planifiées, tandis que la planification Android exige l’achat à vie.
+- L’accès s’applique toujours : sur iPhone, iPad et Google Play, les exports manuels et planifiés nécessitent un essai, un abonnement ou un achat à vie actif.
 - Health.md avertit lorsque des profils pourraient écrire les mêmes chemins générés vers la même destination. L’avertissement ne modifie silencieusement ni profil ni planification.
 - Arrêter ou annuler ne concerne que la tentative en cours. Les dates terminées restent acquises, les dates non résolues restent réessayables et la planification demeure activée.
 - Si le profil demandé manque, Health.md échoue de façon sûre. L’app ne se rabat jamais sur le profil actif ni sur une autre destination.

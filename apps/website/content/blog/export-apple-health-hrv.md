@@ -24,7 +24,7 @@ To export HRV already stored in Apple Health, select **Heart Rate Variability** 
 
 <a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a>
 
-Health.md includes **5 free export actions**, followed by a single lifetime unlock. Manual export needs no Mac. For the native Apple XML archive and the broader export choices, see [how to export Apple Health data](/apple-health-export/).
+Health.md offers weekly or yearly subscriptions, with a **7-day free trial** for eligible subscribers, or a one-time Lifetime purchase. Manual export needs no Mac. For the native Apple XML archive and the broader export choices, see [how to export Apple Health data](/apple-health-export/).
 
 ## Know which HRV you are exporting
 

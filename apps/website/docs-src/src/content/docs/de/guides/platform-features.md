@@ -81,8 +81,8 @@ Einige Daten werden plattformübergreifend bewusst **nicht als gleichwertig beha
 
 | Funktion | iPhone / iPad | Mac | Android | Wear OS |
 |---|---|---|---|---|
-| Kostenloses Kontingent | ✓ 5 manuelle oder geplante Exportaktionen | — | ✓ 5 manuelle Exportaktionen | — |
-| Freischaltung | ✓ einmaliger Lebenszeitkauf (Einzeln / Familie) | ◐ gleiche Apple-Freischaltung | ✓ einmaliger Lebenszeitkauf, Zeitplanung inklusive | — |
+| Kostenlose Testphase | ✓ 7 Tage für berechtigte Abonnenten | — | ✓ 7 Tage für berechtigte Abonnenten | — |
+| Zugang | ✓ wöchentlich, jährlich oder Lifetime (Einzeln / Familie) | ✓ inklusive, ohne Abrechnung | ✓ wöchentlich, jährlich oder Lifetime (Einzeln); F-Droid inklusive | — |
 | Datenschutz mit lokaler Verarbeitung | ✓ standardmäßig keine Cloud-Kopie | ✓ | ✓ | △ geplant |
 | Arztbericht (ein PDF für Termine) | ✓ | — | ✓ | — |
 
