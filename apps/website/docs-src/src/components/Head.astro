@@ -16,11 +16,14 @@ import { isCliDocsPath } from '../../lib/docs-surface.mjs';
 
 const route = Astro.locals.starlightRoute;
 const { entry, head, lang, siteTitle, isFallback, lastUpdated } = route;
+// The not-found page is served with HTTP 404 at every missing path, so it must not
+// claim a canonical URL (/404/ itself returns 404) or appear in hreflang clusters.
+const isNotFound = route.id === '404';
 const isCliManual = isCliDocsPath(Astro.url.pathname);
 const routeLocaleCode = localeFromPathname(Astro.url.pathname);
 const routeLocale = localeFor(routeLocaleCode);
 const contentLocale = isFallback ? localeFor(defaultLocale) : routeLocale;
-const translationLocales = isFallback ? [] : translatedLocalesForDoc(Astro.url.pathname);
+const translationLocales = isFallback || isNotFound ? [] : translatedLocalesForDoc(Astro.url.pathname);
 const site = Astro.site ?? new URL('https://healthmd.app');
 const englishPath = englishDocsPath(Astro.url.pathname);
 const englishCanonical = new URL(englishPath, site).href;
@@ -37,6 +40,17 @@ const canonicalEntry = head.find(
   ({ tag, attrs }) => tag === 'link' && attrs?.rel === 'canonical',
 );
 if (canonicalEntry?.attrs) canonicalEntry.attrs.href = pageCanonical;
+if (isNotFound) {
+  for (let index = head.length - 1; index >= 0; index -= 1) {
+    const item = head[index];
+    if (
+      (item?.tag === 'link' && item.attrs?.rel === 'canonical')
+      || (item?.tag === 'meta' && item.attrs?.property === 'og:url')
+    ) {
+      head.splice(index, 1);
+    }
+  }
+}
 
 for (let index = head.length - 1; index >= 0; index -= 1) {
   const item = head[index];
@@ -56,13 +70,13 @@ for (const localeCode of translationLocales) {
     },
   });
 }
-if (!isFallback) {
+if (!isFallback && !isNotFound) {
   head.push({
     tag: 'link',
     attrs: { rel: 'alternate', hreflang: 'x-default', href: englishCanonical },
   });
 }
-if (isFallback && !head.some(({ tag, attrs }) => tag === 'meta' && attrs?.name === 'robots')) {
+if ((isFallback || isNotFound) && !head.some(({ tag, attrs }) => tag === 'meta' && attrs?.name === 'robots')) {
   head.push({ tag: 'meta', attrs: { name: 'robots', content: 'noindex,follow' } });
 }
 
