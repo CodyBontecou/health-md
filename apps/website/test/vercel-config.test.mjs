@@ -120,3 +120,19 @@ test("Vercel preserves canonical directory redirects and immutable docs assets",
     },
   ]);
 });
+
+test("Vercel redirects the retired guides index to each locale's docs home", () => {
+  for (const { code } of publishedLocales('docs')) {
+    const destination = routePath('docsHome', code);
+    for (const source of [`${destination}guides`, `${destination}guides/`]) {
+      assert.deepEqual(config.redirects.filter((entry) => entry.source === source), [{
+        source,
+        destination,
+        permanent: true,
+      }], `missing, duplicate, or incorrect guides redirect for ${source}`);
+    }
+  }
+  for (const code of ['fr', 'ja', 'es', 'it', 'nl', 'pt-br']) {
+    assert.ok(config.redirects.some((entry) => entry.source === `/${code}/docs/guides/`), code);
+  }
+});
