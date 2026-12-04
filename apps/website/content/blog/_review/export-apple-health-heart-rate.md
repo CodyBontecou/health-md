@@ -23,3 +23,9 @@ No device heart-rate export, sensor measurement, spreadsheet click-through, or v
 - [x] Daily statistic vs individual readings: Health.md Summary yields average/min/max/resting statistics and Detailed Time-Series yields heart-rate samples when available (`HealthKitManager.swift` fetchHeartData, see claim 2 above).
 - [x] Apple Watch: readings reach the iPhone Health app and both routes export from the iPhone; the guide states that nothing is exported from the watch itself, and cites https://support.apple.com/en-us/120277 only for how measurements are taken and their limits. Health.md has no watch-side export feature claimed.
 - [x] Route table: PDF/clinician route links to `/blog/export-apple-health-data-pdf/` and converter route to `/blog/apple-health-xml-export/`, both published guides. Inbound links added in `apple-health-xml-export` and `export-apple-health-hrv` bodies.
+
+## Pricing refresh — 2026-12-04
+
+Method: traced. No device run.
+
+- [x] Supersedes the earlier "five free export actions" / lifetime-only pricing claims above. The published pricing line now says weekly or yearly subscriptions, a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase (or links to /docs/paywall/ for those terms). The iPhone app allows one free export before paid access (`PurchaseManager.freeExportLimit = 1` in `apps/apple/HealthMd/Shared/Managers/PurchaseManager.swift`); plans and trial terms follow `apps/apple/docs/features/full-access-unlock.md` and `docs-src/src/content/docs/paywall.md`. No price is asserted; the App Store shows localized prices.

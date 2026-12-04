@@ -20,3 +20,9 @@ No iPhone/Mac app launch, device export, Obsidian import, installation, purchase
 ## Sleep-date clarification — 2026-10-27
 
 - [x] Supersedes earlier unconditional local-start-date shorthand. Daily compatibility sleep summaries use a local noon-to-noon journal window; after-midnight sleep can belong to the previous journal date. Raw/canonical ownership and typed session timestamps are separate. Evidence: Apple HealthKitManager sleepWindow/fetchSleepData and Apple export-schema Day ownership; Android SleepJournalSummary and android-sleep-journal-summary.md; the reusable sleep registry entry. Existing CSV/JSON fixtures, calculations, app behavior and other article validation are unchanged. This correction was source-traced, not a new device or third-party app execution.
+
+## Pricing refresh — 2026-12-04
+
+Method: traced. No device run.
+
+- [x] Supersedes the earlier "five free export actions" / lifetime-only pricing claims above. The published pricing line now says weekly or yearly subscriptions, a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase (or links to /docs/paywall/ for those terms). The iPhone app allows one free export before paid access (`PurchaseManager.freeExportLimit = 1` in `apps/apple/HealthMd/Shared/Managers/PurchaseManager.swift`); plans and trial terms follow `apps/apple/docs/features/full-access-unlock.md` and `docs-src/src/content/docs/paywall.md`. No price is asserted; the App Store shows localized prices.

@@ -53308,19 +53308,6 @@
         }
       }
     },
-    "Each run exports the profile's metrics and formats to its own destination. A run consumes one of the 5 free export actions unless you have Full Access." : {
-      "localizations" : {
-        "de": {"stringUnit":{"state":"translated","value":"Jeder Durchlauf exportiert die Metriken und Formate des Profils an dessen eigenes Ziel. Ein Durchlauf verbraucht eine der 5 kostenlosen Exportaktionen, sofern du keinen Vollzugriff hast."}},
-        "es": {"stringUnit":{"state":"translated","value":"Cada ejecución exporta las métricas y los formatos del perfil a su propio destino. Cada ejecución consume una de las 5 acciones de exportación gratuitas, salvo que tengas Acceso completo."}},
-        "fr": {"stringUnit":{"state":"translated","value":"Chaque exécution exporte les indicateurs et les formats du profil vers sa propre destination. Une exécution consomme l’une des 5 actions d’exportation gratuites, sauf si vous disposez de l’accès complet."}},
-        "it": {"stringUnit":{"state":"translated","value":"Ogni esecuzione esporta le metriche e i formati del profilo nella relativa destinazione. Ogni esecuzione consuma una delle 5 azioni di esportazione gratuite, a meno che tu non abbia Accesso completo."}},
-        "ja": {"stringUnit":{"state":"translated","value":"各実行で、プロファイルの指標を指定形式で専用の保存先にエクスポートします。フルアクセスがない場合、1回の実行につき無料エクスポート5回分のうち1回分を消費します。"}},
-        "ko": {"stringUnit":{"state":"translated","value":"실행할 때마다 프로필의 항목과 형식을 해당 프로필의 대상으로 내보냅니다. 전체 이용 권한이 없으면 실행 1회당 무료 내보내기 5회 중 1회를 사용합니다."}},
-        "nl": {"stringUnit":{"state":"translated","value":"Elke uitvoering exporteert de meetwaarden en formaten van het profiel naar de eigen bestemming. Een uitvoering verbruikt een van de 5 gratis exportacties, tenzij je Volledige toegang hebt."}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Cada execução exporta as métricas e os formatos do perfil para seu próprio destino. Uma execução consome uma das 5 ações de exportação gratuitas, a menos que você tenha Acesso Completo."}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"每次运行都会将配置中的指标按所选格式导出到该配置的目标位置。除非您拥有完整访问权限，否则每次运行都会消耗 5 次免费导出操作中的一次。"}}
-      }
-    },
     "Edit `SKILLS_DIR` to match the folder your agent reads. The app installer replaces the Health.md skill folder; the shell command overwrites only `SKILL.md`." : {
       "comment" : "macOS production UI",
       "localizations" : {
