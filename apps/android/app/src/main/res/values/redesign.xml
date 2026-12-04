@@ -266,7 +266,6 @@
     <string name="day_page_automation">Automation</string>
     <string name="day_page_no_viewer">No app on this phone can open this file.</string>
     <string name="whats_new_title">What’s New</string>
-    <string name="whats_new_version">Health.md %1$s</string>
     <string name="whats_new_continue">Continue</string>
 
     <!-- Automations parity -->

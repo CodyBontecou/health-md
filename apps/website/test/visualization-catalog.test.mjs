@@ -145,7 +145,12 @@ test("Apple onboarding resources stay byte-identical to pinned website plugin as
   assert.match(previewHTML, /<script src="health-rollups\.js"><\/script>/);
 });
 
-test("canonical plugin v9 fixtures are byte-identical to package contract fixtures", async () => {
+// Local runs without the pinned consumer checkout skip, like the other plugin-backed tests.
+// CI (scripts/ci/web.sh, consumer-smoke.sh) always provides it, and must not silently skip.
+test("canonical plugin v9 fixtures are byte-identical to package contract fixtures", {
+  skip: !process.env.HEALTHMD_OBSIDIAN_PLUGIN_REPO && !process.env.CI
+    && "Set HEALTHMD_OBSIDIAN_PLUGIN_REPO to the pinned consumer checkout",
+}, async () => {
   assert.ok(process.env.HEALTHMD_OBSIDIAN_PLUGIN_REPO, "Set HEALTHMD_OBSIDIAN_PLUGIN_REPO to the pinned consumer checkout");
   const pluginFixtureRoot = path.join(
     path.resolve(process.env.HEALTHMD_OBSIDIAN_PLUGIN_REPO),

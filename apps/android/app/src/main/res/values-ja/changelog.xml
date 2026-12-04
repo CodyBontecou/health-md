@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app changelog sheet (What’s new) chrome. The changelog text itself comes from CHANGELOG.md. -->
+<resources>
+    <string name="changelog_app_updated">%1$s をアップデートしました</string>
+    <string name="changelog_title">変更履歴</string>
+    <string name="changelog_media">メディア</string>
+    <string name="changelog_added">追加</string>
+    <string name="changelog_changed">変更</string>
+    <string name="changelog_fixed">修正</string>
+    <string name="changelog_removed">削除</string>
+    <string name="changelog_security">セキュリティ</string>
+    <string name="changelog_show_video">動画を表示</string>
+    <string name="changelog_hide_video">動画を隠す</string>
+    <string name="changelog_show_gif">GIFを表示</string>
+    <string name="changelog_hide_gif">GIFを隠す</string>
+    <string name="changelog_show_image">画像を表示</string>
+    <string name="changelog_hide_image">画像を隠す</string>
+    <string name="changelog_badge_video">動画</string>
+    <string name="changelog_badge_image">画像</string>
+    <string name="changelog_full">すべての変更履歴</string>
+    <string name="changelog_done">完了</string>
+    <string name="changelog_play">再生</string>
+    <string name="changelog_pause">一時停止</string>
+    <string name="changelog_settings_subtitle">変更履歴を読む</string>
+</resources>

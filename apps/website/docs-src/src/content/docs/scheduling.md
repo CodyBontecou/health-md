@@ -12,7 +12,7 @@ This page describes iPhone scheduling. Android has different background permissi
 3. Check whether scheduling is enabled, the next occurrence and the last result. After an attempt, inspect its history details and the actual destination; a next-run label or notification is not proof that data was written.
 4. Check the exported dates, units, coverage and missing data. A saved file does not by itself prove complete source capture.
 
-In the subscription-enabled phone release, scheduled and manual exports require an active trial, subscription, Lifetime purchase, or preserved permanent access. There is no local free-export allowance. Expired access must be restored before pending work can resume. See [unlock and paywall](/docs/paywall/).
+In the subscription-enabled phone release, scheduled and manual exports require an active trial, subscription, Lifetime purchase, or preserved permanent access after one free export. Expired access must be restored before pending work can resume. See [unlock and paywall](/docs/paywall/).
 
 ## Understand the completed-day window
 

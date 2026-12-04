@@ -1,17 +1,20 @@
 #if os(iOS)
 import SwiftUI
 
-/// The 32-point coloured tile that leads a settings row (SettingsGlass, SettingsMoreG).
+/// The 32-point (at the default text size) coloured tile that leads a settings row (SettingsGlass, SettingsMoreG).
 /// Tile colours are the boards' fixed category hues, identical in light and dark.
 struct GlassIconTile: View {
     let systemImage: String
     let color: Color
 
+    /// The tile grows with the glyph so larger text sizes don't clip the symbol.
+    @ScaledMetric(relativeTo: .subheadline) private var tileSize: CGFloat = 32
+
     var body: some View {
         Image(systemName: systemImage)
-            .font(.system(size: 15, weight: .semibold))
+            .glassScaledFont(15, weight: .semibold, relativeTo: .subheadline)
             .foregroundStyle(.white)
-            .frame(width: 32, height: 32)
+            .frame(width: tileSize, height: tileSize)
             .background(
                 RoundedRectangle(cornerRadius: GlassMetrics.iconTileRadius, style: .continuous)
                     .fill(color)
@@ -59,7 +62,7 @@ struct GlassSettingsBadge: View {
 
     var body: some View {
         Text(title)
-            .font(.system(size: 12, weight: .semibold))
+            .glassScaledFont(12, weight: .semibold, relativeTo: .caption)
             .foregroundStyle(color)
             .padding(.horizontal, 9)
             .padding(.vertical, 3)
@@ -103,7 +106,7 @@ struct GlassSettingsRow: View {
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                     }
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
+                        .glassScaledFont(13, weight: .semibold, relativeTo: .footnote)
                         .foregroundStyle(palette.muted)
                         .accessibilityHidden(true)
                 }

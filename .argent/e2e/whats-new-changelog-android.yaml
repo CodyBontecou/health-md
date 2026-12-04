@@ -1,0 +1,126 @@
+version: 2
+requires:
+  platform: android
+# whats-new-changelog-android: Android twin of whats-new-changelog (iOS). The plain-text What's new
+# sheet read from the Android app's own apps/android/CHANGELOG.android.md, bundled into the APK
+# as assets.
+# Part 1 (shipped CHANGELOG.android.md, the build's own version 3.5.8, sheet forced light): the
+# sheet appears as an upgrade from 3.5.6 (3.5.8 and 3.5.7 expanded, nothing newer than the running
+# version, no Media switch without media), collapsing and expanding a version, "Full changelog"
+# (every version up to the running one, older collapsed, Done), closing it, and the same full history from Settings › Help & diagnostics (App & support)
+# › What's New.
+# Part 2 (debug-only synthetic changelog, UITEST_CHANGELOG_FIXTURE=media, sheet forced dark): a
+# collapsed video, an open GIF-style clip, a per-item toggle, and the Media switch overriding every
+# item both ways (including the image the author marked collapsed).
+#
+# Prerequisites: the isolated QA app com.healthmd.android.e2e (playE2e build of this branch)
+# installed on the phone, unlocked, en-US. The two scripts (scripts/whats-new-changelog-android-*.mjs)
+# start it with `adb am start -S` and UI-test extras, because Argent's launch step cannot pass
+# Android intent extras: uitesting, UITEST_PURCHASE_UNLOCKED, UITEST_SHOW_RELEASE_NOTES,
+# UITEST_RELEASE_NOTES_LAST_SEEN (3.5.6 in part 1, 4.0.0 in part 2), UITEST_COLOR_SCHEME and, in
+# part 2, UITEST_CHANGELOG_FIXTURE=media with UITEST_RELEASE_NOTES_CURRENT_VERSION=4.0.2 (the
+# fixture's own versions). Part 1 expects the build's versionName to be 3.5.8; update its version
+# ids when the Android version changes. The device comes from ANDROID_SERIAL, else `myphone id pixel`.
+# Side effects: only inside the e2e app (its own storage; Health Connect is never read in test
+# mode): the seen-version key is reset to the given version (`<version>+0`) on each start and set to the running version
+# when the sheet closes; the persisted Media switch is cleared, then left on. The real
+# com.healthmd.android app and its data are untouched.
+#
+# Authoring notes: recorded live on the owner's Pixel 7 (argent 0.33). On this phone Argent's
+# describe tree goes stale after the first in-sheet change and the first gesture after a transport
+# restart is dropped, so the recorder resolved the bottom-bar tap to a bare ComposeView and the
+# Media switch tap to a point. Those steps are written here with the stable ids/text they
+# targeted (whatsNew.mediaSwitch, "Settings", "Help & diagnostics", settings.whatsNew), which
+# were exercised live by direct calls; the full CLI replays are their proof. No coordinate steps.
+# The media boxes have no resource-id on Android (merged Compose node), so they are matched by
+# their fixed alt text.
+executionPrerequisite: The isolated QA app com.healthmd.android.e2e (playE2e build of this
+  branch) is installed on the target phone, which is unlocked; ANDROID_SERIAL names it (or
+  myphone resolves the owner's Pixel). The test's scripts start the app in UI test mode
+  themselves.
+steps:
+  - echo: Start the QA app as an upgrade from 3.5.6 to 3.5.8 with the shipped CHANGELOG.android.md,
+      sheet forced light. Expect What's new with 3.5.8 and 3.5.7 expanded and no Media switch
+  - script: { path: scripts/whats-new-changelog-android-light.mjs, timeout: 60000 }
+  - await: { visible: { id: whatsNew.title }, timeout: 20000 }
+  - await: { idle: true }
+  - assert: { text: { in: { id: whatsNew.subtitle }, equals: Health.md updated } }
+  - assert: { visible: { id: whatsNew.version.3.5.8 } }
+  - assert: { visible: { id: whatsNew.entry.3.5.8.0.0 } }
+  - scroll-to: { target: { id: whatsNew.version.3.5.7 } }
+  - assert: { hidden: { id: whatsNew.version.3.5.6 } }
+  # The shipped Android releases have no media, so the Media switch must not render. The same
+  # selector is proved visible in part 2.
+  - assert: { hidden: { id: whatsNew.mediaSwitch } }
+
+  - echo: Tap the 3.5.7 version header. Expect its entries to collapse, then expand again
+  - tap: { id: whatsNew.version.3.5.7 }
+  - await: { hidden: { id: whatsNew.entry.3.5.7.0.0 } }
+  - tap: { id: whatsNew.version.3.5.7 }
+  - await: { visible: { id: whatsNew.entry.3.5.7.0.0 } }
+
+  - echo: Tap Full changelog. Expect the Changelog title, every version up to 3.5.8 with older ones
+      collapsed, and Done in place of Continue
+  - tap: { id: whatsNew.fullChangelog }
+  - await: { text: { in: { id: whatsNew.title }, equals: Changelog } }
+  - await: { idle: true }
+  - assert: { text: { in: { id: whatsNew.continue }, equals: Done } }
+  - scroll-to: { target: { id: whatsNew.version.3.5.0 } }
+  - assert: { visible: { id: whatsNew.version.3.5.1 } }
+  - assert: { hidden: { id: whatsNew.entry.3.5.1.0.0 } }
+
+  - echo: Tap Done. Expect the sheet to close onto Archive
+  - tap: { id: whatsNew.continue }
+  - await: { hidden: { id: whatsNew.title } }
+  - await: { visible: { text: Settings } }
+  - await: { idle: true }
+
+  - echo: Open Settings › Help & diagnostics (App & support) › What's New. Expect the full history
+      with the newest version expanded
+  - tap: { text: Settings }
+  - await: { visible: { text: Destinations }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Help & diagnostics } }
+  - tap: { text: Help & diagnostics }
+  - await: { visible: { id: settings.appSupport.page }, timeout: 5000 }
+  - await: { idle: true }
+  - scroll-to: { target: { id: settings.whatsNew } }
+  - tap: { id: settings.whatsNew }
+  - await: { text: { in: { id: whatsNew.title }, equals: Changelog } }
+  - await: { idle: true }
+  - assert: { text: { in: { id: whatsNew.subtitle }, equals: Health.md } }
+  - assert: { visible: { id: whatsNew.entry.3.5.8.0.0 } }
+  - tap: { id: whatsNew.continue }
+  - await: { hidden: { id: whatsNew.title } }
+  - await: { visible: { id: settings.appSupport.page } }
+
+  - echo: Restart as the same upgrade with the synthetic media changelog, sheet forced dark. Expect
+      the Media switch on, the video collapsed and the GIF-style clip open
+  - script: { path: scripts/whats-new-changelog-android-dark.mjs, timeout: 60000 }
+  - await: { visible: { id: whatsNew.mediaSwitch }, timeout: 20000 }
+  # Warns "a small part was still changing": the open GIF-style clip loops by design. The next
+  # steps gate on the toggles' text, not on stillness.
+  - await: { idle: true }
+  - assert: { text: { in: { id: whatsNew.mediaToggle.4.0.2.0.0 }, equals: Show video · 0:04 } }
+  - assert: { text: { in: { id: whatsNew.mediaToggle.4.0.2.0.1 }, equals: Hide GIF } }
+  - assert: { visible: { text: Folders appearing for each file type } }
+
+  - echo: Tap Show video on the zip entry. Expect the video box and the toggle to read Hide video
+  - tap: { id: whatsNew.mediaToggle.4.0.2.0.0 }
+  - await: { visible: { text: Zipping an export } }
+  - assert: { text: { in: { id: whatsNew.mediaToggle.4.0.2.0.0 }, equals: Hide video } }
+
+  - echo: Turn the Media switch off. Expect every item closed, overriding the per-item choice
+  - tap: { id: whatsNew.mediaSwitch }
+  - await: { hidden: { text: Zipping an export } }
+  - await: { hidden: { text: Folders appearing for each file type } }
+  - assert: { text: { in: { id: whatsNew.mediaToggle.4.0.2.0.0 }, contains: Show video } }
+  - assert: { text: { in: { id: whatsNew.mediaToggle.4.0.2.0.1 }, equals: Show GIF } }
+
+  - echo: Turn the Media switch on. Expect every item open, including the image the author marked
+      collapsed
+  - tap: { id: whatsNew.mediaSwitch }
+  - await: { text: { in: { id: whatsNew.mediaToggle.4.0.2.0.0 }, equals: Hide video } }
+  - assert: { text: { in: { id: whatsNew.mediaToggle.4.0.2.0.1 }, equals: Hide GIF } }
+  - scroll-to: { target: { id: whatsNew.mediaToggle.4.0.2.2.0 } }
+  - assert: { text: { in: { id: whatsNew.mediaToggle.4.0.2.2.0 }, equals: Hide image } }

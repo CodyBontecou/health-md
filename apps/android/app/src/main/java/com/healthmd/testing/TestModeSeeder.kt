@@ -16,6 +16,10 @@ object TestModeSeeder {
         entitlements: EntitlementRepository,
     ) {
         settings.setOnboardingCompleted(scenario.onboardingCompleted)
+        if (scenario.showsReleaseNotes) {
+            // The seen-version key keeps its `versionName+versionCode` shape; "" means none seen.
+            settings.setLastPresentedReleaseVersion(scenario.releaseNotesLastSeenVersion?.let { "$it+0" } ?: "")
+        }
         scenario.purchaseUnlocked?.let { unlocked ->
             settings.setPurchased(unlocked)
             entitlements.debugSetUnlocked(unlocked)

@@ -11,7 +11,7 @@
 
 Scheduled Exports run recent Apple Health exports daily, weekly, or on a custom calendar cadence using the same iPhone settings as Manual Export, including formats, metrics, paths, write mode, and **Data Detail**. Custom schedules can repeat every N days, weeks, or months, covering patterns such as every other day or monthly. Targets are iPhone Folder, API Endpoint, or an already-open/connected Mac.
 
-In the subscription-enabled phone release, scheduling and export require an active store-backed trial, subscription, Lifetime purchase, or preserved permanent access. No local free-export allowance remains. The Mac companion and F-Droid included-access channel retain their documented exceptions. See [paid access](full-access-unlock.md).
+In the subscription-enabled phone release, setup is free and the first export is free; after that, scheduling and export require an active store-backed trial, subscription, Lifetime purchase, or preserved permanent access. The Mac companion and F-Droid included-access channel retain their documented exceptions. See [paid access](full-access-unlock.md).
 
 Data Detail defaults to Summary for new installs. Detailed Time-Series adds selected samples without the canonical archive; Lossless Health Records adds both and can be large, so enable it intentionally and start with a short lookback.
 

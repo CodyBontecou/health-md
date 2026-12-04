@@ -435,6 +435,68 @@ final class PurchaseManagerTests: XCTestCase {
         XCTAssertFalse(background.isEntitlementAbsenceUnconfirmed)
     }
 
+    /// #526: the skip reason is logged so a deferred scheduled export can be
+    /// explained from diagnostics.
+    func testUnresolvedCauseNamesLockedDeviceAndBackgroundRead() async {
+        let locked = makeScheduledManager(reliable: { false }, foreground: { false }) {
+            $0.concludeNoEntitlementForTesting()
+        }
+        locked.setFreeExportsUsed(PurchaseManager.freeExportLimit)
+        let lockedDecision = await locked.scheduledExportAccess(jobID: UUID())
+        XCTAssertEqual(lockedDecision, .entitlementUnresolved)
+        XCTAssertEqual(locked.entitlementUnresolvedCause, .protectedDataUnavailable)
+        XCTAssertTrue(locked.entitlementResolutionDiagnostic.contains("unresolved_cause=protected_data_unavailable"))
+        XCTAssertTrue(locked.entitlementResolutionDiagnostic.contains("protected_data=unavailable"))
+
+        let background = makeScheduledManager(reliable: { true }, foreground: { false }) {
+            $0.concludeNoEntitlementForTesting()
+        }
+        let backgroundDecision = await background.scheduledExportAccess(jobID: UUID())
+        XCTAssertEqual(backgroundDecision, .entitlementUnresolved)
+        XCTAssertEqual(background.entitlementUnresolvedCause, .backgroundRead)
+        XCTAssertEqual(background.freeExportsUsed, PurchaseManager.freeExportLimit,
+                       "A deferred attempt records no quota use")
+    }
+
+    func testKnownLimitHasNoUnresolvedCause() async {
+        let free = makeScheduledManager(reliable: { true }) { $0.concludeNoEntitlementForTesting() }
+        free.setFreeExportsUsed(PurchaseManager.freeExportLimit)
+        let decision = await free.scheduledExportAccess(jobID: UUID())
+        XCTAssertEqual(decision, .limitReached)
+        XCTAssertNil(free.entitlementUnresolvedCause)
+        XCTAssertTrue(free.entitlementResolutionDiagnostic.contains("last_known=confirmed_none"))
+    }
+
+    /// #526: with the iPhone locked, the Keychain items holding the cached
+    /// entitlement and the free-export ledger can be unreadable too. A paid
+    /// owner must not be told the free exports are used up.
+    func testUnreadableKeychainWhileLockedNeverReportsTheLimitToAnOwner() async {
+        let store = LockableKeychainStore(base: keychain)
+        let foreground = PurchaseManager(keychain: store, defaults: defaults)
+        LifecycleHarness.retain(foreground)
+        foreground.setFreeExportsUsed(PurchaseManager.freeExportLimit)
+        foreground.recordStoreKitEntitlementForTesting(productID: PurchaseManager.productID)
+
+        store.isLocked = true
+        let background = PurchaseManager(
+            keychain: store,
+            defaults: defaults,
+            statusRefresher: { $0.concludeNoEntitlementForTesting() },
+            entitlementReadIsReliable: { false },
+            entitlementReadIsInForeground: { false }
+        )
+        LifecycleHarness.retain(background)
+        let decision = await background.scheduledExportAccess(jobID: UUID())
+        XCTAssertNotEqual(decision, .limitReached)
+        try? background.recordExportUse(jobID: UUID())
+        background.recordExportUse()
+
+        store.isLocked = false
+        XCTAssertEqual(keychain.storage["freeExportsUsed"], PurchaseManager.freeExportLimit)
+        XCTAssertTrue(background.hasValidLastKnownEntitlement(),
+                      "A locked read must not overwrite the cached entitlement")
+    }
+
     func testPurchaseAfterConfirmedNoneReplacesTheMarker() async {
         let free = makeScheduledManager(reliable: { true }) { $0.concludeNoEntitlementForTesting() }
         _ = await free.scheduledExportAccess(jobID: nil)
@@ -648,5 +710,34 @@ final class PurchaseManagerTests: XCTestCase {
     func testRestoreHelpRetainsLegacyAndFamilyGuidance() {
         XCTAssertTrue(PurchaseManager.restoreNotFoundMessage.contains("Purchase Sharing"))
         XCTAssertTrue(PurchaseManager.restoreNotFoundMessage.contains("cody@isolated.tech"))
+    }
+}
+
+/// Keychain that behaves like a protected item while the device is locked:
+/// reads find nothing and writes fail.
+private final class LockableKeychainStore: KeychainStoring, @unchecked Sendable {
+    private let base: FakeKeychainStore
+    var isLocked = false
+
+    init(base: FakeKeychainStore) { self.base = base }
+
+    private struct Locked: Error {}
+
+    func readInt(key: String) -> Int { isLocked ? 0 : base.readInt(key: key) }
+    func writeInt(key: String, value: Int) { if !isLocked { base.writeInt(key: key, value: value) } }
+    func readString(key: String) -> String? { isLocked ? nil : base.readString(key: key) }
+    func readStringOrThrow(key: String) throws -> String? {
+        if isLocked { throw Locked() }
+        return try base.readStringOrThrow(key: key)
+    }
+    func writeString(key: String, value: String) { if !isLocked { base.writeString(key: key, value: value) } }
+    func writeStringOrThrow(key: String, value: String) throws {
+        if isLocked { throw Locked() }
+        try base.writeStringOrThrow(key: key, value: value)
+    }
+    func remove(key: String) { if !isLocked { base.remove(key: key) } }
+    func removeOrThrow(key: String) throws {
+        if isLocked { throw Locked() }
+        try base.removeOrThrow(key: key)
     }
 }

@@ -37,6 +37,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.healthmd.BuildConfig
 import com.healthmd.R
 import com.healthmd.domain.onboarding.HealthPack
 import com.healthmd.presentation.theme.*
@@ -75,9 +76,11 @@ internal fun OnboardingStepScaffold(
     footer: @Composable ColumnScope.() -> Unit,
     body: @Composable ColumnScope.() -> Unit,
 ) {
-    // Test tags double as resource ids so device automation can target onboarding controls.
+    // Test tags double as resource ids so device automation can target onboarding controls,
+    // only in debuggable (debug / e2e QA) builds; release builds keep them internal.
     BoxWithConstraints(
-        Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }
+        Modifier.fillMaxSize()
+            .then(if (BuildConfig.DEBUG) Modifier.semantics { testTagsAsResourceId = true } else Modifier)
             .background(AppColors.bgPrimary).safeDrawingPadding(),
     ) {
         val reading = GeistAdaptiveLayout.readingFirst(maxWidth.value, maxHeight.value, LocalDensity.current.fontScale)

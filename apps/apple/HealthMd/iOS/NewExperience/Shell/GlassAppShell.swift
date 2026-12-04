@@ -229,6 +229,7 @@ struct GlassAppShell: View {
                 dateRangePreset: $dateRangePreset,
                 destinationLabel: destinationLabel(for: exportTargetSelection, profile: nil),
                 activeProfileID: profileCoordinator?.profileStore.activeProfileID,
+                profileCoordinator: profileCoordinator,
                 onSelectProfile: { _ = profileCoordinator?.activate(profileID: $0) },
                 preview: { exportFromPreview in
                     AnyView(GlassExportPreviewSheet(

@@ -1,0 +1,12 @@
+# Redirects www.healthmd.app to the apex domain.
+# vercel.json has the same host rule, but it never fires behind Cloudflare,
+# so the redirect runs at the edge instead. The more specific www /v/* and
+# /v1/* routes stay with healthmd-campaign-redirects.
+name = "healthmd-www-redirect"
+main = "src/worker.js"
+compatibility_date = "2026-06-22"
+workers_dev = false
+
+routes = [
+  { pattern = "www.healthmd.app/*", zone_name = "healthmd.app" }
+]

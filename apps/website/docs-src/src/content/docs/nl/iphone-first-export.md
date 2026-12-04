@@ -7,7 +7,7 @@ Gebruik deze stappen om eerst een kleine, controleerbare export te maken voordat
 
 <div class="availability available">
 <strong>Nu beschikbaar · Health.md voor iPhone</strong>
-<p>Voor exports heb je een actieve proefperiode, een abonnement of Lifetime-toegang nodig. Schema’s en andere automatiseringen kun je later instellen.</p>
+<p>Je eerste export is gratis; voor latere exports heb je een actieve proefperiode, een abonnement of Lifetime-toegang nodig. Schema’s en andere automatiseringen kun je later instellen.</p>
 </div>
 
 ## Voordat je begint

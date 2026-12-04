@@ -80,7 +80,11 @@ import com.healthmd.presentation.onboarding.OnboardingStep
 import com.healthmd.presentation.paywall.PaywallScreen
 import com.healthmd.presentation.release.AndroidReleaseNotes
 import com.healthmd.presentation.release.ReleaseNotesGate
-import com.healthmd.presentation.release.WhatsNewSheet
+import androidx.compose.runtime.produceState
+import com.healthmd.presentation.release.AppChangelog
+import com.healthmd.testing.TestMode
+import com.healthmd.presentation.release.ChangelogSheet
+import com.healthmd.presentation.release.ChangelogSheetMode
 import com.healthmd.presentation.schedule.ScheduleScreen
 import com.healthmd.presentation.schedule.ScheduledRecoveryUiState
 import com.healthmd.presentation.schedule.ScheduledRecoveryViewModel
@@ -199,14 +203,27 @@ fun HealthMdNavigation(
     val hasCompletedSetup = hasCompletedOnboarding == true
     val releaseNotes = remember(appContext) { AndroidReleaseNotes.current(appContext) }
     var releaseNotesDismissed by remember(releaseNotes?.versionKey) { mutableStateOf(false) }
-    val lastPresentedReleaseVersion by settingsRepository.lastPresentedReleaseVersion.collectAsStateWithLifecycle(initialValue = null)
-    val suppressReleaseNotes = BuildConfig.DEBUG || initialRoute != null
-    val shouldShowReleaseNotes = !releaseNotesDismissed && ReleaseNotesGate.shouldPresent(
-        currentVersionKey = releaseNotes?.versionKey,
-        lastPresentedVersionKey = lastPresentedReleaseVersion,
-        hasCompletedSetup = hasCompletedSetup,
-        suppressForAutomationOrDebug = suppressReleaseNotes,
-    )
+    // Wait for the stored seen version before deciding, so the sheet never flashes for a reader
+    // who already saw this version.
+    val lastPresentedReleaseVersion by produceState<String?>(RELEASE_VERSION_LOADING, settingsRepository) {
+        settingsRepository.lastPresentedReleaseVersion.collect { value = it }
+    }
+    // Debug builds stay quiet unless a UI test asks for the sheet (UITEST_SHOW_RELEASE_NOTES).
+    val suppressReleaseNotes = (BuildConfig.DEBUG && TestMode.scenario?.showsReleaseNotes != true) ||
+        initialRoute != null
+    val allChangelogReleases = remember(appContext) { AppChangelog.allReleases(appContext) }
+    val whatsNewReleases = remember(releaseNotes, lastPresentedReleaseVersion, allChangelogReleases) {
+        releaseNotes?.let { AppChangelog.whatsNew(allChangelogReleases, it, lastPresentedReleaseVersion) }.orEmpty()
+    }
+    val shouldShowReleaseNotes = !releaseNotesDismissed &&
+        lastPresentedReleaseVersion != RELEASE_VERSION_LOADING &&
+        whatsNewReleases.isNotEmpty() &&
+        ReleaseNotesGate.shouldPresent(
+            currentVersionKey = releaseNotes?.versionKey,
+            lastPresentedVersionKey = lastPresentedReleaseVersion,
+            hasCompletedSetup = hasCompletedSetup,
+            suppressForAutomationOrDebug = suppressReleaseNotes,
+        )
     val markReleaseNotesSeen: () -> Unit = {
         releaseNotesDismissed = true
         releaseNotes?.let { notes ->
@@ -947,7 +964,16 @@ fun HealthMdNavigation(
         }
 
         if (shouldShowReleaseNotes && releaseNotes != null) {
-            WhatsNewSheet(notes = releaseNotes, onContinue = markReleaseNotesSeen)
+            // Versions released since the reader last looked, up to this one; "Full changelog"
+            // switches to every version without changing what counts as seen.
+            ChangelogSheet(
+                mode = ChangelogSheetMode.WHATS_NEW,
+                whatsNewReleases = whatsNewReleases,
+                allReleases = remember(allChangelogReleases, releaseNotes) {
+                    com.healthmd.presentation.release.ChangelogVersion.history(allChangelogReleases, releaseNotes.versionName)
+                },
+                onDismiss = markReleaseNotesSeen,
+            )
         }
 
         ConfigurationProtectionToast(
@@ -1169,6 +1195,9 @@ private fun runAutomationNow(
     // half-applied settings, and a failed switch would have run the previous automation.
     profiles.activateForRun(profileId, onReady = openExportNow, onFailed = onActivationFailed)
 }
+
+/** Placeholder until the stored seen release version has loaded (never a real version key). */
+private const val RELEASE_VERSION_LOADING = "\u0000loading"
 
 /** Export now routes shown as a sheet over the current screen. */
 private val EXPORT_SHEET_ROUTES = setOf(SubRoutes.EXPORT_NOW, SubRoutes.EXPORT_BACKFILL)

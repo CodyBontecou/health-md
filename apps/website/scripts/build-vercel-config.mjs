@@ -15,6 +15,17 @@ function redirectLine(source) {
   return `    { "source": ${JSON.stringify(source)}, "destination": ${JSON.stringify(`${source}/`)}, "permanent": true },`;
 }
 
+// The retired guides index had no page of its own; every locale's docs home
+// replaces it. Covers English and each published documentation locale.
+function retiredGuidesRedirectLines() {
+  return publishedLocales('docs').flatMap(({ code }) => {
+    const destination = routePath('docsHome', code);
+    const source = `${destination}guides`;
+    return [source, `${source}/`].map((path) =>
+      `    { "source": ${JSON.stringify(path)}, "destination": ${JSON.stringify(destination)}, "permanent": true },`);
+  });
+}
+
 function legalRedirectLines() {
   const published = publishedLocales('legal').flatMap(({ code }) =>
     ['privacy', 'terms'].flatMap((routeId) => {
@@ -59,7 +70,7 @@ export function renderVercelConfig(template) {
   }
 
   const rendered = template
-    .replace(LOCALE_MARKER, sources.map(redirectLine).join('\n'))
+    .replace(LOCALE_MARKER, [...retiredGuidesRedirectLines(), ...sources.map(redirectLine)].join('\n'))
     .replace(LEGAL_MARKER, legalRedirectLines().join('\n'));
   JSON.parse(rendered);
   return rendered;

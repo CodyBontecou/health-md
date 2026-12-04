@@ -21,3 +21,9 @@ The existing blog builder owns canonical, Article metadata, blog index and sitem
 Private Search Console UI observations and task evidence live in the primary checkout's ignored `.pi/seo-auto-export-comparison/`. They are deliberately excluded from this public article and ledger. This is one acquisition experiment, not a claim of proven competitor-query impressions or traffic growth. Browser/device QA is not authorized for this implementation task; publication checks are host-side only.
 
 - [x] Oct30 related-navigation follow-up adds the Home Assistant sensors/files chooser. Comparison article body and dated claims are unchanged; this does not reverify competitor pricing or features.
+
+## Pricing refresh — 2026-12-04
+
+Method: traced. No device run.
+
+- [x] Supersedes the earlier "five free export actions" / lifetime-only pricing claims above. The published pricing line now says weekly or yearly subscriptions, a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase (or links to /docs/paywall/ for those terms). The iPhone app allows one free export before paid access (`PurchaseManager.freeExportLimit = 1` in `apps/apple/HealthMd/Shared/Managers/PurchaseManager.swift`); plans and trial terms follow `apps/apple/docs/features/full-access-unlock.md` and `docs-src/src/content/docs/paywall.md`. No price is asserted; the App Store shows localized prices.

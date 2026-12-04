@@ -183,6 +183,286 @@
         "zh-Hans": {"stringUnit":{"state":"translated","value":"没有开关的字段属于有多个字段的指标。请在“指标”中选择要导出的字段。"}}
       }
     },
+    "%@ updated" : {
+      "comment" : "Changelog sheet header; the value is the app name, e.g. Health.md updated",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"%@ aktualisiert"}},
+        "es": {"stringUnit":{"state":"translated","value":"%@ actualizado"}},
+        "fr": {"stringUnit":{"state":"translated","value":"%@ mis à jour"}},
+        "it": {"stringUnit":{"state":"translated","value":"%@ aggiornato"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@ をアップデートしました"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@ 업데이트됨"}},
+        "nl": {"stringUnit":{"state":"translated","value":"%@ bijgewerkt"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%@ atualizado"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%@ 已更新"}}
+      }
+    },
+    "What’s new" : {
+      "comment" : "Changelog sheet title and the App & support row that opens the changelog",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Neuigkeiten"}},
+        "es": {"stringUnit":{"state":"translated","value":"Novedades"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Nouveautés"}},
+        "it": {"stringUnit":{"state":"translated","value":"Novità"}},
+        "ja": {"stringUnit":{"state":"translated","value":"新機能"}},
+        "ko": {"stringUnit":{"state":"translated","value":"새로운 기능"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Wat is er nieuw"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Novidades"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"新功能"}}
+      }
+    },
+    "Changelog" : {
+      "comment" : "Title of the full changelog sheet",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Änderungsprotokoll"}},
+        "es": {"stringUnit":{"state":"translated","value":"Registro de cambios"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Journal des modifications"}},
+        "it": {"stringUnit":{"state":"translated","value":"Registro delle modifiche"}},
+        "ja": {"stringUnit":{"state":"translated","value":"変更履歴"}},
+        "ko": {"stringUnit":{"state":"translated","value":"변경 내역"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Wijzigingslogboek"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Registro de alterações"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"更新日志"}}
+      }
+    },
+    "Media" : {
+      "comment" : "Changelog sheet switch that shows or hides every video and image",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Medien"}},
+        "es": {"stringUnit":{"state":"translated","value":"Multimedia"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Médias"}},
+        "it": {"stringUnit":{"state":"translated","value":"Contenuti multimediali"}},
+        "ja": {"stringUnit":{"state":"translated","value":"メディア"}},
+        "ko": {"stringUnit":{"state":"translated","value":"미디어"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Media"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Mídia"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"媒体"}}
+      }
+    },
+    "Full changelog" : {
+      "comment" : "Changelog sheet link that opens every version",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Vollständiges Änderungsprotokoll"}},
+        "es": {"stringUnit":{"state":"translated","value":"Registro de cambios completo"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Journal des modifications complet"}},
+        "it": {"stringUnit":{"state":"translated","value":"Registro delle modifiche completo"}},
+        "ja": {"stringUnit":{"state":"translated","value":"すべての変更履歴"}},
+        "ko": {"stringUnit":{"state":"translated","value":"전체 변경 내역"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Volledig wijzigingslogboek"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Registro de alterações completo"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"完整更新日志"}}
+      }
+    },
+    "Added" : {
+      "comment" : "Changelog section label: new features",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Neu"}},
+        "es": {"stringUnit":{"state":"translated","value":"Añadido"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Ajouts"}},
+        "it": {"stringUnit":{"state":"translated","value":"Aggiunte"}},
+        "ja": {"stringUnit":{"state":"translated","value":"追加"}},
+        "ko": {"stringUnit":{"state":"translated","value":"추가됨"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Toegevoegd"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Adicionado"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"新增"}}
+      }
+    },
+    "Changed" : {
+      "comment" : "Changelog section label: changes to existing features",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Geändert"}},
+        "es": {"stringUnit":{"state":"translated","value":"Cambios"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Modifications"}},
+        "it": {"stringUnit":{"state":"translated","value":"Modifiche"}},
+        "ja": {"stringUnit":{"state":"translated","value":"変更"}},
+        "ko": {"stringUnit":{"state":"translated","value":"변경됨"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Gewijzigd"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Alterado"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"变更"}}
+      }
+    },
+    "Fixed" : {
+      "comment" : "Changelog section label: bug fixes",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Behoben"}},
+        "es": {"stringUnit":{"state":"translated","value":"Correcciones"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Corrections"}},
+        "it": {"stringUnit":{"state":"translated","value":"Correzioni"}},
+        "ja": {"stringUnit":{"state":"translated","value":"修正"}},
+        "ko": {"stringUnit":{"state":"translated","value":"수정됨"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Opgelost"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Corrigido"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"修复"}}
+      }
+    },
+    "Removed" : {
+      "comment" : "Changelog section label: removed features",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Entfernt"}},
+        "es": {"stringUnit":{"state":"translated","value":"Eliminado"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Suppressions"}},
+        "it": {"stringUnit":{"state":"translated","value":"Rimozioni"}},
+        "ja": {"stringUnit":{"state":"translated","value":"削除"}},
+        "ko": {"stringUnit":{"state":"translated","value":"제거됨"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Verwijderd"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Removido"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"移除"}}
+      }
+    },
+    "Security" : {
+      "comment" : "Changelog section label: security changes",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Sicherheit"}},
+        "es": {"stringUnit":{"state":"translated","value":"Seguridad"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Sécurité"}},
+        "it": {"stringUnit":{"state":"translated","value":"Sicurezza"}},
+        "ja": {"stringUnit":{"state":"translated","value":"セキュリティ"}},
+        "ko": {"stringUnit":{"state":"translated","value":"보안"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Beveiliging"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Segurança"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"安全"}}
+      }
+    },
+    "Show video" : {
+      "comment" : "Changelog entry toggle that shows its video",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Video anzeigen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Mostrar vídeo"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Afficher la vidéo"}},
+        "it": {"stringUnit":{"state":"translated","value":"Mostra video"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ビデオを表示"}},
+        "ko": {"stringUnit":{"state":"translated","value":"동영상 보기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Video tonen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Mostrar vídeo"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"显示视频"}}
+      }
+    },
+    "Hide video" : {
+      "comment" : "Changelog entry toggle that hides its video",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Video ausblenden"}},
+        "es": {"stringUnit":{"state":"translated","value":"Ocultar vídeo"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Masquer la vidéo"}},
+        "it": {"stringUnit":{"state":"translated","value":"Nascondi video"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ビデオを隠す"}},
+        "ko": {"stringUnit":{"state":"translated","value":"동영상 숨기기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Video verbergen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Ocultar vídeo"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"隐藏视频"}}
+      }
+    },
+    "Show GIF" : {
+      "comment" : "Changelog entry toggle that shows its animation",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"GIF anzeigen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Mostrar GIF"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Afficher le GIF"}},
+        "it": {"stringUnit":{"state":"translated","value":"Mostra GIF"}},
+        "ja": {"stringUnit":{"state":"translated","value":"GIFを表示"}},
+        "ko": {"stringUnit":{"state":"translated","value":"GIF 보기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"GIF tonen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Mostrar GIF"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"显示 GIF"}}
+      }
+    },
+    "Hide GIF" : {
+      "comment" : "Changelog entry toggle that hides its animation",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"GIF ausblenden"}},
+        "es": {"stringUnit":{"state":"translated","value":"Ocultar GIF"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Masquer le GIF"}},
+        "it": {"stringUnit":{"state":"translated","value":"Nascondi GIF"}},
+        "ja": {"stringUnit":{"state":"translated","value":"GIFを隠す"}},
+        "ko": {"stringUnit":{"state":"translated","value":"GIF 숨기기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"GIF verbergen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Ocultar GIF"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"隐藏 GIF"}}
+      }
+    },
+    "Show image" : {
+      "comment" : "Changelog entry toggle that shows its image",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Bild anzeigen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Mostrar imagen"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Afficher l’image"}},
+        "it": {"stringUnit":{"state":"translated","value":"Mostra immagine"}},
+        "ja": {"stringUnit":{"state":"translated","value":"画像を表示"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이미지 보기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Afbeelding tonen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Mostrar imagem"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"显示图片"}}
+      }
+    },
+    "Hide image" : {
+      "comment" : "Changelog entry toggle that hides its image",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Bild ausblenden"}},
+        "es": {"stringUnit":{"state":"translated","value":"Ocultar imagen"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Masquer l’image"}},
+        "it": {"stringUnit":{"state":"translated","value":"Nascondi immagine"}},
+        "ja": {"stringUnit":{"state":"translated","value":"画像を隠す"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이미지 숨기기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Afbeelding verbergen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Ocultar imagem"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"隐藏图片"}}
+      }
+    },
+    "VIDEO" : {
+      "comment" : "Changelog media badge on a video",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"VIDEO"}},
+        "es": {"stringUnit":{"state":"translated","value":"VÍDEO"}},
+        "fr": {"stringUnit":{"state":"translated","value":"VIDÉO"}},
+        "it": {"stringUnit":{"state":"translated","value":"VIDEO"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ビデオ"}},
+        "ko": {"stringUnit":{"state":"translated","value":"동영상"}},
+        "nl": {"stringUnit":{"state":"translated","value":"VIDEO"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"VÍDEO"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"视频"}}
+      }
+    },
+    "IMAGE" : {
+      "comment" : "Changelog media badge on an image",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"BILD"}},
+        "es": {"stringUnit":{"state":"translated","value":"IMAGEN"}},
+        "fr": {"stringUnit":{"state":"translated","value":"IMAGE"}},
+        "it": {"stringUnit":{"state":"translated","value":"IMMAGINE"}},
+        "ja": {"stringUnit":{"state":"translated","value":"画像"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이미지"}},
+        "nl": {"stringUnit":{"state":"translated","value":"AFBEELDING"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"IMAGEM"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"图片"}}
+      }
+    },
+    "Play" : {
+      "comment" : "Accessibility hint on a changelog video that is paused",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Abspielen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Reproducir"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Lire"}},
+        "it": {"stringUnit":{"state":"translated","value":"Riproduci"}},
+        "ja": {"stringUnit":{"state":"translated","value":"再生"}},
+        "ko": {"stringUnit":{"state":"translated","value":"재생"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Afspelen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Reproduzir"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"播放"}}
+      }
+    },
+    "Double tap to read the changelog" : {
+      "comment" : "Accessibility hint on the App & support What's new row",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Doppeltippen, um das Änderungsprotokoll zu lesen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Toca dos veces para leer el registro de cambios"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Touchez deux fois pour lire le journal des modifications"}},
+        "it": {"stringUnit":{"state":"translated","value":"Tocca due volte per leggere il registro delle modifiche"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ダブルタップして変更履歴を読みます"}},
+        "ko": {"stringUnit":{"state":"translated","value":"두 번 탭하여 변경 내역 읽기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Tik twee keer om het wijzigingslogboek te lezen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Toque duas vezes para ler o registro de alterações"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"轻点两下以阅读更新日志"}}
+      }
+    },
     "Property" : {
       "comment" : "Composer placement menu: the metric is written as a frontmatter property",
       "localizations" : {
@@ -53054,19 +53334,6 @@
             "value" : "每次运行都会导出截至昨天的过去 1 天数据。"
           }
         }
-      }
-    },
-    "Each run exports the profile's metrics and formats to its own destination. A run consumes one of the 5 free export actions unless you have Full Access." : {
-      "localizations" : {
-        "de": {"stringUnit":{"state":"translated","value":"Jeder Durchlauf exportiert die Metriken und Formate des Profils an dessen eigenes Ziel. Ein Durchlauf verbraucht eine der 5 kostenlosen Exportaktionen, sofern du keinen Vollzugriff hast."}},
-        "es": {"stringUnit":{"state":"translated","value":"Cada ejecución exporta las métricas y los formatos del perfil a su propio destino. Cada ejecución consume una de las 5 acciones de exportación gratuitas, salvo que tengas Acceso completo."}},
-        "fr": {"stringUnit":{"state":"translated","value":"Chaque exécution exporte les indicateurs et les formats du profil vers sa propre destination. Une exécution consomme l’une des 5 actions d’exportation gratuites, sauf si vous disposez de l’accès complet."}},
-        "it": {"stringUnit":{"state":"translated","value":"Ogni esecuzione esporta le metriche e i formati del profilo nella relativa destinazione. Ogni esecuzione consuma una delle 5 azioni di esportazione gratuite, a meno che tu non abbia Accesso completo."}},
-        "ja": {"stringUnit":{"state":"translated","value":"各実行で、プロファイルの指標を指定形式で専用の保存先にエクスポートします。フルアクセスがない場合、1回の実行につき無料エクスポート5回分のうち1回分を消費します。"}},
-        "ko": {"stringUnit":{"state":"translated","value":"실행할 때마다 프로필의 항목과 형식을 해당 프로필의 대상으로 내보냅니다. 전체 이용 권한이 없으면 실행 1회당 무료 내보내기 5회 중 1회를 사용합니다."}},
-        "nl": {"stringUnit":{"state":"translated","value":"Elke uitvoering exporteert de meetwaarden en formaten van het profiel naar de eigen bestemming. Een uitvoering verbruikt een van de 5 gratis exportacties, tenzij je Volledige toegang hebt."}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Cada execução exporta as métricas e os formatos do perfil para seu próprio destino. Uma execução consome uma das 5 ações de exportação gratuitas, a menos que você tenha Acesso Completo."}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"每次运行都会将配置中的指标按所选格式导出到该配置的目标位置。除非您拥有完整访问权限，否则每次运行都会消耗 5 次免费导出操作中的一次。"}}
       }
     },
     "Edit `SKILLS_DIR` to match the folder your agent reads. The app installer replaces the Health.md skill folder; the shell command overwrites only `SKILL.md`." : {
@@ -155168,6 +155435,45 @@
         "nl": {"stringUnit":{"state":"translated","value":"eerste run"}},
         "pt-BR": {"stringUnit":{"state":"translated","value":"primeira execução"}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"首次运行"}}
+      }
+    },
+    "No readable historical data was found for the selected metrics. Choose an explicit date range or review Health permissions." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Für die ausgewählten Metriken wurden keine lesbaren historischen Daten gefunden. Wählen Sie einen bestimmten Zeitraum oder überprüfen Sie die Health-Berechtigungen."}},
+        "es": {"stringUnit":{"state":"translated","value":"No se encontraron datos históricos legibles para las métricas seleccionadas. Elija un rango de fechas concreto o revise los permisos de Salud."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Aucune donnée historique lisible n'a été trouvée pour les métriques sélectionnées. Choisissez une plage de dates précise ou vérifiez les autorisations Santé."}},
+        "it": {"stringUnit":{"state":"translated","value":"Non sono stati trovati dati storici leggibili per le metriche selezionate. Scegli un intervallo di date specifico o controlla i permessi di Salute."}},
+        "ja": {"stringUnit":{"state":"translated","value":"選択した指標の読み取り可能な過去のデータが見つかりませんでした。具体的な期間を選択するか、ヘルスケアのアクセス許可を確認してください。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"선택한 지표에 대해 읽을 수 있는 과거 데이터를 찾을 수 없습니다. 특정 날짜 범위를 선택하거나 건강 권한을 확인하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Er zijn geen leesbare historische gegevens gevonden voor de geselecteerde meetwaarden. Kies een specifiek datumbereik of controleer de gezondheidsmachtigingen."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Nenhum dado histórico legível foi encontrado para as métricas selecionadas. Escolha um intervalo de datas específico ou revise as permissões do app Saúde."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"未找到所选指标的可读历史数据。请选择明确的日期范围或检查“健康”权限。"}}
+      }
+    },
+    "The earliest date could not be determined for every selected metric. No All Time export was started. Try again or choose an explicit date range." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Das früheste Datum konnte nicht für jede ausgewählte Metrik ermittelt werden. Es wurde kein Export für „Gesamter Zeitraum“ gestartet. Versuchen Sie es erneut oder wählen Sie einen bestimmten Zeitraum."}},
+        "es": {"stringUnit":{"state":"translated","value":"No se pudo determinar la fecha más antigua de todas las métricas seleccionadas. No se inició ninguna exportación de Todo el historial. Inténtelo de nuevo o elija un rango de fechas concreto."}},
+        "fr": {"stringUnit":{"state":"translated","value":"La date la plus ancienne n'a pas pu être déterminée pour chaque métrique sélectionnée. Aucun export « Depuis toujours » n'a été lancé. Réessayez ou choisissez une plage de dates précise."}},
+        "it": {"stringUnit":{"state":"translated","value":"Non è stato possibile determinare la data meno recente per ogni metrica selezionata. Nessuna esportazione di Tutto il periodo è stata avviata. Riprova o scegli un intervallo di date specifico."}},
+        "ja": {"stringUnit":{"state":"translated","value":"選択したすべての指標について最も古い日付を特定できませんでした。全期間のエクスポートは開始されていません。もう一度試すか、具体的な期間を選択してください。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"선택한 모든 지표의 가장 이른 날짜를 확인할 수 없습니다. 전체 기간 내보내기가 시작되지 않았습니다. 다시 시도하거나 특정 날짜 범위를 선택하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"De vroegste datum kon niet voor elke geselecteerde meetwaarde worden bepaald. Er is geen export voor Alle tijd gestart. Probeer het opnieuw of kies een specifiek datumbereik."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Não foi possível determinar a data mais antiga para todas as métricas selecionadas. Nenhuma exportação de Todo o Período foi iniciada. Tente novamente ou escolha um intervalo de datas específico."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"无法确定每个所选指标的最早日期。未开始“所有时间”导出。请重试或选择明确的日期范围。"}}
+      }
+    },
+    "The export selection changed while All Time was being checked. Tap Export again to check the current selection." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Die Exportauswahl hat sich geändert, während „Gesamter Zeitraum“ geprüft wurde. Tippen Sie erneut auf „Exportieren“, um die aktuelle Auswahl zu prüfen."}},
+        "es": {"stringUnit":{"state":"translated","value":"La selección de exportación cambió mientras se comprobaba Todo el historial. Toque Exportar de nuevo para comprobar la selección actual."}},
+        "fr": {"stringUnit":{"state":"translated","value":"La sélection d'export a changé pendant la vérification de « Depuis toujours ». Touchez à nouveau Exporter pour vérifier la sélection actuelle."}},
+        "it": {"stringUnit":{"state":"translated","value":"La selezione dell'esportazione è cambiata durante la verifica di Tutto il periodo. Tocca di nuovo Esporta per verificare la selezione attuale."}},
+        "ja": {"stringUnit":{"state":"translated","value":"全期間の確認中にエクスポートの選択内容が変更されました。現在の選択内容を確認するには、もう一度「エクスポート」をタップしてください。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"전체 기간을 확인하는 동안 내보내기 선택이 변경되었습니다. 현재 선택을 확인하려면 내보내기를 다시 탭하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"De exportselectie is gewijzigd terwijl Alle tijd werd gecontroleerd. Tik nogmaals op Exporteren om de huidige selectie te controleren."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"A seleção de exportação mudou enquanto Todo o Período era verificado. Toque em Exportar novamente para verificar a seleção atual."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"检查“所有时间”时导出选择已更改。请再次轻点“导出”以检查当前选择。"}}
       }
     }
   },

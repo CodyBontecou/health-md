@@ -26,6 +26,7 @@ description: "Controla el formato de salida sin cambiar lo que se recopila. Elig
 <p>Al tocar <em>Campos de frontmatter</em>, se abre un editor dedicado:</p>
 <ul>
 <li>Activa o desactiva campos integrados individuales (date, weekday, totalSteps, etc.)</li>
+<li>Si una métrica tiene varios campos, como Entrenamientos (número, minutos, calorías, frecuencia cardíaca…), sus campos se eligen en la página <em>Métricas</em> de la automatización, en la fila <em>Campos</em> de la métrica. El editor solo los muestra para cambiarles el nombre.</li>
 <li>Cambia el nombre de un campo; resulta útil si tu configuración de Obsidian espera claves distintas</li>
 <li>Añade campos personalizados con valores estáticos, por ejemplo <code>type: health</code></li>
 <li>Añade campos con marcadores de posición que se resuelven al exportar, por ejemplo <code>weather: {weather}</code></li>

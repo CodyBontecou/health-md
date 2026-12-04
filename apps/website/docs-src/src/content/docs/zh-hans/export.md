@@ -76,7 +76,7 @@ description: "立即或按计划导出 Apple Health 数据。在归档中查看�
 
 <div class="callout">
  <strong>解锁行为。 </strong>
- <p style="margin-top:6px;">启用订阅的iPhone / iPad和Google Play手机版本需要有效试用、订阅、终身或保留永久访问权限才能导出和安排。当地自由出口补贴已不复存在。 Mac 配套和F-Droid包含访问版本保留其记录的异常。 <a href="/zh-hans/docs/paywall/">请参阅付费专区页面</a>了解 Apple 购买详情。 </p>
+ <p style="margin-top:6px;">启用订阅的iPhone / iPad和Google Play手机版本包含一次免费导出。之后，导出和安排需要有效试用、订阅、终身或保留的永久访问权限。 Mac 配套和F-Droid包含访问版本保留其记录的异常。 <a href="/zh-hans/docs/paywall/">请参阅付费专区页面</a>了解 Apple 购买详情。 </p>
  </div>
 
 ## ＃＃ 有关的

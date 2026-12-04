@@ -2,7 +2,13 @@
 
 All notable changes to Health.md will be documented in this file.
 
-## [Unreleased]
+This file is also the in-app What's New. Notes for the next release go straight under
+`## [X.Y.Z]`, with no `[Unreleased]` section: the app hides any entry newer than the version it
+runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A date
+(`## [X.Y.Z] - YYYY-MM-DD`) is optional. CI requires an entry for the current `MARKETING_VERSION`
+(`scripts/ci/check_changelog_versions.py`).
+
+## [4.1.0]
 
 ### Added
 - Clinical Health Records are back on iPhone and iPad: allergies, conditions, immunizations, lab results, medications, procedures, vital signs, clinical notes and coverage, plus CDA documents and verifiable clinical records (Apple's shareable vaccine and lab records). They are opt-in: Apple's Health Records prompt appears only after you turn on Clinical Records or Clinical Documents in an automation's metrics, never in the general Apple Health permission request.

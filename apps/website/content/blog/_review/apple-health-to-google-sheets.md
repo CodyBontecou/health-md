@@ -37,3 +37,9 @@ The earlier draft's 2026-10-04 ledger is superseded by this publication review. 
 ## Oura cross-link — 2026-11-19
 
 - [x] One sentence added after Step 1 linking /blog/export-oura-data/. It restates only that Oura steps or sleep must first be shared to Apple Health, which that guide's ledger sources from Oura's Apple Health Integration page (read 2026-11-19; steps and sleep are on Oura's outgoing list). No other body or frontmatter change.
+
+## Pricing refresh — 2026-12-04
+
+Method: traced. No device run.
+
+- [x] Supersedes the earlier "five free export actions" / lifetime-only pricing claims above. The published pricing line now says weekly or yearly subscriptions, a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase (or links to /docs/paywall/ for those terms). The iPhone app allows one free export before paid access (`PurchaseManager.freeExportLimit = 1` in `apps/apple/HealthMd/Shared/Managers/PurchaseManager.swift`); plans and trial terms follow `apps/apple/docs/features/full-access-unlock.md` and `docs-src/src/content/docs/paywall.md`. No price is asserted; the App Store shows localized prices.

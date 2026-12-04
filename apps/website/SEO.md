@@ -173,6 +173,31 @@ alone does not establish a live collector or baseline. Avoid synthetic productio
 events: verify valid collection locally, and use rejected payloads/privacy-signal
 requests for production smoke checks without incrementing counters.
 
+## Canonical URLs and sitemaps
+
+`npm run site:check` (part of `build:ci`) runs `scripts/check-canonical-sitemap.mjs`
+over `dist` with the redirect rules in `vercel.json`. It fails the build when:
+
+- an indexable page has no canonical, or any page has more than one;
+- a canonical is not an absolute `https://healthmd.app` URL, is redirected by
+  `vercel.json` or the `trailingSlash` rule, has no built page, is `noindex`, or
+  points at a page whose own canonical differs (no chains);
+- an HTML or sitemap hreflang alternate points at such a URL;
+- a sitemap URL (from `robots.txt`, following sitemap indexes) is not served with
+  200 or does not equal its page's own canonical, or appears in two sitemaps;
+- an internal link points at a redirected URL, `www`, or `http`.
+
+Only `noindex` pages may omit a canonical. The docs 404 page is one: it is served
+for every missing path, so it declares no canonical, `og:url` or hreflang.
+Directory URLs end in `/`; legal pages keep their `.html` URLs.
+
+The check covers the build, not the edge. `www.healthmd.app` must answer with a
+permanent redirect to the apex. `vercel.json` has that rule, but as of 2026-12-03
+`https://www.healthmd.app/` served pages with 200 (behind Cloudflare), so the
+redirect has to be configured on the Cloudflare zone or as a Vercel domain
+redirect. After a fix, use Search Console's "Validate fix" on the affected
+reports and inspect a sample of the listed URLs.
+
 ## Visualization canonical URLs
 
 Each chart uses its existing category plus `theme-colors` route as the search

@@ -39,3 +39,9 @@ Answer-first refresh. Traced only: no network access, archive, converter or devi
 ## Steps inbound link — 2026-11-28
 
 - [x] One sentence after the fictional 25-steps example links to /blog/export-apple-health-steps-data/ for a daily step total and the double-counting explanation, which is sourced in that guide's ledger (Apple source-priority page, StepCount documentation). No new claim here.
+
+## Pricing refresh — 2026-12-04
+
+Method: traced. No device run.
+
+- [x] Supersedes the earlier "five free export actions" / lifetime-only pricing claims above. The published pricing line now says weekly or yearly subscriptions, a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase (or links to /docs/paywall/ for those terms). The iPhone app allows one free export before paid access (`PurchaseManager.freeExportLimit = 1` in `apps/apple/HealthMd/Shared/Managers/PurchaseManager.swift`); plans and trial terms follow `apps/apple/docs/features/full-access-unlock.md` and `docs-src/src/content/docs/paywall.md`. No price is asserted; the App Store shows localized prices.

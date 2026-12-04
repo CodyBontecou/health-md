@@ -37,7 +37,7 @@ Use daily Summary files for this recipe. Keep weekly and monthly rollups, Detail
 
 <a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a>
 
-Health.md includes 5 free export actions, followed by one lifetime unlock. A Mac is not required to export on iPhone; the Python recipe runs on a computer with Python 3 installed.
+Health.md offers weekly or yearly subscriptions, with a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase. A Mac is not required to export on iPhone; the Python recipe runs on a computer with Python 3 installed.
 
 ## 2. Read the CSV contract before converting numbers
 

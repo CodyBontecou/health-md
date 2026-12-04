@@ -55,7 +55,7 @@ struct GlassMacDestinationScreen: View {
                             HStack(spacing: 8) {
                                 Text("App Store").glassFont(.body).foregroundStyle(palette.muted)
                                 Image(systemName: "arrow.up.right")
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .glassScaledFont(13, weight: .semibold, relativeTo: .footnote)
                                     .foregroundStyle(palette.muted)
                                     .accessibilityHidden(true)
                             }

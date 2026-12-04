@@ -238,7 +238,14 @@ fun AutomationComposerScreen(
                     onSetPlacement = { id, asProperty ->
                         guarded { draft = draft.setPlacement(id, asProperty, saved.settings) }
                     },
-                    onChooseFields = { id -> guarded { onOpenFields(id) } },
+                    onChooseFields = { id ->
+                        guarded {
+                            // The fields page saves its switches; a staged placement must not
+                            // override them on Save (#562).
+                            draft = draft.chooseFields(id)
+                            onOpenFields(id)
+                        }
+                    },
                     onAllMetrics = { guarded { onOpenPage(AutomationPage.METRICS) } },
                 )
                 AllSettingsRow(onClick = onAllSettings)
@@ -332,7 +339,8 @@ private val ComposerDraftSaver = androidx.compose.runtime.saveable.Saver<Compose
             listOf(draft.note?.toString().orEmpty()) +
                 draft.fields.map { (id, on) -> "${if (on) '1' else '0'}$id" } +
                 draft.frontmatter.map { "p$it" } +
-                draft.textOnly.map { "t$it" },
+                draft.textOnly.map { "t$it" } +
+                draft.chosenFields.map { "c$it" },
         )
     },
     restore = { saved ->
@@ -341,6 +349,7 @@ private val ComposerDraftSaver = androidx.compose.runtime.saveable.Saver<Compose
             fields = entries.filter { it.first() == '0' || it.first() == '1' }.associate { it.drop(1) to (it.first() == '1') },
             frontmatter = entries.filter { it.first() == 'p' }.map { it.drop(1) }.toSet(),
             textOnly = entries.filter { it.first() == 't' }.map { it.drop(1) }.toSet(),
+            chosenFields = entries.filter { it.first() == 'c' }.map { it.drop(1) }.toSet(),
             note = saved.firstOrNull()?.takeIf { it.isNotEmpty() }?.toBooleanStrict(),
         )
     },

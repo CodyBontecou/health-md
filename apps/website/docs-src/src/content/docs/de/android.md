@@ -4,6 +4,7 @@ description: "Richten Sie Health.md für Android ein. Exportieren Sie Health Con
 ---
 
 <div class="docs-hero">
+  <div class="docs-hero-copy">
  <p class="docs-eyebrow"> Health Connect in private Dateien </p>
  <p> Health.md für Android liest Health Connect auf dem Gerät und schreibt Markdown , Obsidian Bases, JSON oder CSV in von Ihnen ausgewählte Ordner. Für diesen Ordnerexport-Workflow ist kein Health.md Konto erforderlich. Google Play Zugriffsoptionen und F-Droid enthaltene Zugriff werden unten beschrieben. </p>
  <div class="docs-actions">
@@ -12,6 +13,7 @@ description: "Richten Sie Health.md für Android ein. Exportieren Sie Health Con
  <a class="docs-button-secondary" href="/de/docs/export/"> Exportdokumente lesen </a>
  </div>
  <p id="distribution-status"> F-Droid Die Veröffentlichung des Katalogs steht noch aus. Holen Sie sich die aktuelle Android-Version auf Google Play . </p>
+  </div>
  </div>
 
 <div class="reference-stats">
@@ -50,7 +52,7 @@ Die App hat drei Tabs. **Archiv** ist ein Kalender der Gesundheitsdaten, die Ihr
 6. Vorschau der Ausgabe.
 7. Tippen Sie auf „Exportieren“ und überprüfen Sie die generierten Dateien in Ihrem Ordner oder Tresor.
 
-Die abonnementfähige Google Play Telefonversion erfordert eine aktive Testversion, ein Abonnement, Lifetime oder einen beibehaltenen permanenten Zugriff für manuelle Exporte. Berechtigte Abonnements beinhalten eine 7-tägige Testversion; Lifetime hat keine Testversion. Der Build F-Droid beinhaltet unbegrenzten Zugriff ohne Kauf- oder Wiederherstellungsablauf.
+Die abonnementfähige Google Play Telefonversion enthält einen kostenlosen Export. Danach erfordern manuelle Exporte eine aktive Testversion, ein Abonnement, Lifetime oder einen beibehaltenen permanenten Zugriff. Berechtigte Abonnements beinhalten eine 7-tägige Testversion; Lifetime hat keine Testversion. Der Build F-Droid beinhaltet unbegrenzten Zugriff ohne Kauf- oder Wiederherstellungsablauf.
 
 ## Ziele auf Android
 
@@ -80,7 +82,7 @@ Android-JSON-Exporte sind so konzipiert, dass sie mit Obsidian Visualisierungen 
 
 ## Terminplanung und Automatisierung
 
-In der abonnementaktivierten Telefonversion Google Play erfordern geplante Exporte eine aktive Testversion, ein Abonnement, Lifetime oder einen beibehaltenen permanenten Zugriff; Sie sind im Build F-Droid enthalten. Sie verwenden einen einmaligen, genauen Alarm, wenn Sie den Zugriff auf Alarme und Erinnerungen von Android gewähren, wobei dauerhaftes WorkManager als Backup fungiert. Ohne Zugriff auf den genauen Alarm wird WorkManager zum primären Planer, sodass die ausgewählte Zeit eher ein Ziel als eine feste Garantie ist. Health.md zeichnet den Exportverlauf auf, kann verpasste geplante Daten wiederherstellen und ermöglicht die Wiederholung fehlgeschlagener Ausführungen.
+In der abonnementaktivierten Telefonversion Google Play erfordern geplante Exporte nach dem kostenlosen ersten Export eine aktive Testversion, ein Abonnement, Lifetime oder einen beibehaltenen permanenten Zugriff; sie sind im Build F-Droid enthalten. Sie verwenden einen einmaligen, genauen Alarm, wenn Sie den Zugriff auf Alarme und Erinnerungen von Android gewähren, wobei dauerhaftes WorkManager als Backup fungiert. Ohne Zugriff auf den genauen Alarm wird WorkManager zum primären Planer, sodass die ausgewählte Zeit eher ein Ziel als eine feste Garantie ist. Health.md zeichnet den Exportverlauf auf, kann verpasste geplante Daten wiederherstellen und ermöglicht die Wiederholung fehlgeschlagener Ausführungen.
 
 Für Tasker, ADB oder andere Automatisierungstools macht Health.md nur explizite Broadcast-Absichten verfügbar. Externe Anrufer müssen die Empfängerkomponente direkt ansprechen:
 
@@ -128,7 +130,7 @@ Die täglichen Schrittsummen verwenden genaue Zonen-, Orts- und Tagesgrenzen. Vo
 
 ## Vertrieb, Preisgestaltung und Umstellung
 
-- ** Google Play :** Die abonnementfähige Telefonversion bietet individuelle wöchentliche/jährliche Abonnements und Lifetime. Berechtigte Erstabonnenten erhalten eine 7-tägige Testversion und verlängern sie dann automatisch zum angezeigten Preis, bis sie über Google Play gekündigt werden. Die lebenslange Laufzeit wird einmalig und ohne Testversion sofort berechnet. Es verbleibt keine örtliche Freiausfuhrbewilligung. Der bestehende permanente Zugang bleibt erhalten. Für die Wiederherstellung des Kaufs wird das Google-Kaufkonto verwendet. Durch das Löschen der App oder den Kauf von Lifetime wird das Abonnement nicht gekündigt. Ältere freigegebene Builds können die vorherige Zulage aufweisen. Die aktuelle Version ist nur für Telefone verfügbar. Der Wear OS Companion wird auf einen späteren Qualifikationszyklus verschoben.
+- ** Google Play :** Die abonnementfähige Telefonversion bietet individuelle wöchentliche/jährliche Abonnements und Lifetime. Berechtigte Erstabonnenten erhalten eine 7-tägige Testversion und verlängern sie dann automatisch zum angezeigten Preis, bis sie über Google Play gekündigt werden. Die lebenslange Laufzeit wird einmalig und ohne Testversion sofort berechnet. Ihr erster Export ist kostenlos; danach benötigen Exporte einen aktiven Zugriff. Der bestehende permanente Zugang bleibt erhalten. Für die Wiederherstellung des Kaufs wird das Google-Kaufkonto verwendet. Durch das Löschen der App oder den Kauf von Lifetime wird das Abonnement nicht gekündigt. Die aktuelle Version ist nur für Telefone verfügbar. Der Wear OS Companion wird auf einen späteren Qualifikationszyklus verschoben.
 - ** F-Droid :** Unbegrenzter Zugriff ist inbegriffen. Es gibt keinen kostenlosen Zähler, keine Abrechnungsabhängigkeit, keine Paywall, keinen Kauf oder keine Wiederherstellungsaktion.
 - ** F-Droid Geltungsbereich:** Nur Health Connect , ohne Wear OS-Integration, direktes Cloud-Anbieter-OAuth, Play-Überprüfung, Zuordnung oder Health.md Onboarding-Telemetrie.
 - **Gemeinsames Ergebnis:** Beide Kanäle verwenden dieselbe Health Connect Erfassung, dieselben Exporteure, Schemata, Automatisierungsaktionen und dasselbe Direktgeräteprotokoll.

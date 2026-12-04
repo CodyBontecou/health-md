@@ -222,7 +222,7 @@ struct GlassCLIDestinationScreen: View {
                         .keyboardType(.numberPad)
                         .focused($pairingCodeFocused)
                     Text("Six-digit codes still work with older CLI versions.")
-                        .font(.system(size: 12))
+                        .glassScaledFont(12, relativeTo: .caption)
                         .foregroundStyle(palette.muted)
                 }
                 .textFieldStyle(.plain)

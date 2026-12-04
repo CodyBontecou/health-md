@@ -342,6 +342,35 @@ class AutomationFactsTest {
         assertThat(applied.formatCustomization.frontmatterConfig.isFieldEnabled("sleep_bedtime")).isTrue()
     }
 
+    /**
+     * #562: "Choose fields…" opens the metric's fields page, which saves the user's switches on
+     * the profile. Save must keep them: a placement staged earlier is dropped, and a metric
+     * checked here doesn't get every field switched back on.
+     */
+    @Test
+    fun composerChooseFieldsKeepsTheFieldsPageChoices() {
+        val saved = savedWith(setOf("respiratory_rate"), disabledKeys = emptySet())
+        val staged = ComposerDraft().setPlacement("respiratory_rate", asProperty = false, saved = saved)
+        val chosen = staged.chooseFields("respiratory_rate")
+        assertThat(chosen.textOnly).isEmpty()
+        // The fields page saved one field off meanwhile.
+        val afterPage = savedWith(setOf("respiratory_rate"), disabledKeys = setOf("respiratory_rate_min"))
+        assertThat(chosen.placement("respiratory_rate", afterPage)).isEqualTo(ComposerPlacement.Partial(3, 4))
+        assertThat(chosen.isEmpty).isTrue()
+        assertThat(chosen.applyTo(afterPage)).isEqualTo(afterPage)
+        // Property picked afterwards wins again.
+        val all = chosen.setPlacement("respiratory_rate", asProperty = true, saved = afterPage)
+        assertThat(all.applyTo(afterPage).frontmatterFieldCounts("respiratory_rate").first).isEqualTo(4)
+
+        // A metric checked in the composer, then trimmed on its fields page.
+        val unselected = savedWith(setOf("steps"), disabledKeys = setOf("respiratory_rate_min"))
+        val checked = ComposerDraft().toggleField("respiratory_rate", unselected).chooseFields("respiratory_rate")
+        val applied = checked.applyTo(unselected)
+        assertThat(applied.metricSelection.isEnabled("respiratory_rate")).isTrue()
+        assertThat(applied.frontmatterFieldCounts("respiratory_rate")).isEqualTo(3 to 4)
+        assertThat(checked.placement("respiratory_rate", unselected)).isEqualTo(ComposerPlacement.Partial(3, 4))
+    }
+
     /** #514 review: a metric checked here reads as a property; Text only on it is kept on Save. */
     @Test
     fun composerTextOnlyOnANewlyCheckedMetricIsKept() {

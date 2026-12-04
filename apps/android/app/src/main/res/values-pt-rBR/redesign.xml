@@ -273,7 +273,6 @@
     <string name="day_page_automation">Automação</string>
     <string name="day_page_no_viewer">Nenhum app neste celular pode abrir este arquivo.</string>
     <string name="whats_new_title">Novidades</string>
-    <string name="whats_new_version">Health.md %1$s</string>
     <string name="whats_new_continue">Continuar</string>
     <string name="automations_no_schedule">Sem agendamento</string>
     <string name="automation_section_automation">Automação</string>

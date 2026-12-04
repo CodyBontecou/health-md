@@ -76,7 +76,7 @@ Un profil enregistré fige ses réglages et sa destination pour l’exécution. 
 
 <div class="callout">
  <strong> Comportement de déverrouillage. </strong>
- <p style="margin-top:6px;"> Les versions de téléphone iPhone / iPad et Google Play avec abonnement nécessitent un essai actif, un abonnement, une durée de vie ou un accès permanent préservé pour les exportations et la planification. Il ne reste aucune allocation locale de libre exportation. Le compagnon Mac et la version à accès inclus F-Droid conservent leurs exceptions documentées. <a href="/fr/docs/paywall/"> Consultez la page Paywall </a> pour les détails de l'achat Apple. </p>
+ <p style="margin-top:6px;"> Les versions de téléphone iPhone / iPad et Google Play avec abonnement incluent une exportation gratuite. Ensuite, les exportations et la planification nécessitent un essai actif, un abonnement, un achat à vie ou un accès permanent préservé. Le compagnon Mac et la version à accès inclus F-Droid conservent leurs exceptions documentées. <a href="/fr/docs/paywall/"> Consultez la page Paywall </a> pour les détails de l'achat Apple. </p>
  </div>
 
 ## En rapport

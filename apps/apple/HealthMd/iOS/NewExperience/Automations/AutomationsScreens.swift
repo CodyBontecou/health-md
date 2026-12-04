@@ -1288,6 +1288,11 @@ struct ComposerDraft: Equatable {
     var note: Bool?
     /// Formats picked in the composer's inline editor (#557); nil keeps the saved ones.
     var formats: Set<ExportFormat>?
+    /// Metrics whose fields the user chose one by one on their fields page ("Choose fields…").
+    /// That page saves the switches itself, so Save keeps them as saved: no staged placement and
+    /// no "newly selected metric gets every field" on top of them (#562). On its own it changes
+    /// nothing, so it doesn't count toward `isEmpty`.
+    var chosenFields: Set<String> = []
 
     var isEmpty: Bool { fields.isEmpty && frontmatter.isEmpty && textOnly.isEmpty && note == nil && formats == nil }
 
@@ -1304,6 +1309,11 @@ struct ComposerDraft: Equatable {
         if !restored.isEmpty { settings.enableFrontmatterFields(forMetrics: restored) }
         let demoted = textOnly.intersection(settings.metricSelection.enabledMetricIDs)
         if !demoted.isEmpty { settings.disableFrontmatterFields(forMetrics: demoted) }
+        for metricID in chosenFields.intersection(settings.metricSelection.enabledMetricIDs) {
+            for key in HealthMetricExportMapping.ownedFrontmatterFieldKeys(for: metricID) {
+                settings.setFrontmatterField(key, enabled: saved.isFrontmatterFieldEnabled(key))
+            }
+        }
         if let note {
             settings.dailyNoteInjection.enabled = note
             // As the daily-note page does when the note is switched off.
@@ -1348,8 +1358,18 @@ struct ComposerDraft: Equatable {
         let savedPlacement = basePlacement(metricID, saved: saved)
         frontmatter.remove(metricID)
         textOnly.remove(metricID)
+        // A placement picked after choosing fields replaces them.
+        chosenFields.remove(metricID)
         if asProperty, savedPlacement != .property { frontmatter.insert(metricID) }
         if !asProperty, savedPlacement != .textOnly { textOnly.insert(metricID) }
+    }
+
+    /// "Choose fields…" opened the metric's fields page, which saves its switches on the profile.
+    /// Its staged Property / Text only is dropped so Save doesn't apply it on top of them (#562).
+    mutating func chooseFields(_ metricID: String) {
+        frontmatter.remove(metricID)
+        textOnly.remove(metricID)
+        chosenFields.insert(metricID)
     }
 
     /// Where the metric goes once saved: the staged choice, else the saved fields.
@@ -1679,7 +1699,12 @@ struct ComposerScreen: View {
                         },
                         onChooseFields: { metricID in
                             // #546: a metric's fields are chosen beside it in Metrics, not in Format.
-                            configurationProtection.performConfigurationChange { fieldsMetricID = metricID }
+                            configurationProtection.performConfigurationChange {
+                                // The fields page saves its switches; a staged placement must
+                                // not override them on Save (#562).
+                                draft.chooseFields(metricID)
+                                fieldsMetricID = metricID
+                            }
                         }
                     )
                     allSettingsRow(profile)

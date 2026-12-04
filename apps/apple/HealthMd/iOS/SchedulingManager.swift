@@ -94,6 +94,9 @@ class SchedulingManager: ObservableObject {
     typealias ScheduledTargetExportRunner = @MainActor ([Date], ExportTargetSelection) async -> ExportOrchestrator.ExportResult
     typealias ScheduledLocalDestinationPreflight = @MainActor ([Date]) -> ExportOrchestrator.ExportResult?
     typealias ScheduledExportQuotaAccess = @MainActor (UUID?) async -> ScheduledExportAccessDecision
+    /// Explains the latest admission decision for logs (see
+    /// `PurchaseManager.entitlementResolutionDiagnostic`).
+    typealias ScheduledExportAccessDiagnostic = @MainActor () -> String
     typealias ScheduledExportQuotaRecorder = @MainActor (UUID?) throws -> Void
 
     private struct ScheduledMacExportContext {
@@ -135,6 +138,7 @@ class SchedulingManager: ObservableObject {
     private let scheduledTargetExportRunner: ScheduledTargetExportRunner?
     private let scheduledLocalDestinationPreflight: ScheduledLocalDestinationPreflight?
     private let scheduledExportQuotaAccess: ScheduledExportQuotaAccess
+    private let scheduledExportAccessDiagnostic: ScheduledExportAccessDiagnostic
     private let scheduledExportQuotaRecorder: ScheduledExportQuotaRecorder
     private let now: @MainActor () -> Date
     private let scheduledExportCoordinator: ScheduledExportCoordinator
@@ -281,6 +285,9 @@ class SchedulingManager: ObservableObject {
         scheduledExportQuotaAccess: @escaping ScheduledExportQuotaAccess = { jobID in
             await PurchaseManager.shared.scheduledExportAccess(jobID: jobID)
         },
+        scheduledExportAccessDiagnostic: @escaping ScheduledExportAccessDiagnostic = {
+            PurchaseManager.shared.entitlementResolutionDiagnostic
+        },
         scheduledExportQuotaRecorder: @escaping ScheduledExportQuotaRecorder = { jobID in
             if let jobID {
                 try PurchaseManager.shared.recordExportUse(jobID: jobID)
@@ -309,6 +316,7 @@ class SchedulingManager: ObservableObject {
         self.scheduledTargetExportRunner = scheduledTargetExportRunner
         self.scheduledLocalDestinationPreflight = scheduledLocalDestinationPreflight
         self.scheduledExportQuotaAccess = scheduledExportQuotaAccess
+        self.scheduledExportAccessDiagnostic = scheduledExportAccessDiagnostic
         self.scheduledExportQuotaRecorder = scheduledExportQuotaRecorder
         self.scheduledMacExportTimeout = scheduledMacExportTimeout
         self.persistScheduleChanges = persistScheduleChanges
@@ -1788,7 +1796,8 @@ class SchedulingManager: ObservableObject {
         case .allowed:
             break
         case .limitReached:
-            logger.info("Scheduled export skipped — free export limit reached")
+            diagnosticFields[.reason] = .text("failure")
+            logger.notice("Scheduled export skipped — free export limit reached (\(self.scheduledExportAccessDiagnostic(), privacy: .public))")
             return scheduledFailureResult(
                 dates: dates,
                 reason: .unknown,
@@ -1799,7 +1808,9 @@ class SchedulingManager: ObservableObject {
             // owner's StoreKit state can be unreadable in a locked background
             // launch. Preserve the request like a locked-device read so it
             // retries and the person gets the "tap to export" prompt instead.
-            logger.info("Scheduled export deferred — entitlement could not be confirmed")
+            // No quota is recorded: only a successful run is counted.
+            diagnosticFields[.reason] = .text("retry")
+            logger.notice("Scheduled export deferred — entitlement could not be confirmed (\(self.scheduledExportAccessDiagnostic(), privacy: .public))")
             return scheduledFailureResult(
                 dates: dates,
                 reason: .deviceLocked,

@@ -22,7 +22,7 @@ A schedule is bound separately to the profile's stable identity. Switching the a
 ## Run and schedule safely
 
 - A profile can have its own recurring schedule, including the custom cadence offered by the app.
-- Platform entitlement still applies: Apple's free allowance can include scheduled actions, while Android scheduling requires the lifetime unlock.
+- Access still applies: on iPhone, iPad and Google Play, manual and scheduled exports require an active trial, subscription or Lifetime purchase after one free export.
 - Health.md warns when profiles could write the same rendered paths at the same destination. The warning does not silently change either profile or schedule.
 - Stopping or cancelling affects only the current attempt. Dates already completed stay completed, unresolved dates remain retryable, and the recurring schedule stays enabled.
 - If a referenced profile is missing, Health.md fails closed. It never falls back to the active profile or another destination.

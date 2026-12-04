@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app changelog sheet (What’s new) chrome. The changelog text itself comes from CHANGELOG.md. -->
+<resources>
+    <string name="changelog_app_updated">%1$s жаңартылды</string>
+    <string name="changelog_title">Өзгерістер тізімі</string>
+    <string name="changelog_media">Медиа</string>
+    <string name="changelog_added">Қосылды</string>
+    <string name="changelog_changed">Өзгертілді</string>
+    <string name="changelog_fixed">Түзетілді</string>
+    <string name="changelog_removed">Жойылды</string>
+    <string name="changelog_security">Қауіпсіздік</string>
+    <string name="changelog_show_video">Бейнені көрсету</string>
+    <string name="changelog_hide_video">Бейнені жасыру</string>
+    <string name="changelog_show_gif">GIF көрсету</string>
+    <string name="changelog_hide_gif">GIF жасыру</string>
+    <string name="changelog_show_image">Суретті көрсету</string>
+    <string name="changelog_hide_image">Суретті жасыру</string>
+    <string name="changelog_badge_video">БЕЙНЕ</string>
+    <string name="changelog_badge_image">СУРЕТ</string>
+    <string name="changelog_full">Толық өзгерістер тізімі</string>
+    <string name="changelog_done">Дайын</string>
+    <string name="changelog_play">Ойнату</string>
+    <string name="changelog_pause">Кідірту</string>
+    <string name="changelog_settings_subtitle">Өзгерістер тізімін оқу</string>
+</resources>

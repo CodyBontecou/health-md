@@ -42,6 +42,8 @@ nonisolated final class ScheduleDisplayCopyTests: XCTestCase {
         let retry = try String(contentsOf: appleRoot.appendingPathComponent("HealthMd/iOS/Views/ScheduleSettingsView.swift"), encoding: .utf8)
         XCTAssertTrue(editor.contains("Text(\"\(accessFooter)\")"))
         XCTAssertFalse(editor.contains("5 free export actions"))
+        let catalog = try String(contentsOf: appleRoot.appendingPathComponent("HealthMd/Localizable.xcstrings"), encoding: .utf8)
+        XCTAssertFalse(catalog.contains("5 free export actions"), "Obsolete schedule allowance copy must not be shipped")
         XCTAssertTrue(retry.contains("retryErrorMessage = String(localized: \"\(retryAccessRequired)\")"))
         XCTAssertFalse(retry.contains("Free export limit reached"))
         let admission = try XCTUnwrap(retry.range(of: "guard purchaseManager.canExport else"))

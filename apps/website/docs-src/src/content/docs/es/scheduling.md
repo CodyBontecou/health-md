@@ -12,7 +12,7 @@ Esta página describe la programación de iPhone . Android tiene diferentes perm
 3. Verifique si la programación está habilitada, la siguiente ocurrencia y el último resultado. Después de un intento, inspecciona los detalles de su historial y el destino real; una etiqueta o notificación de la siguiente ejecución no es prueba de que se escribieron datos.
 4. Verifique las fechas exportadas, unidades, cobertura y datos faltantes. Un archivo guardado no demuestra por sí solo una captura completa del código fuente.
 
-En la versión de teléfono con suscripción habilitada, las exportaciones programadas y manuales requieren una prueba activa, una suscripción, una compra de por vida o un acceso permanente preservado. No existe ningún subsidio de libre exportación local. El acceso caducado debe restablecerse antes de que se pueda reanudar el trabajo pendiente. Consulte [desbloqueo y muro de pago](/es/docs/paywall/).
+En la versión de teléfono con suscripción habilitada, las exportaciones programadas y manuales requieren una prueba activa, una suscripción, una compra de por vida o un acceso permanente preservado después de una exportación gratuita. El acceso caducado debe restablecerse antes de que se pueda reanudar el trabajo pendiente. Consulte [desbloqueo y muro de pago](/es/docs/paywall/).
 
 ## Comprender la ventana del día completado
 

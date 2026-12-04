@@ -20,6 +20,15 @@ code=$(sed -n 's/.*versionCode = \([0-9_]*\).*/\1/p' "$build" | head -1 | tr -d 
 name=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' "$build" | head -1)
 min=$(sed -n 's/.*minSdk = \([0-9_]*\).*/\1/p' "$build" | head -1 | tr -d _)
 target=$(sed -n 's/.*targetSdk = \([0-9_]*\).*/\1/p' "$build" | head -1 | tr -d _)
+# A dispatch-driven Play release (android-play-release.yml) builds with input-supplied
+# -Phealthmd.playVersionCode/-Phealthmd.playVersionName; it passes the same values here so the
+# bundle is checked against the identity that will be uploaded.
+if [[ -n "${EXPECTED_PHONE_VERSION_CODE:-}${EXPECTED_PHONE_VERSION_NAME:-}" ]]; then
+  [[ "${EXPECTED_PHONE_VERSION_CODE:-}" =~ ^[1-9][0-9]*$ && -n "${EXPECTED_PHONE_VERSION_NAME:-}" ]] \
+    || { echo 'EXPECTED_PHONE_VERSION_CODE and EXPECTED_PHONE_VERSION_NAME must be set together' >&2; exit 1; }
+  code=$EXPECTED_PHONE_VERSION_CODE
+  name=$EXPECTED_PHONE_VERSION_NAME
+fi
 for value in "$package" "$code" "$name" "$min" "$target"; do
   [[ -n "$value" ]] || { echo 'Expected phone identity unavailable' >&2; exit 1; }
 done

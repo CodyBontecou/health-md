@@ -7,11 +7,13 @@ import com.healthmd.domain.model.ExportHistoryEntry
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.FrontmatterKeyConflict
+import com.healthmd.domain.model.MetricFieldChoice
 import com.healthmd.domain.model.writtenMetricFrontmatterKeys
 import com.healthmd.domain.model.frontmatterFieldCounts
 import com.healthmd.domain.model.withPlacementFieldsDisabled
 import com.healthmd.domain.model.withPlacementFieldsEnabled
 import com.healthmd.domain.model.withMetricSelection
+import com.healthmd.domain.model.withFieldSwitches
 import com.healthmd.presentation.archive.ArchiveCoverage
 import com.healthmd.presentation.archive.ArchiveProfile
 import com.healthmd.presentation.archive.CoverageStatus
@@ -153,6 +155,13 @@ data class ComposerDraft(
     /** Selected metrics written as properties whose fields go to text only on Save. */
     val textOnly: Set<String> = emptySet(),
     val note: Boolean? = null,
+    /**
+     * Metrics whose fields the user chose one by one on their fields page ("Choose fields…").
+     * That page saves the switches itself, so Save keeps them as saved: no staged placement and
+     * no "newly selected metric gets every field" on top of them (#562). On its own it changes
+     * nothing, so it doesn't count toward [isEmpty].
+     */
+    val chosenFields: Set<String> = emptySet(),
 ) {
     val isEmpty: Boolean get() = fields.isEmpty() && frontmatter.isEmpty() && textOnly.isEmpty() && note == null
 
@@ -166,6 +175,7 @@ data class ComposerDraft(
         val withFields = saved.withMetricSelection(selection)
             .withPlacementFieldsEnabled(frontmatter.filter(selection::isEnabled))
             .withPlacementFieldsDisabled(textOnly.filter(selection::isEnabled))
+            .withSavedFieldSwitches(chosenFields.filter(selection::isEnabled), saved)
         return withFields.copy(
             dailyNoteInjection = note?.let { saved.dailyNoteInjection.copy(enabled = it) } ?: saved.dailyNoteInjection,
         )
@@ -196,10 +206,22 @@ data class ComposerDraft(
         if (!(fields[metricId] ?: saved.metricSelection.isEnabled(metricId))) return this
         val savedPlacement = basePlacement(metricId, saved)
         return copy(
+            // A placement picked after choosing fields replaces them.
+            chosenFields = chosenFields - metricId,
             frontmatter = if (asProperty && savedPlacement != ComposerPlacement.Property) frontmatter + metricId else frontmatter - metricId,
             textOnly = if (!asProperty && savedPlacement != ComposerPlacement.TextOnly) textOnly + metricId else textOnly - metricId,
         )
     }
+
+    /**
+     * "Choose fields…" opened [metricId]'s fields page, which saves its switches on the profile.
+     * Its staged Property / Text only is dropped so Save doesn't apply it on top of them (#562).
+     */
+    fun chooseFields(metricId: String): ComposerDraft = copy(
+        frontmatter = frontmatter - metricId,
+        textOnly = textOnly - metricId,
+        chosenFields = chosenFields + metricId,
+    )
 
     /** Where the metric goes once saved: the staged choice, else the saved fields. */
     fun placement(metricId: String, saved: ExportSettings): ComposerPlacement = when (metricId) {
@@ -244,6 +266,15 @@ data class ComposerDraft(
         val next = !(note ?: wasOn)
         return copy(note = if (next == wasOn) null else next)
     }
+}
+
+/** [metricIds]' field switches as [saved] has them (see [ComposerDraft.chosenFields]). */
+private fun ExportSettings.withSavedFieldSwitches(metricIds: List<String>, saved: ExportSettings): ExportSettings {
+    if (metricIds.isEmpty()) return this
+    val savedConfig = saved.formatCustomization.frontmatterConfig
+    val switches = metricIds.fold(emptyMap<String, Boolean>()) { acc, id -> acc + MetricFieldChoice.switches(savedConfig, id) }
+    val config = formatCustomization.frontmatterConfig.withFieldSwitches(switches)
+    return copy(formatCustomization = formatCustomization.copy(frontmatterConfig = config))
 }
 
 /** Where a selected metric's values go in the note (iOS `ComposerPlacement`). */

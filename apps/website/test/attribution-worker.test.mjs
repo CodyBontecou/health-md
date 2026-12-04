@@ -159,6 +159,8 @@ async function campaignRedirect(userAgent, extraHeaders = {}) {
 
 test("known legacy short links recover to fixed guides without attribution or query forwarding", async () => {
   const legacyLinks = [
+    ["ig-csv", "/apple-health-to-csv/"],
+    ["yt-privacy-0702", "/blog/export-health-data-without-the-cloud/"],
     ["yt-csv-0702", "/apple-health-to-csv/"],
     ["yt-obsidian-0702", "/blog/export-apple-health-data-to-obsidian/"],
     ["yt-obsidian-0703", "/blog/export-apple-health-data-to-obsidian/"],
@@ -176,7 +178,15 @@ test("known legacy short links recover to fixed guides without attribution or qu
         const request = new Request(`https://www.healthmd.app/v/${slug}${suffix}?next=https://evil.example&ct=fake&token=private`, { method });
         const response = await worker.fetch(request, { ...env, DB: noStorage }, noAttribution);
         assert.equal(response.status, 301, `${method} ${slug}${suffix}`);
-        assert.equal(response.headers.get("location"), `https://healthmd.app${destination}`);
+        const location = new URL(response.headers.get("location"));
+        assert.equal(`${location.origin}${location.pathname}`, `https://healthmd.app${destination}`);
+        const [platform, angle] = slug.split("-");
+        assert.deepEqual(Object.fromEntries(location.searchParams), {
+          utm_source: platform,
+          utm_medium: "campaign_shortlink",
+          utm_campaign: `legacy_${slug.replaceAll("-", "_")}`,
+          utm_content: angle,
+        });
         assert.equal(response.headers.get("cache-control"), "public, max-age=3600");
         assert.equal(response.headers.get("referrer-policy"), "no-referrer");
         assert.equal(response.headers.get("x-healthmd-attribution-warning"), null);
@@ -186,8 +196,31 @@ test("known legacy short links recover to fixed guides without attribution or qu
   }
 });
 
-test("legacy recovery remains exact and does not accept writes or unknown links", async () => {
-  for (const path of ["/v/yt-csv-0703", "/v/yt-obsidian-0703123", "/v/yt-csv-0702/extra", "/v/yt-csv-0702//", "/v/__proto__", "/v/constructor", "/v/yt-constructor-001", "/cdn-cgi/l/email-protection"]) {
+test("unknown or retired short links redirect permanently to the homepage without storing the slug", async () => {
+  const noAttribution = {
+    waitUntil() { assert.fail("Retired short links must not enqueue attribution"); },
+  };
+  const noStorage = {
+    prepare() { assert.fail("Retired short links must not write attribution"); },
+  };
+  for (const path of ["/v/", "/v/yt-csv-0703", "/v/yt-obsidian-0703123", "/v/yt-csv-0702/extra", "/v/yt-csv-0702//", "/v/__proto__", "/v/constructor", "/v/yt-constructor-001", "/v/%3Cscript%3E", "/v/%E0", "/v/%", "/v/yt-csv-%ZZ"]) {
+    for (const method of ["GET", "HEAD"]) {
+      const request = new Request(`https://healthmd.app${path}?next=https://evil.example`, { method });
+      const response = await worker.fetch(request, { ...env, DB: noStorage }, noAttribution);
+      assert.equal(response.status, 301, `${method} ${path}`);
+      assert.equal(
+        response.headers.get("location"),
+        "https://healthmd.app/?utm_source=web&utm_medium=campaign_shortlink&utm_campaign=retired_shortlink&utm_content=homepage",
+        path,
+      );
+      assert.equal(response.headers.get("cache-control"), "public, max-age=3600");
+      assert.equal(await response.text(), "");
+    }
+  }
+});
+
+test("non-shortlink paths stay 404 and short links do not accept writes", async () => {
+  for (const path of ["/cdn-cgi/l/email-protection", "/vx/yt-csv-0702"]) {
     const response = await worker.fetch(new Request(`https://healthmd.app${path}`), env, context);
     assert.equal(response.status, 404, path);
     assert.equal(response.headers.get("location"), null);

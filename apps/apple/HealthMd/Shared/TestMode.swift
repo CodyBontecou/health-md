@@ -52,6 +52,36 @@ enum TestMode {
         env("UITEST_SHOW_RELEASE_NOTES") == "true"
     }
 
+    /// The seen version a release-notes UI test starts from, to simulate an upgrade (e.g. `4.0.0`).
+    static var releaseNotesLastSeenVersion: String? {
+        guard showsReleaseNotes, let value = env("UITEST_RELEASE_NOTES_LAST_SEEN"), !value.isEmpty else { return nil }
+        return value
+    }
+
+    /// Clears the reader's persisted changelog Media switch so the authors' defaults apply.
+    static var resetsChangelogMediaPreference: Bool {
+        showsReleaseNotes && env("UITEST_RESET_CHANGELOG_MEDIA") != "false"
+    }
+
+    /// Debug builds only: force the changelog sheet's appearance (`light` or `dark`) for screenshots.
+    static var changelogColorScheme: String? {
+        #if DEBUG
+        guard isUITesting, let value = env("UITEST_COLOR_SCHEME"), ["light", "dark"].contains(value) else { return nil }
+        return value
+        #else
+        nil
+        #endif
+    }
+
+    /// Debug builds only: replace the bundled changelog with a synthetic one that has media of every kind.
+    static var usesChangelogFixture: Bool {
+        #if DEBUG
+        isUITesting && env("UITEST_CHANGELOG_FIXTURE") == "media"
+        #else
+        false
+        #endif
+    }
+
     /// Whether HealthKit should report as authorized.
     static var healthAuthorized: Bool {
         env("UITEST_HEALTH_AUTHORIZED") == "true"
