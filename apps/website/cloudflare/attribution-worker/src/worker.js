@@ -107,7 +107,14 @@ function redirectDestination(request, link, env) {
 function slugFromRequest(request) {
   const { pathname } = new URL(request.url);
   const match = pathname.match(/^\/v\/([^/]+)\/?$/);
-  return match ? decodeURIComponent(match[1]) : null;
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    // Bad percent-encoding (e.g. /v/%E0) is a malformed short link: let it
+    // fall through to the retired-shortlink redirect instead of a 500.
+    return null;
+  }
 }
 
 function jsonResponse(body, status = 200, extraHeaders = {}) {

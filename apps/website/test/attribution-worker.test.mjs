@@ -203,7 +203,7 @@ test("unknown or retired short links redirect permanently to the homepage withou
   const noStorage = {
     prepare() { assert.fail("Retired short links must not write attribution"); },
   };
-  for (const path of ["/v/", "/v/yt-csv-0703", "/v/yt-obsidian-0703123", "/v/yt-csv-0702/extra", "/v/yt-csv-0702//", "/v/__proto__", "/v/constructor", "/v/yt-constructor-001", "/v/%3Cscript%3E"]) {
+  for (const path of ["/v/", "/v/yt-csv-0703", "/v/yt-obsidian-0703123", "/v/yt-csv-0702/extra", "/v/yt-csv-0702//", "/v/__proto__", "/v/constructor", "/v/yt-constructor-001", "/v/%3Cscript%3E", "/v/%E0", "/v/%", "/v/yt-csv-%ZZ"]) {
     for (const method of ["GET", "HEAD"]) {
       const request = new Request(`https://healthmd.app${path}?next=https://evil.example`, { method });
       const response = await worker.fetch(request, { ...env, DB: noStorage }, noAttribution);
