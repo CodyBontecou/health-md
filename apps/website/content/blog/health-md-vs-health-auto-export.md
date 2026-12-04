@@ -69,7 +69,7 @@ Both also document MCP access. Health.md's [bundled Mac MCP](/docs/mcp/) require
 
 ## Pricing and where the data goes
 
-Health.md offers weekly or yearly subscriptions, with a **7-day free trial** for eligible subscribers, or a one-time Lifetime purchase. Exports require active access; see [purchase and restore details](/docs/paywall/).
+Health.md offers weekly or yearly subscriptions, with a **7-day free trial** for eligible subscribers, or a one-time Lifetime purchase. Your first export is free; later exports require active access; see [purchase and restore details](/docs/paywall/).
 
 Health Auto Export lists a seven-day Premium trial, a free tier, a Basic one-time purchase, and Premium subscription or lifetime options. Basic covers manual exports; Premium adds automated integrations and Mac sync. Check its [purchase description](https://github.com/Lybron/health-auto-export#pricing) and each app's purchase sheet for current local prices and feature access. A subscription is not the only purchase option for either app.
 

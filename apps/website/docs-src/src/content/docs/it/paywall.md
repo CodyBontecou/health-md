@@ -3,11 +3,11 @@ title: "Piani, prove e ripristino"
 description: "Accesso settimanale, annuale e a vita, prove idonee di sette giorni, Family Sharing e ripristino."
 ---
 
-Questa guida descrive la versione del telefono abilitato all'abbonamento. La preparazione del negozio non è un rilascio pubblico; le versioni distribuite precedenti possono mostrare la precedente indennità di libera esportazione. L'app installata e la conferma dello store mostrano l'offerta disponibile.
+Questa guida descrive la versione del telefono abilitato all'abbonamento. L'app installata e la conferma dello store mostrano l'offerta disponibile.
 
-## Accesso prima della configurazione
+## La tua prima esportazione
 
-Su iPhone e iPad , gli utenti senza accesso visualizzano un paywall obbligatorio prima della configurazione. Inizia una prova idonea, iscriviti, acquista Lifetime o ripristina un acquisto esistente. In questa versione non è prevista alcuna franchigia di esportazione locale gratuita o un aumento di vendita di prima/terza esportazione ignorabile.
+La configurazione è gratuita, così come la tua prima esportazione. Dopo di che, le esportazioni manuali e pianificate e le automazioni richiedono una prova attiva, un abbonamento, un acquisto Lifetime o un accesso permanente conservato. Quando ti serve l'accesso, inizia una prova idonea, iscriviti, acquista Lifetime o ripristina un acquisto esistente.
 
 ## Piani e prove
 
@@ -23,6 +23,6 @@ Gli acquisti a vita esistenti e l'accesso legacy precedentemente concesso rimang
 
 ## Se l'accesso termina
 
-Le nuove esportazioni e impostazioni richiedono nuovamente l'accesso attivo. I file esistenti rimangono tuoi nelle destinazioni che hai scelto. Dopo aver ripristinato l'accesso, ispeziona il lavoro in sospeso e utilizza il normale percorso di ripristino. I prezzi mancanti richiedono un nuovo tentativo di catalogo; un errore del negozio non concede l'accesso.
+La configurazione resta disponibile, ma le nuove esportazioni richiedono nuovamente l'accesso attivo. I file esistenti rimangono tuoi nelle destinazioni che hai scelto. Dopo aver ripristinato l'accesso, ispeziona il lavoro in sospeso e utilizza il normale percorso di ripristino. I prezzi mancanti richiedono un nuovo tentativo di catalogo; un errore del negozio non concede l'accesso.
 
 <div class="related"> <a href="/it/docs/onboarding/"> <span> Configurazione </span> Prepara il tuo archivio sanitario. </a> <a href="/it/docs/scheduling/"> <span> Automazione </span> Pianificazione e recupero delle esportazioni. </a> </div>

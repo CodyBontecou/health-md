@@ -22,7 +22,7 @@ La programación se vincula por separado a la identidad estable del perfil. Camb
 ## Ejecutar y programar con seguridad
 
 - Cada perfil puede tener su propia programación recurrente, incluida la cadencia personalizada que ofrece la aplicación.
-- El acceso sigue aplicándose: en iPhone, iPad y Google Play, las exportaciones manuales y programadas requieren una prueba, una suscripción o una compra de por vida activas.
+- El acceso sigue aplicándose: en iPhone, iPad y Google Play, las exportaciones manuales y programadas requieren una prueba, una suscripción o una compra de por vida activas después de una exportación gratuita.
 - Health.md avisa cuando varios perfiles podrían escribir las mismas rutas generadas en el mismo destino. El aviso no modifica en silencio ningún perfil ni programación.
 - Detener o cancelar solo afecta al intento actual. Las fechas terminadas se conservan, las pendientes pueden reintentarse y la programación recurrente sigue activada.
 - Si falta el perfil indicado, Health.md rechaza la ejecución de forma segura. Nunca usa como alternativa el perfil activo ni otro destino.

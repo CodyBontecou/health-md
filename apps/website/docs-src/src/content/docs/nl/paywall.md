@@ -3,11 +3,11 @@ title: "Plannen, testen en herstellen"
 description: "Wekelijkse, jaarlijkse en levenslange toegang, in aanmerking komende proefperioden van zeven dagen, Family Sharing en herstel."
 ---
 
-In deze handleiding wordt de telefoonversie met abonnement beschreven. Winkelvoorbereiding is geen publieke release; eerdere gedistribueerde versies kunnen het eerdere vrije exportbedrag tonen. De geïnstalleerde app en winkelbevestiging tonen het beschikbare aanbod.
+In deze handleiding wordt de telefoonversie met abonnement beschreven. De geïnstalleerde app en winkelbevestiging tonen het beschikbare aanbod.
 
-## Toegang vóór installatie
+## Je eerste export
 
-Op iPhone en iPad zien gebruikers zonder toegang een verplichte betaalmuur voordat ze worden ingesteld. Start een in aanmerking komende proefperiode, abonneer u, koop Lifetime of herstel een bestaande aankoop. Er is in deze release geen lokale vrije exportvergoeding of een afwijsbare eerste/derde export-upsell.
+De installatie is gratis, en je eerste export ook. Daarna hebben handmatige en geplande exports en automatiseringen een actieve proefperiode, een abonnement, een Lifetime-aankoop of behouden permanente toegang nodig. Heb je toegang nodig, start dan een in aanmerking komende proefperiode, abonneer u, koop Lifetime of herstel een bestaande aankoop.
 
 ## Plannen en proeven
 
@@ -23,6 +23,6 @@ Bestaande levenslange aankopen en eerder verleende oude toegang blijven geldig. 
 
 ## Als de toegang eindigt
 
-Voor nieuwe exports en configuraties is opnieuw actieve toegang vereist. Bestaande bestanden blijven van u op de door u gekozen bestemmingen. Nadat u de toegang hebt hersteld, inspecteert u de lopende werkzaamheden en gebruikt u het normale herstelpad. Ontbrekende prijzen vereisen een nieuwe poging van de catalogus; een winkelfout geeft geen toegang.
+De installatie blijft beschikbaar, maar voor nieuwe exports is opnieuw actieve toegang vereist. Bestaande bestanden blijven van u op de door u gekozen bestemmingen. Nadat u de toegang hebt hersteld, inspecteert u de lopende werkzaamheden en gebruikt u het normale herstelpad. Ontbrekende prijzen vereisen een nieuwe poging van de catalogus; een winkelfout geeft geen toegang.
 
 <div class="related"> <a href="/nl/docs/onboarding/"> <span> Installatie </span> Bereid uw gezondheidsarchief voor. </a> <a href="/nl/docs/scheduling/"> <span> Automatisering </span> Plan en herstel exports. </a> </div>

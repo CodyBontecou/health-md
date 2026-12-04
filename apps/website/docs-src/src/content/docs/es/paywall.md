@@ -3,11 +3,11 @@ title: "Planes, pruebas y restauración."
 description: "Acceso semanal, anual y de por vida, pruebas elegibles de siete días, Family Sharing y restauración."
 ---
 
-Esta guía describe la versión del teléfono habilitado para suscripción. La preparación de la tienda no es un comunicado público; Las versiones distribuidas anteriores pueden mostrar la asignación de libre exportación anterior. La aplicación instalada y la confirmación de la tienda muestran la oferta disponible.
+Esta guía describe la versión del teléfono habilitado para suscripción. La aplicación instalada y la confirmación de la tienda muestran la oferta disponible.
 
-## Acceso antes de la configuración
+## Su primera exportación
 
-En iPhone y iPad , los usuarios sin acceso ven un muro de pago obligatorio antes de la configuración. Inicie una prueba elegible, suscríbase, compre Lifetime o restablezca una compra existente. En esta versión no hay ninguna asignación de libre exportación local ni ventas adicionales de primera o tercera exportación descartables.
+La configuración es gratuita, y también lo es su primera exportación. Después, las exportaciones manuales y programadas y las automatizaciones requieren una prueba activa, una suscripción, una compra de por vida o un acceso permanente preservado. Cuando necesite acceso, inicie una prueba elegible, suscríbase, compre Lifetime o restablezca una compra existente.
 
 ## Planes y pruebas
 
@@ -23,6 +23,6 @@ Las compras vitalicias existentes y el acceso heredado previamente otorgado sigu
 
 ## Si el acceso finaliza
 
-Las nuevas exportaciones y configuraciones requieren acceso activo nuevamente. Los archivos existentes siguen siendo suyos en los destinos que elija. Después de restaurar el acceso, inspeccione el trabajo pendiente y utilice la ruta de recuperación normal. Los precios faltantes requieren un reintento del catálogo; un error de la tienda no otorga acceso.
+La configuración sigue disponible, pero las nuevas exportaciones requieren acceso activo nuevamente. Los archivos existentes siguen siendo suyos en los destinos que elija. Después de restaurar el acceso, inspeccione el trabajo pendiente y utilice la ruta de recuperación normal. Los precios faltantes requieren un reintento del catálogo; un error de la tienda no otorga acceso.
 
 <div class="related"> <a href="/es/docs/onboarding/"> <span> Configuración </span> Prepare su archivo de salud. </a> <a href="/es/docs/scheduling/"> <span> Automatización </span> Programar y recuperar exportaciones. </a> </div>

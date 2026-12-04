@@ -3,11 +3,11 @@ title: "Plans, essais et restauration"
 description: "Accès hebdomadaire, annuel et à vie, essais éligibles de sept jours, Family Sharing et restauration."
 ---
 
-Ce guide décrit la version du téléphone avec abonnement. La préparation du magasin n'est pas une version publique ; les versions distribuées antérieures peuvent afficher l'autorisation d'exportation gratuite précédente. L'application installée et la confirmation du magasin affichent l'offre disponible.
+Ce guide décrit la version du téléphone avec abonnement. L'application installée et la confirmation du magasin affichent l'offre disponible.
 
-## Accès avant la configuration
+## Votre première exportation
 
-Sur iPhone et iPad , les utilisateurs sans accès voient un paywall obligatoire avant la configuration. Démarrez un essai éligible, abonnez-vous, achetez à vie ou restaurez un achat existant. Il n'y a pas d'autorisation d'exportation gratuite locale ni de vente incitative à l'exportation de première/troisième exportation dans cette version.
+La configuration est gratuite, tout comme votre première exportation. Ensuite, les exportations manuelles et planifiées ainsi que les automatisations nécessitent un essai actif, un abonnement, un achat à vie ou un accès permanent préservé. Lorsque vous avez besoin d'un accès, démarrez un essai éligible, abonnez-vous, achetez l'accès à vie ou restaurez un achat existant.
 
 ## Plans et essais
 
@@ -23,6 +23,6 @@ Les achats à vie existants et l'accès hérité précédemment accordé restent
 
 ## Si l'accès se termine
 
-Les nouvelles exportations et configurations nécessitent à nouveau un accès actif. Les fichiers existants restent les vôtres dans les destinations que vous avez choisies. Après avoir restauré l'accès, inspectez le travail en attente et utilisez le chemin de récupération normal. Les prix manquants nécessitent une nouvelle tentative du catalogue ; une erreur de magasin n'accorde pas l'accès.
+La configuration reste disponible, mais les nouvelles exportations nécessitent à nouveau un accès actif. Les fichiers existants restent les vôtres dans les destinations que vous avez choisies. Après avoir restauré l'accès, inspectez le travail en attente et utilisez le chemin de récupération normal. Les prix manquants nécessitent une nouvelle tentative du catalogue ; une erreur de magasin n'accorde pas l'accès.
 
 <div class="related"> <a href="/fr/docs/onboarding/"> <span> Configuration </span> Préparez vos archives de santé. </a> <a href="/fr/docs/scheduling/"> <span> Automatisation </span> Planifiez et récupérez les exportations. </a> </div>

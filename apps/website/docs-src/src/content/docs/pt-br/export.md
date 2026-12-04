@@ -76,7 +76,7 @@ Um perfil salvo congela seus ajustes e seu destino durante a execução. As linh
 
 <div class="callout">
  <strong> Comportamento de desbloqueio. </strong>
- <p style="margin-top:6px;"> As versões de telefone iPhone / iPad e Google Play habilitadas para assinatura exigem avaliação ativa, assinatura, vitalício ou acesso permanente preservado para exportações e agendamento. Não resta nenhuma permissão local de livre exportação. O complemento para Mac e a compilação de acesso incluído F-Droid mantêm suas exceções documentadas. <a href="/pt-br/docs/paywall/"> Consulte a página Paywall </a> para obter detalhes de compra da Apple. </p>
+ <p style="margin-top:6px;"> As versões de telefone iPhone / iPad e Google Play habilitadas para assinatura incluem uma exportação gratuita. Depois disso, exportações e agendamento exigem avaliação ativa, assinatura, vitalício ou acesso permanente preservado. O complemento para Mac e a compilação de acesso incluído F-Droid mantêm suas exceções documentadas. <a href="/pt-br/docs/paywall/"> Consulte a página Paywall </a> para obter detalhes de compra da Apple. </p>
  </div>
 
 ## Relacionado
