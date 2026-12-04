@@ -12,7 +12,7 @@ Cette page décrit la planification iPhone . Android a des autorisations d'arri�
 3. Vérifiez si la planification est activée, la prochaine occurrence et le dernier résultat. Après une tentative, inspectez les détails de son historique et la destination réelle ; une étiquette ou une notification de prochaine exécution ne constitue pas une preuve que les données ont été écrites.
 4. Vérifiez les dates exportées, les unités, la couverture et les données manquantes. Un fichier enregistré ne prouve pas en soi une capture complète de la source.
 
-Dans la version téléphonique avec abonnement, les exportations planifiées et manuelles nécessitent un essai actif, un abonnement, un achat à vie ou un accès permanent préservé. Il n'existe pas d'autorisation locale de libre exportation. L’accès expiré doit être restauré avant que les travaux en attente puissent reprendre. Voir [déverrouillage et paywall](/fr/docs/paywall/).
+Dans la version téléphonique avec abonnement, les exportations planifiées et manuelles nécessitent un essai actif, un abonnement, un achat à vie ou un accès permanent préservé après une exportation gratuite. L’accès expiré doit être restauré avant que les travaux en attente puissent reprendre. Voir [déverrouillage et paywall](/fr/docs/paywall/).
 
 ## Comprendre la fenêtre d'une journée terminée
 

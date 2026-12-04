@@ -2,11 +2,11 @@
 
 ## Scope
 
-This guide describes the subscription-enabled source for the planned 3.5.0 phone release. Store preparation is not a public release; see the [rollout status](../experiments/subscription-pricing-rollout.md). Earlier distributed versions can show the former export allowance.
+This guide describes the subscription-enabled source for the planned 3.5.0 phone release. Store preparation is not a public release; see the [rollout status](../experiments/subscription-pricing-rollout.md).
 
-## Access before setup
+## Your first export
 
-On iPhone and iPad, a root paywall precedes setup for users without access. Start an eligible store-backed trial, subscribe, buy Lifetime, or restore an existing purchase. There is no local free-export allowance or dismissible first/third-export offer. An unavailable catalog, canceled purchase, or pending purchase does not grant access.
+Setup is free, and so is your first export. After that, manual and scheduled exports and automations need an active trial, subscription, Lifetime purchase, or preserved permanent access. `PurchaseAccessGate` no longer blocks setup; each export entry point enforces paid access once the free export is used. Start an eligible store-backed trial, subscribe, buy Lifetime, or restore an existing purchase. There is no dismissible first/third-export offer. An unavailable catalog, canceled purchase, or pending purchase does not grant access.
 
 Individual and Apple Family Sharing each offer weekly, yearly, and Lifetime access. Family shares access with up to five other eligible family members through Apple; it does not share health records, folders, or exports. The Mac companion remains free. Google Play offers Individual weekly/yearly/Lifetime; the F-Droid build includes access without billing. Apple purchases do not transfer to Google Play.
 
@@ -24,7 +24,7 @@ The discounted Family Lifetime upgrade is for eligible Individual Lifetime or le
 
 ## When access ends
 
-Expired or revoked subscriptions block new exports and setup through the root gate. Exported files already saved to your destinations remain yours. Pending/manual/scheduled/Shortcut/direct admission checks use the same access requirement; an old usage ledger does not grant a free action. After restoring access, inspect pending work and use the normal recovery path.
+Expired or revoked subscriptions block new exports; setup stays available. Exported files already saved to your destinations remain yours. Pending/manual/scheduled/Shortcut/direct admission checks use the same access requirement; exports already recorded in the usage ledger count toward the one free export. After restoring access, inspect pending work and use the normal recovery path.
 
 ## Troubleshooting
 
@@ -36,4 +36,4 @@ Expired or revoked subscriptions block new exports and setup through the root ga
 | Family access is missing | Check the purchasing account's Family Sharing settings, then restore. |
 | Old files are missing | Purchases restore access only; check your chosen folder or backups. |
 
-Implementation owners: `PurchaseAccessGate`, `PurchaseManager`, `PaywallView`, and `OnboardingPurchaseDisclosure`. `freeExportLimit` is zero for the paid phone flow and `upgradePromptMilestones` is empty. Historical post-preview state is not the unpaid entry point.
+Implementation owners: `PurchaseAccessGate`, `PurchaseManager`, `PaywallView`, and `OnboardingPurchaseDisclosure`. `freeExportLimit` is 1 (Android: `FreemiumPolicy.FREE_EXPORT_LIMIT`) and `upgradePromptMilestones` is empty. Historical post-preview state is not the unpaid entry point.

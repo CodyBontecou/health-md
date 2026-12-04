@@ -52,7 +52,7 @@ L’app ha tre schede. **Archivio** è un calendario delle date di salute copert
 6. Anteprima dell'output.
 7. Tocca Esporta e verifica i file generati nella cartella o nel deposito.
 
-La versione del telefono Google Play abilitata all'abbonamento richiede una prova attiva, un abbonamento, un accesso a vita o un accesso permanente conservato per le esportazioni manuali. Gli abbonamenti idonei includono una prova di 7 giorni; La vita non ha prova. La build F-Droid include accesso illimitato senza flusso di acquisto o ripristino.
+La versione del telefono Google Play abilitata all'abbonamento include un'esportazione gratuita. Dopo di che, le esportazioni manuali richiedono una prova attiva, un abbonamento, un accesso a vita o un accesso permanente conservato. Gli abbonamenti idonei includono una prova di 7 giorni; La vita non ha prova. La build F-Droid include accesso illimitato senza flusso di acquisto o ripristino.
 
 ## Destinazioni su Android
 
@@ -82,7 +82,7 @@ Le esportazioni JSON Android sono progettate per essere compatibili con le visua
 
 ## Pianificazione e automazione
 
-Nella versione del telefono Google Play abilitata all'abbonamento, le esportazioni pianificate richiedono una prova attiva, un abbonamento, un accesso a vita o un accesso permanente conservato; sono inclusi nella build F-Droid . Utilizzano un allarme esatto one-shot quando concedi l'accesso ad Allarmi e promemoria di Android, con WorkManager duraturo che funziona come backup. Senza l'accesso esatto all'allarme, WorkManager diventa lo scheduler principale, quindi l'orario selezionato è un obiettivo piuttosto che una garanzia concreta. Health.md registra la cronologia delle esportazioni, può recuperare le date pianificate perse e ti consente di riprovare le esecuzioni non riuscite.
+Nella versione del telefono Google Play abilitata all'abbonamento, le esportazioni pianificate richiedono una prova attiva, un abbonamento, un accesso a vita o un accesso permanente conservato dopo la prima esportazione gratuita; sono inclusi nella build F-Droid . Utilizzano un allarme esatto one-shot quando concedi l'accesso ad Allarmi e promemoria di Android, con WorkManager duraturo che funziona come backup. Senza l'accesso esatto all'allarme, WorkManager diventa lo scheduler principale, quindi l'orario selezionato è un obiettivo piuttosto che una garanzia concreta. Health.md registra la cronologia delle esportazioni, può recuperare le date pianificate perse e ti consente di riprovare le esecuzioni non riuscite.
 
 Per Tasker, adb o altri strumenti di automazione, Health.md espone intenti di trasmissione solo espliciti. I chiamanti esterni devono rivolgersi direttamente al componente ricevente:
 
@@ -130,7 +130,7 @@ I totali dei passi giornalieri utilizzano i limiti esatti del giorno locale sudd
 
 ## Distribuzione, prezzi e cambio
 
-- ** Google Play :** la versione telefonica abilitata all'abbonamento offre abbonamenti individuali settimanali/annuali e a vita. Gli abbonati idonei che si abbonano per la prima volta ricevono una prova di 7 giorni, quindi rinnovano automaticamente al prezzo visualizzato fino all'annullamento tramite Google Play . La durata viene addebitata una volta immediatamente senza prova. Non rimane alcuna indennità locale di libera esportazione. L'accesso permanente esistente viene mantenuto. Ripristina acquisto utilizza l'account Google acquirente; l'eliminazione dell'app o l'acquisto di Lifetime non annulla l'abbonamento. Le build rilasciate meno recenti possono mostrare l'indennità precedente. La versione attuale è solo per telefono. Il compagno Wear OS viene rinviato a un ciclo di qualificazione successivo.
+- ** Google Play :** la versione telefonica abilitata all'abbonamento offre abbonamenti individuali settimanali/annuali e a vita. Gli abbonati idonei che si abbonano per la prima volta ricevono una prova di 7 giorni, quindi rinnovano automaticamente al prezzo visualizzato fino all'annullamento tramite Google Play . La durata viene addebitata una volta immediatamente senza prova. La tua prima esportazione è gratuita; dopo di che, le esportazioni richiedono un accesso attivo. L'accesso permanente esistente viene mantenuto. Ripristina acquisto utilizza l'account Google acquirente; l'eliminazione dell'app o l'acquisto di Lifetime non annulla l'abbonamento. La versione attuale è solo per telefono. Il compagno Wear OS viene rinviato a un ciclo di qualificazione successivo.
 - ** F-Droid :** è incluso l'accesso illimitato. Non sono previsti contatori gratuiti, dipendenza dalla fatturazione, paywall, acquisto o azione di ripristino.
 - ** F-Droid ambito:** solo Health Connect , senza integrazione del sistema operativo Wear, OAuth diretto del provider cloud, revisione di Play, attribuzione o telemetria di onboarding Health.md .
 - **Risultato condiviso:** entrambi i canali utilizzano la stessa Health Connect acquisizione, esportatori, schemi, azioni di automazione e protocollo diretto al dispositivo.

@@ -22,7 +22,7 @@ Een planning is afzonderlijk gekoppeld aan de stabiele identiteit van het profie
 ## Veilig uitvoeren en plannen
 
 - Elk profiel kan een eigen terugkerende planning hebben, inclusief het aangepaste ritme dat de app aanbiedt.
-- Toegang blijft gelden: op iPhone, iPad en Google Play vereisen handmatige en geplande exports een actieve proefperiode, een abonnement of een levenslange aankoop.
+- Toegang blijft gelden: op iPhone, iPad en Google Play vereisen handmatige en geplande exports na één gratis export een actieve proefperiode, een abonnement of een levenslange aankoop.
 - Health.md waarschuwt wanneer profielen dezelfde gegenereerde paden op dezelfde bestemming zouden kunnen schrijven. De waarschuwing wijzigt geen profiel of planning stilzwijgend.
 - Stoppen of annuleren raakt alleen de huidige poging. Voltooide datums blijven voltooid, onopgeloste datums blijven opnieuw uitvoerbaar en de planning blijft ingeschakeld.
 - Als een profielreferentie ontbreekt, stopt Health.md veilig. De app valt nooit terug op het actieve profiel of een andere bestemming.

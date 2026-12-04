@@ -9,7 +9,7 @@ Health.md writes the files to the folder that you select.
 
 <div class="availability available">
 <strong>Available now · Health.md for iPhone</strong>
-<p>Exports need an active trial, subscription, or Lifetime access. You can set up schedules and other automations later.</p>
+<p>Your first export is free; later exports need an active trial, subscription, or Lifetime access. You can set up schedules and other automations later.</p>
 </div>
 
 ## Before you start

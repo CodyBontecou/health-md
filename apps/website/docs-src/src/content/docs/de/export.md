@@ -76,7 +76,7 @@ Ein gespeichertes Profil friert seine Einstellungen und das Ziel für den Lauf e
 
 <div class="callout">
  <strong> Entsperrverhalten. </strong>
- <p style="margin-top:6px;"> Die abonnementaktivierten Telefonversionen iPhone / iPad und Google Play erfordern eine aktive Testversion, ein Abonnement, Lifetime oder einen beibehaltenen permanenten Zugriff für Exporte und Planung. Es verbleibt keine örtliche Freiausfuhrbewilligung. Der Mac-Begleiter und der Build mit eingeschlossenem Zugriff F-Droid behalten ihre dokumentierten Ausnahmen bei. <a href="/de/docs/paywall/"> Einzelheiten zum Apple-Kauf finden Sie auf der Paywall-Seite </a> . </p>
+ <p style="margin-top:6px;"> Die abonnementaktivierten Telefonversionen iPhone / iPad und Google Play enthalten einen kostenlosen Export. Danach erfordern Exporte und Planung eine aktive Testversion, ein Abonnement, Lifetime oder einen beibehaltenen permanenten Zugriff. Der Mac-Begleiter und der Build mit eingeschlossenem Zugriff F-Droid behalten ihre dokumentierten Ausnahmen bei. <a href="/de/docs/paywall/"> Einzelheiten zum Apple-Kauf finden Sie auf der Paywall-Seite </a> . </p>
  </div>
 
 ## Verwandt

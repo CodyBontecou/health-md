@@ -5,7 +5,7 @@ description: "Configura Health.md in cinque passaggi: privacy, Apple Health , an
 
 L'onboarding viene visualizzato la prima volta che apri Health.md su iPhone . Spiega il modello local-first e prepara Apple Health e una cartella che controlli. L'analisi del prodotto non include mai valori di integrità, nomi di parametri, date di integrità, file, percorsi, credenziali o testo dell'utente.
 
-<div class="availability available"> <strong> Disponibile ora · iPhone </strong> <p> I cinque passaggi non bloccano il progresso. L'accesso all'integrità e la cartella possono essere ignorati e riparati in un secondo momento. Gli utenti senza accesso scelgono prima un piano, avviano una prova idonea supportata dallo store o ripristinano un acquisto. Questi cinque passaggi di configurazione seguono il paywall root. </p> </div>
+<div class="availability available"> <strong> Disponibile ora · iPhone </strong> <p> I cinque passaggi non bloccano il progresso. L'accesso all'integrità e la cartella possono essere ignorati e riparati in un secondo momento. Questi cinque passaggi di configurazione sono aperti a tutti. La tua prima esportazione è gratuita; la scelta del piano arriva dopo. </p> </div>
 
 ## Cinque passi
 
@@ -15,7 +15,7 @@ L'onboarding viene visualizzato la prima volta che apri Health.md su iPhone . Sp
 4. **Cartella:** scegli iCloud Drive , Sul mio iPhone , un vault Obsidian o un altro provider di file.
 5. **Pronto:** ripara le connessioni mancanti e apri la prima anteprima di esportazione.
 
-La versione abilitata all'abbonamento non prevede alcuna indennità di libera esportazione locale o promemoria per la prima/terza esportazione. Gli abbonamenti settimanali/annuali idonei includono una prova gratuita di 7 giorni; L'importo a vita viene addebitato una volta immediatamente, senza prova. L'accesso esistente a pagamento e precedentemente garantito rimane valido. Le versioni distribuite precedenti possono mostrare l'offerta precedente.
+Dopo la prima esportazione gratuita, le esportazioni manuali e pianificate e le automazioni richiedono una prova attiva, un abbonamento, un acquisto Lifetime o un accesso permanente conservato. Gli abbonamenti settimanali/annuali idonei includono una prova gratuita di 7 giorni; L'importo a vita viene addebitato una volta immediatamente, senza prova. L'accesso esistente a pagamento e precedentemente garantito rimane valido.
 
 Autorizzazioni, parametri, cartelle, formati, nomi, profili, pianificazione e connettività Mac possono essere modificati in un secondo momento.
 

@@ -22,7 +22,7 @@ La pianificazione è legata separatamente all’identità stabile del profilo. C
 ## Eseguire e pianificare in sicurezza
 
 - Ogni profilo può avere una pianificazione ricorrente, compresa la cadenza personalizzata offerta dall’app.
-- L’accesso resta necessario: su iPhone, iPad e Google Play, le esportazioni manuali e pianificate richiedono una prova, un abbonamento o un acquisto a vita attivi.
+- L’accesso resta necessario: su iPhone, iPad e Google Play, le esportazioni manuali e pianificate richiedono una prova, un abbonamento o un acquisto a vita attivi dopo un'esportazione gratuita.
 - Health.md avvisa quando più profili potrebbero scrivere gli stessi percorsi generati nella stessa destinazione. L’avviso non modifica silenziosamente né i profili né le pianificazioni.
 - Interrompere o annullare riguarda solo il tentativo corrente. Le date completate restano tali, quelle irrisolte possono essere riprovate e la pianificazione rimane attiva.
 - Se il profilo indicato manca, Health.md si arresta in modo sicuro. Non ripiega mai sul profilo attivo o su un’altra destinazione.

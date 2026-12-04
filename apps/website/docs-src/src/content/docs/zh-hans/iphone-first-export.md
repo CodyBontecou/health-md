@@ -7,7 +7,7 @@ description: "授权访问 Apple Health，选择“文件”目标位置，预�
 
 <div class="availability available">
 <strong>现已推出 · iPhone 版 Health.md</strong>
-<p>导出需要有效的试用、订阅或 Lifetime 访问权限。计划和其他自动化可以稍后再设置。</p>
+<p>首次导出免费；之后的导出需要有效的试用、订阅或 Lifetime 访问权限。计划和其他自动化可以稍后再设置。</p>
 </div>
 
 ## 开始之前

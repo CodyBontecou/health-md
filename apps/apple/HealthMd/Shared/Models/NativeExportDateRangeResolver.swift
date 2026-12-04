@@ -56,11 +56,11 @@ enum NativeExportDateRangeResolver {
         var errorDescription: String? {
             switch self {
             case .incompleteDiscovery:
-                return "The earliest date could not be determined for every selected metric. No All Time export was started. Try again or choose an explicit date range."
+                return String(localized: "The earliest date could not be determined for every selected metric. No All Time export was started. Try again or choose an explicit date range.")
             case .noHealthData:
-                return "No readable historical data was found for the selected metrics. Choose an explicit date range or review Health permissions."
+                return String(localized: "No readable historical data was found for the selected metrics. Choose an explicit date range or review Health permissions.")
             case .selectionChanged:
-                return "The export selection changed while All Time was being checked. Tap Export again to check the current selection."
+                return String(localized: "The export selection changed while All Time was being checked. Tap Export again to check the current selection.")
             }
         }
     }

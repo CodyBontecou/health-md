@@ -7,7 +7,7 @@ Mit dieser Anleitung erstellen Sie einen kleinen, überprüfbaren Export, bevor 
 
 <div class="availability available">
 <strong>Jetzt verfügbar · Health.md für iPhone</strong>
-<p>Für Exporte benötigen Sie eine aktive Testphase, ein Abo oder Lifetime-Zugang. Zeitpläne und andere Automationen können Sie später einrichten.</p>
+<p>Ihr erster Export ist kostenlos; für spätere Exporte benötigen Sie eine aktive Testphase, ein Abo oder Lifetime-Zugang. Zeitpläne und andere Automationen können Sie später einrichten.</p>
 </div>
 
 ## Bevor Sie beginnen
