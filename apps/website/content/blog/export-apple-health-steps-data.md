@@ -55,7 +55,7 @@ Health.md's daily value comes from a HealthKit cumulative-sum statistics query f
 
 To pull steps out of the XML, filter rows where `type` equals `HKQuantityTypeIdentifierStepCount` and keep `sourceName` and the dates. Read your own file's inline DTD (`<!DOCTYPE HealthData [ … ]>`) for the attributes your export version declares; the [workout-distance guide](/blog/apple-health-export-xml-workout-distance/) shows how to check it. For unzipping and finding `export.xml`, see the [Apple Health XML guide](/blog/apple-health-xml-export/). The [weight guide](/blog/export-apple-health-weight-data/) follows the same native-first pattern for another metric.
 
-Wearing a Fitbit? Sync it to Apple Health first: see the [Fitbit export guide](/blog/export-fitbit-data/#sync-fitbit-to-apple-health-on-iphone).
+Wearing a Fitbit? Sync it to Apple Health first: see the [Fitbit export guide](/blog/export-fitbit-data/#section-sync-fitbit-to-apple-health-on-iphone).
 
 ## Export one known day first
 
