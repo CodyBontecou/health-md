@@ -26,6 +26,10 @@ final class FakeKeychainStore: KeychainStoring, @unchecked Sendable {
         storage[key] ?? 0
     }
 
+    func readIntOrThrow(key: String) throws -> Int? {
+        storage[key]
+    }
+
     func writeInt(key: String, value: Int) {
         storage[key] = value
     }

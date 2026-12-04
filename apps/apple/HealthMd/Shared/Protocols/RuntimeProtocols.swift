@@ -12,7 +12,12 @@ import Foundation
 
 /// Abstracts keychain integer storage used by PurchaseManager.
 protocol KeychainStoring: Sendable {
+    /// Returns 0 when the item is missing or can't be read.
     func readInt(key: String) -> Int
+    /// Returns nil when the item is missing; throws when it exists but can't
+    /// be read (for example a protected-data lock), so callers that enforce a
+    /// limit can tell "never written" from "unreadable".
+    func readIntOrThrow(key: String) throws -> Int?
     func writeInt(key: String, value: Int)
     func readString(key: String) -> String?
     func readStringOrThrow(key: String) throws -> String?

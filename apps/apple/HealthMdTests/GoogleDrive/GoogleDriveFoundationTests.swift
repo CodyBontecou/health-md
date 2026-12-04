@@ -981,6 +981,7 @@ private final class BindingTestKeychain: KeychainStoring, @unchecked Sendable {
     var writeCount = 0
     var removeCount = 0
     func readInt(key: String) -> Int { 0 }
+    func readIntOrThrow(key: String) throws -> Int? { nil }
     func writeInt(key: String, value: Int) { writeCount += 1 }
     func readString(key: String) -> String? { values[key] }
     func readStringOrThrow(key: String) throws -> String? { values[key] }
