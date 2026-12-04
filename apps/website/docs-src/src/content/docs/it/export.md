@@ -76,7 +76,7 @@ Un profilo salvato blocca impostazioni e destinazione per l’esecuzione. Le rig
 
 <div class="callout">
  <strong> Comportamento di sblocco. </strong>
- <p style="margin-top:6px;"> Le versioni del telefono iPhone / iPad e Google Play abilitate all'abbonamento richiedono una prova attiva, un abbonamento, un abbonamento a vita o un accesso permanente conservato per le esportazioni e la pianificazione. Non rimane alcuna indennità locale di libera esportazione. Il compagno Mac e la build con accesso incluso F-Droid mantengono le eccezioni documentate. <a href="/it/docs/paywall/"> Consulta la pagina Paywall </a> per i dettagli sull'acquisto Apple. </p>
+ <p style="margin-top:6px;"> Le versioni del telefono iPhone / iPad e Google Play abilitate all'abbonamento includono un'esportazione gratuita. Dopo di che, le esportazioni e la pianificazione richiedono una prova attiva, un abbonamento, un acquisto a vita o un accesso permanente conservato. Il compagno Mac e la build con accesso incluso F-Droid mantengono le eccezioni documentate. <a href="/it/docs/paywall/"> Consulta la pagina Paywall </a> per i dettagli sull'acquisto Apple. </p>
  </div>
 
 ## Imparentato

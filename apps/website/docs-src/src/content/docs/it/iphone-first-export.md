@@ -7,7 +7,7 @@ Segui questa procedura per produrre un’esportazione piccola e verificabile pri
 
 <div class="availability available">
 <strong>Disponibile ora · Health.md per iPhone</strong>
-<p>Le esportazioni richiedono una prova attiva, un abbonamento o l’accesso Lifetime. Puoi configurare pianificazioni e altre automazioni in seguito.</p>
+<p>La tua prima esportazione è gratuita; le esportazioni successive richiedono una prova attiva, un abbonamento o l’accesso Lifetime. Puoi configurare pianificazioni e altre automazioni in seguito.</p>
 </div>
 
 ## Prima di iniziare

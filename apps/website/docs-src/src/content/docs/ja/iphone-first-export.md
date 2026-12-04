@@ -7,7 +7,7 @@ description: "Apple Healthへのアクセスを許可し、ファイルAppで保
 
 <div class="availability available">
 <strong>提供中 · iPhone版 Health.md</strong>
-<p>エクスポートには、有効なトライアル、サブスクリプション、またはLifetimeアクセスが必要です。スケジュールなどのオートメーションは後から設定できます。</p>
+<p>最初のエクスポートは無料です。以降のエクスポートには、有効なトライアル、サブスクリプション、またはLifetimeアクセスが必要です。スケジュールなどのオートメーションは後から設定できます。</p>
 </div>
 
 ## 始める前に

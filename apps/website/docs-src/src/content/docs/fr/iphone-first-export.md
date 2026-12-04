@@ -7,7 +7,7 @@ Suivez ce guide pour créer un export limité et vérifiable avant de modifier l
 
 <div class="availability available">
 <strong>Disponible maintenant · Health.md pour iPhone</strong>
-<p>Les exportations nécessitent un essai actif, un abonnement ou un accès Lifetime. Vous pourrez configurer des planifications et d’autres automatisations plus tard.</p>
+<p>Votre première exportation est gratuite ; les suivantes nécessitent un essai actif, un abonnement ou un accès Lifetime. Vous pourrez configurer des planifications et d’autres automatisations plus tard.</p>
 </div>
 
 ## Avant de commencer

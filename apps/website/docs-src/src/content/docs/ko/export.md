@@ -76,7 +76,7 @@ description: "Apple Health 데이터를 지금 또는 예약에 따라 내보냅
 
 <div class="callout">
  <strong> 잠금 해제 동작. </strong>
- <p style="margin-top:6px;"> 구독이 활성화된 iPhone / iPad 및 Google Play 전화 릴리스에는 내보내기 및 예약을 위한 활성 평가판, 구독, 평생 또는 보존된 영구 액세스가 필요합니다. 현지 자유 수출 허용량이 남아 있지 않습니다. Mac 컴패니언 및 F-Droid 포함 액세스 빌드는 문서화된 예외를 유지합니다. <a href="/ko/docs/paywall/"> Apple 구매 세부정보는 페이월 페이지 </a> 을 참조하세요. </p>
+ <p style="margin-top:6px;"> 구독이 활성화된 iPhone / iPad 및 Google Play 전화 릴리스에는 무료 내보내기 1회가 포함됩니다. 그 이후에는 내보내기 및 예약에 활성 평가판, 구독, 평생 또는 보존된 영구 액세스가 필요합니다. Mac 컴패니언 및 F-Droid 포함 액세스 빌드는 문서화된 예외를 유지합니다. <a href="/ko/docs/paywall/"> Apple 구매 세부정보는 페이월 페이지 </a> 을 참조하세요. </p>
  </div>
 
 ## 관련된

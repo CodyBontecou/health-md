@@ -3,11 +3,11 @@ title: "Plans, trials, and restore"
 description: "Weekly, yearly, and Lifetime access, eligible seven-day trials, Family Sharing, and restoration."
 ---
 
-This guide describes the subscription-enabled phone release. Store preparation is not a public release; earlier distributed versions can show the previous free-export allowance. The installed app and store confirmation show the available offer.
+This guide describes the subscription-enabled phone release. The installed app and store confirmation show the available offer.
 
-## Access before setup
+## Your first export
 
-On iPhone and iPad, users without access see a mandatory paywall before setup. Start an eligible trial, subscribe, buy Lifetime, or restore an existing purchase. There is no local free-export allowance or dismissible first/third-export upsell in this release.
+Setup is free, and so is your first export. After that, manual and scheduled exports and automations need an active trial, subscription, Lifetime purchase, or preserved permanent access. When you need access, start an eligible trial, subscribe, buy Lifetime, or restore an existing purchase.
 
 ## Plans and trials
 
@@ -23,6 +23,6 @@ Existing lifetime purchases and previously granted legacy access remain valid. R
 
 ## If access ends
 
-New exports and setup require active access again. Existing files remain yours in the destinations you chose. After restoring access, inspect pending work and use the normal recovery path. Missing prices require a catalog retry; a store error does not grant access.
+Setup stays available, but new exports require active access again. Existing files remain yours in the destinations you chose. After restoring access, inspect pending work and use the normal recovery path. Missing prices require a catalog retry; a store error does not grant access.
 
 <div class="related"><a href="/docs/onboarding/"><span>Setup</span>Prepare your health archive.</a><a href="/docs/scheduling/"><span>Automation</span>Schedule and recover exports.</a></div>
