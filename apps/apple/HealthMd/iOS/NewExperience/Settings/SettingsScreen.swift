@@ -17,6 +17,7 @@ struct SettingsScreen: View {
 
     @Environment(\.glassPalette) private var palette
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var configurationProtection: ConfigurationProtectionManager
     @EnvironmentObject private var syncService: SyncService
     @EnvironmentObject private var directCLIService: IPhoneDirectCLIService
@@ -300,7 +301,7 @@ struct SettingsScreen: View {
 
     private func paneSection(_ title: String) -> some View {
         Text(title)
-            .font(.system(size: 13, weight: .semibold))
+            .glassScaledFont(13, weight: .semibold, relativeTo: .footnote)
             .foregroundStyle(palette.muted)
             .padding(.horizontal, 12)
             .padding(.top, 6)
@@ -327,21 +328,21 @@ struct SettingsScreen: View {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 15, weight: .semibold))
+                        .glassScaledFont(15, weight: .semibold, relativeTo: .subheadline)
                         .foregroundStyle(palette.text)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                         .minimumScaleFactor(0.85)
                     if let subtitle, !subtitle.isEmpty {
                         Text(subtitle)
-                            .font(.system(size: 12))
+                            .glassScaledFont(12, relativeTo: .caption)
                             .foregroundStyle(palette.muted)
-                            .lineLimit(1)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                     }
                 }
                 Spacer(minLength: 8)
                 if let badge {
                     Text(badge.title)
-                        .font(.system(size: 11, weight: .semibold))
+                        .glassScaledFont(11, weight: .semibold, relativeTo: .caption2)
                         .foregroundStyle(paneBadgeColor(badge.tone))
                         .lineLimit(1)
                 }
@@ -473,7 +474,7 @@ struct SettingsScreen: View {
                 Spacer(minLength: 8)
                 if !compact {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
+                        .glassScaledFont(13, weight: .semibold, relativeTo: .footnote)
                         .foregroundStyle(palette.muted)
                         .accessibilityHidden(true)
                 }
