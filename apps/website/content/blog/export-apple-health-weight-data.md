@@ -53,6 +53,8 @@ The values are invented. They are not a real person's weigh-ins, and nothing her
 
 To pull weight out, filter rows where `type` equals `HKQuantityTypeIdentifierBodyMass`. Read your own file's inline DTD (`<!DOCTYPE HealthData [ … ]>`) for the attributes your export version declares; the [DTD copies cited in the workout-distance guide](/blog/apple-health-export-xml-workout-distance/) show how to check. That guide covers the same XML for another metric. For unzipping and finding `export.xml`, see the [Apple Health XML guide](/blog/apple-health-xml-export/), and for opening the result in a spreadsheet, the [Apple Health to Excel guide](/blog/apple-health-to-excel/). Steps work the same way; see [exporting steps](/blog/export-apple-health-steps-data/).
 
+Wearing a Fitbit? Sync it to Apple Health first: see the [Fitbit export guide](/blog/export-fitbit-data/#sync-fitbit-to-apple-health-on-iphone).
+
 ## Export one known day first
 
 1. Confirm the weight records you want are present in Apple Health on this iPhone. A scale's own app can contain measurements that it has not shared to Apple Health.
