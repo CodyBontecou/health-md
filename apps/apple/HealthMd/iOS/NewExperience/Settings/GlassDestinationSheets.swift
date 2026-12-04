@@ -154,7 +154,7 @@ private struct GlassDestinationFieldRow<Field: View>: View {
                 .foregroundStyle(palette.text)
                 .frame(minHeight: 28)
             if let helper {
-                Text(helper).font(.system(size: 12)).foregroundStyle(palette.muted)
+                Text(helper).glassScaledFont(12, relativeTo: .caption).foregroundStyle(palette.muted)
             }
         }
         .padding(.horizontal, GlassMetrics.panelPadding)
@@ -489,7 +489,7 @@ private struct GlassClinicDestinationNotice: View {
                 GlassSettingsBadge(title: String(localized: "Managed"), tone: .off)
                 if showsChevron {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
+                        .glassScaledFont(13, weight: .semibold, relativeTo: .footnote)
                         .foregroundStyle(palette.muted)
                         .accessibilityHidden(true)
                 }

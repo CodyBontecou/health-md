@@ -26,6 +26,7 @@ struct GlassAPIEndpointEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @ScaledMetric(relativeTo: .body) private var introIconSize: CGFloat = 42
     /// Resolved here, not read from the environment: a sheet sits outside the
     /// presenter's `glassTheme()`, and the environment default is the dark palette.
     private var palette: GlassPalette {
@@ -81,13 +82,13 @@ struct GlassAPIEndpointEditorSheet: View {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: "chevron.left.forwardslash.chevron.right")
-                            .font(.system(size: 17, weight: .semibold))
+                            .glassScaledFont(17, weight: .semibold, relativeTo: .body)
                             .foregroundStyle(palette.coral)
-                            .frame(width: 42, height: 42)
+                            .frame(width: introIconSize, height: introIconSize)
                             .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(palette.coral.opacity(0.12)))
                             .accessibilityHidden(true)
                         Text(introText)
-                            .font(.system(size: 14))
+                            .glassScaledFont(14, relativeTo: .subheadline)
                             .foregroundStyle(palette.sec)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -106,7 +107,7 @@ struct GlassAPIEndpointEditorSheet: View {
                           hintIsError: urlProblem != nil,
                           highlighted: focusedField == .url) {
                         TextField("", text: $endpoint, prompt: prompt("https://api.example.com/health"))
-                            .font(.system(size: 14, design: .monospaced))
+                            .glassScaledFont(14, design: .monospaced, relativeTo: .subheadline)
                             .keyboardType(.URL)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
@@ -130,7 +131,7 @@ struct GlassAPIEndpointEditorSheet: View {
                                     SecureField("", text: tokenBinding, prompt: prompt(tokenPlaceholder))
                                 }
                             }
-                            .font(.system(size: 14, design: .monospaced))
+                            .glassScaledFont(14, design: .monospaced, relativeTo: .subheadline)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .focused($focusedField, equals: .token)
@@ -149,20 +150,20 @@ struct GlassAPIEndpointEditorSheet: View {
 
                     if isEditing, case .edit(_, _, _, let usedBy) = mode, !usedBy.isEmpty {
                         Text("Changes apply to \(usedBy.joined(separator: ", ")).")
-                            .font(.system(size: 13))
+                            .glassScaledFont(13, relativeTo: .footnote)
                             .foregroundStyle(palette.sec)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if let saveError {
                         Text(saveError)
-                            .font(.system(size: 13))
+                            .glassScaledFont(13, relativeTo: .footnote)
                             .foregroundStyle(palette.coral)
                     }
 
                     if isEditing, onDelete != nil {
                         Button(role: .destructive) { confirmDelete = true } label: {
                             Text("Delete endpoint")
-                                .font(.system(size: 15, weight: .semibold))
+                                .glassScaledFont(15, weight: .semibold, relativeTo: .subheadline)
                                 .foregroundStyle(palette.coral)
                                 .frame(maxWidth: .infinity, minHeight: GlassMetrics.touchTarget)
                         }
@@ -215,12 +216,12 @@ struct GlassAPIEndpointEditorSheet: View {
     private var header: some View {
         ZStack {
             Text(isEditing ? String(localized: "Edit API endpoint") : String(localized: "New API endpoint"))
-                .font(.system(size: 17, weight: .bold))
+                .glassScaledFont(17, weight: .bold, relativeTo: .headline)
                 .foregroundStyle(palette.text)
                 .accessibilityAddTraits(.isHeader)
             HStack {
                 Button(String(localized: "Cancel")) { dismiss() }
-                    .font(.system(size: 16))
+                    .glassScaledFont(16, relativeTo: .callout)
                     .foregroundStyle(palette.sec)
                     .frame(minWidth: GlassMetrics.touchTarget, minHeight: GlassMetrics.touchTarget)
                     .buttonStyle(.plain)
@@ -262,19 +263,19 @@ struct GlassAPIEndpointEditorSheet: View {
         HStack(spacing: 12) {
             if let text {
                 Text(verbatim: text)
-                    .font(.system(size: 14, weight: .semibold))
+                    .glassScaledFont(14, weight: .semibold, relativeTo: .subheadline)
                     .foregroundStyle(tint)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("apiEndpoint.testResult")
             } else {
                 Text("Send an empty test request to check the URL.")
-                    .font(.system(size: 14))
+                    .glassScaledFont(14, relativeTo: .subheadline)
                     .foregroundStyle(palette.sec)
             }
             Spacer(minLength: 8)
             Button(action: testConnection) {
                 Text(testState == .idle ? String(localized: "Test connection") : String(localized: "Test again"))
-                    .font(.system(size: 14, weight: .semibold))
+                    .glassScaledFont(14, weight: .semibold, relativeTo: .subheadline)
                     .foregroundStyle(palette.text)
                     .padding(.horizontal, 14)
                     .frame(minHeight: GlassMetrics.touchTarget)
@@ -301,10 +302,10 @@ struct GlassAPIEndpointEditorSheet: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(verbatim: label)
-                .font(.system(size: 13, weight: .semibold))
+                .glassScaledFont(13, weight: .semibold, relativeTo: .footnote)
                 .foregroundStyle(palette.sec)
             content()
-                .font(.system(size: 16))
+                .glassScaledFont(16, relativeTo: .callout)
                 .foregroundStyle(palette.text)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 48)
@@ -315,7 +316,7 @@ struct GlassAPIEndpointEditorSheet: View {
                 )
             if let hint {
                 Text(verbatim: hint)
-                    .font(.system(size: 12))
+                    .glassScaledFont(12, relativeTo: .caption)
                     .foregroundStyle(hintIsError ? palette.coral : palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }

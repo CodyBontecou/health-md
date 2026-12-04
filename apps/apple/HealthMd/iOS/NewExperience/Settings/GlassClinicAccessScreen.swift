@@ -155,7 +155,7 @@ struct GlassClinicAccessScreen: View {
                                 .glassFont(.body)
                                 .foregroundStyle(palette.muted)
                             Image(systemName: "chevron.right")
-                                .font(.system(size: 13, weight: .semibold))
+                                .glassScaledFont(13, weight: .semibold, relativeTo: .footnote)
                                 .foregroundStyle(palette.muted)
                                 .accessibilityHidden(true)
                         }
