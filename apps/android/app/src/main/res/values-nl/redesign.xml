@@ -262,6 +262,12 @@
     <string name="day_page_open_file">Bestand openen</string>
     <string name="day_page_automation">Automatisering</string>
     <string name="day_page_no_viewer">Geen app op deze telefoon kan dit bestand openen.</string>
+    <string name="day_page_view_source">Bron</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="day_page_obsidian_subtitle">Weergegeven door de Health.md-visualisatieplug-in voor Obsidian.</string>
+    <string name="day_page_obsidian_no_data">Dit bestand bevat geen Health.md-gegevens om te visualiseren.</string>
+    <string name="day_page_obsidian_unavailable">Visualisaties zijn niet beschikbaar.</string>
+    <string name="day_page_obsidian_rollup_only">Deze grafiek heeft Health.md-samenvattingen nodig.</string>
     <string name="whats_new_title">Wat is er nieuw</string>
     <string name="whats_new_continue">Doorgaan</string>
     <string name="automations_no_schedule">Geen planning</string>

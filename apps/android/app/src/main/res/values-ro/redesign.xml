@@ -272,6 +272,12 @@
     <string name="day_page_open_file">Deschideți fișierul</string>
     <string name="day_page_automation">Automatizare</string>
     <string name="day_page_no_viewer">Nicio aplicație de pe acest telefon nu poate deschide acest fișier.</string>
+    <string name="day_page_view_source">Sursă</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="day_page_obsidian_subtitle">Afișat de pluginul de vizualizări Health.md pentru Obsidian.</string>
+    <string name="day_page_obsidian_no_data">Acest fișier nu are date Health.md de vizualizat.</string>
+    <string name="day_page_obsidian_unavailable">Vizualizările nu sunt disponibile.</string>
+    <string name="day_page_obsidian_rollup_only">Acest grafic are nevoie de rezumatele agregate Health.md.</string>
     <string name="whats_new_title">Noutăți</string>
     <string name="whats_new_continue">Continuați</string>
     <string name="automations_no_schedule">Fără program</string>

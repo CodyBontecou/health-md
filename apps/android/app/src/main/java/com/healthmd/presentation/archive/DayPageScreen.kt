@@ -34,20 +34,31 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,8 +74,10 @@ import java.time.format.DateTimeFormatter
 
 /**
  * The day page (iOS `ArchiveDayPage`): one tab per automation, its status for the date, and
- * the file it wrote, line by line, with the date's fix and Open file below.
+ * the file it wrote, line by line or (Obsidian) as the Health.md Visualizations plugin draws
+ * it, with the date's fix and Open file below.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun DayPageScreen(
     onBack: () -> Unit,
@@ -81,6 +94,8 @@ fun DayPageScreen(
     val key = state.fileKey
     val file = loaded?.takeIf { it.key == key }?.file
     val isLoading = key != null && loaded?.key != key
+    var view by rememberSaveable { mutableStateOf(DayFileView.SOURCE) }
+    val showsObsidian = file != null && view == DayFileView.OBSIDIAN && ObsidianNotePage.supports(file)
     val shareTitle = stringResource(R.string.day_page_share)
     val noViewer = stringResource(R.string.day_page_no_viewer)
     val share: (() -> Unit)? = file?.let { shown ->
@@ -108,7 +123,12 @@ fun DayPageScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(colors.background100)) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(colors.background100)
+            .semantics { testTagsAsResourceId = true },
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = GeistSpacing.space1, vertical = GeistSpacing.space2),
             verticalAlignment = Alignment.CenterVertically,
@@ -152,7 +172,20 @@ fun DayPageScreen(
                             color = colors.secondary,
                         )
                     }
-                    DayPageFileCard(lane, file, emptyMessage(lane, isLoading))
+                    if (file != null && ObsidianNotePage.supports(file)) {
+                        DayFileViewPicker(view, onSelect = { view = it })
+                    }
+                    DayPageFileCard(lane, file, emptyMessage(lane, isLoading), showsLines = !showsObsidian)
+                    if (showsObsidian) {
+                        ObsidianNotePreview(
+                            source = file.source,
+                            isDark = colors.isDark,
+                            background = colors.background100,
+                            modifier = Modifier
+                                .bleedHorizontally(GeistSpacing.space4)
+                                .testTag(DAY_PAGE_OBSIDIAN_TAG),
+                        )
+                    }
                 }
             }
         }
@@ -235,8 +268,60 @@ private fun DayPageTabs(state: DayPageUiState, onSelect: (ArchiveProfile) -> Uni
     }
 }
 
+/** How the day page shows a Markdown file: its lines, or as the Obsidian plugin renders it. */
+enum class DayFileView { SOURCE, OBSIDIAN }
+
+internal const val DAY_PAGE_VIEW_TAG = "dayPage.view"
+internal const val DAY_PAGE_OBSIDIAN_TAG = "dayPage.obsidian"
+
 @Composable
-private fun DayPageFileCard(lane: DayPageLane, file: ArchiveDayFile?, emptyMessage: String) {
+private fun DayFileViewPicker(selected: DayFileView, onSelect: (DayFileView) -> Unit) {
+    val colors = LocalGeistColors.current
+    val options = DayFileView.entries
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag(DAY_PAGE_VIEW_TAG)) {
+        options.forEachIndexed { index, option ->
+            SegmentedButton(
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = colors.secondaryContainer,
+                    activeContentColor = colors.onSecondaryContainer,
+                    inactiveContainerColor = colors.background200,
+                    inactiveContentColor = colors.primary,
+                    activeBorderColor = colors.gray.c700,
+                    inactiveBorderColor = colors.gray.c700,
+                ),
+                icon = { SegmentedButtonDefaults.Icon(option == selected) },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("$DAY_PAGE_VIEW_TAG.${option.name.lowercase()}"),
+            ) {
+                Text(
+                    stringResource(
+                        when (option) {
+                            DayFileView.SOURCE -> R.string.day_page_view_source
+                            DayFileView.OBSIDIAN -> R.string.day_page_view_obsidian
+                        },
+                    ),
+                    style = GeistType.button14,
+                )
+            }
+        }
+    }
+}
+
+/** Lets the Obsidian page use the full width; it pads the note itself. */
+private fun Modifier.bleedHorizontally(amount: Dp): Modifier = layout { measurable, constraints ->
+    val extra = amount.roundToPx() * 2
+    val placeable = measurable.measure(
+        constraints.copy(minWidth = constraints.minWidth + extra, maxWidth = constraints.maxWidth + extra),
+    )
+    layout(placeable.width - extra, placeable.height) { placeable.place(-extra / 2, 0) }
+}
+
+@Composable
+private fun DayPageFileCard(lane: DayPageLane, file: ArchiveDayFile?, emptyMessage: String, showsLines: Boolean = true) {
     val colors = LocalGeistColors.current
     val context = LocalContext.current
     GeistCard(padding = GeistSpacing.space4) {
@@ -266,6 +351,7 @@ private fun DayPageFileCard(lane: DayPageLane, file: ArchiveDayFile?, emptyMessa
             )
             return@GeistCard
         }
+        if (!showsLines) return@GeistCard
         val lines = remember(file.source) { file.lines }
         val digits = maxOf(2, lines.size.toString().length)
         Column(

@@ -52,7 +52,6 @@ class ProductCapabilityManifestTest {
                 "export.range-summary",
                 "export.scheduled-incremental-days",
                 "setup.share-portable-configuration",
-                "viewer.obsidian-plugin-preview",
             ),
             idsWithState(states, "planned"),
         )
@@ -168,6 +167,7 @@ class ProductCapabilityManifestTest {
             "diagnostics.local_bundle",
             "settings.sleep-attribution",
             "export.coverage-calendar",
+            "viewer.obsidian-plugin-preview",
         )
 
         val appleCapabilities = setOf(
@@ -210,7 +210,6 @@ class ProductCapabilityManifestTest {
             "account.myself_lifetime_claim",
             "core.shared-rust-profile-engine",
             "settings.sleep-attribution",
-            "viewer.obsidian-plugin-preview",
         )
     }
 }

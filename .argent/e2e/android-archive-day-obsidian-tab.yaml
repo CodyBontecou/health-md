@@ -1,0 +1,52 @@
+version: 2
+requires:
+  platform: android
+# android-archive-day-obsidian-tab (issue #578, Android port of the iOS Obsidian tab from #560):
+# the Archive day page offers Source / Obsidian for a Markdown day file, and Obsidian renders
+# the note with the bundled Health.md Visualizations plugin page in an offline WebView.
+#
+# Prerequisites (fragment):
+# - Isolated QA app com.healthmd.android.e2e (playE2e with #578) whose Default automation
+#   writes Markdown to a device folder picked once by hand (Archive › Choose folder; recorded
+#   with Documents) and has exported yesterday (Automations › Default › Run now › Export
+#   yesterday), so yesterday is the only Complete day of the current week.
+# - Started in UI test mode just before the run (synthetic Health Connect data):
+#     adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#       --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED true
+#   (A fresh start also keeps Argent's Android tree reader current; after several tab
+#   switches in one process it was seen returning a stale tree.)
+# - Yesterday falls in the current week (not on a Sunday run).
+# Side effects: none; reads the exported file only.
+executionPrerequisite: "QA app com.healthmd.android.e2e (with #578) whose
+  Default automation writes Markdown to a picked device folder and has exported
+  yesterday, just started in UI test mode (adb commands in the header) and
+  showing the Archive tab on the current week."
+steps:
+  - echo: On Archive. Select yesterday (the Complete day) in the week strip. Expect
+      its day card with Read the whole note
+  - tap: { text: { matches: ', Complete$' } }
+  - await: { visible: { text: Read the whole note }, timeout: 10000 }
+  - await: { idle: true }
+
+  - echo: Open Read the whole note. Expect the day page with the Source / Obsidian
+      toggle
+  - tap: { text: Read the whole note }
+  - await: { visible: { id: dayPage.view.obsidian }, timeout: 10000 }
+  - await: { idle: true }
+
+  - echo: "Select Obsidian. Expect the plugin-rendered note: the plugin subtitle and
+      its Activity rings chart"
+  - tap: { id: dayPage.view.obsidian }
+  - await:
+      visible: { text: Rendered by the Health.md Visualizations plugin }
+      timeout: 10000
+  - scroll-to: { target: { text: Activity rings } }
+  - await: { visible: { text: Activity rings }, timeout: 10000 }
+
+  - echo: Scroll back up and select Source. Expect the rendered note gone and the
+      file's lines back
+  - scroll-to: { target: { id: dayPage.view.source }, direction: up }
+  - await: { visible: { id: dayPage.view.source } }
+  - tap: { id: dayPage.view.source }
+  - await: { hidden: { text: Rendered by the Health.md Visualizations plugin } }
+  - await: { visible: { text: "type: health-data" } }

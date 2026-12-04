@@ -135,6 +135,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
         "direct.full_public_authorized_corpus",
         "diagnostics.local_bundle",
         "settings.sleep-attribution",
+        "viewer.obsidian-plugin-preview",
     ]
 
     private static let appleCapabilities: Set<String> = [
@@ -152,7 +153,6 @@ final class ProductCapabilityManifestTests: XCTestCase {
         "automation.run-overlap-policy",
         "direct.cli_agent_push_wake",
         "export.range-summary",
-        "viewer.obsidian-plugin-preview",
     ]
 
     private static let androidCapabilities: Set<String> = [

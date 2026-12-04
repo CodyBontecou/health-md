@@ -253,6 +253,12 @@
 <string name="day_page_open_file">ফাইল খুলুন</string>
 <string name="day_page_automation">অটোমেশন</string>
 <string name="day_page_no_viewer">এই ফোনের কোনো অ্যাপ এই ফাইল খুলতে পারে না।</string>
+<string name="day_page_view_source">উৎস</string>
+<string name="day_page_view_obsidian">Obsidian</string>
+<string name="day_page_obsidian_subtitle">Obsidian-এর জন্য Health.md ভিজ্যুয়ালাইজেশন প্লাগইন দিয়ে দেখানো হয়েছে।</string>
+<string name="day_page_obsidian_no_data">এই ফাইলে দেখানোর মতো কোনো Health.md ডেটা নেই।</string>
+<string name="day_page_obsidian_unavailable">ভিজ্যুয়ালাইজেশন উপলব্ধ নয়।</string>
+<string name="day_page_obsidian_rollup_only">এই চার্টের জন্য Health.md রোল-আপ সারাংশ দরকার।</string>
 <string name="whats_new_title">নতুন কী আছে</string>
 <string name="whats_new_continue">চালিয়ে যান</string>
 <string name="automations_no_schedule">সময়সূচি নেই</string>

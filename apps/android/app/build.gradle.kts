@@ -247,10 +247,51 @@ android {
     }
 }
 
+// The Archive day page's Obsidian tab loads the same offline page, generated plugin bundle
+// and plugin stylesheet as the iOS exported-file viewer. Both apps read them from
+// packages/obsidian-note-preview (not copied into this tree), so `visualizations:sync` in
+// apps/website updates both. The F-Droid recipe keeps packages/ while it removes apps/apple
+// and apps/website. See apps/website/VISUALIZATION_BUNDLE.md.
+abstract class ObsidianNotePreviewAssetsTask : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val pageFiles: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val target = outputDirectory.get().asFile.resolve("obsidian-note-preview")
+        target.deleteRecursively()
+        target.mkdirs()
+        pageFiles.files.forEach { source ->
+            check(source.isFile) { "Missing Obsidian note preview asset: $source" }
+            source.copyTo(target.resolve(source.name), overwrite = true)
+        }
+    }
+}
+
+val obsidianNotePreviewSources = rootProject.file("../../packages/obsidian-note-preview")
+val obsidianNotePreviewAssets = tasks.register<ObsidianNotePreviewAssetsTask>("obsidianNotePreviewAssets") {
+    pageFiles.from(
+        listOf(
+            "obsidian-note-preview.html",
+            "healthmd-plugin-visualizations.js",
+            "healthmd-plugin-styles.css",
+        ).map { obsidianNotePreviewSources.resolve(it) },
+    )
+    outputDirectory.set(layout.buildDirectory.dir("generated/obsidianNotePreview"))
+}
+
 // GOOGLE_DRIVE_ANDROID_CLIENT_ID depends on flavor and build type, so it is set per variant.
 // Public Android OAuth client identifier only. No client secret is shipped.
 androidComponents {
     onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            obsidianNotePreviewAssets,
+            ObsidianNotePreviewAssetsTask::outputDirectory,
+        )
         variant.buildConfigFields.put(
             "GOOGLE_DRIVE_ANDROID_CLIENT_ID",
             com.android.build.api.variant.BuildConfigField(

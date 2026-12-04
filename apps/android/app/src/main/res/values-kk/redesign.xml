@@ -262,6 +262,12 @@
     <string name="day_page_open_file">Файлды ашу</string>
     <string name="day_page_automation">Автоматтандыру</string>
     <string name="day_page_no_viewer">Бұл телефонда осы файлды ашатын қолданба жоқ.</string>
+    <string name="day_page_view_source">Дереккөз</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="day_page_obsidian_subtitle">Obsidian үшін Health.md визуализация плагинімен көрсетілді.</string>
+    <string name="day_page_obsidian_no_data">Бұл файлда көрсетуге болатын Health.md деректері жоқ.</string>
+    <string name="day_page_obsidian_unavailable">Визуализациялар қолжетімсіз.</string>
+    <string name="day_page_obsidian_rollup_only">Бұл диаграммаға Health.md жиынтық қорытындылары қажет.</string>
     <string name="whats_new_title">Жаңалықтар</string>
     <string name="whats_new_continue">Жалғастыру</string>
     <string name="automations_no_schedule">Кесте жоқ</string>

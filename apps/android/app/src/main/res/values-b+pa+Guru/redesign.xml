@@ -253,6 +253,12 @@
 <string name="day_page_open_file">ਫ਼ਾਈਲ ਖੋਲ੍ਹੋ</string>
 <string name="day_page_automation">ਆਟੋਮੇਸ਼ਨ</string>
 <string name="day_page_no_viewer">ਇਸ ਫ਼ੋਨ ਦੀ ਕੋਈ ਐਪ ਇਹ ਫ਼ਾਈਲ ਨਹੀਂ ਖੋਲ੍ਹ ਸਕਦੀ।</string>
+<string name="day_page_view_source">ਸਰੋਤ</string>
+<string name="day_page_view_obsidian">Obsidian</string>
+<string name="day_page_obsidian_subtitle">Obsidian ਲਈ Health.md ਵਿਜ਼ੂਅਲਾਈਜ਼ੇਸ਼ਨ ਪਲੱਗਇਨ ਨਾਲ ਦਿਖਾਇਆ ਗਿਆ।</string>
+<string name="day_page_obsidian_no_data">ਇਸ ਫ਼ਾਈਲ ਵਿੱਚ ਦਿਖਾਉਣ ਲਈ ਕੋਈ Health.md ਡਾਟਾ ਨਹੀਂ ਹੈ।</string>
+<string name="day_page_obsidian_unavailable">ਵਿਜ਼ੂਅਲਾਈਜ਼ੇਸ਼ਨ ਉਪਲਬਧ ਨਹੀਂ ਹਨ।</string>
+<string name="day_page_obsidian_rollup_only">ਇਸ ਚਾਰਟ ਨੂੰ Health.md ਦੇ ਰੋਲ-ਅੱਪ ਸਾਰਾਂਸ਼ ਚਾਹੀਦੇ ਹਨ।</string>
 <string name="whats_new_title">ਨਵਾਂ ਕੀ ਹੈ</string>
 <string name="whats_new_continue">ਜਾਰੀ ਰੱਖੋ</string>
 <string name="automations_no_schedule">ਕੋਈ ਸਮਾਂ-ਸੂਚੀ ਨਹੀਂ</string>
