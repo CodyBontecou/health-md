@@ -3,6 +3,13 @@
 set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repo_root"
+# Without an explicit serial, accept exactly one already booted device from adb.
+if [[ -z "${ANDROID_SERIAL:-}" ]] && command -v adb >/dev/null 2>&1; then
+    mapfile -t booted_devices < <(adb devices | awk 'NR>1 && $2=="device" {print $1}')
+    if [[ ${#booted_devices[@]} -eq 1 ]]; then
+        export ANDROID_SERIAL="${booted_devices[0]}"
+    fi
+fi
 : "${ANDROID_SERIAL:?Select exactly one already booted CI device}"
 # Other CLI regression tests exercise port 18647. An ephemeral listener keeps
 # concurrently running suites from connecting to each other's protocol fixture.
