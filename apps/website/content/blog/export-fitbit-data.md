@@ -1,16 +1,16 @@
 ---
-title: "Export Fitbit data in 2026: Takeout, TCX, CSV and Health Connect"
-description: "How to export Fitbit data after the October 30, 2026 Fitbit Web API shutdown: Google Takeout archives, TCX workouts, CSV in Excel, and daily Health Connect files."
-lead: "Fitbit data now lives under the Google Health name, and tools that logged in to the Fitbit Web API lost support on October 30, 2026. Here are the routes that still work, and which one fits an archive, a workout, a spreadsheet or a move to another app."
+title: "Export Fitbit data in 2026: Takeout, Apple Health, Health Connect and CSV"
+description: "Export Fitbit data from iPhone or Android: Google Takeout archives, TCX workouts, the August 2026 Apple Health sync, Health Connect, and daily CSV, JSON or Markdown files."
+lead: "Download your Fitbit archive with Google Takeout, or sync Fitbit to Apple Health on iPhone or Health Connect on Android and save daily files. Here is which route fits an archive, a workout, a spreadsheet or a move to another app, and where each one stops."
 date: "2026-10-30"
-updated: "2026-11-18"
-verified: "2026-11-18"
+updated: "2026-12-04"
+verified: "2026-12-04"
 verified_by: "Claude (agent)"
 verified_method: traced
-platform: android
+platform: both
 category: "Workflow guide"
 related:
-  - export-garmin-connect-data
+  - export-apple-health-steps-data
   - export-google-fit-data
   - export-health-connect-to-obsidian
 draft: false
@@ -18,20 +18,28 @@ tags:
   - fitbit
   - google-health
   - health-connect
+  - apple-health
   - csv
 ---
 
-To export Fitbit data in 2026, use Google's own routes first. Google's current [export help](https://support.google.com/googlehealth/answer/14236615?hl=en) calls the product **Google Health**, so older Fitbit screenshots may show different menus.
+To export Fitbit data in 2026, use Google's own routes first: Google Takeout for an archive and a TCX file per workout, no app needed. To get Fitbit into Apple Health, open the Google Health app on iPhone and go to **Connections → Apps and services → Apple Health**. Google added that two-way sync in August 2026. Google's current [export help](https://support.google.com/googlehealth/answer/14236615?hl=en) calls the product **Google Health**, so older Fitbit screenshots may show different menus.
 
 > **Quick answer**
 >
 > - **Everything, as an archive:** use [Google Takeout](https://takeout.google.com/) with **Google Health** selected. You get a ZIP or TGZ download of your account data, not one tidy spreadsheet.
 > - **One workout:** in the Google Health app, open the activity and choose **More → Export**. GPS exercises save as a **TCX** file you can share or upload elsewhere.
+> - **iPhone, into Apple Health:** Google Health app → Connections → Apps and services → Apple Health → Get started, choose categories, Allow. Then export daily files from Apple Health with Health.md.
 > - **Ongoing daily CSV, JSON or Markdown on Android:** let Google Health write to Health Connect, then export selected days with an app that reads Health Connect, such as Health.md. This covers new days going forward, not your full history.
 
 **You do not need Health.md to download Google's archive or export a TCX workout.** Health.md does not read a Takeout ZIP, does not call any Fitbit or Google Health API, and does not migrate a Fitbit account to another service.
 
-## What changed on October 30, 2026
+## What changed in 2026
+
+### August 2026: Apple Health sync on iPhone
+
+Google Health on iPhone can now sync with Apple Health in both directions. Google documents the setup in [How do I use Apple Health with the Google Health app?](https://support.google.com/googlehealth/answer/17037331) (MacRumors [reported the update](https://www.macrumors.com/2026/08/03/fitbit-apple-health-syncing/) on August 3, 2026.) Older answers saying you cannot sync Fitbit to Apple Health are out of date. The details are in the [iPhone section below](#section-sync-fitbit-to-apple-health-on-iphone).
+
+### October 30, 2026: Fitbit Web API shutdown
 
 Google's [connection notice](https://support.google.com/googlehealth/answer/14236613?hl=en) says: starting **October 30, 2026**, Fitbit Web APIs are no longer supported.
 
@@ -52,7 +60,62 @@ Google's [connection notice](https://support.google.com/googlehealth/answer/1423
 | Keep a full copy of your account data | Google Takeout with **Google Health** selected |
 | Save one GPS workout for another app | The Google Health app's **TCX** export |
 | Open your history in Excel or Google Sheets | Any CSV files inside the unzipped Takeout archive |
+| Fitbit data in Apple Health, or daily files on iPhone | Google Health → Apple Health → Health.md |
 | Get new daily CSV, JSON or Markdown files on Android | Google Health → Health Connect → Health.md |
+
+## Sync Fitbit to Apple Health on iPhone
+
+Per Google's [Apple Health help](https://support.google.com/googlehealth/answer/17037331), you need:
+
+- an iPhone on **iOS 16.4 or later**,
+- an **adult Google Account** (Fitbit accounts must be moved to a Google Account first),
+- the latest Google Health app, and
+- an internet connection during setup.
+
+Steps, as Google lists them:
+
+1. In the Google Health app, tap **Connections**, then **Apps and services**.
+2. Under **Add connections**, tap **Apple Health**, then **Get started**.
+3. On the consent page, tap **Agree**.
+4. Turn on all categories, or check specific ones, and tap **Allow**.
+5. Tap **Done** on the confirmation page.
+
+### What gets shared
+
+Google lists these categories as shared between Google Health and Apple Health:
+
+- **Fitness:** steps, VO2 max, floors, active calories, distance, exercise and exercise routes.
+- **Sleep:** sleep sessions and sleep stages.
+- **Vitals:** heart rate, resting heart rate, oxygen saturation, respiratory rate and blood glucose.
+- **Body:** weight and body fat percentage, plus body temperature.
+- **Nutrition and water,** **mindfulness** and **cycle tracking.**
+
+**Skin temperature and heart rate variability (HRV) are read-only.** Google Health can read them from Apple Health but does not write them there, so Fitbit's HRV and skin temperature will not show up in Apple Health or in a Health.md export.
+
+### Limits Google states
+
+- Google Health currently reads and displays **three months** of Apple Health history, and Google says support for more history will come "later this year". Do not expect your whole Fitbit history to appear in Apple Health. For the full history, use the Takeout archive above.
+- If you reinstall the Google Health app, you must reconnect Apple Health and grant permissions again.
+- Disconnecting stops new data syncing, but permissions already granted stay active in Apple Health until you turn them off there.
+
+### Check one day in the Health app first
+
+Before expecting any exporter to read Fitbit data, open the **Health** app, then **Browse**, choose a metric such as Steps, tap **Show All Data** and look at the source of a completed day. If Google Health appears as a source with records for that day, the sync worked.
+
+<a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a>
+
+## Export that day with Health.md on iPhone
+
+This route reads records now in Apple Health. It does not call a Fitbit or Google Health API and does not read Takeout files.
+
+1. In Health.md, grant read access to the categories you need, for example **Health Metrics → Activity → Steps**.
+2. Choose a writable folder in Files.
+3. Select **CSV**, **Summary** and one completed day you checked in the Health app.
+4. Tap **Preview**, check the date and values, then export and open the saved file.
+
+The [iPhone CSV walkthrough](/apple-health-to-csv/) covers the full flow, and the [first iPhone export guide](/docs/iphone-first-export/) covers folders. The [synthetic daily CSV](/docs/reference/generated/core/summary-day.csv) shows the layout; its values are fictional, not Fitbit data.
+
+**Totals may not match the Fitbit app.** Apple Health daily totals can mix sources (iPhone, Apple Watch and Fitbit), so a day's steps can differ from the Fitbit number. The [steps guide](/blog/export-apple-health-steps-data/) explains how daily totals are calculated. For other metrics see the [sleep](/blog/export-apple-health-sleep-data/) and [weight](/blog/export-apple-health-weight-data/) guides, or send the files to a vault with [Apple Health to Obsidian](/blog/export-apple-health-data-to-obsidian/).
 
 ## Download everything with Google Takeout
 
@@ -151,11 +214,19 @@ Missing output is not a measured zero. For overnight sleep, check the [journal-d
 
 ## Keep the account and file destinations distinct
 
-Google Health and Takeout use Google's account services. The separate local Health Connect-to-folder workflow requires no Health.md account and creates no Health.md server copy by default. Google, other source apps and synced folders have their own data handling rules.
+Google Health, Takeout and the Apple Health connection use Google's account services. The Apple Health route on iPhone works the same way locally: Health.md reads Apple Health on the device and writes to the folder you pick. The separate local Health Connect-to-folder workflow requires no Health.md account and creates no Health.md server copy by default. Google, other source apps and synced folders have their own data handling rules.
 
 The optional single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it. There is no public signup and no automatic device sync; the pilot is not generally available. This folder workflow does not upload to it. Read the [privacy policy's retention boundaries](/privacy-policy.html#retention) before choosing a destination.
 
 ## Common questions
+
+### Can I sync Fitbit to Apple Health?
+
+Yes. Since the August 2026 Google Health update, go to Connections → Apps and services → Apple Health in the Google Health app. Google says heart rate variability and skin temperature are read-only, so they are not written to Apple Health, and only about three months of history is currently shown. See the [iPhone section](#section-sync-fitbit-to-apple-health-on-iphone).
+
+### Can I export Fitbit weight data?
+
+Check your Takeout archive first: Google's help does not list weight files, so open archive_browser.html to see what yours contains. You can also let Google Health write weight to Apple Health or Health Connect, then export a daily CSV with Health.md; see the [weight guide](/blog/export-apple-health-weight-data/) for the iPhone output.
 
 ### Can I export Fitbit data to Excel?
 
@@ -163,7 +234,7 @@ Yes, for any CSV files in your Google Takeout archive. Select Google Health, dow
 
 ### Does Fitbit export CSV?
 
-Google's help does not promise a CSV file. The Takeout archive includes an archive_browser.html file that lists its formats, and original Fitbit logins can choose a file format in Export a selection of your Fitbit data. Single GPS workouts export as TCX. On Android, Health.md can write new days from Health Connect as CSV.
+Google's help does not promise a CSV file. The Takeout archive includes an archive_browser.html file that lists its formats, and original Fitbit logins can choose a file format in Export a selection of your Fitbit data. Single GPS workouts export as TCX. On iPhone or Android, Health.md can write days from Apple Health or Health Connect as CSV.
 
 ### Why did my Fitbit export app stop working?
 
