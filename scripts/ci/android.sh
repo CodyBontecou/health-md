@@ -7,9 +7,9 @@ cd "$repo_root"
 adb_bin=$(command -v adb || true)
 [[ -z "$adb_bin" && -x "${ANDROID_HOME:-}/platform-tools/adb" ]] && adb_bin="$ANDROID_HOME/platform-tools/adb"
 if [[ -z "${ANDROID_SERIAL:-}" && -n "$adb_bin" ]]; then
-    mapfile -t booted_devices < <("$adb_bin" devices | awk 'NR>1 && $2=="device" {print $1}')
-    if [[ ${#booted_devices[@]} -eq 1 ]]; then
-        export ANDROID_SERIAL="${booted_devices[0]}"
+    booted_devices=$("$adb_bin" devices | awk 'NR>1 && $2=="device" {print $1}')
+    if [[ -n "$booted_devices" && "$booted_devices" != *$'\n'* ]]; then
+        export ANDROID_SERIAL="$booted_devices"
     fi
 fi
 : "${ANDROID_SERIAL:?Select exactly one already booted CI device}"
