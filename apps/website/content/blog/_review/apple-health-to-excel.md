@@ -45,3 +45,9 @@ Verified 2026-11-21, method: traced. No Excel (Windows, Mac, web or mobile) was 
 ## Re-check — 2026-11-22
 
 - [x] Re-audited every claim against opened primary sources or repository files; claims without one stay out (export.zip internal file list, Excel XML menu paths, web/mobile Excel capabilities). Chooser anchors resolve in the built page; `test/blog-verification.test.mjs` passes (98); blog build succeeds; page viewed headless at 390 and 1280 px (no new overflow beyond the shared site layout). Only files under the allowed content paths are changed.
+
+## Pricing refresh — 2026-12-04
+
+Method: traced. No device run.
+
+- [x] Supersedes the earlier "five free export actions" / lifetime-only pricing claims above. The published pricing line now says weekly or yearly subscriptions, a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase (or links to /docs/paywall/ for those terms). The iPhone app allows one free export before paid access (`PurchaseManager.freeExportLimit = 1` in `apps/apple/HealthMd/Shared/Managers/PurchaseManager.swift`); plans and trial terms follow `apps/apple/docs/features/full-access-unlock.md` and `docs-src/src/content/docs/paywall.md`. No price is asserted; the App Store shows localized prices.
