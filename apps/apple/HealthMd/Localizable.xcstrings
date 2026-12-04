@@ -155408,6 +155408,45 @@
         "pt-BR": {"stringUnit":{"state":"translated","value":"primeira execução"}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"首次运行"}}
       }
+    },
+    "No readable historical data was found for the selected metrics. Choose an explicit date range or review Health permissions." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Für die ausgewählten Metriken wurden keine lesbaren historischen Daten gefunden. Wählen Sie einen bestimmten Zeitraum oder überprüfen Sie die Health-Berechtigungen."}},
+        "es": {"stringUnit":{"state":"translated","value":"No se encontraron datos históricos legibles para las métricas seleccionadas. Elija un rango de fechas concreto o revise los permisos de Salud."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Aucune donnée historique lisible n'a été trouvée pour les métriques sélectionnées. Choisissez une plage de dates précise ou vérifiez les autorisations Santé."}},
+        "it": {"stringUnit":{"state":"translated","value":"Non sono stati trovati dati storici leggibili per le metriche selezionate. Scegli un intervallo di date specifico o controlla i permessi di Salute."}},
+        "ja": {"stringUnit":{"state":"translated","value":"選択した指標の読み取り可能な過去のデータが見つかりませんでした。具体的な期間を選択するか、ヘルスケアのアクセス許可を確認してください。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"선택한 지표에 대해 읽을 수 있는 과거 데이터를 찾을 수 없습니다. 특정 날짜 범위를 선택하거나 건강 권한을 확인하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Er zijn geen leesbare historische gegevens gevonden voor de geselecteerde meetwaarden. Kies een specifiek datumbereik of controleer de gezondheidsmachtigingen."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Nenhum dado histórico legível foi encontrado para as métricas selecionadas. Escolha um intervalo de datas específico ou revise as permissões do app Saúde."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"未找到所选指标的可读历史数据。请选择明确的日期范围或检查“健康”权限。"}}
+      }
+    },
+    "The earliest date could not be determined for every selected metric. No All Time export was started. Try again or choose an explicit date range." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Das früheste Datum konnte nicht für jede ausgewählte Metrik ermittelt werden. Es wurde kein Export für „Gesamter Zeitraum“ gestartet. Versuchen Sie es erneut oder wählen Sie einen bestimmten Zeitraum."}},
+        "es": {"stringUnit":{"state":"translated","value":"No se pudo determinar la fecha más antigua de todas las métricas seleccionadas. No se inició ninguna exportación de Todo el historial. Inténtelo de nuevo o elija un rango de fechas concreto."}},
+        "fr": {"stringUnit":{"state":"translated","value":"La date la plus ancienne n'a pas pu être déterminée pour chaque métrique sélectionnée. Aucun export « Depuis toujours » n'a été lancé. Réessayez ou choisissez une plage de dates précise."}},
+        "it": {"stringUnit":{"state":"translated","value":"Non è stato possibile determinare la data meno recente per ogni metrica selezionata. Nessuna esportazione di Tutto il periodo è stata avviata. Riprova o scegli un intervallo di date specifico."}},
+        "ja": {"stringUnit":{"state":"translated","value":"選択したすべての指標について最も古い日付を特定できませんでした。全期間のエクスポートは開始されていません。もう一度試すか、具体的な期間を選択してください。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"선택한 모든 지표의 가장 이른 날짜를 확인할 수 없습니다. 전체 기간 내보내기가 시작되지 않았습니다. 다시 시도하거나 특정 날짜 범위를 선택하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"De vroegste datum kon niet voor elke geselecteerde meetwaarde worden bepaald. Er is geen export voor Alle tijd gestart. Probeer het opnieuw of kies een specifiek datumbereik."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Não foi possível determinar a data mais antiga para todas as métricas selecionadas. Nenhuma exportação de Todo o Período foi iniciada. Tente novamente ou escolha um intervalo de datas específico."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"无法确定每个所选指标的最早日期。未开始“所有时间”导出。请重试或选择明确的日期范围。"}}
+      }
+    },
+    "The export selection changed while All Time was being checked. Tap Export again to check the current selection." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Die Exportauswahl hat sich geändert, während „Gesamter Zeitraum“ geprüft wurde. Tippen Sie erneut auf „Exportieren“, um die aktuelle Auswahl zu prüfen."}},
+        "es": {"stringUnit":{"state":"translated","value":"La selección de exportación cambió mientras se comprobaba Todo el historial. Toque Exportar de nuevo para comprobar la selección actual."}},
+        "fr": {"stringUnit":{"state":"translated","value":"La sélection d'export a changé pendant la vérification de « Depuis toujours ». Touchez à nouveau Exporter pour vérifier la sélection actuelle."}},
+        "it": {"stringUnit":{"state":"translated","value":"La selezione dell'esportazione è cambiata durante la verifica di Tutto il periodo. Tocca di nuovo Esporta per verificare la selezione attuale."}},
+        "ja": {"stringUnit":{"state":"translated","value":"全期間の確認中にエクスポートの選択内容が変更されました。現在の選択内容を確認するには、もう一度「エクスポート」をタップしてください。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"전체 기간을 확인하는 동안 내보내기 선택이 변경되었습니다. 현재 선택을 확인하려면 내보내기를 다시 탭하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"De exportselectie is gewijzigd terwijl Alle tijd werd gecontroleerd. Tik nogmaals op Exporteren om de huidige selectie te controleren."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"A seleção de exportação mudou enquanto Todo o Período era verificado. Toque em Exportar novamente para verificar a seleção atual."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"检查“所有时间”时导出选择已更改。请再次轻点“导出”以检查当前选择。"}}
+      }
     }
   },
   "version" : "1.0"
