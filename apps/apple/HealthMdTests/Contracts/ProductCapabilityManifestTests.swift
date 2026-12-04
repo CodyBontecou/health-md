@@ -152,6 +152,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
         "automation.run-overlap-policy",
         "direct.cli_agent_push_wake",
         "export.range-summary",
+        "export.custom-date-property-pattern",
         "viewer.obsidian-plugin-preview",
     ]
 
