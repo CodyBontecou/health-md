@@ -336,6 +336,44 @@ final class AutomationSentenceTests: XCTestCase {
         XCTAssertTrue(back.isEmpty)
     }
 
+    /// #562: "Choose fields…" opens the metric's fields page, which saves the user's switches on
+    /// the profile. Save must keep them: a placement staged earlier is dropped, and a metric
+    /// checked here doesn't get every field switched back on.
+    func testComposerChooseFieldsKeepsTheFieldsPageChoices() {
+        func setField(_ key: String, on: Bool, in settings: inout ExportSettingsSnapshot) {
+            let index = settings.formatCustomization.frontmatterConfig.fields.firstIndex { $0.originalKey == key }!
+            settings.formatCustomization.frontmatterConfig.fields[index].isEnabled = on
+        }
+        var saved = settings(formats: [], metricCount: 0, note: true)
+        saved.metricSelection.enabledMetricIDs = ["respiratory_rate"]
+
+        var draft = ComposerDraft()
+        draft.setPlacement("respiratory_rate", asProperty: false, saved: saved)
+        draft.chooseFields("respiratory_rate")
+        XCTAssertTrue(draft.textOnly.isEmpty)
+        // The fields page saved one field off meanwhile.
+        var afterPage = saved
+        setField("respiratory_rate_min", on: false, in: &afterPage)
+        XCTAssertEqual(draft.placement("respiratory_rate", saved: afterPage), .partial(on: 3, total: 4))
+        XCTAssertTrue(draft.isEmpty)
+        XCTAssertEqual(draft.settings(from: afterPage), afterPage)
+        // Property picked afterwards wins again.
+        var all = draft
+        all.setPlacement("respiratory_rate", asProperty: true, saved: afterPage)
+        XCTAssertEqual(all.settings(from: afterPage).frontmatterFieldCounts(forMetric: "respiratory_rate").on, 4)
+
+        // A metric checked in the composer, then trimmed on its fields page.
+        var unselected = afterPage
+        unselected.metricSelection.enabledMetricIDs = ["steps"]
+        var checked = ComposerDraft()
+        checked.toggleField("respiratory_rate", saved: unselected)
+        checked.chooseFields("respiratory_rate")
+        let applied = checked.settings(from: unselected)
+        XCTAssertTrue(applied.metricSelection.enabledMetricIDs.contains("respiratory_rate"))
+        XCTAssertEqual(applied.frontmatterFieldCounts(forMetric: "respiratory_rate").on, 3)
+        XCTAssertEqual(checked.placement("respiratory_rate", saved: unselected), .partial(on: 3, total: 4))
+    }
+
     /// #471 review: switching a field back on can reuse a key another field was renamed to.
     /// Save reports that new conflict; a conflict the profile already had does not block it.
     func testComposerSaveReportsOnlyConflictsItWouldAdd() {
