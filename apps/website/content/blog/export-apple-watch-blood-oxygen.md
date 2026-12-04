@@ -8,7 +8,7 @@ category: "Export guide"
 related:
   - export-apple-health-respiratory-rate
   - export-apple-watch-wrist-temperature
-  - apple-health-xml-export
+  - export-apple-watch-breathing-disturbances
 draft: false
 verified: "2026-11-29"
 verified_by: "Claude (agent)"
