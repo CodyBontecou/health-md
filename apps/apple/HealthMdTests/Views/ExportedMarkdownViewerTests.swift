@@ -325,6 +325,27 @@ final class ExportedMarkdownViewerTests: XCTestCase {
         XCTAssertEqual(left, right, accuracy: 2, "Sleep polar is centred")
     }
 
+    func testObsidianPageKeepsPluginExportNoteForSampleDependentCharts() async throws {
+        let webView = try await loadObsidianPage()
+        let result = try await webView.callAsyncJavaScript(
+            """
+            const entry = window.HealthMdPluginVisualizations.catalog.find(e => e.exportNote
+              && (e.exportSources || []).indexOf('daily-markdown') === -1
+              && e.type !== 'heart-terrain' && e.type !== 'sleep-polar'
+              && (window.HealthMdPluginVisualizations.rollupOnlyIds || []).indexOf(e.type) === -1);
+            if (!entry) return null;
+            window.renderHealthMdNote({ source: payload.source + '\\n\\n```health-viz\\ntype: ' + entry.type + '\\n```\\n', theme: 'light', strings: {} });
+            const notes = Array.from(document.querySelectorAll('.hm-block-note'), e => e.textContent);
+            return [entry.exportNote, notes];
+            """,
+            arguments: ["payload": ["source": try Self.referenceExport("summary-day.md")]],
+            contentWorld: .page
+        ) as? [Any]
+        let values = try XCTUnwrap(result, "Catalog has a sample-dependent chart with an export note")
+        let note = try XCTUnwrap(values[0] as? String)
+        XCTAssertTrue((values[1] as? [String] ?? []).contains(note), "The plugin's export note is still shown")
+    }
+
     func testObsidianPageClipsResizedCanvasToItsDrawnHeight() async throws {
         let webView = try await loadObsidianPage()
         let result = try await webView.callAsyncJavaScript(

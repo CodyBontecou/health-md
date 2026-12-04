@@ -420,6 +420,13 @@
         var block = root.createDiv({ cls: "hm-block" });
         var entry = catalogEntry(config.type);
         var heading = entry ? block.createEl("h2", { cls: "hm-block-title", text: entry.label }) : null;
+        // The plugin's catalog marks charts that need sample rows Markdown/Bases notes
+        // don't carry; say so instead of leaving a sparse chart unexplained. heart-terrain
+        // and sleep-polar are handled by singleDayOmission below.
+        if (entry && entry.exportNote && config.type !== "heart-terrain" && config.type !== "sleep-polar" &&
+            (entry.exportSources || []).indexOf("daily-markdown") === -1) {
+          block.createEl("p", { cls: "hm-block-note", text: entry.exportNote });
+        }
         if (!config.type) {
           block.createEl("p", { cls: "health-md-error", text: "Missing type. Example: type: heart-terrain" });
           return;
