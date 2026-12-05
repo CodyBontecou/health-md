@@ -14,7 +14,11 @@ public struct WatchSyncPendingRequest: Codable, Equatable, Sendable {
     /// Scheme/host/path only, for display.
     public let redactedEndpoint: String
     public let body: Data
+    /// Dates that have a record in `body`; a new sync replaces this request only if it has all of them.
+    public let recordDates: [String]
     public var attemptCount: Int
+    /// The receiver accepted it but the journal could not be cleared; never resend.
+    public var delivered: Bool
     public var lastAttemptAt: Date?
 
     public init(
@@ -34,7 +38,9 @@ public struct WatchSyncPendingRequest: Codable, Equatable, Sendable {
         destinationFingerprint = destination.fingerprint(nonce: nonce)
         redactedEndpoint = destination.redactedDescription
         body = envelope.body
+        recordDates = envelope.recordDates
         attemptCount = 0
+        delivered = false
         lastAttemptAt = nil
     }
 
@@ -96,6 +102,7 @@ public final class InMemoryWatchSyncJournal: WatchSyncJournaling, @unchecked Sen
     private let lock = NSLock()
     private var request: WatchSyncPendingRequest?
     public var saveError: Error?
+    public var clearError: Error?
 
     public init(_ request: WatchSyncPendingRequest? = nil) { self.request = request }
 
@@ -112,6 +119,7 @@ public final class InMemoryWatchSyncJournal: WatchSyncJournaling, @unchecked Sen
 
     public func clear() throws {
         lock.lock(); defer { lock.unlock() }
+        if let clearError { throw clearError }
         request = nil
     }
 }

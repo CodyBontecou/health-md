@@ -19,6 +19,8 @@ public enum WatchSyncEnvelopeBuilder {
         public let dateRangeEnd: String
         public let recordCount: Int
         public let failedDateCount: Int
+        /// Dates that have a record in `body`.
+        public var recordDates: [String] = []
     }
 
     public enum Outcome: Equatable, Sendable {
@@ -83,7 +85,8 @@ public enum WatchSyncEnvelopeBuilder {
             dateRangeStart: first.date,
             dateRangeEnd: last.date,
             recordCount: records.count,
-            failedDateCount: failures.count
+            failedDateCount: failures.count,
+            recordDates: records.compactMap { $0["date"] as? String }
         ))
     }
 

@@ -83,7 +83,8 @@ public struct WatchSyncService: Sendable {
         do { existing = try journal.load() } catch { return .locked }
         // A new capture supersedes a pending request only when it resends every pending day
         // to the same destination; otherwise the person decides (retry or discard).
-        if let existing, !existing.targets(destination) || existing.dateRangeStart < newRangeStart {
+        if let existing, !existing.delivered,
+           !existing.targets(destination) || existing.dateRangeStart < newRangeStart {
             return .pendingBlocksNewSync(existing)
         }
 
@@ -102,6 +103,10 @@ public struct WatchSyncService: Sendable {
             return .storageUnavailable
         }
 
+        if let existing, !existing.delivered, !Set(existing.recordDates).isSubset(of: envelope.recordDates) {
+            return .pendingBlocksNewSync(existing)
+        }
+
         var pending = WatchSyncPendingRequest(createdAt: now(), envelope: envelope, destination: destination)
         do { try journal.save(pending) } catch { return .storageUnavailable }
         return await send(&pending, to: destination, progress: progress)
@@ -118,6 +123,10 @@ public struct WatchSyncService: Sendable {
         let loaded: WatchSyncPendingRequest?
         do { loaded = try journal.load() } catch { return .locked }
         guard var pending = loaded else { return .noPendingRequest }
+        if pending.delivered {
+            do { try journal.clear() } catch { return .locked }
+            return .uploaded(recordCount: pending.recordCount, failedDateCount: pending.failedDateCount, statusCode: 200)
+        }
         guard pending.targets(destination) else { return .destinationChanged(pending) }
         return await send(&pending, to: destination, progress: progress)
     }
@@ -138,10 +147,16 @@ public struct WatchSyncService: Sendable {
         await progress(.uploading)
         pending.attemptCount += 1
         pending.lastAttemptAt = now()
-        try? journal.save(pending)
+        do { try journal.save(pending) } catch { return .locked }
         let outcome = await WatchSyncUploader.upload(body: pending.body, to: destination, transport: transport)
         if case .accepted(let status) = outcome {
-            try? journal.clear()
+            do {
+                try journal.clear()
+            } catch {
+                // Accepted but not cleared: record that so Retry never resends accepted data.
+                pending.delivered = true
+                try? journal.save(pending)
+            }
             return .uploaded(recordCount: pending.recordCount, failedDateCount: pending.failedDateCount, statusCode: status)
         }
         return .failed(outcome, pending: pending)

@@ -148,7 +148,7 @@ final class WatchSyncServiceTests: XCTestCase {
         let destination = try XCTUnwrap(WatchSyncDestination(settings: Synthetic.settings))
         let olderEnvelope = WatchSyncEnvelopeBuilder.Envelope(
             body: Data("{}".utf8), dateRangeStart: "2026-03-10", dateRangeEnd: "2026-03-11",
-            recordCount: 1, failedDateCount: 0
+            recordCount: 1, failedDateCount: 0, recordDates: ["2026-03-10"]
         )
         try journal.save(WatchSyncPendingRequest(createdAt: Synthetic.now, envelope: olderEnvelope, destination: destination))
         let transport = RecordingTransport()
@@ -165,6 +165,34 @@ final class WatchSyncServiceTests: XCTestCase {
         _ = await service.syncNow()
         let result = await service.syncNow()
         XCTAssertEqual(result, .uploaded(recordCount: 2, failedDateCount: 0, statusCode: 200))
+        XCTAssertNil(try journal.load())
+    }
+
+    func testPendingDayMissingFromNewCaptureKeepsPending() async throws {
+        let journal = InMemoryWatchSyncJournal()
+        let transport = RecordingTransport([.success(500), .success(200)])
+        _ = await makeService(journal: journal, transport: transport).syncNow()
+        let before = try XCTUnwrap(journal.load())
+        // Yesterday could not be read this time.
+        let service = makeService(journal: journal, transport: transport, days: { starts in
+            [.failed(date: "2026-03-15", dayStart: starts[0], reason: .healthKitError, details: "x"),
+             .summary(Synthetic.fullDay("2026-03-16"))]
+        })
+        guard case .pendingBlocksNewSync = await service.syncNow() else { return XCTFail("expected a block") }
+        XCTAssertEqual(try journal.load(), before)
+        XCTAssertEqual(transport.requests.count, 1)
+    }
+
+    func testFailedClearAfterAcceptanceIsNotResent() async throws {
+        let journal = InMemoryWatchSyncJournal()
+        journal.clearError = CocoaError(.fileWriteNoPermission)
+        let transport = RecordingTransport()
+        let service = makeService(journal: journal, transport: transport)
+        guard case .uploaded = await service.syncNow() else { return XCTFail("2xx is delivered") }
+        XCTAssertEqual(try journal.load()?.delivered, true)
+        journal.clearError = nil
+        guard case .uploaded = await service.retryPending() else { return XCTFail("expected delivered") }
+        XCTAssertEqual(transport.requests.count, 1, "accepted data must not be resent")
         XCTAssertNil(try journal.load())
     }
 

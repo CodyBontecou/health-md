@@ -34,35 +34,56 @@ enum WatchSyncCaptureProvider {
         let statistics = HKQuery.predicateForSamples(withStart: start, end: end)
         let startOwned = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
 
-        do {
-            var summary = WatchSyncDaySummary(
-                date: date, dayStart: start, calendarTimeZoneIdentifier: calendar.timeZone.identifier
-            )
-            summary.steps = try await sum(.stepCount, unit: .count(), predicate: statistics).map { Int($0) }
-            summary.activeCalories = try await sum(.activeEnergyBurned, unit: .kilocalorie(), predicate: statistics)
-            summary.exerciseMinutes = try await sum(.appleExerciseTime, unit: .minute(), predicate: statistics)
-            summary.standHours = try await standHours(predicate: startOwned, start: start, end: end, calendar: calendar)
-            summary.restingHeartRate = try await mostRecent(
-                .restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), predicate: startOwned
-            )
-            summary.hrv = try await discrete(
-                .heartRateVariabilitySDNN, unit: .secondUnit(with: .milli), predicate: statistics, options: .discreteAverage
-            ).average
-            let oxygen = try await discrete(
+        var summary = WatchSyncDaySummary(
+            date: date, dayStart: start, calendarTimeZoneIdentifier: calendar.timeZone.identifier
+        )
+        // Each metric is read on its own: one denied or failing type omits only that metric.
+        // The day fails only when every metric fails or the database is locked.
+        var attempted = 0
+        var failedCount = 0
+        var locked = false
+        func read<T>(_ body: () async throws -> T?) async -> T? {
+            attempted += 1
+            do {
+                return try await body()
+            } catch let error as HKError where error.code == .errorDatabaseInaccessible {
+                locked = true
+                failedCount += 1
+            } catch {
+                failedCount += 1
+            }
+            return nil
+        }
+
+        summary.steps = await read { try await sum(.stepCount, unit: .count(), predicate: statistics) }.map { Int($0) }
+        summary.activeCalories = await read { try await sum(.activeEnergyBurned, unit: .kilocalorie(), predicate: statistics) }
+        summary.exerciseMinutes = await read { try await sum(.appleExerciseTime, unit: .minute(), predicate: statistics) }
+        summary.standHours = await read { try await standHours(predicate: startOwned, start: start, end: end, calendar: calendar) }
+        summary.restingHeartRate = await read {
+            try await mostRecent(.restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute()), predicate: startOwned)
+        }
+        summary.hrv = await read {
+            try await discrete(.heartRateVariabilitySDNN, unit: .secondUnit(with: .milli), predicate: statistics, options: .discreteAverage)
+        }?.average
+        let oxygen = await read {
+            try await discrete(
                 .oxygenSaturation, unit: .percent(), predicate: statistics,
                 options: [.discreteAverage, .discreteMin, .discreteMax]
             )
-            summary.bloodOxygenAvg = oxygen.average
-            summary.bloodOxygenMin = oxygen.minimum
-            summary.bloodOxygenMax = oxygen.maximum
-            return .summary(summary)
-        } catch let error as HKError where error.code == .errorDatabaseInaccessible {
+        }
+        summary.bloodOxygenAvg = oxygen?.average
+        summary.bloodOxygenMin = oxygen?.minimum
+        summary.bloodOxygenMax = oxygen?.maximum
+
+        if locked {
             return .failed(date: date, dayStart: start, reason: .deviceLocked,
                            details: "Apple Watch was locked, so Health data could not be read.")
-        } catch {
+        }
+        if failedCount == attempted {
             return .failed(date: date, dayStart: start, reason: .healthKitError,
                            details: "HealthKit could not read this day.")
         }
+        return .summary(summary)
     }
 
     private static func sum(_ id: HKQuantityTypeIdentifier, unit: HKUnit, predicate: NSPredicate) async throws -> Double? {

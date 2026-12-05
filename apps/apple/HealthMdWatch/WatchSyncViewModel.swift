@@ -14,6 +14,7 @@ final class WatchSyncViewModel: ObservableObject {
     @Published private(set) var credentialsLocked = false
     @Published private(set) var pending: WatchSyncPendingRequest?
     @Published private(set) var phase: WatchSyncPhase?
+    @Published private(set) var isBusy = false
     @Published private(set) var banner: Banner?
     @Published private(set) var savedEndpoint = ""
     @Published private(set) var savedToken = ""
@@ -47,7 +48,6 @@ final class WatchSyncViewModel: ObservableObject {
         if let observer { NotificationCenter.default.removeObserver(observer) }
     }
 
-    var isBusy: Bool { phase != nil }
     var isConfigured: Bool { destinationName != nil }
 
     var phaseText: String? {
@@ -71,11 +71,13 @@ final class WatchSyncViewModel: ObservableObject {
         } catch {
             destinationName = nil
         }
-        pending = try? service?.pendingRequest()
+        let loaded = try? service?.pendingRequest()
+        pending = loaded?.delivered == true ? nil : loaded
     }
 
     func syncNow() async {
         guard let service, !isBusy else { return }
+        isBusy = true
         banner = nil
         let result = await service.syncNow(progress: { [weak self] phase in
             await MainActor.run { self?.phase = phase }
@@ -85,6 +87,7 @@ final class WatchSyncViewModel: ObservableObject {
 
     func retry() async {
         guard let service, !isBusy else { return }
+        isBusy = true
         banner = nil
         let result = await service.retryPending(progress: { [weak self] phase in
             await MainActor.run { self?.phase = phase }
@@ -133,6 +136,7 @@ final class WatchSyncViewModel: ObservableObject {
 
     private func finish(_ result: WatchSyncRunResult) {
         phase = nil
+        isBusy = false
         banner = Self.banner(for: result)
         reload()
     }
