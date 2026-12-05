@@ -4,8 +4,10 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repo_root"
 # Without an explicit ANDROID_SERIAL, use the single device adb reports as ready.
-if [[ -z "${ANDROID_SERIAL:-}" ]] && command -v adb >/dev/null 2>&1; then
-    mapfile -t _ci_devices < <(adb devices | awk 'NR>1 && $2=="device" {print $1}')
+_ci_adb=$(command -v adb || true)
+[[ -z "$_ci_adb" && -x "${ANDROID_HOME:-}/platform-tools/adb" ]] && _ci_adb="$ANDROID_HOME/platform-tools/adb"
+if [[ -z "${ANDROID_SERIAL:-}" && -n "$_ci_adb" ]]; then
+    mapfile -t _ci_devices < <("$_ci_adb" devices | awk 'NR>1 && $2=="device" {print $1}')
     if [[ ${#_ci_devices[@]} -eq 1 ]]; then
         export ANDROID_SERIAL="${_ci_devices[0]}"
     fi
