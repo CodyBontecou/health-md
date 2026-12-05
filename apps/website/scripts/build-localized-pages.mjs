@@ -47,8 +47,24 @@ export function assertUniqueStaticMessages(english) {
   }
 }
 
+export async function hasCatalog(locale) {
+  return fs.access(path.join(MESSAGE_DIR, `${locale}.json`)).then(() => true, () => false);
+}
+
 export async function loadCatalog(locale) {
-  localeFor(locale);
+  const config = localeFor(locale);
+  if (config.pending && !(await hasCatalog(locale))) {
+    // The translation train has not delivered this catalog yet: serve English.
+    const english = await loadCatalog(defaultLocale);
+    return {
+      ...english,
+      locale,
+      landing: {
+        ...english.landing,
+        runtime: { ...english.landing.runtime, intlLocale: config.intlLocale },
+      },
+    };
+  }
   const raw = await fs.readFile(path.join(MESSAGE_DIR, `${locale}.json`), 'utf8');
   const catalog = JSON.parse(raw);
   if (catalog.locale !== locale) {

@@ -15,6 +15,7 @@ import { docsSidebar } from '../i18n/docs-ui.mjs';
 import { routePath, routes } from '../i18n/routes.mjs';
 import {
   assertCatalogParity,
+  hasCatalog,
   loadCatalog,
   renderLanding,
 } from './build-localized-pages.mjs';
@@ -73,7 +74,25 @@ assert.deepEqual(
   'Every authored documentation guide must appear in the localized sidebar',
 );
 assert.equal(authoredSidebarSlugs.length, authoredDocSlugs.length, 'Authored sidebar entries must be unique');
-const expectedLocales = ['en', 'es', 'de', 'fr', 'pt-br', 'it', 'nl', 'ja', 'ko', 'zh-hans'];
+const translatedLocaleCodes = ['en', 'es', 'de', 'fr', 'pt-br', 'it', 'nl', 'ja', 'ko', 'zh-hans'];
+// Chrome-only locales: landing page + switcher; everything else falls back to English.
+const pendingLocaleCodes = [
+  'ar', 'bn', 'da', 'fi', 'he', 'hi', 'hu', 'id', 'nb', 'pl',
+  'ru', 'sv', 'ta', 'th', 'tr', 'uk', 'ur', 'vi', 'zh-hant',
+];
+const expectedLocales = [...translatedLocaleCodes, ...pendingLocaleCodes];
+assert.deepEqual(
+  enabledLocales.filter((code) => localeFor(code).pending),
+  pendingLocaleCodes,
+);
+assert.deepEqual(
+  pendingLocaleCodes.filter((code) => localeFor(code).dir === 'rtl'),
+  ['ar', 'he', 'ur'],
+  'Arabic, Hebrew and Urdu are the right-to-left locales',
+);
+assert.ok(
+  enabledLocales.filter((code) => !localeFor(code).pending).every((code) => localeFor(code).dir === 'ltr'),
+);
 assert.equal(defaultLocale, 'en');
 assert.deepEqual(enabledLocales, expectedLocales);
 assert.deepEqual(publishedLocales('landing').map(({ code }) => code), expectedLocales);
@@ -115,7 +134,7 @@ function parseCsv(source) {
 }
 
 const glossaryRows = parseCsv(await fs.readFile(path.join(ROOT, 'i18n/glossary.csv'), 'utf8'));
-const glossaryHeader = ['source', 'context', 'translate', ...expectedLocales.filter((code) => code !== defaultLocale)];
+const glossaryHeader = ['source', 'context', 'translate', ...translatedLocaleCodes.filter((code) => code !== defaultLocale)];
 assert.deepEqual(glossaryRows[0], glossaryHeader, 'Glossary must cover every non-English locale');
 for (const [index, row] of glossaryRows.slice(1).entries()) {
   assert.equal(row.length, glossaryHeader.length, `Glossary row ${index + 2} has the wrong column count`);
@@ -129,7 +148,7 @@ assert.ok(bpmGlossaryRow, 'Glossary must define the human-facing heart-rate unit
 
 const localeConfigs = enabledLocales.map(localeFor);
 for (const group of docsSidebar) {
-  for (const locale of localeConfigs) {
+  for (const locale of localeConfigs.filter(({ pending }) => !pending)) {
     assert.ok(group.labels[locale.code]?.trim(), `Missing ${locale.code} documentation sidebar group label`);
     for (const entry of group.items) {
       assert.ok(entry.labels[locale.code]?.trim(), `Missing ${locale.code} documentation sidebar label for ${entry.slug || 'docs'}`);
@@ -178,6 +197,13 @@ const requiredLocalizedAssetFields = [
   'docsOgImage',
 ];
 for (const locale of localeConfigs) {
+  if (locale.pending) {
+    assert.deepEqual(locale.translatedDocSlugs, [], `${locale.code} has no translated documentation yet`);
+    assert.deepEqual(locale.assets, defaultAssets, `${locale.code} must use the English assets until localized ones exist`);
+    assert.equal(locale.surfaces.legal, false, `${locale.code} must serve the English legal pages`);
+    assert.ok(['ltr', 'rtl'].includes(locale.dir), `${locale.code} has an invalid direction`);
+    continue;
+  }
   assert.ok(['ltr', 'rtl'].includes(locale.dir), `${locale.code} has an invalid direction`);
   assert.equal(locale.surfaces.docs, locale.surfaces.landing, `${locale.code} docs and landing publication must move together`);
   assert.deepEqual(
@@ -239,7 +265,7 @@ for (const locale of landingLocales) {
   const catalog = await loadCatalog(locale.code);
   if (locale.code !== defaultLocale) assertCatalogParity(english, catalog);
   assert.equal(catalog.landing.runtime.intlLocale, locale.intlLocale, `${locale.code} Intl locale drift`);
-  const samplePrefix = locale.path ? `/assets/samples/${locale.path}` : '/assets/samples';
+  const samplePrefix = locale.path && !locale.pending ? `/assets/samples/${locale.path}` : '/assets/samples';
   assert.equal(
     catalog.landing.runtime.sampleMarkdownHref,
     `${samplePrefix}/health-data-sample.md`,
@@ -258,7 +284,7 @@ for (const locale of landingLocales) {
     assert.equal(typeof translation, 'string', `Missing ${locale.code} string ${key}`);
     assert.ok(translation.trim(), `Empty ${locale.code} string ${key}`);
     assert.deepEqual(placeholders(translation), placeholders(source), `Placeholder mismatch for ${locale.code}:${key}`);
-    if (locale.code !== defaultLocale && source.length >= 25) {
+    if (locale.code !== defaultLocale && source.length >= 25 && (!locale.pending || await hasCatalog(locale.code))) {
       const markerCount = (source.match(englishProseMarkers) ?? []).length;
       assert.ok(
         translation !== source || markerCount < 2,
@@ -318,7 +344,7 @@ const requiredLocaleFiles = landingLocales.flatMap((locale) => {
       locale.assets[field].replace(/^\/docs\//, 'docs-src/public/')
     )),
   ];
-  if (locale.code !== defaultLocale) {
+  if (locale.code !== defaultLocale && !locale.pending) {
     files.push(
       `assets/samples/${locale.path}/health-data-sample.md`,
       `assets/samples/${locale.path}/health-data-sample-obsidian.md`,
@@ -390,7 +416,7 @@ const [englishSample, englishObsidianSample] = await Promise.all([
 ]);
 const englishObsidianFrontmatter = englishObsidianSample.match(/^---\n[\s\S]*?\n---/)?.[0];
 assert.ok(englishObsidianFrontmatter, 'English Obsidian sample must have frontmatter');
-for (const locale of localeConfigs.filter(({ code }) => code !== defaultLocale)) {
+for (const locale of localeConfigs.filter(({ code, pending }) => code !== defaultLocale && !pending)) {
   const [sample, obsidianSample] = await Promise.all([
     fs.readFile(path.join(ROOT, `assets/samples/${locale.path}/health-data-sample.md`), 'utf8'),
     fs.readFile(path.join(ROOT, `assets/samples/${locale.path}/health-data-sample-obsidian.md`), 'utf8'),
@@ -472,7 +498,7 @@ function legalSectionIds(html) {
   return [...html.matchAll(/<section\b[^>]*\bid="([^"]+)"/gi)].map((match) => match[1]);
 }
 
-for (const locale of localeConfigs.filter(({ code }) => code !== defaultLocale)) {
+for (const locale of localeConfigs.filter(({ code, pending }) => code !== defaultLocale && !pending)) {
   for (const filename of ['privacy-policy.html', 'terms-of-service.html']) {
     const [source, translation] = await Promise.all([
       fs.readFile(path.join(ROOT, filename), 'utf8'),
@@ -627,7 +653,7 @@ function likelyEnglishProseSegments(markdown) {
     .filter((line) => line.length >= 35 && (line.match(englishProseMarkers) ?? []).length >= 2);
 }
 
-for (const locale of localeConfigs.filter(({ code }) => code !== defaultLocale)) {
+for (const locale of localeConfigs.filter(({ code, pending }) => code !== defaultLocale && !pending)) {
   for (const filename of authoredDocFiles) {
     const [source, translation] = await Promise.all([
       fs.readFile(path.join(DOCS_SOURCE_ROOT, filename), 'utf8'),

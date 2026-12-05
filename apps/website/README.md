@@ -18,7 +18,12 @@ npm run build
 ## Localization
 
 English remains at the canonical root routes. Published localized routes are `/es/`, `/de/`,
-`/fr/`, `/pt-br/`, `/it/`, `/nl/`, `/ja/`, `/ko/`, and `/zh-hans/`, with documentation under each locale prefix. On the first landing-page
+`/fr/`, `/pt-br/`, `/it/`, `/nl/`, `/ja/`, `/ko/`, and `/zh-hans/`, with documentation under each locale prefix. Nineteen further locales
+(`ar`, `bn`, `da`, `fi`, `he`, `hi`, `hu`, `id`, `nb`, `pl`, `ru`, `sv`, `ta`, `th`, `tr`, `uk`, `ur`, `vi`, `zh-hant`)
+are *pending* (`pending: true` in `i18n/locales.mjs`): the landing page and language switcher are published with
+`hreflang`/sitemap entries (and `dir="rtl"` for `ar`, `he`, `ur`), but everything without a translation falls back to
+English — the landing copy until `i18n/messages/<code>.json` exists, plus the store badges, screenshots, samples,
+documentation (noindex English fallback routes) and legal pages. On the first landing-page
 visit in a browser session, `/` redirects to the first supported browser language. Exact BCP 47
 tags are matched before language aliases, explicit locale URLs are never overridden, and choosing
 English keeps the root route in English for that session. Every landing page also has a visible

@@ -126,7 +126,7 @@ export async function checkBuiltPublicPrivacy(outputRoot) {
     assertPilotBoundaries(await read(file), defaultLocale, file);
   }
   for (const file of publicPrivacyPages) assertPilotBoundaries(await read(file), defaultLocale, file);
-  for (const { code } of publishedLocales('landing')) {
+  for (const { code, pending } of publishedLocales('landing')) {
     const route = routePath('home', code).replace(/^\//, '');
     const file = path.join(route, 'index.html');
     const [html, catalog] = await Promise.all([
@@ -135,8 +135,9 @@ export async function checkBuiltPublicPrivacy(outputRoot) {
     for (const key of ['trust', 'agentLede', 'meta.description']) {
       assert.ok(html.includes(catalog.landing.static[key]), `${file}: missing localized ${key} disclosure`);
     }
-    assertPilotBoundaries(html, code, file, { deviceSync: false });
-    for (const slug of ['android', 'guides/platform-features']) {
+    assertPilotBoundaries(html, pending ? defaultLocale : code, file, { deviceSync: false });
+    // Pending locales serve the English guides as noindex fallbacks; English is audited above.
+    for (const slug of pending ? [] : ['android', 'guides/platform-features']) {
       const guide = path.join(route, 'docs', slug, 'index.html');
       const copy = await read(guide);
       assertPilotBoundaries(copy, code, guide);

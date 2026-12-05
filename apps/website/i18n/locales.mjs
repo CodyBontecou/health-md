@@ -78,7 +78,7 @@ function defineLocale(config) {
   });
 }
 
-export const locales = Object.freeze({
+export const locales = {
   en: defineLocale({
     code: 'en',
     path: '',
@@ -448,7 +448,64 @@ export const locales = Object.freeze({
       docsOgImageAlt: 'Health.md 文档 — 导出、查询、自动化和开发',
     },
   }),
-});
+};
+
+// Chrome-only locales: the landing page and language switcher are published,
+// but translated copy, localized store badges/screenshots/samples, translated
+// documentation and legal pages are not. Every missing piece falls back to the
+// English original (message catalogs in i18n/messages/<code>.json override the
+// landing copy as the translation train adds them). Documentation falls back to
+// the protected, noindex English routes and legal pages redirect to English.
+function pendingLocale({ code, lang, intlLocale, ogLocale, label, dir = 'ltr', exact, aliases, appleLang, googleLang }) {
+  const english = locales.en;
+  return defineLocale({
+    code,
+    path: code,
+    lang,
+    intlLocale,
+    ogLocale,
+    label,
+    dir,
+    pending: true,
+    browser: { exact, aliases },
+    marketplace: {
+      appleUrl: `https://apps.apple.com/app/health-md/id6757763969?l=${appleLang}`,
+      googleUrl: `https://play.google.com/store/apps/details?id=com.healthmd.android&hl=${googleLang}`,
+    },
+    assets: { ...english.assets },
+    assetFallbacks: Object.keys(english.assets),
+    translatedDocSlugs: [],
+    surfaces: { landing: true, docs: true, legal: false, redirect: true },
+    ui: { ...english.ui },
+  });
+}
+
+const pendingLocaleConfigs = [
+  { code: 'ar', lang: 'ar', intlLocale: 'ar', ogLocale: 'ar_AR', label: 'العربية', dir: 'rtl', exact: ['ar'], aliases: ['ar'], appleLang: 'ar', googleLang: 'ar' },
+  { code: 'bn', lang: 'bn', intlLocale: 'bn', ogLocale: 'bn_BD', label: 'বাংলা', exact: ['bn'], aliases: ['bn'], appleLang: 'bn', googleLang: 'bn' },
+  { code: 'da', lang: 'da', intlLocale: 'da-DK', ogLocale: 'da_DK', label: 'Dansk', exact: ['da', 'da-dk'], aliases: ['da'], appleLang: 'da', googleLang: 'da' },
+  { code: 'fi', lang: 'fi', intlLocale: 'fi-FI', ogLocale: 'fi_FI', label: 'Suomi', exact: ['fi', 'fi-fi'], aliases: ['fi'], appleLang: 'fi', googleLang: 'fi' },
+  { code: 'he', lang: 'he', intlLocale: 'he-IL', ogLocale: 'he_IL', label: 'עברית', dir: 'rtl', exact: ['he', 'he-il', 'iw'], aliases: ['he', 'iw'], appleLang: 'he', googleLang: 'iw' },
+  { code: 'hi', lang: 'hi', intlLocale: 'hi-IN', ogLocale: 'hi_IN', label: 'हिन्दी', exact: ['hi', 'hi-in'], aliases: ['hi'], appleLang: 'hi', googleLang: 'hi' },
+  { code: 'hu', lang: 'hu', intlLocale: 'hu-HU', ogLocale: 'hu_HU', label: 'Magyar', exact: ['hu', 'hu-hu'], aliases: ['hu'], appleLang: 'hu', googleLang: 'hu' },
+  { code: 'id', lang: 'id', intlLocale: 'id-ID', ogLocale: 'id_ID', label: 'Bahasa Indonesia', exact: ['id', 'id-id', 'in'], aliases: ['id', 'in'], appleLang: 'id', googleLang: 'id' },
+  { code: 'nb', lang: 'nb', intlLocale: 'nb-NO', ogLocale: 'nb_NO', label: 'Norsk bokmål', exact: ['nb', 'nb-no', 'no', 'no-no'], aliases: ['nb', 'no', 'nn'], appleLang: 'nb', googleLang: 'no' },
+  { code: 'pl', lang: 'pl', intlLocale: 'pl-PL', ogLocale: 'pl_PL', label: 'Polski', exact: ['pl', 'pl-pl'], aliases: ['pl'], appleLang: 'pl', googleLang: 'pl' },
+  { code: 'ru', lang: 'ru', intlLocale: 'ru-RU', ogLocale: 'ru_RU', label: 'Русский', exact: ['ru', 'ru-ru'], aliases: ['ru'], appleLang: 'ru', googleLang: 'ru' },
+  { code: 'sv', lang: 'sv', intlLocale: 'sv-SE', ogLocale: 'sv_SE', label: 'Svenska', exact: ['sv', 'sv-se'], aliases: ['sv'], appleLang: 'sv', googleLang: 'sv' },
+  { code: 'ta', lang: 'ta', intlLocale: 'ta-IN', ogLocale: 'ta_IN', label: 'தமிழ்', exact: ['ta', 'ta-in'], aliases: ['ta'], appleLang: 'ta', googleLang: 'ta' },
+  { code: 'th', lang: 'th', intlLocale: 'th-TH', ogLocale: 'th_TH', label: 'ไทย', exact: ['th', 'th-th'], aliases: ['th'], appleLang: 'th', googleLang: 'th' },
+  { code: 'tr', lang: 'tr', intlLocale: 'tr-TR', ogLocale: 'tr_TR', label: 'Türkçe', exact: ['tr', 'tr-tr'], aliases: ['tr'], appleLang: 'tr', googleLang: 'tr' },
+  { code: 'uk', lang: 'uk', intlLocale: 'uk-UA', ogLocale: 'uk_UA', label: 'Українська', exact: ['uk', 'uk-ua'], aliases: ['uk'], appleLang: 'uk', googleLang: 'uk' },
+  { code: 'ur', lang: 'ur', intlLocale: 'ur-PK', ogLocale: 'ur_PK', label: 'اردو', dir: 'rtl', exact: ['ur', 'ur-pk'], aliases: ['ur'], appleLang: 'ur', googleLang: 'ur' },
+  { code: 'vi', lang: 'vi', intlLocale: 'vi-VN', ogLocale: 'vi_VN', label: 'Tiếng Việt', exact: ['vi', 'vi-vn'], aliases: ['vi'], appleLang: 'vi', googleLang: 'vi' },
+  { code: 'zh-hant', lang: 'zh-Hant', intlLocale: 'zh-TW', ogLocale: 'zh_TW', label: '繁體中文', exact: ['zh-hant', 'zh-hant-tw', 'zh-hant-hk', 'zh-hant-mo', 'zh-tw', 'zh-hk', 'zh-mo'], aliases: [], appleLang: 'zh-Hant', googleLang: 'zh_TW' },
+];
+
+for (const config of pendingLocaleConfigs) {
+  locales[config.code] = pendingLocale(config);
+}
+Object.freeze(locales);
 
 export const enabledLocales = Object.freeze(Object.keys(locales));
 
