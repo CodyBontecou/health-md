@@ -69,6 +69,8 @@ The catalog marks these Hearing metrics as "Source archive only": environmental 
 
 Values are in decibels. Apple's Noise page states that "Repeated, long-term exposure to sounds above 80 decibels can lead to permanent damage," and the Noise app labels sounds above that level as Loud. For headphones, Apple's page describes automatic notifications when you listen to loud audio long enough to affect your hearing. Use Apple's pages for guidance on what levels mean; an exported number is a record, not a hearing assessment, and this guide gives no diagnosis. A daily average smooths out peaks, so it can look quieter than the loudest moments of the day.
 
+For another Apple Watch sensor metric, see [Time in Daylight](/blog/export-apple-watch-time-in-daylight/).
+
 ## Troubleshooting
 
 - **No environmental data:** Apple says measurements stop if you turn off Environmental Sound Measurements in the Watch app on iPhone (My Watch → Noise). It also says measurements are suspended during Water Lock or while the microphone or speaker is in use.
