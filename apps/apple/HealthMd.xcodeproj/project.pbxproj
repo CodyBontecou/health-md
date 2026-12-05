@@ -50,6 +50,12 @@
 		F0A09B888CE578A656870A5E /* HealthWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AEFB0CEDB2F557D759180ED /* HealthWidgetSnapshot.swift */; };
 		FCA3C8D53C123B834E3FB77C /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 21388098C540E1DD9899E9C7 /* Foundation.framework */; };
 		44D4D3D82018428CBCFFBC75 /* ScrawlKit in Frameworks */ = {isa = PBXBuildFile; productRef = AC119E5D78AB42968213BDC0 /* ScrawlKit */; };
+		F5C000000000000000000101 /* WatchSyncCaptureProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5C000000000000000000001 /* WatchSyncCaptureProvider.swift */; };
+		F5C000000000000000000102 /* WatchSyncConnectivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5C000000000000000000002 /* WatchSyncConnectivity.swift */; };
+		F5C000000000000000000103 /* WatchSyncViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5C000000000000000000003 /* WatchSyncViewModel.swift */; };
+		F5C000000000000000000104 /* WatchSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5C000000000000000000004 /* WatchSyncView.swift */; };
+		F5C000000000000000000210 /* HealthMdWatchSync in Frameworks */ = {isa = PBXBuildFile; productRef = F5C000000000000000000200 /* HealthMdWatchSync */; };
+		F5C000000000000000000310 /* HealthMdWatchSync in Frameworks */ = {isa = PBXBuildFile; productRef = F5C000000000000000000300 /* HealthMdWatchSync */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -192,6 +198,10 @@
 		F5CDCF99E6E01498476F63ED /* HealthWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthWidgets.swift; sourceTree = "<group>"; };
 		F830D69E44B7A19176A49955 /* HealthMdUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; name = HealthMdUITests.xctest; path = HealthMdUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		FC78BB6242B02B37372EA33E /* healthmd.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = healthmd.entitlements; sourceTree = "<group>"; };
+		F5C000000000000000000001 /* WatchSyncCaptureProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchSyncCaptureProvider.swift; sourceTree = "<group>"; };
+		F5C000000000000000000002 /* WatchSyncConnectivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchSyncConnectivity.swift; sourceTree = "<group>"; };
+		F5C000000000000000000003 /* WatchSyncViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchSyncViewModel.swift; sourceTree = "<group>"; };
+		F5C000000000000000000004 /* WatchSyncView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchSyncView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -325,6 +335,7 @@
 				62D100022F60B00000A10000 /* Notelet in Frameworks */,
 				C0A200000000000000000012 /* HealthMdCoreRust in Frameworks */,
 				D1EC70000000000000000012 /* HealthMdConnectionCore in Frameworks */,
+				F5C000000000000000000310 /* HealthMdWatchSync in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -351,6 +362,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				FCA3C8D53C123B834E3FB77C /* Foundation.framework in Frameworks */,
+				F5C000000000000000000210 /* HealthMdWatchSync in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -410,6 +422,10 @@
 			children = (
 				74CD8B25767E323E53B1E898 /* HealthMdWatchApp.swift */,
 				711A8CDB89953F166353BE5B /* WatchDashboardView.swift */,
+				F5C000000000000000000001 /* WatchSyncCaptureProvider.swift */,
+				F5C000000000000000000002 /* WatchSyncConnectivity.swift */,
+				F5C000000000000000000003 /* WatchSyncViewModel.swift */,
+				F5C000000000000000000004 /* WatchSyncView.swift */,
 				A1C0A5E72F62100100A5E771 /* Assets.xcassets */,
 				A7D2B0052F6E400100A5E005 /* Localizable.xcstrings */,
 				26E2FC207AE97863065685C9 /* Info.plist */,
@@ -595,6 +611,7 @@
 				62D100012F60B00000A10000 /* Notelet */,
 				C0A200000000000000000011 /* HealthMdCoreRust */,
 				D1EC70000000000000000011 /* HealthMdConnectionCore */,
+				F5C000000000000000000300 /* HealthMdWatchSync */,
 			);
 			productName = HealthMd;
 			productReference = 624B99EF2F15D70300F9103F /* HealthMd.app */;
@@ -721,6 +738,9 @@
 				C4174B76C27F3F4E6D8DB90A /* PBXTargetDependency */,
 			);
 			name = HealthMdWatch;
+			packageProductDependencies = (
+				F5C000000000000000000200 /* HealthMdWatchSync */,
+			);
 			productName = HealthMdWatch;
 			productReference = 058DDE8913AAEEC713FDFF5F /* HealthMdWatch.app */;
 			productType = "com.apple.product-type.application";
@@ -780,6 +800,7 @@
 				62D100002F60B00000A10000 /* XCRemoteSwiftPackageReference "notelet" */,
 				C0A200000000000000000001 /* XCLocalSwiftPackageReference "HealthMdCoreRust" */,
 				D1EC70000000000000000001 /* XCLocalSwiftPackageReference "HealthMdConnectivity" */,
+				F5C000000000000000000100 /* XCLocalSwiftPackageReference "HealthMdWatchSync" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 624B99F02F15D70300F9103F /* Products */;
@@ -928,6 +949,10 @@
 				761414846D67334FF89CBD1C /* WatchDashboardView.swift in Sources */,
 				879D39734DDB734FC62C0104 /* WatchHealthSnapshotStore.swift in Sources */,
 				A7D2B0022F6E400100A5E002 /* WatchDashboardMetrics.swift in Sources */,
+				F5C000000000000000000101 /* WatchSyncCaptureProvider.swift in Sources */,
+				F5C000000000000000000102 /* WatchSyncConnectivity.swift in Sources */,
+				F5C000000000000000000103 /* WatchSyncViewModel.swift in Sources */,
+				F5C000000000000000000104 /* WatchSyncView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2470,6 +2495,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/HealthMdConnectivity;
 		};
+		F5C000000000000000000100 /* XCLocalSwiftPackageReference "HealthMdWatchSync" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/HealthMdWatchSync;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -2541,6 +2570,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 25CB6263A21849E7AF23E49D /* XCRemoteSwiftPackageReference "scrawl" */;
 			productName = ScrawlKit;
+		};
+		F5C000000000000000000200 /* HealthMdWatchSync */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F5C000000000000000000100 /* XCLocalSwiftPackageReference "HealthMdWatchSync" */;
+			productName = HealthMdWatchSync;
+		};
+		F5C000000000000000000300 /* HealthMdWatchSync */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F5C000000000000000000100 /* XCLocalSwiftPackageReference "HealthMdWatchSync" */;
+			productName = HealthMdWatchSync;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

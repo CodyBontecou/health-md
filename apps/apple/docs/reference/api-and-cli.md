@@ -22,7 +22,7 @@ The iPhone sends an HTTP POST with `Content-Type: application/json`. When config
 | `daily_record_schema` | string | `healthmd.health_data`. |
 | `daily_record_schema_version` | integer | Current Apple daily version, `8`. |
 | `exported_at` | timestamp | Envelope creation time. |
-| `source` | string | Exporting platform/source, normally `ios`. |
+| `source` | string | Exporting platform: `ios`, `android`, or `watchos` for [Watch API Sync](../features/watch-api-sync.md) uploads. |
 | `date_range.start` | date | Requested first date. |
 | `date_range.end` | date | Requested last date. |
 | `record_count` | integer | Number of retained daily documents. |
