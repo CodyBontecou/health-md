@@ -12,7 +12,7 @@ Deze pagina beschrijft de planning van iPhone . Android heeft verschillende acht
 3. Controleer of planning is ingeschakeld, de volgende gebeurtenis en het laatste resultaat. Inspecteer na een poging de geschiedenisgegevens en de daadwerkelijke bestemming; een label of melding voor de volgende run is geen bewijs dat er gegevens zijn geschreven.
 4. Controleer de geëxporteerde data, eenheden, dekking en ontbrekende gegevens. Een opgeslagen bestand bewijst op zichzelf niet dat de bron volledig is vastgelegd.
 
-In de telefoonversie met abonnement vereisen geplande en handmatige exports een actieve proefperiode, abonnement, levenslange aankoop of behouden permanente toegang. Er is geen lokale vrije exportvergoeding. Verlopen toegang moet worden hersteld voordat lopende werkzaamheden kunnen worden hervat. Zie [ontgrendelen en betaalmuur](/nl/docs/paywall/).
+In de telefoonversie met abonnement vereisen geplande en handmatige exports een actieve proefperiode, abonnement, levenslange aankoop of behouden permanente toegang na één gratis export. Verlopen toegang moet worden hersteld voordat lopende werkzaamheden kunnen worden hervat. Zie [ontgrendelen en betaalmuur](/nl/docs/paywall/).
 
 ## Begrijp het voltooide dagvenster
 

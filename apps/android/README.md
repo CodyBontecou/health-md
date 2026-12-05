@@ -295,7 +295,7 @@ The same names may be supplied as environment variables. Release builds require 
 
 ### Google Play release
 
-The current release is phone-only. Play publication is owned by protected workflows, not local Gradle, Fastlane, browser, or script mutation commands. `.github/workflows/android-release.yml` builds the exact annotated-tag phone source and uploads it to Internal Testing; `.github/workflows/android-promote-production.yml` promotes that exact version code to production and submits it for review. The Wear module is not built or uploaded by either workflow.
+The current release is phone-only. Play publication is owned by protected workflows, not local Gradle, Fastlane, browser, or script mutation commands. `.github/workflows/android-release.yml` builds the exact annotated-tag phone source and uploads it to Internal Testing (`.github/workflows/android-play-release.yml` does the same for a `main` dispatch that supplies the version as inputs); `.github/workflows/android-promote-production.yml` promotes that exact version code to production and submits it for review. The Wear module is not built or uploaded by either workflow.
 
 ```bash
 ./gradlew :app:bundlePlayRelease

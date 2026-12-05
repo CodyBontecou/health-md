@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In-app changelog sheet (What’s new) chrome. The changelog text itself comes from CHANGELOG.md. -->
+<resources>
+    <string name="changelog_app_updated">%1$s अपडेट हुआ</string>
+    <string name="changelog_title">बदलावों की सूची</string>
+    <string name="changelog_media">मीडिया</string>
+    <string name="changelog_added">जोड़ा गया</string>
+    <string name="changelog_changed">बदला गया</string>
+    <string name="changelog_fixed">ठीक किया गया</string>
+    <string name="changelog_removed">हटाया गया</string>
+    <string name="changelog_security">सुरक्षा</string>
+    <string name="changelog_show_video">वीडियो दिखाएँ</string>
+    <string name="changelog_hide_video">वीडियो छिपाएँ</string>
+    <string name="changelog_show_gif">GIF दिखाएँ</string>
+    <string name="changelog_hide_gif">GIF छिपाएँ</string>
+    <string name="changelog_show_image">छवि दिखाएँ</string>
+    <string name="changelog_hide_image">छवि छिपाएँ</string>
+    <string name="changelog_badge_video">वीडियो</string>
+    <string name="changelog_badge_image">छवि</string>
+    <string name="changelog_full">बदलावों की पूरी सूची</string>
+    <string name="changelog_done">हो गया</string>
+    <string name="changelog_play">चलाएँ</string>
+    <string name="changelog_pause">रोकें</string>
+    <string name="changelog_settings_subtitle">बदलावों की सूची पढ़ें</string>
+</resources>

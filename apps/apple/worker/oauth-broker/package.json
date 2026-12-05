@@ -10,6 +10,11 @@
     "deploy": "wrangler deploy",
     "dry-run": "wrangler deploy --dry-run --outdir ../../build/oauth-broker-worker"
   },
+  "overrides": {
+    "sharp": "0.35.5",
+    "undici": "7.30.1",
+    "ws": "8.23.0"
+  },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260516.0",
     "typescript": "^5.9.3",

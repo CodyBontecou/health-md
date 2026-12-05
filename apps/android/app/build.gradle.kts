@@ -68,6 +68,26 @@ val instrumentedTestBuildType = providers.gradleProperty("healthmdInstrumentedTe
     .getOrElse("debug")
     .also { require(it in setOf("debug", "e2e")) }
 
+// Dispatch-driven Play releases (.github/workflows/android-play-release.yml) take the Play
+// identity from workflow inputs instead of a bump commit: -Phealthmd.playVersionCode=<code>
+// -Phealthmd.playVersionName=<MAJOR.MINOR.PATCH>, both or neither. Without them every build keeps
+// the committed literals in defaultConfig. Those literals must stay the first lower-case version
+// assignments in this file: F-Droid UpdateCheckData, release-tag validation and
+// verify-phone-only-artifact.sh read the first match.
+val playReleaseCode = providers.gradleProperty("healthmd.playVersionCode").orNull?.also {
+    require(Regex("[1-9][0-9]{0,9}").matches(it) && it.toLong() <= 2_100_000_000L) {
+        "healthmd.playVersionCode must be an integer from 1 to 2100000000"
+    }
+}?.toInt()
+val playReleaseName = providers.gradleProperty("healthmd.playVersionName").orNull?.also {
+    require(Regex("(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)").matches(it)) {
+        "healthmd.playVersionName must be MAJOR.MINOR.PATCH"
+    }
+}
+require((playReleaseCode == null) == (playReleaseName == null)) {
+    "Set healthmd.playVersionCode and healthmd.playVersionName together"
+}
+
 val ciAbi = providers.gradleProperty("healthmd.ciAbi").orNull?.also {
     require(it in setOf("arm64-v8a", "x86_64")) { "healthmd.ciAbi must be arm64-v8a or x86_64" }
 }
@@ -83,6 +103,9 @@ android {
         targetSdk = 36
         versionCode = 54
         versionName = "3.5.8"
+        // Play release dispatch override; see playReleaseCode above.
+        playReleaseCode?.let { versionCode = it }
+        playReleaseName?.let { versionName = it }
 
         // Explicit opt-in; absent or malformed values keep claim entry points disabled.
         buildConfigField("boolean", "MYSELF_CLAIM_ENABLED", "false")
@@ -236,6 +259,72 @@ androidComponents {
                 "Public Google Drive OAuth client identifier; empty when unavailable.",
             ),
         )
+    }
+}
+
+// In-app changelog (What's new): the Android app's own apps/android/CHANGELOG.android.md (its
+// versionName values), plus optional localized CHANGELOG.android.<lang>.md files, copied into
+// assets/changelog/ as CHANGELOG.md / CHANGELOG.<lang>.md at build time. Media referenced by the
+// changelog (`![alt](path "flags")`) is looked up by file name in the release-media folders and
+// bundled under assets/changelog/media/. Debuggable builds also bundle every shipped release clip for the
+// UI-test fixture (TestMode UITEST_CHANGELOG_FIXTURE=media); release builds carry only what the
+// changelog references.
+abstract class ChangelogAssetsTask : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val changelogFiles: ConfigurableFileCollection
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val mediaFiles: ConfigurableFileCollection
+
+    @get:Input
+    abstract val includeAllMedia: Property<Boolean>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val root = outputDir.get().asFile.resolve("changelog")
+        root.deleteRecursively()
+        val mediaDir = root.resolve("media").apply { mkdirs() }
+        val mediaRef = Regex("""^\s+!\[[^\]]*\]\(([^\s)"]+)""")
+        val referenced = mutableSetOf<String>()
+        changelogFiles.files.filter { it.isFile }.sortedBy { it.name }.forEach { file ->
+            // CHANGELOG.android.md -> CHANGELOG.md, CHANGELOG.android.de.md -> CHANGELOG.de.md.
+            file.copyTo(root.resolve(file.name.replaceFirst("CHANGELOG.android.", "CHANGELOG.")), overwrite = true)
+            file.readLines().forEach { line ->
+                mediaRef.find(line)?.let { referenced += it.groupValues[1].substringAfterLast('/') }
+            }
+        }
+        mediaFiles.files.filter { it.isFile }.sortedBy { it.name }.forEach { file ->
+            if (includeAllMedia.get() || file.name in referenced) {
+                file.copyTo(mediaDir.resolve(file.name), overwrite = true)
+            }
+        }
+    }
+}
+
+val changelogSourceDir = rootProject.projectDir
+val changelogMediaDirs = listOf(
+    rootProject.file("changelog-media"),
+    rootProject.file("../apple/HealthMd/iOS/Resources/ReleaseNotes"),
+    rootProject.file("../apple/changelog-media"),
+)
+fun registerChangelogAssets(name: String, allMedia: Boolean) = tasks.register<ChangelogAssetsTask>(name) {
+    changelogFiles.from(fileTree(changelogSourceDir) { include("CHANGELOG.android.md", "CHANGELOG.android.*.md") })
+    changelogMediaDirs.forEach { dir -> mediaFiles.from(fileTree(dir) { include("*.mp4", "*.gif", "*.png", "*.jpg", "*.jpeg", "*.webp") }) }
+    includeAllMedia.set(allMedia)
+    outputDir.set(layout.buildDirectory.dir("generated/changelog/$name"))
+}
+val changelogAssetsRelease = registerChangelogAssets("changelogAssetsRelease", allMedia = false)
+val changelogAssetsDebuggable = registerChangelogAssets("changelogAssetsDebuggable", allMedia = true)
+
+androidComponents {
+    onVariants { variant ->
+        val task = if (variant.buildType == "release") changelogAssetsRelease else changelogAssetsDebuggable
+        variant.sources.assets?.addGeneratedSourceDirectory(task, ChangelogAssetsTask::outputDir)
     }
 }
 

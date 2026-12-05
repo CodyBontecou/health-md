@@ -266,13 +266,21 @@ ppid=e9f90675-b5b1-4813-9e44-004cd1c84f90
 ## Legacy short links
 
 The exact `LEGACY_GUIDE_REDIRECTS` allowlist in the Worker recovers known old
-date-style YouTube URLs with a permanent redirect to the relevant CSV or
-Obsidian guide. GET and HEAD are supported, including one trailing slash.
-These are content recovery links, not current-format campaign aliases: they
-do not create campaign-click records or store/install attribution. Incoming
-query parameters are discarded and destinations are fixed Health.md URLs.
-Unknown links still return 404; do not infer arbitrary legacy campaign tokens
-or redirect all unknown short links to the homepage.
+date-style YouTube and early Instagram URLs with a permanent redirect to the
+relevant CSV, privacy or Obsidian guide. GET and HEAD are supported, including
+one trailing slash. These are content recovery links, not current-format
+campaign aliases: they do not create campaign-click records or store/install
+attribution. Incoming query parameters are discarded; the destination is a
+fixed Health.md URL with fixed UTM tags (`utm_medium=campaign_shortlink`,
+`utm_campaign=legacy_<slug>`), so the website counters still count the visit
+as campaign traffic.
+
+Every other `/v/...` URL (retired, mistyped or malformed) redirects
+permanently to the homepage with `utm_campaign=retired_shortlink` instead of
+returning 404, because old video descriptions keep sending real visitors
+(issue #601). The visitor-supplied slug is never stored, logged or reflected
+into the destination; do not infer campaign tokens from it. Add a link to the
+allowlist when it deserves a more specific guide.
 
 After deploying a change, verify each recovered URL reaches its canonical guide
 in one redirect and that the guide returns 200. Check a normal current-format

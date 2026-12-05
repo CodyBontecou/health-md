@@ -12,7 +12,7 @@ Auf dieser Seite wird iPhone Planung beschrieben. Für Android gelten unterschie
 3. Überprüfen Sie, ob die Planung aktiviert ist, das nächste Vorkommen und das letzte Ergebnis. Überprüfen Sie nach einem Versuch die Verlaufsdetails und das tatsächliche Ziel. Ein Etikett oder eine Benachrichtigung für die nächste Ausführung ist kein Beweis dafür, dass Daten geschrieben wurden.
 4. Überprüfen Sie die exportierten Daten, Einheiten, Abdeckung und fehlenden Daten. Eine gespeicherte Datei allein beweist nicht, dass die Quelle vollständig erfasst ist.
 
-In der abonnementaktivierten Telefonversion erfordern geplante und manuelle Exporte eine aktive Testversion, ein Abonnement, einen lebenslangen Kauf oder einen beibehaltenen permanenten Zugriff. Es gibt keine örtliche Freiausfuhrbewilligung. Der abgelaufene Zugriff muss wiederhergestellt werden, bevor ausstehende Arbeiten wieder aufgenommen werden können. Siehe [Entsperren und Paywall](/de/docs/paywall/).
+In der abonnementaktivierten Telefonversion erfordern geplante und manuelle Exporte eine aktive Testversion, ein Abonnement, einen lebenslangen Kauf oder einen beibehaltenen permanenten Zugriff nach einem kostenlosen Export. Der abgelaufene Zugriff muss wiederhergestellt werden, bevor ausstehende Arbeiten wieder aufgenommen werden können. Siehe [Entsperren und Paywall](/de/docs/paywall/).
 
 ## Verstehen Sie das Fenster für den abgeschlossenen Tag
 

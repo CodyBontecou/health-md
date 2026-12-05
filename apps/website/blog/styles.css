@@ -506,6 +506,11 @@ h1 {
   font-size: 0.9em;
 }
 
+/* Long inline identifiers (file paths, XML tags) wrap instead of widening the page.
+   Table cells are excluded: their table already scrolls, and wrapping there would
+   collapse columns to one character. */
+.article :not(pre, td, th) > code { overflow-wrap: anywhere; }
+
 .article pre {
   margin: 22px 0 28px;
   border: 1px solid var(--line);

@@ -5,7 +5,7 @@ description: "Richten Sie Health.md in fünf Schritten ein: Datenschutz, Apple H
 
 Onboarding erscheint, wenn Sie Health.md zum ersten Mal auf iPhone öffnen. Es erklärt das Local-First-Modell und bereitet Apple Health und einen von Ihnen kontrollierten Ordner vor. Produktanalysen umfassen niemals Gesundheitswerte, Metriknamen, Gesundheitsdaten, Dateien, Pfade, Anmeldeinformationen oder Benutzertext.
 
-<div class="availability available"> <strong> Ab sofort verfügbar · iPhone </strong> <p> Die fünf Schritte blockieren den Fortschritt nicht. Der Gesundheitszugriff und der Ordner können übersprungen und später repariert werden. Benutzer ohne Zugriff wählen zunächst einen Plan aus, starten eine berechtigte, vom Store unterstützte Testversion oder stellen einen Kauf wieder her. Diese fünf Einrichtungsschritte folgen der Root-Paywall. </p> </div>
+<div class="availability available"> <strong> Ab sofort verfügbar · iPhone </strong> <p> Die fünf Schritte blockieren den Fortschritt nicht. Der Gesundheitszugriff und der Ordner können übersprungen und später repariert werden. Diese fünf Einrichtungsschritte stehen allen offen. Ihr erster Export ist kostenlos; die Wahl eines Plans folgt danach. </p> </div>
 
 ## Fünf Schritte
 
@@ -15,7 +15,7 @@ Onboarding erscheint, wenn Sie Health.md zum ersten Mal auf iPhone öffnen. Es e
 4. **Ordner:** Wählen Sie iCloud Drive , „Auf meinem iPhone , einen Obsidian Tresor oder einen anderen Dateianbieter.
 5. **Bereit:** fehlende Verbindungen reparieren und die erste Exportvorschau öffnen.
 
-Für die abonnementfähige Version gibt es keine lokale kostenlose Exporterlaubnis oder eine Erinnerung an den ersten/dritten Export. Berechtigte Wochen-/Jahresabonnements beinhalten eine 7-tägige kostenlose Testversion; Lifetime wird einmalig und ohne Testversion sofort aufgeladen. Bestehende kostenpflichtige und bisher bestandsgeschützte Zugänge bleiben weiterhin gültig. Frühere verteilte Versionen können das vorherige Angebot anzeigen.
+Nach dem kostenlosen ersten Export benötigen manuelle und geplante Exporte sowie Automationen eine aktive Testversion, ein Abonnement, einen Lifetime-Kauf oder einen beibehaltenen permanenten Zugriff. Berechtigte Wochen-/Jahresabonnements beinhalten eine 7-tägige kostenlose Testversion; Lifetime wird einmalig und ohne Testversion sofort aufgeladen. Bestehende kostenpflichtige und bisher bestandsgeschützte Zugänge bleiben weiterhin gültig.
 
 Berechtigungen, Metriken, Ordner, Formate, Namen, Profile, Zeitplanung und Mac-Konnektivität können alle später geändert werden.
 

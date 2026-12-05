@@ -67,7 +67,7 @@ To try recalculation, edit an existing numeric **Value** in **Raw data**. A zero
 
 <a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a>
 
-Health.md includes **5 free export actions**, followed by a single lifetime unlock. You need desktop Excel for the import steps below. A Mac is not required to create the export on your iPhone.
+Health.md offers weekly or yearly subscriptions, with a **7-day free trial** for eligible subscribers, or a one-time Lifetime purchase. You need desktop Excel for the import steps below. A Mac is not required to create the export on your iPhone.
 
 ## 1. Export one day before a longer range
 

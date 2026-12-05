@@ -81,8 +81,8 @@ Alcuni dati non vengono volutamente **trattati come equivalenti** tra piattaform
 
 | Funzione | iPhone / iPad | Mac | Android | Wear OS |
 |---|---|---|---|---|
-| Livello gratuito | ✓ 5 azioni di esportazione manuali o pianificate | — | ✓ 5 azioni di esportazione manuali | — |
-| Sblocco | ✓ acquisto a vita una tantum (individuale / famiglia) | ◐ stesso sblocco Apple | ✓ acquisto a vita una tantum, pianificazione inclusa | — |
+| Prova gratuita | ✓ 7 giorni per gli abbonati idonei | — | ✓ 7 giorni per gli abbonati idonei | — |
+| Accesso | ✓ settimanale, annuale o a vita (individuale / famiglia) | ✓ incluso, senza fatturazione | ✓ settimanale, annuale o a vita (individuale); F-Droid incluso | — |
 | Privacy con elaborazione locale | ✓ nessuna copia nel cloud per impostazione predefinita | ✓ | ✓ | △ previsto |
 | Referto per il clinico (un PDF per gli appuntamenti) | ✓ | — | ✓ | — |
 

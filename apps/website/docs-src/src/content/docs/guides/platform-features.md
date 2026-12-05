@@ -81,8 +81,8 @@ Some data is deliberately **not treated as equivalent** across platforms. Heart-
 
 | Capability | iPhone / iPad | Mac | Android | Wear OS |
 |---|---|---|---|---|
-| Free tier | ✓ 5 manual or scheduled export actions | — | ✓ 5 manual export actions | — |
-| Unlock | ✓ one-time lifetime (individual / family) | ◐ same Apple unlock | ✓ one-time lifetime purchase, including scheduling | — |
+| Free trial | ✓ 7 days for eligible subscribers | — | ✓ 7 days for eligible subscribers | — |
+| Access | ✓ weekly, yearly or Lifetime (individual / family) | ✓ included, no billing | ✓ weekly, yearly or Lifetime (individual); F-Droid included | — |
 | Local-first privacy | ✓ no cloud copy by default | ✓ | ✓ | △ planned |
 | Clinician report (one PDF for appointments) | ✓ | — | ✓ | — |
 

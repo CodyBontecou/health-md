@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import UniformTypeIdentifiers
+import WebKit
 
 /// Routes Markdown around Quick Look because iOS can classify the `.md` extension
 /// as a game ROM instead of a text document.
@@ -27,6 +28,8 @@ struct ExportedMarkdownViewer: View {
     enum DisplayMode: Hashable {
         case preview
         case source
+        /// The note as the Health.md Visualizations Obsidian plugin renders it.
+        case obsidian
     }
 
     let target: ExportPresentationTarget
@@ -110,7 +113,8 @@ struct ExportedMarkdownViewer: View {
                 GlassSegmentedControl(
                     segments: [
                         .init(value: .preview, title: String(localized: "Preview")),
-                        .init(value: .source, title: String(localized: "Source"))
+                        .init(value: .source, title: String(localized: "Source")),
+                        .init(value: .obsidian, title: String(localized: "Obsidian"))
                     ],
                     selection: $displayMode
                 )
@@ -134,6 +138,15 @@ struct ExportedMarkdownViewer: View {
 
             if displayMode == .preview, document.hasRichPreview {
                 ExportedMarkdownRenderedView(blocks: document.blocks)
+            } else if displayMode == .obsidian, document.hasRichPreview {
+                ObsidianPluginNotePreview(
+                    source: document.source,
+                    isDark: colorScheme == .dark,
+                    backgroundHex: ObsidianPluginNotePreview.hex(pageBackground, isDark: colorScheme == .dark)
+                )
+                .background(pageBackground)
+                .ignoresSafeArea(.container, edges: .bottom)
+                .accessibilityIdentifier(AccessibilityID.ExportedFile.obsidian)
             } else {
                 ScrollView([.horizontal, .vertical]) {
                     Text(document.source.isEmpty ? "This file is empty." : document.source)
@@ -519,6 +532,142 @@ private struct ExportedMarkdownRenderedView: View {
         case 2: return .title2
         case 3: return .title3
         default: return .headline
+        }
+    }
+}
+
+/// The exported note rendered by the Health.md Visualizations Obsidian plugin itself.
+///
+/// The page and plugin code are bundled resources generated from the plugin source
+/// (`apps/website/scripts/build-plugin-visualizations.mjs`), so a plugin update reaches
+/// this tab through the same `visualizations:sync` step as the website. The note is
+/// parsed by the plugin's own Markdown/Bases parser inside a non-persistent web view
+/// that loads only local files; nothing leaves the device.
+struct ObsidianPluginNotePreview: UIViewRepresentable {
+    static let pageResource = "obsidian-note-preview"
+
+    let source: String
+    let isDark: Bool
+    /// The viewer's page colour as `#rrggbb`, so the note and its charts sit on the
+    /// same background as the rest of the app.
+    var backgroundHex: String?
+
+    static var pageURL: URL? {
+        Bundle.main.url(forResource: pageResource, withExtension: "html")
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        configuration.defaultWebpagePreferences.allowsContentJavaScript = true
+        configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
+        webView.scrollView.backgroundColor = .clear
+        webView.navigationDelegate = context.coordinator
+        context.coordinator.webView = webView
+        context.coordinator.update(source: source, isDark: isDark, background: backgroundHex)
+        if let pageURL = Self.pageURL {
+            webView.loadFileURL(pageURL, allowingReadAccessTo: pageURL.deletingLastPathComponent())
+        }
+        return webView
+    }
+
+    func updateUIView(_ webView: WKWebView, context: Context) {
+        context.coordinator.update(source: source, isDark: isDark, background: backgroundHex)
+    }
+
+    /// `#rrggbb` for an opaque colour resolved in the given appearance.
+    static func hex(_ color: Color, isDark: Bool) -> String? {
+        let traits = UITraitCollection(userInterfaceStyle: isDark ? .dark : .light)
+        let resolved = UIColor(color).resolvedColor(with: traits)
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        guard resolved.getRed(&red, green: &green, blue: &blue, alpha: &alpha), alpha >= 0.999 else { return nil }
+        func byte(_ value: CGFloat) -> Int { Int((min(max(value, 0), 1) * 255).rounded()) }
+        return String(format: "#%02x%02x%02x", byte(red), byte(green), byte(blue))
+    }
+
+    static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
+        webView.navigationDelegate = nil
+        webView.stopLoading()
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, WKNavigationDelegate {
+        weak var webView: WKWebView?
+        private var source = ""
+        private var isDark = false
+        private var background: String?
+        private var renderedSource: String?
+        private var renderedTheme: String?
+        private var pageLoaded = false
+
+        func update(source: String, isDark: Bool, background: String?) {
+            self.source = source
+            self.isDark = isDark
+            self.background = background
+            renderIfNeeded()
+        }
+
+        private var themeKey: String { "\(isDark ? "dark" : "light") \(background ?? "")" }
+
+        private func renderIfNeeded() {
+            guard pageLoaded, let webView else { return }
+            if renderedSource != source {
+                renderedSource = source
+                renderedTheme = themeKey
+                let payload: [String: Any] = [
+                    "source": source,
+                    "theme": isDark ? "dark" : "light",
+                    "background": background ?? "",
+                    "strings": Self.localizedStrings,
+                ]
+                webView.callAsyncJavaScript(
+                    "return window.renderHealthMdNote(payload);",
+                    arguments: ["payload": payload],
+                    in: nil,
+                    in: .page,
+                    completionHandler: nil
+                )
+            } else if renderedTheme != themeKey {
+                renderedTheme = themeKey
+                webView.callAsyncJavaScript(
+                    "window.setHealthMdNoteTheme(theme, background);",
+                    arguments: ["theme": isDark ? "dark" : "light", "background": background ?? ""],
+                    in: nil,
+                    in: .page,
+                    completionHandler: nil
+                )
+            }
+        }
+
+        private static var localizedStrings: [String: String] {
+            [
+                "subtitle": String(localized: "Rendered by the Health.md Visualizations plugin for Obsidian."),
+                "noData": String(localized: "This file has no Health.md data to visualize."),
+                "unavailable": String(localized: "Visualizations are unavailable."),
+                "rollupOnly": String(localized: "This chart needs Health.md roll-up summaries."),
+            ]
+        }
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            pageLoaded = true
+            renderedSource = nil
+            renderIfNeeded()
+        }
+
+        /// Only the bundled page may load; links in the note never navigate the preview.
+        func webView(
+            _ webView: WKWebView,
+            decidePolicyFor navigationAction: WKNavigationAction,
+            decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void
+        ) {
+            let requested = navigationAction.request.url?.standardizedFileURL
+            let allowed = requested != nil && requested == ObsidianPluginNotePreview.pageURL?.standardizedFileURL
+            decisionHandler(allowed ? .allow : .cancel)
         }
     }
 }

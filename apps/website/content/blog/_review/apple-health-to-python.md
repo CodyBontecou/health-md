@@ -16,3 +16,9 @@ Verified: 2026-10-27 by Codex (agent), method: mixed.
 ## Workout distance inbound link — 2026-11-19
 
 - [x] One contextual sentence links to /blog/apple-health-export-xml-workout-distance/ from the opening note on Apple's XML archive. The linked tutorial's format claims are traced in its own ledger (`_review/apple-health-export-xml-workout-distance.md`). This page's existing claims are unchanged; `updated` not bumped.
+
+## Pricing refresh — 2026-12-04
+
+Method: traced. No device run.
+
+- [x] Supersedes the earlier "five free export actions" / lifetime-only pricing claims above. The published pricing line now says weekly or yearly subscriptions, a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase (or links to /docs/paywall/ for those terms). The iPhone app allows one free export before paid access (`PurchaseManager.freeExportLimit = 1` in `apps/apple/HealthMd/Shared/Managers/PurchaseManager.swift`); plans and trial terms follow `apps/apple/docs/features/full-access-unlock.md` and `docs-src/src/content/docs/paywall.md`. No price is asserted; the App Store shows localized prices.

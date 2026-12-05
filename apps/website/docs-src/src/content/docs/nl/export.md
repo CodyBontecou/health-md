@@ -76,7 +76,7 @@ Een opgeslagen profiel legt de instellingen en de bestemming voor de uitvoering 
 
 <div class="callout">
  <strong> Ontgrendelingsgedrag. </strong>
- <p style="margin-top:6px;"> De telefoonversies iPhone / iPad en Google Play waarvoor een abonnement is vereist, vereisen een actieve proefversie, abonnement, levenslange of behouden permanente toegang voor export en planning. Er blijft geen lokale vrije-exportvergoeding over. De Mac-companion en F-Droid build met inbegrepen toegang behouden hun gedocumenteerde uitzonderingen. <a href="/nl/docs/paywall/"> Zie de Paywall-pagina </a> voor Apple-aankoopgegevens. </p>
+ <p style="margin-top:6px;"> De telefoonversies iPhone / iPad en Google Play met abonnement bevatten één gratis export. Daarna vereisen export en planning een actieve proefversie, abonnement, levenslange of behouden permanente toegang. De Mac-companion en F-Droid build met inbegrepen toegang behouden hun gedocumenteerde uitzonderingen. <a href="/nl/docs/paywall/"> Zie de Paywall-pagina </a> voor Apple-aankoopgegevens. </p>
  </div>
 
 ## Verwant

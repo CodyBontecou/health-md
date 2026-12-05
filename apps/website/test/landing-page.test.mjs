@@ -90,7 +90,7 @@ test("landing closes with a localized download decision and compact footer", () 
   const footer = index.slice(index.indexOf('<footer class="site-footer">'));
 
   assert.match(downloadSection, /Take your health data with you\./);
-  assert.match(downloadSection, /Google Play offers free manual exports, then a one-time lifetime purchase\. F-Droid catalog publication is pending\./);
+  assert.match(downloadSection, /Google Play offers weekly or yearly subscriptions, with a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase\. F-Droid catalog publication is pending\./);
   assert.match(downloadSection, /class="download-actions" aria-label="Download Health\.md"/);
   assert.equal((downloadSection.match(/class="hero-store-badge /g) ?? []).length, 3);
   assert.match(downloadSection, /href="https:\/\/apps\.apple\.com\/us\/app\/health-md\/id6757763969"/);
@@ -252,12 +252,16 @@ test("terms of service uses the legal design and covers the current product mode
   assert.match(terms, /<header class="site-header">/);
   assert.match(terms, /<footer class="site-footer">/);
   assert.match(terms, /Terms,<br>made readable\./);
-  assert.match(terms, /Last updated: September 28, 2026/);
+  assert.match(terms, /Last updated: December 4, 2026/);
   assert.match(terms, /consumer apps for iPhone, iPad, Mac, and Android/);
   assert.match(terms, /command-line and MCP tools where made available/);
   assert.match(terms, /preview, source-build, beta, or compatibility path/);
-  assert.match(terms, /current consumer offer is 5 free exports/);
-  assert.match(terms, /It is not a subscription and does not renew/);
+  assert.match(terms, /current consumer offer on the iPhone, iPad, and Google Play apps is one free export/);
+  assert.match(terms, /weekly or yearly subscription or a one-time Lifetime purchase/);
+  assert.match(terms, /Eligible subscriptions include a 7-day free trial/);
+  assert.match(terms, /Subscriptions renew automatically/);
+  assert.match(terms, /Lifetime is charged once, has no trial, and does not renew/);
+  assert.doesNotMatch(terms, /5 free exports|not a subscription and does not renew|\$\d/);
   assert.match(terms, /never exposing a local loopback API or its port to another machine/);
   assert.match(terms, /not a medical device, healthcare provider, diagnostic service, treatment, or emergency service/);
   assert.match(terms, /Cody Bontecou, who operates Health\.md under the isolated\.tech name/);

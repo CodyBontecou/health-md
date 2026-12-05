@@ -330,6 +330,28 @@ final class NativeExportDateRangeResolverTests: XCTestCase {
         }
     }
 
+    /// The Export now sheet shows these messages inline, so each one must come
+    /// from the catalog and have a compiled translation in every shipped locale.
+    func testResolutionErrorMessagesAreLocalizedInEveryLocale() throws {
+        let appleRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: appleRoot.appendingPathComponent(
+            "HealthMd/Shared/Models/NativeExportDateRangeResolver.swift"), encoding: .utf8)
+        let errors: [Resolver.ResolutionError] = [.incompleteDiscovery, .noHealthData, .selectionChanged]
+        for language in ["de", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "zh-Hans"] {
+            let path = [Bundle.main, Bundle(for: Self.self)]
+                .compactMap { $0.path(forResource: language, ofType: "lproj") }.first
+            let bundle = try XCTUnwrap(path.flatMap(Bundle.init(path:)), "Missing compiled locale: \(language)")
+            for error in errors {
+                let key = try XCTUnwrap(error.errorDescription)
+                XCTAssertTrue(source.contains("return String(localized: \"\(key)\")"), "\(error) is not localized")
+                let translated = bundle.localizedString(forKey: key, value: "__MISSING__", table: nil)
+                XCTAssertNotEqual(translated, "__MISSING__", "\(language): \(error)")
+                XCTAssertNotEqual(translated, key, "\(language): \(error)")
+            }
+        }
+    }
+
     private func makeRequest(
         preset: ExportDateRangePreset = .allTime,
         metricIDs: Set<String> = ["steps"],

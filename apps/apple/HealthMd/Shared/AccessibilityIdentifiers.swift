@@ -202,6 +202,7 @@ enum AccessibilityID {
         static let loading = "exportedFile.loading"
         static let rendered = "exportedFile.rendered"
         static let source = "exportedFile.source"
+        static let obsidian = "exportedFile.obsidian"
         static let displayMode = "exportedFile.displayMode"
         static let largeFileNotice = "exportedFile.largeFileNotice"
         static let retry = "exportedFile.retry"

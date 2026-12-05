@@ -4,6 +4,7 @@ description: Set up Health.md for Android. Export Health Connect data, select St
 ---
 
 <div class="docs-hero">
+  <div class="docs-hero-copy">
   <p class="docs-eyebrow">Health Connect to private files</p>
   <p>Health.md for Android reads Health Connect on-device and writes Markdown, Obsidian Bases, JSON, or CSV to folders you choose. This folder export workflow requires no Health.md account. Google Play access options and F-Droid included access are described below.</p>
   <div class="docs-actions">
@@ -12,6 +13,7 @@ description: Set up Health.md for Android. Export Health Connect data, select St
     <a class="docs-button-secondary" href="/docs/export/">Read Export Docs</a>
   </div>
   <p id="distribution-status">F-Droid catalog publication is pending. Get the current Android release on Google Play.</p>
+  </div>
 </div>
 
 <div class="reference-stats">
@@ -50,7 +52,7 @@ The app has three tabs. **Archive** is a calendar of the health dates your expor
 6. Preview the output.
 7. Tap export and verify the generated files in your folder or vault.
 
-The subscription-enabled Google Play phone release requires active trial, subscription, Lifetime, or preserved permanent access for manual exports. Eligible subscriptions include a 7-day trial; Lifetime has no trial. The F-Droid build includes unlimited access with no purchase or restore flow.
+The subscription-enabled Google Play phone release includes one free export. After that, manual exports require an active trial, subscription, Lifetime, or preserved permanent access. Eligible subscriptions include a 7-day trial; Lifetime has no trial. The F-Droid build includes unlimited access with no purchase or restore flow.
 
 ## Destinations on Android
 
@@ -80,7 +82,7 @@ Android JSON exports are designed to be compatible with Health.md's Obsidian vis
 
 ## Scheduling and automation
 
-In the subscription-enabled Google Play phone release, scheduled exports require active trial, subscription, Lifetime, or preserved permanent access; they are included in the F-Droid build. They use a one-shot exact alarm when you grant Android's Alarms & reminders access, with durable WorkManager work as a backup. Without exact-alarm access, WorkManager becomes the primary scheduler, so the selected time is a target rather than a hard guarantee. Health.md records export history, can recover missed scheduled dates, and lets you retry failed runs.
+In the subscription-enabled Google Play phone release, scheduled exports require active trial, subscription, Lifetime, or preserved permanent access after the free first export; they are included in the F-Droid build. They use a one-shot exact alarm when you grant Android's Alarms & reminders access, with durable WorkManager work as a backup. Without exact-alarm access, WorkManager becomes the primary scheduler, so the selected time is a target rather than a hard guarantee. Health.md records export history, can recover missed scheduled dates, and lets you retry failed runs.
 
 For Tasker, adb, or other automation tools, Health.md exposes explicit-only broadcast intents. External callers must address the receiver component directly:
 
@@ -128,7 +130,7 @@ Daily step totals use exact zoned-local-day boundaries. Before aggregation, Heal
 
 ## Distribution, pricing, and switching
 
-- **Google Play:** the subscription-enabled phone release offers Individual weekly/yearly subscriptions and Lifetime. Eligible first-time subscribers receive a 7-day trial, then renew automatically at the displayed price until canceled through Google Play. Lifetime is charged once immediately with no trial. No local free-export allowance remains. Existing permanent access is preserved. Restore Purchase uses the purchasing Google account; deleting the app or buying Lifetime does not cancel a subscription. Older released builds can show the previous allowance. The current release is phone-only. The Wear OS companion is deferred to a later qualification cycle.
+- **Google Play:** the subscription-enabled phone release offers Individual weekly/yearly subscriptions and Lifetime. Eligible first-time subscribers receive a 7-day trial, then renew automatically at the displayed price until canceled through Google Play. Lifetime is charged once immediately with no trial. Your first export is free; after that, exports need active access. Existing permanent access is preserved. Restore Purchase uses the purchasing Google account; deleting the app or buying Lifetime does not cancel a subscription. The current release is phone-only. The Wear OS companion is deferred to a later qualification cycle.
 - **F-Droid:** unlimited access is included. There is no free counter, Billing dependency, paywall, purchase, or restore action.
 - **F-Droid scope:** Health Connect only, with no Wear OS integration, direct cloud-provider OAuth, Play review, attribution, or Health.md onboarding telemetry.
 - **Shared outcome:** both channels use the same Health Connect capture, exporters, schemas, automation actions, and direct-device protocol.

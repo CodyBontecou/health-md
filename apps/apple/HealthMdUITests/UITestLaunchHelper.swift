@@ -224,6 +224,8 @@ enum UITestLaunchHelper {
             "UITEST_HAS_COMPLETED_ONBOARDING": showOnboarding ? "false" : "true",
             "UITEST_SHOW_ONBOARDING": showOnboarding ? "true" : "false",
             "UITEST_SHOW_RELEASE_NOTES": showReleaseNotes ? "true" : "false",
+            // An upgrade from 4.0.0: the changelog lists every release since, through the running version.
+            "UITEST_RELEASE_NOTES_LAST_SEEN": showReleaseNotes ? "4.0.0" : "",
             "UITEST_VAULT_SELECTED": vaultSelected ? "true" : "false",
             "UITEST_PURCHASE_UNLOCKED": purchaseUnlocked ? "true" : "false",
             "UITEST_FREE_EXPORTS_USED": "\(freeExportsUsed)",

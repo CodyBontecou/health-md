@@ -4,6 +4,7 @@ description: "Stel Health.md in voor Android. Exporteer Health Connect gegevens,
 ---
 
 <div class="docs-hero">
+  <div class="docs-hero-copy">
  <p class="docs-eyebrow"> Health Connect naar privébestanden </p>
  <p> Health.md voor Android leest Health Connect op het apparaat en schrijft Markdown , Obsidian Bases, JSON of CSV naar mappen die u kiest. Voor deze workflow voor het exporteren van mappen is geen Health.md account vereist. De toegangsopties voor Google Play en de inbegrepen toegang voor F-Droid worden hieronder beschreven. </p>
  <div class="docs-actions">
@@ -12,6 +13,7 @@ description: "Stel Health.md in voor Android. Exporteer Health Connect gegevens,
  <a class="docs-button-secondary" href="/nl/docs/export/"> Lees exportdocumenten </a>
  </div>
  <p id="distribution-status"> F-Droid cataloguspublicatie is in behandeling. Download de huidige Android-release op Google Play . </p>
+  </div>
  </div>
 
 <div class="reference-stats">
@@ -50,7 +52,7 @@ De app heeft drie tabbladen. **Archief** is een kalender van de gezondheidsdatum
 6. Bekijk een voorbeeld van de uitvoer.
 7. Tik op exporteren en verifieer de gegenereerde bestanden in uw map of kluis.
 
-Voor de telefoonversie met abonnement Google Play is een actief proefabonnement, abonnement, levenslange of behouden permanente toegang vereist voor handmatige export. In aanmerking komende abonnementen omvatten een proefperiode van zeven dagen; Levenslang kent geen proces. De F-Droid build omvat onbeperkte toegang zonder aankoop- of herstelstroom.
+De telefoonversie met abonnement Google Play bevat één gratis export. Daarna is een actief proefabonnement, abonnement, levenslange of behouden permanente toegang vereist voor handmatige export. In aanmerking komende abonnementen omvatten een proefperiode van zeven dagen; Levenslang kent geen proces. De F-Droid build omvat onbeperkte toegang zonder aankoop- of herstelstroom.
 
 ## Bestemmingen op Android
 
@@ -80,7 +82,7 @@ Android JSON-exports zijn ontworpen om compatibel te zijn met de Obsidian visual
 
 ## Planning en automatisering
 
-In de Google Play telefoonversie met abonnement vereist geplande export een actieve proefversie, abonnement, levenslange of behouden permanente toegang; ze zijn opgenomen in de F-Droid build. Ze gebruiken een eenmalig exact alarm wanneer u de alarmen en herinneringen van Android toegang verleent, met duurzaam WorkManager als back-up. Zonder exacte alarmtoegang wordt WorkManager de primaire planner, dus de geselecteerde tijd is eerder een doel dan een harde garantie. Health.md registreert de exportgeschiedenis, kan gemiste geplande datums herstellen en laat u mislukte runs opnieuw proberen.
+In de Google Play telefoonversie met abonnement vereist geplande export een actieve proefversie, abonnement, levenslange of behouden permanente toegang na de gratis eerste export; ze zijn opgenomen in de F-Droid build. Ze gebruiken een eenmalig exact alarm wanneer u de alarmen en herinneringen van Android toegang verleent, met duurzaam WorkManager als back-up. Zonder exacte alarmtoegang wordt WorkManager de primaire planner, dus de geselecteerde tijd is eerder een doel dan een harde garantie. Health.md registreert de exportgeschiedenis, kan gemiste geplande datums herstellen en laat u mislukte runs opnieuw proberen.
 
 Voor Tasker, adb of andere automatiseringstools geeft Health.md uitsluitend expliciete uitzendintenties weer. Externe bellers moeten de ontvangercomponent rechtstreeks aanspreken:
 
@@ -128,7 +130,7 @@ Dagelijkse stappentotalen gebruiken exacte gezoneerde lokale daggrenzen. Vóór 
 
 ## Distributie, prijzen en omschakeling
 
-- ** Google Play :** de telefoonversie met abonnement biedt individuele wekelijkse/jaarlijkse abonnementen en levenslang. In aanmerking komende nieuwe abonnees ontvangen een proefperiode van zeven dagen en verlengen vervolgens automatisch tegen de weergegeven prijs totdat ze worden opgezegd via Google Play . De levensduur wordt één keer onmiddellijk in rekening gebracht, zonder proefperiode. Er blijft geen lokale vrije-exportvergoeding over. Bestaande permanente toegang blijft behouden. Aankoop herstellen maakt gebruik van het Google-aankoopaccount; het verwijderen van de app of het kopen van Lifetime annuleert een abonnement niet. Oudere vrijgegeven builds kunnen de vorige toeslag tonen. De huidige release is alleen voor telefoons. De Wear OS-metgezel wordt uitgesteld naar een latere kwalificatiecyclus.
+- ** Google Play :** de telefoonversie met abonnement biedt individuele wekelijkse/jaarlijkse abonnementen en levenslang. In aanmerking komende nieuwe abonnees ontvangen een proefperiode van zeven dagen en verlengen vervolgens automatisch tegen de weergegeven prijs totdat ze worden opgezegd via Google Play . De levensduur wordt één keer onmiddellijk in rekening gebracht, zonder proefperiode. Je eerste export is gratis; daarna hebben exports actieve toegang nodig. Bestaande permanente toegang blijft behouden. Aankoop herstellen maakt gebruik van het Google-aankoopaccount; het verwijderen van de app of het kopen van Lifetime annuleert een abonnement niet. De huidige release is alleen voor telefoons. De Wear OS-metgezel wordt uitgesteld naar een latere kwalificatiecyclus.
 - ** F-Droid :** onbeperkte toegang is inbegrepen. Er is geen gratis teller, factureringsafhankelijkheid, betaalmuur, aankoop of herstelactie.
 - ** F-Droid bereik:** alleen Health Connect , zonder Wear OS-integratie, directe OAuth van de cloudprovider, Play-beoordeling, attributie of Health.md onboarding-telemetrie.
 - **Gedeeld resultaat:** beide kanalen gebruiken dezelfde Health Connect capture, exporters, schema's, automatiseringsacties en direct-device protocol.

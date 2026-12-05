@@ -1,10 +1,22 @@
 # Fitbit and Google Health export claim verification
 
-Verified: 2026-11-18 by Claude (agent), method: traced. Earlier pass: 2026-10-30 by Codex (agent), traced.
+Verified: 2026-12-04 by Claude (agent), method: traced. Earlier passes: 2026-11-18 Claude (agent); 2026-10-30 by Codex (agent), traced.
 
 No Fitbit/Google account access, Takeout archive, phone, permission flow, export, spreadsheet or visual QA was performed for either pass. Sources are current official Google documentation re-read on 2026-11-18, maintained Health.md guides, Android app source and producer fixtures. No native feature or public contract changed.
 
 ## Claims
+
+### 2026-12-04 refresh (iPhone / Apple Health route)
+
+- [x] Apple Health sync requirements, steps and categories: https://support.google.com/googlehealth/answer/17037331, read 2026-12-04. iOS 16.4 or higher; adult Google Account (Fitbit accounts moved first); internet connection; steps Connections → Apps and services → Add connections → Apple Health → Get started → Agree → all categories or specific ones → Allow → Done. "Latest Google Health app" is a recommendation by the guide, not a Google quote.
+- [x] Shared categories: same page's table lists fitness (steps, VO2 max, floors, active calories, distance, exercise, exercise routes), sleep session and stages, vitals (heart rate, resting heart rate, oxygen saturation, respiratory rate, blood glucose written; skin temperature and HRV read), body temperature, weight and fat percentage, nutrition and water, mindfulness, cycle health. The guide groups body temperature under body measurements for brevity.
+- [x] Skin temperature and HRV read-only (read from Apple Health, not written): same page. Guide says they are not written to Apple Health.
+- [x] History: page says Google Health currently reads and displays three months of historical Apple Health data and more history "will be available later this year". Guide states three months as the current limit and promises no full backfill. Reinstall requires reconnect and re-granting; disconnect stops new syncing but granted permissions stay in Apple Health: same page.
+- [x] Date of the update: MacRumors, 2026-08-03, used only to date it; no data-type claim relies on it. Connection notice (https://support.google.com/googlehealth/answer/14236613?hl=en) says Apple Health and Health Connect connections are not affected by the Oct 30 shutdown; unchanged wording.
+- [x] Health app check path (Browse → metric → Show All Data → source) is an Apple Health UI instruction, traced from existing Health.md guides' wording, not executed on a device.
+- [x] Health.md iPhone steps traced from the maintained steps and weight guides (Health Metrics → Activity → Steps, CSV, Summary, Files folder, Preview). Health.md reads Apple Health only; it does not read Takeout ZIPs or call Fitbit/Google Health APIs. Mixed-source daily totals follow /blog/export-apple-health-steps-data/. summary-day.csv is the generated fictional sample.
+- [x] Weight FAQ: Google's help does not list weight among Takeout files, so the FAQ only says to check archive_browser.html; weight written to Apple Health or Health Connect is sourced to the Apple Health page above and the Health Connect page, then a daily CSV via Health.md.
+- [x] Links: out to /apple-health-to-csv/, steps, sleep, weight, Obsidian guides; in from steps and weight guides, plus the Apple Health hub card and the Android hub card (scripts/build-blog.mjs). CTA: App Store button after the Health app check step; Google Play button kept after the Health Connect check. related: steps, google-fit, health-connect-to-obsidian. Privacy section names the folder workflow; Cloud pilot kept as separate/opt-in/single-owner/not generally available.
 
 ### 2026-11-18 refresh
 

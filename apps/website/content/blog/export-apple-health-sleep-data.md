@@ -41,7 +41,7 @@ The Health app has no sleep-only export. **Export All Health Data** writes your 
 
 </div>
 
-The native archive is free and complete. Use Health.md when you want one readable file per night, with stages kept separate, in a folder you choose. It includes **5 free export actions**, followed by a single lifetime unlock. For the general spreadsheet workflow, use the [Apple Health to CSV guide](/apple-health-to-csv/).
+The native archive is free and complete. Use Health.md when you want one readable file per night, with stages kept separate, in a folder you choose. It offers weekly or yearly subscriptions, with a **7-day free trial** for eligible subscribers, or a one-time Lifetime purchase. For the general spreadsheet workflow, use the [Apple Health to CSV guide](/apple-health-to-csv/).
 
 ## Where sleep lives in the native export.xml
 
@@ -75,7 +75,7 @@ This is a **fictional, illustrative** excerpt, not a real person's records:
 - Several sources can record the same night.
 - Do not sum every row; filter to one source and one night first.
 
-For unzipping and converting, see the [Apple Health XML export guide](/blog/apple-health-xml-export/). The [workout distance tutorial](/blog/apple-health-export-xml-workout-distance/) shows how to parse another element in the same file. Stage names such as Core, Deep, and REM come from [Apple Watch sleep tracking](https://support.apple.com/guide/watch/track-your-sleep-apd830528336/watchos).
+Apple Watch sleep tracking also feeds the nightly breathing disturbances record; see the [breathing disturbances guide](/blog/export-apple-watch-breathing-disturbances/). For unzipping and converting, see the [Apple Health XML export guide](/blog/apple-health-xml-export/). The [workout distance tutorial](/blog/apple-health-export-xml-workout-distance/) shows how to parse another element in the same file. Stage names such as Core, Deep, and REM come from [Apple Watch sleep tracking](https://support.apple.com/guide/watch/track-your-sleep-apd830528336/watchos).
 
 ## Before you start
 

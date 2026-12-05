@@ -24,7 +24,7 @@ You can bring Apple Health data into Claude by exporting files from Health.md on
 
 <a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a>
 
-Health.md includes **5 free export actions**, followed by a single lifetime unlock. Manual iPhone export does not require a Mac. You will also need a Claude account for the upload steps.
+Health.md offers weekly or yearly subscriptions, with a **7-day free trial** for eligible subscribers, or a one-time Lifetime purchase. Manual iPhone export does not require a Mac. You will also need a Claude account for the upload steps.
 
 ## Before uploading: decide what to share
 

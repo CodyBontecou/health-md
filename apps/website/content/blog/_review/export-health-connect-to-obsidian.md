@@ -26,3 +26,9 @@ Source and documentation review only. No emulator, device, Obsidian import, sche
 - [x] October 30 discovery follow-up adds the verified Garmin export guide to related recommendations; the article body and prior claims are unchanged.
 
 - [x] October 30 related-guide follow-up adds the source-traced Fitbit/Google Health export chooser. Article body and prior workflow claims are unchanged.
+
+## Pricing refresh — 2026-12-04
+
+Method: traced. No device run.
+
+- [x] Supersedes the earlier lifetime-only pricing and "lifetime entitlement" scheduling claims above. The published guide says Google Play offers weekly or yearly subscriptions, a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase, and that Google Play scheduling needs active access (trial, subscription or Lifetime) while F-Droid includes it. Google Play allows one free export before paid access (`FreemiumPolicy.FREE_EXPORT_LIMIT = 1` in `apps/android/app/src/main/java/com/healthmd/domain/billing/FreemiumPolicy.kt`); plans follow `apps/android/docs/features/lifetime-unlock.md`. No price is asserted.

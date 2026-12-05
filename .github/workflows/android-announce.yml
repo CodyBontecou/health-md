@@ -183,37 +183,12 @@ jobs:
 
           version_code=$(printf '%s' "$candidate" | jq -er '.version_code')
 
-          mapfile -t matching_tags < <(
-            while IFS= read -r tag; do
-              gradle=$(git show "$tag:apps/android/app/build.gradle.kts" 2>/dev/null || true)
-              tag_code=$(printf '%s\n' "$gradle" \
-                | sed -n 's/.*versionCode = \([0-9][0-9]*\).*/\1/p' \
-                | head -1)
-              if [[ "$tag_code" == "$version_code" ]]; then
-                printf '%s\n' "$tag"
-              fi
-            done < <(git tag --list 'android/v*')
-          )
-
-          if [[ ${#matching_tags[@]} -ne 1 ]]; then
-            echo "::error::Expected exactly one android/v* tag for production versionCode $version_code; found ${#matching_tags[@]}"
-            exit 1
-          fi
-
-          tag=${matching_tags[0]}
-          if [[ "$(git cat-file -t "$tag")" != "tag" ]]; then
-            echo "::error::$tag must be an annotated release tag"
-            exit 1
-          fi
-
-          gradle=$(git show "$tag:apps/android/app/build.gradle.kts")
-          version=$(printf '%s\n' "$gradle" \
-            | sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' \
-            | head -1)
-          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "::error::Committed Android versionName is not a release semantic version"
-            exit 1
-          fi
+          # Tag-triggered releases carry their version in the tagged build.gradle.kts;
+          # dispatch-driven releases (android-play-release.yml) in annotated-tag trailers.
+          resolved=$(apps/android/scripts/resolve-phone-release-tag.sh "$version_code")
+          tag=$(printf '%s\n' "$resolved" | sed -n 's/^tag=//p')
+          version=$(printf '%s\n' "$resolved" | sed -n 's/^version=//p')
+          tag_source=$(printf '%s\n' "$resolved" | sed -n 's/^source=//p')
           python3 apps/android/scripts/validate-phone-release-tag.py "$tag" "$version" "$version_code"
 
           sha=$(git rev-parse "$tag^{}")
@@ -224,8 +199,18 @@ jobs:
           fi
 
           notes_file="$RUNNER_TEMP/android-release-notes.md"
-          git show "$tag:apps/android/play-console/listing/en-US/release-notes/en-US/default.txt" \
-            > "$notes_file"
+          if [[ "$tag_source" == dispatch ]]; then
+            # Dispatch-driven releases may upload notes that are not committed; announce what
+            # Google Play shows for this exact production release.
+            jq -r --argjson code "$version_code" '
+              first(.releases[]? | select(any(.versionCodes[]?; tonumber == $code))
+                | .releaseNotes[]? | select(.language == "en-US") | .text) // empty
+            ' "$releases_file" > "$notes_file"
+          fi
+          if [[ ! -s "$notes_file" ]]; then
+            git show "$tag:apps/android/play-console/listing/en-US/release-notes/en-US/default.txt" \
+              > "$notes_file"
+          fi
           test -s "$notes_file"
 
           gh api --paginate --slurp \

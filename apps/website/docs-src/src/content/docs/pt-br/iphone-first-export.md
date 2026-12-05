@@ -7,7 +7,7 @@ Use este guia para produzir uma exportação pequena e verificável antes de alt
 
 <div class="availability available">
 <strong>Disponível agora · Health.md para iPhone</strong>
-<p>As exportações exigem um teste ativo, uma assinatura ou acesso Lifetime. Você pode configurar agendamentos e outras automações depois.</p>
+<p>Sua primeira exportação é gratuita; as exportações seguintes exigem um teste ativo, uma assinatura ou acesso Lifetime. Você pode configurar agendamentos e outras automações depois.</p>
 </div>
 
 ## Antes de começar

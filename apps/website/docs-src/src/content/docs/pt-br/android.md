@@ -4,6 +4,7 @@ description: "Configure Health.md para Android. Exporte dados Health Connect , s
 ---
 
 <div class="docs-hero">
+  <div class="docs-hero-copy">
  <p class="docs-eyebrow"> Health Connect para arquivos privados </p>
  <p> Health.md para Android lê Health Connect no dispositivo e grava Markdown , Obsidian Bases, JSON ou CSV nas pastas que você escolher. Este fluxo de trabalho de exportação de pasta não requer conta Health.md . As opções de acesso Google Play e o acesso incluído F-Droid são descritos abaixo. </p>
  <div class="docs-actions">
@@ -12,6 +13,7 @@ description: "Configure Health.md para Android. Exporte dados Health Connect , s
  <a class="docs-button-secondary" href="/pt-br/docs/export/"> Leia documentos de exportação </a>
  </div>
  <p id="distribution-status"> F-Droid a publicação do catálogo está pendente. Obtenha a versão atual do Android em Google Play . </p>
+  </div>
  </div>
 
 <div class="reference-stats">
@@ -50,7 +52,7 @@ O app tem três abas. **Arquivo** é um calendário das datas de saúde cobertas
 6. Visualize a saída.
 7. Toque em exportar e verifique os arquivos gerados em sua pasta ou cofre.
 
-A versão do telefone Google Play habilitada para assinatura requer avaliação ativa, assinatura, vitalícia ou acesso permanente preservado para exportações manuais. As assinaturas qualificadas incluem uma avaliação de 7 dias; Lifetime não tem julgamento. A versão F-Droid inclui acesso ilimitado sem fluxo de compra ou restauração.
+A versão do telefone Google Play habilitada para assinatura inclui uma exportação gratuita. Depois disso, exportações manuais exigem avaliação ativa, assinatura, vitalícia ou acesso permanente preservado. As assinaturas qualificadas incluem uma avaliação de 7 dias; Lifetime não tem julgamento. A versão F-Droid inclui acesso ilimitado sem fluxo de compra ou restauração.
 
 ## Destinos no Android
 
@@ -80,7 +82,7 @@ As exportações JSON do Android são projetadas para serem compatíveis com as 
 
 ## Agendamento e automação
 
-Na versão de telefone Google Play habilitada para assinatura, as exportações programadas exigem avaliação ativa, assinatura, acesso vitalício ou permanente preservado; eles estão incluídos na compilação F-Droid . Eles usam um alarme exato e único quando você concede acesso aos alarmes e lembretes do Android, com WorkManager durável funcionando como backup. Sem acesso ao alarme exato, WorkManager se torna o agendador principal, portanto o horário selecionado é uma meta e não uma garantia definitiva. Health.md registra o histórico de exportação, pode recuperar datas agendadas perdidas e permite repetir execuções com falha.
+Na versão de telefone Google Play habilitada para assinatura, as exportações programadas exigem avaliação ativa, assinatura, acesso vitalício ou permanente preservado após a primeira exportação gratuita; eles estão incluídos na compilação F-Droid . Eles usam um alarme exato e único quando você concede acesso aos alarmes e lembretes do Android, com WorkManager durável funcionando como backup. Sem acesso ao alarme exato, WorkManager se torna o agendador principal, portanto o horário selecionado é uma meta e não uma garantia definitiva. Health.md registra o histórico de exportação, pode recuperar datas agendadas perdidas e permite repetir execuções com falha.
 
 Para Tasker, adb ou outras ferramentas de automação, Health.md expõe intenções de transmissão apenas explícitas. Os chamadores externos devem abordar diretamente o componente receptor:
 
@@ -128,7 +130,7 @@ Os totais de etapas diárias usam limites exatos de dias locais e zoneados. Ante
 
 ## Distribuição, preços e troca
 
-- ** Google Play :** o lançamento do telefone habilitado para assinatura oferece assinaturas individuais semanais/anuais e vitalícias. Os assinantes qualificados pela primeira vez recebem uma avaliação de 7 dias e depois renovam automaticamente pelo preço exibido até serem cancelados por meio de Google Play . A vida útil é cobrada uma vez imediatamente, sem teste. Não resta nenhuma permissão local de livre exportação. O acesso permanente existente é preservado. Restore Purchase usa a conta do Google de compra; excluir o aplicativo ou comprar o Lifetime não cancela a assinatura. Compilações lançadas mais antigas podem mostrar a permissão anterior. A versão atual é apenas para telefone. O complemento Wear OS é adiado para um ciclo de qualificação posterior.
+- ** Google Play :** o lançamento do telefone habilitado para assinatura oferece assinaturas individuais semanais/anuais e vitalícias. Os assinantes qualificados pela primeira vez recebem uma avaliação de 7 dias e depois renovam automaticamente pelo preço exibido até serem cancelados por meio de Google Play . A vida útil é cobrada uma vez imediatamente, sem teste. Sua primeira exportação é gratuita; depois disso, as exportações exigem acesso ativo. O acesso permanente existente é preservado. Restore Purchase usa a conta do Google de compra; excluir o aplicativo ou comprar o Lifetime não cancela a assinatura. A versão atual é apenas para telefone. O complemento Wear OS é adiado para um ciclo de qualificação posterior.
 - ** F-Droid :** acesso ilimitado incluído. Não há contador gratuito, dependência de faturamento, acesso pago, compra ou ação de restauração.
 - ** F-Droid escopo:** somente Health Connect , sem integração com Wear OS, OAuth direto do provedor de nuvem, análise do Play, atribuição ou telemetria de integração Health.md .
 - **Resultado compartilhado:** ambos os canais usam a mesma captura Health Connect , exportadores, esquemas, ações de automação e protocolo de dispositivo direto.

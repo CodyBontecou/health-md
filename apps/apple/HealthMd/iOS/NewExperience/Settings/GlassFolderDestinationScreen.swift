@@ -86,7 +86,7 @@ struct GlassFolderDestinationScreen: View {
                         GlassRow(title: String(localized: "Subfolder")) {
                             HStack(spacing: 8) {
                                 Text(verbatim: vaultManager.healthSubfolder)
-                                    .font(.system(size: 13.5, design: .monospaced))
+                                    .glassScaledFont(13.5, design: .monospaced, relativeTo: .footnote)
                                     .foregroundStyle(palette.muted)
                                     .lineLimit(1)
                                     .truncationMode(.middle)
@@ -223,7 +223,7 @@ struct GlassFolderDestinationScreen: View {
 
     private var chevron: some View {
         Image(systemName: "chevron.right")
-            .font(.system(size: 13, weight: .semibold))
+            .glassScaledFont(13, weight: .semibold, relativeTo: .footnote)
             .foregroundStyle(palette.muted)
             .accessibilityHidden(true)
     }

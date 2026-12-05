@@ -76,7 +76,7 @@ Un perfil guardado fija sus ajustes y su destino durante la ejecución. Las fila
 
 <div class="callout">
  <strong> Comportamiento de desbloqueo. </strong>
- <p style="margin-top:6px;"> Las versiones de teléfono iPhone / iPad y Google Play habilitadas para suscripción requieren prueba activa, suscripción, de por vida o acceso permanente preservado para exportaciones y programación. No queda ningún subsidio de libre exportación local. El complemento Mac y la compilación de acceso incluido F-Droid conservan sus excepciones documentadas. <a href="/es/docs/paywall/"> Consulte la página Paywall </a> para obtener detalles de compra de Apple. </p>
+ <p style="margin-top:6px;"> Las versiones de teléfono iPhone / iPad y Google Play habilitadas para suscripción incluyen una exportación gratuita. Después, las exportaciones y la programación requieren prueba activa, suscripción, de por vida o acceso permanente preservado. El complemento Mac y la compilación de acceso incluido F-Droid conservan sus excepciones documentadas. <a href="/es/docs/paywall/"> Consulte la página Paywall </a> para obtener detalles de compra de Apple. </p>
  </div>
 
 ## Relacionado

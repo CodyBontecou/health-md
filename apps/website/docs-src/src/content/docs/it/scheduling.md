@@ -12,7 +12,7 @@ Questa pagina descrive la pianificazione di iPhone . Android prevede autorizzazi
 3. Controlla se la pianificazione è abilitata, l'occorrenza successiva e l'ultimo risultato. Dopo un tentativo, controlla i dettagli della cronologia e la destinazione effettiva; un'etichetta o una notifica di esecuzione successiva non costituisce una prova che i dati siano stati scritti.
 4. Controlla le date, le unità, la copertura e i dati mancanti esportati. Un file salvato non dimostra di per sé la completa acquisizione della fonte.
 
-Nella versione del telefono abilitata all'abbonamento, le esportazioni pianificate e manuali richiedono una prova attiva, un abbonamento, un acquisto a vita o un accesso permanente conservato. Non è prevista alcuna franchigia di esportazione locale. L'accesso scaduto deve essere ripristinato prima che il lavoro in sospeso possa riprendere. Vedi [sblocco e pagamento](/it/docs/paywall/).
+Nella versione del telefono abilitata all'abbonamento, le esportazioni pianificate e manuali richiedono una prova attiva, un abbonamento, un acquisto a vita o un accesso permanente conservato dopo un'esportazione gratuita. L'accesso scaduto deve essere ripristinato prima che il lavoro in sospeso possa riprendere. Vedi [sblocco e pagamento](/it/docs/paywall/).
 
 ## Comprendere la finestra dei giorni completati
 
