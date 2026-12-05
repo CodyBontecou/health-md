@@ -3875,6 +3875,29 @@ final class HealthKitManagerObserverTests: XCTestCase {
         XCTAssertEqual(discovery.unavailableTypeIdentifiers, [HKQuantityTypeIdentifier.heartRate.rawValue])
     }
 
+    /// A wrongly listed code would silently cut All Time short, so pin both sides.
+    func test_noQueryableHistoryClassification_onlyAuthorizationAndAvailabilityErrors() {
+        let noHistory: [HKError.Code] = [
+            .errorHealthDataUnavailable, .errorHealthDataRestricted, .errorAuthorizationDenied,
+            .errorAuthorizationNotDetermined, .errorRequiredAuthorizationDenied, .errorNoData,
+        ]
+        for code in noHistory {
+            XCTAssertTrue(HealthKitEarliestDataDiscovery.isNoQueryableHistoryError(
+                domain: HKError.errorDomain, code: code.rawValue), "\(code)")
+        }
+        XCTAssertTrue(HealthKitEarliestDataDiscovery.isNoQueryableHistoryError(
+            domain: HKError.errorDomain, code: 15), "guest user mode")
+
+        // Transient or unknown errors could hide older data, so they stay failures.
+        let failures: [HKError.Code] = [.errorDatabaseInaccessible, .errorUserCanceled, .errorInvalidArgument]
+        for code in failures {
+            XCTAssertFalse(HealthKitEarliestDataDiscovery.isNoQueryableHistoryError(
+                domain: HKError.errorDomain, code: code.rawValue), "\(code)")
+        }
+        XCTAssertFalse(HealthKitEarliestDataDiscovery.isNoQueryableHistoryError(
+            domain: NSCocoaErrorDomain, code: HKError.Code.errorAuthorizationDenied.rawValue))
+    }
+
     @MainActor
     func test_earliestDiscovery_failedTypeNamesItsSelectedMetrics() async {
         let store = FakeHealthStore()
