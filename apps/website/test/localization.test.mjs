@@ -196,3 +196,13 @@ test('pending locales are served as English chrome with a switcher, hreflang and
     }
   }
 });
+
+test('a pending locale without a message file serves the English catalog under its own code', async () => {
+  const { locales } = await import('../i18n/locales.mjs');
+  const catalog = await loadCatalog('he');
+  assert.equal(catalog.locale, 'he');
+  assert.equal(catalog.landing.runtime.intlLocale, locales.he.intlLocale);
+  assert.deepEqual(catalog.landing.static, english.landing.static);
+  assert.equal(catalog.landing.runtime.sampleMarkdownHref, english.landing.runtime.sampleMarkdownHref);
+  await assert.rejects(loadCatalog('xx'), /Unsupported website locale/);
+});
