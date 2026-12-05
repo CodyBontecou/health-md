@@ -203,6 +203,7 @@ for (const locale of docsLocales) {
       const fallbackPath = docsPathForSlug(slug, locale.code);
       const englishPath = docsPathForSlug(slug, defaultLocale);
       const fallback = await read(distRelative(fallbackPath));
+      assert.match(fallback, new RegExp(`<html lang="${locale.lang}" dir="${locale.dir}"`), `${fallbackPath} must carry its locale language and direction`);
       assert.match(fallback, /<meta name="robots" content="noindex,follow"\/>/);
       assert.ok(fallback.includes(`<link rel="canonical" href="${absolute(englishPath)}"/>`));
       assert.ok(fallback.includes(`<meta property="og:url" content="${absolute(englishPath)}"/>`));
