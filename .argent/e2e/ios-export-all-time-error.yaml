@@ -59,7 +59,7 @@ steps:
   # Coordinate: centre of glass.exportNow.range.3 (not in the runner tree).
   - tap:
       x: 0.842
-      y: 0.209
+      y: 0.31
   - tool: await-ui-element
     args:
       condition: visible
@@ -70,8 +70,8 @@ steps:
       CTA, not a 1-day range
   # Coordinate: centre of glass.exportNow.allTime (not in the runner tree).
   - tap:
-      x: 0.333
-      y: 0.366
+      x: 0.34
+      y: 0.468
   - tool: await-ui-element
     args:
       condition: text
@@ -91,7 +91,7 @@ steps:
   # Coordinate: centre of glass.exportNow.allTime.retry (not in the runner tree).
   - tap:
       x: 0.285
-      y: 0.37
+      y: 0.473
   - tool: await-ui-element
     args:
       condition: visible
@@ -105,8 +105,8 @@ steps:
   # tree). Before the fix this tap cleared the error without starting a lookup, so the
   # error panel and its Choose dates button never came back.
   - tap:
-      x: 0.333
-      y: 0.449
+      x: 0.34
+      y: 0.551
   - tool: await-ui-element
     args:
       condition: visible
@@ -124,7 +124,7 @@ steps:
   # Coordinate: centre of glass.exportNow.allTime.chooseDates (not in the runner tree).
   - tap:
       x: 0.715
-      y: 0.37
+      y: 0.473
   - tool: await-ui-element
     args:
       condition: hidden

@@ -65,7 +65,7 @@ steps:
   # Coordinate: centre of glass.exportNow.range.3 (not in the runner tree).
   - tap:
       x: 0.842
-      y: 0.209
+      y: 0.31
   - tool: await-ui-element
     args:
       condition: visible
@@ -75,8 +75,8 @@ steps:
   - echo: Choose All Time (Todo o Período). Expect "Exportar 3 dias", not 1 day
   # Coordinate: centre of glass.exportNow.allTime (not in the runner tree).
   - tap:
-      x: 0.366
-      y: 0.366
+      x: 0.38
+      y: 0.468
   - tool: await-ui-element
     args:
       condition: text
@@ -89,7 +89,7 @@ steps:
   # Coordinate: centre of glass.exportNow.preview (not in the runner tree).
   - tap:
       x: 0.77
-      y: 0.615
+      y: 0.72
   - tool: await-ui-element
     args:
       condition: visible

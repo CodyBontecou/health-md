@@ -58,7 +58,7 @@ steps:
   # Coordinate: centre of glass.exportNow.range.3 (not in the runner tree).
   - tap:
       x: 0.842
-      y: 0.209
+      y: 0.31
   - tool: await-ui-element
     args:
       condition: visible
@@ -68,8 +68,8 @@ steps:
   - echo: Choose All Time. Expect the resolved 3-day summary and CTA, never 1 day (#548)
   # Coordinate: centre of glass.exportNow.allTime (not in the runner tree).
   - tap:
-      x: 0.333
-      y: 0.366
+      x: 0.34
+      y: 0.468
   - tool: await-ui-element
     args:
       condition: text
@@ -89,7 +89,7 @@ steps:
   # Coordinate: centre of glass.exportNow.preview (not in the runner tree).
   - tap:
       x: 0.838
-      y: 0.593
+      y: 0.697
   - tool: await-ui-element
     args:
       condition: visible
