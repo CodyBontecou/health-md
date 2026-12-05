@@ -179,6 +179,17 @@ enum TestMode {
         #endif
     }
 
+    /// Path of a synthetic note the simulated UI-test export writes instead of its built-in
+    /// 2026-03-28 note (e.g. a reference export under apps/apple/docs/reference/generated),
+    /// so viewer QA can open richer notes. Unavailable in Release.
+    static var exportNoteFixturePath: String? {
+        #if DEBUG
+        isUITesting ? env("UITEST_EXPORT_NOTE_FIXTURE") : nil
+        #else
+        nil
+        #endif
+    }
+
     /// Whether export preview should use deterministic in-app HealthKit fixtures.
     static var useHealthKitExportPreviewFixtures: Bool {
         env("UITEST_HEALTHKIT_EXPORT_PREVIEW_FIXTURES") == "true"
