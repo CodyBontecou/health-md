@@ -8,7 +8,7 @@ category: "Export guide"
 related:
   - export-apple-health-noise-levels
   - export-apple-watch-blood-oxygen
-  - apple-health-xml-export
+  - export-apple-watch-time-in-daylight
 draft: false
 verified: "2026-11-28"
 verified_by: "Claude (agent)"
