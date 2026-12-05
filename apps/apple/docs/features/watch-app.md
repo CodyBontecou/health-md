@@ -9,7 +9,7 @@
 
 ## What it does
 
-A lightweight watchOS dashboard puts today's health metrics on your wrist, and ten watch widgets (complications) put individual metrics — steps, rings, sleep, heart, HRV, blood oxygen — into watch faces and the Smart Stack. The watch reads directly from watchOS HealthKit; nothing syncs from the phone app.
+A lightweight watchOS dashboard puts today's health metrics on your wrist, and ten watch widgets (complications) put individual metrics — steps, rings, sleep, heart, HRV, blood oxygen — into watch faces and the Smart Stack. The watch reads directly from watchOS HealthKit; nothing syncs from the phone app. **API Sync** can also upload yesterday and today from the watch to your API endpoint without the iPhone; see [Watch API Sync](./watch-api-sync.md).
 
 ## Who it is for
 
@@ -48,7 +48,7 @@ Dashboard: steps 8,432 · move 420 kcal · sleep 7h 12m · RHR 58 · HRV 42 ms �
 
 - "Health Unavailable" means watch HealthKit data is missing or denied — re-check via Connect Health.
 - Widgets refresh on the watch's timeline budget; opening the dashboard forces a fresh read.
-- iPhone export settings play no role here — this is a standalone watch surface.
+- iPhone export settings play no role here — this is a standalone watch surface. API Sync uses its own endpoint, set on the watch or sent once from the iPhone.
 
 ## Troubleshooting
 
