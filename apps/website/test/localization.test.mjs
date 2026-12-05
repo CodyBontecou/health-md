@@ -21,14 +21,16 @@ import { expectedVercelConfig } from '../scripts/build-vercel-config.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const landingLocales = publishedLocales('landing');
-const translatedLocales = landingLocales.filter(({ code }) => code !== defaultLocale);
+const nonDefaultLocales = landingLocales.filter(({ code }) => code !== defaultLocale);
+const translatedLocales = nonDefaultLocales.filter(({ pending }) => !pending);
+const pendingLocales = nonDefaultLocales.filter(({ pending }) => pending);
 const [source, english, ...translations] = await Promise.all([
   readFile(path.join(ROOT, 'index.html'), 'utf8'),
   loadCatalog(defaultLocale),
-  ...translatedLocales.map(({ code }) => loadCatalog(code)),
+  ...nonDefaultLocales.map(({ code }) => loadCatalog(code)),
 ]);
 
-for (const [index, locale] of translatedLocales.entries()) {
+for (const [index, locale] of nonDefaultLocales.entries()) {
   const translation = translations[index];
   test(`${locale.label} catalog renders a localized landing route`, () => {
     assert.doesNotThrow(() => assertCatalogParity(english, translation));
@@ -59,7 +61,7 @@ for (const [index, locale] of translatedLocales.entries()) {
     assert.equal(schema.url, expectedUrl);
     assert.equal(runtime.intlLocale, locale.intlLocale);
     assert.ok(html.includes(`href="${runtime.sampleMarkdownHref}" download data-sample-download`));
-    assert.doesNotMatch(html, /Export your<br>health data\.|Your data\. Your rules\./);
+    if (!locale.pending) assert.doesNotMatch(html, /Export your<br>health data\.|Your data\. Your rules\./);
   });
 }
 
@@ -138,7 +140,7 @@ test('docs IDs place every configured locale before the docs segment', () => {
 });
 
 test('all authored docs are translated and generated references remain protected fallbacks', () => {
-  const allDocsLocales = publishedLocales('docs').map(({ code }) => code);
+  const allDocsLocales = publishedLocales('docs').filter(({ pending }) => !pending).map(({ code }) => code);
   for (const locale of translatedLocales) {
     for (const slug of authoredDocSlugs) {
       const pathname = docsPathForSlug(slug, locale.code);
@@ -174,6 +176,23 @@ test('all authored translations preserve fenced and inline technical literals', 
         inlineCode(englishDoc),
         `${locale.code}/${filename} must preserve inline technical literals`,
       );
+    }
+  }
+});
+
+test('pending locales are served as English chrome with a switcher, hreflang and the right direction', () => {
+  assert.equal(pendingLocales.length, 19);
+  assert.deepEqual(
+    pendingLocales.filter(({ dir }) => dir === 'rtl').map(({ code }) => code),
+    ['ar', 'he', 'ur'],
+  );
+  for (const locale of pendingLocales) {
+    assert.equal(locale.surfaces.legal, false, locale.code);
+    assert.deepEqual(locale.translatedDocSlugs, [], locale.code);
+    for (const slug of authoredDocSlugs) {
+      const pathname = docsPathForSlug(slug, locale.code);
+      assert.equal(hasDocTranslation(pathname, locale.code), false, pathname);
+      assert.deepEqual(translatedLocalesForDoc(pathname).includes(locale.code), false, pathname);
     }
   }
 });

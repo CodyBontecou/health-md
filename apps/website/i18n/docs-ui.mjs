@@ -1,5 +1,7 @@
 import { defaultLocale, publishedLocales } from './locales.mjs';
 
+// Locales without a translation (see `pending` in locales.mjs) have no entry
+// and fall back to the English label.
 const text = (en, es, de, fr, ptBr, it, nl, ja, ko, zhHans) => Object.freeze({
   en,
   es,
@@ -126,7 +128,7 @@ function starlightLabel(labels) {
     translations: Object.fromEntries(
       publishedLocales('docs')
         .filter(({ code }) => code !== defaultLocale)
-        .map(({ code }) => [code, labels[code]]),
+        .map(({ code }) => [code, labels[code] ?? labels[defaultLocale]]),
     ),
   };
 }
