@@ -116,6 +116,10 @@ struct ExportNowSheet: View {
     @State private var metricsProfileID: UUID?
     /// Display-only All Time range; the export itself resolves again when it starts.
     @State private var allTimeDisplayRange: NativeExportDateRangeResolver.ResolvedRange?
+    /// Why the last All Time lookup failed, for the request it answers.
+    @State private var allTimeFailure: (request: NativeExportDateRangeResolver.Request, message: String)?
+    /// Bumped by Retry so the same request is looked up again.
+    @State private var allTimeAttempt = 0
 
     private var calendar: Calendar { .current }
 
@@ -131,6 +135,29 @@ struct ExportNowSheet: View {
 
     private var shownEndDate: Date {
         allTimeRangeRequest.flatMap { allTimeDisplayRange.range(for: $0)?.endDate } ?? endDate
+    }
+
+    /// All Time is selected but its range isn't known yet: looking it up,
+    /// failed, or waiting for Health access. The stored dates don't describe it.
+    private var allTimePending: Bool {
+        guard let request = allTimeRangeRequest else { return false }
+        return allTimeDisplayRange.range(for: request) == nil
+    }
+
+    private var allTimeLoading: Bool {
+        allTimePending && allTimeErrorMessage == nil && healthKitManager.isAuthorized
+    }
+
+    private var allTimeErrorMessage: String? {
+        guard let request = allTimeRangeRequest, let failure = allTimeFailure,
+              failure.request == request else { return nil }
+        return failure.message
+    }
+
+    private struct AllTimeLookup: Equatable {
+        let request: NativeExportDateRangeResolver.Request?
+        let attempt: Int
+        let isAuthorized: Bool
     }
 
     private var dayCount: Int {
@@ -152,7 +179,7 @@ struct ExportNowSheet: View {
                     rangeSection
                     summaryToggle
                     willWrite
-                    if dayCount >= 30 && !advancedSettings.summaryOnlyExport {
+                    if dayCount >= 30 && !allTimePending && !advancedSettings.summaryOnlyExport {
                         GlassBanner(
                             title: String(localized: "Large export."),
                             message: String(localized: "This can take several minutes; keep Health.md open until it finishes."),
@@ -163,16 +190,18 @@ struct ExportNowSheet: View {
                 }
                 .padding(GlassMetrics.screenMargin)
             }
-            .modifier(AllTimeDisplayRangeResolution(
-                request: allTimeRangeRequest,
-                healthKitManager: healthKitManager,
-                resolved: $allTimeDisplayRange))
+            .task(id: AllTimeLookup(request: allTimeRangeRequest, attempt: allTimeAttempt,
+                                    isAuthorized: healthKitManager.isAuthorized)) {
+                await resolveAllTime()
+            }
             // ExportNowG: a plain-text Cancel beside the centred title, and the CTA in a
             // glass footer bar separated from the content.
             .safeAreaInset(edge: .top, spacing: 0) { header }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Button(ctaTitle, action: exportTapped)
                     .buttonStyle(GlassPrimaryButtonStyle())
+                    // The export resolves All Time again; wait for the sheet's answer first.
+                    .disabled(allTimeLoading || allTimeErrorMessage != nil)
                     .accessibilityIdentifier("glass.exportNow.confirm")
                     .padding(.horizontal, GlassMetrics.screenMargin)
                     .padding(.top, 12)
@@ -260,18 +289,29 @@ struct ExportNowSheet: View {
                 accessibilityIdentifierPrefix: "glass.exportNow.range"
             )
             if range == .custom {
-                VStack(spacing: 0) {
-                    // Each endpoint reaches any past day; moving one past the other carries it (#168).
-                    DatePicker(String(localized: "From"), selection: customDate(CustomDateRangeEditing.startBinding(start: $startDate, end: $endDate)), in: ...Date(), displayedComponents: .date)
-                    DatePicker(String(localized: "To"), selection: customDate(CustomDateRangeEditing.endBinding(start: $startDate, end: $endDate)), in: ...Date(), displayedComponents: .date)
+                if let message = allTimeErrorMessage {
+                    allTimeError(message)
+                } else if allTimeLoading {
+                    allTimeProgress
+                } else if !allTimePending {
+                    VStack(spacing: 0) {
+                        // Each endpoint reaches any past day; moving one past the other carries it (#168).
+                        // Under All Time they show the resolved range; editing one makes it custom.
+                        DatePicker(String(localized: "From"), selection: pickerDate(isStart: true), in: ...Date(), displayedComponents: .date)
+                            .accessibilityIdentifier("glass.exportNow.from")
+                        DatePicker(String(localized: "To"), selection: pickerDate(isStart: false), in: ...Date(), displayedComponents: .date)
+                            .accessibilityIdentifier("glass.exportNow.to")
+                    }
+                    .padding(.horizontal, GlassMetrics.panelPadding)
+                    .padding(.vertical, 6)
+                    .foregroundStyle(palette.text)
+                    .glassSurface(cornerRadius: GlassMetrics.panelSmallRadius)
                 }
-                .padding(.horizontal, GlassMetrics.panelPadding)
-                .padding(.vertical, 6)
-                .foregroundStyle(palette.text)
-                .glassSurface(cornerRadius: GlassMetrics.panelSmallRadius)
                 HStack(spacing: 8) {
                     GlassChip(title: ExportDateRangePreset.today.title, isSelected: dateRangePreset == .today) { selectPreset(.today) }
+                        .accessibilityIdentifier("glass.exportNow.today")
                     GlassChip(title: ExportDateRangePreset.allTime.title, isSelected: dateRangePreset == .allTime) { selectAllTime() }
+                        .accessibilityIdentifier("glass.exportNow.allTime")
                 }
             }
             // The sleep day setting (FormatsG) decides which date holds last night; the
@@ -333,10 +373,62 @@ struct ExportNowSheet: View {
                         .frame(minHeight: GlassMetrics.touchTarget)
                 }
                 .buttonStyle(.plain)
+                // A failed All Time lookup shows its error and actions in this sheet.
+                .disabled(allTimeLoading || allTimeErrorMessage != nil)
+                .opacity(allTimeLoading || allTimeErrorMessage != nil ? 0.4 : 1)
                 .accessibilityIdentifier("glass.exportNow.preview")
             }
             Text(destinationLabel).glassFont(.monoBody).foregroundStyle(palette.muted)
             Text(summaryText).glassFont(.body).foregroundStyle(palette.text)
+        }
+        .padding(GlassMetrics.panelPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassSurface(cornerRadius: GlassMetrics.panelSmallRadius)
+    }
+
+    private var allTimeProgress: some View {
+        HStack(spacing: 10) {
+            ProgressView()
+            Text("Finding your earliest Health data…")
+                .glassFont(.body)
+                .foregroundStyle(palette.sec)
+            Spacer(minLength: 0)
+        }
+        .padding(GlassMetrics.panelPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassSurface(cornerRadius: GlassMetrics.panelSmallRadius)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("glass.exportNow.allTime.loading")
+    }
+
+    private func allTimeError(_ message: String) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "exclamationmark.triangle")
+                    .foregroundStyle(palette.coral)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("All Time couldn't be checked").glassFont(.caption).foregroundStyle(palette.text)
+                    Text(message).glassFont(.rowSubtitle).foregroundStyle(palette.sec)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("glass.exportNow.allTime.error")
+            HStack(spacing: 8) {
+                Button(String(localized: "Retry")) {
+                    allTimeFailure = nil
+                    allTimeAttempt += 1
+                }
+                .buttonStyle(GlassSecondaryButtonStyle())
+                .accessibilityIdentifier("glass.exportNow.allTime.retry")
+                Button(String(localized: "Choose dates")) {
+                    allTimeFailure = nil
+                    dateRangePreset = .custom
+                }
+                .buttonStyle(GlassSecondaryButtonStyle())
+                .accessibilityIdentifier("glass.exportNow.allTime.chooseDates")
+            }
         }
         .padding(GlassMetrics.panelPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -350,6 +442,8 @@ struct ExportNowSheet: View {
     /// Whether the selected dates hold last night's sleep: yesterday when sleep counts
     /// noon → noon, today when it counts on the day you wake.
     private var rangeIncludesLastNight: Bool {
+        // All Time runs through today, which holds last night under either setting.
+        if allTimePending { return true }
         let today = calendar.startOfDay(for: Date())
         let night = healthKitManager.sleepDayAttribution == .nightBegins
             ? calendar.date(byAdding: .day, value: -1, to: today) ?? today
@@ -358,6 +452,7 @@ struct ExportNowSheet: View {
     }
 
     private var rangeText: String {
+        if allTimePending { return ExportDateRangePreset.allTime.title }
         let start = shownStartDate.formatted(.dateTime.month(.abbreviated).day())
         guard !calendar.isDate(shownStartDate, inSameDayAs: shownEndDate) else {
             return shownStartDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
@@ -366,7 +461,11 @@ struct ExportNowSheet: View {
     }
 
     private var summaryText: String {
-        ExportNowWillWrite.summary(
+        if allTimeErrorMessage != nil {
+            return String(localized: "Nothing yet: All Time couldn't be checked")
+        }
+        if allTimePending { return String(localized: "Every day from your earliest Health data") }
+        return ExportNowWillWrite.summary(
             dayCount: dayCount,
             formatCount: advancedSettings.exportFormats.count,
             summaryOnly: advancedSettings.summaryOnlyExport,
@@ -388,6 +487,7 @@ struct ExportNowSheet: View {
 
     private var ctaTitle: String {
         if advancedSettings.summaryOnlyExport { return String(localized: "Write summary") }
+        if allTimePending { return String(localized: "Export All Time") }
         return range == .yesterday
             ? String(localized: "Export yesterday")
             : String(localized: "Export \(dayCount) days")
@@ -427,17 +527,50 @@ struct ExportNowSheet: View {
         endDate = resolved.endDate
     }
 
-    /// Manual edits end preset semantics, including any pending All Time lookup.
-    /// Otherwise foreground restoration can replace the dates the user just chose.
-    private func customDate(_ date: Binding<Date>) -> Binding<Date> {
-        Binding(get: { date.wrappedValue }, set: { value in
+    /// From/To show the resolved range under All Time. Editing one makes the
+    /// range custom, starting from the dates the user sees.
+    private func pickerDate(isStart: Bool) -> Binding<Date> {
+        Binding(get: { isStart ? shownStartDate : shownEndDate }, set: { value in
+            let shown = (start: shownStartDate, end: shownEndDate)
+            startDate = shown.start
+            endDate = shown.end
             dateRangePreset = .custom
-            date.wrappedValue = value
+            let edited = isStart
+                ? CustomDateRangeEditing.settingStart(value, end: shown.end)
+                : CustomDateRangeEditing.settingEnd(value, start: shown.start)
+            startDate = edited.start
+            endDate = edited.end
         })
+    }
+
+    /// Looks up the All Time range this sheet shows. Export and Preview resolve
+    /// again; this only decides what the sheet says while All Time is selected.
+    private func resolveAllTime() async {
+        guard let request = allTimeRangeRequest, healthKitManager.isAuthorized else { return }
+        guard allTimeDisplayRange.range(for: request) == nil else { return }
+        allTimeFailure = nil
+        do {
+            let range = try await NativeExportDateRangeResolver.resolve(
+                request, using: healthKitManager,
+                currentRequest: { allTimeRangeRequest ?? request })
+            allTimeDisplayRange = .init(request: request, range: range)
+        } catch is CancellationError {
+            return
+        } catch NativeExportDateRangeResolver.ResolutionError.selectionChanged {
+            return // The new selection has its own lookup.
+        } catch {
+            guard !Task.isCancelled else { return }
+            allTimeFailure = (request, error.localizedDescription)
+        }
     }
 
     private func selectAllTime() {
         // Admission resolves the selected metrics without mutating saved date preferences.
+        // Choosing it again looks it up again rather than repeating an old failure.
+        // When All Time is already selected the lookup's id wouldn't change, so
+        // bump the attempt to run it (a resolved range is reused, not re-queried).
+        if dateRangePreset == .allTime { allTimeAttempt += 1 }
+        allTimeFailure = nil
         dateRangePreset = .allTime
     }
 

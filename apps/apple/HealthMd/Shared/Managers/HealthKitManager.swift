@@ -61,6 +61,28 @@ nonisolated struct HealthKitEarliestDataDiscovery: Equatable, Sendable {
     let snapshotOnlyTypeIdentifiers: [String]
     let failedTypeIdentifiers: [String]
     let unresolvedMetricIDs: [String]
+    /// Selected metrics whose earliest-date query failed, for naming them to
+    /// the user. Parallel to `failedTypeIdentifiers`.
+    var failedMetricIDs: [String] = []
+    /// Types whose query reported them unauthorized or unavailable on this
+    /// device (never requested, denied, entitlement-gated, no data). They have
+    /// no queryable history, like clinical records, and are not failures.
+    var unavailableTypeIdentifiers: [String] = []
+
+    /// HealthKit errors that mean a type has no queryable history here rather
+    /// than that its query failed. Retrying would not change the answer.
+    static func isNoQueryableHistoryError(domain: String, code: Int) -> Bool {
+        guard domain == HKError.errorDomain else { return false }
+        switch HKError.Code(rawValue: code) {
+        case .errorHealthDataUnavailable, .errorHealthDataRestricted,
+             .errorAuthorizationDenied, .errorAuthorizationNotDetermined,
+             .errorRequiredAuthorizationDenied, .errorNoData:
+            return true
+        default:
+            // Guest User mode (iOS 17+) blocks reads of the owner's data.
+            return code == 15
+        }
+    }
 
     /// Every selected catalog query resolved without failure. This says nothing
     /// about whether older samples exist outside the app's readable history.
@@ -2542,11 +2564,30 @@ final class HealthKitManager: ObservableObject {
         var queried: [String] = []
         var snapshotOnly: [String] = []
         var failed: [String] = []
+        var failedMetricIDs = Set<String>()
+        var unavailable: [String] = []
         var unresolved = unknownMetrics.union(unavailableMetrics)
         var queriedSampleIdentifiers = Set<String>()
         var queriedActivitySummary = false
         var queriedMedicationEvents = false
         let now = Date()
+
+        // Unauthorized or unavailable types have no queryable history (like
+        // clinical records); only other errors could hide older data.
+        func recordFailure(_ error: NSError, typeIdentifier: String, metricIDs: [String]) {
+            let descriptor = HealthKitSafeLogging.queryFailureDescriptor(
+                objectTypeIdentifier: typeIdentifier,
+                error: error
+            )
+            if HealthKitEarliestDataDiscovery.isNoQueryableHistoryError(domain: error.domain, code: error.code) {
+                unavailable.append(typeIdentifier)
+                logger.info("HealthKit earliest-date query has no queryable history: \(descriptor, privacy: .public)")
+            } else {
+                failed.append(typeIdentifier)
+                failedMetricIDs.formUnion(metricIDs)
+                logger.warning("HealthKit earliest-date query failed: \(descriptor, privacy: .public)")
+            }
+        }
 
         for entry in plan {
             guard HealthKitRecordCatalog.isRuntimeAvailable(entry.descriptor) else {
@@ -2569,12 +2610,8 @@ final class HealthKitManager: ObservableObject {
                         earliestDates.append(date)
                     }
                 } catch {
-                    failed.append(entry.objectTypeIdentifier)
-                    let descriptor = HealthKitSafeLogging.queryFailureDescriptor(
-                        objectTypeIdentifier: entry.objectTypeIdentifier,
-                        error: error as NSError
-                    )
-                    logger.warning("HealthKit earliest-date query failed: \(descriptor, privacy: .public)")
+                    recordFailure(error as NSError, typeIdentifier: entry.objectTypeIdentifier,
+                                  metricIDs: entry.metricIDs)
                 }
 
             case .medicationDoseEvent:
@@ -2593,20 +2630,30 @@ final class HealthKitManager: ObservableObject {
                         includeInventory: false,
                         limit: 1
                     )
-                    if result.childQueryResults.contains(where: {
+                    let failedChildren = result.childQueryResults.filter {
                         $0.status == .failure || $0.status == .cancelled
-                    }) {
+                    }
+                    let realFailures = failedChildren.filter { child in
+                        guard child.status == .failure, let error = child.error else { return true }
+                        return !HealthKitEarliestDataDiscovery.isNoQueryableHistoryError(
+                            domain: error.domain, code: Int(error.code))
+                    }
+                    if !realFailures.isEmpty {
                         failed.append(entry.objectTypeIdentifier)
-                    } else if let date = result.records.first?.startDate {
-                        earliestDates.append(date)
+                        failedMetricIDs.formUnion(entry.metricIDs)
+                        logger.warning("HealthKit earliest-date query failed: object_type=\(entry.objectTypeIdentifier, privacy: .public) failed_children=\(realFailures.count, privacy: .public)")
+                    } else {
+                        if !failedChildren.isEmpty {
+                            unavailable.append(entry.objectTypeIdentifier)
+                            logger.info("HealthKit earliest-date query has no queryable history: object_type=\(entry.objectTypeIdentifier, privacy: .public)")
+                        }
+                        if let date = result.records.first?.startDate {
+                            earliestDates.append(date)
+                        }
                     }
                 } catch {
-                    failed.append(entry.objectTypeIdentifier)
-                    let descriptor = HealthKitSafeLogging.queryFailureDescriptor(
-                        objectTypeIdentifier: entry.objectTypeIdentifier,
-                        error: error as NSError
-                    )
-                    logger.warning("HealthKit earliest-date query failed: \(descriptor, privacy: .public)")
+                    recordFailure(error as NSError, typeIdentifier: entry.objectTypeIdentifier,
+                                  metricIDs: entry.metricIDs)
                 }
 
             case .other where entry.objectTypeIdentifier == HealthKitRecordCatalog.scheduledWorkoutPlanIdentifier:
@@ -2633,14 +2680,14 @@ final class HealthKitManager: ObservableObject {
                         earliestDates.append(date)
                     }
                 } catch {
-                    failed.append(sampleType.identifier)
-                    let descriptor = HealthKitSafeLogging.queryFailureDescriptor(
-                        objectTypeIdentifier: sampleType.identifier,
-                        error: error as NSError
-                    )
-                    logger.warning("HealthKit earliest-date query failed: \(descriptor, privacy: .public)")
+                    recordFailure(error as NSError, typeIdentifier: sampleType.identifier,
+                                  metricIDs: entry.metricIDs)
                 }
             }
+        }
+
+        if !failed.isEmpty || !unavailable.isEmpty {
+            logger.notice("HealthKit earliest-date discovery: failed=\(Array(Set(failed)).sorted().joined(separator: ","), privacy: .public) no_history=\(Array(Set(unavailable)).sorted().joined(separator: ","), privacy: .public)")
         }
 
         return HealthKitEarliestDataDiscovery(
@@ -2648,7 +2695,9 @@ final class HealthKitManager: ObservableObject {
             queriedTypeIdentifiers: Array(Set(queried)).sorted(),
             snapshotOnlyTypeIdentifiers: Array(Set(snapshotOnly)).sorted(),
             failedTypeIdentifiers: Array(Set(failed)).sorted(),
-            unresolvedMetricIDs: unresolved.sorted()
+            unresolvedMetricIDs: unresolved.sorted(),
+            failedMetricIDs: failedMetricIDs.sorted(),
+            unavailableTypeIdentifiers: Array(Set(unavailable)).sorted()
         )
     }
 
