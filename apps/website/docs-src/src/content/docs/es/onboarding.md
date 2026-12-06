@@ -5,7 +5,7 @@ description: "Configure Health.md en cinco pasos: privacidad, Apple Health , vis
 
 La incorporación aparece la primera vez que abre Health.md el iPhone . Explica el modelo local primero y prepara Apple Health y una carpeta que usted controla. El análisis de productos nunca incluye valores de estado, nombres de métricas, fechas de estado, archivos, rutas, credenciales o texto de usuario.
 
-<div class="availability available"> <strong> Disponible ahora · iPhone </strong> <p> Los cinco pasos no bloquean el progreso. El acceso a la salud y la carpeta se pueden omitir y reparar más tarde. Los usuarios sin acceso primero eligen un plan, inician una prueba elegible respaldada por la tienda o restablecen una compra. Estos cinco pasos de configuración siguen el muro de pago raíz. </p> </div>
+<div class="availability available"> <strong> Disponible ahora · iPhone </strong> <p> Los cinco pasos no bloquean el progreso. El acceso a la salud y la carpeta se pueden omitir y reparar más tarde. Estos cinco pasos de configuración están abiertos a todos. Tu primera exportación es gratuita; la elección de plan llega después. </p> </div>
 
 ## Cinco pasos
 
@@ -15,7 +15,7 @@ La incorporación aparece la primera vez que abre Health.md el iPhone . Explica 
 4. **Carpeta:** elija iCloud Drive , en Mi iPhone , una bóveda Obsidian u otro proveedor de archivos.
 5. **Listo:** repare las conexiones que faltan y abra la primera vista previa de exportación.
 
-La versión habilitada para suscripción no tiene asignación de libre exportación local ni recordatorio de primera o tercera exportación. Las suscripciones semanales/anuales elegibles incluyen una prueba gratuita de 7 días; Lifetime se cobra una vez inmediatamente, sin prueba. El acceso pago existente y previamente protegido sigue siendo válido. Las versiones distribuidas anteriormente pueden mostrar la oferta anterior.
+Después de la primera exportación gratuita, las exportaciones manuales y programadas y las automatizaciones requieren una prueba activa, una suscripción, una compra de por vida o un acceso permanente preservado. Las suscripciones semanales/anuales elegibles incluyen una prueba gratuita de 7 días; Lifetime se cobra una vez inmediatamente, sin prueba. El acceso pago existente y previamente protegido sigue siendo válido.
 
 Los permisos, métricas, carpetas, formatos, nombres, perfiles, programación y conectividad de Mac se pueden cambiar más adelante.
 

@@ -3,11 +3,11 @@ title: "Planos, testes e restauração"
 description: "Acesso semanal, anual e vitalício, testes elegíveis de sete dias, Family Sharing e restauração."
 ---
 
-Este guia descreve o lançamento do telefone habilitado para assinatura. A preparação da loja não é um lançamento público; versões distribuídas anteriormente podem mostrar a permissão anterior de livre exportação. O aplicativo instalado e a confirmação da loja mostram a oferta disponível.
+Este guia descreve o lançamento do telefone habilitado para assinatura. O aplicativo instalado e a confirmação da loja mostram a oferta disponível.
 
-## Acesso antes da configuração
+## Sua primeira exportação
 
-Em iPhone e iPad , os usuários sem acesso veem um acesso pago obrigatório antes da configuração. Inicie uma avaliação qualificada, assine, compre o Lifetime ou restaure uma compra existente. Não há permissão local de exportação gratuita ou upsell dispensável de primeira/terceira exportação nesta versão.
+A configuração é gratuita, assim como sua primeira exportação. Depois disso, exportações manuais e agendadas e automações exigem uma avaliação ativa, assinatura, compra Lifetime ou acesso permanente preservado. Quando precisar de acesso, inicie uma avaliação qualificada, assine, compre o Lifetime ou restaure uma compra existente.
 
 ## Planos e testes
 
@@ -23,6 +23,6 @@ As compras vitalícias existentes e o acesso legado concedido anteriormente perm
 
 ## Se o acesso terminar
 
-Novas exportações e configurações exigem acesso ativo novamente. Os arquivos existentes permanecem seus nos destinos que você escolheu. Após restaurar o acesso, inspecione o trabalho pendente e use o caminho de recuperação normal. Os preços ausentes exigem uma nova tentativa de catálogo; um erro de armazenamento não concede acesso.
+A configuração continua disponível, mas novas exportações exigem acesso ativo novamente. Os arquivos existentes permanecem seus nos destinos que você escolheu. Após restaurar o acesso, inspecione o trabalho pendente e use o caminho de recuperação normal. Os preços ausentes exigem uma nova tentativa de catálogo; um erro de armazenamento não concede acesso.
 
 <div class="related"> <a href="/pt-br/docs/onboarding/"> <span> Configuração </span> Prepare seu arquivo de saúde. </a> <a href="/pt-br/docs/scheduling/"> <span> Automação </span> Agende e recupere exportações. </a> </div>

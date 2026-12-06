@@ -56,7 +56,110 @@ final class NativeExportDateRangeResolverTests: XCTestCase {
             _ = try await resolve(makeRequest(metricIDs: ["steps", "heart_rate_avg"]), store: store)
             XCTFail("A best-effort earliest date must not qualify All Time")
         } catch {
-            XCTAssertEqual(error as? Resolver.ResolutionError, .incompleteDiscovery)
+            XCTAssertEqual(error as? Resolver.ResolutionError,
+                           .incompleteDiscovery(failedMetricNames: ["Average Heart Rate"]))
+            XCTAssertTrue(error.localizedDescription.contains("Average Heart Rate"),
+                          "The error names the metric whose discovery failed")
+        }
+    }
+
+    // Issue #548: on a real iPhone, types the app never requested or may not
+    // read fail with HealthKit authorization errors. They have no queryable
+    // history and must not block All Time for the readable metrics.
+    func testUnauthorizedOrUnavailableTypesDoNotBlockAllTime() async throws {
+        let codes: [HKError.Code] = [.errorAuthorizationNotDetermined, .errorAuthorizationDenied,
+                                     .errorRequiredAuthorizationDenied, .errorHealthDataUnavailable,
+                                     .errorHealthDataRestricted, .errorNoData]
+        for code in codes {
+            let store = FakeHealthStore()
+            let stepType = try XCTUnwrap(HKObjectType.quantityType(forIdentifier: .stepCount))
+            let heartType = try XCTUnwrap(HKObjectType.quantityType(forIdentifier: .heartRate))
+            store.earliestSampleDates[stepType.identifier] = earliestDate
+            store.errorsForEarliestSampleDates[heartType.identifier] = NSError(
+                domain: HKError.errorDomain, code: code.rawValue)
+
+            let range = try await resolve(makeRequest(metricIDs: ["steps", "heart_rate_avg"]), store: store)
+
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = timeZone
+            XCTAssertEqual(range.startDate, calendar.startOfDay(for: earliestDate), "code \(code.rawValue)")
+            XCTAssertEqual(range.endDate, calendar.startOfDay(for: referenceDate), "code \(code.rawValue)")
+        }
+    }
+
+    // Issue #548 reporter: new iPhone, fresh 4.0 install. Onboarding asks Apple Health
+    // only for the chosen packs, so every other type the selection plan queries (types
+    // outside the packs, correlations HealthKit won't authorize directly) reports
+    // errorAuthorizationNotDetermined. All Time must still resolve from the readable ones,
+    // for the packs alone and for the full default metric selection.
+    func testFreshInstallWithOnlyOnboardingPacksAuthorizedResolvesAllTime() async throws {
+        let packMetricIDs = OnboardingMetricPack.metricIDs(for: OnboardingMetricPack.defaultSelection)
+        let authorized = Set(HealthKitRecordCatalog.authorizationDescriptors(enabledMetricIDs: packMetricIDs)
+            .compactMap { HealthKitRecordCatalog.resolveObjectType($0)?.identifier })
+        let defaultMetricIDs = Set(HealthMetrics.all.filter(\.isEnabledByDefault).map(\.id))
+        for metricIDs in [packMetricIDs, defaultMetricIDs] {
+            let store = FakeHealthStore()
+            store.earliestSampleDateQuery = { [earliestDate] type in
+                guard authorized.contains(type.identifier) else {
+                    throw NSError(domain: HKError.errorDomain,
+                                  code: HKError.Code.errorAuthorizationNotDetermined.rawValue)
+                }
+                return type.identifier == HKQuantityTypeIdentifier.stepCount.rawValue ? earliestDate : nil
+            }
+
+            let range = try await resolve(makeRequest(metricIDs: metricIDs), store: store)
+
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = timeZone
+            XCTAssertEqual(range.startDate, calendar.startOfDay(for: earliestDate), "\(metricIDs.count) metrics")
+            XCTAssertEqual(range.endDate, calendar.startOfDay(for: referenceDate), "\(metricIDs.count) metrics")
+        }
+    }
+
+    // Issue #548 reporter runs iOS in pt-PT. The admitted range depends only on the
+    // export time zone (Gregorian day boundaries), never on the locale or the
+    // device calendar's regional settings.
+    func testAllTimeRangeDoesNotDependOnLocaleOrRegionalCalendar() throws {
+        let lisbon = TimeZone(identifier: "Europe/Lisbon")!
+        var reference = Calendar(identifier: .gregorian)
+        reference.timeZone = lisbon
+        let expected = try Resolver.allTimeRange(from: makeDiscovery(), referenceDate: referenceDate,
+                                                 calendar: reference)
+        for (localeID, firstWeekday) in [("pt_PT", 2), ("en_US", 1), ("ar_SA", 7)] {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = lisbon
+            calendar.locale = Locale(identifier: localeID)
+            calendar.firstWeekday = firstWeekday
+            XCTAssertEqual(try Resolver.allTimeRange(from: makeDiscovery(), referenceDate: referenceDate,
+                                                     calendar: calendar), expected, localeID)
+        }
+    }
+
+    func testOnlyUnauthorizedTypesReportNoReadableData() async {
+        let store = FakeHealthStore()
+        store.errorsForEarliestSampleDates[HKQuantityTypeIdentifier.stepCount.rawValue] = NSError(
+            domain: HKError.errorDomain, code: HKError.Code.errorAuthorizationNotDetermined.rawValue)
+        do {
+            _ = try await resolve(makeRequest(), store: store)
+            XCTFail("An unauthorized type alone has no All Time range")
+        } catch {
+            XCTAssertEqual(error as? Resolver.ResolutionError, .noHealthData)
+        }
+    }
+
+    func testRealHealthKitFailureStillBlocksAllTime() async throws {
+        // A locked database could hide older data: retrying may change the answer.
+        let store = FakeHealthStore()
+        let stepType = try XCTUnwrap(HKObjectType.quantityType(forIdentifier: .stepCount))
+        store.earliestSampleDates[stepType.identifier] = earliestDate
+        store.errorsForEarliestSampleDates[HKQuantityTypeIdentifier.heartRate.rawValue] = NSError(
+            domain: HKError.errorDomain, code: HKError.Code.errorDatabaseInaccessible.rawValue)
+        do {
+            _ = try await resolve(makeRequest(metricIDs: ["steps", "heart_rate_avg"]), store: store)
+            XCTFail("A failed query must not qualify All Time")
+        } catch {
+            XCTAssertEqual(error as? Resolver.ResolutionError,
+                           .incompleteDiscovery(failedMetricNames: ["Average Heart Rate"]))
         }
     }
 
@@ -107,10 +210,22 @@ final class NativeExportDateRangeResolverTests: XCTestCase {
     }
 
     func testIncompleteAndFutureDatedDiscoveriesRejectAllTime() {
-        assertRejected(makeDiscovery(failedTypeIdentifiers: ["synthetic.type"]), as: .incompleteDiscovery)
+        let unnamed = Resolver.ResolutionError.incompleteDiscovery(failedMetricNames: [])
+        assertRejected(makeDiscovery(failedTypeIdentifiers: ["synthetic.type"]), as: unnamed)
         assertRejected(makeDiscovery(failedTypeIdentifiers: ["synthetic.type"], unresolvedMetricIDs: ["future_metric"]),
-                       as: .incompleteDiscovery)
-        assertRejected(makeDiscovery(earliestDate: referenceDate.addingTimeInterval(86_400)), as: .incompleteDiscovery)
+                       as: unnamed)
+        assertRejected(makeDiscovery(failedTypeIdentifiers: ["synthetic.type"], failedMetricIDs: ["steps"]),
+                       as: .incompleteDiscovery(failedMetricNames: ["Steps"]))
+        assertRejected(makeDiscovery(earliestDate: referenceDate.addingTimeInterval(86_400)), as: unnamed)
+    }
+
+    func testUnavailableTypesAloneDoNotRejectAllTime() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let range = try Resolver.allTimeRange(
+            from: makeDiscovery(unavailableTypeIdentifiers: [HKQuantityTypeIdentifier.heartRate.rawValue]),
+            referenceDate: referenceDate, calendar: calendar)
+        XCTAssertEqual(range.startDate, calendar.startOfDay(for: earliestDate))
     }
 
     func testExplicitRangesRemainUnchangedWithoutHistoryOrDiscoveryChecks() async throws {
@@ -215,6 +330,28 @@ final class NativeExportDateRangeResolverTests: XCTestCase {
         }
     }
 
+    /// The Export now sheet shows these messages inline, so each one must come
+    /// from the catalog and have a compiled translation in every shipped locale.
+    func testResolutionErrorMessagesAreLocalizedInEveryLocale() throws {
+        let appleRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let source = try String(contentsOf: appleRoot.appendingPathComponent(
+            "HealthMd/Shared/Models/NativeExportDateRangeResolver.swift"), encoding: .utf8)
+        let errors: [Resolver.ResolutionError] = [.incompleteDiscovery(failedMetricNames: []), .noHealthData, .selectionChanged]
+        for language in ["de", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "zh-Hans"] {
+            let path = [Bundle.main, Bundle(for: Self.self)]
+                .compactMap { $0.path(forResource: language, ofType: "lproj") }.first
+            let bundle = try XCTUnwrap(path.flatMap(Bundle.init(path:)), "Missing compiled locale: \(language)")
+            for error in errors {
+                let key = try XCTUnwrap(error.errorDescription)
+                XCTAssertTrue(source.contains("return String(localized: \"\(key)\")"), "\(error) is not localized")
+                let translated = bundle.localizedString(forKey: key, value: "__MISSING__", table: nil)
+                XCTAssertNotEqual(translated, "__MISSING__", "\(language): \(error)")
+                XCTAssertNotEqual(translated, key, "\(language): \(error)")
+            }
+        }
+    }
+
     private func makeRequest(
         preset: ExportDateRangePreset = .allTime,
         metricIDs: Set<String> = ["steps"],
@@ -243,14 +380,18 @@ final class NativeExportDateRangeResolverTests: XCTestCase {
     private func makeDiscovery(
         earliestDate: Date? = nil,
         failedTypeIdentifiers: [String] = [],
-        unresolvedMetricIDs: [String] = []
+        unresolvedMetricIDs: [String] = [],
+        failedMetricIDs: [String] = [],
+        unavailableTypeIdentifiers: [String] = []
     ) -> HealthKitEarliestDataDiscovery {
         HealthKitEarliestDataDiscovery(
             earliestDate: earliestDate ?? self.earliestDate,
             queriedTypeIdentifiers: ["synthetic.type"],
             snapshotOnlyTypeIdentifiers: [],
             failedTypeIdentifiers: failedTypeIdentifiers,
-            unresolvedMetricIDs: unresolvedMetricIDs
+            unresolvedMetricIDs: unresolvedMetricIDs,
+            failedMetricIDs: failedMetricIDs,
+            unavailableTypeIdentifiers: unavailableTypeIdentifiers
         )
     }
 

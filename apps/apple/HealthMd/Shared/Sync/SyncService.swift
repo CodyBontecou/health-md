@@ -77,6 +77,21 @@ final class SyncService: NSObject, ObservableObject {
         SyncInstallationIdentity.persisted(in: userDefaults)
     }
 
+    /// MCPeerID raises an exception for names over 63 UTF-8 bytes (or empty),
+    /// which crashed launch for long device names. Clips on character
+    /// boundaries.
+    static func clippedPeerDisplayName(_ name: String) -> String {
+        var clipped = ""
+        var bytes = 0
+        for character in name {
+            let size = String(character).utf8.count
+            if bytes + size > 63 { break }
+            clipped.append(character)
+            bytes += size
+        }
+        return clipped.isEmpty ? "Health.md" : clipped
+    }
+
     /// Keeps the Multipeer identity stable across launches. Creating a fresh
     /// MCPeerID after a force-quit can leave the old Bonjour record cached next
     /// to the new one, causing browsers to invite a dead endpoint first.
@@ -92,7 +107,7 @@ final class SyncService: NSObject, ObservableObject {
             return peerID
         }
 
-        let peerID = MCPeerID(displayName: displayName)
+        let peerID = MCPeerID(displayName: clippedPeerDisplayName(displayName))
         if let data = try? NSKeyedArchiver.archivedData(
             withRootObject: peerID,
             requiringSecureCoding: true

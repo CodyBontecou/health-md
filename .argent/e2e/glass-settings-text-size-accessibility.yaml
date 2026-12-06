@@ -1,0 +1,64 @@
+version: 2
+requires:
+  platform: ios
+# Issue #559: Settings-area text (pane rows, badges, destination helper text, API endpoint
+# editor, icon tiles, chevrons) scales with Dynamic Type instead of fixed .system(size:) fonts.
+# Opens Settings and the API endpoint destination at Accessibility Large and checks that the
+# destination rows and the token helper text render.
+#
+# Prerequisites: an iPhone simulator (recorded on iPhone 17, iOS 27) with a Debug build of
+# Health.md installed. The text size comes from the -UIPreferredContentSizeCategoryName launch
+# argument, so the simulator's own content size is left alone.
+# Side effects: none persisted. --uitesting resets UI-test profile state.
+#
+# Coordinate exception: as in glass-settings-text-size-xlarge.yaml, the simulator runner tree
+# carries none of this SwiftUI app's accessibility ids, and the recorder resolved both taps to
+# a role-only AXScrollArea selector. The Settings tab (glass.tab.settings) and the API endpoint
+# row (glass.settings.api, the visible top of the row above the tab bar at this text size) are
+# point taps, and every check is a raw await-ui-element on the accessibility tree.
+steps:
+  - echo: Launch Health.md in UI-test mode at the Accessibility Large text size. Expect Archive
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UIPreferredContentSizeCategoryName
+          - UICTContentSizeCategoryAccessibilityL
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.archive.attention
+      timeoutMs: 15000
+  - await: { idle: true }
+  - echo: On Archive. Point tap on the Settings tab (glass.tab.settings). Expect the plan row and the destination rows
+  - tap: { x: 0.613, y: 0.895 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.settings.plan
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.settings.folder
+      expectedText: Vault on this iPhone
+  - echo: On Settings. Point tap on the API endpoint row (glass.settings.api). Expect its status card and token helper text
+  - tap: { x: 0.5, y: 0.84 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.api.testConnection
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Stored in Keychain

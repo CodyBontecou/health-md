@@ -12,7 +12,7 @@ Esta página descreve o agendamento iPhone . O Android tem diferentes permissõe
 3. Verifica se o agendamento está habilitado, a próxima ocorrência e o último resultado. Após uma tentativa, inspecione os detalhes do histórico e o destino real; um rótulo ou notificação de próxima execução não é prova de que os dados foram gravados.
 4. Verifique as datas exportadas, unidades, cobertura e dados faltantes. Um arquivo salvo por si só não prova a captura completa da fonte.
 
-Na versão do telefone com assinatura habilitada, as exportações programadas e manuais exigem uma avaliação ativa, assinatura, compra vitalícia ou acesso permanente preservado. Não há permissão de livre exportação local. O acesso expirado deve ser restaurado antes que o trabalho pendente possa ser retomado. Consulte [desbloqueio e acesso pago](/pt-br/docs/paywall/).
+Na versão do telefone com assinatura habilitada, as exportações programadas e manuais exigem uma avaliação ativa, assinatura, compra vitalícia ou acesso permanente preservado após uma exportação gratuita. O acesso expirado deve ser restaurado antes que o trabalho pendente possa ser retomado. Consulte [desbloqueio e acesso pago](/pt-br/docs/paywall/).
 
 ## Entenda a janela do dia concluído
 

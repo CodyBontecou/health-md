@@ -27,7 +27,7 @@ struct GlassReviewScreen: View {
                                 .frame(width: 72, height: 72)
                                 .accessibilityHidden(true)
                             Text("Help us grow")
-                                .font(.system(size: 24, weight: .bold))
+                                .glassScaledFont(24, weight: .bold, relativeTo: .title2)
                                 .foregroundStyle(palette.text)
                             Text("A review helps more people own their health data.")
                                 .glassFont(.body)
@@ -52,7 +52,7 @@ struct GlassReviewScreen: View {
                         requestReview()
                     } label: {
                         Text("Quick rating")
-                            .font(.system(size: 16, weight: .medium))
+                            .glassScaledFont(16, weight: .medium, relativeTo: .callout)
                             .foregroundStyle(palette.text)
                             .frame(maxWidth: .infinity, minHeight: 46)
                             .background(Capsule().fill(palette.surface2))
@@ -63,7 +63,7 @@ struct GlassReviewScreen: View {
                     .accessibilityIdentifier("glass.review.quickRating")
                     Button(String(localized: "Send feedback instead"), action: onSendFeedback)
                         .buttonStyle(.plain)
-                        .font(.system(size: 14, weight: .semibold))
+                        .glassScaledFont(14, weight: .semibold, relativeTo: .subheadline)
                         .foregroundStyle(palette.accent)
                         .frame(maxWidth: .infinity, minHeight: GlassMetrics.touchTarget)
                 }
@@ -92,7 +92,7 @@ struct GlassReviewScreen: View {
                 .foregroundStyle(palette.muted)
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: "“\(Self.review.quote)”")
-                    .font(.system(size: 15))
+                    .glassScaledFont(15, relativeTo: .subheadline)
                     .foregroundStyle(palette.text)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(verbatim: "— \(Self.review.author)")

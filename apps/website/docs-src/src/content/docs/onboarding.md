@@ -5,7 +5,7 @@ description: "Set up Health.md in five steps: privacy, Apple Health, preview, fo
 
 Onboarding appears the first time you open Health.md on iPhone. It explains the local-first model and prepares Apple Health and a folder you control. Product analytics never includes health values, metric names, health dates, files, paths, credentials, or user text.
 
-<div class="availability available"><strong>Health.md 3.5.0 · iPhone</strong><p>The five steps do not block progress. Health access and the folder can be skipped and repaired later. Users without access first choose a plan, start an eligible store-backed trial, or restore a purchase. These five setup steps follow the root paywall.</p></div>
+<div class="availability available"><strong>Health.md 3.5.0 · iPhone</strong><p>The five steps do not block progress. Health access and the folder can be skipped and repaired later. These five setup steps are open to everyone. Your first export is free; the plan choice comes after it.</p></div>
 
 ## Five steps
 
@@ -15,7 +15,7 @@ Onboarding appears the first time you open Health.md on iPhone. It explains the 
 4. **Folder:** choose iCloud Drive, On My iPhone, an Obsidian vault, or another Files provider.
 5. **Ready:** repair missing connections and open the first export preview.
 
-The subscription-enabled release has no local free-export allowance or first/third-export reminder. Eligible weekly/yearly subscriptions include a 7-day free trial; Lifetime is charged once immediately, without a trial. Existing paid and previously grandfathered access remains valid. Earlier distributed versions can show the previous offer.
+After the free first export, manual and scheduled exports and automations need an active trial, subscription, Lifetime purchase, or preserved permanent access. Eligible weekly/yearly subscriptions include a 7-day free trial; Lifetime is charged once immediately, without a trial. Existing paid and previously grandfathered access remains valid.
 
 Permissions, metrics, folder, formats, names, profiles, scheduling, and Mac connectivity can all be changed later.
 

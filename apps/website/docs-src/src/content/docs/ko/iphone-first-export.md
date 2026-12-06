@@ -7,7 +7,7 @@ description: "Apple Health 접근을 허용하고, 파일 앱의 대상 폴더�
 
 <div class="availability available">
 <strong>지금 사용 가능 · iPhone용 Health.md</strong>
-<p>내보내기에는 활성 체험판, 구독 또는 Lifetime 이용권이 필요합니다. 예약 및 기타 자동화는 나중에 설정할 수 있습니다.</p>
+<p>첫 번째 내보내기는 무료이며, 이후 내보내기에는 활성 체험판, 구독 또는 Lifetime 이용권이 필요합니다. 예약 및 기타 자동화는 나중에 설정할 수 있습니다.</p>
 </div>
 
 ## 시작하기 전에
