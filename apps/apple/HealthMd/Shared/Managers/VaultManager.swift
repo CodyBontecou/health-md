@@ -1609,7 +1609,13 @@ final class VaultManager: ObservableObject {
     }
 
     @Published var vaultURL: URL?
-    @Published var vaultName: String = "No vault selected"
+    /// Display name shown in place of a folder name (for example in the export
+    /// preview path) while no vault is selected. Localized, unlike a folder name.
+    nonisolated static var noVaultSelectedName: String {
+        String(localized: "No vault selected", comment: "Short error: no vault folder selected")
+    }
+
+    @Published var vaultName: String = VaultManager.noVaultSelectedName
     @Published private(set) var destinationState: VaultDestinationState = .notSelected
     @Published var healthSubfolder: String = VaultManager.defaultHealthSubfolder
     /// Whether `lastExportStatus` currently describes a fully successful
@@ -1868,7 +1874,7 @@ final class VaultManager: ObservableObject {
 
         guard let bookmarkData = defaults.data(forKey: bookmarkKey) else {
             vaultURL = nil
-            vaultName = "No vault selected"
+            vaultName = Self.noVaultSelectedName
             destinationState = .notSelected
             lastExportStatus = nil
             clearLastExportPresentationTarget()
@@ -2289,7 +2295,7 @@ final class VaultManager: ObservableObject {
         defaults.removeObject(forKey: legacyVaultSelectionKey)
         defaults.removeObject(forKey: vaultSelectionKey)
         vaultURL = nil
-        vaultName = "No vault selected"
+        vaultName = Self.noVaultSelectedName
         destinationState = .notSelected
         lastExportStatus = nil
         clearLastExportPresentationTarget()

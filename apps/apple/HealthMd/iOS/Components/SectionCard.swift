@@ -144,7 +144,7 @@ struct VaultSelectionCard: View {
                             .font(Typography.headline())
                             .foregroundStyle(Color.textPrimary)
 
-                        Text(isSelected ? vaultName : "No vault selected")
+                        Text(isSelected ? vaultName : VaultManager.noVaultSelectedName)
                             .font(Typography.caption())
                             .foregroundStyle(isSelected ? Color.textSecondary : Color.textMuted)
                             .lineLimit(2)

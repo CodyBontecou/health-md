@@ -833,6 +833,22 @@ final class VaultManagerTests: XCTestCase {
 
     // MARK: - Init / Load Settings
 
+    func testNoVaultSelectedName_isLocalizedThroughTheStringCatalog() throws {
+        // The placeholder appears in UI such as the export preview path, so it
+        // must resolve through the catalog instead of staying English (#563).
+        let manager = makeManager()
+        XCTAssertEqual(manager.vaultName, VaultManager.noVaultSelectedName)
+
+        let path = [Bundle.main, Bundle(for: Self.self)]
+            .compactMap { $0.path(forResource: "de", ofType: "lproj") }
+            .first
+        let german = try XCTUnwrap(path.flatMap(Bundle.init(path:)), "Missing compiled de locale")
+        XCTAssertEqual(
+            german.localizedString(forKey: "No vault selected", value: nil, table: nil),
+            "Kein Vault ausgewählt"
+        )
+    }
+
     func testInit_noBookmark_vaultURLIsNilAndSubfolderDefaultsToSelectedFolder() {
         let manager = makeManager()
         XCTAssertNil(manager.vaultURL)
