@@ -437,6 +437,7 @@ private struct SilentDriveNotifications: ExportNotificationScheduling {
 private final class DriveMemoryKeychain: KeychainStoring, @unchecked Sendable {
     var values: [String: String] = [:]
     func readInt(key: String) -> Int { 0 }
+    func readIntOrThrow(key: String) throws -> Int? { nil }
     func writeInt(key: String, value: Int) {}
     func readString(key: String) -> String? { values[key] }
     func readStringOrThrow(key: String) throws -> String? { values[key] }
