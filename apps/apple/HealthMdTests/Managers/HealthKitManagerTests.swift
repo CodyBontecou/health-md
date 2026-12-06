@@ -3859,6 +3859,58 @@ final class HealthKitManagerObserverTests: XCTestCase {
     }
 
     @MainActor
+    func test_earliestDiscovery_unauthorizedTypeHasNoHistoryInsteadOfFailing() async {
+        let store = FakeHealthStore()
+        let readableDate = Date(timeIntervalSince1970: 1_600_000_000)
+        store.earliestSampleDates[HKQuantityTypeIdentifier.stepCount.rawValue] = readableDate
+        store.errorsForEarliestSampleDates[HKQuantityTypeIdentifier.heartRate.rawValue] = NSError(
+            domain: HKError.errorDomain, code: HKError.Code.errorAuthorizationNotDetermined.rawValue)
+        let sut = makeSUT(store: store)
+
+        let discovery = await sut.discoverEarliestHealthDataDate(enabledMetricIDs: ["steps", "heart_rate_avg"])
+
+        XCTAssertEqual(discovery.earliestDate, readableDate)
+        XCTAssertTrue(discovery.failedTypeIdentifiers.isEmpty)
+        XCTAssertTrue(discovery.isQueryComplete)
+        XCTAssertEqual(discovery.unavailableTypeIdentifiers, [HKQuantityTypeIdentifier.heartRate.rawValue])
+    }
+
+    /// A wrongly listed code would silently cut All Time short, so pin both sides.
+    func test_noQueryableHistoryClassification_onlyAuthorizationAndAvailabilityErrors() {
+        let noHistory: [HKError.Code] = [
+            .errorHealthDataUnavailable, .errorHealthDataRestricted, .errorAuthorizationDenied,
+            .errorAuthorizationNotDetermined, .errorRequiredAuthorizationDenied, .errorNoData,
+        ]
+        for code in noHistory {
+            XCTAssertTrue(HealthKitEarliestDataDiscovery.isNoQueryableHistoryError(
+                domain: HKError.errorDomain, code: code.rawValue), "\(code)")
+        }
+        XCTAssertTrue(HealthKitEarliestDataDiscovery.isNoQueryableHistoryError(
+            domain: HKError.errorDomain, code: 15), "guest user mode")
+
+        // Transient or unknown errors could hide older data, so they stay failures.
+        let failures: [HKError.Code] = [.errorDatabaseInaccessible, .errorUserCanceled, .errorInvalidArgument]
+        for code in failures {
+            XCTAssertFalse(HealthKitEarliestDataDiscovery.isNoQueryableHistoryError(
+                domain: HKError.errorDomain, code: code.rawValue), "\(code)")
+        }
+        XCTAssertFalse(HealthKitEarliestDataDiscovery.isNoQueryableHistoryError(
+            domain: NSCocoaErrorDomain, code: HKError.Code.errorAuthorizationDenied.rawValue))
+    }
+
+    @MainActor
+    func test_earliestDiscovery_failedTypeNamesItsSelectedMetrics() async {
+        let store = FakeHealthStore()
+        store.errorsForEarliestSampleDates[HKQuantityTypeIdentifier.heartRate.rawValue] = HealthKitFixtures.genericQueryError
+        let sut = makeSUT(store: store)
+
+        let discovery = await sut.discoverEarliestHealthDataDate(enabledMetricIDs: ["steps", "heart_rate_avg"])
+
+        XCTAssertEqual(discovery.failedMetricIDs, ["heart_rate_avg"])
+        XCTAssertTrue(discovery.unavailableTypeIdentifiers.isEmpty)
+    }
+
+    @MainActor
     func test_activitySummaryUsesDedicatedEarliestDateAPI() async {
         let store = FakeHealthStore()
         let expected = Date(timeIntervalSince1970: 1_250_000_000)
