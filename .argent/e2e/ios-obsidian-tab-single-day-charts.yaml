@@ -83,6 +83,12 @@ steps:
       timeoutMs: 10000
   - tool: await-ui-element
     args:
+      condition: visible
+      selector:
+        text: "Entries 1"
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
       condition: hidden
       selector:
         text: "Mood day timeline"
@@ -160,8 +166,23 @@ steps:
     args:
       condition: visible
       selector:
+        text: "MAX"
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
         text: "Workout log"
       timeoutMs: 10000
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.85
+      toX: 0.5
+      toY: 0.3
+      momentum: false
+      durationMs: 400
+  - await: { idle: true }
   - tool: await-ui-element
     args:
       condition: visible
