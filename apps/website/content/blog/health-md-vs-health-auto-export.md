@@ -3,7 +3,7 @@ title: "Health.md vs Health Auto Export: which export workflow fits?"
 description: "Compare Health.md and Health Auto Export for Apple Health CSV, Obsidian notes, automation, MCP, and pricing. Check the differences before choosing an app."
 lead: "Choose Health.md for configurable daily files and Obsidian notes. Consider Health Auto Export when its built-in destination integrations match your workflow."
 date: "2026-10-26"
-updated: "2026-10-26"
+updated: "2026-12-06"
 category: "App comparison"
 related:
   - apple-health-xml-export
@@ -22,7 +22,7 @@ tags:
 
 **Health.md and Health Auto Export both export Apple Health data and support automation.** Health.md is a good fit if you want configurable daily files, Obsidian Bases properties, or health sections in existing daily notes. Health Auto Export is worth considering if you want its documented integrations for services such as Home Assistant, MQTT, Google Drive, or Dropbox.
 
-This comparison is published by Health.md. We checked our documentation and Health Auto Export's official sources on **October 26, 2026**. It is a documentation comparison, not a hands-on performance test. The scope is the iPhone Apple Health workflow. For Android, use our separate [Health Connect guide](/health-connect-export/).
+This comparison is published by Health.md. We checked our documentation and Health Auto Export's official sources on **October 26, 2026**. It is a documentation comparison, not a hands-on performance test. The scope is the iPhone Apple Health workflow. For Android, use our separate [Health Connect guide](/health-connect-export/). Comparing more than two apps? See [the best apps to export Apple Health data](/blog/best-apple-health-export-apps/).
 
 <a class="button" href="/assets/downloads/healthmd-obsidian-starter.zip">Try the free Obsidian starter vault</a>
 
