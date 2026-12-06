@@ -70,7 +70,25 @@ export async function loadCatalog(locale) {
   if (catalog.locale !== locale) {
     throw new Error(`${locale}.json declares locale ${catalog.locale ?? '<missing>'}`);
   }
+  if (config.pending) {
+    // Train catalogs can lag behind English: keys they lack fall back to English.
+    const english = await loadCatalog(defaultLocale);
+    return { ...mergeOverEnglish(english, catalog), locale };
+  }
   return catalog;
+}
+
+function mergeOverEnglish(english, translation) {
+  if (!english || typeof english !== 'object' || Array.isArray(english)) {
+    return translation === undefined || typeof translation !== typeof english || Array.isArray(translation) !== Array.isArray(english)
+      ? english
+      : translation;
+  }
+  const out = {};
+  for (const key of Object.keys(english)) {
+    out[key] = mergeOverEnglish(english[key], translation?.[key]);
+  }
+  return out;
 }
 
 function replaceStaticMessages(html, english, translation) {

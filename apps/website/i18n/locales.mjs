@@ -482,7 +482,7 @@ function pendingLocale({ code, lang, intlLocale, ogLocale, label, dir = 'ltr', e
 
 const pendingLocaleConfigs = [
   { code: 'ar', lang: 'ar', intlLocale: 'ar', ogLocale: 'ar_AR', label: 'العربية', dir: 'rtl', exact: ['ar'], aliases: ['ar'], appleLang: 'ar', googleLang: 'ar' },
-  { code: 'bn', lang: 'bn', intlLocale: 'bn', ogLocale: 'bn_BD', label: 'বাংলা', exact: ['bn'], aliases: ['bn'], appleLang: 'bn', googleLang: 'bn' },
+  { code: 'bn', lang: 'bn', intlLocale: 'bn-BD', ogLocale: 'bn_BD', label: 'বাংলা', exact: ['bn'], aliases: ['bn'], appleLang: 'bn', googleLang: 'bn' },
   { code: 'da', lang: 'da', intlLocale: 'da-DK', ogLocale: 'da_DK', label: 'Dansk', exact: ['da', 'da-dk'], aliases: ['da'], appleLang: 'da', googleLang: 'da' },
   { code: 'fi', lang: 'fi', intlLocale: 'fi-FI', ogLocale: 'fi_FI', label: 'Suomi', exact: ['fi', 'fi-fi'], aliases: ['fi'], appleLang: 'fi', googleLang: 'fi' },
   { code: 'he', lang: 'he', intlLocale: 'he-IL', ogLocale: 'he_IL', label: 'עברית', dir: 'rtl', exact: ['he', 'he-il', 'iw'], aliases: ['he', 'iw'], appleLang: 'he', googleLang: 'iw' },

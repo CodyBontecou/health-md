@@ -199,10 +199,17 @@ test('pending locales are served as English chrome with a switcher, hreflang and
 
 test('a pending locale without a message file serves the English catalog under its own code', async () => {
   const { locales } = await import('../i18n/locales.mjs');
-  const catalog = await loadCatalog('he');
-  assert.equal(catalog.locale, 'he');
-  assert.equal(catalog.landing.runtime.intlLocale, locales.he.intlLocale);
+  const catalog = await loadCatalog('zh-hant');
+  assert.equal(catalog.locale, 'zh-hant');
+  assert.equal(catalog.landing.runtime.intlLocale, locales['zh-hant'].intlLocale);
   assert.deepEqual(catalog.landing.static, english.landing.static);
   assert.equal(catalog.landing.runtime.sampleMarkdownHref, english.landing.runtime.sampleMarkdownHref);
   await assert.rejects(loadCatalog('xx'), /Unsupported website locale/);
+});
+
+test('a pending locale catalog that lags English falls back to English for missing keys', async () => {
+  const catalog = await loadCatalog('ar');
+  assert.equal(catalog.locale, 'ar');
+  assert.doesNotThrow(() => assertCatalogParity(english, catalog));
+  assert.equal(catalog.landing.runtime.sampleMarkdownHref, english.landing.runtime.sampleMarkdownHref);
 });
