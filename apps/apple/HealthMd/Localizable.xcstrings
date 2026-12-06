@@ -71,6 +71,34 @@
         "zh-Hans": {"stringUnit":{"state":"translated","value":"此图表需要 Health.md 汇总摘要。"}}
       }
     },
+    "This chart compares several days; this note has one." : {
+      "comment" : "Exported file viewer, Obsidian tab: a health-viz chart that only compares days is left out of a one-day note",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Dieses Diagramm vergleicht mehrere Tage; diese Notiz enthält einen."}},
+        "es": {"stringUnit":{"state":"translated","value":"Este gráfico compara varios días; esta nota tiene uno."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Ce graphique compare plusieurs jours ; cette note n’en contient qu’un."}},
+        "it": {"stringUnit":{"state":"translated","value":"Questo grafico confronta più giorni; questa nota ne contiene uno."}},
+        "ja": {"stringUnit":{"state":"translated","value":"このグラフは複数の日を比較します。このノートは 1 日分です。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이 차트는 여러 날을 비교합니다. 이 노트에는 하루만 있습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Deze grafiek vergelijkt meerdere dagen; deze notitie bevat er één."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Este gráfico compara vários dias; esta nota tem um."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"此图表用于比较多天数据；这条笔记只有一天。"}}
+      }
+    },
+    "This chart needs sample rows this note doesn’t include." : {
+      "comment" : "Exported file viewer, Obsidian tab: a health-viz chart needs sample rows the exported note does not contain",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Dieses Diagramm benötigt Messwertzeilen, die diese Notiz nicht enthält."}},
+        "es": {"stringUnit":{"state":"translated","value":"Este gráfico necesita filas de muestras que esta nota no incluye."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Ce graphique nécessite des lignes d’échantillons absentes de cette note."}},
+        "it": {"stringUnit":{"state":"translated","value":"Questo grafico richiede righe di campioni non incluse in questa nota."}},
+        "ja": {"stringUnit":{"state":"translated","value":"このグラフには、このノートに含まれていないサンプル行が必要です。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이 차트에는 이 노트에 없는 샘플 행이 필요합니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Deze grafiek heeft meetrijen nodig die deze notitie niet bevat."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Este gráfico precisa de linhas de amostras que esta nota não inclui."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"此图表需要这条笔记中没有的样本行。"}}
+      }
+    },
     "%@ fields" : {
       "comment" : "Title of a metric's fields page in Metrics, e.g. Workouts fields",
       "localizations" : {

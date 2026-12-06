@@ -61,6 +61,8 @@
     .hm-block-note { margin: 0 0 8px; color: var(--text-muted); font-size: 0.85em; }
     .hm-summary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
     .hm-canvas-clip { overflow: hidden; }
+    .hm-canvas-centered { margin: 0 auto; }
+    .hm-block .hm-canvas-centered canvas { max-width: none; }
     .hm-block .health-md-container { position: relative; width: 100%; }
     .hm-block canvas { display: block; max-width: 100%; }
     .hm-message { color: var(--text-muted); font-size: 0.95em; }
@@ -184,6 +186,119 @@
         return blocks;
       }
 
+      // Markdown exports list workouts only in the note body ("## Workouts", then
+      // "### 1. Running" with **Time:**/**Duration:** bullets and a Details table); the
+      // plugin's Markdown parser reads workouts from frontmatter `workout_details`, which
+      // only Bases exports write. Restate the body's workouts as that frontmatter so the
+      // plugin's own parser builds them, exactly as for the Bases export of the same day.
+      // (Belongs in the plugin's markdown-parser.ts; remove once the pinned plugin does it.)
+      var WORKOUT_SECTION = /^(#{1,6})[ \t]+(?:\S+[ \t]+)?Workouts[ \t]*$/;
+
+      function durationSeconds(text) {
+        var clock = /^(\d+):(\d{2})(?::(\d{2}))?$/.exec(text);
+        if (clock) return clock[3] !== undefined ? (+clock[1]) * 3600 + (+clock[2]) * 60 + (+clock[3]) : (+clock[1]) * 60 + (+clock[2]);
+        var total = 0, found = false, part, units = /(\d+(?:\.\d+)?)\s*(h|m|s)\b/g;
+        while ((part = units.exec(text)) !== null) {
+          found = true;
+          total += parseFloat(part[1]) * (part[2] === "h" ? 3600 : part[2] === "m" ? 60 : 1);
+        }
+        return found ? Math.round(total) : undefined;
+      }
+
+      function distanceMeters(text) {
+        var match = /^([\d.,]+)\s*(km|mi|m|yd)\b/.exec(text);
+        if (!match) return undefined;
+        var value = parseFloat(match[1].replace(/,/g, ""));
+        var factor = { km: 1000, mi: 1609.344, m: 1, yd: 0.9144 }[match[2]];
+        return isFinite(value) ? Math.round(value * factor * 10) / 10 : undefined;
+      }
+
+      function leadingNumber(text) {
+        var match = /^-?[\d.,]+/.exec(text || "");
+        var value = match ? parseFloat(match[0].replace(/,/g, "")) : NaN;
+        return isFinite(value) ? value : undefined;
+      }
+
+      function bodyWorkouts(body) {
+        var lines = body.split(/\r?\n/);
+        var workouts = [], current = null, sectionLevel = 0;
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i].trim();
+          var heading = /^(#{1,6})[ \t]+(.*)$/.exec(line);
+          if (heading) {
+            var level = heading[1].length;
+            if (!sectionLevel) {
+              if (WORKOUT_SECTION.test(line)) sectionLevel = level;
+              continue;
+            }
+            if (level <= sectionLevel) break;
+            var item = /^\d+\.\s+(.+)$/.exec(heading[2]);
+            if (item && level === sectionLevel + 1) {
+              current = { name: item[1].trim(), fields: {} };
+              workouts.push(current);
+            }
+            continue;
+          }
+          if (!current) continue;
+          var bullet = /^[-*+]\s+\*\*([^*]+):\*\*\s*(.+)$/.exec(line);
+          var row = /^\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|$/.exec(line);
+          var pair = bullet || row;
+          // Bullets come first, so a Details row ("Duration | 1:00:00") only fills gaps.
+          if (pair && current.fields[pair[1]] === undefined) current.fields[pair[1]] = pair[2].trim();
+        }
+        return workouts;
+      }
+
+      function workoutFrontmatter(workouts) {
+        var lines = ["workout_details:"];
+        workouts.forEach(function (workout, index) {
+          var f = workout.fields;
+          var entry = [["index", index + 1], ["type", "workout"], ["metric", "workouts"], ["activity_type", JSON.stringify(f["Activity Type"] || workout.name)]];
+          function add(key, value) { if (value !== undefined && value !== "") entry.push([key, value]); }
+          add("sport", f.Sport && JSON.stringify(f.Sport));
+          add("time", f.Time && JSON.stringify(f.Time));
+          add("start", f.Start && JSON.stringify(f.Start));
+          add("end", f.End && JSON.stringify(f.End));
+          add("duration_sec", durationSeconds(f.Duration || ""));
+          add("is_indoor", f.Location === "Indoor" ? "true" : f.Location === "Outdoor" ? "false" : undefined);
+          add("distance_m", distanceMeters(f.Distance || ""));
+          add("calories", leadingNumber(f.Calories));
+          add("hr_avg", leadingNumber(f["Avg Heart Rate"]));
+          add("hr_max", leadingNumber(f["Max Heart Rate"]));
+          add("hr_min", leadingNumber(f["Min Heart Rate"]));
+          entry.forEach(function (pair, position) {
+            lines.push((position ? "    " : "  - ") + pair[0] + ": " + pair[1]);
+          });
+        });
+        return lines.join("\n");
+      }
+
+      function withBodyWorkouts(source) {
+        var match = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(\r?\n|$)/.exec(source);
+        if (!match || /^workout_details\s*:/m.test(match[1])) return null;
+        var workouts = bodyWorkouts(source.slice(match[0].length));
+        if (!workouts.length) return null;
+        return "---\n" + match[1] + "\n" + workoutFrontmatter(workouts) + "\n---\n" + source.slice(match[0].length);
+      }
+
+      function parseNote(source) {
+        var visualizations = api();
+        if (!visualizations || !visualizations.parseMarkdownNote) return null;
+        var day = visualizations.parseMarkdownNote(source);
+        if (day && !(day.workouts && day.workouts.length)) {
+          var augmented = withBodyWorkouts(source);
+          if (augmented) {
+            try {
+              var withWorkouts = visualizations.parseMarkdownNote(augmented);
+              if (withWorkouts && withWorkouts.workouts && withWorkouts.workouts.length) day.workouts = withWorkouts.workouts;
+            } catch (error) {
+              // Keep the day without workouts.
+            }
+          }
+        }
+        return day;
+      }
+
       function message(text, cls) {
         var root = document.getElementById("note");
         root.createEl("p", { cls: cls || "hm-message", text: text });
@@ -207,8 +322,11 @@
       // Renderers fill the whole canvas with the theme background and leave the rows they
       // don't need empty (a short workout log in a tall canvas). Clip that empty band so
       // the next chart follows directly; nothing the renderer drew is cut.
-      function clipEmptyCanvasBottom(canvas, cssHeight, clip) {
+      function clipEmptyCanvasBottom(canvas, requestedHeight, clip) {
         try {
+          // Some renderers (sleep-schedule, sleep-polar) resize their own canvas; measure
+          // the canvas as drawn, not the height it was asked for.
+          var cssHeight = parseFloat(canvas.style.height) || requestedHeight;
           var context = canvas.getContext("2d");
           var w = canvas.width, h = canvas.height;
           if (!context || !w || !h) return;
@@ -233,14 +351,80 @@
         }
       }
 
+      // A note is one day. These plugin charts compare days or need sample rows that this
+      // note lacks; instead of drawing an empty or meaningless chart, say why it is left out.
+      function hasSleepStageTiming(day) {
+        var sleep = day.sleep || {};
+        if (sleep.sleepStages && sleep.sleepStages.length) return true;
+        var context = day.timeContext || day.time_context || {};
+        // sleep-polar can't place summary totals on a clock for morning-attributed sleep.
+        return !!(sleep.bedtime && sleep.wakeTime && context.sleep_day_attribution !== "morning_ends");
+      }
+
+      // heart-terrain draws one row of 15-minute buckets per day; a handful of samples in
+      // one bucket is a flat line, not terrain.
+      function heartSampleSpread(day) {
+        var buckets = {};
+        ((day.heart && day.heart.heartRateSamples) || []).forEach(function (sample) {
+          var time = Date.parse(sample && sample.timestamp);
+          if (isFinite(time)) buckets[Math.floor(time / 900000)] = true;
+        });
+        return Object.keys(buckets).length;
+      }
+
+      function singleDayOmission(type, day, entry) {
+        var exportNote = state.strings.needsSamples || (entry && entry.exportNote) ||
+          "This chart needs sample rows this note doesn\u2019t include.";
+        switch (type) {
+          case "vitals-rings":
+            return state.strings.multiDayOnly || "This chart compares several days; this note has one.";
+          case "heart-terrain":
+            return heartSampleSpread(day) >= 4 ? null : exportNote;
+          case "sleep-polar":
+            return hasSleepStageTiming(day) ? null : exportNote;
+          default:
+            return null;
+        }
+      }
+
+      function parseColor(value) {
+        var hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(value || "");
+        if (hex) return [parseInt(hex[1], 16), parseInt(hex[2], 16), parseInt(hex[3], 16), 1];
+        var rgb = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?/i.exec(value || "");
+        return rgb ? [+rgb[1], +rgb[2], +rgb[3], rgb[4] === undefined ? 1 : +rgb[4]] : null;
+      }
+
+      // sleep-quality-bars writes its stage labels in a translucent theme background colour,
+      // which reads on the light theme's fills but is dark on dark fills. In the dark theme,
+      // draw such background-coloured text in the theme's text colour instead.
+      // (Plugin fix: sleep-quality-bars.ts label fillStyle.)
+      function readableKnockoutText(ctx, theme) {
+        var bg = parseColor(theme.bg);
+        if (!theme.isDark || !bg) return;
+        var fillText = ctx.fillText;
+        ctx.fillText = function () {
+          var fill = parseColor(typeof this.fillStyle === "string" ? this.fillStyle : "");
+          if (fill && fill[3] < 1 && Math.abs(fill[0] - bg[0]) + Math.abs(fill[1] - bg[1]) + Math.abs(fill[2] - bg[2]) < 12) {
+            var previous = this.fillStyle;
+            this.fillStyle = "rgba(255, 255, 255, 0.9)";
+            var result = fillText.apply(this, arguments);
+            this.fillStyle = previous;
+            return result;
+          }
+          return fillText.apply(this, arguments);
+        };
+      }
+
       function renderBlock(root, config, day) {
         var visualizations = api();
         var block = root.createDiv({ cls: "hm-block" });
         var entry = catalogEntry(config.type);
         var heading = entry ? block.createEl("h2", { cls: "hm-block-title", text: entry.label }) : null;
         // The plugin's catalog marks charts that need sample rows Markdown/Bases notes
-        // don't carry; say so instead of leaving a sparse chart unexplained.
-        if (entry && entry.exportNote && (entry.exportSources || []).indexOf("daily-markdown") === -1) {
+        // don't carry; say so instead of leaving a sparse chart unexplained. heart-terrain
+        // and sleep-polar are handled by singleDayOmission below.
+        if (entry && entry.exportNote && config.type !== "heart-terrain" && config.type !== "sleep-polar" &&
+            (entry.exportSources || []).indexOf("daily-markdown") === -1) {
           block.createEl("p", { cls: "hm-block-note", text: entry.exportNote });
         }
         if (!config.type) {
@@ -254,6 +438,12 @@
         var canvasRenderer = visualizations.renderers[config.type];
         if ((visualizations.rollupOnlyIds || []).indexOf(config.type) !== -1) {
           block.createEl("p", { cls: "hm-message", text: state.strings.rollupOnly || "This chart needs Health.md roll-up summaries." });
+          return;
+        }
+        var omission = singleDayOmission(config.type, day, entry);
+        if (omission) {
+          block.setAttribute("data-omitted", config.type);
+          block.createEl("p", { cls: "hm-block-note", text: omission });
           return;
         }
         var container = block.createDiv({ cls: "health-md-container" });
@@ -273,7 +463,17 @@
           var defaultWidth = Number(config.width) || SETTINGS.defaultWidth;
           var width = Math.min(container.clientWidth || defaultWidth, defaultWidth);
           var height = Number(config.height) || (entry && entry.defaultHeight) || SETTINGS.defaultHeight;
+          // sleep-polar lays nights out three to a row; give one night a centred square
+          // that fills the phone width instead of a third of it.
+          if (config.type === "sleep-polar" && !config.width) {
+            var side = Math.min(width, Number(config.height) || 280);
+            clip.classList.add("hm-canvas-centered");
+            clip.style.width = side + "px";
+            width = 3 * side + 12;
+            height = side;
+          }
           var ctx = visualizations.setupCanvas(canvas, width, height);
+          readableKnockoutText(ctx, theme);
           var drawnTexts = [];
           var fillText = ctx.fillText;
           ctx.fillText = function (text) {
@@ -379,7 +579,7 @@
         var source = typeof payload.source === "string" ? payload.source : "";
         var day = null;
         try {
-          day = api() && api().parseMarkdownNote ? api().parseMarkdownNote(source) : null;
+          day = parseNote(source);
         } catch (error) {
           day = null;
         }

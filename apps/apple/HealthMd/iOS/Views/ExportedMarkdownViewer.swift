@@ -60,7 +60,12 @@ struct ExportedMarkdownViewer: View {
                 page
             }
         }
+        // Fill the whole sheet, safe areas included, so no differently-coloured strip
+        // shows under the web view at the bottom.
+        .background(pageBackground.ignoresSafeArea())
         .glassTheme()
+        // Debug UI-test launches may force the appearance (`-UITEST_COLOR_SCHEME`); nil otherwise.
+        .preferredColorScheme(TestMode.changelogColorScheme.flatMap { $0 == "dark" ? ColorScheme.dark : ColorScheme.light })
         .accessibilityIdentifier(AccessibilityID.ExportedFile.viewer)
         .task(id: loadRequestID) {
             await loadDocument()
@@ -144,7 +149,7 @@ struct ExportedMarkdownViewer: View {
                     isDark: colorScheme == .dark,
                     backgroundHex: ObsidianPluginNotePreview.hex(pageBackground, isDark: colorScheme == .dark)
                 )
-                .background(pageBackground)
+                .background(pageBackground.ignoresSafeArea())
                 .ignoresSafeArea(.container, edges: .bottom)
                 .accessibilityIdentifier(AccessibilityID.ExportedFile.obsidian)
             } else {
@@ -650,6 +655,8 @@ struct ObsidianPluginNotePreview: UIViewRepresentable {
                 "noData": String(localized: "This file has no Health.md data to visualize."),
                 "unavailable": String(localized: "Visualizations are unavailable."),
                 "rollupOnly": String(localized: "This chart needs Health.md roll-up summaries."),
+                "multiDayOnly": String(localized: "This chart compares several days; this note has one."),
+                "needsSamples": String(localized: "This chart needs sample rows this note doesn’t include."),
             ]
         }
 
