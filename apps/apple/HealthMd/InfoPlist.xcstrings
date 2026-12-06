@@ -4,13 +4,31 @@
     "CFBundleDisplayName" : {
       "extractionState" : "manual",
       "localizations" : {
-        "de" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md"
           }
         },
-        "en" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md"
@@ -22,7 +40,37 @@
             "value" : "Health.md"
           }
         },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md"
@@ -46,7 +94,19 @@
             "value" : "Health.md"
           }
         },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
         "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md"
@@ -58,7 +118,61 @@
             "value" : "Health.md"
           }
         },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
         "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md"
@@ -69,13 +183,31 @@
     "CFBundleName" : {
       "extractionState" : "manual",
       "localizations" : {
-        "de" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md"
           }
         },
-        "en" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md"
@@ -87,7 +219,37 @@
             "value" : "Health.md"
           }
         },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md"
@@ -111,7 +273,19 @@
             "value" : "Health.md"
           }
         },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
         "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md"
@@ -123,7 +297,61 @@
             "value" : "Health.md"
           }
         },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
         "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
+        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md"
@@ -132,21 +360,208 @@
       }
     },
     "Health.md Shared Setup" : {
-
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الإعداد المشترك لـ Health.md"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md শেয়ার্ড সেটআপ"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md delt opsætning"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md Gemeinsame Einrichtung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuración compartida de Health.md"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md-yhteisasetus"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuration partagée Health.md"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הגדרה משותפת של Health.md"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md साझा सेटअप"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md közös beállítás"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penyiapan Bersama Health.md"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurazione condivisa di Health.md"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md 共有セットアップ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md 공유 설정"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md delt oppsett"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md gedeelde configuratie"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wspólna konfiguracja Health.md"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuração compartilhada do Health.md"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Общая настройка Health.md"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md delad konfiguration"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md பகிரப்பட்ட அமைவு"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การตั้งค่าที่ใช้ร่วมกันของ Health.md"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md Paylaşılan Kurulum"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спільне налаштування Health.md"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md مشترکہ سیٹ اپ"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thiết lập chung Health.md"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md 共享设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md 共用設定"
+          }
+        }
+      }
     },
     "NSCameraUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Health.md verwendet die Kamera nur, um einen von Ihnen ausgewählten Direct-CLI-Kopplungs-QR-Code zu scannen."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md uses the camera only to scan a Direct CLI pairing QR code you choose."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يستخدم Health.md الكاميرا فقط لمسح رمز QR الخاص بإقران Direct CLI الذي تختاره."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md ক্যামেরা শুধুমাত্র আপনার বেছে নেওয়া Direct CLI পেয়ারিং QR কোড স্ক্যান করতে ব্যবহার করে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md bruger kun kameraet til at scanne en QR-kode til Direct CLI-parring, som du vælger."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md verwendet die Kamera nur, um einen von Ihnen ausgewählten Direct-CLI-Kopplungs-QR-Code zu scannen."
           }
         },
         "es" : {
@@ -155,10 +570,40 @@
             "value" : "Health.md usa la cámara únicamente para escanear el código QR de emparejamiento de Direct CLI que elijas."
           }
         },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md käyttää kameraa vain valitsemasi Direct CLI -parituksen QR-koodin skannaamiseen."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md utilise la caméra uniquement pour scanner le code QR d’association Direct CLI que vous choisissez."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md משתמשת במצלמה רק כדי לסרוק קוד QR להתאמת Direct CLI שבחרתם."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md कैमरे का उपयोग केवल आपके चुने हुए Direct CLI पेयरिंग QR कोड को स्कैन करने के लिए करता है।"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Health.md a kamerát kizárólag az Ön által kiválasztott Direct CLI párosító QR-kód beolvasására használja."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md menggunakan kamera hanya untuk memindai kode QR pemasangan Direct CLI yang Anda pilih."
           }
         },
         "it" : {
@@ -179,10 +624,22 @@
             "value" : "Health.md는 사용자가 선택한 Direct CLI 페어링 QR 코드를 스캔할 때만 카메라를 사용합니다."
           }
         },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md bruker kameraet kun til å skanne en QR-kode for Direct CLI-paring som du velger."
+          }
+        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md gebruikt de camera alleen om een door jou gekozen QR-code voor Direct CLI-koppeling te scannen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md używa aparatu wyłącznie do skanowania wybranego przez Ciebie kodu QR do parowania Direct CLI."
           }
         },
         "pt-BR" : {
@@ -191,10 +648,64 @@
             "value" : "O Health.md usa a câmera somente para escanear o código QR de pareamento do Direct CLI que você escolher."
           }
         },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md использует камеру только для сканирования выбранного вами QR-кода для сопряжения с Direct CLI."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md använder kameran endast för att skanna en QR-kod för Direct CLI-parkoppling som du väljer."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நீங்கள் தேர்ந்தெடுக்கும் Direct CLI இணைத்தல் QR குறியீட்டை ஸ்கேன் செய்ய மட்டுமே Health.md கேமராவைப் பயன்படுத்துகிறது."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md ใช้กล้องเพื่อสแกนคิวอาร์โค้ดจับคู่ Direct CLI ที่คุณเลือกเท่านั้น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md, kamerayı yalnızca seçtiğiniz bir Direct CLI eşleştirme QR kodunu taramak için kullanır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md використовує камеру лише для сканування QR-коду підключення Direct CLI, який ви виберете."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md کیمرا صرف آپ کے منتخب کردہ Direct CLI پیئرنگ QR کوڈ کو اسکین کرنے کے لیے استعمال کرتی ہے۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md chỉ dùng máy ảnh để quét mã QR ghép nối Direct CLI mà bạn chọn."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md 仅使用相机扫描您选择的 Direct CLI 配对二维码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md 只會使用相機掃描您選擇的 Direct CLI 配對 QR code。"
           }
         }
       }
@@ -202,16 +713,34 @@
     "NSHealthShareUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Health.md liest nur die von Ihnen ausgewählten Gesundheitsdaten, um Exporte zu erstellen oder Anfragen von ausdrücklich gekoppelten Befehlen zu beantworten."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md reads only the health data you select to create exports or answer requests from commands you explicitly pair."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يقرأ Health.md بيانات الصحة التي تحددها فقط لإنشاء عمليات التصدير أو الرد على الطلبات من الأوامر التي تقرنها صراحةً."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md শুধুমাত্র আপনার নির্বাচিত স্বাস্থ্য ডেটা পড়ে, এক্সপোর্ট তৈরি করতে বা আপনার স্পষ্টভাবে পেয়ার করা কমান্ডের অনুরোধের উত্তর দিতে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md læser kun de sundhedsdata, du vælger, for at oprette eksporter eller besvare anmodninger fra kommandoer, som du udtrykkeligt har parret."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md liest nur die von Ihnen ausgewählten Gesundheitsdaten, um Exporte zu erstellen oder Anfragen von ausdrücklich gekoppelten Befehlen zu beantworten."
           }
         },
         "es" : {
@@ -220,10 +749,40 @@
             "value" : "Health.md lee solo los datos de salud que selecciones para crear exportaciones o responder solicitudes de comandos que emparejes explícitamente."
           }
         },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md lukee vain valitsemasi terveystiedot viennin luomista varten tai vastatakseen komentoihin, jotka olet nimenomaisesti paritttanut."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md lit uniquement les données de santé que vous sélectionnez afin de créer des exportations ou de répondre aux requêtes de commandes que vous associez explicitement."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md קוראת רק את נתוני הבריאות שבחרתם כדי ליצור ייצואים או להשיב לבקשות מפקודות שהתאמתם במפורש."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md केवल आपके चुने हुए स्वास्थ्य डेटा को पढ़ता है, ताकि एक्सपोर्ट बनाए जा सकें या आपके द्वारा स्पष्ट रूप से पेयर किए गए कमांड के अनुरोधों का उत्तर दिया जा सके।"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Health.md kizárólag az Ön által kiválasztott egészségügyi adatokat olvassa be exportok létrehozásához, illetve az Ön által kifejezetten párosított parancsok kéréseinek megválaszolásához."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md hanya membaca data kesehatan yang Anda pilih untuk membuat ekspor atau menjawab permintaan dari perintah yang Anda pasangkan secara eksplisit."
           }
         },
         "it" : {
@@ -244,10 +803,22 @@
             "value" : "Health.md는 내보내기를 생성하거나 사용자가 명시적으로 페어링한 명령의 요청에 응답하기 위해 선택한 건강 데이터만 읽습니다."
           }
         },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md leser bare helsedataene du velger, for å lage eksporter eller svare på forespørsler fra kommandoer du uttrykkelig har paret."
+          }
+        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md leest alleen de gezondheidsgegevens die je selecteert om exports te maken of verzoeken te beantwoorden van opdrachten die je expliciet koppelt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md odczytuje tylko wybrane przez Ciebie dane zdrowotne, aby tworzyć eksporty lub odpowiadać na żądania poleceń, które jawnie sparujesz."
           }
         },
         "pt-BR" : {
@@ -256,10 +827,64 @@
             "value" : "O Health.md lê apenas os dados de saúde selecionados para criar exportações ou responder a solicitações de comandos emparelhados explicitamente."
           }
         },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md считывает только выбранные вами данные о здоровье, чтобы создавать экспорт или отвечать на запросы команд, которые вы явно сопрягли."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md läser endast de hälsodata du väljer för att skapa exporter eller svara på förfrågningar från kommandon som du uttryckligen har parkopplat."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ஏற்றுமதிகளை உருவாக்க அல்லது நீங்கள் வெளிப்படையாக இணைத்த கட்டளைகளின் கோரிக்கைகளுக்குப் பதிலளிக்க, நீங்கள் தேர்ந்தெடுக்கும் ஆரோக்கியத் தரவை மட்டுமே Health.md படிக்கிறது."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md อ่านเฉพาะข้อมูลสุขภาพที่คุณเลือก เพื่อสร้างการส่งออกหรือตอบคำขอจากคำสั่งที่คุณจับคู่ไว้อย่างชัดเจน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md, dışa aktarımlar oluşturmak veya açıkça eşleştirdiğiniz komutlardan gelen isteklere yanıt vermek için yalnızca seçtiğiniz sağlık verilerini okur."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md зчитує лише ті дані про здоров’я, які ви виберете, щоб створювати експорти або відповідати на запити від команд, які ви явно підключили."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md صرف وہی ہیلتھ ڈیٹا پڑھتی ہے جو آپ منتخب کریں، تاکہ ایکسپورٹ بنائے یا آپ کے واضح طور پر پیئر کیے گئے کمانڈز کی درخواستوں کا جواب دے۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md chỉ đọc dữ liệu sức khỏe mà bạn chọn để tạo bản xuất hoặc phản hồi các yêu cầu từ lệnh mà bạn chủ động ghép nối."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md 仅会读取您选择的健康数据，用于创建导出内容或响应您明确配对的命令所发出的请求。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md 只會讀取您選取的健康資料，以建立匯出檔案，或回應您明確配對之指令的請求。"
           }
         }
       }
@@ -267,16 +892,34 @@
     "NSHealthUpdateUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Health.md muss möglicherweise Gesundheitsdaten-Metadaten im Rahmen des Exportvorgangs aktualisieren."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md may need to update health data metadata as part of the export process."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قد يحتاج Health.md إلى تحديث البيانات الوصفية للبيانات الصحية كجزء من عملية التصدير."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এক্সপোর্ট প্রক্রিয়ার অংশ হিসেবে Health.md-কে স্বাস্থ্য ডেটার মেটাডেটা আপডেট করতে হতে পারে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md skal muligvis opdatere metadata for sundhedsdata som en del af eksportprocessen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md muss möglicherweise Gesundheitsdaten-Metadaten im Rahmen des Exportvorgangs aktualisieren."
           }
         },
         "es" : {
@@ -285,10 +928,40 @@
             "value" : "Health.md puede necesitar actualizar los metadatos de datos de salud como parte del proceso de exportación."
           }
         },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md saattaa joutua päivittämään terveystietojen metatietoja viennin yhteydessä."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md peut avoir besoin de mettre à jour les métadonnées de santé dans le cadre du processus d'exportation."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ייתכן ש-Health.md תצטרך לעדכן מטא-נתונים של נתוני בריאות כחלק מתהליך הייצוא."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक्सपोर्ट प्रक्रिया के हिस्से के रूप में Health.md को स्वास्थ्य डेटा का मेटाडेटा अपडेट करना पड़ सकता है।"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Health.md az exportálási folyamat részeként szükség esetén frissítheti az egészségügyi adatok metaadatait."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md mungkin perlu memperbarui metadata data kesehatan sebagai bagian dari proses ekspor."
           }
         },
         "it" : {
@@ -309,10 +982,22 @@
             "value" : "Health.md는 내보내기 과정에서 건강 데이터 메타데이터를 업데이트해야 할 수 있습니다."
           }
         },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md kan trenge å oppdatere metadata for helsedata som en del av eksporten."
+          }
+        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md moet mogelijk metadata van gezondheidsgegevens bijwerken als onderdeel van het exportproces."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md może potrzebować zaktualizować metadane danych zdrowotnych w ramach procesu eksportu."
           }
         },
         "pt-BR" : {
@@ -321,10 +1006,64 @@
             "value" : "Health.md pode precisar atualizar metadados de saúde como parte do processo de exportação."
           }
         },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md может потребоваться обновить метаданные о здоровье в процессе экспорта."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md kan behöva uppdatera metadata för hälsodata som en del av exportprocessen."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ஏற்றுமதி செயல்முறையின் ஒரு பகுதியாக ஆரோக்கியத் தரவின் மெட்டாடேட்டாவை Health.md புதுப்பிக்க வேண்டியிருக்கலாம்."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md อาจต้องอัปเดตเมตาดาตาของข้อมูลสุขภาพเป็นส่วนหนึ่งของขั้นตอนการส่งออก"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md, dışa aktarma işleminin bir parçası olarak sağlık verilerinin meta verilerini güncellemesi gerekebilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md може потребувати оновлення метаданих даних про здоров’я в процесі експорту."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایکسپورٹ کے عمل کے حصے کے طور پر Health.md کو ہیلتھ ڈیٹا کے میٹا ڈیٹا کو اپ ڈیٹ کرنے کی ضرورت پڑ سکتی ہے۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md có thể cần cập nhật siêu dữ liệu sức khỏe trong quá trình xuất."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md 可能需要在导出过程中更新健康数据的元信息。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md 在匯出過程中可能需要更新健康資料的中繼資料。"
           }
         }
       }
@@ -332,16 +1071,34 @@
     "NSLocalNetworkUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Health.md verwendet Ihr lokales Netzwerk, um für private Exporte und Abfragen eine Verbindung zur Mac-App oder zu einem ausdrücklich gekoppelten healthmd-Befehl herzustellen."
-          }
-        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md uses your local network to connect to the Mac app or an explicitly paired healthmd command for private exports and queries."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يستخدم Health.md شبكتك المحلية للاتصال بتطبيق Mac أو بأمر healthmd تم إقرانه صراحةً لإجراء عمليات تصدير واستعلامات خاصة."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ব্যক্তিগত এক্সপোর্ট ও কোয়েরির জন্য Mac অ্যাপ বা স্পষ্টভাবে পেয়ার করা healthmd কমান্ডের সঙ্গে সংযোগ করতে Health.md আপনার লোকাল নেটওয়ার্ক ব্যবহার করে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md bruger dit lokale netværk til at oprette forbindelse til Mac-appen eller en udtrykkeligt parret healthmd-kommando til private eksporter og forespørgsler."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md verwendet Ihr lokales Netzwerk, um für private Exporte und Abfragen eine Verbindung zur Mac-App oder zu einem ausdrücklich gekoppelten healthmd-Befehl herzustellen."
           }
         },
         "es" : {
@@ -350,10 +1107,40 @@
             "value" : "Health.md usa tu red local para conectarse a la app para Mac o a un comando healthmd emparejado explícitamente para exportaciones y consultas privadas."
           }
         },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md käyttää paikallista verkkoa yhteyden muodostamiseen Mac-sovellukseen tai nimenomaisesti pariutettuun healthmd-komentoon yksityisiä vientejä ja kyselyitä varten."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md utilise votre réseau local pour se connecter à l’app Mac ou à une commande healthmd explicitement associée pour des exportations et requêtes privées."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md משתמשת ברשת המקומית שלכם כדי להתחבר לאפליקציה ב-Mac או לפקודת healthmd שהותאמה במפורש, לצורך ייצואים ושאילתות פרטיים."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md निजी एक्सपोर्ट और क्वेरी के लिए Mac ऐप या स्पष्ट रूप से पेयर किए गए healthmd कमांड से कनेक्ट करने हेतु आपके लोकल नेटवर्क का उपयोग करता है।"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Health.md a helyi hálózatot használja, hogy csatlakozzon a Mac-alkalmazáshoz vagy egy kifejezetten párosított healthmd parancshoz a privát exportok és lekérdezések céljából."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md menggunakan jaringan lokal Anda untuk terhubung ke aplikasi Mac atau perintah healthmd yang dipasangkan secara eksplisit untuk ekspor dan kueri pribadi."
           }
         },
         "it" : {
@@ -374,10 +1161,22 @@
             "value" : "Health.md는 비공개 내보내기와 쿼리를 위해 로컬 네트워크를 사용하여 Mac 앱 또는 명시적으로 페어링한 healthmd 명령에 연결합니다."
           }
         },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md bruker det lokale nettverket ditt til å koble til Mac-appen eller en uttrykkelig paret healthmd-kommando for private eksporter og spørringer."
+          }
+        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md gebruikt je lokale netwerk om verbinding te maken met de Mac-app of een expliciet gekoppelde healthmd-opdracht voor privé-exports en -query’s."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md korzysta z sieci lokalnej, aby połączyć się z aplikacją na Maca lub jawnie sparowanym poleceniem healthmd na potrzeby prywatnych eksportów i zapytań."
           }
         },
         "pt-BR" : {
@@ -386,10 +1185,64 @@
             "value" : "O Health.md usa sua rede local para se conectar ao app para Mac ou a um comando healthmd emparelhado explicitamente para exportações e consultas privadas."
           }
         },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md использует вашу локальную сеть для подключения к приложению на Mac или к явно сопряжённой команде healthmd для приватного экспорта и запросов."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md använder ditt lokala nätverk för att ansluta till Mac-appen eller ett uttryckligen parkopplat healthmd-kommando för privata exporter och förfrågningar."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "தனிப்பட்ட ஏற்றுமதிகள் மற்றும் வினவல்களுக்காக Mac செயலி அல்லது வெளிப்படையாக இணைக்கப்பட்ட healthmd கட்டளையுடன் இணைக்க Health.md உங்கள் உள்ளூர் நெட்வொர்க்கைப் பயன்படுத்துகிறது."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md ใช้เครือข่ายภายในของคุณเพื่อเชื่อมต่อกับแอป Mac หรือคำสั่ง healthmd ที่จับคู่ไว้อย่างชัดเจน สำหรับการส่งออกและการค้นหาข้อมูลแบบส่วนตัว"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md, özel dışa aktarımlar ve sorgular için Mac uygulamasına veya açıkça eşleştirilmiş bir healthmd komutuna bağlanmak üzere yerel ağınızı kullanır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md використовує вашу локальну мережу для з’єднання із застосунком на Mac або явно підключеною командою healthmd для приватного експорту та запитів."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md نجی ایکسپورٹس اور کوئریز کے لیے Mac ایپ یا واضح طور پر پیئر کیے گئے healthmd کمانڈ سے جڑنے کے لیے آپ کا لوکل نیٹ ورک استعمال کرتی ہے۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md dùng mạng cục bộ của bạn để kết nối với ứng dụng Mac hoặc lệnh healthmd mà bạn chủ động ghép nối, nhằm xuất và truy vấn dữ liệu riêng tư."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md 使用本地网络连接 Mac App 或您明确配对的 healthmd 命令，以进行私密导出和查询。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md 會使用您的區域網路連接 Mac App 或您明確配對的 healthmd 指令，以進行私密匯出與查詢。"
           }
         }
       }

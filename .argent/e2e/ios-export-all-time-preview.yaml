@@ -1,0 +1,55 @@
+version: 2
+requires:
+  platform: ios
+# ios-export-all-time-preview (#548): on a real iPhone with real HealthKit history, Export now ›
+# Custom › All Time leaves the 1-day range (summary and CTA follow the resolved history) and
+# Preview opens the file preview for it instead of a bare incompleteDiscovery page.
+#
+# Prerequisites: a physical iPhone (pass --device "$(myphone id …)"; never a simulator, which has
+# no real history) with a Debug HealthMd build installed, onboarding done, Health read access
+# granted, a vault folder chosen, and more than one day of Health data. English UI (the 1-day
+# check reads the CTA text). Launches without test-mode arguments, so it reads the owner's real
+# HealthKit data; keep health values out of reports.
+# Side effects: none. It opens the preview and stops; nothing is exported or written.
+steps:
+  - echo: Restart Health.md on a real iPhone with real HealthKit data (no test
+      mode). Expect Archive
+  - launch: com.codybontecou.obsidianhealth
+  - await:
+      visible: { id: glass.archive.sentence }
+      timeout: 20000
+  - await: { idle: true }
+  - echo: On Archive. Open Export now. Expect the export sheet
+  - tap:
+      id: glass.exportNow
+  - await:
+      visible: { id: glass.exportNow.confirm }
+      timeout: 10000
+  - await: { idle: true }
+  - echo: In Export now. Choose Custom. Expect the All Time chip and a 1-day CTA
+  - tap:
+      id: glass.exportNow.range.3
+  - await:
+      visible: { id: glass.exportNow.allTime }
+      timeout: 5000
+  - await:
+      text: { in: { id: glass.exportNow.confirm }, equals: Export 1 day }
+      timeout: 5000
+  - echo: Custom shows 1 day. Choose All Time. Expect the CTA to leave the 1-day
+      range (#548)
+  - tap:
+      id: glass.exportNow.allTime
+  - await:
+      hidden: { text: Export 1 day }
+      timeout: 15000
+  - echo: All Time resolved to the full history. Open Preview. Expect the file
+      preview, not a bare incompleteDiscovery page
+  - tap:
+      id: glass.exportNow.preview
+  - await:
+      visible: { id: exportPreview.fileContent }
+      timeout: 60000
+  - await: { idle: true }
+  - await:
+      visible: { id: exportPreview.exportButton }
+      timeout: 5000

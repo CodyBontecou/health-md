@@ -1,0 +1,105 @@
+version: 2
+requires:
+  platform: ios
+# ios-export-all-time-sheet (#548): Export now › Custom › All Time shows the resolved range
+# (summary and CTA, never the previous 1-day range), and Preview opens the file preview for
+# it instead of a bare incompleteDiscovery page.
+#
+# Prerequisites: a Debug HealthMd build installed on an iPhone simulator. Synthetic UI-test
+# mode (no HealthKit, test vault, preview fixtures). `-UITEST_EARLIEST_STEP_DISCOVERY complete`
+# makes the earliest Steps sample two days old, so All Time resolves to 3 days.
+# Side effects: none (it opens the preview and stops; nothing is exported).
+# Coordinate exception: on this simulator the runner's native tree does not carry the glass
+# SwiftUI controls (the recorder derived the Archive container or the sheet's scroll area for
+# these taps, as in ios-review-prompt-after-export), so the taps are raw points, each preceded
+# by an accessibility-tree wait on the element it hits; those waits stay raw await-ui-element
+# steps on that tree.
+steps:
+  - echo: Launch Health.md in synthetic UI-test mode whose earliest Steps sample is
+      2 days old. Expect Archive
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTHKIT_EXPORT_PREVIEW_FIXTURES
+          - "true"
+          - -UITEST_SUPPRESSED_UPGRADE_PROMPTS
+          - 1,3
+          - -UITEST_EARLIEST_STEP_DISCOVERY
+          - complete
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.archive.sentence
+      timeoutMs: 20000
+  - await: { idle: true }
+  - echo: On Archive. Open Export now. Expect the export sheet
+  # Coordinate: centre of glass.exportNow (not in the runner tree).
+  - tap:
+      x: 0.817
+      y: 0.895
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.exportNow.confirm
+      timeoutMs: 10000
+  - await: { idle: true }
+  - echo: In Export now. Choose Custom. Expect the Today and All Time chips
+  # Coordinate: centre of glass.exportNow.range.3 (not in the runner tree).
+  - tap:
+      x: 0.842
+      y: 0.31
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.exportNow.allTime
+      timeoutMs: 5000
+  - echo: Choose All Time. Expect the resolved 3-day summary and CTA, never 1 day (#548)
+  # Coordinate: centre of glass.exportNow.allTime (not in the runner tree).
+  - tap:
+      x: 0.34
+      y: 0.468
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.exportNow.confirm
+      expectedText: Export 3 days
+      textMatch: equals
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: About 3 files · 3 days
+      timeoutMs: 5000
+  - echo: Open Preview. Expect the file preview for the resolved range, not a bare
+      incompleteDiscovery page
+  # Coordinate: centre of glass.exportNow.preview (not in the runner tree).
+  - tap:
+      x: 0.838
+      y: 0.697
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: exportPreview.fileContent
+      timeoutMs: 15000
+  - await: { idle: true }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: exportPreview.exportButton
+      timeoutMs: 5000
