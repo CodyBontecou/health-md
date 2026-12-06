@@ -3,21 +3,6 @@
 set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repo_root"
-# Without an explicit serial, accept exactly one already booted device from adb.
-adb_bin=$(command -v adb || true)
-for sdk in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}"; do
-    [[ -z "$adb_bin" && -n "$sdk" && -x "$sdk/platform-tools/adb" ]] && adb_bin="$sdk/platform-tools/adb"
-done
-if [[ -z "${ANDROID_SERIAL:-}" && -n "$adb_bin" ]]; then
-    booted_devices=$("$adb_bin" devices | awk 'NR>1 && $2=="device" {print $1}')
-    if [[ -n "$booted_devices" && "$booted_devices" != *$'\n'* ]]; then
-        export ANDROID_SERIAL="$booted_devices"
-    else
-        echo "adb ($adb_bin) found ${booted_devices:-no} booted device(s); set ANDROID_SERIAL to one" >&2
-    fi
-elif [[ -z "${ANDROID_SERIAL:-}" ]]; then
-    echo "adb not found on PATH or under ANDROID_HOME/ANDROID_SDK_ROOT; set ANDROID_SERIAL" >&2
-fi
 : "${ANDROID_SERIAL:?Select exactly one already booted CI device}"
 # Other CLI regression tests exercise port 18647. An ephemeral listener keeps
 # concurrently running suites from connecting to each other's protocol fixture.
