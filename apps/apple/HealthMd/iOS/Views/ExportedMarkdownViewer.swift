@@ -60,6 +60,9 @@ struct ExportedMarkdownViewer: View {
                 page
             }
         }
+        // Fill the whole sheet, safe areas included, so no differently-coloured strip
+        // shows under the web view at the bottom.
+        .background(pageBackground.ignoresSafeArea())
         .glassTheme()
         .accessibilityIdentifier(AccessibilityID.ExportedFile.viewer)
         .task(id: loadRequestID) {
@@ -144,7 +147,7 @@ struct ExportedMarkdownViewer: View {
                     isDark: colorScheme == .dark,
                     backgroundHex: ObsidianPluginNotePreview.hex(pageBackground, isDark: colorScheme == .dark)
                 )
-                .background(pageBackground)
+                .background(pageBackground.ignoresSafeArea())
                 .ignoresSafeArea(.container, edges: .bottom)
                 .accessibilityIdentifier(AccessibilityID.ExportedFile.obsidian)
             } else {
