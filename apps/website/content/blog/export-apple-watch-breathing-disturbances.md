@@ -8,7 +8,7 @@ category: "Export guide"
 related:
   - export-apple-health-respiratory-rate
   - export-apple-health-sleep-data
-  - export-apple-watch-blood-oxygen
+  - export-apple-watch-sleep-score
 draft: false
 verified: "2026-12-04"
 verified_by: "Claude (agent)"
@@ -103,6 +103,8 @@ Check the supported-models list on [Apple's support page](https://support.apple.
 ### What does an elevated night mean?
 
 Apple classes each night as Elevated or Not Elevated and says the feature is not intended to diagnose. For what your nights mean, see Apple's pages and ask a clinician.
+
+For the score Apple builds from the same nights, see the [Sleep Score guide](/blog/export-apple-watch-sleep-score/).
 
 ## Keep your breathing-disturbance history as files
 
