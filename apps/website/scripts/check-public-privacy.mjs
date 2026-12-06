@@ -63,6 +63,20 @@ export function assertPilotBoundaries(copy, locale, label, { deviceSync = true }
   }
 }
 
+// Pending locales serve either the English fallback copy (held to the English
+// wording) or a delivered catalog, whose translated disclosure strings must
+// be rendered verbatim; there are no reviewed per-language patterns for those.
+export function assertPendingLandingPilot(html, catalog, english, label) {
+  if (catalog.landing.static.trust === english.landing.static.trust) {
+    assertPilotBoundaries(html, defaultLocale, label, { deviceSync: false });
+    return;
+  }
+  for (const key of ['trust', 'agentLede']) {
+    assert.notEqual(catalog.landing.static[key], english.landing.static[key], `${label}: ${key} is only partly translated`);
+    assert.ok(html.includes(catalog.landing.static[key]), `${label}: missing localized ${key} disclosure`);
+  }
+}
+
 export function textContent(html) {
   return sanitizeHtml(html, { allowedTags: [], allowedAttributes: {} }).replace(/\s+/g, ' ').trim();
 }
@@ -135,7 +149,8 @@ export async function checkBuiltPublicPrivacy(outputRoot) {
     for (const key of ['trust', 'agentLede', 'meta.description']) {
       assert.ok(html.includes(catalog.landing.static[key]), `${file}: missing localized ${key} disclosure`);
     }
-    assertPilotBoundaries(html, pending ? defaultLocale : code, file, { deviceSync: false });
+    if (pending) assertPendingLandingPilot(html, catalog, await loadCatalog(defaultLocale), file);
+    else assertPilotBoundaries(html, code, file, { deviceSync: false });
     // Pending locales serve the English guides as noindex fallbacks; English is audited above.
     for (const slug of pending ? [] : ['android', 'guides/platform-features']) {
       const guide = path.join(route, 'docs', slug, 'index.html');

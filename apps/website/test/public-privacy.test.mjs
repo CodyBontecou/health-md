@@ -12,6 +12,7 @@ import { buildLocalizedLanding, loadCatalog, renderLanding } from '../scripts/bu
 import { buildLocalizedLegalPages, renderLegalPage } from '../scripts/build-localized-legal-pages.mjs';
 import { renderLocalizedSitemap } from '../scripts/build-localized-sitemap.mjs';
 import {
+  assertPendingLandingPilot,
   assertPilotBoundaries,
   assertPublicPrivacyCopy,
   checkBuiltPublicPrivacy,
@@ -39,8 +40,8 @@ for (const { code, path: localePath, pending } of publishedLocales('landing')) {
     const catalog = await loadCatalog(code);
     const html = renderLanding(source, code, english, catalog);
     assertPublicPrivacyCopy(html, code);
-    // Pending locales serve English copy, so they are held to the English wording.
-    assertPilotBoundaries(html, pending ? defaultLocale : code, `landing/${code}`, { deviceSync: false });
+    if (pending) assertPendingLandingPilot(html, catalog, english, `landing/${code}`);
+    else assertPilotBoundaries(html, code, `landing/${code}`, { deviceSync: false });
     // Pending locales have no translated guides; they serve the English fallback.
     for (const file of pending ? [] : ['android.md', 'guides/platform-features.md']) {
       const guide = await read(path.join('docs-src/src/content/docs', localePath, file));
