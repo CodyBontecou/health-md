@@ -89,6 +89,8 @@ The [synthetic daily JSON](/docs/reference/generated/core/summary-day.json) has 
 
 JSON has nested objects and arrays rather than CSV columns. Missing `hrv` or an absent sample array is unavailable data, not a measured zero. The compatibility samples provide timestamps and values, not a guaranteed universal source UUID key. If original identity and exact source intervals matter, inspect the canonical archive and its capture status rather than assuming matching timestamp/value pairs prove duplicate source records.
 
+Resting heart rate is a separate bpm value; see [resting heart rate, walking average and Cardio Recovery](/blog/export-apple-watch-resting-heart-rate/).
+
 ## Troubleshooting
 
 Looking for another overnight Vitals metric? See the [Apple Watch respiratory rate guide](/blog/export-apple-health-respiratory-rate/).

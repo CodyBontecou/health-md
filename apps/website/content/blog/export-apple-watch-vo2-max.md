@@ -91,6 +91,7 @@ Want to see which days had a real VO2 max reading and which repeated an older on
 - **Spreadsheet:** follow the [Excel walkthrough](/blog/apple-health-to-excel/) and filter `Metric = Cardio Fitness (VO2 Max)`. See [Apple Health to CSV](/apple-health-to-csv/) for the row format.
 - **Notes:** write the values into daily notes with [Apple Health to Obsidian](/blog/export-apple-health-data-to-obsidian/).
 - **With workouts:** the outdoor sessions behind each estimate export with [Apple Health workouts](/blog/export-apple-health-workouts/).
+- **Related heart signals:** Cardio Recovery is another fitness signal; see [resting heart rate, walking average and Cardio Recovery](/blog/export-apple-watch-resting-heart-rate/).
 - **With heart rate:** see [exporting heart rate](/blog/export-apple-health-heart-rate/).
 
 ## Where the files go

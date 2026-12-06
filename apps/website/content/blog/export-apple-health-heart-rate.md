@@ -7,7 +7,7 @@ updated: "2026-11-28"
 category: "Workflow guide"
 related:
   - export-apple-health-hrv
-  - export-apple-health-workouts
+  - export-apple-watch-resting-heart-rate
   - export-apple-watch-vo2-max
 platform: apple
 draft: false
@@ -63,6 +63,8 @@ In **Health Metrics → Heart**, enable the metrics you want. The picker names a
 | HRV summary or readings | Heart Rate Variability; add Detailed Time-Series for samples | `Heart / HRV` and available `HRV Sample` rows, ms |
 
 Selecting **only Resting Heart Rate** does not request the general heart-rate sample stream. Select one of the average/minimum/maximum heart-rate metrics and Detailed Time-Series when individual readings are your goal.
+
+For where the watch shows its resting rate, walking average and Cardio Recovery, and how those daily values export, see [Apple Watch resting heart rate, walking average and Cardio Recovery](/blog/export-apple-watch-resting-heart-rate/).
 
 Heart rate in **beats per minute (bpm)** is distinct from heart rate variability in **milliseconds (ms)**. Health.md's Apple HRV path reads HealthKit's **SDNN** type; do not silently label it RMSSD or merge it with a different HRV measure. Apple documents [SDNN HRV](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/heartratevariabilitysdnn) and the separate [resting heart-rate type](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/restingheartrate).
 
