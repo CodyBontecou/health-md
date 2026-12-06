@@ -179,12 +179,11 @@ enum TestMode {
         #endif
     }
 
-    /// Path of a synthetic note the simulated UI-test export writes instead of its built-in
-    /// 2026-03-28 note (e.g. a reference export under apps/apple/docs/reference/generated),
-    /// so viewer QA can open richer notes. Unavailable in Release.
-    static var exportNoteFixturePath: String? {
+    /// Debug builds only: which synthetic note (`full` or `viz`, see UITestExportNotes) the
+    /// simulated UI-test export writes instead of its built-in 2026-03-28 note.
+    static var exportNoteVariant: String? {
         #if DEBUG
-        isUITesting ? env("UITEST_EXPORT_NOTE_FIXTURE") : nil
+        isUITesting ? env("UITEST_EXPORT_NOTE") : nil
         #else
         nil
         #endif

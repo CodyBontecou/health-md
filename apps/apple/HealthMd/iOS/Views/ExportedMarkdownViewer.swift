@@ -64,6 +64,8 @@ struct ExportedMarkdownViewer: View {
         // shows under the web view at the bottom.
         .background(pageBackground.ignoresSafeArea())
         .glassTheme()
+        // Debug UI-test launches may force the appearance (`-UITEST_COLOR_SCHEME`); nil otherwise.
+        .preferredColorScheme(TestMode.changelogColorScheme.flatMap { $0 == "dark" ? ColorScheme.dark : ColorScheme.light })
         .accessibilityIdentifier(AccessibilityID.ExportedFile.viewer)
         .task(id: loadRequestID) {
             await loadDocument()
