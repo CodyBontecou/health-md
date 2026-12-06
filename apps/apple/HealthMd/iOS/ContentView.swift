@@ -3388,8 +3388,13 @@ struct ContentView: View {
 
             let fileURL = folderURL.appendingPathComponent("2026-03-28.md")
             // Synthetic, current-schema frontmatter so the viewer's Obsidian tab has data
-            // for the bundled plugin to chart.
-            let markdown = """
+            // for the bundled plugin to chart. QA can supply another synthetic note.
+            #if DEBUG
+            let fixtureMarkdown = UITestExportNotes.note(named: TestMode.exportNoteVariant)
+            #else
+            let fixtureMarkdown: String? = nil
+            #endif
+            let markdown = fixtureMarkdown ?? """
             ---
             schema: healthmd.health_data
             schema_version: 11

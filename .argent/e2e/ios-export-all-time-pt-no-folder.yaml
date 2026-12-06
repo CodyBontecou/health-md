@@ -1,0 +1,99 @@
+version: 2
+requires:
+  platform: ios
+# ios-export-all-time-pt-no-folder (#548 reporter context): with iOS set to Portuguese
+# (Portugal) and no writable destination folder, Export now › Custom › All Time still
+# resolves the range (3 days, "Exportar 3 dias") and Preview still builds the file preview.
+# All Time discovery and the preview never depend on the destination or on the locale.
+#
+# Prerequisites: a Debug HealthMd build installed on an iPhone simulator. Synthetic UI-test
+# mode (no HealthKit, preview fixtures), `-UITEST_VAULT_SELECTED false` (no folder: Archive
+# shows its setup card) and `-UITEST_EARLIEST_STEP_DISCOVERY complete` (earliest Steps sample
+# two days old). `-AppleLanguages (pt-PT) -AppleLocale pt_PT` set the reporter's language and
+# region; the app has no pt-PT catalog, so iOS shows its pt-BR strings.
+# Side effects: none (it opens the preview and stops; nothing is exported).
+# Coordinate exception: on this simulator the runner's native tree does not carry the glass
+# SwiftUI controls (the recorder derived the Archive container or the sheet's scroll area for
+# these taps, as in ios-review-prompt-after-export), so the taps are raw points, each preceded
+# by an accessibility-tree wait on the element it hits; those waits stay raw await-ui-element
+# steps on that tree. Positions differ from the English tests because Portuguese copy wraps.
+steps:
+  - echo: Launch Health.md in pt-PT with no folder selected and a 2-day-old earliest
+      Steps sample. Expect Archive's setup card
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "false"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTHKIT_EXPORT_PREVIEW_FIXTURES
+          - "true"
+          - -UITEST_SUPPRESSED_UPGRADE_PROMPTS
+          - 1,3
+          - -UITEST_EARLIEST_STEP_DISCOVERY
+          - complete
+          - -AppleLanguages
+          - (pt-PT)
+          - -AppleLocale
+          - pt_PT
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.archive.setUp
+      timeoutMs: 20000
+  - await: { idle: true }
+  - echo: Open Export now. Expect the export sheet
+  # Coordinate: centre of glass.exportNow (not in the runner tree).
+  - tap:
+      x: 0.859
+      y: 0.895
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.exportNow.confirm
+      timeoutMs: 10000
+  - await: { idle: true }
+  - echo: Choose Custom (Personalizado). Expect the All Time chip
+  # Coordinate: centre of glass.exportNow.range.3 (not in the runner tree).
+  - tap:
+      x: 0.842
+      y: 0.31
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.exportNow.allTime
+      timeoutMs: 5000
+  - echo: Choose All Time (Todo o Período). Expect "Exportar 3 dias", not 1 day
+  # Coordinate: centre of glass.exportNow.allTime (not in the runner tree).
+  - tap:
+      x: 0.38
+      y: 0.468
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.exportNow.confirm
+      expectedText: Exportar 3 dias
+      textMatch: equals
+      timeoutMs: 10000
+  - echo: Open Preview with no folder selected. Expect the file preview
+  # Coordinate: centre of glass.exportNow.preview (not in the runner tree).
+  - tap:
+      x: 0.77
+      y: 0.72
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: exportPreview.fileContent
+      timeoutMs: 15000
+  - await: { idle: true }

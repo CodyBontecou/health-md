@@ -42,17 +42,14 @@ final class SystemKeychainStore: KeychainStoring, @unchecked Sendable {
     }
 
     func readInt(key: String) -> Int {
-        let query: [String: Any] = [
-            kSecClass as String:       kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: key,
-            kSecReturnData as String:  true,
-            kSecMatchLimit as String:  kSecMatchLimitOne
-        ]
-        var result: AnyObject?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data,
-              data.count >= MemoryLayout<Int32>.size else { return 0 }
+        (try? readIntOrThrow(key: key)) ?? 0
+    }
+
+    func readIntOrThrow(key: String) throws -> Int? {
+        guard let data = try readDataOrThrow(key: key) else { return nil }
+        guard data.count >= MemoryLayout<Int32>.size else {
+            throw SystemKeychainStoreError.readFailed(errSecDecode)
+        }
 
         var value: Int32 = 0
         _ = withUnsafeMutableBytes(of: &value) { buffer in

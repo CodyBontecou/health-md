@@ -211,6 +211,19 @@ final class SyncServiceMultipeerIdentityTests: XCTestCase {
     }
 
     @MainActor
+    func testLongDeviceNameIsClippedInsteadOfCrashingMultipeer() {
+        let suiteName = "SyncServiceMultipeerIdentityTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let long = String(repeating: "é", count: 60)
+        let peer = SyncService.persistedMultipeerPeerID(displayName: long, in: defaults)
+
+        XCTAssertLessThanOrEqual(peer.displayName.utf8.count, 63)
+        XCTAssertFalse(SyncService.clippedPeerDisplayName("").isEmpty)
+    }
+
+    @MainActor
     func testCorruptPeerIDArchiveIsReplacedWithSecureArchive() throws {
         let suiteName = "SyncServiceMultipeerIdentityTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!

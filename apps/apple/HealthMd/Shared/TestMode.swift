@@ -179,6 +179,16 @@ enum TestMode {
         #endif
     }
 
+    /// Debug builds only: which synthetic note (`full` or `viz`, see UITestExportNotes) the
+    /// simulated UI-test export writes instead of its built-in 2026-03-28 note.
+    static var exportNoteVariant: String? {
+        #if DEBUG
+        isUITesting ? env("UITEST_EXPORT_NOTE") : nil
+        #else
+        nil
+        #endif
+    }
+
     /// Whether export preview should use deterministic in-app HealthKit fixtures.
     static var useHealthKitExportPreviewFixtures: Bool {
         env("UITEST_HEALTHKIT_EXPORT_PREVIEW_FIXTURES") == "true"

@@ -255,17 +255,26 @@ final class PurchaseManager: ObservableObject {
     private let lastKnownEntitlementKey        = "lastKnownEntitlement.v1"
 
     /// Total number of free export actions the user has consumed.
+    /// Fails closed: when the ledger exists but can't be read (for example a
+    /// protected-data lock), the allowance counts as used, so an unreadable
+    /// ledger never admits a free export. Owners keep access through the
+    /// entitlement checks, and an unconfirmed read defers rather than blocks.
     var freeExportsUsed: Int {
         if TestMode.isUITesting { return TestMode.freeExportsUsed + uiTestExportUses }
-        return keychain.readInt(key: freeExportsUsedKey) + durableExportUseIDs.count
+        guard let ledger = try? readFreeExportLedger() else { return Self.freeExportLimit }
+        return ledger.count + ledger.jobIDs.count
     }
 
-    private var durableExportUseIDs: Set<String> {
-        Set(
-            (keychain.readString(key: durableExportUseIDsKey) ?? "")
+    /// The legacy counter and the durable job-ID set. Missing items read as
+    /// empty; an item that exists but can't be read throws.
+    private func readFreeExportLedger() throws -> (count: Int, jobIDs: Set<String>) {
+        let count = try keychain.readIntOrThrow(key: freeExportsUsedKey) ?? 0
+        let jobIDs = Set(
+            (try keychain.readStringOrThrow(key: durableExportUseIDsKey) ?? "")
                 .split(separator: ",")
                 .map(String.init)
         )
+        return (count, jobIDs)
     }
 
     /// How many free exports remain before a purchase is required.
@@ -1401,10 +1410,10 @@ final class PurchaseManager: ObservableObject {
             guard !TestMode.purchaseUnlocked else { return }
             uiTestExportUses += 1
         } else {
-            keychain.writeInt(
-                key: freeExportsUsedKey,
-                value: keychain.readInt(key: freeExportsUsedKey) + 1
-            )
+            // The guard above already failed closed on an unreadable ledger;
+            // re-read so a failure here can't overwrite the count with 1.
+            guard let ledger = try? readFreeExportLedger() else { return }
+            keychain.writeInt(key: freeExportsUsedKey, value: ledger.count + 1)
         }
         objectWillChange.send()
         if offerGuidance { evaluateUpgradePrompt() }
@@ -1415,7 +1424,11 @@ final class PurchaseManager: ObservableObject {
     /// computed quota, so direct and scheduled jobs remain safe to retry.
     func recordExportUse(jobID: UUID) throws {
         guard !isUnlocked, !hasValidLastKnownEntitlement() else { return }
-        var identifiers = durableExportUseIDs
+        // Throws when the ledger can't be read, so callers keep the operation
+        // unacknowledged and reconcile it later instead of losing the use or
+        // overwriting the stored IDs with a partial set.
+        let ledger = try readFreeExportLedger()
+        var identifiers = ledger.jobIDs
         let identifier = jobID.uuidString.lowercased()
         guard !identifiers.contains(identifier), freeExportsUsed < Self.freeExportLimit else { return }
         identifiers.insert(identifier)

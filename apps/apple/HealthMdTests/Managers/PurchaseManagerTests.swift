@@ -497,6 +497,46 @@ final class PurchaseManagerTests: XCTestCase {
                       "A locked read must not overwrite the cached entitlement")
     }
 
+    /// #587: an unreadable free-export ledger fails closed. A free user who
+    /// has used the allowance is never admitted while the Keychain is locked,
+    /// and recording a use reports the failure instead of dropping it or
+    /// overwriting the stored ledger.
+    func testUnreadableLedgerWhileLockedNeverAdmitsAnExhaustedFreeUser() async {
+        let store = LockableKeychainStore(base: keychain)
+        let earlierID = UUID().uuidString.lowercased()
+        keychain.writeInt(key: "freeExportsUsed", value: 3)
+        keychain.writeString(key: "directExportUseIDs", value: earlierID)
+
+        store.isLocked = true
+        let locked = PurchaseManager(
+            keychain: store,
+            defaults: defaults,
+            statusRefresher: { $0.concludeNoEntitlementForTesting() },
+            entitlementReadIsReliable: { false },
+            entitlementReadIsInForeground: { false }
+        )
+        LifecycleHarness.retain(locked)
+        XCTAssertFalse(locked.canExport)
+        XCTAssertEqual(locked.freeExportsRemaining, 0)
+        let decision = await locked.scheduledExportAccess(jobID: UUID())
+        XCTAssertEqual(decision, .entitlementUnresolved,
+                       "An unreadable ledger defers the export instead of admitting it")
+        XCTAssertThrowsError(try locked.recordExportUse(jobID: UUID()))
+        locked.recordExportUse()
+
+        store.isLocked = false
+        XCTAssertEqual(keychain.storage["freeExportsUsed"], 3)
+        XCTAssertEqual(keychain.stringStorage["directExportUseIDs"], earlierID)
+    }
+
+    func testMissingLedgerItemsStillLeaveTheFreeAllowance() {
+        let store = LockableKeychainStore(base: keychain)
+        let manager = PurchaseManager(keychain: store, defaults: defaults)
+        LifecycleHarness.retain(manager)
+        XCTAssertEqual(manager.freeExportsUsed, 0)
+        XCTAssertTrue(manager.canExport)
+    }
+
     func testPurchaseAfterConfirmedNoneReplacesTheMarker() async {
         let free = makeScheduledManager(reliable: { true }) { $0.concludeNoEntitlementForTesting() }
         _ = await free.scheduledExportAccess(jobID: nil)
@@ -724,6 +764,10 @@ private final class LockableKeychainStore: KeychainStoring, @unchecked Sendable 
     private struct Locked: Error {}
 
     func readInt(key: String) -> Int { isLocked ? 0 : base.readInt(key: key) }
+    func readIntOrThrow(key: String) throws -> Int? {
+        if isLocked { throw Locked() }
+        return try base.readIntOrThrow(key: key)
+    }
     func writeInt(key: String, value: Int) { if !isLocked { base.writeInt(key: key, value: value) } }
     func readString(key: String) -> String? { isLocked ? nil : base.readString(key: key) }
     func readStringOrThrow(key: String) throws -> String? {

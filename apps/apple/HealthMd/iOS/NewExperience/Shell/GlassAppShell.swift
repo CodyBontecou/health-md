@@ -1154,6 +1154,13 @@ struct GlassExportPreviewSheet: View {
     var presentation: ExportPreviewPresentation = .glass
     @State private var resolvedRange: ExportDateRange?
     @State private var rangeError: String?
+    /// Bumped by Retry so the same range is resolved again.
+    @State private var rangeAttempt = 0
+
+    private struct RangeLookup: Equatable {
+        let request: NativeExportDateRangeResolver.Request
+        let attempt: Int
+    }
 
     private var rangeRequest: NativeExportDateRangeResolver.Request {
         .init(preset: dateRangePreset, startDate: startDate, endDate: endDate, settings: advancedSettings)
@@ -1168,12 +1175,21 @@ struct GlassExportPreviewSheet: View {
             if let resolvedRange {
                 preview(range: resolvedRange)
             } else if let rangeError {
-                Text(rangeError).padding()
+                VStack(spacing: 16) {
+                    Text(rangeError)
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("glass.exportPreview.rangeError")
+                    Button(String(localized: "Retry")) { rangeAttempt += 1 }
+                        .buttonStyle(GlassSecondaryButtonStyle())
+                        .frame(maxWidth: 220)
+                        .accessibilityIdentifier("glass.exportPreview.rangeRetry")
+                }
+                .padding()
             } else {
                 ProgressView("Finding the readable range for the selected metrics…")
             }
         }
-        .task(id: rangeRequest) {
+        .task(id: RangeLookup(request: rangeRequest, attempt: rangeAttempt)) {
             let request = rangeRequest
             resolvedRange = nil
             rangeError = nil
