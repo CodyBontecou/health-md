@@ -37,7 +37,7 @@ export const FUNNEL_PAGES = Object.freeze({
   omron_export: '/blog/export-omron-connect-data/',
   renpho_export: '/blog/export-renpho-data/',
 });
-export const FUNNEL_LOCALES = Object.freeze(['en', 'es', 'de', 'fr', 'pt-br', 'it', 'nl', 'ja', 'ko', 'zh-hans']);
+export const FUNNEL_LOCALES = Object.freeze(['en', 'es', 'de', 'fr', 'pt-br', 'it', 'nl', 'ja', 'ko', 'zh-hans', 'ar', 'bn', 'da', 'fi', 'he', 'hi', 'hu', 'id', 'nb', 'pl', 'ru', 'sv', 'ta', 'th', 'tr', 'uk', 'ur', 'vi', 'zh-hant']);
 export const FUNNEL_ACTIONS = Object.freeze({
   page_view: ['none'],
   csv_sample_download: ['summary_csv', 'homepage_csv', 'sleep_csv', 'android_csv'],

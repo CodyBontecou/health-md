@@ -3,7 +3,8 @@ import test from 'node:test';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
 import { DatabaseSync } from 'node:sqlite';
-import { validFunnelEvent, funnelPage } from '../assets/funnel-contract.js';
+import { validFunnelEvent, funnelPage, FUNNEL_LOCALES } from '../assets/funnel-contract.js';
+import { publishedLocales } from '../i18n/locales.mjs';
 import { startFunnel, funnelSource, funnelLink } from '../assets/seo-funnel.js';
 import { handleWebFunnel } from '../cloudflare/attribution-worker/src/web-funnel.js';
 import worker from '../cloudflare/attribution-worker/src/worker.js';
@@ -300,4 +301,11 @@ test('Mac destination guide actions reach daily counters with existing privacy a
   assert.equal((await worker.fetch(request({ ...b.sent[0].data, file_path: '/private/health.csv' }), { DB }, {})).status, 400);
   assert.equal((await worker.fetch(request(b.sent[0].data, { headers: { origin: 'https://healthmd.app', 'sec-gpc': '1' } }), { DB }, {})).status, 204);
   assert.equal(DB.db.prepare("SELECT SUM(count) n FROM web_funnel_daily WHERE page = 'mac_export'").get().n, 3);
+});
+
+test('funnel locales match the published landing locales', () => {
+  const landing = publishedLocales('landing').map(locale => locale.code);
+  assert.deepEqual([...FUNNEL_LOCALES].sort(), [...landing].sort());
+  assert.deepEqual(funnelPage('/ar/'), { page: 'home', locale: 'ar' });
+  assert.deepEqual(funnelPage('/zh-hant/'), { page: 'home', locale: 'zh-hant' });
 });
