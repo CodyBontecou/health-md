@@ -9102,7 +9102,62 @@
       }
     },
     "%lld%%" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld %%"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld %%"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%"
+          }
+        }
+      }
     },
     "%lld%% Complete" : {
       "localizations" : {
@@ -75185,7 +75240,62 @@
       }
     },
     "https://api.example.com/healthmd" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://api.example.com/healthmd"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://api.example.com/healthmd"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://api.example.com/healthmd"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://api.example.com/healthmd"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://api.example.com/healthmd"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://api.example.com/healthmd"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://api.example.com/healthmd"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://api.example.com/healthmd"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://api.example.com/healthmd"
+          }
+        }
+      }
     },
     "Human-readable format perfect for Obsidian. Includes headers, lists, and frontmatter metadata." : {
       "extractionState" : "stale",
@@ -155437,6 +155547,84 @@
         "zh-Hans": {"stringUnit":{"state":"translated","value":"首次运行"}}
       }
     },
+    "All Time couldn't be checked" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"„Gesamter Zeitraum“ konnte nicht geprüft werden"}},
+        "es": {"stringUnit":{"state":"translated","value":"No se pudo comprobar Todo el historial"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Impossible de vérifier « Depuis toujours »"}},
+        "it": {"stringUnit":{"state":"translated","value":"Impossibile verificare Tutto il periodo"}},
+        "ja": {"stringUnit":{"state":"translated","value":"全期間を確認できませんでした"}},
+        "ko": {"stringUnit":{"state":"translated","value":"전체 기간을 확인할 수 없습니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Alle tijd kon niet worden gecontroleerd"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Não foi possível verificar Todo o Período"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"无法检查“所有时间”"}}
+      }
+    },
+    "Choose dates" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Daten auswählen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Elegir fechas"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Choisir les dates"}},
+        "it": {"stringUnit":{"state":"translated","value":"Scegli le date"}},
+        "ja": {"stringUnit":{"state":"translated","value":"日付を選択"}},
+        "ko": {"stringUnit":{"state":"translated","value":"날짜 선택"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Datums kiezen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Escolher datas"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"选择日期"}}
+      }
+    },
+    "Every day from your earliest Health data" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Jeder Tag ab deinen ältesten Health-Daten"}},
+        "es": {"stringUnit":{"state":"translated","value":"Cada día desde tus datos de Salud más antiguos"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Chaque jour depuis vos plus anciennes données Santé"}},
+        "it": {"stringUnit":{"state":"translated","value":"Ogni giorno dai tuoi dati Salute più vecchi"}},
+        "ja": {"stringUnit":{"state":"translated","value":"最も古いヘルスケアデータ以降の毎日"}},
+        "ko": {"stringUnit":{"state":"translated","value":"가장 오래된 건강 데이터부터 매일"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Elke dag vanaf je oudste Gezondheid-gegevens"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Todos os dias desde seus dados de Saúde mais antigos"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"从最早的健康数据起的每一天"}}
+      }
+    },
+    "Export All Time" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Gesamten Zeitraum exportieren"}},
+        "es": {"stringUnit":{"state":"translated","value":"Exportar todo el historial"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Exporter depuis toujours"}},
+        "it": {"stringUnit":{"state":"translated","value":"Esporta tutto il periodo"}},
+        "ja": {"stringUnit":{"state":"translated","value":"全期間を書き出す"}},
+        "ko": {"stringUnit":{"state":"translated","value":"전체 기간 내보내기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Alle tijd exporteren"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Exportar Todo o Período"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"导出所有时间"}}
+      }
+    },
+    "Finding your earliest Health data…" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Älteste Health-Daten werden gesucht…"}},
+        "es": {"stringUnit":{"state":"translated","value":"Buscando tus datos de Salud más antiguos…"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Recherche de vos plus anciennes données Santé…"}},
+        "it": {"stringUnit":{"state":"translated","value":"Ricerca dei dati Salute più vecchi…"}},
+        "ja": {"stringUnit":{"state":"translated","value":"最も古いヘルスケアデータを検索中…"}},
+        "ko": {"stringUnit":{"state":"translated","value":"가장 오래된 건강 데이터를 찾는 중…"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je oudste Gezondheid-gegevens zoeken…"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Buscando seus dados de Saúde mais antigos…"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"正在查找最早的健康数据…"}}
+      }
+    },
+    "Nothing yet: All Time couldn't be checked" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Noch nichts: „Gesamter Zeitraum“ konnte nicht geprüft werden"}},
+        "es": {"stringUnit":{"state":"translated","value":"Nada aún: no se pudo comprobar Todo el historial"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Rien pour l’instant : impossible de vérifier « Depuis toujours »"}},
+        "it": {"stringUnit":{"state":"translated","value":"Ancora niente: impossibile verificare Tutto il periodo"}},
+        "ja": {"stringUnit":{"state":"translated","value":"まだありません：全期間を確認できませんでした"}},
+        "ko": {"stringUnit":{"state":"translated","value":"아직 없음: 전체 기간을 확인할 수 없습니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Nog niets: Alle tijd kon niet worden gecontroleerd"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Nada ainda: não foi possível verificar Todo o Período"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"暂无：无法检查“所有时间”"}}
+      }
+    },
     "No readable historical data was found for the selected metrics. Choose an explicit date range or review Health permissions." : {
       "localizations" : {
         "de": {"stringUnit":{"state":"translated","value":"Für die ausgewählten Metriken wurden keine lesbaren historischen Daten gefunden. Wählen Sie einen bestimmten Zeitraum oder überprüfen Sie die Health-Berechtigungen."}},
@@ -155448,6 +155636,19 @@
         "nl": {"stringUnit":{"state":"translated","value":"Er zijn geen leesbare historische gegevens gevonden voor de geselecteerde meetwaarden. Kies een specifiek datumbereik of controleer de gezondheidsmachtigingen."}},
         "pt-BR": {"stringUnit":{"state":"translated","value":"Nenhum dado histórico legível foi encontrado para as métricas selecionadas. Escolha um intervalo de datas específico ou revise as permissões do app Saúde."}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"未找到所选指标的可读历史数据。请选择明确的日期范围或检查“健康”权限。"}}
+      }
+    },
+    "The earliest date could not be determined for %@. No All Time export was started. Try again or choose an explicit date range." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Das früheste Datum konnte für %@ nicht ermittelt werden. Es wurde kein Export für „Gesamter Zeitraum“ gestartet. Versuche es erneut oder wähle einen festen Zeitraum."}},
+        "es": {"stringUnit":{"state":"translated","value":"No se pudo determinar la fecha más antigua para %@. No se inició ninguna exportación de Todo el historial. Inténtalo de nuevo o elige un intervalo de fechas concreto."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Impossible de déterminer la date la plus ancienne pour %@. Aucune exportation « Depuis toujours » n’a été lancée. Réessayez ou choisissez une plage de dates précise."}},
+        "it": {"stringUnit":{"state":"translated","value":"Impossibile determinare la data più vecchia per %@. Nessuna esportazione di Tutto il periodo è stata avviata. Riprova o scegli un intervallo di date preciso."}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@の最も古い日付を特定できませんでした。全期間の書き出しは開始されていません。もう一度試すか、日付範囲を指定してください。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@의 가장 이른 날짜를 확인할 수 없습니다. 전체 기간 내보내기를 시작하지 않았습니다. 다시 시도하거나 날짜 범위를 직접 선택하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"De vroegste datum kon niet worden bepaald voor %@. Er is geen export voor Alle tijd gestart. Probeer het opnieuw of kies een vast datumbereik."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Não foi possível determinar a data mais antiga para %@. Nenhuma exportação de Todo o Período foi iniciada. Tente novamente ou escolha um intervalo de datas específico."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"无法确定%@的最早日期。未开始“所有时间”导出。请重试或选择明确的日期范围。"}}
       }
     },
     "The earliest date could not be determined for every selected metric. No All Time export was started. Try again or choose an explicit date range." : {
