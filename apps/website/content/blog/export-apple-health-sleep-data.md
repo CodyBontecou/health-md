@@ -23,7 +23,7 @@ tags:
   - export
 ---
 
-The Health app has no sleep-only export. **Export All Health Data** writes your entire history, sleep included, as an `export.zip` containing `export.xml`. If you want one readable file per night with Deep, REM, and Core kept apart, export from your iPhone with Health.md. Both routes are below; start with one known night and verify it before exporting a longer range.
+The Health app has no sleep-only export. **Export All Health Data** writes your entire history, sleep included, as an `export.zip` containing `export.xml`. If you want one readable file per night with Deep, REM, and Core kept apart, export from your iPhone with Health.md. Both routes are below; start with one known night and verify it before exporting a longer range. Looking for Apple's Sleep Score? It isn't in the export; see the [Sleep Score guide](/blog/export-apple-watch-sleep-score/).
 
 <a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a>
 
