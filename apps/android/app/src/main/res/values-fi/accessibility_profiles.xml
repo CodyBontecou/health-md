@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_profiles_title">Profiilien aikataulut</string>
+    <string name="a11y_profiles_empty">Ei vielä vientiprofiileja.</string>
+    <string name="a11y_profiles_add">Uusi profiili nykyisistä asetuksista</string>
+    <string name="a11y_profiles_none_enabled">Ei käytössä olevia profiiliaikatauluja.</string>
+    <string name="a11y_profiles_edit">Muokkaa aikataulua</string>
+    <string name="a11y_profiles_edit_named">Muokkaa aikataulua: %1$s</string>
+    <string name="a11y_profiles_delete">Poista</string>
+    <string name="a11y_profiles_delete_named">Poista profiili %1$s</string>
+    <string name="a11y_profiles_schedule_named">Aikatauluta %1$s</string>
+    <string name="a11y_profiles_save">Tallenna</string>
+    <string name="a11y_profiles_delete_title">Poistetaanko ”%1$s”?</string>
+    <string name="a11y_profiles_delete_body">Sen tallennetut asetukset ja aikataulu poistetaan. Viimeistä jäljellä olevaa profiilia ei voi poistaa.</string>
+    <string name="a11y_profiles_cadence_unit">Toistovälin yksikkö</string>
+    <string name="a11y_profiles_days">Päivää</string>
+    <string name="a11y_profiles_weeks">Viikkoa</string>
+    <string name="a11y_profiles_months">Kuukautta</string>
+    <string name="a11y_profiles_weekday">Viikonpäivä</string>
+    <string name="a11y_profiles_hour">Tunti</string>
+    <string name="a11y_profiles_minute">Minuutti</string>
+    <string name="a11y_profiles_lookback">Taaksepäin katsottavat päivät (1–30)</string>
+    <string name="a11y_profiles_every_days">Joka N. päivä</string>
+    <string name="a11y_profiles_every_weeks">Joka N. viikko</string>
+    <string name="a11y_profiles_every_months">Joka N. kuukausi</string>
+</resources>
