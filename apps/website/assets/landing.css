@@ -3410,3 +3410,21 @@ html:lang(zh-Hans) .hero-intro p {
   outline: 2px solid var(--purple);
   outline-offset: 4px;
 }
+
+/* Right-to-left locales (Urdu): text flows right-to-left, while the composed
+   hero artwork and code/file previews keep their authored left-to-right layout. */
+html[dir="rtl"] .hero,
+html[dir="rtl"] .file-preview-stack {
+  direction: ltr;
+}
+
+html[dir="rtl"] .hero-intro,
+html[dir="rtl"] .hero-pitch,
+html[dir="rtl"] .file-preview-header {
+  direction: rtl;
+}
+
+html[dir="rtl"] .file-preview-body {
+  direction: ltr;
+  text-align: left;
+}

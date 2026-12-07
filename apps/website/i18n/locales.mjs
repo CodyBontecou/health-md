@@ -63,11 +63,17 @@ export const authoredDocSlugs = Object.freeze([
 ]);
 
 function defineLocale(config) {
+  if (config.pendingTranslation && (config.surfaces.docs || config.surfaces.legal)) {
+    throw new Error(`${config.code} is awaiting its translation and must not publish docs or legal pages`);
+  }
   if (!Array.isArray(config.translatedDocSlugs)) {
     throw new Error(`${config.code} must declare its translated documentation coverage`);
   }
   return Object.freeze({
     ...config,
+    // True while the i18n train has not delivered this locale's catalog: the
+    // landing page serves the English catalog, and docs/legal pages stay English.
+    pendingTranslation: config.pendingTranslation === true,
     browser: Object.freeze(config.browser),
     marketplace: Object.freeze(config.marketplace),
     assets: Object.freeze(config.assets),
@@ -77,6 +83,28 @@ function defineLocale(config) {
     translatedDocSlugs: Object.freeze(config.translatedDocSlugs),
   });
 }
+
+const englishAssets = Object.freeze({
+  appStoreBadge: '/assets/store-badges/download-on-app-store.svg',
+  playStoreBadge: '/assets/store-badges/get-it-on-google-play.png',
+  scheduleScreenshot: '/assets/screenshots/showcase/scheduled-exports.png',
+  firstExportOnboardingScreenshot: '/docs/assets/docs/iphone-first-export/onboarding-start.webp',
+  firstExportMetricScreenshot: '/docs/assets/docs/iphone-first-export/metric-selection.webp',
+  firstExportPreviewScreenshot: '/docs/assets/docs/iphone-first-export/export-preview.webp',
+  docsOgImage: '/docs/social/docs-og.png',
+});
+
+const englishUi = Object.freeze({
+  languageSelector: 'Language selector',
+  docsPrimary: 'Primary',
+  docsData: 'Data',
+  docsHome: 'Home',
+  builtBy: 'Built by',
+  privacy: 'Privacy',
+  terms: 'Terms',
+  docsBreadcrumb: 'Documentation',
+  docsOgImageAlt: 'Health.md documentation — export, query, automate, and build',
+});
 
 export const locales = Object.freeze({
   en: defineLocale({
@@ -447,6 +475,106 @@ export const locales = Object.freeze({
       docsBreadcrumb: '文档',
       docsOgImageAlt: 'Health.md 文档 — 导出、查询、自动化和开发',
     },
+  }),
+  tr: defineLocale({
+    code: 'tr',
+    path: 'tr',
+    lang: 'tr',
+    intlLocale: 'tr-TR',
+    ogLocale: 'tr_TR',
+    label: 'Türkçe',
+    dir: 'ltr',
+    browser: { exact: ['tr', 'tr-tr'], aliases: ['tr'] },
+    marketplace: {
+      appleUrl: 'https://apps.apple.com/app/health-md/id6757763969?l=tr',
+      googleUrl: 'https://play.google.com/store/apps/details?id=com.healthmd.android&hl=tr',
+    },
+    assets: englishAssets,
+    assetFallbacks: Object.keys(englishAssets),
+    pendingTranslation: true,
+    translatedDocSlugs: [],
+    surfaces: { landing: true, docs: false, legal: false, redirect: true },
+    ui: englishUi,
+  }),
+  uk: defineLocale({
+    code: 'uk',
+    path: 'uk',
+    lang: 'uk',
+    intlLocale: 'uk-UA',
+    ogLocale: 'uk_UA',
+    label: 'Українська',
+    dir: 'ltr',
+    browser: { exact: ['uk', 'uk-ua'], aliases: ['uk'] },
+    marketplace: {
+      appleUrl: 'https://apps.apple.com/app/health-md/id6757763969?l=uk',
+      googleUrl: 'https://play.google.com/store/apps/details?id=com.healthmd.android&hl=uk',
+    },
+    assets: englishAssets,
+    assetFallbacks: Object.keys(englishAssets),
+    pendingTranslation: true,
+    translatedDocSlugs: [],
+    surfaces: { landing: true, docs: false, legal: false, redirect: true },
+    ui: englishUi,
+  }),
+  ur: defineLocale({
+    code: 'ur',
+    path: 'ur',
+    lang: 'ur',
+    intlLocale: 'ur-PK',
+    ogLocale: 'ur_PK',
+    label: 'اردو',
+    dir: 'rtl',
+    browser: { exact: ['ur', 'ur-pk', 'ur-in'], aliases: ['ur'] },
+    marketplace: {
+      appleUrl: 'https://apps.apple.com/app/health-md/id6757763969?l=ur',
+      googleUrl: 'https://play.google.com/store/apps/details?id=com.healthmd.android&hl=ur',
+    },
+    assets: englishAssets,
+    assetFallbacks: Object.keys(englishAssets),
+    pendingTranslation: true,
+    translatedDocSlugs: [],
+    surfaces: { landing: true, docs: false, legal: false, redirect: true },
+    ui: englishUi,
+  }),
+  vi: defineLocale({
+    code: 'vi',
+    path: 'vi',
+    lang: 'vi',
+    intlLocale: 'vi-VN',
+    ogLocale: 'vi_VN',
+    label: 'Tiếng Việt',
+    dir: 'ltr',
+    browser: { exact: ['vi', 'vi-vn'], aliases: ['vi'] },
+    marketplace: {
+      appleUrl: 'https://apps.apple.com/app/health-md/id6757763969?l=vi',
+      googleUrl: 'https://play.google.com/store/apps/details?id=com.healthmd.android&hl=vi',
+    },
+    assets: englishAssets,
+    assetFallbacks: Object.keys(englishAssets),
+    pendingTranslation: true,
+    translatedDocSlugs: [],
+    surfaces: { landing: true, docs: false, legal: false, redirect: true },
+    ui: englishUi,
+  }),
+  'zh-hant': defineLocale({
+    code: 'zh-hant',
+    path: 'zh-hant',
+    lang: 'zh-Hant',
+    intlLocale: 'zh-Hant-TW',
+    ogLocale: 'zh_TW',
+    label: '繁體中文',
+    dir: 'ltr',
+    browser: { exact: ['zh-hant', 'zh-hant-tw', 'zh-hant-hk', 'zh-hant-mo', 'zh-tw', 'zh-hk', 'zh-mo'], aliases: [] },
+    marketplace: {
+      appleUrl: 'https://apps.apple.com/app/health-md/id6757763969?l=zh-Hant',
+      googleUrl: 'https://play.google.com/store/apps/details?id=com.healthmd.android&hl=zh_TW',
+    },
+    assets: englishAssets,
+    assetFallbacks: Object.keys(englishAssets),
+    pendingTranslation: true,
+    translatedDocSlugs: [],
+    surfaces: { landing: true, docs: false, legal: false, redirect: true },
+    ui: englishUi,
   }),
 });
 
