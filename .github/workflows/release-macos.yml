@@ -54,6 +54,11 @@ on:
         required: false
         default: false
         type: boolean
+      skip_phased_release:
+        description: 'Urgent fix only: submit without the 7-day phased release (owner rule requires it otherwise)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -573,6 +578,8 @@ jobs:
 
       - name: Create ASC version and submit for review
         if: ${{ github.event.inputs.dry_run != 'true' && github.event.inputs.skip_asc_upload != 'true' && github.event.inputs.skip_asc_submit != 'true' }}
+        env:
+          SKIP_PHASED_RELEASE: ${{ inputs.skip_phased_release == true }}
         run: |
           VERSION="${{ steps.version.outputs.marketing_version }}"
           VERSION_INFO=$(asc versions list --app "$ASC_APP_ID" --platform MAC_OS --limit 10 --output json \
@@ -651,6 +658,28 @@ jobs:
               --whats-new "$WHATS_NEW"
           done <<< "$LOCALES"
 
+          # Owner rule: every new App Store version gets a 7-day phased release, turned on
+          # before review (it can't be added once the version is released). Verify the record
+          # itself; `asc status` phasedRelease.configured has reported true without one.
+          if [[ "$SKIP_PHASED_RELEASE" == "true" ]]; then
+            echo "::warning::skip_phased_release=true: macOS version $VERSION_ID will release to everyone at once after approval"
+          else
+            phased_release_id() {
+              asc versions phased-release view --version-id "$VERSION_ID" --output json 2>/dev/null \
+                | jq -r '.data.id // .id // empty' 2>/dev/null || true
+            }
+            PHASED_RELEASE_ID=$(phased_release_id)
+            if [[ -z "$PHASED_RELEASE_ID" ]]; then
+              asc versions phased-release create --version-id "$VERSION_ID" --output json >/dev/null
+              PHASED_RELEASE_ID=$(phased_release_id)
+            fi
+            if [[ -z "$PHASED_RELEASE_ID" ]]; then
+              echo "::error::No phased release exists for macOS version $VERSION_ID after creating one; not submitting. Rerun, or set skip_phased_release=true for an urgent fix."
+              exit 1
+            fi
+            echo "7-day phased release $PHASED_RELEASE_ID is on for macOS version $VERSION_ID"
+          fi
+
           asc validate \
             --app "$ASC_APP_ID" \
             --version-id "$VERSION_ID" \
@@ -712,6 +741,7 @@ jobs:
             echo "- **Dry run:** ${{ github.event.inputs.dry_run || 'false' }}"
             echo "- **Skip ASC upload:** ${{ github.event.inputs.skip_asc_upload || 'false' }}"
             echo "- **Skip ASC submit:** ${{ github.event.inputs.skip_asc_submit || 'false' }}"
+            echo "- **Skip phased release:** ${{ inputs.skip_phased_release || 'false' }}"
             echo ""
             echo "### Next steps"
             echo "Once ASC review approves the macOS submission, the ASC webhook will fire apple-announce.yml,"

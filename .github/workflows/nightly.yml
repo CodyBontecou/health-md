@@ -1,0 +1,231 @@
+# Slow suites that the two-minute PR gate (ci.yml, check `CI`) leaves out: native
+# Apple/Android compilation and tests, the Android emulator lane, the full web build
+# with browser tests, and every Rust workspace test. They run nightly on main and on
+# demand, never on pull requests, and never gate merges or releases.
+#
+# The retained lane scripts (scripts/ci/{android,apple,web,rust}.sh) are the same ones
+# the isobot runner and `make` targets use. A failed or cancelled scheduled run opens
+# (or comments on) one open issue labeled `ci-nightly`; the next green run closes it.
+
+name: Nightly
+
+on:
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Android emulator lane
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: platform-tools
+
+      - name: Restore pinned Rust tools and Cargo work
+        uses: ./.github/actions/android-native-cache
+        with:
+          cache-targets: android-cli
+
+      - name: Install pinned NDK and ripgrep
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "ndk;27.1.12297006" >/dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.1.12297006" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/27.1.12297006" >> "$GITHUB_ENV"
+          # scripts/ci/android.sh waits for the Rust listener with rg.
+          command -v rg >/dev/null || sudo apt-get install -y --no-install-recommends ripgrep
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-read-only: true
+
+      - name: Enable KVM for the emulator
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the Android lane on one emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: ANDROID_SERIAL=emulator-5554 bash scripts/ci/android.sh
+
+      - name: Keep test results
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nightly-android-results
+          path: |
+            apps/android/**/build/outputs/androidTest-results
+            apps/android/**/build/test-results
+            apps/android/build/ci-results
+          retention-days: 14
+
+  apple:
+    name: Apple macOS tests and iOS/watchOS build
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+        with:
+          xcode-version: latest-stable
+
+      # apple.sh builds the shared Rust core (installing its pinned toolchain and
+      # targets), runs the Swift package tests and the macOS smoke tests, and
+      # compiles the iOS app, which embeds and so also compiles the watchOS app.
+      - name: Run the Apple lane
+        run: bash scripts/ci/apple.sh
+
+      - name: Keep test results
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nightly-apple-results
+          path: apps/apple/build/ci-results
+          retention-days: 14
+
+  web:
+    name: Web full build and browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+
+      - name: Check out the pinned Obsidian consumer
+        shell: bash
+        run: |
+          set -euo pipefail
+          repository=$(node -p "require('./apps/website/external-sources.json').obsidian_plugin.repository")
+          revision=$(node -p "require('./apps/website/external-sources.json').obsidian_plugin.revision")
+          git init -q .external/health-md-visualizations
+          git -C .external/health-md-visualizations remote add origin "$GITHUB_SERVER_URL/$repository.git"
+          git -C .external/health-md-visualizations fetch -q --depth=1 origin "$revision"
+          git -C .external/health-md-visualizations checkout -q --detach FETCH_HEAD
+
+      - name: Install component dependencies and the browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          for component in apps/practice apps/wake apps/website apps/website/docs-src .external/health-md-visualizations; do
+            npm --prefix "$component" ci --ignore-scripts --no-audit --no-fund
+          done
+          (cd apps/practice && npx playwright install --with-deps chromium)
+
+      - name: Run the web lane
+        run: bash scripts/ci/web.sh
+
+      - name: Keep browser test results
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nightly-web-results
+          path: |
+            apps/practice/test-results
+            apps/practice/playwright-report
+          retention-days: 14
+
+  rust:
+    name: Rust full workspaces
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@2c7215f132e9ebf062739d9130488b56d53c060c # master
+        with:
+          toolchain: 1.88.0
+          components: rustfmt, clippy
+
+      - name: Run the Rust lane
+        run: bash scripts/ci/rust.sh
+
+  report:
+    name: Report nightly result
+    needs: [android, apple, web, rust]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open, update or close the ci-nightly issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULTS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # Only scheduled runs and manual runs on main touch the tracking issue.
+          TRACK: ${{ github.event_name == 'schedule' || github.ref == 'refs/heads/main' }}
+        run: |
+          set -euo pipefail
+          failed=$(jq -r 'to_entries[] | select(.value.result != "success") | "- `\(.key)`: \(.value.result)"' <<<"$RESULTS")
+          {
+            echo "## Nightly result"
+            echo
+            jq -r 'to_entries[] | "- `\(.key)`: \(.value.result)"' <<<"$RESULTS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$TRACK" != true ]]; then
+            echo "Not on main: leaving the ci-nightly issue alone."
+            [[ -z "$failed" ]] || echo "Would report:"$'\n'"$failed"
+            exit 0
+          fi
+
+          issue=$(gh issue list --label ci-nightly --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [[ -n "$failed" ]]; then
+            body="Nightly run failed on \`${GITHUB_SHA:0:12}\`: $RUN_URL"$'\n\n'"$failed"
+            if [[ -n "$issue" ]]; then
+              gh issue comment "$issue" --body "$body"
+            else
+              gh issue create --label ci-nightly --title "Nightly CI is failing" \
+                --body "$body"$'\n\n'"This issue tracks the scheduled \`Nightly\` workflow (.github/workflows/nightly.yml). Later failures comment here; the next green run closes it."
+            fi
+            echo "::error::Nightly suites failed; see the job summary and the ci-nightly issue"
+            exit 1
+          elif [[ -n "$issue" ]]; then
+            gh issue comment "$issue" --body "Nightly is green again on \`${GITHUB_SHA:0:12}\`: $RUN_URL"
+            gh issue close "$issue"
+          fi

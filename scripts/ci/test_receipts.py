@@ -46,4 +46,16 @@ class JUnitInventoryTests(unittest.TestCase):
                 with self.subTest(body=body), self.assertRaises(ValueError):
                     verify_junit([folder], ['A#x'])
             p.write_text('<testsuite><testcase classname="A" name="x"/></testsuite>')
-            verify_junit([folder], ['A#x'])
+            self.assertEqual(verify_junit([folder], ['A#x']), (1, []))
+
+    def test_one_failed_attempt_then_a_pass_is_flaky_not_failed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            p = Path(folder) / 'test.xml'
+            failed = '<testcase classname="A" name="x"><failure/></testcase>'
+            passed = '<testcase classname="A" name="x"/>'
+            p.write_text('<testsuite>' + failed + passed + '</testsuite>')
+            self.assertEqual(verify_junit([folder], ['A#x']), (1, ['A#x']))
+            for body in (passed + failed, failed + failed + passed, failed + failed):
+                p.write_text('<testsuite>' + body + '</testsuite>')
+                with self.subTest(body=body), self.assertRaises(ValueError):
+                    verify_junit([folder], ['A#x'])

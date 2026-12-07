@@ -14,6 +14,16 @@ clean source within 90 seconds, and the complete workflow must fit 120 seconds i
 queue, checkout, toolchain setup, dependencies, caches and reporting. The final gate
 runs in the same job, avoiding another runner assignment and artifact transfers.
 
+`CI` runs on every pull request with no `paths:` filter, so as the only required
+check it always reports. It covers contracts, the shared Rust core, the CLI operations
+crate, Practice, Wake and the Obsidian consumer. It does not compile or test the native
+Apple (iOS, macOS, watchOS) or Android apps, and it does not build the website; those
+run in `nightly.yml` (nightly on main and on demand, reported to a `ci-nightly` issue,
+never a merge gate) and in the isobot runner's own pre-PR checks.
+
+Dependabot (`.github/dependabot.yml`) opens weekly PRs for GitHub Actions, npm, Gradle
+and Cargo, with minor and patch updates grouped per ecosystem and directory.
+
 See [the retained test strategy](../../docs/qa/two-minute-ci.md) for exact coverage,
 retired native/browser/build surfaces, local commands and timing evidence. No retired
 regression matrix is moved to nightly or hidden in release qualification. Compatibility
@@ -198,6 +208,11 @@ repository routes health data through the Worker.
 4. Create the `v<version>` tag and a **draft** GitHub Release targeting that exact commit. Its body is the canonical customer-facing release note.
 5. Dispatch both workflows with `release_tag=v<version>`. Use `skip_asc_submit=true` when upload and validation/submission should be handled as separate phases.
 6. Confirm `asc validate` passes for `IOS` and `MAC_OS`, then submit both versions for review.
+   Every submission path here (`release-ios.yml`, `release-macos.yml`,
+   `apple-submit-version.yml`) turns on a 7-day phased release before submitting and fails
+   unless `asc versions phased-release view` returns a record. Set the
+   `skip_phased_release` input only for an urgent fix the owner wants to reach everyone at
+   once. The isobot release train submits the same way from its own runner.
 7. Leave the GitHub Release as a draft. `apple-announce.yml` publishes it after ASC approval.
 
 For a no-upload smoke test, run either workflow manually with `dry_run=true`.
