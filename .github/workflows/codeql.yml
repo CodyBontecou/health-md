@@ -168,7 +168,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator'
           xcodebuild build "${common[@]}" -quiet \
             -scheme HealthMd-macOS -configuration Debug \
-            -destination 'platform=macOS,arch=arm64'
+            -destination 'generic/platform=macOS'
 
       # The Gradle flags match scripts/ci/android.sh. CodeQL needs in-process Kotlin
       # compilation and no build cache, so every source file is compiled under its tracer.
