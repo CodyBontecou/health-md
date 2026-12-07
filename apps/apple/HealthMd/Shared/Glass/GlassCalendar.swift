@@ -140,6 +140,28 @@ struct CalendarDayTile: View {
     @State private var isBreathing = false
     private var densityReader = CalendarDensityReader()
 
+    // Spelled out because the private `densityReader` makes the memberwise
+    // init private, which ArchiveScreen can't call (hosted Xcode rejects it).
+    init(
+        day: Int,
+        status: CoverageStatus,
+        isSelected: Bool = false,
+        dots: [IssueDotsView.Dot] = [],
+        hasOverflow: Bool = false,
+        weekdayLabel: String? = nil,
+        accessibilityText: String,
+        action: @escaping () -> Void
+    ) {
+        self.day = day
+        self.status = status
+        self.isSelected = isSelected
+        self.dots = dots
+        self.hasOverflow = hasOverflow
+        self.weekdayLabel = weekdayLabel
+        self.accessibilityText = accessibilityText
+        self.action = action
+    }
+
     private var density: CalendarDensity { densityReader.density }
 
     private var shape: RoundedRectangle {
@@ -285,6 +307,13 @@ struct MonthCalendarGrid<Tile: View>: View {
 
     @Environment(\.glassPalette) private var palette
     private var densityReader = CalendarDensityReader()
+
+    // See CalendarDayTile.init: the private `densityReader` hides the memberwise init.
+    init(month: Date, calendar: Calendar = .current, @ViewBuilder tile: @escaping (Date) -> Tile) {
+        self.month = month
+        self.calendar = calendar
+        self.tile = tile
+    }
 
     var body: some View {
         let density = densityReader.density
