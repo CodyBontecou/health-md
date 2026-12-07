@@ -10,10 +10,13 @@
 #   - Mark the android/v<version> commit with a durable success status so retries
 #     and later scheduled runs do not duplicate the message
 #
-# Required environment secret (google-play-announce, restricted to main):
-#   PLAY_CONSOLE_KEY_JSON (dedicated service account with app-level
-#                          CAN_VIEW_NON_FINANCIAL_DATA only)
-# Required repository secret:
+# Google Play auth (google-play-announce environment, restricted to main), one of:
+#   - Workload Identity Federation (preferred, no long-lived key): environment
+#     variables GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER and GOOGLE_PLAY_SERVICE_ACCOUNT
+#     (a dedicated service account with app-level CAN_VIEW_NON_FINANCIAL_DATA only).
+#     When both are set the job uses a short-lived GitHub OIDC token.
+#   - Fallback: environment secret PLAY_CONSOLE_KEY_JSON (JSON key of that account).
+# Required secret (google-play-announce environment, or repository until moved):
 #   DISCORD_BOT_TOKEN
 
 name: Android Announce release
@@ -37,7 +40,6 @@ on:
 
 permissions:
   contents: read
-  statuses: write
 
 concurrency:
   group: android-announce
@@ -61,6 +63,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: google-play-announce
+    permissions:
+      contents: read
+      # Durable discord/android-production commit status.
+      statuses: write
+      # Workload Identity Federation for Google Play (used only when configured).
+      id-token: write
     steps:
       - name: Checkout release ledger
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -68,8 +76,20 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Create Google Play access token
-        id: play-auth
+      - name: Authenticate to Google Play with Workload Identity
+        id: play-wif
+        if: ${{ vars.GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER != '' && vars.GOOGLE_PLAY_SERVICE_ACCOUNT != '' }}
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+
+      - name: Create Google Play access token from JSON key (fallback)
+        id: play-key
+        if: ${{ steps.play-wif.outcome == 'skipped' }}
         shell: bash
         env:
           PLAY_CONSOLE_KEY_JSON: ${{ secrets.PLAY_CONSOLE_KEY_JSON }}
@@ -118,7 +138,7 @@ jobs:
         id: release
         shell: bash
         env:
-          ACCESS_TOKEN: ${{ steps.play-auth.outputs.access_token }}
+          ACCESS_TOKEN: ${{ steps.play-wif.outputs.access_token || steps.play-key.outputs.access_token }}
           INPUT_VERSION_CODE: ${{ inputs.version_code }}
           DISPATCH_VERSION_CODE: ${{ github.event.client_payload.versionCode }}
           GH_TOKEN: ${{ github.token }}
