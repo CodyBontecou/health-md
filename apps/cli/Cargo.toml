@@ -39,7 +39,7 @@ getrandom = "0.3"
 fs2 = "0.4"
 hmac = "0.12"
 if-addrs = "0.15"
-jsonwebtoken = { version = "9.3.1", default-features = false }
+jsonwebtoken = { version = "10.3.0", default-features = false }
 # The supervised credential helper is synchronous. Use the persistent Secret Service
 # backend backed by libdbus, avoiding the retired zbus 4 wire/name crates. Vendoring
 # libdbus preserves source/release builds without a host libdbus development package.
