@@ -22,7 +22,7 @@ tags:
   - csv
 ---
 
-To export Fitbit data in 2026, use Google's own routes first: Google Takeout for an archive and a TCX file per workout, no app needed. To get Fitbit into Apple Health, open the Google Health app on iPhone and go to **Connections → Apps and services → Apple Health**. Google added that two-way sync in August 2026. Google's current [export help](https://support.google.com/googlehealth/answer/14236615?hl=en) calls the product **Google Health**, so older Fitbit screenshots may show different menus.
+To export Fitbit data in 2026, use Google's own routes first: Google Takeout for an archive and a TCX file per workout, no app needed. To get Fitbit into Apple Health, open the Google Health app on iPhone and go to **Connections → Apps and services → Apple Health**. Google added that two-way sync in August 2026. Google's current [export help](https://support.google.com/googlehealth/answer/14236615?hl=en) calls the product **Google Health**, so older Fitbit screenshots may show different menus. If you only know the new app, see the [Google Health export guide](/blog/export-google-health-data/).
 
 > **Quick answer**
 >

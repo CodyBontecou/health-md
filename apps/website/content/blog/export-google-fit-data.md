@@ -58,7 +58,7 @@ Inside the archive, open `archive_browser.html`. This guide does not promise spe
 
 ## Fit and Google Health are separate Takeout products
 
-Fit history and Google Health (formerly Fitbit) data are separate products in Takeout. For the Google Health side, follow the [Fitbit and Google Health export guide](/blog/export-fitbit-data/), which covers Takeout, TCX workouts and CSV.
+Fit history and Google Health (formerly Fitbit) data are separate products in Takeout. For the Google Health side, follow the [Google Health export guide](/blog/export-google-health-data/) or the [Fitbit and Google Health export guide](/blog/export-fitbit-data/), which covers Takeout, TCX workouts and CSV.
 
 ## Open the archive in a spreadsheet
 
