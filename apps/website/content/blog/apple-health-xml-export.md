@@ -6,7 +6,7 @@ date: "2026-10-27"
 updated: "2026-11-28"
 category: "Export guide"
 related:
-  - apple-health-export-xml-workout-distance
+  - best-apple-health-export-apps
   - export-health-data-without-the-cloud
   - export-apple-health-state-of-mind
 draft: false
