@@ -78,7 +78,7 @@ Google's page is the source of those option names; check it for the file formats
 
 ## Did the Fitbit Web API shutdown affect exports?
 
-Google's [connection notice](https://support.google.com/googlehealth/answer/14236613?hl=en) says Fitbit Web APIs are no longer supported starting **October 30, 2026**. Older scripts and add-ons that used that API stopped working unless their developer updated them. Google says Health Connect and Apple Health connections are not affected. More detail is in the [Fitbit guide's shutdown section](/blog/export-fitbit-data/#what-changed-in-2026).
+Google's [connection notice](https://support.google.com/googlehealth/answer/14236613?hl=en) says Fitbit Web APIs are no longer supported starting **October 30, 2026**. Older scripts and add-ons that used that API stopped working unless their developer updated them. Google says Health Connect and Apple Health connections are not affected. More detail is in the [Fitbit guide's shutdown section](/blog/export-fitbit-data/#section-what-changed-in-2026).
 
 ## How do I get daily files going forward?
 
