@@ -27,7 +27,7 @@ struct CrystalFacets: View {
 
     private static let colors: [Color] = hexColors.map(color(hex:))
 
-    private static func color(hex: UInt32) -> Color {
+    nonisolated private static func color(hex: UInt32) -> Color {
         let red = Double((hex >> 16) & 0xFF) / 255
         let green = Double((hex >> 8) & 0xFF) / 255
         let blue = Double(hex & 0xFF) / 255
