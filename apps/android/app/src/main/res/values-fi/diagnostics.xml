@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Diagnostiikka</string>
+    <string name="diagnostics_entry">Tarkastele paikallisia teknisiä tapahtumia ja valitse, mitä jaat</string>
+    <string name="diagnostics_recording">Paikallinen tallennus</string>
+    <string name="diagnostics_privacy">Diagnostiikkatiedot pysyvät tällä laitteella, kunnes tallennat tai jaat ne. Toimintatapahtumat eivät sisällä terveysarvoja, terveystietueiden tunnisteita, pyydettyjä terveyspäiviä, polkuja, päätepisteitä tai tunnistetietoja. Ne eivät ole anonyymejä.</string>
+    <string name="diagnostics_enabled">Tallenna toimintatapahtumat</string>
+    <string name="diagnostics_retention">Yksityiskohtaisuus muuttaa tarkkuutta – ei lupaa kerätä terveystietoja. Säilytys: enintään 7 päivää / 20 MiB. Ei automaattisia lähetyksiä.</string>
+    <string name="diagnostics_start_private">Tallenna yksityinen konteksti 15 minuutin ajan</string>
+    <string name="diagnostics_stop_private">Lopeta yksityinen tallennus</string>
+    <string name="diagnostics_private_description">V1:n yksityinen konteksti tallentaa vertaisten nimet, jos ne ovat saatavilla. Se ei tallenna terveystietoja, tunnistetietoja tai mielivaltaisia virheilmoituksia. Yksityiset jaksot vanhenevat 24 tunnin kuluessa sovelluksen seuraavalla käyttökerralla.</string>
+    <string name="diagnostics_private_until">Yksityinen tallennus vanhenee: %1$s</string>
+    <string name="diagnostics_clear">Tyhjennä kaikki diagnostiikkatiedot</string>
+    <string name="diagnostics_clear_question">Poistetaanko paikalliset tapahtumat, valmistellut paketit ja liitekopiot? Tämä pysäyttää yksityisen tallennuksen. Viedyt tiedostot ja jaetut kopiot eivät muutu.</string>
+    <string name="diagnostics_select">Valitse tapahtumat</string>
+    <string name="diagnostics_hour">Viimeinen tunti</string>
+    <string name="diagnostics_day">Viimeiset 24 tuntia</string>
+    <string name="diagnostics_week">Viimeiset 7 päivää</string>
+    <string name="diagnostics_operation">Toiminnon UUID (valinnainen)</string>
+    <string name="diagnostics_include_private">Sisällytä tallennettu yksityinen konteksti</string>
+    <string name="diagnostics_search">Hae tapahtumatunnisteita tai kenttiä</string>
+    <string name="diagnostics_refresh">Päivitä tapahtumat</string>
+    <string name="diagnostics_summary">Tapahtumia: %1$d · Istunnon pudotukset: %2$d · Virheellisiä: %3$d · Katkaistu: %4$s</string>
+    <string name="diagnostics_view_limit">Näytetään 100 uusinta vastaavaa tapahtumaa. Paketti sisältää valitun tilannevedoksen, enintään 10 000 tapahtumaa; mahdollinen katkaisu ilmoitetaan.</string>
+    <string name="diagnostics_attachments">Valinnaiset liitteet</string>
+    <string name="diagnostics_attachment_description">Lisää olemassa olevia tiedostoja, myös terveysvientejä tai kuvakaappauksia. Alkuperäiset tavut kopioidaan muuttamattomina eikä niitä siivota. Lähdetiedostojen nimet sisältyvät mukaan. Uusia terveystietojen lukuja ei tehdä. Raja: 50 tiedostoa / 100 MiB.</string>
+    <string name="diagnostics_choose">Valitse tiedostot…</string>
+    <string name="diagnostics_remove">Poista %1$s</string>
+    <string name="diagnostics_prepare">Valmistele paketti</string>
+    <string name="diagnostics_review">Valmistele ja tarkista</string>
+    <string name="diagnostics_frozen">Jäädytetty tilannevedos. Tapahtumia: %1$d. Terveyssisältö: %2$s. ZIP-tiedostoa ei ole salattu.</string>
+    <string name="diagnostics_reviewed">Olen tarkistanut tiedostot, jotka haluan jakaa</string>
+    <string name="diagnostics_share">Jaa tarkistettu ZIP</string>
+    <string name="diagnostics_save">Tallenna tarkistettu ZIP</string>
+    <string name="diagnostics_share_question">Jaetaanko tämä diagnostiikkapaketti?</string>
+    <string name="diagnostics_share_warning">ZIP-tiedostoa ei ole salattu. Mukana oleva yksityinen konteksti ja liitteet voivat paljastaa terveystietoja tai salaisuuksia. Julkiset GitHub- tai Discord-julkaisut voivat olla kenen tahansa nähtävillä. Kohde hallitsee omia kopioitaan; Health.md ei voi peruuttaa niitä.</string>
+    <string name="diagnostics_share_confirm">Jaa tämä paketti</string>
+    <string name="diagnostics_bundle_retention">Paikalliset paketit vanhenevat 24 tunnin kuluessa sovelluksen seuraavalla käyttökerralla, ja vain uusimmat 3 säilytetään. Tallennetuilla tai jaetuilla kopioilla on oma säilytysaikansa.</string>
+    <string name="diagnostics_preview_truncated">\n\n[Esikatselu katkaistu 128 KiB:n kohdalta. Koko alkuperäinen tiedosto säilyy ZIP-tiedostossa.]</string>
+    <string name="diagnostics_failure">Diagnostiikkatoiminto epäonnistui. Tarkista tiedostojen käyttö ja paikallinen tallennustila, valmistele ja tarkista sitten uudelleen.</string>
+    <string name="diagnostics_invalid_operation">Toiminnon tunnisteen on oltava UUID.</string>
+</resources>

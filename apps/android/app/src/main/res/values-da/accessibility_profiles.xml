@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_profiles_title">Profilplaner</string>
+    <string name="a11y_profiles_empty">Ingen eksportprofiler endnu.</string>
+    <string name="a11y_profiles_add">Ny profil fra nuværende indstillinger</string>
+    <string name="a11y_profiles_none_enabled">Ingen profilplaner er aktiveret.</string>
+    <string name="a11y_profiles_edit">Rediger plan</string>
+    <string name="a11y_profiles_edit_named">Rediger plan for %1$s</string>
+    <string name="a11y_profiles_delete">Slet</string>
+    <string name="a11y_profiles_delete_named">Slet profilen %1$s</string>
+    <string name="a11y_profiles_schedule_named">Planlæg %1$s</string>
+    <string name="a11y_profiles_save">Gem</string>
+    <string name="a11y_profiles_delete_title">Slet “%1$s”?</string>
+    <string name="a11y_profiles_delete_body">Dens gemte indstillinger og plan fjernes. Den sidste profil kan ikke slettes.</string>
+    <string name="a11y_profiles_cadence_unit">Intervalenhed</string>
+    <string name="a11y_profiles_days">Dage</string>
+    <string name="a11y_profiles_weeks">Uger</string>
+    <string name="a11y_profiles_months">Måneder</string>
+    <string name="a11y_profiles_weekday">Ugedag</string>
+    <string name="a11y_profiles_hour">Time</string>
+    <string name="a11y_profiles_minute">Minut</string>
+    <string name="a11y_profiles_lookback">Antal dage tilbage (1–30)</string>
+    <string name="a11y_profiles_every_days">Hver N. dag</string>
+    <string name="a11y_profiles_every_weeks">Hver N. uge</string>
+    <string name="a11y_profiles_every_months">Hver N. måned</string>
+</resources>

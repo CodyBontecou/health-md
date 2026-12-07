@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_history_status_success">Onnistui</string>
+    <string name="m3_history_status_partial">Osittainen</string>
+    <string name="m3_history_status_failed">Epäonnistui</string>
+</resources>
