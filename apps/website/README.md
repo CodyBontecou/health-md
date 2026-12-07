@@ -18,7 +18,10 @@ npm run build
 ## Localization
 
 English remains at the canonical root routes. Published localized routes are `/es/`, `/de/`,
-`/fr/`, `/pt-br/`, `/it/`, `/nl/`, `/ja/`, `/ko/`, and `/zh-hans/`, with documentation under each locale prefix. On the first landing-page
+`/fr/`, `/pt-br/`, `/it/`, `/nl/`, `/ja/`, `/ko/`, and `/zh-hans/`, with documentation under each locale prefix.
+`/tr/`, `/uk/`, `/ur/`, `/vi/`, and `/zh-hant/` are landing-only locales marked `pendingTranslation`: until the
+i18n train adds `i18n/messages/<locale>.json` they serve the English catalog, and their docs and legal links
+point to the English pages. Urdu is right-to-left (`dir="rtl"`). On the first landing-page
 visit in a browser session, `/` redirects to the first supported browser language. Exact BCP 47
 tags are matched before language aliases, explicit locale URLs are never overridden, and choosing
 English keeps the root route in English for that session. Every landing page also has a visible

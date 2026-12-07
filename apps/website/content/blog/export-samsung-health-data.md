@@ -12,7 +12,7 @@ category: "Workflow guide"
 related:
   - export-health-connect-to-obsidian
   - apple-health-vs-health-connect-data-models
-  - local-first-health-data-architecture
+  - export-google-health-data
 draft: false
 tags:
   - samsung-health
