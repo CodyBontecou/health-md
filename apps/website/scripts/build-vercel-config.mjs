@@ -26,6 +26,18 @@ function retiredGuidesRedirectLines() {
   });
 }
 
+// Locales awaiting translated documentation have no docs of their own; send
+// their docs URLs to the English documentation instead of a 404.
+function docsFallbackRedirectLines() {
+  const destination = routePath('docsHome', defaultLocale);
+  return publishedLocales('landing').filter(({ surfaces }) => !surfaces.docs)
+    .flatMap(({ code }) => {
+      const source = routePath('docsHome', code).replace(/\/$/, '');
+      return [source, `${source}/`].map((value) =>
+        `    { "source": ${JSON.stringify(value)}, "destination": ${JSON.stringify(destination)}, "permanent": false },`);
+    });
+}
+
 function legalRedirectLines() {
   const published = publishedLocales('legal').flatMap(({ code }) =>
     ['privacy', 'terms'].flatMap((routeId) => {
@@ -58,11 +70,11 @@ export function renderVercelConfig(template) {
     }
   }
 
-  const sources = publishedLocales('redirect').flatMap(({ code, path: localePath }) => {
+  const sources = publishedLocales('redirect').flatMap(({ code, path: localePath, surfaces }) => {
     if (!localePath) throw new Error(`${code} enables redirects without a localized path`);
     return [
       routePath('home', code).replace(/\/$/, ''),
-      routePath('docsHome', code).replace(/\/$/, ''),
+      ...(surfaces.docs ? [routePath('docsHome', code).replace(/\/$/, '')] : []),
     ];
   });
   if (new Set(sources).size !== sources.length) {
@@ -70,7 +82,7 @@ export function renderVercelConfig(template) {
   }
 
   const rendered = template
-    .replace(LOCALE_MARKER, [...retiredGuidesRedirectLines(), ...sources.map(redirectLine)].join('\n'))
+    .replace(LOCALE_MARKER, [...retiredGuidesRedirectLines(), ...sources.map(redirectLine), ...docsFallbackRedirectLines()].join('\n'))
     .replace(LEGAL_MARKER, legalRedirectLines().join('\n'));
   JSON.parse(rendered);
   return rendered;

@@ -47,14 +47,32 @@ export function assertUniqueStaticMessages(english) {
   }
 }
 
-export async function loadCatalog(locale) {
+// The i18n train names files by the locale code (zh-Hant.json as well as
+// zh-hant.json), so match the filename case-insensitively.
+async function catalogFilename(locale) {
+  const expected = `${locale}.json`.toLowerCase();
+  const names = await fs.readdir(MESSAGE_DIR);
+  return names.find((name) => name.toLowerCase() === expected) ?? null;
+}
+
+export async function hasCatalog(locale) {
   localeFor(locale);
-  const raw = await fs.readFile(path.join(MESSAGE_DIR, `${locale}.json`), 'utf8');
-  const catalog = JSON.parse(raw);
-  if (catalog.locale !== locale) {
-    throw new Error(`${locale}.json declares locale ${catalog.locale ?? '<missing>'}`);
+  return (await catalogFilename(locale)) !== null;
+}
+
+export async function loadCatalog(locale) {
+  const config = localeFor(locale);
+  const filename = await catalogFilename(locale);
+  if (!filename) {
+    if (!config.pendingTranslation) throw new Error(`Missing translation catalog for ${locale}`);
+    // Not translated yet: serve the English catalog until the nightly train adds the file.
+    return { ...(await loadCatalog(defaultLocale)), locale };
   }
-  return catalog;
+  const catalog = JSON.parse(await fs.readFile(path.join(MESSAGE_DIR, filename), 'utf8'));
+  if (String(catalog.locale).toLowerCase() !== locale) {
+    throw new Error(`${filename} declares locale ${catalog.locale ?? '<missing>'}`);
+  }
+  return { ...catalog, locale };
 }
 
 function replaceStaticMessages(html, english, translation) {
@@ -210,6 +228,7 @@ function localizeLandingRoutes(html, locale, catalog) {
   const config = localeFor(locale);
   const homeUrl = absoluteUrl(routePath('home', locale));
   const legalLocale = config.surfaces.legal ? locale : defaultLocale;
+  const docsLocale = config.surfaces.docs ? locale : defaultLocale;
 
   html = makeRootRelativeAssetsAbsolute(html);
   html = replaceAlternateLinks(html, locale, 'home');
@@ -219,7 +238,7 @@ function localizeLandingRoutes(html, locale, catalog) {
     .replace(/<meta property="og:url" content="[^"]+">/, `<meta property="og:url" content="${homeUrl}">`)
     .replace('"url": "https://healthmd.app/",', `"url": "${homeUrl}",`)
     .replace('"inLanguage": "en",', `"inLanguage": "${config.lang}",`)
-    .replace(/href="\/docs\//g, `href="${routePath('docsHome', locale)}`)
+    .replace(/href="\/docs\//g, `href="${routePath('docsHome', docsLocale)}`)
     .replaceAll('href="/privacy-policy.html"', `href="${routePath('privacy', legalLocale)}"`)
     .replaceAll('href="/terms-of-service.html"', `href="${routePath('terms', legalLocale)}"`)
     // A localized App Store URL already has a query (?l=xx), so the reviews link's own query joins it with &.
