@@ -560,7 +560,7 @@ export const locales = Object.freeze({
     code: 'zh-hant',
     path: 'zh-hant',
     lang: 'zh-Hant',
-    intlLocale: 'zh-TW',
+    intlLocale: 'zh-Hant-TW',
     ogLocale: 'zh_TW',
     label: '繁體中文',
     dir: 'ltr',

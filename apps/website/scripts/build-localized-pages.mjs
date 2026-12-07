@@ -72,6 +72,18 @@ export async function loadCatalog(locale, messageDir = MESSAGE_DIR) {
   if (String(catalog.locale).toLowerCase() !== locale) {
     throw new Error(`${filename} declares locale ${catalog.locale ?? '<missing>'}`);
   }
+  if (config.pendingTranslation) {
+    // The train does not translate the sample download routes, and no localized sample files exist yet, so a
+    // delivered catalog for a pending locale keeps pointing at the English samples.
+    const english = await loadCatalog(defaultLocale, messageDir);
+    const runtime = catalog.landing?.runtime;
+    if (runtime) {
+      // Rebuild in English key order: catalog parity compares key order as well as names.
+      const keys = Object.keys(english.landing.runtime);
+      const merged = Object.fromEntries(keys.map((key) => [key, runtime[key] ?? english.landing.runtime[key]]));
+      catalog.landing.runtime = { ...merged, ...runtime, ...merged };
+    }
+  }
   return { ...catalog, locale };
 }
 

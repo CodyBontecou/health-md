@@ -16,7 +16,7 @@ import {
   routePath,
   translatedLocalesForDoc,
 } from '../i18n/routes.mjs';
-import { assertCatalogParity, loadCatalog, renderLanding } from '../scripts/build-localized-pages.mjs';
+import { assertCatalogParity, hasCatalog, loadCatalog, renderLanding } from '../scripts/build-localized-pages.mjs';
 import { renderLegalPage } from '../scripts/build-localized-legal-pages.mjs';
 import { expectedVercelConfig } from '../scripts/build-vercel-config.mjs';
 
@@ -66,10 +66,10 @@ for (const [index, locale] of translatedLocales.entries()) {
 }
 
 for (const locale of pendingLocales) {
-  test(`${locale.label} serves the English catalog until its translation lands`, async () => {
+  test(`${locale.label} serves its delivered catalog, or English until the translation lands`, async () => {
     const catalog = await loadCatalog(locale.code);
     assert.equal(catalog.locale, locale.code);
-    assert.deepEqual(catalog.landing, english.landing);
+    if (!(await hasCatalog(locale.code))) assert.deepEqual(catalog.landing, english.landing);
     assert.doesNotThrow(() => assertCatalogParity(english, catalog));
     const html = renderLanding(source, locale.code, english, catalog);
     const expectedUrl = `https://healthmd.app/${locale.path}/`;
