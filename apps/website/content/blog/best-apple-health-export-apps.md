@@ -21,7 +21,7 @@ tags:
   - csv
 ---
 
-**The right app to export Apple Health data depends on the file you want at the end.** Apple's own export is free and complete, so start there if you only need a one-off archive. Pick another app when you want daily files, spreadsheets, a PDF, notes, or automation.
+**The right app to export Apple Health data depends on the file you want at the end.** Apple's own export is free and complete, so start there if you only need a one-off archive. Pick another app when you want daily files, spreadsheets, a PDF, notes, or automation. To set up a daily export, see [how to automatically export Apple Health data](/blog/automatically-export-apple-health-data/).
 
 Pick this if you want:
 

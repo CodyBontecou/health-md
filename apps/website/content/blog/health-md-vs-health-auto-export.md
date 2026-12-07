@@ -6,7 +6,7 @@ date: "2026-10-26"
 updated: "2026-12-06"
 category: "App comparison"
 related:
-  - apple-health-xml-export
+  - automatically-export-apple-health-data
   - export-apple-health-data-to-obsidian
   - apple-health-home-assistant
 draft: false
@@ -58,6 +58,8 @@ Health Auto Export's listing includes Markdown. If you are considering it for an
 With either app, export one date you can check in Apple Health. Compare the selected metrics, units, aggregation, timestamps, and missing values before combining multiple days. Do not append the two apps' files and assume matching column names or daily totals mean identical records. Keep original files when changing tools.
 
 ## For automation and AI: check the destination and device requirements
+
+For a step-by-step daily setup, see [how to automatically export Apple Health data](/blog/automatically-export-apple-health-data/).
 
 Health.md supports [profile schedules](/docs/scheduling/) and [Shortcuts](/docs/shortcuts/). Its API destination sends JSON directly to an endpoint you configure. A folder synchronized by a storage provider is a different setup from a dedicated service integration.
 
