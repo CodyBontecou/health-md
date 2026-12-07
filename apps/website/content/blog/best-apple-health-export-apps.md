@@ -38,6 +38,8 @@ This comparison is published by Health.md. We checked each app's official App St
 
 ## Comparison table
 
+If you want an API or webhook rather than files, read [Does Apple Health have an API?](/blog/apple-health-api/) first: Apple Health has no web API, so every route runs through an app on your phone.
+
 <div class="article-table-scroll" role="region" aria-label="Apple Health export app comparison" tabindex="0">
 
 | App | Output formats | Where files go | Automation | Android | Pricing model |

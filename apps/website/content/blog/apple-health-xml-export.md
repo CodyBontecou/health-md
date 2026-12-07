@@ -33,7 +33,7 @@ tags:
 
 This sample is Health.md output, not a conversion of your XML. It contains fictional values and can help you check a spreadsheet import before using personal records.
 
-Want the result in Excel or Python? See [Apple Health to Excel](/blog/apple-health-to-excel/) or [Apple Health to Python](/blog/apple-health-to-python/).
+Looking for programmatic access instead? Apple Health has no web API; see [Does Apple Health have an API?](/blog/apple-health-api/) for the real routes. Want the result in Excel or Python? See [Apple Health to Excel](/blog/apple-health-to-excel/) or [Apple Health to Python](/blog/apple-health-to-python/).
 
 ## 1. Create or locate the Apple Health archive
 

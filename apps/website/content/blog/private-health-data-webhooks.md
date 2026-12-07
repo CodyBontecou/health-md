@@ -7,7 +7,7 @@ updated: "2026-09-22T14:00:00.000Z"
 category: "Workflow guide"
 related:
   - healthmd-cli-direct-iphone-mcp
-  - export-health-data-without-the-cloud
+  - apple-health-api
   - local-first-health-data-architecture
 draft: false
 tags:
@@ -19,6 +19,8 @@ tags:
 ---
 
 A private webhook is useful when you own the receiver: a home server, encrypted personal database, private dashboard, or automation that should not scrape files from a phone.
+
+Apple Health itself has no web API; see [Does Apple Health have an API?](/blog/apple-health-api/) for every route to your data.
 
 Health.md's **API Endpoint** target sends selected Apple Health JSON directly from the iPhone to the URL you configure. It does not proxy the payload through a Health.md health-data cloud.
 
