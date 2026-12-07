@@ -67,7 +67,7 @@ export async function loadCatalog(locale) {
   }
   const raw = await fs.readFile(path.join(MESSAGE_DIR, `${locale}.json`), 'utf8');
   const catalog = JSON.parse(raw);
-  if (catalog.locale !== locale) {
+  if (String(catalog.locale).toLowerCase() !== locale.toLowerCase()) {
     throw new Error(`${locale}.json declares locale ${catalog.locale ?? '<missing>'}`);
   }
   if (config.pending) {

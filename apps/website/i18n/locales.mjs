@@ -499,7 +499,7 @@ const pendingLocaleConfigs = [
   { code: 'uk', lang: 'uk', intlLocale: 'uk-UA', ogLocale: 'uk_UA', label: 'Українська', exact: ['uk', 'uk-ua'], aliases: ['uk'], appleLang: 'uk', googleLang: 'uk' },
   { code: 'ur', lang: 'ur', intlLocale: 'ur-PK', ogLocale: 'ur_PK', label: 'اردو', dir: 'rtl', exact: ['ur', 'ur-pk'], aliases: ['ur'], appleLang: 'ur', googleLang: 'ur' },
   { code: 'vi', lang: 'vi', intlLocale: 'vi-VN', ogLocale: 'vi_VN', label: 'Tiếng Việt', exact: ['vi', 'vi-vn'], aliases: ['vi'], appleLang: 'vi', googleLang: 'vi' },
-  { code: 'zh-hant', lang: 'zh-Hant', intlLocale: 'zh-TW', ogLocale: 'zh_TW', label: '繁體中文', exact: ['zh-hant', 'zh-hant-tw', 'zh-hant-hk', 'zh-hant-mo', 'zh-tw', 'zh-hk', 'zh-mo'], aliases: [], appleLang: 'zh-Hant', googleLang: 'zh_TW' },
+  { code: 'zh-hant', lang: 'zh-Hant', intlLocale: 'zh-Hant-TW', ogLocale: 'zh_TW', label: '繁體中文', exact: ['zh-hant', 'zh-hant-tw', 'zh-hant-hk', 'zh-hant-mo', 'zh-tw', 'zh-hk', 'zh-mo'], aliases: [], appleLang: 'zh-Hant', googleLang: 'zh_TW' },
 ];
 
 for (const config of pendingLocaleConfigs) {
